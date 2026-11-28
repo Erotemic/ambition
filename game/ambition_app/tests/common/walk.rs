@@ -382,7 +382,7 @@ pub fn walk_to(walker: &mut impl Walker, at: ae::Vec2) -> Result<usize, String> 
 }
 
 /// Follow `graph` to `goal`, and through `exit` when there is one.
-fn walk(walker: &mut impl Walker, player: Entity, graph: &NavGraph, goal: ae::Vec2, exit: Option<Exit<'_>>) -> Result<usize, String> {
+fn walk(walker: &mut impl Walker, player: Entity, graph: &NavGraph, mut goal: ae::Vec2, exit: Option<Exit<'_>>) -> Result<usize, String> {
     let from = the_players_room_id(walker.world(), player);
     let mut leg: Option<(NavLeg, LegPhase)> = None;
     // Arrived at an edge exit: the body walks on into it and does not turn
@@ -483,7 +483,12 @@ fn walk(walker: &mut impl Walker, player: Entity, graph: &NavGraph, goal: ae::Ve
                     None => return Ok(step),
                 },
                 NavNext::Leg(next) => leg = Some((next, LegPhase::Approach)),
-                NavNext::NoRoute => return Err(format!("no route from {feet:?} to {goal:?} in `{from}`")),
+                // The exit's place was chosen while the body was in the air,
+                // where no route answers: choose again from where it stands.
+                NavNext::NoRoute => match exit.as_ref().and_then(|exit| nearest_the_zone(graph, exit.zone, feet)) {
+                    Some(nearer) if nearer != goal && !matches!(graph.next(feet, nearer), NavNext::NoRoute) => goal = nearer,
+                    _ => return Err(format!("no route from {feet:?} to {goal:?} in `{from}`")),
+                },
                 // On no surface of the graph: a platform that moves. Walk
                 // toward the goal, off it, to a surface the graph has.
                 NavNext::NoRequest | NavNext::Waiting(_) => press.axis = (goal - feet).dot(graph.ground.frame.side).signum(),

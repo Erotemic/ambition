@@ -1479,20 +1479,23 @@ a working Python env.
 - `the_barrow_keys_and_wheels_lead_to_the_king_and_back`, partly: the walk
   helper aimed at the floor shaft's lowest step, which only the vault below
   climbs to, and found no route. It now aims at the nearest surface a route
-  reaches, so the descent and the return pass. **Still red, a level
-  defect (LEVEL-1, the Barrows' shaft; measured 2026-11-28):** an arrival
-  through a bottom edge is placed at the zone's centre x
-  (`rooms::spawn::edge_arrival`, x 1992 in `intro_barrow`). The middle
-  shaft step (top 512, `drop_shaft_steps`) crosses that arrival box, so the
-  placement repair moves the body 24 px right, into the open drop column
-  (x 2016). It rises (292 u/s up), misses the step column by 1 px (its left
-  edge at 2001, the steps end at 2000), clings to the step's side about
-  300 frames, and falls back into the vault; going up again repeats it. A
-  player who steers left while rising lands; one who only holds up does
-  not. The arrival box needs to be clear of the steps with a step under it
-  (or the drop column moved away from the arrival). Moving the vault's top
-  step does not help, since the arrival x is the zone's centre, not the
-  body's.
+  reaches, so the descent and the return pass. Then three level defects
+  in the Barrows' floor shafts (fixed 2026-11-28 in the intro generator,
+  measured with a temporary probe):
+  - Coming up, a body is placed over the exit's centre
+    (`rooms::spawn::edge_arrival`). A step crossed that place, so the
+    placement repair pushed the body into the open drop, it missed the steps
+    by 1 px and fell back to the room below. A step that crosses the arrival
+    place now ends short of it (`drop_shaft_steps`), and the step under it
+    catches the body.
+  - Going down, the body landed on the room below's top step, inside the
+    roof's slot: its head touched the ceiling exit (it was sent back up) and
+    it could not walk off past the slot's sides. A shaft's top step is now
+    under the roof with headroom (128), checked by the generator, and the
+    exit's reach is measured as entering it (a body's height under it).
+  - The walk helper re-chooses an exit's place when the one it chose in the
+    air has no route from where the body stands.
+  The keys-and-wheels walk passes.
 - Three talk tests read choices the dialogue pass `845a32f8d` reworded
   (Bess, Ollie Lumen, the void curator); they now read the new lines. No
   other test names a choice that pass removed.

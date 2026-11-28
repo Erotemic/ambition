@@ -78,6 +78,11 @@ fn the_shipped_composition_declares_the_techniques_it_installs() {
         ambition_platformer2d::entity_catalog::smash_limit::FILL_METER,
         ambition_platformer2d::entity_catalog::smash_mark::MARK_BODY,
         ambition_platformer2d::entity_catalog::smash_time_dilation::TIME_DILATION,
+        // Module-handled: each module declares its key when it installs.
+        ambition_platformer2d::entity_catalog::smash_hit_grab::HIT_GRAB,
+        ambition_platformer2d::entity_catalog::smash_lifesteal::LIFESTEAL,
+        ambition_platformer2d::entity_catalog::smash_recoil::RECOIL,
+        ambition_platformer2d::entity_catalog::smash_seeker::SEEKER,
         // ⛔⛔ THE ENGINE'S OWN TECHNIQUE, AND THE ONE THE CORPUS CAUGHT. 36
         // characters author `pogo_bounce` on `attack_air_down` and nothing
         // declared it — invisible to a `smash.`-scoped search, because it is not

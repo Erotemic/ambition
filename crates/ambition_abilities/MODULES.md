@@ -8,7 +8,7 @@
 |---|---|
 | [`ability_cooldown`](src/ability_cooldown.rs) | Shared per-body cooldown for movement abilities such as Blink and Grapple. |
 | [`body_conditions`](src/body_conditions.rs) | Authored BODY-CAPABILITY conditions — "can the body do this verb at all?" |
-| [`equipment_ceiling`](src/equipment_ceiling.rs) | The verbs a body's worn equipment withholds, as a ceiling on its abilities (ABILITY-VARIANTS 3). |
+| [`equipment_ceiling`](src/equipment_ceiling.rs) | The verbs a body's worn equipment withholds, as a ceiling on its abilities (ABILITY-VARIANTS 3), and the verbs it lends. |
 | [`extension`](src/extension.rs) | The held-item domain's extension adapters (fast-iteration I7: a wielded ability as a procedural module). |
 | [`group`](src/group.rs) | The adapters of a coordinated group (`ambition.actor.group_think`): one invocation for each room whose live bodies carry a bound catalog tag, and their steering intent. |
 | [`mana`](src/mana.rs) | Mana pool access, spending, and regeneration policy. |

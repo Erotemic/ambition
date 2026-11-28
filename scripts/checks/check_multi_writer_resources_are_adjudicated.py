@@ -443,14 +443,6 @@ BASELINE: dict[str, tuple[str, ...]] = {
         "game/ambition_app/src/menu/kaleidoscope_app.rs",
         "game/ambition_app_tools/src/bin/capture_scene.rs",
     ),
-    "LastPersistedSave": (
-        "crates/ambition_game_shell/src/session.rs",
-        "crates/ambition_persistence/src/save.rs",
-    ),
-    "SaveFileWritable": (
-        "crates/ambition_game_shell/src/session.rs",
-        "crates/ambition_persistence/src/save.rs",
-    ),
     "PendingLifecycleCommit": (
         "crates/ambition_hosted_world/src/lib.rs",
         "crates/ambition_platformer2d_rollback_ggrs/src/lifecycle_commit.rs",
@@ -854,10 +846,6 @@ BASELINE: dict[str, tuple[str, ...]] = {
         "crates/ambition_platformer2d_actor/src/control/possession.rs",
         "crates/ambition_platformer2d_session/src/teardown.rs",
     ),
-    "DefaultMusicStarted": (
-        "crates/ambition_audio/src/library.rs",
-        "crates/ambition_platformer2d_audio/src/plugin.rs",
-    ),
     "EditableMovementTuning": (
         "game/ambition_app/src/app/movement_defaults_watch.rs",
         "game/ambition_app/src/menu/kaleidoscope_app.rs",
@@ -1051,10 +1039,6 @@ BASELINE: dict[str, tuple[str, ...]] = {
     "AudioPlaybackConditions": (
         "crates/ambition_platformer2d_audio/src/plugin.rs",
         "game/ambition_app/src/host/platform/android.rs",
-    ),
-    "BodyGeometry": (
-        "crates/ambition_platformer2d_shared_tangle/src/body/geometry.rs",
-        "crates/ambition_portal2d/src/passages.rs",
     ),
     "EditableAbilitySet": (
         "crates/ambition_dev_tools/src/lib.rs",
@@ -2822,21 +2806,6 @@ ADJUDICATED: dict[str, str] = {
         "sets it back when it rewinds a room, so a request the replay takes "
         "back takes its target back with it."
     ),
-    "LastPersistedSave": (
-        "CORRECT — TWO WRITERS AT TWO MOMENTS OF ONE FILE STATE. The autosave and "
-        "the startup load (`save.rs`) record what the owner's file holds. "
-        "`hand_the_save_to_the_activating_experience` (`ambition_game_shell/src/"
-        "session.rs`) parks it with its save and installs the next owner's at "
-        "session activation, so the shadow always describes the live save's own "
-        "file. POISON-VERIFIED 2026-10-03: the handover skipped reddens both "
-        "two-host arms in `shell_host_lifecycle.rs` on `AmbitionGameSave`."
-    ),
-    "SaveFileWritable": (
-        "CORRECT — THE SAME PAIR AS `LastPersistedSave`, for the same reason: "
-        "the startup load sets it from the file it read, and the activation "
-        "handover sets it from the next owner's file (or keeps the value parked "
-        "with that owner's save). Each value describes the live save's own file."
-    ),
     "SaveOwner": (
         "CORRECT — ONE WRITER OF WHO OWNS THE LIVE SAVE, PLUS A PREPARATION THAT "
         "CANNOT CHANGE IT. `hand_the_save_to_the_activating_experience` "
@@ -3098,19 +3067,6 @@ ADJUDICATED: dict[str, str] = {
         "`crates/ambition_platformer2d_rollback_ggrs/src/local_session.rs` "
         "manages. `census.shared_targets` is empty. Measured by "
         "CalculexAmbition, 2026-09-18."
-    ),
-    "DefaultMusicStarted": (
-        "IDEMPOTENT CONVERGENT WRITES: BOTH ONLY EVER MOVE IT false -> true. "
-        "`start_default_music_when_ready` "
-        "(`crates/ambition_audio/src/library.rs:544`) self-guards "
-        "(`if started.0 { return; }`). `apply_frontend_music_policy` "
-        "(`crates/ambition_platformer2d_audio/src/plugin.rs:329`) "
-        "sets it true behind the same `Local<Option<AudioContextOwner>>` "
-        "change-latch already adjudicated CORRECT for the sibling "
-        "`MusicPlaybackState`/`RadioStationState`. The sole false-reset is a "
-        "third site (`plugin.rs:349`) inside the same shared context-reset "
-        "function those siblings already use. Measured by CalculexAmbition, "
-        "2026-09-18."
     ),
     "MusicDirectorState": (
         "SAME GATE AS `MusicPlaybackState`, ALREADY ADJUDICATED. Mutated only "
@@ -4044,17 +4000,6 @@ ADJUDICATED: dict[str, str] = {
         "the other's field, so the struct is three facts with two owners, not "
         "one fact with two. MEASURED 2026-11-10 from `write_sites`."
     ),
-    "BodyGeometry": (
-        "DISJOINT FIELDS. The portal crate's `publish_portal_apertures` and "
-        "`publish_portal_passages` (`ambition_portal2d/src/passages.rs`) write "
-        "the convention, the default and per-body piece budgets, each room's "
-        "links and the straddlers (`reset_apertures`, `set_body_budget`, "
-        "`clear_straddlers`, `add_straddler`); the shared tangle's "
-        "`publish_body_geometry_before_motion` / `_after_motion` write only "
-        "`materials` (`clear_materials`, `set_body_material`). No method either "
-        "side calls touches the other's fields. MEASURED 2026-11-10 from "
-        "`write_sites`."
-    ),
     "EditableAbilitySet": (
         "ONE EDITOR PLUS THE SESSION EDGE. The developer menu "
         "(`SystemMenuParams` in `menu/kaleidoscope_app.rs`) edits the set when "
@@ -4151,9 +4096,8 @@ SESSION_WORLD_BASELINE: dict[str, tuple[str, ...]] = {
     ),
     "EncounterMusicRequest": (
         "crates/ambition_boss_encounter/src/encounter_script.rs",
-        "crates/ambition_boss_encounter/src/systems.rs",
-        "crates/ambition_encounter_features/src/systems.rs",
-        "crates/ambition_platformer2d_audio/src/plugin.rs",
+        "crates/ambition_boss_encounter/src/music.rs",
+        "crates/ambition_encounter_features/src/music.rs",
         "crates/ambition_platformer2d_session/src/reset/mod.rs",
         "game/ambition_content/src/bosses/cut_rope/mod.rs",
         # The theme of the cosmic form: a claim of the priority tier, as her
@@ -4310,7 +4254,10 @@ SESSION_WORLD_ADJUDICATED: dict[str, str] = {
         "`rollback_coverage.rs`."
     ),
     "EncounterMusicRequest": (
-        "CORRECT — NINE WRITERS, A TWO-TIER PROTOCOL, AND THE PRIORITY TIER IS "
+        "CORRECT — NINE WRITERS (the audio context reset left on 2026-11-28: "
+        "it clears the radio, narrative and sfx requests and no longer touches "
+        "this component; the boss and arena writers moved into each crate's "
+        "`music.rs`), A TWO-TIER PROTOCOL, AND THE PRIORITY TIER IS "
         "OWNER-CHECKED BY THE COMPILER SINCE 2026-09-18. The component is built "
         "for many writers on purpose: the priority tier holds one candidate per "
         "source (a focused fight's claim, with the tick it began; since "

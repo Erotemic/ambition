@@ -1328,7 +1328,6 @@ dependencies = [
  "ambition_platformer2d_world",
  "ambition_projectiles",
  "ambition_sprite_sheet",
- "ambition_vfx",
  "bevy",
  "serde",
 ]
@@ -1538,7 +1537,6 @@ dependencies = [
  "ambition_game_shell",
  "ambition_load",
  "ambition_load_presentation",
- "ambition_platformer2d_actor",
  "ambition_platformer2d_actor_spawn",
  "ambition_platformer2d_construction",
  "ambition_platformer2d_core",
@@ -1863,7 +1861,6 @@ dependencies = [
  "ambition_platformer2d_world",
  "ambition_portal2d",
  "ambition_projectile_spec",
- "ambition_sfx",
  "ambition_vfx",
  "bevy",
  "serde",

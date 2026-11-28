@@ -7,6 +7,7 @@
 | Module | Its ONE concern (from the module's own `//!` header) |
 |---|---|
 | [`asset_census`](src/asset_census.rs) | Text census of texture decoding, in the style of the `[startup]` and `[schedule-census]` loggers in `ambition_dev_tools::profiling`. |
+| [`attack_marks`](src/attack_marks.rs) | Draw the attack marks modules submit, as folded meshes in their rooms. |
 | [`bubble_shield_fx`](src/bubble_shield_fx.rs) | The live layer of the bubble shield. |
 | [`capture`](src/capture.rs) | Generic offscreen capture plumbing for composed apps. |
 | [`control_glyphs`](src/control_glyphs.rs) | Load published control pictures through the selected sprite content. |
@@ -32,7 +33,7 @@
 | [`ui_surface`](src/ui_surface.rs) | Participant-owned UI regions resolved from the live view layout. |
 | [`void_field`](src/void_field.rs) | The field of the void: the picture loses its colour, and a part of its light, near each void thing. |
 
-_25 crate-root modules. Regenerate: `python scripts/measure/modules_md.py --write`._
+_26 crate-root modules. Regenerate: `python scripts/measure/modules_md.py --write`._
 
 <!-- END generated module map -->
 

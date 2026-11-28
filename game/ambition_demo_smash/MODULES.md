@@ -13,6 +13,7 @@
 | [`counter`](src/counter.rs) | The counter, end to end in this game. |
 | [`dilation`](src/dilation.rs) | Time dilation: a fighter on a slower clock for a while. |
 | [`homing`](src/homing.rs) | The homing dash: the fighter is carried at whoever they were pointing at. |
+| [`input_bindings`](src/input_bindings.rs) | Smash's gameplay overrides. |
 | [`limit`](src/limit.rs) | The game half of the Limit meter: who gains what, and when. |
 | [`mark`](src/mark.rs) | The delayed mark, end to end in this game. |
 | [`mine`](src/mine.rs) | The remote mine, end to end in this game. |
@@ -29,7 +30,7 @@
 | [`text`](src/text.rs) | The lines Smash shows, as data in its pack (`assets/data/smash_text.ron`): the match's cards, the select screen, the pause offer and the launcher row. |
 | [`training`](src/training.rs) | Training knobs: put the fighters back where they started, and say what percent they stand on. |
 
-_22 crate-root modules. Regenerate: `python scripts/measure/modules_md.py --write`._
+_23 crate-root modules. Regenerate: `python scripts/measure/modules_md.py --write`._
 
 <!-- END generated module map -->
 

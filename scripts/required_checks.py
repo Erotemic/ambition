@@ -185,6 +185,7 @@ MODULE_ARMS = (
     "hunny_fight",
     "inugami_fight",
     "mockingbird_fight",
+    "supreme_leader_fight",
     "the_behemoth_shoots_from_its_eyes",
     "trex_fight",
     "wolfenstein_fight",

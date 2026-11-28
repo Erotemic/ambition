@@ -12,7 +12,7 @@ kernel; Jon on 2026-10-11: "It needs to be a smooth ride when we have
 walkable slopes. We need to find the elegant solution."
 
 **Current continuation (2026-11-22):** SUP1 below is planned from static
-source review at `00bf92c22142`, after planning commit `e389726ea716`.
+source review at `00bf92c22142`, after planning commit `7858f185a658`.
 GNU's drawn support already changes length. The rigid-only motion record
 cannot describe both its previous and current shape. The earlier condition
 that shape change waits for a customer is met. Preserve the completed

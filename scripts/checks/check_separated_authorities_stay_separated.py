@@ -135,8 +135,9 @@ READ_SPELLINGS = (
 #: guard's floor of 1700 and reddened on its own first run: that number is over
 #: all 1,917 tracked `.rs` files, and this scan drops test files first, leaving
 #: **1,309** production files on 2026-09-19. A floor is only meaningful against
-#: the population it guards.
-FLOOR = 1150
+#: the population it guards. 2026-11-28: 1,997 production files, so the floor
+#: rose with them (the same 88% of the corpus).
+FLOOR = 1750
 
 
 def production_sources() -> list[tuple[str, str]]:

@@ -278,7 +278,7 @@ fn the_note_reaches_bob_and_opens_alices_return() {
     }
     assert!(!gate_stands(&app, RETURN_LOCK), "after the load, Alice's survey line stands again");
     assert!(the_player_holds(&mut app, &blink), "after the load, the Blink is not in the player's hand");
-    talk_and_choose(&mut app, "npc_alice", "What's on Bob's sheet?");
+    talk_and_choose(&mut app, "npc_alice", "Which paths should I trust on the survey?");
 
     // A death before a checkpoint takes back the survey and the facts it made
     // together (Q164): `a_death_sends_the_blink_back_to_where_it_lay`.

@@ -23,6 +23,7 @@
 | [`components`](src/components/mod.rs) | ECS-native feature components. |
 | [`crowd`](src/crowd.rs) | Crowding classification used by fighter spacing logic. |
 | [`damage_box`](src/damage_box.rs) | Damage-box requests capture their source context before deferred construction. |
+| [`damage_types`](src/damage_types.rs) | Game-defined types of damage. |
 | [`death_beat`](src/death_beat.rs) | Every body's death beat: how long a dead body is drawn ([`DeathBeat`](crate::components::DeathBeat)). |
 | [`death_rules`](src/death_rules.rs) | Game-scoped consequences of participant death (ADR 0033). |
 | [`detonate`](src/detonate.rs) | A move that ends its own mover: the handler of [`ambition_entity_catalog::detonate::DETONATE`]. |
@@ -50,7 +51,7 @@
 | [`ledge_trump`](src/ledge_trump.rs) | Ledge trumping enforces one hanging body per edge. |
 | [`moveset`](src/moveset/mod.rs) | Data-driven move playback — the runtime half of the Smash model. |
 | [`on_hit`](src/on_hit.rs) | On-hit techniques — conditional effects driven by resolved strike facts. |
-| [`path_motion`](src/path_motion.rs) | `PathMotion`: waypoint-following used by moving hazards/platforms. |
+| [`path_motion`](src/path_motion.rs) | `PathMotion`: a prescribed mover's continuation along a prepared path, used by moving hazards (and carried, still unconsumed, by actor routes). |
 | [`projectile_outcomes`](src/projectile_outcomes.rs) | Native facts from committed projectile operations, before entity removal. |
 | [`projectile_spawn`](src/projectile_spawn/mod.rs) | Projectile emission captures source facts before deferred construction. |
 | [`rollback_registration`](src/rollback_registration.rs) | Rollback declaration owned by `ambition_combat`. |
@@ -69,7 +70,7 @@
 | [`vitality`](src/vitality.rs) | A move that pays or repays its own mover's health. |
 | [`worn_kit`](src/worn_kit.rs) | The kit a body wears: what a character id resolves to when a body puts it on. |
 
-_62 crate-root modules. Regenerate: `python scripts/measure/modules_md.py --write`._
+_63 crate-root modules. Regenerate: `python scripts/measure/modules_md.py --write`._
 
 <!-- END generated module map -->
 

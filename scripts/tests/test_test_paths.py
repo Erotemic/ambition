@@ -157,9 +157,13 @@ def test_no_file_excluded_by_name_is_compiled_into_a_release_build() -> None:
             continue
         parent, cfg = declaration(path)
         rel = path.relative_to(REPO)
+        # A module declared inside a test-only module is test-only too.
+        ancestor, ancestor_cfg = parent, cfg
+        while ancestor is not None and compiles_without_test(ancestor_cfg):
+            ancestor, ancestor_cfg = declaration(ancestor)
         if parent is None:
             orphans.append(str(rel))
-        elif compiles_without_test(cfg):
+        elif ancestor is None and compiles_without_test(cfg):
             shipping.append(f"{rel} (declared in {parent.relative_to(REPO)} as cfg={cfg})")
     assert not shipping, (
         "these files are excluded by NAME but compile into a release build, so "
@@ -234,16 +238,14 @@ def test_the_stripper_keeps_everything_after_an_inline_test_module() -> None:
     assert "fixture" not in kept and "nested_fixture" not in kept
 
 
-def test_the_stripper_leaves_a_cfg_test_item_that_has_no_block() -> None:
-    """⚠ THE RESIDUAL, STATED RATHER THAN DISCOVERED. `#[cfg(test)] use ...;` and
-    `#[cfg(test)] fn helper() { .. }` are not `mod NAME {`, so they survive. No
-    consumer's counts change for it today — measured across
-    `architecture_census.py`'s corpus, per-item stripping and no stripping at all
-    differ by three occurrences — and widening this reaches every consumer at
-    once, in the direction that makes each of them report cleaner."""
+def test_the_stripper_removes_a_cfg_test_fn_and_leaves_a_blockless_item() -> None:
+    """`#[cfg(test)] fn helper() { .. }` is test code as surely as a test module,
+    so it is stripped. `#[cfg(test)] use ...;` has no block to balance and
+    survives; no consumer counts a `use`."""
     from lib.test_paths import strip_test_modules
 
-    assert "helper" in strip_test_modules("#[cfg(test)]\nfn helper() {}\n")
+    assert "helper" not in strip_test_modules("#[cfg(test)]\nfn helper() {}\n")
+    assert "kept" in strip_test_modules("#[cfg(test)]\nuse kept::Thing;\n")
 
 
 def test_the_stripper_sees_through_a_comment_between_the_attribute_and_the_mod() -> None:

@@ -142,6 +142,10 @@ REWINDING_OR_NOT_A_TIMELINE: dict[str, str] = {
     # makes "run by the commit executor" a checkable fact rather than a comment.
     # If that guard ever goes red this exemption is void.
     "CheckpointDomainApply": "run only by the commit executor; see check_commit_only_schedules_have_one_runner.py",
+    # A room crossing's commit runs this schedule from a command it queues in
+    # the simulation (`room_transition/commit.rs`), so its writes are the
+    # crossing's own: replayed with it on a resimulation.
+    "RetainedPoseCapture": "run only by a room crossing's commit, queued from the simulation (room_transition/commit.rs)",
     # The same argument, for the consequences of a restore's replay. Its
     # readers are registered TWICE: in the simulation for an ordinary replay,
     # and here for a checkpoint restore, whose replay is pinned at the
@@ -467,6 +471,14 @@ BLIND_SPOTS: dict[str, tuple[str, str]] = {
 
 
 WAIVERS: dict[str, str] = {
+    "assist": (
+        "⛔ a developer's hand on the world: autoplay's Assist profile keeps the "
+        "driven body alive and cuts a struck boss, from Update and only when a "
+        "route's profile has a non-default `assist` (the `run_if` on its "
+        "registration in `game/ambition_content/src/autoplay.rs`). An autoplay "
+        "route runs the local session, whose sync test never re-simulates, so "
+        "nothing is rewound under it; a route with no assist writes nothing."
+    ),
     "handle_ldtk_hot_reload": (
         "⛔ a hot reload DISCARDS the rollback timeline rather than continuing "
         "it. `restart_local_ggrs_after_hot_reload` runs in the same module and "
@@ -1081,6 +1093,9 @@ def _params(text: str, open_paren: int) -> str:
     return text[open_paren : index - 1]
 
 
+_MUT_WORLD = re.compile(r"&mut\s+(?:\w+::)*World\b")
+
+
 @functools.cache
 def mutating_systems(repo: Path = REPO) -> dict[str, list[str]]:
     """system name → the rollback types its signature takes mutably.
@@ -1116,16 +1131,39 @@ def mutating_systems(repo: Path = REPO) -> dict[str, list[str]]:
                 # not mention it.
                 candidate = text.find("{", match.end())
                 body_preview = _braced(text, candidate) if candidate >= 0 else ""
-                brace = candidate if "&mut World" in body_preview else -1
+                # The closure may name the world by its path
+                # (`&mut bevy::prelude::World`).
+                brace = candidate if _MUT_WORLD.search(body_preview) else -1
             if brace >= 0:
                 for write in _EXCLUSIVE_WORLD_WRITE.finditer(_braced(text, brace)):
                     mutated.add(write.group(1) or write.group(2))
             hits = sorted(types.intersection(mutated))
             if hits:
                 found.setdefault(match.group(1), hits)
+                _DEFINED_MUTATORS.add((_src, match.group(1)))
     for name, hits in inherited_mutations(repo, found).items():
         found.setdefault(name, hits)
     return found
+
+
+#: (file, name) of each function `mutating_systems` read as a mutator by its
+#: own signature or body. Filled by that (cached) call.
+_DEFINED_MUTATORS: set[tuple[Path, str]] = set()
+
+
+def _local_meaning(text: str, name: str) -> str | None:
+    """What a bare `name` in this file's registrations names, when the file
+    says so itself: its own `fn name` (returned as `name`), or a local
+    binding `let name = other` (returned as `other`). None when the name
+    comes from elsewhere. Systems are keyed by bare name, so without this a
+    file's own `update` was read as any other file's `update`."""
+    if re.search(rf"\bfn\s+{name}\s*(?:<[^>{{]*>)?\s*\(", text):
+        return name
+    # A local closure (`let update = move |..| ..`) is defined here too.
+    if re.search(rf"\blet\s+{name}\s*=\s*(?:move\s*)?\|", text):
+        return name
+    bound = re.search(rf"\blet\s+{name}\s*=\s*([a-z_][a-z0-9_]*)\b", text)
+    return bound.group(1) if bound else None
 
 
 #: A free-function call: a name not preceded by `.` or a word character, with
@@ -1179,6 +1217,7 @@ def inherited_mutations(
             where = places.get(callee, [])
             if len(where) == 1 or where.count(src) == 1:
                 inherited.setdefault(name, set()).update(direct[callee])
+                _DEFINED_MUTATORS.add((src, name))
     return {name: sorted(hits) for name, hits in inherited.items()}
 
 
@@ -1206,6 +1245,11 @@ def collect(
                 if honour_waivers and name in WAIVERS:
                     continue
                 if re.search(rf"\b{name}\b", rest):
+                    local = _local_meaning(text, name)
+                    if local is not None and local != name and local not in mutators:
+                        continue
+                    if local == name and (src, name) not in _DEFINED_MUTATORS:
+                        continue
                     key = (name, str(src))
                     if key in seen:
                         continue

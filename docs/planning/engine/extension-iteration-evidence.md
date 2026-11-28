@@ -125,8 +125,8 @@ customer exists, with the same contract and hidden-state tests.
 
 ### M1 results: the native shared-library arm (2026-11-28, release, agent machine)
 
-The bake-off (`fixtures/scripting_bakeoff`, `cargo run --release --bin
-bakeoff`) runs one stream of 2000 sentry ticks through each backend. Two
+The bake-off (`cargo run --release --manifest-path
+fixtures/scripting_bakeoff/Cargo.toml`) runs one stream of 2000 sentry ticks through each backend. Two
 arms were added: `native_sentry`, the game's sentry built as a `cdylib`
 behind a trusted C entry table, and the game's own wasmi backend loading
 the game's module file (`scripts/regen/build_extension_modules.sh`). The

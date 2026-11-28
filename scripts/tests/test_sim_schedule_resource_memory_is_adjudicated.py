@@ -168,11 +168,12 @@ def test_every_reading_names_a_mechanism_and_a_date():
         "PRESENTATION ONLY",
         "OBSERVATION CENSUS",
         "DEMO TOOL",
+        "RESTORED BY ITS OWNER",
     )
     for name, reading in guard.ADJUDICATED.items():
         assert "read 20" in reading, f"{name}'s reading is undated"
         assert any(m in reading for m in mechanisms), (
-            f"{name}'s reading names none of the five mechanisms, so the next "
+            f"{name}'s reading names none of the six mechanisms, so the next "
             f"reader cannot check a twelfth against it"
         )
 

@@ -83,16 +83,11 @@ NOT_PER_ATTEMPT = {
         "a capture tool's wall-clock frame-wait measurement over the whole run; "
         "it times the process, not an attempt"
     ),
-    "RigCard": (
-        "the vanity card's loaded manifest (canvas, sheet, frames), shown by the "
-        "shell before any session; nothing in it is played or spent"
-    ),
     "AmbitionWornGear": "the gear ids the content pack registered; a death does not change the pack",
 
     # Rollback state, restored by the rollback registry rather than re-armed.
     "VersusMatch": "per-MATCH scoreboard, and its own doc says it is rollback state",
     # Presentation caches that re-seed themselves when their subject changes.
-    "AmbitionDialogPortraitPlayback": "re-seeds on a key change (`if self.key == Some(&key) { return }`)",
     "FrontFields": "the hub look's per-room front-field images, made with the room's look and retired with it",
     # Catalogs and registries: authored data, must SURVIVE a death.
     "AmbitionDialogPortraitCatalog": "authored catalog",
@@ -132,6 +127,11 @@ NOT_PER_ATTEMPT = {
     "PresentationProbeState": "dev probe",
     "RollbackProofState": "dev probe",
     "SceneCaptureConfig": "capture-tool CLI config, read once at startup",
+    "StagedWorldCandidate": "dev reload: the world a provider read from disk, held for one frame until the reload applies it",
+    "DeviceLayouts": "the input devices the bindings menu has seen and their layouts; host input state, not the attempt's",
+    "FrameTiming": "capture-tool frame times for one run; a capture has no attempt",
+    "AmbitionDialogBoxes": "presentation: each dialogue box's layout rect and portrait cursor, kept across the box's rebuilds",
+    "GateDialPreview": "presentation: the chevrons a terminal's user has entered and not dialed, which the ring lights",
     "SceneCaptureRuntime": "capture-tool driver state for one run (its shots and presses); a capture has no attempt",
     # ⚠ `AttemptsSeen` and `Forced` were listed here on the first pass and the
     # stale check above removed them the same hour: both are `(u32)` tuple

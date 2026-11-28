@@ -175,7 +175,7 @@ ADJUDICATED: dict[str, str] = {
         "(`crates/ambition_platformer2d_runtime/src/behavior_inbox.rs`, read 2026-11-19)"
     ),
     "validate_loaded_module_records": (
-        "NOTHING DOWNSTREAM. `checked` is the last (admitted digest, save change "
+        "A CHANGE GATE WITH NOTHING DOWNSTREAM. `checked` is the last (admitted digest, save change "
         "tick) pair it validated, so an unchanged pair is not validated again; the "
         "system writes nothing and its only act is the panic on a refused save. A "
         "rewind cannot make a refused save valid, and a replayed tick that finds the "

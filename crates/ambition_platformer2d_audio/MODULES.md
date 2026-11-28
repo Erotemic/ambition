@@ -7,7 +7,7 @@
 | Module | Its ONE concern (from the module's own `//!` header) |
 |---|---|
 | [`environment`](src/environment.rs) | ECS audio-environment layer. |
-| [`music`](src/music/mod.rs) | Ambition-game music adapters over the `ambition_audio` music core. |
+| [`music`](src/music/mod.rs) | Game facts select one owned music goal. |
 | [`plugin`](src/plugin.rs) | The Bevy plugin for the platformer's audio. |
 
 _3 crate-root modules. Regenerate: `python scripts/measure/modules_md.py --write`._

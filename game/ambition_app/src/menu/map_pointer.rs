@@ -108,7 +108,7 @@ pub(crate) fn install(app: &mut App) {
         )
         .add_systems(
             Update,
-            update
+            update_map_pointer
                 .after(ambition_platformer2d::input::MenuNavConsume)
                 .before(super::MenuActionsApplied),
         )
@@ -213,7 +213,7 @@ fn cancel_taps_on_motion(
 }
 
 #[allow(clippy::type_complexity)]
-fn update(
+fn update_map_pointer(
     mut pointer: MessageReader<PointerInput>,
     mut wheel: MenuWheelInput,
     source: MapPageSource,

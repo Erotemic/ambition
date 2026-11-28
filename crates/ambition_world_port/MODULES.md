@@ -13,10 +13,11 @@
 | [`creation`](src/creation.rs) | Create a checked actor composition and initialize its declared behavior state. |
 | [`geometry`](src/geometry.rs) | World geometry identity and confirmed movement contacts. |
 | [`inventory`](src/inventory.rs) | Exact inventory exchanges and observations over native item authority. |
+| [`mechanisms`](src/mechanisms.rs) | Build a mechanism from parts of different native domains in one request: lifts the platform domain moves, doors that stand in the gate road, and switches that send a lift or open a door. |
 | [`object_target`](src/object_target.rs) | Typed occurrence targets and local names in a native construction batch. |
 | [`story`](src/story.rs) | Portable room story observations and action requests. |
 
-_9 crate-root modules. Regenerate: `python scripts/measure/modules_md.py --write`._
+_10 crate-root modules. Regenerate: `python scripts/measure/modules_md.py --write`._
 
 <!-- END generated module map -->
 

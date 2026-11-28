@@ -85,15 +85,22 @@ RATCHET = {
     # takes them: worst side 16236 -> 14969, over 4096 16 -> 8 (full) and
     # 7 -> 4 (half). Half over 2048 rose 29 -> 37 and quarter 10 -> 12 with
     # the same sheets.
-    "sprites": (14969, 181, 8, 7),
+    # 2026-11-28: worst side 14969 -> 15038, the GNU-ton sheets (all five of
+    # its pages share the width), still under the desktop 16384. The other
+    # counts fell: over 2048 181 -> 168, over 4096 8 -> 6, over 8192 7 -> 5.
+    "sprites": (15038, 168, 6, 5),
     # 2026-10-11: 24 -> 25 over 2048 px: the same new fighter's half tier
     # (2176 x 1689).
     # 2026-10-13: 25 -> 28: the half tier of the same sheet is three pages
     # (4096 x 4068, 4096 x 4013, 4094 x 1689).
     # 2026-10-17: 28 -> 29: the same sheet's half tier (3071 x 2455).
-    "sprites_0_5x": (7484, 37, 4, 0),
+    # 2026-11-28: worst side 7484 -> 7519, the half tier of the GNU-ton width
+    # above; over 2048 37 -> 15 and over 4096 4 -> 3.
+    "sprites_0_5x": (7519, 15, 3, 0),
     # 2026-10-13: 9 -> 10: its quarter tier is one page of 3648 x 2816.
-    "sprites_0_25x": (3776, 12, 0, 0),
+    # 2026-11-28: worst side 3776 -> 3840, the quarter tier of the same
+    # sheets; over 2048 12 -> 5.
+    "sprites_0_25x": (3840, 5, 0, 0),
     # 2026-10-13: worst side 1015 -> 1024: the potato page of the same sheet.
     "sprites_potato": (1024, 0, 0, 0),
     "sprite_packs": (2048, 0, 0, 0),

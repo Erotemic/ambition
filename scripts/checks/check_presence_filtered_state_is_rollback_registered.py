@@ -154,6 +154,38 @@ WAIVERS = {
         "crate's `grant_player_glows` and `sync_actor_glows` (`Update`, "
         "`rendering/actor_glow.rs`), never in the sim schedule (2026-11-10)"
     ),
+    # The card view and the 2D painter, 2026-11-28: each filtered only by a
+    # render-crate system in `Update`, `PostUpdate`, `ExtractSchedule` or
+    # `Render`, never in the sim schedule.
+    "AnimatedWorldSpriteTint": (
+        "filtered only by the card view (`rendering/card_view.rs`, `Update`/"
+        "`PostUpdate`), which copies a sprite's tint onto its card"
+    ),
+    "BoundFeatureKind": (
+        "filtered only by the card view (`rendering/card_view.rs`, `Update`/"
+        "`PostUpdate`), which picks a feature's card depth by its kind"
+    ),
+    "WorldSprite": (
+        "filtered only by the card view (`rendering/card_view.rs`, `Update`/"
+        "`PostUpdate`), which mirrors world sprites as cards"
+    ),
+    "PlanarMeshSource": (
+        "filtered by the card view's world meshes "
+        "(`rendering/card_view/world_mesh.rs`, `PostUpdate`) and the portal "
+        "presentation's carry (`ambition_portal2d_presentation/src/carry.rs`), "
+        "both drawing, never in the sim schedule"
+    ),
+    "PresentationOf": (
+        "filtered only by the 2D painter's vessel order "
+        "(`rendering/vessel_order.rs`, `ExtractSchedule`), which sorts what a "
+        "body's attachments draw over"
+    ),
+    "ViewObservations": (
+        "a view's read cut for camera policies; filtered only by "
+        "`collect_view_observations`, chained in `CameraObservationSet` in "
+        "`Update` (`ambition_sim_view/src/camera_snapshot.rs`), on the "
+        "presentation clock"
+    ),
     "PresentationCover": (
         "a UI region's opaque cover; filtered only by the render crate's "
         "coverage param (`rendering/presentation_coverage.rs`) and "
@@ -223,12 +255,6 @@ WAIVERS = {
         "filtered by `present_space` only, `Update` in "
         "`SessionScopeSet::Presentation`, which poses its parts from the "
         "conductor's record each frame and keeps no state in it"
-    ),
-    "GnuTonSky": (
-        "the root of GNU-ton's space parts, one for each live room "
-        "(`presentation/gnu_ton_sky.rs`); filtered by `present_gnu_ton_space` "
-        "only, `Update` in `SessionScopeSet::Presentation`, which poses its "
-        "parts from the conductor's record each frame and keeps no state in it"
     ),
     "PresentedRoomLook": (
         "two sites in `presentation/room_look.rs`, both `Update`: "

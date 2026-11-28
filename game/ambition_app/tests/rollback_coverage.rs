@@ -1699,6 +1699,14 @@ const RESOURCE_WAIVED: &[(&str, &str)] = &[
         "::hot_reload::WorldSourceHotReload",
         "dev hot-reload machinery; a commit restarts the GGRS session",
     ),
+    (
+        "ambition_app::app::dev_runtime::StagedWorldCandidate",
+        "developer reload: the world a running session's provider read from disk, held between `read_the_world_reload_candidate` (an exclusive Update system) and `handle_ldtk_hot_reload`, which takes it; neither runs simulation, and the publication it feeds goes through the room transaction's verdict. Rewinding it would re-stage a read already applied",
+    ),
+    (
+        "ambition_platformer2d_provider::world_reload::WorldReloadSources",
+        "each world provider's file list and reader function, declared while the App is built and only read after, by the developer reload in Update. It holds no game state; rewinding it would change nothing",
+    ),
     // Settings and tuning: forward-only knobs, not per-frame simulation state.
     ("::settings::UserSettings", "user settings, forward-only"),
     // ⚠ **THE THIRD NARROWING OF THE WAIVER ABOVE, AND THE LAST ONE SIMULATION
@@ -2237,42 +2245,16 @@ const RESOURCE_WAIVED: &[(&str, &str)] = &[
          written once before any frame runs",
     ),
     (
-        "ambition_demo_mary_o::cosmic_aura::CosmicAuraAssets",
-        "the unit quad the cosmic light scales, made during PLUGIN BUILD, and \
-         its one material, made by `light_her_while_she_is_cosmic` (Update) the \
-         first time it lights a `PlayerVisual`. Presentation: the form is the \
-         worn character, which is rollback state; no simulation reads this",
-    ),
-    (
         "ambition_demo_mary_o::cosmic_barrier::CosmicBarrierInstalled",
         "a marker inserted during PLUGIN BUILD to make the cosmic barrier \
          install idempotent, as `QuasarShaderInstalled` above. Composition \
          state, written once before any frame runs",
     ),
     (
-        "ambition_demo_mary_o::cosmic_barrier::CosmicBarrierQuad",
-        "the handle of the unit quad the barrier scales, made one time during \
-         PLUGIN BUILD and only read after, by the overlay set in Update. \
-         Presentation, as `ShimmerQuad` below",
-    ),
-    (
         "ambition_demo_mary_o::fire_shader::FireGlowInstalled",
         "a marker inserted during PLUGIN BUILD to make the fire glow install \
          idempotent, as `QuasarShaderInstalled` above. Composition state, \
          written once before any frame runs",
-    ),
-    (
-        "ambition_demo_mary_o::fire_shader::FireGlowAssets",
-        "the unit quad each fire glow scales, made during PLUGIN BUILD, and the \
-         one material all glows share, made by `give_each_fire_its_glow` \
-         (Update) for the first fire visual. Presentation: the fire itself is a \
-         hazard or a shot, which is rollback state; no simulation reads this",
-    ),
-    (
-        "ambition_demo_mary_o::shimmer_shader::ShimmerQuad",
-        "the handle of the unit quad mesh each shimmer scales, made one time \
-         during PLUGIN BUILD and only read after. Presentation: the shimmer is \
-         a quad behind the blocks of a room, and no simulation reads it",
     ),
     (
         "ambition_demo_mary_o::quasar_shader::MaryOQuasarShaderSettings",

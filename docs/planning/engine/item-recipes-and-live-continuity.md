@@ -2,7 +2,7 @@
 
 **State:** IR1–IR4 done (2026-11-24). From the 2026-11-21 review of production source
 `f412189796254f280e9f5018b685314b6994060c`. The review checkout also contains
-planning changes through `57c1db339f25`. This page reports source findings,
+planning changes through `2f33a7cfdd38`. This page reports source findings,
 not a new runtime measurement or an implemented change.
 
 **Owners:** [A7 item custody](item-custody-and-accounting.md),

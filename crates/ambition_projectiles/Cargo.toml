@@ -36,7 +36,6 @@ ambition_gameplay_trace = { path = "../ambition_gameplay_trace" }
 ambition_input = { path = "../ambition_input" }
 # Substrate-neutral authored spawn data carried by open projectile requests.
 ambition_projectile_spec = { path = "../ambition_projectile_spec" }
-ambition_sfx = { path = "../ambition_sfx" }
 # Presentation-only expiry vocabulary (`ProjectileExpiryBurst` -> Fx/VfxMessage).
 # Projectile spawning itself no longer travels through this crate.
 ambition_vfx = { path = "../ambition_vfx" }

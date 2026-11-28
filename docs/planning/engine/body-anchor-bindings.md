@@ -1,6 +1,6 @@
 # Body anchor bindings
 
-**Status:** Planned. Source review at `9e5e1e06` (2026-11-21); production
+**Status:** Planned. Source review at `f73c2d67ade5` (2026-11-21); production
 baseline `b91b29d3`. The arithmetic below is source-derived, not a runtime
 reproduction. This page owns shared body-point evaluation and alignment.
 [The queue](../queue.md) selects its delivery work.

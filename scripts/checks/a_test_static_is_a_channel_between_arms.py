@@ -140,6 +140,16 @@ ADJUDICATED: dict[tuple[str, str], str] = {
     "process. The counter selects a host file path; it does not supply script "
     "or simulation state.",
     (
+        "crates/ambition_platformer2d/src/world_flow/music_preparation/tests.rs",
+        "NEXT",
+    ): "a distinct temporary directory per call, as `scripted_libraries.rs`'s "
+    "`NEXT`: it selects where a fixture's wav files go, not what they hold.",
+    (
+        "game/ambition_demo_mary_o_app/tests/camera_compositions.rs",
+        "NEXT",
+    ): "a distinct temporary directory per call, as `scripted_libraries.rs`'s "
+    "`NEXT`: it selects where a camera script is written, not what it says.",
+    (
         "crates/ambition_platformer2d_publication/src/construction/fixtures.rs",
         "CAST",
     ): "a `OnceLock` built by `get_or_init` from a deterministic builder, read "

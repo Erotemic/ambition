@@ -42,7 +42,7 @@ A bare path that names nothing: `{{dead_path}}`.
 
 An abbreviated crate path that must NOT report: `platformer2d_core/src/abilities.rs`.
 
-A deeper abbreviation that must NOT report: `actor_monolith/src/participant_seat.rs`.
+A deeper abbreviation that must NOT report: `platformer2d_actor/src/participant_seat.rs`.
 
 A build output that must NOT report: `target/run_tests_status.json`.
 
@@ -151,8 +151,9 @@ def test_the_repositorys_own_abbreviations_do_not_report(checked) -> None:
     ⭐ Planning prose drops the vendor prefix and as much of the crate path as
     still reads: `platformer2d_core/src/abilities.rs` IS
     `crates/ambition_platformer2d_core/src/abilities.rs`, and
-    `actor_monolith/src/participant_seat.rs` IS a crate directory named
-    `ambition_platformer2d_actor`. Both are correct, both are common,
+    `platformer2d_actor/src/participant_seat.rs` IS
+    `crates/ambition_platformer2d_actor/src/participant_seat.rs` (the crate was
+    `actor_monolith` until 2026-11-24). Both are correct, both are common,
     and a checker that flagged them would be the "teaches its reader to skim"
     failure the checker's own docstring warns about — worse than no check.
     """

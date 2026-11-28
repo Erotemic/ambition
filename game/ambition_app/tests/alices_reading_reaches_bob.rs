@@ -23,7 +23,7 @@ pub(crate) const SURVEY_FLAG: &str = "bob_field_survey_received";
 /// whose first choice takes her message.
 pub(crate) const ALICE_CHOICE: &str = "He's dead. Goblins came in.";
 /// Bob's first choice once Scout has Alice's message.
-pub(crate) const BOB_CHOICE: &str = "Alice says move your camp off the trail. There are goblins at the siding.";
+pub(crate) const BOB_CHOICE: &str = "Alice sent me. Goblins came through here; you should move your camp.";
 /// Alice's room (the lane outside the workshop) and Bob's (the woods).
 const ALICE_ROOM: &str = "intro_hobford_lane";
 const BOB_ROOM: &str = "intro_woods";

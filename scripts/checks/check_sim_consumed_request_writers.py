@@ -158,6 +158,13 @@ SUBJECTS: dict[str, tuple[str, dict[str, str]]] = {
                 "request is submitted by `run_phase` the same tick, so a replay "
                 "re-produces it (read 2026-11-20)"
             ),
+            "game/ambition_content/src/intro/workshop.rs::observe_workshop": (
+                "PRODUCER, in `Platformer2dSimulationPhase::Cutscene` of the sim "
+                "schedule (`intro/plugin.rs` installs it with `sim`), before "
+                "`drain_cutscene_triggers`; its edges are the workshop's saved "
+                "flags and this tick's resolved hits, so a replay re-produces it "
+                "(read 2026-11-28)"
+            ),
             "game/ambition_demo_mary_o/src/castle_end.rs::the_robot_thanks_her": (
                 "PRODUCER, in `Platformer2dSimulationPhase::GameplayEffects` (the "
                 "`rules` chain of Mary-O) — in the sim schedule. Its edge is "
@@ -172,6 +179,13 @@ FN = re.compile(r"^\s*(?:pub(?:\([^)]*\))?\s+)?(?:async\s+)?fn\s+([a-z_][a-z0-9_
 STRUCT = re.compile(r"^\s*(?:pub(?:\([^)]*\))?\s+)?struct\s+([A-Za-z_][A-Za-z0-9_]*)")
 
 
+def _test_module_spans(text: str) -> list[tuple[int, int]]:
+    sys.path.insert(0, str(ROOT / "scripts"))
+    from lib.test_paths import test_module_spans
+
+    return test_module_spans(text)
+
+
 def mutable_write_pattern(type_name: str) -> re.Pattern[str]:
     """`ResMut<T>` in any qualification and lifetime, or a `&mut T` parameter.
 
@@ -181,8 +195,11 @@ def mutable_write_pattern(type_name: str) -> re.Pattern[str]:
     this subject's session-edge writer lives.
     """
     qualified = r"(?:[A-Za-z0-9_]+::)*" + re.escape(type_name)
+    # ...or an exclusive system's `world.resource_mut::<T>()` (or `get_`):
+    # `lower_cutscenes` writes its queue that way.
     return re.compile(
         rf"ResMut\s*<\s*(?:'[a-z_]+\s*,\s*)?{qualified}\s*>|&\s*mut\s*{qualified}\b"
+        rf"|\b(?:get_)?resource_mut\s*::\s*<\s*{qualified}\s*>"
     )
 
 
@@ -228,6 +245,12 @@ def main() -> int:
             if type_name not in text:
                 continue
             lines = text.splitlines()
+            # Lines inside an inline `#[cfg(test)]` module or function are test
+            # code, as a test file is.
+            test_lines: set[int] = set()
+            for start, end in _test_module_spans(text):
+                first = text.count("\n", 0, start)
+                test_lines.update(range(first, first + text.count("\n", start, end) + 1))
             for i, line in enumerate(lines):
                 # Prose about a type is not a write of it. A parameter list holds
                 # no string literals, so cutting at `//` is safe here.
@@ -235,7 +258,7 @@ def main() -> int:
                     continue
                 hits += 1
                 key = f"{rel}::{owner_of(lines, i)}"
-                if is_test_path(rel):
+                if is_test_path(rel) or i in test_lines:
                     in_tests.append(f"{key}  (line {i + 1})")
                 else:
                     found[key] = f"line {i + 1}"

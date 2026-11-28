@@ -141,6 +141,15 @@ _MOD_HEAD = re.compile(
     r"mod\s+[A-Za-z_][A-Za-z_0-9]*\s*\{",
     re.S,
 )
+#: A test-only free function: `#[cfg(test)] #[test] fn name() { .. }`, with
+#: any comments and attributes between. Its body is test code as surely as a
+#: test module's.
+_FN_HEAD = re.compile(
+    r"\s*(?://[^\n]*\n\s*|/\*.*?\*/\s*|#\[[^\]]*\]\s*)*"
+    r"(?:pub(?:\s*\([^)]*\))?\s+)?"
+    r"fn\s+[A-Za-z_][A-Za-z_0-9]*[^{;]*\{",
+    re.S,
+)
 
 
 def _split_cfg_args(predicate: str) -> list[str]:
@@ -206,7 +215,8 @@ def _balanced(source: str, index: int, opener: str, closer: str) -> int:
 
 
 def strip_test_modules(source: str) -> str:
-    r"""Remove inline test-only `mod … { … }` blocks by brace balance.
+    r"""Remove inline test-only `mod … { … }` blocks and `fn … { … }` items by
+    brace balance.
 
     These modules legitimately do things production code may not — register
     rollback mutators into `Update`, build a resource by hand — and they sit
@@ -282,10 +292,12 @@ def test_module_spans(source: str) -> list[tuple[int, int]]:
         if not (rest.startswith("]") and cfg_requires_test(predicate)):
             index = found + len(_CFG_OPEN)
             continue
-        head = _MOD_HEAD.match(source, predicate_end + 1)
+        head = _MOD_HEAD.match(source, predicate_end + 1) or _FN_HEAD.match(
+            source, predicate_end + 1
+        )
         if head is None:
-            # `#[cfg(test)] mod tests;`, `#[cfg(test)] use ..;`, `#[cfg(test)]
-            # fn helper() {}` — no module BLOCK here to balance.
+            # `#[cfg(test)] mod tests;`, `#[cfg(test)] use ..;` — no block
+            # here to balance.
             index = found + len(_CFG_OPEN)
             continue
         spans.append((found, _balanced(source, head.end() - 1, "{", "}")))

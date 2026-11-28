@@ -159,7 +159,7 @@ The section below is the plan as written.
 
 **Selected shared correctness work, 2026-11-22.** Source baseline
 `00bf92c2214274fdf2ecaacdc0abfd19be569a50`; planning follows the observation
-overlay at `3ac54ecc1ada`. This packet needs neither a new renderer nor the
+overlay at `98051de402c8`. This packet needs neither a new renderer nor the
 rest of adaptive M3. The following are source-derived counterexamples;
 no new rendered, gameplay or timing witness was run.
 

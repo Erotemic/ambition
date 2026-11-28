@@ -820,21 +820,6 @@ UNRESOLVED_ADJUDICATED: dict[str, str] = {
         "process exiting is not an intent the simulation can consume, so there "
         "is no rewind for it to be lost to (read 2026-09-18)"
     ),
-    "MenuActionActivated": (
-        "OUT OF THE POPULATION BY ITS SPELLING: `MenuActionActivated<Action>` is "
-        "generic, registered per action type inside `install_bevy_ui_menu_actions"
-        "::<Action>` (`ambition_menu/src/render/bevy_ui/mod.rs:610`), so no "
-        "`add_message::<MenuActionActivated>` names it. The writes in "
-        "`ambition_game_shell/src/basic_presentation.rs` are the shell launcher's "
-        "pointer input, read by the launcher's own adapters in `Update`: a menu "
-        "between sessions, which no simulation consumes (read 2026-11-13)"
-    ),
-    "MenuActionPreviewed": (
-        "OUT OF THE POPULATION BY ITS SPELLING, as `MenuActionActivated`: the "
-        "generic preview of the same menu actions, written by the shell "
-        "launcher's pointer hover and read by its focus presentation; nothing in "
-        "the simulation reads it (read 2026-11-13)"
-    ),
     "PeerRoomCommit": (
         "OUT OF THE POPULATION BY ITS REGISTRATION: its `Messages` come from "
         "`ExternalEffectQuarantinePlugin::<PeerRoomCommit>` "
@@ -988,30 +973,6 @@ MESSAGE_ADJUDICATED: dict[str, str] = {
     # (`apply_item_uses`). Held by
     # `a_new_game_asked_for_by_the_host_commits_once_under_a_rewind` and
     # `a_health_cell_used_from_the_menu_heals_once_and_spends_one_cell`.
-    "AmbientGravityRequest": (
-        "⛔ LIVE, AND THE SAME MECHANISM AS THE CLONE. `cycle_dev_gravity` "
-        "(`game/ambition_app/src/menu/kaleidoscope_app.rs:2054`) reads "
-        "`keys.just_pressed(KeyCode::Backslash)` and writes once — an "
-        "unregistered host EDGE spent in the sim, and the physical press is "
-        "several host frames gone by the time a rewind ends. ⚠ THE MECHANISM "
-        "SENTENCE THAT USED TO SIT HERE — *\"the rewind clears the channel\"* — "
-        "is not supported by the witness below, and the same claim was already "
-        "refuted for the heal by poisoning `clear_message_on_rollback`. A flat "
-        "zero means the request was never applied even once, which a channel "
-        "cleared AFTER a speculative apply cannot produce. A DEVELOPER hotkey, "
-        "so the stakes are the clone's rather than a player's. ⭐ WITNESSED by "
-        "`an_ambient_gravity_request_raised_outside_the_simulation_is_lost` "
-        "(`game/ambition_app/tests/a_bag_changed_mid_window_reaches_the_save.rs`), "
-        "the last of the four to get an arm — and the arm CORRECTED the reading. "
-        "The loss is the item grant's FLAT ZERO, not the heal's transient: "
-        "`BaseGravity` never passes through the cycled direction on any of 200 "
-        "frames, on the same ownership mode and rollback settings under which the "
-        "heal is visible for two. ⚠ BOTH ITS ARMS RUN ONE COMPOSITION, because "
-        "writing the request on every frame into the sandbox fixture the heal arm "
-        "uses moves `BaseGravity` not once: `apply_ambient_gravity_requests` is "
-        "not reached there, so a flat zero from it would have meant only \"no "
-        "reader here\" (read 2026-09-18, witnessed 2026-09-18)"
-    ),
     # ✅ `ResetToCheckpoint` IS NO LONGER A CROSSING, 2026-10-03, AND ITS ROW IS
     # GONE. Its host writer was `complete_durable_restore`, which now runs in
     # the simulation schedule with the rest of the restore chain

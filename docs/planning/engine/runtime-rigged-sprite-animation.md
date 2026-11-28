@@ -387,7 +387,7 @@ render transforms.
 
 ## Planned — compile visual relations and select work by stage
 
-**Status: PLANNED (2026-11-21 source audit, `aef73be1`).** This page owns
+**Status: PLANNED (2026-11-21 source audit, `7fbabd35ff8d`).** This page owns
 the animation/presentation specialization below. The shared contract is
 [execution specialization and work selection](execution-specialization-and-work-selection.md).
 The [semantic-part plan](semantic-part-rendering-and-ragdolls.md) continues

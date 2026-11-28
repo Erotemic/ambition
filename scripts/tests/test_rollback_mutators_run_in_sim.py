@@ -691,11 +691,16 @@ def test_the_load_bearing_schedule_exemptions_are_measured():
     three domain reducers). The other six carry no current population and are
     therefore claims about the future, not measured exemptions.
 
-    This test pins the three that are load-bearing. It does NOT require the
-    other six to stay empty — it requires nobody to delete a working one while
+    This test pins the ones that are load-bearing. It does NOT require the
+    others to stay empty — it requires nobody to delete a working one while
     believing it was decorative.
+
+    `SaveWorld` left on 2026-11-28: its `update` is the checksum registrar's
+    own local closure (`rollback_ggrs/src/registration.rs`), which the scan
+    had read as another file's `update` by bare name. The scan now resolves a
+    name a file defines itself, so the exemption carries no population today.
     """
-    load_bearing = ("SaveWorld", "Startup", "CheckpointDomainApply")
+    load_bearing = ("Startup", "CheckpointDomainApply")
     base = {r[0] for r in guard.collect()}
     for label in load_bearing:
         saved = guard.REWINDING_OR_NOT_A_TIMELINE.pop(label)

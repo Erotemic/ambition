@@ -46,6 +46,20 @@ Check the adapter in the log and the active outputs in `*.art.json`.
 Use `AMBITION_PROFILE_CENSUS=1` in another run to inspect cameras, assets,
 and render passes. Report wall time from the runs without census logging.
 
+## Android Scout transparency
+
+With the 2.5D APK installed and the phone unlocked, run:
+
+```bash
+scripts/measure/diagnose_android_scout_alpha.sh
+```
+
+All four captures use Medium and start in Math Town Street. The script runs
+2D and side-on 2.5D with normal part drawing, then repeats both with the
+offscreen part compositor forced on. Normal part drawing can still use the
+compositor for effects. Each run saves a screenshot and an app log. The
+script uses temporary launch settings and reuses the installed APK.
+
 ## Unattended Smash profiling on Android
 
 Use the Android CLI to start the profiling match. The installed APK keeps its

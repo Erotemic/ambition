@@ -26,6 +26,8 @@
     "household_ceramic_lamp_left": (),
     "household_floor_lamp": (),
     "household_floor_lamp_left": (),
+    "household_washing_machine": (),
+    "household_washing_machine_left": (),
     // The gate network's parcel: the coins a death's fee took, where the body
     // was taken (`room_rules.ron`, `death_fee`). Drawn a little larger than
     // its box, as a pickup is.

@@ -118,19 +118,6 @@
             chase_effort: 1.0,
             smash_sprint_to_close: true,
         ),
-        // The raiders run to their foe, strike, and move back. Allies that
-        // block the approach wait. The body sets the movement speed.
-        "goblin_raid_swordsman": (
-            template: MeleeBrute,
-            aggro_radius: 460.0,
-            attack_range: 32.0,
-            patrol_effort: 0.55,
-            chase_effort: 1.0,
-            navigates: true,
-            shares_sightings: true,
-            retreat_after_swing_s: 0.22,
-            tactics: (notice_s: 0.12, waits_its_turn: true, flinch_back_s: 0.16, lurk_px: 70.0),
-        ),
         //  A WANDERING SENTRY that notices late and never hurries. Not a
         // creature — a WAY OF PLAYING one, which is the whole point of a shared
         // policy: the same body on a patrol route and the same body holding a
@@ -390,22 +377,6 @@
         "exploding_mite_snap": (
             move_style: Walk,
             melee: Some(Swipe(windup_s: 0.30, active_s: 0.08, recover_s: 0.34, damage: 1, reach_px: 28.0)),
-        ),
-        // The raid sword and hammer have separate attack clocks. The
-        // enemy animation samples the complete attack, including recovery.
-        "goblin_raid_sword": (
-            move_style: Walk,
-            melee: Some(Swipe(windup_s: 0.36, active_s: 0.12, recover_s: 0.36, damage: 1, reach_px: 32.0)),
-        ),
-        // The spear fighter holds a longer lane. The rush is a simulation
-        // step, not an offset baked into the thrust pose.
-        "goblin_spear_thrust": (
-            move_style: Walk,
-            melee: Some(Lunge(windup_s: 0.40, active_s: 0.12, recover_s: 0.40, damage: 2, reach_px: 42.0, rush_px: 12.0)),
-        ),
-        "goblin_brute_maul": (
-            move_style: WalkHeavy,
-            melee: Some(Slam(windup_s: 0.60, active_s: 0.12, recover_s: 0.72, damage: 2, reach_px: 44.0, armored: true)),
         ),
         // A hammer is slow and it hurts. The heavy bodies (`armored: true`
         // here and on the charges below) go through a hit once the swing is
@@ -1195,6 +1166,11 @@
         "barrow_table_lamp_flash": (
             move_style: Walk,
             melee: Some(Swipe(windup_s: 0.52, active_s: 0.195, recover_s: 0.585, damage: 2, reach_px: 42.0)),
+        ),
+        // The washer bucks on its feet and slams down with a low shockwave.
+        "barrow_washing_machine_slam": (
+            move_style: WalkHeavy,
+            melee: Some(Swipe(windup_s: 0.65, active_s: 0.26, recover_s: 0.65, damage: 3, reach_px: 62.0)),
         ),
         "fantasy_bellback_charge": (
             move_style: Walk,
@@ -2248,7 +2224,7 @@
         // row or an alias for an existing named goblin."
         //
         //  its sprite generator already existed and was never wired in.
-        // `configs/review/goblin_brute_hammer.yaml` has `target: goblin_heavy_enemy` with its
+        // `configs/review/goblin_brute_hammer.yaml` has `target: goblin` with its
         // own name, seed, `archetype: brute` and `variant: bruiser_heavy` — which
         // is exactly the shape he asked for: "it may initially use the same broad
         // goblin visual design/template, scaled/designed as a bigger brute …
@@ -2274,16 +2250,23 @@
             // (the goblin's ears are tall, the heavy hunches): 48 x 1.24.
             standing_height: Some(59.7),
             composition: None,
-            default_action_set: "goblin_brute_maul",
-            locomotion: Some((run_speed: 105.0, move_style: WalkHeavy)),
+            default_action_set: "brute_hammer",
+            // THE BODY of a separate creature, not an alias for a named goblin. Its
+            // numbers keep the old `large_brute` waves (exact balance is tunable later).
+            // The `melee_brute_brute` chase speed, slower than the goblin band's 170, is
+            // what makes a brute read as one.
+            locomotion: Some((run_speed: 75.0, move_style: WalkHeavy)),
+            // Heavier than the goblin's 0.70: walking into a brute costs more.
+            contact_damage: Some((strength: 0.85, amount: 1)),
+            // Its own numbers, stated here. The goblin band names a shared policy
+            // because several creatures point at it; an indirection earns itself when
+            // it has adopters.
             autonomous_profile: Some((
-                template: MeleeBrute,
-                aggro_radius: 300.0,
+                template: Smash,
+                aggro_radius: 240.0,
                 attack_range: 44.0,
-                patrol_effort: 0.65,
+                patrol_effort: 0.5,
                 chase_effort: 1.0,
-                navigates: true,
-                tactics: (notice_s: 0.16, waits_its_turn: true, lurk_px: 80.0),
             )),
             max_health: Some(8),
             tags: ["enemy", "goblin", "heavy"],
@@ -2308,16 +2291,15 @@
             body_kind: Standard,
             standing_height: Some(59.7),
             composition: None,
-            default_action_set: "goblin_brute_maul",
-            locomotion: Some((run_speed: 105.0, move_style: WalkHeavy)),
+            default_action_set: "brute_hammer",
+            locomotion: Some((run_speed: 75.0, move_style: WalkHeavy)),
+            contact_damage: Some((strength: 0.85, amount: 1)),
             autonomous_profile: Some((
-                template: MeleeBrute,
+                template: Smash,
                 aggro_radius: 460.0,
                 attack_range: 44.0,
-                patrol_effort: 0.65,
+                patrol_effort: 0.5,
                 chase_effort: 1.0,
-                navigates: true,
-                tactics: (notice_s: 0.16, waits_its_turn: true, lurk_px: 80.0),
             )),
             max_health: Some(10),
             death_traits: Some((beaten_at: Some(1))),
@@ -4010,43 +3992,26 @@
         ),
         hall_dialogue_id: Some("hall_npc_erdish"),
         ),
-        // Combat lab candidate. No encounter spawns this actor yet.
-        "npc_goblin_forest_spear": (
-            sprite_tuning: Some((collision_scale: 2.1, frame_sample_inset: 1)),
-            display_name: "Goblin Spearman",
-            manifest: "sprites/goblin_forest_spear_spritesheet.ron",
-            tier: MainHall,
-            body_kind: Standard,
-            composition: None,
-            default_action_set: "goblin_spear_thrust",
-            attack_vfx: Some("goblin_strike_fx"),
-            locomotion: Some((run_speed: 195.0, move_style: Walk)),
-            autonomous_profile: Some((
-                template: MeleeBrute,
-                aggro_radius: 460.0,
-                attack_range: 52.0,
-                patrol_effort: 0.55,
-                chase_effort: 1.0,
-                navigates: true,
-                shares_sightings: true,
-                retreat_after_swing_s: 0.28,
-                tactics: (notice_s: 0.12, waits_its_turn: true, flinch_back_s: 0.12, lurk_px: 82.0),
-            )),
-            max_health: Some(7),
-            tags: ["enemy", "goblin", "forest", "spear"],
-        ),
         "npc_lab_raider": (
             display_name: "Raider",
-            manifest: "sprites/goblin_intro_raider_spritesheet.ron",
+            manifest: "sprites/goblin_spritesheet.ron",
             tier: MainHall,
             body_kind: Standard,
             composition: None,
-            default_action_set: "goblin_raid_sword",
-            attack_vfx: Some("goblin_strike_fx"),
-            locomotion: Some((run_speed: 220.0, move_style: Walk)),
-            named_autonomous_profile: Some("goblin_raid_swordsman"),
+            //  NAMES NO PRESET (2026-08-12, D81). Its DEFINITION authors a
+            // policy, and the preset it used to name carried `aggressiveness:
+            // 1.0` — which is HOSTILITY, and hostility is what an `EnemySpawn`
+            // placement already means.  the parrot's case was the opposite and
+            // that is why this is safe: `0.0` SUPPRESSED hostility, so dropping
+            // it changed a body; `1.0` restates a default, so dropping it does
+            // not. Probed on the goblin first, whole suite green, then applied.
+            default_action_set: "striker_swipe",
+            // THE BODY: the goblin's body facts and its shared `medium_striker` policy.
+            locomotion: Some((run_speed: 170.0, move_style: Walk)),
+            contact_damage: Some((strength: 0.70, amount: 1)),
+            named_autonomous_profile: Some("medium_striker"),
             max_health: Some(5),
-            tags: ["intro", "raid", "enemy", "goblin"],
+            tags: ["intro", "raid", "enemy", "placeholder_sprite"],
         barks: (
             on_hit: ["Ow! Nobody said it was awake!", "Paid in advance, lads!", "Watch it!", "That's coming out of your share!"],
             provoked: ["Get the shiny one!"],
@@ -7370,6 +7335,23 @@
             max_health: Some(3),
             tags: ["enemy", "undead", "barrow", "construct"],
             fallback_dialogue: ["Something is glowing beneath the shade."],
+        ),
+        "barrow_washing_machine": (
+            display_name: "Haunted Washing Machine",
+            hall_dialogue_id: Some("hall_barrow_washing_machine"),
+            manifest: "sprites/barrow_washing_machine_spritesheet.ron",
+            tier: MainHall,
+            body_kind: Standard,
+            standing_height: Some(76.0),
+            default_action_set: "barrow_washing_machine_slam",
+            locomotion: Some((run_speed: 52.0, move_style: WalkHeavy)),
+            abilities: Some([Walk, Attack]),
+            autonomous_profile: Some((template: MeleeBrute, aggro_radius: 300.0, attack_range: 48.0,
+                patrol_effort: 0.28, chase_effort: 0.62, attack_cooldown_s: 1.25,
+                shares_sightings: false, tactics: (notice_s: 0.5, waits_its_turn: true))),
+            max_health: Some(7),
+            tags: ["enemy", "undead", "barrow", "construct"],
+            fallback_dialogue: ["The drum rattles inside the cabinet."],
         ),
         // The burial guard can take a light hit while it lifts the maul.
         "barrow_wight": (

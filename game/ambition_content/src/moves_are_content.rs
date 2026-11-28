@@ -86,7 +86,6 @@ fn every_migrated_fighter_the_game_builds_swings_its_file_s_numbers() {
         let floor = match id {
             "player_robot_v2"
             | "npc_shock_warden"
-            | "treant"
             | "npc_evil_attack_hound"
             | "npc_evil_failed_prototype"
             | "npc_raptor_stalker"
@@ -98,7 +97,8 @@ fn every_migrated_fighter_the_game_builds_swings_its_file_s_numbers() {
             | "barrow_hair_dryer"
             | "barrow_sewing_machine"
             | "barrow_table_lamp"
-            | "barrow_ceramic_lamp" => 1,
+            | "barrow_ceramic_lamp"
+            | "barrow_washing_machine" => 1,
             _ => 20,
         };
         assert!(

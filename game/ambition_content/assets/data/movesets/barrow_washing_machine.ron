@@ -1,0 +1,35 @@
+// Unbalanced load: a short bilateral floor-level strike, not a persistent aura.
+(
+    schema_version: 1,
+    entities: [(
+        id: "barrow_washing_machine",
+        contracts: (
+            body: None,
+            hurtboxes: None,
+            presentation: None,
+            moveset: Some((
+                verbs: {"attack": "unbalanced_load"},
+                moves: [(
+                    id: "unbalanced_load",
+                    display_name: Some("Unbalanced Load"),
+                    clip: (clip: "attack_side", fallbacks: ["idle"]),
+                    duration_s: 1.56,
+                    windows: [
+                        (start_s: 0.0, end_s: 0.65, tag: Startup, volumes: [], motion_scale: 0.0),
+                        (start_s: 0.65, end_s: 0.91, tag: Active, motion_scale: 0.0, volumes: [
+                            (shape: Rect(offset: (41.0, 31.0), half_extents: (21.0, 9.0)),
+                             damage: 3, knockback: 150.0, knockback_growth: Some(0.0),
+                             launch_dir: Some((1.0, -0.35))),
+                            (shape: Rect(offset: (-41.0, 31.0), half_extents: (21.0, 9.0)),
+                             damage: 3, knockback: 150.0, knockback_growth: Some(0.0),
+                             launch_dir: Some((-1.0, -0.35))),
+                        ]),
+                        (start_s: 0.91, end_s: 1.56, tag: Recovery, volumes: [], motion_scale: 0.0),
+                    ],
+                    events: [],
+                    gates: (grounded: Some(true), roots_steering: true, stops_at_ledge: true),
+                )],
+            )),
+        ),
+    )],
+)

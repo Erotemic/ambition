@@ -5721,6 +5721,14 @@ Haunted Ceramic Table Lamp: *Something is glowing beneath the shade.*
 -> Goodbye.
 ===
 
+title: hall_barrow_washing_machine
+---
+Haunted Washing Machine: *The drum rattles inside the cabinet.*
+-> Is that a balanced load?
+    Haunted Washing Machine: *The entire machine starts to shake.*
+-> I'll leave you to it.
+===
+
 title: hall_barrow_wight
 ---
 Barrow Wight: The King is receiving visitors. If you brought him a gift, put it with the others.

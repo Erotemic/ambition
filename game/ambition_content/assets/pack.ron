@@ -90,6 +90,7 @@
         (path: "data/movesets/barrow_hair_dryer.ron", schema: "moveset", version: 1),
         (path: "data/movesets/barrow_sewing_machine.ron", schema: "moveset", version: 1),
         (path: "data/movesets/barrow_table_lamps.ron", schema: "moveset", version: 1),
+        (path: "data/movesets/barrow_washing_machine.ron", schema: "moveset", version: 1),
         (path: "data/movesets/freight_bandits.ron", schema: "moveset", version: 1),
         // A character's platform-fighter facet: what it is on a Smash stage where
         // that differs from its moves here. The robot's is its damage in percent.

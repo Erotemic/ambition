@@ -14,6 +14,12 @@
             (room: "hall_of_characters", way: Walk, cross: false),
         ],
     ),
+    "math_town": (
+        fight_at_stops: false, repeat: false, equip: None,
+        stops: [
+            (room: "math_town_street", way: Fly, cross: false),
+        ],
+    ),
     "castle_godwin": (
         fight_at_stops: true, repeat: false, equip: Some("fireball"),
         stops: [

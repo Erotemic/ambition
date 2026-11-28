@@ -31,6 +31,7 @@ serial=""
 launch_mode="auto"
 launch_env=()
 smash_autoplay=""
+math_town_autoplay="no"
 sanic_course_capture="no"
 game_log_pid=""
 launch_env_pending="no"
@@ -115,6 +116,7 @@ Options:
                           startup, so the next launch from the icon is the plain game.
                           The app is stopped after the capture. Smash profiles
                           wait for a LIVE CPU match before recording.
+                          The Math Town profile waits for Scout to reach the street.
   --device-perf PATH      Device-side perf.data path. Default: /data/local/tmp/ambition.simpleperf.data.
   --device-heap-trace PATH
                            Device-side Perfetto heap trace path.
@@ -252,11 +254,13 @@ while [[ $# -gt 0 ]]; do
     shift
 done
 
-# The Android Smash driver must reach the live CPU match before sampling.
+# Read the autoplay modes that have a capture readiness signal.
 for entry in "${launch_env[@]}"; do
     case "$entry" in
         AMBITION_AUTOPLAY=smash|AMBITION_AUTOPLAY=smash_4p)
             smash_autoplay="${entry#*=}" ;;
+        AMBITION_AUTOPLAY=math_town)
+            math_town_autoplay="yes" ;;
         AMBITION_AUTOPLAY=sanic_all)
             if [[ "$mode" == "record" || "$mode" == "all" ]]; then sanic_course_capture="yes"; fi ;;
     esac
@@ -518,8 +522,27 @@ prepare_app() {
         game_log_pid=$!
     fi
     wait_for_launch_env_consumption "$out_dir"
+    wait_for_math_town_autoplay "$out_dir" "$after_pid"
     if [[ "$warmup_seconds" -gt 0 ]]; then log "warming up for ${warmup_seconds}s"; sleep "$warmup_seconds"; fi
     wait_for_smash_autoplay_live "$out_dir" "$after_pid"
+}
+
+wait_for_math_town_autoplay() {
+    [[ "$math_town_autoplay" == "yes" ]] || return 0
+    local out_dir="$1" pid="$2" attempt log_file="$1/math-town-autoplay-preflight.log"
+    [[ -n "$pid" ]] || fail "Math Town autoplay app has no PID"
+    log "waiting for autoplay to reach Math Town Street"
+    for ((attempt = 0; attempt < 240; attempt++)); do
+        "${adb_cmd[@]}" logcat -d --pid="$pid" > "$log_file" 2> "$out_dir/math-town-autoplay-preflight.stderr" \
+            || fail "could not inspect Android logcat for Math Town arrival"
+        if grep -aF '[autoplay] math_town complete room=math_town_street' "$log_file" >/dev/null; then
+            log "autoplay reached Math Town Street"
+            return 0
+        fi
+        [[ "$pid" == "$(get_pid)" ]] || fail "Math Town autoplay process exited before reaching the street"
+        sleep 1
+    done
+    fail "autoplay did not reach Math Town Street within 240s; see $log_file"
 }
 
 find_symbol_candidates() {

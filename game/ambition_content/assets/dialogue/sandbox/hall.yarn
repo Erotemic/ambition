@@ -5669,6 +5669,42 @@ Haunted Toaster: *Two knocks from inside the casing.*
 -> See you around.
 ===
 
+title: hall_barrow_vacuum
+---
+Haunted Vacuum: *Something rattles in the dust bag.*
+-> What are you doing here?
+    Haunted Vacuum: *The hose points at a patch of dust on the floor. It then points at you.*
+-> Does the king make you clean up after him?
+    Haunted Vacuum: *The motor groans. The ghost shakes its head.*
+-> See you around.
+===
+
+title: hall_barrow_blender
+---
+Haunted Blender: *The dial clicks from off to pulse.*
+-> Can you make me a smoothie?
+    Haunted Blender: *The ghost points toward the pile of grave dust. Perhaps not.*
+-> Who turned you on?
+    Haunted Blender: *The ghost presses both hands against the glass.*
+-> See you around.
+===
+
+title: hall_barrow_hair_dryer
+---
+Haunted Hair Dryer: *The motor starts to whine.*
+-> Is there a cool setting?
+    Haunted Hair Dryer: *The switch moves to high.*
+-> See you around.
+===
+
+title: hall_barrow_sewing_machine
+---
+Haunted Sewing Machine: *The handwheel turns by itself.*
+-> Can you mend my shirt?
+    Haunted Sewing Machine: *The needle swivels toward you.*
+-> Never mind.
+===
+
 title: hall_barrow_wight
 ---
 Barrow Wight: The King is receiving visitors. If you brought him a gift, put it with the others.

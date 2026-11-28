@@ -1152,6 +1152,16 @@
             move_style: Walk,
             melee: Some(Swipe(windup_s: 0.52, active_s: 0.26, recover_s: 0.65, damage: 2, reach_px: 34.0)),
         ),
+        // The dryer skims along the floor and directs a heated stream forward.
+        "barrow_hair_dryer_blast": (
+            move_style: Walk,
+            melee: Some(Swipe(windup_s: 0.52, active_s: 0.52, recover_s: 0.52, damage: 2, reach_px: 92.0)),
+        ),
+        // The machine winds its handwheel, then jabs with a tethered needle.
+        "barrow_sewing_machine_jab": (
+            move_style: Walk,
+            melee: Some(Swipe(windup_s: 0.52, active_s: 0.26, recover_s: 0.65, damage: 2, reach_px: 75.0)),
+        ),
         "fantasy_bellback_charge": (
             move_style: Walk,
             melee: Some(Lunge(windup_s: 0.65, active_s: 0.22, recover_s: 0.90, damage: 3, reach_px: 42.0, step_px: 0.0, rush_px: 92.0)),
@@ -1561,11 +1571,6 @@
         "crag_ibex_charge": (
             move_style: Walk,
             melee: Some(Lunge(windup_s: 0.65, active_s: 0.2, recover_s: 0.7, damage: 1, reach_px: 36.0, step_px: 0.0, rush_px: 90.0)),
-        ),
-        // The treant plants its roots before a long branch sweep.
-        "treant_branch_sweep": (
-            move_style: WalkHeavy,
-            melee: Some(Swipe(windup_s: 0.84, active_s: 0.24, recover_s: 0.92, damage: 3, reach_px: 76.0, armored: true)),
         ),
         // The cockatrice spreads its wings before a fast snap.
         "cockatrice_snap": (
@@ -7252,6 +7257,40 @@
             max_health: Some(4),
             tags: ["enemy", "undead", "barrow", "construct"],
             fallback_dialogue: ["The dial clicks from off to pulse."],
+        ),
+        "barrow_hair_dryer": (
+            display_name: "Haunted Hair Dryer",
+            hall_dialogue_id: Some("hall_barrow_hair_dryer"),
+            manifest: "sprites/barrow_hair_dryer_spritesheet.ron",
+            tier: MainHall,
+            body_kind: Standard,
+            standing_height: Some(62.0),
+            default_action_set: "barrow_hair_dryer_blast",
+            locomotion: Some((run_speed: 84.0, move_style: Walk)),
+            autonomous_profile: Some((template: MeleeBrute, aggro_radius: 310.0, attack_range: 78.0,
+                patrol_effort: 0.35, chase_effort: 0.7, attack_cooldown_s: 1.05,
+                retreat_after_swing_s: 0.25, shares_sightings: false,
+                tactics: (notice_s: 0.42, waits_its_turn: true))),
+            max_health: Some(3),
+            tags: ["enemy", "undead", "barrow", "construct"],
+            fallback_dialogue: ["The motor starts to whine."],
+        ),
+        "barrow_sewing_machine": (
+            display_name: "Haunted Sewing Machine",
+            hall_dialogue_id: Some("hall_barrow_sewing_machine"),
+            manifest: "sprites/barrow_sewing_machine_spritesheet.ron",
+            tier: MainHall,
+            body_kind: Standard,
+            standing_height: Some(72.0),
+            default_action_set: "barrow_sewing_machine_jab",
+            locomotion: Some((run_speed: 68.0, move_style: Walk)),
+            autonomous_profile: Some((template: MeleeBrute, aggro_radius: 300.0, attack_range: 61.0,
+                patrol_effort: 0.3, chase_effort: 0.65, attack_cooldown_s: 1.1,
+                retreat_after_swing_s: 0.35, shares_sightings: false,
+                tactics: (notice_s: 0.45, waits_its_turn: true))),
+            max_health: Some(4),
+            tags: ["enemy", "undead", "barrow", "construct"],
+            fallback_dialogue: ["The handwheel turns by itself."],
         ),
         // The burial guard can take a light hit while it lifts the maul.
         "barrow_wight": (
@@ -17300,33 +17339,6 @@
             max_health: Some(3),
             tags: ["enemy", "animal", "quadruped", "fantasy", "mountain"],
             barks: (hall: ["*a sharp snort*"], idle: ["*it scrapes a hoof against the stone*"], provoked: ["*a sharp snort*"], on_hit: ["Maa!"]),
-        ),
-        // A slow, heavy forest monster with a long branch attack.
-        "treant": (
-            sprite_tuning: Some((collision_scale: 1.0, frame_sample_inset: 1)),
-            display_name: "Treant",
-            manifest: "sprites/treant_spritesheet.ron",
-            tier: MainHall,
-            body_kind: Standard,
-            standing_height: Some(108.0),
-            composition: None,
-            default_action_set: "treant_branch_sweep",
-            locomotion: Some((run_speed: 84.0, move_style: WalkHeavy)),
-            abilities: Some([Walk, Attack]),
-            autonomous_profile: Some((
-                template: MeleeBrute,
-                aggro_radius: 410.0,
-                attack_range: 70.0,
-                patrol_effort: 0.30,
-                chase_effort: 0.78,
-                shares_sightings: false,
-                attack_cooldown_s: 0.9,
-                tactics: (notice_s: 0.52),
-            )),
-            max_health: Some(12),
-            mass: Some(6.0),
-            tags: ["enemy", "fantasy", "monster", "treant", "plant", "wood", "multileg", "rooted"],
-            cast: (importance: Background, roles: {"encounter": ["mob"]}),
         ),
         // A ground monster with a long neck, bat wings, and a snake tail.
         "cockatrice": (

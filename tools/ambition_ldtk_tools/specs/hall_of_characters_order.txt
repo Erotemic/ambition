@@ -153,6 +153,10 @@ crag_ibex
 cockatrice
 bugbear
 barrow_toaster
+barrow_vacuum
+barrow_blender
+barrow_hair_dryer
+barrow_sewing_machine
 barrow_wight
 barrow_shambler
 barrow_crawler

@@ -86,7 +86,6 @@ fn every_migrated_fighter_the_game_builds_swings_its_file_s_numbers() {
         let floor = match id {
             "player_robot_v2"
             | "npc_shock_warden"
-            | "treant"
             | "npc_evil_attack_hound"
             | "npc_evil_failed_prototype"
             | "npc_raptor_stalker"
@@ -94,7 +93,9 @@ fn every_migrated_fighter_the_game_builds_swings_its_file_s_numbers() {
             | "multi_armed_bandit"
             | "stereotyping"
             | "barrow_vacuum"
-            | "barrow_blender" => 1,
+            | "barrow_blender"
+            | "barrow_hair_dryer"
+            | "barrow_sewing_machine" => 1,
             _ => 20,
         };
         assert!(

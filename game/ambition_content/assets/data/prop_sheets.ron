@@ -14,6 +14,12 @@
     "household_toaster_left": (),
     "household_vacuum": (),
     "household_vacuum_left": (),
+    "household_blender": (),
+    "household_blender_left": (),
+    "household_hair_dryer": (),
+    "household_hair_dryer_left": (),
+    "household_sewing_machine": (),
+    "household_sewing_machine_left": (),
     // The gate network's parcel: the coins a death's fee took, where the body
     // was taken (`room_rules.ron`, `death_fee`). Drawn a little larger than
     // its box, as a pickup is.

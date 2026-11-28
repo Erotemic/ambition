@@ -160,7 +160,8 @@ pub fn run_visible() {
     // later -- as the profiler resource's own creation used to -- hides plugin
     // construction, which is the larger half of startup.
     ambition_platformer2d::dev_tools::profiling::note_process_start();
-    let card_view = std::env::args().any(|arg| arg == "--card-view");
+    let card_view = std::env::args().any(|arg| arg == "--card-view")
+        || std::env::var("AMBITION_CARD_VIEW").as_deref() == Ok("1");
     let headless = cli_force_headless()
         || cli_headless_acceptance_cycle()
         || cli_headless_ticks_requested()
@@ -171,7 +172,7 @@ pub fn run_visible() {
         } else {
             "this build needs the card_view Cargo feature"
         };
-        eprintln!("ambition_app: --card-view: {reason}");
+        eprintln!("ambition_app: side-on 2.5D: {reason}");
         std::process::exit(2);
     }
     if headless {
@@ -230,6 +231,9 @@ pub fn run_visible() {
 fn install_card_view(app: &mut App, start_in_card_view: bool) {
     use ambition_platformer2d::render::rendering::card_view::{CardViewMode, CardViewPlugin, CardViewSettings};
     let mode = if start_in_card_view { CardViewMode::SideOn } else { CardViewMode::Plane };
+    if start_in_card_view {
+        eprintln!("[renderer] gameplay=side-on");
+    }
     app.insert_resource(CardViewSettings::for_game(mode));
     app.add_plugins(CardViewPlugin);
     app.add_systems(PreUpdate, card_view_shortcuts.after(bevy::input::InputSystems));

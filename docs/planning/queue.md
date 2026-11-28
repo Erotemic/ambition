@@ -1438,16 +1438,20 @@ a working Python env.
   re-baselined (capability 10 -> 22, total 137 -> 153) with the new edges
   listed as conversions owed (two are mine: IR3's held-item capture and
   GATE-SPLIT's gate network).
-- Still open: `app_it` arms
-  `a_character_left_elsewhere_stays_there`, `a_home_body_is_built_for_a_seat`,
-  `a_cancelled_restore_changes_nothing`, `coop_friendly_fire`
-  (detached splash), `gnu_ton_fight` (hoof), `lightning_is_authored_in_rhai`
-  (jump), `neighbor_prefetch_prepares_rooms` and
-  `rollback_populated_timeline` (`ProjectileView` on replay). Also three
-  prose censuses owe verdicts for code added since their last reading:
-  multi-writer resources (18 rows), session-authority none-arms (about 30)
-  and sim-schedule `Local` memory (8). `test_library_media_publication` needs
+- Fixed the same day: `ProjectileView` is no longer a derived rollback row
+  (it rebuilds in `Update`; schema 555); a possessed body's home crosses to
+  the possessed body's arrival instead of dying outside the new room; the
+  lightning, prefetch, home-body and cancelled-restore fixtures placed
+  bodies where the room (or a fighter's own controller) moved them; the
+  multi-writer and sim-schedule `Local` censuses were re-read.
+- Still open: `app_it` arms `coop_friendly_fire` (detached splash) and
+  `gnu_ton_fight` (hoof); the session-authority none-arms census (about
+  30). `test_library_media_publication` and the swing-fighter patch need
   the sprite renderer at its pinned commit, which this VM has not fetched.
+- Open question: in `a_cancelled_restore_changes_nothing`, a teleport on the
+  tick a boss clear was read drew a contact hit from the boss at 40 HP while
+  the live world read it dead before and after. A resimulated tick after the
+  harness's `rebase_rollback_history` is the suspect, not measured.
 
 **Hosted-Smash and resource-census reds (red since 2026-11-26, recorded in
 [the binding transition](engine/contextual-binding-tables-transition.md#reds-after-the-transition-measured-2026-11-26);

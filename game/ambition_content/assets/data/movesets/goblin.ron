@@ -199,7 +199,7 @@
                             id: "tilt_forward",
                             display_name: None,
                             clip: (
-                                clip: "attack_side",
+                                clip: "slash",
                                 fallbacks: [
                                     "attack_side",
                                     "attack",
@@ -1339,7 +1339,7 @@
                                                     ],
                                                 }),
                                             )),
-                                            vfx: Some("slash_arc"),
+                                            vfx: None,
                                             hit_sfx: Some("enemy.goblin.hit"),
                                         ),
                                     ],

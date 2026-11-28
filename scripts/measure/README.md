@@ -11,6 +11,19 @@ capture. It uses no physical audio device. See the
 
 ## Matched 2D and 2.5D frame timing
 
+Run all four desktop baseline captures with one command.
+
+```bash
+scripts/measure/benchmark_desktop_renderers.sh
+```
+
+The script builds an optimized capture tool without Tracy. It times both
+renderers in the Hall of Characters and Math Town Street at Medium and
+1280×720. Pass a different size such as `1920x1080` to change all four captures.
+The output directory has a summary, the adapter logs, the frame times, and one
+image per run. The captures start in each room and render offscreen with one
+simulation tick per frame.
+
 Build `capture_scene` once. Run each view with the same room, target size,
 quality, and tick range. Use one process at a time.
 

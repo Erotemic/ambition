@@ -85,26 +85,32 @@
             (Rest, (
                 frame_count: 10,
                 duration_secs: 0.11,
+                source: Some("rest"),
             )),
             (FloorSlam, (
                 frame_count: 10,
                 duration_secs: 0.072,
+                source: Some("hand_slam"),
             )),
             (SideSweep, (
                 frame_count: 10,
                 duration_secs: 0.065,
+                source: Some("hand_sweep"),
             )),
             (SpikeHalo, (
                 frame_count: 9,
                 duration_secs: 0.09,
+                source: Some("head_down"),
             )),
             (Hit, (
                 frame_count: 6,
                 duration_secs: 0.08,
+                source: Some("hit"),
             )),
             (Death, (
                 frame_count: 10,
                 duration_secs: 0.105,
+                source: Some("death"),
             )),
         ],
         collision_scale: 4.5,
@@ -128,26 +134,32 @@
             (Rest, (
                 frame_count: 10,
                 duration_secs: 0.11,
+                source: Some("rest"),
             )),
             (FloorSlam, (
                 frame_count: 10,
                 duration_secs: 0.072,
+                source: Some("hand_slam"),
             )),
             (SideSweep, (
                 frame_count: 10,
                 duration_secs: 0.065,
+                source: Some("hand_sweep"),
             )),
             (SpikeHalo, (
                 frame_count: 9,
                 duration_secs: 0.09,
+                source: Some("head_down"),
             )),
             (Hit, (
                 frame_count: 6,
                 duration_secs: 0.08,
+                source: Some("hit"),
             )),
             (Death, (
                 frame_count: 10,
                 duration_secs: 0.105,
+                source: Some("death"),
             )),
         ],
         // Drawn as its character is (`WorldPerPixel(1.3)`): 680 px x 1.3 =
@@ -181,26 +193,32 @@
             (Rest, (
                 frame_count: 10,
                 duration_secs: 0.11,
+                source: Some("rest"),
             )),
             (FloorSlam, (
                 frame_count: 8,
                 duration_secs: 0.07,
+                source: Some("point"),
             )),
             (SideSweep, (
                 frame_count: 10,
                 duration_secs: 0.08,
+                source: Some("conduct"),
             )),
             (SpikeHalo, (
                 frame_count: 8,
                 duration_secs: 0.08,
+                source: Some("invoke"),
             )),
             (Hit, (
                 frame_count: 6,
                 duration_secs: 0.08,
+                source: Some("hit"),
             )),
             (Death, (
                 frame_count: 10,
                 duration_secs: 0.105,
+                source: Some("death"),
             )),
         ],
         collision_scale: 1.687,
@@ -223,51 +241,62 @@
             (Rest, (
                 frame_count: 10,
                 duration_secs: 0.12,
+                source: Some("rest"),
             )),
             (FloorSlam, (
                 frame_count: 8,
                 duration_secs: 0.062,
+                source: Some("floor_slam"),
             )),
             (SideSweep, (
                 frame_count: 11,
                 duration_secs: 0.06,
+                source: Some("side_sweep"),
             )),
             (SpikeHalo, (
                 frame_count: 8,
                 duration_secs: 0.06,
+                source: Some("spike_halo"),
             )),
             (Hit, (
                 frame_count: 5,
                 duration_secs: 0.048,
+                source: Some("hit"),
             )),
             (Death, (
                 frame_count: 7,
                 duration_secs: 0.074,
+                source: Some("death"),
             )),
             // talk
             (Rest, (
                 frame_count: 8,
                 duration_secs: 0.14,
+                source: Some("talk"),
             )),
             // mic_sing: the riff's tell
             (Rest, (
                 frame_count: 8,
                 duration_secs: 0.11,
+                source: Some("mic_sing"),
             )),
             // mic_point: the feedback's tell
             (Rest, (
                 frame_count: 6,
                 duration_secs: 0.08,
+                source: Some("mic_point"),
             )),
             // mic_call: he calls Geppetto in
             (Rest, (
                 frame_count: 6,
                 duration_secs: 0.09,
+                source: Some("mic_call"),
             )),
             // mic_encore: he calls Clause and Wren in
             (Rest, (
                 frame_count: 8,
                 duration_secs: 0.09,
+                source: Some("mic_encore"),
             )),
         ],
         collision_scale: 1.48,
@@ -291,30 +320,37 @@
             (Rest, (
                 frame_count: 8,
                 duration_secs: 0.12,
+                source: Some("rest"),
             )),
             (FloorSlam, (
                 frame_count: 7,
                 duration_secs: 0.082,
+                source: Some("floor_slam"),
             )),
             (SideSweep, (
                 frame_count: 7,
                 duration_secs: 0.072,
+                source: Some("side_sweep"),
             )),
             (SpikeHalo, (
                 frame_count: 8,
                 duration_secs: 0.092,
+                source: Some("spike_halo"),
             )),
             (DashEcho, (
                 frame_count: 7,
                 duration_secs: 0.062,
+                source: Some("dash_echo"),
             )),
             (Hit, (
                 frame_count: 5,
                 duration_secs: 0.09,
+                source: Some("hit"),
             )),
             (Death, (
                 frame_count: 8,
                 duration_secs: 0.11,
+                source: Some("death"),
             )),
         ],
         collision_scale: 1.6,
@@ -334,30 +370,37 @@
             (Rest, (
                 frame_count: 8,
                 duration_secs: 0.12,
+                source: Some("rest"),
             )),
             (FloorSlam, (
                 frame_count: 7,
                 duration_secs: 0.082,
+                source: Some("floor_slam"),
             )),
             (SideSweep, (
                 frame_count: 7,
                 duration_secs: 0.072,
+                source: Some("side_sweep"),
             )),
             (SpikeHalo, (
                 frame_count: 8,
                 duration_secs: 0.092,
+                source: Some("spike_halo"),
             )),
             (DashEcho, (
                 frame_count: 7,
                 duration_secs: 0.062,
+                source: Some("dash_echo"),
             )),
             (Hit, (
                 frame_count: 5,
                 duration_secs: 0.09,
+                source: Some("hit"),
             )),
             (Death, (
                 frame_count: 8,
                 duration_secs: 0.11,
+                source: Some("death"),
             )),
         ],
         collision_scale: 1.6,
@@ -374,30 +417,37 @@
             (Rest, (
                 frame_count: 8,
                 duration_secs: 0.12,
+                source: Some("rest"),
             )),
             (FloorSlam, (
                 frame_count: 7,
                 duration_secs: 0.082,
+                source: Some("floor_slam"),
             )),
             (SideSweep, (
                 frame_count: 7,
                 duration_secs: 0.072,
+                source: Some("side_sweep"),
             )),
             (SpikeHalo, (
                 frame_count: 8,
                 duration_secs: 0.092,
+                source: Some("spike_halo"),
             )),
             (DashEcho, (
                 frame_count: 7,
                 duration_secs: 0.062,
+                source: Some("dash_echo"),
             )),
             (Hit, (
                 frame_count: 5,
                 duration_secs: 0.09,
+                source: Some("hit"),
             )),
             (Death, (
                 frame_count: 8,
                 duration_secs: 0.11,
+                source: Some("death"),
             )),
         ],
         collision_scale: 1.6,
@@ -421,26 +471,32 @@
             (Rest, (
                 frame_count: 6,
                 duration_secs: 0.11,
+                source: Some("rest"),
             )),
             (DashEcho, (
                 frame_count: 6,
                 duration_secs: 0.09,
+                source: Some("thrust"),
             )),
             (FloorSlam, (
                 frame_count: 6,
                 duration_secs: 0.09,
+                source: Some("bite"),
             )),
             (SpikeHalo, (
                 frame_count: 6,
                 duration_secs: 0.088,
+                source: Some("slash"),
             )),
             (Hit, (
                 frame_count: 4,
                 duration_secs: 0.08,
+                source: Some("hit"),
             )),
             (Death, (
                 frame_count: 8,
                 duration_secs: 0.105,
+                source: Some("death"),
             )),
         ],
         collision_scale: 1.9,
@@ -504,38 +560,47 @@
             (Rest, (
                 frame_count: 6,
                 duration_secs: 0.14,
+                source: Some("idle"),
             )),
             (DashEcho, (
                 frame_count: 8,
                 duration_secs: 0.09,
+                source: Some("walk"),
             )),
             (FloorSlam, (
                 frame_count: 8,
                 duration_secs: 0.08,
+                source: Some("charge"),
             )),
             (SideSweep, (
                 frame_count: 7,
                 duration_secs: 0.08,
+                source: Some("bite"),
             )),
             (SpikeHalo, (
                 frame_count: 6,
                 duration_secs: 0.1,
+                source: Some("roar"),
             )),
             (SideSweep, (
                 frame_count: 7,
                 duration_secs: 0.08,
+                source: Some("tail_swipe"),
             )),
             (FloorSlam, (
                 frame_count: 6,
                 duration_secs: 0.09,
+                source: Some("stomp"),
             )),
             (Hit, (
                 frame_count: 4,
                 duration_secs: 0.09,
+                source: Some("hurt"),
             )),
             (Death, (
                 frame_count: 8,
                 duration_secs: 0.11,
+                source: Some("death"),
             )),
         ],
         collision_scale: 1.6,
@@ -560,51 +625,61 @@
             (Rest, (
                 frame_count: 8,
                 duration_secs: 0.12,
+                source: Some("idle"),
             )),
             // walk
             (DashEcho, (
                 frame_count: 8,
                 duration_secs: 0.11,
+                source: Some("walk"),
             )),
             // attack_side: the graph-cut slash
             (SideSweep, (
                 frame_count: 16,
                 duration_secs: 0.06,
+                source: Some("attack_side"),
             )),
             // ortho_slash: the Gram-Schmidt double slash
             (FloorSlam, (
                 frame_count: 16,
                 duration_secs: 0.06,
+                source: Some("ortho_slash"),
             )),
             // vanish
             (DashEcho, (
                 frame_count: 8,
                 duration_secs: 0.08,
+                source: Some("vanish"),
             )),
             // enrage
             (SpikeHalo, (
                 frame_count: 10,
                 duration_secs: 0.09,
+                source: Some("enrage"),
             )),
             // turn
             (Rest, (
                 frame_count: 8,
                 duration_secs: 0.07,
+                source: Some("turn"),
             )),
             // edge_volley
             (SpikeHalo, (
                 frame_count: 12,
                 duration_secs: 0.07,
+                source: Some("edge_volley"),
             )),
             // hurt
             (Hit, (
                 frame_count: 3,
                 duration_secs: 0.09,
+                source: Some("hurt"),
             )),
             // death
             (Death, (
                 frame_count: 12,
                 duration_secs: 0.11,
+                source: Some("death"),
             )),
         ],
         collision_scale: 1.0,
@@ -701,166 +776,207 @@
             (Rest, (
                 frame_count: 16,
                 duration_secs: 0.09,
+                source: Some("idle"),
             )),
             (DashEcho, (
                 frame_count: 16,
                 duration_secs: 0.075,
+                source: Some("walk"),
             )),
             (DashEcho, (
                 frame_count: 16,
                 duration_secs: 0.052,
+                source: Some("prowl"),
             )),
             (DashEcho, (
                 frame_count: 16,
                 duration_secs: 0.043,
+                source: Some("run"),
             )),
             (Rest, (
                 frame_count: 10,
                 duration_secs: 0.06,
+                source: Some("jump"),
             )),
             (Rest, (
                 frame_count: 10,
                 duration_secs: 0.06,
+                source: Some("fall"),
             )),
             (Rest, (
                 frame_count: 8,
                 duration_secs: 0.07,
+                source: Some("land_hard"),
             )),
             (Rest, (
                 frame_count: 12,
                 duration_secs: 0.055,
+                source: Some("rake_tell"),
             )),
             (SideSweep, (
                 frame_count: 9,
                 duration_secs: 0.033,
+                source: Some("rake_a"),
             )),
             (Rest, (
                 frame_count: 9,
                 duration_secs: 0.033,
+                source: Some("rake_b"),
             )),
             (Rest, (
                 frame_count: 8,
                 duration_secs: 0.055,
+                source: Some("rake_c"),
             )),
             (Rest, (
                 frame_count: 10,
                 duration_secs: 0.05,
+                source: Some("rake_recover"),
             )),
             (Rest, (
                 frame_count: 14,
                 duration_secs: 0.07,
+                source: Some("hammer_tell"),
             )),
             (FloorSlam, (
                 frame_count: 9,
                 duration_secs: 0.033,
+                source: Some("hammer_slam"),
             )),
             (Rest, (
                 frame_count: 8,
                 duration_secs: 0.08,
+                source: Some("hammer_stuck"),
             )),
             (Rest, (
                 frame_count: 10,
                 duration_secs: 0.04,
+                source: Some("hammer_pull"),
             )),
             (Rest, (
                 frame_count: 12,
                 duration_secs: 0.06,
+                source: Some("lunge_tell"),
             )),
             (Rest, (
                 frame_count: 9,
                 duration_secs: 0.04,
+                source: Some("lunge"),
             )),
             (Rest, (
                 frame_count: 12,
                 duration_secs: 0.035,
+                source: Some("lunge_skid"),
             )),
             (Rest, (
                 frame_count: 9,
                 duration_secs: 0.04,
+                source: Some("bound_rise"),
             )),
             (Rest, (
                 frame_count: 7,
                 duration_secs: 0.04,
+                source: Some("bound_wall"),
             )),
             (Rest, (
                 frame_count: 8,
                 duration_secs: 0.03,
+                source: Some("bound_dive"),
             )),
             (Rest, (
                 frame_count: 12,
                 duration_secs: 0.09,
+                source: Some("winded"),
             )),
             (Rest, (
                 frame_count: 12,
                 duration_secs: 0.067,
+                source: Some("howl_tell"),
             )),
             (Rest, (
                 frame_count: 12,
                 duration_secs: 0.07,
+                source: Some("howl"),
             )),
             (SpikeHalo, (
                 frame_count: 12,
                 duration_secs: 0.1,
+                source: Some("taunt"),
             )),
             (Rest, (
                 frame_count: 10,
                 duration_secs: 0.06,
+                source: Some("galvanize_tell"),
             )),
             (Rest, (
                 frame_count: 12,
                 duration_secs: 0.04,
+                source: Some("galvanize"),
             )),
             (Rest, (
                 frame_count: 12,
                 duration_secs: 0.053,
+                source: Some("lash_tell"),
             )),
             (Rest, (
                 frame_count: 9,
                 duration_secs: 0.04,
+                source: Some("lash"),
             )),
             (Rest, (
                 frame_count: 16,
                 duration_secs: 0.11,
+                source: Some("flatline"),
             )),
             (Rest, (
                 frame_count: 12,
                 duration_secs: 0.033,
+                source: Some("recharge"),
             )),
             (Rest, (
                 frame_count: 14,
                 duration_secs: 0.07,
+                source: Some("awaken"),
             )),
             (Rest, (
                 frame_count: 12,
                 duration_secs: 0.033,
+                source: Some("shock"),
             )),
             (Hit, (
                 frame_count: 9,
                 duration_secs: 0.04,
+                source: Some("hit"),
             )),
             (Death, (
                 frame_count: 28,
                 duration_secs: 0.09,
+                source: Some("death"),
             )),
             (Rest, (
                 frame_count: 12,
                 duration_secs: 0.12,
+                source: Some("throne_dead"),
             )),
             (Rest, (
                 frame_count: 20,
                 duration_secs: 0.085,
+                source: Some("throne_wake"),
             )),
             (Rest, (
                 frame_count: 10,
                 duration_secs: 0.08,
+                source: Some("serum_tell"),
             )),
             (Rest, (
                 frame_count: 10,
                 duration_secs: 0.08,
+                source: Some("serum_inject"),
             )),
             (Rest, (
                 frame_count: 20,
                 duration_secs: 0.08,
+                source: Some("serum_surge"),
             )),
         ],
         collision_scale: 1.939,
@@ -1339,19 +1455,19 @@
         frame_width: 392,
         frame_height: 336,
         rows: [
-            (Rest, (frame_count: 8, duration_secs: 0.125)),
-            (Rest, (frame_count: 10, duration_secs: 0.09)),
-            (SideSweep, (frame_count: 8, duration_secs: 0.049)),
-            (Rest, (frame_count: 9, duration_secs: 0.095)),
-            (FloorSlam, (frame_count: 8, duration_secs: 0.051)),
-            (Rest, (frame_count: 10, duration_secs: 0.105)),
-            (SpikeHalo, (frame_count: 10, duration_secs: 0.054)),
-            (Hit, (frame_count: 5, duration_secs: 0.066)),
-            (Death, (frame_count: 18, duration_secs: 0.07)),
-            (Rest, (frame_count: 1, duration_secs: 0.25)),
-            (Rest, (frame_count: 12, duration_secs: 0.10)),
-            (FloorSlam, (frame_count: 8, duration_secs: 0.051)),
-            (Rest, (frame_count: 12, duration_secs: 0.08)),
+            (Rest, (frame_count: 8, duration_secs: 0.125, source: Some("idle"))),
+            (Rest, (frame_count: 10, duration_secs: 0.09, source: Some("hammer_lift"))),
+            (SideSweep, (frame_count: 8, duration_secs: 0.049, source: Some("side_sweep"))),
+            (Rest, (frame_count: 9, duration_secs: 0.095, source: Some("fault_coil"))),
+            (FloorSlam, (frame_count: 8, duration_secs: 0.051, source: Some("fault"))),
+            (Rest, (frame_count: 10, duration_secs: 0.105, source: Some("shed_tell"))),
+            (SpikeHalo, (frame_count: 10, duration_secs: 0.054, source: Some("shed"))),
+            (Hit, (frame_count: 5, duration_secs: 0.066, source: Some("hit"))),
+            (Death, (frame_count: 18, duration_secs: 0.07, source: Some("death"))),
+            (Rest, (frame_count: 1, duration_secs: 0.25, source: Some("death_idle"))),
+            (Rest, (frame_count: 12, duration_secs: 0.10, source: Some("split_tell"))),
+            (FloorSlam, (frame_count: 8, duration_secs: 0.051, source: Some("split"))),
+            (Rest, (frame_count: 12, duration_secs: 0.08, source: Some("core_open"))),
         ],
         // The 208 px body in the 336 px frame aligns with the 136 px placement.
         collision_scale: 1.4844,

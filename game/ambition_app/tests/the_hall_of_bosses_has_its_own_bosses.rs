@@ -178,7 +178,7 @@ fn the_barrow_king_door_leads_to_practice_and_back() {
 
 #[test]
 fn mother_lodes_hall_door_and_switch_use_its_practice_placement() {
-    use crate::common::walk::{Pad, Walker as _, walk_through};
+    use crate::common::walk::{Pad, Press, Walker as _, walk_through, walk_to};
 
     const PRACTICE: &str = "hall.mother_lode";
     const STORY: &str = "elemental_mine.mother_lode";
@@ -192,14 +192,24 @@ fn mother_lodes_hall_door_and_switch_use_its_practice_placement() {
         let mut bosses = world.query::<&BossConfig>();
         assert!(bosses.iter(world).any(|boss| boss.id == PRACTICE && boss.practice));
         walk_through(&mut pad, HALL).expect("return from the practice cavern");
+        let switch = switch_center(pad.world_mut(), SWITCH);
+        walk_to(&mut pad, switch).expect("walk to Mother Lode's switch");
     }
 
+    let flip = |sim: &mut Platformer2dSimHarness| {
+        let mut pad = Pad::new(sim);
+        pad.step(Press::default());
+        pad.step(Press { interact: true, ..Press::default() });
+        for _ in 0..5 {
+            pad.step(Press::default());
+        }
+    };
     assert!(shown(&mut sim, SWITCH));
-    press(&mut sim, SWITCH);
+    flip(&mut sim);
     assert!(!shown(&mut sim, SWITCH));
     assert_eq!(boss_record(&sim, PRACTICE), "Cleared");
     assert_eq!(boss_record(&sim, STORY), "Untouched");
-    press(&mut sim, SWITCH);
+    flip(&mut sim);
     assert!(shown(&mut sim, SWITCH));
     assert_eq!(boss_record(&sim, PRACTICE), "Untouched");
 }
@@ -246,21 +256,22 @@ fn shown(sim: &mut Platformer2dSimHarness, id: &str) -> bool {
         .switch_on
 }
 
+fn switch_center(world: &mut bevy::prelude::World, id: &str) -> ambition_platformer2d::engine_core::Vec2 {
+    world
+        .query::<(
+            &ambition_platformer2d::encounter::switches::SwitchFeature,
+            &ambition_platformer2d::engine_core::geometry::CenteredAabb,
+        )>()
+        .iter(world)
+        .find(|(feature, _)| feature.activation.id == id)
+        .map(|(_, aabb)| aabb.center)
+        .unwrap_or_else(|| panic!("the hall authors {id}"))
+}
+
 /// Stand on the switch and press Interact once, the way a player does.
 fn press(sim: &mut Platformer2dSimHarness, id: &str) {
-    let at = {
-        let world = sim.world_mut();
-        world
-            .query::<(
-                &ambition_platformer2d::encounter::switches::SwitchFeature,
-                &ambition_platformer2d::engine_core::geometry::CenteredAabb,
-            )>()
-            .iter(world)
-            .find(|(feature, _)| feature.activation.id == id)
-            .map(|(_, aabb)| (aabb.center.x, aabb.center.y))
-            .unwrap_or_else(|| panic!("the hall authors {id}"))
-    };
-    sim.teleport_player(at);
+    let at = switch_center(sim.world_mut(), id);
+    sim.teleport_player((at.x, at.y));
     sim.step(crate::common::base());
     sim.step(AgentAction {
         interact: true,

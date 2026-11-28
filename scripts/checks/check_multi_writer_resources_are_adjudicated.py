@@ -222,6 +222,7 @@ BASELINE: dict[str, tuple[str, ...]] = {
         "game/ambition_app/src/dev/frame_step.rs",
     ),
     "BagChangesSinceCheckpoint": (
+        "crates/ambition_platformer2d_items/src/committed_bag.rs",
         "crates/ambition_platformer2d_items/src/inventory.rs",
         "crates/ambition_platformer2d_items/src/narrative.rs",
         "crates/ambition_platformer2d_items/src/pickup/minted_horizon.rs",
@@ -260,50 +261,52 @@ BASELINE: dict[str, tuple[str, ...]] = {
         "game/ambition_app/src/dev/portal_inspector.rs",
     ),
     "ExtensionOutbox": (
+        # The world domain (SCRIPT C3, 2026-11-20): it owns `world_values` in
+        # the save and answers and announces its writes like every action owner.
         "crates/ambition_abilities/src/extension.rs",
         "crates/ambition_abilities/src/group.rs",
         "crates/ambition_abilities/src/module_entity.rs",
+        "crates/ambition_abilities/src/observer_slow.rs",
+        "crates/ambition_abilities/src/pending_transit.rs",
         "crates/ambition_abilities/src/ride.rs",
         "crates/ambition_boss_encounter/src/conduct.rs",
         "crates/ambition_boss_encounter/src/conduct/wear.rs",
         "crates/ambition_boss_encounter/src/extension.rs",
         "crates/ambition_combat/src/extension.rs",
         "crates/ambition_combat/src/extension/blast.rs",
+        "crates/ambition_combat/src/extension/body_query.rs",
         "crates/ambition_combat/src/extension/contact.rs",
         "crates/ambition_combat/src/extension/reaction.rs",
         "crates/ambition_combat/src/extension/special.rs",
         "crates/ambition_combat/src/extension/status.rs",
         "crates/ambition_combat/src/extension/think.rs",
-        "crates/ambition_extension_host/src/exec.rs",
-        "crates/ambition_portal2d/src/extension.rs",
-        "crates/ambition_abilities/src/pending_transit.rs",
-        "crates/ambition_combat/src/extension/body_query.rs",
         "crates/ambition_combat/src/projectile_spawn/extension.rs",
+        "crates/ambition_extension_host/src/exec.rs",
         "crates/ambition_platformer2d_items/src/inventory.rs",
         "crates/ambition_platformer2d_runtime/src/action_replies.rs",
         "crates/ambition_platformer2d_runtime/src/actor_creation.rs",
         "crates/ambition_platformer2d_runtime/src/behavior_events.rs",
         "crates/ambition_platformer2d_runtime/src/breakable_creation.rs",
         "crates/ambition_platformer2d_runtime/src/contact_consumption.rs",
+        "crates/ambition_platformer2d_runtime/src/mechanism_creation.rs",
         "crates/ambition_platformer2d_runtime/src/object_behaviors.rs",
         "crates/ambition_platformer2d_runtime/src/story_script.rs",
         "crates/ambition_platformer2d_runtime/src/world_posts.rs",
-        "crates/ambition_abilities/src/observer_slow.rs",
-        # The world domain (SCRIPT C3, 2026-11-20): it owns `world_values` in
-        # the save and answers and announces its writes like every action owner.
         "crates/ambition_platformer2d_runtime/src/world_values.rs",
+        "crates/ambition_portal2d/src/extension.rs",
     ),
     "BrokenBricks": (
         "game/ambition_demo_mary_o/src/bricks.rs",
         "game/ambition_demo_mary_o/src/castle_end.rs",
     ),
     "AmbitionGameSave": (
+        # The world domain (SCRIPT C3, 2026-11-20): it owns `world_values` in
+        # the save and answers and announces its writes like every action owner.
         "crates/ambition_boss_encounter/src/life_switch.rs",
         "crates/ambition_boss_encounter/src/retraction.rs",
         "crates/ambition_boss_encounter/src/systems.rs",
         "crates/ambition_encounter/src/switches.rs",
         "crates/ambition_encounter_features/src/systems.rs",
-        "crates/ambition_game_shell/src/session.rs",
         "crates/ambition_menu/src/map/systems.rs",
         "crates/ambition_persistence/src/npc_provocation.rs",
         "crates/ambition_persistence/src/quest/registry.rs",
@@ -311,33 +314,31 @@ BASELINE: dict[str, tuple[str, ...]] = {
         "crates/ambition_platformer2d_actor/src/body/life.rs",
         "crates/ambition_platformer2d_items/src/encounter_rewards.rs",
         "crates/ambition_platformer2d_items/src/persist.rs",
-        "crates/ambition_platformer2d_items/src/pickup/minted_horizon.rs",
         "crates/ambition_platformer2d_runtime/src/cutscene.rs",
         "crates/ambition_platformer2d_runtime/src/effect_bus.rs",
         "crates/ambition_platformer2d_runtime/src/module_save_road.rs",
+        "crates/ambition_platformer2d_runtime/src/world_values.rs",
         "crates/ambition_platformer2d_session/src/durable_horizon.rs",
+        "crates/ambition_platformer2d_session/src/fact_horizon.rs",
         "crates/ambition_platformer2d_session/src/reset/mod.rs",
-        "crates/ambition_platformer2d_session/src/rooms/gate_network.rs",
         "crates/ambition_shrine/src/lib.rs",
         "game/ambition_app_tools/src/bin/capture_scene.rs",
         "game/ambition_content/src/bosses/cut_rope/mod.rs",
         "game/ambition_content/src/encounters.rs",
+        "game/ambition_content/src/gate_network.rs",
         "game/ambition_content/src/quest.rs",
-        "crates/ambition_platformer2d_session/src/fact_horizon.rs",
-        # The world domain (SCRIPT C3, 2026-11-20): it owns `world_values` in
-        # the save and answers and announces its writes like every action owner.
-        "crates/ambition_platformer2d_runtime/src/world_values.rs",
     ),
     "GameAssets": (
         "crates/ambition_platformer2d/src/game_assets/mod.rs",
         "crates/ambition_platformer2d/src/game_assets/sheets.rs",
-        "crates/ambition_platformer2d_assets/src/materialization/mod.rs",
-        "crates/ambition_platformer2d_assets/src/character_sprites/rigged.rs",
-        "crates/ambition_render/src/rendering/parallax.rs",
-        "game/ambition_app/src/app/setup_systems.rs",
-        "game/ambition_app/src/app/startup_loading.rs",
         "crates/ambition_platformer2d/src/world_flow/parallax_residency.rs",
         "crates/ambition_platformer2d/src/world_flow/room_transition_assets.rs",
+        "crates/ambition_platformer2d_assets/src/character_sprites/rigged.rs",
+        "crates/ambition_platformer2d_assets/src/materialization/mod.rs",
+        "crates/ambition_render/src/rendering/parallax.rs",
+        "crates/ambition_render/src/rendering/world.rs",
+        "game/ambition_app/src/app/setup_systems.rs",
+        "game/ambition_app/src/app/startup_loading.rs",
     ),
     "GameplayBanner": (
         (
@@ -358,14 +359,15 @@ BASELINE: dict[str, tuple[str, ...]] = {
     "OwnedItems": (
         "crates/ambition_held_items/src/lib.rs",
         "crates/ambition_platformer2d_items/src/chests.rs",
-        "crates/ambition_platformer2d_items/src/pickups.rs",
+        "crates/ambition_platformer2d_items/src/committed_bag.rs",
+        "crates/ambition_platformer2d_items/src/inventory.rs",
         "crates/ambition_platformer2d_items/src/narrative.rs",
         "crates/ambition_platformer2d_items/src/persist.rs",
         "crates/ambition_platformer2d_items/src/pickup/minted_horizon.rs",
+        "crates/ambition_platformer2d_items/src/pickups.rs",
         "crates/ambition_platformer2d_items/src/starting_bag.rs",
         "crates/ambition_platformer2d_runtime/src/world_schedule.rs",
         "game/ambition_content/src/quest.rs",
-        "crates/ambition_platformer2d_items/src/inventory.rs",
     ),
     "CausalRecording": (
         "crates/ambition_combat/src/causal.rs",
@@ -445,6 +447,7 @@ BASELINE: dict[str, tuple[str, ...]] = {
     ),
     "PendingLifecycleCommit": (
         "crates/ambition_hosted_world/src/lib.rs",
+        "crates/ambition_hosted_world/src/room_rollback.rs",
         "crates/ambition_platformer2d_rollback_ggrs/src/lifecycle_commit.rs",
         "crates/ambition_platformer2d_runtime/src/room_departure.rs",
         "crates/ambition_platformer2d_runtime/src/room_transition/commit.rs",
@@ -454,6 +457,7 @@ BASELINE: dict[str, tuple[str, ...]] = {
         "crates/ambition_platformer2d_session/src/party_travel.rs",
         "crates/ambition_platformer2d_session/src/rooms/passage.rs",
         "crates/ambition_platformer2d_session/src/rooms/systems.rs",
+        "crates/ambition_platformer2d_session/src/rooms/travel.rs",
         "crates/ambition_platformer2d_session/src/teardown.rs",
     ),
     "QuestRegistry": (
@@ -475,14 +479,13 @@ BASELINE: dict[str, tuple[str, ...]] = {
     ),
     "SeatRawFrames": (
         "crates/ambition_hosted_world/src/lib.rs",
+        "crates/ambition_hosted_world/src/prediction.rs",
         "crates/ambition_platformer2d/src/scripted_input.rs",
         "crates/ambition_platformer2d_actor/src/control/input_systems.rs",
         "crates/ambition_platformer2d_runtime/src/input.rs",
         "crates/ambition_platformer2d_runtime/src/input_drive.rs",
-        "crates/ambition_platformer2d_runtime/src/portal_seat.rs",
-        "game/ambition_app/src/app/sim_systems.rs",
-        "crates/ambition_hosted_world/src/prediction.rs",
         "crates/ambition_platformer2d_runtime/src/input_sampling.rs",
+        "game/ambition_app/src/app/sim_systems.rs",
     ),
     "BaseGravity": (
         "crates/ambition_platformer2d_shared_tangle/src/gravity.rs",
@@ -505,13 +508,12 @@ BASELINE: dict[str, tuple[str, ...]] = {
     "SlotControls": (
         "crates/ambition_hosted_world/src/lib.rs",
         "crates/ambition_platformer2d_actor/src/control/input_systems.rs",
-        "crates/ambition_platformer2d_runtime/src/input.rs",
+        "crates/ambition_platformer2d_actor/src/control/raw_publication.rs",
         "crates/ambition_platformer2d_rollback_ggrs/src/session.rs",
+        "crates/ambition_platformer2d_runtime/src/input.rs",
         "crates/ambition_platformer2d_runtime/src/input_drive.rs",
-        "crates/ambition_platformer2d_runtime/src/portal_seat.rs",
         "game/ambition_app/src/app/sim_systems.rs",
         "game/ambition_app_tools/src/bin/capture_scene.rs",
-        "crates/ambition_platformer2d_actor/src/control/raw_publication.rs",
     ),
     "SlotInteractionState": (
         "crates/ambition_platformer2d_actor/src/body_mode/mechanics/mod.rs",
@@ -566,6 +568,7 @@ BASELINE: dict[str, tuple[str, ...]] = {
     "BagSpendsSinceCheckpoint": (
         "crates/ambition_held_items/src/lib.rs",
         "crates/ambition_platformer2d_items/src/pickup/minted_horizon.rs",
+        "crates/ambition_platformer2d_items/src/pickups.rs",
         "crates/ambition_platformer2d_session/src/teardown.rs",
     ),
     "RewardGrantsSinceCheckpoint": (
@@ -575,6 +578,7 @@ BASELINE: dict[str, tuple[str, ...]] = {
         "crates/ambition_platformer2d_session/src/teardown.rs",
     ),
     "AuthoredOccurrences": (
+        "crates/ambition_breakables/src/consumption.rs",
         "crates/ambition_breakables/src/returns.rs",
         "crates/ambition_held_items/src/lib.rs",
         "crates/ambition_platformer2d_actor/src/body/direction.rs",
@@ -587,7 +591,7 @@ BASELINE: dict[str, tuple[str, ...]] = {
         "crates/ambition_platformer2d_session/src/durable_horizon.rs",
         "crates/ambition_platformer2d_session/src/teardown.rs",
         "crates/ambition_platformer2d_shared_tangle/src/lifecycle/continuity.rs",
-        "crates/ambition_breakables/src/consumption.rs",
+        "game/ambition_content/src/intro/workshop.rs",
     ),
     "CaptureProgress": (
         "crates/ambition_render/src/capture.rs",
@@ -633,9 +637,7 @@ BASELINE: dict[str, tuple[str, ...]] = {
     ),
     "AudioLibrary": (
         "crates/ambition_audio/src/catalog.rs",
-        "crates/ambition_audio/src/library.rs",
         "crates/ambition_audio/src/music/director/mod.rs",
-        "crates/ambition_platformer2d_audio/src/plugin.rs",
     ),
     "CharacterLoadDemand": (
         "crates/ambition_platformer2d_assets/src/materialization/mod.rs",
@@ -717,10 +719,11 @@ BASELINE: dict[str, tuple[str, ...]] = {
     ),
     "CutsceneTriggerQueue": (
         "crates/ambition_boss_encounter/src/systems.rs",
-        "crates/ambition_platformer2d_session/src/teardown.rs",
         "crates/ambition_platformer2d_runtime/src/cutscene.rs",
-        "game/ambition_demo_mary_o/src/castle_end.rs",
         "crates/ambition_platformer2d_runtime/src/story_script.rs",
+        "crates/ambition_platformer2d_session/src/teardown.rs",
+        "game/ambition_content/src/intro/workshop.rs",
+        "game/ambition_demo_mary_o/src/castle_end.rs",
     ),
     "GameplayTraceBuffer": (
         "crates/ambition_encounter_features/src/systems.rs",
@@ -733,9 +736,8 @@ BASELINE: dict[str, tuple[str, ...]] = {
         "game/ambition_app/src/app/dev_runtime.rs",
     ),
     "MusicPlaybackState": (
-        "crates/ambition_audio/src/library.rs",
         "crates/ambition_audio/src/music/director/mod.rs",
-        "crates/ambition_platformer2d_audio/src/plugin.rs",
+        "crates/ambition_audio/src/music/playback.rs",
     ),
     "NarrativeMusicRequest": (
         "crates/ambition_platformer2d_audio/src/plugin.rs",
@@ -874,12 +876,12 @@ BASELINE: dict[str, tuple[str, ...]] = {
         "crates/ambition_sim_harness/src/runtime.rs",
     ),
     "MobileTouchState": (
+        "crates/ambition_input/src/touch_device.rs",
         "crates/ambition_touch_input/src/bevy_plugin.rs",
-        "crates/ambition_touch_input/src/virtual_device.rs",
     ),
     "MusicDirectorState": (
         "crates/ambition_audio/src/music/director/mod.rs",
-        "crates/ambition_platformer2d_audio/src/plugin.rs",
+        "crates/ambition_audio/src/music/playback.rs",
     ),
     "MusicIntent": (
         "crates/ambition_platformer2d_audio/src/plugin.rs",
@@ -923,7 +925,7 @@ BASELINE: dict[str, tuple[str, ...]] = {
         "game/ambition_content/src/plugin.rs",
     ),
     "SaveOwner": (
-        "crates/ambition_game_shell/src/session.rs",
+        "crates/ambition_persistence/src/save.rs",
         "crates/ambition_platformer2d_session/src/durable_horizon.rs",
     ),
     "SaveRestored": (
@@ -1011,6 +1013,7 @@ BASELINE: dict[str, tuple[str, ...]] = {
         "game/ambition_content/src/autoplay.rs",
         "game/ambition_content/src/reload.rs",
         "game/ambition_demo_mary_o/src/autoplay.rs",
+        "game/ambition_demo_sanic/src/autoplay.rs",
     ),
     "DeclaredPoseWarps": (
         "crates/ambition_platformer2d_host/src/portal.rs",
@@ -1026,6 +1029,7 @@ BASELINE: dict[str, tuple[str, ...]] = {
     ),
     "PortalObserverViews": (
         "crates/ambition_render/src/rendering/camera.rs",
+        "crates/ambition_render/src/rendering/camera/portal_windows.rs",
         "game/ambition_app_tools/src/bin/capture_scene.rs",
     ),
     "ScriptedControls": (
@@ -1065,6 +1069,26 @@ BASELINE: dict[str, tuple[str, ...]] = {
         "crates/ambition_audio/src/bank_asset.rs",
         "crates/ambition_audio/src/spatial.rs",
     ),
+    "CardMeshes": (
+        "crates/ambition_render/src/rendering/card_view.rs",
+        "crates/ambition_render/src/rendering/card_view/labels.rs",
+    ),
+    "CardViewSettings": (
+        "game/ambition_app/src/app/cli.rs",
+        "game/ambition_app/src/dev/renderer_panel.rs",
+    ),
+    "LocalMenuPauseVotes": (
+        "crates/ambition_game_shell/src/pause_menu.rs",
+        "game/ambition_app/src/menu/lifecycle.rs",
+    ),
+    "MusicPlayback": (
+        "crates/ambition_audio/src/music/commands.rs",
+        "crates/ambition_audio/src/music/playback.rs",
+    ),
+    "PresentedViewFrames": (
+        "crates/ambition_render/src/rendering/camera.rs",
+        "game/ambition_app_tools/src/bin/capture_scene.rs",
+    ),
 }
 
 #: ⚠ `MovingPlatformSet` LEFT THIS POPULATION ON 2026-09-29 (OW1 cut 3b): it is
@@ -1092,9 +1116,9 @@ ADJUDICATED: dict[str, str] = {
     "PlatformerAuthoredCatalogRegistry": (
         "CORRECT -- REGISTRATION, THEN A PUBLISHED GENERATION (CONTENT-AS-DATA, "
         "2026-11-20). `provider/src/authoring.rs` registers each experience's "
-        "authored catalog fragments once, at App build. `ambition_content`'s "
+        "authored catalog fragments once, at App build. Ambition's content "
         "reload restates only Ambition's starting character, at the activation "
-        "of a content generation that changed `ambition_rules` "
+        "of a content generation that changed Ambition's rules "
         "(`publish_ambition_tuning`), never on the same tick as the build. The "
         "reader is session preparation (`prepare_platformer_content`), which "
         "must see the published generation's row; "
@@ -1130,6 +1154,7 @@ ADJUDICATED: dict[str, str] = {
         "exchange made; `minted_horizon.rs` forgets it at a checkpoint, keeps it "
         "through a restore and `retract_room`s it at a room's rewind; `teardown.rs` "
         "resets it at the session edge. ⇒ Nothing here is two owners of one fact."
+        " ⭐ 2026-11-28: `committed_bag.rs` (CW2) `record`s a held grant once the bag decides it on confirmation; a third recorder of the same kind, with no room because no room rewind takes it back."
     ),
     "PortalViewConeConfig": (
         "The host projects the user's Video > Portal Windows setting into `PortalViewConeConfig.tint`. "
@@ -1140,7 +1165,7 @@ ADJUDICATED: dict[str, str] = {
         "CORRECT — ONE REBUILDER AND ONE DECORATOR ORDERED AFTER IT. "
         "`rebuild_actor_anim_index` (anim_index) rebuilds every row each sim "
         "tick; `rebuild_passage_views` (passage_view) only edits the row of a "
-        "body in a door or gate passage (`frame_mut`: anim, clip, "
+        "body in a door or gate passage (`apply_passage`: anim, clip, "
         "`passage_look`) and never adds or removes a row. The sim_view plugin "
         "orders the decorator `.after(rebuild_actor_anim_index)`, so the "
         "rebuild cannot overwrite the passage look, and the next rebuild drops "
@@ -1159,6 +1184,7 @@ ADJUDICATED: dict[str, str] = {
         "(`ambition_content/src/reload.rs`) writes `Idle` once, when a content "
         "reload withdraws the profile that is running. It is the reload "
         "stopping a policy that no longer exists, not a third policy."
+        " ⭐ 2026-11-28: Sanic's `play_sanic` (`game/ambition_demo_sanic/src/autoplay.rs`) is the third game's policy, gated by `autoplay_is` on its two profiles, as the paragraph above predicted."
     ),
     "ScriptedControls": (
         "CORRECT — TWO ROADS THAT NO APP INSTALLS TOGETHER. `drive_autopilot` "
@@ -1199,7 +1225,7 @@ ADJUDICATED: dict[str, str] = {
         "the move."
     ),
     "PortalCameraContinuityHostView": (
-        "CORRECT — ONE SAMPLER AND ONE TOOL PIN AFTER IT. `camera_follow` "
+        "CORRECT — ONE SAMPLER AND ONE TOOL PIN AFTER IT. `present_view_frames` "
         "(render camera) samples the camera each frame; capture_scene's "
         "`apply_capture_snapshot` pins `current_center_world` to the capture's "
         "resolved centre, once the sampler has initialized the view. The "
@@ -1214,6 +1240,7 @@ ADJUDICATED: dict[str, str] = {
         "2026-10-21, so a capture drew each window for the follow camera's "
         "centre and not for the pinned one; it now pins each local view's own "
         "sample."
+        " ⭐ 2026-11-28: the sampler moved into `camera/portal_windows.rs` (`publish_portal_window_views`) beside `camera.rs`; one sampler split over two files of one module, and still one tool pin."
     ),
     "ComposedBodyDemand": (
         "EVERY PRODUCER IS AN IDEMPOTENT SET-INSERT AND THE ONE CONSUMER CLEARS "
@@ -1310,6 +1337,7 @@ ADJUDICATED: dict[str, str] = {
         "posts); their `push`/`retain` calls are on their own local lists. Same shape."
         " The observer-slow adapter `hold_slows` (Contextual Blink level 3, 2026-11-20) "
         "drains only `ObserverSlowPort` in TECHNIQUE_EXECUTION. Same shape."
+        " ⭐ 2026-11-28: `mechanism_creation.rs` drains its own port (`drain::<CreateMechanismPort>`), one more adapter end."
     ),
     "BrokenBricks": (
         "A SET THAT ONLY GROWS IN A TICK, ON DISJOINT NAMES (read 2026-10-12). "
@@ -1446,8 +1474,8 @@ ADJUDICATED: dict[str, str] = {
         "`matches!(owner, Some(Frontend(_)))` and latched through a "
         "`Local<Option<AudioContextOwner>>` so it fires only on change), and a "
         "context reset. ⭐ THE OVERLAP CASE IS DESIGNED RATHER THAN ABSENT: "
-        "`title_theme_keeps_playing` lets an identical title track survive a "
-        "Frontend→Frontend reset instead of restarting it. ⚠ AND THE RESETS "
+        "an identical title track survives a "
+        "Frontend→Frontend reset instead of restarting. ⚠ AND THE RESETS "
         "FUNNEL THROUGH A FREE FUNCTION THE FILE CENSUS CANNOT SEE — "
         "`ambition_audio::music::silence_music_backend` takes "
         "`&mut MusicPlaybackState`, so it is invisible to a `ResMut` scan. It is "
@@ -1456,13 +1484,12 @@ ADJUDICATED: dict[str, str] = {
         "files the census already names. Compare `UserSettings`, where the same "
         "`&mut` shape DOES hide a whole crate. Measured by CalculexAmbition, "
         "2026-09-18; the helper's call sites re-derived here."
-        "⭐ 2026-11-10: `start_default_music_when_ready` "
-        "(`ambition_audio/src/library.rs`) starts the default track once "
-        "(`DefaultMusicStarted`) through `begin_track`, and also sets "
-        "`instance` directly; `census.shared_targets` names `active_track`, "
-        "which it READS (to choose the track) and the director writes. ⚠ So "
-        "\"the only two mutators\" above is no longer the whole road: `instance` "
-        "has a direct write."
+        " ⭐ RESTATED 2026-11-28: the default-track starter in `library.rs` is "
+        "gone. The two writer files are the director "
+        "(`drive_music_director`, `music/director/mod.rs`), which chooses, and "
+        "`advance_music_playback` (`music/playback.rs`), which reports what the "
+        "running group plays back into this state. `MusicPlayback` owns the "
+        "groups, so the second writes only the observed track and position."
     ),
     "UserSettings": (
         "NINE WRITER FILES THAT ARE ALL SURFACES, AND THE OWNER IS A CRATE THIS "
@@ -1514,7 +1541,7 @@ ADJUDICATED: dict[str, str] = {
         "2026-10-23), one authority — the RON catalogue that built the track list — "
         "and four readers that warm it. ⚠ The census cannot see this: `&mut` is "
         "all a `SystemParam` signature carries, and the director threads one "
-        "through four call layers to reach `switch_to_music_track`, whose only "
+        "through four call layers to reach the track switch, whose only "
         "library call is the resolve. ⚠ RESTATED 2026-10-16: \"nothing adds, "
         "removes or reorders a track\" is not true since the audio reload. "
         "`AudioLibrary::revise_provider_tracks` replaces ONE provider's "
@@ -1528,6 +1555,7 @@ ADJUDICATED: dict[str, str] = {
         "move keeps its cached handle, so it does not conflict with the lazy "
         "fill above. Still one authority, the catalogue, read at two "
         "moments: startup and a publication."
+        " ⭐ 2026-11-28: two writer files remain, `catalog.rs` (`publish_revised_audio`) and the director; the lazy fill in `library.rs` and the frontend policy's resolve are gone."
     ),
     "MapMenuState": (
         "The map crate owns room data, visited state, zoom, and standalone "
@@ -1537,7 +1565,7 @@ ADJUDICATED: dict[str, str] = {
         "`InventoryUiBackend::effective()` to select the standalone map path."
     ),
     "MenuControlFrame": (
-        "`populate_menu_control_frame_from_actions` writes device input. "
+        "`project_primary_menu_frame` writes device input. "
         "`populate_seat_menu_frames` writes only the separate seat frames. "
         "`fold_touch_gestures` adds touch input between population and "
         "consumption. `route_menu_lifecycle` consumes lifecycle edges before "
@@ -1592,7 +1620,7 @@ ADJUDICATED: dict[str, str] = {
         "requests into the intent every frame, chained before "
         "`drive_music_director` and `.run_if(simulation_authorized)`. ONE "
         "FRONTEND SILENCE: `apply_frontend_music_policy` (`ambition_platformer2d_audio/src/plugin.rs`) "
-        "clears `simple_track_candidates` and `adaptive` on the frame the "
+        "records the frontend context and clears the outgoing disposition on the frame the "
         "simulation DEAUTHORIZES — deliberately ungated *\"so it can observe the "
         "transition\"* and latched to act once per frontend entry. ⇒ The gate is "
         "the arbitration: the builder runs only while authorized, the silence "
@@ -1702,6 +1730,7 @@ ADJUDICATED: dict[str, str] = {
         "that calls it; what makes this a verdict rather than a hope is that its "
         "callers are leafwing's simulation entry points, not this repo's "
         "systems."
+        " ⭐ 2026-11-28: the leafwing impls moved from `ambition_touch_input/src/virtual_device.rs` to `ambition_input/src/touch_device.rs`; the same mock seam (`set_axis_pair` and the button setters)."
     ),
     "YarnPresentationCue": (
         "CORRECT ABOUT THE VALUE, AND IT NAMES WHAT IT DOES NOT COVER. Two "
@@ -1995,6 +2024,7 @@ ADJUDICATED: dict[str, str] = {
         "writes `SlotControls` only), so the helper's ceiling is not breached, "
         "and no shipped composition installs it.\n"
         "    ⭐ 2026-11-17: the hosted world's `retire_departed_guests` (`hosted_world/src/lib.rs`) writes this table when a guest client leaves or changes seats: the old seat goes back to neutral, beside its `GuestInputs` record and the participant's leave request, so a departed guest's last frame does not drive the seat on. It runs on the host only, outside a room replay, and writes only the seat it retires."
+        " ⭐ 2026-11-28: `portal_seat.rs` no longer writes it."
     ),
     "QuestRegistry": (
         "CORRECT — AN APPEND-ONLY QUEUE WITH SIX PRODUCERS AND ONE DRAIN, AND "
@@ -2147,6 +2177,7 @@ ADJUDICATED: dict[str, str] = {
         "world exclusively borrowed, so nothing interleaves; a refused exchange writes "
         "nothing. It is the atomic form of the methods above, not a second authority "
         "(read 2026-11-20)."
+        " ⭐ 2026-11-28: `committed_bag.rs` (CW2) decides held proposals on confirmation through `grant`, `take` and `put_back`; the same private methods, so takers still cannot double-spend."
     ),
     "BossDefeatsSinceCheckpoint": (
         "CORRECT — ONE RECORDER, ONE TAKER, TWO FORGETTERS, ONE TYPE "
@@ -2223,6 +2254,7 @@ ADJUDICATED: dict[str, str] = {
         "quantity of each object the restore keeps. Every writer but the teardown "
         "runs in the simulation schedule or the checkpoint apply, and the type is "
         "rollback state with a value checksum (`resource.bag_spends_since_checkpoint`)."
+        " ⭐ 2026-11-28: `pocket_objects` (`ambition_platformer2d_items/src/pickups.rs`) `record`s a stow's spend, a second recorder through the same `record`."
     ),
     "RewardGrantsSinceCheckpoint": (
         "CORRECT — TWO RECORDERS OF DISJOINT SOURCES, ONE TAKER, THREE FORGETTERS, "
@@ -2390,6 +2422,7 @@ ADJUDICATED: dict[str, str] = {
         "takes the chest's `spend(ids)` after checking that the object has no row, and "
         "asserts it wrote one. It adds no method, and writes only a terminal `Spent` "
         "row where none was, so the entry rule is unchanged (read 2026-11-20)."
+        " ⭐ 2026-11-28: `ship_case` (`game/ambition_content/src/intro/workshop.rs`, an authored command) builds a copy with `with_custody_held` and `republish_placements` to move the carried case to the siding, then assigns it back: the type's own roads, not a new one."
     ),
     "WorldlineHistoryView2d": (
         "CORRECT — A TELEMETRY VIEW WITH ONE PUBLISHER, ONE PRUNER AND ONE DEPTH "
@@ -2589,6 +2622,7 @@ ADJUDICATED: dict[str, str] = {
         "changed (review 2026-11-10, finding 4); it adds no second writer of "
         "any other section."
         " ⭐ 2026-11-13 (DIALOGUE-CHECKPOINT 1): `fact_horizon.rs` writes the save's flags and quest steps only in the checkpoint reducer (`CheckpointDomainApply`), putting back the facts the last checkpoint committed: the restore road the other domains take."
+        " ⭐ 2026-11-28: the gate network's learned addresses moved to the game (`game/ambition_content/src/gate_network.rs`, `remember_learned_addresses`, GATE-SPLIT), a flag write per address."
     ),
     "ActiveConversation": (
         "CORRECT — ONE OPENER AND FOUR END CONDITIONS, each on a different event "
@@ -2827,6 +2861,7 @@ ADJUDICATED: dict[str, str] = {
         "lost. ⛔ THE RESIDUAL: for the experience that has the live save, the "
         "prepared value is the live save at the preparation, which the session "
         "that plays can change before the adoption."
+        " ⭐ 2026-11-28: the hand-over is now `SaveHandover` and `prepare_the_save_of`, both in `ambition_persistence/src/save.rs`; the game shell's system takes the param, so the census sees the owning crate's file."
     ),
     "PendingLifecycleCommit": (
         "CORRECT — ONE EARLIEST-STICKY SLOT WITH A STATED PRIORITY LADDER. Six "
@@ -2899,6 +2934,7 @@ ADJUDICATED: dict[str, str] = {
         "guest's `LocalSeat`), through the same `record` and honouring its "
         "refusal; a guest's simulation is gated, so no other armer competes on "
         "that App, and it is never installed on a host or a GGRS peer"
+        " ⭐ 2026-11-28: two more files. `admit_room_travel` (`session/src/rooms/travel.rs`) arms only when the slot is empty; `room_rollback.rs` (hosted world) retracts an intent recorded on a frame its room rewinds (`retract_recorded_on`), the retraction road a restore already takes."
     ),
     "CutsceneLibrary": (
         "CORRECT — ONE MAP, AND EACH PROVIDER WRITES THE ROWS OF ITS OWN IDS. "
@@ -2917,6 +2953,7 @@ ADJUDICATED: dict[str, str] = {
         "`story_script.rs::lower_cutscenes` (a module's `PlayCutscenePort` request) "
         "joins the producers; it runs in the sim schedule and is in "
         "`check_sim_consumed_request_writers.py`'s table (read 2026-11-20)."
+        " ⭐ 2026-11-28: the workshop's case scene (`game/ambition_content/src/intro/workshop.rs`) requests the case scene through `request_in`, from the sim schedule."
     ),
     "SlotInteractionState": (
         "CORRECT — ONE ARMER, FIVE CLEARERS. Every production call that can make "
@@ -3077,6 +3114,7 @@ ADJUDICATED: dict[str, str] = {
         "— the same two functions and the same "
         "`.run_if(simulation_authorized)` / owner-change-latch mutual "
         "exclusion. Measured by CalculexAmbition, 2026-09-18."
+        " ⭐ RESTATED 2026-11-28: `apply_frontend_music_policy` no longer writes it. The second writer is `advance_music_playback` (`music/playback.rs`), which reports the running group's section, position and continuation back into the state the director chose from."
     ),
     "SfxPlaybackState": (
         "A RESET-VERSUS-SET-ON-PLAY PAIR, TEMPORALLY DISJOINT ROLES. "
@@ -3407,6 +3445,7 @@ ADJUDICATED: dict[str, str] = {
         "the reload's exclusive world access, before the new session builds "
         "its room, so no system reads or writes the table at the same time; "
         "the startup loader is the only other writer of `props`."
+        " ⭐ 2026-11-28: `present_live_room_visuals` (`ambition_render/src/rendering/world.rs`) calls `room_dressing.ensure_theme_loaded` for a room's door skins: additive and idempotent, like the theme loads above."
     ),
     "PendingMechanicalEdits": (
         "A PER-DOMAIN KEYED LEDGER, REBUILT FROM A SINGLE-BOOL DEFECT ON "
@@ -3969,6 +4008,7 @@ ADJUDICATED: dict[str, str] = {
         "`predict_own_tick` blanks the devices' seat when it drives the seat the host "
         "gave it. Each writes a seat no other stage of its composition drives (read "
         "2026-11-20)."
+        " ⭐ 2026-11-28: `portal_seat.rs` no longer writes it."
     ),
     "MainScheduleOrder": (
         "TWO PLUGINS EDIT A LIST AT BUILD TIME, AND EACH EDIT PRESERVES THE "
@@ -4051,6 +4091,21 @@ ADJUDICATED: dict[str, str] = {
         "`update_sfx_attenuation` (`spatial.rs`) keeps its attenuation current "
         "and drops it when its instance has ended. MEASURED 2026-11-10 from "
         "`write_sites`."
+    ),
+    "CardMeshes": (
+        "CORRECT — ONE CACHE, TWO FILES OF ONE MODULE (2026-11-28). The card view's part meshes and materials (`ambition_render/src/rendering/card_view.rs`) are filled by the card build and labels (`card_view/labels.rs`) keyed by part and colour, pruned on a pass counter (`prune_card_cache`) and emptied when the card outputs retire (`retire_card_outputs`). A cache entry is a function of its key, so the order of the fills does not change what is drawn."
+    ),
+    "CardViewSettings": (
+        "CORRECT — USER CHOICES FROM TWO DEVELOPER INPUTS (2026-11-28). `cli.rs` inserts the game's default and its keyboard shortcut (`card_view_shortcuts`) steps the mode; the dev renderer panel (`game/ambition_app/src/dev/renderer_panel.rs`) sets the mode from its selector. Each writes what a person just chose; the last choice wins, which is the meaning of a setting."
+    ),
+    "LocalMenuPauseVotes": (
+        "CORRECT — TWO PUBLISHERS GATED APART (2026-11-28). The shell's `aggregate_shell_menu_pause` (`ambition_game_shell/src/pause_menu.rs`) publishes only while `ShellPauseMenuSuppressed` is false, and the Ambition app sets that flag to `in_base_mode` (`sync_shell_pause_suppression`, `shell_host.rs`); the app's `aggregate_menu_pause` (`menu/lifecycle.rs`, installed by `kaleidoscope_app.rs`) runs only `in_base_mode`. `publish` replaces the whole vote, so at most one of them speaks in a mode."
+    ),
+    "MusicPlayback": (
+        "CORRECT — A QUEUE AND ITS RUNNER (2026-11-28). `MusicPlaybackCommands` (`ambition_audio/src/music/commands.rs`) submits choices to the common occurrence owner; `advance_music_playback` (`music/playback.rs`) admits them on the output's clock and runs the groups. The two ends of one queue, like `ExtensionOutbox`."
+    ),
+    "PresentedViewFrames": (
+        "CORRECT — ONE SAMPLER AND ONE TOOL PIN AFTER IT (2026-11-28), the shape of `PortalCameraContinuityHostView`. `present_view_frames` (`ambition_render/src/rendering/camera.rs`) rebuilds it every run; capture_scene pins the frames of a capture. The capture binary is a tool; no shipped app has the second writer."
     ),
 }
 
@@ -4288,7 +4343,7 @@ SESSION_WORLD_ADJUDICATED: dict[str, str] = {
         "began latest plays, and the order of the claims does not choose) and "
         "`release_priority` (which no-ops unless the caller still owns it — *\"a "
         "source with nothing to say says nothing, rather than silencing whoever "
-        "does\"*). `set_base_tracks` carries the base tier. Since 2026-10-02 "
+        "does\"*). `claim_base` carries the base tier. Since 2026-10-02 "
         "both tiers are kept per live room, and each writer names its room. "
         "Poison-verified: assigning the priority tier from the base-tier writer "
         "fails with `error[E0616]`. The module doc had already recorded shipping "

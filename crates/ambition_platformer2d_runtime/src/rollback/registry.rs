@@ -423,7 +423,9 @@ use crate::content_identity::SnapshotSchemaFingerprint;
 // of a deferred hit.
 // 553 -> 554: A crushed body's `Squash` is probed by value; the baseline
 // records it and the portal and obstruction rows that joined without a bump.
-pub const GGRS_ROLLBACK_SCHEMA_VERSION: u32 = 554;
+// 554 -> 555: `ProjectileView` leaves the derived rows; it rebuilds in
+// `Update`, outside the rewinding schedule.
+pub const GGRS_ROLLBACK_SCHEMA_VERSION: u32 = 555;
 
 pub use ambition_platformer2d_core::rollback_kind::RollbackEntryKind;
 

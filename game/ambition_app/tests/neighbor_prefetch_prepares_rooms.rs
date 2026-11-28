@@ -874,7 +874,10 @@ fn each_live_room_keeps_the_plans_of_its_own_neighbours() {
 /// two of the four rooms of the budget were live rooms.
 #[test]
 fn a_live_neighbour_gets_no_prefetched_plan() {
-    const START: &str = "drain_alley";
+    // Two live rooms here have eight neighbours that are not live, so the
+    // budget is tested with room to spare. `drain_alley` and its first
+    // neighbour had three once the Barrows joined the intro (2026-11-27).
+    const START: &str = "eureka_gate_court";
     const BUDGET: usize = 4;
 
     let (mut app, start) = host_with_bob_beside_alice(START);

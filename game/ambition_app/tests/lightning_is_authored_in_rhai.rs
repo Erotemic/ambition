@@ -171,9 +171,12 @@ fn lightning_can_jump_to_one_enemy_outside_the_cone() {
         let player = primary(&mut sim);
         let position = sim.world().get::<BodyKinematics>(player).unwrap().pos;
         let placements = [("first", 72.0), ("second", 160.0), ("third", 226.0)];
+        // A character's own controller outranks the spawn's brain, so the
+        // targets are a mast that cannot move: a fighter walks to the player
+        // and the distances the jump reads stop being these.
         for (name, offset) in placements {
             sim.spawn_enemy_character_at(name, name, (position.x + offset, position.y),
-                (14.0, 23.0), CharacterBrain::Passive, "player_robot_v3");
+                (14.0, 23.0), CharacterBrain::Passive, "npc_command_uplink");
         }
         sim.step_n(AgentAction::default(), 30);
         equip(&mut sim, Item::Lightning);

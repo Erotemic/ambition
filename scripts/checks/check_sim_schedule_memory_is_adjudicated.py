@@ -244,6 +244,31 @@ ADJUDICATED: dict[str, str] = {
         "rollback-registered — a value about which assets to reload, not about the "
         "simulation (read 2026-09-18)"
     ),
+    "derive_weapon_readiness": (
+        "SCRATCH. `shot_counts` is cleared at the top of each run and refilled "
+        "from this tick's live projectiles before it is read "
+        "(`crates/ambition_sim_view/src/control_prompt.rs`, read 2026-11-28)"
+    ),
+    "publish_guard_volumes": (
+        "SCRATCH. `selected` is cleared at the top of each run and refilled from "
+        "this tick's candidates, the bodies whose guard state a restore removed, "
+        "or every body when the cast changed; it is an allocation the system "
+        "reuses (`crates/ambition_combat/src/guard.rs`, read 2026-11-28)"
+    ),
+    "rally_allies_to_the_fight": (
+        "SCRATCH. `sources` is cleared before the loop that fills it from this "
+        "tick's targets and grudges, and read only after "
+        "(`crates/ambition_platformer2d_actor/src/body/rally.rs`, read 2026-11-28)"
+    ),
+    "select_actor_targets": (
+        "SCRATCH, with reused allocations. `spatial` is a `TargetSelectionIndex` "
+        "whose `rebuild` runs before any `nearest` in the same run: it clears the "
+        "candidate teams, names and previous ranks, drops the rooms with no "
+        "candidate this tick, rebuilds each remaining room's tree from this "
+        "tick's candidates, refills the masks and zeroes the stamp. What it keeps "
+        "between runs is the trees' storage, never a value a query reads "
+        "(`crates/ambition_combat/src/targeting/spatial.rs`, read 2026-11-28)"
+    ),
     # ── NOT ROLLBACK STATE: nothing it reaches is registered ────────────────
     "rebuild_control_prompt": (
         "NOT ROLLBACK STATE. `last` memoizes the prompt it published so an "
@@ -278,6 +303,37 @@ ADJUDICATED: dict[str, str] = {
         "value about the world. Carrying it across a rewind is what every cached "
         "query does (read 2026-09-18)"
     ),
+    "apply_hand_requests": (
+        "A CACHED QUERY. `reads: Local<Option<HandReads>>` is a `SystemState` of "
+        "the hand's request readers and queries, built on the first run and read "
+        "through `.get_mut(world)` each run; its message cursors fall under the "
+        "ingress census's rule above (`crates/ambition_held_items/src/lib.rs`, "
+        "read 2026-11-28)"
+    ),
+    "publish_activations": (
+        "A CACHED QUERY, as `deliver`: `Local<Option<ActivationReads>>` is a "
+        "`SystemState` built once and read through `.get_mut(world)`; its cursor "
+        "falls under the ingress census's rule above "
+        "(`crates/ambition_platformer2d_runtime/src/behavior_events.rs`, read 2026-11-28)"
+    ),
+    "publish_broken": (
+        "A CACHED QUERY, the same shape as `publish_activations` in the same file "
+        "(`behavior_events.rs`, read 2026-11-28)"
+    ),
+    "publish_collected": (
+        "A CACHED QUERY, the same shape as `publish_activations` in the same file "
+        "(`behavior_events.rs`, read 2026-11-28)"
+    ),
+    "publish_defeats": (
+        "A CACHED QUERY, the same shape as `publish_activations` in the same file "
+        "(`behavior_events.rs`, read 2026-11-28)"
+    ),
+    "retire_orphans": (
+        "A CACHED QUERY. `cut: Local<Option<OwnerCut>>` is a `SystemState` of the "
+        "owner lifecycle readers, built on the first run, read through "
+        "`.get_mut(world)` and applied each run "
+        "(`crates/ambition_platformer2d_runtime/src/behavior_inbox.rs`, read 2026-11-28)"
+    ),
     # ── A CHANGE GATE: the inputs a mirror last wrote from ──────────────────
     "persist_occurrence_horizon_to_save": (
         "A CHANGE GATE (FI9). `mirrored_with` is the restorable set the save's "
@@ -301,6 +357,28 @@ ADJUDICATED: dict[str, str] = {
         "the restored inputs. When the gate stays shut, the retained recipes "
         "(registered and checksummed) already equal the rule applied to its "
         "inputs (read 2026-11-24)"
+    ),
+    "live_lives": (
+        "A CHANGE GATE on authored data. `observed_characters` is rebuilt from "
+        "`LifeBook` whenever the book changed, and the book is content a rewind "
+        "does not touch, so the set always equals the book's observations "
+        "(`crates/ambition_platformer2d_actor/src/body/life.rs`, read 2026-11-28)"
+    ),
+    "pin_rest_rows": (
+        "A CHANGE GATE on authored data. `rest_rows` is rebuilt from the "
+        "`CharacterCatalog` whenever the catalog changed; a rewind does not touch "
+        "the catalog, so the map always equals its rest rows "
+        "(`crates/ambition_platformer2d_actor/src/body/rest_row.rs`, read 2026-11-28)"
+    ),
+    "publish_body_presentation_sources": (
+        "A CHANGE GATE. `previous_cast` is the session cast the sources were last "
+        "derived with; a body is skipped only when the cast, its `CharacterForm` "
+        "and its `BodyPresentationSource` are all unchanged. The cast is the "
+        "session's frozen cast, which a rewind does not change, and a restore "
+        "re-inserts `BodyPresentationSource` (rollback state, value-probed), "
+        "which marks it changed, so the first replayed tick derives each restored "
+        "body again (`crates/ambition_platformer2d_assets/src/materialization/"
+        "presentation.rs`, read 2026-11-28)"
     ),
     # ── per-instance and idempotent ─────────────────────────────────────────
     "stamp_causal_frame": (

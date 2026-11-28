@@ -266,6 +266,21 @@ Details:
 * `docs/tools/generated-visual-tools.md`
 * `docs/tools/generated-audio-tools.md`
 
+**New sprite authoring:** default to reusable, independently transformed runtime
+parts and the existing part-first publication pipeline. Merely painting a whole
+frame procedurally is not part-based rendering. Authored flipbook sprites and
+flipbook components within a rig are valid when their deformation, effects,
+style, or measured cost justify that choice; document why a new actor uses
+a baked-only path. For directional actors, author a turnaround with distinct
+intermediate views (normally side, three-quarter, front, three-quarter, side),
+where meaningful for their anatomy. Preserve physical chirality (e.g. a one-sided
+attachment, scar, or occupied slot) across the turn and subsequent locomotion;
+use the existing opposite-facing `mirror_of` rows where needed instead of
+reflecting the same asymmetric art. Check gait direction as well: planted feet
+sweep rearward relative to forward body travel. Reuse and improve existing rig, IK, pose,
+layering, and publication utilities rather than writing parallel helpers. See
+`tools/ambition_sprite2d_renderer/AGENTS.md` for the authoring contract.
+
 ### Authored data
 
 A changed Rust type does not typecheck authored RON embedded inside `&str` literals. Search every authored occurrence of changed fields and run tests for each affected crate.

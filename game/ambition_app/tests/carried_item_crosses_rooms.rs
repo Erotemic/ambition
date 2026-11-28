@@ -1258,7 +1258,16 @@ fn an_actor_released_in_a_foreign_room_leaves_one_of_it_and_a_body_to_drive() {
     );
 
     // A rising edge needs a low frame first: the crossing above held interact.
-    settle(&mut sim, 4);
+    // And the door's walk-out moves the body until it ends, so a placement
+    // before then is undone.
+    for i in 0..240 {
+        let held = sim.world().get::<ambition_platformer2d::characters::control::ControlHolds>(actor)
+            .is_some_and(|h| h.holds(ambition_platformer2d::characters::control::ControlHold::Transit));
+        if !held && i >= 4 {
+            break;
+        }
+        settle(&mut sim, 1);
+    }
 
     let pos_of = |sim: &Platformer2dSimHarness, e: Entity| {
         sim.world()
@@ -1305,11 +1314,9 @@ fn an_actor_released_in_a_foreign_room_leaves_one_of_it_and_a_body_to_drive() {
     assert!(
         recovered.distance(let_go_at) < 96.0,
         "after letting go in '{AWAY}' the player's body is at {recovered:?}, nowhere \
-         near the body it let go of at {let_go_at:?}. Your avatar does not travel \
-         with a possessed body — it stays at the PREVIOUS room's coordinates \
-         ({stranded:?}) — so release is the only thing that brings it to you, and \
-         without it control returns to a body standing in a room that is no longer \
-         loaded"
+         near the body it let go of at {let_go_at:?}. Your avatar crosses with a \
+         possessed body to the door it came through ({stranded:?}), so release \
+         is the only thing that brings it to where you let go"
     );
     assert!(
         recovered.distance(stranded) > 200.0,

@@ -1217,23 +1217,40 @@ pub(crate) fn apply_world_replacement(
     // still places it at the possessed body. Read here, at the accepted cut,
     // so a possession released while the crossing waited adds nothing. One
     // hop from the arrivals, not a reverse closure.
-    let moving = {
+    //
+    // The home stands where its possessed body arrives, at rest. Left at the
+    // old room's coordinates it is outside the new room, and the kernel's
+    // out-of-bounds reset reads that as a death.
+    let (moving, home_arrivals) = {
         use ambition_platformer2d_shared_tangle::lifecycle::InCustodyOf;
         let mut edges: Vec<(bevy::ecs::entity::Entity, bevy::ecs::entity::Entity)> = world
             .query::<(bevy::ecs::entity::Entity, &InCustodyOf)>()
             .iter(world)
             .map(|(entity, custody)| (entity, custody.custodian))
             .collect();
-        let homes: Vec<bevy::ecs::entity::Entity> = pending
+        let home_arrivals: Vec<StagedArrival> = pending
             .arrivals
             .iter()
-            .filter_map(|arrival| world.get::<InCustodyOf>(arrival.subject).map(|custody| custody.custodian))
+            .filter_map(|arrival| {
+                world.get::<InCustodyOf>(arrival.subject).map(|custody| StagedArrival {
+                    subject: custody.custodian,
+                    arrival: arrival.arrival,
+                    air_jumps: 0,
+                    momentum: ambition_platformer2d_core::movement::ArrivalMomentum::Reset,
+                    material: None,
+                })
+            })
             .collect();
         edges.extend(ambition_mount::attachment_edges(world));
-        ambition_platformer2d_shared_tangle::lifecycle::custody_closure(
-            pending.arrivals.iter().map(|arrival| arrival.subject).chain(homes),
+        let moving = ambition_platformer2d_shared_tangle::lifecycle::custody_closure(
+            pending
+                .arrivals
+                .iter()
+                .map(|arrival| arrival.subject)
+                .chain(home_arrivals.iter().map(|home| home.subject)),
             &edges,
-        )
+        );
+        (moving, home_arrivals)
     };
     // ⭐ WHAT THE SWEEP LEFT STANDING IN THE REPLACED ROOM IS NOW IN THE NEW
     // ONE. The outgoing roster is gone; what still carries the replaced
@@ -1283,7 +1300,7 @@ pub(crate) fn apply_world_replacement(
                 world.despawn(left_root);
             }
         }
-        for arrival in pending.arrivals {
+        for arrival in pending.arrivals.into_iter().chain(home_arrivals) {
             apply_staged_arrival(world, arrival, &moving);
         }
         settle_split_relations(world, &moving);
@@ -1317,7 +1334,7 @@ pub(crate) fn apply_world_replacement(
     // ⛔ LAST, AND AFTER THE GEOMETRY. The arrival was validated against the
     // plan's world by the caller, and the body is placed into a world that is
     // already the one it was validated against.
-    for arrival in pending.arrivals {
+    for arrival in pending.arrivals.into_iter().chain(home_arrivals) {
         apply_staged_arrival(world, arrival, &moving);
     }
     settle_split_relations(world, &moving);

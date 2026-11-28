@@ -5705,6 +5705,22 @@ Haunted Sewing Machine: *The handwheel turns by itself.*
 -> Never mind.
 ===
 
+title: hall_barrow_table_lamp
+---
+Haunted Brass Table Lamp: *The pull chain jingles by itself.*
+-> Could you turn that down a bit?
+    Haunted Brass Table Lamp: *The shade grows brighter.*
+-> Never mind.
+===
+
+title: hall_barrow_ceramic_lamp
+---
+Haunted Ceramic Table Lamp: *Something is glowing beneath the shade.*
+-> Are you part of the King's court?
+    Haunted Ceramic Table Lamp: *The lamp bows.*
+-> Goodbye.
+===
+
 title: hall_barrow_wight
 ---
 Barrow Wight: The King is receiving visitors. If you brought him a gift, put it with the others.

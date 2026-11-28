@@ -1,0 +1,62 @@
+// A small directional flash, not a projectile or status effect.
+(
+    schema_version: 1,
+    entities: [
+        (
+            id: "barrow_table_lamp",
+            contracts: (
+                body: None,
+                hurtboxes: None,
+                presentation: None,
+                moveset: Some((
+                    verbs: {"attack": "lamp_flash"},
+                    moves: [(
+                        id: "lamp_flash",
+                        display_name: Some("Lamp Flash"),
+                        clip: (clip: "attack_side", fallbacks: ["idle"]),
+                        duration_s: 1.30,
+                        windows: [
+                            (start_s: 0.0, end_s: 0.52, tag: Startup, volumes: [], motion_scale: 0.0),
+                            (start_s: 0.52, end_s: 0.715, tag: Active, motion_scale: 0.0, volumes: [(
+                                shape: Rect(offset: (26.0, -9.0), half_extents: (15.0, 10.0)),
+                                damage: 2, knockback: 105.0, knockback_growth: Some(0.0),
+                                launch_dir: Some((1.0, -0.08)),
+                            )]),
+                            (start_s: 0.715, end_s: 1.30, tag: Recovery, volumes: [], motion_scale: 0.0),
+                        ],
+                        events: [],
+                        gates: (grounded: Some(true), roots_steering: true, stops_at_ledge: true),
+                    )],
+                )),
+            ),
+        ),
+        (
+            id: "barrow_ceramic_lamp",
+            contracts: (
+                body: None,
+                hurtboxes: None,
+                presentation: None,
+                moveset: Some((
+                    verbs: {"attack": "lamp_flash"},
+                    moves: [(
+                        id: "lamp_flash",
+                        display_name: Some("Lamp Flash"),
+                        clip: (clip: "attack_side", fallbacks: ["idle"]),
+                        duration_s: 1.30,
+                        windows: [
+                            (start_s: 0.0, end_s: 0.52, tag: Startup, volumes: [], motion_scale: 0.0),
+                            (start_s: 0.52, end_s: 0.715, tag: Active, motion_scale: 0.0, volumes: [(
+                                shape: Rect(offset: (26.0, -9.0), half_extents: (15.0, 10.0)),
+                                damage: 2, knockback: 105.0, knockback_growth: Some(0.0),
+                                launch_dir: Some((1.0, -0.08)),
+                            )]),
+                            (start_s: 0.715, end_s: 1.30, tag: Recovery, volumes: [], motion_scale: 0.0),
+                        ],
+                        events: [],
+                        gates: (grounded: Some(true), roots_steering: true, stops_at_ledge: true),
+                    )],
+                )),
+            ),
+        ),
+    ],
+)

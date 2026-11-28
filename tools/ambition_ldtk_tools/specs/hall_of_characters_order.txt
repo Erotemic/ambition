@@ -157,6 +157,8 @@ barrow_vacuum
 barrow_blender
 barrow_hair_dryer
 barrow_sewing_machine
+barrow_table_lamp
+barrow_ceramic_lamp
 barrow_wight
 barrow_shambler
 barrow_crawler

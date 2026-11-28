@@ -51,6 +51,8 @@ tween_rows:
   anne_druid: [idle, walk, run, crouch, crouch_walk, fall, dash, slide, roll, wall_grab, ledge_grab, climb, swim, block, golden_record_guard, celebrate, fight_idle, fight_walk, front]
   barrow_blender: [idle, walk, run, notice, windup, attack_side, hit, death_idle, "idle~mirrored", "walk~mirrored", "run~mirrored", "notice~mirrored", "windup~mirrored", "attack_side~mirrored", "hit~mirrored", "death_idle~mirrored"]
   barrow_hair_dryer: [idle, walk, run, notice, windup, attack_side, hit, death_idle, "idle~mirrored", "walk~mirrored", "run~mirrored", "notice~mirrored", "windup~mirrored", "attack_side~mirrored", "hit~mirrored", "death_idle~mirrored"]
+  barrow_table_lamp: [idle, walk, run, notice, windup, attack_side, hit, death_idle, "idle~mirrored", "walk~mirrored", "run~mirrored", "notice~mirrored", "windup~mirrored", "attack_side~mirrored", "hit~mirrored", "death_idle~mirrored"]
+  barrow_ceramic_lamp: [idle, walk, run, notice, windup, attack_side, hit, death_idle, "idle~mirrored", "walk~mirrored", "run~mirrored", "notice~mirrored", "windup~mirrored", "attack_side~mirrored", "hit~mirrored", "death_idle~mirrored"]
   barrow_sewing_machine: [idle, walk, run, windup, attack_side, hit, death_idle, "idle~mirrored", "walk~mirrored", "run~mirrored", "windup~mirrored", "attack_side~mirrored", "hit~mirrored", "death_idle~mirrored"]
   barrow_toaster: [idle, walk, run, windup, hit, death_idle, "idle~mirrored", "walk~mirrored", "run~mirrored", "windup~mirrored", "hit~mirrored", "death_idle~mirrored"]
   barrow_vacuum: [idle, walk, run, notice, windup, hit, death_idle, "idle~mirrored", "walk~mirrored", "run~mirrored", "notice~mirrored", "windup~mirrored", "hit~mirrored", "death_idle~mirrored"]

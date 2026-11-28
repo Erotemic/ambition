@@ -95,7 +95,9 @@ fn every_migrated_fighter_the_game_builds_swings_its_file_s_numbers() {
             | "barrow_vacuum"
             | "barrow_blender"
             | "barrow_hair_dryer"
-            | "barrow_sewing_machine" => 1,
+            | "barrow_sewing_machine"
+            | "barrow_table_lamp"
+            | "barrow_ceramic_lamp" => 1,
             _ => 20,
         };
         assert!(

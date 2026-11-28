@@ -1451,8 +1451,11 @@ a working Python env.
   [portal plan's P3](engine/portal-parts-similarity-and-chirality.md#p3--one-physical-contact-witness-through-response));
   the session-authority none-arms census takes 19 rows and drops 13 stale
   ones (mostly renames).
-- Still open: `test_library_media_publication` and the swing-fighter patch need
-  the sprite renderer at its pinned commit, which this VM has not fetched.
+- With the sprite renderer checked out at its pin (it was 11 commits behind
+  on this VM), `test_library_media_publication` passes. The swing-fighter
+  patch was a real red: it no longer applied, since director and officer had
+  their own `render`. It is applied in the renderer, adapted (`84f5039`),
+  validated by render, and deleted from `dev/patches/`.
 - Open question: in `a_cancelled_restore_changes_nothing`, a teleport on the
   tick a boss clear was read drew a contact hit from the boss at 40 HP while
   the live world read it dead before and after. A resimulated tick after the

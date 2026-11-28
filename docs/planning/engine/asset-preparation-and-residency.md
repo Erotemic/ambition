@@ -473,13 +473,13 @@ The current architecture slice is complete when:
 8. transitions wait on the readiness stage they actually require.
 
 Potato stays at 1/16 linear scale for every sprite family (Q69 in
-[`maintainer-decisions.md`](../maintainer-decisions.md)). A
-proposed renderer aid is still not applied and not validated:
-`dev/patches/swing-fighter-render-honours-quality-scale-20260902.patch` makes
-the four swing-fighter targets in `tools/ambition_sprite2d_renderer` refuse a
-quality scale they cannot honour. Without it, they write a full-resolution
-sheet into a reduced tier. It is a validation aid, not a quality policy, and the
-patch states how to validate it with one render.
+[`maintainer-decisions.md`](../maintainer-decisions.md)). The four
+swing-fighter targets in `tools/ambition_sprite2d_renderer` (performer,
+director, medic, officer) refuse a quality scale their sheet render cannot
+honour, instead of writing a full-resolution sheet into a reduced tier
+(renderer `84f5039`, 2026-11-28, validated with a refused 0.25 render and two
+full renders). Their tiers come from the full sheet (`build_sheet_variant`).
+It is a validation aid, not a quality policy.
 
 ## Prepared simulation content versus presentation residency
 

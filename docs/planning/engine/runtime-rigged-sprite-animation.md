@@ -499,7 +499,7 @@ further preparation customer.
 
 #### Bind semantic roles to named source rows
 
-**State:** two slices LANDED 2026-11-28 (18 of 19 bosses name their rows); the rest is PLANNED. PVS-1/E2
+**State:** named rows LANDED 2026-11-28 (all 19 boss sheets); the rest is PLANNED. PVS-1/E2
 refinement, static source `00bf92c22142`, 2026-11-22. First customer: the
 existing Flying Spaghetti Monster boss.
 
@@ -530,9 +530,12 @@ changed. Every named row resolves to one record row with at least the
 frames and rects it plays (checked against all twelve records before the
 edit).
 
-*Still open:* Barrow King still joins by position: its published record has
-six rows and its spec seventeen, so the record must be republished before
-its rows can be named. Also open: the retained session binding for
+Barrow King's published record had six rows and its spec seventeen; with
+the renderer at its pin the target was republished (all seventeen rows, the
+spec's frame counts) and its rows named the same day. All nineteen boss
+sheets now bind by name.
+
+*Still open:* the retained session binding for
 the simulation's cursor and hurt sampling (they already read frame facts from
 the spec and geometry by key), explicit retiming overrides, and the
 character alias law below.

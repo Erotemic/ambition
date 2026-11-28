@@ -592,9 +592,9 @@ boss roles resolve source rows, timing policy and mechanical geometry
 association once. (First slice 2026-11-28: a boss sheet row names its
 published row, and the drawn record row is bound once by name; six bosses
 name every row, and a record that breaks a named relation is refused. The
-same day twelve more name theirs, read from their published records.
-Barrow King, whose published record is older than its spec, the session
-binding, retiming and the alias law remain.) Preserve the native cursor, hurt-part sample, death
+same day the other thirteen name theirs, read from their published
+records (Barrow King's republished first). The session binding, retiming
+and the alias law remain.) Preserve the native cursor, hurt-part sample, death
 timing and visual projection under equal-capacity row reordering; keep
 explicit retiming, independent rig/move sources and dense runtime handles.
 The duplicate fact collectors are removed (one EventMailbox scan for all native
@@ -1461,6 +1461,32 @@ a working Python env.
   tick a boss clear was read drew a contact hit from the boss at 40 HP while
   the live world read it dead before and after. A resimulated tick after the
   harness's `rebase_rollback_history` is the suspect, not measured.
+
+**Barrows and mine reds (found 2026-11-28, inherited; partly fixed
+2026-11-28):** found while naming Barrow King's rows.
+- `the_barrow_king_approaches_and_opens_the_treasury_when_defeated`: the
+  king stood 70 high. `595a16296` set his `standing_height` to 184, and the
+  Hall dialogue commit `a6fbdbf2c` nine minutes later wrote 70 back (that
+  line is its only height change). Restored to 184.
+- `the_fantasy_overworld_opens_the_barrows_as_a_separate_map` (links 0 of
+  6): since map `725790d` the Barrows' rooms join at their edges, and the
+  chart drew links only from doors. A chart now links edge-joined rooms too
+  (`Level::links` in `ambition_menu`); a secret exit only once its room is
+  visited.
+- `the_elemental_mine_opens_from_the_science_overworld` (8 entries of 7):
+  the Hall's Mother Lode practice arena carried the mine's `map_path`. The
+  generator no longer gives it one (map `e589d6d`).
+- `the_barrow_keys_and_wheels_lead_to_the_king_and_back`, partly: the walk
+  helper aimed at the floor shaft's lowest step, which only the vault below
+  climbs to, and found no route. It now aims at the nearest surface a route
+  reaches, so the descent and the return pass. **Still red:** back in the
+  barrow from the vault, the body hangs at the shaft's foot (feet near 620,
+  against a wall on its left, not on ground, velocity zero) and the graph
+  has no surface under it (`Waiting(Unsupported)`). Not yet measured
+  whether a player can climb out there.
+- Three talk tests read choices the dialogue pass `845a32f8d` reworded
+  (Bess, Ollie Lumen, the void curator); they now read the new lines. No
+  other test names a choice that pass removed.
 
 **Hosted-Smash and resource-census reds (red since 2026-11-26, recorded in
 [the binding transition](engine/contextual-binding-tables-transition.md#reds-after-the-transition-measured-2026-11-26);

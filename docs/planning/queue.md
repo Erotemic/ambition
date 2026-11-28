@@ -1479,11 +1479,20 @@ a working Python env.
 - `the_barrow_keys_and_wheels_lead_to_the_king_and_back`, partly: the walk
   helper aimed at the floor shaft's lowest step, which only the vault below
   climbs to, and found no route. It now aims at the nearest surface a route
-  reaches, so the descent and the return pass. **Still red:** back in the
-  barrow from the vault, the body hangs at the shaft's foot (feet near 620,
-  against a wall on its left, not on ground, velocity zero) and the graph
-  has no surface under it (`Waiting(Unsupported)`). Not yet measured
-  whether a player can climb out there.
+  reaches, so the descent and the return pass. **Still red, a level
+  defect (LEVEL-1, the Barrows' shaft; measured 2026-11-28):** an arrival
+  through a bottom edge is placed at the zone's centre x
+  (`rooms::spawn::edge_arrival`, x 1992 in `intro_barrow`). The middle
+  shaft step (top 512, `drop_shaft_steps`) crosses that arrival box, so the
+  placement repair moves the body 24 px right, into the open drop column
+  (x 2016). It rises (292 u/s up), misses the step column by 1 px (its left
+  edge at 2001, the steps end at 2000), clings to the step's side about
+  300 frames, and falls back into the vault; going up again repeats it. A
+  player who steers left while rising lands; one who only holds up does
+  not. The arrival box needs to be clear of the steps with a step under it
+  (or the drop column moved away from the arrival). Moving the vault's top
+  step does not help, since the arrival x is the zone's centre, not the
+  body's.
 - Three talk tests read choices the dialogue pass `845a32f8d` reworded
   (Bess, Ollie Lumen, the void curator); they now read the new lines. No
   other test names a choice that pass removed.

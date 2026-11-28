@@ -1147,6 +1147,11 @@
             move_style: Walk,
             melee: Some(Swipe(windup_s: 0.52, active_s: 0.65, recover_s: 0.52, damage: 2, reach_px: 44.0)),
         ),
+        // The authored whirl hits outward on either side during the short burst.
+        "barrow_blender_whirl": (
+            move_style: Walk,
+            melee: Some(Swipe(windup_s: 0.52, active_s: 0.26, recover_s: 0.65, damage: 2, reach_px: 34.0)),
+        ),
         "fantasy_bellback_charge": (
             move_style: Walk,
             melee: Some(Lunge(windup_s: 0.65, active_s: 0.22, recover_s: 0.90, damage: 3, reach_px: 42.0, step_px: 0.0, rush_px: 92.0)),
@@ -7230,6 +7235,23 @@
             max_health: Some(5),
             tags: ["enemy", "undead", "barrow", "construct"],
             fallback_dialogue: ["The dust bag lets out a long sigh."],
+        ),
+        "barrow_blender": (
+            display_name: "Haunted Blender",
+            hall_dialogue_id: Some("hall_barrow_blender"),
+            manifest: "sprites/barrow_blender_spritesheet.ron",
+            tier: MainHall,
+            body_kind: Standard,
+            standing_height: Some(60.0),
+            default_action_set: "barrow_blender_whirl",
+            locomotion: Some((run_speed: 76.0, move_style: Walk)),
+            abilities: Some([Walk, Attack]),
+            autonomous_profile: Some((template: MeleeBrute, aggro_radius: 280.0, attack_range: 34.0,
+                patrol_effort: 0.35, chase_effort: 0.72, attack_cooldown_s: 0.9,
+                shares_sightings: false, tactics: (notice_s: 0.4, waits_its_turn: true))),
+            max_health: Some(4),
+            tags: ["enemy", "undead", "barrow", "construct"],
+            fallback_dialogue: ["The dial clicks from off to pulse."],
         ),
         // The burial guard can take a light hit while it lifts the maul.
         "barrow_wight": (

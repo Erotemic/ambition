@@ -84,6 +84,14 @@
         label: "seam gauge",
         expiry_vfx: None,
     ),
+    "manticore_spine": (
+        source: Sheet(target: "manticore_spine", animation: "travel", animate: false),
+        size: FixedWidth(26.0),
+        rotation: VelocityAligned,
+        debug_tint: (0.85, 0.69, 0.46, 1.0),
+        label: "manticore spine",
+        expiry_vfx: None,
+    ),
     // The arrow of the plain ranged styles (`RangedStyle::default_visual`).
     "arrow": (
         source: Sheet(

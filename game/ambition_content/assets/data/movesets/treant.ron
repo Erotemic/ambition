@@ -1,0 +1,42 @@
+// Uproot: flat-ground prototype. A committed body-local strike 108 px ahead.
+// Art and collision use the same lane. The standing branch sweep is still
+// derived from the action set. Running attack follows the attack-hound precedent.
+(
+    schema_version: 1,
+    entities: [(
+        id: "treant",
+        contracts: (
+            body: None, hurtboxes: None, presentation: None,
+            moveset: Some((
+                verbs: {"attack_dash": "treant_uproot", "special": "treant_uproot"},
+                moves: [(
+                    id: "treant_uproot",
+                    display_name: Some("Uproot"),
+                    clip: (clip: "uproot", fallbacks: ["idle"]),
+                    duration_s: 2.0,
+                    windows: [
+                        (start_s: 0.0, end_s: 1.0, tag: Startup, volumes: [], motion_scale: 0.0),
+                        (start_s: 1.0, end_s: 1.24, tag: Active,
+                         volumes: [(
+                            // The center of the body is 54 px above its feet.
+                            // Spike height 50 px, width 38 px at the ground.
+                            shape: Rect(offset: (108.0, 29.0), half_extents: (19.0, 25.0)),
+                            damage: 3, knockback: 270.0,
+                            knockback_growth: None,
+                            launch_dir: Some((0.12, -1.0)),
+                            reaction: None, on_hit: None, vfx: None, hit_sfx: None,
+                         )], motion_scale: 0.0),
+                        (start_s: 1.24, end_s: 2.0, tag: Recovery, volumes: [], motion_scale: 0.0),
+                    ],
+                    events: [
+                        (at_s: 0.0, kind: Impulse(local: (0.0, 0.0), mode: SetSide)),
+                        // Existing low thud, dirt spray and ground resonance.
+                        (at_s: 0.48, kind: Sfx(cue: "boss.gnu_ton.stomp")),
+                    ],
+                    gates: (grounded: Some(true), forbidden_while_held: true,
+                            roots_steering: true, stops_at_ledge: true),
+                )],
+            )),
+        ),
+    )],
+)

@@ -1,0 +1,32 @@
+// The effect is a directional melee volume, not a projectile or status effect.
+(
+    schema_version: 1,
+    entities: [(
+        id: "barrow_microwave",
+        contracts: (
+            body: None,
+            hurtboxes: None,
+            presentation: None,
+            moveset: Some((
+                verbs: {"attack": "spectral_pulse"},
+                moves: [(
+                    id: "spectral_pulse",
+                    display_name: Some("Spectral Pulse"),
+                    clip: (clip: "attack_side", fallbacks: ["idle"]),
+                    duration_s: 1.495,
+                    windows: [
+                        (start_s: 0.0, end_s: 0.585, tag: Startup, volumes: [], motion_scale: 0.0),
+                        (start_s: 0.585, end_s: 0.91, tag: Active, motion_scale: 0.0, volumes: [(
+                            shape: Rect(offset: (48.0, -2.0), half_extents: (31.0, 15.0)),
+                            damage: 2, knockback: 100.0, knockback_growth: Some(0.0),
+                            launch_dir: Some((1.0, -0.10)),
+                        )]),
+                        (start_s: 0.91, end_s: 1.495, tag: Recovery, volumes: [], motion_scale: 0.0),
+                    ],
+                    events: [],
+                    gates: (grounded: Some(true), roots_steering: true, stops_at_ledge: true),
+                )],
+            )),
+        ),
+    )],
+)

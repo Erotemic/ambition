@@ -1,0 +1,33 @@
+// Short sustained hot-air blast, followed by an unprotected cooldown.
+// Its attack volumes match the forward plume; no projectile or burn status.
+(
+    schema_version: 1,
+    entities: [(
+        id: "barrow_hair_dryer",
+        contracts: (
+            body: None,
+            hurtboxes: None,
+            presentation: None,
+            moveset: Some((
+                verbs: {"attack": "heat_blast"},
+                moves: [(
+                    id: "heat_blast",
+                    display_name: Some("Heat Blast"),
+                    clip: (clip: "attack_side", fallbacks: ["idle"]),
+                    duration_s: 1.56,
+                    windows: [
+                        (start_s: 0.0, end_s: 0.52, tag: Startup, volumes: [], motion_scale: 0.0),
+                        (start_s: 0.52, end_s: 1.04, tag: Active, motion_scale: 0.0, volumes: [(
+                            shape: Rect(offset: (59.0, -14.0), half_extents: (31.0, 13.0)),
+                            damage: 2, knockback: 130.0, knockback_growth: Some(0.0),
+                            launch_dir: Some((1.0, -0.10)),
+                        )]),
+                        (start_s: 1.04, end_s: 1.56, tag: Recovery, volumes: [], motion_scale: 0.0),
+                    ],
+                    events: [],
+                    gates: (grounded: Some(true), roots_steering: true, stops_at_ledge: true),
+                )],
+            )),
+        ),
+    )],
+)

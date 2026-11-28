@@ -1,0 +1,33 @@
+// The needle leaves its clamp on a thread and strikes forward. Only the
+// needle itself is damaging; the thread is visual and there is no projectile.
+(
+    schema_version: 1,
+    entities: [(
+        id: "barrow_sewing_machine",
+        contracts: (
+            body: None,
+            hurtboxes: None,
+            presentation: None,
+            moveset: Some((
+                verbs: {"attack": "needle_jab"},
+                moves: [(
+                    id: "needle_jab",
+                    display_name: Some("Needle Jab"),
+                    clip: (clip: "attack_side", fallbacks: ["idle"]),
+                    duration_s: 1.43,
+                    windows: [
+                        (start_s: 0.0, end_s: 0.52, tag: Startup, volumes: [], motion_scale: 0.0),
+                        (start_s: 0.52, end_s: 0.78, tag: Active, motion_scale: 0.0, volumes: [(
+                            shape: Rect(offset: (60.0, -14.0), half_extents: (14.0, 8.0)),
+                            damage: 2, knockback: 105.0, knockback_growth: Some(0.0),
+                            launch_dir: Some((1.0, -0.08)),
+                        )]),
+                        (start_s: 0.78, end_s: 1.43, tag: Recovery, volumes: [], motion_scale: 0.0),
+                    ],
+                    events: [],
+                    gates: (grounded: Some(true), roots_steering: true, stops_at_ledge: true),
+                )],
+            )),
+        ),
+    )],
+)

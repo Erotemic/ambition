@@ -91,7 +91,16 @@ fn every_migrated_fighter_the_game_builds_swings_its_file_s_numbers() {
             | "npc_raptor_stalker"
             | "one_armed_bandit"
             | "multi_armed_bandit"
-            | "stereotyping" => 1,
+            | "stereotyping"
+            | "barrow_vacuum"
+            | "barrow_blender"
+            | "barrow_hair_dryer"
+            | "barrow_sewing_machine"
+            | "barrow_table_lamp"
+            | "barrow_ceramic_lamp"
+            | "barrow_washing_machine"
+            | "barrow_refrigerator"
+            | "barrow_microwave" => 1,
             _ => 20,
         };
         assert!(

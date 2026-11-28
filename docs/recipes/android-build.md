@@ -91,3 +91,7 @@ input and content suites are not mandatory for every APK build.
 For a failure, record the command, ABI/profile/features, device ID and filtered
 logcat output. Inspect the build script and generated project rather than
 maintaining a parallel manual build procedure.
+
+If installation fails, the build script reports the device's free space on
+`/data` and recent installer messages. Native libraries are compressed in the
+APK. Android needs space for their extracted files as well as the APK.

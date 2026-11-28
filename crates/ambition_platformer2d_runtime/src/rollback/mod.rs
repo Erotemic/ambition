@@ -270,16 +270,10 @@ pub fn register_engine_rollback_state(registrar: &mut impl RollbackRegistrar) {
     // Boss simulation animation state is also covered here so rollback restores
     // the cursor that drives derived hurtbox samples.
 
-    // G2: probed through the OWNER's stable `SimId`, not by counting carriers.
-    registrar
-        .declare_rollback_derived_component::<ambition_sim_view::ProjectileView>(
-            ENGINE,
-            "derived.projectile_view",
-            "Projectile view published once per frame",
-        )
-        // ⚠ the frame-derived RESOURCE that used to close this chain,
-        // `derived.control_frame`, is the floor's and is declared there.
-        ;
+    // `ProjectileView` is not declared: it rebuilds in `Update`
+    // (`FrameViewSync`), outside the rewinding schedule, so a replay does not
+    // recompute it. ⚠ The frame-derived RESOURCE that used to close this
+    // chain, `derived.control_frame`, is the floor's and is declared there.
 
     // Abandoned-future transient ingress must be empty after LoadWorld. Replayed inputs and
     // deterministic systems regenerate the correct messages. S4 — the stocks loop's two

@@ -1168,8 +1168,13 @@ shared value preparation are sufficient until source proves otherwise.
    On a Pixel 5 at Medium, side-on 2.5D drew 15.4 FPS in the Hall of
    Characters and 27.6 FPS in Math Town Street. The 2D runs drew 19.3 and
    46.7 FPS. Each room has one run per mode, with different builds and
-   CPU frequency limits. Scout showed a black square in side-on mode.
+   CPU frequency limits.
    [Capture summaries and timing intervals](../../../dev/ambition_dev_measurements/summaries/android-side-on-renderer-20261128.md)
+
+   The Pixel 5 showed a black square around Scout in side-on Math Town.
+   A hidden tint card kept the opaque fallback material on its return.
+   A returning card now gets its own blend material. The regression test
+   hides and restores the card with Bevy's fallback material present.
 
    The card renderer allocates a rig container when the sample has a draw.
    Sheet bodies and scenery with one quad use the union of the card outputs

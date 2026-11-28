@@ -1037,7 +1037,9 @@ fn retain_sprite_material(
     materials: &mut Assets<StandardMaterial>,
 ) -> Handle<StandardMaterial> {
     let texture = (*image != Handle::default()).then_some(image);
-    if let Some(handle) = handle {
+    // A hidden card holds the shared fallback. Give it a private material
+    // when it returns so its texture alpha can blend.
+    if let Some(handle) = handle.filter(|handle| **handle != Handle::default()) {
         if let Some(material) = materials.get(handle) {
             if material.base_color != color || material.base_color_texture.as_ref() != texture {
                 let mut material = materials.get_mut(handle).unwrap();
@@ -2424,6 +2426,53 @@ mod tests {
         app.update();
         let remaining: Vec<_> = found.into_iter().filter(|at| at.x != 10.0).collect();
         assert_eq!(shown(&mut app), remaining, "removing a prop removes its card");
+    }
+
+    #[test]
+    fn a_tinted_card_keeps_its_blend_when_it_reappears() {
+        let mut app = App::new();
+        app.init_resource::<Assets<Image>>()
+            .init_resource::<Assets<Mesh>>()
+            .init_resource::<Assets<StandardMaterial>>()
+            .init_resource::<CardMeshes>()
+            .init_resource::<CardRootDepths>()
+            .add_systems(Update, realize_card_scenery);
+
+        let world = app.world_mut();
+        let fallback = Handle::<StandardMaterial>::default();
+        let fallback_color = Color::srgb(1.0, 0.0, 0.5);
+        world.resource_mut::<Assets<StandardMaterial>>()
+            .insert(&fallback, StandardMaterial { base_color: fallback_color, ..default() })
+            .unwrap();
+        let image = world.resource_mut::<Assets<Image>>().add(Image::default());
+        let tint = Color::srgba(0.8, 0.92, 1.0, 0.018);
+        let source = world.spawn((
+            Sprite { image: image.clone(), color: tint, ..default() },
+            AnimatedWorldSpriteTint,
+            InheritedVisibility::VISIBLE,
+        )).id();
+        app.update();
+        let card = app.world_mut().query_filtered::<Entity, With<CardScenery>>()
+            .single(app.world()).unwrap();
+
+        app.world_mut().entity_mut(source).insert(InheritedVisibility::HIDDEN);
+        app.update();
+        assert_eq!(app.world().get::<Visibility>(card), Some(&Visibility::Hidden));
+        assert_eq!(app.world().get::<MeshMaterial3d<StandardMaterial>>(card).unwrap().0, fallback);
+
+        app.world_mut().entity_mut(source).insert(InheritedVisibility::VISIBLE);
+        app.update();
+        assert_eq!(app.world().get::<Visibility>(card), Some(&Visibility::Inherited));
+        let handle = &app.world().get::<MeshMaterial3d<StandardMaterial>>(card).unwrap().0;
+        let materials = app.world().resource::<Assets<StandardMaterial>>();
+        let shown = materials.get(handle).unwrap();
+        assert_eq!(shown.alpha_mode, AlphaMode::Blend);
+        assert!(shown.unlit);
+        assert_eq!(shown.base_color, tint);
+        assert_eq!(shown.base_color_texture.as_ref(), Some(&image));
+        let fallback = materials.get(&fallback).unwrap();
+        assert_eq!(fallback.base_color, fallback_color);
+        assert!(fallback.base_color_texture.is_none());
     }
 
     #[test]

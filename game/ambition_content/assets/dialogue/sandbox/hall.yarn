@@ -5729,6 +5729,22 @@ Haunted Washing Machine: *The drum rattles inside the cabinet.*
 -> I'll leave you to it.
 ===
 
+title: hall_barrow_refrigerator
+---
+Haunted Refrigerator: *Cold air leaks around the door.*
+-> What's inside?
+    Haunted Refrigerator: *The door creaks open. Something stares back.*
+-> Goodbye.
+===
+
+title: hall_barrow_microwave
+---
+Haunted Microwave: *The display flickers.*
+-> What are you heating?
+    Haunted Microwave: *It beeps three times.*
+-> Goodbye.
+===
+
 title: hall_barrow_wight
 ---
 Barrow Wight: The King is receiving visitors. If you brought him a gift, put it with the others.

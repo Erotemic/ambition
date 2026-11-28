@@ -160,6 +160,8 @@ barrow_sewing_machine
 barrow_table_lamp
 barrow_ceramic_lamp
 barrow_washing_machine
+barrow_refrigerator
+barrow_microwave
 barrow_wight
 barrow_shambler
 barrow_crawler

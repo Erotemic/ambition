@@ -823,6 +823,23 @@ impl Level<'_> {
                     .or_else(|| other.room_bounds().map(|rect| rect.center()));
                     links.extend(to.map(|to| [from, to]));
                 }
+                // Rooms that touch are joined at their edges, not by doors:
+                // link the piece to the nearest piece of the room it opens
+                // onto. A secret exit is linked once its room is visited.
+                for exit in &room.edge_exits {
+                    let Some(target) = self.atlas.find_room(exit) else { continue };
+                    let (a, b) = (visible.id.0.min(target.0), visible.id.0.max(target.0));
+                    let hidden = room.secret_exits.contains(exit)
+                        && !self.entries.iter().any(|entry| entry.id == target && entry.visited);
+                    if a == b || hidden || !rooms.contains(&target.0) || !linked.insert((a, b)) {
+                        continue;
+                    }
+                    let from = room_rect(room).center();
+                    let to = self.atlas.entries[target.0].pieces.iter()
+                        .map(|piece| room_rect(piece).center())
+                        .min_by(|a, b| a.distance_squared(from).total_cmp(&b.distance_squared(from)));
+                    links.extend(to.map(|to| [from, to]));
+                }
             }
         }
         links.into_iter()

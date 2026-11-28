@@ -246,7 +246,10 @@ fn the_players_body(world: &World, player: Entity) -> ae::BodyClusterScratch {
 /// The feet point on a surface where the body comes nearest to `zone`, an
 /// overlap before a touch: a body that stands there is in an edge exit
 /// beside the end of a floor.
-fn nearest_the_zone(graph: &NavGraph, zone: ae::Aabb) -> Option<ae::Vec2> {
+/// The place to stand nearest the exit `zone` that a route from `feet`
+/// reaches. The nearest surface can be one only the far side climbs to: the
+/// steps up a floor shaft are under the drop beside them.
+fn nearest_the_zone(graph: &NavGraph, zone: ae::Aabb, feet: ae::Vec2) -> Option<ae::Vec2> {
     let gap = |feet: ae::Vec2| {
         let body = ae::Aabb::new(feet - graph.ground.frame.down * graph.ground.half.y, graph.ground.half);
         let dx = (zone.min.x - body.max.x).max(body.min.x - zone.max.x);
@@ -257,9 +260,11 @@ fn nearest_the_zone(graph: &NavGraph, zone: ae::Aabb) -> Option<ae::Vec2> {
             -(dx * dy)
         }
     };
-    (0..graph.ground.surfaces.len())
+    let mut places: Vec<_> = (0..graph.ground.surfaces.len())
         .map(|index| graph.point_on(index, graph.ground.frame.along(zone.center())))
-        .min_by(|a, b| gap(*a).total_cmp(&gap(*b)))
+        .collect();
+    places.sort_by(|a, b| gap(*a).total_cmp(&gap(*b)));
+    places.iter().copied().find(|&goal| !matches!(graph.next(feet, goal), NavNext::NoRoute)).or(places.first().copied())
 }
 
 /// The surface graph of the player's room for the player's own body. It is
@@ -355,7 +360,11 @@ fn walk_through_the_first_exit(walker: &mut impl Walker, target: &str, zone_id: 
         .map(|zone| (zone.aabb, zone.activation == ambition_platformer2d::world::rooms::LoadingZoneActivation::Door))
         .ok_or_else(|| format!("`{from}` has no exit to `{target}` (zone {zone_id:?})"))?;
     let graph = the_players_graph(walker, player, Some(zone))?;
-    let goal = nearest_the_zone(&graph, zone).ok_or("no surface near the exit")?;
+    let feet = {
+        let kinematics = walker.world().get::<ae::BodyKinematics>(player).expect("the player has a body");
+        kinematics.pos + graph.ground.frame.down * graph.ground.half.y
+    };
+    let goal = nearest_the_zone(&graph, zone, feet).ok_or("no surface near the exit")?;
     walk(walker, player, &graph, goal, Some(Exit { zone, door, target }))
 }
 
@@ -373,7 +382,7 @@ pub fn walk_to(walker: &mut impl Walker, at: ae::Vec2) -> Result<usize, String> 
 }
 
 /// Follow `graph` to `goal`, and through `exit` when there is one.
-fn walk(walker: &mut impl Walker, player: Entity, graph: &NavGraph, goal: ae::Vec2, exit: Option<Exit<'_>>) -> Result<usize, String> {
+fn walk(walker: &mut impl Walker, player: Entity, graph: &NavGraph, mut goal: ae::Vec2, exit: Option<Exit<'_>>) -> Result<usize, String> {
     let from = the_players_room_id(walker.world(), player);
     let mut leg: Option<(NavLeg, LegPhase)> = None;
     // Arrived at an edge exit: the body walks on into it and does not turn
@@ -474,7 +483,12 @@ fn walk(walker: &mut impl Walker, player: Entity, graph: &NavGraph, goal: ae::Ve
                     None => return Ok(step),
                 },
                 NavNext::Leg(next) => leg = Some((next, LegPhase::Approach)),
-                NavNext::NoRoute => return Err(format!("no route from {feet:?} to {goal:?} in `{from}`")),
+                // The exit's place was chosen while the body was in the air,
+                // where no route answers: choose again from where it stands.
+                NavNext::NoRoute => match exit.as_ref().and_then(|exit| nearest_the_zone(graph, exit.zone, feet)) {
+                    Some(nearer) if nearer != goal && !matches!(graph.next(feet, nearer), NavNext::NoRoute) => goal = nearer,
+                    _ => return Err(format!("no route from {feet:?} to {goal:?} in `{from}`")),
+                },
                 // On no surface of the graph: a platform that moves. Walk
                 // toward the goal, off it, to a surface the graph has.
                 NavNext::NoRequest | NavNext::Waiting(_) => press.axis = (goal - feet).dot(graph.ground.frame.side).signum(),

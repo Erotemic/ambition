@@ -208,7 +208,7 @@ fn the_pirate_port_is_walked_round_its_loop_and_its_people_talk() {
     talk(&mut app, "npc_port_agnes", "Ginger for the gate-sick?");
     go(&mut app, TAVERN, None);
     talk(&mut app, "npc_port_wren", "What do you serve?");
-    talk(&mut app, "npc_pirate_heavy_broadside_bess", "Do you crew from the cove?",
+    talk(&mut app, "npc_pirate_heavy_broadside_bess", "Are you based in the cove?",
     );
     go(&mut app, WATERFRONT, None);
     go(&mut app, DOCKS, Some("waterfront_east_low"));

@@ -592,8 +592,9 @@ boss roles resolve source rows, timing policy and mechanical geometry
 association once. (First slice 2026-11-28: a boss sheet row names its
 published row, and the drawn record row is bound once by name; six bosses
 name every row, and a record that breaks a named relation is refused. The
-other thirteen bosses, the session binding, retiming and the alias law
-remain.) Preserve the native cursor, hurt-part sample, death
+same day the other thirteen name theirs, read from their published
+records (Barrow King's republished first). The session binding, retiming
+and the alias law remain.) Preserve the native cursor, hurt-part sample, death
 timing and visual projection under equal-capacity row reordering; keep
 explicit retiming, independent rig/move sources and dense runtime handles.
 The duplicate fact collectors are removed (one EventMailbox scan for all native
@@ -1438,16 +1439,66 @@ a working Python env.
   re-baselined (capability 10 -> 22, total 137 -> 153) with the new edges
   listed as conversions owed (two are mine: IR3's held-item capture and
   GATE-SPLIT's gate network).
-- Still open: `app_it` arms
-  `a_character_left_elsewhere_stays_there`, `a_home_body_is_built_for_a_seat`,
-  `a_cancelled_restore_changes_nothing`, `coop_friendly_fire`
-  (detached splash), `gnu_ton_fight` (hoof), `lightning_is_authored_in_rhai`
-  (jump), `neighbor_prefetch_prepares_rooms` and
-  `rollback_populated_timeline` (`ProjectileView` on replay). Also three
-  prose censuses owe verdicts for code added since their last reading:
-  multi-writer resources (18 rows), session-authority none-arms (about 30)
-  and sim-schedule `Local` memory (8). `test_library_media_publication` needs
-  the sprite renderer at its pinned commit, which this VM has not fetched.
+- Fixed the same day: `ProjectileView` is no longer a derived rollback row
+  (it rebuilds in `Update`; schema 555); a possessed body's home crosses to
+  the possessed body's arrival instead of dying outside the new room; the
+  lightning, prefetch, home-body and cancelled-restore fixtures placed
+  bodies where the room (or a fighter's own controller) moved them; the
+  multi-writer and sim-schedule `Local` censuses were re-read.
+- Also fixed 2026-11-28: `coop_friendly_fire` reads a departed shooter's
+  splash by its `SimId` (a strike whose owner is gone names
+  `Entity::PLACEHOLDER`); `gnu_ton_fight`'s kick sets out on its line's
+  axis, since P3 made the opening's rims solid (receipt in the
+  [portal plan's P3](engine/portal-parts-similarity-and-chirality.md#p3--one-physical-contact-witness-through-response));
+  the session-authority none-arms census takes 19 rows and drops 13 stale
+  ones (mostly renames).
+- With the sprite renderer checked out at its pin (it was 11 commits behind
+  on this VM), `test_library_media_publication` passes. The swing-fighter
+  patch was a real red: it no longer applied, since director and officer had
+  their own `render`. It is applied in the renderer, adapted (`84f5039`),
+  validated by render, and deleted from `dev/patches/`.
+- Open question: in `a_cancelled_restore_changes_nothing`, a teleport on the
+  tick a boss clear was read drew a contact hit from the boss at 40 HP while
+  the live world read it dead before and after. A resimulated tick after the
+  harness's `rebase_rollback_history` is the suspect, not measured.
+
+**Barrows and mine reds (found 2026-11-28, inherited; partly fixed
+2026-11-28):** found while naming Barrow King's rows.
+- `the_barrow_king_approaches_and_opens_the_treasury_when_defeated`: the
+  king stood 70 high. `595a16296` set his `standing_height` to 184, and the
+  Hall dialogue commit `a6fbdbf2c` nine minutes later wrote 70 back (that
+  line is its only height change). Restored to 184.
+- `the_fantasy_overworld_opens_the_barrows_as_a_separate_map` (links 0 of
+  6): since map `725790d` the Barrows' rooms join at their edges, and the
+  chart drew links only from doors. A chart now links edge-joined rooms too
+  (`Level::links` in `ambition_menu`); a secret exit only once its room is
+  visited.
+- `the_elemental_mine_opens_from_the_science_overworld` (8 entries of 7):
+  the Hall's Mother Lode practice arena carried the mine's `map_path`. The
+  generator no longer gives it one (map `e589d6d`).
+- `the_barrow_keys_and_wheels_lead_to_the_king_and_back`, partly: the walk
+  helper aimed at the floor shaft's lowest step, which only the vault below
+  climbs to, and found no route. It now aims at the nearest surface a route
+  reaches, so the descent and the return pass. Then three level defects
+  in the Barrows' floor shafts (fixed 2026-11-28 in the intro generator,
+  measured with a temporary probe):
+  - Coming up, a body is placed over the exit's centre
+    (`rooms::spawn::edge_arrival`). A step crossed that place, so the
+    placement repair pushed the body into the open drop, it missed the steps
+    by 1 px and fell back to the room below. A step that crosses the arrival
+    place now ends short of it (`drop_shaft_steps`), and the step under it
+    catches the body.
+  - Going down, the body landed on the room below's top step, inside the
+    roof's slot: its head touched the ceiling exit (it was sent back up) and
+    it could not walk off past the slot's sides. A shaft's top step is now
+    under the roof with headroom (128), checked by the generator, and the
+    exit's reach is measured as entering it (a body's height under it).
+  - The walk helper re-chooses an exit's place when the one it chose in the
+    air has no route from where the body stands.
+  The keys-and-wheels walk passes.
+- Three talk tests read choices the dialogue pass `845a32f8d` reworded
+  (Bess, Ollie Lumen, the void curator); they now read the new lines. No
+  other test names a choice that pass removed.
 
 **Hosted-Smash and resource-census reds (red since 2026-11-26, recorded in
 [the binding transition](engine/contextual-binding-tables-transition.md#reds-after-the-transition-measured-2026-11-26);

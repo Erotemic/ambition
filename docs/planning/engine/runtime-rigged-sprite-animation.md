@@ -499,7 +499,7 @@ further preparation customer.
 
 #### Bind semantic roles to named source rows
 
-**State:** first slice LANDED 2026-11-28; the rest is PLANNED. PVS-1/E2
+**State:** named rows LANDED 2026-11-28 (all 19 boss sheets); the rest is PLANNED. PVS-1/E2
 refinement, static source `00bf92c22142`, 2026-11-22. First customer: the
 existing Flying Spaghetti Monster boss.
 
@@ -520,9 +520,22 @@ Marshal Gallus and the Supreme Leader. Each name is the row its position
 drew, so nothing drawn changed, and the app's boss-sheet wiring lane loads
 all of them.
 
-*Still open:* the other thirteen bosses still join by position. Barrow King's
-local record is older than its spec, and the rest have no published record
-on this VM to read names from. Also open: the retained session binding for
+*Landed (2026-11-28, second slice):* twelve more bosses name every row:
+the giant gnu and its second sheet, the GNU-ton rider, the bossofthegame,
+the three sentinels (gradient, clockwork warden, mode collapse on the hooded
+sheet), the mockingbird, the T-rex, the gram reaper, the Wolfenstein boss
+and the Mother Lode. Each name was read from the record the content library
+publishes for the boss's character, at the row's position, so nothing drawn
+changed. Every named row resolves to one record row with at least the
+frames and rects it plays (checked against all twelve records before the
+edit).
+
+Barrow King's published record had six rows and its spec seventeen; with
+the renderer at its pin the target was republished (all seventeen rows, the
+spec's frame counts) and its rows named the same day. All nineteen boss
+sheets now bind by name.
+
+*Still open:* the retained session binding for
 the simulation's cursor and hurt sampling (they already read frame facts from
 the spec and geometry by key), explicit retiming overrides, and the
 character alias law below.

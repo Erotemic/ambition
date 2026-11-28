@@ -397,7 +397,10 @@ fn detached_attacks_and_splashes_keep_the_participants_rule_after_control_or_own
         }
 
         // Then Bob's body leaves the world: the splash still lands by the
-        // rule, credited to the shot's move.
+        // rule, credited to the shot's move. A body that left has no entity
+        // to name (the hit's attacker reads `Entity::PLACEHOLDER`), so the
+        // credit is read by its identity.
+        let bob_id = sim.world().get::<ambition_platformer2d::platformer::sim_id::SimId>(bob).expect("Bob has an identity").clone();
         sim.world_mut().despawn(bob);
         fresh_health(&mut sim, alice);
         sim.world_mut().get_mut::<ae::BodyKinematics>(alice).unwrap().pos = home;
@@ -410,7 +413,8 @@ fn detached_attacks_and_splashes_keep_the_participants_rule_after_control_or_own
         assert!(sim.world().get_entity(splash).is_err(), "the shot must hit the floor and emit its splash");
         let messages = sim.world().resource::<Messages<combat::HitEvent>>();
         let hits: Vec<_> = cursor.read(messages).filter(|hit|
-            hit.attacker == Some(bob) && hit.target == combat::events::HitTarget::Body(alice)
+            hit.target == combat::events::HitTarget::Body(alice)
+                && hit.origin.as_ref().and_then(|origin| origin.attacker.as_ref()).and_then(|who| who.id.as_ref()) == Some(&bob_id)
         ).collect();
         assert_eq!(damage_taken(&sim, alice) > 0, enabled, "after owner loss, the splash, friendly fire={enabled}");
         assert_eq!(!hits.is_empty(), enabled, "after owner loss, the splash's hit events, friendly fire={enabled}");

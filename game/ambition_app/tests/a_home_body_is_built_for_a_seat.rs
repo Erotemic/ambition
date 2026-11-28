@@ -85,13 +85,20 @@ pub(crate) fn build_a_home_body(sprite_content: &ambition_platformer2d::sprite_s
                     .spawn_scope()
                     .expect("a session is live")
                     .in_room(room.map(|room| room.0));
+                let world = rooms.single().expect("one live room");
                 spawn_home_body(&sprite_content,
                     &mut commands,
                     scope,
                     HomeBody {
                         seat,
-                        at: kin.pos + ambition_platformer2d::engine_core::Vec2::new(APART, 0.0),
-                        world: rooms.single().expect("one live room"),
+                        // Clear of the room's solids: the floor steps up beside
+                        // some spawns, and a body built inside it is crushed.
+                        at: ambition_platformer2d::world::rooms::validated_spawn(
+                            &world.0,
+                            kin.pos + ambition_platformer2d::engine_core::Vec2::new(APART, 0.0),
+                            kin.size(),
+                        ),
+                        world,
                         tuning: &tuning,
                         character: &character,
                         default_character_id: worn.id(),

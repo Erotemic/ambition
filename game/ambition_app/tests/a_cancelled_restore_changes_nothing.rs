@@ -139,6 +139,7 @@ fn a_restore_after_a_boss(sprite_content: &ambition_platformer2d::sprite_sheet::
         }
         sim.step(AgentAction::default());
     }
+    sim.step_n(AgentAction::default(), 30);
     let (x, y) = facts(&mut sim).at;
     sim.teleport_player((x as f32 + 64.0, y as f32));
     // At rest before the facts are read: a body still falling when the

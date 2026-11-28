@@ -719,6 +719,22 @@ A numeric refusal of the cast keeps the unadmitted push, which was the
 snag's answer before. portal2d 147, runtime portal 24 and app portal 52
 pass.
 
+**Receipt (2026-11-28, a held limb meets the rims).** Since rims are
+contact, a held pose is swept against them like any motion
+(`BodyPoseAdmission::constrain_translation`). GNU-ton's hoof waited inside
+the giant and was held, on the first frame of a kick, at a point already
+43 px past the near plane. The sweep went there diagonally, its top corner
+crossed the plane 15.5 px above the mouth's axis, outside the ±50 opening,
+and the rim stopped it with its face on the plane. Every later pose was
+swept from that off-axis start and stopped at once, so the hoof never
+entered the pair (probe: from (1159.4, 1115.6) toward (1290–1300, 1132.3),
+each frame). That is the accepted rule (an oversized or misaligned body
+is blocked), so the conductor changed, not the contact: a limb setting
+out from inside the giant is held first on the line's axis, whole on its
+near side, and goes in along the axis from the next frame. The 60
+`gnu_ton` app tests pass, the kick's
+(`a_kick_hurts_where_the_hoof_comes_out_of_the_pair`) included.
+
 **Receipt (2026-11-27, the rim is contact; the snag writer is deleted).**
 The rule "a body goes through an opening only whole" is now a contact in
 the accepted motion operation. For a convex body, "cuts the plane past an

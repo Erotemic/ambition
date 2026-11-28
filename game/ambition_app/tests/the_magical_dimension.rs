@@ -56,7 +56,7 @@ fn the_dune_road_lies_east_of_the_square() {
 fn the_squares_people_talk() {
     let mut app = a_session_in(SQUARE);
     talk(&mut app, "npc_magical_celeste", "What do you bake?");
-    talk(&mut app, "npc_magical_lumen", "Talked into it?");
+    talk(&mut app, "npc_magical_lumen", "What do you say to a star?");
     talk(&mut app, "solid_snake", "Why does everyone jump on you?");
     talk(&mut app, "snake_plant", "Do you bite?");
     talk(&mut app, "npc_snakes_on_a_paper_plane", "Who threw you?");
@@ -88,7 +88,7 @@ fn the_void_is_walked_round_and_its_stars_talk() {
     let mut app = a_session_in(BRIDGE);
     go(&mut app, RIFT, Some("bridge_east"));
     go(&mut app, GALLERY, Some("rift_down_west"));
-    talk(&mut app, "void_star", "What is all this?");
+    talk(&mut app, "void_star", "What are you collecting down here?");
     go(&mut app, FALLS, Some("gallery_east"));
     go(&mut app, HEART, Some("falls_foot"));
     talk(&mut app, "void_star", "Who is she?");

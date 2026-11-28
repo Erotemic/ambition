@@ -181,6 +181,12 @@ def test_a_patch_against_this_tree_still_applies(patch: Path):
     )
 
 
+def declares_upstream(patch: Path) -> bool:
+    """The patch's opening says it applies outside this tree."""
+    head = patch.read_text(errors="replace")[:1200].upper()
+    return "FORK" in head or "UPSTREAM" in head
+
+
 def test_the_patches_that_cannot_be_checked_here_are_named():
     """⛔ ABSENT IS NOT ZERO. If every patch targeted an upstream path the test
     above would skip on all of them and the file would report green while
@@ -190,6 +196,11 @@ def test_the_patches_that_cannot_be_checked_here_are_named():
     accident: a checkout with uncommitted edits to every patched file would
     skip everything and still show green. Both are counted here, so the
     apply check cannot quietly stop checking anything.
+
+    When no patch targets this tree (applying one deletes it), nothing is
+    checked and that is the true population. A patch is then counted as
+    upstream only if its own text says where it applies (a fork, an upstream
+    crate), so a target resolver that stopped seeing the tree still fails.
     """
     upstream, mid_edit = [], []
     for patch in patch_files():
@@ -202,9 +213,11 @@ def test_the_patches_that_cannot_be_checked_here_are_named():
                 apply_check(repo, patch, strip, cached=True).returncode == 0:
             mid_edit.append(patch.name)
     checked = len(patch_files()) - len(upstream) - len(mid_edit)
-    assert checked, (
+    undeclared = [name for name in upstream if not declares_upstream(PATCHES / name)]
+    assert checked or (upstream and not mid_edit and not undeclared), (
         "NO patch in dev/patches/ was actually apply-checked, so this file "
-        f"verified nothing. Upstream-only: {upstream}. Blocked by uncommitted "
+        f"verified nothing. Upstream-only: {upstream} (not saying so in their "
+        f"own text: {undeclared}). Blocked by uncommitted "
         f"edits in this checkout: {mid_edit} — commit or stash that work and "
         "run again; those patches are unverified, not passing."
     )

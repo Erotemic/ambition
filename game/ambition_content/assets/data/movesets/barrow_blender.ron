@@ -1,0 +1,36 @@
+// Stationary spectral whirl: both sides are dangerous, with an outward
+// launch on the corresponding side. The volumes use the ordinary hit rules.
+(
+    schema_version: 1,
+    entities: [(
+        id: "barrow_blender",
+        contracts: (
+            body: None,
+            hurtboxes: None,
+            presentation: None,
+            moveset: Some((
+                verbs: {"attack": "spectral_whirl"},
+                moves: [(
+                    id: "spectral_whirl",
+                    display_name: Some("Spectral Whirl"),
+                    clip: (clip: "attack_side", fallbacks: ["idle"]),
+                    duration_s: 1.43,
+                    windows: [
+                        (start_s: 0.0, end_s: 0.52, tag: Startup, volumes: [], motion_scale: 0.0),
+                        (start_s: 0.52, end_s: 0.78, tag: Active, motion_scale: 0.0, volumes: [
+                            (shape: Rect(offset: (17.0, -4.0), half_extents: (17.0, 18.0)),
+                             damage: 2, knockback: 128.0, knockback_growth: Some(0.0),
+                             launch_dir: Some((1.0, -0.18))),
+                            (shape: Rect(offset: (-17.0, -4.0), half_extents: (17.0, 18.0)),
+                             damage: 2, knockback: 128.0, knockback_growth: Some(0.0),
+                             launch_dir: Some((-1.0, -0.18))),
+                        ]),
+                        (start_s: 0.78, end_s: 1.43, tag: Recovery, volumes: [], motion_scale: 0.0),
+                    ],
+                    events: [],
+                    gates: (grounded: Some(true), roots_steering: true, stops_at_ledge: true),
+                )],
+            )),
+        ),
+    )],
+)

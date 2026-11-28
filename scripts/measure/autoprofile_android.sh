@@ -5,6 +5,7 @@
 #
 #   scripts/measure/autoprofile_android.sh                 # Ambition (the hall of characters, then a flight through the primeval trail)
 #   scripts/measure/autoprofile_android.sh hall            # Enter the Hall of Characters and stay there
+#   scripts/measure/autoprofile_android.sh math_town       # Enter Math Town Street and stay there
 #   scripts/measure/autoprofile_android.sh castle_godwin   # Castle Godwin combat route
 #   scripts/measure/autoprofile_android.sh mary_o          # Mary-O (the cosmic form, to each goal)
 #   scripts/measure/autoprofile_android.sh sanic_act3      # Sanic Act 3, with portals and replay
@@ -41,12 +42,12 @@ if [[ $# -gt 0 && "$1" != -* ]]; then
 fi
 
 case "$autoplay_profile" in
-    ambition|hall|castle_godwin) game="ambition"; route="ambition_gameplay" ;;
+    ambition|hall|math_town|castle_godwin) game="ambition"; route="ambition_gameplay" ;;
     mary_o) game="mary_o"; route="mary_o_gameplay" ;;
     sanic_act3|sanic_all) game="sanic"; route="sanic_gameplay" ;;
     smash|smash_4p) game="smash"; route="smash_select" ;;
     *)
-        echo "autoprofile_android.sh: no autoplay policy for '$autoplay_profile' (ambition, hall, castle_godwin, mary_o, sanic_act3, sanic_all, smash, smash_4p)" >&2
+        echo "autoprofile_android.sh: no autoplay policy for '$autoplay_profile' (ambition, hall, math_town, castle_godwin, mary_o, sanic_act3, sanic_all, smash, smash_4p)" >&2
         exit 2
         ;;
 esac
@@ -57,12 +58,17 @@ name="${mode}-${autoplay_profile}-auto-$(date -u +%Y%m%dT%H%M%SZ)"
 echo "[autoprofile] game=$game autoplay=$autoplay_profile boot_route=$route name=$name"
 # Unset, so a build made here bakes in no autoplay (`option_env!`).
 unset AMBITION_BOOT_ROUTE AMBITION_AUTOPLAY AMBITION_HUB_GAMES
+profile_env=()
 # A CPU match needs time for the app's startup, the select route, stage
 # preparation, and Smash's opening ceremony. A long default capture makes
 # thermal throttling visible; explicit CLI flags still override both.
 if [[ "$autoplay_profile" == "sanic_all" ]]; then
     default_warmup=0
     default_duration=120
+elif [[ "$autoplay_profile" == "math_town" ]]; then
+    default_warmup=40
+    default_duration=60
+    profile_env+=(--launch-env AMBITION_QUALITY_PROFILE=medium)
 elif [[ "$game" == "smash" ]]; then
     default_warmup=35
     default_duration=60
@@ -72,4 +78,4 @@ else
 fi
 exec "$repo_root/scripts/measure/profile_android.sh" "$mode" \
     --profile-build --launch --launch-env "AMBITION_BOOT_ROUTE=$route" --launch-env "AMBITION_AUTOPLAY=$autoplay_profile" \
-    --warmup "$default_warmup" --duration "$default_duration" --name "$name" "$@"
+    --warmup "$default_warmup" --duration "$default_duration" --name "$name" "${profile_env[@]}" "$@"

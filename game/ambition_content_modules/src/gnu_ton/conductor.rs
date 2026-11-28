@@ -1639,7 +1639,16 @@ fn conduct(inv: &mut Invocation<'_>) -> Result<(), Fault> {
         };
         let driven = blow_limb.as_ref().filter(|l| l.slot == slot).zip(part_now);
         let depth = driven.and_then(|(l, part)| blows::depth(l, part));
-        let pos = depth.map_or(giant_pos, |d| near + inward * d);
+        // A limb setting out from inside the giant first comes to the near
+        // line on its axis, whole on this side of it. Its body is swept to
+        // the pose, and a sweep that crossed the plane off the axis would
+        // meet a rim of the opening, which is solid, and stay there.
+        let reach = |size: [f32; 2]| (inward.x * size[0]).abs() * 0.5 + (inward.y * size[1]).abs() * 0.5;
+        let pos = match (depth, c.last_pos[i]) {
+            (Some(d), None) => near + inward * d.min(-reach(body.size)),
+            (Some(d), Some(_)) => near + inward * d,
+            (None, _) => giant_pos,
+        };
         let vel = match (depth, c.last_pos[i]) {
             (Some(_), Some(last)) => (pos - v(last)) / dt,
             _ => Vec2::ZERO,

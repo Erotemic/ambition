@@ -1444,9 +1444,14 @@ a working Python env.
   lightning, prefetch, home-body and cancelled-restore fixtures placed
   bodies where the room (or a fighter's own controller) moved them; the
   multi-writer and sim-schedule `Local` censuses were re-read.
-- Still open: `app_it` arms `coop_friendly_fire` (detached splash) and
-  `gnu_ton_fight` (hoof); the session-authority none-arms census (about
-  30). `test_library_media_publication` and the swing-fighter patch need
+- Also fixed 2026-11-28: `coop_friendly_fire` reads a departed shooter's
+  splash by its `SimId` (a strike whose owner is gone names
+  `Entity::PLACEHOLDER`); `gnu_ton_fight`'s kick sets out on its line's
+  axis, since P3 made the opening's rims solid (receipt in the
+  [portal plan's P3](engine/portal-parts-similarity-and-chirality.md#p3--one-physical-contact-witness-through-response));
+  the session-authority none-arms census takes 19 rows and drops 13 stale
+  ones (mostly renames).
+- Still open: `test_library_media_publication` and the swing-fighter patch need
   the sprite renderer at its pinned commit, which this VM has not fetched.
 - Open question: in `a_cancelled_restore_changes_nothing`, a teleport on the
   tick a boss clear was read drew a contact hit from the boss at 40 HP while

@@ -1163,7 +1163,13 @@ shared value preparation are sufficient until source proves otherwise.
 
    These times include shared 2D preparation. The Hall census recorded 881
    resident images and 834 MB of decoded data in each mode. The camera
-   census counts both gameplay output types. Hardware measurements are open.
+   census counts both gameplay output types.
+
+   On a Pixel 5 at Medium, side-on 2.5D drew 15.4 FPS in the Hall of
+   Characters and 27.6 FPS in Math Town Street. The 2D runs drew 19.3 and
+   46.7 FPS. Each room has one run per mode, with different builds and
+   CPU frequency limits. Scout showed a black square in side-on mode.
+   [Capture summaries and timing intervals](../../../dev/ambition_dev_measurements/summaries/android-side-on-renderer-20261128.md)
 
    The card renderer allocates a rig container when the sample has a draw.
    Sheet bodies and scenery with one quad use the union of the card outputs

@@ -1552,6 +1552,19 @@
             move_style: Walk,
             melee: Some(Lunge(windup_s: 0.65, active_s: 0.2, recover_s: 0.7, damage: 1, reach_px: 36.0, step_px: 0.0, rush_px: 90.0)),
         ),
+        // The manticore shoots a spine from its extended scorpion tail.
+        "manticore_spine": (
+            move_style: Walk,
+            ranged: Some(Weapon((
+                style: Bolt,
+                speed: 430.0,
+                damage: 2,
+                visual: Some("manticore_spine"),
+                flight: Some((gravity: 0.0, bounces: 0, bounce_on_world_contact: false, max_lifetime: 1.65, half_extent: (8.0, 3.0), boomerang_return_s: None)),
+                discharge: Some((muzzle: Offset(x: 0.56, y: -0.52), recoil: 0.0)),
+                refire_s: 0.65,
+            ))),
+        ),
         // The cockatrice spreads its wings before a fast snap.
         "cockatrice_snap": (
             move_style: Walk,
@@ -17250,6 +17263,31 @@
             max_health: Some(3),
             tags: ["enemy", "animal", "quadruped", "fantasy", "mountain"],
             barks: (hall: ["*a sharp snort*"], idle: ["*it scrapes a hoof against the stone*"], provoked: ["*a sharp snort*"], on_hit: ["Maa!"]),
+        ),
+        // A grounded mid-game ranged monster. Its tail gives a clear tell.
+        "manticore": (
+            sprite_tuning: Some((collision_scale: 1.0, frame_sample_inset: 1)),
+            display_name: "Manticore",
+            manifest: "sprites/manticore_spritesheet.ron",
+            tier: MainHall,
+            body_kind: Standard,
+            standing_height: Some(76.0),
+            composition: None,
+            default_action_set: "manticore_spine",
+            locomotion: Some((run_speed: 125.0, move_style: Walk)),
+            autonomous_profile: Some((
+                template: Skirmisher,
+                aggro_radius: 480.0,
+                attack_range: 260.0,
+                patrol_effort: 0.30,
+                chase_effort: 0.78,
+                shares_sightings: false,
+                tactics: (notice_s: 0.52),
+                ranged_volley: Some((windup_s: 0.72, firing_s: 0.18, recovery_s: 1.10)),
+            )),
+            max_health: Some(9),
+            tags: ["enemy", "fantasy", "monster", "manticore", "quadruped", "winged"],
+            cast: (importance: Background, roles: {"encounter": ["mob"]}),
         ),
         // A ground monster with a long neck, bat wings, and a snake tail.
         "cockatrice": (

@@ -3,7 +3,7 @@
 **State:** REL1 and REL2 LANDED 2026-11-23 (receipts in their sections);
 REL3 and REL4 PLANNED. Source audit 2026-11-22. Runtime source:
 `00bf92c2214274fdf2ecaacdc0abfd19be569a50`. The preceding geometry overlay is
-`f533f6c030701e2e52346496cbd72142d495194d`; it changes documentation only.
+`e5809118734b`; it changes documentation only.
 The counterexamples below follow native value and control paths. They are
 not gameplay reproductions or measured performance results.
 

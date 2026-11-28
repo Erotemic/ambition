@@ -619,10 +619,17 @@ def test_the_schedule_map_gap_is_measured_not_assumed():
     when `apply_npc_provocations` took its place (it stays the reducer for
     fixtures without room rewinds). Three left: `defeat_badniks`,
     `materialize_matching` and `place_at`.
+
+    **80** on 2026-11-28, all POPULATION: the same scan reads 74 on the
+    2026-11-20 tree (`93e80746d`). Seven joined: `apply_cell_effect`,
+    `end_separated_rides`, `fetch`, `lower_struck_seizes`,
+    `publish_body_transfer`, `release_retreating_boss` and `ship_case`. One
+    left: `commit_body_transfer`.
     """
     unlocated = guard.unlocated_message_systems()
-    assert 34 <= len(unlocated) <= 74, (
-        f"{len(unlocated)} unlocated message systems; 74 on 2026-11-20 (nine joined, "
+    assert 34 <= len(unlocated) <= 80, (
+        f"{len(unlocated)} unlocated message systems; 80 on 2026-11-28 (seven joined, "
+        "one left since 2026-11-20, all population); 74 on 2026-11-20 (nine joined, "
         "three left since 2026-11-13, all population); 68 on 2026-11-13 (the banner "
         "drain behind a function returning its configs); 67 that morning (six joined, "
         "three left since 2026-10-21); 64 on 2026-10-21 (the scoped "
@@ -736,17 +743,18 @@ def test_the_three_resolvable_binding_shapes_resolve():
 def test_every_unresolved_write_left_in_the_tree_is_adjudicated():
     """⚠ THE RATCHET. A new unreadable spelling must be resolved or argued for.
 
-    Today's remainder is six types, none passed to `add_message`: `AppExit`
-    (Bevy's own), the generic menu-action pair, the quarantined
-    `PeerRoomCommit` (each argued in `UNRESOLVED_ADJUDICATED`, 2026-11-13), and
-    the hosted world's two replicon messages, `GuestInput` and `ToClients`
-    (argued 2026-11-19).
+    Today's remainder is four types, none passed to `add_message`: `AppExit`
+    (Bevy's own), the quarantined `PeerRoomCommit` (each argued in
+    `UNRESOLVED_ADJUDICATED`, 2026-11-13), and the hosted world's two replicon
+    messages, `GuestInput` and `ToClients` (argued 2026-11-19). The generic
+    menu-action pair left on 2026-11-28: its only writes are `#[cfg(test)] fn`
+    helpers, which the test-code stripper now removes.
     """
     heads = {guard.unresolved_head(arg) for _file, arg in guard.unresolved_message_writes()}
     assert heads <= set(guard.UNRESOLVED_ADJUDICATED), (
         f"unadjudicated unresolved write head(s): {sorted(heads - set(guard.UNRESOLVED_ADJUDICATED))}"
     )
-    assert heads == {"AppExit", "GuestInput", "MenuActionActivated", "MenuActionPreviewed", "PeerRoomCommit", "ToClients"}, (
+    assert heads == {"AppExit", "GuestInput", "PeerRoomCommit", "ToClients"}, (
         f"the remainder changed to {sorted(heads)}; re-read UNRESOLVED_ADJUDICATED "
         "rather than widening it"
     )

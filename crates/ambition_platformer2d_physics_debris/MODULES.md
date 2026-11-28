@@ -2,12 +2,13 @@
 
 <!-- BEGIN generated module map (scripts/measure/modules_md.py) -->
 
-**ambition_platformer2d_physics_debris** — Avian2D-backed secondary physics for Ambition sandbox props.
+**ambition_platformer2d_physics_debris** — Avian2D physics for fragments and other short effects.
 
 | Module | Its ONE concern (from the module's own `//!` header) |
 |---|---|
+| [`fracture`](src/fracture.rs) | A fracture's debris pieces, cut from the `fracture` row of the broken thing's sheet. |
 
-_0 crate-root modules. Regenerate: `python scripts/measure/modules_md.py --write`._
+_1 crate-root modules. Regenerate: `python scripts/measure/modules_md.py --write`._
 
 <!-- END generated module map -->
 

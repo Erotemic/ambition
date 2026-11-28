@@ -8,7 +8,7 @@ work does not prove a generic movable-prop capability has shipped. See [ADR
 reassessment](architecture-reassessment-and-composable-multiplayer.md).
 **State:** K1-K4 and K6 retain their closed receipts. K5's platform path
 reference stays customer-gated. PATH1/PATH2 below are planned from static
-source review at `00bf92c22142`, after planning commit `e389726ea716`
+source review at `00bf92c22142`, after planning commit `7858f185a658`
 (2026-11-22). Existing moving hazards and authored actor routes provide
 customers for the shared path law and its native consumers. No new build,
 test, gameplay run or cost measurement is claimed.

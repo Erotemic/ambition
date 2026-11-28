@@ -1418,6 +1418,37 @@ flipbook that bakes a clip. Both close-ups still pass the census's tier
 checks. On this VM, `mother_lode` and `startup_character_parts` had to be
 rendered first (`scripts/regen/sprites.sh --target <t> --only-missing`).
 
+**Full-lane reds (found 2026-11-28 by the first full `--rust` run with the
+whole scripts env; partly fixed 2026-11-28):** 73 repo guards and 26 `app_it`
+arms were red. Most guards had drifted for days because no lane ran them in
+a working Python env.
+- Rollback: `crush.squash` and Mary-O's `PocketQuasar` are probed by value.
+  The schema baseline takes the squash, portal and obstruction rows that
+  joined without a bump (v554). The dev reload's two resources are waived,
+  `ShellPauseOption` is named, and `install_emission` installs once (its
+  room-log reset ran 6x per frame).
+- Scanners that had lost reach now read `ReplayMessageReader`, `opinions/`,
+  the moved default bindings, `world.resource_mut`, and a `#[cfg(test)] fn`
+  (`scripts/lib/test_paths.py`). The rollback-mutator and crossing censuses
+  resolve a system by file, not by bare name (`update`, `publish`).
+- Content: the Hall was regenerated from the catalog (56 exhibits missing);
+  the Bob, Alice and Creator dialogue tests read the current lines.
+- Bookkeeping: 12 unresolvable commit citations were repointed, MODULES.md
+  regenerated, three unused dependencies removed. Foreign ordering was
+  re-baselined (capability 10 -> 22, total 137 -> 153) with the new edges
+  listed as conversions owed (two are mine: IR3's held-item capture and
+  GATE-SPLIT's gate network).
+- Still open: `app_it` arms
+  `a_character_left_elsewhere_stays_there`, `a_home_body_is_built_for_a_seat`,
+  `a_cancelled_restore_changes_nothing`, `coop_friendly_fire`
+  (detached splash), `gnu_ton_fight` (hoof), `lightning_is_authored_in_rhai`
+  (jump), `neighbor_prefetch_prepares_rooms` and
+  `rollback_populated_timeline` (`ProjectileView` on replay). Also three
+  prose censuses owe verdicts for code added since their last reading:
+  multi-writer resources (18 rows), session-authority none-arms (about 30)
+  and sim-schedule `Local` memory (8). `test_library_media_publication` needs
+  the sprite renderer at its pinned commit, which this VM has not fetched.
+
 **Hosted-Smash and resource-census reds (red since 2026-11-26, recorded in
 [the binding transition](engine/contextual-binding-tables-transition.md#reds-after-the-transition-measured-2026-11-26);
 fixed 2026-11-28):** each was the test's own reading, not the game.

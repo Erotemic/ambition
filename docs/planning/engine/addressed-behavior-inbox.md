@@ -73,7 +73,7 @@ that contract.
 
 ## Prepared routing and active delivery work
 
-**State:** planned from source review at `aef73be10f3d`; no new runtime or
+**State:** planned from source review at `7fbabd35ff8d`; no new runtime or
 performance result. This applies the common
 [execution specialization contract](execution-specialization-and-work-selection.md).
 The [extension host](extension-state-and-execution.md#invocation-protocol-and-scheduling)

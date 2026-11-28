@@ -208,6 +208,18 @@ pub enum SustainedRecovery {
     Released(u32),
 }
 
+impl SustainedRecovery {
+    /// The phase (1 acquiring, 2 guiding, 3 released) and the move instance,
+    /// as the rollback cursor writes them.
+    pub fn wire(self) -> (u8, u32) {
+        match self {
+            Self::Acquiring(instance) => (1, instance),
+            Self::Guiding(instance) => (2, instance),
+            Self::Released(instance) => (3, instance),
+        }
+    }
+}
+
 /// The mutable half. Every field decides what the brain does next, so every
 /// field is rollback state.
 ///

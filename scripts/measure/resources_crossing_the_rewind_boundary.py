@@ -78,6 +78,7 @@ import argparse
 import collections
 import functools
 import importlib.util
+import pathlib
 import re
 import sys
 from pathlib import Path
@@ -136,6 +137,12 @@ CROSSING_IS_HARMLESS: dict[str, str] = {
     # ✅ `ActiveUiCues` left 2026-11-13 because it stopped crossing: its only
     # writers (the inventory menu since e5c60f8975 and Smash's select screen)
     # publish on host frames, so nothing in the simulation writes it.
+    "ActorAnimIndex": (
+        "presentation index: the sim advances each body's pose clocks "
+        "(`advance_actor_anim_poses`) and the host rebuilds its rows "
+        "(`rebuild_actor_anim_index`); renderers and the passage view read it, "
+        "never as authority (2026-11-28)"
+    ),
     "ActorTraceBuffer": "dev trace ring, never read as authority",
     # `ControlledSubject`'s `Update`-side writer besides the session edge is
     # `view_own_seat` (`ambition_hosted_world`), which writes only on a hosted
@@ -300,6 +307,43 @@ def mutable_types_by_system() -> dict[str, set[str]]:
     return out
 
 
+@functools.lru_cache(maxsize=1)
+def _definitions() -> dict[str, list[tuple[pathlib.Path, frozenset[str]]]]:
+    """system name → each definition of it: its file and the types it borrows
+    mutably (as [`mutable_types_by_system`] reads them)."""
+    bundles = GUARD.system_param_mutables()
+    out: dict[str, list[tuple[pathlib.Path, frozenset[str]]]] = {}
+    for path, text in GUARD._production_sources():
+        for match in GUARD._PUB_FN.finditer(text):
+            params = GUARD._params(text, match.end())
+            mutated = set(GUARD._MUTABLE_PARAM_TYPE.findall(params))
+            for identifier in re.findall(r"\b([A-Z][A-Za-z_0-9]*)\b", params):
+                mutated |= bundles.get(identifier, frozenset())
+            out.setdefault(match.group(1), []).append((path, frozenset(mutated)))
+    return out
+
+
+def _registered_types(name: str, rest: str, path: pathlib.Path) -> set[str]:
+    """What `name`, as one registration body in `path` spells it, borrows.
+
+    Systems are keyed by bare name, and several share one (`publish`,
+    `update`). A module segment (`super::resolve::f`) is not a system; a
+    qualified name (`fracture_preview::publish`) is the definition in that
+    module's file; a bare name the registering file defines is its own."""
+    defs = _definitions().get(name, [])
+    found: set[str] = set()
+    for hit in re.finditer(rf"(?:(\w+)\s*::\s*)?\b{name}\b(?!\s*::)", rest):
+        module = hit.group(1)
+        chosen = defs
+        if module and module not in ("crate", "self", "super"):
+            chosen = [d for d in defs if module in (d[0].stem, d[0].parent.name)] or defs
+        elif not module and any(d[0] == path for d in defs):
+            chosen = [d for d in defs if d[0] == path]
+        for _, mutated in chosen:
+            found |= mutated
+    return found
+
+
 # ⭐ MEMOISED, AND THE COST IS THE REASON. This re-reads every production source
 # and re-runs the writer sweep; its own test file calls it once per arm. The tree
 # does not change inside one process — a one-shot CLI, a pytest module — so the
@@ -343,10 +387,10 @@ def crossings() -> dict[str, dict[str, set[str]]]:
             else:
                 continue
             rest = GUARD.strip_run_conditions(rest)
-            for name, types in by_system.items():
+            for name in by_system:
                 if not re.search(rf"\b{name}\b", rest):
                     continue
-                for candidate in types & resources:
+                for candidate in _registered_types(name, rest, path) & resources:
                     sides[candidate][side].add(f"{name} ({path.name})")
     return {
         name: side

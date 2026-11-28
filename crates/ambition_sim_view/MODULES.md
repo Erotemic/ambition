@@ -7,7 +7,7 @@
 | Module | Its ONE concern (from the module's own `//!` header) |
 |---|---|
 | [`affordances`](src/affordances/mod.rs) | What the interact button would do right now. |
-| [`anim_index`](src/anim_index.rs) | The per-actor POSE index + the per-boss FRAME index (E4 slices 3, 7, 19): id-keyed read-models rebuilt once per sim tick; presentation animates from these snapshots and never borrows the live clusters. |
+| [`anim_index`](src/anim_index.rs) | The actor and boss animation views. |
 | [`attack_vfx_view`](src/attack_vfx_view.rs) | Resolved attack-art facts for presentation. |
 | [`body_geometry_observer`](src/body_geometry_observer.rs) | Native body and projectile material, from the shared geometry query. |
 | [`camera_policy`](src/camera_policy.rs) | The view-owned camera policy adapter. |
@@ -20,15 +20,17 @@
 | [`facts`](src/facts.rs) | The observation-boundary staging ground (E4): small sim-resolved view resources presentation consumes INSTEAD of querying live sim components. |
 | [`geometry_inspection`](src/geometry_inspection.rs) | Room and subject context for read-only geometry reports. |
 | [`interaction_reach_observer`](src/interaction_reach_observer.rs) | What a body's interact press reaches, for observation (GOBS-3, `docs/planning/engine/geometry-observability-and-f1.md`). |
+| [`live_room_rows`](src/live_room_rows.rs) | One view row per authored ID and live room. |
 | [`local_view`](src/local_view.rs) | Per-observer presentation state for one local simulation view. |
 | [`passage_view`](src/passage_view.rs) | What the passages through doors and gates look like this tick (`rooms::passage`): presentation reads these, never the passage. |
 | [`pose_view`](src/pose_view.rs) | Per-body presentation POSE read-model for player-bodied entities (E4). |
 | [`presented_pose`](src/presented_pose.rs) | Presentation-time body poses sampled from tick read-models. |
 | [`rollback_registration`](src/rollback_registration.rs) | Rollback declaration owned by `ambition_sim_view`. |
+| [`squash_view`](src/squash_view.rs) | Which bodies a pinch has squashed, and how flat (crushing C4/C6): the read model presentation draws a flattened body from, keyed by the body (a player's picture is its body) and by its feature id (an actor's picture is a visual of that id). |
 | [`trail_snapshot`](src/trail_snapshot.rs) | Trail geometry captured on the presentation clock. |
 | [`view_index`](src/view_index.rs) | `FeatureViewIndex` resource and the per-frame rebuild pass. |
 
-_21 crate-root modules. Regenerate: `python scripts/measure/modules_md.py --write`._
+_23 crate-root modules. Regenerate: `python scripts/measure/modules_md.py --write`._
 
 <!-- END generated module map -->
 

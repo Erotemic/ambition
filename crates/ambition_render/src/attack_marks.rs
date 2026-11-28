@@ -1,3 +1,5 @@
+//! Draw the attack marks modules submit, as folded meshes in their rooms.
+
 use std::collections::BTreeMap;
 
 use ambition_platformer2d_core::config::{WORLD_Z_FX, WORLD_Z_PLAYER};

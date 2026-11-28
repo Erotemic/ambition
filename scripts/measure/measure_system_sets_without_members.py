@@ -180,6 +180,27 @@ def main() -> int:
                 re.findall(rf"in_set\(\s*(?:[A-Za-z0-9_]+::)*{re.escape(name)}\b", code)
             )
 
+    # ⭐ AN EMPTY SET CONFIGURED BOTH `.after(..)` AND `.before(..)` IS A BRIDGE,
+    # not a no-op: Bevy 0.19 replaces an empty set's edges with edges from each
+    # predecessor to each successor (`DagGroups::flatten`, `graph/dag.rs`). It
+    # orders two systems its writer does not own. A set ordered on one side
+    # only is still the no-op this script hunts.
+    unwired = [name for name in declared if members[name] == 0]
+    for rel, text in sources.items():
+        names = [name for name in unwired if name in text]
+        if not names:
+            continue
+        code = LINE_COMMENT.sub("", text)
+        for name in names:
+            for hit in re.finditer(rf"\b{re.escape(name)}\b\s*\.", code):
+                chain = code[hit.start() : hit.start() + 400].split(";")[0]
+                if ".after(" in chain and ".before(" in chain:
+                    members[name] += 1
+    # A set whose members join through an associated constant
+    # (`in_set(T::STAGE)`), which a source scan cannot resolve.
+    for name in ("ScreenPassStage",):
+        if name in declared:
+            members[name] += 1
     empty = sorted((n, v) for n, v in declared.items() if members[n] == 0)
     public = sum(1 for _, is_pub in declared.values() if is_pub)
     # ⛔ AND THE FLOOR IS NONZERO. "No unwired set" over zero declarations is a

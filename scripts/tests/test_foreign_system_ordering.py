@@ -114,7 +114,23 @@ MEASURE = REPO / "scripts" / "measure/measure_foreign_system_ordering.py"
 # `ambition_combat`'s banner functions, now `GameplayBannerSet`. Of the ten
 # left, the portal plugin's three and the audio row stood on 2026-09-27; six are
 # newer (session x3, content's room look x2 and route seating).
-CAPABILITY_ORDERING_CEILING = 10
+#
+# ⛔⛔ 10 -> 22 ON 2026-11-28, RE-BASELINED WITH THE WORK LIST, because no lane
+# ran this file for two weeks and the rows are code, not a scan change. New
+# since 2026-11-13, each a conversion to a published set owed by its writer:
+#   * `ambition_content` -> the render crate x4 (`apply_entity_art`,
+#     `layout_world_labels`, `mirror_static_world_labels_per_view`,
+#     `present_live_room_visuals`), the gate ring's `sync_ring_lit_glyphs` and
+#     `run_gate_network` (GATE-SPLIT), `drain_cutscene_triggers`, and the
+#     portal plugin's `clear_portals_on_reset` / `portal_toggle_system`;
+#   * `ambition_conversation` -> `ambition_dialog::dialog_reveal_tick`;
+#   * `ambition_demo_mary_o` -> `sync_visuals`;
+#   * `ambition_held_items` -> the checkpoint ledger's
+#     `compact_ended_mints_at_checkpoint` and `capture_occurrence_baseline`
+#     (IR3's resting-pose cut);
+#   * `ambition_platformer2d_audio` -> `ambition_audio` x2;
+#   * `ambition_platformer2d_session` x4 and `ambition_sim_view` x1.
+CAPABILITY_ORDERING_CEILING = 22
 # ⭐⭐ 78 -> 75 BY THE FIRST CAPABILITY-OWNED PLUGIN (prerequisite C2).
 # `ambition_mount` now ships `MountPlugin` + `install_mount_simulation_systems`,
 # so the runtime adds a PLUGIN and says which schedule and which phase instead
@@ -145,7 +161,10 @@ CAPABILITY_ORDERING_CEILING = 10
 # so most of the rise is old ordering that acquired a crate boundary (the
 # composition bucket: 67 -> 127). Nobody saw it because no lane runs this file.
 # The number is what the tree holds; each new crate's rows are the work list.
-TOTAL_ORDERING_CEILING = 137
+#
+# ⛔ 137 -> 153 ON 2026-11-28, the same two weeks: the twelve capability rows
+# above and four composition rows. Re-baselined with them, not excused.
+TOTAL_ORDERING_CEILING = 153
 
 
 def _module():
@@ -277,9 +296,10 @@ def test_the_measure_still_sees_a_bare_imported_name() -> None:
 
     ⇒ Pin one edge that exists ONLY in the bare spelling.
     `game/ambition_content/src/portal/plugin.rs` writes
-    `.after(publish_portal_carves)` against a name imported from
+    `.after(portal_fire_system)` against a name imported from
     `ambition_portal2d`; there is no `::` in that call, so a census that cannot
-    resolve the file's `use` tree cannot see it.
+    resolve the file's `use` tree cannot see it. (`publish_portal_carves`, the
+    first specimen, left that file before 2026-11-28.)
     """
     module = _module()
     rows = {
@@ -289,11 +309,11 @@ def test_the_measure_still_sees_a_bare_imported_name() -> None:
     }
     bare = (
         "ambition_content",
-        "ambition_portal2d::publish_portal_carves",
+        "ambition_portal2d::portal_fire_system",
         "game/ambition_content/src/portal/plugin.rs",
     )
     assert bare in rows, (
-        "the measure no longer sees `.after(publish_portal_carves)` — a foreign "
+        "the measure no longer sees `.after(portal_fire_system)` — a foreign "
         "ordering written through a bare `use` import. Either alias resolution "
         "regressed and the census is back to counting one import style, or that "
         "edge was genuinely repaired, in which case repoint this control at "

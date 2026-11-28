@@ -20,8 +20,13 @@ SUBMODULE = "game/ambition_map_assets"
 SYMLINK_MODE = "120000"
 
 
+#: An example project carries its own world beside its scripts, so it can be
+#: copied out and played alone; it is not a link into the game's maps.
+OWN_WORLDS = "examples/projects/"
+
+
 def _tracked_ldtk() -> list[tuple[str, str]]:
-    """`(mode, path)` for every tracked `.ldtk`, straight from the index."""
+    """`(mode, path)` for every tracked game `.ldtk`, straight from the index."""
     out = subprocess.run(
         ["git", "-C", str(REPO), "ls-files", "--stage", "*.ldtk"],
         capture_output=True, text=True, timeout=60, check=True,
@@ -31,6 +36,8 @@ def _tracked_ldtk() -> list[tuple[str, str]]:
         if not line.strip():
             continue
         meta, path = line.split("\t", 1)
+        if path.startswith(OWN_WORLDS):
+            continue
         rows.append((meta.split()[0], path))
     return rows
 

@@ -2,7 +2,7 @@
 
 **State:** PLANNED, source audit 2026-11-22. Runtime source:
 `34b4ab0b7f4f5a950a52e6031423e76b5e75f6ac`; planning base:
-`4c5853c4c697b6a036e26aed618cef72ce100f15`.
+`95e3d8dc2a7a`.
 The counterexamples below follow executable source. No new runtime witness,
 build, network measurement or performance result is claimed.
 

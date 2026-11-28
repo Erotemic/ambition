@@ -78,16 +78,16 @@ FLOORS = {"bound keys": 20, "raw reads": 5}
 #: A row is a READING, never a waiver: it says what keeps the two meanings
 #: apart, and a reader can check it.
 ADJUDICATED: dict[tuple[str, str], str] = {
-    ("ShiftLeft", "crates/ambition_platformer2d_shared_tangle/src/developer_hotkeys.rs"): (
+    ("ShiftLeft", "crates/ambition_platformer2d_host/src/developer_keys.rs"): (
         "⭐ A MODIFIER, NOT A SECOND MEANING. Read as "
         "`keys.pressed(ShiftLeft) || keys.pressed(ShiftRight)` to QUALIFY another "
-        "hotkey (`developer_hotkeys.rs:82`), never as an action of its own. "
+        "hotkey (`ambition_platformer2d_host/src/developer_keys.rs`), never as an action of its own. "
         "Every preset binds both Shift keys to `shift_layer` (2026-09-29), so a "
         "developer holding shift for a chord also holds the shift layer, and the "
         "body walks. That is what holding shift does, and the two meanings do not "
         "contend for one press (read 2026-09-18, re-read 2026-09-29)"
     ),
-    ("ShiftRight", "crates/ambition_platformer2d_shared_tangle/src/developer_hotkeys.rs"): (
+    ("ShiftRight", "crates/ambition_platformer2d_host/src/developer_keys.rs"): (
         "⭐ The same modifier read, other hand. See the `ShiftLeft` row "
         "(read 2026-09-18)"
     ),
@@ -107,9 +107,18 @@ ADJUDICATED: dict[tuple[str, str], str] = {
 }
 
 
+#: The shipped default bindings, which left `PRESETS` for the input opinions
+#: crate on 2026-11-24 (`edb1758f3`).
+DEFAULT_BINDINGS = "opinions/ambition_input_opinions/src/defaults.rs"
+
+
 @functools.cache
 def _preset_text(repo: Path) -> str:
-    return settings.without_comments((repo / PRESETS).read_text(errors="replace"))
+    return "\n".join(
+        settings.without_comments((repo / path).read_text(errors="replace"))
+        for path in (PRESETS, DEFAULT_BINDINGS)
+        if (repo / path).exists()
+    )
 
 
 def bound_keys(repo: Path = REPO) -> set[str]:

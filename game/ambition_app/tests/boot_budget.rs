@@ -204,6 +204,14 @@ fn no_system_is_registered_twice_in_one_schedule() {
             "target_volumes::refresh_boss_damageable_volumes",
             "two consumers with different timing needs; damage reads the second",
         ),
+        // `ambition_held_items` and `room_transition` — a placed item's row
+        // takes its resting pose at two cuts: a checkpoint commit, and an
+        // admitted room operation's inputs. Each runs only on its own cue.
+        (
+            "GgrsSchedule",
+            "ambition_held_items::capture_resting_item_poses",
+            "two cuts read a placed item's row: a checkpoint commit and a room admission",
+        ),
         // ⛔⛤ **FIVE `LoadWorld` ENTRIES LEFT THIS LIST ON 2026-09-17, AND THE
         // STALE-DIRECTION CHECK IS WHAT SENT ME HERE.** `ClearPortals`,
         // `DropPortalGun`, `FirePortalGun`, `PickUpPortalGun` and

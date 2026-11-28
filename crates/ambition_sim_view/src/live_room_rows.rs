@@ -1,3 +1,5 @@
+//! One view row per authored ID and live room.
+
 use ambition_platformer2d_shared_tangle::lifecycle::LiveRoomInstance;
 use bevy::platform::collections::HashMap;
 

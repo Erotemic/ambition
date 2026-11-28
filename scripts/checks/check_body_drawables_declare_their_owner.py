@@ -39,6 +39,13 @@ FIELD = re.compile(r"^\s*(?:pub )?(body|owner|source): Entity,")
 #: Components that name a body, and what each is. A drawable that DRAWS the body
 #: needs the seam; one that merely references it does not, and says why here.
 CENSUS = {
+    "CardBody": (
+        "the card backend's copy of a rigged body: `owner` is the 2D rig "
+        "presentation it mirrors (`RiggedPresentationOf` names the body), and "
+        "its parts are placed from that rig's sample, so a consumer asks the rig"
+    ),
+    "RankedBody": "NOT a component: a per-frame scratch row of the card backend's depth sort",
+    "SeatedFragment": "NOT a component: a per-frame scratch row of the card backend's depth sort",
     "WornGearVisual": "draws gear on its body; has PresentationOf",
     "BodyAttachedVisual": "the shared attachment constructor sets PresentationOf",
     "HitFlashOverlay": "the body's own silhouette, a sibling mesh — has the seam",

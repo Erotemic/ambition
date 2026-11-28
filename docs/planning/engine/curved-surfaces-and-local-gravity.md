@@ -7,7 +7,7 @@ worth their cost. Declining planetary movement must leave ordinary slopes,
 GNU support and grounded character art useful and complete.
 
 **Evidence:** static review of runtime source `00bf92c22142`, with planning
-base `23bf0a94a41d`. No game, build, test, render or benchmark ran. The
+base `9ec105696168`. No game, build, test, render or benchmark ran. The
 reported floating robot is not reproduced. Source findings below explain
 possible causes and capability limits; they do not measure that scene.
 

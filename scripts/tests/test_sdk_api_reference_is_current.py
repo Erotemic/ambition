@@ -114,6 +114,9 @@ def test_the_reference_names_no_method_that_does_not_exist():
             "require_rollback",
             "sim_schedule",
             "health",
+            # `ambition_platformer2d::extension::script_ports`, the free
+            # function a script host's port table comes from.
+            "script_ports",
         }
     )
     named = set(re.findall(r"`([a-z_][a-z0-9_]*)\(", text))

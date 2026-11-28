@@ -1,7 +1,7 @@
 # Shared data-structure kernels
 
 **State:** PLANNED, 2026-11-21. Reviewed production source `b91b29d35935`
-after planning commit `d150d69d`. No implementation, build or new timing
+after planning commit `86f40fc63925`. No implementation, build or new timing
 result is claimed. [Execution specialization](execution-specialization-and-work-selection.md)
 owns the semantic/reference/production distinction; this page applies it to
 reusable collection operations. [The queue](../queue.md) selects the work.

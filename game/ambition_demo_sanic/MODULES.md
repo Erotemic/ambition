@@ -6,6 +6,7 @@
 
 | Module | Its ONE concern (from the module's own `//!` header) |
 |---|---|
+| [`autoplay`](src/autoplay.rs) | Run Sanic through the shared scripted-input path for device profiles. |
 | [`badnik`](src/badnik.rs) | The speedway badnik: a stompable, roll-through-able walker, pure content. |
 | [`ball_dash`](src/ball_dash.rs) | Sanic ball-dash technique implemented entirely in content code. |
 | [`monitors`](src/monitors.rs) | Monitor boxes: Sanic's power-up crates, pure content on two engine seams. |
@@ -16,7 +17,7 @@
 | [`text`](src/text.rs) | The lines Sanic shows, as data in his pack (`assets/data/sanic_text.ron`): the HUD labels, the act cards, the signs and the launcher row. |
 | [`trail`](src/trail.rs) | Dust where Sanic's speed shows: a puff at his feet while he runs, a spray of it when he skids. |
 
-_9 crate-root modules. Regenerate: `python scripts/measure/modules_md.py --write`._
+_10 crate-root modules. Regenerate: `python scripts/measure/modules_md.py --write`._
 
 <!-- END generated module map -->
 

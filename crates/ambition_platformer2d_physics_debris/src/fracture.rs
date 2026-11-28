@@ -1,3 +1,6 @@
+//! A fracture's debris pieces, cut from the `fracture` row of the broken
+//! thing's sheet.
+
 use ambition_platformer2d_core::AabbExt;
 use ambition_sprite_sheet::character::CharacterSpriteAsset;
 use ambition_sprite_sheet::prop_sheets::FractureLook;

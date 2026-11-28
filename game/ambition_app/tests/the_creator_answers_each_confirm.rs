@@ -245,7 +245,7 @@ fn the_creator_offers_optional_practice_before_the_raid() {
             if accept {
                 "Yes. Show me the basics."
             } else {
-                "I remember. Ask your questions."
+                "I remember yesterday's practice. Ask your questions."
             },
         );
         finish_conversation(&mut app);

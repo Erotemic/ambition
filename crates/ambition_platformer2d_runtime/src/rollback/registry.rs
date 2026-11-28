@@ -421,7 +421,9 @@ use crate::content_identity::SnapshotSchemaFingerprint;
 // baseline did not move.
 // 552 -> 553: Save the selected target of a strike and the ray jump settings
 // of a deferred hit.
-pub const GGRS_ROLLBACK_SCHEMA_VERSION: u32 = 553;
+// 553 -> 554: A crushed body's `Squash` is probed by value; the baseline
+// records it and the portal and obstruction rows that joined without a bump.
+pub const GGRS_ROLLBACK_SCHEMA_VERSION: u32 = 554;
 
 pub use ambition_platformer2d_core::rollback_kind::RollbackEntryKind;
 

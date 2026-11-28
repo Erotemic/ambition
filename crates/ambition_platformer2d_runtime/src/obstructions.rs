@@ -31,7 +31,17 @@ pub(crate) fn register_rollback_state(registrar: &mut impl ambition_platformer2d
     registrar.declare_rollback_derived_resource::<TickObstructions>(
         "ambition_platformer2d_runtime", "derived.tick_obstructions",
         "Cleared and rebuilt every tick from the bodies' step output (crushing C1).");
-    registrar.rollback_component_clone::<Squash>("ambition_platformer2d_runtime", "crush.squash");
+    // Probed by value: three floats, and a presence probe would see a restore
+    // that brought back the wrong rest size as the right one.
+    registrar.rollback_component_clone_probed::<Squash>(
+        "ambition_platformer2d_runtime",
+        "crush.squash",
+        |squash| {
+            (u64::from(squash.rest.x.to_bits()) << 32)
+                ^ u64::from(squash.rest.y.to_bits())
+                ^ u64::from(squash.recover_per_s.to_bits()).rotate_left(16)
+        },
+    );
 }
 
 pub use ambition_platformer2d_core::crush::Squash;

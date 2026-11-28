@@ -84,8 +84,9 @@ def blank(span: str) -> str:
 
 
 def strip_test_mods(text: str) -> str:
+    """Blank each `#[cfg(test)]` module or function."""
     out, i = [], 0
-    pattern = re.compile(r"#\[cfg\(test\)\]\s*(?:(?:///?[^\n]*|//![^\n]*|#\[[^\]]*\])\s*)*(?:pub(?:\(crate\))?\s+)?mod\s+\w+\s*\{")
+    pattern = re.compile(r"#\[cfg\(test\)\]\s*(?:(?:///?[^\n]*|//![^\n]*|#\[[^\]]*\])\s*)*(?:pub(?:\(crate\))?\s+)?(?:mod\s+\w+|fn\s+\w+[^{;]*)\s*\{")
     while True:
         match = pattern.search(text, i)
         if not match:

@@ -81,14 +81,19 @@ MIN_DECLARED = 40
 #:                          for the ruleset that answers it. Emission:
 #:                          `a_reservation_nobody_can_take_announces_its_refusal`
 #:
+#:   ProjectileOutcome      PUBLISHED: a projectile's lifecycle fact; the
+#:                          module port reads the queue `record` fills beside
+#:                          it. Emission:
+#:                          `absorption_reports_the_caught_shot_and_both_credits_before_removal`
+#:
 #: (`PortalGunEquipped` left 2026-11-13: the portal gun is an ordinary held
-#: item.) A SEVENTH must be triaged the same way before this number moves.
+#: item.) An EIGHTH must be triaged the same way before this number moves.
 #: ⚠ This does NOT make "unread" a finding — the docstring's point stands, and a
 #: published channel is legitimate. It makes a NEW unread channel a DECISION,
 #: which is the same bargain `per_attempt_resource_census.py` strikes.
 #: ⚠ A COUNT, never an allowlist of names: a name list is an amnesty, and adding
 #: a row to it reads as housekeeping.
-MAX_UNREAD = 6
+MAX_UNREAD = 7
 
 
 def rust_files() -> list[pathlib.Path]:
@@ -121,6 +126,8 @@ def rust_files() -> list[pathlib.Path]:
             *REPO.glob("crates/**/*.rs"),
             *REPO.glob("game/**/*.rs"),
             *REPO.glob("examples/**/*.rs"),
+            # The shared opinions a game may install (`opinions/`, 2026-11-24).
+            *REPO.glob("opinions/**/*.rs"),
         ]
         if path.name != "tests.rs" and "tests" not in path.parts
     )
@@ -243,10 +250,13 @@ def main() -> int:
         # `world.get_resource_mut::<Messages<RunAuthoredCommand>>()` and
         # `.drain()`s it, with a comment saying why a `MessageReader` cursor
         # would be wrong there (the cursor is `Local` state GGRS never rewinds).
-        for inner in generic_inners(text, "MessageReader"):
-            name = payload(inner)
-            if name:
-                read.setdefault(name, []).append(rel)
+        # `ReplayMessageReader<T>` (`ambition_replay_messages`) is the same
+        # read with a private cursor during a replay.
+        for reader in ("MessageReader", "ReplayMessageReader"):
+            for inner in generic_inners(text, reader):
+                name = payload(inner)
+                if name:
+                    read.setdefault(name, []).append(rel)
         # ⛔⛔ BUT `Messages<T>` IS NOT A READ ROAD BY ITSELF, and counting it as
         # one over-corrected in two directions at once: `select_screen.rs:2520`
         # takes `Messages<TouchInput>` to `.write(..)` it — the opposite of a

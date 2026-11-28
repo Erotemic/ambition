@@ -171,7 +171,12 @@ pub use pending::{
 pub const SPAWN_DOMAIN: &str = "projectiles.spawn";
 
 /// Install native emission state and cancellation before any producer runs.
+/// Each producer calls this; the first one installs, because the room log's
+/// reset is a system and a second copy would run twice per frame.
 pub fn install_emission(app: &mut bevy::prelude::App) {
+    if app.world().contains_resource::<CarriedProjectileEmissions>() {
+        return;
+    }
     app.add_message::<crate::projectile_outcomes::ProjectileOutcome>();
     app.init_resource::<PendingProjectileEmissions>()
         .init_resource::<CarriedProjectileEmissions>()

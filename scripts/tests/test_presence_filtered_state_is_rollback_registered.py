@@ -249,8 +249,9 @@ def test_the_comment_strip_removes_four_real_names_from_this_corpus():
             )
     # `HomingDash` left on 2026-10-20: the homing dash became a module
     # (`c2996777e`) and its comment about the filter went with the old code.
+    # `Camera2d` left by 2026-11-28: the render crate filters `With<Camera2d>`
+    # in code (`camera/coverage.rs`, `planar_mesh.rs`), a real site now.
     assert sorted(with_comments - without) == [
-        "Camera2d",
         "FrameTimeGraph",
     ], sorted(with_comments - without)
     assert not (without - with_comments), "stripping comments cannot ADD a site"

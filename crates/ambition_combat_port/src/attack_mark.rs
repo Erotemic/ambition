@@ -1,3 +1,6 @@
+//! The attack-mark port: a module shows a warning or strike rectangle in its
+//! body's room.
+
 use ambition_extension_sdk::wire::{WireError, WireReader};
 use ambition_extension_sdk::{structure, Port, PortKey, PortRole};
 

@@ -1250,7 +1250,11 @@ pub fn install_mary_o_content(app: &mut App) {
                 "content.mary_o_flag_sequence",
                 rollback_probes::flag_sequence,
             )
-            .rollback_component_clone::<star::PocketQuasar>("ambition_demo_mary_o", "content.mary_o_pocket_quasar")
+            .rollback_component_clone_probed::<star::PocketQuasar>(
+                "ambition_demo_mary_o",
+                "content.mary_o_pocket_quasar",
+                |quasar| u64::from(quasar.remaining.to_bits()),
+            )
             // It is engine state now — `DeathInterlude` / `OutOfPlay` on the body — and the engine
             // registers it, so a game that states death rules cannot forget to make them
             // rollback-safe. ADR 0033.) A snake's shell phase is the shell module's record on

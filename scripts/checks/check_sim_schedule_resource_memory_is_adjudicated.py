@@ -195,16 +195,8 @@ SIBLING_RESET_ADJUDICATED: dict[str, str] = {
         "else — the type's own doc block at `:347-348` says so and names the "
         "prerequisite it depends on (read 2026-09-18)"
     ),
-    "ShieldRingsView": (
-        "AN EXPLICIT `.after` ON THE RESETTER. `rebuild_shield_views` "
-        "(`ambition_sim_view/src/pose_view.rs`, the fused pass of 2026-10-23 "
-        "that replaced `rebuild_shield_rings_view`) rebuilds the whole list each "
-        "tick; the one contributor, capture_scene's `--guard` tool "
-        "`draw_guards`, is added to the sim schedule "
-        "`.after(ambition_platformer2d::sim_view::rebuild_shield_views)` "
-        "(`game/ambition_app_tools/src/bin/capture_scene.rs`), so it appends "
-        "after the reset of the same tick (read 2026-10-23)"
-    ),
+    # `ShieldRingsView` left by 2026-11-28: its rebuild and capture_scene's
+    # `draw_guards` both run in `Update` now, outside the rewinding schedule.
 }
 
 
@@ -224,7 +216,7 @@ FLOORS = {"sim-schedule ResMut bindings": 180, "accumulating bindings": 45}
 #: system → the reading, dated. An entry says a human looked at this accumulator
 #: and can say why a rewind replaying it does not corrupt anything.
 #:
-#: ⛔ THE FIVE MECHANISMS ARE THE USEFUL PART — check a twelfth against them:
+#: ⛔ THE SIX MECHANISMS ARE THE USEFUL PART — check a twelfth against them:
 #:
 #:     OBSERVING THE REWIND     counting resimulations IS the purpose; carrying
 #:                              across a rewind is required, not tolerated
@@ -236,14 +228,18 @@ FLOORS = {"sim-schedule ResMut bindings": 180, "accumulating bindings": 45}
 #:                              imprecision and not a divergence
 #:     AN OBSERVATION CENSUS    nothing in production reads it at all
 #:     A DEV OR DEMO TOOL       not in a shipped composition
+#:     RESTORED BY ITS OWNER    keyed by tick, and the owner's room retractor
+#:                              puts the saved rows back on a rewind
+#: (`rebuild_actor_anim_index` and `rebuild_boss_frame_index` left by
+#: 2026-11-28: both rebuild in `Update` now, outside the rewinding schedule.)
 ADJUDICATED: dict[str, str] = {
     "carry_pending_projectile_emissions": (
-        "`CarriedProjectileEmissions` records pending work by tick and captured "
+        "RESTORED BY ITS OWNER. `CarriedProjectileEmissions` records pending work by tick and captured "
         "emitter scope. A live pass replaces the complete tick entry; a room "
         "replay replaces only its room's rows. The shared ROOM_REWIND_HORIZON_TICKS "
         "bounds retention. Session activation clears the history. The native "
         "room retractor restores the saved room's pending work "
-        "(`ambition_combat/src/projectile_spawn/pending.rs`)."
+        "(`ambition_combat/src/projectile_spawn/pending.rs`) (read 2026-11-28)."
     ),
     "detect_cut_rope_rope_cut": (
         "⭐ PRESENTATION ONLY. `CutRopeBossArenaState` is one arena per live "
@@ -276,21 +272,6 @@ ADJUDICATED: dict[str, str] = {
         "`RollbackProofState` increments `advance_runs` and, when "
         "`state.resimulating`, `resimulated_runs`. The dev rollback proof pulse "
         "is a measurement OF the rewind (read 2026-09-18)"
-    ),
-    "rebuild_actor_anim_index": (
-        "⭐ A GENERATION STAMP, NOT A CLEAR — which is why the reset test did not "
-        "see it. `begin_rebuild` does `self.generation = "
-        "self.generation.wrapping_add(1)` "
-        "(`crates/ambition_sim_view/src/anim_index.rs:235-237`) and `end_rebuild` "
-        "does `self.frames.retain(|_, (_, g)| *g == gen)` (`:239-242`), so every "
-        "entry is re-stamped each run and last run's are swept. The counter is a "
-        "monotonic tag: a rewind leaves it higher than the frame count would "
-        "suggest and nothing compares it to a restored value. `wrapping_add` "
-        "makes the overflow defined (read 2026-09-18)"
-    ),
-    "rebuild_boss_frame_index": (
-        "⭐ THE SAME GENERATION STAMP, same file (`:411`), same sweep "
-        "(read 2026-09-18)"
     ),
     "tick_shrine_activation_pulse": (
         "⭐ PRESENTATION ONLY, and the type's own module doc is the evidence: "
@@ -375,7 +356,7 @@ def main() -> int:
         for name in unread:
             print(f"  unread accumulator: {name}")
         print(
-            "  ⇒ Say which of the five mechanisms makes it harmless, or fix it. A\n"
+            "  ⇒ Say which of the six mechanisms makes it harmless, or fix it. A\n"
             "    value accumulated inside the rewinding schedule that nothing\n"
             "    restores is the `PlayerCloneClock` defect until somebody says why\n"
             "    it is not."

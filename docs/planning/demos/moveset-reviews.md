@@ -60,6 +60,7 @@ and `data/movesets/*.ron`) for the maintainer's name:
 `bob`, `carl_stargan`, `emmy_noether`, `medic`,
 `ninja_shadow_oni_leader`, `shock_warden` (Castle Godwin's riot trooper), and <!-- cite-ok: character ids in the catalog data, not Rust items -->
 `imperfect_cellular_automaton` (its own file quotes no ruling; the table it wears, `cellular_automaton`'s, is reviewed above), and the void dimension's three polygons, `void_pointed_polygon`, `void_projectile_polygon` and `void_pugnacious_polygon` (their own files quote no ruling, whatever the Smash polygons' do).
+Also free: `freight_bandits`, `stereotyping` and `wanda` (2026-11-28: their files quote no ruling). <!-- cite-ok: character ids in the catalog data, not Rust items -->
 
 These are the demonstration: each design is an agent's decision. A fighter that
 moves off this list means Jon has spoken about it, and the polish rules change.
@@ -88,7 +89,7 @@ these slugs with the code as sets. Every moveset file must appear in exactly one
 list, so a new fighter must be classified.
 
 <!-- reviewed-fighters: alice, cellular_automaton, director, evil_attack_hound, evil_failed_prototype, gnu_ton, goblin, officer, oiler, patent_clerk, performer, pirate_admiral, player_robot, pointed_polygon, projectile_polygon, pugnacious_polygon, raptor_stalker -->
-<!-- free-fighters: bob, carl_stargan, emmy_noether, imperfect_cellular_automaton, medic, ninja_shadow_oni_leader, ramen_nujan, shock_warden, void_pointed_polygon, void_projectile_polygon, void_pugnacious_polygon -->
+<!-- free-fighters: bob, carl_stargan, emmy_noether, freight_bandits, imperfect_cellular_automaton, medic, ninja_shadow_oni_leader, ramen_nujan, shock_warden, stereotyping, void_pointed_polygon, void_projectile_polygon, void_pugnacious_polygon, wanda -->
 
 ## The guard
 

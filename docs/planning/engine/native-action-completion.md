@@ -2,7 +2,7 @@
 
 **State:** PLANNED, 2026-11-22. Source reviewed at production commit
 `f412189796254f280e9f5018b685314b6994060c`, with planning overlays through
-`d5b1e9d28e8ec3d19a1f7adf532ac614b8f63a99`. These are source-derived
+`b4021ad9f482`. These are source-derived
 failures. No new runtime or timing result is claimed.
 **Selection:** [ARCHITECTURE-COMPOSITION](../queue.md#architecture-composition--link-owned-facts-and-preserve-causal-boundaries).
 

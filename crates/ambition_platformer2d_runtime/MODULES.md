@@ -35,10 +35,12 @@
 | [`input_sampling`](src/input_sampling.rs) | Local input sources that read the body before each new input tick. |
 | [`input_stream`](src/input_stream.rs) | Input-stream capture (netcode N0.2) — the one place a session's input is recorded. |
 | [`ldtk_world`](src/ldtk_world.rs) | Opt-in host composition for games that use an LDtk world. |
+| [`mechanism_creation`](src/mechanism_creation.rs) | Correlated native mechanism creation in every body request phase: lifts the platform domain moves, doors, and switches that send a lift or open a door, made together. |
 | [`menu_pause`](src/menu_pause.rs) | Publish the pause roster from session admission and simulation authority. |
 | [`mode_scope`](src/mode_scope.rs) | Scoped game-mode runtime for hosted demos/rulesets. |
 | [`module_save_road`](src/module_save_road.rs) | The session durable save road of the extension host ([`SaveRoad::SessionDurable`]): a module's session record whose schema says `SaveEligibility::Durable` is kept in the durable world save, and comes back when that save loads. |
 | [`object_behaviors`](src/object_behaviors.rs) | Private reusable behavior instances and bounded directed object calls. |
+| [`obstructions`](src/obstructions.rs) | Crushing C1 (crushing-and-obstruction-response.md): each tick's obstruction facts, one per conflict a body's step reported, in identity order, for the responses (C3 movers, C4 bodies) and diagnostics to read. |
 | [`player_schedule`](src/player_schedule.rs) | Engine-generic per-frame player lifecycle and its host extension slots. |
 | [`portal_body`](src/portal_body.rs) | Runtime witnesses for atomic portal body transfer. |
 | [`portal_fault`](src/portal_fault.rs) | The visible face of a numeric portal refusal (PSIM-5). |
@@ -65,14 +67,14 @@
 | [`story_script`](src/story_script.rs) | Room story scripts read simulation facts and request domain actions. |
 | [`verdict_census`](src/verdict_census.rs) | Diagnostic summary of the existing authored-verdict ring. |
 | [`world_facts`](src/world_facts.rs) | Authored-logic domain for durable world flags. |
-| [`world_gating`](src/world_gating.rs) | The two roads into `gate_solids`, registered in one place. |
+| [`world_gating`](src/world_gating.rs) | The roads into `gate_solids`, registered in one place. |
 | [`world_integration_tests`](src/world_integration_tests.rs) | ECS-feature behavior tests. |
 | [`world_overlay`](src/world_overlay.rs) | Feature collision-world overlay rebuilt from ECS-owned world geometry. |
 | [`world_posts`](src/world_posts.rs) | The committed world road between rollback islands: `post_world_signal`. |
 | [`world_schedule`](src/world_schedule.rs) | Cross-domain simulation assembly for world objects, matches, and gameplay effects. |
 | [`world_values`](src/world_values.rs) | Named world values: state the durable save keeps and every room reads. |
 
-_65 crate-root modules. Regenerate: `python scripts/measure/modules_md.py --write`._
+_67 crate-root modules. Regenerate: `python scripts/measure/modules_md.py --write`._
 
 <!-- END generated module map -->
 

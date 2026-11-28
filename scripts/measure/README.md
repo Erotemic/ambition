@@ -11,6 +11,19 @@ capture. It uses no physical audio device. See the
 
 ## Matched 2D and 2.5D frame timing
 
+Run all four desktop baseline captures with one command.
+
+```bash
+scripts/measure/benchmark_desktop_renderers.sh
+```
+
+The script builds an optimized capture tool without Tracy. It times both
+renderers in the Hall of Characters and Math Town Street at Medium and
+1280×720. Pass a different size such as `1920x1080` to change all four captures.
+The output directory has a summary, the adapter logs, the frame times, and one
+image per run. The captures start in each room and render offscreen with one
+simulation tick per frame.
+
 Build `capture_scene` once. Run each view with the same room, target size,
 quality, and tick range. Use one process at a time.
 
@@ -32,6 +45,20 @@ Each timing run installs the same renderer plugins as the switchable desktop app
 Check the adapter in the log and the active outputs in `*.art.json`.
 Use `AMBITION_PROFILE_CENSUS=1` in another run to inspect cameras, assets,
 and render passes. Report wall time from the runs without census logging.
+
+## Android Scout transparency
+
+With the 2.5D APK installed and the phone unlocked, run:
+
+```bash
+scripts/measure/diagnose_android_scout_alpha.sh
+```
+
+All four captures use Medium and start in Math Town Street. The script runs
+2D and side-on 2.5D with normal part drawing, then repeats both with the
+offscreen part compositor forced on. Normal part drawing can still use the
+compositor for effects. Each run saves a screenshot and an app log. The
+script uses temporary launch settings and reuses the installed APK.
 
 ## Unattended Smash profiling on Android
 

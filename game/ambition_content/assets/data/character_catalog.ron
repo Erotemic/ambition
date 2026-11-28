@@ -1573,6 +1573,11 @@
             move_style: WalkHeavy,
             melee: Some(Slam(windup_s: 0.65, active_s: 0.20, recover_s: 0.80, damage: 2, reach_px: 62.0)),
         ),
+        // Gargoyle: a heavy claw rake with a long recovery.
+        "gargoyle_rake": (
+            move_style: WalkHeavy,
+            melee: Some(Slam(windup_s: 0.66, active_s: 0.18, recover_s: 0.84, damage: 2, reach_px: 62.0)),
+        ),
         // Air elemental: a quick gusting lash from a hovering cloud spirit.
         "air_elemental_gust": (
             move_style: Float,
@@ -17433,6 +17438,33 @@
                 provoked: ["*the surface crests*"],
                 idle: ["*slosh*", "*drip*"],
             ),
+        ),
+        // A stone monster that spreads its wings before a claw rake.
+        "gargoyle": (
+            sprite_tuning: Some((collision_scale: 1.0, frame_sample_inset: 1)),
+            display_name: "Gargoyle",
+            manifest: "sprites/gargoyle_spritesheet.ron",
+            tier: MainHall,
+            body_kind: Standard,
+            standing_height: Some(72.0),
+            composition: None,
+            default_action_set: "gargoyle_rake",
+            locomotion: Some((run_speed: 102.0, move_style: WalkHeavy)),
+            abilities: Some([Walk, Attack]),
+            autonomous_profile: Some((
+                template: MeleeBrute,
+                aggro_radius: 390.0,
+                attack_range: 62.0,
+                patrol_effort: 0.30,
+                chase_effort: 0.80,
+                attack_cooldown_s: 1.10,
+                shares_sightings: false,
+                tactics: (notice_s: 0.52, waits_its_turn: true),
+            )),
+            max_health: Some(7),
+            mass: Some(4.5),
+            tags: ["enemy", "fantasy", "monster", "gargoyle", "stone", "winged"],
+            cast: (importance: Background, roles: {"encounter": ["mob"]}),
         ),
         // Earth elemental: a rocky bruiser with moss seams and blunt fists.
         "earth_elemental": (

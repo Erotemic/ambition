@@ -31,6 +31,7 @@ serial=""
 launch_mode="auto"
 launch_env=()
 smash_autoplay=""
+math_town_autoplay="no"
 sanic_course_capture="no"
 game_log_pid=""
 launch_env_pending="no"
@@ -64,6 +65,7 @@ Modes:
   heap        Record a Perfetto/heapprofd native heap allocation trace.
   stat        Run simpleperf stat and package the text output.
   gfxinfo     Reset and capture dumpsys gfxinfo for the app.
+  screenshot  Save the Android screen and app log after launch and warmup.
   prepare     Build/install a symbol-friendly profiling APK and exit.
   all         Run record, stat, and gfxinfo-style reports in one output directory. Default.
 
@@ -115,6 +117,7 @@ Options:
                           startup, so the next launch from the icon is the plain game.
                           The app is stopped after the capture. Smash profiles
                           wait for a LIVE CPU match before recording.
+                          The Math Town profile waits for Scout to reach the street.
   --device-perf PATH      Device-side perf.data path. Default: /data/local/tmp/ambition.simpleperf.data.
   --device-heap-trace PATH
                            Device-side Perfetto heap trace path.
@@ -186,7 +189,7 @@ is_nonnegative_int() { [[ "$1" =~ ^[0-9]+$ ]]; }
 quote_cmd() { printf '%q ' "$@"; }
 
 parse_mode_or_option() {
-    case "$1" in record|heap|stat|gfxinfo|prepare|all) mode="$1"; return 0 ;; *) return 1 ;; esac
+    case "$1" in record|heap|stat|gfxinfo|screenshot|prepare|all) mode="$1"; return 0 ;; *) return 1 ;; esac
 }
 
 while [[ $# -gt 0 ]]; do
@@ -252,11 +255,13 @@ while [[ $# -gt 0 ]]; do
     shift
 done
 
-# The Android Smash driver must reach the live CPU match before sampling.
+# Read the autoplay modes that have a capture readiness signal.
 for entry in "${launch_env[@]}"; do
     case "$entry" in
         AMBITION_AUTOPLAY=smash|AMBITION_AUTOPLAY=smash_4p)
             smash_autoplay="${entry#*=}" ;;
+        AMBITION_AUTOPLAY=math_town)
+            math_town_autoplay="yes" ;;
         AMBITION_AUTOPLAY=sanic_all)
             if [[ "$mode" == "record" || "$mode" == "all" ]]; then sanic_course_capture="yes"; fi ;;
     esac
@@ -497,8 +502,10 @@ prepare_app() {
     local out_dir="$1" before_pid after_pid
     before_pid="$(get_pid)"; echo "$before_pid" > "$out_dir/pid-before-prebuild.txt"
     run_profile_build "$out_dir"
-    find_symbol_candidates "$out_dir"
-    prepare_auto_symfs "$out_dir"
+    if [[ "$mode" != "screenshot" ]]; then
+        find_symbol_candidates "$out_dir"
+        prepare_auto_symfs "$out_dir"
+    fi
     before_pid="$(get_pid)"; echo "$before_pid" > "$out_dir/pid-before.txt"
     write_launch_env "$out_dir"
     case "$launch_mode" in
@@ -518,8 +525,27 @@ prepare_app() {
         game_log_pid=$!
     fi
     wait_for_launch_env_consumption "$out_dir"
+    wait_for_math_town_autoplay "$out_dir" "$after_pid"
     if [[ "$warmup_seconds" -gt 0 ]]; then log "warming up for ${warmup_seconds}s"; sleep "$warmup_seconds"; fi
     wait_for_smash_autoplay_live "$out_dir" "$after_pid"
+}
+
+wait_for_math_town_autoplay() {
+    [[ "$math_town_autoplay" == "yes" ]] || return 0
+    local out_dir="$1" pid="$2" attempt log_file="$1/math-town-autoplay-preflight.log"
+    [[ -n "$pid" ]] || fail "Math Town autoplay app has no PID"
+    log "waiting for autoplay to reach Math Town Street"
+    for ((attempt = 0; attempt < 240; attempt++)); do
+        "${adb_cmd[@]}" logcat -d --pid="$pid" > "$log_file" 2> "$out_dir/math-town-autoplay-preflight.stderr" \
+            || fail "could not inspect Android logcat for Math Town arrival"
+        if grep -aF '[autoplay] math_town complete room=math_town_street' "$log_file" >/dev/null; then
+            log "autoplay reached Math Town Street"
+            return 0
+        fi
+        [[ "$pid" == "$(get_pid)" ]] || fail "Math Town autoplay process exited before reaching the street"
+        sleep 1
+    done
+    fail "autoplay did not reach Math Town Street within 240s; see $log_file"
 }
 
 find_symbol_candidates() {
@@ -660,10 +686,11 @@ write_metadata() {
     } > "$out_dir/metadata.txt"
     run_logged "$out_dir" adb-version "${adb_cmd[@]}" version
     run_logged "$out_dir" adb-devices "${adb_cmd[@]}" devices -l
-    run_logged "$out_dir" simpleperf-version-device "${adb_cmd[@]}" shell simpleperf --version
-    run_logged "$out_dir" perfetto-version-device "${adb_cmd[@]}" shell perfetto --version
     run_logged "$out_dir" getprop-summary "${adb_cmd[@]}" shell getprop
     run_logged "$out_dir" package-dumpsys "${adb_cmd[@]}" shell dumpsys package "$package"
+    [[ "$local_mode" != "screenshot" ]] || return 0
+    run_logged "$out_dir" simpleperf-version-device "${adb_cmd[@]}" shell simpleperf --version
+    run_logged "$out_dir" perfetto-version-device "${adb_cmd[@]}" shell perfetto --version
     if command -v simpleperf >/dev/null 2>&1; then
         run_logged "$out_dir" simpleperf-version-host simpleperf --version
     else
@@ -1038,6 +1065,18 @@ capture_game_log() {
     grep -a '\[frame-census\]' "$out_dir/game-log.stdout" > "$out_dir/frame-census.txt" 2>/dev/null || true
 }
 
+capture_screenshot() {
+    local out_dir="$1" pid
+    pid="$(cat "$out_dir/pid-capture.txt")"
+    [[ -n "$pid" && "$pid" == "$(get_pid)" ]] || fail "Android app exited before the screenshot"
+    "${adb_cmd[@]}" exec-out screencap -p > "$out_dir/screenshot.png" || fail "could not capture the Android screen"
+    if ! cmp -s <(printf '\211PNG\r\n\032\n') <(head -c 8 "$out_dir/screenshot.png"); then
+        fail "Android screencap did not return a PNG"
+    fi
+    run_logged "$out_dir" game-log "${adb_cmd[@]}" logcat -d --pid="$pid"
+    [[ "$(cat "$out_dir/game-log.status")" == "0" ]] || fail "could not save Android app log"
+}
+
 main() {
     require_tool "$adb_bin"; require_tool python3
     # EXIT also handles failed/interruptible device operations.
@@ -1049,6 +1088,12 @@ main() {
     prepare_app "$out_dir"
     case "$mode" in
         prepare) ;;
+        screenshot)
+            capture_screenshot "$out_dir"
+            stop_after_launch_env "$out_dir"
+            printf '%s\n' "$out_dir/screenshot.png"
+            return 0
+            ;;
         record) capture_clocks "$out_dir" before-record; record_cpu "$out_dir"; capture_clocks "$out_dir" after-record; capture_game_log "$out_dir" ;;
         heap) record_heap "$out_dir" ;;
         stat) run_stat "$out_dir" ;;

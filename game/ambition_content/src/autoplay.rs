@@ -343,6 +343,7 @@ fn play_ambition(
             it.advance(stops.len());
         } else if !combat {
             it.completed = true;
+            eprintln!("[autoplay] {} complete room={}", mode.0, room.id);
             *order = AutopilotOrder::Idle;
             return;
         }

@@ -205,6 +205,29 @@ fn autoplay_uses_the_gate_network_and_returns_from_the_primeval_trail() {
 }
 
 #[test]
+fn math_town_autoplay_reaches_the_street_and_stays_there() {
+    use ambition_app::AmbitionSim as _;
+    use ambition_content::autoplay::Itinerary;
+    use ambition_platformer2d::scripted_input::install_autoplay;
+
+    let mut sim = fixed_60hz_room_sim("central_hub_complex");
+    install_autoplay(sim.app_mut(), "math_town");
+    for _ in 0..7200 {
+        sim.app_mut().update();
+        if sim.world().resource::<Itinerary>().completed {
+            assert_eq!(sim.observation().active_room, "math_town_street");
+            for _ in 0..120 {
+                sim.app_mut().update();
+            }
+            assert_eq!(sim.observation().active_room, "math_town_street");
+            return;
+        }
+        std::thread::yield_now();
+    }
+    panic!("Math Town autoplay did not finish: {:?}", sim.observation());
+}
+
+#[test]
 #[ignore = "full Hall traversal at five rendered frames per second"]
 fn autoplay_returns_from_the_hall_with_slow_render_frames() {
     use ambition_app::{AmbitionSim as _, Platformer2dSimHarness};

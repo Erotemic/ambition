@@ -1,0 +1,241 @@
+# Directional anatomy and chirality
+
+**Status:** Partial authoring implementation; goblin migration and shared
+semantic attachment work are proposed. Source review: 2026-11-28 snapshot
+`b8df65317c59`, with the goblin directional anatomy v2 overlay. The first
+slice adds alternate-facing publication to procedural generators. It does
+not change Rust runtime behavior or enable the new path for goblins.
+
+Related owners: [sprite renderer](sprite-renderer.md),
+[articulated body rigs](runtime-rigged-sprite-animation.md),
+[semantic parts and attachments](semantic-part-rendering-and-ragdolls.md),
+[body anchor bindings](body-anchor-bindings.md), and
+[presentation order and 2.5D](presentation-order-and-25d-rendering.md).
+The [engineering queue](../queue.md) selects delivery order.
+
+## Goal
+
+Keep the identity of a limb, ear, weapon, scar, armor plate or other part
+when a character changes facing. Draw the correct view of that part. Use
+its projected depth to determine occlusion and shading. The pose clock,
+action identity, collision body and damage rules must not change because
+a different view of the pose is drawn.
+
+The goblin is the first enemy and a Smash fighter. Use one rig and one
+motion vocabulary for both. Enemy policy can select a subset of the moves.
+Develop the combat at the challenging baseline before difficulty tuning.
+Do not create a second goblin skeleton for platformer enemies.
+
+## Existing contract
+
+| Owner | Source fact |
+| --- | --- |
+| `ambition_sprite_sheet::SheetRow::mirror_of` | Associates an alternate row with its original row. It is a visual variant, not a new action. |
+| `crates/ambition_sprite_sheet/src/character/sheets/mod.rs` | Builds `mirror_slots`; rejects a pair with a different frame count by not using it. |
+| `character/animator.rs` in the same crate | `face()` selects the alternate row instead of requesting a sprite flip. `drawn_row()` selects its art; `authored_slot()` remains the original. `current_render()` reflects the feet anchor. |
+| `crates/ambition_render/src/rendering/actors/rigged.rs` | Uses the selected row to obtain part draws. Blend decisions use the authored row. Existing tests cover reflected feet-anchor parity between baked and part paths. |
+| `crates/ambition_render/src/rendering/posed_hand.rs` | Held-item presentation reads near/far hand tracks; `PosedHands::of` (the holder lookup) swaps the hand selection for a mirror row. The track aliases also include `right_hand` and `left_hand`. These aliases are not a proof of anatomical identity. |
+| Renderer `targets/characters/player_robot_v3.py` | Publishes the other side of Scout through paired rows, including the antenna and weapon. |
+| Renderer `chargen/sheets.py` | Selects the original or other-side rig document, then reflects the result through `rigdoc`. Composed turns use both sets of documents. |
+| Renderer `targets/characters/oiler.py`, `_house_dog.py` | Other existing paired-row authors. |
+| Renderer `authoring/sheet_build.py` | Accepts an explicit `mirror_of` mapping and writes it into the sheet record. |
+| Renderer `targets/characters/goblin_side.py`, `_goblin_moves.py`, `_goblin_direction.py` | Author side/front/quarter geometry. The current canonical turn changes the weapon side before reflecting the first two views. Other rows still assume the weapon is on the near arm. |
+
+Renderer paths are relative to the `tools/ambition_sprite2d_renderer`
+submodule. Rust paths are relative to the superproject.
+
+The runtime already supports alternate-facing art. Do not add a second
+sprite renderer, a new facing-specific character type, or a second action
+clock. The first open defect is in authoring. Another defect is the use of
+camera-depth labels as identities in the rig and attachment interfaces.
+
+## Separate the facts
+
+Use these as distinct inputs to a pose sample. Names below are proposed
+semantic concepts, not a requirement for new Rust types or a new file format.
+
+| Fact | Meaning |
+| --- | --- |
+| Anatomical part | Stable identity on the character: right arm, left ear, tail, shoulder plate. Does not change on a turn. |
+| Action role | Weapon hand, support hand, planted foot, striking limb. An action binds the role to an anatomical part. A deliberate handoff can change the binding. |
+| Viewing side and yaw | Side, front quarter, front, rear quarter or back. A view gives projected attachment points, part art and draw order. Head and chest can use different yaw. |
+| Depth | Near/far or ordered depth for the current projection. This is a result of the view and pose, not an identity. |
+| Material map | Accepted physical scale, rotation and reflection, including portal transit. Apply it once, independently of the authored facing selection. |
+
+Example: a right-handed goblin holds the sword in the right hand in all
+views. In one profile the right arm is near the viewer. In the opposite
+profile it is far. In the front view both shoulders are lateral; both legs
+use the same base skin palette. The sword grip and thumb belong to the
+right hand, not to the near arm. A cast or attack can change depth without
+changing anatomical identity.
+
+Maintain an identity-based pose and resolve the projection before the
+rendering pass. Derive shoulder positions from the chest geometry; derive
+wrist and weapon points from the same arm solution. Use the existing IK
+solver for the second hand on a hammer. Do not create a new solver or
+flatten the body into a unique texture for each sampled pose.
+
+An alternate-facing sample can be implemented by drawing the figure from
+the other side in the canonical drawing direction, then reflecting the
+result through `rigdoc.mirrored_canvas` at the appropriate reduction seam.
+The resulting **published** row must already face the other way. A flip of
+the ordinary picture alone cannot preserve asymmetry. Authors can instead
+produce the final other-side projection directly.
+
+## A. First slice: generator publication
+
+The incremental overlay adds `authoring/facing_rows.py` and a small
+opt-in interface on `CharacterGenerator`:
+
+- `publishes_alternate_facing` is false by default. A generator that sets it
+  true must support the alternate art for every configured row.
+- `publication_rows(selected)` expands the existing configured row names.
+  `FacingRows` owns the generated `~mirrored` names and `mirror_of` pairs.
+  Each pair has the same frame count and frame duration. The configuration
+  selects canonical animation names only.
+- `render_alternate_frame(spec, animation, frame_index, size, job)` receives
+  the original animation name. It returns a final other-facing frame at
+  the same source size. The default raises an error. It does not silently
+  flip the original.
+- The procedural `sheet.py` uses that plan for painted and part-first
+  sheets, and for the part-flipbook rebuild from a written sheet. It
+  annotates the same row records that the existing RON writer reads. The
+  frame-source query uses the same dispatch. Alternate rows share the
+  source row's locomotion interpolation policy.
+- The alternate row is not a mechanical pose. `body_metrics.animations`
+  remains keyed by canonical animation names. No additional hit event or
+  mechanical action is produced.
+
+For the current runtime anchor convention, a paired sheet must preserve
+its source frame reflection plane. If its source width is `W` and the
+crop removes `l` pixels from the left and `r` from the right, the source
+reflection plane remains at the center of the cropped frame only if
+`l == r`. The procedural publisher extends the crop to retain equal
+horizontal margins. Per-frame packing/trim remains independent. This
+prevents an offset introduced by asymmetric sheet-wide cropping; it does
+not establish that a specific generator's feet anchor is correct.
+
+Tests use a small asymmetric procedural character. They exercise actual
+YAML and RON emission, part-first and painted publication, part-flipbook
+reconstruction, shared body raster reuse, frame-source dispatch, selection
+and timing, symmetric default behavior and refusal of missing alternate
+art. SVG rendering is not exercised. Recheck all producers' anchor and
+pixel-center conventions before applying the crop rule to other authoring
+paths. Do not change Scout's existing output without a parity test.
+
+No production generator opts in yet. The v2 goblin turn therefore still
+has its known mismatch with mirrored idle. This slice is infrastructure,
+not a fix for that mismatch.
+
+## B. Goblin migration (next delivery)
+
+Use the existing `_goblin_moves.py`, `_goblin_direction.py`, `_goblin_look.py`,
+`goblin_side.py` and `_goblin_enemy_motion.py` as the owners. Keep all looks,
+including the parameterized eye anatomy. Work in one family, not a second
+renderer.
+
+1. Assign stable right/left limb and attachment identity. Define the
+   canonical projection's near/far mapping explicitly. Separate the
+   dominant hand binding from the support grip. Audit the meaning of `nu`,
+   `nl`, `fu`, `fl`, `nleg`, `fleg`, `fz`, `grip` and `wa` before changing
+   their interpretation. These are existing authored pose keys; do not
+   silently swap the meanings of weapon and free-arm curves.
+2. Sample pose roles in the selected view. Use the same chest landmarks
+   for the painted contour and shoulder origins. Preserve the current
+   side-view appearance where possible. Derive the other profile's weapon
+   arm from the weapon pose trajectory, not merely from the free-arm
+   trajectory. Solve the reach with existing joint math. Preserve the
+   two-handed rigid grip at both wrists. Change palm/thumb art and armor
+   side with anatomical identity; change shading and z order with depth.
+3. Use the same pose sampler for the five-view turnaround and normal
+   locomotion. For a rightward turn the first frame equals the
+   left-facing idle and the last equals right-facing idle, at the same
+   normalized idle phase. The leftward turn is the inverse sequence of
+   physical viewing directions, not a reflection of the rightward turn
+   with the weapon on the other hand. The frontal pose has the same
+   physical weapon hand in both turns. If a two-handed grip is released,
+   author the release and regrip without a wrist jump. If a turn begins
+   during run or walk, audit the foot pose and phase transition as well.
+4. Keep attack intent and active-frame timing the same. Test each selected
+   enemy and Smash move, including grab, throw, weapon-hidden moves,
+   teleport, wall poses, upper/lower-layer playback, and cancellation.
+   Use the same source pose for weapon art, strike FX and authored weapon
+   geometry. Audit `_strike_points` and `attack_hitboxes`. The current
+   runtime mechanics use the canonical row and facing transform. Preserve
+   the mechanical attack lane in the alternate view. If a valid alternate
+   weapon trajectory cannot match the canonical mechanical envelope,
+   resolve the mechanical geometry contract before enabling that row;
+   never let selected pixels choose a different simulation hitbox.
+5. Implement `render_alternate_frame` and opt in only after all configured
+   rows pass. Publish the base goblin, raider, squat, intro raider, brute
+   and other uses of the generator (inventory the current configs at HEAD).
+   Preserve the explicit enemy timing overrides. Do not duplicate the
+   character catalog or manually list twin rows in YAML.
+
+Use `moveset_render` and the intro fight for review. Test both turn
+directions, repeated direction reversals and weapon movement under a
+committed attack. Review the actual part sequence rather than a concept
+image. Test the canonical and alternate rows at the same frame phase.
+
+## C. Shared semantic interface (after B)
+
+A correct goblin publication is another customer of the existing
+asymmetric art contract, not justification for a new universal skeleton.
+Scout, chargen, Oiler and procedural characters can use different art
+construction methods. The shared boundary should describe what a prepared
+view can answer, not mandate how it was constructed.
+
+- Consolidate the row naming, pair validation and crop/anchor rules into a
+  common authoring helper. Migrate existing module and rig-document
+  producers incrementally. Keep existing runtime `mirror_of` until there
+  is a demonstrated need for another view selection dimension.
+- Define stable anatomical track/landmark identities and explicit view-local
+  aliases for legacy near/far tracks. Do not use `right_hand` as a permanent
+  alias for `near_hand`. Evaluate how `GestureHand`, held-item attachment,
+  `PartSetDraws`, landmarks, layered body poses and the existing
+  `BodyRigDefinition` / `BodyRigPose` express the same hand. Reuse the
+  prepared landmark/attachment authority. Prefer one resolved hand binding
+  per pose over multiple ad hoc mirror swaps in consumers.
+- Do not make rendered transforms authoritative for simulation. Simulation
+  samples the canonical mechanical pose at its tick. Presentation samples
+  visual parts at the presentation cut. Both use the same stable semantic
+  binding and stated coordinate conversion when they need a common point.
+  Follow the existing body anchor and portal material contracts; a portal
+  material reflection is not a facing change.
+- At asset preparation, validate the paired row relation (source exists,
+  unique alternate, matching clock, no chains/cycles), the required
+  attachment coverage, compatible frame/anchor basis and complete clip
+  coverage for an explicitly asymmetric figure. A missing required view
+  must be a diagnostic, not an unnoticed wrong-hand fallback. Preserve
+  ordinary mirroring for symmetric figures. Check mixed baked/part
+  realization and quality-tier derivation.
+- Reuse the existing named part draw and attachment surface in the 2D and
+  future 2.5D presentation paths. Do not introduce a second physical
+  skeleton for the renderer. Do not require an actual 3D mesh to author
+  directional 2D contours.
+
+## Acceptance and cost gates
+
+| Gate | Evidence required |
+| --- | --- |
+| Identity and pose | Asymmetric marker, grip point, palm and shoulder armor stay on their anatomical side in both profiles and both turn directions. Symmetric frontal shading. No disconnected joints. |
+| Continuity | Both turnaround endpoints match the corresponding idle or locomotion reference and anchor. No double reflection on facing change, gravity flip, portal parity or held-item rendering. Test interruption and reversal. |
+| Gameplay | Matching canonical action, clock, active events, hurt/body dimensions and mechanical lane on both facings. Weapon reach and visible strike agree with the attack geometry. Intro and Smash remain on one body path. |
+| Runtime | Use actual `CharacterAnimator::face` and the selected row on baked, part and composed paths, with off-center and trimmed anchors. Exercise held-item attachment, layered animation, hit flash, quality tier and rewind. Retain Scout's existing parity test. |
+| Publication | No clipping or silent baked fallback. Validate the full selected corpus in both orientations, the installed manifest and the selected part clips. Preserve motion and asymmetric detail at reduced texture density. |
+| Cost | Measure packed texels, unique rasters, total draw records, max draws per visible frame, generation time and runtime CPU/GPU/residency on desktop and Android. Two rows increase clip data, not the number of actors drawn. Share symmetric textures where the existing packer can. Keep the measured art/flipbook policy; no unmeasured claims of savings. |
+
+A future physical mirror portal might intentionally reflect a material
+body. That is a separate design case. First prove ordinary facing changes
+and the existing material transform compose without duplicating or
+cancelling either operation.
+
+## Handoff
+
+Finish B before further directional goblin art passes. The next agent must
+reconcile this plan and the authoring submodule with current HEAD. Run
+focused Python publication and goblin tests, then the existing Rust
+alternate-facing and posed-hand tests when assets and Cargo are available.
+The initial overlay has only exercised the authoring path with an isolated
+non-SVG fixture; no production goblin publication, Rust build, or in-game
+verification is claimed.

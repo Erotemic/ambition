@@ -75,6 +75,7 @@ fn the_halls_copied_bosses_are_practice_copies_at_their_own_placements() {
         // The final boss's stage, cloned into the hall (2026-11-12).
         ("hall_bossofthegame_stage", &["hall.bossofthegame"][..], "boss_main_stage"),
         ("hall_barrow_king_tomb", &["hall.barrow_king"][..], "intro_barrow_royal_tomb"),
+        ("hall_mother_lode_arena", &["hall.mother_lode"][..], "science_mine_lode"),
     ] {
         let hall = room(hall_room);
         let game = room(game_room);
@@ -173,6 +174,34 @@ fn the_barrow_king_door_leads_to_practice_and_back() {
     let mut bosses = world.query::<&BossConfig>();
     assert!(bosses.iter(world).any(|boss| boss.id == "hall.barrow_king" && boss.practice));
     walk_through(&mut pad, HALL).expect("return from the practice tomb");
+}
+
+#[test]
+fn mother_lodes_hall_door_and_switch_use_its_practice_placement() {
+    use crate::common::walk::{Pad, Walker as _, walk_through};
+
+    const PRACTICE: &str = "hall.mother_lode";
+    const STORY: &str = "elemental_mine.mother_lode";
+    const SWITCH: &str = "hall_mother_lode_life_switch";
+
+    let mut sim = hall();
+    {
+        let mut pad = Pad::new(&mut sim);
+        walk_through(&mut pad, "hall_mother_lode_arena").expect("enter Mother Lode's practice cavern");
+        let world = pad.world_mut();
+        let mut bosses = world.query::<&BossConfig>();
+        assert!(bosses.iter(world).any(|boss| boss.id == PRACTICE && boss.practice));
+        walk_through(&mut pad, HALL).expect("return from the practice cavern");
+    }
+
+    assert!(shown(&mut sim, SWITCH));
+    press(&mut sim, SWITCH);
+    assert!(!shown(&mut sim, SWITCH));
+    assert_eq!(boss_record(&sim, PRACTICE), "Cleared");
+    assert_eq!(boss_record(&sim, STORY), "Untouched");
+    press(&mut sim, SWITCH);
+    assert!(shown(&mut sim, SWITCH));
+    assert_eq!(boss_record(&sim, PRACTICE), "Untouched");
 }
 
 // ---- The life switches ------------------------------------------------------

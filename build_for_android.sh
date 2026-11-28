@@ -908,7 +908,17 @@ if [[ "$INSTALL" == true ]]; then
         adb "${ADB_ARGS[@]}" uninstall "$APP_ID" >/dev/null 2>&1 || true
     fi
     log "installing APK via adb"
-    adb "${ADB_ARGS[@]}" install -r -d --install-location 0 "$OUT_APK"
+    adb "${ADB_ARGS[@]}" install -r -d --install-location 0 "$OUT_APK" || {
+        install_status=$?
+        warn "install failed for $OUT_APK"
+        log "Android /data space after the install attempt"
+        adb "${ADB_ARGS[@]}" shell df -h /data >&2 || true
+        log "recent Android package and native library messages"
+        adb "${ADB_ARGS[@]}" logcat -d -s \
+            'PackageInstallerSession:W' 'NativeLibraryHelper:W' 'ziparchive:W' 'installd:W' \
+            | tail -n 60 >&2 || true
+        exit "$install_status"
+    }
 fi
 
 if [[ "$RUN_APP" == true ]]; then

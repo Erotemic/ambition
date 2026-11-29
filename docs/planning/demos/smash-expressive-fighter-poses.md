@@ -354,6 +354,17 @@ duplicated end-rule inference, and raw-delta advancement for pose-linked
 modifiers. Keep the existing clip selector, animator, limited blends and
 prepared assets.
 
+**Built (2026-11-29), complete candidates:** `ClipRequest` is a list of
+`ClipCandidate`s in preference order, each owning its rows (a row and its
+aliases), clock, legs mask, occurrence and end rule. The adapter applies
+the facts of the candidate that owns the drawn row. `ahead_of` puts a
+candidate in front and leaves the others' payloads intact, `with_pin` puts
+the pin's candidate (its clock, its mask) in front of the base, and the
+`row_clock` slot and the base-time repair are gone. Probed: a held charge
+on a sheet with no charge row, with a missing pin above it, draws the
+move's row on the move's phase (0.4) with its walking legs; before, the
+charge erased both. Not yet observed in the running game.
+
 This is more than adding fields to the current flat row chain. `ahead_of`
 currently clears `time`, `row_clock` and `legs`. The charge request uses it,
 so a missing charge row loses the held move's phase and advances on sheet

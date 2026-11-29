@@ -83,18 +83,20 @@ pub(crate) fn apply_character_frame(
     } else {
         stance
     };
-    // A request that yields at its end is over once its row's own end has
+    // A candidate that yields at its end is over once its row's own end has
     // passed on its non-looping clock; the body's pose is drawn instead.
     let clip = clip.filter(|request| {
-        !request.yields_at_end
-            || animator.spec.clip_slot(request.chain()).is_none_or(|slot| {
-                let row = animator.spec.row_name_at(slot).1;
-                !matches!(
-                    request.time_for_row(row),
-                    Some(ambition_sim_view::ClipTime::Seconds { elapsed, looping: false })
-                        if elapsed >= animator.spec.duration_secs_at(slot)
-                )
+        animator.spec.clip_slot(request.chain()).is_none_or(|slot| {
+            let row = animator.spec.row_name_at(slot).1;
+            !request.owner(row).is_some_and(|owner| {
+                owner.yields_at_end
+                    && matches!(
+                        owner.time,
+                        Some(ambition_sim_view::ClipTime::Seconds { elapsed, looping: false })
+                            if elapsed >= animator.spec.duration_secs_at(slot)
+                    )
             })
+        })
     });
     animator.note_idle(anim == ambition_sprite_sheet::character::CharacterAnim::Idle && clip.is_none(), dt);
     animator.request_actor_pose(
@@ -104,11 +106,12 @@ pub(crate) fn apply_character_frame(
         conversation_held,
         barking,
     );
-    animator.note_clip_occurrence(clip.and_then(|request| request.occurrence));
-    let time = clip.and_then(|request| {
-        let row = animator.spec.row_name(animator.authored_slot())?;
-        request.time_for_row(row)
-    });
+    // The facts that apply are those of the candidate that owns the row the
+    // sheet drew: an alias, or a lower candidate a missing upper row fell to,
+    // keeps its own clock, legs and occurrence.
+    let owner = clip.and_then(|request| request.owner(animator.spec.row_name(animator.authored_slot())?));
+    animator.note_clip_occurrence(owner.and_then(|owner| owner.occurrence));
+    let time = owner.and_then(|owner| owner.time);
     match time {
         Some(ambition_sim_view::ClipTime::Seconds { elapsed, looping }) => animator.slave_clip_to_seconds(elapsed, looping),
         Some(ambition_sim_view::ClipTime::Phase(phase)) => animator.slave_clip_to(Some(phase)),
@@ -119,7 +122,7 @@ pub(crate) fn apply_character_frame(
         None => animator.slave_clip_to(None),
     }
     // A move whose row is the upper body only: the legs keep their own pose.
-    animator.under_clip(clip.and_then(|request| request.legs));
+    animator.under_clip(owner.and_then(|owner| owner.legs));
     // The art mirror and physical material parity are separate transforms.
     let flip = ambition_sprite_sheet::art_is_mirrored(
         animator.spec.authored_faces_left(),

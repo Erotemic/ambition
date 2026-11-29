@@ -111,14 +111,9 @@ impl StopClock {
     /// The row the stop is drawn in while it lasts, slaved to its time: the
     /// first [`STOP_SECS`] of a stand.
     pub fn clip(self, anim: CharacterAnim, free: bool) -> Option<crate::ClipRequest> {
-        (free && anim == CharacterAnim::Idle && self.secs < STOP_SECS).then(|| crate::ClipRequest {
-            clip: (if self.from_run { RUN_STOP_CLIP } else { STOP_CLIP }).to_string(),
-            fallbacks: if self.from_run { vec![STOP_CLIP.to_string()] } else { Vec::new() },
-            time: Some(crate::ClipTime::Phase(self.secs / STOP_SECS)),
-            row_clock: None,
-            legs: None,
-            occurrence: None,
-            yields_at_end: false,
+        (free && anim == CharacterAnim::Idle && self.secs < STOP_SECS).then(|| {
+            let chain: &[&str] = if self.from_run { &[RUN_STOP_CLIP, STOP_CLIP] } else { &[STOP_CLIP] };
+            crate::ClipRequest::from_chain(chain).expect("a stop row").timed(crate::ClipTime::Phase(self.secs / STOP_SECS))
         })
     }
 }
@@ -261,15 +256,8 @@ impl TurnClock {
     /// The row the turn is drawn in while it lasts, slaved to its time. The
     /// row is drawn in the NEW facing, so it ends on the side view.
     pub fn clip(self, anim: CharacterAnim, free: bool) -> Option<crate::ClipRequest> {
-        self.turning(anim, free).then(|| crate::ClipRequest {
-            clip: TURNAROUND_CLIP.to_string(),
-            fallbacks: Vec::new(),
-            time: Some(crate::ClipTime::Phase(self.secs / TURN_SECS)),
-            row_clock: None,
-            legs: None,
-            occurrence: None,
-            yields_at_end: false,
-        })
+        self.turning(anim, free)
+            .then(|| crate::ClipRequest::only(TURNAROUND_CLIP).timed(crate::ClipTime::Phase(self.secs / TURN_SECS)))
     }
 }
 
@@ -1143,15 +1131,7 @@ pub(crate) fn rebuild_body_pose_views(
                     // A row slaved to a fraction of the body's own: the turn,
                     // the crawl, the crouch, the stop, the look up, the climb. A sheet with none of these rows
                     // draws the body's own pose.
-                    let slaved = |clip: &str, phase: f32| crate::ClipRequest {
-                        clip: clip.to_string(),
-                        fallbacks: Vec::new(),
-                        time: Some(crate::ClipTime::Phase(phase)),
-                        row_clock: None,
-                        legs: None,
-                        occurrence: None,
-                        yields_at_end: false,
-                    };
+                    let slaved = |clip: &str, phase: f32| crate::ClipRequest::only(clip).timed(crate::ClipTime::Phase(phase));
                     if let Some(turn) = turn.clip(anim, free) {
                         Some(turn)
                     } else if free
@@ -1649,8 +1629,8 @@ mod pose_view_tests {
         let pose = world.get::<BodyPoseView>(body).unwrap();
         assert_eq!(pose.facing, -1.0);
         let clip = pose.clip.as_ref().unwrap();
-        assert_eq!(clip.clip, TURNAROUND_CLIP);
-        assert_eq!(clip.time, Some(crate::ClipTime::Phase(dt.as_secs_f32() / TURN_SECS)));
+        assert_eq!(clip.clip(), TURNAROUND_CLIP);
+        assert_eq!(clip.head().time, Some(crate::ClipTime::Phase(dt.as_secs_f32() / TURN_SECS)));
 
         world.run_schedule(Update);
         assert_eq!(world.get::<BodyPoseView>(body).unwrap().turn_secs, dt.as_secs_f32());
@@ -1669,7 +1649,7 @@ mod pose_view_tests {
                 clock = clock.next(before, anim, true, dt);
                 before = Some(anim);
             }
-            clock.clip(Idle, true).map(|request| request.clip)
+            clock.clip(Idle, true).map(|request| request.clip().to_string())
         };
         assert_eq!(stop_after(&[Walk, Run, Run, Walk, Walk, Walk]).as_deref(), Some("run_stop"));
         assert_eq!(stop_after(&[Walk, Walk, Walk]).as_deref(), Some("walk_stop"));
@@ -1700,7 +1680,7 @@ mod pose_view_tests {
             TurnClock::default().next(Some((from, 1.0)), to, 1.0, free, dt).next(Some((from, 1.0)), to, -1.0, free, dt)
         };
         let turn = flipped(Idle, Walk, true);
-        assert_eq!(turn.clip(Walk, true).map(|r| r.clip).as_deref(), Some("turnaround"));
+        assert_eq!(turn.clip(Walk, true).map(|r| r.clip().to_string()).as_deref(), Some("turnaround"));
         let mut later = turn;
         for _ in 0..((TURN_SECS / dt) as usize + 1) {
             later = later.next(Some((Walk, -1.0)), Walk, -1.0, true, dt);
@@ -1793,8 +1773,8 @@ mod pose_view_tests {
         let body = app.world_mut().spawn((PosedBody, ambition_platformer2d_core::BodyKinematics::default(), pin)).id();
         app.update();
         let request = app.world().get::<BodyPoseView>(body).unwrap().clip.as_ref().unwrap();
-        assert_eq!(request.clip, "transform_small");
-        // The pin's clock is the pinned rows' own (`row_clock`), read for the row drawn.
+        assert_eq!(request.clip(), "transform_small");
+        // The pin's clock is its candidate's own, read for the row drawn.
         assert_eq!(request.time_for_row("transform_small"), Some(crate::ClipTime::Seconds { elapsed: 0.7, looping: false }));
         app.world_mut().get_mut::<PinnedRow>(body).unwrap().clear();
         app.update();

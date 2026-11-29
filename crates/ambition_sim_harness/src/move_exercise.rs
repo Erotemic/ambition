@@ -443,7 +443,7 @@ pub fn subject(app: &mut App) -> Option<Subject> {
             riding: riding.is_some(),
             flies: flight.is_some_and(|f| f.fly_enabled),
             pose: pose.map(|p| p.anim),
-            clip: pose.and_then(|p| p.clip.as_ref().map(|c| c.clip.clone())),
+            clip: pose.and_then(|p| p.clip.as_ref().map(|c| c.clip().to_string())),
         })
 }
 

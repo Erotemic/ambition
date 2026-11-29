@@ -178,7 +178,7 @@ fn a_crouched_laser_keeps_its_lit_visor_and_leaves_the_posed_eye() {
     let crouched = origin(&mut sim, body, "eye_laser_crouch");
     assert!(crouched.y > standing.y, "the eye goes down with the crouched head: {standing:?}, {crouched:?}");
     let pose = sim.world().get::<ambition_platformer2d::sim_view::BodyPoseView>(body).unwrap();
-    assert_eq!(pose.clip.as_ref().unwrap().clip, "eye_laser_crouch");
+    assert_eq!(pose.clip.as_ref().unwrap().clip(), "eye_laser_crouch");
     let content = sim.world().resource::<ambition_platformer2d::sprite_sheet::SpriteContent>();
     let art = ambition_platformer2d::sprite_sheet::character::rigged::RiggedSpriteAsset::baked(content, "player_robot_v3").unwrap();
     let row = art.clip("eye_laser_crouch").expect("the crouched firing row is published");

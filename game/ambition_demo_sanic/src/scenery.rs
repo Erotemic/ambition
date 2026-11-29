@@ -130,7 +130,7 @@ pub fn dress_goal_posts(
         if prop.kind != GOAL_POST_SPRITE {
             continue;
         }
-        let showing = clip.map(|clip| clip.0.clip.as_str());
+        let showing = clip.map(|clip| clip.0.clip());
         let want = post_row(cleared, showing, animator.clip_finished());
         if want == showing {
             continue;

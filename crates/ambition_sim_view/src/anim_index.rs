@@ -154,34 +154,55 @@ pub struct ActorAnimFrame {
     pub turn: crate::TurnClock,
 }
 
-/// The clip + fallbacks one active move asks for. See [`ActorAnimFrame::clip`].
-///
-/// owned strings rather than borrows: this is a materialized read-model that
-/// outlives the frame's queries, and a move's chain is three or four short names
-/// resolved once per drawn actor.
+/// One owner's part of a [`ClipRequest`]: its rows in preference order (a
+/// row and its aliases) and the facts it carries for whichever of them the
+/// sheet draws. An alias never changes the owner, so a fallback row drawn for
+/// a move still runs on the move's phase.
 #[derive(Clone, Debug, PartialEq)]
-pub struct ClipRequest {
-    pub clip: String,
-    pub fallbacks: Vec<String>,
-    /// The clock supplied by the requester. None uses the sheet's clock.
+pub struct ClipCandidate {
+    /// Never empty.
+    pub rows: Vec<String>,
+    /// The clock supplied by the owner. `None` uses the sheet's clock.
     pub time: Option<ClipTime>,
-    /// A content clock for these rows. A fallback keeps the base clock.
-    pub row_clock: Option<(Vec<String>, ClipTime)>,
     /// The row is the picture of the body above the hips, and this is the
     /// pose of its legs: what the body does under the move (it walks, runs,
     /// jumps or falls). `None`: the row is the whole body. See
     /// `WindowTag::UpperBody`.
     pub legs: Option<ambition_sprite_sheet::character::CharacterAnim>,
     /// Which occurrence of its event the row pictures, when the event can
-    /// repeat on the same row: a recoil names the body's count of registered
-    /// strikes (`BodyCombat::struck_occurrence`), so a second hit starts the
-    /// row again. `None`: the row keeps its place while it is asked for.
+    /// repeat on the same row: a hit's picture names the body's count of
+    /// registered strikes (`BodyCombat::struck_occurrence`), so a second hit
+    /// starts the row again. `None`: the row keeps its place while asked for.
     pub occurrence: Option<u32>,
-    /// The request ends when its row's authored end is reached on a
+    /// The candidate ends when its row's authored end is reached on a
     /// non-looping `Seconds` clock, and the body's own pose is drawn: a
     /// picture that outlasts its gameplay hold (a landing) is asked for over
     /// a window longer than any row, and must not then hold its last frame.
     pub yields_at_end: bool,
+}
+
+impl ClipCandidate {
+    fn new<'a>(rows: impl IntoIterator<Item = &'a str>) -> Option<Self> {
+        let rows: Vec<String> = rows.into_iter().map(str::to_string).collect();
+        (!rows.is_empty()).then_some(Self { rows, time: None, legs: None, occurrence: None, yields_at_end: false })
+    }
+}
+
+/// The rows a body asks to be drawn in: candidates in preference order, each
+/// with its own clock, legs, occurrence and end. See [`ActorAnimFrame::clip`].
+///
+/// The sheet draws the first row of the flattened chain it has; the facts of
+/// that row's OWNER apply. A candidate placed ahead (a held charge, a content
+/// pin) leaves the payload of every candidate behind it intact, so a sheet
+/// without the upper row draws the lower one exactly as that owner asked.
+///
+/// Owned strings rather than borrows: this is a materialized read-model that
+/// outlives the frame's queries, and a chain is a few short names resolved
+/// once per drawn body.
+#[derive(Clone, Debug, PartialEq)]
+pub struct ClipRequest {
+    /// Never empty.
+    candidates: Vec<ClipCandidate>,
 }
 
 /// The position of a clip on its requester's clock.
@@ -195,18 +216,18 @@ pub enum ClipTime {
 }
 
 impl ClipRequest {
-    /// Put a content pin ahead of the body's request and retain its clock.
+    /// Put a content pin ahead of the body's request, on the pin's clock.
     ///
     /// A `crouched` body is drawn crouched: each pinned row gives way to its
     /// crouched variant ([`ambition_sprite_sheet::character::stance_row`]), and a sheet with none
     /// draws the body's own request (its crouch). A pinned standing row would
     /// be drawn feet-first on the crouched box, at full height. The variants
-    /// use the pin's clock. A missing variant keeps the base request's clock,
-    /// so a fallback crouch is not looped by the content pin.
+    /// use the pin's clock; the base request behind them keeps its own.
     ///
     /// A pin made [`PinnedRow::pin_over_legs`](ambition_sprite_sheet::character::PinnedRow::pin_over_legs)
     /// draws only the upper body: over a body that walks, runs or falls
-    /// (`legs`, when [`legs_go_on_under`]) the legs keep that pose.
+    /// (`legs`, when [`legs_go_on_under`]) the legs keep that pose. The mask is
+    /// the pin's, so it applies only when a pinned row is drawn.
     pub fn with_pin(
         base: Option<Self>,
         pin: Option<&ambition_sprite_sheet::character::PinnedRow>,
@@ -215,38 +236,53 @@ impl ClipRequest {
     ) -> Option<Self> {
         let Some(pin) = pin.filter(|pin| pin.is_pinned()) else { return base; };
         let rows: Vec<String> = pin.rows.iter().map(|row| ambition_sprite_sheet::character::stance_row(row, crouched)).collect();
-        let base_time = base.as_ref().and_then(|base| base.time);
-        let mut request = match base {
-            Some(base) => rows.iter().rev().fold(base, |chain, row| chain.ahead_of(row)),
-            None => Self::from_chain(&rows.iter().map(String::as_str).collect::<Vec<_>>())?,
-        };
-        request.time = base_time;
-        request.row_clock = Some((rows, ClipTime::Seconds { elapsed: pin.elapsed, looping: pin.looping }));
-        request.legs = legs.filter(|legs| pin.over_legs && legs_go_on_under(*legs));
-        Some(request)
+        let Some(mut pinned) = ClipCandidate::new(rows.iter().map(String::as_str)) else { return base; };
+        pinned.time = Some(ClipTime::Seconds { elapsed: pin.elapsed, looping: pin.looping });
+        pinned.legs = legs.filter(|legs| pin.over_legs && legs_go_on_under(*legs));
+        let mut candidates = vec![pinned];
+        candidates.extend(base.into_iter().flat_map(|base| base.candidates));
+        Some(Self { candidates })
+    }
+
+    /// The candidate that owns `row`: the first whose rows name it.
+    pub fn owner(&self, row: &str) -> Option<&ClipCandidate> {
+        self.candidates.iter().find(|candidate| candidate.rows.iter().any(|name| name == row))
     }
 
     /// The clock of the row the animator selected, before facing.
     pub fn time_for_row(&self, row: &str) -> Option<ClipTime> {
-        self.row_clock.as_ref()
-            .filter(|(rows, _)| rows.iter().any(|name| name == row))
-            .map(|(_, time)| *time)
-            .or(self.time)
+        self.owner(row).and_then(|owner| owner.time)
+    }
+
+    /// The candidates, in preference order.
+    pub fn candidates(&self) -> &[ClipCandidate] {
+        &self.candidates
+    }
+
+    /// The first row asked for.
+    pub fn clip(&self) -> &str {
+        &self.candidates[0].rows[0]
+    }
+
+    /// The first candidate.
+    pub fn head(&self) -> &ClipCandidate {
+        &self.candidates[0]
+    }
+
+    fn head_mut(&mut self) -> &mut ClipCandidate {
+        &mut self.candidates[0]
+    }
+
+    /// The same request with its first candidate on `time`.
+    pub fn timed(mut self, time: ClipTime) -> Self {
+        self.head_mut().time = Some(time);
+        self
     }
 
     /// Build a request from a static preference chain — the shape
     /// `ambition_character_sprites::body_state_clip` answers in.
     pub fn from_chain(chain: &[&str]) -> Option<Self> {
-        let (clip, fallbacks) = chain.split_first()?;
-        Some(Self {
-            clip: (*clip).to_string(),
-            fallbacks: fallbacks.iter().map(|f| (*f).to_string()).collect(),
-            time: None,
-            row_clock: None,
-            legs: None,
-            occurrence: None,
-            yields_at_end: false,
-        })
+        Some(Self { candidates: vec![ClipCandidate::new(chain.iter().copied())?] })
     }
 
     /// [`Self::from_chain`] for a body-state chain, naming `struck_occurrence`
@@ -256,7 +292,7 @@ impl ClipRequest {
     /// that state's row.
     pub fn from_body_state(chain: &[&str], struck_occurrence: u32) -> Option<Self> {
         let mut request = Self::from_chain(chain)?;
-        request.occurrence = ambition_character_sprites::pictures_a_hit(chain).then_some(struck_occurrence);
+        request.head_mut().occurrence = ambition_character_sprites::pictures_a_hit(chain).then_some(struck_occurrence);
         Some(request)
     }
 
@@ -280,9 +316,9 @@ impl ClipRequest {
         if !(free && on_ground && matches!(anim, Idle | LandHard | LandRecovery)) {
             return None;
         }
-        let mut request = Self::from_chain(if hard { &["land_hard", "land_recovery"] } else { &["land", "land_recovery"] })?;
-        request.time = Some(ClipTime::Seconds { elapsed, looping: false });
-        request.yields_at_end = true;
+        let mut request = Self::from_chain(if hard { &["land_hard", "land_recovery"] } else { &["land", "land_recovery"] })?
+            .timed(ClipTime::Seconds { elapsed, looping: false });
+        request.head_mut().yields_at_end = true;
         Some(request)
     }
 
@@ -295,66 +331,40 @@ impl ClipRequest {
     /// for the rest of a 310 ms move, and a 496 ms throw row was cut off at
     /// half. Both constructions of a move's request go through here.
     pub fn for_move(binding: &ambition_entity_catalog::ClipBinding, phase: f32) -> Self {
-        Self {
-            clip: binding.clip.clone(),
-            fallbacks: binding.fallbacks.clone(),
-            time: Some(ClipTime::Phase(phase)),
-            row_clock: None,
-            legs: None,
-            occurrence: None,
-            yields_at_end: false,
-        }
+        let rows = std::iter::once(binding.clip.as_str()).chain(binding.fallbacks.iter().map(String::as_str));
+        Self { candidates: vec![ClipCandidate::new(rows).expect("a move names its clip")] }.timed(ClipTime::Phase(phase))
     }
 
-    /// The same request, with the row as the picture of the upper body and
-    /// `legs` as the pose of the legs under it.
+    /// The same request, with its rows as the picture of the upper body and
+    /// `legs` as the pose of the legs under them.
     pub fn over_legs(mut self, legs: Option<ambition_sprite_sheet::character::CharacterAnim>) -> Self {
-        self.legs = legs;
+        for candidate in &mut self.candidates {
+            candidate.legs = legs;
+        }
         self
     }
 
-    /// The chain in preference order — the exact clip, then the author's
-    /// fallbacks. Feed straight to `CharacterAnimator::request_clip`.
+    /// The chain in preference order, every candidate's rows in turn. Feed
+    /// straight to `CharacterAnimator::request_clip`.
     pub fn chain(&self) -> impl Iterator<Item = &str> {
-        std::iter::once(self.clip.as_str()).chain(self.fallbacks.iter().map(String::as_str))
+        self.candidates.iter().flat_map(|candidate| candidate.rows.iter().map(String::as_str))
     }
 
-    /// The same request with `clip` tried FIRST and everything this request
-    /// already asked for kept behind it.
+    /// The same request with `clip` tried FIRST, on the sheet's clock, and
+    /// every candidate this request already had kept behind it as it was.
     ///
-    /// A body state that outranks the move's own row says so this way rather
-    /// than by replacing the chain: a sheet that does not author the new row
-    /// falls straight through to what the move wanted, which is the graceful
-    /// degradation `CharacterAnimator::clip_slot` already provides for free.
-    pub fn ahead_of(self, clip: &str) -> Self {
-        let mut fallbacks = Vec::with_capacity(self.fallbacks.len() + 1);
-        fallbacks.push(self.clip);
-        fallbacks.extend(self.fallbacks);
-        Self {
-            clip: clip.to_string(),
-            fallbacks,
-            // The row placed ahead is a BODY STATE's (a held charge), and the
-            // move's progress is frozen while it shows — it runs its own clock.
-            time: None,
-            row_clock: None,
-            legs: None,
-            occurrence: None,
-            yields_at_end: false,
-        }
+    /// A body state that outranks the move's own row (a held charge) says so
+    /// this way rather than by replacing the chain: a sheet that does not
+    /// author the new row draws what the move wanted, on the move's phase.
+    pub fn ahead_of(mut self, clip: &str) -> Self {
+        self.candidates.insert(0, ClipCandidate::new([clip]).expect("one row"));
+        self
     }
 
     /// A request for `clip` alone — the head of a chain a body state names when
     /// no move is naming one.
     pub fn only(clip: &str) -> Self {
-        Self {
-            clip: clip.to_string(),
-            fallbacks: Vec::new(),
-            time: None,
-            row_clock: None,
-            legs: None,
-            occurrence: None,
-            yields_at_end: false,
-        }
+        Self { candidates: vec![ClipCandidate::new([clip]).expect("one row")] }
     }
 }
 
@@ -407,7 +417,7 @@ pub fn engaged_clip(
     };
     target
         .is_some_and(|t| t.entity.is_some() && t.pos.distance(at) <= ENGAGED_RANGE)
-        .then(|| ClipRequest { time: Some(ClipTime::Looping), ..ClipRequest::only(row) })
+        .then(|| ClipRequest::only(row).timed(ClipTime::Looping))
 }
 
 /// The sheet row a body holding a smash charge asks for. Authored on the
@@ -792,9 +802,9 @@ mod tests {
         assert_eq!(frame.anim, CharacterAnim::Idle);
         assert_eq!(frame.pos.x, 20.0);
         let stop = frame.clip.clone().unwrap();
-        assert_eq!(stop.clip, "walk_stop");
+        assert_eq!(stop.clip(), "walk_stop");
         assert_eq!(frame.stop.secs, 0.02);
-        assert!(matches!(stop.time, Some(ClipTime::Phase(phase)) if phase > 0.0 && phase < 1.0));
+        assert!(matches!(stop.head().time, Some(ClipTime::Phase(phase)) if phase > 0.0 && phase < 1.0));
 
         world.run_schedule(Update);
         assert_eq!(world.resource::<ActorAnimIndex>().get("walker").unwrap().clip.as_ref(), Some(&stop));
@@ -804,7 +814,7 @@ mod tests {
         world.run_schedule(Update);
         let frame = world.resource::<ActorAnimIndex>().get("walker").unwrap();
         assert_eq!(frame.facing, -1.0);
-        assert_eq!(frame.clip.as_ref().unwrap().clip, "turnaround");
+        assert_eq!(frame.clip.as_ref().unwrap().clip(), "turnaround");
 
         let room = LiveRoomInstance::ACTIVATION.next();
         world.entity_mut(actor).insert(InRoomInstance(room));
@@ -813,7 +823,7 @@ mod tests {
         let index = world.resource::<ActorAnimIndex>();
         assert!(index.get_in("walker", None).is_none());
         let frame = index.get_in("walker", Some(room)).unwrap();
-        assert_eq!(frame.clip.as_ref().unwrap().clip, "turnaround");
+        assert_eq!(frame.clip.as_ref().unwrap().clip(), "turnaround");
         assert_eq!(frame.turn.secs, 0.02);
     }
 }
@@ -1001,7 +1011,7 @@ mod pin_tests {
     use ambition_sprite_sheet::character::PinnedRow;
 
     fn rows(request: &ClipRequest) -> Vec<&str> {
-        std::iter::once(request.clip.as_str()).chain(request.fallbacks.iter().map(String::as_str)).collect()
+        request.chain().collect()
     }
 
     /// The firing row uses the content clock in either stance. A missing
@@ -1010,8 +1020,7 @@ mod pin_tests {
     fn a_crouched_body_draws_a_pin_crouched_or_not_at_all() {
         let mut pin = PinnedRow::default();
         pin.pin(&["eye_laser", "shoot"], 0.4, true);
-        let mut crouch = ClipRequest::only("crouch");
-        crouch.time = Some(ClipTime::Phase(0.75));
+        let crouch = ClipRequest::only("crouch").timed(ClipTime::Phase(0.75));
 
         let crouched = ClipRequest::with_pin(Some(crouch.clone()), Some(&pin), true, None).expect("a request");
         assert_eq!(rows(&crouched), ["eye_laser_crouch", "shoot_crouch", "crouch"]);
@@ -1032,11 +1041,11 @@ mod pin_tests {
         pin.pin_over_legs(&["eye_laser"], 0.2, true);
         let walk = ClipRequest::only("walk");
         let over = ClipRequest::with_pin(Some(walk.clone()), Some(&pin), false, Some(CharacterAnim::Walk)).expect("a request");
-        assert_eq!((over.clip.as_str(), over.legs), ("eye_laser", Some(CharacterAnim::Walk)));
+        assert_eq!((over.clip(), over.head().legs), ("eye_laser", Some(CharacterAnim::Walk)));
         let still = ClipRequest::with_pin(Some(walk.clone()), Some(&pin), false, Some(CharacterAnim::Idle)).expect("a request");
-        assert_eq!(still.legs, None, "a body that stands is drawn in the pinned row whole");
+        assert_eq!(still.head().legs, None, "a body that stands is drawn in the pinned row whole");
         pin.pin(&["eye_laser"], 0.2, true);
         let whole = ClipRequest::with_pin(Some(walk), Some(&pin), false, Some(CharacterAnim::Walk)).expect("a request");
-        assert_eq!(whole.legs, None, "a whole-body pin covers the legs");
+        assert_eq!(whole.head().legs, None, "a whole-body pin covers the legs");
     }
 }

@@ -97,7 +97,7 @@ fn asked_and_drew(app: &mut App, body: Entity) -> (Option<String>, String) {
         .world()
         .resource::<ActorAnimIndex>()
         .get(&id)
-        .and_then(|frame| frame.clip.as_ref().map(|clip| clip.clip.clone()));
+        .and_then(|frame| frame.clip.as_ref().map(|clip| clip.clip().to_string()));
     let world = app.world_mut();
     let mut visuals = world.query::<(&FeatureVisual, &CharacterAnimator)>();
     let drew = visuals

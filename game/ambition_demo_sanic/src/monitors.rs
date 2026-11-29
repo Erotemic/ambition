@@ -159,7 +159,7 @@ pub fn dress_monitor_boxes(
             continue;
         }
         let broken = rooms.of(entity).is_some_and(|room| spent.is_broken(room, &prop.name));
-        let showing = clip.map(|clip| clip.0.clip.as_str());
+        let showing = clip.map(|clip| clip.0.clip());
         let want = box_row(broken, showing, animator.clip_finished());
         if want == showing {
             continue;

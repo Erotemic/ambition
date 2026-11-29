@@ -233,7 +233,7 @@ fn a_swing_in_flight_keeps_the_jets() {
     rest(&mut sim, 3);
     assert!(swing(&mut sim).is_some_and(|(id, _)| id == "blade_rise"), "the premise: he swings in flight");
     let clip = pose(&mut sim).clip.expect("a swing asks for its row");
-    assert_eq!(clip.legs, Some(CharacterAnim::Fly), "the swing in flight asks for no flight under it");
+    assert_eq!(clip.head().legs, Some(CharacterAnim::Fly), "the swing in flight asks for no flight under it");
 
     // The picture: the swing's row with the flight row under it draws jets.
     let flipbook = RiggedSpriteAsset::baked(&sprite_content, "player_robot_v3").expect("the robot's part flipbook is published");
@@ -241,7 +241,7 @@ fn a_swing_in_flight_keeps_the_jets() {
         draws.iter().filter(|draw| draw.track.is_some_and(|track| flipbook.tracks()[usize::from(track)].contains("jet"))).count()
     };
     let (mut drawn, mut scratch) = (Vec::new(), Vec::new());
-    flipbook.tween_into(&clip.clip, 1, 0.0, &mut drawn).expect("the swing's row");
+    flipbook.tween_into(clip.clip(), 1, 0.0, &mut drawn).expect("the swing's row");
     assert_eq!(jets(&drawn), 0, "the premise: the swing's row draws no jet");
     // The robot's row for `Fly` is `hover` (the sheet's name for it).
     assert!(flipbook.legs_under("hover", 0, 0.0, &mut drawn, &mut scratch), "the flight row did not go under the swing");

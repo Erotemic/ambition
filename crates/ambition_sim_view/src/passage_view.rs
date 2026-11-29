@@ -214,7 +214,7 @@ mod tests {
         assert!(index.get("npc").is_none());
         let frame = index.get_in("npc", Some(entry_room)).expect("the npc's frame");
         assert_eq!(
-            (frame.anim, frame.clip.as_ref().map(|clip| clip.clip.as_str()), frame.passage_look),
+            (frame.anim, frame.clip.as_ref().map(|clip| clip.clip()), frame.passage_look),
             (
                 CharacterAnim::LadderClimb,
                 Some("turn_away"),

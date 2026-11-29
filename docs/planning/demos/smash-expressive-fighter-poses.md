@@ -238,7 +238,9 @@ body-state request names that count only when its resolved chain is the
 recoil's (`ClipRequest::from_body_state`), so a hit under a higher state
 (held, tumbling, asleep) restarts nothing. `CharacterAnimator::note_clip_occurrence`
 restarts the row once when the count changes between two named values and
-keeps its place for `None` or the same value.
+keeps its place for `None` or the same value. The same day a launch counts
+as a hit picture too (`pictures_a_hit`): a body re-launched while its launch
+row shows starts it again; the tumble with control back does not.
 
 **Built (2026-11-29), Scout's ordinary landing:** the touchdown arms a
 picture window (`BodyAnimFacts::land_picture_left`, 1 s) beside the

@@ -250,18 +250,13 @@ impl ClipRequest {
     }
 
     /// [`Self::from_chain`] for a body-state chain, naming `struck_occurrence`
-    /// when the chain IS the recoil's: a recoil is the lowest body state, so
-    /// a hit under a higher one (asleep, held, tumbling) must not restart
-    /// that row.
-    pub fn from_body_state(
-        chain: &[&str],
-        recoil: Option<ambition_character_sprites::Recoil>,
-        struck_occurrence: u32,
-    ) -> Option<Self> {
+    /// when the chain pictures a hit (a recoil or a launch,
+    /// [`ambition_character_sprites::pictures_a_hit`]): a hit under another
+    /// state (asleep, held, tumbling with control back) must not restart
+    /// that state's row.
+    pub fn from_body_state(chain: &[&str], struck_occurrence: u32) -> Option<Self> {
         let mut request = Self::from_chain(chain)?;
-        request.occurrence = recoil
-            .filter(|recoil| recoil.clip_chain() == chain)
-            .map(|_| struck_occurrence);
+        request.occurrence = ambition_character_sprites::pictures_a_hit(chain).then_some(struck_occurrence);
         Some(request)
     }
 
@@ -721,7 +716,7 @@ pub(crate) fn rebuild_actor_anim_index(
                     }
                     .with_gestures(a.anim),
                 )?;
-                ClipRequest::from_body_state(chain, recoil, a.combat.struck_occurrence)
+                ClipRequest::from_body_state(chain, a.combat.struck_occurrence)
             })
             // Below every body state: a body knocked down, held or recoiling
             // on landing draws that, not its landing.

@@ -328,6 +328,20 @@ impl Recoil {
     }
 }
 
+const LAUNCH_UP_CLIPS: &[&str] = &["launch_up", "launch", "tumble", "hit", "fall", "idle"];
+const LAUNCH_SIDE_CLIPS: &[&str] = &["launch_horizontal", "launch", "tumble", "hit", "fall", "idle"];
+const LAUNCH_DOWN_CLIPS: &[&str] = &["launch_down", "meteor", "launch", "tumble", "hit", "fall", "idle"];
+
+/// Whether `chain`, an answer of [`body_state_clip`], pictures a hit: a
+/// recoil, or the launch a hit threw the body into. A new strike starts such
+/// a row again even when it resolves to the row already showing.
+pub fn pictures_a_hit(chain: &[&str]) -> bool {
+    [Recoil::High, Recoil::Mid, Recoil::Low, Recoil::Air]
+        .iter()
+        .any(|recoil| recoil.clip_chain() == chain)
+        || [LAUNCH_UP_CLIPS, LAUNCH_SIDE_CLIPS, LAUNCH_DOWN_CLIPS].contains(&chain)
+}
+
 /// The extent of a body of `size` along `dir`, for an axis-aligned `dir`.
 pub fn extent_along(size: ae::Vec2, dir: ae::Vec2) -> f32 {
     size.x * dir.x.abs() + size.y * dir.y.abs()
@@ -446,9 +460,9 @@ pub fn body_state_clip(
     if facts.tumbling {
         use ambition_platformer2d_core::movement::knockdown::LaunchDirection;
         return Some(match facts.launched {
-            Some(LaunchDirection::Up) => &["launch_up", "launch", "tumble", "hit", "fall", "idle"],
-            Some(LaunchDirection::Side) => &["launch_horizontal", "launch", "tumble", "hit", "fall", "idle"],
-            Some(LaunchDirection::Down) => &["launch_down", "meteor", "launch", "tumble", "hit", "fall", "idle"],
+            Some(LaunchDirection::Up) => LAUNCH_UP_CLIPS,
+            Some(LaunchDirection::Side) => LAUNCH_SIDE_CLIPS,
+            Some(LaunchDirection::Down) => LAUNCH_DOWN_CLIPS,
             None => &["tumble", "hit", "fall", "idle"],
         });
     }

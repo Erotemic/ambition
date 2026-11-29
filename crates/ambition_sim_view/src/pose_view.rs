@@ -1209,7 +1209,7 @@ pub(crate) fn rebuild_body_pose_views(
                         }
                         .with_gestures(anim_facts),
                     )?;
-                    crate::ClipRequest::from_body_state(chain, recoil, combat.map_or(0, |c| c.struck_occurrence))
+                    crate::ClipRequest::from_body_state(chain, combat.map_or(0, |c| c.struck_occurrence))
                 })
                 // Below every body state: a body knocked down, held or
                 // recoiling on landing draws that, not its landing.

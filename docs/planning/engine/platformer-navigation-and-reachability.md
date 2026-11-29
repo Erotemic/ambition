@@ -436,8 +436,14 @@ Both were probes, deleted after.
 - Still open: `chain_walks` still accepts `filled` as support. Removing it
   needs the bounded demand policy that replaces it, so filled hills keep
   their flats.
-The ordinary box paths are unchanged. `nav_graph_census`,
-`walked_route_census` and the errand and dog tests pass.
+The ordinary box paths are unchanged. The errand, dog and route-over-rooms
+app tests pass (19). The two censuses are ignored measurements. Run with
+`--ignored` after the change:
+- `walked_route_census` routes 20 of 20 in each kit (player, no air jump,
+  no wall verb, room kit);
+- `nav_graph_census` builds all 406 rooms for both bodies, with the slowest
+  `hall_of_characters`/dog at 10.3 s in a debug build.
+No before-run was taken, so neither is a delta.
 
 ### Three different interpretations of stationary geometry
 

@@ -1293,6 +1293,20 @@ No assertion was lost, and seven hosted boots are saved per run. Use
 current `AGENTS.md` verification policy: no test-count/source-count floors or
 new meta-test machinery as a proxy for behavior.
 
+**Full-lane reds of 2026-11-29 (found by a whole `app_it` run).**
+- Fixed: the rollback schema baseline still named v555 after the bumps to
+  556 and 557, and `ActiveSessionBosses` (d1bd26b65) was in neither resource
+  sweep; it carries the frozen cast's waiver.
+- Open, a flake under load: `two_peers::two_peers_agree_in_the_rooms_that_carry_the_float_rows`
+  failed once in a parallel run (6 threads) with a peer contract mismatch in
+  `basement_hazards` at generation 0. The snapshot schemas agree; the two
+  peers' CONTENT fingerprints differ (`cfp1:625acb2d…` against
+  `cfp1:284c1c40…`), though both were built moments apart in one test. It
+  passes alone (662 s). Something a concurrent test writes or reads into
+  the content identity is the suspect; it is not found.
+- A whole `app_it` run at 6 threads takes over three hours on this VM, so
+  give it hours and write it to a log file.
+
 **Boss seed and fairness reds (found 2026-11-29, inherited; fixed
 2026-11-29):** three `content_it` tests. The pin had not moved since
 2026-10-17.

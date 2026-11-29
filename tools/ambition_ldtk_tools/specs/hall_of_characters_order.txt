@@ -758,3 +758,14 @@ npc_gram_reaper
 npc_marshal_gallus
 npc_giant_gnu_whole
 npc_giant_gnu2
+
+[Fantasy enemies]
+gargoyle
+giant_rat
+plague_rat
+giant_spider
+imp
+greater_imp
+npc_goblin_forest_spear
+manticore
+treant

@@ -1,12 +1,12 @@
 # Goblin movement attack candidates
 
-Status: authored and reviewed animation candidates; gameplay integration open.
+Status: the raid swordsman uses the running cut. The other new rows are
+animation candidates.
 
 These use the shared goblin part rig and locomotion vocabulary. The existing
 selected Smash dash attack (rolling headbutt), forward air (overhead chop), and
 aerial landing lag retain their identities and timings. Forward air and landing
-lag now use the improved pose family. `air_land` is non-damaging. No catalog,
-Rust, AI, or moveset changes are made by this pass.
+lag use the improved pose family. `air_land` is non-damaging.
 
 ## Authored contact clocks
 
@@ -24,8 +24,9 @@ not trail or spark intensity.
 | `landing_strike` | 12 x 45 | [2,4) | 90 / 180 | swordsman, brute |
 
 The new rows publish on the three Smash skins, the intro raider, and the
-relevant subset on the spear and hammer jobs. They are not bound to new action
-roles yet. The selected fighter `air_forward` retains the authored contact
+relevant subset on the spear and hammer jobs. The raid swordsman's
+`attack_dash` plays `running_cut` with contact from 0.16 to 0.24 seconds.
+The selected fighter `air_forward` retains the authored contact
 frame 3 of 8; do not assume the runtime RON move windows are already in sync.
 
 ## Integration notes

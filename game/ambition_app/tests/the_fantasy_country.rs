@@ -89,7 +89,7 @@ fn the_high_road_goes_to_brackenford_and_back_after_the_stair_opens() {
     sim.world_mut()
         .resource_mut::<AmbitionGameSave>()
         .data_mut()
-        .set_flag("fantasy_high_trail_open", true);
+        .set_flag("alice_heard_bob_moved", true);
     sim.step_n(base(), 60);
     assert!(!gate_stands(sim.world_mut(), "fantasy_high_trail_gate"));
 
@@ -110,6 +110,28 @@ fn the_high_road_goes_to_brackenford_and_back_after_the_stair_opens() {
     ] {
         walk_through(&mut pad, room).unwrap_or_else(|why| panic!("walk to {room}: {why}"));
     }
+}
+
+#[test]
+fn the_woods_spearman_attacks_an_idle_player() {
+    let mut sim = fixed_60hz_room_sim("intro_woods");
+    sim.step_n(base(), 30);
+    let spear = {
+        let world = sim.world_mut();
+        let mut actors = world.query::<(&CharacterForm, &BodyKinematics)>();
+        actors
+            .iter(world)
+            .find(|(form, _)| form.id() == "npc_goblin_forest_spear")
+            .map(|(_, body)| body.pos)
+            .expect("the woods have a spear lookout")
+    };
+
+    sim.teleport_player((spear.x - 56.0, spear.y));
+    let hp = sim.observation().hp;
+    assert!(
+        (0..360).any(|_| sim.step(base()).hp < hp),
+        "the spear lookout must land a hit without the player attacking"
+    );
 }
 
 #[test]

@@ -320,16 +320,17 @@ possible outcomes, and effects on later scenes are open decisions.
 ### The High Road
 
 A short stair in Hobford Lane leads to a closed grille above the workshop.
-The current map opens it when the save flag `fantasy_high_trail_open` is set.
-The opening story has no source for this flag. The room kit still withholds
-the air jump. Decide how the player earns the route before connecting it to
-Oiler or changing the opening kit.
+When Scout reports that Bob is moving his camp, Alice opens the High Road.
+The room kit still withholds the air jump.
 
 Beyond the stair the road climbs from the Workshop Ridge to the High Pass.
 A door at the divide leads into a storm shelter. The Alder Descent reaches
 Brackenford, where travelers can meet the residents. The old watch
 road leads to Bellback's pen and an optional toll box. The roads and shelter
-have return routes. The royal tomb reward is independent of the High Road.
+have return routes. The Workshop Ridge has a small imp. A greater imp guards
+the pass. A gargoyle and manticore hold separate terraces on the descent.
+The Treant fights on the flat road at the Old Watch. The royal tomb reward is
+independent of the High Road.
 
 ### Choices
 

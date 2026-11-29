@@ -225,6 +225,7 @@ title: alice_lane__bob_told
 <<portrait_clip "speaking">>
 <<command "world.set_flag" "alice_heard_bob_moved" true>>
 Alice: You found Bob? He's moving his camp? Good. I can take this line down now.
+Alice: Bob checked the steps above the workshop. I'll open the grille. The shelter at the pass is dry if you need a place to stop.
 <<if verdict("world.flag_set", "alice_route_note_carried") == "satisfied">>
     Alice: Thank you for going.
 <<elseif verdict("world.flag_set", "alice_route_note_carried") == "not_satisfied">>

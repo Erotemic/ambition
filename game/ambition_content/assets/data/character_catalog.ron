@@ -118,6 +118,19 @@
             chase_effort: 1.0,
             smash_sprint_to_close: true,
         ),
+        // The raiders run to their foe, strike, and move back. Allies that
+        // block the approach wait. The body sets the movement speed.
+        "goblin_raid_swordsman": (
+            template: MeleeBrute,
+            aggro_radius: 460.0,
+            attack_range: 32.0,
+            patrol_effort: 0.55,
+            chase_effort: 1.0,
+            navigates: true,
+            shares_sightings: true,
+            retreat_after_swing_s: 0.22,
+            tactics: (notice_s: 0.12, waits_its_turn: true, flinch_back_s: 0.16, lurk_px: 70.0),
+        ),
         //  A WANDERING SENTRY that notices late and never hurries. Not a
         // creature — a WAY OF PLAYING one, which is the whole point of a shared
         // policy: the same body on a patrol route and the same body holding a
@@ -377,6 +390,22 @@
         "exploding_mite_snap": (
             move_style: Walk,
             melee: Some(Swipe(windup_s: 0.30, active_s: 0.08, recover_s: 0.34, damage: 1, reach_px: 28.0)),
+        ),
+        // The raid sword and hammer have separate attack clocks. The
+        // enemy animation samples the complete attack, including recovery.
+        "goblin_raid_sword": (
+            move_style: Walk,
+            melee: Some(Swipe(windup_s: 0.36, active_s: 0.12, recover_s: 0.36, damage: 1, reach_px: 32.0)),
+        ),
+        // The spear fighter holds a longer lane. The rush is a simulation
+        // step, not an offset baked into the thrust pose.
+        "goblin_spear_thrust": (
+            move_style: Walk,
+            melee: Some(Lunge(windup_s: 0.40, active_s: 0.12, recover_s: 0.40, damage: 2, reach_px: 42.0, step_px: 0.0, rush_px: 12.0)),
+        ),
+        "goblin_brute_maul": (
+            move_style: WalkHeavy,
+            melee: Some(Slam(windup_s: 0.60, active_s: 0.12, recover_s: 0.72, damage: 2, reach_px: 44.0, armored: true)),
         ),
         // A hammer is slow and it hurts. The heavy bodies (`armored: true`
         // here and on the charges below) go through a hit once the swing is
@@ -1612,6 +1641,58 @@
             melee: Some(Slam(windup_s: 0.65, active_s: 0.20, recover_s: 0.80, damage: 2, reach_px: 62.0)),
         ),
         // Gargoyle: a heavy claw rake with a long recovery.
+        "giant_spider_bite": (
+            move_style: Walk,
+            melee: Some(Lunge(windup_s: 0.48, active_s: 0.14, recover_s: 0.46, damage: 1, reach_px: 42.0, step_px: 0.0, rush_px: 72.0)),
+        ),
+        "giant_rat_bite": (
+            move_style: Walk,
+            melee: Some(Lunge(windup_s: 0.32, active_s: 0.12, recover_s: 0.36, damage: 1, reach_px: 28.0, step_px: 0.0, rush_px: 62.0)),
+        ),
+        "plague_rat_bite": (
+            move_style: Walk,
+            melee: Some(Lunge(windup_s: 0.56, active_s: 0.16, recover_s: 0.64, damage: 2, reach_px: 42.0, step_px: 0.0, rush_px: 78.0)),
+        ),
+        "imp_ember": (
+            move_style: Float,
+            ranged: Some(Weapon((
+                style: Bolt,
+                speed: 320.0,
+                damage: 1,
+                visual: Some("imp_ember"),
+                flight: Some((gravity: 0.0, bounces: 0, bounce_on_world_contact: false, max_lifetime: 1.5, half_extent: (5.0, 4.0), boomerang_return_s: None)),
+                discharge: Some((muzzle: Offset(x: 0.29, y: -0.17), recoil: 0.0)),
+                refire_s: 0.8,
+            ))),
+        ),
+        "greater_imp_flame": (
+            move_style: Float,
+            ranged: Some(Weapon((
+                style: Bolt,
+                speed: 420.0,
+                damage: 2,
+                visual: Some("greater_imp_flame"),
+                flight: Some((gravity: 0.0, bounces: 0, bounce_on_world_contact: false, max_lifetime: 1.7, half_extent: (7.0, 6.0), boomerang_return_s: None)),
+                discharge: Some((muzzle: Offset(x: 0.30, y: -0.18), recoil: 0.0)),
+                refire_s: 0.40,
+            ))),
+        ),
+        "manticore_spine": (
+            move_style: Walk,
+            ranged: Some(Weapon((
+                style: Bolt,
+                speed: 430.0,
+                damage: 2,
+                visual: Some("manticore_spine"),
+                flight: Some((gravity: 0.0, bounces: 0, bounce_on_world_contact: false, max_lifetime: 1.65, half_extent: (8.0, 3.0), boomerang_return_s: None)),
+                discharge: Some((muzzle: Offset(x: 0.56, y: -0.52), recoil: 0.0)),
+                refire_s: 0.65,
+            ))),
+        ),
+        "treant_branch_sweep": (
+            move_style: WalkHeavy,
+            melee: Some(Swipe(windup_s: 0.84, active_s: 0.24, recover_s: 0.92, damage: 3, reach_px: 76.0, armored: true)),
+        ),
         "gargoyle_rake": (
             move_style: WalkHeavy,
             melee: Some(Slam(windup_s: 0.66, active_s: 0.18, recover_s: 0.84, damage: 2, reach_px: 62.0)),
@@ -2232,7 +2313,7 @@
         // row or an alias for an existing named goblin."
         //
         //  its sprite generator already existed and was never wired in.
-        // `configs/review/goblin_brute_hammer.yaml` has `target: goblin` with its
+        // `configs/review/goblin_brute_hammer.yaml` has `target: goblin_heavy_enemy` with its
         // own name, seed, `archetype: brute` and `variant: bruiser_heavy` — which
         // is exactly the shape he asked for: "it may initially use the same broad
         // goblin visual design/template, scaled/designed as a bigger brute …
@@ -2258,23 +2339,16 @@
             // (the goblin's ears are tall, the heavy hunches): 48 x 1.24.
             standing_height: Some(59.7),
             composition: None,
-            default_action_set: "brute_hammer",
-            // THE BODY of a separate creature, not an alias for a named goblin. Its
-            // numbers keep the old `large_brute` waves (exact balance is tunable later).
-            // The `melee_brute_brute` chase speed, slower than the goblin band's 170, is
-            // what makes a brute read as one.
-            locomotion: Some((run_speed: 75.0, move_style: WalkHeavy)),
-            // Heavier than the goblin's 0.70: walking into a brute costs more.
-            contact_damage: Some((strength: 0.85, amount: 1)),
-            // Its own numbers, stated here. The goblin band names a shared policy
-            // because several creatures point at it; an indirection earns itself when
-            // it has adopters.
+            default_action_set: "goblin_brute_maul",
+            locomotion: Some((run_speed: 105.0, move_style: WalkHeavy)),
             autonomous_profile: Some((
-                template: Smash,
-                aggro_radius: 240.0,
+                template: MeleeBrute,
+                aggro_radius: 300.0,
                 attack_range: 44.0,
-                patrol_effort: 0.5,
+                patrol_effort: 0.65,
                 chase_effort: 1.0,
+                navigates: true,
+                tactics: (notice_s: 0.16, waits_its_turn: true, lurk_px: 80.0),
             )),
             max_health: Some(8),
             tags: ["enemy", "goblin", "heavy"],
@@ -2299,15 +2373,16 @@
             body_kind: Standard,
             standing_height: Some(59.7),
             composition: None,
-            default_action_set: "brute_hammer",
-            locomotion: Some((run_speed: 75.0, move_style: WalkHeavy)),
-            contact_damage: Some((strength: 0.85, amount: 1)),
+            default_action_set: "goblin_brute_maul",
+            locomotion: Some((run_speed: 105.0, move_style: WalkHeavy)),
             autonomous_profile: Some((
-                template: Smash,
+                template: MeleeBrute,
                 aggro_radius: 460.0,
                 attack_range: 44.0,
-                patrol_effort: 0.5,
+                patrol_effort: 0.65,
                 chase_effort: 1.0,
+                navigates: true,
+                tactics: (notice_s: 0.16, waits_its_turn: true, lurk_px: 80.0),
             )),
             max_health: Some(10),
             death_traits: Some((beaten_at: Some(1))),
@@ -4000,26 +4075,43 @@
         ),
         hall_dialogue_id: Some("hall_npc_erdish"),
         ),
-        "npc_lab_raider": (
-            display_name: "Raider",
-            manifest: "sprites/goblin_spritesheet.ron",
+        // Combat lab candidate. No encounter spawns this actor yet.
+        "npc_goblin_forest_spear": (
+            sprite_tuning: Some((collision_scale: 2.1, frame_sample_inset: 1)),
+            display_name: "Goblin Spearman",
+            manifest: "sprites/goblin_forest_spear_spritesheet.ron",
             tier: MainHall,
             body_kind: Standard,
             composition: None,
-            //  NAMES NO PRESET (2026-08-12, D81). Its DEFINITION authors a
-            // policy, and the preset it used to name carried `aggressiveness:
-            // 1.0` — which is HOSTILITY, and hostility is what an `EnemySpawn`
-            // placement already means.  the parrot's case was the opposite and
-            // that is why this is safe: `0.0` SUPPRESSED hostility, so dropping
-            // it changed a body; `1.0` restates a default, so dropping it does
-            // not. Probed on the goblin first, whole suite green, then applied.
-            default_action_set: "striker_swipe",
-            // THE BODY: the goblin's body facts and its shared `medium_striker` policy.
-            locomotion: Some((run_speed: 170.0, move_style: Walk)),
-            contact_damage: Some((strength: 0.70, amount: 1)),
-            named_autonomous_profile: Some("medium_striker"),
+            default_action_set: "goblin_spear_thrust",
+            attack_vfx: Some("goblin_strike_fx"),
+            locomotion: Some((run_speed: 195.0, move_style: Walk)),
+            autonomous_profile: Some((
+                template: MeleeBrute,
+                aggro_radius: 460.0,
+                attack_range: 52.0,
+                patrol_effort: 0.55,
+                chase_effort: 1.0,
+                navigates: true,
+                shares_sightings: true,
+                retreat_after_swing_s: 0.28,
+                tactics: (notice_s: 0.12, waits_its_turn: true, flinch_back_s: 0.12, lurk_px: 82.0),
+            )),
+            max_health: Some(7),
+            tags: ["enemy", "goblin", "forest", "spear"],
+        ),
+        "npc_lab_raider": (
+            display_name: "Raider",
+            manifest: "sprites/goblin_intro_raider_spritesheet.ron",
+            tier: MainHall,
+            body_kind: Standard,
+            composition: None,
+            default_action_set: "goblin_raid_sword",
+            attack_vfx: Some("goblin_strike_fx"),
+            locomotion: Some((run_speed: 220.0, move_style: Walk)),
+            named_autonomous_profile: Some("goblin_raid_swordsman"),
             max_health: Some(5),
-            tags: ["intro", "raid", "enemy", "placeholder_sprite"],
+            tags: ["intro", "raid", "enemy", "goblin"],
         barks: (
             on_hit: ["Ow! Nobody said it was awake!", "Paid in advance, lads!", "Watch it!", "That's coming out of your share!"],
             provoked: ["Get the shiny one!"],
@@ -17632,6 +17724,184 @@
             ),
         ),
         // A stone monster that spreads its wings before a claw rake.
+        "giant_spider": (
+            sprite_tuning: Some((collision_scale: 1.0, frame_sample_inset: 1)),
+            display_name: "Giant Spider",
+            manifest: "sprites/giant_spider_spritesheet.ron",
+            tier: MainHall,
+            body_kind: Standard,
+            standing_height: Some(45.0),
+            composition: None,
+            default_action_set: "giant_spider_bite",
+            locomotion: Some((run_speed: 155.0, move_style: Walk)),
+            abilities: Some([Walk, Attack]),
+            autonomous_profile: Some((
+                template: MeleeBrute,
+                aggro_radius: 340.0,
+                attack_range: 42.0,
+                patrol_effort: 0.35,
+                chase_effort: 0.95,
+                retreat_after_swing_s: 0.45,
+                attack_cooldown_s: 0.85,
+                shares_sightings: false,
+                tactics: (notice_s: 0.45, waits_its_turn: true, footsies: Some((hold_px: 80.0, wait_s: 0.45)), flinch_back_s: 0.25),
+            )),
+            max_health: Some(3),
+            tags: ["enemy", "fantasy", "monster", "spider", "arachnid"],
+            cast: (importance: Background, roles: {"encounter": ["mob"]}),
+        ),
+        "giant_rat": (
+            sprite_tuning: Some((collision_scale: 1.0, frame_sample_inset: 1)),
+            display_name: "Giant Rat",
+            manifest: "sprites/giant_rat_spritesheet.ron",
+            tier: MainHall,
+            body_kind: Standard,
+            standing_height: Some(32.0),
+            composition: None,
+            default_action_set: "giant_rat_bite",
+            locomotion: Some((run_speed: 235.0, move_style: Walk)),
+            abilities: Some([Walk, Attack]),
+            autonomous_profile: Some((
+                template: MeleeBrute,
+                aggro_radius: 330.0,
+                attack_range: 58.0,
+                patrol_effort: 0.55,
+                chase_effort: 1.0,
+                retreat_after_swing_s: 0.35,
+                attack_cooldown_s: 0.55,
+                shares_sightings: true,
+                tactics: (notice_s: 0.4, waits_its_turn: true, footsies: Some((hold_px: 65.0, wait_s: 0.35)), flinch_back_s: 0.25),
+            )),
+            max_health: Some(2),
+            tags: ["enemy", "fantasy", "monster", "rat", "rodent", "quadruped"],
+            cast: (importance: Background, roles: {"encounter": ["mob"]}),
+        ),
+        "plague_rat": (
+            sprite_tuning: Some((collision_scale: 1.0, frame_sample_inset: 1)),
+            display_name: "Plague Rat",
+            manifest: "sprites/plague_rat_spritesheet.ron",
+            tier: MainHall,
+            body_kind: Standard,
+            standing_height: Some(50.0),
+            composition: None,
+            default_action_set: "plague_rat_bite",
+            locomotion: Some((run_speed: 175.0, move_style: Walk)),
+            abilities: Some([Walk, Attack]),
+            autonomous_profile: Some((
+                template: MeleeBrute,
+                aggro_radius: 340.0,
+                attack_range: 70.0,
+                patrol_effort: 0.45,
+                chase_effort: 0.90,
+                retreat_after_swing_s: 0.25,
+                attack_cooldown_s: 0.8,
+                shares_sightings: true,
+                tactics: (notice_s: 0.45, waits_its_turn: true, footsies: Some((hold_px: 80.0, wait_s: 0.45)), flinch_back_s: 0.25),
+            )),
+            max_health: Some(5),
+            tags: ["enemy", "fantasy", "monster", "rat", "rodent", "quadruped", "plague"],
+            cast: (importance: Background, roles: {"encounter": ["mob"]}),
+        ),
+        "imp": (
+            sprite_tuning: Some((collision_scale: 1.0, frame_sample_inset: 1)),
+            display_name: "Imp",
+            manifest: "sprites/imp_spritesheet.ron",
+            tier: MainHall,
+            body_kind: Floating,
+            standing_height: Some(32.0),
+            composition: None,
+            default_action_set: "imp_ember",
+            death_traits: Some((corpse: Some(Vanish))),
+            locomotion: Some((run_speed: 148.0, move_style: Float, baseline_free_flight: Some(true))),
+            autonomous_profile: Some((
+                template: Skirmisher,
+                aggro_radius: 360.0,
+                attack_range: 150.0,
+                patrol_effort: 0.35,
+                chase_effort: 0.85,
+                shares_sightings: false,
+                tactics: (notice_s: 0.35),
+                ranged_volley: Some((windup_s: 0.56, firing_s: 0.18, recovery_s: 0.9)),
+            )),
+            max_health: Some(2),
+            tags: ["enemy", "fantasy", "monster", "imp", "winged"],
+            cast: (importance: Background, roles: {"encounter": ["mob"]}),
+        ),
+        "greater_imp": (
+            sprite_tuning: Some((collision_scale: 1.0, frame_sample_inset: 1)),
+            display_name: "Greater Imp",
+            manifest: "sprites/greater_imp_spritesheet.ron",
+            tier: MainHall,
+            body_kind: Floating,
+            standing_height: Some(64.0),
+            composition: None,
+            default_action_set: "greater_imp_flame",
+            death_traits: Some((corpse: Some(Vanish))),
+            locomotion: Some((run_speed: 180.0, move_style: Float, baseline_free_flight: Some(true))),
+            autonomous_profile: Some((
+                template: Skirmisher,
+                aggro_radius: 440.0,
+                attack_range: 210.0,
+                patrol_effort: 0.35,
+                chase_effort: 0.85,
+                shares_sightings: false,
+                tactics: (notice_s: 0.42),
+                ranged_volley: Some((windup_s: 0.76, firing_s: 0.65, recovery_s: 1.35)),
+            )),
+            max_health: Some(6),
+            tags: ["enemy", "fantasy", "monster", "imp", "winged"],
+            cast: (importance: Background, roles: {"encounter": ["mob"]}),
+        ),
+        "manticore": (
+            sprite_tuning: Some((collision_scale: 1.0, frame_sample_inset: 1)),
+            display_name: "Manticore",
+            manifest: "sprites/manticore_spritesheet.ron",
+            tier: MainHall,
+            body_kind: Standard,
+            standing_height: Some(76.0),
+            composition: None,
+            default_action_set: "manticore_spine",
+            locomotion: Some((run_speed: 125.0, move_style: Walk)),
+            autonomous_profile: Some((
+                template: Skirmisher,
+                aggro_radius: 480.0,
+                attack_range: 260.0,
+                patrol_effort: 0.30,
+                chase_effort: 0.78,
+                shares_sightings: false,
+                tactics: (notice_s: 0.52),
+                ranged_volley: Some((windup_s: 0.72, firing_s: 0.18, recovery_s: 1.10)),
+            )),
+            max_health: Some(9),
+            tags: ["enemy", "fantasy", "monster", "manticore", "quadruped", "winged"],
+            cast: (importance: Background, roles: {"encounter": ["mob"]}),
+        ),
+        "treant": (
+            sprite_tuning: Some((collision_scale: 1.0, frame_sample_inset: 1)),
+            display_name: "Treant",
+            manifest: "sprites/treant_spritesheet.ron",
+            tier: MainHall,
+            body_kind: Standard,
+            standing_height: Some(108.0),
+            composition: None,
+            default_action_set: "treant_branch_sweep",
+            locomotion: Some((run_speed: 84.0, move_style: WalkHeavy)),
+            abilities: Some([Walk, Attack]),
+            autonomous_profile: Some((
+                template: MeleeBrute,
+                aggro_radius: 410.0,
+                attack_range: 70.0,
+                patrol_effort: 0.30,
+                chase_effort: 0.78,
+                shares_sightings: false,
+                attack_cooldown_s: 0.9,
+                tactics: (notice_s: 0.52),
+            )),
+            max_health: Some(12),
+            mass: Some(6.0),
+            tags: ["enemy", "fantasy", "monster", "treant", "plant", "wood", "multileg", "rooted"],
+            cast: (importance: Background, roles: {"encounter": ["mob"]}),
+        ),
         "gargoyle": (
             sprite_tuning: Some((collision_scale: 1.0, frame_sample_inset: 1)),
             display_name: "Gargoyle",

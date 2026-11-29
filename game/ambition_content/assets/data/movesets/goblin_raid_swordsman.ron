@@ -1,0 +1,28 @@
+(
+    schema_version: 1,
+    entities: [(
+        id: "npc_lab_raider",
+        contracts: (
+            body: None, hurtboxes: None, presentation: None,
+            moveset: Some((
+                verbs: {"attack_dash": "goblin_running_cut"},
+                moves: [(
+                    id: "goblin_running_cut",
+                    display_name: Some("Running Cut"),
+                    clip: (clip: "running_cut", fallbacks: ["attack_side"]),
+                    duration_s: 0.48,
+                    windows: [
+                        (start_s: 0.0, end_s: 0.16, tag: Startup, volumes: [], motion_scale: 0.70),
+                        (start_s: 0.16, end_s: 0.24, tag: Active, volumes: [(
+                            shape: Rect(offset: (28.0, -4.0), half_extents: (13.0, 9.0)),
+                            damage: 1, knockback: 145.0,
+                            launch_dir: Some((1.0, -0.18)),
+                        )], motion_scale: 0.70),
+                        (start_s: 0.24, end_s: 0.48, tag: Recovery, volumes: [], motion_scale: 0.35),
+                    ],
+                    gates: (grounded: Some(true), forbidden_while_held: true, stops_at_ledge: true),
+                )],
+            )),
+        ),
+    )],
+)

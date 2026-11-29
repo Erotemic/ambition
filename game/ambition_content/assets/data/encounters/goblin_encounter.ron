@@ -97,9 +97,8 @@
         ),
     ],
     // Level 1's freight siding (`intro_freight_yard`; floor y=512): the
-    // goblins wait there for the freight window. The foreman is a brute: a
-    // slow hammer that goes through a hit once committed, so strike him early
-    // or after. The platform bell keeps the fight won.
+    // goblins wait there for the freight window. The foreman uses a stone
+    // club. Strike before his swing or during recovery.
     "intro_freight_yard_fight": [
         (
             label: "wave 1 — the crew",
@@ -111,7 +110,7 @@
         (
             label: "wave 2 — the foreman",
             mobs: [
-                (kind: "npc_goblin_brute", character: Some("npc_goblin_brute"), spawn: (1420.0, 466.0), size: (32.0, 56.0), delay: 0.0),
+                (kind: "npc_goblin_bruiser", character: Some("npc_goblin_bruiser"), spawn: (1420.0, 466.0), size: (32.0, 56.0), delay: 0.0),
                 (kind: "medium_striker", character: Some("npc_lab_raider"), spawn: (1100.0, 484.0), size: (22.0, 38.0), delay: 1.5),
             ],
         ),

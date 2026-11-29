@@ -225,11 +225,12 @@ gate the freight track goes down the hill to the siding.
 
 ### The freight siding (`intro_freight_yard`)
 
-The foreman confronts Scout at the foot of the freight track. Two raiders
-fight first, followed by the foreman and another raider. The platform bell
-can reset this fight. The work order on the goblins' crate names the
-workshop at the old mill (`wrong_list_clue_2`, D17). Scout recovers Dennis'
-notes when they take the case beside the crate. The quest
+The Goblin Bruiser confronts Scout at the foot of the freight track. Two
+raiders fight first. Then the foreman and another raider join. The foreman
+fights with a stone club. The platform bell can reset this fight. The work
+order on the goblins' crate names the workshop at the old mill
+(`wrong_list_clue_2`, D17). Scout recovers Dennis' notes when they take the
+case beside the crate. The quest
 `intro_creator_case` reads `intro_creator_notes_recovered`. The track back
 up the hill is the way out.
 

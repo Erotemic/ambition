@@ -147,6 +147,16 @@ needs a native profile.
 
 ### Developer iteration remains an architecture constraint
 
+Character regeneration is also an iteration cost. The focused
+[sprite generation review](sprite-generation-and-iteration.md) counts full
+motion preparation before row selection, repeated validated-frame work and
+atlas state discarded at publication. G1/G4/G6 connect existing demand and
+reuse paths. Their evidence separates scheduling counts, synthetic pack timing
+and environment-specific setup costs; it does not establish a roster speedup.
+Measure no-op, motion, geometry, recolour and portrait-only edits separately.
+Preserve semantic facts, frame policy, replay checks and immutable publication
+while removing repeated work.
+
 Compile/link/test cost must remain visible during crate decomposition. Moving
 code can improve ownership while increasing critical-path crate count or link
 work; both facts belong in the receipt.

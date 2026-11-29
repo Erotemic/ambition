@@ -101,6 +101,14 @@ already selected payloads. `audit` owns the explicit deep check. Preserve that
 separation. The earlier implementation review describes the cost before this
 change.
 
+The focused sprite review at `0905e4d` found followthrough in atlas build
+eligibility and staging: whole parent-bundle identities trigger rebuilds,
+ordinary eligibility deep-checks atlas payloads without the target digest memo,
+and required rebuilds start with fresh packer state. [Sprite G6](sprite-generation-and-iteration.md#g6--reuse-the-existing-incremental-atlas-operation)
+owns connecting the existing incremental packer to verified prior state and
+the member bytes it consumes. Keep accepted bundles immutable and preserve
+the completed metadata-only selection operation.
+
 The development web packager also hashes all selected source files when it
 builds its contract and again when it audits the composed tree. Its symlink
 mode avoids copying bytes, not hashing them. Keep the full audit for release
@@ -289,6 +297,15 @@ when discovery uses a directory, and the selected environment resource when
 it affects output. Do not hash an entire machine or every installed package
 as a substitute for these dependencies. A producer may declare a broader
 input set until it can make a narrower sound claim.
+
+This has a concrete sprite followthrough at `0905e4d`:
+`AuthoredSwingFighter.spec_for` uses an optional-file existence check, while
+`read_record` observes successful reads and enumerated directories. A previously
+absent spec can appear without entering those recorded observations.
+[Sprite G5](sprite-generation-and-iteration.md#g5--make-preview-and-build-reuse-describe-their-inputs)
+owns explicit optional-input evidence and the absent-to-present behavioral
+check. Preserve scoped directory membership and target-policy fingerprints
+while completing that observation contract.
 
 ### Migration and concrete removal
 

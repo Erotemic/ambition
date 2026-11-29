@@ -739,11 +739,13 @@ of gameplay authority.
 
 ### ASSET-AUTHORING — edit owned sources and prepare the meaning once
 
-**State:** PLANNED (source review, 2026-11-21). Baseline `3ed50e318392`.
+**State:** PLANNED. Initial source review: 2026-11-21, `3ed50e318392`.
+Focused sprite followthrough: 2026-11-29, renderer `0905e4d3`.
 This row selects bounded authoring work. It does not reorder the maintainer's
 intro/network priorities or reopen completed publication/tooling campaigns.
 
 **Owners:** [asset authoring and prepared media](engine/asset-authoring-and-prepared-media.md),
+[sprite generation and iteration](engine/sprite-generation-and-iteration.md),
 [authoring and tools A5.2](engine/authoring-and-tools.md#a52---carry-context-and-execution-results-across-clients),
 and [LDtk L4.1](engine/ldtk-authoring-and-world-tools.md#l41--prepare-the-complete-edit-before-writing-source).
 
@@ -778,10 +780,33 @@ strict cue recipes. The reported Wolfenstein handoff does not need to wait
 for a full clock/export migration. Keep Hobford/Dinosaur as MA1's first
 customers; add Galvanic/Tritone at the native handoff.
 
+**Focused sprite followthrough, 2026-11-29:** the maintainer requested deeper
+review of character generation and regeneration cost. The new owner supplies
+source traces and small executed Python witnesses. Its proposed cuts extend
+the existing sprite/lifecycle owners; they do not reopen completed part-first
+or immutable-publication work.
+
+| Packet | First action | Acceptance and removal |
+| --- | --- | --- |
+| [G1](engine/sprite-generation-and-iteration.md#g1--select-work-before-family-preparation) | Pass requested row/view closure into family preparation; share `Figure`/`DrawnView` | Selected output and required review/geometry agree; remove duplicate drawing and unconditional full-library solving |
+| [G2](engine/sprite-generation-and-iteration.md#g2--derive-motion-from-resolved-family-geometry) | Derive ratite neutral motion from resolved SVG joints | A joint edit updates IK and neutral channels together; remove copied rest geometry, retain authored motion tuning |
+| [G3](engine/sprite-generation-and-iteration.md#g3--preserve-semantics-through-visual-optimization) | Supply tween policy before sharing; preserve semantic points/boxes before visual lowering | Endpoint and midpoint behavior agree; native point/guard readers retain meaning after merge/split; remove late policy and migrated exact-track inference |
+| [G4](engine/sprite-generation-and-iteration.md#g4--reuse-evaluated-and-validated-frame-results) | Consume validated replay facts and shared family samples | Exact metadata and replay guards remain; remove metadata-only recomposition and repeated same-sample solving |
+| [G5](engine/sprite-generation-and-iteration.md#g5--make-preview-and-build-reuse-describe-their-inputs) | Record optional source absence; share named-target recipe interpretation with preview | Added optional files invalidate; overlay-only edits refresh posed preview; remove spec-only freshness authority and duplicate target interpretation |
+| [G6](engine/sprite-generation-and-iteration.md#g6--reuse-the-existing-incremental-atlas-operation) | Restore verified atlas state into private staging | Reused and fresh output agree; retain immutable pages and current parent lineage; remove unconditional empty-state packing |
+
+Within this lane, G3's early tween policy and G5's optional-file observation
+can start independently. G1 and G6 address measured work counts and demonstrated
+reuse. Coordinate G3/G4 on the part builder and G5/G6 on publication evidence.
+The owner gives later cuts, exact deletion criteria and evidence limits.
+No end-to-end regeneration gain or current selected-character failure has been
+established. The instrumented motion probe counted scheduled solves; it did
+not execute them. Atlas timings cover only a small synthetic pack operation.
+
 **Acceptance:** use the owner page's bounded proof, including cheap
 source-only inspection. Do not substitute a new catalog, full-library render,
-render-speed claim, or corpus migration for that proof. No media was rendered
-and no cost saving was measured during this planning review. Music's current
+render-speed claim, or corpus migration for that proof. The initial November 21
+review rendered no media and measured no cost saving. Music's reviewed
 Hobford lengths agree; tempo-map support is an expressive gap, not a newly
 reproduced playback failure. FX1 may deliberately correct the old cropped
 ramps and must label that sonic change.

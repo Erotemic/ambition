@@ -33,6 +33,14 @@ linkage, actual native outcomes, explicit door clearance, and work selected
 from reader demand. Owners hold acceptance; the queue holds order. This was
 a source and exported-evidence review, not a fresh gameplay or timing run.
 
+The focused [sprite generation review](engine/sprite-generation-and-iteration.md)
+extends that assessment into the character-authoring submodule. It proposes
+earlier work selection, shared resolved geometry, semantic preservation during
+visual optimization and reuse of existing frame/atlas results. Small Python
+probes support the stated handoff failures and work counts; whole-regeneration
+cost and current selected-character failures remain unmeasured. Existing family,
+runtime-part and immutable-publication boundaries stay in place.
+
 ## Converged shapes
 
 These are implemented shapes as of their cited baselines, not irrevocable choices; re-examine the source and maintainer's updated direction before extending them.

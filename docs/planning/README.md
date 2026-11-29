@@ -362,6 +362,10 @@ links to.
   — editable sprite sources, explicit motion units, producer-owned music
   playback facts, and SFX layer preparation; links the selected script-context
   and map-candidate packets (planned 2026-11-21).
+- [`engine/sprite-generation-and-iteration.md`](engine/sprite-generation-and-iteration.md)
+  — selected motion before preparation, shared family geometry, semantic
+  preservation through part optimization, frame reuse, preview/input evidence
+  and incremental atlas publication; focused source review and bounded probes.
 - [`engine/sprite-bundle-publication.md`](engine/sprite-bundle-publication.md) — sprite publication design and remaining work.
 - [`engine/tooling-layout-and-editor-consolidation.md`](engine/tooling-layout-and-editor-consolidation.md) — developer tool ownership and layout.
 - [`engine/headless-verification.md`](engine/headless-verification.md)

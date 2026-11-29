@@ -7,6 +7,35 @@ page-less; the queue row is retired. Parent: [runtime rigged sprite animation](r
 Predecessor: [Mary-O drawn entirely from parts](mary-o-part-realization.md),
 whose P5c (keep the baked oracle) this plan replaces.
 
+## Current follow-through (2026-11-29)
+
+The completed output boundary stays in force: part-drawn characters publish
+page-less, with the existing painted and cost-rule fallbacks. Review of renderer
+`0905e4d3` found two remaining publication issues, owned by
+[sprite generation and iteration](sprite-generation-and-iteration.md):
+
+- [G3 — preserve semantics through visual optimization](sprite-generation-and-iteration.md#g3--preserve-semantics-through-visual-optimization).
+  Native point/box inference reads exact track names after optimization. A rigid
+  merge can replace `head` with `head+hair`; a symmetric split can leave only
+  one stored half of a `shield` under its original name. Explicit point exports already
+  override point inference, but there is no corresponding semantic box export.
+  The declared tween policy also reaches the part-first flipbook after sharing,
+  too late for its existing interpolation guard. Admit these consumer inputs
+  before visual lowering; preserve raster sharing, merging, splitting and their
+  pixel checks. Tiny source fixtures establish these cases; no current selected
+  character failure is asserted.
+- [G4 — reuse evaluated and validated frame results](sprite-generation-and-iteration.md#g4--reuse-evaluated-and-validated-frame-results).
+  Final replay already recomposes every accepted frame, then the sheet builder
+  recomposes frames again for metadata. Reuse transient accepted-frame facts and
+  required first/canonical source images within the publication. Share a family's
+  resolved sample where visual and semantic products select the same source.
+  Preserve source-paint versus replay meaning, density/crop coordinates, replay
+  checks, requested pixel outputs and the existing fallbacks.
+
+Those sections own the source proofs, implementation cuts and acceptance
+witnesses. The measurements and completion receipts below remain historical;
+they do not measure the remaining G3/G4 work.
+
 ## The defect
 
 The game draws a character that publishes a part flipbook from its part
@@ -418,7 +447,8 @@ frame algebra on a frame grid. All 86 modules that publish a rig flipbook
   see keeps painting until it is moved onto the seams.
 - Quality tiers are made from parts (`generate_visual_quality_variants.py`
   crops and downsamples each part), never from a packed page.
-- Gameplay never reads painted pixels: semantic landmarks come from the part
-  tables (`baked_landmarks`), as now.
+- Gameplay reads admitted semantic metadata (`baked_landmarks` and native body
+  rigs). G3 must make the point/box projection independent of visual track lowering
+  while preserving the existing mechanical admission boundary.
 - No new coupling: the game keeps reading the sheet record and the part
   table it reads today.

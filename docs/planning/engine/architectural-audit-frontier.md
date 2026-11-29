@@ -4,8 +4,11 @@
 `c903d99e8c2e3be689d4225fe466911cf995afa7`, compared with
 `1bef25200e002f01b6afdbc7033e3f00b1ec0b72`.
 The [current implementation review](implementation-review.md) records the
-source traces, counterexamples, progress and measurement limits. This pass
+source traces, counterexamples, progress and measurement limits. That pass
 read source, test source and exported evidence; it did not run the engine.
+The later [focused sprite review](sprite-generation-and-iteration.md) at
+renderer `0905e4d3` ran small Python source-path probes. It did not run the
+engine, render the roster or inspect selected publication artifacts.
 
 Use this page to choose a useful review question and find its existing owner.
 The [queue](../queue.md) is the sole execution order. [Tracks](../tracks.md)
@@ -132,6 +135,29 @@ remaining dependence on 2D preparation/output. Its acceptance must identify
 which consumer produced the visible result. Existing device receipts are
 useful measurements of the current product; further comparative claims need
 the same scene, command, features and device with the renderer isolated.
+
+### Carry character demand and semantics through generation
+
+[Sprite G1/G2](sprite-generation-and-iteration.md#g1--select-work-before-family-preparation)
+move selected work and resolved geometry to their consumers before preparation.
+Townsfolk currently filters output after full motion solving; ratite neutral
+channels use copied rest measures before SVG joints are resolved. Reuse the
+existing family structures and keep full review/geometry demand explicit.
+
+[G3/G4](sprite-generation-and-iteration.md#g3--preserve-semantics-through-visual-optimization)
+complete the part-publication handoff. Exact optimized track names currently
+feed native semantic points/boxes, while tween policy can arrive after sharing.
+Small optimizer fixtures preserve endpoint pixels but lose a point, reduce a
+box or change an intermediate pose. Final replay images are also reconstructed
+again for sheet facts. Supply the actual consumer requirements before lowering
+and reuse validated facts without weakening replay or mechanical admission.
+
+[G5/G6](sprite-generation-and-iteration.md#g5--make-preview-and-build-reuse-describe-their-inputs)
+complete existing reuse contracts: target preview needs the family recipe and
+its source identity; optional absent inputs need an observation; atlas builds
+need the packer's prior verified state. Keep source snapshots, immutable
+bundles, parent lineage, concurrent unit merging and the existing packer.
+These are concrete handoff findings, not a new cache/rig/framework campaign.
 
 ## Existing owners for further capability work
 

@@ -133,11 +133,11 @@
             id: "clinker_flats",
             media: Inline(
                 asset_root: "audio/music/generated/clinker_flats",
-                bpm: 76.0,
+                bpm: 120.0,
                 beats_per_bar: 4.0,
                 sections: [
-                    (id: "works", duration_beats: 96.0, looped: true, sources: [(layer_id: "full", path: "playback/works/works.full.ogg")]),
-                    (id: "row", duration_beats: 64.0, looped: true, sources: [(layer_id: "full", path: "playback/row/row.full.ogg")]),
+                    (id: "works", duration_beats: 128.0, looped: true, sources: [(layer_id: "full", path: "playback/works/works.full.ogg")]),
+                    (id: "row", duration_beats: 96.0, looped: true, sources: [(layer_id: "full", path: "playback/row/row.full.ogg")]),
                 ],
             ),
             relative_volume: 1.0,

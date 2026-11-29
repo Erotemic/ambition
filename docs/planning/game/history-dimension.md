@@ -235,17 +235,21 @@ instruments are real samples, most of them from the Versilian VCSL library.
 | floor | cue | title | colour |
 | --- | --- | --- | --- |
 | Africa | `history_africa_first_footsteps` | First Footsteps | G Mixolydian, 12 pulses felt as 4×3 and 3×4; mbira dzaVadzimu and nyunga nyunga interlock, balafon and kalimba call and answer, wordless choir |
-| Mediterranean / SW Asia | `history_crescent_between_the_rivers` | Between the Rivers | D Dorian; a plucked lyre (folk harp), oboe as the reed, darbuka and frame drum; the Uruk hymn on male choir |
-| Europe | `history_europe_solstice_stones` | Solstice Stones | E Dorian in 6/8; recorder as the bone flute, plucked tagelharpa, frame drum; a sunrise to E major among the stones |
-| South Asia | `history_south_asia_monsoon_road` | The Monsoon Road | D Lydian in 7/4 (3+2+2) over a drone; bowed psaltery and flute; a "grid" section for the Indus streets |
-| East Asia | `history_east_asia_yellow_earth` | Yellow Earth, Long Sky | G# minor pentatonic; đàn tranh zither, ocarina as the xun, bronze bells for the Shang court, a gallop for the steppe |
+| Mediterranean / SW Asia | `history_crescent_between_the_rivers` | Between the Rivers | Arabic disco-funk, D major at 118 (eight bars of D minor and the Hijaz on A); darbuka on the maqsum, kit and claps, funk bass, harp as the Lyre of Ur, unison strings, saxello chorus |
+| Europe | `history_europe_solstice_stones` | Solstice Stones | a fireside jig, D major in 6/8 at 168; tin whistle and fiddle trade the tunes over guitar, bodhran, light kit and walking bass; a gentler harp-and-fiddle middle |
+| South Asia | `history_south_asia_monsoon_road` | The Monsoon Road | bhangra-disco, D Mixolydian at 104, swung; dhol over four-on-the-floor, disco-octave bass, a tumbi riff on plucked psaltery, a bending synth lead, violins on the chorus |
+| East Asia | `history_east_asia_yellow_earth` | Yellow Earth, Long Sky | steppe rock at a gallop, B major pentatonic at 144; galloping guitars, bass and kick, a solo cello in the horsehead fiddle's register, the Dan Tranh doubling the riffs |
 | East Asia's courts (Song, Joseon, Heian) | `history_east_asia_ink_and_silk` | Ink and Silk | G major pentatonic, 66 BPM; đàn tranh as the guzheng, gayageum and koto, bending into its notes; recorder as the bamboo flute; a bell at each phrase, a woodblock clapper at the seams, as the bak opens Korean court music |
-| Southeast Asia | `history_southeast_asia_bronze_and_rain` | Bronze and Rain | the idea of a gamelan: a gong closes each 16-beat cycle; marimba core melody, two glockenspiel parts that interlock, recorder as the bamboo flute; a pélog-like E F G B C |
-| Oceania | `history_oceania_sahul` | Sahul | C# minor (the key of the didgeridoo samples), clapsticks, slit drum; E major marimba for the highlands |
-| Americas | `history_americas_land_bridge` | Over the Land Bridge | A minor to A major; ocarina, slit drum, wine-glass ice for Beringia |
+| Southeast Asia | `history_southeast_asia_bronze_and_rain` | Bronze and Rain | sixties Phnom Penh surf-garage rock, E minor at 152; tremolo lead, offbeat clean guitar, combo organ; a gamelan bridge (gong, vibraphone core, two interlocking glockenspiels) |
+| Oceania | `history_oceania_sahul` | Sahul | a rock band with a didgeridoo in it, C# minor at 112; ringing riff, acoustic strum, floor toms, clapsticks, the didgeridoo's C# drone and a breakdown where it speaks |
+| Americas | `history_americas_land_bridge` | Over the Land Bridge | chicha (Andean cumbia), A minor at 100; twangy guitars in thirds, organ offbeats, guiro, rolling bass, the clay ocarina with the C major tune |
 
 The buildings take the cue of their region (the Granary, the Great Ger,
 the Timbuktu Library), except where the place has its own mood.
+The rooms of the end of slavery in the Americas (the Haitian Revolution,
+Palmares, Rio on 13 May 1888) play `history_liberty_batucada`, "Liberty
+Batucada": a samba batucada with a rara band's hocketing horns, Bb major at
+104 (2026-11-29).
 
 ### Rules for new cues
 

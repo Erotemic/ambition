@@ -113,24 +113,43 @@ fn the_high_road_goes_to_brackenford_and_back_after_the_stair_opens() {
 }
 
 #[test]
-fn the_woods_spearman_attacks_an_idle_player() {
-    let mut sim = fixed_60hz_room_sim("intro_woods");
+fn the_moor_spearman_attacks_an_idle_player() {
+    use ambition_platformer2d::combat::{
+        components::ActorTarget, events::HitSource, hitbox::ResolvedBodyHit,
+    };
+    use bevy::ecs::message::Messages;
+    use bevy::prelude::Entity;
+
+    let mut sim = fixed_60hz_room_sim("intro_moor");
     sim.step_n(base(), 30);
-    let spear = {
+    let (spear, pos) = {
         let world = sim.world_mut();
-        let mut actors = world.query::<(&CharacterForm, &BodyKinematics)>();
+        let mut actors = world.query::<(Entity, &CharacterForm, &BodyKinematics)>();
         actors
             .iter(world)
-            .find(|(form, _)| form.id() == "npc_goblin_forest_spear")
-            .map(|(_, body)| body.pos)
-            .expect("the woods have a spear lookout")
+            .find(|(_, form, _)| form.id() == "npc_goblin_forest_spear")
+            .map(|(id, _, body)| (id, body.pos))
+            .expect("the moor mound has a spearman")
     };
 
-    sim.teleport_player((spear.x - 56.0, spear.y));
-    let hp = sim.observation().hp;
+    sim.teleport_player((pos.x + 56.0, pos.y));
+    let scout = the_player(sim.world_mut());
+    let mut hits = sim.world().resource::<Messages<ResolvedBodyHit>>().get_cursor();
+    let mut contacts = Vec::new();
+    let mut noticed = false;
     assert!(
-        (0..360).any(|_| sim.step(base()).hp < hp),
-        "the spear lookout must land a hit without the player attacking"
+        (0..360).any(|_| {
+            sim.step(base());
+            noticed |= sim.world().get::<ActorTarget>(spear)
+                .is_some_and(|target| target.entity == Some(scout));
+            hits.read(sim.world().resource::<Messages<ResolvedBodyHit>>())
+                .any(|hit| {
+                    contacts.push((hit.attacker, hit.victim, hit.source, hit.damage));
+                    hit.attacker == Some(spear) && hit.victim == scout
+                        && hit.source == HitSource::Melee && hit.damage > 0
+                })
+        }),
+        "the spearman {spear} must hit Scout {scout}; noticed={noticed}, contacts={contacts:?}"
     );
 }
 

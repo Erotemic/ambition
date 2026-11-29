@@ -65,6 +65,16 @@ pub struct Published {
     /// feet. These points do not depend on the texture quality.
     #[serde(default)]
     pub landmarks: BTreeMap<String, Vec<BTreeMap<String, (f32, f32)>>>,
+    /// Per clip, the tracks whose place or bounds the publisher's visual
+    /// optimization changed (a rigid merge renames `head` to `head+hair`; a
+    /// symmetric split stores half a `shield`): each frame's place (its
+    /// first draw's `at`) and bounds (`(min_x, min_y, max_x, max_y)` of its
+    /// draws' quads) as recorded before that, in full-resolution pixels from
+    /// the feet; `None` where the frame does not draw the track. A reader of
+    /// track geometry takes these for the tracks named and reads every other
+    /// track from the draws. Absent: no optimization changed a track.
+    #[serde(default)]
+    pub track_geometry: BTreeMap<String, BTreeMap<String, Vec<Option<TrackGeometry>>>>,
     /// Absent in a flipbook that realizes every row from parts.
     #[serde(default)]
     pub baked_clips: Vec<String>,
@@ -73,6 +83,9 @@ pub struct Published {
     #[serde(default)]
     pub realize: Realize,
 }
+
+/// A track's place and bounds in one frame ([`Published::track_geometry`]).
+pub type TrackGeometry = ((f32, f32), (f32, f32, f32, f32));
 
 #[derive(Deserialize, Serialize)]
 pub struct PublishedPart {
@@ -188,8 +201,21 @@ impl Published {
         Ok(order)
     }
 
-    /// Check that every named point has one finite position in its clip frame.
+    /// Check that every named point has one finite position in its clip
+    /// frame, and every recorded track geometry one entry per clip frame.
     pub fn validate_landmarks(&self) -> Result<(), String> {
+        for (row, tracks) in &self.track_geometry {
+            let clip = self.clips.get(row).ok_or_else(|| format!("track geometry names an absent clip `{row}`"))?;
+            for (track, frames) in tracks {
+                if frames.len() != clip.frames.len() {
+                    return Err(format!("`{row}` track `{track}` has {} geometry frames for {} clip frames", frames.len(), clip.frames.len()));
+                }
+                let finite = |values: &[f32]| values.iter().all(|v| v.is_finite());
+                if frames.iter().flatten().any(|((x, y), (x0, y0, x1, y1))| !finite(&[*x, *y, *x0, *y0, *x1, *y1]) || x0 > x1 || y0 > y1) {
+                    return Err(format!("`{row}` track `{track}` has a geometry that is not finite or not ordered"));
+                }
+            }
+        }
         for (row, frames) in &self.landmarks {
             let clip = self.clips.get(row).ok_or_else(|| format!("landmarks name an absent clip `{row}`"))?;
             if frames.len() != clip.frames.len() {

@@ -1,11 +1,9 @@
 # Sprite generation and iteration
 
-**State:** proposed implementation cuts after the 2026-11-29 focused source
-review. Engine source: `c903d99e8c2e3be689d4225fe466911cf995afa7`.
-Sprite source: `0905e4d3222574fbd0d84bcba6431704a8c8902f`.
-The root's `a8888b76` commit adds the preceding planning review only.
-This pass ran small Python source-path probes. It did not run the engine,
-render the character roster, or inspect a selected publication store.
+**State:** G1 to G6 landed on 2026-11-29, each below with its
+measurement. The review that proposed these
+cuts read engine source `c903d99e8c` and sprite source `0905e4d322`, and ran
+small Python source-path probes only.
 
 **Execution:** [ASSET-AUTHORING](../queue.md#asset-authoring--edit-owned-sources-and-prepare-the-meaning-once).
 This page owns the focused generation cuts. [SA1/SA2](asset-authoring-and-prepared-media.md)
@@ -53,89 +51,45 @@ for this source revision.
 
 ## G1 — select work before family preparation
 
-**Finding.** [Townsfolk](../../../tools/ambition_sprite2d_renderer/ambition_sprite2d_renderer/targets/characters/townsfolk.py)
-computes `publication_rows(game)` before `_rigs`, but passes those rows only
-to the later sheet publisher. `write_character` first calls `character_svg`
-and then `build_rigs`; both call `draw_views`. `build_rigs` requests every clip
-for every view. The existing
-[`library_clips(names=...)`](../../../tools/ambition_sprite2d_renderer/ambition_sprite2d_renderer/chargen/motion.py)
-can restrict names, but that route does not supply them. `publish_views` also
-constructs the full motion library to get its view policy.
+**Landed 2026-11-29.** A townsfolk resident's rigs hold only the clips its published rows draw, in
+the views they are drawn from: `sheets.row_demand` (each row's library view;
+every view `combat_turn.view_at` can choose for a clip with a turn; each
+view's `idle`, which a `COMPOSED` turn draws). `build_rigs(rows=...)` builds
+one motion library per figure, and `write_character` draws each figure once
+for its SVG and its rigs. Every rig records the sheet's whole row policy
+(`publish_views`), and `RiggedCharacter` reads it from all of them, not from
+the first document's clips. The exported SVG keeps every view; a caller that
+passes no rows (studio, CLI, Fia, Alice, the band) still gets the whole library.
 
-A work-count probe ran the production writer and real vector drawing for
-`port_wren`, replacing only `solve_clip` with a counting stub:
+Measured against the same tree without the cut (real solving, one run each,
+two renders at a time):
 
-| Observation | Count |
-| --- | ---: |
-| Selected published rows | 27 |
-| Available motion clips | 209 |
-| Scheduled solves across five views | 1,045 |
-| Motion-library constructions | 6 |
-| Drawing passes for the same views | 2 |
-| Direct selected row/view dependency pairs | 31 |
+| Resident | Solves | Libraries | Draw passes | `render_sheet` |
+| --- | ---: | ---: | ---: | ---: |
+| `port_wren` (townsfolk rows) | 1,045 → 31 | 6 → 1 | 2 → 1 | 38.6 → 30.3 s |
+| `village_nagisa` (one-sided, full rows with turns) | 1,045 → 57 | 7 → 1 | 4 → 2 | 135.3 → 123.4 s |
+| `peyote_lean` (35 named rows, gun grip) | 1,045 → 39 | 6 → 1 | 2 → 1 | 66.7 → 56.9 s |
 
-The 31 pairs include composed idle views and `Clip.turn` views. They are a
-lower bound until reference, geometry, canonical, portrait and review demand
-is included. This probe did not solve clips or time rasterization. It does not
-establish a 1,045-to-31 end-to-end reduction.
-
-**Change.** Resolve a family-local preparation request before building rigs.
-It identifies the requested products and the clip/view closure they need.
-Use the existing name filter and one built motion library. Share the existing
-`Figure` and `DrawnView` results between SVG serialization and rig binding
-within that request. Full exported SVG output can retain all views without
-forcing every motion clip to be solved in every view.
-
-The closure must include `COMPOSED` turn rows, source views selected during
-`Clip.turn`, canonical/reference frames, required geometry and explicit full
-review/export demand. Preserve physical asymmetry and existing mirrored clip
-reuse. The [sheet consumer](../../../tools/ambition_sprite2d_renderer/ambition_sprite2d_renderer/chargen/sheets.py)
-chooses views over time; filtering each row only by its default view is wrong.
-It also builds `RiggedCharacter.views` from the first rig document's clip list.
-That currently works because every view contains the full library. After
-per-view pruning, a front document with only `idle` cannot serve as the global
-row inventory. Carry the selected global row/view policy from the resolved
-library, or merge the relevant document policies; remove the arbitrary-first-doc
-assumption. Frame count/duration still come from the selected solved clip,
-which can refine sampling. Exported chargen SVGs remain disposable projections
-under SA1.
-
-**First proof and removal.** Compare an ordinary townsfolk profile, a custom
-one-row request and an asymmetric target with a turn. Check selected output
-images, runtime parts, frame metadata and required preview/export coverage.
-Record actual solve/library/draw counts and wall time separately. Remove the
-second `draw_views` call and unconditional full-motion preparation from the
-selected route. Keep an explicit full-library request. Do not add a persistent
-geometry cache to remove same-request duplication.
+Every published member (sheet, part table and pages, actor, canonical) is
+byte-identical; only the review rig documents hold fewer clips. Rasterizing
+the frames is now most of a resident's time.
 
 ## G2 — derive motion from resolved family geometry
 
-**Finding.** The [ratite builder](../../../tools/ambition_sprite2d_renderer/scripts/build_ratite_rigs.py)
-states that SVG owns the joints. Its `Bird` table nevertheless copies the
-body/ankle rest coordinates, and `standing()` uses those copies to create
-neutral foot channels before reading the SVG.
-[`CreatureSpec` preparation](../../../tools/ambition_sprite2d_renderer/ambition_sprite2d_renderer/rigbuild/creature_rig.py)
-later derives skeleton and IK rest positions from the actual SVG joints.
+**Landed 2026-11-29.** The ratite builder reads each bird's rest geometry
+from its SVG's joints (`build_ratite_rigs.Rest`: the body joint, each ankle's
+x from the centre line, the ankles' height, in SVG units like the clips), and
+the clips' neutral feet are offsets from it; the copied columns are gone from
+`Bird`. Stride, lift, sit, wing, attack, taunt and death stay authored. A
+bird whose ankles are drawn at two heights is refused (the document has one
+`ankle_h`).
 
-A no-raster probe used the real builders and a temporary copy of Kiwi's SVG.
-Moving only `near_ankle.cx` by 16 SVG units changed the generated IK
-`near_foot.rest_x` from **1 to 5 logical pixels**. The generated idle
-`near_foot_x` stayed **1**. This shows that a supported source edit can leave
-two rest authorities in disagreement. It does not show that the shipped Kiwi
-is currently misaligned.
-
-**Change.** Read and validate this family's geometry once. Give its resolved
-rest measures to both the skeleton builder and the existing motion factory.
-Make SVG-unit to logical-pixel conversion explicit. Keep stride, lift, sit,
-wing, attack, taunt and death controls authored. An intentional neutral offset
-is an offset from resolved rest, not another copy of the rest coordinate.
-
-**First proof and removal.** Use Kiwi and one tall ratite. A joint edit must
-update skeleton and neutral targets consistently; authored motion style and
-timing remain stable. A numeric builder test can cover the geometry relation
-without rendering a roster. Remove copied rest-geometry columns from `Bird`.
-Keep `CreatureSpec`, shared IK and the family's motion vocabulary. Other
-creature families can adopt this relation when they have the same need.
+Every committed ratite rig regenerates byte-identical except the
+compsognathus, whose table had rounded its scaled joints: its neutral far
+foot now equals its IK rest (−4.7 → −4.69), at most 0.012 sprite pixels on
+any channel. The review's witness, Kiwi's near ankle moved 16 SVG units on a
+scratch copy: before, IK rest 1 → 5 and idle foot 1 → 1; after, both 1 → 5
+(the ostrich: both 10 → 18).
 
 ## G3 — preserve semantics through visual optimization
 
@@ -192,68 +146,79 @@ express that distinction. Visual-only lowering must leave the mechanical
 digest unchanged; changed semantic facts must change it and pass the existing
 session/cast admission.
 
+**Landed 2026-11-29.** `build_rig_flipbook` measures each track's geometry
+as recorded, before any optimization: per frame, its draw's place and its
+quad bounds (`part_flipbook.track_geometry`). After the optimizers it
+measures again by drawn pixels and keeps, in `Published.track_geometry`,
+the recorded geometry of only the tracks an optimization renamed, merged,
+split or moved by more than a pixel (`changed_tracks`). The record goes
+through the same rebase onto the feet (`_rebased_flipbook`) and the same
+density division as the draws, and the quality tiers drop it as they drop
+the other semantic fields. `sprite_tree::landmarks_of` reads a recorded
+track from the record in every frame of that clip, never from the optimized
+draws, so a frame that recorded no draw of it has none; an unrecorded track
+keeps the exact-name inference. The field is `serde(default)`: an older
+table reads as before. The fixture test
+`recorded_track_geometry_survives_merges_and_splits` checks a `head+hair`
+merge, the whole box of a split shield, a recorded absence, and the half box
+the projection reads without the record.
+
+On real tables: Craig records 16 KB of a 277 KB flipbook (merged heads and
+split feet); its `interact` head point in frames 0 and 7, missing before,
+is the recorded one, and its other frames are unchanged. The goblin records
+75 KB of 2.8 MB, 14 tracks including `shield`. In all 14 `block` frames
+the projection without the record read only the shield's top half (y -132
+to -63 of a 128 px shield, 1 px right of the source). With the record it
+reads the whole shield, -132 to -4. (The goblin's part-first recording is
+refused at `blink_out:0`, 88.92% of its pixels wrong, on HEAD before these
+cuts too; it publishes from the painted route, which records the same way.)
+A guard query against
+an ECS world was not run. The projection is its only changed input, and
+the landmark digest covers its tables (`baked_landmarks`, keyed by
+`sprite_tree.rs`).
+
 ### Interpolation policy before sharing
 
-**Finding.** [`_part_first_rows`](../../../tools/ambition_sprite2d_renderer/ambition_sprite2d_renderer/authoring/sheet_build.py)
-calls `build_rig_flipbook` with no tween rows. `publish_rig_flipbook` and
-`write_part_first` assign the final tween policy after optimization. Yet
-`_drawn_from_sources` already has a raster-swap guard that needs the row's
-Linear policy before it shares a source.
+**Landed 2026-11-29.** Every recorded route resolves its tween rows before the flipbook is built
+(`part_flipbook.resolve_tween_rows`: given rows, else the policy's
+`tween_rows`, else the locomotion loops): `build_sheet(tween_rows=...)`, the
+generator route (`sheet.generator_tween_rows`, which now honours the policy's
+rows too) and Sandbag. `publish_rig_flipbook` refuses a recorded flipbook
+whose tweens differ from the publication's; `write_part_first` no longer
+assigns them.
 
-A two-frame quarter-turn fixture retains two raster sources when Linear is
-known early. With late policy it shares them into one source. The endpoint
-images differ by at most one channel level, but the late-policy midpoint adds
-a minus 45-degree turn and differs by up to 255 channel levels. The
-[native sampling rule](../../../crates/ambition_sprite_sheet/src/character/rigged.rs)
-rejects signed-scale reversals; that protection does not reject this positive
-scale quarter-turn. The executed fixture used Python `tween_draws`; native
-sampling source was inspected, not executed. This is a lowering witness,
-not a character run.
-
-**Change and proof.** Resolve final row tween policy before optimization and
-pass it through the existing builder. Keep the raster-swap and signed-scale
-guards. Compare endpoints and the midpoint using native sampling, including
-the quarter-turn case. This correction can land before explicit semantic
-boxes. Delete the late first assignment of policy; writing should not change
-the assumptions under which the parts were optimized.
+The quarter-turn witness (a continuous rig whose arm raster is a turned copy
+in the next frame, through `build_sheet(parts=True)`): before, 2 sources and a
+midpoint arm turned −45°; after, 3 sources and the arm held. Alice: 462 → 465
+sources, the same page texels, and against the rig's true in-between
+(`render(row, i + 0.5)`), summed over the midpoints that changed, 28,880 →
+28,594 pixels off by more than 64 levels. Kiwi: 48 → 50 sources, 28,992 →
+34,189 part texels, no measurable change against the true in-between.
+Goblin: 462 → 465 sources, 2,124,800 → 2,126,400 part texels. Busy
+Beaver: byte-identical.
 
 ## G4 — reuse evaluated and validated frame results
 
-**Finding.** `build_rig_flipbook(paint=False)` creates reference images and
-recomposes all accepted frames for its final replay check. It discards those
-images. `_part_first_rows` then repaints first/canonical frames and recomposes
-the remaining frames to derive sheet measurements.
+**Landed 2026-11-29.** `build_rig_flipbook(accepted=...)` hands each frame
+the finished flipbook redraws for its final replay check to the caller, and a
+part-first sheet (`_part_first_rows`) keeps those, reduced to the logical
+frame at once, instead of recomposing every frame again. The first row's
+first and canonical frames stay painted (the body box is measured off the
+paint), and the painted fallback keeps the same rule. The player robot
+remembers each frame's metadata for one render (`remembered_frame_meta`), so
+the sheet and its eye landmarks solve a frame once; its body-rig rows stay
+explicit.
 
-A real `build_sheet(parts=True)` fixture with six 32 by 32 frames produced no
-baked sheet. It made six record-only calls, four painted calls and fourteen
-recompositions: four unshared references, six final replays and four fresh
-metadata recompositions. This is a call count, not a timing result. It locates
-repeated work after the final replay; sharing candidates can add further work.
+Against the same tree without the cut, every output byte-identical:
 
-**Change.** Let the final validated frame supply the exact facts required by
-the sheet builder. A callback or transient build result is enough. Retain
-only needed facts and requested images, with bounded lifetime. Keep source
-paint and accepted-replay roles explicit: the first/canonical painted image
-can differ within replay tolerance, so replacing it can change alpha/body
-measurements. Preserve density reduction, alpha semantics, whole-clip effects,
-painted fallback, requested reference sheets and all replay guards.
+| Target | Recompositions | Target time |
+| --- | ---: | ---: |
+| `busy_beaver` | 182 → 135 | 17.1 → 14.1 s |
+| `kiwi` | 301 → 238 | 7.9 → 4.8 s |
+| `player_robot_v3` (supersampled; its recording falls back to paint) | 20,249 → 17,909 | 998.5 → 977.7 s |
 
-The same rule applies earlier inside a family.
-[Robot](../../../tools/ambition_sprite2d_renderer/ambition_sprite2d_renderer/targets/characters/player_robot_v3.py)
-already passes a solved pose into drawing/effects, but `frame_meta` solves
-again and `eye_landmarks` calls metadata again. Share the resolved sample
-where source document, view, clip, phase, mirrored source, planting and mapping
-are the same. Its body-rig row subset remains explicit. A bare `(row, index)`
-key cannot describe all those inputs. Reuse current family structures and
-`RigDocument.render_at(solved=...)`; a universal pose representation is not
-required.
-
-**First proof and removal.** Use the small part-first fixture to check exact
-manifests, frame facts, sampled parity, quality products and page-less output.
-Remove the post-validation recomposition loop used only to recover those
-facts. A Robot follow-up removes duplicate frame metadata/eye solving for the
-same sample. Measure peak memory and real target time; retaining every full
-RGBA frame indefinitely would move the cost rather than remove it.
+The reference images the sharing steps measure against are still drawn; they
+are what the steps are judged by.
 
 ## G5 — make preview and build reuse describe their inputs
 
@@ -294,87 +259,51 @@ A later Fia customer can replace the generic
 overlay-name dispatch with an explicit family art contribution. Keep her
 artist and shared motion; do not add another plugin registry.
 
+**Landed 2026-11-29.** Studio's posed rigs are keyed by what they
+are made from (`studio.spec_key`): the completed spec, the bytes of its
+overlay and the expression profiles, and the posing code. An overlay-only
+Nikobolt edit changes the key; an unchanged spec keeps it. A resident file's
+recipe is checked before drawing (`townsfolk.check_game`): an unknown `game`
+field such as `row`, an unknown grip, gear or row profile, and a schema
+`complete` would replace are refused with the file and field; all 285
+residents pass. A named-target preview sends the resident's `game`
+section beside its spec, and Studio rigs it through the publisher's own
+`townsfolk.write_resident` (gear, grip, padding and the published rows), so
+Wizard's preview wears the hat and carries the calculator its sheet does;
+the key then also names the game section and the recipe code. Without a
+game section Studio stays the labelled spec-only playground. Fia's
+`custom_head` dispatch waits for its customer, as above.
+
 ### Optional inputs include absence
 
-**Finding.** [`read_record`](../../../tools/ambition_sprite2d_renderer/ambition_sprite2d_renderer/read_record.py)
-observes successful reads and enumerated directories. It does not record an
-absent `Path.exists()` candidate.
-[`AuthoredSwingFighter.spec_for`](../../../tools/ambition_sprite2d_renderer/ambition_sprite2d_renderer/targets/characters/_authored_swing_fighter.py)
-uses that branch for optional per-clip spec files. Its library enumerates
-`poses` and `clips`, not necessarily the sibling `specs` directory.
-
-A scratch fixture called the production lookup, recorder and recipe checker.
-The first lookup returned `None`. Adding the optional file changed the lookup
-to its dictionary, but the old recipe still reported `current` with no reasons.
-This was an API-boundary witness, not a full performer publication. A worker
-that happened to enumerate the relevant directory could invalidate anyway;
-correctness must not depend on that incidental read.
-
-**Change and proof.** Record optional source absence/presence through the
-existing evidence mechanism. A narrow directory observation can be the first
-repair; a path-specific negative observation avoids invalidating unrelated
-siblings. Include absent parent directories. Check absent-to-present,
-present-to-changed, present-to-absent and unrelated-file controls. Preserve
-scoped listings, per-target policy and immutable source snapshots. Do not
-restore whole-tree invalidation or reuse a worker cache while omitting its
-dependency observations. Studio reuse and bundle reuse have different owners;
-both must describe the inputs that can change their result.
+**Landed 2026-11-29.** A render worker records each source path it asks about (`Path.exists`,
+`is_file`, `os.path.isfile`): a present regular file as a read, a missing one
+as `absent` (`read_record` wraps `os.stat` and `os.lstat`; no audit event
+reports a stat). A target recipe keeps its `absent` paths, and one that is now
+a source file reads `added-input`. Checked with the production recorder and
+`recipe_state`: an unrelated sibling edit stays current; absent → present,
+present → changed and present → absent are stale; an absent parent directory
+is covered. Pointed Polygon records each optional `specs/<clip>.spec.json` it looked
+for; Busy Beaver records none, and its recorded inputs are unchanged.
 
 ## G6 — reuse the existing incremental atlas operation
 
-**Finding.** `publication.build_packs` skips a wholly current atlas. When work
-is needed, it creates new temporary output and state paths. It accepts only
-the catalog and PNG pages, then discards the state. The next rebuild therefore
-cannot use `pack_tier`'s existing same-geometry patch path.
-Focused `--target` builds do not maintain shared atlases. This cut applies to
-the collection-build routes that do; it is not a claimed cost in every target
-regeneration.
+**Landed 2026-11-29.** An atlas bundle keeps its tier's pack state (role `state`, never published;
+the staging mtimes removed, so the same pack is the same bundle).
+`build_packs` restores the last accepted atlas's pages, catalog and state into
+private staging, each checked against its recorded digest
+(`publication._restore_atlas`), and `pack_tier` patches or packs again by its
+own rules. Atlas eligibility passes the target digest memo to
+`store.integrity`. Parent identity and lineage are unchanged: a nonconsumed
+parent edit still repacks, now as a patch.
 
-Atlas parents are whole target-bundle identities. A changed recipe, portrait,
-review image or actor sidecar can invalidate all atlas tiers even if the
-consumed sprite manifests and pixels are identical. Keep this distinct from
-lineage: current selection correctly records which parent bundles produced a
-derived output. A reuse change must preserve that relation.
-
-A synthetic pack-only probe used 12 sheets, 24 frames each, four 512-pixel
-pages and one worker:
-
-| Work | Elapsed time | Sheets decoded | Pages rewritten |
-| --- | ---: | ---: | ---: |
-| Empty state | 0.1821 s | 12 | 4 |
-| Warm unchanged, three runs | 0.0053–0.0055 s | 0 | 0 |
-| One recolour, retained state | 0.0265 s | 1 | 1 |
-| Identical edited inputs, fresh state | 0.1613 s | 12 | 4 |
-
-The patched and fresh catalog and PNG bytes matched. The probe excludes
-target rendering, source snapshots, subprocess startup, acceptance and final
-selection. Cold and edit paths have one sample each. These results show the
-helper's capability; they do not estimate a roster regeneration speedup.
-
-**Change.** Restore verified prior state and pages into private staging, run
-the existing incremental operation and accept new immutable output normally.
-State is an optional acceleration artifact tied to exact inputs, code and
-layout parameters. Missing/corrupt state must fall back. Never patch accepted
-pages in place. The first cut can reuse state even while conservative parent
-invalidation remains. A later cut can distinguish consumed-member identity
-from parent lineage, updating eligibility and stale-parent reasoning together.
-Preserve original derivation provenance and validate reuse against current
-unit, logical member path/tier, digest set, sheet membership and pack settings.
-Do not overwrite an old immutable parent map or exempt all parent changes
-from staleness. Eligibility and selected-state checks need the same proof.
-
-Ordinary atlas eligibility also calls `store.integrity` without the target
-digest memo, so full-collection no-op checks read atlas payload bytes. Thread
-the existing memo through this check; keep deep audit explicit. This is build
-eligibility, not a regression in completed metadata-only `Store.publish`.
-
-**First proof and removal.** Exercise the actual publication handoff with a
-small store: unchanged, recolour, changed trim, changed manifest timing/offset,
-added/deleted sheet, changed packer/settings, interrupted state write and
-corrupt prior data. Compare fresh and reused outputs. A nonconsumed parent
-edit must retain valid lineage while avoiding unnecessary packing after that
-cut lands. Remove unconditional empty-state staging. Keep full layout fallback,
-gutter/trim checks, stable output and current packing algorithms.
+Exercised through `build_packs` on a scratch copy of this VM's four atlas
+bundles and their four parents (592 frames): the cold pack reproduced the
+accepted atlas byte for byte; unchanged reused all four tiers; a recolour of
+one parent sheet patched 1 sheet on 1–2 pages per tier, byte-identical to a
+fresh pack; a corrupt state and a trim change each packed in full,
+byte-identical to fresh. This runtime atlas is small, so the time saved was
+1–2 s of 10–14 s.
 
 ## Code organization and implementation order
 
@@ -399,23 +328,11 @@ native schema and runtime meaning; the character-authoring submodule owns
 chosen art, family sources and authored values. The stale submodule name does
 not justify a rename campaign.
 
-Within the sprite lane:
+Within the sprite lane, the cuts above have landed. What waits for a
+customer: Fia's art contribution (G5), and the named-target route for Fia and
+Alice as their hooks are needed.
 
-1. Pass tween policy before sharing (G3) and record optional absence (G5).
-   Both have small correctness witnesses and can proceed independently.
-2. Narrow demanded motion and reuse drawn geometry (G1). This is the strongest
-   counted preparation candidate. Resolve the full dependency closure first.
-3. Connect atlas state reuse (G6). It removes a proven caller/helper mismatch
-   without changing the packer or target worker model.
-4. Reuse validated frame facts (G4), preserving source-paint measurement roles.
-5. Complete stable semantic points/boxes (G3) at the native reader, and join
-   ratite rest geometry to motion (G2). These remove two independent meanings
-   that can disagree after an otherwise valid edit.
-6. Finish the named-target recipe/preview route (G5 with SA1). Use the same
-   resolved inputs; then expand to Fia/Alice only as their hooks are needed.
-
-This is implementation sequencing within one owner, not a change to the
-queue's product priority. Parallel work must coordinate edits to
+Parallel work must coordinate edits to
 `sheet_build`/`part_flipbook` and to the publication evidence format.
 
 ## Cost evidence and stopping rules

@@ -101,13 +101,15 @@ a labelled scope. A named-target preview and explicit preparation should use
 the same family-owned input resolution and actual source identity. The bounded
 Wizard/Nikobolt route and existing-cache correction are specified in
 [G5](sprite-generation-and-iteration.md#g5--make-preview-and-build-reuse-describe-their-inputs).
+Both landed on 2026-11-29: a named-target preview rigs through the
+publisher's resident recipe, and the cache key names its derivation inputs.
 SA1 continues to own source editing, stale-source refusal and disposable
 projections; G5 does not add a second catalog or freshness database.
 
 The same source review found two preparation follow-ups:
 [G1](sprite-generation-and-iteration.md#g1--select-work-before-family-preparation)
-selects clip/view dependencies before solving and reuses the existing drawn
-geometry for SVG and rig output within a worker;
+(landed 2026-11-29) selects clip/view dependencies before solving and reuses
+the drawn geometry for SVG and rig output within a worker;
 [G2](sprite-generation-and-iteration.md#g2--derive-motion-from-resolved-family-geometry)
 derives ratite neutral motion measures from the SVG joints already used by
 `CreatureSpec`. Keep full review/export products and authored motion tuning.

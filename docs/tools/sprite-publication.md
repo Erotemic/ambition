@@ -85,14 +85,21 @@ Publication does not refuse concurrent work:
 
 Accepted bundles can be reused by a later build if their recipes and files are current.
 A target's recipe records the files its render read, the directories it listed
-(a glob of a data folder) and its own row of the sprite policy (its static
-prop). A file added elsewhere in the renderer, or an edit to the collections,
-leaves it current. Recipes recorded before 2026-11-18 key the name of every
+(a glob of a data folder), the optional files it looked for and did not find
+(a per-clip spec, `absent`), and its own row of the sprite policy (its static
+prop). One of those optional files appearing makes it stale; a file added
+elsewhere in the renderer, or an edit to the collections, leaves it current. Recipes recorded before 2026-11-18 key the name of every
 source file and the whole policy file instead, and so read as stale (shared)
 after any such change until they are rebuilt once.
 
 A focused request includes the target's named static props and quality products.
 Full collection requests rebuild shared atlases when their parent bundles change.
+An atlas bundle keeps its pack state (never published): the next pack restores
+the accepted pages and state into private staging, checked against their
+recorded digests, and redraws only the pages of a sheet whose pixels alone
+changed. A changed frame size, sheet set, packer or setting, or a state that is
+missing or damaged, packs the tier again in full; both roads write the same
+bytes.
 Native source quality rendering remains available for targets that support it.
 Other sheets use frame conversion and packing. Every request builds all tiers
 that its product definition supports. Quality conversion uses the same

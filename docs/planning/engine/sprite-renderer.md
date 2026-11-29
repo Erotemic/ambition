@@ -133,13 +133,13 @@ effects to its portrait too. Remaining portrait work is per-character art.
   cast-wide texel-density rollout. A target-result preview uses family
   composition, including clip history when an effect requires it; a raw
   rig preview identifies its narrower scope.
-- **Select work before family preparation:** the 2026-11-29 source review
-  found that townsfolk selects published rows after full-library solving,
-  while `write_character` draws the same views for both SVG and rig output.
-  [G1](sprite-generation-and-iteration.md#g1--select-work-before-family-preparation)
-  passes the selected dependency closure through existing APIs and shares
-  drawn geometry within a worker. Full SVG/review coverage, composite turns,
-  physical asymmetry and required geometry frames remain explicit consumers.
+- **Select work before family preparation** (landed 2026-11-29,
+  [G1](sprite-generation-and-iteration.md#g1--select-work-before-family-preparation)):
+  a townsfolk resident's rigs hold only the clips its published rows draw, in
+  the views they are drawn from, from one motion library and one drawing pass
+  per figure (`port_wren`: 1,045 solves to 31). The SVG keeps every view;
+  composite turns, physical asymmetry and a caller that names no rows keep
+  what they had.
 - **Resolve anatomy before family motion:** ratites derive skeleton/IK rest
   positions from SVG joints while their shared clips use copied rest measures.
   [G2](sprite-generation-and-iteration.md#g2--derive-motion-from-resolved-family-geometry)
@@ -149,9 +149,9 @@ effects to its portrait too. Remaining portrait work is per-character art.
   preview omits townsfolk gear and other target policy, and its spec-only pose
   cache cannot detect an overlay-only edit.
   [G5](sprite-generation-and-iteration.md#g5--make-preview-and-build-reuse-describe-their-inputs)
-  extends SA1 with shared family input resolution and actual derivation identity.
-  Keep the useful spec-only scope labelled; correct the existing cache without
-  a new persistent intermediate format or dependency service.
+  (landed 2026-11-29) keys the cache by its derivation inputs and rigs a
+  named-target preview through the publisher's `townsfolk.write_resident`;
+  the spec-only scope stays labelled.
 - **Melee hitbox-agreement tooling** (a melee animation and its hitbox visibly
   agree) needs a spec from Jon: overlay-to-verify, or hitbox follows the
   authored part.

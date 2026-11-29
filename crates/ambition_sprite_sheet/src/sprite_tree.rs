@@ -48,10 +48,25 @@ pub fn landmarks_of(published: &super::published::Published) -> Option<super::la
         if name.contains('~') {
             continue;
         }
+        // A track the visual optimization changed is read from its recorded
+        // geometry, in every frame, and never from the optimized draws: a
+        // frame that recorded no draw of it has none.
+        let recorded = published.track_geometry.get(name);
+        let replaced = |track: &str| recorded.is_some_and(|tracks| tracks.contains_key(track));
+        let recorded_at = |index: usize| {
+            recorded.into_iter().flatten().filter_map(move |(track, frames)| Some((track.as_str(), frames.get(index).copied().flatten()?)))
+        };
         let mut frames: Vec<lp::BakedLandmarkFrame> = clip
             .frames
             .iter()
-            .map(|frame| lp::landmark_frame(frame.iter().filter_map(|draw| track_name(draw.track).map(|name| (name.as_str(), draw.at)))))
+            .enumerate()
+            .map(|(index, frame)| {
+                lp::landmark_frame(
+                    recorded_at(index).map(|(track, (at, _))| (track, at)).chain(
+                        frame.iter().filter_map(|draw| track_name(draw.track).filter(|name| !replaced(name)).map(|name| (name.as_str(), draw.at))),
+                    ),
+                )
+            })
             .collect();
         if let Some(points) = published.landmarks.get(name) {
             for (frame, points) in frames.iter_mut().zip(points) {
@@ -66,8 +81,16 @@ pub fn landmarks_of(published: &super::published::Published) -> Option<super::la
         let framed: Vec<lp::BakedBoxFrame> = clip
             .frames
             .iter()
-            .map(|frame| {
-                lp::box_frame(frame.iter().filter_map(|draw| Some((track_name(draw.track)?.as_str(), corners(draw)?))))
+            .enumerate()
+            .map(|(index, frame)| {
+                lp::box_frame(
+                    recorded_at(index)
+                        .map(|(track, (_, (x0, y0, x1, y1)))| (track, [(x0, y0), (x1, y0), (x0, y1), (x1, y1)]))
+                        .chain(frame.iter().filter_map(|draw| {
+                            let name = track_name(draw.track)?;
+                            (!replaced(name)).then_some((name.as_str(), corners(draw)?))
+                        })),
+                )
             })
             .collect();
         if framed.iter().flatten().any(Option::is_some) {
@@ -105,5 +128,43 @@ mod tests {
         assert_eq!(projected.clips["crouch"].frames[1][eye], Some((9.0, -13.0)));
         let bad = ambition_sprite_part_format::read_ron(&text.replace("[], []", "[]")).unwrap();
         assert!(super::landmarks_of(&bad).is_none(), "a missing frame cannot shift a point onto another pose");
+    }
+
+    /// A rigid merge renamed `head` to `head+hair`, and a symmetric split
+    /// stored the left half of a 20 by 12 `shield` under its name: the
+    /// recorded geometry keeps the head's place and the whole shield, and a
+    /// frame that recorded no shield has none, though an optimized draw is
+    /// named `shield` there.
+    #[test]
+    fn recorded_track_geometry_survives_merges_and_splits() {
+        let text = r#"(
+            schema_version: 4, target: "warden", pages: ["warden_parts.png"], frame_size: (64, 64), feet_pixel: (32.0, 64.0),
+            parts: [(name: "head+hair", page: 0, rect: (0, 0, 8, 8), pivot: (4.0, 8.0)),
+                    (name: "shield/half", page: 0, rect: (0, 8, 10, 12), pivot: (10.0, 6.0))],
+            tracks: ["head+hair", "shield", "shield~mirror"],
+            clips: { "block": (frame_duration_s: 0.1, frames: [
+                [(part: 0, at: (0.0, -40.0), rotation: 0.0, scale: (1.0, 1.0), track: 0),
+                 (part: 1, at: (10.0, -20.0), rotation: 0.0, scale: (1.0, 1.0), track: 1),
+                 (part: 1, at: (10.0, -20.0), rotation: 0.0, scale: (-1.0, 1.0), track: 2)],
+                [(part: 1, at: (10.0, -20.0), rotation: 0.0, scale: (1.0, 1.0), track: 1)],
+            ]) },
+            track_geometry: { "block": {
+                "head": [Some(((0.0, -42.0), (-4.0, -50.0, 4.0, -42.0))), None],
+                "shield": [Some(((10.0, -20.0), (0.0, -26.0, 20.0, -14.0))), None],
+            } },
+        )"#;
+        let published = ambition_sprite_part_format::read_ron(text).unwrap();
+        let projected = super::landmarks_of(&published).unwrap();
+        let head = super::super::landmarks_published::LANDMARK_NAMES.iter().position(|name| *name == "head").unwrap();
+        let shield = super::super::landmarks_published::BOX_TRACKS.iter().position(|name| *name == "shield").unwrap();
+        assert_eq!(projected.clips["block"].frames[0][head], Some((0.0, -42.0)));
+        assert_eq!(projected.boxes["block"][0][shield], Some((0.0, -26.0, 20.0, -14.0)));
+        assert_eq!(projected.boxes["block"][1][shield], None, "a recorded absence is not read from the optimized draws");
+        // Control: without the record, the split half is all the box there is.
+        let record = &text[text.find("track_geometry").unwrap()..text.rfind(')').unwrap()];
+        let inferred = ambition_sprite_part_format::read_ron(&text.replace(record, "")).unwrap();
+        let half = super::landmarks_of(&inferred).unwrap();
+        assert_eq!(half.boxes["block"][0][shield], Some((0.0, -26.0, 10.0, -14.0)));
+        assert_eq!(half.clips["block"].frames[0][head], None);
     }
 }

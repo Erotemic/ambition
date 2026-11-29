@@ -102,12 +102,13 @@ separation. The earlier implementation review describes the cost before this
 change.
 
 The focused sprite review at `0905e4d` found followthrough in atlas build
-eligibility and staging: whole parent-bundle identities trigger rebuilds,
-ordinary eligibility deep-checks atlas payloads without the target digest memo,
-and required rebuilds start with fresh packer state. [Sprite G6](sprite-generation-and-iteration.md#g6--reuse-the-existing-incremental-atlas-operation)
-owns connecting the existing incremental packer to verified prior state and
-the member bytes it consumes. Keep accepted bundles immutable and preserve
-the completed metadata-only selection operation.
+eligibility and staging. [Sprite G6](sprite-generation-and-iteration.md#g6--reuse-the-existing-incremental-atlas-operation)
+landed on 2026-11-29: an atlas rebuild restores the accepted pages and pack
+state, checked against their digests, into private staging, so a recolour
+patches its pages; eligibility passes the target digest memo. Whole
+parent-bundle identities still trigger a rebuild (now a patch when only pixels
+changed); separating consumed members from lineage is a later cut. Accepted
+bundles stay immutable.
 
 The development web packager also hashes all selected source files when it
 builds its contract and again when it audits the composed tree. Its symlink
@@ -299,13 +300,11 @@ as a substitute for these dependencies. A producer may declare a broader
 input set until it can make a narrower sound claim.
 
 This has a concrete sprite followthrough at `0905e4d`:
-`AuthoredSwingFighter.spec_for` uses an optional-file existence check, while
-`read_record` observes successful reads and enumerated directories. A previously
-absent spec can appear without entering those recorded observations.
-[Sprite G5](sprite-generation-and-iteration.md#g5--make-preview-and-build-reuse-describe-their-inputs)
-owns explicit optional-input evidence and the absent-to-present behavioral
-check. Preserve scoped directory membership and target-policy fingerprints
-while completing that observation contract.
+`AuthoredSwingFighter.spec_for` uses an optional-file existence check. Since
+2026-11-29 `read_record` records such a check: a missing path as `absent` in
+the target recipe, so the file appearing makes the bundle stale
+([Sprite G5](sprite-generation-and-iteration.md#g5--make-preview-and-build-reuse-describe-their-inputs)).
+Scoped directory membership and target-policy fingerprints are unchanged.
 
 ### Migration and concrete removal
 

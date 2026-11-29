@@ -2052,6 +2052,10 @@ const RESOURCE_WAIVED: &[(&str, &str)] = &[
         "THE CAST THE ACTIVE GENERATION WAS FROZEN WITH, moved out of `SessionMechanics` (2026-10-01) so the crates below the actor monolith can read it. Same lifetime and the same reasoning as `SessionMechanics`: written at exactly one moment, the activation boundary, by one writer (and removed at teardown), and `PreparedContentIdentity` already binds it (`characters.definitions`), so the timeline contract refuses a snapshot whose session froze a different cast. A resimulated frame activates no session, so a rewind has nothing to put back, and a snapshotted copy would be a second authority",
     ),
     (
+        "ambition_boss_encounter::session_bosses::ActiveSessionBosses",
+        "THE BOSS CATALOG THE ACTIVE GENERATION WAS FROZEN WITH, moved out of `SessionMechanics` (2026-11-29) as the cast was, so the crates that read a boss catalog can name it. The cast's reasoning, row for row: written at the activation boundary by one writer and removed at teardown, and `PreparedContentIdentity` binds it (`boss.catalog`), so the timeline contract refuses a snapshot whose session froze a different catalog. A resimulated frame activates no session, so a rewind has nothing to put back, and a snapshotted copy would be a second authority",
+    ),
+    (
         "ambition_characters::brain::profile::AuthoredBrainOverride",
         "what a DEVELOPER forced every authored actor's brain to: published once at          plugin build from the environment, read by room lowering as a snapshot          value (D33's inversion of the dev-crate read), never written by a system.          A measurement knob that changes which cast is built, not state the cast          produces — a resimulated frame lowers no room",
     ),

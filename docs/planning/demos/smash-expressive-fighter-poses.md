@@ -255,7 +255,10 @@ once. Observed in the running game the same day (`capture_scene
 math_hotel_ballroom player … --art-snapshot --player-at 134,288@60:0,700
 --at-tick 61 --frames 60`): Scout touches down at tick 73 and draws
 `land_hard` frames 0–7 through tick 117 (0.75 s), then `idle`; the gameplay
-pose returns to `Idle` at tick 93, the unchanged 0.34 s hold.
+pose returns to `Idle` at tick 93, the unchanged 0.34 s hold. A soft
+landing (`--player-at 134,448@60:0,150`) draws `land` frames 0–5 from tick 68
+through tick 92 (0.42 s), then `idle`; its pose returns to `Idle` at tick 77,
+the unchanged 0.16 s hold.
 
 **Built (2026-11-29), step 3 for a rigged sheet:** a spec read with its
 sprite content takes each row's loop rule from the body rig that drew it

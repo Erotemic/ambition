@@ -249,8 +249,21 @@ seconds since the touchdown. The request yields at the row's authored end
 (`yields_at_end`), and any other pose ends it. Measured through the real
 adapter on Scout's sheet: `land` plays its 6 frames over 0.43 s and
 `land_hard` its 8 over 0.76 s, then idle; a walk at 0.3 s takes over at
-once. Launch/tumble and guard-break occurrences, the getup episode (ACT3)
-and steps 3–6 are open.
+once.
+
+**Built (2026-11-29), step 3 for a rigged sheet:** a spec read with its
+sprite content takes each row's loop rule from the body rig that drew it
+(`CharacterSheetSpec::authored_loop`), and the animator loops a row asked
+for by name on the sheet clock when its rig says so; an owner's phase or
+seconds still drive it. The Admiral's `tumble` loops and Scout's holds;
+`dizzy`, `sleep`, `prone_face_up` and `grabbed` loop where they held their
+last frame. A sheet with no rig keeps the fallback: a named clip holds
+unless its request loops it. Open: the published sheet and part-flipbook
+metadata still drop the rule (a renderer change and a republish), pose rows
+still use `non_looping`, and `row_loops`, which the landmark table and the
+rig probe read, still infers from the name (it calls every `~mirrored` row
+one-shot). Launch/tumble and guard-break occurrences, the getup episode
+(ACT3) and steps 4–6 are open.
 
 **Shared first customers:** Scout's landing and repeated recoil in Ambition;
 the Admiral's recovery and tumble in Smash. The previous interpolation,
@@ -269,7 +282,7 @@ animation graph.
 | [`ClipRequest::ahead_of`, `with_pin`](../../../crates/ambition_sim_view/src/anim_index.rs) | Charge fallback discards the base time/mask; pin handling repairs base time but can apply the pin's mask when its row is absent |
 | [Landing overlay](../../../crates/ambition_platformer2d_actor/src/body/movement_fx.rs), [Scout motion source](../../../tools/ambition_sprite2d_renderer/ambition_sprite2d_renderer/targets/characters/player_robot_v3_motion.py) | Soft/hard landing holds last 160/340 ms; the selected authored clips last 492/760 ms (the picture runs to the row's end since 2026-11-29) |
 | [Getup facts](../../../crates/ambition_platformer2d_core/src/movement/facts.rs), [Admiral motion source](../../../tools/ambition_sprite2d_renderer/ambition_sprite2d_renderer/targets/characters/_pirate_admiral_fighter.py) | The 300 ms invulnerability selects recovery art; authored getup/getup roll last 504/406 ms |
-| [Sheet row](../../../crates/ambition_sprite_sheet/src/lib.rs), [prepared part clip](../../../crates/ambition_sprite_sheet/src/character/rigged.rs), [part publisher](../../../tools/ambition_sprite2d_renderer/ambition_sprite2d_renderer/authoring/part_flipbook.py) | Sheet/part clip metadata drops authored looping, although the semantic rig can retain it |
+| [Sheet row](../../../crates/ambition_sprite_sheet/src/lib.rs), [prepared part clip](../../../crates/ambition_sprite_sheet/src/character/rigged.rs), [part publisher](../../../tools/ambition_sprite2d_renderer/ambition_sprite2d_renderer/authoring/part_flipbook.py) | Sheet/part clip metadata drops authored looping, although the semantic rig can retain it (a rigged sheet's spec reads it from the rig since 2026-11-29) |
 | [Rig presentation](../../../crates/ambition_render/src/rendering/actors/rigged.rs), [animation adapter](../../../crates/ambition_render/src/rendering/actors/animation.rs) | Blend/follow-through use raw render delta; the animation uses entity presentation time |
 
 The landing durations do not prove that gameplay holds should grow. The

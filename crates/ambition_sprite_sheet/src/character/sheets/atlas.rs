@@ -195,6 +195,14 @@ impl CharacterSheetSpec {
         }
     }
 
+    /// Whether the body rig that drew row `slot` says it loops; `None` when
+    /// the rig names no such clip or the sheet has no rig. The animator's
+    /// fallback for `None` is the clip's own request: a clip holds its last
+    /// frame unless it is asked to loop.
+    pub fn authored_loop(&self, slot: usize) -> Option<bool> {
+        self.authored_loops.get(slot).copied().flatten()
+    }
+
     /// How long a named clip slot runs on its own clock, start to end.
     pub fn duration_secs_at(&self, slot: usize) -> f32 {
         let row = self.row_at(slot);

@@ -529,6 +529,10 @@ impl CharacterAnimator {
         };
         // The pose behind the clip is what the body asks for.
         self.note_asked(fallback);
+        // A row its rig authored as a loop (a dizzy, a sleep, the Admiral's
+        // tumble) goes round on the sheet clock; an owner's phase or seconds
+        // still drive it when given. Asked again every frame, so restate it.
+        self.clip_loops = self.spec.authored_loop(slot) == Some(true);
         if self.clip_slot == Some(slot) {
             return;
         }

@@ -1048,8 +1048,10 @@ complete candidates in the existing clip request; align pose-modifier
 clocks; bind existing landing and ceiling-tech art. In parallel,
 [CLIP3](demos/smash-expressive-fighter-poses.md#clip3--preserve-source-motion-under-ruleset-retiming)
 retains a prepared map from selected move time to the authored source beat.
-Repeated recoil restarts its row and Scout's landing plays its own row to
-its authored end (both 2026-11-29); the Admiral's reaction is next.
+Repeated recoil restarts its row, Scout's landing plays its own row to its
+authored end, and a rigged sheet's named rows loop as the rig authored them
+(the Admiral's tumble), all 2026-11-29. Next: the Admiral's retimed forward
+smash (CLIP3) and the published loop metadata.
 Start with Scout's Ambition landing/recoil and the Admiral's reaction and
 retimed forward smash. ACT3 owns the later full tech/getup episode. Do not
 repeat completed rigs/blends or require a roster-wide art pass.

@@ -92,6 +92,10 @@ pub struct CharacterSheetSpec {
     /// Pixel inset on every URect to prevent bilinear filtering from
     /// pulling neighboring frame pixels at the seam.
     pub frame_sample_inset: u32,
+    /// Per row slot: whether the body rig that drew it says the row loops
+    /// ([`Self::authored_loop`]). Empty when the target publishes no rig, or
+    /// the spec was read from text alone.
+    authored_loops: std::sync::Arc<[Option<bool>]>,
 }
 
 /// The gameplay-tuning fields that don't appear in the RON manifest.
@@ -409,7 +413,7 @@ pub fn try_load_spec_for_target_authored(content: &crate::SpriteContent,
     tuning: &SheetTuning,
 ) -> Option<CharacterSheetSpec> {
     if let Some(record) = authored.get(target) {
-        let spec = spec_from_record(record, tuning);
+        let spec = spec_from_content(content, record, tuning);
         if spec.maps(CharacterAnim::Idle) {
             return Some(spec);
         }
@@ -517,7 +521,7 @@ impl SpritePosedBody {
 /// loading can fall back to colored rectangles.
 pub fn try_load_spec_for_target(content: &crate::SpriteContent, target: &str, tuning: &SheetTuning) -> Option<CharacterSheetSpec> {
     let record = crate::shared_baked_sheet_registry(content).get(target)?;
-    let spec = spec_from_record(record, tuning);
+    let spec = spec_from_content(content, record, tuning);
     if spec.maps(CharacterAnim::Idle) {
         Some(spec)
     } else {
@@ -541,7 +545,7 @@ pub fn try_load_row_addressed_spec(content: &crate::SpriteContent,
 ) -> Option<CharacterSheetSpec> {
     crate::shared_baked_sheet_registry(content)
         .get(target)
-        .map(|r| spec_from_record(r, tuning))
+        .map(|r| spec_from_content(content, r, tuning))
 }
 
 /// Load the scaled-variant spec for a manifest target, when its variant
@@ -562,7 +566,7 @@ pub fn try_load_spec_for_target_scaled(content: &crate::SpriteContent,
 ) -> Option<CharacterSheetSpec> {
     let suffix = scale.asset_id_suffix()?;
     let record = crate::shared_baked_sheet_registry(content).get(&format!("{target}.{suffix}"))?;
-    let spec = spec_from_record(record, tuning);
+    let spec = spec_from_content(content, record, tuning);
     spec.maps(CharacterAnim::Idle).then_some(spec)
 }
 
@@ -614,7 +618,7 @@ pub(crate) fn pack_spec_in(content: &crate::SpriteContent,
     // The same for a column that tiles: fractions of the frame, so they hold
     // for the pack's copy of the drawing.
     record.column_tile = record_for_sheet_key(&content, target).and_then(|base| base.column_tile);
-    let spec = spec_from_record(&record, tuning);
+    let spec = spec_from_content(content, &record, tuning);
     spec.maps(CharacterAnim::Idle).then_some(spec)
 }
 
@@ -625,7 +629,7 @@ pub fn try_load_spec_for_character_id(content: &crate::SpriteContent, character_
             .strip_prefix("npc_")
             .and_then(|stripped| index.get(stripped))
     })?;
-    let spec = spec_from_record(record, &DEFAULT_TUNING);
+    let spec = spec_from_content(content, record, &DEFAULT_TUNING);
     // `flat_index` falls back to `Idle` for an animation with no row, and the
     // actor renderer panics without an Idle row. Skip such manifests; the
     // caller falls back to a colored rectangle.
@@ -731,7 +735,22 @@ pub(crate) fn spec_from_record(record: &SheetRecord, tuning: &SheetTuning) -> Ch
         feet_anchor_x,
         feet_anchor_y,
         frame_sample_inset,
+        authored_loops: std::sync::Arc::from([]),
     }
+}
+
+/// [`spec_from_record`], with each row's loop rule read from the body rig
+/// that drew the sheet, when its target publishes one.
+pub(crate) fn spec_from_content(content: &crate::SpriteContent, record: &SheetRecord, tuning: &SheetTuning) -> CharacterSheetSpec {
+    let mut spec = spec_from_record(record, tuning);
+    if let Some(rig) = crate::baked_body_rigs::admitted_body_rig(content, &record.target) {
+        spec.authored_loops = record
+            .rows
+            .iter()
+            .map(|row| rig.prepared.clip(&row.animation).map(|clip| clip.looping))
+            .collect();
+    }
+    spec
 }
 
 mod atlas;

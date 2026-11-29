@@ -19,6 +19,7 @@ from __future__ import annotations
 import json
 import os
 import re
+import shlex
 import struct
 import subprocess
 import sys
@@ -304,6 +305,13 @@ def _track(ctx, tid, display, logical: str, folder, scores: Path, tool: Path, *,
     item["details"]["folder"] = folder
     item["details"]["music_tool"] = _rel(repo, tool)
     item["review_targets"] = _review_targets(ctx, folder, audio)
+    if item["media"]:
+        role = "newest render" if item["media"].get("unpublished") else "what the game plays"
+        target = next((target for target in item["review_targets"] if role in target["roles"]), None)
+        if target:
+            item["media"].update(rendered_at=target["rendered_at"], render_hash=target["render_hash"])
+    if registered and score.is_file() and folder not in ctx["denied"] and ctx["fix"] == "./scripts/regen/music.sh":
+        item["fix"] = f"{ctx['fix']} --cue {shlex.quote(folder)}"
     return item
 
 
@@ -319,7 +327,8 @@ def _review_targets(ctx, cue: str, audio: Path) -> list[dict]:
         roles = (["what the game plays"] if published and version.preview_sha256 == published else []) + (["newest render"] if version.is_latest else [])
         if roles:
             targets[version.version_id] = {"version_id": version.version_id, "render_hash": version.render_hash,
-                "preview_sha256": version.preview_sha256, "roles": roles, "href": os.path.relpath(version.preview_path, ctx["out"])}
+                "rendered_at": version.generated_at, "preview_sha256": version.preview_sha256,
+                "roles": roles, "href": os.path.relpath(version.preview_path, ctx["out"])}
     return sorted(targets.values(), key=lambda t: "what the game plays" not in t["roles"])
 
 

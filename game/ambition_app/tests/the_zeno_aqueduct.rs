@@ -70,7 +70,7 @@ fn the_tower_of_hanoi_lies_west_of_the_gate_hall() {
 /// smaller. The player jumps from the floor onto the top disk.
 #[test]
 fn the_tower_of_hanoi_has_sixty_four_disks_never_a_larger_on_a_smaller() {
-    use ambition_app::{AgentAction, AmbitionSim as _};
+    use ambition_app::AgentAction;
     use ambition_platformer2d::platformer::lifecycle::session_world_component;
     use ambition_platformer2d::world::rooms::RoomSet;
     use crate::common::walk::{Pad, walk_to};

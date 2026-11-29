@@ -610,8 +610,7 @@ impl CharacterAnimator {
     /// Drive the resolved row from elapsed seconds on an external clock.
     pub fn slave_clip_to_seconds(&mut self, elapsed: f32, looping: bool) {
         self.clip_phase = self.clip_slot.map(|slot| {
-            let row = self.spec.row_at(slot);
-            let duration = row.frame_count as f32 * row.duration_secs;
+            let duration = self.spec.duration_secs_at(slot);
             if duration <= 0.0 { return 0.0; }
             if looping { elapsed.max(0.0).rem_euclid(duration) / duration }
             else { (elapsed / duration).clamp(0.0, 1.0) }

@@ -238,8 +238,19 @@ body-state request names that count only when its resolved chain is the
 recoil's (`ClipRequest::from_body_state`), so a hit under a higher state
 (held, tumbling, asleep) restarts nothing. `CharacterAnimator::note_clip_occurrence`
 restarts the row once when the count changes between two named values and
-keeps its place for `None` or the same value. Landing, launch/tumble and
-guard-break occurrences, and the rest of steps 1–6, are open.
+keeps its place for `None` or the same value.
+
+**Built (2026-11-29), Scout's ordinary landing:** the touchdown arms a
+picture window (`BodyAnimFacts::land_picture_left`, 1 s) beside the
+unchanged gameplay hold. While the body stays still on the ground,
+`ClipRequest::landing` asks for `land_hard` or, for a soft landing, `land`
+(it drew `land_recovery`, the settle a stop and a getup share) on the
+seconds since the touchdown. The request yields at the row's authored end
+(`yields_at_end`), and any other pose ends it. Measured through the real
+adapter on Scout's sheet: `land` plays its 6 frames over 0.43 s and
+`land_hard` its 8 over 0.76 s, then idle; a walk at 0.3 s takes over at
+once. Launch/tumble and guard-break occurrences, the getup episode (ACT3)
+and steps 3–6 are open.
 
 **Shared first customers:** Scout's landing and repeated recoil in Ambition;
 the Admiral's recovery and tumble in Smash. The previous interpolation,
@@ -256,7 +267,7 @@ animation graph.
 | [`ClipRequest::from_chain`](../../../crates/ambition_sim_view/src/anim_index.rs), [pose producer](../../../crates/ambition_sim_view/src/pose_view.rs) | Non-move reactions carry no authoritative clock or occurrence; move clips already carry phase |
 | [`CharacterAnimator::request_clip`](../../../crates/ambition_sprite_sheet/src/character/animator.rs) | Selecting the same resolved row preserves its cursor, even for a launch (a new hit restarts it since 2026-11-29) |
 | [`ClipRequest::ahead_of`, `with_pin`](../../../crates/ambition_sim_view/src/anim_index.rs) | Charge fallback discards the base time/mask; pin handling repairs base time but can apply the pin's mask when its row is absent |
-| [Landing overlay](../../../crates/ambition_platformer2d_actor/src/body/movement_fx.rs), [Scout motion source](../../../tools/ambition_sprite2d_renderer/ambition_sprite2d_renderer/targets/characters/player_robot_v3_motion.py) | Soft/hard landing holds last 160/340 ms; the selected authored clips last 492/760 ms |
+| [Landing overlay](../../../crates/ambition_platformer2d_actor/src/body/movement_fx.rs), [Scout motion source](../../../tools/ambition_sprite2d_renderer/ambition_sprite2d_renderer/targets/characters/player_robot_v3_motion.py) | Soft/hard landing holds last 160/340 ms; the selected authored clips last 492/760 ms (the picture runs to the row's end since 2026-11-29) |
 | [Getup facts](../../../crates/ambition_platformer2d_core/src/movement/facts.rs), [Admiral motion source](../../../tools/ambition_sprite2d_renderer/ambition_sprite2d_renderer/targets/characters/_pirate_admiral_fighter.py) | The 300 ms invulnerability selects recovery art; authored getup/getup roll last 504/406 ms |
 | [Sheet row](../../../crates/ambition_sprite_sheet/src/lib.rs), [prepared part clip](../../../crates/ambition_sprite_sheet/src/character/rigged.rs), [part publisher](../../../tools/ambition_sprite2d_renderer/ambition_sprite2d_renderer/authoring/part_flipbook.py) | Sheet/part clip metadata drops authored looping, although the semantic rig can retain it |
 | [Rig presentation](../../../crates/ambition_render/src/rendering/actors/rigged.rs), [animation adapter](../../../crates/ambition_render/src/rendering/actors/animation.rs) | Blend/follow-through use raw render delta; the animation uses entity presentation time |

@@ -1372,11 +1372,12 @@ fn animation_facts(app: &mut App) -> Vec<String> {
         .iter(world)
         .map(|(id, facts)| {
             format!(
-                "{}|{:08x}|{:08x}|{}|{:08x}|{}|{:08x}|{}|{:08x}|{:08x}",
+                "{}|{:08x}|{:08x}|{}|{:08x}|{:08x}|{}|{:08x}|{}|{:08x}|{:08x}",
                 id.as_str(),
                 facts.slash_anim_timer.to_bits(),
                 facts.land_anim_timer.to_bits(),
                 u8::from(facts.land_anim_hard),
+                facts.land_picture_left.to_bits(),
                 facts.dash_startup_timer.to_bits(),
                 u8::from(facts.anim_prev_dashing),
                 facts.shoot_anim_timer.to_bits(),

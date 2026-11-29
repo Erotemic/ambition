@@ -212,11 +212,13 @@ pub fn arm_ground_contact_anim_overlay(
             } else {
                 LAND_SOFT_HOLD_SECS
             };
+            anim.land_picture_left = ambition_characters::actor::body::LAND_PICTURE_SECS;
         }
         ae::GroundContactTransition::LeftGround
         | ae::GroundContactTransition::InitializedGrounded
         | ae::GroundContactTransition::InitializedAirborne => {
             anim.land_anim_timer = 0.0;
+            anim.land_picture_left = 0.0;
         }
         ae::GroundContactTransition::Unchanged => {}
     }

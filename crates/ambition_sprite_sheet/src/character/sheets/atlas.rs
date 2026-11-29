@@ -195,6 +195,12 @@ impl CharacterSheetSpec {
         }
     }
 
+    /// How long a named clip slot runs on its own clock, start to end.
+    pub fn duration_secs_at(&self, slot: usize) -> f32 {
+        let row = self.row_at(slot);
+        row.frame_count as f32 * row.duration_secs
+    }
+
     /// The number of frames in a named clip slot.
     pub fn frame_count_at(&self, slot: usize) -> usize {
         self.row_at(slot).frame_count

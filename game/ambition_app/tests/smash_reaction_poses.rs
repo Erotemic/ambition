@@ -259,10 +259,11 @@ fn floor_game(app: &mut App, centre_x: f32, who: &str, acts: bool) {
             // prone row a human draws, or the tech the CPU made.
             let landed = [expected[1], "tech", "roll", "tech_roll", "getup_roll"];
             let launched_at = drawn.iter().position(|row| bare(row) == expected[0]);
-            // Or it acted out of the tumble in the air and landed on its feet.
+            // Or it acted out of the tumble in the air and landed on its feet:
+            // its landing row, or the recovery pose a sheet without one draws.
             let acted_and_landed = |rows: &[String]| rows.iter()
                 .position(|row| bare(row).starts_with("air_"))
-                .is_some_and(|air| rows[air..].iter().any(|row| bare(row) == "LandRecovery"));
+                .is_some_and(|air| rows[air..].iter().any(|row| matches!(bare(row), "land" | "land_hard" | "land_recovery" | "LandRecovery" | "LandHard")));
             assert!(
                 launched_at.is_some_and(|at| drawn[at..].iter().any(|row| landed.contains(&bare(row)))
                     || acted_and_landed(&drawn[at..])),

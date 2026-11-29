@@ -742,6 +742,11 @@ pub const PETTED_CLIPS: &[&str] = &["petted", "happy", "idle"];
 /// the jump arc so the regular `Jump` row picks back up.
 pub const WALL_JUMP_ANIM_HOLD_SECS: f32 = 0.3;
 
+/// How long a landing may go on being drawn after the touchdown. Longer than
+/// any authored landing row (Scout's hard landing runs 0.76 s); the row ends
+/// itself at its authored end, and this only bounds the window.
+pub const LAND_PICTURE_SECS: f32 = 1.0;
+
 /// Authoritative body-generic animation facts.
 /// These fields are presentation-only and independent of gameplay reaction timers.
 #[derive(Component, Clone, Debug, Default, PartialEq)]
@@ -752,6 +757,11 @@ pub struct BodyAnimFacts {
     pub land_anim_timer: f32,
     /// True when the landing was fast enough for the hard-impact row.
     pub land_anim_hard: bool,
+    /// Seconds left in the landing's PICTURE window, which outlasts the
+    /// gameplay hold above: the landing row plays to its authored end while
+    /// the body stays still on the ground, on the clock
+    /// [`Self::land_picture_secs`] reads. Armed with [`LAND_PICTURE_SECS`].
+    pub land_picture_left: f32,
     /// Time remaining for the brief dash pre-roll pose.
     pub dash_startup_timer: f32,
     pub anim_prev_dashing: bool,
@@ -830,6 +840,7 @@ pub fn advance_body_anim_overlays(dashing: bool, anim: &mut BodyAnimFacts, frame
     anim.death_anim_timer = (anim.death_anim_timer - frame_dt).max(0.0);
 
     anim.land_anim_timer = (anim.land_anim_timer - frame_dt).max(0.0);
+    anim.land_picture_left = (anim.land_picture_left - frame_dt).max(0.0);
 
     // Dash rising edge: no dash last frame, a dash this frame.
     if dashing && !anim.anim_prev_dashing {
@@ -848,6 +859,7 @@ impl BodyAnimFacts {
         self.anim_prev_dashing != dashing
             || (self.slash_anim_timer.to_bits()
                 | self.land_anim_timer.to_bits()
+                | self.land_picture_left.to_bits()
                 | self.dash_startup_timer.to_bits()
                 | self.shoot_anim_timer.to_bits()
                 | self.wall_jump_anim_timer.to_bits()
@@ -857,6 +869,12 @@ impl BodyAnimFacts {
 
     pub fn reset(&mut self) {
         *self = Self::default();
+    }
+
+    /// Seconds since the touchdown while the landing's picture window is
+    /// open ([`Self::land_picture_left`]), and whether it was hard.
+    pub fn land_picture_secs(&self) -> Option<(f32, bool)> {
+        (self.land_picture_left > 0.0).then(|| (LAND_PICTURE_SECS - self.land_picture_left, self.land_anim_hard))
     }
 }
 

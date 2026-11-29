@@ -177,6 +177,11 @@ pub struct ClipRequest {
     /// strikes (`BodyCombat::struck_occurrence`), so a second hit starts the
     /// row again. `None`: the row keeps its place while it is asked for.
     pub occurrence: Option<u32>,
+    /// The request ends when its row's authored end is reached on a
+    /// non-looping `Seconds` clock, and the body's own pose is drawn: a
+    /// picture that outlasts its gameplay hold (a landing) is asked for over
+    /// a window longer than any row, and must not then hold its last frame.
+    pub yields_at_end: bool,
 }
 
 /// The position of a clip on its requester's clock.
@@ -240,6 +245,7 @@ impl ClipRequest {
             row_clock: None,
             legs: None,
             occurrence: None,
+            yields_at_end: false,
         })
     }
 
@@ -259,6 +265,32 @@ impl ClipRequest {
         Some(request)
     }
 
+    /// The landing's picture, on the seconds since the touchdown
+    /// ([`BodyAnimFacts::land_picture_secs`]), while the body is still on the
+    /// ground in a landing or standing pose. Its gameplay hold (the
+    /// `LandHard`/`LandRecovery` pose) is shorter than the authored row, and
+    /// the row used to be cut where the hold ended. Anything the body does
+    /// next (walk, crouch, jump, a move) is another pose and ends it.
+    ///
+    /// A soft landing asks for `land` first: `land_recovery`, which it drew
+    /// before, is the settle a stop and a getup share.
+    pub fn landing(
+        facts: Option<&ambition_characters::actor::BodyAnimFacts>,
+        anim: ambition_sprite_sheet::character::CharacterAnim,
+        free: bool,
+        on_ground: bool,
+    ) -> Option<Self> {
+        use ambition_sprite_sheet::character::CharacterAnim::{Idle, LandHard, LandRecovery};
+        let (elapsed, hard) = facts?.land_picture_secs()?;
+        if !(free && on_ground && matches!(anim, Idle | LandHard | LandRecovery)) {
+            return None;
+        }
+        let mut request = Self::from_chain(if hard { &["land_hard", "land_recovery"] } else { &["land", "land_recovery"] })?;
+        request.time = Some(ClipTime::Seconds { elapsed, looping: false });
+        request.yields_at_end = true;
+        Some(request)
+    }
+
     /// The row a playing MOVE asks for, slaved to its progress.
     ///
     /// ⛔ This is the contract `MoveSpec` and `MovePlayback::phase` always
@@ -275,6 +307,7 @@ impl ClipRequest {
             row_clock: None,
             legs: None,
             occurrence: None,
+            yields_at_end: false,
         }
     }
 
@@ -311,6 +344,7 @@ impl ClipRequest {
             row_clock: None,
             legs: None,
             occurrence: None,
+            yields_at_end: false,
         }
     }
 
@@ -324,6 +358,7 @@ impl ClipRequest {
             row_clock: None,
             legs: None,
             occurrence: None,
+            yields_at_end: false,
         }
     }
 }
@@ -688,6 +723,9 @@ pub(crate) fn rebuild_actor_anim_index(
                 )?;
                 ClipRequest::from_body_state(chain, recoil, a.combat.struck_occurrence)
             })
+            // Below every body state: a body knocked down, held or recoiling
+            // on landing draws that, not its landing.
+            .or_else(|| ClipRequest::landing(a.anim, anim, free, a.ground.on_ground))
             .or_else(|| engaged_clip(anim, free, a.kin.pos, a.target))
             .map(|chain| match charge {
                 Some(_) => chain.ahead_of(SMASH_CHARGE_CLIP),

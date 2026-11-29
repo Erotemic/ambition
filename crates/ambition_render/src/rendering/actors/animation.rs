@@ -83,6 +83,19 @@ pub(crate) fn apply_character_frame(
     } else {
         stance
     };
+    // A request that yields at its end is over once its row's own end has
+    // passed on its non-looping clock; the body's pose is drawn instead.
+    let clip = clip.filter(|request| {
+        !request.yields_at_end
+            || animator.spec.clip_slot(request.chain()).is_none_or(|slot| {
+                let row = animator.spec.row_name_at(slot).1;
+                !matches!(
+                    request.time_for_row(row),
+                    Some(ambition_sim_view::ClipTime::Seconds { elapsed, looping: false })
+                        if elapsed >= animator.spec.duration_secs_at(slot)
+                )
+            })
+    });
     animator.note_idle(anim == ambition_sprite_sheet::character::CharacterAnim::Idle && clip.is_none(), dt);
     animator.request_actor_pose(
         anim,

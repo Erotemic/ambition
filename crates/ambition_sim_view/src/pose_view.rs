@@ -118,6 +118,7 @@ impl StopClock {
             row_clock: None,
             legs: None,
             occurrence: None,
+            yields_at_end: false,
         })
     }
 }
@@ -267,6 +268,7 @@ impl TurnClock {
             row_clock: None,
             legs: None,
             occurrence: None,
+            yields_at_end: false,
         })
     }
 }
@@ -1148,6 +1150,7 @@ pub(crate) fn rebuild_body_pose_views(
                         row_clock: None,
                         legs: None,
                         occurrence: None,
+                        yields_at_end: false,
                     };
                     if let Some(turn) = turn.clip(anim, free) {
                         Some(turn)
@@ -1208,6 +1211,9 @@ pub(crate) fn rebuild_body_pose_views(
                     )?;
                     crate::ClipRequest::from_body_state(chain, recoil, combat.map_or(0, |c| c.struck_occurrence))
                 })
+                // Below every body state: a body knocked down, held or
+                // recoiling on landing draws that, not its landing.
+                .or_else(|| crate::ClipRequest::landing(anim_facts, anim, free, ground.is_some_and(|g| g.on_ground)))
                 // A HELD CHARGE outranks the move's own row, and only while it
                 // is held: the whole point of the beat is that a fighter
                 // winding up looks different from one swinging. It goes AHEAD

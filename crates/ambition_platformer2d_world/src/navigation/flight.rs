@@ -23,6 +23,9 @@
 //! hub's basement is under a one-way floor, and a flight to its doors had no
 //! route.
 //!
+//! A still closed Solid outline closes the air by its own shape, not its
+//! bounding box.
+//!
 //! NOT MODELLED: a block that moves, water, and the bodies in the air.
 
 use std::cmp::Reverse;
@@ -110,6 +113,30 @@ impl FlightMap {
         }
         for exit in exits {
             mark(&mut free, exit.min, exit.max, MARGIN, false);
+        }
+        // A still closed Solid outline blocks the body as a block does, by
+        // its own shape: its bounds pick the cells it could reach, and each is
+        // closed only when the body there (grown by the margin) is in the
+        // outline by the native test. Its bounding box would also close the
+        // air beside a slanted face. A Ground line is support, not a wall, and
+        // stays open.
+        for chain in world.chains.iter() {
+            if chain.kind != ae::SurfaceKind::Solid || !chain.closed || chain.velocity != Vec2::ZERO || chain.points.len() < 3 {
+                continue;
+            }
+            let (min, max) = chain.points.iter().fold((Vec2::splat(f32::MAX), Vec2::splat(f32::MIN)), |(lo, hi), p| (lo.min(*p), hi.max(*p)));
+            let mut candidates = vec![false; free.len()];
+            mark(&mut candidates, min, max, MARGIN, true);
+            for (index, candidate) in candidates.into_iter().enumerate() {
+                if !candidate || !free[index] {
+                    continue;
+                }
+                let center = cell_center(index as i32 % cols, index as i32 / cols);
+                let body = Aabb::new(center, half + Vec2::splat(MARGIN));
+                if ae::solid_lines::push_out(body, &chain.points).is_some() {
+                    free[index] = false;
+                }
+            }
         }
         // The body stays in the room.
         let inside = |col: i32, row: i32| {

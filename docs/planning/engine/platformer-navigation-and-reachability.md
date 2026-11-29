@@ -422,6 +422,23 @@ The next boundary is upstream of route search. Native movement rollouts
 cannot recover a support that candidate preparation removed. Nor can they
 repair a flight occupancy map that omitted a native solid family.
 
+*Landed 2026-11-29, two of the three rows below.*
+- `standing_surfaces` cuts a painted or solid polygon by its own shape at
+  each stretch's height (`along_cover`), not by its bounding box. In the
+  triangle witness, feet at x=120 now stand; the floor runs to 148.5,
+  where the box had removed 90 to 210.
+- `FlightMap::build` closes the cells a still closed Solid chain occupies.
+  Its bounds pick candidates, and the native `solid_lines::push_out` test,
+  with the box grown by the margin, refines them. A chain wall across the
+  room now leaves no route. A triangle closes its inside and keeps the air
+  beside its slanted face open (128 px clearance).
+Both were probes, deleted after.
+- Still open: `chain_walks` still accepts `filled` as support. Removing it
+  needs the bounded demand policy that replaces it, so filled hills keep
+  their flats.
+The ordinary box paths are unchanged. `nav_graph_census`,
+`walked_route_census` and the errand and dog tests pass.
+
 ### Three different interpretations of stationary geometry
 
 | Consumer | Current source rule | Missing native distinction |

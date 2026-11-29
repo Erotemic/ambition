@@ -368,6 +368,58 @@ fn solid_polygons(world: &World) -> impl Iterator<Item = &Vec<Vec2>> {
     })
 }
 
+/// The spans along the frame's side axis that `polygon` covers between the
+/// heights `head` and `feet` (below-coordinates, `head < feet`): where a body
+/// whose box spans those heights would be in it. Its bounding box is not the
+/// answer: a slanted face leaves open the corner beside it.
+///
+/// Between two vertex heights each inside-span's ends move linearly, so the
+/// spans a slab covers are the hulls of its matching spans at its two ends.
+/// A horizontal edge is touched, not entered, and adds nothing.
+fn along_cover(polygon: &[Vec2], frame: NavFrame, head: f32, feet: f32) -> Vec<(f32, f32)> {
+    if polygon.len() < 3 || feet <= head {
+        return Vec::new();
+    }
+    let pts: Vec<(f32, f32)> = polygon.iter().map(|p| (frame.along(*p), frame.below(*p))).collect();
+    let edges: Vec<((f32, f32), (f32, f32))> = (0..pts.len()).map(|i| (pts[i], pts[(i + 1) % pts.len()])).collect();
+    let (lowest, highest) = pts.iter().fold((f32::MAX, f32::MIN), |(lo, hi), p| (lo.min(p.1), hi.max(p.1)));
+    if highest <= head || lowest >= feet {
+        return Vec::new();
+    }
+    let mut heights: Vec<f32> = vec![head.max(lowest), feet.min(highest)];
+    heights.extend(pts.iter().map(|p| p.1).filter(|y| *y > head && *y < feet));
+    heights.sort_by(f32::total_cmp);
+    heights.dedup();
+    let along_at = |((a0, b0), (a1, b1)): ((f32, f32), (f32, f32)), y: f32| a0 + (a1 - a0) * (y - b0) / (b1 - b0);
+    let mut spans: Vec<(f32, f32)> = Vec::new();
+    for slab in heights.windows(2) {
+        let (y0, y1) = (slab[0], slab[1]);
+        if y1 <= y0 {
+            continue;
+        }
+        let middle = (y0 + y1) * 0.5;
+        let mut crossing: Vec<(f32, f32, f32)> = edges
+            .iter()
+            .filter(|((_, b0), (_, b1))| b0.min(*b1) <= y0 && b0.max(*b1) >= y1 && b0 != b1)
+            .map(|edge| (along_at(*edge, middle), along_at(*edge, y0), along_at(*edge, y1)))
+            .collect();
+        crossing.sort_by(|a, b| a.0.total_cmp(&b.0));
+        for pair in crossing.chunks_exact(2) {
+            let (left, right) = (pair[0], pair[1]);
+            spans.push((left.1.min(left.2), right.1.max(right.2)));
+        }
+    }
+    spans.sort_by(|a, b| a.0.total_cmp(&b.0));
+    let mut merged: Vec<(f32, f32)> = Vec::new();
+    for (s0, s1) in spans {
+        match merged.last_mut() {
+            Some(last) if s0 <= last.1 => last.1 = last.1.max(s1),
+            _ => merged.push((s0, s1)),
+        }
+    }
+    merged
+}
+
 /// Whether `p` is inside the polygon (even-odd).
 fn inside(polygon: &[Vec2], p: Vec2) -> bool {
     let mut odd = false;
@@ -428,30 +480,38 @@ fn standing_with_flats(
     }
 
     // What takes room from a body that stands at a height: a solid or a hazard.
-    let mut obstructions: Vec<(f32, f32, f32, f32)> = world
+    let obstructions: Vec<(f32, f32, f32, f32)> = world
         .blocks
         .iter()
         .filter(|block| is_full_collision_surface(block.kind) || block.kind == BlockKind::Hazard)
         .map(|block| frame.span(&block.aabb))
         .collect();
-    // Painted earth and solid outlines, by their boxes: a cave's roof.
-    obstructions.extend(solid_polygons(world).map(|polygon| frame.span(&ae::layered::bounds_of(polygon))));
+    // Painted earth and solid outlines (a cave's roof) take room by their own
+    // shape, at the height of each stretch, below.
+    let polygons: Vec<&Vec<Vec2>> = solid_polygons(world).collect();
     let room = frame.span(&ae::aabb_from_min_size(Vec2::ZERO, world.size));
     let (room_left, room_right) = (room.0 + half_width + ROOM_SIDE_INSET, room.1 - half_width - ROOM_SIDE_INSET);
 
     let mut surfaces = Vec::new();
     for (top, a0, a1, one_way, id) in stretches {
         let mut free = vec![(a0.max(room_left), a1.min(room_right))];
-        for (o0, o1, top_of, bottom_of) in &obstructions {
-            // In the body's box: below the head and above the feet.
-            if *top_of < top - 0.5 && *bottom_of > top - body_size.y + 0.5 {
-                let (cut0, cut1) = (o0 - half_width, o1 + half_width);
-                free = free
-                    .into_iter()
-                    .flat_map(|(f0, f1)| [(f0, f1.min(cut0)), (f0.max(cut1), f1)])
-                    .filter(|(f0, f1)| f1 > f0)
-                    .collect();
-            }
+        // In the body's box: below the head and above the feet.
+        let (head, feet) = (top - body_size.y + 0.5, top - 0.5);
+        let mut cuts: Vec<(f32, f32)> = obstructions
+            .iter()
+            .filter(|(_, _, top_of, bottom_of)| *top_of < feet && *bottom_of > head)
+            .map(|(o0, o1, _, _)| (*o0, *o1))
+            .collect();
+        for polygon in &polygons {
+            cuts.extend(along_cover(polygon, frame, head, feet));
+        }
+        for (o0, o1) in cuts {
+            let (cut0, cut1) = (o0 - half_width, o1 + half_width);
+            free = free
+                .into_iter()
+                .flat_map(|(f0, f1)| [(f0, f1.min(cut0)), (f0.max(cut1), f1)])
+                .filter(|(f0, f1)| f1 > f0)
+                .collect();
         }
         for (f0, f1) in free {
             let inset = if f1 - f0 > 4.0 * EDGE_INSET { EDGE_INSET } else { 0.0 };

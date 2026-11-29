@@ -293,6 +293,61 @@ fn package_inputs_are_the_paths_the_schemas_resolved() {
 }
 
 #[test]
+fn art_inspection_reports_missing_music_without_hiding_characters() {
+    let sandbox = Sandbox::with_shipped_catalog("stale_music_registry");
+    let manifest = sandbox.root.join("pack.ron");
+    let text = std::fs::read_to_string(&manifest).unwrap().replace(
+        "sources: [",
+        r#"sources: [
+            (path: "data/boss.ron", schema: "boss_encounter", version: 1),
+            (path: "data/profiles.ron", schema: "boss_profiles", version: 1),
+            (path: "data/music.ron", schema: "music_registry", version: 1),
+        "#,
+    );
+    std::fs::write(manifest, text).unwrap();
+    std::fs::write(
+        sandbox.root.join("data/boss.ron"),
+        include_str!("../../../game/ambition_content/assets/data/boss_encounters/gram_reaper_boss.ron"),
+    ).unwrap();
+    std::fs::write(
+        sandbox.root.join("data/profiles.ron"),
+        r#"{ "gram_reaper_boss": (
+            id: "gram_reaper_boss", character: "npc_gram_reaper",
+            movement: StationaryGiant(sway_amplitude: 0.0, sway_frequency: 0.0, speed: 0.0),
+            strike_speed_scale: 1.0, attacks: [], attack_pattern: Cycle,
+            attack_cooldown: 0.0, attack_windup: 0.0, attack_active: 0.0,
+            attack_damage: 0, body_damage: 0,
+            macro_tuning: (
+                too_close_distance: 0.0, too_far_distance: 0.0, engage_distance: 0.0,
+                approach_duration_s: 0.0, retreat_duration_s: 0.0, engage_max_duration_s: 0.0,
+                approach_speed_scale: 1.0, retreat_speed_scale: 1.0, retreat_distance: 0.0,
+            ),
+        ) }"#,
+    ).unwrap();
+    std::fs::write(
+        sandbox.root.join("data/music.ron"),
+        r#"(default_track: "existing", tracks: [(id: "existing", display_name: "Existing")])"#,
+    ).unwrap();
+
+    let (code, strict, _) = sandbox.validate(&[]);
+    assert_ne!(code, 0);
+    assert!(strict.contains("[unresolved-reference]") && strict.contains("gram_reaper_boss"), "{strict}");
+
+    let output = Command::new(CLI)
+        .arg(&sandbox.root)
+        .args(["--inspect-art", "--no-asset-check"])
+        .output()
+        .unwrap();
+    assert!(output.status.success(), "{}", String::from_utf8_lossy(&output.stderr));
+    let report: serde_json::Value = serde_json::from_slice(&output.stdout).unwrap();
+    assert!(!report["characters"].as_array().unwrap().is_empty());
+    assert!(report["warnings"].as_array().unwrap().iter().any(|warning| {
+        warning.as_str().is_some_and(|text| text.contains("gram_reaper_boss")
+            && text.contains("[unresolved-reference]"))
+    }));
+}
+
+#[test]
 fn scoped_art_inspection_reads_world_edits_without_generated_assets_or_a_rebuild() {
     let sandbox = Sandbox::with_shipped_catalog("world_asset_scope");
     let source = Path::new(env!("CARGO_MANIFEST_DIR"))

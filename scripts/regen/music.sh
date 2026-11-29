@@ -23,6 +23,7 @@
 #                                             # (--loose: shared-only staleness passes)
 # ./scripts/regen/music.sh --json             # with --list/--plan/--check: JSON out
 # ./scripts/regen/music.sh --cue id,id        # limit the selection to these cues
+# ./scripts/regen/music.sh --registry-only    # publish track names without rendering audio
 # ./scripts/regen/music.sh --loose            # keep cues stale only through shared inputs (the default)
 # ./scripts/regen/music.sh --only-possibly-stale # render ONLY cues stale through shared inputs (state
 #                                             # "shared"); a cue whose own score changed is "stale"

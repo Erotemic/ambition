@@ -47,6 +47,7 @@ sampled cue rather than render a General-MIDI stand-in.
 ```bash
 ./scripts/regen/music.sh
 ./scripts/regen/music.sh --cue support_theme,embedded_theme
+./scripts/regen/music.sh --registry-only
 ./scripts/regen/sfx.sh
 python3 scripts/regen/generate_library_content.py --check music
 python3 scripts/regen/generate_library_content.py --check music --cue support_theme,embedded_theme
@@ -57,8 +58,9 @@ Music has one accepted bundle per cue. A full run also publishes the library
 registry. A scoped run replaces only the selected cue assets and keeps any
 accepted registry. Games can declare their own tracks. A full check still
 requires every declared cue and the library registry.
-A scoped check covers only its named cues. The registry records authored track
-identities; it does not prove that every track has published audio.
+A scoped check covers only its named cues. Use `--registry-only` to publish
+new track names and keep the current audio bundles. Render the new cues
+separately to make their audio available.
 
 These scripts are part of developer setup. A missing tool or stale product makes
 setup fail. Publishing with `--skip-render` requires current renderer dependency
@@ -68,11 +70,11 @@ handles, so an accepted bank change can update the runtime without a Rust build.
 Missing audio does not stop the game. Without the generated music registry,
 Ambition's pack compiles with an `ungenerated-source` warning, registers no
 music, and plays no music. Without the SFX bank, the bank load fails with a
-logged error and the bank cues are silent. A music registry that is older
-than the world (a room, encounter or boss names a track that was added after
-the last music render) is also not an error: startup writes one
-`content validation warning` that lists each such reference, and those rooms
-play no music. The SFX registry is authored
+logged error and the bank cues are silent. If a boss refers to a track
+absent from a published registry, the content check reports an unresolved
+reference. The asset inspector shows these references under **Content warnings**
+and still shows the character catalog. Publish the registry to resolve the
+references. The SFX registry is authored
 (`authored/runtime/audio/sfx_registry.ron`), so it is always present. To see
 what is missing without a build:
 

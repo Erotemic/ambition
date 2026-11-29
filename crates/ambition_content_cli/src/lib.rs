@@ -12,7 +12,7 @@ mod asset_scope;
 mod library_assets;
 
 use ambition_content_pack::{
-    compile_dir, AdvisoryAssets, AssetSource, AssetsUnchecked, CapabilityId, CompileFailure,
+    AdvisoryAssets, AssetSource, AssetsUnchecked, CapabilityId, CompileFailure,
     CompileStage, DirectoryAssets, PreparedContentPack, SchemaRegistration, SchemaRegistry,
 };
 
@@ -139,6 +139,7 @@ OPTIONS:
                           same value (`ambition_game_bin --schema-identity`).
     --inspect-music       Export prepared music policy and selected product facts as JSON.
     --inspect-art         Export prepared art identities and dependencies as JSON.
+                          Report missing music track references as warnings.
     --sheet-root <dir>    Inspect published RON sheets through their runtime owner.
     -h, --help            This text.
 
@@ -272,8 +273,8 @@ impl Invocation {
                 Box::new(DirectoryAssets::new(roots))
             }
         };
+        let draft = ambition_content_pack::ContentPackDraft::read_from_dir(pack_root)?;
         if !self.skip_asset_check {
-            let draft = ambition_content_pack::ContentPackDraft::read_from_dir(pack_root)?;
             let mut libraries = ambition_asset_manager::content_library::ContentLibraries::default();
             let selected = (|| -> Result<(), String> {
                 for path in &draft.manifest.libraries {
@@ -288,7 +289,16 @@ impl Invocation {
             selected.map_err(failure)?;
             assets = Box::new(library_assets::LibraryAssetSource::new(assets, &libraries, self.advisory_assets).map_err(failure)?);
         }
-        compile_dir(pack_root, &registry, assets.as_ref())
+        if self.inspect_art {
+            ambition_content_pack::compile_with_advisory_references(
+                &draft,
+                &registry,
+                assets.as_ref(),
+                |reference| reference.schema.0 == ambition_audio::content_schema::MUSIC_TRACK_SCHEMA,
+            )
+        } else {
+            ambition_content_pack::compile(&draft, &registry, assets.as_ref())
+        }
     }
 }
 

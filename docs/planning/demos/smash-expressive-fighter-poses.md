@@ -369,7 +369,12 @@ reset inferred only from row equality.
 
 ### CLIP2 — Bind the art the author already supplied
 
-**State:** PLANNED, same source review. This is a small companion to CLIP1.
+**State:** BUILT 2026-11-29. The ordinary soft landing asks for `land`
+first (`ClipRequest::landing`, CLIP1), so a full chargen set's `land` row is
+drawn. A ceiling tech asks for `ceiling_tech`, then the wall's row, then a
+fall (`body_state_clip`); measured on the published sheets, 22 characters
+draw it apart from their wall tech, among them the three Polygons and
+George. The clip trace extension below is not built.
 
 Two inspected routes lose an authored distinction:
 

@@ -423,8 +423,11 @@ pub fn body_state_clip(
             Some(GetupKind::TechRoll) => &["tech_roll", "roll", "tech", "getup", "idle"],
             Some(GetupKind::GetupRoll) => &["getup_roll", "roll", "getup", "idle"],
             // Caught on a wall or a ceiling, the body is in the air and in
-            // control again. No sheet draws a wall tech yet, so it falls.
-            Some(GetupKind::WallTech | GetupKind::CeilingTech) => &["wall_tech", "fall", "idle"],
+            // control again. The two are drawn apart where a sheet authors
+            // both (the Polygon libraries, George); a ceiling tech borrows the
+            // wall's row where only that is drawn, and falls where neither is.
+            Some(GetupKind::WallTech) => &["wall_tech", "fall", "idle"],
+            Some(GetupKind::CeilingTech) => &["ceiling_tech", "wall_tech", "fall", "idle"],
             Some(GetupKind::Getup | GetupKind::GetupAttack) | None => &["getup", "land_recovery", "idle"],
         });
     }

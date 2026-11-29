@@ -2564,13 +2564,14 @@
             composition: None,
             default_action_set: "brute_hammer",
             locomotion: Some((run_speed: 75.0, move_style: WalkHeavy)),
-            contact_damage: Some((strength: 0.85, amount: 1)),
             autonomous_profile: Some((
-                template: Smash,
-                aggro_radius: 240.0,
+                template: MeleeBrute,
+                aggro_radius: 300.0,
                 attack_range: 44.0,
-                patrol_effort: 0.5,
+                patrol_effort: 0.65,
                 chase_effort: 1.0,
+                navigates: true,
+                tactics: (notice_s: 0.16, waits_its_turn: true, lurk_px: 80.0),
             )),
             max_health: Some(8),
             tags: ["enemy", "goblin", "heavy"],
@@ -4233,7 +4234,6 @@
         ),
         hall_dialogue_id: Some("hall_npc_erdish"),
         ),
-        // Combat lab candidate. No encounter spawns this actor yet.
         "npc_goblin_forest_spear": (
             sprite_tuning: Some((collision_scale: 2.1, frame_sample_inset: 1)),
             display_name: "Goblin Spearman",

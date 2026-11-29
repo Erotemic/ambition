@@ -243,12 +243,12 @@
         beats: [
             Dialogue(
                 speaker: "Foreman",
-                speaker_character_id: "npc_goblin_brute",
+                speaker_character_id: "npc_goblin_bruiser",
                 text: "That's the robot from the barn. They walked all the way here.",
             ),
             Dialogue(
                 speaker: "Foreman",
-                speaker_character_id: "npc_goblin_brute",
+                speaker_character_id: "npc_goblin_bruiser",
                 text: "Window's tomorrow, lads. I'm not waiting here with them on our tail. Get them.",
             ),
             SetFlag(

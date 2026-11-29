@@ -134,10 +134,17 @@ fn the_player_walks_from_the_woods_to_the_siding_and_wins_its_fight() {
     // The foreman's cutscene plays on the way in (x 300): the walk takes its
     // beats, as a player does, and the fight's trigger is past it.
     let _ = walk_to(&mut Pad::new(&mut sim), ae::Vec2::new(472.0, 512.0 - 24.0));
+    let saw_foreman = std::cell::Cell::new(false);
     let goblin = |world: &bevy::prelude::World, entity: bevy::prelude::Entity| {
         world
             .get::<ambition_platformer2d::characters::actor::CharacterForm>(entity)
-            .is_some_and(|form| matches!(form.id(), "npc_lab_raider" | "npc_goblin_brute"))
+            .is_some_and(|form| {
+                if form.id() == "npc_goblin_bruiser" {
+                    saw_foreman.set(true);
+                    return true;
+                }
+                form.id() == "npc_lab_raider"
+            })
     };
     let frames = fight(
         &mut Pad::new(&mut sim),
@@ -149,5 +156,6 @@ fn the_player_walks_from_the_woods_to_the_siding_and_wins_its_fight() {
     .unwrap_or_else(|why| panic!("the yard fight: {why}"));
     eprintln!("WON `{YARD_FIGHT}` in {frames} frames");
 
+    assert!(saw_foreman.get(), "the Goblin Bruiser joined the siding fight");
     assert_eq!(sim.observation().active_room, "intro_freight_yard");
 }

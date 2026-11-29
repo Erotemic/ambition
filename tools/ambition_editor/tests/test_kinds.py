@@ -310,6 +310,11 @@ def test_music_added_dates_follow_score_history_in_its_own_repository(tmp_path):
     assert indexed["music:sketch"]["added_at"] == "2025-03-01T10:00:00+00:00"
     assert indexed["music:uncommitted"]["added_at"] is None
     assert indexed["music:gone"]["added_at"] is None
+    # The move out of the archive is not a change; the later edit is.
+    assert indexed["music:theme"]["changed_at"] == "2025-05-01T10:00:00+00:00"
+    assert [row["kind"] for row in indexed["music:theme"]["score_history"]] == ["added", "moved", "revised"]
+    assert indexed["music:sketch"]["changed_at"] == "2025-03-01T10:00:00+00:00"
+    assert indexed["music:uncommitted"]["score_history"] == []
 
 
 def test_music_without_git_history_still_indexes_with_unknown_added_dates(tmp_path):

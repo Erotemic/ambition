@@ -28,6 +28,7 @@ from typing import Any, Callable
 
 import yaml
 
+from . import score_history
 from .paths import asset_root, library, library_path
 from .sheets import SidecarCache
 
@@ -152,36 +153,6 @@ def _music_review(path: Path) -> dict:
             "score_sha256": subject.get("score_sha256_at_review"), "version": subject.get("version_id")}
 
 
-def _first_added_dates(tool: Path) -> dict[str, str]:
-    """Read first commit dates in one history pass, through detected renames."""
-    try:
-        done = subprocess.run(
-            ["git", "-C", str(tool), "log", "--reverse", "--topo-order",
-             "--format=%x1e%aI", "--name-status", "-z", "--find-renames",
-             "--diff-filter=AR", "--no-ext-diff", "--no-textconv", "--relative", "--", "."],
-            capture_output=True, text=True, timeout=30,
-        )
-    except (OSError, subprocess.TimeoutExpired):
-        return {}
-    if done.returncode:
-        return {}
-    dates: dict[str, str] = {}
-    for commit in done.stdout.split("\x1e")[1:]:
-        date, *fields = commit.split("\0")
-        at = 0
-        while at < len(fields):
-            status = fields[at].lstrip("\n")
-            at += 1
-            if status == "A" and at < len(fields):
-                dates.setdefault(fields[at], date)
-                at += 1
-            elif status.startswith("R") and at + 1 < len(fields):
-                old, new = fields[at:at + 2]
-                dates.setdefault(new, dates.get(old, date))
-                at += 2
-    return dates
-
-
 def _behind_pin(repo: Path, path: str) -> str | None:
     """`scripts/lib/submodule_pin.py`, when this repo has it."""
     try:
@@ -202,7 +173,7 @@ def music(ctx: dict) -> list[dict]:
     stale = _behind_pin(repo, tool.relative_to(repo).as_posix())
     if stale:
         ctx["notices"].append(f"The music tool's checkout is behind its pin, so newer scores are not listed: {stale}.")
-    ctx["added_dates"] = _first_added_dates(tool)
+    ctx["score_history"] = score_history.collect(repo, tool)
     policy = {}
     if config.get("policy"):
         try:
@@ -243,7 +214,15 @@ def _track(ctx, tid, display, logical: str, folder, scores: Path, tool: Path, *,
     audio = _locate(ctx, logical)
     _note_unselected(ctx, item, logical, audio)
     score = scores / f"{folder}.music.yaml"
-    item["added_at"] = ctx["added_dates"].get(score.relative_to(tool).as_posix())
+    # When the score was added and last changed, and which model made each
+    # change (`score_history`): from Git, through the history store's epochs.
+    history = ctx["score_history"].get(folder) or {}
+    item["added_at"] = history.get("added_at")
+    item["added_exact"] = history.get("added_exact", False)
+    item["added_by"] = history.get("added_by")
+    item["changed_at"] = history.get("changed_at")
+    item["changed_by"] = history.get("changed_by")
+    item["score_history"] = history.get("history", [])
     if score.is_file():
         item["sources"].append(_rel(repo, score))
         try:

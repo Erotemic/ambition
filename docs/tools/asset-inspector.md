@@ -1,6 +1,6 @@
 ---
 status: current
-last_verified: 2026-11-25
+last_verified: 2026-11-29
 related_docs:
   - docs/tools/generated-visual-tools.md
   - docs/concepts/asset-management.md
@@ -40,6 +40,20 @@ not read Git history. Use `--archive-reference` only for archive research.
 See [maintained lineage variants](generated-visual-tools.md#maintained-character-lineage-variants).
 Survey attribution labels are not verified by an ordinary inspector build.
 Unsigned-commit and date-selected model labels are inferences.
+
+A music page shows the score's history: when it was added and last changed,
+and which model made each change, newest first. The music list sorts by the
+newest change and filters to songs changed since their review, this week or
+this month, so a reworked song can be found and reviewed again. The history
+comes from Git, not from the score (`asset_index/score_history.py`): the
+score records no dates or authors, so they cannot drift from Git or mark a
+render stale. It follows the music renderer back through its epochs when the
+design history store has them (`python -m design_history fetch` in
+`tools/ambition_sprite2d_renderer`); without the store, a score that came in
+with the 2026-09-06 epoch import reads "≤ 2026-09-06". An import or a move is
+not counted as a change. The model is `design_history.attribution`'s: the
+resource ledger, a `Co-Authored-By` trailer or a model named in the message,
+and otherwise GPT (Jon's rule for a commit with no trailer).
 
 Ordinary status queries rely on manifests and receipts without rerendering.
 `--deep` rechecks bytes, `--no-previews` avoids generating preview strips, and

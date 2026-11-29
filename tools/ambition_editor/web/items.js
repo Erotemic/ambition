@@ -272,13 +272,21 @@
      Each table (by `id`) keeps its own sort while the page is open. */
   const sorts = {};
   const useCount = item => item.uses_count ?? item.uses.length;
+  // A date from Git; `exact` false: the score came in with an import, so it is no later than this.
+  const dateCell = (at, exact) => at ? `<time datetime="${esc(at)}" title="${esc(at)}">${exact ? "" : "≤ "}${esc(at.slice(0, 10))}</time>` : '<small>Unknown</small>';
+  const DAY = 24 * 3600 * 1000;
+  const changedWithin = (item, days) => item.changed_at && Date.now() - Date.parse(item.changed_at) <= days * DAY;
   function table(id, rows, {kind: withKind = false, added: withAdded = false, limit = 1000, by = "", dir = 1} = {}) {
     const state = sorts[id] || (sorts[id] = {by, dir});
     const cols = {
       play: {label: ""},
       ...(withKind ? {kind: {label: "Kind", value: i => KINDS[i.kind] || i.kind}} : {}),
       name: {label: "Name", value: i => i.display},
-      ...(withAdded ? {added: {label: "Added (Git)", title: "First score commit in available Git history", value: i => Date.parse(i.added_at) || null, first: -1}} : {}),
+      ...(withAdded ? {
+        added: {label: "Added", title: "The commit that first added the score (Git, through the history store's epochs); ≤ marks a score whose earlier history is not in the store", value: i => Date.parse(i.added_at) || null, first: -1},
+        changed: {label: "Changed", title: "The newest commit that added, revised or renamed the score", value: i => Date.parse(i.changed_at) || null, first: -1},
+        by: {label: "By", title: "The model that made the newest change (a commit with no model trailer is GPT, by Jon's rule)", value: i => i.changed_by || null},
+      } : {}),
       state: {label: "State", value: i => i.state},
       uses: {label: "Uses", value: i => useCount(i) || null, first: -1},
       review: {label: "Review", title: "The newest review's score", value: i => R().latest(i.id)?.score ?? null, first: -1},
@@ -288,7 +296,7 @@
     return `<table class="tbl" id="${esc(id)}"><thead><tr>${TableSort.headers(cols, state)}</tr></thead><tbody>
       ${rows.map(i => `<tr><td>${i.media?.type === "audio" ? `<button type="button" class="ghost" data-play="${esc(i.id)}" title="Play ${esc(i.display)}">▶</button>` : ""}</td>
         ${withKind ? `<td>${esc(KINDS[i.kind] || i.kind)}</td>` : ""}
-        <td>${itemLink(i.id)}<br><small><code>${esc(i.name)}</code></small></td>${withAdded ? `<td>${i.added_at ? `<time datetime="${esc(i.added_at)}" title="${esc(i.added_at)}">${esc(i.added_at.slice(0, 10))}</time>` : '<small>Unknown</small>'}</td>` : ""}<td>${chip(i.state)}</td><td>${useCount(i) || ""}</td>
+        <td>${itemLink(i.id)}<br><small><code>${esc(i.name)}</code></small></td>${withAdded ? `<td>${dateCell(i.added_at, i.added_exact)}${i.added_by ? `<br><small>${esc(i.added_by)}</small>` : ""}</td><td>${dateCell(i.changed_at, true)}</td><td><small>${esc(i.changed_by || "")}</small></td>` : ""}<td>${chip(i.state)}</td><td>${useCount(i) || ""}</td>
         <td>${R().chip(R().latest(i.id))}${i.reviews?.score_changed ? ' <span title="The score changed after this review">⚠</span>' : ""}</td>
         <td>${i.reasons.length ? `<small>${esc(i.reasons[0])}</small>` : ""}</td></tr>`).join("")}</tbody></table>`;
   }
@@ -302,10 +310,12 @@
     const all = Object.values(items).filter(i => i.kind === kind);
     const k = C.kinds?.[kind] || {notices: [], states: {}};
     const terms = query().split(/\s+/).filter(Boolean);
-    const f = filters[kind] || (filters[kind] = {state: "", used: ""});
+    const f = filters[kind] || (filters[kind] = {state: "", used: "", changed: ""});
     let rows = all.filter(i => terms.every(t => (i.id + " " + i.display + " " + i.tags.join(" ") + " " + (i.score?.description || "")).toLowerCase().includes(t)));
     if (f.state) rows = rows.filter(i => i.state === f.state);
     if (f.used) rows = rows.filter(i => f.used === "used" ? i.uses.length : f.used === "unused" ? !i.uses.length : f.used === "reviewed" ? R().latest(i.id) : !R().latest(i.id));
+    // Songs to listen to again: changed after their newest review, or changed lately.
+    if (f.changed) rows = rows.filter(i => f.changed === "since-review" ? i.reviews?.score_changed : changedWithin(i, Number(f.changed)));
     // By name, and a click on a column header sorts by that column.
     rows.sort((a, b) => a.display.localeCompare(b.display) || a.id.localeCompare(b.id));
     const facet = (group, key, label) => `<button type="button" class="ghost${f[group] === key ? " on" : ""}" data-filter="${group}" data-key="${esc(key)}">${esc(label)}</button>`;
@@ -314,8 +324,9 @@
       <p class="controls">${facet("state", "", "all")}${Object.entries(k.states).map(([s, n]) => facet("state", s, `${s} (${n})`)).join("")}
         · ${facet("used", "", "any use")}${facet("used", "used", "used in game text")}${facet("used", "unused", "no use found")}
         ${facet("used", "reviewed", "reviewed") + facet("used", "unreviewed", "never reviewed")}
+        ${kind === "music" ? `· ${facet("changed", "", "any time")}${facet("changed", "since-review", "changed since its review")}${facet("changed", "7", "changed this week")}${facet("changed", "30", "changed this month")}` : ""}
         · make: <code>${esc(k.fix || "")}</code></p>
-      ${rows.length ? table("items-" + kind, rows, {added: kind === "music"}) : '<p class="empty">Nothing matches.</p>'}`;
+      ${rows.length ? table("items-" + kind, rows, kind === "music" ? {added: true, by: "changed", dir: -1} : {}) : '<p class="empty">Nothing matches.</p>'}`;
     app().querySelectorAll("[data-filter]").forEach(b => b.onclick = () => { f[b.dataset.filter] = b.dataset.key; list(kind); });
     wireTables(() => list(kind));
     sync();
@@ -398,6 +409,22 @@
         ${sc.instruments.map(i => `<tr><td>${esc(i.name)}${i.group && i.group !== i.name ? ` <small>${esc(i.group)}</small>` : ""}</td><td>${esc(i.sound)}${i.notes ? `<small>${esc(i.notes)}</small>` : ""}</td><td>${esc(i.source)}</td></tr>`).join("")}</tbody></table></section>`;
   }
 
+  // Every commit that touched the score, newest first, and who made it.
+  const HISTORY_KIND = {added: "added", revised: "revised", renamed: "renamed (took over another score)", moved: "moved",
+    archived: "an old version archived", import: "imported (a copy of the earlier history)", removed: "removed"};
+  function scoreHistory(item) {
+    if (item.kind !== "music") return "";
+    const rows = [...(item.score_history || [])].reverse();
+    if (!rows.length) return '<section class="box"><h2>History</h2><p class="empty">No Git history for this score.</p></section>';
+    return `<section class="box"><h2>History (${rows.length})</h2>
+      <p>Added ${dateCell(item.added_at, item.added_exact)}${item.added_by ? ` by ${esc(item.added_by)}` : ""} · last changed ${dateCell(item.changed_at, true)}${item.changed_by ? ` by ${esc(item.changed_by)}` : ""}</p>
+      <p class="n">From Git, through the history store's epochs. The model comes from the resource ledger, a Co-Authored-By trailer or a model named in the message; a commit with none of these is GPT, by Jon's rule.</p>
+      <table class="tbl"><thead><tr><th>Date</th><th>Change</th><th>By</th><th>Commit</th></tr></thead><tbody>
+      ${rows.map(r => `<tr><td>${dateCell(r.date, true)}</td><td>${esc(HISTORY_KIND[r.kind] || r.kind)}</td>
+        <td>${esc(r.who || "")}${r.basis && r.basis !== "declared" && r.basis !== "measured" ? ` <small>(${esc(r.basis === "unsigned" ? "no trailer" : r.basis)})</small>` : ""}</td>
+        <td><code>${esc(r.segment)} ${esc(r.sha.slice(0, 9))}</code> ${esc(r.subject)}</td></tr>`).join("")}</tbody></table></section>`;
+  }
+
   function musicReviews(item) {
     if (item.kind !== "music") return "";
     if (!R().ready()) return R().loading();
@@ -445,6 +472,7 @@
       ${item.fix ? `<p>Make it: <code>${esc(item.fix)}</code></p>` : ""}
       ${media(item)}
       ${scoreBox(item)}
+      ${scoreHistory(item)}
       ${item.kind === "world" ? `<section class="box">${details(item)}</section>` : ""}
       <div class="cols">
         <section class="box"><h2>Source</h2>${item.sources.length ? item.sources.map(p => `<p>${source(p)}</p>`).join("") : '<p class="empty">No source is known.</p>'}</section>

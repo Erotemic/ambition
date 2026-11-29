@@ -877,12 +877,12 @@ and letting go blinks behind it. The slow is a technique request
 ([loadout, open 1](game/ability-loadout.md#open)).
 
 **Next action:** the laser's own sound waits for an SFX bank republish.
-Then Precision Blink's one press-hold-release (Q179, ruled 2026-11-27;
-[loadout, open 2](game/ability-loadout.md#open)): a minimum preparation
-before the short blink, tuned apart from the hold threshold, with
-preparation, aiming, interruption and release in rollback state and a
-visible preparation tried in play; no double tap. Then the
-stance placeholders through the same technique/equipment seam, not named
+Precision Blink's one press-hold-release (Q179) is built 2026-11-29: a short
+blink waits out `blink_min_preparation` (0.05 s) after an early release,
+with the release and its direction in rollback state (schema 556), and the
+preparation shows through `blink_telegraph`
+([loadout, open 2](game/ability-loadout.md#open)). Its two times wait to
+be tuned in play. Then the stance placeholders through the same technique/equipment seam, not named
 engine branches. Dash II and Dash III were built on 2026-11-26 as dash styles
 lent by their rows (`EquipmentRow.lends`); see
 [the dash styles](game/ability-loadout.md#the-dash-styles-built-2026-11-26).

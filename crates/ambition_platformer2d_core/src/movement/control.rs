@@ -33,13 +33,16 @@ pub fn handle_blink_clusters(
     if !abilities.abilities.blink {
         state.blink_hold_active = false;
         state.blink_aiming = false;
+        state.blink_release_pending = false;
         state.blink_hold_timer = 0.0;
         state.blink_aim_offset = facing_aim_offset;
         return;
     }
 
+    // A release still owed its blink is not restarted by a new press.
     if (input.blink_pressed() || (input.blink_held() && !state.blink_hold_active))
         && blink.cooldown <= 0.0
+        && !state.blink_release_pending
     {
         state.blink_hold_active = true;
         state.blink_hold_timer = 0.0;
@@ -47,8 +50,12 @@ pub fn handle_blink_clusters(
         state.blink_aim_offset = facing_aim_offset;
     }
 
+    let control_dt = dt.min(1.0 / 20.0);
+    // A released short blink keeps preparing until it has had its minimum.
+    if state.blink_hold_active && state.blink_release_pending {
+        state.blink_hold_timer += control_dt;
+    }
     if state.blink_hold_active && input.blink_held() {
-        let control_dt = dt.min(1.0 / 20.0);
         state.blink_hold_timer += control_dt;
         if abilities.abilities.precision_blink
             && state.blink_hold_timer >= tuning.abilities.blink_hold_threshold
@@ -72,12 +79,22 @@ pub fn handle_blink_clusters(
             .clamp_length_max(tuning.abilities.precision_blink_distance);
     }
 
-    if state.blink_hold_active && input.blink_released() {
+    // One press-hold-release (Q179): the release asks for the blink, with
+    // the stick as it is then, and it comes once the hold has had its least
+    // preparation (`blink_min_preparation`). An aimed blink has had more.
+    if state.blink_hold_active && input.blink_released() && !state.blink_release_pending {
+        state.blink_release_pending = true;
+        state.blink_pending_dir = input.blink_quick_dir.0;
+    }
+    if state.blink_hold_active
+        && state.blink_release_pending
+        && (state.blink_aiming || state.blink_hold_timer >= tuning.abilities.blink_min_preparation)
+    {
         // Quick blink direction in WORLD space, resolved through the MOVEMENT
         // frame mode at the seam (locomotion-framed). Zero stick → forward
         // along facing, which lives on the body's local side axis.
         let fallback = kinematics.material.orthogonal().x_axis * kinematics.facing;
-        let aim = input.blink_quick_dir.normalize_or(fallback);
+        let aim = state.blink_pending_dir.normalize_or(fallback);
         let precision = state.blink_aiming && abilities.abilities.precision_blink;
         let from = kinematics.pos;
         let to = if precision {
@@ -99,6 +116,7 @@ pub fn handle_blink_clusters(
         if (to - from).length_squared() <= 1.0e-10 {
             state.blink_hold_active = false;
             state.blink_aiming = false;
+            state.blink_release_pending = false;
             state.blink_hold_timer = 0.0;
             state.blink_aim_offset = facing_aim_offset;
             return;
@@ -116,7 +134,7 @@ pub fn handle_blink_clusters(
         );
     }
 
-    if state.blink_hold_active && !input.blink_held() && !input.blink_released() {
+    if state.blink_hold_active && !input.blink_held() && !input.blink_released() && !state.blink_release_pending {
         state.blink_hold_active = false;
         state.blink_aiming = false;
         state.blink_hold_timer = 0.0;

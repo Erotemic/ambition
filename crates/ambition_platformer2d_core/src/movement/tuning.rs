@@ -86,6 +86,11 @@ pub const PRECISION_BLINK_AIM_SPEED: f32 = 1_650.0;
 /// Keep this short so the player can deliberately enter granular blink control
 /// without waiting through the snappy quick-blink window.
 pub const BLINK_HOLD_THRESHOLD: f32 = 0.100;
+/// The least preparation before any blink (Q179, ruled 2026-11-27): a press
+/// begins it, and a short blink released sooner waits out the rest, so the
+/// preparation shows (`blink_telegraph`) even on a tap. A first value, to be
+/// tuned in play; it stays below `BLINK_HOLD_THRESHOLD`.
+pub const BLINK_MIN_PREPARATION: f32 = 0.050;
 pub const BLINK_COOLDOWN: f32 = 0.180;
 /// Brief post-blink hang window that prevents repeated blinks from inheriting
 /// runaway downward velocity. This is deliberately short: blink should feel
@@ -676,6 +681,9 @@ pub struct MovementTuning {
     pub precision_blink_distance: f32,
     pub precision_blink_aim_speed: f32,
     pub blink_hold_threshold: f32,
+    /// The least a blink is prepared for: a short blink released sooner
+    /// waits out the rest. Tuned apart from `blink_hold_threshold`.
+    pub blink_min_preparation: f32,
     pub blink_cooldown: f32,
     pub blink_grace_time: f32,
     pub blink_max_downward_speed: f32,
@@ -1187,6 +1195,9 @@ pub struct TraversalAbilityTuning {
     pub precision_blink_distance: f32,
     pub precision_blink_aim_speed: f32,
     pub blink_hold_threshold: f32,
+    /// The least a blink is prepared for: a short blink released sooner
+    /// waits out the rest. Tuned apart from `blink_hold_threshold`.
+    pub blink_min_preparation: f32,
     pub blink_cooldown: f32,
     pub blink_grace_time: f32,
     pub blink_max_downward_speed: f32,
@@ -1790,6 +1801,7 @@ impl MovementTuning {
                 precision_blink_distance: self.precision_blink_distance,
                 precision_blink_aim_speed: self.precision_blink_aim_speed,
                 blink_hold_threshold: self.blink_hold_threshold,
+                blink_min_preparation: self.blink_min_preparation,
                 blink_cooldown: self.blink_cooldown,
                 blink_grace_time: self.blink_grace_time,
                 blink_max_downward_speed: self.blink_max_downward_speed,
@@ -1886,6 +1898,7 @@ pub const DEFAULT_TUNING: MovementTuning = MovementTuning {
     precision_blink_distance: PRECISION_BLINK_DISTANCE,
     precision_blink_aim_speed: PRECISION_BLINK_AIM_SPEED,
     blink_hold_threshold: BLINK_HOLD_THRESHOLD,
+    blink_min_preparation: BLINK_MIN_PREPARATION,
     blink_cooldown: BLINK_COOLDOWN,
     blink_grace_time: BLINK_GRACE_TIME,
     blink_max_downward_speed: BLINK_MAX_DOWNWARD_SPEED,

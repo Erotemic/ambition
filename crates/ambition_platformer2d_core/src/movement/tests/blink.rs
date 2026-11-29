@@ -126,7 +126,7 @@ fn blink_ability_gates_teleport() {
 }
 
 #[test]
-fn quick_blink_moves_on_release() {
+fn quick_blink_moves_once_its_preparation_is_had() {
     let world = test_world();
     let mut scratch = scratch_with(AbilitySet::sandbox_all(), world.spawn);
     let start = scratch.kinematics.pos;
@@ -162,6 +162,18 @@ fn quick_blink_moves_on_release() {
             ..Default::default()
         },
     );
+    // One tick of hold is less than the least preparation (Q179): the
+    // release is owed its blink, and the body is still where it was.
+    assert!(events.blinks.is_empty(), "a tap blinks only once it is prepared");
+    assert!(scratch.axis().blink_release_pending);
+    let mut events = events;
+    let mut ticks = 0;
+    while events.blinks.is_empty() && ticks < 10 {
+        events = step_scratch(&world, &mut scratch, InputState::default());
+        ticks += 1;
+    }
+    let owed = (TEST_TUNING.blink_min_preparation * 60.0).ceil() as usize;
+    assert!(ticks <= owed, "the owed blink took {ticks} ticks, the preparation is {owed}");
     assert!(scratch.kinematics.pos.x > start.x + 20.0);
     assert_eq!(events.blinks.len(), 1);
     assert!(!events.blinks[0].precision);
@@ -223,6 +235,8 @@ fn repeated_blinks_clamp_downward_velocity_each_time() {
         scratch.kinematics.vel = Vec2::new(25.0, 900.0);
         scratch.blink.cooldown = 0.0;
         scratch.axis_mut().blink_hold_active = true;
+        // The hold has had its least preparation, so the release blinks at once.
+        scratch.axis_mut().blink_hold_timer = TEST_TUNING.blink_min_preparation;
         scratch.axis_mut().blink_aiming = false;
         let events = update_player_with_tuning_scratch(
             &world,
@@ -260,6 +274,8 @@ fn post_blink_grace_suspends_gravity_for_tiny_window() {
     scratch.kinematics.pos = Vec2::new(420.0, 620.0);
     scratch.kinematics.vel = Vec2::new(0.0, 900.0);
     scratch.axis_mut().blink_hold_active = true;
+    // The hold has had its least preparation, so the release blinks at once.
+    scratch.axis_mut().blink_hold_timer = TEST_TUNING.blink_min_preparation;
     let _events = update_player_with_tuning_scratch(
         &world,
         &mut scratch,
@@ -364,6 +380,8 @@ fn a_blink_with_no_free_destination_emits_no_committed_effect() {
         "flush wall", scratch.kinematics.pos + Vec2::new(scratch.kinematics.size().x * 0.5, -100.0),
         Vec2::new(200.0, 300.0)));
     scratch.axis_mut().blink_hold_active = true;
+    // The hold has had its least preparation, so the release blinks at once.
+    scratch.axis_mut().blink_hold_timer = TEST_TUNING.blink_min_preparation;
     let from = scratch.kinematics.pos;
     let input = InputState {
         movement: crate::ActionEdges::EMPTY.with(crate::MovementAction::Blink,

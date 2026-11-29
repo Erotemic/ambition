@@ -425,7 +425,11 @@ use crate::content_identity::SnapshotSchemaFingerprint;
 // records it and the portal and obstruction rows that joined without a bump.
 // 554 -> 555: `ProjectileView` leaves the derived rows; it rebuilds in
 // `Update`, outside the rewinding schedule.
-pub const GGRS_ROLLBACK_SCHEMA_VERSION: u32 = 555;
+// 555 -> 556: a blink's minimum preparation (Q179). `AxisManeuverState`
+// encodes `blink_release_pending` and `blink_pending_dir`, and
+// `TraversalAbilityTuning` encodes `blink_min_preparation`. These are
+// `axis_fields!` entries, which the codec-shape check does not read.
+pub const GGRS_ROLLBACK_SCHEMA_VERSION: u32 = 556;
 
 pub use ambition_platformer2d_core::rollback_kind::RollbackEntryKind;
 

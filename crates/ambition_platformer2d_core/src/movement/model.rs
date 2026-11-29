@@ -272,6 +272,11 @@ pub struct AxisManeuverState {
     pub blink_hold_timer: f32,
     pub blink_aiming: bool,
     pub blink_aim_offset: Vec2,
+    /// The blink button was let go, and the blink it asks for is owed: a
+    /// short blink waits until the hold has run `blink_min_preparation`.
+    pub blink_release_pending: bool,
+    /// The short blink's direction, taken from the stick at the release.
+    pub blink_pending_dir: Vec2,
     pub blink_grace_timer: f32,
     /// Seconds the body's side speed stays the MOVE's: while positive the
     /// spine neither steers nor brakes it, exactly as for an accepted roll.
@@ -523,6 +528,8 @@ impl Default for AxisManeuverState {
             blink_hold_timer: 0.0,
             blink_aiming: false,
             blink_aim_offset: Vec2::new(BLINK_DISTANCE, 0.0),
+            blink_release_pending: false,
+            blink_pending_dir: Vec2::ZERO,
             blink_grace_timer: 0.0,
             held_velocity_timer: 0.0,
             dodge_roll_timer: 0.0,

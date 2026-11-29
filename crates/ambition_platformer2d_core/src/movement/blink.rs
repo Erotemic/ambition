@@ -59,6 +59,7 @@ pub fn complete_blink_clusters(
     state.blink_hold_active = false;
     state.blink_hold_timer = 0.0;
     state.blink_aiming = false;
+    state.blink_release_pending = false;
     state.blink_aim_offset = frame.side() * (tuning.abilities.blink_distance * kinematics.facing);
     let op = if precision {
         MovementOp::PrecisionBlink

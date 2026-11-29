@@ -109,6 +109,8 @@ axis_fields!(crate::AxisManeuverState {
     blink_hold_timer,
     blink_aiming,
     blink_aim_offset,
+    blink_release_pending,
+    blink_pending_dir,
     blink_grace_timer,
     held_velocity_timer,
     dodge_roll_timer,

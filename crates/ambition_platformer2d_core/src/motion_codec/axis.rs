@@ -284,6 +284,7 @@ axis_fields!(crate::TraversalAbilityTuning {
     precision_blink_distance,
     precision_blink_aim_speed,
     blink_hold_threshold,
+    blink_min_preparation,
     blink_cooldown,
     blink_grace_time,
     blink_max_downward_speed,

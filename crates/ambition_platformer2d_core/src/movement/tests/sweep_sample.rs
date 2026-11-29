@@ -117,6 +117,8 @@ fn a_control_phase_blink_is_never_path() {
         1.0 / 60.0,
         TEST_TUNING,
     );
+    // The hold has had its least preparation, so the release blinks at once.
+    scratch.axis_mut().blink_hold_timer = TEST_TUNING.blink_min_preparation;
     let events = update_player_control_with_tuning_scratch(
         &world,
         &mut scratch,

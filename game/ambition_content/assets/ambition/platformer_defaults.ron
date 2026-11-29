@@ -37,6 +37,7 @@
         precision_blink_distance: 430.0,
         precision_blink_aim_speed: 1650.0,
         blink_hold_threshold: 0.100,
+        blink_min_preparation: 0.050,
         blink_cooldown: 0.180,
         blink_grace_time: 0.090,
         blink_max_downward_speed: 55.0,

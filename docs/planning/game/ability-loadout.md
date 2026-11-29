@@ -246,10 +246,16 @@ tests (bounce, one-way landing, strike rules).
    precision threshold (`blink_hold_threshold`, today 0.1 s) asks for the
    standard short blink, which is today's directional blink (along the
    stick, or forward); holding past the threshold aims, and the release
-   executes the aimed blink. Open: the short blink gets a minimum
-   preparation time, tuned apart from the threshold; preparation, aiming,
-   interruption and release are rollback state; the preparation is visible;
-   tune both times in play.
+   executes the aimed blink. **Built 2026-11-29:** a release is kept with
+   the stick's direction (`blink_release_pending`, `blink_pending_dir`), and
+   the blink comes once the hold has had `blink_min_preparation` (0.05 s, in
+   `platformer_defaults.ron`, tuned apart from the 0.1 s threshold). A new
+   press does not restart an owed blink. Losing the ability ends it, and a
+   pending release is not cancelled as a dropped hold. The fields are
+   rollback state (schema 556). The preparation shows through the existing
+   `blink_telegraph` fact, which draws the body's `blink_out` row and asks
+   for the hold slow, so a tap now shows it for three ticks. Open: tune both
+   times in play.
 3. **Tiers (the fact done 2026-11-14).** The level is the bag's count of the
    ability: an item's `levels` (in `items.ron`) are the rows worn at levels
    2 and up, each in the `wears` row's exclusive slot, and `stack` holds the

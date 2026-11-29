@@ -4099,6 +4099,11 @@
             )),
             max_health: Some(7),
             tags: ["enemy", "goblin", "forest", "spear"],
+            barks: (
+                hall: ["Point goes in the other fellow. That's the whole drill.", "Longest stick in the woods, this."],
+                on_hit: ["Oi!", "Not the face!"],
+                provoked: ["Stick 'em!"],
+            ),
         ),
         "npc_lab_raider": (
             display_name: "Raider",
@@ -17749,6 +17754,11 @@
             max_health: Some(3),
             tags: ["enemy", "fantasy", "monster", "spider", "arachnid"],
             cast: (importance: Background, roles: {"encounter": ["mob"]}),
+            barks: (
+                hall: ["*eight legs, all of them patient*", "*it has been counting your steps. It has more.*"],
+                on_hit: ["*a dry hiss*"],
+                idle: ["*silk ticks against stone*"],
+            ),
         ),
         "giant_rat": (
             sprite_tuning: Some((collision_scale: 1.0, frame_sample_inset: 1)),
@@ -17775,6 +17785,11 @@
             max_health: Some(2),
             tags: ["enemy", "fantasy", "monster", "rat", "rodent", "quadruped"],
             cast: (importance: Background, roles: {"encounter": ["mob"]}),
+            barks: (
+                hall: ["*it sniffs the pedestal for crumbs and finds the plaque instead*", "*whiskers first, then the rest of it*"],
+                on_hit: ["*a sharp squeak*"],
+                idle: ["*claws skitter*"],
+            ),
         ),
         "plague_rat": (
             sprite_tuning: Some((collision_scale: 1.0, frame_sample_inset: 1)),
@@ -17801,6 +17816,11 @@
             max_health: Some(5),
             tags: ["enemy", "fantasy", "monster", "rat", "rodent", "quadruped", "plague"],
             cast: (importance: Background, roles: {"encounter": ["mob"]}),
+            barks: (
+                hall: ["*its fur moves a little after it does*", "*even the flies keep a respectful distance*"],
+                on_hit: ["*a rattling squeal*"],
+                idle: ["*a wet wheeze*"],
+            ),
         ),
         "imp": (
             sprite_tuning: Some((collision_scale: 1.0, frame_sample_inset: 1)),
@@ -17826,6 +17846,11 @@
             max_health: Some(2),
             tags: ["enemy", "fantasy", "monster", "imp", "winged"],
             cast: (importance: Background, roles: {"encounter": ["mob"]}),
+            barks: (
+                hall: ["*it pockets the nearest small thing, then looks innocent*", "*a giggle, and a smell of struck matches*"],
+                on_hit: ["*a hiss of sparks*"],
+                idle: ["*wings buzz*"],
+            ),
         ),
         "greater_imp": (
             sprite_tuning: Some((collision_scale: 1.0, frame_sample_inset: 1)),
@@ -17851,6 +17876,11 @@
             max_health: Some(6),
             tags: ["enemy", "fantasy", "monster", "imp", "winged"],
             cast: (importance: Background, roles: {"encounter": ["mob"]}),
+            barks: (
+                hall: ["*it watches the little imps the way a foreman watches apprentices*", "*the air around it is two degrees too warm*"],
+                on_hit: ["*a furnace cough*"],
+                idle: ["*embers drift off its wings*"],
+            ),
         ),
         "manticore": (
             sprite_tuning: Some((collision_scale: 1.0, frame_sample_inset: 1)),
@@ -17875,6 +17905,11 @@
             max_health: Some(9),
             tags: ["enemy", "fantasy", "monster", "manticore", "quadruped", "winged"],
             cast: (importance: Background, roles: {"encounter": ["mob"]}),
+            barks: (
+                hall: ["*a lion's patience, a scorpion's opinion*", "*the tail spines click, one by one, like someone counting change*"],
+                on_hit: ["*a roar with a buzz under it*"],
+                idle: ["*spines rattle*"],
+            ),
         ),
         "treant": (
             sprite_tuning: Some((collision_scale: 1.0, frame_sample_inset: 1)),
@@ -17901,6 +17936,11 @@
             mass: Some(6.0),
             tags: ["enemy", "fantasy", "monster", "treant", "plant", "wood", "multileg", "rooted"],
             cast: (importance: Background, roles: {"encounter": ["mob"]}),
+            barks: (
+                hall: ["*it creaks, slowly, the way a sentence would if it took a season*", "*a bird has nested in it. It has decided not to mind.*"],
+                on_hit: ["*green wood cracks*"],
+                idle: ["*leaves rustle with no wind*"],
+            ),
         ),
         "gargoyle": (
             sprite_tuning: Some((collision_scale: 1.0, frame_sample_inset: 1)),
@@ -17927,6 +17967,11 @@
             mass: Some(4.5),
             tags: ["enemy", "fantasy", "monster", "gargoyle", "stone", "winged"],
             cast: (importance: Background, roles: {"encounter": ["mob"]}),
+            barks: (
+                hall: ["*it was a drainpipe once. It remembers every storm.*", "*as still as the roof it came off*"],
+                on_hit: ["*chips of granite skitter*"],
+                idle: ["*stone grinds on stone*"],
+            ),
         ),
         // Earth elemental: a rocky bruiser with moss seams and blunt fists.
         "earth_elemental": (

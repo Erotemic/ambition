@@ -412,10 +412,10 @@ mod tests {
         assert!(
             matches!(
                 brute,
-                Some(ambition_characters::brain::MeleeActionSpec::Swipe(swing))
-                    if swing.damage == 2 && swing.reach_px == 44.0
+                Some(ambition_characters::brain::MeleeActionSpec::Slam(slam))
+                    if slam.damage == 2 && slam.reach_px == 44.0 && slam.armored
             ),
-            "the brute swings its hammer, not the striker's swipe: {brute:?}"
+            "the brute brings its maul down (`goblin_brute_maul`), not the striker's swipe: {brute:?}"
         );
         // The giant's fists are drawn at the giant's scale: the fist row names
         // the giant's, it does not restate the number.

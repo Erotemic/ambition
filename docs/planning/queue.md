@@ -1496,6 +1496,27 @@ a working Python env.
   - The walk helper re-chooses an exit's place when the one it chose in the
     air has no route from where the body stands.
   The keys-and-wheels walk passes.
+
+**New-content reds (found 2026-11-28 by a full `app_it` run that timed out
+at 2 h after 1155 tests; fixed the same day):**
+- Art: the barrow appliance creatures, gargoyle, manticore (and its
+  spine), treant, the goblin raider sheet `npc_lab_raider` wears, and the
+  `household_*` props had never been published on this VM. Both
+  submodule checkouts were behind their pins; at the pins the targets exist
+  and were published.
+- Nine new fantasy creatures could say nothing (`every_character_says_something`);
+  each has hall, hit and idle barks now (the goblin spearman speaks).
+- `a_row_that_states_its_body_is_built_with_that_body` expected the brute's
+  old swipe; it brings down `goblin_brute_maul` (a slam) since `8a91e4dae`.
+- The sauce and deep-dream shaders were served only when the app had
+  meshes, so the shader-served test's app never saw them; they are served
+  wherever there are assets.
+- The barrow vacuum's suction is a third push move. The push population
+  test lists it, and says the `displacement_value` band was not measured
+  with it (BRAIN: measure, or confirm the vacuum's brain never scores it).
+- `check_ldtk_uid_leak.py`: three worlds reclaimed (map `7cad5bf`); what
+  allocates the leaked uids is not yet found.
+- The 677 tests the timed-out run did not reach have not been run.
 - Three talk tests read choices the dialogue pass `845a32f8d` reworded
   (Bess, Ollie Lumen, the void curator); they now read the new lines. No
   other test names a choice that pass removed.

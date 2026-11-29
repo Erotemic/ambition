@@ -27,7 +27,7 @@
 use crate::common::{base, fixed_60hz_room_sim};
 use ambition_platformer2d::actor::{ActorConfig, ActorPolicy};
 use ambition_platformer2d::characters::brain::{Brain, StateMachineCfg};
-use ambition_platformer2d::characters::actor::CharacterForm;
+use ambition_platformer2d::characters::actor::{BodyHealth, CharacterForm, Invulnerability};
 use ambition_platformer2d::combat::components::ActorDisposition;
 use ambition_platformer2d::platformer::markers::PrimaryPlayerOnly;
 use ambition_platformer2d::platformer::sim_id::SimId;
@@ -96,6 +96,10 @@ fn every_hall_body_is_provoked_into_its_policy_or_stays_peaceful() {
         ambition_platformer2d::platformer::lifecycle::LiveBodyId::of_entity(sim.world(), player).expect("the primary body has a SimId")
     };
     for (entity, ..) in &bodies {
+        // Keep every actor alive while the challenges change its policy.
+        if let Some(mut health) = sim.world_mut().get_mut::<BodyHealth>(*entity) {
+            health.health.invulnerable.set(Invulnerability::SCRIPTED, true);
+        }
         let target = ambition_platformer2d::platformer::lifecycle::LiveBodyId::of_entity(sim.world(), *entity).expect("a placed body has a SimId");
         sim.world_mut()
             .write_message(ambition_platformer2d::actors::body::ChallengeRequested {

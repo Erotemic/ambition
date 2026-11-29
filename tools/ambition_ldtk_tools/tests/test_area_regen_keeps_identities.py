@@ -81,6 +81,29 @@ def test_a_regen_keeps_each_unmoved_entity_and_names_a_new_one_anew():
     assert (project["levels"][0]["iid"], project["levels"][0]["uid"]) == level_before
 
 
+def test_a_moved_entity_keeps_its_iid_when_the_spec_names_its_identity_field():
+    project = _project()
+    project["defs"]["entities"][0]["fieldDefs"] = [
+        {"identifier": "character_id", "uid": 33, "__type": "String", "type": "F_String"},
+    ]
+
+    def marker(character, x):
+        return {"type": "Marker", "px": [x, 16], "fields": {"character_id": character}}
+
+    spec = _spec()
+    spec["entity_identity_fields"] = {"Marker": "character_id"}
+    spec["entities"] = [marker("first", 16), marker("second", 48)]
+    _create(project, spec, replace=False)
+    before = _entity_iids(project)
+
+    spec["entities"] = [marker("third", 16), marker("first", 48), marker("second", 80)]
+    _create(project, spec, replace=True)
+    after = _entity_iids(project)
+    assert after[(48, 16)] == before[(16, 16)]
+    assert after[(80, 16)] == before[(48, 16)]
+    assert after[(16, 16)] not in before.values()
+
+
 def test_a_built_camera_zone_is_on_its_policy_layer_and_keeps_its_iid():
     project = _project()
     project["defs"]["layers"].append(

@@ -332,6 +332,12 @@ the pass. A gargoyle and manticore hold separate terraces on the descent.
 The Treant fights on the flat road at the Old Watch. The royal tomb reward is
 independent of the High Road.
 
+Scout can meet faeries at the millstream, in the woods, and in the storm
+shelter. A gnome lives in Hobford. A tinker and a forager live in Brackenford.
+Centaur archers watch the millstream and the Workshop Ridge. Minotaurs live
+in Hobford and Brackenford. These residents talk to Scout and defend
+themselves when provoked.
+
 ### Choices
 
 From the lane the player can, in any order or not at all: talk to Alice and

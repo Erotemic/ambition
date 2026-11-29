@@ -1877,6 +1877,7 @@
         "centaur": (
             sprite_tuning: Some((collision_scale: 1.0, frame_sample_inset: 1)),
             display_name: "Woodland Centaur",
+            hall_dialogue_id: Some("fantasy_millstream_centaur"),
             manifest: "sprites/centaur_spritesheet.ron",
             tier: MainHall,
             body_kind: Standard,
@@ -1896,6 +1897,7 @@
         "centaur_ranger": (
             sprite_tuning: Some((collision_scale: 1.0, frame_sample_inset: 1)),
             display_name: "Trail Centaur",
+            hall_dialogue_id: Some("fantasy_ridge_centaur"),
             manifest: "sprites/centaur_ranger_spritesheet.ron",
             tier: MainHall,
             body_kind: Standard,
@@ -1915,6 +1917,7 @@
         "minotaur": (
             sprite_tuning: Some((collision_scale: 1.0, frame_sample_inset: 1)),
             display_name: "Minotaur",
+            hall_dialogue_id: Some("fantasy_brackenford_minotaur"),
             manifest: "sprites/minotaur_spritesheet.ron",
             tier: MainHall,
             body_kind: Standard,
@@ -1933,6 +1936,7 @@
         "minotaur_ash": (
             sprite_tuning: Some((collision_scale: 1.0, frame_sample_inset: 1)),
             display_name: "Ash Minotaur",
+            hall_dialogue_id: Some("fantasy_hobford_minotaur"),
             manifest: "sprites/minotaur_ash_spritesheet.ron",
             tier: MainHall,
             body_kind: Standard,
@@ -4233,6 +4237,7 @@
         "npc_goblin_forest_spear": (
             sprite_tuning: Some((collision_scale: 2.1, frame_sample_inset: 1)),
             display_name: "Goblin Spearman",
+            hall_dialogue_id: Some("hall_forest_spearman"),
             manifest: "sprites/goblin_forest_spear_spritesheet.ron",
             tier: MainHall,
             body_kind: Standard,
@@ -18028,6 +18033,7 @@
         "giant_spider": (
             sprite_tuning: Some((collision_scale: 1.0, frame_sample_inset: 1)),
             display_name: "Giant Spider",
+            hall_dialogue_id: Some("hall_giant_spider"),
             manifest: "sprites/giant_spider_spritesheet.ron",
             tier: MainHall,
             body_kind: Standard,
@@ -18054,6 +18060,7 @@
         "giant_rat": (
             sprite_tuning: Some((collision_scale: 1.0, frame_sample_inset: 1)),
             display_name: "Giant Rat",
+            hall_dialogue_id: Some("hall_giant_rat"),
             manifest: "sprites/giant_rat_spritesheet.ron",
             tier: MainHall,
             body_kind: Standard,
@@ -18080,6 +18087,7 @@
         "plague_rat": (
             sprite_tuning: Some((collision_scale: 1.0, frame_sample_inset: 1)),
             display_name: "Plague Rat",
+            hall_dialogue_id: Some("hall_plague_rat"),
             manifest: "sprites/plague_rat_spritesheet.ron",
             tier: MainHall,
             body_kind: Standard,
@@ -18106,6 +18114,7 @@
         "imp": (
             sprite_tuning: Some((collision_scale: 1.0, frame_sample_inset: 1)),
             display_name: "Imp",
+            hall_dialogue_id: Some("hall_imp"),
             manifest: "sprites/imp_spritesheet.ron",
             tier: MainHall,
             body_kind: Floating,
@@ -18131,6 +18140,7 @@
         "greater_imp": (
             sprite_tuning: Some((collision_scale: 1.0, frame_sample_inset: 1)),
             display_name: "Greater Imp",
+            hall_dialogue_id: Some("hall_greater_imp"),
             manifest: "sprites/greater_imp_spritesheet.ron",
             tier: MainHall,
             body_kind: Floating,
@@ -18156,6 +18166,7 @@
         "manticore": (
             sprite_tuning: Some((collision_scale: 1.0, frame_sample_inset: 1)),
             display_name: "Manticore",
+            hall_dialogue_id: Some("hall_manticore"),
             manifest: "sprites/manticore_spritesheet.ron",
             tier: MainHall,
             body_kind: Standard,
@@ -18180,6 +18191,7 @@
         "treant": (
             sprite_tuning: Some((collision_scale: 1.0, frame_sample_inset: 1)),
             display_name: "Treant",
+            hall_dialogue_id: Some("hall_treant"),
             manifest: "sprites/treant_spritesheet.ron",
             tier: MainHall,
             body_kind: Standard,
@@ -18206,6 +18218,7 @@
         "gargoyle": (
             sprite_tuning: Some((collision_scale: 1.0, frame_sample_inset: 1)),
             display_name: "Gargoyle",
+            hall_dialogue_id: Some("hall_gargoyle"),
             manifest: "sprites/gargoyle_spritesheet.ron",
             tier: MainHall,
             body_kind: Standard,

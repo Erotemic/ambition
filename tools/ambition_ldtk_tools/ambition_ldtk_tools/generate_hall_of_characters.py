@@ -588,6 +588,7 @@ def build_spec(
         # def is registered in sandbox.ldtk (cloned into this file on a fresh
         # scaffold) via `ambition_ldtk_tools level add-field-def`.
         "gallery": True,
+        "entity_identity_fields": {"NpcSpawn": "character_id"},
         # No `connect_to`: the hub-side door (`hall_of_characters_door` in
         # central_hub_main) is permanent hand-authored content in sandbox.ldtk.
         # The hall's own `hall_of_characters_entry` zone (authored above in

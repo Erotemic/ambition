@@ -769,3 +769,15 @@ greater_imp
 npc_goblin_forest_spear
 manticore
 treant
+
+[Woodland residents]
+faerie
+faerie_trail
+faerie_neutral
+gnome
+gnome_tinker
+gnome_forager
+centaur
+centaur_ranger
+minotaur
+minotaur_ash

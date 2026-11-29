@@ -25,6 +25,7 @@ from pathlib import Path
 PKG_DIR = Path(__file__).resolve().parent
 
 from ambition_ldtk_tools.area.spec import load_spec
+from ambition_ldtk_tools.ldtk.fields import entity_field_value
 from ambition_ldtk_tools.ldtk.transaction import LdtkTransaction
 from ambition_ldtk_tools.area.plan import (
     AddReciprocalLoadingZonesOp,
@@ -1549,12 +1550,19 @@ def list_free_spots(project: dict, target_room: str) -> int:
     return 0
 
 
-def carry_identities(project: dict, old: dict, new: dict, next_uid_before: int) -> None:
+def carry_identities(
+    project: dict,
+    old: dict,
+    new: dict,
+    next_uid_before: int,
+    identity_fields: dict[str, str] | None = None,
+) -> None:
     """Give a rebuilt level the identities of the level it replaces.
 
     A regenerated level is the same level: its iid, uid and editor seed, each
     layer's iid, and each entity's iid stay as they were. An entity is the
-    same entity when its type and position are the same. The runtime uses an
+    same entity when its type and position are the same, or when its type and
+    the identity field in the spec are the same. The runtime uses an
     entity's iid as its id when it has no `id` field, so a fresh iid loses
     the state saved against the old one, and another level's reference to an
     old iid points at nothing. Only an entity with no match keeps its new iid.
@@ -1566,13 +1574,23 @@ def carry_identities(project: dict, old: dict, new: dict, next_uid_before: int) 
     new["iid"] = old["iid"]
     new["uid"] = old["uid"]
     old_layers = {layer.get("__identifier"): layer for layer in old.get("layerInstances") or []}
+    identity_fields = identity_fields or {}
+
+    def entity_key(entity: dict) -> tuple:
+        kind = entity.get("__identifier")
+        field = identity_fields.get(kind)
+        if field:
+            identity = entity_field_value(entity, field)
+            if isinstance(identity, str) and identity:
+                return kind, field, identity
+        return kind, tuple(entity.get("px") or ())
+
     # An entity is matched over the whole level: one that moves to another
     # layer (the policy layer of its type) is still the same entity.
     old_entities: dict[tuple, list[str]] = {}
     for previous in old.get("layerInstances") or []:
         for entity in previous.get("entityInstances") or []:
-            key = (entity.get("__identifier"), tuple(entity.get("px") or ()))
-            old_entities.setdefault(key, []).append(entity["iid"])
+            old_entities.setdefault(entity_key(entity), []).append(entity["iid"])
     for layer in new.get("layerInstances") or []:
         layer["levelId"] = old["uid"]
         previous = old_layers.get(layer.get("__identifier"))
@@ -1582,7 +1600,7 @@ def carry_identities(project: dict, old: dict, new: dict, next_uid_before: int) 
             if "seed" in previous:
                 layer["seed"] = previous["seed"]
         for entity in layer.get("entityInstances") or []:
-            key = (entity.get("__identifier"), tuple(entity.get("px") or ()))
+            key = entity_key(entity)
             if old_entities.get(key):
                 carried = old_entities[key].pop(0)
                 iid_map[entity["iid"]] = carried
@@ -1666,7 +1684,10 @@ def compile_area_create_plan(
     reciprocal_summaries: list[str] = []
 
     if existing_index is not None:
-        carry_identities(project, project["levels"][existing_index], level, next_uid_before)
+        carry_identities(
+            project, project["levels"][existing_index], level, next_uid_before,
+            spec.get("entity_identity_fields"),
+        )
         plan.add_op(ReplaceExistingLevelOp(existing_index))
     plan.add_op(AppendGeneratedLevelOp(level=level, area_id=str(spec["id"]), index=existing_index))
     if spec.get("connect_to"):

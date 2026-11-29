@@ -40,3 +40,117 @@ Sir Cumference: The wizard and I have been comparing spells. He gets quite cross
     Sir Cumference: We practise a little way apart.
 -> Good luck on the road.
 ===
+
+title: fantasy_woodland_faerie
+---
+<<present_speaker "faerie">>
+Faerie: Bob ties red thread around the branches he's measured. The jays keep moving it. I haven't told him which jays.
+===
+
+title: fantasy_shelter_faerie
+---
+<<present_speaker "faerie_trail">>
+Trail Faerie: When the cloud comes down, wait by a wall where the wind can't take you. Even with wings, I wait.
+===
+
+title: fantasy_stream_faerie
+---
+<<present_speaker "faerie_neutral">>
+Neutral Faerie: The miller says the wheel keeps time. The river takes that as a suggestion.
+===
+
+title: fantasy_hobford_gnome
+---
+<<present_speaker "gnome">>
+Gnome: The miller owes me a bag of flour. He says it's small enough to carry, which means he's never carried it.
+===
+
+title: fantasy_tinker_gnome
+---
+<<present_speaker "gnome_tinker">>
+Tinker Gnome: Tom sends me anything that rattles. Usually it's an iron hoop he dropped inside a barrel.
+===
+
+title: fantasy_forager_gnome
+---
+<<present_speaker "gnome_forager">>
+Forager Gnome: Nell says she'll buy any herbs I bring. She never said they'd all fit on her table.
+===
+
+title: fantasy_millstream_centaur
+---
+<<present_speaker "centaur">>
+Woodland Centaur: The miller keeps asking if I'll carry flour across the stepping stones. Four feet doesn't make me a cart.
+===
+
+title: fantasy_ridge_centaur
+---
+<<present_speaker "centaur_ranger">>
+Trail Centaur: Mara marks the trail with small cairns. If the wind knocks one down, look for the next one before you leave the road.
+===
+
+title: fantasy_brackenford_minotaur
+---
+<<present_speaker "minotaur">>
+Minotaur: Tom hired me to roll barrels. I still have to ask him for help with the little ones. They fit under the shelves.
+===
+
+title: fantasy_hobford_minotaur
+---
+<<present_speaker "minotaur_ash">>
+Ash Minotaur: I put a new lintel in at the Plough. The innkeeper asked why it had to go so high. Then he saw the old one.
+===
+
+title: hall_gargoyle
+---
+<<present_speaker "gargoyle">>
+The gargoyle digs its claws into the stone.
+===
+
+title: hall_giant_rat
+---
+<<present_speaker "giant_rat">>
+The rat lifts its nose and sniffs the air.
+===
+
+title: hall_plague_rat
+---
+<<present_speaker "plague_rat">>
+The rat bares stained teeth and takes a step back.
+===
+
+title: hall_giant_spider
+---
+<<present_speaker "giant_spider">>
+The spider tests a strand of silk with one foot.
+===
+
+title: hall_imp
+---
+<<present_speaker "imp">>
+The imp strikes a spark between its claws and blows it out.
+===
+
+title: hall_greater_imp
+---
+<<present_speaker "greater_imp">>
+The greater imp folds its wings and watches Scout's hands.
+===
+
+title: hall_forest_spearman
+---
+<<present_speaker "npc_goblin_forest_spear">>
+Forest Spearman: It's a spear. If I need a walking stick, I'll cut another branch.
+===
+
+title: hall_manticore
+---
+<<present_speaker "manticore">>
+The manticore curls its tail and keeps one eye on Scout.
+===
+
+title: hall_treant
+---
+<<present_speaker "treant">>
+The treant shifts its feet. Dry leaves drop from its branches.
+===

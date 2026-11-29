@@ -1,0 +1,36 @@
+// The pointer freezes a visual address during startup, then strikes a small
+// body-relative volume at the authored cursor tip. Not a world-position lock.
+// The render's body center is (104.5,111.5) at native scale; the tip is
+// (161.14,105.77). Standing height is 43 px, matching the authored body box.
+// Root the stance, lock playback facing, and omit the generic sword-slash VFX.
+(
+    schema_version: 1,
+    entities: [(
+        id: "dangling_pointer",
+        contracts: (
+            body: None,
+            hurtboxes: None,
+            presentation: None,
+            moveset: Some((
+                verbs: {"attack": "stale_address_sting"},
+                moves: [(
+                    id: "stale_address_sting",
+                    display_name: Some("Stale Address Sting"),
+                    clip: (clip: "attack_side", fallbacks: ["idle"]),
+                    duration_s: 1.5,
+                    windows: [
+                        (start_s: 0.0, end_s: 0.7, tag: Startup, volumes: [], motion_scale: 0.0),
+                        (start_s: 0.7, end_s: 0.85, tag: Active, motion_scale: 0.0, volumes: [(
+                            shape: Circle(offset: (57.0, -5.5), radius: 11.0),
+                            damage: 2, knockback: 120.0,
+                            knockback_growth: Some(0.0),
+                        )]),
+                        (start_s: 0.85, end_s: 1.5, tag: Recovery, volumes: [], motion_scale: 0.0),
+                    ],
+                    events: [],
+                    gates: (grounded: Some(true), roots_steering: true, stops_at_ledge: true),
+                )],
+            )),
+        ),
+    )],
+)

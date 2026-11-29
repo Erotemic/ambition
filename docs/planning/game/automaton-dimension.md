@@ -1,6 +1,6 @@
 # The Automaton dimension: clockwork and cells (started 2026-11-25)
 
-**State:** BEGUN. Four rooms, three biomes, two new residents, Busy Beaver
+**State:** BEGUN. Four rooms, three biomes, three new residents, Busy Beaver
 redrawn as an automaton, one enemy, glider lifts, the gate, and the
 Perfect Cellular Automaton's arena with its fight music are in the game.
 What is under "Next" is not built.
@@ -28,7 +28,7 @@ machine, the busy beaver that writes the most ones before it halts.
 | gate address | `CELLS`, in the Works (`data/gate_network.ron`, posted `LEGAL`) |
 | generator | `game/ambition_map_assets/ambition_content/generators/automaton/make_specs.py` |
 | dialogue | `dialogue/sandbox/automaton.yarn`; the Hall's nodes in `hall.yarn` |
-| art | renderer `backgrounds/automaton.py`, `targets/props/automaton_props.py`, `targets/characters/automaton_residents.py`, `targets/characters/life_spaceship.py`; Busy Beaver's redesign in `targets/characters/busy_beaver.py` |
+| art | renderer `backgrounds/automaton.py`, `targets/props/automaton_props.py`, `targets/characters/automaton_residents.py`, `targets/characters/automaton_cafe_keeper.py`, `targets/characters/life_spaceship.py`; Busy Beaver's redesign in `targets/characters/busy_beaver.py` |
 | music | `busy_beaver` in every room (Jon, 2026-11-25: "busy beaver should be the main theme"); the PCA's fight is `glider_gun` (`dev/compose_glider_gun.py` in the music renderer) |
 
 ## The shape of it
@@ -41,7 +41,7 @@ machine, the busy beaver that writes the most ones before it halts.
 ```
 
 - **The Works** (`automaton_works`): the gate CELLS; the Escapement Cafe,
-  its gear sign and its tables; the water wheel; Busy Beaver at the stair of
+  its gear sign, tables and keeper Tilda; the water wheel; Busy Beaver at the stair of
   blocks he is building (64 a step) up to a chest; the clock tower, whose
   door is the Tape Room's. An inspection balcony connects the top block to
   a ladder beside the tower.
@@ -76,6 +76,7 @@ machine, the busy beaver that writes the most ones before it halts.
 | Id | Name | Where | Note |
 | --- | --- | --- | --- |
 | `npc_busy_beaver` | Busy Beaver | the Works | Redrawn to his automaton sheet: beacon, cell grid, panel tail. Still the foreman of Math Town's dam; here he builds. |
+| `npc_automaton_cafe_keeper` | Tilda | the Works | Keeps the Escapement Cafe. Patient, practical, and keeps one wall clock seven seconds slow. |
 | `npc_automaton_neighbour_moore` | Neighbour Moore | the Life field | Knows his eight neighbours (the Moore neighbourhood) and minds the block, which never changes. |
 | `npc_automaton_head` | The Head | the Tape Room | The read/write head of the Busy Beaver's machine: reads, writes, moves one cell, changes state. That is the whole of its education. |
 | `perfect_cellular_automaton` | Perfect Cell-ular Automaton | the Cell-ular Arena | Built the arena on the field its kind comes from; challenge it in the ring. Also still in the hub basement's Perfect Cell-ular Arena and the Hall. |

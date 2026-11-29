@@ -94,6 +94,7 @@ fn every_migrated_fighter_the_game_builds_swings_its_file_s_numbers() {
             | "one_armed_bandit"
             | "multi_armed_bandit"
             | "stereotyping"
+            | "dangling_pointer"
             | "barrow_vacuum"
             | "barrow_blender"
             | "barrow_hair_dryer"

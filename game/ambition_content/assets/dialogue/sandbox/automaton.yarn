@@ -130,3 +130,37 @@ title: automaton_imperfect
     Imperfect Cellular Automaton: Somebody has to cheer for the challengers. The stands won't. They're all on the rule's side.
 -> ‹go›
 ===
+
+title: automaton_cafe_keeper
+---
+<<present_speaker "npc_automaton_cafe_keeper">>
+<<if verdict("world.flag_set", "automaton_cafe_keeper_met") == "satisfied">>
+    Tilda: Welcome back. Same table, or shall I find you a quieter one?
+<<elseif verdict("world.flag_set", "automaton_cafe_keeper_met") == "not_satisfied">>
+    <<command "world.set_flag" "automaton_cafe_keeper_met" true>>
+    Tilda: Come in. The kettle is warm, and nothing here is on a deadline.
+<<else>>
+    <<stop>>
+<<endif>>
+<<jump automaton_cafe_keeper__topics>>
+===
+title: automaton_cafe_keeper__topics
+---
+-> What is an escapement?
+    Tilda: It lets a wound spring release its energy one tooth at a time. A little pause between each movement.
+    Tilda: I like that part. The pause.
+    <<jump automaton_cafe_keeper__topics>>
+-> What do you serve?
+    Tilda: Tea, coffee, and hot water for anyone who needs to think. I can make a few things with the kettle, but I am not a chemist.
+    <<jump automaton_cafe_keeper__topics>>
+-> Why is that clock slow?
+    Tilda: Seven seconds. I keep it that way. It is the only clock here that gives anyone extra time.
+    <<jump automaton_cafe_keeper__topics>>
+-> Do you know Busy Beaver?
+    Tilda: He orders tea, carries it to the stair, and forgets it while he adds another block. I leave it there until he remembers.
+    <<jump automaton_cafe_keeper__topics>>
+-> What do you do when the cafe is empty?
+    Tilda: I wind the wall clocks. Then I leave one a little behind. A room where every clock agrees is a dull place to sit.
+    <<jump automaton_cafe_keeper__topics>>
+-> ‹go›
+===

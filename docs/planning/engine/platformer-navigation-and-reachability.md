@@ -498,12 +498,16 @@ selection. Express it as navigation policy instead of visual fill.
 
 This is the concrete geometry customer for E4's existing distinction between
 unsupported, incomplete and no route. Keep that distinction through
-[`advise_navigation`](../../../crates/ambition_platformer2d_actor/src/body/navigation.rs):
-it currently turns a missing target surface into `ErrandSight::NoRoute`.
+[`advise_navigation`](../../../crates/ambition_platformer2d_actor/src/body/navigation.rs).
+*Rechecked 2026-11-29:* since `a82dd1a95` (2026-11-25), a feet point or
+target with no prepared surface answers `Waiting(RouteWait::Unsupported)`,
+in `TaskPlace::sight` and in `NavGraph::next`, not `NoRoute`.
 [`settle_errands`](../../../crates/ambition_platformer2d_actor/src/body/errand.rs)
 and [`settle_visits`](../../../crates/ambition_platformer2d_actor/src/body/visit.rs)
-make that terminal. `NavGraph::next` also calls a missing goal
-`Unreachable`.
+keep a waiting answer pending; only `NoRoute` and `ExecutionFailed` are
+terminal. The fourth witness row below therefore holds in the source. When
+this audit was written, the missing surface read as `NoRoute`, and
+`NavGraph::next` called it `Unreachable`.
 
 **Local routes.** Autoplay uses the standing map when both endpoints resolve
 to one surface. For two surfaces it measures links between them in

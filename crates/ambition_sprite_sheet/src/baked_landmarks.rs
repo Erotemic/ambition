@@ -140,8 +140,9 @@ pub fn landmark_tracks(landmark: Landmark) -> &'static [&'static str] {
     LANDMARK_TRACKS[landmark.slot()]
 }
 
-/// The semantic table of one embedded table.
-pub fn landmark_table(baked: BakedLandmarks) -> BodyLandmarkTable {
+/// The semantic table of one embedded table. `loops` says whether a row goes
+/// round, the animator's rule for it, so the table and the art keep one time.
+pub fn landmark_table(baked: BakedLandmarks, loops: impl Fn(&str) -> bool) -> BodyLandmarkTable {
     let boxes = baked
         .boxes
         .into_iter()
@@ -167,9 +168,7 @@ pub fn landmark_table(baked: BakedLandmarks) -> BodyLandmarkTable {
                     .into_iter()
                     .map(|frame| -> LandmarkFrame { frame.map(|point| point.map(|(x, y)| Vec2::new(x, y))) })
                     .collect();
-                // The loop statement is the animator's own rule for the row,
-                // so the table and the art keep one time.
-                let looping = crate::character::row_loops(&name);
+                let looping = loops(&name);
                 (
                     name,
                     LandmarkClip {
@@ -205,7 +204,20 @@ pub fn body_landmarks(content: &crate::SpriteContent, target: &str) -> Option<Ar
             .get_or_init(|| {
                 let baked: BakedLandmarks = bincode::deserialize(&tables[index].1)
                     .unwrap_or_else(|error| panic!("the embedded landmark table `{target}`: {error}"));
-                Arc::new(landmark_table(baked))
+                // The animator's rule for each row. A pose row goes round by
+                // its pose (`row_loops`, as `CharacterAnimator::advance`
+                // does); a row that is no pose is only ever asked for by name,
+                // and goes round as the rig that drew it authored
+                // (`CharacterSheetSpec::authored_loop`), else holds.
+                let rig = crate::baked_body_rigs::admitted_body_rig(content, target);
+                let loops = |name: &str| {
+                    let source = name.split_once('~').map_or(name, |(source, _)| source);
+                    if crate::character::CharacterAnim::from_name(source).is_some() {
+                        return crate::character::row_loops(name);
+                    }
+                    rig.as_ref().and_then(|rig| rig.prepared.clip(name)).is_some_and(|clip| clip.looping)
+                };
+                Arc::new(landmark_table(baked, loops))
             })
             .clone(),
     )

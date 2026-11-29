@@ -269,11 +269,15 @@ seconds still drive it. The Admiral's `tumble` loops and Scout's holds;
 last frame. A sheet with no rig keeps the fallback: a named clip holds
 unless its request loops it. Open: the published sheet and part-flipbook
 metadata still drop the rule (a renderer change and a republish), pose rows
-still use `non_looping`, and `row_loops`, which the landmark table and the
-rig probe read, still infers from the name. A `~mirrored` row takes its
-source row's rule since the same day (it read every mirrored stance as
-one-shot); the rig probe's disagreement fell from 69 clip names to 61, all
-of them the name rule against the rig's own. Launch/tumble and guard-break occurrences, the getup episode
+still use `non_looping`. A `~mirrored` row takes its source row's rule in
+`row_loops` since the same day; the rig probe's disagreement fell from 69
+clip names to 61. (Correction: that commit, 7ed2e04af, said it fixed the
+landmark table's mirrored stances, but the landmark tables hold no mirror
+rows, `sprite_tree.rs` skips them; it changed only the probe's count.) The
+landmark table then took the animator's own rule (`body_landmarks`): a pose
+row by its pose, a row that is no pose as its rig authored, else held.
+Probed: the Admiral's `tumble` and both his and Scout's `dizzy` landmark
+clips loop as the art does, and Scout's `tumble` holds, as his rig says. Launch/tumble and guard-break occurrences, the getup episode
 (ACT3) and steps 4 and 6 are open.
 
 **Built (2026-11-29), step 5's clock:** the rig's carriage blend and

@@ -48,6 +48,15 @@ history, exact obstruction response, held-pair retirement and one selected
 presentation sample. Small source-derived arithmetic fixtures support the
 cases; native acceptance and current performance evidence remain pending.
 
+The [ramp and ground-support review](engine/environmental-collision-profiles.md#native-review-2026-11-29)
+preserves the hybrid profile plan and narrows its next native work: footprint
+support recognition, live slope execution bounds, admitted grounded paths,
+consistent support eligibility and interval-aware carry. Current map extraction
+locates the Hobford dog and ramps but does not reproduce the snag. Flat zones
+retain existing rectangle/index/cache paths; a mixed-room control measures the
+remaining support-preparation cost. Data preparation and native pose admission
+precede new fighter/dog profiles. The broad ECP track remains unselected.
+
 ## Converged shapes
 
 These are implemented shapes as of their cited baselines, not irrevocable choices; re-examine the source and maintainer's updated direction before extending them.

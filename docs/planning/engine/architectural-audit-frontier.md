@@ -14,6 +14,12 @@ reconciles the later portal receipts and evaluates source-derived arithmetic.
 Its R1–R7 are bounded followthrough at existing owners, with native proofs
 still required.
 
+The [ramp/support review](environmental-collision-profiles.md#native-review-2026-11-29)
+at the same source adds extracted High Meadow map geometry and small arithmetic
+witnesses. It preserves landed SUP1, navigation cost/material-scale work and
+local collision preparation. Native reproduction of the reported dog snag
+and the new performance controls remain pending.
+
 Use this page to choose a useful review question and find its existing owner.
 The [queue](../queue.md) is the sole execution order. [Tracks](../tracks.md)
 retains unselected implementation work. A row here does not select a product,
@@ -47,6 +53,24 @@ configuration, not an isolated renderer comparison or a hardware-wide result.
 These findings already have source traces and implementation owners. They
 are no longer open-ended audit candidates. Their order here groups related
 boundaries; it does not change the queue.
+
+### Carry accepted support into motion and route execution
+
+[ECP](environmental-collision-profiles.md#native-review-2026-11-29) identifies
+current reader mismatches before new collision profiles: native full-footprint
+support versus navigation's centre-point/chord guess; an admitted long slope
+versus the live follower's six-second margin; horizontal-first motion versus
+the intended supported path; different open-line eligibility at contact and
+standing readers; and whole-tick support calls inside an admitted subinterval.
+Keep these bounded corrections independent of the later ECB/dog-pitch pilots.
+
+The useful shared boundaries are a native support place, the accepted motion
+with its clock, and prepared continuation facts tied to the source generation.
+They do not require a new terrain union, motion engine or support registry.
+The profile proposal belongs in current motion/righting admission. Existing
+flat specializations remain controls; [mixed-room locality](environmental-collision-profiles.md#flat-zones-remain-local-fast-cases)
+targets unnecessary support preparation and reuses the existing segment
+candidate filter. No speedup or specific Hobford root cause is claimed yet.
 
 ### Carry the accepted portal result to its next reader
 

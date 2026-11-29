@@ -45,7 +45,25 @@ no reader treats it differently from a solid
 (`the_soft_blink_upgrade_passes_a_moving_platform`). Do not make a solid object
 a blink wall to borrow full collision.
 
-## Environmental profile changes (ECP, proposed 2026-11-27)
+## Grounded paths and environmental profiles (ECP, reviewed 2026-11-29)
+
+[ECP's native review](environmental-collision-profiles.md#native-review-2026-11-29)
+identifies corrections for existing rectangles before any new profile:
+propose the supported lateral/height path before lateral refusal, use the same
+context-sensitive support eligibility in collision and standing queries, and
+sample/carry support over the operation's actual interval. The source-derived
+solid-ramp and ceiling-lip examples distinguish a valid grounded path from a
+horizontal cast plus final vertical correction. They still require native
+acceptance; the Hobford dog report is not yet reproduced.
+
+Publish the actual admitted path, including any real bend at a support join.
+One endpoint chord is not a substitute for that path in hazards, portal entry
+or later contact. Reuse the accepted-motion result owner below and bounded
+continuous legs only where needed. Preserve ordinary flat/one-grade paths,
+landed line/block seam behavior and the difference between landing on a
+one-way surface and boarding a branch. ECP also owns
+[local flat-zone and segment-filter controls](environmental-collision-profiles.md#flat-zones-remain-local-fast-cases);
+no new global geometry index is selected.
 
 [ECP](environmental-collision-profiles.md) proposes selectable rectangular,
 ECB and paired-support configurations. Keep the native kernel and the
@@ -66,6 +84,13 @@ representation only when a selected profile demonstrates the missing fact.
 Profile-specific queries must be implemented or explicitly unsupported
 before a live consumer uses them. Keep A2 and the selected portal work
 independent of this candidate track.
+
+The [profile pose proposal](environmental-collision-profiles.md#profile-pose-changes-stay-in-the-motion-owner)
+belongs inside the current movement candidate/righting admission. External
+pose preparation does not provide world clearance for an arbitrary new turn
+or shape. Keep actual occupied material compatible with the contact features;
+adding a central ECB foot while every legal placement is rejected by the old
+full box does not deliver a useful profile.
 
 ## New solid publication and occupied space
 
@@ -111,12 +136,13 @@ compound solids, first-frame geometry, stale recipients and resimulation.
 
 ## Accepted motion across portal charts
 
-The [portal review](portal-parts-similarity-and-chirality.md) selects P2–P4
-against source `b91b29d35935`. `MaterialCast` already represents source and
-aperture motion. Native body contact still reconstructs relative motion from
-a static mapped displacement, and root transit collapses a target's completed
-path before projectile queries read it. These are concrete authority crossings,
-not a request for a new collision framework.
+The [2026-11-29 portal review](portal-implementation-review.md) reconciles
+source `c903d99e8c2e`. M2 owns kernel root crossing and remaining-window
+continuation; M3 point velocity and P3 canonical rim/contact work have landed.
+Do not select their older static-displacement and AABB-writer diagnoses again.
+R1–R4 retain the remaining result handoffs: complete the motion attempt before
+recovery/publication, convert rates at the mover clock, expose accepted history
+before its first reader, and carry exact obstruction/compression evidence.
 
 Retain accepted continuous legs with their original clock, material and
 topology selection. At a chart change, record the event and continue the
@@ -124,13 +150,17 @@ remaining interval; never sweep a straight line across the teleport gap.
 Next-step initialization must not delete the completed target path. Reuse
 `ContactVelocityFrame` for the point/time/path-relative approach and response.
 AABB bounds select candidates; canonical material decides aperture-rim fit.
+The current kernel prefix/suffix ownership and early item reader require the
+review's R1/R3 acceptance. The same accepted-result boundary must cover a
+bent grounded path without inventing a portal event for an ordinary terrain
+join. Support queries also consume the actual subinterval; SUP1 geometry
+receipts alone do not make a whole-tick caller correct inside a suffix.
 
 Candidate acceleration must conservatively include curved support and repeated
-portal images. A link visited with one region/time/remaining allowance cannot
-exclude another state without a subsumption argument. The source-derived
-full-turn and repeated-link cases are correctness witnesses even before a new
-performance measurement. Other broad spatial optimization remains gated by its
-own customer and measured cost.
+portal images. Landed full-turn and repeated-link candidate corrections remain
+controls: a visit with one region/time/remaining allowance cannot exclude
+another state without a subsumption argument. Other broad spatial optimization
+remains gated by its own customer and measured cost.
 
 ## Shared bounds-query implementations
 

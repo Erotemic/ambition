@@ -1024,6 +1024,16 @@ Creator (`actor.fallen_in`, the count in one named room).
 (terrain, props, villagers, publication; the three backgrounds are drawn);
 the residents (the gatekeeper, the miller, the innkeeper and the trader landed 2026-11-14, Hobford row 9); tune the waves by playing them. The sandbox hub remains the new-game start (D3, Jon, 2026-11-17); the workshop is reached from the hub.
 
+**Companion ramp followthrough (reviewed 2026-11-29):**
+[ECP's Hobford capture](engine/environmental-collision-profiles.md#locate-the-reported-hobford-case)
+locates the actual High Meadow dog, two long ramp/runout joins and a real
+raised block. Capture direct input versus its brain with the loaded body,
+accepted support and route state before naming the reported cause. The same
+owner identifies bounded native support/path and live follower corrections
+for existing rectangles, plus a mixed-room flat-cost control. This is a route
+to the collision owner, not selection of the whole ECP0–ECP8 campaign or a
+change to global queue order.
+
 **LEVEL-1-KIT (done 2026-11-14 for verbs):** each level-1 room withholds the
 kit past run, one jump, drop through and the strike (the level field
 `withheld_verbs`, written into a player's body each tick as the ceiling

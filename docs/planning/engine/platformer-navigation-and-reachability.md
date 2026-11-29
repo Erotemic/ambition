@@ -79,6 +79,40 @@ the selected environmental profile, not just its bounding size. Remove
 navigation remains separate. A rectangular static slice can precede the
 new body profiles.
 
+**Native-source follow-up, 2026-11-29 (`c903d99e8c2e`).** Preserve the
+completed E4 search and cache work below. Two current handoffs need bounded
+acceptance before the wider continuous-support extension is complete:
+
+- [Support recognition must use the native footprint](environmental-collision-profiles.md#support-recognition-must-use-the-native-footprint).
+  Native rectangular support holds the whole foot span above a grade.
+  `slope_exit` instead compares central feet with a line chord within 12
+  units. On a straight grade of 0.5, an 80-unit-wide body has a 20-unit
+  difference and fails that test; a 40-unit control has a 10-unit difference.
+  Both fit below the native 50-degree walk limit. Retaining every segment
+  fixes compound-hill chords but does not fix this footprint mismatch.
+  The advisor can then substitute an underlying flat start or report
+  `Unsupported`. Use a valid native support location under the selected
+  profile; retire that substitution with `slope_exit` after coverage.
+- [A validated leg retains its time budget](environmental-collision-profiles.md#a-validated-leg-retains-its-time-budget).
+  Native graph rollouts allow longer slope legs, but `RouteFollower` gives a
+  leg only the time to its approach point plus six seconds. A slope's
+  approach point is its start. From that start, the six seconds omit its
+  commit travel. Retain or derive a whole-leg allowance under the declared
+  execution pace, with a finite no-progress/failure rule. Run the actual
+  common follower through the companion's Roam adapter and body clock. The
+  existing graph traversal helper calls `follow_leg` directly and does not
+  cover this timeout.
+
+These are source and arithmetic witnesses, not a reproduction of the
+reported Hobford frame. First native acceptance includes wide/narrow controls,
+interior starts, compound grades, both directions, a lower flat that must not
+replace the true start, and a long leg with real pacing. Arbitrary interior
+goals follow with the wider continuous-support extension; they do not gate
+the bounded recognition and follower corrections.
+Keep ordinary flat walks on the current cheap `GroundMap` path. Do not add
+an all-pairs traversal probe for every polyline vertex or fix the handoff by
+raising the global tolerance or timeout.
+
 ## Tentative spatial gravity: the field is part of the experiment
 
 [Curved surfaces and local gravity](curved-surfaces-and-local-gravity.md#navigation-and-room-rules-need-the-field-along-the-route)
@@ -95,66 +129,45 @@ from feasibility, and retain complete experiment inputs under the existing
 native rollout and static-geometry owners. A human-only circular proof can
 precede this work and must not claim to establish general NPC navigation.
 
-## Planned E4 — retain the state needed by route cost
+## E4 — retained route state and standing experiments
 
-**Source review, 2026-11-21 (`b91b29d35935`):** this is selected structural
+**Source review, 2026-11-21 (`b91b29d35935`), reconciled 2026-11-29:** this is
+selected structural
 work under [execution specialization and work selection](execution-specialization-and-work-selection.md).
-The existing graph and kernel rollouts remain the foundation. This review
-did not run a new navigation census or game. The numeric example below is
-an arithmetic witness of the search reduction, not a shipped-room result.
-
-**Follow-up at `f41218979625`, 2026-11-21:** the standing probe also drops
-physical material scale. Correct its input contract before sharing its
-envelope across more rooms or actors. This is source evidence, not a new
-runtime failure reproduction or a timing result.
+Arrival-state search, terminal walking cost, motion reuse, demanded results
+and material-scale probes have landed. The standing projection shared by
+both consumers and its live entry conditions still need the bounded work
+below. This reconciliation did not run a new navigation census or game.
 
 ### A surface is a connectivity node, but arrival position affects cost
 
+**Fixed in `921f9551` (2026-11-22).** The old route search kept only one
+arrival per surface and omitted the walk to the final goal. A cheaper
+arrival far from the next takeoff could incorrectly discard a faster route.
 [`NavGraph::route`](../../../crates/ambition_platformer2d_world/src/navigation/graph.rs)
-keeps one `best(cost, arrival_along, predecessor)` and one `done` bit per
-surface. Its next-edge cost includes the walk from `arrival_along` to that
-leg's takeoff. A cheaper arrival does not dominate a dearer arrival at a
-different place. The cheaper prefix can require a much longer next walk.
-
-For an abstract admitted graph with run speed 1, use these leg costs and
-positions. Each intermediate leg starts where the prior leg in its path
-lands, except for the stated walk on M.
-
-| Route segment | Cost | Arrival or departure on M |
-| --- | --- | --- |
-| S to M | 1 | Arrives at 0 |
-| S to X to M | 1.5 + 0.5 | Arrives at 100 |
-| M to G | 1 | Departs at 100 |
-
-The current surface reduction retains M at cost 1 and position 0, discards
-M at cost 2 and position 100, and returns cost 102. Retaining both arrival
-states finds cost 3. A separate arithmetic evaluation of this reduction
-confirms the difference. `route` also stops when it reaches the goal surface,
-before charging the final walk to the requested goal point.
-
-This is a defect in the current graph cost model's fastest-route claim.
-It is not a claim of fastest physical motion: leg costs come from rollouts
-that start at rest, walks use distance/run speed, and graph construction
-retains one preferred leg per surface pair. Keep those approximation limits
-explicit. Fixing search state does not certify discarded leg variants.
-
-**Fixed (2026-11-22).** `NavGraph::route` now searches arrivals: the start,
+now searches arrivals: the start,
 or the landing of one link (`links.len() + 1` states, with a binary heap
 ordered by cost and then state index). It ends with the walk from the last
 landing to the goal point, and it stops only when no open arrival can beat
-the cheapest finished route. Witnesses in `navigation/graph/tests.rs`:
-- the table above (route by X, cost 3; the direct way costs 102);
+the cheapest finished route. Guards in
+[`navigation/graph/tests.rs`](../../../crates/ambition_platformer2d_world/src/navigation/graph/tests.rs):
+
+- a dearer prefix that arrives by the next takeoff (route cost 3; the
+  cheaper prefix gives a complete route cost of 102);
 - a dearer link that lands by the goal beats a cheaper one 900 px away;
 - on a five-surface graph, all 20 ordered surface pairs agree with an
   exhaustive enumeration of link chains.
 
-Same-surface queries still return an empty route (the body walks). The
-model limits above are unchanged: legs are measured from rest, and the build
-keeps one leg per surface pair.
+Same-surface queries still return an empty route (the body walks). Leg costs
+are measured from rest, walks use distance/run speed, and the build retains
+one preferred leg per surface pair. Exact search over that model does not
+prove fastest physical motion or certify the discarded leg variants.
 
 ### Lift route state to movement anchors
 
-Prepare takeoff and landing anchors on each standing span. Admitted legs
+The current lifted search already retains link landings. If continuous
+support requires explicit travel adjacency, prepare takeoff and landing
+anchors on each admitted interval. Admitted legs
 connect their exact anchors with their current costs. On a span that the
 current graph treats as walk-connected, sorted adjacent anchors connect by
 the same walk-distance cost. This represents the full pairwise walking
@@ -175,34 +188,27 @@ smallest state that preserves the question being answered.
 
 ### Define the standing experiment before caching it
 
-The current
-[`NavGraphKey::probe_body`](../../../crates/ambition_platformer2d_world/src/navigation/cache.rs)
-creates a default, identity-material body and assigns the key's `size` to
-`canonical_size`. Both consumers supply a world size. The
+**Material-scale correction landed in `5cf2a9a1` (2026-11-25, SR1).**
+[`NavGraphKey`](../../../crates/ambition_platformer2d_world/src/navigation/cache.rs)
+retains canonical size and scale-only material. `probe_body` installs both;
+the room-independent motion key keeps them too. The resolved frame already
+contains the selected scale-relative gravity response. The existing
+[`a_scaled_body_falls_and_jumps_in_its_own_units_at_the_same_times`](../../../crates/ambition_platformer2d_runtime/src/gravity/resolve.rs)
+guard compares fall and navigation-envelope results at scales 0.5, 1 and 2,
+including the same jump-apex step. These are source receipts, not fresh test
+results. The prior identity-material/world-size construction and unscaled
+ordinary-gravity description no longer describe current source. Preserve
+[the selected scale law](scale-relative-gameplay.md); resolved frames stay
+resolved and world-authored external forces retain their units.
+
+**Remaining standing projection.** The
 [`advisor`](../../../crates/ambition_platformer2d_actor/src/body/navigation.rs)
-uses the live stance size; the
+passes live `canonical_size`; the
 [`autopilot`](../../../crates/ambition_platformer2d/src/autopilot.rs)
-uses standing base size times material scale. Thus the probe keeps a box's
-dimensions while changing the physical body those dimensions describe.
-
-This changes the movement law. In
-[`step_admitted_motion`](../../../crates/ambition_platformer2d_core/src/movement/kernel.rs),
-material scale converts canonical control speeds, accelerations, jump speeds
-and ability distances to world units. The reviewed runtime leaves ordinary
-gravity response unscaled. A half-scale actor has half the authored jump
-speed in world units;
-the current graph probe has the smaller box but the unscaled jump speed.
-The same kernel cannot make these inputs equivalent. The existing
-[`material-scale fixture`](../../../crates/ambition_platformer2d_core/src/movement/kernel/tests.rs)
-states the control/gravity distinction, and the shipped
-[`80/40 portal pair`](../../../game/ambition_app/tests/portal_similarity_slice.rs)
-is a current customer for a body that remains at half scale after crossing.
-Those are source fixtures, not fresh test results from this review.
-
-The maintainer now selects [the same timing at different scale](scale-relative-gameplay.md).
-The frame owner will convert canonical body gravity response too. Keep this
-new target separate from the current-source observation above: a resolved
-world frame remains resolved, and world-authored fields retain their units.
+passes standing `base_size.base_size`. Both now pass material scale. They
+still choose stance differently when they ask a standing question. Unify
+that declared projection and its live entry conditions; do not reopen the
+completed material conversion.
 
 **Decision:** navigation owns one explicit standing experiment description.
 Construct both the cache key and the probe from it. It describes a reusable
@@ -260,20 +266,18 @@ assume grounded means ready. Start with the verbs this graph uses and retain
 existing wait/replan behavior; this does not require a new full-state proof
 framework.
 
-Migrate the advisor and autopilot together. Delete the separate `BodyTuning`
-reduction, world-size-as-canonical-size construction, and competing stance
-policies. The autopilot already uses standing size to avoid repeated builds
+Unify the advisor and autopilot's standing selection together. Delete the
+competing stance projections once both read the same admitted experiment.
+The autopilot already uses standing size to avoid repeated builds
 during crouch/drop-through; the advisor must use the same projection when it
 asks the same standing question. Do not replace these reductions with a hash
 of the whole scratch body or all ticking components.
 
 ### Prepare reusable questions at their own lifetime
 
-[`NavGraph::build_on`](../../../crates/ambition_platformer2d_world/src/navigation/graph.rs)
-remeasures `TraversalEnvelope` for each room graph, although the envelope
-uses an independent probe world. Prepare it by the standing experiment
-defined above: canonical geometry, physical units, movement law, full motion
-frame and `EnvelopeProbe` inputs. Retain
+Prepare reusable motion by the standing experiment defined above: canonical
+geometry, physical units, movement law, full motion frame and `EnvelopeProbe`
+inputs. Retain
 kernel/follower semantic identity if an offline product is later stored.
 A room geometry edit invalidates room legs; it need not repeat an unchanged
 empty-world motion experiment. Never key this by character name, net
@@ -283,9 +287,9 @@ acceleration, or rounded movement parameters.
 for a body that flies, its flight law. Both are measured in probe worlds of
 their own. `NavGraph::build_measured` builds a room's graph from a measured
 motion, and `build_on` is now measure-then-build. `NavGraphCache` keeps
-motions by the graph key minus its room: the exact spec, abilities, size,
-base size and whole motion frame, which is how the graph key is already
-keyed. The advisor's `graph_of` uses `get_or_build_measured`, so a body
+motions by the graph key minus its room. The current key retains exact spec,
+abilities, canonical size, material scale, base size and whole motion frame.
+The advisor's `graph_of` uses `get_or_build_measured`, so a body
 navigating several rooms measures its motion once. Witness:
 `a_body_built_in_two_rooms_measures_its_motion_once` (both graphs equal a
 fresh build; a body of another size is measured again).
@@ -320,12 +324,8 @@ list. The answer is the one chosen fresh (`choose_waypoints`), and feet
 anywhere on the surface read it. Witness:
 `the_waypoints_are_reachable_and_the_same_for_one_seed`.
 
-The [advisor](../../../crates/ambition_platformer2d_actor/src/body/navigation.rs)
-asks `reachable_from` through waypoints, target placement and errands.
-That routine allocates and traverses the graph each time. Retain ordered
-reachability or membership for demanded origin surfaces in the immutable
-graph. Reuse seeded waypoint selection only for the same graph, origin and
-choice seed. Feet and goal observation remain live inputs.
+Reuse retained reachability and seeded waypoints only for the same graph,
+origin and choice seed. Feet and goal observation remain live inputs.
 
 **Lifted destination queries landed (2026-11-24).** `NavGraph::to_goal`
 searches once from a goal over link landings (fixed points, so every edge
@@ -350,15 +350,10 @@ loadout. Two actors share a goal result only when their admitted graph,
 observed goal and route policy agree. A shared target entity does not prove
 that their perception samples agree.
 
-[`NavGraphCache`](../../../crates/ambition_platformer2d_world/src/navigation/cache.rs)
-has a bounded FIFO. The advisor retains 16 graphs; a repeated ordered scan
-of 17 distinct demanded keys can evict each one before its next use and
-rebuild all 17 on each tick. Treat currently admitted demand separately from
-the spare derived cache. Pin selected graphs for their live use, then use
-bounded retention for inactive reuse. Name memory and activation bounds; a
-larger constant alone does not establish a working-set policy.
-
-**Done (2026-11-22).** `NavGraphCache::begin_demand` starts a cycle; a key
+**Done (2026-11-22).** The old 16-entry FIFO could rebuild all graphs on each
+ordered scan of 17 live keys.
+[`NavGraphCache::begin_demand`](../../../crates/ambition_platformer2d_world/src/navigation/cache.rs)
+now starts a cycle; a key
 asked for through `get_or_build*` since then is demanded and is never
 evicted. `capacity` now bounds the spare graphs: past it the oldest spare
 graph goes, and with none spare the cache grows to its demand. The activation
@@ -371,31 +366,34 @@ the one evicted).
 
 ### Delivery and evidence
 
-1. Establish the standing experiment at both consumers. Use one owner-level
-   scaled-body control/envelope witness and one actual graph/follower ledge
-   case, with an unscaled control. Choose the ledge from kernel observations,
+1. Unify the remaining standing projection at both consumers. Preserve the
+   landed SR1 control/envelope guard and add an actual graph/follower ledge
+   case with an unscaled control. Choose the ledge from kernel observations,
    not a continuous formula assumed to match the discrete simulation. An
    equal-world-size pair with different canonical size/material scale must
    not share a result merely because its boxes match. Check that an ordinary
    crouch/drop-through does not rebuild the standing graph, while a physical
    scale change selects the correct new experiment.
-2. Extend the route owner with the two-arrival witness and a final-goal walk.
-   Prepare the anchor graph and compare against an exhaustive small-state
-   search over the same admitted legs. Keep the kernel/follower and explicit
-   cost-model limits; delete the one-best-arrival-per-surface assumption.
-   This search correction can proceed independently of the input correction.
-3. Split envelope preparation from room graph construction and retain
-   demanded reachability results. Compare cold and reused results for a
-   changed room, two equal-net but different full frames, changed body size
-   and a changed movement law. Include the physical-scale distinction from
-   step 1. Keep the existing cache-drop replay witness. Count envelope
-   preparations, graph builds and retained bytes for alternating stance,
-   crossing scale, and two rooms that share the same experiment. Reject a
-   design that adds graph misses for each ordinary support/righting change.
-4. Retain actual live demand and share demanded destination work. Exercise
-   the over-capacity ordered key set, a moving observed goal, retirement and
-   graph replacement. Measure probes, builds, search work and retained bytes
-   before choosing more elaborate reuse.
+2. Preserve the completed two-arrival, terminal-walk and lifted-destination
+   guards. When ECP5 adds continuous support locations, attach interior
+   starts/goals and sparse anchors without merging arrivals that have
+   different onward cost. Compare the extended question against a bounded
+   exhaustive search over the same admitted legs. Keep the stated native
+   rollout and cost-model limits.
+3. Preserve motion reuse, demanded reachability and demand retention. Check
+   cold and reused answers after a room, full frame, physical scale,
+   environmental profile or movement-law change. Keep cache-drop replay.
+   Count preparations, graph builds, query work and retained bytes for two
+   rooms sharing an experiment and for ordinary stance/righting changes.
+   Preserve rectangle footprint sharing where the support result is equal;
+   a profile with different support rules cannot borrow it from AABB size
+   alone. Do not add a graph miss for each live pose change.
+4. Close the [support recognition and live follower handoffs](#ordinary-slope-navigation-ecp5-proposed-2026-11-27)
+   with native rectangular controls before requiring the new profile family.
+   Use actual controller pace and body time, a long progressing slope, a
+   bounded blocked case and an interior replan. Preserve the flat direct-walk
+   path and finite preparation. Incomplete support coverage remains distinct
+   from an absent route in a complete admitted graph.
 
 Derived preparation must not make worker completion an input to a brain.
 Publish complete selected values at a deterministic readiness boundary or

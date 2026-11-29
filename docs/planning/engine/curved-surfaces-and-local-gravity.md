@@ -162,6 +162,15 @@ necessary. Baked rows without suitable metadata have an explicit compatible
 pose fallback. Reuse the existing part pose and two-bone solver where
 applicable. See [ECP's pose contract](environmental-collision-profiles.md#spatial-correspondence-one-accepted-mechanical-pose).
 
+**Source-owner refinement, 2026-11-29:** ordinary `Supported` currently rights
+toward gravity; only `Riding`/`Attached` follows the support normal. The
+[profile pose proposal](environmental-collision-profiles.md#profile-pose-changes-stay-in-the-motion-owner)
+must therefore join the existing movement candidate/righting admission.
+External pose preparation is not a general world-clearance query for a new
+pitch or shape. Do not add an after-motion dog tilt or borrow `Riding` solely
+to obtain pitch. Fixed paired anchors can prove the native root/rotation path
+before rich rig adaptation, without rotating the control/gravity frame.
+
 Preserve the [body-owned finalization boundary](render-animation-and-vfx.md#body-owned-drawable-geometry-has-one-finalization-boundary).
 Do not give `ActorSpriteOffset` competing writers. Baked sheets, direct
 parts, composed sprites, props, and derived gameplay geometry use the

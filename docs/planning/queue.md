@@ -1045,7 +1045,7 @@ visual bindings. Design: [expressive poses, Phase 3](demos/smash-expressive-figh
 **Next action:** [CLIP1/CLIP2](demos/smash-expressive-fighter-poses.md#clip1--carry-the-beat-through-the-existing-clip-request):
 carry occurrence, semantic beat, owner time and authored loop rule through
 complete candidates in the existing clip request; align pose-modifier
-clocks; bind existing landing and ceiling-tech art. In parallel,
+clocks (the landing and ceiling-tech art is bound, CLIP2). In parallel,
 [CLIP3](demos/smash-expressive-fighter-poses.md#clip3--preserve-source-motion-under-ruleset-retiming)
 retains a prepared map from selected move time to the authored source beat.
 Repeated recoil restarts its row, Scout's landing plays its own row to its

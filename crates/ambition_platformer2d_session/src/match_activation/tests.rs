@@ -972,6 +972,7 @@ fn a_match_grant_does_not_overwrite_a_characters_authored_moves() {
             equips: None,
             shot_damage: None,
             flow: None,
+            source_motion: None,
         }],
     };
     // The stage's borrowed kit, deliberately DIFFERENT from anything the

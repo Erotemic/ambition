@@ -264,6 +264,38 @@ fn move_timing_maps_the_moves_own_clock_and_nothing_else() {
     assert!(move_timing_over(&missing, two_moves()).is_err());
 }
 
+/// ⭐ A RETIMED MOVE'S CLIP KEEPS ITS SOURCE BEATS (CLIP3). The fixture's jab
+/// strikes at 0.1 of its 0.4. Timed to hit at 0.05 of 0.7, its clip at the
+/// selected strike shows the source strike (phase 0.25), not a uniform
+/// stretch's 0.05 / 0.7. Retiming the result again composes: the strike is
+/// still the source strike at the second map's hit.
+#[test]
+fn a_retimed_moves_clip_samples_its_source_motion() {
+    use crate::move_damage::{move_timing_over, MoveTiming, MoveTimings};
+    let timing = |hit_s, last_s, total_s| {
+        MoveTimings::from([(
+            "jab".to_string(),
+            MoveTiming { hit_s, last_s, total_s, landing_lag_s: None, swing: None },
+        )])
+    };
+    let close = |a: f32, b: f32| (a - b).abs() < 1e-5;
+    let source = two_moves();
+    let jab = source.move_by_id("jab").expect("the fixture has a jab");
+    assert!(close(jab.phase_at(0.1), 0.25) && jab.source_motion.is_none(), "the source plays itself");
+
+    let once = move_timing_over(&timing(0.05, 0.4, 0.7), source).expect("fits");
+    let jab = once.move_by_id("jab").expect("kept");
+    for (selected, phase) in [(0.0, 0.0), (0.05, 0.25), (0.4, 0.5), (0.7, 1.0)] {
+        assert!(close(jab.phase_at(selected), phase), "at {selected}: {} against {phase}", jab.phase_at(selected));
+    }
+
+    let twice = move_timing_over(&timing(0.2, 0.3, 0.5), once).expect("fits");
+    let jab = twice.move_by_id("jab").expect("kept");
+    for (selected, phase) in [(0.2, 0.25), (0.3, 0.5), (0.5, 1.0)] {
+        assert!(close(jab.phase_at(selected), phase), "at {selected}: {} against {phase}", jab.phase_at(selected));
+    }
+}
+
 /// ⭐ A GAME'S KNOCKBACK FACTOR SCALES ONLY THE BASE OF THE MOVES IT NAMES: each
 /// striking volume's `knockback` is multiplied, a windbox (damage 0) and the
 /// growth are untouched, an unnamed move keeps its launch, and a factor that

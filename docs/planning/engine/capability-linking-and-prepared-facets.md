@@ -460,8 +460,10 @@ Other open work from L1:
 - **Retain source timing through specialization.**
   [CLIP3](../demos/smash-expressive-fighter-poses.md#clip3--preserve-source-motion-under-ruleset-retiming)
   keeps the prepared map from selected move time to source motion time and
-  validates the specialized product. The one `scale_moveset` owner is built;
-  total-duration clip normalization is not a complete nonuniform retime.
+  validates the specialized product. The one `scale_moveset` owner is built.
+  First slice landed 2026-11-29: the prepared move keeps its source-time map,
+  and the clip phase reads it. Hurt-profile keys and the sheet hit-area
+  instant remain.
 - ~~**Step 3: the link context.**~~ Bound 2026-11-27. The selected
   context for a body is its session's admitted generation. The kit compiler's
   inputs come from it:

@@ -2084,6 +2084,7 @@ fn played(id: &str) -> std::sync::Arc<ambition_entity_catalog::MoveSpec> {
         equips: None,
         shot_damage: None,
         flow: None,
+        source_motion: None,
     })
 }
 

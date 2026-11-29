@@ -238,6 +238,7 @@ pub fn grab_shell(id: &str, clip: &str, startup_s: f32, active_s: f32, recover_s
         equips: None,
         shot_damage: None,
         flow: None,
+        source_motion: None,
     }
 }
 
@@ -269,6 +270,7 @@ pub fn capture_beat(id: &str, clip: &str, duration_s: f32) -> MoveSpec {
         equips: None,
         shot_damage: None,
         flow: None,
+        source_motion: None,
     }
 }
 
@@ -329,7 +331,33 @@ fn running_grab_from(standing: &MoveSpec) -> MoveSpec {
         // Inherited, like `windows`: a running grab makes the same decision
         // from a run. The clock stretches; the sequence does not change.
         flow,
+        // A map of the whole timeline: rebuilt below, so the clip shows the
+        // standing grab's frame at each shifted beat.
+        source_motion,
     } = standing.clone();
+    // The standing grab's instants the rewrite below moves: the end of its
+    // leading Startup (stretched), the start of Recovery (shifted) and its end
+    // (stretched again).
+    let startup_end = windows
+        .iter()
+        .filter(|w| matches!(w.tag, crate::WindowTag::Startup))
+        .map(|w| w.end_s)
+        .fold(0.0_f32, f32::max);
+    let recovery_start = windows
+        .iter()
+        .filter(|w| matches!(w.tag, crate::WindowTag::Recovery))
+        .map(|w| w.start_s)
+        .fold(duration_s, f32::min)
+        .max(startup_end);
+    let source_motion = Some(crate::SourceMotionMap::retimed(
+        &[
+            [0.0, 0.0],
+            [startup_end + RUNNING_GRAB_EXTRA_STARTUP_S, startup_end],
+            [recovery_start + RUNNING_GRAB_EXTRA_STARTUP_S, recovery_start],
+            [duration_s + RUNNING_GRAB_EXTRA_STARTUP_S + RUNNING_GRAB_EXTRA_RECOVERY_S, duration_s],
+        ],
+        source_motion.as_ref(),
+    ));
     let mut running = MoveSpec {
         // A derived move never inherits a hand-written label: the standing
         // grab's label would name the wrong beat.
@@ -359,6 +387,7 @@ fn running_grab_from(standing: &MoveSpec) -> MoveSpec {
         equips,
         shot_damage,
         flow,
+        source_motion,
     };
     // Events happen at the same point in the swing, which is now later. An
     // unshifted event would fire during the added startup.
@@ -698,6 +727,7 @@ mod tests {
             equips: None,
             shot_damage: None,
         flow: None,
+            source_motion: None,
         }
     }
 

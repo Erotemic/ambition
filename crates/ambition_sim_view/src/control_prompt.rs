@@ -798,6 +798,7 @@ mod tests {
                 charge_gesture: ambition_entity_catalog::ChargeGesture::default(),
                 repeat: None,
                 flow: None,
+                source_motion: None,
             }];
         }
         (BodyAbilities::new(a), ActorMoveset(m))

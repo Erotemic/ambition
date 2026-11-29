@@ -255,6 +255,7 @@ mod tests {
             equips: None,
             shot_damage: None,
             flow: None,
+            source_motion: None,
         }
     }
 

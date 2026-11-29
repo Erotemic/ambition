@@ -91,6 +91,7 @@ pub fn counter_move(
         equips: None,
         shot_damage: None,
         flow: None,
+        source_motion: None,
     }
 }
 

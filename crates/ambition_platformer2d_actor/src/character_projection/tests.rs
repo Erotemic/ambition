@@ -469,6 +469,7 @@ fn wearing_a_quieter_character_retracts_the_previous_ones_moves() {
         charge_gesture: ambition_entity_catalog::ChargeGesture::default(),
         repeat: None,
         flow: None,
+        source_motion: None,
     };
     app.register_character(
         CharacterDefinition::new("armed", "Armed", "demo").with_moveset(MovesetContract {
@@ -568,6 +569,7 @@ fn routing_follows_the_moveset_value() {
                 charge_gesture: ambition_entity_catalog::ChargeGesture::default(),
                 repeat: None,
                 flow: None,
+                source_motion: None,
             }],
         })
     }
@@ -629,6 +631,7 @@ fn replacing_the_cast_reprojects_a_body_wearing_the_same_character() {
                 charge_gesture: ambition_entity_catalog::ChargeGesture::default(),
                 repeat: None,
                 flow: None,
+                source_motion: None,
             }],
         }
     }

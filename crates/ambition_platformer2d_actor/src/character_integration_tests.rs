@@ -103,6 +103,7 @@ fn strike(id: &str, damage: i32) -> MoveSpec {
         charge_gesture: ambition_entity_catalog::ChargeGesture::default(),
         repeat: None,
         flow: None,
+        source_motion: None,
     }
 }
 

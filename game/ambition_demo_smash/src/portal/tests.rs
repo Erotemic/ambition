@@ -207,6 +207,7 @@ fn aimed_exit(aim_tilt_degrees: f32, stick: Option<ae::Vec2>) -> ae::Vec2 {
             equips: None,
             shot_damage: None,
             flow: None,
+            source_motion: None,
         };
         app.world_mut().entity_mut(her).insert(
             ambition_platformer2d::combat::moveset::MovePlayback::new(spec, 1.0).with_aimed_stick(Some(stick)),

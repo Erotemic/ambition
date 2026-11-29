@@ -275,6 +275,7 @@ mod tests {
             equips: item.map(str::to_string),
             shot_damage: None,
             flow: None,
+            source_motion: None,
         }
     }
 

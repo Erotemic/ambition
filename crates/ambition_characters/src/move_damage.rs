@@ -301,10 +301,12 @@ pub type ScaledMoveTimings = std::collections::BTreeMap<DamageScale, MoveTimings
 ///
 /// A piecewise-linear map of the move's own clock: `[0, first active]` onto
 /// `[0, hit]`, the active span onto `[hit, last]`, and the rest onto
-/// `[last, total]`. Every window edge, event time and autocancel goes through
-/// the one map, so hit volumes, events, upper-body and cancel windows keep
-/// their order and their phase of the swing; the clip follows the move's
-/// phase, so the art stretches with it. Damage, volumes and launches are
+/// `[last, total]`. Every window edge, event time, autocancel and authored
+/// charge hold goes through the one map, so hit volumes, events, upper-body
+/// and cancel windows keep their order and their phase of the swing. The move
+/// keeps the map (`source_motion`), and the clip samples the source motion
+/// through it, so the art shows its strike at the selected first strike
+/// instant (a uniform stretch would not). Damage, volumes and launches are
 /// untouched. A move with no `Active` window is refused: it has no swing to
 /// map the clock around.
 pub fn move_timing_over(
@@ -318,17 +320,22 @@ pub fn move_timing_over(
             problems.push(format!("`move_timing` names move `{move_id}`, which the moveset does not have"));
             continue;
         };
-        let active: Vec<(f32, f32)> = spec
+        // The live span by time, not by the windows' order in the file: a
+        // later-listed earlier window still opens the span.
+        let span = spec
             .windows
             .iter()
             .filter(|window| matches!(window.tag, WindowTag::Active))
-            .map(|window| (window.start_s, window.end_s))
-            .collect();
-        let (Some(first), Some(last)) = (active.first(), active.last()) else {
+            .fold(None, |span: Option<(f32, f32)>, window| {
+                Some(span.map_or((window.start_s, window.end_s), |(a0, a1)| {
+                    (a0.min(window.start_s), a1.max(window.end_s))
+                }))
+            });
+        let Some((a0, a1)) = span else {
             problems.push(format!("`move_timing` names move `{move_id}`, which has no Active window to time"));
             continue;
         };
-        let (a0, a1, duration) = (first.0, last.1, spec.duration_s);
+        let duration = spec.duration_s;
         let map = |t: f32| -> f32 {
             let mapped = if t <= a0 {
                 if a0 > 0.0 { timing.hit_s * (t / a0) } else { 0.0 }
@@ -354,6 +361,17 @@ pub fn move_timing_over(
             repeat.to_s = map(repeat.to_s);
         }
         spec.autocancel_after_s = spec.autocancel_after_s.map(map);
+        // An authored hold is an instant on the move, like the windows; its
+        // `max_hold_s` is a duration the charge owns and does not move.
+        if let Some(charge) = &mut spec.move_charge {
+            charge.hold_at_s = map(charge.hold_at_s);
+        }
+        // The clip keeps playing the source motion: the same three segments,
+        // read backwards (selected seconds to source seconds).
+        spec.source_motion = Some(ambition_entity_catalog::SourceMotionMap::retimed(
+            &[[0.0, 0.0], [timing.hit_s, a0], [timing.last_s, a1], [timing.total_s, duration]],
+            spec.source_motion.as_ref(),
+        ));
         spec.duration_s = timing.total_s;
         if let Some(cue) = &timing.swing {
             let authored = spec.events.iter().any(|event| {

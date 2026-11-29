@@ -403,6 +403,7 @@ pub fn simple_melee(p: &SimpleMeleeParams) -> MoveSpec {
         move_charge: None,
         charge_gesture: ambition_entity_catalog::ChargeGesture::default(),
         repeat: None,
+        source_motion: None,
     }
 }
 
@@ -548,6 +549,7 @@ pub fn simple_ranged(p: &SimpleRangedParams) -> MoveSpec {
         move_charge: None,
         charge_gesture: ambition_entity_catalog::ChargeGesture::default(),
         repeat: None,
+        source_motion: None,
     }
 }
 
@@ -723,6 +725,7 @@ pub fn simple_charge(p: &SimpleChargeParams) -> MoveSpec {
         move_charge: None,
         charge_gesture: ambition_entity_catalog::ChargeGesture::default(),
         repeat: None,
+        source_motion: None,
     }
 }
 
@@ -943,6 +946,7 @@ pub fn special_move_from_spec(spec: &SpecialActionSpec) -> MoveSpec {
         move_charge: None,
         charge_gesture: ambition_entity_catalog::ChargeGesture::default(),
         repeat: None,
+        source_motion: None,
     }
 }
 

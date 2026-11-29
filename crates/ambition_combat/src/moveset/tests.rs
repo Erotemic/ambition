@@ -1885,6 +1885,7 @@ fn a_forward_special_selects_the_directional_move() {
         equips: None,
         shot_damage: None,
         flow: None,
+        source_motion: None,
     };
     let moveset = MovesetContract {
         verbs: std::collections::BTreeMap::from([
@@ -1939,6 +1940,7 @@ fn gesture_test_move(id: &str) -> MoveSpec {
         equips: None,
         shot_damage: None,
         flow: None,
+        source_motion: None,
     }
 }
 
@@ -2104,6 +2106,7 @@ fn lunge_facing_left_at(unmirrored: bool, scale: f32) -> (ae::Vec2, f32) {
         equips: None,
         shot_damage: None,
         flow: None,
+        source_motion: None,
     };
     let mut verbs = std::collections::BTreeMap::new();
     verbs.insert(ATTACK_VERB.to_string(), ATTACK_VERB.to_string());
@@ -4845,6 +4848,7 @@ fn uncancelable(id: &str) -> MoveSpec {
         equips: None,
         shot_damage: None,
         flow: None,
+        source_motion: None,
     }
 }
 
@@ -5152,6 +5156,7 @@ fn charging_smash() -> MoveSpec {
         equips: None,
         shot_damage: None,
         flow: None,
+        source_motion: None,
     }
 }
 
@@ -5649,6 +5654,7 @@ fn defended_move() -> MoveSpec {
         equips: None,
         shot_damage: None,
         flow: None,
+        source_motion: None,
     }
 }
 
@@ -5950,6 +5956,7 @@ fn chain_link(
         equips: None,
         shot_damage: None,
         flow: None,
+        source_motion: None,
     }
 }
 
@@ -6723,6 +6730,7 @@ fn a_buffered_up_special_replays_as_an_up_special_after_the_stick_centres() {
         equips: None,
         shot_damage: None,
         flow: None,
+        source_motion: None,
     };
     let moveset = MovesetContract {
         verbs: std::collections::BTreeMap::from([

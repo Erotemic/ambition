@@ -1882,6 +1882,7 @@ mod pose_view_tests {
             equips: None,
             shot_damage: None,
             flow: None,
+            source_motion: None,
         };
 
         // Parked inside a mirrored half-period.

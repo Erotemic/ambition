@@ -524,6 +524,7 @@ fn widening_swing() -> ambition_entity_catalog::MoveSpec {
         charge_gesture: ambition_entity_catalog::ChargeGesture::default(),
         repeat: None,
         flow: None,
+        source_motion: None,
     }
 }
 

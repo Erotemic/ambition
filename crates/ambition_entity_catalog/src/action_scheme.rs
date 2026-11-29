@@ -353,6 +353,7 @@ mod tests {
             move_charge: None,
             repeat: None,
             flow: None,
+            source_motion: None,
         }
     }
 

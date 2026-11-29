@@ -130,6 +130,7 @@ fn bare_move(id: &str, grounded: Option<bool>) -> MoveSpec {
         charge_gesture: ChargeGesture::default(),
         repeat: None,
         flow: None,
+        source_motion: None,
     }
 }
 
@@ -1253,6 +1254,7 @@ fn timed_move(id: &str, duration_s: f32, events: Vec<MoveEvent>) -> MoveSpec {
         equips: None,
         shot_damage: None,
         flow: None,
+        source_motion: None,
     }
 }
 
@@ -1496,6 +1498,7 @@ fn a_smash_charge_policy_is_derived_from_the_moves_own_windup() {
         equips: None,
         shot_damage: None,
         flow: None,
+        source_motion: None,
     };
     let derived = spec.charge_policy().expect("a paying smash charges");
     // The hold sits early in the windup. The rest of the windup and every

@@ -909,6 +909,7 @@ fn a_registered_characters_moveset_becomes_the_identity_baseline() {
         charge_gesture: ambition_entity_catalog::ChargeGesture::default(),
         repeat: None,
         flow: None,
+        source_motion: None,
     };
     let mut registry = ambition_characters::prepared::PreparedCharacterRegistry::default();
     let prepared = ambition_characters::prepared::prepare_and_finalize_for_test(

@@ -68,6 +68,7 @@ pub fn slash(id: &str, cue: &str, strike: &str) -> MoveSpec {
         move_charge: None,
         repeat: None,
         flow: None,
+        source_motion: None,
     }
 }
 

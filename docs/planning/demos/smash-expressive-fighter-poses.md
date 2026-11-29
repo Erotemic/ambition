@@ -366,8 +366,24 @@ An inventory that counts file names cannot prove this binding.
 
 ### CLIP3 — Preserve source motion under ruleset retiming
 
-**State:** PLANNED from the same source review. This is shared preparation
-and playback work. It does not wait for ACT3 or a cast-wide art pass.
+**State:** first slice landed 2026-11-29. The prepared move keeps the map
+(`MoveSpec::source_motion`, a `SourceMotionMap` of `[selected_s, source_s]`
+knots). `move_timing_over` writes it, composing with any earlier retime, and
+the running grab composes its own startup/recovery rewrite onto the standing
+grab's map. `MoveSpec::phase_at` samples the clip in source seconds, and so
+do the rig and landmark readers that sample through it. The retimer now finds
+the live span by time, not window order, and forward-maps an authored
+`hold_at_s`. A collapsed segment is stated: the clip goes to the span's end
+at that instant. Witness:
+`a_retimed_moves_clip_samples_its_source_motion` (`ambition_characters`;
+the fixture's strike at 0.1 of 0.4, timed to 0.05 of 0.7, samples phase
+0.25 rather than a uniform stretch's 0.071, and a second retime keeps it).
+Still open: source hurt-profile keys and the sheet hit-area instant
+(the second and fourth rows of the table below), and the inspector review of
+the Admiral. No in-game pixel measurement was made.
+
+The original plan follows. This is shared preparation and playback work. It
+does not wait for ACT3 or a cast-wide art pass.
 
 The current retimer changes gameplay windows by a piecewise map, but the
 clip still receives `selected_time / selected_pictured_duration`. Those

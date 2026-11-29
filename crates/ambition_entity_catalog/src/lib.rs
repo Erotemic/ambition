@@ -2362,6 +2362,72 @@ pub struct MoveSpec {
     /// flow runs beside them.
     #[serde(default)]
     pub flow: Option<TechniqueFlow>,
+    /// Where this move's selected seconds fall on its source motion, when
+    /// preparation retimed it (a ruleset's `move_timing`). The windows,
+    /// events and duration above are already in selected seconds; the clip,
+    /// rig and landmarks were drawn against the source timeline, so
+    /// [`Self::phase_at`] samples them through this map.
+    ///
+    /// `None`: the move plays at its source timing.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub source_motion: Option<SourceMotionMap>,
+}
+
+/// A monotone piecewise-linear map from a retimed move's selected seconds to
+/// its source motion's seconds, kept by preparation.
+///
+/// Each knot is `[selected_s, source_s]`. The first is `[0, 0]`, and both
+/// coordinates never decrease. Past the last knot, the source time is the
+/// last knot's. A source span given no selected time (two knots at one
+/// selected instant) has no inverse: the clip goes to the span's end at that
+/// instant, and never shows the frames between.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct SourceMotionMap {
+    pub knots: Vec<[f32; 2]>,
+}
+
+impl SourceMotionMap {
+    /// The map of a move retimed by `outer`, whose knots take its new
+    /// selected seconds to the seconds of the move it was made from, which
+    /// may itself be retimed (`prior`). The result goes to source seconds,
+    /// exactly: it keeps the knots of both maps.
+    pub fn retimed(outer: &[[f32; 2]], prior: Option<&SourceMotionMap>) -> SourceMotionMap {
+        let inner = |at: f32| prior.map_or(at, |map| map.source_s(at));
+        let mut knots: Vec<[f32; 2]> = outer.iter().map(|&[selected, at]| [selected, inner(at)]).collect();
+        if let Some(prior) = prior {
+            for &[at, source] in &prior.knots {
+                // The new selected instant at which the old move reached `at`.
+                for pair in outer.windows(2) {
+                    let ([s0, i0], [s1, i1]) = (pair[0], pair[1]);
+                    if i1 > i0 && at > i0 && at < i1 {
+                        knots.push([s0 + (s1 - s0) * (at - i0) / (i1 - i0), source]);
+                        break;
+                    }
+                }
+            }
+        }
+        knots.sort_by(|a, b| a[0].total_cmp(&b[0]).then(a[1].total_cmp(&b[1])));
+        knots.dedup();
+        SourceMotionMap { knots }
+    }
+
+    /// The source seconds at selected seconds `selected`.
+    pub fn source_s(&self, selected: f32) -> f32 {
+        let Some(first) = self.knots.first() else {
+            return selected;
+        };
+        if selected <= first[0] {
+            return first[1];
+        }
+        for pair in self.knots.windows(2) {
+            let ([s0, r0], [s1, r1]) = (pair[0], pair[1]);
+            if selected <= s1 {
+                return if s1 > s0 { r0 + (r1 - r0) * (selected - s0) / (s1 - s0) } else { r1 };
+            }
+        }
+        self.knots.last().map_or(selected, |last| last[1])
+    }
 }
 
 /// Serde default for [`MoveSpec::charge_mult`]: the multiplicative
@@ -2552,6 +2618,8 @@ impl MoveSpec {
             equips: _,
             shot_damage: _,
             flow,
+            // A time map names no technique.
+            source_motion: _,
         } = self;
         let mut found: Vec<(EffectSite, &EffectRef)> = Vec::new();
         for (window, w) in windows.iter().enumerate() {
@@ -2753,12 +2821,26 @@ impl MoveSpec {
 
     /// Normalized phase (`0..=1`) at proper-time `t`. Presentation samples the
     /// bound clip by this.
+    ///
+    /// A retimed move samples its source motion: `t` and the pictured end are
+    /// both taken to source seconds through [`Self::source_motion`], so the
+    /// clip shows the source frame of each selected beat (its strike at the
+    /// selected first Active instant).
     pub fn phase_at(&self, t: f32) -> f32 {
         let pictured = self.pictured_s();
         if pictured <= 0.0 {
             return 1.0;
         }
-        (t / pictured).clamp(0.0, 1.0)
+        match &self.source_motion {
+            None => (t / pictured).clamp(0.0, 1.0),
+            Some(map) => {
+                let end = map.source_s(pictured);
+                if end <= 0.0 {
+                    return 1.0;
+                }
+                (map.source_s(t) / end).clamp(0.0, 1.0)
+            }
+        }
     }
 
     /// The seconds of the move that its row shows: to its first

@@ -414,6 +414,7 @@ pub fn taunt(id: &str, duration_s: f32) -> MoveSpec {
         equips: None,
         shot_damage: None,
         flow: None,
+        source_motion: None,
     }
 }
 
@@ -471,6 +472,7 @@ pub fn hitless_special(id: &str, clip: &str, commits_at_s: f32, duration_s: f32)
         equips: None,
         shot_damage: None,
         flow: None,
+        source_motion: None,
     }
 }
 
@@ -888,6 +890,7 @@ pub fn strike(spec: Strike<'_>) -> MoveSpec {
         equips: None,
         shot_damage: None,
         flow: None,
+        source_motion: None,
     }
 }
 

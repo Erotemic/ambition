@@ -196,8 +196,12 @@ value as completion of that owner's contract.
    common seed continues without waiting for these packets. (L1 first slice
    landed 2026-11-22: `scale_moveset` is the one all-or-nothing scale rule
    that `WornKit::of` and `moveset_in` share, and the spawn Grant asks
-   `WornKit::of`, and finalization checks each scale by that rule. Open: the
-   link-context binding and equipment/hand specialization.)
+   `WornKit::of`, and finalization checks each scale by that rule. Attack
+   family selection landed 2026-11-24, and the link context was bound
+   2026-11-27: see the [L1 receipts](engine/capability-linking-and-prepared-facets.md#l1--one-owner-compiles-the-equipped-action-repertoire).
+   CLIP3's first slice landed 2026-11-29: a retimed move keeps its
+   source-time map, and its clip samples source seconds. Open: CLIP3's
+   hurt-profile keys and sheet hit-area instant.)
    The [family-selection refinement](engine/capability-linking-and-prepared-facets.md#select-attack-families-before-materializing-moves)
    preserves an untouched family's authored/scaled moves and retains the
    selected ranged executor, including explicit absence. Equal preset

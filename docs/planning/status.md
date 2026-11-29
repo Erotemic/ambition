@@ -92,6 +92,18 @@ Small branch models support the findings at `c903d99e8c2e`; native acceptance
 and performance measurements remain open. No new residency budget or general
 asset service is selected.
 
+The [combat outcome and capability lifetime review](engine/combat-model.md#combat-outcomes-and-capability-lifetime-review)
+adds four source findings: outgoing home-marker melee scaling changes authored
+zero to one; resolved hitlag can copy an older body timer; a surviving
+returning shot can emit a feature-side landing area; and a released body can
+retain the room restriction written while it was driven. CR1, projectile
+flight and the existing capability projection own these corrections. Typed
+hit reactions, move interruption, effect application slices and admitted
+retained-target sweeps are implemented and remain credited. The source/branch
+models at `c903d99e8c2e` are not native or performance receipts. The
+[recommended next audit](engine/architectural-audit-frontier.md#recommended-next-audit)
+follows world-object consumption into item/resource changes and reconstruction.
+
 ## Converged shapes
 
 These are implemented shapes as of their cited baselines, not irrevocable choices; re-examine the source and maintainer's updated direction before extending them.

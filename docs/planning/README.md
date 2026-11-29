@@ -168,6 +168,7 @@ links to.
 
 - [`engine/checkpoint-restoration-protocol.md`](engine/checkpoint-restoration-protocol.md)
 - [`engine/projectile-contact-protocol.md`](engine/projectile-contact-protocol.md)
+  — retained-target sweeps and one landing decision across receiver families.
 - [`engine/authored-technique-admission.md`](engine/authored-technique-admission.md)
 
 ### Engine: fast iteration and extensions
@@ -232,7 +233,9 @@ links to.
 ### Engine: actors, items and control
 
 - [`engine/composable-actor-resources.md`](engine/composable-actor-resources.md)
-- [`engine/actor-effects-and-modifier-composition.md`](engine/actor-effects-and-modifier-composition.md) — planned canonical source-owned effects and modifier phases.
+- [`engine/actor-effects-and-modifier-composition.md`](engine/actor-effects-and-modifier-composition.md)
+  — implemented application slices, situational capability withdrawal and
+  remaining shared ownership work.
 - [`engine/character-authoring-package.md`](engine/character-authoring-package.md)
 - [`engine/item-custody-and-accounting.md`](engine/item-custody-and-accounting.md)
   — occurrence, custody and entitlement.
@@ -248,12 +251,14 @@ links to.
 ### Engine: combat, movement and world
 
 - [`engine/combat-model.md`](engine/combat-model.md)
+  — current outcome/lifetime review: authored zero, per-hit reaction,
+  projectile landing and capability withdrawal.
 - [`engine/body-action-execution.md`](engine/body-action-execution.md) —
   current action permission, coherent execution time and optional floor
   recovery episodes; shared Ambition/Smash corrections.
 - [`engine/combat-reception-and-injury.md`](engine/combat-reception-and-injury.md) —
-  one finalized hit outcome, and the distinct struck surface and health
-  recipient in GNU's limb injury.
+  completed native reaction/credit slices, remaining per-hit finalization,
+  and the distinct struck surface and health recipient in GNU's limb injury.
 - [`engine/expressive-move-capabilities.md`](engine/expressive-move-capabilities.md)
 - [`engine/performer-up-b-the-wire.md`](engine/performer-up-b-the-wire.md) —
   built; feel is open.

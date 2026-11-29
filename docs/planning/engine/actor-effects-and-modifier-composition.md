@@ -1,10 +1,13 @@
 # Actor effects and modifier composition
 
-**State:** numeric phases 0–5 DONE (2026-11-16). Effects6a's typed claim stores
-and own-key release are implemented (`d577ffc5`, 2026-11-21); its live
-occurrence, retirement and restore boundary remain open. The follow-up below
-precedes PLANNED 6b/6c. Source review at `3ed50e318392` adds no new runtime
-receipt. [The queue](../queue.md) selects execution order.
+**State:** PARTIAL, source reconciled at `c903d99e8c2e`, 2026-11-29.
+Numeric phases 0–5, 6a's body-contact occurrence/withdrawal, 6b's quasar
+interval and 6c's numeric application slice are implemented. Current hold/pose
+claims and their projections remain snapshot-resident pairs. The broader
+shared application protocol, capability multiplicity and portable detach
+remain open. The [situational capability follow-up](#withdraw-a-situational-capability-when-control-leaves-its-body)
+adds one concrete own-key retirement gap; its native acceptance is pending.
+[The queue](../queue.md) selects execution order.
 
 **Scope:** source-owned contributions, their application lifetime, and their
 typed projections into actor semantics. Resources and payments stay with
@@ -20,9 +23,10 @@ maneuver gravity use source-owned entries in `BodyEffects`; the dedicated
 `MomentumBoost` and gravity scale/timer pair are deleted.
 <!-- cite-ok: deleted names -->
 
-The implemented rule is one numeric operation per (source, attribute).
-Reapplication replaces that entry; another source remains independent.
-`body.effects` is rollback state. The app witness
+Phase 6c now stores one application and interval per source, with several
+terms permitted on the same attribute. Reapplication follows the explicit
+`grant`/`apply` policy described in its receipt below; another source remains
+independent. `body.effects` is rollback state. The app witness
 `two_effects_on_one_number_expire_apart_and_rewind_across_both` proves
 cross-source expiry and rewind.
 
@@ -50,14 +54,16 @@ independent loaded owners on the same body. The port's
 contract says another holder remains held.
 
 Effects6a subsequently replaced the shared script hold bit and competing pose
-setters with typed per-application claims. Its receipt below establishes
-own-key withdrawal; the follow-up addresses the remaining identity/lifetime
-boundary rather than proposing those stores again.
+setters with typed per-application claims. Its follow-up also implemented live
+occurrence identity and body-contact withdrawal. Effects6b and numeric 6c
+retain one interval for their selected customers. Keep the receipts below;
+capability multiplicity and the broader shared ownership protocol remain open.
 
 The earlier plan already allowed one effect to contribute to several
-domains. That statement is insufficient. The current APIs also collapse
-**definition, application and contribution identity**. A more general timer
-around those APIs would retain the defect.
+domains. That statement is insufficient where an API still collapses
+**definition, application and contribution identity**. The remaining
+capability and empowerment limits need those facts, not another timer around
+the same setters.
 
 ## Selected model
 
@@ -274,11 +280,12 @@ whatever order the claims arrive in. A releases, and B's hold and pose
 remain. A transformation shows over B's pose, and its expiry leaves B's pose.
 B releases, and the body is free.
 
-**Not yet:**
+**Original fixture limits:**
 
 - The Rhai real path is not run. The adapters only map a submission to its
   key, and the key rule is unit-tested in core.
-- An attachment that retires does not yet withdraw its claims.
+- The original fixture does not exercise attachment retirement. The follow-up
+  receipt below adds that boundary for the body-contact producer.
 
 ### 6a follow-up — bind the live occurrence and restore the authority
 
@@ -289,16 +296,17 @@ rebuilt. Status re-application on one tick closed 2026-11-24 (below);
 portable detach is open.**
 Keep `OwnedTerms<T>`, independent
 native hold bits, deterministic pose priority and the recorded overlap
-witness. The term stores are the useful implemented mechanism; source
-identity and lifecycle still need to meet the selected model above.
+witness. The term stores, occurrence binding and source-lifetime maintenance
+meet the selected model for the admitted body-contact producer; preserve those
+boundaries when broadening its customers.
 
 #### Preserve the actual attachment occurrence
 
 [submitter_key](../../../crates/ambition_combat/src/extension/contact.rs)
-currently uses the state scope's `SimId` text and substitutes `""` when no
-ID exists. [Issuer::Attachment](../../../crates/ambition_platformer2d_core/src/applications.rs)
-calls this string an occurrence, but a semantic state address and a live
-attachment occurrence are different facts.
+now binds the state's session and live `ObjectOccurrence`; missing required
+identity is refused. [Issuer::Attachment](../../../crates/ambition_platformer2d_core/src/applications.rs)
+keeps that occurrence and the module. The former `SimId` text and empty-string
+fallback are retired by the follow-up receipt below.
 
 [Behavior attachment](../../../crates/ambition_platformer2d_runtime/src/object_behaviors.rs)
 already allocates an `ObjectOccurrence` for every private binding state.
@@ -309,12 +317,10 @@ attachment admission rejects a duplicate live binding key. Do not describe
 that supported composition as currently colliding.
 
 If a binding is retired and recreated under the same key on the same owner,
-its semantic state ID repeats while its actual occurrence changes. The
-current key would let old withdrawal and new claims share an identity. This
-is a required retirement/replacement witness for this follow-up, not a
-demonstrated current portable script path: no portable detach operation was
-found in the reviewed source. Native lifecycle and future detach support
-must not freeze the semantic-address alias into the application contract.
+its semantic state ID repeats while its actual occurrence changes. Preserve
+the current occurrence distinction when portable detach gains a customer.
+The native replacement witness below remains done; it does not establish a
+portable detach operation.
 
 Bind a script issuer to its admitted state occurrence and session. Reuse
 the existing occurrence contract; [ActionRecipient](../../../crates/ambition_platformer2d_shared_tangle/src/action_results.rs)
@@ -333,13 +339,13 @@ tie policy; it must not replace key ordering with insertion order.
 
 #### Withdraw by the declared lifetime, not by provenance alone
 
-Complete source-bound hold/pose withdrawal at the existing attachment or
-scope retirement boundary. Track the affected applications through that
-lifecycle; do not add a whole-world scan or separate domain cleanup clocks.
-A retired source cannot later revoke the replacement attachment's claims.
-The extension host's `RequestStage::Retire` runs only when its phase has
-submitted work. Its name does not make it a source-lifetime maintenance
-boundary: withdrawal must also run when no script request was submitted.
+Body-contact hold/pose withdrawal now runs through the existing lowering
+maintenance hook, including ticks with no submission. Preserve that path
+when extending attachment or scope retirement. Track affected applications
+through their lifecycle; do not add a whole-world scan or separate domain
+cleanup clocks. A retired source cannot later revoke the replacement
+attachment's claims. The submission-gated `RequestStage::Retire` alone is
+not a source-lifetime maintenance boundary.
 
 This rule must not revoke a granted native interval merely because its
 pickup, caster or original script retired. The accepted target/room/session
@@ -347,9 +353,9 @@ lifetime remains authoritative for transferred grants. Sharing an issuer
 does not force all its independently requested holds and poses to become
 one inseparable interval.
 
-For 6b, one quasar application owns one interval and supplies typed defense,
+The landed 6b quasar application owns one interval and supplies typed defense,
 contact and music contributions. Domains keep their reduction/read policies;
-they do not each copy the expiry clock. Preserve current refresh behavior.
+they do not each copy the expiry clock. Preserve its refresh behavior.
 When an interval uses data-defined prepared meaning, retain that immutable
 meaning for the application's replay lifetime under
 [capability linking](capability-linking-and-prepared-facets.md) and
@@ -368,12 +374,13 @@ pose are therefore stored alongside their source terms. The current command
 helpers update them together; this review found no production pose writer
 bypassing those helpers and demonstrated no divergent-restore failure.
 
-Complete the authority boundary before adding multi-domain intervals:
-restore authoritative applications/typed claims, then rebuild affected
+The current snapshot-resident pairs supply the compatibility boundary for
+the landed customers. Before removing their projection rows from snapshots,
+restore authoritative applications/typed claims and rebuild affected
 projections at the restore/deferred-publication boundary before their first
 consumer. Native control-hold bits remain their owners' authoritative facts;
-only `ControlHold::Claimed` derives from `HoldClaims`. Keep typed
-consumer components rather than making every domain query a generic effect bag.
+only `ControlHold::Claimed` derives from `HoldClaims`. Keep typed consumer
+components rather than making every domain query a generic effect bag.
 
 If a compatibility projection remains snapshot-resident during migration,
 state its derived status and atomic restoration requirement. Remove its
@@ -392,8 +399,9 @@ binding without old releases reaching the new one; preserve target-owned
 grants after issuer retirement; rewind across acquisition and retirement
 with the same claims and projections at each declared read. The replacement
 case must identify whether it uses the native lifecycle or a newly supported
-portable detach path. This completes 6a's boundary, then enables 6b/6c; it
-does not introduce a dynamic reducer registry or a general effect language.
+portable detach path. Keep the native receipts below and complete only their
+stated limits; this does not introduce a dynamic reducer registry or a general
+effect language.
 
 #### Follow-up receipt (2026-11-21)
 
@@ -449,7 +457,8 @@ at the restore boundary, and no divergent restore was observed.
   continuity (the kind never left the set). No key or codec changed;
   status applications still have no occurrence of their own. Witness: the
   same-tick case in `a_hold_is_withdrawn_when_its_attachment_is_no_longer_bound`.
-- The transferred-grant rule (6b) is not exercised.
+- The 6b receipt below supplies the transferred quasar grant witness; broader
+  overlapping empowerment composition remains open there.
 - The Rhai path is exercised only through the existing Mary-O/Sanic lanes.
 
 ### 6b. Make one native interval supply several domains
@@ -529,6 +538,63 @@ Open from 6c:
   key a single contribution per source.
 - Folding the script hold/pose claims and the native interval onto this
   storage. The four ownership protocols are not yet one.
+
+#### Withdraw a situational capability when control leaves its body
+
+**Open, source review at `c903d99e8c2e`, 2026-11-29.** A derived source must
+withdraw its own term when its predicate becomes false. Filtering the source
+query to current beneficiaries can hide the bodies that require withdrawal.
+This is a bounded completion of the existing
+[capability projection](capability-progression-and-world-gating.md#body-capability-authority),
+not a prerequisite to replace its typed ability law or storage.
+
+The [room owner](../../../crates/ambition_abilities/src/room_ceiling.rs)
+contributes `room.withheld_verbs` only through a query filtered by
+`With<DrivingParticipant>`. The [possession authority](../../../crates/ambition_platformer2d_actor/src/control/authority.rs)
+removes `DrivingParticipant` from the surviving target on release and returns
+the seat home. The released body then leaves the room owner's query, so its
+old room contribution is never cleared. The shared
+[projection](../../../crates/ambition_platformer2d_core/src/ability_projection.rs)
+still folds that key on the autonomous body. Leaving the restricted room
+while still driven is already handled; losing control is the missing arm.
+
+The [authored intro rooms](../../../game/ambition_map_assets/ambition_content/worlds/intro.ldtk)
+use this policy, including restrictions on flight, dash and ranged use.
+A supported possession/release composition can therefore
+leave a released actor with the player's room restrictions. The map and source
+establish the customer and branch; this review did not run a native possession
+or observe a particular NPC fail to move. A retained developer access grant
+can mask an access ceiling, so native acceptance must control that input.
+
+**Owner and removal.** Reconcile the room-owned term across both eligibility
+states. At the next declared capability-publication cut after control leaves
+the body, clear only `room.withheld_verbs`; leave intrinsic abilities and
+independent equipment, portal and developer terms intact. Reuse the pattern
+already present in the [developer mask](../../../crates/ambition_dev_tools/src/lib.rs)
+and [portal adapter](../../../game/ambition_content/src/portal/ability_adapter.rs):
+they observe membership and withdraw their key when it ends. Remove the
+positive-only query as the sole authority for this term's lifetime.
+
+Keep the existing `BeforeIntegrate` projection cut. Possession publishes
+later in the current schedule; do not claim an earlier source pass already
+saw that change or reorder unrelated control reads. This change needs no
+whole-world teardown service, new effect entity or shadow capability store.
+Preserve the equality guard: stable membership and room policy make no
+component write, and a body with no term requires no removal. An implementation
+may select current recipients plus previous recipients; it need not parse
+every room policy for every NPC each tick.
+
+**Native acceptance:** extend the production possession/release composition
+with a room that withholds a verb the target's authored kit has. First prove
+the target is restricted while driven. Release it without despawning it,
+then run through the next `BeforeIntegrate` projection: its room term is gone
+and its effective verb returns unless another real source withholds it.
+Keep a second controlled body restricted, retain an independent physical
+ceiling on the released target, and exercise re-possession and replay across
+the handoff. Existing possession fixtures prove seat, policy and faction
+retention; the developer-mask fixture proves its own contribution withdrawal.
+Neither composes the room restriction with release. The review's small branch
+model is evidence for this missing assertion, not an executed native guard.
 
 ## Evidence required for completion
 

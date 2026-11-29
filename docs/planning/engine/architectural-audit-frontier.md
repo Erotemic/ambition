@@ -40,6 +40,12 @@ the existing A6, A7 and PVS-2 owners. The review also reconciles completed
 tier selection, residency, sample preparation and music demand. It ran no
 native or performance witness.
 
+The [combat outcome and capability lifetime review](combat-model.md#combat-outcomes-and-capability-lifetime-review)
+at the same source follows outgoing damage, reaction publication, projectile
+aftermath and a room-owned capability term. It adds four bounded source/model
+findings and reconciles typed reactions, interruption, effect intervals and
+retained-target sweep progress. Native acceptance remains required.
+
 Use this page to choose a useful review question and find its existing owner.
 The [queue](../queue.md) is the sole execution order. [Tracks](../tracks.md)
 retains unselected implementation work. A row here does not select a product,
@@ -64,6 +70,8 @@ new consumers.
 | Cross-room item authority | [CW2](causal-world-commit.md#completion-receipt-2026-11-21) uses typed admission, per-room credits and reserved allocation settlement. Retirement has direct owner tests; hosted retirement and actual replayed admission remain narrower acceptance gaps. |
 | Product and view boundaries | The base simulation command excludes rendering. Both renderers consume `RiggedLocalSample` and `PresentedViewFrame`. CB4 diagnostics and RV3's remaining preparation/output dependencies are separate follow-ups below. |
 | Asset and presentation preparation | Characters retain requested/resolved tiers and re-demand worn forms; parallax retirement covers every live room and neighbors. PVS-1 retains clip/track facts and bindings, and direct equality includes full RGBA. A6, A7 and PVS-2 below complete specific replacement/result handoffs. |
+| Combat outcomes | CR1 owns connect/block publication and preserves strike origin; typed `HitStatus` reaches both receivers. ACT1 carries the interrupted move occurrence as gameplay data. Remaining finalization must report this hit's actual result. |
+| Effects and projectile motion | Effects6a's body-contact occurrence/withdrawal, 6b's quasar and numeric 6c are implemented. Projectile contact consumes admitted retained target motion; neither that receipt nor the existing return lifetime completes every history or landing case. |
 
 Moving-portal, occupied-material, support, scale and crush receipts remain
 with their owners. A completed pairwise crush pilot does not certify arbitrary
@@ -301,6 +309,33 @@ per-frame global census or new eviction service. Unchanged selections reuse
 their prepared values; declared residency owners and current or pending
 consumers determine which pages remain retained.
 
+### Preserve combat intent and withdraw ended contributions
+
+[CR1](combat-reception-and-injury.md#cr1--finalize-one-native-hit-outcome)
+has two concrete adapter cases. The home-marker outgoing melee multiplier
+must preserve authored zero. The native reaction must report the hitlag
+earned by this hit separately from the body's remaining hold. A windbox can
+leave an earlier timer intact without earning that duration itself. Preserve
+the existing source filters, active-world-hold policy, victim state and
+unconditional move-interruption fact.
+
+The [projectile flight owner](projectile-contact-protocol.md#complete-the-landing-decision-across-recipients)
+must decide landing aftermath once after its accepted contact and reached
+world response. The feature branch currently emits an area before checking
+return survival. Preserve direct-before-area ordering and per-leg hit memory;
+do not turn returning contact into unlimited piercing or a second query.
+
+The [room capability owner](actor-effects-and-modifier-composition.md#withdraw-a-situational-capability-when-control-leaves-its-body)
+must withdraw its own term after control leaves a surviving body. A query
+filtered to current beneficiaries cannot visit the former beneficiary that
+needs cleanup. Reuse the current contribution projection and next declared
+publication cut, with stable-input equality and independent keys intact.
+
+These gaps occur after working preparation or admission. The required values
+belong with their native producer; each reader should not reconstruct them
+from later mutable state. Preserve direct ordinary paths and current local
+queries. No new effect store or general result bus is required.
+
 ### Carry character demand and semantics through generation
 
 [Sprite G1/G2](sprite-generation-and-iteration.md#g1--select-work-before-family-preparation)
@@ -405,3 +440,26 @@ clock, admission and presentation policies where their behavior differs.
 Stop when the existing boundary already expresses the customer's need.
 No framework, backend-neutral layer, parity campaign or broad checklist is
 selected merely to keep this audit map occupied.
+
+## Recommended next audit
+
+**World-object lifecycle and transactional consumption.** Follow one authored
+breakable from hit, stand and script consumption through its native commit,
+inventory/wallet result, collision withdrawal, room unload and reconstruction.
+This is the next review recommendation, not a change to product execution order.
+
+Start with `ambition_breakables`, the [A5 owner](actor-monolith-work-frontier.md),
+[item custody](item-custody-and-accounting.md),
+[item continuity](item-recipes-and-live-continuity.md), and
+[actor resources](composable-actor-resources.md). Construction, consumption,
+return/respawn and volume publication already live in `ambition_breakables`;
+reconcile its remaining acceptance before proposing extraction again.
+The existing loaded claim/purchase fixtures already cover native consumption,
+item/wallet commit and replay for their stated cases. Preserve those receipts.
+
+The useful question is whether every supported ingress observes the same
+object occurrence and admitted result, especially when a request retries,
+another consumer wins, or the room is reconstructed. Identify any duplicate
+authority, lost current-session state or repeated catalog/population work at
+the actual owner. Keep authored behavior available without native builds.
+Do not expand this into deferred cross-version save compatibility.

@@ -1,12 +1,13 @@
 # Combat reception and injury ownership
 
-**State:** PARTLY IMPLEMENTED, with planned follow-ups, 2026-11-22.
-Reception source rechecked at `34b4ab0b7f4f5a950a52e6031423e76b5e75f6ac`;
-the strike-origin follow-up below reads `00bf92c22142`.
-CR1's first publication slice and the strike-origin follow-up are done
-(2026-11-23). Its actual-reaction finalization, the reaction-data
-refinement below and CR2 remain planned.
-No runtime or performance result is claimed by this review.
+**State:** PARTLY IMPLEMENTED. Source rechecked at `c903d99e8c2e`,
+2026-11-29, against planning base `f1c7a542`.
+CR1's first publication slice, strike origin, typed reaction data and ACT1's
+move-interruption result are done. Finalization and CR2 remain open. The
+current review adds two bounded CR1 cases: preserve authored zero during
+outgoing melee scaling, and publish the reaction earned by this hit rather
+than a retained body timer. This was a source and fixture read, with a
+separate branch model; no native simulation or performance test ran.
 **Selection:** [ARCHITECTURE-COMPOSITION](../queue.md#architecture-composition--link-owned-facts-and-preserve-causal-boundaries).
 **Contracts:** [combat model](combat-model.md),
 [projectile contact](projectile-contact-protocol.md), and
@@ -52,10 +53,12 @@ that receipt; this is a different boundary.
 The missing boss and lethal home-body connect publications were repaired
 by the first slice below. Do not reopen them. The remaining boundary is
 that receivers still decide separately when to publish reception, connect
-and reaction. ACT1 needs the actual interruption decision, and the authored
-reaction refinement below needs to settle a hit's intended reaction at the
-same native cut. `OnHit`/`Connected` consumers and impact feedback remain
-customers of one honest final result.
+and reaction. Typed statuses and ACT1's exact move-interruption result now
+cross that boundary. Keep those receipts. The remaining publication can
+still report an earlier hit's retained timer as this hit's reaction, and
+the outgoing melee adapter can change an authored zero before reception.
+`OnHit`/`Connected` consumers and impact feedback remain customers of one
+honest final result.
 
 ### Shared operation
 
@@ -137,8 +140,8 @@ measured; this packet makes no frame-time or binary-size promise.
 
 ### CR1 first slice done (2026-11-22)
 
-`BodyHitReporter` owns the move outcome beside the reception record:
-`connect(body, hit, resolution, hitlag)` and `block(body, hit)` build
+Commit `25d2c5ae` made `BodyHitReporter` own the move outcome beside the
+reception record. Its `connect` and `block` operations build
 `ResolvedBodyHit` and `BlockedBodyHit` from the hit the road resolved, and the
 `resolved`/`blocked` writer fields and the free `publish_resolved_hit` /
 `publish_blocked_hit` helpers are gone from both roads. A damaging boss hit
@@ -156,252 +159,180 @@ home-body unit witness; the phase-immunity control on a constructed boss.
 ### Immediate consumer: action interruption
 
 [ACT1](body-action-execution.md#act1--accept-and-interrupt-actions-at-the-owning-cut)
-uses the remaining actual-reaction part of CR1. The result must say whether
-the resolved reaction interrupts the victim's move. Damage or connect alone
-cannot decide this for armor, windboxes or boss policy. Make that small
-result unconditional gameplay data; the current causal diagnostic outcome
-is not present as such in every build. Capture the victim's affected move
-occurrence before a deferred consumer could see a replacement.
+is implemented by `423abd51` (2026-11-23). Both receivers use the unconditional
+`reaction_interrupts` decision and capture the victim's current move
+occurrence. `ResolvedBodyHit.interrupted_move` carries it in every build.
+`mark_move_playback_resolved_hits` ends only the matching victim playback;
+a late result cannot end its replacement. Armor, gusts and damage-only hits
+retain their distinct policies. Lethal and boss handling keep their own
+teardown.
 
-This does not reopen reporter-owned connect/block or depend on CR2 injury
-routing. Complete only the outcome needed by the real action/reaction
-crossing, at the established hit-resolution cut.
+Guards: `a_reaction_interrupts_only_when_it_launches_or_holds`,
+`an_interrupting_reaction_ends_the_victims_move_and_only_that_use`, and
+`a_launching_hit_ends_its_victims_move_and_armor_keeps_it` in the native
+actor receiver. These existing tests were read, not rerun, for this review.
+The remaining finalizer must preserve this result and occurrence check;
+the absence of a general finalizer does not make ACT1 absent again.
 
 ### Carry attack origin through strike creation and contact
 
-**State:** DONE 2026-11-23.
+**State:** DONE by `9af463c7`, 2026-11-23; source rechecked 2026-11-29.
+The module body-strike adapter lost its submitted move occurrence, and early
+contact credited whichever move the attacker was playing at reception.
 
-- **Construction:** `spawn_body_strike` requires a `StrikeOrigin` (`Move(occurrence)` or
-  `Independent`) and installs `AttackerMoveInstance` for a move-owned
-  strike.
-- **Lowerer:** `lower_body_strikes` inherits the submitted request's
-  host-set `occurrence` (`StrikeOrigin::of_occurrence`).
-- **Early contact:** `LandedBodyHit` carries `attacker_move_instance`, and
-  `mark_move_playback_landed_hits` marks and stales only the use it names
-  (`verdict_belongs_to`, the rule the resolved connect already used).
-- **Unchanged:** on-hit techniques stay per volume, and the early overlap
-  cut and its first-contact staleness keep their slot.
+- **Construction:** `spawn_body_strike` requires `StrikeOrigin::Move(occurrence)`
+  or `Independent` and installs `AttackerMoveInstance` for a move-owned strike.
+- **Lowerer:** `lower_body_strikes` passes the submitted request's host-set
+  occurrence through `StrikeOrigin::of_occurrence`.
+- **Early contact:** `LandedBodyHit` carries `attacker_move_instance`.
+  `mark_move_playback_landed_hits` marks and stales only the named use, through
+  the same `verdict_belongs_to` rule that accepted connect already used.
 
-A temporary probe of the consumer was then removed. An independent landing
-and an old use's landing marked nothing and staled nothing; this use's
-landing marked once and staled once. The spawned strike carried
-`AttackerMoveInstance(42)` for `Move(42)` and none for `Independent`. The
-ground-slam trace through the Smash module was not run: Smash does not
-boot on this VM (no music registry).
+The recorded temporary probes checked matching, old and independent
+occurrences at construction and contact; they were then removed. The
+recorded ground-slam trace through the Smash module did not run because
+that environment had no music registry. This review does not turn that
+limit into a native integration receipt.
 
-The audit as written:
-
-**Planned 2026-11-22**, static audit.
-This closes a native construction and early-contact gap before reception.
-It can ship independently of the remaining receiver finalizer, ACT1/ACT2
-and CR2. It preserves the completed reporter-owned connect/block slice.
-
-[Q101](../maintainer-decisions.md) already requires explicit move occurrence
-for contact credit. An independent effect has no move credit; an old
-occurrence cannot credit the move now playing. The completed A12 receipt
-in [the queue](../queue.md) states that rule. The current source below does
-not satisfy it at every contact path. This audit cannot date the gap and
-does not reopen reflection identity or the whole completed packet.
-
-**Where origin is lost.**
-
-| Boundary | Source fact |
-| --- | --- |
-| [Ground-slam timeline](../../../game/ambition_content/assets/data/movesets/pugnacious_polygon.ron) | `polygon_brawler_ground_slam` emits `smash.riposte_strike` at 0.24 seconds |
-| [Move event dispatch](../../../crates/ambition_combat/src/moveset/mod.rs), [special invocation](../../../crates/ambition_combat/src/extension/special.rs) | The event's move occurrence reaches the submitted body-strike request's `occurrence` |
-| [`lower_body_strikes`](../../../crates/ambition_combat/src/extension/special.rs), [`spawn_body_strike`](../../../crates/ambition_combat/src/strike.rs) | The lowerer drops that occurrence; the spawn helper has no origin argument and cannot install its move credit |
-| [Hitbox contact](../../../crates/ambition_combat/src/hitbox/mod.rs) | `HitEvent` reads optional `AttackerMoveInstance`, but `LandedBodyHit` carries no move occurrence at all |
-| [Playback consumers](../../../crates/ambition_combat/src/moveset/mod.rs) | Accepted connect/block requires the exact occurrence; early overlap marks and stales whichever move is current on the attacker |
-
-The normal authored-volume path is a positive control:
-`advance_move_playback` installs `AttackerMoveInstance(pb.instance)` at
-birth. The projectile adapter also preserves the submitted occurrence.
-The defect is at a specific native operation, not in the ability of the
-extension host to retain origin. Its entry declaration already exposes
-trigger, phase, allowed ports and request bound together.
-
-**Required construction input.** Give combat strike creation a small,
-combat-owned origin value: source body plus an explicit move-credit choice.
-Use the existing occurrence identity. Require that value at construction,
-with named move-originating and independent forms if useful. The native
-adapter must inherit the submitted occurrence for a move-owned strike, or
-state an intentional independent choice. An optional decoration on the
-returned entity would still let the caller omit a required fact.
-
-Do not recover origin from the owner's current playback. Do not change all
-combat requests into a universal command object. `DamageBoxRequest` and
-`ProjectileSpawnRequest` already show domain construction with carried
-context; reuse their discipline and the existing native materialization
-path.
-
-Carry the occurrence through early `LandedBodyHit` as well as accepted
-connect/block. Any consumer that changes move-local contact or staleness
-must compare the originating occurrence with that playback. Independent
-and old-occurrence contacts can still cause their normal physical effects,
-damage and feedback, but cannot mark or stale a replacement move.
-
-Keep the early overlap cut and its first-contact staleness rule. Do not
-delay it until health reception, retract it on a block, merge it with
-accepted connect, or change current actor/home-body reception timing.
-Those facts answer different questions. This correction makes each fact
-complete enough for its own consumer.
-
-**Attribution is separate from lifetime.** A lingering strike can retain
-the move that caused it after that move ends. Its origin does not make it
-part of `MovePlayback::live_boxes`, cancel it on interruption, or replace
-its authored `HitboxLifetime`. Spatial anchoring and elapsed-time ownership
-also keep their current rules. ACT2 owns time changes.
-
-**Smallest useful proof.** Trace the existing ground-slam secondary strike
-through the real module adapter. The ordinary fists can independently
-confirm the move and hide the loss, so only the shock should reach the
-victim. The [authored reach check](../../../game/ambition_content/src/pugnacious_polygon_moveset.rs)
-already identifies that wider shock. Account for the victim's hurtbox
-when choosing the separation. Verify matching occurrence credit, an
-independent strike while another move plays, and an old strike contacting
-after replacement. Preserve the normal authored-volume control and the
-early overlap versus later reception cuts.
-
-This is a source-derived failure route, not a demonstrated cancel failure
-of the shipped slam; its shown definition has no `TechniqueFlow`.
-No gameplay, build or test ran in this audit. The correction carries a
-small value already available at emission and adds an occurrence check.
-It needs no history search, lifetime registry or general causal graph;
-no speedup or binary-size change is claimed.
+**Standing contract:** preserve early overlap, first-contact staleness and
+per-volume on-hit effects as separate facts from accepted reception. Never
+recover origin from current playback. A lingering strike retains its origin
+without becoming owned by that move's remaining lifetime; keep its authored
+lifetime and anchoring. This needs the carried occurrence and an equality
+check, not a history search or lifetime registry.
 
 ### Bind a hit's reaction to its accepted reception
 
-**State:** PLANNED CR1 refinement from the deeper review. This is shared
-engine work, independent of CR2 and of the later Smash polish pass.
+**State:** DONE for the four duration statuses; receipt below. The former
+contact callbacks could install a status on a refused hit or replace a later
+hit's launch. Prepared hit data and native reception now own that choice.
 
-The current authored status path starts from contact, not the resolved hit:
+Keep status intent beside optional launch. A valid status with no launch can
+still act; armor and stance decide its permitted reaction. Burial and crumple
+replace a grounded body's launch. In the air they keep the ordinary launch.
+Paralysis holds motion and delays launch/stun; freeze blocks control while
+motion continues. An accepted hit can replace an earlier hold without
+clearing its own new status.
 
-| Boundary | Current fact |
-| --- | --- |
-| [`apply_hitbox_damage`](../../../crates/ambition_combat/src/hitbox/mod.rs) | Emits `HitEvent` and `LandedBodyHit` before the receiver's shield, ordinary i-frame and armor decisions |
-| [`dispatch_landed_hit_effects`](../../../crates/ambition_combat/src/on_hit.rs) | Emits the authored effect for that contact without the later reception result |
-| [`queue_strikes`](../../../crates/ambition_combat/src/extension/reaction.rs) | Invokes `StruckPort` with victim, contact, striker and params, but no accepted-hit or reaction identity |
-| `lower_burials` / `lower_crumples` in the same adapter | Remove the body's current staged launch and stun, then install the status if the body is grounded |
-| [Home-body receiver](../../../crates/ambition_damage/src/lib.rs) | Drains stored hits next step; the ordinary reaction can clear a status installed on the earlier contact step |
-
-The normal target-volume publication does not remove ordinary damage
-i-frames or active shields. A contacted body can therefore receive one of
-these statuses after native reception ignored or blocked the hit. The home
-receiver also marks later events in its batch ignored; their contact effects
-still have no such result to consult. Preserve that receiver's arbitration
-when fixing effect delivery. Do not make every event accepted as a side effect.
-
-The burial/crumple operation names a body, not the reaction it claims to
-replace. Another accepted hit can have changed that body's launch before
-the callback runs. A later mutation of the current launch cannot establish
-which hit it replaced. Rechecking current invulnerability is also wrong:
-the accepted hit can itself have charged it.
-
-**Selected design:** put the four simple on-hit reaction choices in prepared
-hit data and resolve them inside ordinary native reception. The shipped
-`smash.paralyze`, `smash.bury`, `smash.freeze` and `smash.crumple` modules
-only forward an authored duration to an engine operation. They do not need
-a later procedural invocation to express that data. Keep the reusable
-choice with the existing hit/reaction vocabulary; content selects it without
-an engine branch on a Smash key or character name.
-
-Keep reaction intent beside the optional launch, not inside it. The current
-reaction function returns early when no knockback exists or armor absorbs
-it. That must not silently discard an independently authored status.
-Evaluate the native defense/armor policy for that intent explicitly; the
-absence of a launch is not permission to bypass armor or proof that no
-reaction was requested.
-
-The native receiver performs these steps for one admitted hit:
-
-1. Resolve its actual surface/defense decision using the existing owner.
-   Ignored and blocked hits do not install these body reactions. Retain
-   armor interaction and protected-body policy explicitly. Applied damage
-   greater than zero is not the eligibility test: zero-damage reactions and
-   accepted damage without flinch both exist.
-2. Choose the final ordinary or modified reaction using that receiver's
-   stance and capabilities. Burial/crumple require its grounded snapshot;
-   an airborne target keeps its ordinary reaction. Paralysis holds motion
-   and delays stun/launch; encasement blocks control while motion continues.
-   Preserve the existing distinct meanings and mash policies.
-3. End prior statuses that this accepted reaction ends, then install this
-   hit's selected status and launch together. Decide what actually interrupts
-   the victim. A later hit sees the committed result in the existing reception
-   order; an earlier callback cannot overwrite that later hit's launch.
-4. Finalize reception, credit and actual reaction once, then let ACT1 and
-   the other existing consumers act on that result. Keep accepted reciprocal
-   contacts and the current actor/home resolution cuts.
-
-Do not apply ordinary mutation and then repair the body from a generic
-after-hit callback. Preparation validates the typed reaction and duration.
-The ordinary payload remains the direct fast path. A module that constructs
-a strike may select the same data before contact; no inline VM call, dynamic
-reaction registry or general effect graph is required. Keep body reaction
-timers with their current native owner and ACT2's declared clocks.
-
-Distinguish this reaction data from real aftermath. Pogo is a physical
-contact response and must not start requiring HP loss. A mark, reward or
-other procedural effect can depend on accepted reception or another explicit
-native outcome. Carry the required outcome and captured effect context to
-that invocation; do not join unrelated messages by victim alone or guess
-acceptance from absence. Copy the needed context before a hitbox retires.
-Use the existing pending hit carrier when a receiver crosses a step. Do not
-add a second persistent event history.
-
-For the touched effects, make the trigger condition explicit at their
-existing prepared binding. Do not move every `on_hit` effect wholesale from
-contact to damage, and do not create a universal predicate language.
-Ordinary standalone status operations can remain when their semantics are
-an independently admitted spell or grant. They must not claim to replace a
-specific hit's reaction through an unqualified body write. Remove the four
-static forwarding paths after their content migrates; keep procedural
-capabilities on their semantic merits.
-
-**Proof:** run one authored status hit through actual native reception with
-an ordinary target, an ignored/blocked control and the supported armor
-control. Repeat the accepted case on the home-body route; the selected
-status must follow its own hit's reaction there too. Include a second hit
-that replaces the first reaction, and an ignored second event that must
-install nothing. Reuse existing native/module fixtures. The current
-paralysis fixture's linked/loaded module variants do not test the two native
-receivers; directly writing `OnHitEffectMessage` skips this failure boundary.
-Retain a contact-only pogo control. No full roster matrix is required.
-
-This removes redundant parameter decoding and module dispatch for these
-static reactions, but no speedup has been measured. Select it with CR1's
-actual-result work so ACT1 consumes the final reaction, not an intermediate
-launch that a later callback is expected to undo.
+The ordinary hit remains a direct native operation. Content selects typed
+reaction data without a character-name branch or an inline module call.
+Do not restore the four duration-forwarding modules. This does not move every
+on-hit effect from contact to accepted damage: pogo, capture and other
+procedural aftermath retain their own native admission and completion rules.
+A callback that names only a body must not claim to replace a particular
+hit's reaction. The remaining finalizer must preserve the current
+actor and home-body resolution cuts.
 
 ### Reaction-data refinement done (2026-11-23)
 
-A prepared volume carries `status: Option<HitStatus>`
-(`ambition_hit_spec::HitStatus { kind: HitStatusKind, duration_s }`); the
-catalog validates its kind's limit and refuses it on a windbox. Strike
-construction copies it to `Hitbox.status` and contact copies it to
-`HitEvent.status`. Both receivers hand it to `apply_body_hit_reaction`, which
-the home receiver reaches only for `Damaged`/`WalletShielded` and the actor
-receiver only for an accepted hit, so an ignored, blocked, protected or armored
-hit installs nothing. Inside the reaction, armor that absorbs the launch
-absorbs the status too, and a gust carries none. Bury and crumple on a grounded
-body replace the launch: the launch is taken, velocity, stun and recoil are
-zero. Paralysis and freeze are installed after "a real hit ends a hold", so a
-hit's own status survives it and replaces an earlier one; they also apply to a
-hit with no knockback. The `ambition.combat.paralyze/bury/freeze/crumple`
-ports, their lowerings and the `smash.*` modules are deleted; Bob, the Patent
-Clerk, the Cellular Automaton and Alice author `status:` in their movesets.
-Guards: `hit_status_tests` (stance, replacement, armor, gust),
-`an_actor_installs_a_hits_status_only_when_it_accepts_the_hit` and
-`the_home_receiver_installs_a_status_only_for_a_hit_it_accepts` (app). Pogo
-and other contact effects were not touched. The native-capture follow-up below
-is still open.
+Commit `82150858` added prepared `status: Option<HitStatus>` in
+`ambition_hit_spec`. The catalog validates kind and duration and refuses a
+status on a windbox. Construction carries it through `Hitbox.status` and
+`HitEvent.status`; both accepted-hit receivers pass it to
+`apply_body_hit_reaction`. The shared reaction applies armor, stance and
+replacement policy there. Ignored, blocked and protected hits install none;
+armor that absorbs the launch also absorbs the status.
+
+The four `ambition.combat.paralyze/bury/freeze/crumple` ports, their lowerings
+and the `smash.*` forwarding modules were deleted. Bob, the Patent Clerk, the
+Cellular Automaton and Alice select `status:` in their movesets. Guards:
+`hit_status_tests` (stance, replacement, armor, gust and status without launch),
+`an_actor_installs_a_hits_status_only_when_it_accepts_the_hit`, and the app
+fixture `the_home_receiver_installs_a_status_only_for_a_hit_it_accepts`.
+These existing tests were read, not rerun. Pogo and other contact effects
+retain their current meaning.
 
 **Separate native-capture follow-up:** `lower_struck_seizes` clears launch
 and stun before its `CaptureAttemptRequested` has succeeded. An accepted
 hit is not an accepted capture. Commit that replacement only with native
 capture acquisition, retaining the original reaction on refusal. This is
 fallible relation work under [native action completion](native-action-completion.md),
-not a fifth duration status or a prerequisite for migrating the four simple
-reaction choices.
+not a fifth duration status or a prerequisite for the completed migration.
+
+### Publish the reaction earned by this hit
+
+**Open CR1 case, source rechecked 2026-11-29.**
+[`apply_body_hit_reaction`](../../../crates/ambition_combat/src/hit_reaction.rs)
+earns zero hitlag for a gust and preserves the body's existing hitstop.
+For a strike it writes `max(existing, earned)`. Both
+[`apply_actor_hit`](../../../crates/ambition_platformer2d_actor/src/body/damage/actor_hit.rs)
+and the [home receiver](../../../crates/ambition_damage/src/lib.rs) then pass
+`combat.hitstop_timer` to `BodyHitReporter::connect`. Thus
+`ResolvedBodyHit.hitlag_seconds`, whose contract is the duration this connect
+earned, can instead contain an earlier hit's remaining duration.
+
+The actor case can pass native eligibility. A move-owned strike arms no
+blanket damage-invulnerability window. Hitstop itself is not an invulnerability
+gate in `BodyCombat::vulnerable` or `body_vulnerable`. A distinct, eligible
+move's gust can therefore be received while that timer remains. Keep the
+attacker unmarked by `PlayerEntity` in this witness so the independent zero
+clamp below cannot mask the case. Use separate move owners or pulses so the
+normal hit ledger and sweetspot rule do not reject the second hit.
+
+The [impact hold consumer](../../../crates/ambition_combat/src/impact_hitstop/mod.rs)
+accepts `Melee`, `Projectile` and `Pogo`; it intentionally has no windbox
+classifier. A published positive duration can start a hold in a free,
+freeze-enabled room, capped by that room's feel policy. This is not a claim
+that every such gust starts a new freeze: active holds are not extended,
+per-body hitlag rules request no world freeze, and `Contact`, `Hazard` and
+`LeftTheWorld` retain their existing exclusion. A valid hitlag scale can leave
+local hitstop after a capped world hold expires; the native witness must
+establish that state if it claims a newly armed hold.
+
+**Replacement:** let the native reaction return its hit-local earned duration
+as unconditional gameplay data, separately from the retained body timer.
+Pass that value to the existing reporter and CR1 finalizer. Preserve ACT1's
+exact interrupted occurrence. Remove timer readback at the two receivers;
+do not clear the earlier hit's timer, infer the duration from its delta, or
+teach the hold consumer a second windbox rule. A scalar result needs no
+registry, persistent event history or extra body scan.
+
+**Bounded proof:** join the actor receiver to the existing hold consumer.
+After a real move-owned hit, receive a zero-damage gust and assert zero
+published hitlag while earlier local hitstop remains. Also check a fresh
+ordinary hit, a weaker hit under a longer retained timer, an already active
+hold, and a room with world freeze disabled. Repeat the publication check
+through the staged home receiver without changing its first-hit arbitration.
+The existing `a_gust_refunds_no_dodge_clears_no_helplessness_and_earns_no_hitlag`
+starts with a default timer. The existing
+`a_connect_that_earned_no_hitlag_arms_no_match_freeze` supplies a zero-duration
+resolved message directly. Both remain useful guards; neither tests this
+producer-to-consumer boundary. Source inspection and a branch model establish
+the publication mismatch; no native witness ran in this audit.
+
+### Preserve authored zero through outgoing melee scaling
+
+**Open CR1 case, source rechecked 2026-11-29.**
+[`apply_feature_hit_events`](../../../crates/ambition_platformer2d_actor/src/body/damage/mod.rs)
+scales `Melee` from an attacker carrying `PlayerEntity` with
+`round(damage * outgoing_scale).max(1)`. At even the neutral scale, this turns
+an authored zero into one before the actor receives it. This query is the
+home-body marker; it is not a query for every body with `DrivingParticipant`.
+Do not claim broader controller coverage from its variable name.
+
+The [hitbox staling rule](../../../crates/ambition_combat/src/hitbox/mod.rs)
+preserves authored zero, and `resolve_body_hit` also preserves a raw zero.
+Neither can recover zero after this intervening adapter changes it. The
+[goblin's `dirt_kick`](../../../game/ambition_content/assets/data/movesets/goblin.ron)
+has a separate zero-damage windbox beyond its damaging kick. It is a concrete
+authored input for this composition; this review does not claim that the
+shipped default home body currently selects that move.
+
+**Replacement:** preserve zero at the outgoing scaling boundary and keep the
+existing minimum for positive authored damage. Remove the unconditional
+floor there. Use the existing amount rule where ownership permits reuse;
+this is not a new damage-policy framework or a reason to change independent
+breakable, armor or wallet policies.
+
+**Bounded proof:** extend
+`player_melee_damage_scales_with_the_outgoing_slider` with zero at neutral,
+low and high scales while retaining its positive-damage minimum. Send the
+same authored gust through the real hitbox and actor receiver with and
+without `PlayerEntity` on its owner. Assert zero health cost and normal push
+in both cases. Place the target beyond the damaging kick so that sibling
+volume cannot hide the gust. Keep non-melee and unmarked-attacker controls.
+The existing fixture always supplies damage two; it does not test authored
+zero. The branch result is source-derived, not a native gameplay measurement.
 
 ## CR2 — Route limb injury without an HP mailbox
 

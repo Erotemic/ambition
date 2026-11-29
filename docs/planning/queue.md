@@ -139,6 +139,16 @@ load work item. Preserve unchanged-input reuse, requested/resolved fallback,
 current retirement receipts and headless simulation. These source/model
 findings do not select a new asset framework or a performance campaign.
 
+The [combat outcome and capability lifetime review](engine/combat-model.md#combat-outcomes-and-capability-lifetime-review)
+adds the next bounded native cases at existing owners: CR1 must preserve
+authored zero through outgoing melee scaling and publish this hit's earned
+reaction; projectile flight must select one landing aftermath across target
+families; the room capability source must withdraw its term after control
+leaves a surviving body. Preserve completed origin/status/interruption work,
+retained-target sweeps and typed effect intervals. These source/model findings
+need native composition witnesses, with unchanged paths and replay controls
+at their current owners. The product order above is unchanged.
+
 1. At the active independent-room boundary, run
    [CW1](engine/causal-world-commit.md#cw1--prove-the-dependent-reader-case-and-complete-held-outcomes)
    (done 2026-11-21: the dependent-reader case is a measured failing baseline
@@ -154,23 +164,19 @@ findings do not select a new asset framework or a performance campaign.
    occurrence and crossing a retired acknowledgement row. Do not reopen the
    implemented pressure correction. CW3 extends the same authority contract
    to other domains; unrelated local work continues.
-2. [Effects phase 6a](engine/actor-effects-and-modifier-composition.md#6a-preserve-issuer-identity-in-control-and-pose)
-   preserves independent hold and pose issuers (pilot implemented 2026-11-21:
-   holds and poses are claims keyed by application; a transform's expiry
-   withdraws only its own pose). Complete the
-   [occurrence and restore boundary](engine/actor-effects-and-modifier-composition.md#6a-follow-up--bind-the-live-occurrence-and-restore-the-authority)
-   before phases 6b/6c expand it (identity and withdrawal implemented
-   2026-11-21 for the body-contact producer; the restore projection is
-   stated as snapshot-resident; same-tick status re-application closed
-   2026-11-24: an ended status's claims are withdrawn at its end). Retiring a source cannot revoke a replacement
-   at the same authored address; derived masks and winners rebuild from the
-   restored claims before their next read. Then share one interval across
-   native and numeric/capability contributions. (6b landed 2026-11-22: Mary-O's pocket
-   quasar is one application, `PocketQuasar`, whose one interval feeds
-   defense/contact through a held grant and music/shader by observation;
-   retirement withdraws only its own grant. 6c's numeric slice too: an
-   effect source is one application with one interval over any terms, and
-   Speed Shoes are one grant.)
+2. [Effects](engine/actor-effects-and-modifier-composition.md) retain 6a's
+   body-contact occurrence identity and own-key withdrawal, including the
+   same-tick status reapplication correction. Hold/pose projections remain
+   snapshot-resident pairs; do not claim restore rebuilding that is not
+   implemented. 6b's quasar shares one interval across its domain consumers,
+   and numeric 6c holds several terms under one source interval. Keep these
+   receipts. Complete the stated remaining capability multiplicity, shared
+   application protocol and supported retirement/restore acceptance.
+   The concrete next [situational withdrawal](engine/actor-effects-and-modifier-composition.md#withdraw-a-situational-capability-when-control-leaves-its-body)
+   case needs no new store: on possession release, withdraw only the old
+   body's `room.withheld_verbs` at the next capability projection cut.
+   Prove restoration of its authored verb, retention of another source's
+   ceiling, and a second controlled body's unchanged restriction.
 3. [Linking L1/L2](engine/capability-linking-and-prepared-facets.md#bounded-implementation-slices)
    removes the repeated equipped-repertoire interpretation, then binds a
    mixed mechanical candidate. L3's pure cutscene consumer is an independent
@@ -317,32 +323,25 @@ findings do not select a new asset framework or a performance campaign.
    refused in preflight before allocation. The ride adapter's counter
    prediction, `RideSummons` and its next-tick pass are gone.)
    [Combat CR1](engine/combat-reception-and-injury.md#cr1--finalize-one-native-hit-outcome)
-   finalizes reception, connect and actual reaction from one captured
-   operation, including damaging boss and lethal home-body hits. Then
+   still needs one finalization from actual surface, injury and reaction
+   decisions. Its reporter-owned connect/block, damaging boss/lethal
+   home-body credit, [strike origin](engine/combat-reception-and-injury.md#carry-attack-origin-through-strike-creation-and-contact),
+   typed [reaction data](engine/combat-reception-and-injury.md#bind-a-hits-reaction-to-its-accepted-reception)
+   and ACT1 interrupted-move occurrence are implemented. Do not restart those
+   slices or restore the four removed reaction forwarding modules.
+   First close the concrete [earned-reaction result](engine/combat-reception-and-injury.md#publish-the-reaction-earned-by-this-hit)
+   and [authored-zero scaling](engine/combat-reception-and-injury.md#preserve-authored-zero-through-outgoing-melee-scaling)
+   cases through the real receivers. A windbox must not report an earlier
+   hit's remaining timer or acquire HP damage from the outgoing multiplier.
+   Preserve native receiver timing, active-hold policy and positive-damage
+   scaling. Independently, [projectile flight](engine/projectile-contact-protocol.md#complete-the-landing-decision-across-recipients)
+   must make one landing decision for a supported return-plus-splash attack;
+   preserve the completed return lifetime, direct-before-area order and
+   per-leg contact memory. After CR1,
    [CR2](engine/combat-reception-and-injury.md#cr2--route-limb-injury-without-an-hp-mailbox)
    replaces GNU's missing-HP transfer with one optional surface-to-recipient
    relation. Keep one injury per opening, explicit injury cap, distinct clash
    acceptance and the stated same-cut timing change. No general damage graph.
-   (CR1 first slice landed 2026-11-22: the hit reporter owns connect and
-   block; a damaging boss hit and a lethal home-body strike now connect once,
-   with zero hitlag. The strike-origin follow-up landed 2026-11-23: a
-   module's body strike credits the move use that emitted it, and early
-   contact marks only that use.)
-   The [strike-origin refinement](engine/combat-reception-and-injury.md#carry-attack-origin-through-strike-creation-and-contact)
-   requires origin at native strike creation and carries it through early
-   contact. Matching occurrence can mark/stale its move; independent or
-   older contact cannot credit a replacement. Preserve the early overlap
-   cut and the strike's independent lifetime. The wider ground-slam shock
-   is the first module customer; keep the primary fists out of its proof.
-   This can ship without ACT/CR2 or the remaining receiver finalizer.
-   The [reaction-data refinement](engine/combat-reception-and-injury.md#bind-a-hits-reaction-to-its-accepted-reception)
-   moves the four static hit-reaction choices into prepared native hit data.
-   A contact callback must not install a status from an ignored strike or
-   replace a different hit's launch. Preserve physical-contact effects and
-   independently admitted status capabilities.
-   (Landed 2026-11-23: `HitVolume.status` carries the choice to
-   `apply_body_hit_reaction`, which both receivers call only for a hit they
-   accepted; the four forwarding ports and `smash.*` modules are gone.)
 
 9. [Body action ACT1/ACT2](engine/body-action-execution.md) retains the
    completed reaction/landing admission, selected weapon-source spend and

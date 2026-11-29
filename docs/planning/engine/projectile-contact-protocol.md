@@ -2,9 +2,11 @@
 
 **State:** A2 is built. A projectile selects one contact from its swept travel
 leg, compares targets and walls by one time of impact, and names its recipient
-once. Compound contacts (ruling Q96) are built. The open items are the
-moving-target limits of this slice (see [Open work](#open-work)). Carried
-source material is cast continuously against sampled hurt material.
+once. Compound contacts (ruling Q96), receiver-neutral return lifetime and
+direct-before-splash ordering are built. Carried source material is cast
+against native hurt material, including admitted retained target motion. The
+remaining work includes one landing decision across receiver families and the
+limits of the supported motion history (see [Open work](#open-work)).
 
 **Scope:** the same-build deterministic simulation, in every live room. A shot
 flies in its own live room (`ProjectileCollisionWorld::shot_room`: its own
@@ -57,7 +59,7 @@ live in `ambition_projectiles`. Combat contact orchestration lives in `ambition_
 | Breakable geometry | `CenteredAabb` plus broken state, both settled in `WorldPrep`. Breakables are not in the barrier, because a second publication would change nothing | — |
 | One travel leg | The pre-integration position is captured once. Nothing derives the start as `pos - vel * dt` | — |
 | One obstruction model | One native material cast over the recorded leg, with the shot's canonical box and `WorldHitPolicy` | `a_one_way_blocks_the_shot_whose_policy_says_it_should_and_no_other`, `a_shot_clipping_a_block_corner_along_its_path_hits_it` |
-| Swept body contact | `DamageableVolumes::swept_body_contact` casts canonical source material against native sampled hurt pieces. Candidates are ordered by time of impact | `a_fast_shot_hits_a_thin_body_it_crosses_within_one_tick`, `a_wall_inside_a_wide_body_past_its_near_face_does_not_stop_the_hit` |
+| Swept body contact | `DamageableVolumes::swept_body_contact` casts canonical source material against native hurt pieces. Valid retained target motion uses `against_moving`; other admitted geometry uses sampled pieces. Candidates are ordered by time of impact | `a_fast_shot_hits_a_thin_body_it_crosses_within_one_tick`, `a_wall_inside_a_wide_body_past_its_near_face_does_not_stop_the_hit`, `a_moving_hurt_body_crosses_a_stationary_projectile_between_poses` |
 | Swept feature contact | `projectile_reaches_breakable` and `projectile_reaches_boss` return a `FeatureContact` with the accepted native contact and recipient | `a_fast_shot_breaks_a_thin_crate_it_crosses_within_one_tick` |
 | Bodies, features and walls compared together | The feature candidate is resolved beside the bodies. The earliest contact wins, whatever its family | `the_earliest_contact_wins_whether_it_is_a_body_or_a_crate`, `a_crate_behind_a_wall_is_not_broken_and_one_in_front_of_it_is`, `a_shot_does_not_damage_a_victim_standing_behind_a_wall` |
 | Total order | `FeatureContact::order_for_caller`: time, then position, then authored identity | `a_shot_reaching_two_bodies_hits_the_nearer_one_whichever_was_spawned_first`, `the_same_two_victims_with_identities_do_not` |
@@ -76,7 +78,7 @@ not add them back. The `DamageableVolumes` claim is held on
 `strike_reaches_victim`, which every consumer calls.
 
 Projectile contact uses the admitted canonical source cells against native
-sampled hurt material. Circles stay analytic. Affine cells keep source and
+hurt material. Circles stay analytic. Affine cells keep source and
 target cuts in the same query. Curved source cells use bounded interval
 exclusion. Unknown numerical or partition results remain typed refusals;
 they are not accepted misses. Each physical source cell keeps its own
@@ -121,11 +123,23 @@ Target and world geometry are sampled after the movement/geometry-publication
 barrier and before projectile stepping. A projectile's segment is its captured
 pre-integration position and the position the integration road produced.
 
-Targets are stationary at that sample during a projectile sweep. This gives
-swept projectile versus sampled target contact. It is **not** moving-target or
-rotational continuous collision detection. A moving target that crosses a
-stationary projectile between samples is a separate collision-program case.
-Tests and documentation must name that limit, not claim complete CCD.
+The sampled-target description is no longer the whole implementation.
+`DamageableVolumes::swept_body_contact` admits a retained `SweepSample` for
+body-local hurt material when it ends at the current body pose and its material
+is compatible. It then casts the source against the target's retained material
+path through `against_moving`. The body and boss roads both pass `CrossedTravel`
+alongside that sample. The native fixture
+`a_moving_hurt_body_crosses_a_stationary_projectile_between_poses` exercises a
+target crossing a stationary shot and checks the no-recorded-path control.
+Knockback uses the target position at contact.
+
+Without admitted target motion, the supported contact uses sampled pieces;
+world-space breakable volumes remain on that road. This does not establish
+continuous deformation of authored hurt geometry, complete motion history for
+every producer, or complete CCD. Keep the retained-path and chronology limits
+with the [collision plan](collision-and-ccd.md) and
+[moving-frame portal plan](portals-are-moving-frames.md). Do not reopen the
+moving-target crossing already exercised by the native fixture.
 
 A teleport has no traversed segment through the intervening space. A portal
 transit produces separate entry/exit travel legs in their own spatial frames.
@@ -324,6 +338,65 @@ allegiance through the interception owner. Attacker provenance survives the
 firing body's removal. Presentation emits from the resolved outcome and original
 sources, not from both candidate selection and damage application.
 
+### Complete the landing decision across recipients
+
+The return-lifetime receipt above is complete; its landing aftermath is not.
+At source `c903d99e8c2e`, `step_projectiles` in
+`ambition_projectile_combat/src/systems.rs` emits a body-contact splash only
+inside `!game.returns(...)`. The feature branch emits its splash before the
+same survival check. A returning shot with a positive splash radius therefore
+emits a landing area when it touches an eligible non-solid breakable and keeps
+flying. The body equivalent does not. If that feature also supplies the reached
+solid surface and the admitted world response expires the shot, the feature
+branch and the world-expiry branch can each emit a splash for the same landing.
+This is an extra area-attack construction, not proof of twice the HP reduction.
+
+The combination is supported authoring. `ProjectileSpawn` exposes both
+`boomerang_return_s` and `splash_half_extent` through its portable/Rhai record;
+`apply_projectile_spawns`, projectile birth and `ProjectileBody::from_spec`
+retain both. There is no mutual-exclusion admission rule. The existing return
+versus crate fixture uses no splash; the existing one-landing-strike fixture
+uses an ordinary shot. Neither exercises their combination. This finding is
+about a supported authored attack, not a claim that a shipped character already
+uses the combination.
+
+For the solid-expiry case, author positive speed, `boomerang_return_s: Some(1.0)`,
+`splash_half_extent: 40.0` and `bounce_on_world_contact: false`. Birth retains
+the return acceleration and independently selects `WorldHitPolicy::ExpireOnContact`.
+Use an intact hit-eligible solid breakable whose hurt box and contributed surface
+coincide. Its placement identity permits the compound direct contact, and the
+returning shot reaches the admitted expiry response. A bouncing return policy
+is a separate control; it must not be assumed to expire at every surface.
+
+Keep the direct target request and the receiver's later injury authority. In
+the flight owner, select the final disposition from the accepted target contact
+and the already admitted, reached world response; that decision carries at most
+one optional landing aftermath with its physical witness and material map.
+Emit that aftermath once, after the direct request. Recipient adapters supply
+their direct payload, not their own independent landing policy. A surviving
+target contact or rebound emits no landing area. A terminal target contact or
+reached world expiry emits at most one when splash is authored and its map is
+admitted. Lifetime expiry and other retirement retain their existing policy.
+Absorption and reflection retain their immediate terminal-step behavior.
+
+This is a bounded internal reorganization, not a public response registry or
+another attack bus. Reuse the selected contact and checked world response.
+Remove the duplicated recipient-local splash decision. Keep serial projectile
+ordering, per-leg hit memory, one ordinary contact budget across portal legs,
+typed refusal before writes and existing source-cell broad-phase rejection.
+It requires no additional recipient scan or persistent spatial cache.
+
+Acceptance must create a returning, splashing shot through the supported spawn
+road and run the native publisher, stepper and strike materialization schedule.
+Inspect targeted requests and common splash strikes, not HP alone. With a body
+or non-solid breakable, assert one direct request, no landing strike and a
+surviving shot; overlap on the same leg must not repeat the direct contact. With
+a solid breakable and reached world expiry, assert one direct request, one
+landing strike at the physical witness and one retirement. Retain ordinary-shot
+direct-plus-one-splash, zero-splash, bounce, absorption and return-leg rearming
+controls. The existing direct-before-area and identity/rollback fixtures remain
+requirements.
+
 ## Schedule contract
 
 Keep these visibility edges in the common runtime composition:
@@ -352,8 +425,9 @@ receiver's state in its declared phase.
 
 | Item | Work | Trigger |
 | --- | --- | --- |
-| Moving-target CCD | A target that moves across a stationary shot between samples. Outside this slice | A content case that needs it, through the [collision plan](collision-and-ccd.md) |
-| A5 destructible owner | One owner for intact/broken/respawn state, hit and stand triggers, damage reduction, collision publication and one destruction transition, extracted from interaction/combat/features. A5 does not turn every world object into a breakable or merge falling chests/switches under a generic feature enum | See the [actor monolith frontier](actor-monolith-work-frontier.md) |
+| One landing decision | Complete receiver-neutral aftermath for supported return-plus-splash attacks; a feature contact must not emit a landing area while the shot survives or duplicate a reached world landing | The crossed authoring case and native acceptance above |
+| Motion-history limits | Preserve admitted retained-target sweeps; investigate incomplete producer history or changing authored hurt material only with a discriminating case. The moving body crossing a stationary shot already has a native receipt | The [collision plan](collision-and-ccd.md) and [moving-frame portal plan](portals-are-moving-frames.md) own the remaining geometric work |
+| A5 destructible lifecycle acceptance | `ambition_breakables` now contains construction, consumption, simulation, return/respawn and volume publication. Reconcile the remaining transition/replay/save acceptance against that owner before requesting extraction again. A5 does not turn every world object into a breakable or merge falling chests/switches under a generic feature enum | Next review: hit/stand/consume through persistent-world reconstruction, with the [actor monolith frontier](actor-monolith-work-frontier.md) |
 
 ## Forbidden regressions
 
@@ -370,8 +444,9 @@ receiver's state in its declared phase.
   an independent wall.
 - Contributor matching by display name (`Block.name`) instead of
   `GeoSource::Placement`.
-- A family-specific lifetime for returning shots, or a splash emitted before its
-  direct request.
+- A family-specific lifetime or landing decision for returning shots, a splash
+  emitted before its direct request, or separate contact and world splashes for
+  one landing.
 - A compound-contact witness built on a non-solid crate. `Breakable::new`
   defaults `collision` to `None`, so such a fixture cannot see the rule. Use a
   crate that no shot can damage (`BreakableTrigger::OnStand`) as the
@@ -386,6 +461,7 @@ receiver's state in its declared phase.
 | Boss authored hurt shape differs from generated hull | Melee and projectile admission/application agree on the published shape |
 | Present-empty hurt shape / new authored target | No fallback hit, including first eligible simulation tick |
 | Thin target crossed at speed | Swept projectile hits despite absent end-position overlap, within the sampled-target model |
+| Recorded moving target crosses stationary shot | Retained-path contact succeeds; the no-recorded-path control misses; knockback uses the target position at contact |
 | Target behind thin wall / corner | Earlier finite-shape obstruction prevents damage; no centre-ray shortcut |
 | One-way from both sides / each world-hit policy | Candidate obstruction and world response use the same explicit policy |
 | Solid destructible at contact | One compound contact can damage it and block/consume the shot; no self-wall immunity |
@@ -394,6 +470,7 @@ receiver's state in its declared phase.
 | Absorber before body and boss | One terminal absorption; no delayed fallthrough despite deferred despawn |
 | Reflector before another target | Shot survives re-owned; no second target hit in that step |
 | Returning shot outbound and inbound, body/boss/breakable | At most one ordinary contact per step; receiver-neutral survival and correct per-leg re-hit policy; own solid surface still honored |
+| Authored return plus splash, body/non-solid feature/solid feature | A surviving contact emits no landing area; a reached world expiry emits exactly one; direct ordering, per-leg memory and physical splash witness survive |
 | Pogo-only / stand-only object | Pogo/stand support does not imply projectile reception |
 | Phase-invulnerable / environmental-only boss | Explicit contact without HP loss, with correct flight and feedback policy |
 | Target retired before Resolve | No redirection, replacement hit or broad area fallback |

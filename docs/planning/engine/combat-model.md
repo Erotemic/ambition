@@ -8,6 +8,42 @@ Git history has the completed combat campaign record.
 This page defines no numbered slices. Cite a mechanism by name, not by a slice
 label from another campaign.
 
+## Combat outcomes and capability lifetime review
+
+**Source reviewed at `c903d99e8c2e`, 2026-11-29.** The native combat owners
+already retain attack origin, typed reaction intent, recipient geometry and
+move interruption. Four remaining adapter/lifetime cases need completion.
+This pass used source and small branch models. Native gameplay, replay and
+performance acceptance remain open.
+
+| Boundary | Current gap | Existing owner |
+| --- | --- | --- |
+| Authored damage to outgoing melee policy | The `PlayerEntity`-marked attacker adapter floors scaled melee damage at one, including authored zero. The shared receiver already preserves zero. | [Authored-zero scaling](combat-reception-and-injury.md#preserve-authored-zero-through-outgoing-melee-scaling) |
+| Body reaction to resolved hit | Actor and home receivers publish the body's remaining hitstop timer as this hit's earned duration. A windbox can retain old hitstop while earning none. | [Earned-reaction result](combat-reception-and-injury.md#publish-the-reaction-earned-by-this-hit) |
+| Projectile contact to landing aftermath | Returning body contact emits no landing area; returning feature contact can emit one while surviving. A reached world expiry can also create another area for the same landing. | [Projectile landing decision](projectile-contact-protocol.md#complete-the-landing-decision-across-recipients) |
+| Current control membership to capability projection | The room restriction writer visits only driven bodies. A surviving released body keeps the writer's old capability term. | [Situational capability withdrawal](actor-effects-and-modifier-composition.md#withdraw-a-situational-capability-when-control-leaves-its-body) |
+
+### Preserve the operation's meaning through its adapters
+
+An authored zero, the reaction earned by one hit, a projectile's final flight
+disposition and a source's current eligibility are inputs owned by their
+domains. An adapter must not replace them with a convenient positive default,
+remaining body state, recipient-family branch or positive-only query.
+
+Keep the corresponding facts explicit at the existing cuts. Damage scaling
+preserves the authored non-damaging case. Reaction returns the outcome this
+hit earned while body state retains any older hold it still needs. Flight
+selects one landing aftermath from its accepted contact and world response.
+A situational contribution withdraws its own key when its predicate ends.
+These are small typed results and owner-local reconciliation, with no common
+effect graph or new global scheduler.
+
+Preserve the completed CR1 reporter, strike origin, typed `HitStatus`, ACT1
+interruption, effect application intervals and retained-target sweeps. The
+focused owners distinguish their receipts from the remaining cases. Existing
+contact-point/recoil alignment and CR2 injury routing stay open at their
+owners; this review does not count them as new discoveries.
+
 ## Scope
 
 Combat owns reusable body-to-body attack and reaction semantics. It does not own
@@ -44,12 +80,13 @@ the action.
 
 ## Shared action execution and game policy
 
-The [ACT1–ACT3 plan](body-action-execution.md) records current gaps between
-the owners above. A stored press is intent, not accepted action; a damage
-connect is not necessarily an interrupting reaction; invulnerability does not
-state the full recovery duration. Preserve current typed owners and make
-those crossings explicit. The plan is proposed work, not a claim that the
-new permission, interval and episode contracts already exist.
+The [ACT1–ACT3 plan](body-action-execution.md) owns the crossings between
+these domains. ACT1's admission/interruption and ACT2's shared action interval
+have landed receipts; contextual forecast selection, the dilated budget
+producer and ACT3's recovery episode retain their stated open work. A stored
+press is intent, a connect does not by itself interrupt, and invulnerability
+does not state the full recovery duration. Preserve the completed native
+mechanisms while extending those consumers.
 
 Ambition can select Smash-like hitlag, launch, buffering and escape mechanics
 without adopting percent damage, stocks, blast bounds or all floor-game
@@ -266,9 +303,9 @@ The planned [reception and injury packets](combat-reception-and-injury.md)
 complete native outcome publication. CR1 makes accepted reception, move
 confirm and actual reaction projections of one result. The missing damaging
 boss and lethal home-body connects are repaired; preserve that first-slice
-receipt. The [reaction-data refinement](combat-reception-and-injury.md#bind-a-hits-reaction-to-its-accepted-reception)
-places a hit's static reaction choice at native reception and keeps physical
-contact aftermath distinct. CR2 uses that
+receipt. The completed [reaction-data refinement](combat-reception-and-injury.md#bind-a-hits-reaction-to-its-accepted-reception)
+carries static reaction choices as native `HitStatus` through both receivers;
+physical-contact aftermath remains distinct. CR2 uses that
 result to separate GNU's struck limb from the scholar's health reception.
 Keep surface contact, recipient defenses, physical reaction and move credit
 distinct. A limb's missing HP is not a hit queue, and a boss needs no launch
@@ -278,7 +315,8 @@ For direct projectile contact, the [contact protocol](projectile-contact-protoco
 is the detailed owner: actual travel segments, published geometry, compound
 object surfaces, same-step interception and later identity-targeted reception.
 Do not replace this with a generic damageability marker or broadcast re-query.
-Its sampled-target sweep does not claim full dynamic CCD. Move-confirmation
+Its admitted retained-target sweep has a native moving-crossing receipt;
+the remaining history/deformation limits do not claim full dynamic CCD. Move-confirmation
 latency and checked flow execution are owned by
 [authored technique admission](authored-technique-admission.md).
 

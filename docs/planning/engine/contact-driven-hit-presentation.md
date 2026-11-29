@@ -1,8 +1,9 @@
 # Contact-driven hit presentation
 
-Status: follow-up for the shared combat and presentation paths. The goblin
-artwork pass removes authored victim-side hit bursts. No runtime changes are
-part of that overlay.
+Status: open follow-up for the shared combat and presentation paths.
+Source rechecked at `c903d99e8c2e`, 2026-11-29. The contact mismatch below
+remains present; it is an existing planned correction, not a new finding
+from this review. No native simulation or performance test ran.
 
 ## Ownership
 
@@ -18,8 +19,7 @@ part of that overlay.
 
 ## Reuse the existing engine paths
 
-Source audit: base archive `1b500c985231` (2026-11-28). Reconcile with current
-HEAD before editing.
+The current source retains these owners:
 
 - `ambition_combat::events::HitContact` already contains the contact point,
   normal, time, and target path. `HitEvent::contact_for` checks recipient identity.
@@ -32,6 +32,13 @@ HEAD before editing.
 - `ambition_combat::util::emit_hit_feedback` emits the impact, material feedback,
   and sound. It accepts a world-space position and the launch direction.
 
+The completed [typed reaction and action-interruption work](combat-reception-and-injury.md#immediate-consumer-action-interruption)
+already resolves status at accepted reception and carries the exact victim
+move occurrence that was interrupted. Reuse those results. CR1's
+[remaining finalization](combat-reception-and-injury.md#publish-the-reaction-earned-by-this-hit)
+must carry this hit's earned reaction separately from retained body timers;
+presentation must not reconstruct acceptance or reaction from current state.
+
 ## Remaining correction
 
 In `crates/ambition_platformer2d_actor/src/body/damage/actor_hit.rs`, the actor
@@ -39,6 +46,10 @@ receiver passes `event.volume.center()` as the impact position to
 `resolve_body_hit`, but later calls `event.contact_on_box(em.kin.aabb())` for
 feedback. A large or offset strike can therefore select a recoil region that
 does not match its displayed impact. A sampled contact can also be lost.
+
+The home receiver selects its impact from knockback context or the volume
+center. Check that route with the same recipient-contact contract rather
+than treating actor feedback as the complete fix.
 
 Resolve one recipient-specific contact before changing the victim pose. Prefer
 `contact_for(victim).point` when the event carries a sampled contact in the

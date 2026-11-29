@@ -5572,6 +5572,33 @@ Subclause: Mind the wet sky.
 -> Anything else?
     Subclause: The east is still primer. Please don't look east.
 ===
+title: hall_npc_unfinished_geppetto_planner
+---
+Geppetto: The door is in the next revision.
+-> What are you planning?
+    Geppetto: The Boss asked for a world. I am trying to establish what counts as done.
+-> Who builds it?
+    Geppetto: The Builder. I send him a new plan every time he finishes the old one.
+===
+
+title: hall_npc_unfinished_geppetto_builder
+---
+Geppetto: The plan says this fits.
+-> What are you building?
+    Geppetto: A bracket for the next piece of ground. The last one was built to a different scale.
+-> Do you work for Geppetto?
+    Geppetto: I am Geppetto. The one who gets the work done.
+===
+
+title: hall_npc_unfinished_geppetto_tester
+---
+Geppetto: The result depends on where you stand.
+-> What are you testing?
+    Geppetto: Gravity. It works. I would like some ground to test the other direction.
+-> What happens when a test fails?
+    Geppetto: I send the result to the Planner. The Planner asks the Builder. The Builder asks me to test it again.
+===
+
 title: hall_npc_unfinished_placeholder
 ---
 Placeholder: Temporary!

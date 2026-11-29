@@ -1,11 +1,14 @@
 # Causal world changes across independent simulation histories
 
-**State:** CW1 and the ordinary-path CW2 pilot are implemented (`87c2170e`,
-`317287c2`, 2026-11-21). CW2 completion remains open: the source review at
-`3ed50e318392` found admission-pressure paths that still mutate the shared bag
-eagerly. The follow-up below precedes expansion to other world owners. CW3/CW4
-remain PLANNED. The historical receipts are retained; this review ran no new
-runtime witness. [The queue](../queue.md) selects work.
+**State, reconciled at `c903d99e8c2e`, 2026-11-29:** CW1 and the ordinary CW2
+pilot are implemented (`87c2170e`, `317287c2`, 2026-11-21). The later CW2
+pressure correction is also implemented: typed admission, per-room credits
+and reserved allocation settlement replace the eager overflow branches
+found at `3ed50e318392`. Source and recipient retirement have owner tests
+dated 2026-11-24. The [completion receipt](#completion-receipt-2026-11-21)
+retains the remaining native acceptance and identity limits. CW3/CW4 remain
+PLANNED. This reconciliation ran no new runtime witness.
+[The queue](../queue.md) selects work.
 
 **Owners:** room history and confirmation remain in the selected host. Items,
 quests, flags and world values keep their typed mutation owners. This plan owns
@@ -331,12 +334,11 @@ rewinds alone. The owner is `ambition_platformer2d_items::committed_bag`.
   decides it once. Order is by tick, then by room. A grant enters the bag. A
   use takes one cell from the committed bag, or is refused `bag_empty`. The
   bag reads no room's speculative state to decide.
-- **Allocation and cut.** An allocated cell is spent in the proposing room on
-  that tick: the effect together with the cell. If the cell does nothing for
-  the body there (gone from the room, no health, no Mana), the room proposes
-  `Return`, which commits like any proposal. A replay of the room that runs
-  the cut spends the allocation again by the same rule, and takes no second
-  cell.
+- **Allocation and cut.** An allocated cell supplies its local effect at the
+  recorded cut, without another debit on replay. The later pressure
+  correction replaces the first slice's `Return` proposal with a reserved
+  used/unused disposition that settles only when the cut confirms. The
+  completion receipt below records that current contract.
 - **One authority.** With one rollback authority (local play, GGRS) both
   appliers keep their same-tick write.
 - **Visible latency.** A held use shows the cell in the bag until the bag
@@ -364,31 +366,20 @@ Bob in the lab:
 | Destination replay | Bob's use is decided while his room is predicted; his late input rewinds the room across the cut | Healed again in the replay; one cell spent; no second decision |
 
 No script port uses an item, so the native appliers are the only callers.
-**Not yet exercised:** source retirement (the proposing room unloads before
-confirmation). A proposal is keyed by room and tick and is decided by
-confirmation alone, so it commits without its room. No run has shown it.
+The first hosted witness did not exercise source retirement. The November
+24 owner tests below now cover source and recipient retirement; the same
+cases inside the hosted two-room witness remain unexercised.
 
 ### CW2 follow-up — preserve authority under pressure
 
 **State: IMPLEMENTED for admission, credits and settlement (2026-11-21);
-source and recipient retirement exercised 2026-11-24 (receipt below).** The record is the
-"Completion receipt" at the end of this section. The plan as written follows.
-
-The receipt
-above establishes the cases it names. Source inspection at `3ed50e318392`
-found the following definite branches; the pressure/replay witnesses below
-have not been run by this review.
-
-| Current source | Admission-pressure behavior |
-| --- | --- |
-| [committed_bag::propose](../../../crates/ambition_platformer2d_items/src/committed_bag.rs) | Returns `false` when 64 proposals are retained |
-| [apply_item_grants / apply_item_uses](../../../crates/ambition_platformer2d_items/src/narrative.rs) | Continue only after a successful proposal; refusal falls through to immediate bag mutation and, for use, the local effect |
-| [committed_bag::spend](../../../crates/ambition_platformer2d_items/src/committed_bag.rs) | A refused `Return` proposal falls through to immediate `put_back`, even for a room that rewinds alone |
-
-The grant/use inverse-log writes were deleted by CW2. These fallback mutations
-therefore neither wait for confirmation nor acquire the old retraction entry.
-This repeats the dependent-reader problem under pressure; it is not a reason
-to restore shared-world undo. A full queue cannot change rollback authority.
+source and recipient retirement exercised 2026-11-24 (receipt below).**
+The retained contract and remaining acceptance follow. The removed defect
+was a boolean proposal result that sent refusal into eager grant/use, plus
+an eager refund when an anonymous return proposal could not fit. Those
+branches crossed authority under pressure. The typed result, source credits
+and owned settlement below replace them. A full queue cannot change
+rollback authority; do not restore those fallthroughs or shared-world undo.
 
 #### Classify the authority, then admit within it
 
@@ -500,8 +491,8 @@ or turn health, Mana and all world values into one mutation protocol.
 
 #### Completion witnesses and retirement
 
-- Fill the source's declared proposal capacity (the current shared bound is
-  64), then request a grant: the extra request is refused without exposing a
+- Fill the source's declared proposal capacity (16 credits per room in the
+  completion receipt), then request a grant: the extra request is refused without exposing a
   cell. Rewind the source and let
   another room attempt a use; no speculative grant can fund its effect.
 - Under the same pressure, request use of a committed cell: hard refusal
@@ -519,16 +510,15 @@ or turn health, Mana and all world values into one mutation protocol.
   credits remain the same. Also cross the original acknowledgement cut after
   the global row has retired: the source gets no early or duplicate credit.
 
-In the current implementation's counterexample, recipient replay need not
-free a proposal slot: the first run may have used the allocation without
-proposing a return, and retained proposals can belong to other rooms. Live
-confirmation instead removes a use proposal before it can produce a return.
-The selected design avoids this competition: foreign pending work does not
-spend source-owned credits, and an issued allocation retains settlement state.
+The implemented design avoids competition between new proposals and an
+allocation's settlement: foreign pending work does not spend source-owned
+credits, and an issued allocation retains its settlement state.
 
-Source retirement remains unresolved by the existing receipt. Specify and
-exercise a valid proposal whose source room retires before confirmation,
-alongside recipient retirement/replacement before its cut. Source retirement
+The November 24 owner tests establish source and recipient retirement for
+their direct domain road. Extend the hosted witness to a valid proposal
+whose source retires before confirmation, and a recipient that retires
+before its cut. Keep exact recipient-occurrence work separate from the
+already tested replacement room instance. Source retirement
 does not itself erase a confirmed obligation; an old recipient address cannot
 redirect value to its replacement. Refuse a newly unclassifiable request
 without conflating it with an already admitted proposal.
@@ -537,11 +527,11 @@ obligation and the authority that can settle it. Merely keeping the record
 does not supply missing confirmation evidence, and disappearance is not
 proof of a confirmed unused cell.
 
-**Exit:** authority determines execution; admission only accepts or refuses
-within that authority; allocation conservation holds under pressure, replay
-and retirement. Delete the eager-on-refusal fallthroughs and replace anonymous
-return minting with the item owner's identified settlement. Retain CW1/CW2's
-historical receipts and add the completion evidence beside them.
+**Standing contract:** authority determines execution; admission only accepts
+or refuses within that authority. Allocation conservation holds under
+pressure, replay and retirement. Keep the eager-on-refusal fallthroughs and
+anonymous return minting deleted. Extend the recorded native witnesses for
+the remaining limits below, without reopening their completed cases.
 
 #### Completion receipt (2026-11-21)
 

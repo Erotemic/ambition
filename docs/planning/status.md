@@ -1,11 +1,13 @@
 # Planning status
 
-**2026-10-26 correction:** The source and planning snapshots below are not blanket architectural
-commitments. The [reassessment](engine/architecture-reassessment-and-composable-multiplayer.md)
-records the requirement for optional rollback and peer-play without any company-run server,
-while preserving open network-topology and crate-consolidation choices. Current source has an
-in-memory two-peer GGRS harness; it has **not** demonstrated a player-facing networked
-persistent world or independent region rollback.
+**Direction and evidence, reviewed 2026-11-29:** The
+[reassessment](engine/architecture-reassessment-and-composable-multiplayer.md)
+requires optional rollback and peer-play without a company-run server, while
+keeping network topology and crate consolidation open. The GGRS harness and
+later [production hosted room replay](engine/island-rollback-and-compact-peer-input.md)
+have receipts for their named native cases. Those results do not establish
+every mechanic under independent room replay or complete the persistent-world
+product. Keep each receipt's scope when extending the architecture.
 This page is a short orientation snapshot. Live execution is in
 [`queue.md`](queue.md). Rulings are in
 [`maintainer-decisions.md`](maintainer-decisions.md). Open choices are in
@@ -67,6 +69,28 @@ construction quotas and creator-owned retirement. A smaller initial-state
 equivalence correction stays with the host. These findings use source and
 small branch models at `c903d99e8c2e`; native and replay acceptance remains
 pending. No new runtime or general orchestration framework is selected.
+
+The [simulation clock and replay review](engine/simulation-authority-and-determinism.md#simulation-clock-and-replay-review)
+adds four bounded source findings: the action-budget producer omits gameplay
+dilation; fixed autoplay history is captured before acquisition and sampled
+again during replay; partial replay can replace foreign input-recording
+columns; and a recreated lift lacks the native key needed for its next
+retirement. Existing action, admitted-input, GGRS mechanism and room-replay
+receipts stay done. Native acceptance remains open. CW2's typed admission,
+per-room credits, settlement and retirement owner tests are implemented;
+its remaining hosted and replay-horizon limits stay with the owner. The
+alternate tick-rate campaign remains a plan.
+
+The [asset replacement and result lifetime review](engine/asset-preparation-and-residency.md#asset-replacement-and-result-lifetime-review)
+adds four bounded source findings: a pending quality change can remove the
+selected rig; multi-room parallax can retain a previous tier; room readiness
+can retain a manifest after its selected dependencies change; and root-owned
+part answers can outlive their rig producer. A6, A7 and PVS-2 own these
+corrections. Character tier convergence, per-live-room retirement, prepared
+rig bindings, the shared local sample and music preparation remain landed.
+Small branch models support the findings at `c903d99e8c2e`; native acceptance
+and performance measurements remain open. No new residency budget or general
+asset service is selected.
 
 ## Converged shapes
 

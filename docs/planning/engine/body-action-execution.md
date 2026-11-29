@@ -670,8 +670,11 @@ technique invocation. A refresh signal does not authorize another elapsed
 step. Keep maintenance work distinct from a new imperative attempt, such as
 a capture acquisition, and apply that native owner's selected eligibility
 at the attempt cut. Do not globally replace `ScopePace` or `Invocation::dt`.
-The self-ending time-dilation module deliberately uses world/room time and
-can select scale zero. A shark lease, a detached projectile and a target's
+The self-ending time-dilation module deliberately uses world/room time.
+Keep that countdown independent of the body clock it controls. The current
+native `TimeScalePort` lowerer accepts only finite positive scales; use
+world/room pause for a zero-gameplay-time control. A shark lease, a detached
+projectile and a target's
 status also retain their declared clocks and lifetimes. Use the existing
 [effect ownership contract](actor-effects-and-modifier-composition.md#activation-clocks-and-read-cuts).
 
@@ -763,10 +766,12 @@ and the time-dilation module's world/room clock are unchanged.
 Dilated travel landed (2026-11-23). A technique's time-scale status
 (`TimeScalePort`) now writes `ClockDilation`, a canonical rollback component
 (schema 537) apart from `ProperTimeScale`. Both integration roads multiply
-travel by the dilation. Every action clock reads
-`ProperTimeScale::dilated(scale, dilation)`: the move timeline, the
-press buffer, the guard clocks, the pose clock, and the presented
-animation. A body slowed by the dilation special now travels slowly as well
+travel by the dilation. The move timeline, press buffer, guard clocks,
+pose clock and presented animation read
+`ProperTimeScale::dilated(scale, dilation)`. The reaction-budget producer
+still omits that dilation; the remaining
+[recovery follow-through](#include-gameplay-dilation-in-the-reaction-budget)
+is open. A body slowed by the dilation special now travels slowly as well
 as swinging slowly. A relativistic body's measured proper-time rate still
 slows only its own clocks, and its coordinate travel stays on world time.
 
@@ -788,6 +793,89 @@ authored hurt profiles), so this run does not exercise it; the core
 witnesses cover it. Not covered here: the non-identity proper-time expiry
 and the authored world freeze (core/actor witnesses), and the home-adapter
 floor episode.
+
+### Include gameplay dilation in the reaction budget
+
+**Open, source review at `c903d99e8c2e`, 2026-11-29.** The pre-decay action
+share and the consumers above are landed. Their remaining mismatch is in
+`ambition_platformer2d_actor/src/body/reactions.rs`:
+`advance_body_reactions` queries only `ProperTimeScale` and computes
+`time.entity_dt(ProperTimeScale::or_default(scale)) * room_scale(entity)`.
+It gives that interval to both `released_action_share` and
+`decay_reaction_timers`. Move and physical pose clocks already use
+`ProperTimeScale::dilated(scale, dilation)`; both body integration roads
+apply gameplay dilation to travel. Recovery can therefore spend more time
+than the body's slowed actions have available.
+
+This is a native status contract. `lower_time_scales` in
+`ambition_combat/src/extension/status.rs` writes `ClockDilation` for the
+body. Patent Clerk's authored counter asks for `smash.time_dilation` at
+scale 0.35 for 0.45 seconds. His `light_argument` also authors a native
+`Paralyze` hit. The Rhai `time_scale` request reaches the same lowerer, so
+the rule also applies to gameplay authored without an engine rebuild.
+
+Use a constructed overlap to expose the missing factor. At the current
+60 Hz step, proper-time rate 1, room pace 1 and gameplay dilation 0.35,
+take a body with no hitstop and 0.008 proper seconds of paralysis left:
+
+| Result | Current reaction producer | Producer using the consumer's dilated clock |
+| --- | --- | --- |
+| Proper interval | About 0.016667 s | About 0.005833 s |
+| Paralysis after decay | 0 | About 0.002167 s |
+| Released action share | About 0.52 | 0 |
+| Move or travel interval after the share | About 0.003033 s | 0 |
+
+The producer clears the hold while the slowed body has not reached its
+end. The same issue affects proper-time recovery amounts. Pure hitstop is
+a separate control: its released fraction can remain correct because both
+its proper-time conversion and the denominator scale together. Its expiry
+must remain unscaled. The table is a source deduction, reproduced by a
+temporary float32 arithmetic probe; it is not a new native gameplay result
+or a claim that the two authored moves naturally produce this overlap.
+
+**Bounded change:** query optional `ClockDilation` in the existing reaction
+producer. Resolve `ProperTimeScale::dilated` once per body and apply its
+room pace once. Use that same proper interval for the pre-decay share and
+recovery decay. Remove the producer's undilated calculation. Keep the
+consumers' existing multiplication: a share is a fraction of their own
+interval, not a second time scale.
+
+Keep `BodyActionStep` derived from restored canonical state. No new clock
+component or global clock cache is needed. Preserve the default scale of
+1 for absent components and `RoomFreeze::for_bodies`' no-local-pace fast
+case. Do not add a room lookup for each timer or each action reader.
+
+`ScopePace` already means the scope's room pace; it contains no body
+dilation. Do not change it to fix recovery. The self-ending dilation
+module keeps its world/room countdown, and sustain dispatch keeps its
+explicit action-interval override. Coordinate travel still excludes
+relativistic `ProperTimeScale`. Session time, input leniency and the
+[ISL-1b native room-step completion](island-rollback-and-compact-peer-input.md#isl-1b-completion--one-room-step-for-module-owned-work)
+retain their own contracts.
+
+**Native acceptance remains open:**
+
+- Extend the existing reaction harness with `ClockDilation`. Its current
+  role/handoff and stopped-simulation tests exercise `ProperTimeScale`
+  only. Keep those controls and add the partial-paralysis case above.
+- Use the real `TimeScalePort` lowerer and an accepted Paralyze hit to
+  establish the next-tick clock and reaction state. Check the held step
+  and its expiry through recovery, travel and a move or physical pose
+  consumer. Respect ACT1 interruption when arranging the move; do not
+  seed playback that the real hit must end. Action admission must not
+  resume while paralysis remains.
+- Retain identity dilation, proper-time-only and pure-hitstop controls.
+  Cover combined proper-time/dilation and one room pace change without
+  applying either factor twice. With gameplay time stopped, recovery
+  holds and hitstop still expires on its unscaled clock.
+- Exercise actor and home-body paths, then rewind the bounded sequence
+  through an existing replay fixture. Recompute the share from restored
+  state. Preserve the landed CPU-only/human-seat local-hitlag receipt,
+  live sustain state, and the dilation module's self-expiry clock.
+
+No runtime cost or speedup is measured by this follow-through. It closes
+one producer/consumer mismatch within ACT2; it does not replace the
+existing clock policy or reopen the completed hitlag work.
 
 ### Remove
 
@@ -815,7 +903,8 @@ this local crossing.
 
 At a touched sustain boundary, keep one live defense/reach through the hold
 and require a move-owned cadence and latched flow to resume once without
-extra progress. Retain the scale-zero self-expiry control. Exercise the home
+extra progress. Retain self-expiry under valid positive dilation and the
+separate room/world-pause control. Exercise the home
 adapter with a nonzero input-clock override for one floor episode; a core
 fixture with `control_dt == 0` does not cover it. Reuse existing fixtures
 for these distinct crossings instead of adding a clock matrix campaign.

@@ -1225,3 +1225,12 @@ are people who avoid any goods and services that have any dependency chain on
 goods delivered via the gate. E.g. adventurers won't use swords built with new
 tech, and different people have different reasons for it, some good but
 questionable, some misguided, and others just to fit into a social circle. 
+
+---
+
+So spaghettification could be a thing in the game where you fall into a black
+hole that takes you to the noodle dimension.
+
+---
+
+Maybe there is a boss: A NEW CAR!

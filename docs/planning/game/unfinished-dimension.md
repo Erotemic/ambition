@@ -14,7 +14,7 @@ The agents are the Boss's ([final boss](final-boss.md): Geppetto, Clause
 and Wren, one family with dark visors and two glowing eyes). The endgame
 brainstorm (`docs/brainstorms/good_llm_ideas/creator_agents_and_endgame.md`,
 non-canonical) calls Clause's smaller instances **subclauses**; the workers
-here are subclauses in hard hats. The same brainstorm's "unfinished world"
+here are subclauses in hard hats. Geppetto also has three smaller instances on the site: the Planner, Builder and Tester. The same brainstorm's "unfinished world"
 (abandoned concepts surviving in the Void) is a direction for later, not
 what this slice builds.
 
@@ -34,7 +34,7 @@ a reference for the look, not a layout, and not for its colours.
 | gate address | `INSTALLING`, in the Staging Area (`data/gate_network.ron`, posted `LEGAL`) |
 | generator | `game/ambition_map_assets/ambition_content/generators/unfinished/make_specs.py` |
 | dialogue | `dialogue/sandbox/unfinished.yarn`; the Hall's nodes in `hall.yarn` |
-| art | renderer `backgrounds/unfinished.py`, `targets/props/unfinished_props.py`, `targets/characters/unfinished_subclause.py`, `targets/characters/glitch_bug.py`, `data/townsfolk/unfinished_placeholder.chargen.yaml` |
+| art | renderer `backgrounds/unfinished.py`, `targets/props/unfinished_props.py`, `targets/characters/unfinished_subclause.py`, `targets/characters/unfinished_geppetto.py`, `targets/characters/glitch_bug.py`, `data/townsfolk/unfinished_placeholder.chargen.yaml` |
 | music | `something_worth_building` |
 
 ## The shape of it
@@ -70,6 +70,9 @@ a reference for the look, not a layout, and not for its colours.
 | --- | --- | --- | --- |
 | `npc_unfinished_subclause_surveyor` | Subclause 4(b) | the Staging Area | Surveys ground that is not there yet; can tell you what the spec says, not what it means. |
 | `npc_unfinished_subclause_painter` | Subclause 4(c) | the Draft | Paints the sky: one coat of blue, two of afternoon. |
+| `npc_unfinished_geppetto_planner` | Geppetto (Planner) | the Site Office | Reviews the blueprint. |
+| `npc_unfinished_geppetto_builder` | Geppetto (Builder) | the Staging Area scaffold | Fits a bracket with a hammer. |
+| `npc_unfinished_geppetto_tester` | Geppetto (Tester) | the Draft inspection deck | Checks the local world properties. |
 | `npc_unfinished_placeholder` | Placeholder | the Site Office | A grey stand-in for "a wise old someone, to be decided", since the second sprint. |
 | `glitch_bug` | Bug | the Draft | A beetle with a missing texture for a shell; a slice of it slips sideways. Known issue. Won't fix. |
 | `feature_creep` | Feature Creep | the Draft | A heavy prototype that strikes with a piston. |

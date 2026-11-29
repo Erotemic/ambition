@@ -242,6 +242,14 @@ under the same sync-test rollback, to retire the first copy's lift by its
 occurrence. Its row leaves the room, the second copy's lift stays where it
 was, and only the retired occurrence is gone.
 
+**Native room continuation remains open.** The GGRS receipt above does not
+cover recreation through `RoomSnapshotRows`. The lift's immutable platform
+key has enrollment but no value row on that path. Keep the W2 receipt and
+complete the bounded
+[destructive-restore continuation](construction-and-reconstitution.md#native-continuation-after-destructive-restore):
+restore the lifetime facet, then prove two resurrection/retirement cycles
+with a sibling and foreign-room control.
+
 **Progress (2026-11-25): a door is an object of its own room.**
 An authored gated lock wall or loading-zone door is room data, shared by
 every live instance of the room, so it could not be one copy's door. A

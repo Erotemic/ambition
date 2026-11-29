@@ -1526,11 +1526,19 @@ at 2 h after 1155 tests; fixed the same day):**
   - `zero_duration_pump` sampled on the frame the session went live. Each
     seat's menu and its cube camera spawn after that frame, inside the
     pumps. It now lets that presentation spawn before the shutter.
-  - The dojo exam: between waves the fight helper walked to its rally
-    place (x 720), but the body stops at x 724.3 against the exam's lock
-    wall, so that leg never arrives. When the examiner stood up, the
-    helper kept the rally leg. A
-    leg is dropped now when the target changes between rally and foe.
+  - The dojo exam has had a second part (the examiner) since `3b34781e6`,
+    which the test never fought. Between the parts the fight helper walks
+    to its rally place. Its last 4 px are a 0.3 axis, which the `Keys`
+    walker plays as one-frame taps that do not move the body, so the leg
+    stalls just outside `ARRIVE_TOLERANCE` and is kept when the examiner
+    stands up 700 px away. The test now rallies at the examiner's end.
+    Dropping the rally leg in the helper instead changed an earlier fight
+    in `the_noodly_temple` enough that its sanctum fight was lost, so the
+    helper is unchanged. Open: a slow final approach by taps does not
+    arrive.
+- `the_old_watch_gives_scout_room_to_see_the_treant_before_it_attacks`
+  ("the roots can hit Scout if they stand still") fails at HEAD as well;
+  not yet diagnosed.
 - Three talk tests read choices the dialogue pass `845a32f8d` reworded
   (Bess, Ollie Lumen, the void curator); they now read the new lines. No
   other test names a choice that pass removed.

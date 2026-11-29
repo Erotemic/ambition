@@ -46,21 +46,35 @@ impl SheetRecord {
     /// row 0.
     ///
     /// [`CharacterAnim::from_name`]: crate::character::CharacterAnim::from_name
+    ///
+    /// This builds the sheet's resolver and scans its rows for each call: for
+    /// a one-off reader. A drawing asked every frame binds through
+    /// [`Self::first_bound_row_in`] with what its spec prepared once.
     pub fn first_bound_row<'a>(
         &self,
         chain: impl IntoIterator<Item = &'a str>,
     ) -> Option<BoundAnimRow> {
-        let rows = self.anim_rows();
-        chain.into_iter().find_map(|name| rows.bind(name).or_else(|| self.same_pose_row(&rows, name)))
+        use crate::character::CharacterAnim;
+        let pose_row = |pose| self.rows.iter().position(|row| CharacterAnim::from_name(&row.animation) == Some(pose));
+        self.first_bound_row_in(&self.anim_rows(), pose_row, chain)
     }
 
-    /// The first row of this sheet that draws the pose `name` names, under
-    /// another spelling.
-    fn same_pose_row(&self, rows: &Resolver<AnimRow>, name: &str) -> Option<BoundAnimRow> {
-        use crate::character::CharacterAnim;
-        let pose = CharacterAnim::from_name(name)?;
-        let row = self.rows.iter().find(|row| CharacterAnim::from_name(&row.animation) == Some(pose))?;
-        rows.bind(&row.animation)
+    /// [`Self::first_bound_row`] against this sheet's resolver and pose index,
+    /// prepared once (`pose_row`: the index of the first row that draws a pose).
+    pub fn first_bound_row_in<'a>(
+        &self,
+        rows: &Resolver<AnimRow>,
+        pose_row: impl Fn(crate::character::CharacterAnim) -> Option<usize>,
+        chain: impl IntoIterator<Item = &'a str>,
+    ) -> Option<BoundAnimRow> {
+        chain.into_iter().find_map(|name| {
+            rows.bind(name).or_else(|| {
+                // The first row of this sheet that draws the pose `name`
+                // names, under another spelling.
+                let row = pose_row(crate::character::CharacterAnim::from_name(name)?)?;
+                rows.bind(&self.rows.get(row)?.animation)
+            })
+        })
     }
 
     /// Return the row named by `bound`.

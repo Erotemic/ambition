@@ -92,6 +92,9 @@ pub struct CharacterSheetSpec {
     /// Pixel inset on every URect to prevent bilinear filtering from
     /// pulling neighboring frame pixels at the seam.
     pub frame_sample_inset: u32,
+    /// The sheet's row names, resolved once: a drawing binds its chain
+    /// through this every frame ([`Self::clip_slot`]).
+    row_names: std::sync::Arc<ambition_platformer2d_shared_tangle::binding::Resolver<crate::binding::AnimRow>>,
     /// Per row slot: whether the body rig that drew it says the row loops
     /// ([`Self::authored_loop`]). Empty when the target publishes no rig, or
     /// the spec was read from text alone.
@@ -735,6 +738,7 @@ pub(crate) fn spec_from_record(record: &SheetRecord, tuning: &SheetTuning) -> Ch
         feet_anchor_x,
         feet_anchor_y,
         frame_sample_inset,
+        row_names: std::sync::Arc::new(record.anim_rows()),
         authored_loops: std::sync::Arc::from([]),
     }
 }

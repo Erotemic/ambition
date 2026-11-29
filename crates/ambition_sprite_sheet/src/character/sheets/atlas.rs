@@ -178,7 +178,10 @@ impl CharacterSheetSpec {
     /// `CharacterAnim` stays the body-state vocabulary and the fallback: when
     /// the sheet has none of the chain, the caller asks for a pose.
     pub fn clip_slot<'a>(&self, chain: impl IntoIterator<Item = &'a str>) -> Option<usize> {
-        self.record.first_bound_row(chain).map(|bound| bound.slot())
+        // `anim_rows` holds the first row of each pose in row order, so its
+        // first match is the row a differently spelled pose resolves to.
+        let pose_row = |pose| self.anim_rows.iter().find(|(anim, _)| *anim == pose).map(|(_, row)| *row);
+        self.record.first_bound_row_in(&self.row_names, pose_row, chain).map(|bound| bound.slot())
     }
 
     /// The row a slot resolved by [`Self::clip_slot`] names, and the sheet.

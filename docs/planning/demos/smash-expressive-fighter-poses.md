@@ -365,6 +365,13 @@ on a sheet with no charge row, with a missing pin above it, draws the
 move's row on the move's phase (0.4) with its walking legs; before, the
 charge erased both. Not yet observed in the running game.
 
+**Built (2026-11-29), step 6's binding:** a character sheet spec resolves
+its row names once (`row_names`), and its pose-alias fallback reads the
+spec's pose index. `clip_slot` used to build the sheet's resolver (one
+string per row, sorted) and scan its rows by name on every call, which is
+every animated body every frame. Probed: on 413,392 chains over every
+published sheet key, the prepared path binds the same row as before.
+
 This is more than adding fields to the current flat row chain. `ahead_of`
 currently clears `time`, `row_clock` and `legs`. The charge request uses it,
 so a missing charge row loses the held move's phase and advances on sheet

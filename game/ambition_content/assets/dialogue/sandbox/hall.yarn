@@ -6174,3 +6174,13 @@ Lead Elemental: I'll be along in a minute. You go ahead.
     Lead Elemental: X-rays and gamma rays, among other things. I have to be handled with care, though. Lead is toxic.
 -> See you around.
 ===
+
+title: hall_npc_automaton_cafe_keeper
+---
+Tilda: I keep one clock seven seconds slow. It gives people time to finish their tea.
+-> What is an escapement?
+    Tilda: A small mechanism that lets a wound spring move one tooth at a time. The pause is part of the work.
+-> Do you run the cafe in the Works?
+    Tilda: Yes. Busy Beaver orders tea and forgets it on the stairs. I keep it warm when I can.
+-> ‹go›
+===

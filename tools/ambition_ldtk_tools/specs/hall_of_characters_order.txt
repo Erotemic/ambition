@@ -232,6 +232,12 @@ glitch_bug
 feature_creep
 
 [The Automaton dimension, clockwork and cells]
+segfault
+dangling_pointer
+packet_loss
+stack_overflow
+logic_bomb
+npc_automaton_cafe_keeper
 npc_automaton_neighbour_moore
 npc_automaton_head
 life_spaceship

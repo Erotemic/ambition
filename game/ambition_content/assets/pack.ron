@@ -80,6 +80,7 @@
         (path: "data/movesets/void_pugnacious_polygon.ron", schema: "moveset", version: 1),
         (path: "data/movesets/void_projectile_polygon.ron", schema: "moveset", version: 1),
         (path: "data/movesets/ramen_nujan.ron", schema: "moveset", version: 1),
+        (path: "data/movesets/dangling_pointer.ron", schema: "moveset", version: 1),
         (path: "data/movesets/shock_warden.ron", schema: "moveset", version: 1),
         (path: "data/movesets/goblin_raid_swordsman.ron", schema: "moveset", version: 1),
         (path: "data/movesets/treant.ron", schema: "moveset", version: 1),

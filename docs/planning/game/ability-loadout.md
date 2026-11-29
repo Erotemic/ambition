@@ -55,7 +55,7 @@ rid of the javelin, axe, map fragment, sealed note"), the Javelin and the
 Sealed Note on 2026-11-10; each slot is an "Empty" reserved cell, so no other
 item's index moved. Alice now sends Bob a Spare Battery for his survey lamp
 in place of the note. Exclusive groups: `projectile` (Fireball,
-Eye Laser, Lightning), `stance` (Sword, Axe, Whip), `blink` (Precision,
+Eye Laser, Lightning), `stance` (Stance I, II, III), `blink` (Precision,
 Contextual), `burst` (Dash, Dash II, Dash III). Grapple and Mark / Recall are
 held gauntlets; the grapple's swing, pull, whip and Smash recovery are in
 [grapple](grapple.md). Grapple moved from slot 10 to slot 13 (the Javelin's) on
@@ -293,9 +293,12 @@ tests (bounce, one-way landing, strike rules).
    blink at full speed. Level 3 (`precision_blink_3`) is the whole blink.
    Schema 485. The quick-press "intuitive thing" and the double press are
    item 2's.
-4. **Placeholders:** Lightning, Axe Stance, Whip Stance. A stance
-   variant replaces the Attack slot's moveset; that needs a row grant that
-   swaps a moveset, which `EquipmentGrant` does not have.
+4. **Placeholders: none left (rechecked 2026-11-29).** Lightning is a
+   technique (`rhai/lightning.rhai`, 2026-11-17). The Axe and Whip
+   placeholders became the three [combat stances](combat-stances.md)
+   (`0069f2c7e`, 2026-11-27): a row `rebinds` the hit kit's verbs to moves in
+   Scout's own table, so no moveset-swapping grant was needed. Every Ability
+   in `items.ron` has a `wears` row.
 5. **A laser sound of its own.** The recipe is authored and rendered
    (`ability.eye_laser.ignite`, sfx renderer `7cd29ce`: a rising charge, then a
    buzzing beam hum). The laser still plays `boss.wolfenstein.zap`

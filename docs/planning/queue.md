@@ -882,8 +882,8 @@ blink waits out `blink_min_preparation` (0.05 s) after an early release,
 with the release and its direction in rollback state (schema 556), and the
 preparation shows through `blink_telegraph`
 ([loadout, open 2](game/ability-loadout.md#open)). Its two times wait to
-be tuned in play. Then the stance placeholders through the same technique/equipment seam, not named
-engine branches. Dash II and Dash III were built on 2026-11-26 as dash styles
+be tuned in play. No placeholder is left: Lightning is a technique, and
+the stances landed 2026-11-27 as `rebinds` rows. Dash II and Dash III were built on 2026-11-26 as dash styles
 lent by their rows (`EquipmentRow.lends`); see
 [the dash styles](game/ability-loadout.md#the-dash-styles-built-2026-11-26).
 

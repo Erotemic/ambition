@@ -597,7 +597,7 @@ records (Barrow King's republished first). The alias law landed the same
 day: a pose's body box is read in the sheet's row order, as the sheet draws
 it. The session binding landed 2026-11-29: the frozen boss catalog is
 `ActiveSessionBosses`, which every simulation reader reads through
-`SessionBosses`. Retiming remains.) Preserve the native cursor, hurt-part sample, death
+`SessionBosses`. Explicit retiming landed 2026-11-29: a row that keeps its own timing is `retimed`, the six T-rex rows are marked, and a census refuses any other copy that drifts from its published row.) Preserve the native cursor, hurt-part sample, death
 timing and visual projection under equal-capacity row reordering; keep
 explicit retiming, independent rig/move sources and dense runtime handles.
 The duplicate fact collectors are removed (one EventMailbox scan for all native

@@ -22,10 +22,10 @@ fn content_boss_catalog(sprite_content: &ambition_platformer2d::sprite_sheet::Sp
     ambition_content::bosses::shipped_boss_catalog(&sprite_content)
 }
 
-#[test]
-fn every_dedicated_boss_sheet_resolves_a_catalog_path() {
-    let sprite_content = ambition_platformer2d::sprite_sheet::test_support::shared_sprites();
-    let boss_catalog = content_boss_catalog(&sprite_content);
+/// The desktop asset catalog production resolves boss sheet paths through.
+fn dev_asset_catalog(
+    boss_catalog: &ambition_platformer2d::boss_encounter::BossCatalog,
+) -> ambition_platformer2d::view::Platformer2dAssetCatalog {
     let character_catalog =
         ambition_platformer2d::characters::actor::character_catalog::CharacterCatalog::from_data(
             ambition_platformer2d::characters::actor::character_catalog::parse_catalog(
@@ -33,17 +33,23 @@ fn every_dedicated_boss_sheet_resolves_a_catalog_path() {
             ),
         );
     let world_manifest = ambition_content::worlds::world_manifest();
-    let catalog =
-        ambition_platformer2d::assets::platformer_assets::desktop_dev_default_catalog(
+    ambition_platformer2d::assets::platformer_assets::desktop_dev_default_catalog(
         &ambition_platformer2d::sprite_sheet::test_support::shared_libraries(),
-            &character_catalog,
-            &boss_catalog,
-            // The music is generated content; boss art does not need it.
-            &ambition_content::audio_registries::shipped_music_registry().unwrap_or(
-                ambition_platformer2d::content::MusicRegistry { default_track: String::new(), tracks: Vec::new() },
-            ),
-            &world_manifest,
-        );
+        &character_catalog,
+        boss_catalog,
+        // The music is generated content; boss art does not need it.
+        &ambition_content::audio_registries::shipped_music_registry().unwrap_or(
+            ambition_platformer2d::content::MusicRegistry { default_track: String::new(), tracks: Vec::new() },
+        ),
+        &world_manifest,
+    )
+}
+
+#[test]
+fn every_dedicated_boss_sheet_resolves_a_catalog_path() {
+    let sprite_content = ambition_platformer2d::sprite_sheet::test_support::shared_sprites();
+    let boss_catalog = content_boss_catalog(&sprite_content);
+    let catalog = dev_asset_catalog(&boss_catalog);
 
     let mut missing = Vec::new();
     for (key, _filename) in boss_catalog.sprite_filenames() {
@@ -57,6 +63,68 @@ fn every_dedicated_boss_sheet_resolves_a_catalog_path() {
         "these boss sheets resolve no asset path, so `GameAssets::boss_sprites` \
          will not carry them and their bosses will draw the GENERIC body: {missing:?}. \
          Run `./scripts/regen/sprites.sh`, or fix the provider boss-catalog filename row."
+    );
+}
+
+/// A boss sheet row's timing is a copy of its published row's, or it says it
+/// is not (`retimed`). The simulation's cursor reads the spec and the art
+/// plays the record's frames, so a renderer retime the spec missed would put
+/// the fight's beats and the drawn motion out of step with nothing reporting
+/// it.
+#[test]
+fn every_boss_row_plays_its_published_rows_timing_unless_retimed() {
+    let sprite_content = ambition_platformer2d::sprite_sheet::test_support::shared_sprites();
+    let boss_catalog = content_boss_catalog(&sprite_content);
+    let catalog = dev_asset_catalog(&boss_catalog);
+    let mut compared = 0usize;
+    let mut drifted = Vec::new();
+    for key in boss_catalog.authored_sheet_keys() {
+        let id = ambition_platformer2d::asset_manager::platformer_assets::ids::boss_sprite(key);
+        let Some(path) = ambition_platformer2d::sprite_sheet::boss::boss_sheet_path(&sprite_content, &catalog, &id) else {
+            continue;
+        };
+        let Some(record) = ambition_platformer2d::sprite_sheet::boss::boss_ron_target(&path)
+            .and_then(|target| ambition_platformer2d::sprite_sheet::character::record_for_sheet_key(&sprite_content, target))
+        else {
+            drifted.push(format!("{key}: `{path}` resolves no published record"));
+            continue;
+        };
+        let spec = boss_catalog.sheet_for_key(key);
+        for (position, (anim, row)) in spec.rows.iter().enumerate() {
+            if row.retimed {
+                continue;
+            }
+            let published = match &row.source {
+                Some(name) => record.rows.iter().find(|published| &published.animation == name),
+                None => record.rows.get(position),
+            };
+            let Some(published) = published else {
+                drifted.push(format!("{key} {anim:?} ({:?}): no published row", row.source));
+                continue;
+            };
+            compared += 1;
+            if published.frame_count as usize != row.frame_count
+                || (published.duration_secs - row.duration_secs).abs() > 1e-4
+            {
+                drifted.push(format!(
+                    "{key} {anim:?} `{}`: {} frames at {} s, and the sheet `{}` plays {} at {} s",
+                    published.animation,
+                    row.frame_count,
+                    row.duration_secs,
+                    record.target,
+                    published.frame_count,
+                    published.duration_secs,
+                ));
+            }
+        }
+    }
+    assert!(compared > 200, "only {compared} boss rows met a published row; is the art published?");
+    assert!(
+        drifted.is_empty(),
+        "these boss rows copy a timing their published row no longer plays; copy the \
+         sheet's timing into `boss_sheets.ron`, or mark the row `retimed: true` when the \
+         fight keeps its own pace:\n{}",
+        drifted.join("\n")
     );
 }
 

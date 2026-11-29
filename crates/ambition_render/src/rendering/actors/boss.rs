@@ -400,8 +400,8 @@ mod tests {
     fn a_boss_posed_by_its_rig_draws_no_presentation_only_hit_row() {
         let spec = BossSheetSpec {
             rows: vec![
-                (BossAnim::Rest, AnimRow { frame_count: 4, duration_secs: 0.12, source: None }),
-                (BossAnim::Hit, AnimRow { frame_count: 5, duration_secs: 0.09, source: None }),
+                (BossAnim::Rest, AnimRow { frame_count: 4, duration_secs: 0.12, source: None, retimed: false }),
+                (BossAnim::Hit, AnimRow { frame_count: 5, duration_secs: 0.09, source: None, retimed: false }),
             ],
             ..BossSheetSpec::unauthored()
         };

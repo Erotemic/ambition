@@ -41,6 +41,14 @@ pub struct AnimRow {
     /// A row without one draws the record row at its own position.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub source: Option<String>,
+    /// The row plays its own `frame_count`/`duration_secs` timing, not the
+    /// timing of the published row it draws. Without it, the authored timing
+    /// is a copy of the record's, and the sheet census refuses a copy that
+    /// drifts (a renderer retime the spec missed). The simulation's cursor
+    /// reads this spec either way: the record is art, and a headless
+    /// preparation has none.
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    pub retimed: bool,
 }
 
 /// Frame layout for a boss sheet. Like `character_sprites::CharacterSheetSpec`,
@@ -155,6 +163,7 @@ impl BossSheetSpec {
                     frame_count: 1,
                     duration_secs: 1.0,
                     source: None,
+                    retimed: false,
                 },
             )],
             collision_scale: 1.0,
@@ -181,6 +190,7 @@ fn fixture_sheet() -> BossSheetSpec {
                     frame_count: 4,
                     duration_secs: 0.12,
                     source: None,
+                    retimed: false,
                 },
             ),
             (
@@ -189,6 +199,7 @@ fn fixture_sheet() -> BossSheetSpec {
                     frame_count: 5,
                     duration_secs: 0.09,
                     source: None,
+                    retimed: false,
                 },
             ),
         ],
@@ -1116,7 +1127,7 @@ mod row_binding_tests {
     use super::*;
 
     fn row(anim: BossAnim, frame_count: usize, source: Option<&str>) -> (BossAnim, AnimRow) {
-        (anim, AnimRow { frame_count, duration_secs: 0.1, source: source.map(str::to_owned) })
+        (anim, AnimRow { frame_count, duration_secs: 0.1, source: source.map(str::to_owned), retimed: false })
     }
 
     /// A published record whose rows are `names`, in that order, seven framed

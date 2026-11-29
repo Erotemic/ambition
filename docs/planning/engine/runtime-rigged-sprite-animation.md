@@ -568,7 +568,7 @@ Still on the App catalog, deliberately: `populate_boss_encounter_registry`
 (a one-time load), the room transition's cache-invalidation check, music
 preparation without a session, and presentation (`anim_index`).
 
-*Still open:* explicit retiming overrides. Measured 2026-11-29 against the
+*Retiming audit (2026-11-29):* measured against the
 published records: of the 231 named rows in `boss_sheets.ron`, 225 copy their
 record row's frame count and duration exactly. The six that differ are all
 the T-rex's: idle 0.14 s against the record's 0.12, charge 0.08 against
@@ -587,6 +587,19 @@ design:
 The source-to-native association belongs at content preparation, including
 headless mechanical preparation. The renderer consumes its visual projection.
 No renderer or gameplay run was made for this audit.
+
+*Landed (2026-11-29, explicit retiming):* the spec stays the timing source,
+because the simulation's cursor and a headless preparation read it and
+neither holds the art. A row that keeps its own timing says so:
+`AnimRow::retimed`. The six T-rex rows are marked. His fight has used these
+values since before the 2026-10-05 redraw, and that redraw kept the
+renderer's own timing. Every other row's timing is a copy, and the census
+`boss_sheet_wiring::every_boss_row_plays_its_published_rows_timing_unless_retimed`
+refuses a copy whose published row plays a different frame count or
+duration, or a boss whose record does not resolve. Nothing plays
+differently: no value changed. Sourcing timing from records at the session
+freeze stays unbuilt; it would make the simulation's beats depend on
+published art.
 
 The [sprite source](../../../tools/ambition_sprite2d_renderer/ambition_sprite2d_renderer/targets/characters/flying_spaghetti_monster_boss.py)
 names each row and maps source names to geometry keys. The separate

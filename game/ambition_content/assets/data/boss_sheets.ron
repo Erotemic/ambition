@@ -552,6 +552,10 @@
     // The sheet also ships `stunned`, `snap_up` and `leap` AFTER these nine;
     // his conductor (`ambition_content_modules::trex`) pins them by name, so
     // they need no `BossAnim`.
+    // Six rows are `retimed`: his fight plays them at its own pace (idle 0.14 s
+    // against the sheet's 0.12, the attacks rounded to whole hundredths). The
+    // fight has used these values since before the 2026-10-05 redraw, and the
+    // redraw kept the renderer's own timing.
     "trex_boss": (
         label_width: 100,
         frame_width: 456,
@@ -561,6 +565,7 @@
                 frame_count: 6,
                 duration_secs: 0.14,
                 source: Some("idle"),
+                retimed: true,
             )),
             (DashEcho, (
                 frame_count: 8,
@@ -571,26 +576,31 @@
                 frame_count: 8,
                 duration_secs: 0.08,
                 source: Some("charge"),
+                retimed: true,
             )),
             (SideSweep, (
                 frame_count: 7,
                 duration_secs: 0.08,
                 source: Some("bite"),
+                retimed: true,
             )),
             (SpikeHalo, (
                 frame_count: 6,
                 duration_secs: 0.1,
                 source: Some("roar"),
+                retimed: true,
             )),
             (SideSweep, (
                 frame_count: 7,
                 duration_secs: 0.08,
                 source: Some("tail_swipe"),
+                retimed: true,
             )),
             (FloorSlam, (
                 frame_count: 6,
                 duration_secs: 0.09,
                 source: Some("stomp"),
+                retimed: true,
             )),
             (Hit, (
                 frame_count: 4,

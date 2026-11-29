@@ -4,9 +4,8 @@
 //
 // Behaviour (movement + attack schedule) lives in `assets/data/boss_profiles.ron`.
 //
-// Music: `crooked_ascent_boss` in every phase, wherever this boss is fought. It
-// is a temporary fallback: the wanted track is a bespoke degenerating loop
-// (Q148, docs/planning/game/bosses.md). A room can override it for the fights in that room with its LDtk level field
+// Music: `mode_collapse_boss` in every phase, wherever this boss is fought: the
+// bespoke degenerating loop of Q148 (docs/planning/game/bosses.md). A room can override it for the fights in that room with its LDtk level field
 // `fight_music_track` (see docs/recipes/room-music.md).
 (
     id: "mode_collapse_boss",
@@ -16,8 +15,8 @@
     phase2_to_enrage_hp: 0.25,
     intro_seconds: 2.6,
     transition_seconds: 2.0,
-    music_intro: "crooked_ascent_boss",
-    music_phase1: "crooked_ascent_boss",
-    music_phase2: "crooked_ascent_boss",
-    music_enrage: "crooked_ascent_boss",
+    music_intro: "mode_collapse_boss",
+    music_phase1: "mode_collapse_boss",
+    music_phase2: "mode_collapse_boss",
+    music_enrage: "mode_collapse_boss",
 )

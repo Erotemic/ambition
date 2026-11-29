@@ -21,13 +21,13 @@ build, not necessarily current HEAD; revalidate before reopening a fix.
 |---|---|
 | PCA / Imperfect CA | Encounter and narrative playtest; decide whether Imperfect CA is a boss; review its scale, unowned attack volumes and tail clipping |
 | T-rex | `fight_discovery` balance run and human playtest |
-| Hunny Horror | Audition voice/SFX/music; consider biome, slowed-body feedback, poppable balloon, orphaned sentry gauntlet; run fight discovery/playtest |
+| Hunny Horror | Audition voice/SFX and `hunny_horror_lullaby` (its own cue since 2026-11-29); consider biome, slowed-body feedback, poppable balloon, orphaned sentry gauntlet; run fight discovery/playtest |
 | Wolfenstein | Verify post-rework move/pose/effect coverage and current roster fairness findings; finish missing art/cues/coil involvement and playtest, not a default short-reach rewrite |
 | Inugami Wolfenstein | `inu_storm` seed/telegraph and slam-band review; investigate four dated `content_it` findings; audition cues/music and playtest chase, ward and camera; validate baked fallback/hurt expressions |
 | Mockingbird | SFX audition, rescue cost decision, fight tuning and GPU look review; optional space-gravity and alternate-art follow-ups |
 | Hall of Bosses | Verify whether main-game boss copies need conversion to `practice` without changing hall-only bosses' story semantics |
 | GNU-ton | Review remaining presentation, line/limb, arena/practice, tests, tuning and GPU issues against [`gnu-ton-fight-debts.md`](gnu-ton-fight-debts.md) and current phase-3 implementation |
-| Smirking Behemoth / Mode Collapse | Optional eye-beam material/aim tell; bespoke degenerating Mode Collapse music |
+| Smirking Behemoth / Mode Collapse | Optional eye-beam material/aim tell; audition `mode_collapse_boss` (the degenerating loop, 2026-11-29) |
 | Supreme Leader | His own cue and War Room backdrop; human playtest and tuning (Q182/Q183 ruled: Hall encounter, title only, for now) |
 
 ## The design language
@@ -223,8 +223,9 @@ hit through his body box (no body rig). The balloon is its own picture
 Open:
 - His voice and his sounds are borrowed cues (the bear mauler, a laugh, the
   slime, the mockingbird's growl). Wanted: auditioned candidates first.
-- Music: `crooked_ascent_boss` as a fallback. Wanted: a music-box lullaby
-  that goes wrong.
+- Music: `hunny_horror_lullaby` (2026-11-29), a music-box lullaby that goes
+  wrong: the box sweet at rest, winding down flat, then the lullaby in minor
+  over a heavy waltz. Awaiting Jon's ears.
 - The room wears the `boss` biome. A nursery or a wood at dusk would fit him.
 - A slowed body shows nothing on itself: the puddle's bubbling is the only
   sign. A honey drip on a slowed body is wanted.
@@ -1117,8 +1118,8 @@ phases. Ruling Q148 (2026-10-04): the final product wants a bespoke
 "Mode Collapse" track, a loop that degenerates. `crooked_ascent_boss` is an
 acceptable temporary authored fallback until it exists.
 
-- Current: `crooked_ascent_boss`.
-- Wanted: a bespoke degenerating loop.
-- Status: art/content follow-up. It blocks no engine or gameplay work. When the
-  track exists, register it and set the four `music_*` fields
-  ([room music recipe](../../recipes/room-music.md)).
+- Current: `mode_collapse_boss` (2026-11-29), in all four phases: a synthwave
+  theme that repeats itself, its voices giving up their parts to copy the lead,
+  until every voice plays one note; a stutter and a riser re-initialise it at the
+  loop point.
+- Status: awaiting Jon's ears.

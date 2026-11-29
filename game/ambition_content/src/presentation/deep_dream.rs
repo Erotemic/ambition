@@ -85,16 +85,19 @@ pub struct PuppySlugDreamSettings {
 pub fn install(app: &mut App) {
     // `content_asset!` needs the AssetPlugin's registry; a headless app
     // without an asset/render stack simply doesn't get the dream pass — the
-    // same guard `ambition_portal2d_presentation`'s clip material uses.
+    // same guard `ambition_portal2d_presentation`'s clip material uses. The
+    // shader is served wherever there are assets, so an edit is served as saved.
     if app
         .world()
         .get_resource::<bevy::asset::io::embedded::EmbeddedAssetRegistry>()
         .is_none()
-        || !app.world().contains_resource::<Assets<Mesh>>()
     {
         return;
     }
     ambition_platformer2d::content_asset!(app, "src/presentation/shaders/puppy_slug_deep_dream.wgsl");
+    if !app.world().contains_resource::<Assets<Mesh>>() {
+        return;
+    }
     app.add_plugins(Material2dPlugin::<PuppySlugDeepDreamMaterial>::default());
     app.init_resource::<PlanarUnitQuad>();
     install_planar_mesh_2d::<PuppySlugDeepDreamMaterial>(app);

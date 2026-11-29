@@ -35,13 +35,15 @@ pub const SAUCE_LAYER: &str = "sauce";
 const SAUCE_Z_BIAS: f32 = 0.8;
 
 pub fn install(app: &mut App) {
-    // A headless app has no asset/render stack, and no sauce.
-    if app.world().get_resource::<bevy::asset::io::embedded::EmbeddedAssetRegistry>().is_none()
-        || !app.world().contains_resource::<Assets<Mesh>>()
-    {
+    // A headless app has no asset/render stack, and no sauce. The shader is
+    // served wherever there are assets, so an edit to it is served as saved.
+    if app.world().get_resource::<bevy::asset::io::embedded::EmbeddedAssetRegistry>().is_none() {
         return;
     }
     ambition_platformer2d::content_asset!(app, "src/presentation/shaders/fsm_sauce.wgsl");
+    if !app.world().contains_resource::<Assets<Mesh>>() {
+        return;
+    }
     app.add_plugins(Material2dPlugin::<SauceMaterial>::default());
     app.init_resource::<PlanarUnitQuad>();
     install_planar_mesh_2d::<SauceMaterial>(app);

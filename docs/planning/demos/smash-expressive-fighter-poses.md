@@ -270,8 +270,10 @@ last frame. A sheet with no rig keeps the fallback: a named clip holds
 unless its request loops it. Open: the published sheet and part-flipbook
 metadata still drop the rule (a renderer change and a republish), pose rows
 still use `non_looping`, and `row_loops`, which the landmark table and the
-rig probe read, still infers from the name (it calls every `~mirrored` row
-one-shot). Launch/tumble and guard-break occurrences, the getup episode
+rig probe read, still infers from the name. A `~mirrored` row takes its
+source row's rule since the same day (it read every mirrored stance as
+one-shot); the rig probe's disagreement fell from 69 clip names to 61, all
+of them the name rule against the rig's own. Launch/tumble and guard-break occurrences, the getup episode
 (ACT3) and steps 4 and 6 are open.
 
 **Built (2026-11-29), step 5's clock:** the rig's carriage blend and

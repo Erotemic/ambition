@@ -1245,6 +1245,9 @@
     // piece drawn in its room's coordinates.
     "authority_info_booth": (),
     "authority_catwalk": (),
+    "authority_freight_crate": (),
+    "authority_freight_crate_small": (),
+    "authority_freight_case": (),
     "authority_stairwell": (),
     "authority_baggage_wall_west": (),
     "authority_baggage_wall_east": (),

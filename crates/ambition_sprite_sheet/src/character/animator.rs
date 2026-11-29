@@ -45,6 +45,10 @@ pub struct CharacterAnimator {
     /// is `Some`, the row decides the drawing and `current` does not.
     /// `None` means draw the semantic pose.
     clip_slot: Option<usize>,
+    /// Which occurrence of its event the drawn clip pictures (the body's
+    /// count of registered strikes, for a recoil), when the request names
+    /// one. See [`Self::note_clip_occurrence`].
+    clip_occurrence: Option<u32>,
     /// When `Some`, the clip row is SLAVED to a move's normalized progress
     /// (`floor(phase * frames)`) instead of the sheet's frame clock. Set each
     /// frame by [`Self::slave_clip_to`]; cleared by any new request.
@@ -136,6 +140,7 @@ impl CharacterAnimator {
             current: CharacterAnim::Idle,
             // No move is playing on a body that has just been built.
             clip_slot: None,
+            clip_occurrence: None,
             clip_phase: None,
             clip_loops: false,
             mirrored: false,
@@ -467,6 +472,20 @@ impl CharacterAnimator {
         } else {
             self.request(anim);
         }
+    }
+
+    /// A request names the occurrence of the event its row pictures. A new
+    /// occurrence of an event already drawn (a second hit that asks for the
+    /// same recoil row) starts the row again, where reselecting the row alone
+    /// would keep its place. The same occurrence keeps its place, and a
+    /// request that names none changes nothing.
+    pub fn note_clip_occurrence(&mut self, occurrence: Option<u32>) {
+        if self.clip_slot.is_some() && occurrence.is_some() && self.clip_occurrence.is_some() && occurrence != self.clip_occurrence {
+            self.frame = 0;
+            self.elapsed = 0.0;
+            self.clip_held = false;
+        }
+        self.clip_occurrence = occurrence;
     }
 
     /// The authored row this animator draws, or `None` when it draws its

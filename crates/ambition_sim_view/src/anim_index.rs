@@ -172,6 +172,11 @@ pub struct ClipRequest {
     /// jumps or falls). `None`: the row is the whole body. See
     /// `WindowTag::UpperBody`.
     pub legs: Option<ambition_sprite_sheet::character::CharacterAnim>,
+    /// Which occurrence of its event the row pictures, when the event can
+    /// repeat on the same row: a recoil names the body's count of registered
+    /// strikes (`BodyCombat::struck_occurrence`), so a second hit starts the
+    /// row again. `None`: the row keeps its place while it is asked for.
+    pub occurrence: Option<u32>,
 }
 
 /// The position of a clip on its requester's clock.
@@ -234,7 +239,24 @@ impl ClipRequest {
             time: None,
             row_clock: None,
             legs: None,
+            occurrence: None,
         })
+    }
+
+    /// [`Self::from_chain`] for a body-state chain, naming `struck_occurrence`
+    /// when the chain IS the recoil's: a recoil is the lowest body state, so
+    /// a hit under a higher one (asleep, held, tumbling) must not restart
+    /// that row.
+    pub fn from_body_state(
+        chain: &[&str],
+        recoil: Option<ambition_character_sprites::Recoil>,
+        struck_occurrence: u32,
+    ) -> Option<Self> {
+        let mut request = Self::from_chain(chain)?;
+        request.occurrence = recoil
+            .filter(|recoil| recoil.clip_chain() == chain)
+            .map(|_| struck_occurrence);
+        Some(request)
     }
 
     /// The row a playing MOVE asks for, slaved to its progress.
@@ -252,6 +274,7 @@ impl ClipRequest {
             time: Some(ClipTime::Phase(phase)),
             row_clock: None,
             legs: None,
+            occurrence: None,
         }
     }
 
@@ -287,6 +310,7 @@ impl ClipRequest {
             time: None,
             row_clock: None,
             legs: None,
+            occurrence: None,
         }
     }
 
@@ -299,6 +323,7 @@ impl ClipRequest {
             time: None,
             row_clock: None,
             legs: None,
+            occurrence: None,
         }
     }
 }
@@ -637,7 +662,15 @@ pub(crate) fn rebuild_actor_anim_index(
             .or_else(|| frame.turn.clip(anim, free))
             .or_else(|| frame.stop.clip(anim, free))
             .or_else(|| {
-                ClipRequest::from_chain(ambition_character_sprites::body_state_clip(
+                // The actor road's own `hit` read (`ActorAnimState::hit_flash`).
+                let recoil = (a.combat.hit_flash > 0.0).then(|| {
+                    ambition_character_sprites::Recoil::of(
+                        a.combat.struck_height,
+                        ambition_character_sprites::extent_along(a.kin.size(), frame.gravity_dir),
+                        !a.ground.on_ground,
+                    )
+                });
+                let chain = ambition_character_sprites::body_state_clip(
                     a.motion_facts,
                     ambition_character_sprites::FighterClipFacts {
                         held: a.anim.is_some_and(|f| f.held),
@@ -648,19 +681,12 @@ pub(crate) fn rebuild_actor_anim_index(
                             .map(ambition_character_sprites::GuardBreakBeat::from_phase),
                         parrying: a.shield.parrying(),
                         guard_stunned: a.shield.stun_timer > 0.0,
-                        // The actor road's own `hit` read
-                        // (`ActorAnimState::hit_flash`).
-                        recoil: (a.combat.hit_flash > 0.0).then(|| {
-                            ambition_character_sprites::Recoil::of(
-                                a.combat.struck_height,
-                                ambition_character_sprites::extent_along(a.kin.size(), frame.gravity_dir),
-                                !a.ground.on_ground,
-                            )
-                        }),
+                        recoil,
                         ..Default::default()
                     }
                     .with_gestures(a.anim),
-                )?)
+                )?;
+                ClipRequest::from_body_state(chain, recoil, a.combat.struck_occurrence)
             })
             .or_else(|| engaged_clip(anim, free, a.kin.pos, a.target))
             .map(|chain| match charge {

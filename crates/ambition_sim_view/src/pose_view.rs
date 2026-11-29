@@ -117,6 +117,7 @@ impl StopClock {
             time: Some(crate::ClipTime::Phase(self.secs / STOP_SECS)),
             row_clock: None,
             legs: None,
+            occurrence: None,
         })
     }
 }
@@ -265,6 +266,7 @@ impl TurnClock {
             time: Some(crate::ClipTime::Phase(self.secs / TURN_SECS)),
             row_clock: None,
             legs: None,
+            occurrence: None,
         })
     }
 }
@@ -1145,6 +1147,7 @@ pub(crate) fn rebuild_body_pose_views(
                         time: Some(crate::ClipTime::Phase(phase)),
                         row_clock: None,
                         legs: None,
+                        occurrence: None,
                     };
                     if let Some(turn) = turn.clip(anim, free) {
                         Some(turn)
@@ -1180,7 +1183,15 @@ pub(crate) fn rebuild_body_pose_views(
                     }
                 })
                 .or_else(|| {
-                    crate::ClipRequest::from_chain(ambition_character_sprites::body_state_clip(
+                    // The player road's own `hit` read (`pick_player_anim`).
+                    let recoil = combat.filter(|c| c.hitstun_timer > 0.05).map(|c| {
+                        ambition_character_sprites::Recoil::of(
+                            c.struck_height,
+                            ambition_character_sprites::extent_along(kinematics.size(), gravity_dir),
+                            !ground.is_some_and(|g| g.on_ground),
+                        )
+                    });
+                    let chain = ambition_character_sprites::body_state_clip(
                         motion_facts?,
                         ambition_character_sprites::FighterClipFacts {
                             held: anim_facts.is_some_and(|f| f.held),
@@ -1190,19 +1201,12 @@ pub(crate) fn rebuild_body_pose_views(
                                 .map(ambition_character_sprites::GuardBreakBeat::from_phase),
                             parrying: shield.is_some_and(|s| s.parrying()),
                             guard_stunned: shield.is_some_and(|s| s.stun_timer > 0.0),
-                            // The player road's own `hit` read
-                            // (`pick_player_anim`).
-                            recoil: combat.filter(|c| c.hitstun_timer > 0.05).map(|c| {
-                                ambition_character_sprites::Recoil::of(
-                                    c.struck_height,
-                                    ambition_character_sprites::extent_along(kinematics.size(), gravity_dir),
-                                    !ground.is_some_and(|g| g.on_ground),
-                                )
-                            }),
+                            recoil,
                             ..Default::default()
                         }
                         .with_gestures(anim_facts),
-                    )?)
+                    )?;
+                    crate::ClipRequest::from_body_state(chain, recoil, combat.map_or(0, |c| c.struck_occurrence))
                 })
                 // A HELD CHARGE outranks the move's own row, and only while it
                 // is held: the whole point of the beat is that a fighter

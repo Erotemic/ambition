@@ -429,7 +429,10 @@ use crate::content_identity::SnapshotSchemaFingerprint;
 // encodes `blink_release_pending` and `blink_pending_dir`, and
 // `TraversalAbilityTuning` encodes `blink_min_preparation`. These are
 // `axis_fields!` entries, which the codec-shape check does not read.
-pub const GGRS_ROLLBACK_SCHEMA_VERSION: u32 = 556;
+// 556 -> 557: a hit's occurrence (CLIP1). `BodyCombat` counts registered
+// strikes (`struck_occurrence`), so a second hit on the same recoil row
+// restarts the row, and a resimulated hit restarts it where the original did.
+pub const GGRS_ROLLBACK_SCHEMA_VERSION: u32 = 557;
 
 pub use ambition_platformer2d_core::rollback_kind::RollbackEntryKind;
 

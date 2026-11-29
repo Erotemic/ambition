@@ -161,6 +161,8 @@ mod boss_combat_rebuild_contract {
             armor: _,
             // Where the last hit landed; the damage path writes it.
             struck_height: _,
+            // How many strikes landed; the damage path counts them.
+            struck_occurrence: _,
             training_dummy: _,
         } = combat;
     }

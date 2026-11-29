@@ -91,6 +91,7 @@ pub(crate) fn apply_character_frame(
         conversation_held,
         barking,
     );
+    animator.note_clip_occurrence(clip.and_then(|request| request.occurrence));
     let time = clip.and_then(|request| {
         let row = animator.spec.row_name(animator.authored_slot())?;
         request.time_for_row(row)

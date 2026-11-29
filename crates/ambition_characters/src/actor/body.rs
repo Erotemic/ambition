@@ -253,6 +253,10 @@ pub struct BodyCombat {
     /// [`RECENT_STRIKE_SECS`] by [`Self::note_struck`] on every registered
     /// strike; bark dedup and chatter suppression read it.
     pub struck_recently: f32,
+    /// How many strikes this body has registered ([`Self::note_struck`]),
+    /// wrapping. A new value is a new hit: a recoil picture asks for its row
+    /// with it, so a second hit on the same row starts the row again.
+    pub struck_occurrence: u32,
     // Body reaction and control-lock timers.
     /// Unscaled seconds left in this body's hitstop.
     pub hitstop_timer: f32,
@@ -599,6 +603,7 @@ impl BodyCombat {
     /// A strike registered on this body: open its recent-strike window.
     pub fn note_struck(&mut self) {
         self.struck_recently = RECENT_STRIKE_SECS;
+        self.struck_occurrence = self.struck_occurrence.wrapping_add(1);
     }
 
     /// Was this body struck within [`RECENT_STRIKE_SECS`]?
@@ -960,6 +965,9 @@ mod hard_lock_tests {
             // hitstun it came with runs.
             struck_height: _,
 
+            // Not a timer: a count of strikes, only ever compared for change.
+            struck_occurrence: _,
+
             // Not a timer.
             training_dummy: _,
         } = combat;
@@ -1006,6 +1014,11 @@ mod hard_lock_tests {
             // NOT cleared: read only while a hitstun runs, and reset clears
             // the hitstun.
             struck_height: _,
+
+            // NOT cleared: a count read only for change. Restarting it at zero
+            // could hand the first hit after a respawn the value a picture
+            // already saw, and that hit would not restart its row.
+            struck_occurrence: _,
 
             // Construction-owned; reset does not change body identity.
             training_dummy: _,

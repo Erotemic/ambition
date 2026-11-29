@@ -232,6 +232,15 @@ Renderer source: `2b52adb65a3235c6b1f4f9fc4954ee31cc7b2bb8`.
 The archive has no generated visual payload. These are source findings,
 not a review of the currently published pictures.
 
+**Built (2026-11-29), step 1's repeated recoil:** `BodyCombat` counts
+registered strikes (`struck_occurrence`, rollback-encoded, schema 557). A
+body-state request names that count only when its resolved chain is the
+recoil's (`ClipRequest::from_body_state`), so a hit under a higher state
+(held, tumbling, asleep) restarts nothing. `CharacterAnimator::note_clip_occurrence`
+restarts the row once when the count changes between two named values and
+keeps its place for `None` or the same value. Landing, launch/tumble and
+guard-break occurrences, and the rest of steps 1–6, are open.
+
 **Shared first customers:** Scout's landing and repeated recoil in Ambition;
 the Admiral's recovery and tumble in Smash. The previous interpolation,
 carriage blend, planted-hand and follow-through work remains implemented.
@@ -245,7 +254,7 @@ animation graph.
 | Source | Current result |
 | --- | --- |
 | [`ClipRequest::from_chain`](../../../crates/ambition_sim_view/src/anim_index.rs), [pose producer](../../../crates/ambition_sim_view/src/pose_view.rs) | Non-move reactions carry no authoritative clock or occurrence; move clips already carry phase |
-| [`CharacterAnimator::request_clip`](../../../crates/ambition_sprite_sheet/src/character/animator.rs) | Selecting the same resolved row preserves its cursor, even for a new hit or launch |
+| [`CharacterAnimator::request_clip`](../../../crates/ambition_sprite_sheet/src/character/animator.rs) | Selecting the same resolved row preserves its cursor, even for a launch (a new hit restarts it since 2026-11-29) |
 | [`ClipRequest::ahead_of`, `with_pin`](../../../crates/ambition_sim_view/src/anim_index.rs) | Charge fallback discards the base time/mask; pin handling repairs base time but can apply the pin's mask when its row is absent |
 | [Landing overlay](../../../crates/ambition_platformer2d_actor/src/body/movement_fx.rs), [Scout motion source](../../../tools/ambition_sprite2d_renderer/ambition_sprite2d_renderer/targets/characters/player_robot_v3_motion.py) | Soft/hard landing holds last 160/340 ms; the selected authored clips last 492/760 ms |
 | [Getup facts](../../../crates/ambition_platformer2d_core/src/movement/facts.rs), [Admiral motion source](../../../tools/ambition_sprite2d_renderer/ambition_sprite2d_renderer/targets/characters/_pirate_admiral_fighter.py) | The 300 ms invulnerability selects recovery art; authored getup/getup roll last 504/406 ms |

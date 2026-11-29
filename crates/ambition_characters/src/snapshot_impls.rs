@@ -50,6 +50,9 @@ snapshot_pod!(crate::actor::body::BodyCombat {
     // Gameplay: bark dedup and chatter suppression read it, so a rewind that
     // lost it would let a resimulated hit bark where the original did not.
     struck_recently: f32,
+    // A count, so a resimulated second hit restarts its recoil picture where
+    // the original did.
+    struck_occurrence: u32,
     hitstop_timer: f32,
     asdi_owed: bool,
     hitlag_sdi_scale: state,

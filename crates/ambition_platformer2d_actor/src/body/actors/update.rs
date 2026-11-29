@@ -2866,6 +2866,8 @@ mod body_combat_rebuild_contract {
             slow_scale: _,
             // Where the last hit landed: the hit resolver writes it.
             struck_height: _,
+            // How many strikes landed: the hit resolver counts them.
+            struck_occurrence: _,
             // ── Republished every tick from the live move by
             // `project_move_defense_windows`, which is the ONE writer. This
             // sync must never touch it: a second writer would fight the

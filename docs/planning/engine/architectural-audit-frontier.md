@@ -9,6 +9,10 @@ read source, test source and exported evidence; it did not run the engine.
 The later [focused sprite review](sprite-generation-and-iteration.md) at
 renderer `0905e4d3` ran small Python source-path probes. It did not run the
 engine, render the roster or inspect selected publication artifacts.
+The [portal review](portal-implementation-review.md) at the same engine source
+reconciles the later portal receipts and evaluates source-derived arithmetic.
+Its R1–R7 are bounded followthrough at existing owners, with native proofs
+still required.
 
 Use this page to choose a useful review question and find its existing owner.
 The [queue](../queue.md) is the sole execution order. [Tracks](../tracks.md)
@@ -43,6 +47,18 @@ configuration, not an isolated renderer comparison or a hardware-wide result.
 These findings already have source traces and implementation owners. They
 are no longer open-ended audit candidates. Their order here groups related
 boundaries; it does not change the queue.
+
+### Carry the accepted portal result to its next reader
+
+The [portal review](portal-implementation-review.md) identifies concrete cuts:
+complete a motion attempt before recovery/publication; convert rates at the
+mover's clock boundary; expose current accepted history before item contact;
+carry exact obstruction material and measure physical compression relief;
+retain held-pair lifetime across retirement; select one presented chart; and
+rank all window demand before rig allocation. Keep the existing material,
+transfer, query and view owners. The review names the replaced interpretation
+and native acceptance for each cut. M2/M3/P3 and V1–V5 receipts remain done
+within their stated coverage; broad new caches are not selected.
 
 ### Resolve an action and its sample once
 

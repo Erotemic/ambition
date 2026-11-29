@@ -1,7 +1,9 @@
 # One portal transit, presented in every view
 
-**Status:** the common mover and drawable roads are built; the view work below
-is **PLANNED**, from source review of `b91b29d35935` on 2026-11-21.
+**Status:** PARTLY IMPLEMENTED. Reviewed at `c903d99e8c2e`, 2026-11-29.
+V1–V5 are bounded completed receipts; the wider PV1–PV4 contracts below are
+not all complete. The [current review](portal-implementation-review.md#r6--present-one-selected-chart-sample)
+names the remaining sample/fold and demand-admission corrections.
 [Portal parts, similarity and chirality](portal-parts-similarity-and-chirality.md)
 is the delivery owner. This page owns presentation handoff, observer geometry
 and capture lifetime. [Moving frames](portals-are-moving-frames.md) owns the
@@ -30,6 +32,9 @@ the existing tools for visible evidence.
 | `ClipQuadPool`, reused targets and material proxies | Entities/materials/meshes already persist; same-size targets reuse storage and idle targets retire. The carry's 32 MiB default budget reduces resolution then draws admitted proxies. |
 | Per-view camera state and focused scale | The camera resolver adopts `CameraFocus2d::scale` immediately after ordinary zoom easing. Use this once; do not add a second portal scale multiplier. |
 | Cached composed-body images | Source images wait for their own GPU work before resting. Readiness is an existing mechanism, not an assumed one-frame delay. |
+| V1/V2 observer geometry | Independent eyes in one room have their own rigs/private bindings. Rolled host basis, final output coverage and density reach window clipping. |
+| V3/V5 selected consumers | Moving openings use `PortalPresentedTime`; card views publish their window geometry. Body position can select a pre-crossing leg. |
+| V4 capture lifetime | Over-budget panes close; targets allocate on demand and retire after 0.5 idle seconds. First capture waits for mesh/pipeline readiness and untouched zero-alpha samples are not exposed. |
 
 Source owners: `ambition_portal2d::{transit,view}`, core `frame::{similarity,thread}`,
 `ambition_portal2d_presentation::{carry,clip_material,view_cones}`, and
@@ -66,32 +71,21 @@ travel in one coherent sample, with parallax consuming its declared camera
 placement. Resolve a room's portal mode for that observer's room; one
 active-room rule resource cannot govern independent rooms correctly.
 
-Current source loses necessary facts:
+**V1/V2/V5 receipt:** current `PortalViewers` accepts distinct observers in a
+room; rigs retain room, observer and channel. Host capture retains roll, the
+capture frame clips in that basis, and final output coverage/density includes
+the card view. Parallax copies filter by the rig's room and use its private
+binding. Preserve foreground parallax in the main view only. The earlier
+first-eye, axis-aligned footprint and cross-room backdrop failures are closed
+within these receipts; do not reimplement them from the old case files.
 
-- `platformer2d_host::portal::sync_portal_viewer` publishes views in id order;
-  `PortalViewers::publish` refuses a second eye in the same room.
-  `PortalViewRig` identifies `(room, channel)`. Existing rig tests explicitly
-  pin that restriction; two-room tests do not establish same-room multiview.
-- `PortalCameraContinuityHostView::capture` keeps center and visible extent,
-  but drops camera rotation. The camera stage applies that rotation to the
-  real camera. `portal_window_clip_rect` still clips an axis-aligned rectangle,
-  and `portal_capture_camera_frame` maps global X instead of the observer basis.
-- `GameplayScreenDensity` reads the global gameplay rectangle or a first main
-  camera, rather than the actual observer's physical viewport.
-
-The missing basis has an exact counterexample: an 800×450 view rolled 90°
-sees x±225,y±400 about its center; portal clipping keeps x±400,y±225. A visible
-window slice at y=300 disappears before rasterization. Clipping to the actual
-convex screen footprint and transporting its basis fixes the cause; extra
-AABB padding does not make capture coordinates correct at arbitrary angles.
-
-Bind depth-one observer×endpoint projections first. A view's pane, private
-capture layers and parallax copies all belong to that binding. In particular,
-`rendering::parallax::sync_portal_capture_parallax_layers` currently copies every
-room's root panels into every rig, and channel-derived private masks alias
-between rooms. Filter source panels by the projection's scene and give each
-live projection a private backend binding. Preserve the rule that foreground
-parallax is drawn by the main view only, not copied through a window.
+**Remaining:** [R6](portal-implementation-review.md#r6--present-one-selected-chart-sample)
+traces a different gap. Body position can use a pre-crossing presented leg
+while viewer eye/side, material basis and camera use latest simulation facts.
+Resolve those facts and crossing cursor at one selected phase. Room-rule
+projection still uses global active-room resources; independent live rooms
+need rules resolved for each observer's room. This is separate from V1's
+completed same-room identity correction.
 
 ## Ordered crossings and explicit cuts
 
@@ -186,13 +180,17 @@ fixed one-frame delay. A scheduled but unavailable pipeline is not ready.
 | Ready/open | The matching completed picture can be composited for this presented sample. Every open view is current. |
 | Non-view/retired | The pane uses the explicitly selected non-view fallback or no window, and releases obsolete dependencies/targets. The physical portal remains unchanged. |
 
-Today `sync_portal_view_cones` allocates a target for every paired endpoint,
-even shut ones. Its global active-camera cap does not bound retained bytes.
-Existing rigs claim it in ECS iteration order. A newly created over-budget rig
-can have an opaque nonempty pane, an inactive camera, and `captured=None`:
-there is no usable picture behind the material. Later rigs can also remain
-stale indefinitely while earlier rigs remain open. These are concrete lifetime
-and admission problems, not evidence that fragments lack a pool.
+**V4 receipt:** `sync_portal_view_cones` now closes over-budget panes,
+allocates targets on demand and releases idle targets. Existing rigs are
+sorted by seam priority, distance and stable tie fields. The first-capture
+guard waits for required assets/pipelines; the clip shader discards untouched
+zero-alpha samples. Preserve these guards and the fresh-window rule.
+
+**Remaining:** [R7](portal-implementation-review.md#r7--admit-all-desired-windows-before-reusing-rigs)
+finds that existing rigs spend the budget before newly desired rigs compete.
+At cap 1 a far existing window can deny a new nearer one for its first frame;
+the next frame can correct the choice. Admit the union of desired windows
+before selecting storage. This is not the old stale-open failure.
 
 Admit open work from explicit observer/path demand, with deterministic
 priority and required crossing views first. A tier may bound the admitted
@@ -235,11 +233,10 @@ result; topology identity alone is insufficient.
 True nested views expand these observer/path projections with a finite
 admitted depth/work bound. A child is captured from the parent's transported
 chart and clipped domain; dependencies are rendered before their consumers.
-Current positive `recursion_depth` enables texture feedback of windows made
-for the original eye, not a deeper view, and is disabled for multiple rooms
-to avoid channel-layer aliasing. Keep default depth zero until the path model
-exists. Do not make depth-one correctness depend on implementing arbitrary
-recursion, or preserve stale feedback as the implementation of depth two.
+Current positive `recursion_depth` adds other window layers to the capture;
+that feedback does not establish a new path-derived observer. Keep default
+depth zero until that path model exists. Do not make depth-one correctness
+depend on arbitrary recursion or describe texture feedback as depth two.
 
 ## One piece geometry, two image sources
 
@@ -300,14 +297,19 @@ private depth adjustment on each drawable.
 
 These are slices of the main portal program, not a second queue.
 
+V1–V5 close their stated observer, footprint, aperture-sample and target-life
+cases. In the list below, PV1 retains coherent sample and per-room policy
+work; PV2 retains the ordered/full chart contract; PV3 retains R7 and broader
+dependency meaning; PV4 retains the complete-image specialization. Do not
+treat the historical delete lists as instructions to remove already-fixed
+mechanisms again.
+
 1. **PV1 — complete observer binding.** Publish persistent chart, final
-   projection/viewport and distinct gameplay eye/facing together; keep every
-   observer of a room; bind depth-one panes,
-   parallax, pixel density and governing rules to it. Delete first-eye room
-   grouping and channel-derived private ownership. Witness two observers of
-   one room with different rolls and cover, plus two live rooms with identical
-   channel names and different backdrops. The 90° footprint counterexample
-   must keep the visible slice and correct UVs.
+   projection/viewport and distinct gameplay eye/facing together. Retain V1/V2's
+   observer binding, private panes/parallax and pixel density; finish selected
+   phase and governing room rules. Remove mixed live/presented state. Keep
+   the same-room/two-room and 90° footprint controls, then compare a body,
+   visibility eye and window on both sides of a selected crossing phase.
 2. **PV2 — ordered chart handoff.** Consume the motion owner's ordered admitted
    maps with the cursor of the same presented source pose/time. Retain compact
    receipts until consumption or an explicit cut. Carry view state consistently;
@@ -321,8 +323,9 @@ These are slices of the main portal program, not a second queue.
    images explicit before material exposure. Admit demand before allocation;
    gate exposure on readiness. Refresh every open view at its configured
    view-matched density, retire completion receipts by their owner,
-   and apply an explicit non-view fallback under pressure. Delete all-endpoint
-   eager targets, query-order allocation and stale-open feedback. Establish
+   and apply an explicit non-view fallback under pressure. Retain V4's
+   demand allocation and closed over-budget panes. Delete the separate
+   old-rig/new-rig admission passes. Establish
    depth-one readiness before adding path-derived nested views. An allocated
    but never drawn target must never become an opaque view.
 4. **PV4 — reuse local image sources.** Feed a proven complete source image

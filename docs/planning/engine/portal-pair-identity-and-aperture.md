@@ -1,16 +1,18 @@
 # Portal connections: identity, topology edits and lifetime
 
-**State:** stable channel assignment and held pair ports are built. The
-connection identity, edit admission and scoped lifetime work below is
-**PLANNED**, 2026-11-21.
+**State:** stable channel assignment, held pair ports and the bounded P1 and
+T3 receipts below are built. Connection identity, general edit admission and
+the remaining lifetime work are **PLANNED**. Source review: 2026-11-29.
 **Delivery owner:** [portal parts and similarity](portal-parts-similarity-and-chirality.md),
 under [PORTAL-SIMILARITY](../queue.md#portal-similarity--canonical-parts-and-scaled-mirror-portals).
 This page owns the topology detail, not a second delivery campaign.
 
-This revision comes from source review of `b91b29d35935`. No runtime change,
-build, benchmark or reproduction was performed for this review. The failure
-scenarios below are derived from the named production paths. Existing test
-receipts prove only the cases they exercised.
+This revision reviews implementation `c903d99e8c2e`. No runtime change, build,
+benchmark or native reproduction was performed by this review. The remaining
+failure scenarios are derived from the named production paths. Existing test
+receipts prove only the cases they exercised. The
+[current review](portal-implementation-review.md#r5--retain-held-pair-lifetime-and-request-identity)
+owns the bounded held-lifetime follow-through.
 
 ## Decision
 
@@ -100,10 +102,11 @@ Sources: [`BodyGeometry`](../../../crates/ambition_platformer2d_shared_tangle/sr
 
 ### T3 refinement — a publication replaces only its declared population
 
-**Landed 2026-11-27 (bounded fix: scoped replacement inside the owner).**
+**DONE, 2026-11-27, `58bbf0d9`: scoped replacement inside the owner.**
 `BodyGeometry::reset_apertures_except` replaces only the population a
 publication covers. The portal publishers (`passages.rs`) read the run's
 scope through `Publication`:
+
 - A full live run replaces everything, as before.
 - A run inside `RoomReplay` replaces the replayed room's links and the
   entries of the bodies it can see.
@@ -112,91 +115,25 @@ scope through `Publication`:
 - `AdmittedPortals` keeps the hidden rooms' portals the same way.
 - The sole room is not rewritten from the one room a replay can see.
 
-A room or body that is gone is not hidden, so its entries go. An
-intentionally portal-disabled room is visible and is still cleared.
+The recorded temporary publisher probe used two rooms, each with a pair,
+straddler and body budget. Without replay scope, B lost its publication;
+with replay scope for A, B stayed intact before another full tick. The probe
+was deleted. This review checked the implementation and did not rerun it.
+Visible portal-disabled rooms still clear their own old state.
 
-Measured with a temporary publisher probe (deleted): two rooms, each with a
-pair and a straddling body that has its own budget. Hiding B and running the
-publishers with no replay scope reproduced the defect: B lost its 2 links,
-its straddle and its budget. Running them as a replay of A, then reading
-before another full tick, kept all of B and refreshed A.
+**Standing contract:** replace only the declared population and simulation
+cut. Hidden foreign rooms are not retired or empty rooms. Room retirement
+must remove its entries. Preserve pre-motion aperture admission separately
+from post-motion occupancy refresh. Do not use an unscoped local query as a
+wildcard over room-owned geometry. Do not restore the old whole resource or
+rely on the next full tick to repair a publication visible to readers.
 
-The scoped replacement is the owner's own retention, not a whole-resource
-save and restore.
-
-**Source follow-up at `00bf92c22142`, 2026-11-22.** The body and portal
-publishers clear global `BodyGeometry` maps, then refill them from ordinary
-queries. Hosted `replay_room` hides every foreign room with `Disabled`.
-Those queries therefore contain only the replayed population. At replay end,
-the host removes `Disabled` without rebuilding the geometry publication.
-
-The accepted native facts of room B can remain unchanged while a replay of A
-erases B's material maps, links and straddlers from that publication. Even
-portal-free A runs the publishers. An App update need not run another full
-fixed step after its PreUpdate rewind. In that interval,
-[portal carry](../../../crates/ambition_portal2d_presentation/src/carry.rs)
-in PostUpdate cannot find B's carried part through `body_pieces`.
-The headless
-[body material observer](../../../crates/ambition_sim_view/src/body_geometry_observer.rs)
-can expose the same lost partition. This observer passes current body material
-explicitly, so its demonstrated cause is absent links/straddlers, not a
-`MissingMaterial` refusal.
-
-This is a source-supported publication defect. No new render run or native
-replay witness was executed by the audit. It does not establish that ordinary
-movement reads corrupt state, or that the partition algorithm is wrong.
-
-**Required owner contract:** a publisher replaces geometry only for the
-room/population and simulation cut that it actually publishes. Hidden foreign
-rooms are not retired or empty rooms.
-
-- Replace the replayed room's materials, budgets, admitted links and
-  straddlers coherently. Remove old entities from that room when restore
-  replaces its population. Do not keep their abandoned-branch maps.
-- Preserve each foreign room's live publication while it does not execute.
-  Room retirement explicitly removes that room's entries. A full live run
-  may still replace the full admitted population.
-- Keep pre-motion material/aperture admission and post-motion material/
-  straddler refresh distinct. Do not combine a new body pose with a stale
-  occurrence or a different topology selection.
-- An intentionally portal-disabled room must still clear its own old portal
-  publication. Do not confuse that admitted capability change with a foreign
-  room hidden only for replay.
-- Queries without a room in existing local/test compositions need an explicit
-  unscoped population policy. They must not become a wildcard that clears all
-  room-owned geometry.
-
-Prefer scoped replacement inside the existing owner. Its per-room partitions
-can retain foreign entries and allocations. A bounded initial fix can instead
-republish the complete pure projection after visibility is restored and before
-any outside consumer. Such a rebuild must use current admitted native facts;
-it cannot advance gameplay, choose new topology, or change the physical-time
-sample. Do not save and restore the old whole `BodyGeometry`: that would put
-room A's abandoned branch back after its correction.
-
-The owner need not expose a generic publication registry. Use existing live
-room identity and construction/restore results. Snapshot-local indices remain
-cheap; retained readers bind them to the accepted publication. The occurrence
-work in T2 supplies stronger retained identity, but the partial-replay repair
-need not wait for a complete connection migration.
-
-**First witness:** two live rooms; B has a native body across a supported
-portal pair. Correct and replay A through the ordinary host path, then inspect
-B before another full fixed step. B's native state and partition stay the
-same; A's publication reflects its correction. A full-tick-after-replay control
-explains why the current incomplete publication can go unnoticed. Then use the
-same owner fixture to check replacement/retirement and intentional portal
-disable, rather than building a general replay matrix.
-
-**Delete:** global clear/refill semantics applied to a partial query and any
-assumption that the next live tick repairs an externally visible publication.
-Extend the existing observer; rendering must not reconstruct topology.
-
-**Cost:** count rows rebuilt/copied when one room replays beside a populated
-foreign room. Scoped replacement can avoid a full-world rebuild, but this audit
-claims no measured speedup. Composed collision-cache retirement can also evict
-hidden foreign roots; its keys still preserve correctness. Measure that extra
-rebuild work before changing retention. Do not reopen its valid input keys.
+This completes the partial-replay replacement fix. T3's stronger shared
+adjacency identity remains open: retained readers must bind compact indices
+to the accepted publication, rather than independently enumerate links or
+join them by current geometry. Use the existing room and restore contracts;
+no generic publication registry is required. Measure rows rebuilt or copied
+before claiming a speed gain.
 
 [ISL](island-rollback-and-compact-peer-input.md#derived-publication-during-partial-replay)
 owns replay integration. Keep its completed writer-classification receipt:
@@ -235,12 +172,22 @@ Opening, replacement, resizing, release, owner loss and host loss change a
 connection. The accepted old state must stay available until the change is
 admitted and its material consequences have settled.
 
-The first customer is a Smash recast in place. `lower_held_portal_pairs`
-queues old slot ends for despawn, then constructs its overlap list from the
-same ECS queries before those commands apply. A fresh slot at the same place
-therefore sees the retiring pair as an obstacle and becomes spent. The existing
-`a_second_cast_by_one_fighter_retires_its_first_pair` witness moves the body
-from x=100 to x=400 before recasting; it does not exercise this case.
+**P1 receipts, 2026-11-22:** `278eb575` makes the overlap list omit a pair
+released in the same lowering, so a replacement at the same place opens.
+`fd52cc04` removes matching room-local cooldowns when that release retires the
+pair. Guards: `a_pair_asked_where_a_released_pair_was_opens_the_same_tick` and
+`a_released_pair_ends_the_cooldowns_that_name_it`. Keep both controls.
+
+The next bounded customer is a held update that fizzles against another pair.
+In `extension.rs`, released-pair cooldown cleanup runs before the submitted
+updates. The later fizzle branch despawns both ends without contributing to
+that cleanup. A new pair can reuse their channels while the old cooldown
+still names them. The overlap upkeep then suppresses `Begin` for the new pair
+by channel (`transit.rs` to `placement.rs`); this does not establish that every
+M2 movement-kernel crossing is blocked. Route every accepted retirement through
+one owner result before cleanup and publication. Preserve deliberate fizzle
+policy and the existing invalid-update rule which keeps the accepted pair.
+See [R5](portal-implementation-review.md#r5--retain-held-pair-lifetime-and-request-identity).
 
 The operation must:
 
@@ -305,6 +252,22 @@ and are joined off the dead channel, else `pending`; `closed_on_use` and
 record's presence is not proof of an active connection. Witness:
 `ambition_portal2d extension::tests::a_held_slot_reports_what_became_of_its_ask`.
 
+The script path also exists. The Rhai module in
+[`scripted_held_portal_pair.rs`](../../../game/ambition_app/tests/scripted_held_portal_pair.rs)
+submits `held_portal_pair`, reads `held_portal_pairs`, branches on the outcome,
+and releases by stopping its asks. Its integration test includes a sync-test
+rollback check. This review inspected that test and did not run it.
+
+The remaining result contract is about the request and its accepted binding.
+An invalid update can leave the old pair open; a clamped occupied resize or a
+destination ask waiting on an old source-room lease can also leave an old pair
+open. That state does not say that the latest requested pose, size or residence
+was applied. Extend the existing port only enough to identify that accepted
+binding and distinguish an applied edit from a held or refused request. Start
+with room transfer and occupied resize; do not add a second registry or a
+global result type. [R5](portal-implementation-review.md#r5--retain-held-pair-lifetime-and-request-identity)
+owns the bounded request follow-through.
+
 Close-on-use consumes an outcome naming the exact directed occurrence. Specify
 whether use means root completion or another material event. Do not infer use
 from an exit point's overlap with the present endpoint box.
@@ -313,18 +276,18 @@ from an exit point's overlap with the present endpoint box.
 
 ### Reset keeps its admitted scope
 
-`RoomReplayAdmitted.subject` carries the body's live room. The Ambition
+**DONE, 2026-11-22, `278eb575`:** the Ambition
 [`reset adapter`](../../../game/ambition_content/src/portal/reset_adapter.rs)
-reduces every manual replay to unit `ClearPortals`.
+carries the subject's room, or the sole live room, in `ClearPortals`.
 [`clear_portals_on_reset`](../../../crates/ambition_portal2d/src/lifecycle.rs)
-then removes all gun portals and all body cooldowns. Alice's room retry can
-therefore change Bob's independent room.
+removes gun portals and cooldowns only in the reached scope. Authored portals
+remain. The bridge tests cover known-room manual reset and whole-session New
+Game. The old unit-scope loss is closed.
 
-Carry the resolved room into portal reset admission. A bodyless sole-room
-operation can use an explicit sole-room rule. A whole-session reset has an
-explicit whole-session scope. Reuse the pattern already present in
-[`reset_gravity_on_room_reset`](../../../crates/ambition_platformer2d_runtime/src/gravity/lifecycle.rs).
-Do not infer whole-session authority from an absent subject.
+The current bridge uses whole-session `None` both for New Game and when it
+cannot determine the room. This receipt does not prove that an ambiguous
+multiroom request has explicit whole-session authority. Keep resolved scope
+in the intended lifetime contract; do not reintroduce unit scope loss.
 
 ### Generator lifetime names its actual source
 
@@ -342,19 +305,39 @@ requires one unique pair for every physical gun.
 
 ### A room transfer cannot carry a hidden old-room connection
 
-[`apply_world_replacement`](../../../crates/ambition_platformer2d_publication/src/transaction.rs)
-retains arrival bodies and moves their `InCustodyOf` closure. Held portal ends
-use `HeldPortalOf`, not custody; their `HeldPortalPairs` record stays on the
-body. The adapter matches owner/module/slot without retaining that lease's room.
-If the old room stays live, a continued request can update old-room endpoints
-with new-room coordinates. If it retires, the record can retain dead ends,
-skip respawn and still report open. A module that stops asking can mask this;
-the domain contract cannot require every module to remember the cleanup.
+**P1 receipt, 2026-11-22, `fd52cc04`:** when both rooms and both endpoints
+remain live and the pair is unoccupied, a changed holder room releases the
+foreign pair and opens a new local pair. Guard:
+`a_holder_that_changes_rooms_leaves_its_pair_behind_closed`. The continued
+request no longer moves those foreign endpoints into destination coordinates.
 
-Bind each connection lease to its physical residence. Settle or terminate
-source-room bindings before destination use; a destination request creates a
-local occurrence. Reuse lifecycle admission and custody hooks, not cleanup in
-every travel caller. A refused transfer changes neither leases nor custody.
+**Source-derived follow-through, 2026-11-29:**
+[`apply_world_replacement`](../../../crates/ambition_platformer2d_publication/src/transaction.rs)
+can retire the source room while retaining its arrival body. Held ends are
+room residents with `HeldPortalOf`, not custody, so that sweep despawns them;
+the holder's `HeldPortalPairs` record remains. `extension.rs` infers a foreign
+lease from the first end's room using `is_ok_and`. A missing end makes that
+test false. A continued same-slot request retains the record, skips both
+missing-end updates and never reaches creation. The current observation
+correctly reports `pending`; it can remain pending until the module stops
+asking. The retained-room test does not exercise this path. This is a source
+trace, not a native reproduction performed by this review.
+
+If the source room stays and a body straddles its pair, the adapter retains
+that old pair and skips the destination request. Observation can still report
+the old pair `open`, without identifying its source-room residence. Preserve
+that occupied binding; do not move its ends to satisfy the new request.
+
+Bind each connection lease to its physical residence independently of live
+endpoint lookup. Settle or terminate source-room bindings before destination
+use; a destination request creates a local occurrence. Reuse lifecycle
+admission and custody hooks, not cleanup in every travel caller. A refused
+transfer changes neither leases nor custody. Extend the existing transfer
+guard with source retirement, an uninterrupted same-slot ask, an occupied
+source and a refused-transfer control. Delete endpoint-room lookup as lease
+authority. Keep the finite pending/drain result distinct from a missing-end
+record that cannot make progress. This is
+[R5](portal-implementation-review.md#r5--retain-held-pair-lifetime-and-request-identity).
 
 Compulsory caster/host retirement cannot be handled by refusing an edit while
 leaving ownership on a dead entity. Portal-domain closure state, owned by the
@@ -411,22 +394,23 @@ only through an admitted mapping of stable definitions and occurrences.
 
 ## Delivery slices and deletion requirements
 
-The main PSIM owner schedules these cuts. The table states implementation
-ownership; it does not claim these mechanisms have landed.
+The main PSIM owner schedules these cuts. The table states remaining ownership;
+the bounded P1 and T3 receipts above stay complete.
 
 | Cut | Owner, writer and installation | Failure guarantee and deletion |
 | --- | --- | --- |
-| T1: scoped lifetime | Portal domain reset/lease consumer; Ambition reset and item adapters supply scoped intent; lifecycle publication supplies accepted transfer | Alice's retry or transfer leaves Bob's topology intact. Refusal preserves source leases. Delete unit scope loss and global pair-number liveness. |
+| T1: scoped lifetime | Portal domain reset/lease consumer; Ambition reset and item adapters supply scoped intent; lifecycle publication supplies accepted transfer | Keep the scoped-reset and retained-room transfer receipts. Source retirement must not strand a held request. Refusal preserves source leases. Delete endpoint lookup as lease authority and global pair-number liveness. |
 | T2: occurrence identity | Portal domain binds pair/end identity; portal simulation plugin owns its state and rollback declarations | Reuse cannot retarget an old latch. Delete geometry/exit-position identity joins; channels become a temporary projection. |
-| T3: one adjacency snapshot | Portal publisher writes accepted links; host schedules scoped publication before consumers | Every query names its snapshot and covered population. Partial replay preserves foreign publication. Delete independent enumeration, repeated partner discovery and partial-query global clearing; retain compact indexed kernel access. |
-| T4: topology edit admission | Portal domain consumes held/shot/host/reset edits; material owner supplies occupancy; host declares publication boundaries | Invalid edits preserve accepted material and both ends. Start with held recast and gun refire, then delete direct ordinary close/replace mutations in adapters. |
+| T3: one adjacency snapshot | Portal publisher writes accepted links; host schedules scoped publication before consumers | Preserve the completed partial-replay replacement fix. Every retained query names its accepted snapshot. Delete independent enumeration and repeated partner discovery; retain compact indexed kernel access. |
+| T4: topology edit admission | Portal domain consumes held/shot/host/reset edits; material owner supplies occupancy; host declares publication boundaries | Invalid edits preserve accepted material and both ends. Start with late held fizzle and gun refire; keep same-place recast as a control. Delete direct close/replace paths that omit the admitted retirement result. |
 | T5: authored binding | Portal authored facet links local references and map convention; construction binds occurrences | Malformed executable pairs fail before publication. Delete raw room-wide local-name grouping and obsolete palette restrictions. |
 
-The first production witnesses are recast in place, pair-slot reuse with an
-old cooldown, two same-numbered gun pairs in separate rooms, and a held owner
-transferring while its source room is retained and while it is retired.
-Then exercise two simultaneous limbs, an attached item and a chained third
-pair during close or resize. Repeat accepted edits and refusals across rewind.
+The next production witnesses are late held fizzle followed by channel reuse,
+and a continued held ask whose source room retires. Preserve same-place recast,
+normal release cooldown cleanup and retained-room transfer as controls. Then
+check two same-numbered gun pairs in separate rooms, two simultaneous limbs,
+an attached item and a chained third pair during close or resize. Repeat
+accepted edits and refusals across rewind.
 Capacity refusal must be visible; invalid second-end geometry preserves the
 accepted pair. Two pairs with different authored conventions must coexist,
 compose and reverse correctly. Views keep the same directed occurrence when

@@ -2191,92 +2191,64 @@ rule, a reach floor, or fighter-specific evaluator exceptions.
 
 ### PORTAL-SIMILARITY — canonical parts and scaled mirror portals
 
-**Failure / customer:** the material/Sim2 foundation and playable 80/40 slice
-are implemented, but several consumers reconstruct scope, trajectory or view
-meaning from a smaller projection. The 2026-11-21 source review at
-`b91b29d35935` selects corrections to topology/lifetime, accepted motion,
-conservative query preparation and complete observer views.
+**Failure / customer:** the canonical material/Sim2 foundation is implemented.
+The [2026-11-29 review](engine/portal-implementation-review.md), at engine
+`c903d99e8c2e`, finds remaining consumers that reconstruct accepted operation
+meaning from partial state. Its arithmetic fixtures do not execute Rust,
+gameplay, replay or GPU work; native acceptance remains required.
 
 **Owner:** [portal delivery plan](engine/portal-parts-similarity-and-chirality.md).
-Its [implementation plan](engine/portal-parts-similarity-and-chirality.md#implementation-plan)
-owns P1–P6 and links the detailed contracts. The source counterexamples have
-not been reproduced by a new Rust/game run in this review.
+P1–P6 remain the owning packets. R1–R7 refine them without a second queue or a
+new portal framework.
 
-**Next action:** P1's first two slices are done (2026-11-22): scoped reset
-and same-position held recast; released-pair cooldown cleanup and held lease
-release on room transfer. Its owner retains those receipts. P1's third slice
-landed 2026-11-26: the held-pairs observation replies with each slot's
-outcome (open, pending, closed on use, fizzled, refused); P1 is complete. P2's first
-step landed 2026-11-25: generic transit no longer crosses what the kernel's
-refusal recovery closed (`SweepSample::restriction`, schema 545; see
-[the receipt](engine/portals-are-moving-frames.md#refusal-recovery-can-be-overridden-by-later-crossing-discovery)).
-Since landed (2026-11-25, [receipts](engine/portals-are-moving-frames.md)):
-transit continues from the crossing for a moving exit, contact reads the
-legs before and between crossings, an interpolated view and a feature row
-draw a crossing at its time, and a line host binds SUP1's material place.
-M1 landed 2026-11-26 (a: the travel record names its step; b: crossings
-use the aperture snapshot the step was admitted against; c: a contact keeps
-the chart it was met in, also for scripts on `ambition.body.contact@4`).
-M2a/M2b landed 2026-11-26: the kernel interrupts a body's step at each root
-crossing and continues it in the exit's chart; transit publishes the
-kernel's crossings. M2c landed the same day: items and projectiles give
-the rest of the tick's change of velocity in the exit's chart. M2d landed
-the same day: transit moves no root (a settled item's carry crosses in its
-owner), the old completed-endpoint road is deleted, and the crossing reads
-the velocity at mid-tick so a floor-to-floor loop keeps its energy. Next in
-P2: SUP1 through a portal cell (the deforming line split landed 2026-11-26,
-the rider beside the cut, S2's clipped deforming cast and S3's
-curve-carried cast 2026-11-27, with a round body in a cut cell, a line
-on an aperture's own plane and a line reaching or leaving it the same day;
-only a line on a turning plane reads the rigid fit, exact when it turns with
-the plane). Host admission landed the same
-day as crushing C5. P4's full-turn bounds and repeated-link candidate exclusion landed
-2026-11-26 and its shared projectile source leg 2026-11-27 (receipts in the
-owner's P4 section), and an unreachable moving portal is witnessed not to
-change a straight query's cells 2026-11-27; exact cell dependencies (a
-reuse cache keyed by what each cell reads) were measured the same day and not
-built: in `portal_lab`, 93 % of portal-cut preparations repeat their inputs,
-but all of them cost at most 2.4 % of step time. P3 landed
-2026-11-27: the rim is contact inside the accepted motion, and the AABB snag
-writer is deleted (M3 had already removed the static velocity
-reconstruction). P5/P6 complete observer identity,
-chart transport and demand/ready-image capture without replacing working pools
-(V1, a window for each view of a room, V2, a window clipped to a rolled
-view, V3, a moving opening drawn when its bodies are, and the rest of V4
-landed 2026-11-27; V5, the card view's window, was already in place: P5/P6's
-V list is done).
+**Progress to preserve:** P1's scoped reset/recast, normal-release cleanup,
+unoccupied transfer between retained live rooms and held-slot outcomes;
+T3's room-scoped replay publication; M1/M2's stamped aperture/history and
+kernel-owned crossing continuation; free-mover force splitting; M3/P3's
+physical contact and canonical rims with the old snag writer deleted; SUP1's
+stated cut/deforming-support cases; C5's pairwise host admission; P4's
+conservative candidates and prepared projectile reuse; V1–V5's independent
+views, rolled clipping, sampled openings, fresh-window fallback and card
+windows. Detailed receipts stay with the owners. V1–V5 does not complete
+all broader PV1–PV4 requirements.
 
-The follow-up [SCALE-FEEL](#scale-feel--the-same-body-behavior-at-a-different-scale)
-supplies the selected consumer-unit law; [PRESENTATION-COMPOSITION](#presentation-composition--order-appearances-and-add-a-25d-view)
-supplies local appearance order and a later 3D rendering consumer. Keep P2/P3
-time/contact and P5/P6 observer/capture authority here.
+**Next action:** start [R1](engine/portal-implementation-review.md#r1--commit-a-complete-motion-attempt)
+with a complete motion attempt/checkpoint, and
+[R2](engine/portal-implementation-review.md#r2--convert-frame-rates-at-the-mover-clock-boundary)
+with explicit native/shared rate conversion; R2 is independent. Use R1's
+accepted result for [R3](engine/portal-implementation-review.md#r3--expose-accepted-history-before-its-first-reader),
+so held-item contact receives current departure history before generic Transit.
+[R4](engine/portal-implementation-review.md#r4--carry-exact-obstruction-evidence-through-response)
+corrects compression coordinates, envelope-as-material host obstruction and
+remote Limited depth. [R5](engine/portal-implementation-review.md#r5--retain-held-pair-lifetime-and-request-identity)
+finishes retired-source-room and late-fizzle lifetime paths.
+[R6](engine/portal-implementation-review.md#r6--present-one-selected-chart-sample)
+selects one body/material/eye/camera sample and folds its ordered maps;
+[R7](engine/portal-implementation-review.md#r7--admit-all-desired-windows-before-reusing-rigs)
+admits existing plus new window demand together. R4/R5/R7 can proceed at
+separate owners. Each correction has a bounded native producer/consumer case.
 
-The `00bf92c22142` [query audit](engine/world-geometry-and-spatial-semantics.md)
-adds two bounded continuations in this lane. T3 landed 2026-11-27: a
-room's replay replaces only that room's portal publication, and keeps each
-hidden room's links and each hidden body's entries
-([receipt](engine/portal-pair-identity-and-aperture.md#t3-refinement--a-publication-replaces-only-its-declared-population)).
-Water membership, chest/switch touch and climbing read accepted parts
-(landed 2026-11-27, [receipt](engine/world-geometry-and-spatial-semantics.md#bounded-delivery-and-evidence)).
-Touch keeps the part's map for facing and preference. A climb is admitted
-only through a map that keeps up. The observers and cost counts (step 4)
-landed the same day: `body.regions` keeps the touches the response drops,
-and no cache is proposed.
-Keep discrete sampling, strict overlap and exact-box fast paths. These cuts
-do not wait for all P2–P6 work or select a universal zone redesign.
+**Acceptance:** accepted state, duration, restrictions, geometry and retained
+history agree at each read cut. A response credits actual physical relief;
+a held outcome names the accepted lifetime/request; a view uses its selected
+sample. Remove each replaced interpretation. Keep ordinary/static/affine
+specializations, prepared source legs, bounded refusal, pools and window
+density. Current device/performance evidence is separate. P4's instrumented
+preparation receipt did not justify a general cell cache; do not reopen it
+from repetition alone.
 
-**Acceptance:** the accepted operation binds its actual scope, topology/time
-selection, restrictions, path and final state; later readers do not infer a
-different operation. Existing unequal-aperture, material/parity, multi-limb,
-refusal and replay behavior remains covered. Each selected packet removes
-its replaced interpretation. Capture/device and matched performance evidence
-remain separate gates; no new speedup is claimed.
+**Related:** [SCALE-FEEL](#scale-feel--the-same-body-behavior-at-a-different-scale)
+owns the consumer-unit law;
+[PRESENTATION-COMPOSITION](#presentation-composition--order-appearances-and-add-a-25d-view)
+owns appearance order and rendering consumers. Discrete water/chest/switch/
+climb material readers and their observations remain landed in
+[spatial semantics](engine/world-geometry-and-spatial-semantics.md#bounded-delivery-and-evidence).
+Keep strict overlap and exact-box fast paths; these cuts do not select a
+universal zone redesign.
 
 **Scope:** continuous physical portals stay within one live simulation room.
-Retiring a held lease on ordinary room travel is current lifecycle work; it
-does not require cross-island live portals. Preserve the authored lab and
-current boss/common-body work. The older static kernel continuation receipt
-is not evidence of moving-map residual time or completed multi-view support.
+A held lease during ordinary loading-zone travel is lifecycle work, not a
+cross-island live portal. Preserve the authored lab and common-body work.
 
 ### PRESENTATION-COMPOSITION — order appearances and add a 2.5D view
 

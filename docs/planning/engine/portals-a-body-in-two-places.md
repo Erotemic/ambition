@@ -1,7 +1,7 @@
 # Portals: one material domain, several spatial images
 
 **State:** implemented material model with open consumer corrections. Reviewed
-2026-11-21 at `b91b29d359358ea417353afce4f472dc7fab15ec`.
+2026-11-29 at `c903d99e8c2e3be689d4225fe466911cf995afa7`.
 The [portal delivery plan](portal-parts-similarity-and-chirality.md) selects work.
 This page owns the geometric meaning. It replaces the historical G1–G6 case
 file; those commits remain in Git history.
@@ -54,10 +54,11 @@ exit face. Keep bounded termination and deterministic first-hit selection;
 an arbitrary world-unit exit advance cannot skip a close target or change
 authored reach. This is implemented behavior to retain during query linking.
 
-A body that is too wide cannot pass by dropping its beside pieces. The
-current AABB-based snag is not the final fit authority for rotated material.
-The delivery plan replaces it with canonical aperture-rim contact in the
-accepted motion operation.
+A body that is too wide cannot pass by dropping its beside pieces. P3
+landed canonical aperture-rim contact in the accepted motion operation on
+2026-11-27 and deleted the post-step snag position writer. Its witnesses
+cover a turned body that fits, an oversized body, moving ends and an
+already-straddling body's no-worse constraint. Preserve that fit authority.
 
 ## One geometry authority does not mean one shape for all uses
 
@@ -141,10 +142,21 @@ explicit presentation fallback and changes no simulation state.
   captures and depth were repaired in `ae8f2b07a`.
 - Adaptive carry storage and explicit proxy overflow were repaired in
   `1d551594b`. Current retained pools are not missing infrastructure.
+- M2's 2026-11-26 receipts establish kernel-owned crossing continuation,
+  multiple crossings and retained legs, with item/projectile continuation
+  under their own response laws. Generic transit no longer remaps an
+  integrated endpoint or writes the root; it publishes the owner's crossing
+  records and maintains straddle state.
 
 These are bounded historical receipts, not new verification on this review.
-Root timing, canonical rim contact, snapshot-bound queries and view identity
-remain open under the current delivery plan.
+Remaining accepted-history, clock and restriction cases, topology occurrence
+identity, and complete observer/sample requirements stay with the current
+delivery plan. [R4](portal-implementation-review.md#r4--carry-exact-obstruction-evidence-through-response)
+owns the exact-response followthrough: hosted obstruction must retain admitted
+material rather than promote an envelope to contact, compression must measure
+relief in the constraint's chart, and a limited driver deducts already-spent
+depth from its allowance. These consumer corrections preserve the landed motion and
+rim mechanisms.
 
 ## Source map
 

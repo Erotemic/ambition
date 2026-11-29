@@ -69,6 +69,44 @@ an occupant. [W4](reusable-authored-world-composition.md#w4--admit-a-door-that-w
 owns the door's requested spatial change. Keep that pre-publication decision
 separate from an accepted moving driver's response.
 
+### Material-response followthrough
+
+The `c903d99e8c2e` review found three remaining consumer corrections under
+[portal R4](portal-implementation-review.md#r4--carry-exact-obstruction-evidence-through-response).
+That review owns the numeric source witnesses and evidence limits. Preserve
+C4's ordinary pinch/damage/recovery coverage, C5's yielding-host pilot and
+the direct unstoppable path.
+
+- **Compression coordinates and credited relief.** The obstruction axis is
+  in the body's root chart; `respond_to_obstructions` uses that same index
+  in `canonical_size` and credits the computed reduction. Turned material
+  can therefore shrink a different physical extent. A response proposal must
+  identify the material direction it changes and credit only admitted relief
+  along the actual constraint. `CompressAxes::Vertical` must follow the
+  body's own up. Keep `Squash`'s canonical rest-size ownership.
+- **Exact hosted material.** `publish_carried_obstructions` clips
+  `body.aabb()` by the mouth plane, maps it and publishes another AABB;
+  `accepted_through` treats that envelope as physical contact. Its query
+  accepts turned bodies without a specialization guard. Keep the envelope
+  for candidates and carry the canonical subset, finite cuts, map and
+  admitted sample to the precise decision. Retain cheap axis-box arithmetic
+  where its preconditions hold. Unsupported or refused material requires an
+  explicit proposal outcome, rather than disappearing from admission.
+- **A limit is accumulated depth.** The remote `accepted_through` branch
+  adds the full allowance on each call without subtracting existing depth.
+  Use the same already-spent allowance meaning as local C3 and verify the
+  residual in the declared chart/scale. This correction already belongs to
+  the supported pairwise box case.
+
+Extend the native C4/C5 witnesses with a quarter-turned compressible body,
+a thin turned body's empty envelope corner and a limited host over several
+ticks, including release and rewind controls. Keep the shape/pose proposal
+admission explicit for compression, recovery and ejection; a canonical size
+write or a local envelope clearance alone does not establish physical fit.
+The first correction need not support chained bodies or an independently
+moving exit. Prepare exact obstruction work only for host proposals whose
+authority can stall, retaining immutable room/query input within that phase.
+
 ## Terms
 
 - **Obstruction:** a body that a moving surface's proposed motion would

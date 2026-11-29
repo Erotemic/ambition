@@ -269,6 +269,9 @@ links to.
 - [`engine/portal-parts-similarity-and-chirality.md`](engine/portal-parts-similarity-and-chirality.md)
   Portal delivery owner: exact material, admitted topology/motion, conservative
   query preparation and per-observer presentation; bounded P1–P6 work.
+- [`engine/portal-implementation-review.md`](engine/portal-implementation-review.md)
+  Current source review: preserve landed portal work; complete motion attempt,
+  rate/history, material response, held lifetime and presented-chart handoffs.
 - [`engine/scale-relative-gameplay.md`](engine/scale-relative-gameplay.md)
   Same ordinary motion/action timing at different material scales; canonical
   body units, resolved world frames, contacts and relation consumers.

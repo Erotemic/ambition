@@ -41,6 +41,13 @@ probes support the stated handoff failures and work counts; whole-regeneration
 cost and current selected-character failures remain unmeasured. Existing family,
 runtime-part and immutable-publication boundaries stay in place.
 
+The [portal review](engine/portal-implementation-review.md) preserves landed
+kernel crossings, contact/support work and per-observer windows. Its remaining
+cuts complete motion attempt ownership, clock conversion, early accepted
+history, exact obstruction response, held-pair retirement and one selected
+presentation sample. Small source-derived arithmetic fixtures support the
+cases; native acceptance and current performance evidence remain pending.
+
 ## Converged shapes
 
 These are implemented shapes as of their cited baselines, not irrevocable choices; re-examine the source and maintainer's updated direction before extending them.

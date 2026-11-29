@@ -304,7 +304,9 @@ def _track(ctx, tid, display, logical: str, folder, scores: Path, tool: Path, *,
                            "tool": "music", "command": f"./{_rel(repo, tool)}/review_music.sh"}
     item["details"]["folder"] = folder
     item["details"]["music_tool"] = _rel(repo, tool)
-    item["review_targets"] = _review_targets(ctx, folder, audio)
+    renders = _music_renders(ctx, folder, audio)
+    item["review_targets"] = [render for render in renders if render["roles"]]
+    item["older_renders"] = [render for render in renders if not render["roles"]]
     if item["media"]:
         role = "newest render" if item["media"].get("unpublished") else "what the game plays"
         target = next((target for target in item["review_targets"] if role in target["roles"]), None)
@@ -315,9 +317,8 @@ def _track(ctx, tid, display, logical: str, folder, scores: Path, tool: Path, *,
     return item
 
 
-def _review_targets(ctx, cue: str, audio: Path) -> list[dict]:
-    """The render versions a review on the page can rate: the one the game plays
-    (its preview bytes equal the published file) and the newest render."""
+def _music_renders(ctx, cue: str, audio: Path) -> list[dict]:
+    """List playable renders. Identify the newest render and matches for the game audio."""
     versions = ctx.get("versions", {}).get(cue, [])
     if not versions:
         return []
@@ -325,10 +326,9 @@ def _review_targets(ctx, cue: str, audio: Path) -> list[dict]:
     targets = {}
     for version in versions:
         roles = (["what the game plays"] if published and version.preview_sha256 == published else []) + (["newest render"] if version.is_latest else [])
-        if roles:
-            targets[version.version_id] = {"version_id": version.version_id, "render_hash": version.render_hash,
-                "rendered_at": version.generated_at, "preview_sha256": version.preview_sha256,
-                "roles": roles, "href": os.path.relpath(version.preview_path, ctx["out"])}
+        targets[version.version_id] = {"version_id": version.version_id, "render_hash": version.render_hash,
+            "rendered_at": version.generated_at, "preview_sha256": version.preview_sha256,
+            "roles": roles, "href": os.path.relpath(version.preview_path, ctx["out"])}
     return sorted(targets.values(), key=lambda t: "what the game plays" not in t["roles"])
 
 

@@ -42,16 +42,17 @@
   }
   function play(id, href, note, section) {
     const item = items[id];
-    if (!item?.media || item.media.type !== "audio") return;
-    const key = keyOf(id, href);
+    const audioHref = href || (item?.media?.type === "audio" ? item.media.href : null);
+    if (!item || !audioHref) return;
+    const key = keyOf(id, audioHref);
     if (current === key) {
       if (section) seekSection(section);
       else player.paused ? player.play() : player.pause();
       return;
     }
     current = key; currentItem = id; chapters = [];
-    player.src = href || item.media.href; player.dataset.href = href || item.media.href;
-    const what = note || (item.media.unpublished ? "the music tool's unpublished render" : "");
+    player.src = audioHref; player.dataset.href = audioHref;
+    const what = note || (item.media?.unpublished ? "the music tool's unpublished render" : "");
     label.innerHTML = `<b>Now playing</b> ${itemLink(id)} <small>${esc(KINDS[item.kind] || item.kind)}${what ? " · " + esc(what) : ""}</small>`;
     bar.hidden = false; document.body.classList.add("has-player");
     drawTrack();
@@ -359,6 +360,16 @@
     return "";
   }
 
+  function olderRenders(item) {
+    const renders = item.older_renders || [];
+    if (!renders.length) return "";
+    return `<details class="box"><summary>Earlier renders (${renders.length})</summary>
+      ${renders.map(render => `<p><button type="button" class="ghost" data-play="${esc(item.id)}"
+        data-href="${esc(render.href)}" data-note="${esc("Earlier render " + render.render_hash)}"
+        aria-label="Play render ${esc(render.render_hash)}">▶</button>
+        <code>${esc(render.render_hash)}</code>${audioDate(render.rendered_at, "Rendered")}</p>`).join("")}</details>`;
+  }
+
   function details(item) {
     if (item.kind === "world") {
       const rooms = item.details.rooms || [], pv = item.preview;
@@ -487,6 +498,7 @@
       ${item.reasons.map(r => `<p class="stamp stale">${esc(r)}</p>`).join("")}
       ${item.fix ? `<p>${item.kind === "music" ? "Regenerate" : "Make it"} <code>${esc(item.fix)}</code> <button class="copy" data-copy="${esc(item.fix)}" type="button">Copy</button></p>` : ""}
       ${media(item)}
+      ${olderRenders(item)}
       ${scoreBox(item)}
       ${scoreHistory(item)}
       ${item.kind === "world" ? `<section class="box">${details(item)}</section>` : ""}

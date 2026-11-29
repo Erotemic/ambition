@@ -41,19 +41,21 @@ See [maintained lineage variants](generated-visual-tools.md#maintained-character
 Survey attribution labels are not verified by an ordinary inspector build.
 Unsigned-commit and date-selected model labels are inferences.
 
-A music page shows the score's history: when it was added and last changed,
-and which model made each change, newest first. The music list sorts by the
-newest change and filters to songs changed since their review, this week or
-this month, so a reworked song can be found and reviewed again. The history
-comes from Git, not from the score (`asset_index/score_history.py`): the
-score records no dates or authors, so they cannot drift from Git or mark a
-render stale. It follows the music renderer back through its epochs when the
-design history store has them (`python -m design_history fetch` in
-`tools/ambition_sprite2d_renderer`); without the store, a score that came in
-with the 2026-09-06 epoch import reads "≤ 2026-09-06". An import or a move is
-not counted as a change. The model is `design_history.attribution`'s: the
-resource ledger, a `Co-Authored-By` trailer or a model named in the message,
-and otherwise GPT (Jon's rule for a commit with no trailer).
+A music page shows when the score was created and when its current
+composition was made, and which model made each, then every change Git
+records. The music list sorts by the newest change and filters to songs
+changed since their review, this week or this month, so a reworked song can
+be found and reviewed again. Creation and composition come from the score's
+own `created:` and `composed:` lines
+([score records](../../tools/ambition_music_renderer/docs/musicir_v3.md#score-records-created-and-composed)),
+which hold without the Git history; recent changes come from Git
+(`asset_index/score_history.py`). With the design history store
+(`python -m design_history fetch` in `tools/ambition_sprite2d_renderer`) the
+Git view reaches back through the renderer's epochs; without it, it starts
+at the 2026-09-06 epoch import. An import or a move is not counted as a
+change. The model is `design_history.attribution`'s: the resource ledger, a
+`Co-Authored-By` trailer or a model named in the message, and otherwise GPT
+(Jon's rule for a commit with no trailer).
 
 Ordinary status queries rely on manifests and receipts without rerendering.
 `--deep` rechecks bytes, `--no-previews` avoids generating preview strips, and

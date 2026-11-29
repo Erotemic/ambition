@@ -723,16 +723,17 @@ pub(super) fn integrate_velocity_clusters(
     // gives, and that walk never reads as running: a walking attack is a tilt,
     // never a dash attack. A body at the engine's threshold keeps the
     // speed-only rule it always had.
-    let dash_threshold = tuning.locomotion.dash_deflection;
-    let stick_at_a_run = dash_threshold <= STEER_DEADZONE || steer.abs() >= dash_threshold;
     state.running = clusters.ground.on_ground
         && state.initial_dash_timer <= 0.0
-        && steer * travel > 0.0
-        && stick_at_a_run
+        && steers_in_run(steer, travel, tuning.locomotion.dash_deflection)
         && travel.abs() >= tuning.locomotion.run_commit_frac * tuning.locomotion.max_run_speed;
     // An earlier refusal of this tick (the environment sample's) stands.
     if refusal.is_some() { events.motion_refusal = refusal; }
 
+}
+
+pub(super) fn steers_in_run(steer: f32, travel: f32, dash_threshold: f32) -> bool {
+    steer * travel > 0.0 && (dash_threshold <= STEER_DEADZONE || steer.abs() >= dash_threshold)
 }
 
 /// Ladder integration: drive vel.y from `axis_y * climb_speed`, scale x by `strafe_factor`, and

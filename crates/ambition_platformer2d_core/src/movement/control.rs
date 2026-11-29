@@ -135,12 +135,14 @@ pub fn handle_attacks_clusters(
     abilities: &crate::body_clusters::BodyAbilities,
     input: InputState,
     tuning: AxisSweptParams,
+    attack_from_run: bool,
     events: &mut FrameEvents,
 ) {
     if !abilities.abilities.attack {
         return;
     }
     if input.attack_pressed {
+        events.attack_from_run = attack_from_run;
         kinematics.vel -= kinematics.material.orthogonal().x_axis * (kinematics.facing * tuning.abilities.slash_recoil);
         events.operations.push(MovementOp::Slash);
     }

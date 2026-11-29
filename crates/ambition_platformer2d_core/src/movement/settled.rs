@@ -257,6 +257,7 @@ fn can_retain_result(result: &MotionStepResult, body: &BodyClustersMut<'_>) -> b
     let FrameEvents {
         motion_refusal,
         operations,
+        attack_from_run: _,
         blinks,
         reset,
         ground_contact,

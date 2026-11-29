@@ -329,14 +329,18 @@ Brackenford, where travelers can meet the residents. The old watch
 road leads to Bellback's pen and an optional toll box. The roads and shelter
 have return routes. The Workshop Ridge has a small imp. A greater imp guards
 the pass. A gargoyle and manticore hold separate terraces on the descent.
-The Treant fights on the flat road at the Old Watch. The royal tomb reward is
+At the Old Watch, Scout can stop on a low ledge near the entrance before
+approaching the Treant on the flat road. Beyond the fallen wall, Bellback
+guards the old toll box on a separate shelf. The royal tomb reward is
 independent of the High Road.
 
 Scout can meet faeries at the millstream, in the woods, and in the storm
 shelter. A gnome lives in Hobford. A tinker and a forager live in Brackenford.
 Centaur archers watch the millstream and the Workshop Ridge. Minotaurs live
 in Hobford and Brackenford. These residents talk to Scout and defend
-themselves when provoked.
+themselves when provoked. The Trail Centaur, shelter faerie, and Brackenford
+residents warn Scout about the enemies and point out the toll box.
+Scout can find oil in the storm shelter and at the Brackenford trail.
 
 ### Choices
 

@@ -211,11 +211,20 @@ pub(crate) fn update_body_control_in_frame(
         tuning,
         &mut events,
     );
+    let attack_from_run = input.attack_pressed
+        && state.running
+        && clusters.ground.on_ground
+        && integration::steers_in_run(
+            input.local_axis().x,
+            clusters.kinematics.vel.dot(frame.side()),
+            tuning.locomotion.dash_deflection,
+        );
     control::handle_attacks_clusters(
         clusters.kinematics,
         clusters.abilities,
         input,
         tuning,
+        attack_from_run,
         &mut events,
     );
 

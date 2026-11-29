@@ -175,6 +175,8 @@ impl StepContacts {
 pub struct FrameEvents {
     pub motion_refusal: Option<crate::frame::thread::Refusal>,
     pub operations: Vec<MovementOp>,
+    /// The attack press came during a grounded run, before slash recoil.
+    pub attack_from_run: bool,
     pub blinks: Vec<BlinkEvent>,
     /// Why this step is asking the body's owner to apply its reset policy, or
     /// `None` if it is not. Replaces the old `reset`/`hazard` bool pair, which
@@ -225,6 +227,7 @@ impl FrameEvents {
     pub fn extend(&mut self, other: FrameEvents) {
         self.motion_refusal = self.motion_refusal.take().or(other.motion_refusal);
         self.operations.extend(other.operations);
+        self.attack_from_run |= other.attack_from_run;
         self.blinks.extend(other.blinks);
         // The FIRST cause across the two clocks wins. A body that asked to
         // reset during the control pass and then drifted out of the world

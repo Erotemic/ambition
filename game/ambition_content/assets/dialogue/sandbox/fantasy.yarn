@@ -1,5 +1,6 @@
 title: fantasy_trail_keeper
 ---
+<<present_speaker "npc_fantasy_trail_keeper">>
 Mara: The stones are still firm along the ridge. When the wind comes up, wait in the old shelter.
 Mara: I used to bring Dennis his mail. The climb took him ten minutes less than it took anybody else.
 -> Did Dennis like living up here?
@@ -9,8 +10,10 @@ Mara: I used to bring Dennis his mail. The climb took him ten minutes less than 
 
 title: fantasy_wayfarer
 ---
+<<present_speaker "npc_fantasy_wayfarer">>
 Anwen: I'm taking two wheels of cheese to Brackenford. One of them may still be whole when I get there.
 Anwen: The road down is easy to miss in cloud. Follow it past the first stand of pines.
+Anwen: There's a little oil by the fire. Take it if the climb was rough.
 -> Do you make the journey often?
     Anwen: Most weeks. I know where the rain starts before I can see it. It's the way back with an empty basket that I like.
 -> Safe travels.
@@ -18,12 +21,14 @@ Anwen: The road down is easy to miss in cloud. Follow it past the first stand of
 
 title: fantasy_broker
 ---
+<<present_speaker "npc_fantasy_broker">>
 Nell: Boot leather and lamp oil today. Have you come from the valley? I need to know if the trader still has any batteries.
 Nell: A peddler sold me a thing that counts steps. The miller tied it to his wheel. It says the miller has walked to the coast three times.
 ===
 
 title: fantasy_cooper
 ---
+<<present_speaker "npc_fantasy_cooper">>
 Tom: If you hear knocking, it's me putting hoops on a barrel. If you hear a bell, that's the goat in the old watch.
 Tom: If he gets at that stack of hoops again, call me. I've only just got them in order.
 -> How did the goat get up there?
@@ -33,6 +38,7 @@ Tom: If he gets at that stack of hoops again, call me. I've only just got them i
 
 title: fantasy_knight
 ---
+<<present_speaker "npc_fantasy_knight">>
 Sir Cumference: I came from Math Town. I carry packages over the pass, or go up after anyone who's got themselves lost.
 Sir Cumference: The wizard and I have been comparing spells. He gets quite cross when I ask to see his derivation.
 -> Can you show me a mathematical spell?
@@ -51,6 +57,9 @@ title: fantasy_shelter_faerie
 ---
 <<present_speaker "faerie_trail">>
 Trail Faerie: When the cloud comes down, wait by a wall where the wind can't take you. Even with wings, I wait.
+-> What's down the other side?
+    Trail Faerie: A gargoyle guards the first bend with pines. Beyond that, the manticore keeps its distance. When its tail lifts, get out of the way of the spine.
+-> I'll wait here a moment.
 ===
 
 title: fantasy_stream_faerie
@@ -69,12 +78,16 @@ title: fantasy_tinker_gnome
 ---
 <<present_speaker "gnome_tinker">>
 Tinker Gnome: Tom sends me anything that rattles. Usually it's an iron hoop he dropped inside a barrel.
+-> Do you work on the old watch?
+    Tinker Gnome: I fixed the toll box there. It's past the fallen wall, by Bellback's pen. I meant to fix the goat's bell, too, but I couldn't get close enough to take it off.
+-> I'll let you get back to work.
 ===
 
 title: fantasy_forager_gnome
 ---
 <<present_speaker "gnome_forager">>
 Forager Gnome: Nell says she'll buy any herbs I bring. She never said they'd all fit on her table.
+Forager Gnome: I keep a tin of oil by the trail. Last week a gate traveler went back up with a knee that squeaked louder than my cart.
 ===
 
 title: fantasy_millstream_centaur
@@ -87,12 +100,18 @@ title: fantasy_ridge_centaur
 ---
 <<present_speaker "centaur_ranger">>
 Trail Centaur: Mara marks the trail with small cairns. If the wind knocks one down, look for the next one before you leave the road.
+-> What's that light up at the pass?
+    Trail Centaur: An imp. When it hangs in the air with its wings out, let it throw the fire first. It always stops for a breath after.
+-> I'll watch for it.
 ===
 
 title: fantasy_brackenford_minotaur
 ---
 <<present_speaker "minotaur">>
 Minotaur: Tom hired me to roll barrels. I still have to ask him for help with the little ones. They fit under the shelves.
+-> Can I get to Bellback's pen?
+    Minotaur: Past the ruined wall. First there's a walking tree. When the dirt starts to jump, move off that patch. Wait for the roots to sink, then go.
+-> See you later.
 ===
 
 title: fantasy_hobford_minotaur

@@ -113,6 +113,59 @@ fn the_high_road_goes_to_brackenford_and_back_after_the_stair_opens() {
 }
 
 #[test]
+fn the_old_watch_gives_scout_room_to_see_the_treant_before_it_attacks() {
+    use ambition_platformer2d::characters::{actor::BodyHealth, brain::Brain};
+    use ambition_platformer2d::combat::{hitbox::ResolvedBodyHit, moveset::MovePlayback};
+    use bevy::ecs::message::Messages;
+
+    let mut sim = fixed_60hz_room_sim("fantasy_old_watch");
+    sim.step_n(base(), 30);
+    let (treant, goat) = {
+        let world = sim.world_mut();
+        let mut bodies = world.query::<(bevy::prelude::Entity, &CharacterForm)>();
+        let mut treant = None;
+        let mut goat = None;
+        for (entity, form) in bodies.iter(world) {
+            match form.id() {
+                "treant" => treant = Some(entity),
+                "fantasy_bellback" => goat = Some(entity),
+                _ => {}
+            }
+        }
+        (treant.expect("the road has a Treant"), goat.expect("the pen has Bellback"))
+    };
+    let scout = the_player(sim.world_mut());
+    let health = sim.world().get::<BodyHealth>(scout).unwrap().health.current;
+    for _ in 0..90 {
+        sim.step(base());
+        assert_eq!(sim.world().get::<BodyHealth>(scout).unwrap().health.current, health,
+            "Scout can stop safely at the entrance");
+        assert!(sim.world().get::<MovePlayback>(treant).is_none(), "the Treant has not attacked");
+    }
+
+    let mut hits = sim.world().resource::<Messages<ResolvedBodyHit>>().get_cursor();
+    let mut saw_tell = false;
+    let uproot_hit = (0..360).any(|_| {
+        let move_x = if sim.observation().player_pos.0 > 1250.0 { -1.0 } else { 0.0 };
+        sim.step(AgentAction { move_x, ..base() });
+        let world = sim.world();
+        assert!(!world.get::<Brain>(goat).unwrap().is_noticing() && world.get::<MovePlayback>(goat).is_none(),
+            "Bellback stays in the pen during the first fight");
+        let uproot = world.get::<MovePlayback>(treant).filter(|attack| attack.spec.id == "treant_uproot");
+        let hit = hits.read(world.resource::<Messages<ResolvedBodyHit>>()).any(|hit| {
+            hit.attacker == Some(treant) && hit.victim == scout && hit.damage > 0
+        });
+        if uproot.is_some_and(|attack| attack.t < attack.spec.startup_s()) {
+            saw_tell = true;
+            assert!(!hit, "the ground tell is harmless");
+        }
+        uproot.is_some() && hit
+    });
+    assert!(saw_tell, "the Treant selects its authored Uproot attack on approach");
+    assert!(uproot_hit, "the roots can hit Scout if they stand still");
+}
+
+#[test]
 fn the_moor_spearman_attacks_an_idle_player() {
     use ambition_platformer2d::combat::{
         components::ActorTarget, events::HitSource, hitbox::ResolvedBodyHit,

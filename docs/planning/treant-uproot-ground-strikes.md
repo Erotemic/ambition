@@ -14,6 +14,11 @@ Uproot complements the standing branch sweep. This initial move uses the existin
 
 The fixed center is 108 simulation pixels forward of the caster, the damage width 38, height 50. Three damage, predominantly upward knockback. All tree styles reuse the pose driver. Grounded start, no steering, no intended velocity, ledge stop. No new action-specific Rust simulation.
 
+The Treant uses Uproot on the flat approach at the Old Watch. The movement
+step records the run on the attack press before slash recoil. The move
+selector uses that fact so recoil cannot replace the running attack with the
+standing sweep.
+
 ## Limitations and next engine step
 
 This is a flat continuous-floor prototype, not terrain-aware ground targeting. The remote visuals and hitbox follow the owner; they are not world-locked, and can be wrong if it is displaced, moves through a portal, or if a wall, gap, or different floor elevation interrupts the lane. Do not author encounters on such terrain until the following general capability exists. The existing `boss.gnu_ton.stomp` cue (low thud, dirt spray, ground resonance) sounds at the plunge; it is a reused cue, not a new dedicated Treant sound or positional rumble at the emergence point.

@@ -3194,16 +3194,19 @@ pub fn body_is_helpless(
     jump.post_recovery_helpless && !grounded && !still_recovering
 }
 
-/// Trigger a body's authored move from control-frame verb edges. Directional
-/// attack resolution follows the authored verb chain; ranged and special use
-/// their corresponding verbs. A live move rejects replacement unless its
-/// cancel window authorizes the requested move. Jump/dash cancel the move and
-/// are executed by the locomotion path from the same control frame. Facing is
-/// captured at trigger time.
-///
-/// This is the single trigger seam for every body. A held weapon's Attack move
-/// is read from the live `ActorMoveset`, where the repertoire fold made the
-/// weapon's attack family the body's whole melee vocabulary.
+fn movement_events_this_tick(
+    step: Option<&ae::BodyFrameOutput>,
+    tick: Option<u64>,
+) -> Option<&ae::movement::FrameEvents> {
+    let step = step?;
+    if let (Some(stamp), Some(tick)) = (step.stamp, tick) {
+        if stamp.tick != tick {
+            return None;
+        }
+    }
+    Some(&step.events)
+}
+
 /// Whether this tick's movement step spent the locomotion verb a cancel class
 /// names: `"jump"` a jump of any kind (or the jump squat a grounded press
 /// begins, which is where a jump cancel lands in a game with one), `"dash"`
@@ -3216,15 +3219,10 @@ pub(crate) fn locomotion_escape_spent(
     facts: Option<&ae::BodyMotionFacts>,
 ) -> bool {
     use ae::MovementOp as Op;
-    let Some(step) = step else {
+    let Some(events) = movement_events_this_tick(step, tick) else {
         return false;
     };
-    if let (Some(stamp), Some(tick)) = (step.stamp, tick) {
-        if stamp.tick != tick {
-            return false;
-        }
-    }
-    let ops = &step.events.operations;
+    let ops = &events.operations;
     match class {
         "jump" => {
             facts.is_some_and(|facts| facts.jump_squatting)
@@ -3242,6 +3240,9 @@ pub(crate) fn locomotion_escape_spent(
     }
 }
 
+/// Start an authored move from the body's control frame. Capture the facing
+/// when the move starts. When a move is active, its cancel window must allow
+/// the next move. A held weapon replaces the melee moves in `ActorMoveset`.
 pub fn trigger_moveset_moves(
     mut commands: Commands,
     // ⛔ A SEPARATE QUERY, NOT A COLUMN IN `bodies`. `MoveOccurrence` appears in
@@ -3830,7 +3831,11 @@ pub fn trigger_moveset_moves(
             // this from stealing a smash. A fighter with no running attack
             // resolves its press exactly as before, rather than falling through
             // to a tilt.
-            let running_attack = running
+            // Slash recoil can stop a run before the move starts.
+            let attack_from_run = frame.melee_pressed
+                && movement_events_this_tick(steps.get(entity).ok(), step_tick.as_deref().map(|tick| tick.0))
+                    .is_some_and(|events| events.attack_from_run);
+            let running_attack = (running || attack_from_run)
                 && gesture_grounded
                 && moveset
                     .0

@@ -273,6 +273,10 @@
      Each table (by `id`) keeps its own sort while the page is open. */
   const sorts = {};
   const useCount = item => item.uses_count ?? item.uses.length;
+  function earlierRenderCount(item) {
+    const count = item.older_renders?.length;
+    return count ? ` · ${count} earlier ${count === 1 ? "render" : "renders"}` : "";
+  }
   // A date from Git; `exact` false: the score came in with an import, so it is no later than this.
   const dateCell = (at, exact) => at ? `<time datetime="${esc(at)}" title="${esc(at)}">${exact ? "" : "≤ "}${esc(at.slice(0, 10))}</time>` : '<small>Unknown</small>';
   const DAY = 24 * 3600 * 1000;
@@ -298,7 +302,7 @@
     return `<table class="tbl" id="${esc(id)}"><thead><tr>${TableSort.headers(cols, state)}</tr></thead><tbody>
       ${rows.map(i => `<tr><td>${i.media?.type === "audio" ? `<button type="button" class="ghost" data-play="${esc(i.id)}" title="Play ${esc(i.display)}">▶</button>` : ""}</td>
         ${withKind ? `<td>${esc(KINDS[i.kind] || i.kind)}</td>` : ""}
-        <td>${itemLink(i.id)}<br><small><code>${esc(i.name)}</code></small></td>${withAdded ? `<td>${dateCell(i.added_at, i.added_exact)}${i.added_by ? `<br><small>${esc(i.added_by)}</small>` : ""}</td><td>${dateCell(i.composed_at, true)}${i.composed_by ? `<br><small>${esc(i.composed_by)}</small>` : ""}</td><td>${dateCell(i.changed_at, true)}</td><td><small>${esc(i.changed_by || "")}</small></td>` : ""}<td>${chip(i.state)}</td><td>${useCount(i) || ""}</td>
+        <td>${itemLink(i.id)}<br><small><code>${esc(i.name)}</code>${earlierRenderCount(i)}</small></td>${withAdded ? `<td>${dateCell(i.added_at, i.added_exact)}${i.added_by ? `<br><small>${esc(i.added_by)}</small>` : ""}</td><td>${dateCell(i.composed_at, true)}${i.composed_by ? `<br><small>${esc(i.composed_by)}</small>` : ""}</td><td>${dateCell(i.changed_at, true)}</td><td><small>${esc(i.changed_by || "")}</small></td>` : ""}<td>${chip(i.state)}</td><td>${useCount(i) || ""}</td>
         <td>${R().chip(R().latest(i.id))}${i.reviews?.score_changed ? ' <span title="The score changed after this review">⚠</span>' : ""}</td>
         <td>${i.reasons.length ? `<small>${esc(i.reasons[0])}</small>` : ""}</td></tr>`).join("")}</tbody></table>`;
   }
@@ -363,7 +367,7 @@
   function olderRenders(item) {
     const renders = item.older_renders || [];
     if (!renders.length) return "";
-    return `<details class="box"><summary>Earlier renders (${renders.length})</summary>
+    return `<details class="box" open><summary>Earlier renders (${renders.length})</summary>
       ${renders.map(render => `<p><button type="button" class="ghost" data-play="${esc(item.id)}"
         data-href="${esc(render.href)}" data-note="${esc("Earlier render " + render.render_hash)}"
         aria-label="Play render ${esc(render.render_hash)}">▶</button>

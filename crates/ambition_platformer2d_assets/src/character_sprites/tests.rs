@@ -235,28 +235,44 @@ fn every_reachable_sheet_loads() {
 /// time instead of at game startup.
 #[test]
 fn every_spritesheet_ron_parses_into_sheet_record() {
-    let base = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../../game/ambition_content_library/generated/runtime/full/sprites");
+    // Every published sheet manifest, of every quality tier: the store's
+    // selection names them (`published.json`), and a tier the store has not
+    // published is simply absent from it.
+    let root = std::path::Path::new(env!("CARGO_MANIFEST_DIR"))
+        .join("../../game/ambition_content_library/generated/art_publication");
+    let selection = ambition_asset_manager::art_publication::Selection::read(&root)
+        .unwrap_or_else(|error| panic!("the art publication store reads: {error}"));
 
     let mut parsed_files = 0usize;
     let mut failures: Vec<String> = Vec::new();
-    parse_spritesheets_under(&base, true, &mut parsed_files, &mut failures);
-
-    // Quality-variant folders are generated (gitignored), so only validate them
-    // when present — a fresh clone without `generate_visual_quality_variants.py`
-    // run still passes, but once generated their RON must deserialize too (the
-    // generator rescales pixel rects; this is the drift guard on that output).
-    for suffix in ["_0_5x", "_0_25x", "_potato"] {
-        let dir = std::path::Path::new(env!("CARGO_MANIFEST_DIR"))
-            .join(format!("../../game/ambition_content_library/generated/runtime/{}/sprites{suffix}", match suffix { "_0_5x" => "half", "_0_25x" => "quarter", "_potato" => "potato", _ => "full" }));
-        if dir.is_dir() {
-            parse_spritesheets_under(&dir, false, &mut parsed_files, &mut failures);
+    for (logical, path) in selection.entries() {
+        let is_sheet = logical.ends_with("_spritesheet.ron")
+            && ["sprites/", "sprites_0_5x/", "sprites_0_25x/", "sprites_potato/"]
+                .iter()
+                .any(|tier| logical.starts_with(tier));
+        if !is_sheet {
+            continue;
+        }
+        let text = std::fs::read_to_string(&path)
+            .unwrap_or_else(|e| panic!("read {}: {e}", path.display()));
+        match ron::from_str::<Vec<SheetRecord>>(&text) {
+            Ok(records) => {
+                parsed_files += 1;
+                assert!(!records.is_empty(), "{logical}: zero records in file");
+                for record in &records {
+                    assert!(!record.target.is_empty(), "{logical}: empty target");
+                    assert!(record.frame_width > 0, "{logical}: frame_width == 0");
+                    assert!(record.frame_height > 0, "{logical}: frame_height == 0");
+                }
+            }
+            Err(err) => failures.push(format!("{logical}: {err}")),
         }
     }
 
     assert!(
         parsed_files > 0,
-        "no *_spritesheet.ron found under {}",
-        base.display()
+        "the art publication store at {} names no *_spritesheet.ron",
+        root.display()
     );
     if !failures.is_empty() {
         panic!(
@@ -264,47 +280,6 @@ fn every_spritesheet_ron_parses_into_sheet_record() {
             failures.len(),
             failures.join("\n  "),
         );
-    }
-}
-
-/// Recursively parse every `*_spritesheet.ron` under `dir` into
-/// `Vec<SheetRecord>`, asserting the basic invariants. `recurse` walks one level
-/// of subdirs (boss multi-sheet packages live there).
-fn parse_spritesheets_under(
-    dir: &std::path::Path,
-    recurse: bool,
-    parsed_files: &mut usize,
-    failures: &mut Vec<String>,
-) {
-    let Ok(entries) = std::fs::read_dir(dir) else {
-        return;
-    };
-    for entry in entries.flatten() {
-        let path = entry.path();
-        if recurse && path.is_dir() {
-            parse_spritesheets_under(&path, false, parsed_files, failures);
-            continue;
-        }
-        let Some(name) = path.file_name().and_then(|n| n.to_str()) else {
-            continue;
-        };
-        if !name.ends_with("_spritesheet.ron") {
-            continue;
-        }
-        let text = std::fs::read_to_string(&path)
-            .unwrap_or_else(|e| panic!("read {}: {e}", path.display()));
-        match ron::from_str::<Vec<SheetRecord>>(&text) {
-            Ok(records) => {
-                *parsed_files += 1;
-                assert!(!records.is_empty(), "{name}: zero records in file");
-                for record in &records {
-                    assert!(!record.target.is_empty(), "{name}: empty target");
-                    assert!(record.frame_width > 0, "{name}: frame_width == 0");
-                    assert!(record.frame_height > 0, "{name}: frame_height == 0");
-                }
-            }
-            Err(err) => failures.push(format!("{}: {err}", path.display())),
-        }
     }
 }
 
@@ -362,33 +337,28 @@ fn catalog_tuning_reproduces_the_old_hardcoded_sheets() {
         );
     }
 
-    // The idle frame-0 atlas rect is read from the resolved record, so borrowing the
-    // admiral's/duelist's rects (which trim to different widths) would make these rects equal the
-    // representative's.
-    let idle_rect = |id: &str| {
+    // Each id resolves its own published record, not its representative's. The
+    // pirate sheets share one untrimmed frame grid, so their atlas rects are
+    // equal whichever record is read: the record's target names it.
+    let target = |id: &str| {
         sheet_for_character_id(&sprite_content, id)
             .unwrap_or_else(|| panic!("{id} must resolve a sheet spec"))
-            .texture_rect_for_flat_index(0)
-            .unwrap_or_else(|| panic!("{id} idle frame 0 must have an atlas rect"))
+            .target()
+            .to_owned()
     };
-    let admiral_idle = idle_rect("npc_pirate_admiral");
-    for id in [
-        "npc_pirate_quartermaster",
-        "npc_pirate_lookout",
-        "npc_pirate_navigator",
+    for (id, own) in [
+        ("npc_pirate_quartermaster", "pirate_quartermaster"),
+        ("npc_pirate_lookout", "pirate_lookout"),
+        ("npc_pirate_navigator", "pirate_navigator"),
+        ("npc_ninja_shadow_oni_leader", "ninja_shadow_oni_leader"),
     ] {
-        assert_ne!(
-            idle_rect(id),
-            admiral_idle,
-            "{id} must index its own packed sheet, not the admiral's \
+        assert_eq!(
+            target(id),
+            own,
+            "{id} must index its own packed sheet, not a representative's \
              (cross-id atlas borrow regressed)",
         );
     }
-    assert_ne!(
-        idle_rect("npc_ninja_shadow_oni_leader"),
-        idle_rect("npc_ninja_shadow_duelist"),
-        "oni leader must index its own packed sheet, not the duelist's",
-    );
 }
 
 /// `inspect_hall_sprites.py` couldn't see the issue because its `pyron.load` parser was more

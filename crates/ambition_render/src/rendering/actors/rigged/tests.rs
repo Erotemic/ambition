@@ -1406,7 +1406,7 @@ fn a_blink_performed_on_a_body_warps_it_on_the_row_it_draws_and_ends() {
     let sprite_content = ambition_sprite_sheet::test_support::shared_sprites();
     use ambition_sprite_sheet::character::rigged::PerformedBodyWarp;
     let (_flipbook, mut app, root) = robot(&sprite_content);
-    app.init_resource::<Time>();
+    app.init_resource::<Time>().init_resource::<ambition_time::ClockState>();
     app.add_systems(Update, advance_performed_body_warps.before(RiggedDriveSet));
     pin_clip(&mut app, root, "walk", 1);
     settle(&mut app);

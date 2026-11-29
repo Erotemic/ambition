@@ -821,15 +821,18 @@ fn body_warp(
 /// at its end. Before [`drive_rigged_presentations`], which reads it.
 pub fn advance_performed_body_warps(
     mut commands: Commands,
-    time: Option<Res<Time>>,
-    mut bodies: Query<(Entity, &mut PerformedBodyWarp)>,
+    presentation_time: Option<ambition_time::PresentationTime>,
+    mut bodies: Query<(Entity, &mut PerformedBodyWarp, (Option<&ambition_time::ProperTimeScale>, Option<&ambition_time::ClockDilation>))>,
 ) {
-    let dt = time.map_or(0.0, |time| time.delta_secs());
-    for (body, mut performed) in &mut bodies {
+    for (body, mut performed, scale) in &mut bodies {
         if performed.is_over() {
             commands.entity(body).try_remove::<PerformedBodyWarp>();
         } else {
-            performed.elapsed_s += dt;
+            // The body's own clock, as its animation's: a paused or slowed
+            // body's blink waits with it.
+            performed.elapsed_s += presentation_time
+                .as_ref()
+                .map_or(0.0, |time| time.entity_dt(ambition_time::ProperTimeScale::dilated(scale.0, scale.1)));
         }
     }
 }
@@ -1372,10 +1375,11 @@ pub fn sample_rigged_presentations(
             Option<&RiggedTrackMask>,
             Option<&Sprite>,
             Option<&Anchor>,
+            (Option<&ambition_time::ProperTimeScale>, Option<&ambition_time::ClockDilation>),
         ),
         (Without<RiggedPresentation>, Without<RiggedPartSlot>),
     >,
-    time: Option<Res<Time>>,
+    presentation_time: Option<ambition_time::PresentationTime>,
     layouts: Option<Res<Assets<TextureAtlasLayout>>>,
 ) {
     for (&RiggedPresentationOf(root), mut presentation, mut sample) in &mut owners {
@@ -1389,7 +1393,7 @@ pub fn sample_rigged_presentations(
         sample.feet = None;
         sample.baked = None;
         sample.check_composite_extent = false;
-        let Ok((animator, pose, mask, root_sprite, root_anchor)) = roots.get(root) else {
+        let Ok((animator, pose, mask, root_sprite, root_anchor, scale)) = roots.get(root) else {
             continue;
         };
         if !presentation.sampling {
@@ -1453,7 +1457,12 @@ pub fn sample_rigged_presentations(
             draws
         });
         presentation.blend_from = blend_from;
-        let dt = time.as_ref().map_or(0.0, |time| time.delta_secs());
+        // The blend and the follow-through are modifiers of the pose, so they
+        // run on the clock its animator runs on (`animate_player`): paused,
+        // they wait, and a slowed body's swing settles slowly.
+        let dt = presentation_time
+            .as_ref()
+            .map_or(0.0, |time| time.entity_dt(ambition_time::ProperTimeScale::dilated(scale.0, scale.1)));
         presentation.blend_left = (presentation.blend_left - dt).max(0.0);
         presentation.swing = presentation
             .swing

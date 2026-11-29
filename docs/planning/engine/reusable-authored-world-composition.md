@@ -4,8 +4,10 @@
 native construction across actors, lifts, switches and doors. W3 remains a
 content-authoring proposal. W4 below is the remaining occupied-door operation
 found by source review at `c903d99e8c2e` on 2026-11-29. It does not reopen the
-construction work. [The queue](../queue.md) selects work. This review ran no
-engine, gameplay test or benchmark.
+construction work. The gameplay review at the same source adds the
+[local-operation authority follow-through](#local-operation-authority-in-admission-and-retirement)
+below. [The queue](../queue.md) selects work. These reviews ran no engine,
+gameplay test or benchmark.
 
 ## Goal
 
@@ -266,6 +268,95 @@ Witness: `a_scripted_mechanism_binds_each_switch_to_its_own_lift` goes on,
 under the same sync-test rollback, to make a door and its switch in one
 request. The new door is shut and stands in its room's gate solids; a press
 opens it and removes the solid, and the next press shuts it again.
+
+### Local operation authority in admission and retirement
+
+**State:** source-confirmed gaps at `c903d99e8c2e`, reviewed 2026-11-29.
+Small source-checked branch models support the cases; native authority and
+replay acceptance remains required. W1/W2 construction and child-specific
+retirement stay implemented within their existing fixtures.
+
+The current [object-call target resolver](../../../crates/ambition_platformer2d_runtime/src/object_behaviors.rs)
+checks the caller's actual session and `shares_simulation_island`. A foreign
+visible target and one hidden during local replay receive the same local
+refusal. Whole-app authority can span physical rooms. Apply that existing
+contract to the admission population and retirement mutation below; a valid
+object reference or creator relation alone is not operation authority.
+
+#### Admit behavior population under a replay-stable authority
+
+`prepare_creation` and `attach` in the same behavior owner count all
+query-visible bindings in a session, then compare the requested total with
+`max_bindings_per_session`. The limit is explicitly named for the session;
+its value comes from the subject's room through `RulesOf<ObjectBehaviorLimits>`.
+During [room replay](../../../crates/ambition_hosted_world/src/room_rollback.rs),
+foreign room members, including their private behavior states, receive
+`Disabled` and disappear from these ordinary queries.
+
+With one local binding, one foreign binding, a configured bound of two and
+one requested local binding, live admission counts two and refuses. Replay
+of the local room counts one and admits. This is a configured-bound witness;
+no shipped level is claimed to have reached the default bound of 1024.
+
+Make the allowance's authority explicit. A local operation can use an
+allowance owned by `SimulationIsland`; whole-app authority then keeps a
+session-wide allowance. This would change the public field's current meaning,
+so its schema, compatibility and authoring wording must be deliberate. If the
+contract instead retains a hard session-global cap across independent islands,
+allocate through a committed, replay-stable shared boundary. Counting hidden
+foreign entities is insufficient: their current population is still outside
+the local rewind. Do not silently reinterpret a documented session cap as a
+physical-room cap.
+
+Creation and attachment must use the same chosen population/admission
+operation. Begin with an authority-correct count on demand. A shared view at
+the current request cut is valid only if intervening committed additions and
+removals are reflected. Keep any reservation and commit with native
+construction: refusal consumes no occurrence range and publishes no partial
+root. Measure before introducing another persistent population index.
+
+**Native acceptance:** configure a small bound and run the same create and
+attach requests with a foreign room's bindings visible and hidden. Local
+results, allocation and state must agree under the chosen policy; a local
+over-capacity batch still refuses whole. Include room travel, privately owned
+bindings and whole-app authority. A retained global policy instead proves
+the recorded allocation and its replay. Use the real construction cut, not
+only a count helper with a hand-selected population.
+
+#### Creator provenance does not grant foreign mutation authority
+
+[`actor_creation::retire`](../../../crates/ambition_platformer2d_runtime/src/actor_creation.rs)
+resolves `retire_creation` against the session written in the requested
+object reference, checks `SpawnOrigin::Dynamic.parent` against the caller's
+`SimId`, then despawns. It does not check the caller's actual session or
+simulation island. The [occurrence resolver](../../../crates/ambition_platformer2d_shared_tangle/src/lifecycle/object_refs.rs)
+answers identity and liveness across rooms; it does not grant mutation rights.
+
+A creator can leave a child in room A and travel to B while another seat
+keeps A live. Its retained child reference and provenance remain valid.
+With independent room authorities, the live retirement request can despawn
+that visible child; replay of B hides A and instead reports `unknown_object`.
+This concerns direct mutation, separately from the
+[committed retirement notification](addressed-behavior-inbox.md#committed-world-boundary-between-islands)
+already planned at the inbox owner.
+
+Resolve against the caller's session, require the existing shared simulation
+authority, then check creator provenance before mutation. Factor the narrow
+local-target rule with object calls/attachment where it removes a duplicate
+interpretation; do not build a general remote method layer. Foreign-visible
+and foreign-hidden targets have the same local refusal. Whole-app authority
+can still retire its own child across physical rooms. A truly remote retirement
+would need an explicitly committed domain operation; it is not required here.
+
+**Native acceptance:** construct a child through the native creation path,
+retain its reference, and put the creator and child in different live room
+authorities. Before and during creator-room replay, the request must refuse
+with no foreign mutation and one terminal local result. Keep same-authority
+success, wrong-creator refusal, wrong-session and stale-reference controls,
+plus whole-app cross-room success. Keep the child and creator's actual
+provenance/lifetime rules in the witness rather than matching two invented
+strings. The correction adds an authority check to requested work; it does
+not add a per-tick scan or replace the existing occurrence index.
 
 ### W3 — expose placement and reuse through existing authoring tools
 

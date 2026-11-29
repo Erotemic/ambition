@@ -34,7 +34,8 @@ mailbox through `ObjectRetiredPort`. The end-of-tick
 pass finds subscribed source occurrences that no longer resolve and retains
 `RetirementsHeard` state per receiver to avoid repeated notification. This
 implements a notification path; it does not prove committed cross-island
-retirement semantics. The authority boundary below still applies.
+retirement semantics. [Subscription identity](#preserve-each-retirement-subscription)
+also needs the local check below. The authority boundary still applies.
 
 ## Keep the meanings distinct
 
@@ -285,6 +286,44 @@ retirement facts. Subscriptions use occurrence references, bounded retention,
 explicit overflow diagnostics and deterministic order. Domain journals can keep
 typed native values; portable execution still uses the port's checked codec.
 
+### Preserve each retirement subscription
+
+**Open, source review 2026-11-29 at `c903d99e8c2e`.**
+[`behavior_events::prepare`](../../../crates/ambition_platformer2d_runtime/src/behavior_events.rs)
+admits two distinct subscription keys for the same source and retirement fact.
+The route index and `recipients` retain both keys. `publish_retirements` checks
+`RetirementsHeard` by source, then sets that marker inside the loop over
+subscription rows. After the first key queues, the second key sees the marker
+and is skipped. This occurs with an empty mailbox in one authority; it is not
+the signal capacity issue below. No overflow is counted for the skipped row.
+A source-control-flow model reproduces this branch. It is not a native test.
+
+Keep the fact identity and delivery identity distinct. Recognize one source's
+retirement once for each receiving instance, and attempt every selected
+subscription in deterministic order. The fixed subscription set permits the
+owner to group a receiver's routes, attempt all keys, then mark the source
+heard. A marker for each source and subscription is also valid if the owner
+needs that representation. Do not let one key suppress another admitted key.
+
+Preserve the native fact's bounded delivery policy. A full mailbox can refuse
+and count an attempted row; this correction does not require durable retries
+or atomic signal admission. Keep the existing route index, batch occurrence
+view, mailbox and shared inbox. Add no collector or persistent payload copy.
+Committed cross-island retirement remains separate work.
+
+**Native acceptance:** extend
+[`scripted_retirement`](../../../game/ambition_app/tests/scripted_retirement.rs)
+with two named methods and two subscription keys for one child on one behavior
+instance. Retire that child through the native creation owner. Both private
+counters must become one, and both deliveries must name the same occurrence.
+Further ticks must change neither counter. Keep the existing distinct-source
+case and add a second-receiver control. With only one free mailbox slot, count the refused
+attempt under the existing drop policy. Rewind through the retirement with the
+fixture's sync-test host. The current tests use different source occurrences;
+they do not prove this same-source case.
+
+### Keep authored signal admission distinct
+
 Authored signals (implemented 2026-11-19, `behavior_events::admit_signal`)
 are routed by `(sender, "ambition.objects.signal@1#<topic>")`. A subscribing
 entry names the topic as its selector on `object_signal`, so a topic can never
@@ -481,10 +520,14 @@ A room entered again is a new copy: a subscription made in the old copy hears
 nothing from the new one, and a fresh lookup subscribes to the new copy's
 object (`a_room_entered_again_is_a_new_copy_and_only_its_own_watch_hears_its_barrier`).
 No production road holds two copies of one room live at once (a crossing
-into a live room joins it), so that case is the locator check's alone. Body
-retirement facts wait for a customer mechanic; a locking-door capability
-remains open. The toll barrier uses the
-existing destructible return policy; it is not a general locking door.
+into a live room joins it), so that case is the locator check's alone.
+Retirement facts are implemented: `scripted_retirement` covers a creator's
+retirement and a room's removal of its children. The
+[same-source subscription check](#preserve-each-retirement-subscription) and
+committed cross-island semantics remain open. The toll barrier uses the
+existing destructible return policy; it does not establish safe occupied-door
+closure. That native operation remains in
+[reusable world composition](reusable-authored-world-composition.md#w4--admit-a-door-that-would-occupy-a-bodys-space).
 
 The first committed world-domain consequence is a posted signal (see
 "Committed world boundary between islands"). Arbitrary remote object calls

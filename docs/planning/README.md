@@ -173,20 +173,22 @@ links to.
 ### Engine: fast iteration and extensions
 
 - [`engine/addressed-behavior-inbox.md`](engine/addressed-behavior-inbox.md) —
-  shared delivery and the remaining subscription, signal and transaction contracts.
+  shared delivery, complete retirement fanout and the remaining signal/result contracts.
 - [`engine/native-action-completion.md`](engine/native-action-completion.md) —
   native summon completion from construction receipts, and cancellation
   without a spare pending-work slot.
 
-- [`engine/first-class-procedural-game-authoring.md`](engine/first-class-procedural-game-authoring.md) — completion contract for Rhai, WASM Rust, and linked Rust game modules.
+- [`engine/first-class-procedural-game-authoring.md`](engine/first-class-procedural-game-authoring.md)
+  — completed Rhai/WASM/linked-Rust authoring fixture and the gameplay
+  composition review, with focused owner corrections and native acceptance.
 - [`engine/extension-model.md`](engine/extension-model.md) — the model and its
   tiers.
 - [`engine/extension-state-and-execution.md`](engine/extension-state-and-execution.md)
-  — state and execution contract.
+  — state/execution, exact script bindings and returning durable-state adoption.
 - [`engine/content-generation-and-reload.md`](engine/content-generation-and-reload.md)
-  — generations and development reload.
+  — generations, fallible source observation and development reload.
 - [`engine/extension-domain-contracts.md`](engine/extension-domain-contracts.md)
-  — domain call contracts.
+  — native call/outcome contracts and validation before cost reduction.
 - [`engine/fast-iteration-implementation.md`](engine/fast-iteration-implementation.md)
   — implementation packets.
 - [`engine/fast-iteration-acceptance.md`](engine/fast-iteration-acceptance.md) —

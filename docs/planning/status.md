@@ -57,6 +57,17 @@ retain existing rectangle/index/cache paths; a mixed-room control measures the
 remaining support-preparation cost. Data preparation and native pose admission
 precede new fighter/dog profiles. The broad ECP track remains unselected.
 
+The [gameplay composition review](engine/first-class-procedural-game-authoring.md#gameplay-composition-review)
+preserves the external Rhai/WASM/linked-Rust authoring receipt, prepared
+dispatch, starting-image reuse and native local construction. Its next owner
+corrections preserve full schema identity in scripts, restore returning
+durable schemas, validate original costs, distinguish failed source scans,
+attempt every retirement subscription and apply simulation authority to
+construction quotas and creator-owned retirement. A smaller initial-state
+equivalence correction stays with the host. These findings use source and
+small branch models at `c903d99e8c2e`; native and replay acceptance remains
+pending. No new runtime or general orchestration framework is selected.
+
 ## Converged shapes
 
 These are implemented shapes as of their cited baselines, not irrevocable choices; re-examine the source and maintainer's updated direction before extending them.

@@ -20,6 +20,13 @@ witnesses. It preserves landed SUP1, navigation cost/material-scale work and
 local collision preparation. Native reproduction of the reported dog snag
 and the new performance controls remain pending.
 
+The [gameplay composition review](first-class-procedural-game-authoring.md#gameplay-composition-review)
+at the same source preserves the completed three-backend authoring fixture,
+prepared dispatch and local construction. Source-checked mapping and branch
+models expose remaining state-binding, durable readdition, cost admission,
+source discovery, retirement fanout and operation-authority gaps. They are
+native acceptance work at the existing owners, not executed engine results.
+
 Use this page to choose a useful review question and find its existing owner.
 The [queue](../queue.md) is the sole execution order. [Tracks](../tracks.md)
 retains unselected implementation work. A row here does not select a product,
@@ -53,6 +60,57 @@ configuration, not an isolated renderer comparison or a hardware-wide result.
 These findings already have source traces and implementation owners. They
 are no longer open-ended audit candidates. Their order here groups related
 boundaries; it does not change the queue.
+
+### Preserve gameplay identity across prepared and live boundaries
+
+The [script binding](extension-state-and-execution.md#prepare-script-bindings-without-losing-schema-identity)
+currently shortens full schema keys to final segments. Two writable records
+can become one script field. Prepare an injective per-entry schema/codec
+mapping at the existing source binding boundary, retain exact keys, and
+refuse ambiguous legacy names before publication. Reuse prepared dispatch and
+installed suppliers; dynamic values still need runtime validation.
+
+[Durable readdition](extension-state-and-execution.md#restore-returning-durable-schemas-at-publication)
+needs a different handoff. A removed module's saved rows remain, but a
+compatible returning schema is not adopted into surviving live stores.
+Publish the changed schema membership through the current persistence adapter
+before invocation or mirroring. Keep retained live records and the rule
+against per-tick save adoption. A smaller
+[initial-value equivalence](extension-state-and-execution.md#share-initial-value-equivalence-with-record-elision)
+case belongs to the host's existing elision/idle checks.
+
+### Keep native admission intact across adapters and replay
+
+[Cost settlement](extension-domain-contracts.md#validate-each-cost-before-reduction)
+currently reduces requests before the resource bank sees invalid individual
+terms. Validate the original mana and cooldown values in their existing
+native owner. Preserve committed handler state on later cost refusal,
+cost-before-effect lowering and per-port/installed-domain ordering.
+
+[Local construction and retirement](reusable-authored-world-composition.md#local-operation-authority-in-admission-and-retirement)
+need the existing simulation-island contract applied to two more consumers.
+A session population counted through ordinary query visibility changes when
+foreign rooms are hidden for replay. Creator provenance also does not grant
+authority to despawn a child in another independent island. Make the quota's
+scope explicit and check the caller's actual session/island before mutation.
+Keep whole-app cross-room authority; a visibility workaround is not a causal
+admission policy.
+
+### Distinguish source observation and selected deliveries
+
+[Module discovery](content-generation-and-reload.md#module-discovery-must-distinguish-failure-from-removal)
+must distinguish a complete file set from an enumeration error. Only a
+complete observation can authorize removals or a paired candidate. Failed
+discovery retains the accepted generation and existing held candidate; it
+does not become an unchanged-module result that permits content to publish
+alone. Keep deliberate deletion and the current watcher.
+
+[Retirement publication](addressed-behavior-inbox.md#preserve-each-retirement-subscription)
+must attempt every admitted subscription selected for a receiver/source
+before marking that fact heard. A single source marker currently suppresses
+later keys inside the loop. Group the existing selected routes; preserve
+bounded native-fact drop accounting, the shared inbox and the separately
+open committed cross-island notification contract.
 
 ### Carry accepted support into motion and route execution
 

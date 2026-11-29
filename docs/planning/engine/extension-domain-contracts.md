@@ -232,6 +232,7 @@ read cut + registered own state
     -> invoke
     -> validate write set and requests
     -> commit own records and enqueue valid requests
+    -> settle native costs
     -> owning domain arbitrates/applies
     -> publish accepted/rejected result
     -> next eligible invocation consumes result
@@ -279,6 +280,21 @@ For the initial binding, validate bounded write sets without copying the entire
 store for each invocation. A reference implementation can use owned values for
 changed records. Later storage optimization must preserve this semantic cut.
 
+Cost refusal is a later domain decision. It removes the invocation's queued
+effects and supplies the existing correlated `invocation_cost_refused`
+result. Its committed handler records remain committed, so a callback can
+clear an awaiting flag. Preserve this
+[state and result contract](../../sdk/action-results.md).
+
+Request order has two levels. The
+[outbox](../../../crates/ambition_extension_host/src/exec.rs)
+preserves submission order within one port. The
+[host installation](../../../crates/ambition_extension_host/src/lib.rs)
+orders port adapters by installation order within each phase and stage.
+Costs settle before effect lowering. A script's sequence across different
+ports is not a global order of native effects. Keep this declared domain
+order; ordered-request parity does not replace it with a general sequencer.
+
 ### Declare outcomes beside the native operation
 
 `ActionResult` is an open transport: it carries a domain code, stage,
@@ -312,14 +328,84 @@ full recipient mailbox. The same owner values drive both publication and
 the description, so changing the former changes the latter. No wider
 migration or new trace framework is part of this slice.
 
+### Validate each cost before reduction
+
+**Open follow-up, source review 2026-11-29 at `c903d99e8c2e`.** Native cost
+settlement already prevents effects when a body cannot pay a valid price.
+It does not yet preserve the native bank's checks on each original cost.
+The first customer is an authored ability that computes a price from charge
+or several helper requests. A bad term must receive a native refusal before
+it can cancel a valid price or poison a body's cooldown.
+
+[`settle_costs`](../../../crates/ambition_abilities/src/extension.rs)
+sums all `SpendMana` amounts for one invocation, then calls `mana::spend`
+only when the total is greater than zero. In contrast,
+[`ActorResources::can_pay`](../../../crates/ambition_platformer2d_core/src/resources.rs)
+rejects each negative or NaN term before it sums terms for one resource.
+The adapter discards the original terms before the bank can check them.
+With zero mana, submitted costs `[20.0, -20.0]` produce a zero total and
+leave the effect requests queued. The bank rejects the original list.
+A NaN total also skips the positive-total payment branch.
+
+The backend boundary does not repair this. The
+[typed SDK submission](../../../crates/ambition_extension_sdk/src/invoke.rs)
+checks the port, declaration and request count. The
+[`SpendMana` decoder](../../../crates/ambition_combat_port/src/wielded.rs)
+accepts raw `f32` wire bits. The
+[script field conversion](../../../crates/ambition_extension_sdk/src/structure.rs)
+requires finite numbers, but accepts a finite negative amount. Thus Rhai,
+WASM and linked-native calls all reach the negative-term case; native and
+WASM calls can also reach the NaN case. Keep domain admission in the native
+owner instead of relying on a particular backend's conversion.
+
+Cooldown is part of the same correction. The
+[`MovementCooldown` decoder](../../../crates/ambition_combat_port/src/motion.rs)
+accepts raw `f32` seconds. One NaN request can reach the stored duration.
+The [cooldown owner](../../../crates/ambition_abilities/src/ability_cooldown.rs)
+then considers it neither ready (`remaining <= 0.0`) nor eligible to tick
+down (`remaining > 0.0`). This source witness uses the native/wire path; it
+does not claim that the port has a Rhai binding.
+
+**Decision:** the existing abilities cost owner checks every original mana
+term and cooldown duration before reduction or mutation. Reuse the resource
+owner's cost semantics. Refuse invalid terms and a non-finite reduced total
+through the existing invocation-cost refusal. Define zero cost and zero
+duration explicitly. A discount computes a valid final price; a negative
+spend is not a refund. The same native rule applies after each backend's
+conversion. Do not add another validation registry or transaction manager.
+
+This remains one bounded pass over requests already collected for the
+invocation. A validity flag and checked reduction can avoid another stored
+list. Preserve invocation order, the prepared dispatch path, and the path
+with no costs. Do not add validation scans over all installed modules.
+
+**Evidence limit:** source tracing and a portable float32/control-flow
+probe establish the predicates above. This review did not execute Rust,
+the native schedule, Rhai, WASM or replay. The landed Pulse Forge parity
+receipt remains valid for its fixture; it does not cover these inputs.
+
+**First proof:** at the abilities owner, run the real settlement with valid
+positive and zero controls, two positive terms above the balance, a positive
+term cancelled by a negative one, a lone negative term, NaN mana and NaN
+cooldown. Include a single invocation with valid positive mana, invalid
+cooldown and an effect: validating cooldown only after debiting mana is too
+late. A refusal changes neither balance nor cooldown, removes the queued
+effects, and retains the correlated terminal rejection. The handler's
+already committed record remains committed. Exercise the finite negative
+case through the ordinary Rhai/WASM/native authoring route and the
+non-finite case through native/WASM. Require that no invalidly priced action
+applies; do not require Rhai's earlier conversion fault to occur at the same
+stage. Replay across the cut must retain the same state and native outcome.
+
 ### Example: a paid attack
 
-A module asks to spend a resource and launch an attack. Two independent requests
-can produce a paid-but-refused attack or a free attack. Choose the correct domain
-transaction: the owning action/admission service validates the cost and launch
-together, then reports one result. If reservation is needed, its token, expiry and
-cancellation are owned and rewound by that service. Do not build a distributed
-transaction coordinator in the generic extension host.
+A module asks to spend a resource and launch an attack. The abilities owner
+settles valid costs before any queued effect is lowered. A later native
+operation can still refuse at its own admission point. If the mechanic must
+charge only for a successful launch, the owning action service must validate
+cost and launch together and publish one result. Any reservation, expiry
+and cancellation belongs to that service and rewinds with it. Do not build
+a distributed transaction coordinator in the generic extension host.
 
 ### Example: spawn then attach state
 

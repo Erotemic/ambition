@@ -1926,6 +1926,29 @@ waits for a module that declares it.
 
 **Correctness follow-ups:**
 
+- The [gameplay composition review](engine/first-class-procedural-game-authoring.md#gameplay-composition-review)
+  preserves the completed authoring/parity fixture and adds source-confirmed
+  cases at `c903d99e8c2e`. [Prepare exact script-state bindings](engine/extension-state-and-execution.md#prepare-script-bindings-without-losing-schema-identity)
+  instead of silently merging equal suffixes; [adopt returning durable schemas](engine/extension-state-and-execution.md#restore-returning-durable-schemas-at-publication)
+  into surviving scopes at publication. Use a two-record no-op and the same
+  live body's remove/readd counter as native witnesses. Keep retained records,
+  transient reset and the no-per-tick-adoption rule. The host's smaller
+  [initial-value equivalence](engine/extension-state-and-execution.md#share-initial-value-equivalence-with-record-elision)
+  correction preserves exact idle/elision behavior without a storage rewrite.
+- [Validate each native cost before reduction](engine/extension-domain-contracts.md#validate-each-cost-before-reduction)
+  so invalid terms cannot cancel a price or poison cooldown. Preserve committed
+  handler state on later cost refusal and the existing cost-before-effect order.
+  [Close construction/lifetime authority](engine/reusable-authored-world-composition.md#local-operation-authority-in-admission-and-retirement):
+  make behavior population admission replay-stable and require the caller's
+  session/island as well as creator provenance for retirement. A documented
+  session cap needs an explicit policy; physical room and simulation authority
+  are not interchangeable.
+- [Distinguish failed source discovery from removals](engine/content-generation-and-reload.md#module-discovery-must-distinguish-failure-from-removal).
+  Partial scans retain selection and held candidates, and cannot permit one
+  half of a new paired edit to publish. Preserve successful deliberate deletion.
+  [Attempt every retirement subscription](engine/addressed-behavior-inbox.md#preserve-each-retirement-subscription)
+  before recording its source heard; keep native-fact capacity/drop semantics
+  and the separately open committed cross-island boundary.
 - [Link required body actions to selected executors](engine/extension-domain-contracts.md#link-body-techniques-to-installed-execution)
   at startup and code-only, content-only and paired edits. Use owner-issued
   native or module routes with their actual read/consume order; do not
@@ -1948,6 +1971,10 @@ post, and later replay preserves the admission and reply. Keep completed
 L2/SDK publication, multi-schema preparation, independent App selection,
 local rebase and retained-reader receipts. No new reload-family campaign or
 duplicate native implementation of completed module customers is selected.
+For the new gameplay cases, use each owner's focused native positive/negative
+witness and existing replay path. Source-model probes from the review do not
+close those gates. Preserve prepared dispatch, bound suppliers and WASM
+starting-image reuse; measure a changed cost before claiming an improvement.
 
 ### A7 — make item occurrence authority explicit where it carries a real invariant
 

@@ -784,26 +784,48 @@ fn decide(
     // (`ko_envelope selfko`, 23 fighters): three of five remaining self-KOs
     // were one fighter's up special pressed as an attack after a double jump,
     // rising through the top blast line at 0%.
+    //
+    // ⛔ AND A MOVE THAT THROWS ITS OWNER MUST LEAVE IT SOMEWHERE IT CAN GET
+    // BACK FROM. A special that leaves its floor is authored to, so the move
+    // will not stop at the ledge for him; the lens is asked from where the
+    // throw lets go, at the speed it was thrown. Measured 2026-11-29, Sanic at
+    // rung 5: `blue_streak` (860 px/s for 0.37 s) pressed with 180 px of floor
+    // ahead let go 128 px past the edge at 810 px/s, and from there the lens
+    // found no way home even with `spring_launch` in hand. A throw into the
+    // floor is not asked: its end would sit inside the solid it hits.
     let throws_itself_away = |binding: ambition_characters::brain::attack_kit::AttackBinding| {
         let Some(lens) = lens.as_ref() else {
             return false;
         };
-        snapshot
-            .attack_kit
-            .iter()
-            .find(|c| c.binding == binding)
-            .map(|c| c.frames.recovery_route)
-            .filter(|route| route.offers_a_way_home())
-            .is_some_and(|route| {
-                !lens.route_survives(
-                    super::recovery::RecoveryQuery {
-                        pos: view.self_view.pos,
-                        vel: view.self_view.vel,
-                        air_jumps_left: view.self_view.air_jumps_left,
-                    },
-                    route,
-                )
-            })
+        let Some(candidate) = snapshot.attack_kit.iter().find(|c| c.binding == binding) else {
+            return false;
+        };
+        let me = &view.self_view;
+        let here = super::recovery::RecoveryQuery {
+            pos: me.pos,
+            vel: me.vel,
+            air_jumps_left: me.air_jumps_left,
+        };
+        let route = candidate.frames.recovery_route;
+        if route.offers_a_way_home() {
+            return !lens.route_survives(here, route);
+        }
+        let Some(((side_speed, down_speed), distance)) =
+            ambition_characters::brain::fighter::options::thrown_motion(&candidate.frames)
+        else {
+            return false;
+        };
+        if down_speed > side_speed.abs() {
+            return false;
+        }
+        let basis = me.acceleration_frame();
+        let facing = if me.facing < 0.0 { -1.0 } else { 1.0 };
+        let thrown = basis.side * (side_speed * facing) + basis.down * down_speed;
+        !lens.regains_support(super::recovery::RecoveryQuery {
+            pos: me.pos + thrown.normalize_or_zero() * distance,
+            vel: thrown,
+            air_jumps_left: me.air_jumps_left,
+        })
     };
     // Keep the authored move id with the physical binding so traces can identify
     // the selected action even when multiple moves share a button/direction.

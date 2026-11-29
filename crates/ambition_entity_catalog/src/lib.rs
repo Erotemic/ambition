@@ -3182,6 +3182,13 @@ impl MoveSpec {
         // The sideways half is kept too, because a move that pulls its owner
         // mostly sideways (a grapple line, a slingshot) is not a small rise.
         // Both halves come from the same winning event.
+        //
+        // A LEVEL THROW COUNTS, with no rise. `blue_streak` sets (860, 0), and
+        // a fold that kept only rising events dropped it, so every planner
+        // priced the fastest crossing on the grid as a move that carries its
+        // owner nowhere — and pressed it at the ledge. A rise still outranks
+        // any level throw; among level throws the faster wins. Only a
+        // downward throw is left out: it ends in the floor or the pit.
         let (lift_speed, lift_at_s, lift_side) = self
             .events
             .iter()
@@ -3189,18 +3196,22 @@ impl MoveSpec {
                 MoveEventKind::Impulse {
                     local,
                     mode: ImpulseMode::Set,
-                } if local.1 < 0.0 => Some((-local.1, ev.at_s, local.0)),
+                } if local.1 <= 0.0 && (local.1 < 0.0 || local.0 != 0.0) => {
+                    Some((-local.1, ev.at_s, local.0))
+                }
                 _ => None,
             })
-            // Ties on speed break on the earlier moment, so the answer does not
-            // depend on declaration order (ADR 0023).
-            .fold((0.0_f32, 0.0_f32, 0.0_f32), |best, (speed, at, side)| {
-                if speed > best.0 || (speed == best.0 && speed > 0.0 && at < best.1) {
-                    (speed, at, side)
-                } else {
-                    best
+            // Ties break on the earlier moment, so the answer does not depend
+            // on declaration order (ADR 0023).
+            .fold(None, |best: Option<(f32, f32, f32)>, (speed, at, side)| {
+                let key = (speed, side.abs());
+                match best {
+                    Some(b) if (b.0, b.2.abs()) > key => Some(b),
+                    Some(b) if (b.0, b.2.abs()) == key && b.1 <= at => Some(b),
+                    _ => Some((speed, at, side)),
                 }
-            });
+            })
+            .unwrap_or((0.0, 0.0, 0.0));
         let counter_stance = self
             .windows
             .iter()
@@ -3533,13 +3544,14 @@ pub struct MoveFrameData {
     /// does to the body, so a brain, a validator and a recovery probe all use
     /// the same number and need no table of each character's Up-B.
     pub lift_speed: f32,
-    /// When [`Self::lift_speed`] arrives, proper-time seconds from move start:
-    /// the windup a body must survive before the burst. `0.0` when there is no
-    /// lift.
+    /// When the commanded velocity arrives, proper-time seconds from move
+    /// start: the windup a body must survive before the burst. `0.0` when the
+    /// move commands none.
     pub lift_at_s: f32,
-    /// Along-facing component of the commanded lift velocity, body-local
-    /// (`+x` toward facing). Together with [`Self::lift_speed`] this is the
-    /// complete 2-D velocity-shaped recovery proposal.
+    /// Along-facing component of the commanded velocity, body-local (`+x`
+    /// toward facing). Together with [`Self::lift_speed`] this is the
+    /// complete 2-D velocity the move throws its owner with; a level throw
+    /// has this and no lift.
     pub lift_side: f32,
     /// The resolved way home this move offers: a burst from the fields above,
     /// or the author's stated route.

@@ -2155,12 +2155,29 @@ t655, t740, t830 in run 0) until a hit or a respawn. `lifting_candidates`
 then offered no route, and the lens answered `no-route-found` honestly.
 The crawler model had the same gap; both now refresh when supported
 (`kernel.rs::refresh_on_support`). Re-run, 3 × 60 s: `recovery` 13–16–17,
-run 0 has no KO. **Still open:** run 1 loses Sanic at t874 out the TOP at
-4% and at t2882 at 55%, and run 2 at t1642 off the right at 35%. Trace those
-before touching brain scoring. Rollouts are off at every rung
-(`fighter_brain_ladder.ron`), so the rollout's movement veto never runs, and a
-grounded Jump/ShortHop carries a run with no ledge check (`walks_off` prices
-Approach/Dash/Retreat/Dodge only).
+run 0 has no KO.
+
+**Level throws (2026-11-29):** the frame-data fold kept only RISING `Set`
+impulses, so `blue_streak` (860, 0) read as a move that carries its owner
+nowhere, and the brain pressed it with 180 px of floor left. The fold now
+keeps level throws (`lift_side`, no `lift_speed`; a rise still outranks), and
+`throws_itself_away` asks the lens from where any throw lets go. Re-run:
+`blue_streak` no longer leaves the stage; damage 54–111–125.
+
+**Still open, both traced (Sanic loses 4 stocks in 3 × 60 s):**
+- **Grounded jump with carry (3 of 4).** The momentum model runs him at
+  700–850 px/s; he jumps (or lands and re-hops) and the carry crosses the
+  whole stage and a side blast line with no hit. Rollouts are off at every
+  rung (`fighter_brain_ladder.ron`), so the rollout's movement veto never
+  runs, and `walks_off` prices Approach/Dash/Retreat/Dodge but not
+  Jump/ShortHop. Next: a takeoff check through the lens. ⚠ The lens flies
+  every body as `axis_swept_params()`, so a momentum body's air control is
+  modelled by the wrong law; settle that before trusting its verdict.
+- **Autolink drop (1 of 4, and run 1's t874).** `polygon_rising_edge`
+  catches him for two of four pulses and drops him with the pulse's
+  velocity (carry plus up to 900 px/s correction): about 1000 px/s, out the
+  top or side at 4%. `AutolinkFollow` says the victim *"is free the instant
+  the pulses stop"*, so the written velocity stays. Combat feel, not brain.
 
 **Remaining roads, remeasure before implementing:**
 

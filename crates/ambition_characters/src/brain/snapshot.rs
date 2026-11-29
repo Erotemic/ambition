@@ -185,6 +185,15 @@ pub struct BrainSnapshot {
     /// a predictor falls back to the engine's canonical defaults.
     pub movement_tuning: Option<ae::MovementTuning>,
 
+    /// The motion model this body is stepped by, beside the tuning above.
+    ///
+    /// `movement_tuning` is the axis law's numbers; a body on another model
+    /// (a momentum rider, a crawler) is not stepped by them at all, so a
+    /// predictor that flew it as an axis body would answer about somebody
+    /// else. `None` means no model reached this snapshot, and a predictor
+    /// falls back to the axis law built from `movement_tuning`.
+    pub motion_model: Option<ae::MotionModelSpec>,
+
     /// Which movement VERBS this body owns, beside the law that says what
     /// they are worth.
     ///
@@ -373,6 +382,7 @@ impl BrainSnapshot {
             dt: 1.0 / 60.0,
             max_run_speed: 120.0,
             movement_tuning: None,
+            motion_model: None,
             abilities: None,
             attack_cooldown_remaining: 0.0,
             attack_windup_remaining: 0.0,

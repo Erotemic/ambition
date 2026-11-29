@@ -2657,6 +2657,9 @@ fn build_enemy_brain_snapshot(
         // `movement_law` is resolved as the integration path resolves it, so the
         // predictor and the integrator read one source — which is the whole point.
         movement_tuning: Some(movement_law),
+        // The model that law is applied by, so a predictor steps this body as
+        // the integrator does.
+        motion_model: Some(model.spec()),
         // THE VERBS THAT LAW APPLIES TO, from the body's own ability
         // cluster — the same component the movement kernel reads. A rollout that
         // asks whether a fall is recoverable has to drive the kernel, and the

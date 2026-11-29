@@ -651,6 +651,7 @@ fn decide(
                 BodyKit {
                     abilities,
                     movement: *movement,
+                    model: snapshot.motion_model,
                 },
                 &routes,
                 1.0 / cfg.tick_hz.max(1.0),

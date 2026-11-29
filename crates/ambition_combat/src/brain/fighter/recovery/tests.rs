@@ -36,6 +36,7 @@ fn kit(abilities: ae::AbilitySet) -> BodyKit {
     BodyKit {
         abilities,
         movement: ae::MovementTuning::default(),
+        model: None,
     }
 }
 

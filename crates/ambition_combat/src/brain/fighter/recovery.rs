@@ -21,6 +21,10 @@ pub const RECOVERY_PROBE_SECONDS: f32 = 2.0;
 pub struct BodyKit {
     pub abilities: ae::AbilitySet,
     pub movement: ae::MovementTuning,
+    /// The model the body is stepped by. `None` steps it by the axis law
+    /// built from `movement`, which is wrong for any other model: a momentum
+    /// rider flown as an axis body steers its air like somebody else.
+    pub model: Option<ae::MotionModelSpec>,
 }
 
 /// Where a rolled line left the ground, in the terms the kernel needs to take it
@@ -223,8 +227,17 @@ impl RecoveryLens {
                 .with_velocity(at.vel);
         // The body's OWN movement law, not the engine default a scratch body is
         // born with. A character that authors its own gravity, air accel or jump
-        // is probed as itself.
-        body.model = ae::MotionModel::axis_swept(self.kit.movement.axis_swept_params());
+        // is probed as itself, and by its own model.
+        body.model = match self.kit.model {
+            Some(ae::MotionModelSpec::AxisSwept(params)) => ae::MotionModel::axis_swept(params),
+            Some(ae::MotionModelSpec::SurfaceMomentum(params)) => {
+                ae::MotionModel::surface_momentum(params)
+            }
+            Some(ae::MotionModelSpec::AdhesiveCrawler(params)) => {
+                ae::MotionModel::adhesive_crawler(params)
+            }
+            None => ae::MotionModel::axis_swept(self.kit.movement.axis_swept_params()),
+        };
         body.kinematics.canonical_size = self.body_size;
         body.base_size.base_size = self.body_size;
         body.ground.on_ground = false;

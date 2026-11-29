@@ -2199,9 +2199,12 @@ keeps level throws (`lift_side`, no `lift_speed`; a rise still outranks), and
   whole stage and a side blast line with no hit. Rollouts are off at every
   rung (`fighter_brain_ladder.ron`), so the rollout's movement veto never
   runs, and `walks_off` prices Approach/Dash/Retreat/Dodge but not
-  Jump/ShortHop. Next: a takeoff check through the lens. ⚠ The lens flies
-  every body as `axis_swept_params()`, so a momentum body's air control is
-  modelled by the wrong law; settle that before trusting its verdict.
+  Jump/ShortHop. Next: a takeoff check through the lens. The lens now
+  flies each body by its own model (`BrainSnapshot::motion_model` →
+  `BodyKit::model`); before that it flew Sanic as an axis body. Re-run on
+  the same seeds: Sanic loses 2 stocks, not 4. One of the two is an aerial
+  `blue_streak` whose release point is still over the stage at 860 px/s;
+  check whether the lens or the press path let it through.
 - **Autolink drop (1 of 4, and run 1's t874).** `polygon_rising_edge`
   catches him for two of four pulses and drops him with the pulse's
   velocity (carry plus up to 900 px/s correction): about 1000 px/s, out the

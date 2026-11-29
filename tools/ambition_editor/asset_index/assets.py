@@ -8,7 +8,7 @@ from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Any
 
-from . import sheets
+from . import reference_art, sheets
 from .scan import Product
 
 CONFIDENCE_ORDER = {"verified": 0, "declared": 1, "derived": 2, "inferred": 3, "reference": 4, "unknown": 5}
@@ -78,9 +78,12 @@ def group(products: dict[str, Product], generators: dict[str, dict[str, Any]]) -
         name = Path(rel).name
         directory = str(Path(rel).parent) if "/" in rel else ""
         if root == "assets":
-            parts = rel.split("/")
-            folder = "/".join(parts[:2]) if len(parts) > 2 else parts[0] if len(parts) > 1 else "assets"
-            join(f"ref:{folder}", "reference", folder, product)
+            if rel.startswith(reference_art.DIRECTORY.name + "/") and Path(rel).suffix.lower() in reference_art.EXTENSIONS:
+                join(f"ref:{rel}", "reference", name, product)
+            else:
+                parts = rel.split("/")
+                folder = "/".join(parts[:2]) if len(parts) > 2 else parts[0] if len(parts) > 1 else "assets"
+                join(f"ref:{folder}", "reference", folder, product)
             product.role = "reference"
         elif root == "sprites":
             role = sheets.sheet_role(name)

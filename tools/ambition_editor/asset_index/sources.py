@@ -69,11 +69,19 @@ def _pack_inputs(pack: Path, report: dict) -> set[Path]:
 
 
 def content_watch(repo: Path, out: Path, profile: str) -> tuple[set[Path], int | str | None]:
+    from .edit_content import pack_sources
     from .kinds import world_files
 
     pack = pack_dir(repo, profile)
     report = _read_cache(content_cache(out, pack)).get("report", {})
-    return _pack_inputs(pack, report) | set(world_files(pack)), report.get("fingerprint")
+    inputs = _pack_inputs(pack, report)
+    # A failed export can leave the cached source list out of date.
+    try:
+        _, _, declared = pack_sources(pack)
+        inputs.update(pack / name for _, name, library in declared if library is None)
+    except (OSError, KeyError, ValueError):
+        pass
+    return inputs | set(world_files(pack)), report.get("fingerprint")
 
 
 def default_binary(repo: Path) -> Path:

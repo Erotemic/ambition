@@ -99,6 +99,15 @@ pack, so another engine game is inspected the same way (`--profile`,
   counted on the overview so a gap is visible. Reduced-tier copies count with
   their originals. A background layer is used where a room's parallax theme
   names it. **All images** lists everything.
+- **Reference art** lists each image in `assets/concept_art/` as a card.
+  Use the folder links to go down a level and the path above them to go back
+  up. Search by file name, folder, tag, or note. Open a card to view the
+  image and click its preview to open the original. GIMP source files have
+  a download link. Use **Edit tags and notes** in the served inspector to
+  save text in `tools/ambition_editor/reference_art.json`. Entries use
+  paths relative to `assets/concept_art/`. If you move an image, update its
+  key in this file to keep the tags and notes. Changes in the art directory
+  or the metadata file start a refresh.
 - **Music** reads the music registry, the music tool's active scores, its newest
   renders and its review files. A song's page shows its score's description and
   notes, key, tempo, meter and sections, and each instrument with the sound that

@@ -21,8 +21,8 @@ from collections import Counter, defaultdict
 from pathlib import Path
 from typing import Any
 
-from . import SCHEMA, assets as assets_mod, catalog_page, categories, diagnostics, generators, kinds, lineage, related, thumbs, usage, inventory, reviews, sheets, sources
-from .paths import forget_roots, repo_root, roots
+from . import SCHEMA, assets as assets_mod, catalog_page, categories, diagnostics, generators, kinds, lineage, reference_art, related, thumbs, usage, inventory, reviews, sheets, sources
+from .paths import forget_roots, relative_url, repo_root, roots
 from .scan import HashCache, scan
 from .page import copy as copy_page
 
@@ -127,6 +127,7 @@ def build(
     found += [{"code": "ldtk-unresolved", "severity": "info", "subject": f"{u['field']}={u['value']}", "message": f"{u['count']} placement(s) in {u['world']} name no asset the index can resolve.", **u} for u in unresolved_ldtk]
 
     catalog = _catalog(repo, out, products, assets, ev, content + literals, placements, found)
+    reference_art.annotate(repo, catalog["assets"], products, step)
     if inspection is not None:
         catalog["inventory"] = inspection
         _apply_prepared_identities(catalog["assets"], inspection)
@@ -314,7 +315,7 @@ def _catalog(repo: Path, out: Path, products, assets, ev, uses, placements, foun
             "size": list(p.size) if p.size else None,
             "sha256": p.sha256,
             "thumb": p.thumb,
-            "href": os.path.relpath(p.file, out),
+            "href": relative_url(p.file, out) if p.root.origin == "reference" else os.path.relpath(p.file, out),
             "mtime": int(p.mtime),
             "provenance": prov,
         }

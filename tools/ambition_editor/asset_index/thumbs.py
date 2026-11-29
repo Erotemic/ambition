@@ -16,7 +16,7 @@ from typing import Any
 
 from PIL import Image
 
-from .paths import real
+from .paths import real, relative_url
 
 Image.MAX_IMAGE_PIXELS = None
 
@@ -324,6 +324,9 @@ def plan_and_draw(out_dir: Path, products: dict[str, Any], assets: dict[str, Any
     framing_outputs = []
     full_files = {real(product.file): product for product in products.values() if product.root.of is None}
     for product in products.values():
+        if product.root.origin == "reference" and product.file.suffix.lower() == ".svg":
+            product.thumb = relative_url(product.file, out_dir)
+            continue
         if product.root.of is None and product.file.suffix.lower() in (".png", ".webp", ".jpg", ".jpeg", ".gif"):
             dest = out_dir / "thumbs" / f"{product.sha256[:2]}" / f"{product.sha256}.webp"
             product.thumb = rel(dest)

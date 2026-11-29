@@ -13,6 +13,7 @@ import threading
 import time
 from http.server import ThreadingHTTPServer
 from pathlib import Path
+from urllib.parse import unquote
 from urllib.request import Request, urlopen
 
 import pytest
@@ -53,6 +54,21 @@ def test_no_command_serves_and_opens(monkeypatch, tmp_path):
     assert served["open_browser"] and callable(served["build"])
 
 
+def test_a_failed_export_still_watches_a_new_missing_source(tmp_path):
+    from asset_index.sources import content_cache, content_watch
+
+    (tmp_path / "pack.ron").write_text('''(
+        id: "fixture", sources: [(path: "data/missing.ron", schema: "moveset", version: 1)],
+    )''')
+    out = tmp_path / "inspector"
+    out.mkdir()
+    content_cache(out, tmp_path).write_text(json.dumps({
+        "report": {"sources": [{"path": "data/old.ron"}], "fingerprint": "last-success"}}))
+    inputs, fingerprint = content_watch(tmp_path, out, str(tmp_path))
+    assert tmp_path / "data/missing.ron" in inputs
+    assert fingerprint == "last-success"
+
+
 def test_served_index_refreshes_after_art_or_catalog_changes(tmp_path, monkeypatch):
     from asset_index.sources import content_cache
 
@@ -70,6 +86,8 @@ def test_served_index_refreshes_after_art_or_catalog_changes(tmp_path, monkeypat
     pack.mkdir()
     character_catalog = pack / "cast.ron"
     character_catalog.write_text("first character")
+    concept_art = tmp_path / "assets" / "concept_art" / "paint.png"
+    concept_art.parent.mkdir(parents=True)
     cache = content_cache(out, pack)
     refresh = tmp_path / "refresh.py"
     refresh.write_text(f"""import json
@@ -79,6 +97,8 @@ character = Path({str(character_catalog)!r}).read_text()
 Path({str(cache)!r}).write_text(json.dumps({{'report': {{'sources': [{{'path': 'cast.ron'}}], 'fingerprint': character}}}}))
 index = json.loads(Path({str(publication)!r}).read_text())
 index['character'] = character
+image = Path({str(concept_art)!r})
+index['concept'] = image.read_text() if image.is_file() else None
 partial = catalog.with_suffix('.partial')
 partial.write_text('window.ART_CATALOG = ' + json.dumps(index, separators=(',', ':')) + ';')
 partial.replace(catalog)
@@ -95,7 +115,7 @@ partial.replace(catalog)
             assert line.startswith("Ambition Editor: http://"), line
             base = line.split()[2].rstrip("/")
 
-            def wait_for_index(generation, character):
+            def wait_for_index(generation, character, concept=None):
                 deadline = time.monotonic() + 10
                 while time.monotonic() < deadline:
                     with urlopen(base + "/api/build-status", timeout=2) as response:
@@ -103,7 +123,9 @@ partial.replace(catalog)
                     assert status["state"] != "failed", status
                     if (status["state"] == "done" and status.get("generation") == generation
                             and status.get("content_fingerprint") == character):
-                        return
+                        record = catalog_page.read_index(catalog)
+                        if (record["generation"], record["character"], record["concept"]) == (generation, character, concept):
+                            return
                     time.sleep(0.05)
                 pytest.fail(f"The server did not finish indexing {generation} and {character}: {status}")
 
@@ -117,6 +139,12 @@ partial.replace(catalog)
             with urlopen(base + "/inspector/catalog.js", timeout=2) as response:
                 assert response.headers["Cache-Control"] == "no-store"
                 assert b'"generation":"second","character":"new character"' in response.read()
+            concept_art.write_text("added")
+            wait_for_index("second", "new character", "added")
+            concept_art.write_text("updated")
+            wait_for_index("second", "new character", "updated")
+            concept_art.unlink()
+            wait_for_index("second", "new character")
         finally:
             server.terminate()
             server.wait(timeout=5)
@@ -175,6 +203,10 @@ def built(tmp_path_factory):
     _png(repo / ASSETS / "sprites_0_5x" / "foo_spritesheet.png", (16, 8))
     _png(repo / ASSETS / "room_dressing" / "hub_fill.png", (8, 8), (90, 90, 90, 255))
     _png(repo / "assets" / "concept_art" / "x" / "a.png", (8, 8))
+    _png(repo / "assets" / "concept_art" / "x" / "nested" / "a.png", (8, 8))
+    (repo / "assets" / "concept_art" / "x" / "Study #2.svg").write_text(
+        '<svg xmlns="http://www.w3.org/2000/svg" width="8" height="8"><rect width="8" height="8"/></svg>')
+    (repo / "assets" / "concept_art" / "x" / "Study.xcf").write_bytes(b"gimp xcf")
     record = {
         "schema": "ambition.art_provenance.v1", "unit": "foo", "basis": "rendered", "root": "sprites",
         "generator": {"family": "sprite_target", "id": "foo", "source": "tools/foo.py", "command": "regen foo"},
@@ -192,6 +224,9 @@ def built(tmp_path_factory):
         "inputs": [],
     }))
     (repo / "tools").mkdir()
+    (repo / "tools" / "ambition_editor").mkdir()
+    (repo / "tools" / "ambition_editor" / "reference_art.json").write_text(
+        json.dumps({"x/Study #2.svg": {"tags": ["pose study"], "notes": "Compare the silhouettes."}}))
     (repo / "tools" / "foo.py").write_text("# changed since the render\n")
     data = repo / "game" / "demo" / "assets" / "data"
     data.mkdir(parents=True)
@@ -228,6 +263,26 @@ def test_each_file_links_to_its_generator_with_its_confidence(built):
     assert prov["room_dressing/hub_fill.png"]["confidence"] == "declared"
     assert prov["room_dressing/hub_fill.png"]["made_by"]["callable"] == "terrain.skins:fill"
     assert prov["assets/concept_art/x/a.png"]["confidence"] == "reference"
+
+
+def test_concept_art_lists_each_image_and_links_to_the_source(built):
+    repo, out, catalog = built
+    expected = {"concept_art/x/" + path for path in ("a.png", "nested/a.png", "Study #2.svg", "Study.xcf")}
+    cards = {key.removeprefix("ref:"): row for key, row in catalog["assets"].items() if row["category"] == "reference"}
+    assert cards.keys() == expected
+    for path, card in cards.items():
+        product_path = "assets/" + path
+        assert card["products"] == [product_path]
+        href = catalog["products"][product_path]["href"]
+        assert (out / unquote(href)).resolve() == repo / product_path
+        if path.endswith(".svg"):
+            assert card["cover"] == href and "%23" in href
+        elif path.endswith(".png"):
+            assert (out / card["cover"]).is_file()
+    study = cards["concept_art/x/Study #2.svg"]
+    assert study["reference"]["folder"] == "x"
+    assert study["reference"]["notes"] == "Compare the silhouettes."
+    assert study["tags"] == ["pose study"]
 
 
 def test_a_sheet_is_one_asset_with_its_animations_tiers_and_previews(built):

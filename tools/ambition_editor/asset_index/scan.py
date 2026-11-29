@@ -8,6 +8,7 @@ import json
 import os
 import stat
 import struct
+from collections.abc import Iterator, Set
 from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Any
@@ -91,44 +92,45 @@ def png_size(file: Path) -> tuple[int, int] | None:
     return None
 
 
+def listed_files(directory: Path, claimed: Set[Path] = frozenset()) -> Iterator[tuple[Path, str, os.stat_result]]:
+    """Yield each art file, its resolved path, and its file metadata."""
+    for dirpath, dirnames, filenames in os.walk(directory, followlinks=True):
+        here = Path(dirpath)
+        # Resolve the directory once to reduce file system calls.
+        real_here = os.path.realpath(dirpath)
+        dirnames[:] = sorted(d for d in dirnames if not d.startswith(".") and Path(real_here, d).resolve() not in claimed)
+        for name in sorted(filenames):
+            file = here / name
+            if name.startswith(".") or file.suffix.lower() not in LISTED:
+                continue
+            real = os.path.join(real_here, name)
+            if os.path.islink(real):
+                real = os.path.realpath(real)
+            try:
+                st = os.stat(real)
+            except OSError:
+                continue
+            if stat.S_ISREG(st.st_mode):
+                yield file, real, st
+
+
 def scan(roots: list[Root], hashes: HashCache) -> dict[str, Product]:
-    """Every listed file under `roots`. A directory scanned as its own root
-    (`backgrounds/hub` under `backgrounds`) is listed once, by the deeper root."""
+    """Scan each file. If two roots contain a file, use the deeper root."""
     claimed = {r.path.resolve() for r in roots}
     out: dict[str, Product] = {}
     for root in roots:
-        if not root.path.is_dir():
-            continue
-        for dirpath, dirnames, filenames in os.walk(root.path, followlinks=True):
-            here = Path(dirpath)
-            # One realpath per directory: on a shared filesystem each path
-            # component's lstat is a round trip.
-            real_here = os.path.realpath(dirpath)
-            dirnames[:] = sorted(d for d in dirnames if not d.startswith(".") and Path(real_here, d).resolve() not in claimed)
-            for name in sorted(filenames):
-                file = here / name
-                if name.startswith(".") or file.suffix.lower() not in LISTED:
-                    continue
-                real = os.path.join(real_here, name)
-                if os.path.islink(real):
-                    real = os.path.realpath(real)
-                try:
-                    st = os.stat(real)
-                except OSError:
-                    continue
-                if not stat.S_ISREG(st.st_mode):
-                    continue
-                entry = hashes._entry(real, st)
-                rel = file.relative_to(root.path).as_posix()
-                product = Product(
-                    path=f"{root.name}/{rel}",
-                    root=root,
-                    rel=rel,
-                    file=file,
-                    bytes=st.st_size,
-                    mtime=st.st_mtime,
-                    sha256=entry[2],
-                    size=tuple(entry[3]) if entry[3] else None,
-                )
-                out[product.path] = product
+        for file, real, st in listed_files(root.path, claimed):
+            entry = hashes._entry(real, st)
+            rel = file.relative_to(root.path).as_posix()
+            product = Product(
+                path=f"{root.name}/{rel}",
+                root=root,
+                rel=rel,
+                file=file,
+                bytes=st.st_size,
+                mtime=st.st_mtime,
+                sha256=entry[2],
+                size=tuple(entry[3]) if entry[3] else None,
+            )
+            out[product.path] = product
     return out

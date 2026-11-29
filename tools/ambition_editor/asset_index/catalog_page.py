@@ -117,7 +117,7 @@ def write(out: Path, catalog: dict, *, prune=False):
 
     chunk("images", {
         key: dict(_select(a, "id name display family generator confidence cover art_label tags category tier_copy "
-                             "animations frames bytes findings generation identities"),
+                             "animations frames bytes findings generation identities reference"),
                   file_count=len(a["products"]), used=bool(a.get("uses") or a.get("placements")),
                   lineage_ids=[row["lineage"] for row in a.get("lineages", [])],
                   placement_count=sum(p["count"] for p in a.get("placements", [])),

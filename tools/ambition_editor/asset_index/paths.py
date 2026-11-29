@@ -7,6 +7,7 @@ import json
 import sys
 from dataclasses import dataclass
 from pathlib import Path
+from urllib.parse import quote
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[3] / "scripts"))
 
@@ -16,6 +17,10 @@ def repo_root() -> Path:
     if override:
         return Path(override).resolve()
     return Path(__file__).resolve().parents[3]
+
+
+def relative_url(path: Path, base: Path) -> str:
+    return quote(os.path.relpath(path, base))
 
 
 @dataclass(frozen=True)

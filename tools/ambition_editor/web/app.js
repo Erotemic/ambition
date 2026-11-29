@@ -17,7 +17,7 @@
   const PARALLAX = { sky: 0.10, far_backplate: 0.20, near_background: 0.42, foreground_atmosphere: 0.60, foreground: 1.0 };
   const {assets, products} = C;
   let assetList = [], byTarget = {}, gens = {};
-  const state = { q: "", family: new Set(), conf: new Set(), tag: new Set(), use: "", rel: "", sort: "name", page: 0, card: 150, lastList: [] };
+  const state = { q: "", family: new Set(), conf: new Set(), tag: new Set(), use: "", rel: "", sort: "name", page: 0, card: 150, lastList: [], folder: "" };
   async function loadImages() {
     if (assetList.length) return;
     Object.assign(assets, await Catalog.load("images"));
@@ -66,7 +66,7 @@
   let haystack = {};
   function matches(a) {
     const terms = state.q.toLowerCase().split(/\s+/).filter(Boolean);
-    const text = haystack[a.id] || "";
+    const text = a.reference ? [a.id, a.display, ...a.tags, a.reference.notes].join(" ").toLowerCase() : (haystack[a.id] || "");
     return terms.every(t => text.includes(t));
   }
 
@@ -74,8 +74,32 @@
   const PAGE = 240;
   // A category tab (`#cat/props`) is this gallery over one category, without tier copies.
   const CATS = C.categories || {};
+  const referenceHref = (folder = "") => "#cat/reference" + (folder ? "/" + enc(folder) : "");
+  const inFolder = (folder, path) => !folder || path === folder || path?.startsWith(folder + "/");
+  function referenceFolders(rows) {
+    const folder = state.folder;
+    const segments = folder ? folder.split("/") : [];
+    const children = new Map();
+    for (const a of rows) {
+      const path = a.reference?.folder;
+      if (!path || path === folder || !inFolder(folder, path)) continue;
+      const child = path.split("/")[segments.length];
+      children.set(child, (children.get(child) || 0) + 1);
+    }
+    const crumb = (label, path, here) => here ? `<span aria-current="page">${esc(label)}</span>`
+      : `<a href="${referenceHref(path)}">${esc(label)}</a>`;
+    return `<nav class="bar reference-path" aria-label="Concept art folder">
+      ${crumb("All folders", "", !folder)}
+      ${segments.map((segment, i) => `<span aria-hidden="true">/</span>${crumb(segment, segments.slice(0, i + 1).join("/"), i === segments.length - 1)}`).join("")}
+    </nav>${children.size ? `<nav class="bar reference-folders" aria-label="Subfolders">
+      ${[...children].sort(([a], [b]) => a.localeCompare(b)).map(([child, count]) =>
+        `<a href="${referenceHref([...segments, child].join("/"))}">${esc(child)} <small>${fmt(count)}</small></a>`).join("")}
+    </nav>` : ""}`;
+  }
   function gallery() {
-    const pool0 = assetList.filter(matches).filter((a) => !state.category || (a.category === state.category && (state.tiers || !a.tier_copy)));
+    const reference = state.category === "reference";
+    const categoryAssets = assetList.filter((a) => !state.category || (a.category === state.category && (state.tiers || !a.tier_copy)));
+    const pool0 = categoryAssets.filter(a => matches(a) && (!reference || inFolder(state.folder, a.reference?.folder)));
     const count = (key, fn) => { const m = new Map(); pool.forEach((a) => { const k = fn(a); m.set(k, (m.get(k) || 0) + 1); }); return m; };
     const group = relGroup(state.rel);
     const pool = group ? pool0.filter((a) => group.ids.has(a.id)) : pool0;
@@ -86,8 +110,13 @@
       && (!state.use || (state.use === "used" ? a.used : state.use === "unused" ? !a.used : a.findings > 0)));
     // Of two sheets of one character, the one the game draws comes first.
     const older = (a) => (a.game_use === "referenced" ? 0 : 1);
-    const sorts = {
-      name: (a, b) => a.display.localeCompare(b.display) || older(a) - older(b),
+    const byName = (a, b) => a.display.localeCompare(b.display) || older(a) - older(b);
+    const sorts = reference ? {
+      name: byName,
+      "recently changed": (a, b) => (b.reference?.modified || 0) - (a.reference?.modified || 0) || byName(a, b),
+      bytes: (a, b) => b.bytes - a.bytes,
+    } : {
+      name: byName,
       frames: (a, b) => b.frames - a.frames,
       animations: (a, b) => b.animations - a.animations,
       bytes: (a, b) => b.bytes - a.bytes,
@@ -107,17 +136,20 @@
       + (tagList.length > 24 ? `<details><summary class="n">${tagList.length - 24} more</summary>${tagList.slice(24).filter(([k]) => !state.tag.has(k)).map(([k, n]) => facet("tag", k, n, false)).join("")}</details>` : "");
     const useHtml = [["used", "named by the game"], ["unused", "no known use"], ["findings", "has findings"]].map(([k, t]) =>
       `<div class="facet${state.use === k ? " on" : ""}" data-facet="use" data-key="${k}"><span>${t}</span></div>`).join("");
-    app.innerHTML = `<div class="layout">
-      <aside class="facets"><div><h3>Family</h3>${famHtml}</div><div><h3>Generator link</h3>${confHtml}</div><div><h3>Use</h3>${useHtml}</div>${tagHtml ? `<div><h3>Tag</h3>${tagHtml}</div>` : ""}</aside>
+    const facets = (reference ? "" : `<div><h3>Family</h3>${famHtml}</div><div><h3>Generator link</h3>${confHtml}</div><div><h3>Use</h3>${useHtml}</div>`)
+      + (tagHtml ? `<div><h3>Tag</h3>${tagHtml}</div>` : "");
+    app.innerHTML = `<div class="${facets ? "layout" : ""}">
+      ${facets ? `<aside class="facets">${facets}</aside>` : ""}
       <div>
         ${group ? `<div class="bar relbar">Related to ${assetLink(group.asset.id)}: <b>${esc(group.title)}</b> <button id="unrel" type="button" class="copy">show all assets</button></div>` : ""}
-        ${state.category ? `<h1>${esc(CATS[state.category]?.label || state.category)} <small>${fmt(CATS[state.category]?.used || 0)} used by the game</small></h1>` : ""}
+        ${state.category ? `<h1>${esc(CATS[state.category]?.label || state.category)}${reference ? "" : ` <small>${fmt(CATS[state.category]?.used || 0)} used by the game</small>`}</h1>` : ""}
+        ${reference ? referenceFolders(categoryAssets) : ""}
         <div class="bar">${fmt(list.length)} of ${fmt(state.category ? pool0.length : assetList.length)} assets
           ${state.category && CATS[state.category]?.tier_copies ? `<label><input id="tiers" type="checkbox"${state.tiers ? " checked" : ""}> include ${fmt(CATS[state.category].tier_copies)} reduced-tier copies</label>` : ""}
           <label>sort <select id="sort">${Object.keys(sorts).map((k) => `<option${k === state.sort ? " selected" : ""}>${k}</option>`).join("")}</select></label>
           <label>size <input id="cardsize" type="range" min="100" max="260" value="${state.card}"></label>
         </div>
-        <div class="grid" style="--card:${state.card}px">${shown.map(card).join("")}</div>
+        ${shown.length ? `<div class="grid" style="--card:${state.card}px">${shown.map(card).join("")}</div>` : '<p class="empty">No matching assets.</p>'}
         ${pages > 1 ? `<div class="pager"><button id="prev" type="button"${state.page ? "" : " disabled"}>‹ prev</button> page ${state.page + 1} of ${pages} <button id="next" type="button"${state.page < pages - 1 ? "" : " disabled"}>next ›</button></div>` : ""}
       </div></div>`;
     app.querySelectorAll("[data-facet]").forEach((el) => el.addEventListener("click", () => {
@@ -131,7 +163,7 @@
     app.querySelector("#sort").addEventListener("change", (e) => { state.sort = e.target.value; gallery(); });
     const tiers = app.querySelector("#tiers");
     if (tiers) tiers.onchange = () => { state.tiers = tiers.checked; state.page = 0; gallery(); };
-    app.querySelector("#cardsize").addEventListener("input", (e) => { state.card = +e.target.value; app.querySelector(".grid").style.setProperty("--card", state.card + "px"); });
+    app.querySelector("#cardsize").addEventListener("input", (e) => { state.card = +e.target.value; app.querySelector(".grid")?.style.setProperty("--card", state.card + "px"); });
     const prev = app.querySelector("#prev"), next = app.querySelector("#next");
     if (prev) prev.addEventListener("click", () => { state.page--; gallery(); window.scrollTo(0, 0); });
     if (next) next.addEventListener("click", () => { state.page++; gallery(); window.scrollTo(0, 0); });
@@ -139,6 +171,10 @@
   function card(a) {
     const files = a.file_count;
     const counts = a.animations ? `${a.animations} anim · ${fmt(a.frames)} fr` : `${files} file${files > 1 ? "s" : ""}`;
+    if (a.reference) return `<a class="card" href="#asset/${enc(a.id)}"><div class="img checker">${Catalog.previews() ? img(a.cover, a.display) : ""}</div>
+      <div class="meta"><div class="nm">${esc(a.display)}</div>
+      ${a.reference.folder ? `<div class="sub reference-location">${esc(a.reference.folder)}</div>` : ""}
+      ${a.tags.length ? `<div class="chips">${a.tags.map(tag => `<span>${esc(tag)}</span>`).join("")}</div>` : ""}</div></a>`;
     return `<a class="card" href="#asset/${enc(a.id)}"><div class="img checker">${Catalog.previews() ? img(a.cover, a.display) : ""}</div>
       <div class="meta"><div class="nm">${esc(a.display)}${a.art_label && a.art_label !== a.display ? ` <code class="gen">${esc(a.art_label)}</code>` : ""}</div><div class="sub">${chip(a.confidence)} ${esc(a.family)} · ${counts}${a.findings ? ` · <span class="chip c-warn">${a.findings}</span>` : ""}${unitChip(a)} ${window.AssetReviews.chip(window.AssetReviews.latest(a.id))}</div></div></a>`;
   }
@@ -156,7 +192,7 @@
     else if (a.id.startsWith("parallax:")) left.push(parallaxBox(a));
     else left.push(previewBox(a));
     if (a.portraits) left.push(portraitBox(a));
-    if (a.id.startsWith("skin:") || a.id.startsWith("legacy_bg:") || a.id.startsWith("ref:")) left.push(filesGrid(a));
+    if (a.id.startsWith("skin:") || a.id.startsWith("legacy_bg:") || (a.family === "reference" && a.products.length > 1)) left.push(filesGrid(a));
     if (a.parts || a.body_rig) left.push(partsBox(a));
     right.push(generatorBox(a, g));
     if (a.authorship) right.push(authorshipBox(a.authorship));
@@ -174,13 +210,32 @@
       <h1>${esc(a.display)}</h1>
       <p class="lede">${fam(a.family)} ${chip(a.confidence)} <code>${esc(a.id)}</code>${(a.character_ids || [a.character_id]).filter(Boolean).map(id => ` · character <code>${esc(id)}</code>`).join("")}${a.weakest && a.weakest !== a.confidence ? ` · weakest file: ${chip(a.weakest)}` : ""}${unitChip(a)}</p>
       ${a.description ? `<p class="lede">${esc(a.description)}</p>` : ""}
-      ${a.tags && a.tags.length ? `<div class="chips" style="margin-bottom:12px">${a.tags.map((t) => `<span>${esc(t)}</span>`).join("")}</div>` : ""}
+      ${a.reference ? referenceNotes(a) : a.tags && a.tags.length ? `<div class="chips" style="margin-bottom:12px">${a.tags.map((t) => `<span>${esc(t)}</span>`).join("")}</div>` : ""}
       ${a.inspection_unit ? `<p><a href="#inventory/unit/${enc(a.inspection_unit)}">Inventory, coverage, and generation evidence</a></p>` : ""}
-      ${relatedBox(a)}
+      ${a.reference ? "" : relatedBox(a)}
       ${(a.lineages || []).map((l) => lineageBox(l, a)).join("")}
       ${assetPanels(a)}
       ${reviewBox(a)}</div>`;
+    const edit = app.querySelector("#edit-reference");
+    if (edit) edit.onclick = () => window.AssetEdits.reference(a.id, a.display, ({tags, notes}) => {
+      a.tags = assets[id].tags = tags;
+      a.reference.notes = assets[id].reference.notes = notes;
+      const summary = app.querySelector("[data-reference-notes]");
+      if (summary?.dataset.referenceNotes === id) {
+        summary.innerHTML = referenceSummary(a);
+      }
+    });
     wireAnimation(a); wireParallax(a); window.AssetReviews.wire(app);
+  }
+
+  function referenceSummary(a) {
+    return `${a.tags.length ? `<div class="chips">${a.tags.map(tag => `<span>${esc(tag)}</span>`).join("")}</div>` : ""}
+      ${a.reference.notes ? `<p class="reference-notes">${esc(a.reference.notes)}</p>` : ""}`;
+  }
+  function referenceNotes(a) {
+    return `<section class="box"><div class="bar"><a href="${referenceHref(a.reference.folder)}">${esc(a.reference.folder || "All folders")}</a>
+      ${window.AssetEdits.served ? '<button id="edit-reference" type="button">Edit tags and notes</button>' : ""}</div>
+      <div data-reference-notes="${esc(a.id)}">${referenceSummary(a)}</div></section>`;
   }
 
   // A sheet of a known character is reviewed on the character's page, as that character.
@@ -195,7 +250,9 @@
     const main = a.products.map((p) => products[p]).find((p) => p.thumb && p.tier === "full") || null;
     const path = a.products.find((p) => products[p] === main);
     const href = main ? main.href : null;
-    return `<section class="box"><h2>Preview</h2><div class="stage checker">${href && /\.(png|webp|jpe?g|gif|svg)$/i.test(href) ? `<img src="${esc(href)}" alt="">` : img(a.cover)}</div>
+    if (!main && a.reference) return "";
+    const preview = href && /\.(png|webp|jpe?g|gif|svg)$/i.test(href) ? `<img src="${esc(href)}" alt="${esc(a.display)}">` : img(a.cover);
+    return `<section class="box"><h2>Preview</h2><div class="stage checker">${a.reference && href ? `<a href="${esc(href)}" target="_blank" rel="noopener">${preview}</a>` : preview}</div>
       ${main ? `<div class="controls">${main.size ? `${main.size[0]}×${main.size[1]} px · ` : ""}${mb(main.bytes)} · <a href="${esc(main.href)}">open ${esc(path)}</a></div>` : ""}</section>`;
   }
 
@@ -563,12 +620,15 @@
   // holds this asset, else the asset's family by name.
   function navList(a) {
     if (state.lastList.includes(a.id)) return { ids: state.lastList, label: state.rel ? "in the related list" : "in the gallery list" };
-    return { ids: assetList.filter((x) => x.family === a.family).sort((x, y) => x.display.localeCompare(y.display)).map((x) => x.id), label: `in ${a.family}` };
+    const rows = a.reference ? assetList.filter(x => x.reference && inFolder(a.reference.folder, x.reference.folder))
+      : assetList.filter(x => x.family === a.family);
+    return { ids: rows.sort((x, y) => x.display.localeCompare(y.display)).map(x => x.id), label: a.reference ? "in this folder" : `in ${a.family}` };
   }
   function navBar(a) {
     const nav = navList(a), i = nav.ids.indexOf(a.id), n = nav.ids.length;
     const prev = nav.ids[(i - 1 + n) % n], next = nav.ids[(i + 1) % n];
-    return `<div class="bar"><a href="#gallery">‹ gallery</a> · <a id="navprev" href="#asset/${enc(prev)}" title="${esc(assets[prev].display)} (←)">‹ prev</a>
+    const back = a.reference ? referenceHref(state.category === "reference" ? state.folder : a.reference.folder) : "#gallery";
+    return `<div class="bar"><a href="${back}">‹ ${a.reference ? "Reference art" : "gallery"}</a> · <a id="navprev" href="#asset/${enc(prev)}" title="${esc(assets[prev].display)} (←)">‹ prev</a>
       ${fmt(i + 1)} of ${fmt(n)} ${esc(nav.label)} <a id="navnext" href="#asset/${enc(next)}" title="${esc(assets[next].display)} (→)">next ›</a></div>`;
   }
 
@@ -845,14 +905,25 @@
       clearTimeout(loading);
     }
     if (version !== routeVersion) return;
-    const tab = view === "cat" ? "cat-" + id : view === "asset" ? (state.category ? "cat-" + state.category : "gallery") : view === "gen" ? "generators" : view === "character" ? "characters"
+    const category = id.split("/", 1)[0];
+    const tab = view === "cat" ? "cat-" + category : view === "asset" ? (C.assetDetails[id]?.reference ? "cat-reference" : state.category ? "cat-" + state.category : "gallery") : view === "gen" ? "generators" : view === "character" ? "characters"
       : view === "item" ? (window.AssetItems.VIEW[itemKind] || "overview") : view || "overview";
     document.querySelectorAll(".top .tabs a").forEach((a) => a.classList.toggle("on", a.dataset.view === tab));
     if (view !== "cat" && view !== "asset") state.category = "";
     if (!view || view === "overview") window.AssetItems.overview();
     else if (KIND_OF_VIEW[view]) window.AssetItems.list(KIND_OF_VIEW[view]);
     else if (view === "item") window.AssetItems.detail(id);
-    else if (view === "cat") { if (state.category !== id) { state.category = id; state.page = 0; state.family = new Set(); } gallery(); }
+    else if (view === "cat") {
+      const folder = category === "reference" ? id.slice(category.length + 1) : "";
+      if (state.category !== category) {
+        if (category === "reference" || state.category === "reference") {
+          state.tag.clear(); state.conf.clear(); state.use = ""; state.rel = "";
+        }
+        state.category = category; state.page = 0; state.family.clear();
+      }
+      if (state.folder !== folder) { state.folder = folder; state.page = 0; }
+      gallery();
+    }
     else if (view === "characters" || view === "character") window.renderArtCharacters(view === "character" ? id : "", {assetPanels, wireAnimation, wireReference, referenceBox, lineageBox});
     else if (view === "inventory") window.ArtInventory.render(id || "current");
     else if (view === "reviews") window.AssetReviews.page();

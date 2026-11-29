@@ -163,7 +163,7 @@ def resolve(products: dict[str, Product], ev: Evidence, actor_targets: dict[str,
     for product in products.values():
         p = product.path
         if product.root.origin == "reference":
-            product.provenance = {"generator": None, "confidence": "reference", "evidence": ["authored or imported art under assets/ (pinned by its .ipfs sidecar)"]}
+            product.provenance = {"generator": None, "confidence": "reference", "evidence": ["authored or imported art under assets/"]}
             continue
         if product.root.origin == "unmanaged":
             target = ev.claimed.get(p)

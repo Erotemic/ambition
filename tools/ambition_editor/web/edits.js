@@ -126,5 +126,16 @@
     }, saved);
   }
 
-  window.AssetEdits = {served, music, cast};
+  function reference(id, name, saved) {
+    return open("Tags and notes for " + name, "/api/reference-art", {id}, (root, record) => {
+      root.innerHTML = `<label>Tags (separated by commas)<input name="tags" value="${esc(record.tags.join(", "))}"></label>
+        <label>Notes<textarea name="notes" rows="6">${esc(record.notes)}</textarea></label>`;
+      return true;
+    }, root => ({
+      tags: root.querySelector("[name=tags]").value.split(",").map(tag => tag.trim()).filter(Boolean),
+      notes: root.querySelector("[name=notes]").value,
+    }), saved);
+  }
+
+  window.AssetEdits = {served, music, cast, reference};
 })();

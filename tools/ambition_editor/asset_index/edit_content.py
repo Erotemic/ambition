@@ -38,13 +38,17 @@ def _check_revision(expected, actual):
 
 
 def _replace(path, before, write):
-    mode = stat.S_IMODE(path.stat().st_mode)
+    mode = stat.S_IMODE(path.stat().st_mode) if before is not None else 0o644
     with NamedTemporaryFile(dir=path.parent, suffix=path.suffix, delete=False) as file:
         staged = Path(file.name)
     try:
         write(staged)
         staged.chmod(mode)
-        if path.read_bytes() != before:
+        try:
+            current = path.read_bytes()
+        except FileNotFoundError:
+            current = None
+        if current != before:
             raise Conflict("The source changed during the save. Open the editor again.")
         staged.replace(path)
     finally:
@@ -58,7 +62,7 @@ def _list(doc, span):
     return [index for index in doc.children(start + 1, end) if doc[index] != ","]
 
 
-def _pack_sources(pack):
+def pack_sources(pack):
     manifest = Document((pack / "pack.ron").read_text())
     fields = manifest.entries(manifest.root())
     namespace = manifest.string(fields["namespace"][0]) if "namespace" in fields else manifest.string(fields["id"][0])
@@ -115,7 +119,7 @@ def _cast_ron(cast):
 
 def character_cast(repo, pack, data, *, save=False):
     key = data.get("id")
-    namespace, _, sources = _pack_sources(pack)
+    namespace, _, sources = pack_sources(pack)
     if not isinstance(key, str) or not key.startswith(namespace + ":"):
         raise ValueError("Select a character from this pack.")
     character = key.split(":", 1)[1]
@@ -162,7 +166,7 @@ def character_cast(repo, pack, data, *, save=False):
 
 
 def _tracks(pack):
-    _, manifests, sources = _pack_sources(pack)
+    _, manifests, sources = pack_sources(pack)
     scripts = str(Path(__file__).resolve().parents[3] / "scripts")
     if scripts not in sys.path:
         sys.path.insert(0, scripts)

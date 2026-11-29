@@ -17,7 +17,8 @@ from urllib.parse import parse_qs, urlsplit
 
 import yaml
 
-from . import catalog_page, edit_content, page, paths, reviews, sources
+from . import catalog_page, edit_content, page, paths, reference_art, reviews, sources
+from .scan import listed_files
 
 #: What the page says when this server runs older code than the page it serves.
 RESTART = "./scripts/asset_inspector.py --kill"
@@ -68,7 +69,8 @@ def make_handler(repo: Path, catalog, status=None, landing=None, out=None, profi
     lock = threading.Lock()
     started = _code_stamp()
     pack = sources.pack_dir(repo, profile)
-    edits = {"/api/room-music": edit_content.room_music, "/api/character-cast": edit_content.character_cast}
+    edits = {"/api/room-music": edit_content.room_music, "/api/character-cast": edit_content.character_cast,
+             "/api/reference-art": reference_art.edit}
     def current_catalog():
         return catalog() if callable(catalog) else catalog
 
@@ -381,8 +383,14 @@ def serve(repo: Path, out: Path, *, host="all", port=8767, open_browser=False, b
     def content_stamps():
         return {path: sources._stamp(path) for path in content_inputs | {binary or sources.default_binary(repo)}}
 
+    def concept_stamps():
+        return ({file: (real, st.st_size, st.st_mtime_ns, st.st_ctime_ns)
+                 for file, real, st in listed_files(repo / reference_art.DIRECTORY)}
+                | {repo / reference_art.METADATA: sources._stamp(repo / reference_art.METADATA)})
+
     seen_publication = publication_stamp()
     seen_content = content_stamps() if refresh_command else {}
+    seen_concepts = concept_stamps() if refresh_command else {}
     status["content_fingerprint"] = fingerprint
     status["built_at"] = catalog_built_at()
     child_box: list = []
@@ -420,14 +428,16 @@ def serve(repo: Path, out: Path, *, host="all", port=8767, open_browser=False, b
                 child_box.remove(child)
 
     def refresh_status(force=False):
-        nonlocal seen_publication, seen_content
+        nonlocal seen_publication, seen_content, seen_concepts
         with refresh_lock:
             if refresh_command and status["state"] != "building":
                 current = publication_stamp()
                 content = content_stamps()
-                if force or current != seen_publication or content != seen_content:
+                concepts = concept_stamps()
+                if force or current != seen_publication or content != seen_content or concepts != seen_concepts:
                     seen_publication = current
                     seen_content = content
+                    seen_concepts = concepts
                     status.update(state="building", step="starting")
                     threading.Thread(target=refresh, args=(current is not None,), daemon=True).start()
             return dict(status)

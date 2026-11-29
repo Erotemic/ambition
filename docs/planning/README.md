@@ -20,7 +20,7 @@ execution diary.
 
 ## Decision status versus implementation status
 
-Accepted ADRs can be revisited deliberately; an agent-written roadmap is not an explicit maintainer constraint. Treat **implemented**, **proposed**, **measured**, **tentative**, and **maintainer-required** as distinct statuses. The 2026-10-26 architecture reassessment is linked above; it does not silently approve large code migrations. See [ADR 0001](../adr/0001-source-of-truth-docs.md).
+Accepted ADRs can be revisited deliberately; an agent-written roadmap is not an explicit maintainer constraint. Treat **implemented**, **proposed**, **measured**, **tentative**, and **maintainer-required** as distinct statuses. Architecture reviews inform the focused owners and queue; they do not silently approve large code migrations. See [ADR 0001](../adr/0001-source-of-truth-docs.md).
 
 ## Where the open work is
 
@@ -69,6 +69,7 @@ links to.
 - [`test-corpus-static-audit-findings-2026-10-26.md`](test-corpus-static-audit-findings-2026-10-26.md) — corrected historical test-audit evidence.
 - [`test-suite-consolidation-action-plan-2026-10-26.md`](test-suite-consolidation-action-plan-2026-10-26.md) — selected TEST-LANES fixture and diagnostic cleanup plan.
 - [`contextual-input-and-island-pause-2026-11-24.md`](contextual-input-and-island-pause-2026-11-24.md) — the contextual binding contract (what each control means per context) and island pause.
+- [`treant-uproot-ground-strikes.md`](treant-uproot-ground-strikes.md) — authored flat-floor prototype and the remaining native ground-targeting contract.
 
 ### Game (`game/`)
 
@@ -88,6 +89,8 @@ links to.
   inhabited-world dialogue and presentation follow-up.
 - [`game/art-dimension.md`](game/art-dimension.md) — visual language and art-direction requirements.
 - [`game/enemy-patterns.md`](game/enemy-patterns.md) — reusable enemy behavior and authored encounter design.
+- [`game/goblin-combat-progression.md`](game/goblin-combat-progression.md) — enemy capabilities, fighter move selection and encounter validation.
+- [`game/goblin-movement-attacks.md`](game/goblin-movement-attacks.md) — movement attack candidates and authored contact clocks.
 - [`game/history-dimension.md`](game/history-dimension.md) — History dimension world concept.
 - [`game/history-dimension-long-range-roadmap.md`](game/history-dimension-long-range-roadmap.md) — longer-term History work, not an execution queue.
 - [`game/history-atlas-report.md`](game/history-atlas-report.md) — dated History coverage and worldbuilding inventory.
@@ -120,9 +123,12 @@ links to.
 
 ### Engine: architecture
 
+- [`engine/implementation-review.md`](engine/implementation-review.md)
+  — current source assessment, completed cuts, remaining action and authoring
+  contracts, and the limits of exported measurements.
 - [`engine/architectural-audit-frontier.md`](engine/architectural-audit-frontier.md)
-  — source-backed audit coverage, the input/life/history and hosted-prediction findings,
-  and ranked questions for the next deep audit; not an execution queue.
+  — source-backed audit coverage and bounded questions for the next review;
+  not an execution queue.
 - [`engine/architecture-reassessment-and-composable-multiplayer.md`](engine/architecture-reassessment-and-composable-multiplayer.md) — cross-document review of optional rollback, peer multiplayer, simulation islands, physical objects and crate-boundary tradeoffs (proposed; not queued).
 - [`engine/architecture.md`](engine/architecture.md) — the owner page: converged
   shape, the rules workspace policies cite, decomposition doctrine, target
@@ -279,9 +285,11 @@ links to.
 - [`engine/platformer-navigation-and-reachability.md`](engine/platformer-navigation-and-reachability.md)
 - [`engine/behavioral-fidelity-and-approximate-navigation.md`](engine/behavioral-fidelity-and-approximate-navigation.md)
 - [`engine/world-geometry-and-spatial-semantics.md`](engine/world-geometry-and-spatial-semantics.md)
-  — deferred trigger.
+  — exact occupied material, navigation coverage and replay publication;
+  broad surface/zone unification remains deferred.
 - [`engine/reusable-authored-world-composition.md`](engine/reusable-authored-world-composition.md)
-  — incubating.
+  — built local construction and mechanisms, placement/reuse follow-up,
+  and explicit door clearance before new solid publication.
 - [`engine/falling-sand.md`](engine/falling-sand.md) — removed; not a work item.
 - [`engine/relativity.md`](engine/relativity.md)
 - [`engine/frame-awareness.md`](engine/frame-awareness.md) — maintainer
@@ -313,6 +321,10 @@ links to.
   intro/loop/ending/layer recipes; static Wolfenstein handoff audit.
 - [`engine/render-animation-and-vfx.md`](engine/render-animation-and-vfx.md) —
   presentation ownership and body-owned drawables.
+- [`engine/contact-driven-hit-presentation.md`](engine/contact-driven-hit-presentation.md)
+  — impact placement and recoil from accepted contacts.
+- [`engine/directional-anatomy-and-chirality.md`](engine/directional-anatomy-and-chirality.md)
+  — part identity across facing changes and view-specific occlusion.
 - [`engine/presentation-order-and-25d-rendering.md`](engine/presentation-order-and-25d-rendering.md)
   Cart interior slots and whole-appearance order; shared samples with
   optional Bevy 3D cards/meshes beside current 2D views.

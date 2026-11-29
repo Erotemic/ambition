@@ -40,32 +40,34 @@ policy.
 
 ## The current state
 
-- **The kernel reports a crush and resolves none.** When the solids that
-  claim a body admit no position on an axis, the sweep returns an
-  `AxisConstraintConflict` (`ambition_platformer2d_core::collision_semantics`):
-  the axis, the two bounds (`min_center > max_center`), the two claiming
-  sources, and `overconstraint()` in pixels. It rides out on
-  `FrameEvents::constraint_conflicts` (`movement/events.rs`), and the
-  kernel keeps the body where no surface accepts it
-  (`movement/collision.rs::resolve_material_axis_repair`). Nothing consumes
-  the events: this was deliberate ([kinematic world
-  objects](kinematic-world-objects.md): "Crush is reported, not resolved").
-- **Platforms never hear back.** `MovingPlatformState::update` advances a
-  platform by its motion law alone and records `last_delta`; riders are
-  carried by it. No law takes a refusal, so nothing can stall.
-- **A portal host moves first and the portal follows**
-  (`portal_world/hosts.rs::refresh_hosted_portal_frames`). Nothing checks
-  material that is part-way through the portal
-  ([driven aperture motion](portals-are-moving-frames.md#driven-aperture-motion-is-admitted-before-the-host-commits)).
-- **A body's size is already a material.** `BodyKinematics::material`
-  (`BodyMaterial`) carries the body's scale and orientation, and every
-  collision reader uses it. A squash along one axis is a change of
-  material scale, not a new shape system.
-- **Mary-O's one-way behaviour** (a moving one-way platform raises the
-  player into a ceiling, and the player falls through the platform) is
-  reported by the maintainer. No test pins it,
-  and its mechanism has not been read; C0 does both before anything
-  changes.
+The original report-only kernel is superseded. Source reviewed at
+`c903d99e8c2e`, 2026-11-29; the receipts below record the implementation runs.
+This review did not rerun them.
+
+- The kernel reports opposing claimants as `AxisConstraintConflict`.
+  [`TickObstructions`](../../../crates/ambition_platformer2d_runtime/src/obstructions.rs)
+  publishes the body results in identity order. `respond_to_obstructions`
+  applies the selected body's compression, damage, destruction or ejection
+  response through native state and the ordinary hit path.
+- [`platforms::obstruction`](../../../crates/ambition_platformer2d_world/src/platforms/obstruction.rs)
+  admits a yielding or limited platform's proposed motion. The platform
+  records its accepted delta, which also supplies rider carry. The default
+  unstoppable path retains its direct advance.
+- [`portal_world::carried`](../../../crates/ambition_platformer2d_runtime/src/portal_world/carried.rs)
+  supplies the carried-material obstruction for the hosted-aperture pilot.
+  Keep the pairwise scope and exit-host limitation stated in C5's receipt.
+- [`Squash`](../../../crates/ambition_platformer2d_core/src/crush.rs) retains
+  rest size and recovery rate. Compression changes `canonical_size`.
+  `BodyMaterial` is a similarity with one uniform scale, so it cannot itself
+  encode an independent squash on one axis.
+- The one-way policy and Mary-O control have kernel witnesses. Ambition's
+  named character/lift policies and squash presentation are installed. C6
+  records the ordinary authored configuration.
+
+These operations do not define whether a new static solid may appear over
+an occupant. [W4](reusable-authored-world-composition.md#w4--admit-a-door-that-would-occupy-a-bodys-space)
+owns the door's requested spatial change. Keep that pre-publication decision
+separate from an accepted moving driver's response.
 
 ## Terms
 
@@ -75,15 +77,15 @@ policy.
 - **Driver:** the claiming source that moved into the body this step.
   The driver is identified by relative motion (which surface closed on the
   body), but that only says *who* pushes; how hard it pushes is its
-  authority, which is not its speed. A conflict between two still
-  surfaces has no driver: the body moved itself into it, which is the
-  body's own motion refusal, not a crush.
-- **Motion authority** (per surface): drive strength (the force its motion
-  law can apply), mass and momentum (what it carries into the contact),
-  and its resistance to being obstructed. A press is slow and strong; a
-  conveyor plank is fast and weak.
-- **Resistance** (per body): its compressibility, durability and failure
-  response, and its mass.
+  authority, which is not its speed. A conflict between two still surfaces
+  has no moving driver. That fact alone does not distinguish a body moving
+  into the gap from a new solid being published over it.
+- **Motion authority** (per surface): the implemented allowed overconstraint
+  depth before its motion stalls, or an explicit unstoppable policy. This
+  is the bounded model below, not a force/mass solver. A slow press can have
+  more authority than a fast plank.
+- **Resistance** (per body): its optional compressibility and failure
+  response. The implemented policy does not model body mass.
 - **Response:** what gives way. One of: the driver stalls (keeps the
   valid part of its move), the body is displaced along a free direction,
   the body compresses, is damaged, is destroyed or is ejected, or the body
@@ -104,10 +106,10 @@ policy.
   supports (`shape_before`) are the drivers. Each motion law gains a
   proposal and an accepted prefix (stage C3); riders are carried by the
   accepted motion, so carry never disagrees with what happened.
-- **Body collision shapes.** A body's material (`BodyMaterial`: scale and
-  orientation) is its collision shape for every reader. Directional squish
-  is a change of material scale along the crush axis, which every reader
-  already honours; flattening is the end of that range.
+- **Body collision shapes.** Directional squish changes the body's
+  `canonical_size`; its material similarity still supplies scale and
+  orientation. `Squash` retains rest size until recovery completes. Keep the
+  shape and reference-frame contract explicit at each reader.
 - **Portal frames.** A solid met through an aperture is a claimant in the
   same axis repair (to be witnessed in C1). A moving portal's host is the
   driver of the constraints met through it, with the host's authority:
@@ -183,8 +185,11 @@ authority reaches the body (stage C5).
 
 ### Policy, at three levels
 
-A small table of data, merged most specific first: body, then surface,
-then game.
+The native policy resolves two independent values. Surface authority uses
+the surface's own value, then its named value, then the game's lift/default
+rule. Body resistance uses the body's own value, then its character's named
+value, then the game default. A body value does not override a surface's
+authority.
 
 ```text
 GameCrushPolicy      default_authority, default_resistance, one_way_yields: bool
@@ -196,8 +201,8 @@ FailureResponse      Damage { per_px, per_tick_cap } | Destroy | Displace | Rigi
 
 - `Yielding` (a cardboard lift, an elevator with a safety stop): the
   driver stalls on any obstruction.
-- Authority is a force and a mass, not a speed: a slow press is
-  `Unstoppable` or a high `Limited`; a fast light plank is `Yielding`.
+- Authority uses the overconstraint model: a slow press can be
+  `Unstoppable` or a high `Limited`; a fast light plank can be `Yielding`.
 - `Limited`: the driver pushes until the overconstraint reaches its
   limit, then stalls.
 - `Unstoppable` (the train, a crusher): the driver keeps its schedule,

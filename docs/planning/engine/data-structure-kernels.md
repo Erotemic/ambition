@@ -1,8 +1,10 @@
 # Shared data-structure kernels
 
-**State:** PLANNED, 2026-11-21. Reviewed production source `b91b29d35935`
-after planning commit `86f40fc63925`. No implementation, build or new timing
-result is claimed. [Execution specialization](execution-specialization-and-work-selection.md)
+**State:** K1/K2 LANDED 2026-11-22; K3 selected scan/index paths from reported
+VM measurements on 2026-11-24. The 2026-11-29 source review at `c903d99e8c2e`
+adds the K3 completion below: choose setup from actual reader demand and
+resolve a threshold that conflicts with its receipt. That review ran no
+new timing probe. [Execution specialization](execution-specialization-and-work-selection.md)
 owns the semantic/reference/production distinction; this page applies it to
 reusable collection operations. [The queue](../queue.md) selects the work.
 
@@ -15,20 +17,20 @@ consumes the same result whichever implementation is selected.
 
 Use existing foundation libraries for the first two families:
 
-- `ambition_geometry::spatial` owns bounds-query algorithms. Extract the
-  private range grid from core `Layered` into this family. Retain the existing
-  bounds tree and add a direct scan under the same operation contracts.
-- Add a generic `unique_lookup` module to `ambition_binding` for lookup over
-  a frozen relation: missing, exactly one row, or ambiguous. Its kernel uses
-  ordinary Rust values and imports no ECS or lifecycle types. Native owners
-  supply their keys and values and interpret the result.
+- `ambition_geometry::spatial` owns bounds-query algorithms, including the
+  extracted `RangeGrid`, the bounds tree and the direct scan. Core `Layered`
+  keeps its overlay and lifetime policy.
+- `ambition_binding::cardinality` owns lookup over a frozen relation: missing,
+  exactly one row, or ambiguous. Its kernel uses ordinary Rust values and
+  imports no ECS or lifecycle types. Native owners supply their keys and
+  values and interpret the result.
 
 `ambition_geometry` already depends on Bevy math/ECS, Parry and serde for its
 other modules; `ambition_binding` depends on `tracing`. Neither is currently
 a dependency-free crate. Their kernels can still be measured without the
 game host. Keep the new module separate from authored `Resolver`/`Bound`:
-their duplicate policy differs. State this additional read-snapshot role in
-the binding crate's module map when implementing it.
+their duplicate policy differs. The binding module has a read-snapshot role;
+it does not replace authored reference binding.
 
 No new catch-all `ambition_utils` or collection replacement layer is selected.
 A separate leaf crate remains a packaging option when a real consumer or
@@ -58,9 +60,9 @@ moving-platform obstruction solver keeps its strict stationary contact rule.
 | --- | --- | --- |
 | [Geometry spatial module](../../../crates/ambition_geometry/src/spatial.rs) | Rebuilt `SpatialTree<T, S>`, nearest bounds, overlap queries and conservative summaries | Scan/tree alternatives with the same query meaning |
 | [Core Layered](../../../crates/ambition_platformer2d_core/src/layered.rs) | Shared immutable base, hidden/added rows, separate lazy current/swept grids | The grid is a query algorithm; the overlay retains storage and visibility ownership |
-| [Script contact sampling](../../../crates/ambition_combat/src/extension/contact/facts.rs) | Material-piece envelopes indexed through `Layered` | Use the range snapshot directly; remove its unused overlay wrapper |
+| [Script contact sampling](../../../crates/ambition_combat/src/extension/contact/facts.rs) | Material-piece envelopes use a direct scan or `RangeGrid`; the unused overlay wrapper is gone | Select setup from candidate count and actual receiver query demand |
 | [Combat target selection](../../../crates/ambition_combat/src/targeting/spatial.rs) | Per-room nearest queries, team/faction summaries and canonical scan fallback | Select scan or tree before unnecessary index preparation |
-| [Object references](../../../crates/ambition_platformer2d_shared_tangle/src/lifecycle/object_refs.rs) and [behavior calls](../../../crates/ambition_platformer2d_runtime/src/object_behaviors.rs) | Both build `BTreeMap<K, Option<Entity>>`; any second key occurrence marks ambiguity | One frozen relation/cardinality reducer, with scan or indexed lookup |
+| [Object references](../../../crates/ambition_platformer2d_shared_tangle/src/lifecycle/object_refs.rs) and [behavior calls](../../../crates/ambition_platformer2d_runtime/src/object_behaviors.rs) | `FrozenLookup` preserves missing, unique and ambiguous rows; behavior calls also select a direct scan | Keep one cardinality contract and measure the selection with its actual readers |
 | [Authored placement lookup](../../../crates/ambition_platformer2d_shared_tangle/src/lifecycle/authored_objects.rs) | Buckets of optional references distinguish absent, unpublished, unique and ambiguous roots | Reuse row cardinality while retaining publication and occurrence checks |
 
 The existing [geometry comparison tests](../../../crates/ambition_geometry/src/spatial/tests.rs)
@@ -113,7 +115,8 @@ from an iterator of bounds. It comes with:
 partitions now hold their envelopes, a `RangeGrid` and the refused list
 directly. The unused `Layered` overlay wrapper is gone. Cell size, the
 large-entry rule and the huge-region fallback are unchanged. No
-representation was chosen by measurement (K3).
+representation was chosen by measurement in this first extraction. K3's later
+selection and its remaining demand correction are below.
 
 ### Exact bounds results and conservative candidates
 
@@ -210,11 +213,12 @@ Migrated customers:
 Each owner keeps its own domain errors and capture timing. Their three
 private reducers are deleted. The kernel's own test checks the index against
 the scan on missing, unique, repeated-identical, conflicting and `None` rows.
-No measurement selects another representation yet (K3).
+K3 later measured the scan/index choice. Its current selector needs the
+bounded correction below.
 
 The shared operation asks how many input rows have a key. Its result is
-`Missing`, `Unique(value)` or `Ambiguous`. This is a proposed kernel result,
-not a replacement for existing domain error enums.
+`Missing`, `Unique(value)` or `Ambiguous`. This kernel result does not replace
+existing domain error enums.
 
 Both object and behavior indexes currently count rows, not distinct values.
 A repeated identical `(key, value)` row is still ambiguous. Preserve this law.
@@ -358,21 +362,89 @@ demand. This plan adds no policy/source checker or test framework.
    string-keyed rows: the index costs 14-68x the scan for one lookup, about
    2x at 16 lookups, and wins from about 64 lookups on 16+ rows.
 
-   Selected:
-   - contact partitions are rebuilt every tick and asked once per
-     recipient, and their recipients are their own samples (q ≈ n), so they
-     build the grid only above 256 pieces (`PIECES_WORTH_A_GRID`);
-   - the behaviour call batch no longer indexes the bindings on a tick with
-     no calls, and scans the captured rows below 16 calls
-     (`CALLS_WORTH_AN_INDEX`);
-   - `Layered` keeps its lazily kept grid: it is the query-only regime, and
-     room geometry is usually past the 64-box crossover.
+   The implementation selected:
+   - contact partitions build the grid above 256 candidate pieces
+     (`PIECES_WORTH_A_GRID`); the assumed q ≈ n relation does not hold for
+     sparse subscribers, as the follow-up below establishes;
+   - the behavior call batch returns on a tick with no calls, and scans below
+     16 calls (`CALLS_WORTH_AN_INDEX`); the selected threshold conflicts with
+     the recorded 16-call cost and needs the same follow-up;
+   - `Layered` keeps its lazy grid across queries. Its query-only lifetime
+     differs from a partition rebuilt for one batch.
 
    The probes were temporary and are not in the tree; these numbers are the
-   record.
+   dated record. They do not establish a universal threshold or a phone result.
 
 Graph search remains with navigation until its arrival-state cost model is
 correct. Active mailbox/deadline structures remain with E3 until freeze,
 active-time and wake semantics are fixed. Standard collections stay appropriate
 where only storage, not a repeated operation, is shared. These limits keep the
 library's concepts small enough to explain and optimize independently.
+
+## K3 follow-up — select setup from actual readers
+
+**Observed at `c903d99e8c2e`, 2026-11-29.** The common query kernels are useful.
+Two consumers choose preparation from an incomplete workload model. Preserve
+the exact query operation while correcting that model.
+
+### Contact candidates and contact readers are different populations
+
+[`queue_body_contacts`](../../../crates/ambition_combat/src/extension/contact/facts.rs)
+first finds bodies with a bound contact selector. It then captures every
+eligible body in their session/room partitions, because an ordinary body can
+touch a subscriber. Only samples with nonempty selector keys and no refusal
+become query recipients. Each recipient asks once for each of its material
+pieces. A receiver with several selector keys still performs one geometry
+read and shares its result with those entries.
+
+`contact_partitions` currently builds a grid whenever candidate material
+exceeds 256 pieces. Its comment assumes those pieces also determine the
+query count. One subscribed body among 1000 ordinary bodies can therefore
+build the large grid for one recipient-piece query. This is a supported
+source composition, not a measured slowdown in a shipped room.
+
+The selected batch already contains the needed facts:
+
+| Work | Count in one session/room partition |
+| --- | --- |
+| Index input, n | All candidate material pieces |
+| Bounds queries, q | Pieces of subscribed recipients with no refusal |
+| Unknown material | Refused samples, retained for incomplete-read results |
+| Wire recipients | Selector keys that receive a computed contact result |
+
+**Decision:** choose optional index setup from n and actual q, including their
+lifetime. Count that demand from the samples already captured. Do not add
+another whole-world scan or remove non-subscribers from the candidate set.
+Use a simple measured policy; this does not need a query optimizer or a new
+container abstraction.
+
+Preserve session/room partitions, exact bounds filtering, canonical body
+order, unknown/refused material, and the existing truncation and incomplete
+results. Index warmth must not change which contacts are returned. A count
+of subscribers alone is insufficient when portal partitioning gives each
+receiver several material pieces.
+
+**Acceptance:** compare the existing direct and indexed operation through
+the contact consumer with one receiver among many candidates, dense receivers,
+and several pieces per receiver. Include setup, queries, filtering, result
+consumption and one changed snapshot. The comparison must preserve results
+before it can establish a cost crossover. Keep existing semantic tests; a
+new framework or source-policy test is not needed.
+
+### Behavior-call setup must agree with its receipt
+
+[`object_behaviors::call`](../../../crates/ambition_platformer2d_runtime/src/object_behaviors.rs)
+returns before capturing bindings when there are no requests. Keep that cut.
+For a nonempty batch it selects `FrozenLookup` at 16 calls and describes 16
+as the measured crossover. The recorded K3 result instead says the index
+costs about twice a scan at 16 lookups and wins from about 64 on 16 or more
+rows.
+
+**Remaining:** reconcile the policy with the actual binding-row and call
+batch workload. Preserve the missing/unique/ambiguous law, captured binding
+lifetime, submission order and refusal behavior. Do not replace 16 with a
+new universal constant solely from this review. Measure a bounded set of
+representative batches, including the interval where the receipt and selector
+differ. Report a negative or negligible result if that is what the consumer
+shows. A scan/index choice remains useful even when the cost does not justify
+further indexing work.

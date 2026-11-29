@@ -67,6 +67,21 @@ Profile-specific queries must be implemented or explicitly unsupported
 before a live consumer uses them. Keep A2 and the selected portal work
 independent of this candidate track.
 
+## New solid publication and occupied space
+
+[W4](reusable-authored-world-composition.md#w4--admit-a-door-that-would-occupy-a-bodys-space)
+plans a close-if-clear operation for the existing mechanism door. Its owner
+admits the requested spatial change before publishing the solid. Collision
+supplies the exact occupied-material query and its supported scope; it does
+not choose whether a door refuses, waits or closes immediately.
+
+Retain the difference between a boundary touch and strict overlap. A broad
+box cannot certify clearance for a rotated or portal-cut body, and an
+unsupported exact query cannot return a false clear. Removing a support
+retains the current support-loss law. Moving a surface retains its accepted
+motion and [crush response](crushing-and-obstruction-response.md). Neither
+operation supplies a sweep for material that appears discontinuously.
+
 ## A2: one contact decision through selection and reaction
 
 The [projectile contact protocol](projectile-contact-protocol.md) is the detailed

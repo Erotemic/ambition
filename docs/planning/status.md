@@ -25,6 +25,14 @@ mechanisms exist only for semantics Bevy does not define: rollback authority,
 deterministic identity, content generations, transactional
 construction/publication, session ownership, and persistence/custody.
 
+The [current implementation review](engine/implementation-review.md) inspects
+`c903d99e8c2e` on 2026-11-29. It preserves the completed action payload,
+input/observation, local construction and base simulation build cuts. Its
+remaining directions complete contextual action selection, authored action
+linkage, actual native outcomes, explicit door clearance, and work selected
+from reader demand. Owners hold acceptance; the queue holds order. This was
+a source and exported-evidence review, not a fresh gameplay or timing run.
+
 ## Converged shapes
 
 These are implemented shapes as of their cited baselines, not irrevocable choices; re-examine the source and maintainer's updated direction before extending them.

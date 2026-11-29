@@ -292,6 +292,9 @@ spell a native fact's key. The runtime names the sender from the emitting
 invocation's subject. A fanout of more than 16, a cross-island subscriber, a
 full mailbox or over-bound data refuses the whole signal before any mailbox
 changes. The sender's terminal result lists each recipient object.
+The capacity receipt covers one selected row per mailbox. Aggregate admission
+when several subscriptions share a mailbox remains
+[open below](#finish-the-world-post-admission-result).
 
 Authored signals require native admission. The owner must check the source,
 session, topic, data shape and byte bound, recipient bound, destination lifetime
@@ -338,9 +341,11 @@ host's cases: a speculative post retracted by a late input, a post held for
 another guest's input whose sender leaves play before it is admitted, a
 recipient that travelled to another room, and a recipient-room rewind across
 the admission tick. Named world values now provide a persistent-state road
-through `world_values.rs`. Their held-operation outcome and replay-stable
-read contract still need the correction in
-[causal world commit](causal-world-commit.md).
+through `world_values.rs`. CW1 corrected their held-operation outcome:
+the owner retains the reply, reports nonterminal Admitted, and returns the
+actual apply/refusal at confirmation. It repeats that decision at the
+writer's recorded replay tick. The remaining world read-cut and admission
+capacity work stays in [causal world commit](causal-world-commit.md).
 
 That plan also brings native shared-item, quest and flag consequences under
 the same boundary. A store's undo log is not proof of causal isolation:
@@ -351,6 +356,77 @@ domain operations and recorded destination admission across authorities.
 Existing deferred native action publishers still need their work ownership
 and traveling-recipient audit. A stable occurrence reference alone does not
 authorize a speculative write into another island.
+
+### Finish the world-post admission result
+
+**Open, source review 2026-11-29 at `c903d99e8c2e`.** The successful crossing
+receipt above does not cover completion under mailbox pressure.
+`world_posts::post_world_signals` reports terminal Applied with code
+`world_signal_held` before confirmation. `Held` retains the signal source
+but no `ActionReply`. At confirmation, `deliver` warns and skips a full
+recipient mailbox, logs only the rows it queued, and discards the ready
+post. No later result tells the caller which admission occurred. The
+single-history path can also report `world_signal_delivered` after this
+drop. These are source-derived paths; this review ran no new witness.
+
+Retain the action reply through confirmation and report held acceptance as
+nonterminal Admitted. The native post owner must decide destination
+admission before it reports terminal success. Use the authored signal's
+intended whole-fanout policy and recipient bound for this first slice:
+admit every selected delivery row or refuse before any mailbox changes.
+State the empty-recipient result. Report the selected recipient occurrences
+and the actual refusal under the same ticket. This commits mailbox
+admission; it does not promise that a handler has completed or that a later
+gameplay action has applied.
+
+The local-signal receipt above does not prove aggregate capacity when
+several subscriptions share one mailbox.
+[`behavior_events::prepare`](../../../crates/ambition_platformer2d_runtime/src/behavior_events.rs)
+requires unique subscription keys, but permits two keys for the same source
+and topic. `admit_signal` checks `room_for` once per route against the
+unchanged mailbox. With one free slot and two such routes, both checks can
+pass. Publication queues the first row, then drops the second; the debug
+assertion detects the partial result after mutation. This is a source-derived
+case, not a run performed by this review.
+
+Group selected delivery rows by mailbox before mutation. Check the combined
+slot demand, distinct evictable settled rows, byte bounds and sequence
+capacity. One free slot or settled row cannot admit two new rows. Then
+publish the complete admitted set. Fix or share this capacity preparation
+at the existing native signal admission owner where both local and confirmed
+world posts need the same operation. Keep their authority and confirmation
+decisions separate. Reusing the current per-route preflight unchanged is
+not proof of whole-fanout admission.
+
+Record the accepted rows and the sender's final decision at their input
+cuts. Replaying a recipient or sender reuses those decisions; it must not
+retry admission against today's mailbox occupancy or subscription set.
+Retain the existing traveling-recipient behavior. Source retirement must
+not retract a confirmed post or revive its caller to deliver a reply.
+Use the source-owned admission-budget rule in
+[causal world commit](causal-world-commit.md#cw2-follow-up--preserve-authority-under-pressure)
+so another room's pending count cannot change the sender's replay result.
+Keep this work in the existing world-post owner and action mailbox.
+
+**First proof:** a loaded callback records Pending after submission; no
+terminal success arrives while its room's post is held. Fill one selected
+mailbox before confirmation. The post then returns refusal, queues no
+partial fanout and does not advance the callback's success continuation.
+Repeat with capacity available and observe one destination admission and
+one terminal result. Also give one nearly full mailbox two subscriptions
+to the same source and topic, under distinct keys. With room for only one
+new row, the complete signal must refuse before it queues or evicts a row.
+Cover the same aggregate check through local signal admission and confirmed
+world-post admission. Rewind sender and recipient across their admission
+cuts while another room changes queue occupancy. Each replay sees the
+recorded decision, without duplicate delivery. Preserve the existing
+sender-retirement and traveling-recipient cases.
+
+The [domain outcome declaration](extension-domain-contracts.md#declare-outcomes-beside-the-native-operation)
+uses world values and this post owner as its first pair. Replace their
+independent code/stage/terminal construction with owner-defined cases that
+also describe the operation to scripts. No remote RPC or generic
+cross-room transaction manager is required.
 
 ## State and notifications
 

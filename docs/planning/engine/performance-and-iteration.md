@@ -90,6 +90,19 @@ The framebuffer/raster scale and visual quality tier can move frame cost
 substantially on weak/software raster targets. This is a target-profile problem,
 not evidence for deleting simulation capabilities.
 
+**Current Android evidence (2026-11-28).** The
+[Pixel 5 comparison](../../../dev/ambition_dev_measurements/summaries/android-side-on-renderer-20261128.md)
+records 2D and side-on 2.5D at Medium. Hall was below 40 FPS in both runs;
+Math Town was above 40 in 2D and below it in side-on. The runs used different
+builds and CPU limits, with one sample per room/mode and different thermal
+states. The reported after-sampling intervals still run simpleperf counters;
+they are not uninstrumented windows. They measure those configurations. They do not isolate renderer
+cost or establish a gain from a particular architecture change. The export
+retains summaries, not the raw profile bundles. RV3 owns the remaining 2D
+preparation dependency of the card renderer; measure that cut after it is
+implemented. Keep the capture's Scout defect and its subsequent reported
+material repair separate from cost attribution.
+
 ### Asset materialization is a demonstrated hitch source
 
 First visible use can be delayed by CPU/GPU materialization even when the asset
@@ -158,15 +171,17 @@ Current source exposes concrete work to remove:
 | Customer | Current cost mechanism | Selected owner |
 | --- | --- | --- |
 | One projectile leg | Source cells built for recipients, then rebuilt for world contact (removed 2026-11-21, E1: one build serves both); root admission can search twice | Portal P2/P4 |
-| Ordinary part animation | Immutable whole-clip predicates and stable track relationships interpreted at frame time | Runtime rigged animation PVS-1/PVS-2 |
+| Ordinary part animation | Prepared clip predicates/bindings and the shared sample are implemented; current work is reader demand, invalidation and remaining renderer-owned preparation | Runtime rigged animation PVS and rendering RV3 |
 | Whole-body image effects | A finishing-only change can redraw unchanged source parts | Runtime rigged animation PVS-3 |
-| One addressed behavior | Entry-by-trigger matching, repeated occurrence-index captures and duplicate/idle mailbox collection | Addressed behavior delivery |
+| Contact and addressed behavior | Scan/index setup is implemented, but contact selection uses candidate count in place of subscriber query demand; the behavior threshold disagrees with its receipt | Data-structure K3 completion |
 | Navigation | Empty-world envelope measured per room graph; repeated reachability; route state drops arrival position needed by cost | Navigation E4 |
 
-These are source-derived mechanisms, not a new performance baseline. Begin
-with sharing successful projectile preparation, compiled clip properties and
-the duplicate collector. Broader preparation, active-journal scheduling and
-navigation route reuse retain their owning correctness and lifetime work.
+These are source-derived mechanisms, not a new performance baseline. Preserve
+the completed E1, PVS and mailbox cuts. The
+[K3 completion](data-structure-kernels.md#k3-follow-up--select-setup-from-actual-readers)
+uses the known subscriber workload before index setup. Broader preparation,
+active-journal scheduling and navigation route reuse retain their owning
+correctness and lifetime work.
 Preserve recent portal filtering, refusal recovery, retained image storage,
 shared admitted metadata and the November 18–20 fixes above.
 
@@ -176,6 +191,22 @@ the claimed work boundary. Cache warmth must not select a different accepted
 simulation result, refusal or delivery time. See the execution contract for
 operational versus high-precision reference comparison. A whole-room or
 whole-population scan hidden in a new preparation step is not a completed cut.
+
+**Action forecast inputs (source candidate, 2026-11-29).**
+[`update_actors`](../../../crates/ambition_platformer2d_actor/src/body/actors/update.rs)
+gathers `MoveAdmissionReads::admission` before `attack_kit_of` can return for
+a non-fighter or a body that has no decision/charge demand. That read counts
+all live `WeaponShot` rows for the body. Native start and attempted fire also
+count shots at their own cuts. This establishes repeated work, not its frame
+cost. First put the existing forecast-demand test before input gathering and
+avoid shot-limit work for an unlimited source where semantics allow it.
+Keep [ACT1](body-action-execution.md#act1-follow-through--resolve-the-request-before-spending)
+ahead of this optimization. If the remaining counted work is material, a
+small derived owner-count view may serve one named observation cut. Do not
+reuse it at later acceptance without accounting for shot birth, retirement,
+ownership change, flush and rollback. Measure visited shot rows and complete
+consumer time in a ranged crowd, with no-decision and no-ranged controls.
+Stop after the demand gate if the shared view has no measured benefit.
 
 ### Selected — independent data-structure measurements
 

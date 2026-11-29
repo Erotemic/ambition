@@ -71,6 +71,69 @@ Do not ship a row with `TBD` as an active callable offer. A missing port is
 unavailable, not a no-op. Optional integration is explicit at module admission;
 required mechanics cannot disappear behind `Option` or an empty resource.
 
+## Link body techniques to installed execution
+
+**Open follow-up, source review 2026-11-29 at `c903d99e8c2e`.** A valid
+module and a valid character row can still name different actions. The
+[project source watcher](../../../game/ambition_app/src/app/source_pairing.rs)
+publishes changed code and content together. That establishes one candidate;
+it does not establish that each required body technique has an executor.
+Keep the completed paired-publication and
+[L2](capability-linking-and-prepared-facets.md#l2--link-one-candidate-across-two-mechanical-owners)
+receipts. Extend their selected-generation link with this missing relation.
+
+Pulse Forge supplies the first counterexample. Its
+[character row](../../../examples/projects/pulse_forge/content/characters.ron)
+puts `Technique("pulse_forge")` on Projectile. Its
+[module](../../../examples/projects/pulse_forge/modules/pulse_forge.rhai)
+selects `pulse_forge` on `technique_use`. Change only that selector to
+`pulse_forge_typo`. The module still has valid code, ports and state. The
+character still supplies the same action to `derive_action_scheme`.
+`resolve_control_slots` routes the edge and clears the ordinary projectile
+verb, but `queue_technique_uses` filters it out because no admitted selector
+matches. The source path has no candidate refusal for this relation. This
+review did not run the edited project.
+
+The existing `prepared::admission_refusals` is useful precedent: it checks
+each authored move effect against `TechniqueSupport`, including nested
+references. It does not check a body's `ActionGate::Technique` bindings.
+`install_module_technique` also concerns move effects, not this control-slot
+route. Do not treat those checks as proof that body actions have execution.
+
+The owning execution route must supply its offer with its implementation.
+For a module, use the selected admitted entry, trigger selector and phase.
+For native behavior, install the offer with the systems that perform it.
+Native routes are required: Sanic's `spin_dash`, MaryO's `run` and form
+change, and possessed boss actions already use technique gates. MaryO's run
+has coordinated readers; a possessed boss reads the press before the gate
+and uses the gate to prevent a second move. Do not require a script selector
+or exactly one system per technique. State the route's input and consume
+point in the offer.
+
+Link required character, equipment and ruleset bindings to these offers in
+the complete selected candidate. Run that link at startup and for code-only,
+content-only and paired edits. An invalid candidate keeps the last good
+generation. Its diagnostic names the authored source, control slot,
+technique and missing selected execution route. An unused module entry is
+not an error. An intentionally optional action needs an explicit optional
+binding; it cannot silently consume a required slot.
+
+Use the same linked action definition for prompts, control admission and
+execution selection. Recheck live body permission, cost and cooldown at
+consumption. Do not cache those mutable facts in the content generation.
+Do not add an independent string allowlist or make the runtime hide broken
+bindings. The migrated route must remove the per-tick scan of all admitted
+entries as its authority for whether an authored action exists.
+
+**First proof:** run Pulse Forge with the valid pair; refuse the selector-only
+rename while the old action still works; accept a matching binding and
+selector rename in one candidate. Cover both startup and development reload.
+Then preserve one native route, including its real read/consume order, with
+no placeholder script. Completion deletes the migrated duplicate support
+check and uses one linked offer for both the prompt and dispatch decision.
+The [current review](implementation-review.md#link-authored-actions-to-their-executors)
+sets this work beside the other implementation priorities.
+
 ## Installed ports
 
 Each port's contract card is in the doc comment of its value type. The full
@@ -183,10 +246,21 @@ counters merely because it submitted an action.
 For work held across a confirmation boundary, **admitted** is a nonterminal
 stage. Retain the request's stable reply identity until the owner performs
 or refuses the operation. A queue entry is not terminal applied success.
-The current world-value adapter reports applied for a held write and can
-later log a compare-and-set refusal without returning it to the caller.
+The world-value owner now does this: `answer` emits nonterminal Admitted,
+`apply_confirmed_writes` returns the actual apply/refusal under the retained
+reply, and `retell_in_replay` repeats that decision at its recorded tick.
+This is the completed
 [CW1](causal-world-commit.md#cw1--prove-the-dependent-reader-case-and-complete-held-outcomes)
-revises that path through the existing ActionReply/ActionStage contract.
+outcome correction. It does not close the world read-cut and admission-budget
+work in that owner plan.
+
+World posts still have the earlier defect. `post_world_signals` reports
+terminal Applied for `world_signal_held`; its held row carries no reply.
+Later, `deliver` warns and drops a row when a recipient mailbox is full.
+The caller cannot distinguish that loss from admitted delivery. The
+[world-post follow-up](addressed-behavior-inbox.md#finish-the-world-post-admission-result)
+owns the correction. Mailbox admission, handler completion and a later
+gameplay action remain distinct results.
 
 Native and portable callers use the same causal domain operation. An
 independently replayed room consumes the committed world revision or
@@ -204,6 +278,39 @@ process failure.
 For the initial binding, validate bounded write sets without copying the entire
 store for each invocation. A reference implementation can use owned values for
 changed records. Later storage optimization must preserve this semantic cut.
+
+### Declare outcomes beside the native operation
+
+`ActionResult` is an open transport: it carries a domain code, stage,
+terminal flag and semantic subjects with optional exact object references.
+Its structural shape does not state which combinations an operation emits.
+`ScriptPortEntry` describes the port's fields, while
+`register_action_domain` currently records cancellation policy only. A
+script author must still find operation-specific outcome meanings in Rust
+or handwritten documentation.
+
+These meanings affect gameplay. Bridge Warden's `counted` callback waits
+for a terminal world-count result before testing the bridge threshold.
+The toll barrier's `spent` callback completes its caller as accepted only
+when the native consumption result has stage Applied. A wrong terminal stage can
+advance either continuation even though the requested work is still held
+or was refused.
+
+Use world-value writes and world posts as the first pair. Each native owner
+declares its own outcome cases, their stage and terminal meaning, subject
+roles, and cancellation policy. The same declaration constructs the native
+result and supplies the operation's discoverable description through the
+existing action registration and script-port metadata. Keep `ActionResult`
+as the shared envelope. Do not add a global enum of every domain result or
+a second descriptive registry.
+
+**Exit:** these two owners no longer assemble independent code/stage/terminal
+triples. The installed operation describes held admission and its terminal
+decision without a Rust source search. A loaded callback waits through Held,
+then branches on the real apply/refusal; the world-post proof also covers a
+full recipient mailbox. The same owner values drive both publication and
+the description, so changing the former changes the latter. No wider
+migration or new trace framework is part of this slice.
 
 ### Example: a paid attack
 

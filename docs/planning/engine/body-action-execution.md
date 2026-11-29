@@ -1,8 +1,12 @@
 # Body action execution: permission, time and recovery
 
-**State:** PLANNED, 2026-11-22. Source audit at
-`34b4ab0b7f4f5a950a52e6031423e76b5e75f6ac`. No build, match, visual
-capture or performance measurement was run for this review.
+**State:** IN PROGRESS. Source reviewed at `c903d99e8c2e`, 2026-11-29.
+ACT1 retains the landed admission, interruption and emission work, but its
+forecast still has a separate contextual selector. The
+[remaining selection work](#act1-follow-through--resolve-the-request-before-spending)
+is current. ACT2 has a native match witness; its stated limits remain below.
+No build, match, visual capture or performance measurement was run in this
+review.
 **Selection:** ACT1/ACT2 are shared correctness work under
 [ARCHITECTURE-COMPOSITION](../queue.md#architecture-composition--link-owned-facts-and-preserve-causal-boundaries).
 ACT3 is a later floor-recovery customer under
@@ -39,28 +43,20 @@ time effects use the same body and move clocks. Smash adds a strong customer
 for optional floor recovery. Neither game needs to inherit the other's
 stocks, percent formula, blast bounds, camera or complete move vocabulary.
 
-## Source evidence
+## Current native cuts
 
-The following are source findings. The proposed tests below have not been run.
+Read the owner at the cut where its answer is used. Earlier defect reports
+are superseded by the receipts below.
 
-| Source and symbol | What the current path establishes |
+| Source and symbol | Current responsibility |
 | --- | --- |
-| [`apply_post_hit_input_gates`](../../../crates/ambition_combat/src/attack_support.rs) | Reaction, guard and landing locks filter a local movement `InputState` |
-| [`trigger_moveset_moves`](../../../crates/ambition_combat/src/moveset/mod.rs) | Ordinary and buffered starts read raw actor control plus selected movement gates, but do not read `BodyCombat` |
-| [Actor integration](../../../crates/ambition_platformer2d_actor/src/body/actors/update.rs), [movement adapter](../../../crates/ambition_platformer2d_actor/src/body/movement.rs) | The adapter filters movement input, then republishes the actor control frame; that frame is not the filtered input |
-| [Combat schedule](../../../crates/ambition_platformer2d_runtime/src/combat_schedule.rs) | Move triggers run before `resolve_aerial_landings` charges landing lag |
-| [Hit reaction](../../../crates/ambition_combat/src/hit_reaction.rs) and [move teardown callers](../../../crates/ambition_combat/src/moveset/mod.rs) | Ordinary hit reaction does not retire the victim's active `MovePlayback`; capture, guard, clank, landing and leaving play have their own teardown paths |
-| [`advance_move_playback`](../../../crates/ambition_combat/src/moveset/mod.rs), [body step](../../../crates/ambition_characters/src/actor/body_step.rs) | Move time uses proper time and room freeze; body hitlag separately stops movement. The move query has no body-hitlag input |
-| [`decay_reaction_timers`](../../../crates/ambition_characters/src/actor/body.rs), [reaction schedule adapter](../../../crates/ambition_platformer2d_actor/src/body/reactions.rs) | Hitstop expires in unscaled step time. The current thaw calculation subtracts that duration from proper time |
-| [Single-room clock policy](../../../crates/ambition_platformer2d_runtime/src/sim_clock/time_control/mod.rs) | A primary driven body's hitstop can stop the world independently of the room's `world_freezes_on_hit` rule |
-| [`tick_knockdown`, `resolve_getup`](../../../crates/ambition_platformer2d_core/src/movement/knockdown.rs) | A tech or getup clears prone/tumble state, grants invulnerability and assigns velocity; it has no separate action duration |
-| [Movement facts](../../../crates/ambition_platformer2d_core/src/movement/facts.rs) | The visible getup kind is present only while `getup_invuln_timer` is positive |
-
-A useful existing visual test has a deliberate limit:
-[`smash_reaction_poses`](../../../game/ambition_app/tests/smash_reaction_poses.rs)
-manually cancels the move and seeds reaction state before it checks the pose.
-It proves routing after that setup. It does not prove that a real strike
-interrupts the move. Preserve the routing test and add the missing crossing.
+| [`body_action_lock_timer`](../../../crates/ambition_combat/src/attack_support.rs) | The movement gate and move trigger share the body's reaction and guard locks |
+| [`MoveAdmission`](../../../crates/ambition_combat/src/moveset/mod.rs) | Resolve candidate affordability and the one-hop fallback without spending; this does not yet resolve the complete contextual request |
+| [`attack_kit_of` and `capture_candidate`](../../../crates/ambition_platformer2d_actor/src/body/actors/update.rs) | Publish the body's move forecast; separate request selection still disagrees with execution in the cases below |
+| [Combat schedule](../../../crates/ambition_platformer2d_runtime/src/combat_schedule.rs) | Settle aerial landings before admitting new moves; advance playback before dispatching its events |
+| [`RangedUse`](../../../crates/ambition_combat/src/moveset/mod.rs) | Keep the emitting use's source, damage override, charge and starting aim after playback ends |
+| [Reaction adapter](../../../crates/ambition_platformer2d_actor/src/body/reactions.rs) | Publish `BodyActionStep` before timers decay so action consumers share the released interval |
+| [Knockdown](../../../crates/ambition_platformer2d_core/src/movement/knockdown.rs) | Progress floor state on action time and keep input leniency on its declared clock; ACT3 owns the separate recovery episode |
 
 ## ACT1 — Accept and interrupt actions at the owning cut
 
@@ -410,83 +406,102 @@ framework or roster-wide test campaign.
 
 ### ACT1 follow-through — resolve the request before spending
 
-**Open residuals from static review of `1bef25200e00`, 2026-11-23.** The
-[implementation review](implementation-review-2026-11-23.md#combat--resolve-the-attempt-and-retain-the-emitted-use)
-gives the production traces. Keep the landed source retention, move identity
-and interruption work. Complete the native boundaries below.
+**Partly complete; remaining source findings at `c903d99e8c2e`, 2026-11-29.**
+The [current implementation review](implementation-review.md#one-resolved-action-for-execution-and-forecast)
+connects this work to the source-phase correction in CLIP3.
 
-**Selection and admission.** `trigger_moveset_moves` and
-`MoveAdmissionReads::admission` compute live-shot room from `ActionSet.ranged`
-before selecting a candidate. `start_move` then resolves its `equips` weapon,
-but spends the refire interval passed from the old body source. The shipped
-Admiral's pistol uses 1.1 seconds and its drawn gun-sword explicitly uses
-0.0 seconds; retaining the gun-sword does not make the pistol's spend correct.
+**Completed boundary corrections (2026-11-23):**
 
-The offer has a second ordering gap. Production checks a cancel window
-against requested move X before choosing an affordable `when_refused` Y.
-`attack_kit_of` chooses Y first and checks that window against Y. A window
-that permits only X can execute Y while the forecast says it is blocked.
+- `MoveEventMessage::ranged` carries `RangedUse`, stamped by the emitter.
+  It keeps the admitted source, `shot_damage`, released charge and starting
+  aim. Dispatch reads those facts from the event, including an event at the
+  move's endpoint. It preserves live input, current muzzle geometry and the
+  order of damage override, worn modifiers and charge scaling.
+- `emission_source(spec, body_ranged)` resolves the move's prospective
+  brandish, else the body's ranged action. Admission asks that candidate's
+  live-shot limit, and `start_move` spends its refire interval. The body's
+  shared refire state and readiness policy remain unchanged.
+- The ordinary attack forecast checks cancellation against the requested
+  move's ID and verb names before treating its affordable fallback as the
+  selected move. The grab forecast now asks affordability too.
 
-Resolve one native attempt with distinct requested binding/cancel names,
-selected move, and selected ranged source. Preserve production ordering:
-contextual permission for the request, then candidate-specific affordability
-and the bounded fallback. Resolve each candidate's prospective brandish
-before its weapon gates. Use the same source for live-shot admission, refire
-spend, forecast frame data and accepted playback. Keep the body's existing
-refire state and policy; no per-weapon cooldown map is implied.
+The recorded temporary catalog probe refused the limited default pistol
+while its shot was live, then admitted the unlimited gun-sword with its own
+0.0 s refire. The probe was removed. The endpoint event and X-only cancel
+were not probed in a live match. Preserve these fixes and this evidence
+limit; the remaining defects are not the earlier missing event payload or
+wrong weapon source.
 
-The offer borrows prepared values and spends nothing. Actual acceptance
-resolves against its current mutable facts before teardown or payment. Do
-not treat a previous offer as permission. Route the touched grab projection
-through this owner too; its separate `capture_candidate` path currently
-bypasses `MoveAdmission`. Remove the projection's independent cancel/fallback
-ordering and candidate-independent weapon Boolean. Do not fix only the
-fallback-ID call while leaving another copy of the selection rule.
+#### Remaining: share contextual selection, not only affordability
 
-**Emission after completion.** A `Ranged` event at `duration_s` is valid.
-`advance_move_playback` emits it, then removes the finished playback before
-the chained dispatcher runs. The event keeps its source and occurrence,
-but dispatch still rereads `shot_damage`, charge fraction and captured start
-aim from the current playback. An occurrence check cannot recover a removed
-value. Stamp those bounded use facts in the ranged event while its emitter
-has them. Keep the order: source plus move damage override, current worn
-modifiers, then charge scaling. Keep live fire input ahead of captured aim,
-and current muzzle/body geometry. Remove the three late playback lookups;
-do not extend playback lifetime or retain a whole actor to serve an event.
+`MoveAdmission::offer` shares the four affordability checks and one-hop
+fallback. The trigger still selects the request in one place while
+`attack_kit_of` and `capture_candidate` reconstruct that selection elsewhere.
+The following current cases show the distinction.
 
-**Delivery:** finish shared selection/admission first; the emitting-use
-payload can land independently. Extend existing native crossings with a
-prospective brandish whose cadence/limit differs from the body source, an
-X-only cancel to affordable fallback Y, and a valid endpoint shot carrying
-damage, charge and captured aim. The reverse Y-only window must still refuse
-the X request. Keep the existing windup-swap and live-modifier controls.
-These are distinct facts at native phases, not one permanent universal action
-object. No new executor, actor compiler or broad test campaign is required.
+| Case | Forecast | Execution |
+| --- | --- | --- |
+| Grab while running | `capture_candidate` receives no running state and calls `move_for_directional_verb` for the standing grab | `trigger_moveset_moves` calls `move_for_flat_verb(GRAB_VERB, grounded, running)` and selects the derived running grab, with its own ID and timing |
+| Unaffordable grab X with affordable fallback Y | The candidate keeps X's ID and frame data; it uses `offer` only to ask whether any move is available | Acceptance selects and starts Y |
+| Two requests select the same fallback Y, but only the later request is cancelable | The kit keeps the first Y before it checks the second request's legality | The later permitted request can start Y |
 
-**Follow-through landed (2026-11-23).**
+Sources: [forecast selection](../../../crates/ambition_platformer2d_actor/src/body/actors/update.rs),
+[request and start selection](../../../crates/ambition_combat/src/moveset/mod.rs),
+and [derived running grab](../../../crates/ambition_entity_catalog/src/smash_capture.rs).
+These are source-supported cases. This review did not run a match or measure
+their effect on AI success.
 
-- *Emission payload.* `MoveEventMessage::ranged` is a `RangedUse`, stamped
-  by the emitter while it holds the playback. It carries the admitted
-  source, the move's `shot_damage`, the charge fraction and the start aim.
-  Dispatch keeps the lowering order and the live fire input, and no longer
-  queries playbacks.
-- *Selection.* `emission_source(spec, body_ranged)` is the one rule: the
-  move's `equips` weapon, else the body's ranged action. `MoveAdmission`
-  now carries the body's source and its live-shot count instead of a
-  precomputed weapon Boolean, so each candidate's weapon gate asks its own
-  source's limit. `start_move` arms refire with the selected source's
-  interval; the shared body refire state and its readiness policy are
-  unchanged.
-- *Forecast.* `attack_kit_of` asks the cancel window about the requested
-  move's id and verb names, as the trigger does, before it applies the
-  affordable fallback. The grab candidate now asks the same admission, and
-  `resolve_owners_ranged_action` uses `emission_source`.
+For the third case, let neutral request X and forward request Z both fall
+back to Y. Let the playing move permit Z but not X. Neutral is enumerated
+first, so the kit stores Y as blocked. Its `move_id` deduplication then drops
+the permitted forward route. Equal selected definitions do not make their
+requested bindings equivalent.
 
-A temporary probe used the real catalog. With a limited default pistol
-whose shot was live, its move was refused, and the move drawing the
-unlimited gun-sword was admitted with the gun-sword's 0.0 s refire. The
-probe was deleted (bug fixes add no test). The endpoint shot and the
-X-only cancel were not probed in a live match.
+The trigger also resolves named chain successors from the current playback;
+the kit does not use that resolver. Include that choice in the extraction
+of the covered request paths. Do not claim a complete offer while leaving
+another interpretation of the same supported request in the forecast.
+
+**Implementation:**
+
+1. Extract the contextual selector beside combat's existing admission.
+   Pass the existing resolved request and the current body/playback facts
+   it needs. Both the trigger and forecast call it. Input capture, buffer
+   lifetime, body mutation and schedule order stay in their current owners.
+2. Keep requested binding/cancel identity separate from the selected
+   prepared move and source. Resolve current eligibility, contextual
+   permission and candidate affordability in production order. Read grab
+   geometry, timing and recovery from the selected move, including fallback.
+3. Use a borrowed result or existing prepared handle. Acceptance reads its
+   current facts again, then commits teardown, costs, turns and start once.
+   A previous forecast neither reserves resources nor authorizes a start.
+4. Resolve each binding's legality before coalescing equal selected moves.
+   Keep a deterministic valid binding for an equivalent execution, or the
+   small set of distinct bindings when the consumer needs them. A blocked
+   route must not hide a permitted route. Do not multiply identical scoring
+   candidates merely because several buttons can select them.
+5. Delete the corresponding forecast-side selection branches. First cover
+   the attack, special and grab requests the kit already publishes, including
+   running stance, one-hop fallback and current-playback continuation.
+   State any remaining unsupported request class at the reader boundary.
+
+Keep this within the native action owner. It needs no persistent offer
+component, generic action registry, global body state, second scheduler or
+snapshot of the whole actor. The current `MoveAdmission` and prepared
+repertoire remain useful parts of the operation.
+
+**Witness:** use the existing attack-kit/trigger crossing. Under unchanged
+facts, the emitted binding must start the offered move with the offered
+frame data. Cover a running grab, a grab fallback with different timing,
+and the blocked-X/permitted-Z/common-Y case. Keep the reverse cancel case.
+Change the resource bank or reaction state after observation and require
+execution to recheck, with no spend caused by the old offer. This is a small
+production-path comparison, not a roster-wide match campaign.
+
+The selected move's authored geometry must also use the same source sample
+as execution. [CLIP3's remaining consumer](../demos/smash-expressive-fighter-poses.md#clip3--preserve-source-motion-under-ruleset-retiming)
+fixes a current seconds-versus-phase mismatch. Keep current mutable
+admission separate from immutable prepared sampling facts.
 
 ### Remove
 

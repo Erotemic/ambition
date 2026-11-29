@@ -555,6 +555,15 @@ publish both at activation and neither at the request; a body built
 afterwards from the admitted cast is the machine; the same candidate with
 its row naming an undeclared action-set preset changes nothing.
 
+**Next relation, source review 2026-11-29:** L2's publication remains done.
+The [required body-action link](extension-domain-contracts.md#link-body-techniques-to-installed-execution)
+joins an authored technique slot to its installed native or module execution
+route. Module validity and character validity alone do not establish that
+link; Pulse Forge's selector-only rename supplies the bounded witness. Use
+the complete selected candidate, including code-only reloads. Preserve native
+read/consume phases and legitimate multiple readers. Do not reopen the
+two-owner publication proof or add another admission registry.
+
 ### L3 — Make one installed service an honest optional contribution
 
 Use cutscene playback as the bounded candidate: it is already omittable, has

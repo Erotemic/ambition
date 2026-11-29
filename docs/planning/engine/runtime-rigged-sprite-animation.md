@@ -568,7 +568,22 @@ Still on the App catalog, deliberately: `populate_boss_encounter_registry`
 (a one-time load), the room transition's cache-invalidation check, music
 preparation without a session, and presentation (`anim_index`).
 
-*Still open:* explicit retiming overrides.
+*Still open:* explicit retiming overrides. Measured 2026-11-29 against the
+published records: of the 231 named rows in `boss_sheets.ron`, 225 copy their
+record row's frame count and duration exactly. The six that differ are all
+the T-rex's: idle 0.14 s against the record's 0.12, charge 0.08 against
+0.076, bite 0.08 against 0.078, roar 0.10 against 0.104, tail swipe 0.08
+against 0.082 and stomp 0.09 against 0.092. Nothing says whether those are
+deliberate or a renderer retime the spec missed. Two facts constrain the
+design:
+- The simulation's cursor (`BossAnimFrame::tick`) reads the catalog's spec,
+  which is never bound to a record. Only the renderer binds one, and it plays
+  the spec's durations too.
+- The catalog is assembled at fragment registration, with no sprite records.
+  Sourcing timing from records therefore needs a preparation step that holds
+  both, such as the session freeze that now builds `ActiveSessionBosses`
+  (the provider holds the sprite content there), and an explicit override
+  marker for rows that keep their own timing.
 The source-to-native association belongs at content preparation, including
 headless mechanical preparation. The renderer consumes its visual projection.
 No renderer or gameplay run was made for this audit.

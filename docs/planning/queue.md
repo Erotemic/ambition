@@ -1536,9 +1536,6 @@ at 2 h after 1155 tests; fixed the same day):**
     in `the_noodly_temple` enough that its sanctum fight was lost, so the
     helper is unchanged. Open: a slow final approach by taps does not
     arrive.
-- `the_old_watch_gives_scout_room_to_see_the_treant_before_it_attacks`
-  ("the roots can hit Scout if they stand still") fails at HEAD as well;
-  not yet diagnosed.
 - Three talk tests read choices the dialogue pass `845a32f8d` reworded
   (Bess, Ollie Lumen, the void curator); they now read the new lines. No
   other test names a choice that pass removed.

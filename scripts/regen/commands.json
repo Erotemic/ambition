@@ -33,6 +33,23 @@
       "build": "No Cargo build. Each producer uses its separate Python environment.",
       "status": "active",
       "cwd": "repository root"
+    },
+    {
+      "id": "music_provenance",
+      "title": "Check or write each music score's created and composed records",
+      "owner": "scripts/regen",
+      "command": "python3 scripts/regen/music_provenance.py --check",
+      "help": "python3 scripts/regen/music_provenance.py --help",
+      "requires": [
+        "scripts/regen/music_provenance.py"
+      ],
+      "docs": "scripts/regen/README.md",
+      "inputs": "The music renderer's active scores and their Git history (through the design history store when present).",
+      "outputs": "The created: and composed: lines of each score.",
+      "mutation": "--check writes nothing. --fill and --stamp edit score files; no render, no publication.",
+      "build": "No Cargo build. Uses the system Python with PyYAML.",
+      "status": "active",
+      "cwd": "repository root"
     }
   ]
 }

@@ -137,6 +137,7 @@ producer or freshness failure makes setup fail.
 | `sprites.sh` | the sprite suite and shared atlases | the long one |
 | `quality_variants.sh` | reduced-resolution tiers of the above | `--sprites-only`, `--backgrounds-only`, `--tier`, `--target`, `--force` |
 | `music.sh` | in-game music cues | checks its submodules out at their pins and builds its venv itself; `--setup` does only that. See [music from a fresh clone](../../docs/tools/generated-audio-tools.md#music-from-a-fresh-clone) |
+| `music_provenance.py` | each music score's `created:` and `composed:` lines | `--check`, `--fill` (from Git), `--stamp <cue> --by <model> [--recomposed]`; renders nothing. See [score records](../../tools/ambition_music_renderer/docs/musicir_v3.md#score-records-created-and-composed) |
 | `sfx.sh` | SFX cues and the packed `.sfxbank` | needs the SFX renderer submodule; downloads the public samples that are absent |
 | `source_navigation.sh` | the generated `.agent/` navigation index | not content; regenerates agent aids |
 

@@ -142,7 +142,15 @@ def _score_summary(path: Path) -> dict:
             "meter": f"{meter.get('beats_per_bar')}/{meter.get('beat_unit')}" if isinstance(meter, dict) else meter if isinstance(meter, str) else None,
             "sections": [str(n) for n in names if n], "form": data.get("form") if isinstance(data.get("form"), str) else None,
             "form_sections": form,
-            "one_shot": bool(data.get("one_shot")), "instruments": instruments}
+            "one_shot": bool(data.get("one_shot")), "instruments": instruments,
+            "created": _score_record(data.get("created")), "composed": _score_record(data.get("composed"))}
+
+
+def _score_record(value) -> dict | None:
+    """A score's `created:` or `composed:` line (the music renderer's `dev/score_record.py`)."""
+    if not isinstance(value, dict) or not value.get("at"):
+        return None
+    return {key: str(value.get(key) or "") for key in ("at", "by", "basis", "commit")}
 
 
 def _music_review(path: Path) -> dict:
@@ -233,6 +241,16 @@ def _track(ctx, tid, display, logical: str, folder, scores: Path, tool: Path, *,
             item["tags"] += sorted({"general-midi" if source.startswith(("General", "drum")) else source.split(" ")[0] for source in sources})
         except (OSError, ValueError, yaml.YAMLError) as error:
             item["reasons"].append(f"The score does not read: {error}")
+    # The score's own records outrank Git: they hold where its history is not
+    # at hand. Git still says when it last changed.
+    created = (item.get("score") or {}).get("created")
+    composed = (item.get("score") or {}).get("composed")
+    if created:
+        item.update(added_at=created["at"], added_exact=True, added_by=created["by"])
+    composition = history.get("composition") or {}
+    item["composed_at"] = composed["at"] if composed else composition.get("date")
+    item["composed_by"] = composed["by"] if composed else composition.get("who")
+    item["composed_recorded"] = bool(composed)
     if audio.is_file():
         item["files"].append(_file(repo, out, audio))
         item["media"] = {"type": "audio", "href": os.path.relpath(audio, out)}

@@ -323,3 +323,18 @@ def test_music_without_git_history_still_indexes_with_unknown_added_dates(tmp_pa
     result = kinds.collect(tmp_path, out, HashCache(out / "hashes.json"), pack=pack, log=lambda _m: None)
     assert result["items"]["music:theme"]["added_at"] is None
     assert result["items"]["music:theme"]["score"]["title"] == "Main Theme"
+
+
+def test_a_scores_own_records_date_it_without_git_history(tmp_path):
+    pack = game(tmp_path)
+    theme = tmp_path / "tools/music_tool/scores/active/theme.music.yaml"
+    text = theme.read_text()
+    assert "\ntitle: Main Theme\n" in text, "the premise: the fixture score's title line"
+    theme.write_text(text.replace("\ntitle: Main Theme\n", "\ntitle: Main Theme\n"
+        "created: {at: '2025-01-02T03:04:05+00:00', by: 'GPT-5.6', basis: unsigned, commit: 'ambition@abc'}\n"
+        "composed: {at: '2025-06-07T08:09:10+00:00', by: 'Claude Opus 5.5', basis: declared, commit: 'm@def'}\n", 1))
+    out = tmp_path / "out"
+    item = kinds.collect(tmp_path, out, HashCache(out / "hashes.json"), pack=pack, log=lambda _m: None)["items"]["music:theme"]
+    assert (item["added_at"], item["added_by"], item["added_exact"]) == ("2025-01-02T03:04:05+00:00", "GPT-5.6", True)
+    assert (item["composed_at"], item["composed_by"], item["composed_recorded"]) == ("2025-06-07T08:09:10+00:00", "Claude Opus 5.5", True)
+    assert item["changed_at"] is None  # recent changes stay Git's to say

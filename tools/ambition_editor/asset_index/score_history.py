@@ -21,6 +21,13 @@ in with the epoch-1 import reads "added before 2026-09-06".
 
 A score is identified by its file name (``<cue>.music.yaml``) inside each
 segment, because the scores moved between directories across the segments.
+A commit that adds ``archive/<cue>_vN.music.yaml`` keeps an old version
+beside a rework: it is the cue's ``recomposed`` change, the composition the
+score is now (``dev/score_record.py`` in the music renderer). So is a
+commit whose subject starts "Recompose", "Rework", "Rewrite", "Remaster" or
+"Reimagine" for the one or two scores it revises (a rework that kept no
+old version).
+
 Inside ``R0`` and ``R1`` a rename that changes the cue id is followed: the
 new id takes the old id's history (an experiment that became the song). A
 rename into an archive, or to ``<cue>_vN``, keeps an old version and leaves
@@ -53,6 +60,14 @@ STORE_SEGMENTS = (
 #: the import's own subject ("Initial import of ambition music renderer").
 _IMPORT = re.compile(r"^Git-Epoch-Predecessor:|^initial import\b", re.IGNORECASE | re.MULTILINE)
 _FORMAT = "%x1e%H%x1f%P%x1f%aI%x1f%an%x1f%s%x1f%b%x1d"
+
+
+#: An archived old version of a cue: ``.../archive/<cue>_vN.music.yaml``.
+_VERSION = re.compile(r"/archive/(?:.*/)?([a-z0-9_]+?)_v\d+" + re.escape(SUFFIX) + "$")
+
+
+#: A commit subject that names a rework, not a tweak.
+_REWORK = re.compile(r"(?:music:\s*)?(?:recompose|rework|rewrite|remaster|reimagine)\b", re.IGNORECASE)
 
 
 def _archived(old_cue: str, new_path: str) -> bool:
@@ -201,6 +216,17 @@ def collect(repo: Path, tool: Path) -> dict[str, dict]:
                         touched[cue] = "added" if not any(e["kind"] in {"added", "import"} for e in history.get(cue, [])) else "revised"
                 else:
                     touched.setdefault(cue, "revised")
+            # A rework keeps the old version as `archive/<cue>_vN`: the commit
+            # that archives it is the new composition's.
+            if not commit["root"]:
+                for status, _, new in commit["changes"]:
+                    found = _VERSION.search("/" + (new or "")) if status in "ACR" else None
+                    if found:
+                        touched[found.group(1)] = "recomposed"
+                # A rework that kept no old version says so in its subject.
+                revised = [cue for cue, kind in touched.items() if kind == "revised"]
+                if _REWORK.match(commit["subject"]) and len(revised) <= 2:
+                    touched.update({cue: "recomposed" for cue in revised})
             for cue, kind in touched.items():
                 # An import or a move copies a score: it names no author.
                 model, basis = who(commit) if kind not in {"import", "moved", "archived", "removed"} else ("", "")
@@ -218,11 +244,15 @@ def collect(repo: Path, tool: Path) -> dict[str, dict]:
                 if origin_seen and row["kind"] == "added":
                     row["kind"] = "revised"
                 origin_seen = True
-        made = [r for r in rows if r["kind"] in {"added", "revised", "renamed"}]
+        made = [r for r in rows if r["kind"] in {"added", "revised", "renamed", "recomposed"}]
         # The segments are read oldest first: an import here means the
         # segment it copies is not in the store.
         origin = next((r for r in rows if r["kind"] in {"added", "import"}), None)
-        out[cue] = {"history": [{k: v for k, v in row.items() if k != "seq"} for row in rows],
+        # The composition the score is now: its newest rework, or its creation.
+        composed = next((r for r in reversed(rows) if r["kind"] == "recomposed"), origin)
+        clean = lambda row: {k: v for k, v in row.items() if k != "seq"} if row else None  # noqa: E731
+        out[cue] = {"history": [clean(row) for row in rows],
+                    "origin": clean(origin), "composition": clean(composed),
                     "added_at": origin["date"] if origin else None,
                     "added_exact": bool(origin and origin["kind"] == "added"),
                     "added_by": origin["who"] if origin and origin["kind"] == "added" else None,

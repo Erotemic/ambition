@@ -1119,11 +1119,13 @@ shared value preparation are sufficient until source proves otherwise.
    both outputs filter texels on the visible side of the same capture.
    The card renderer uses the shared portal material and mesh. The
    window, rim, and exit pieces keep their paint order.
-   A new portal capture target waits for the 2D draws queued for its view.
-   The portal frame stays visible while the target has no picture. A
-   Medium cold-start capture in Portal Lab shows the far rim and ledge
-   in the first picture in side-on and oblique 2.5D. The warm 2D capture
-   shows its picture on the opening frame.
+   A new portal target waits for its mesh and material assets. The portal
+   rim stays visible during that wait. When the assets are ready, the
+   first capture pass finishes the queued 2D pipelines for its picture.
+   Medium Portal Lab captures show the far side and Scout's feet at tick
+   73 in 2D, side-on, and oblique views. In one llvmpipe run, that side-on
+   frame took 98 ms after the change and 62 ms when it drew the rim alone.
+   Later captures can reuse the compiled pipelines.
 
    Text cards use Bevy's layout for the current frame. The plane camera
    supplies the target scale and room mask, including when a card output

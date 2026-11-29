@@ -66,13 +66,12 @@ fn defer_first_captures(
     pending: Res<PendingMeshMaterial2dQueues>,
     instances: Res<RenderMesh2dInstances>,
     meshes: Res<RenderAssets<RenderMesh>>,
-    pipelines: Res<PipelineCache>,
+    mut pipelines: ResMut<PipelineCache>,
 ) {
     if captures.ready.len() == captures.targets.len() {
         return;
     }
     let FirstCaptures { targets, ready } = &mut *captures;
-    let is_compiled = |id| pipelines.get_render_pipeline(id).is_some();
     // Leave the view in the prepare and queue passes. Its private target
     // stays untouched until the draw passes can fill it.
     cameras.0.retain(|camera| {
@@ -94,17 +93,35 @@ fn defer_first_captures(
             })
         });
         if target.is_none() || materials_pending || !meshes_ready {
+            bevy::log::trace!(
+                target: "ambition_portal::first_capture",
+                ?main, ?image, target_ready = target.is_some(), materials_pending, meshes_ready,
+                "wait for the capture assets"
+            );
             return false;
         }
 
+        // A side-on view can reach its first 2D capture with cold pipelines.
+        // Finish only the pipelines for this picture once its assets are ready.
+        let mut draw_ready = |id| {
+            if pipelines.get_render_pipeline(id).is_none() {
+                pipelines.block_on_render_pipeline(id);
+            }
+            pipelines.get_render_pipeline(id).is_some()
+        };
         let prepared = opaque.get(key)
-            .is_some_and(|phase| bins_ready(phase, |bin| bin.pipeline, is_compiled))
+            .is_some_and(|phase| bins_ready(phase, |bin| bin.pipeline, &mut draw_ready))
             && masked.get(key)
-                .is_some_and(|phase| bins_ready(phase, |bin| bin.pipeline, is_compiled))
+                .is_some_and(|phase| bins_ready(phase, |bin| bin.pipeline, &mut draw_ready))
             && transparent.get(key)
-                .is_some_and(|phase| phase.items.values().all(|draw| is_compiled(draw.pipeline)));
+                .is_some_and(|phase| phase.items.values().all(|draw| draw_ready(draw.pipeline)));
         if prepared {
             ready.insert(*main, image);
+        } else {
+            bevy::log::trace!(
+                target: "ambition_portal::first_capture",
+                ?main, ?image, "wait for the capture pipelines"
+            );
         }
         prepared
     });
@@ -113,11 +130,11 @@ fn defer_first_captures(
 fn bins_ready<Item: BinnedPhaseItem>(
     phase: &BinnedRenderPhase<Item>,
     pipeline: impl Fn(&Item::BinKey) -> CachedRenderPipelineId,
-    is_compiled: impl Fn(CachedRenderPipelineId) -> bool,
+    mut draw_ready: impl FnMut(CachedRenderPipelineId) -> bool,
 ) -> bool {
     // Bevy's 2D queues use individual draws or batches.
     phase.batchable_meshes.keys()
         .chain(phase.unbatchable_meshes.keys())
         .chain(phase.non_mesh_items.keys())
-        .all(|(_, bin)| is_compiled(pipeline(bin)))
+        .all(|(_, bin)| draw_ready(pipeline(bin)))
 }

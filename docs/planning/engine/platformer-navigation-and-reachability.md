@@ -435,7 +435,16 @@ repair a flight occupancy map that omitted a native solid family.
 Both were probes, deleted after.
 - Still open: `chain_walks` still accepts `filled` as support. Removing it
   needs the bounded demand policy that replaces it, so filled hills keep
-  their flats.
+  their flats. Measured 2026-11-29 over the 406 shipped rooms (a probe in
+  `chain_walks` during `nav_graph_census`, deleted after):
+  - 68 flats are navigable only because their chain is `filled`, for
+    example Hobford's `road_grade_0`/`_1`, the mounds, ramps and
+    `summit_path`;
+  - 112 stationary Ground flats with nothing beneath are excluded today,
+    for example `keep`, `viewing_walk`, `star` and `sanic_floor`. The
+    body stands on both kinds natively.
+  The policy must admit both kinds by a navigation rule that does not
+  read fill, then bound the work.
 The ordinary box paths are unchanged. The errand, dog and route-over-rooms
 app tests pass (19). The two censuses are ignored measurements. Run with
 `--ignored` after the change:

@@ -72,7 +72,7 @@ pub use behavior::{BossBehaviorProfileExt, BossProfileRegistry, LimbMotion, Limb
 #[cfg(any(test, feature = "test-support"))]
 pub use catalog::{ambition_encounter_sources, ambition_test_fragment, test_boss_catalog};
 pub use catalog::{
-    BossArtKeys, BossBirthKit, BossCatalog, BossCatalogAppExt, BossCatalogAssemblyError,
+    BossArtKeys, BossBirthKit, BossCatalog, BossSheets, BossCatalogAppExt, BossCatalogAssemblyError,
     BossCatalogFragment, BossCatalogRegistry, boss_image_of_character,
 };
 #[cfg(any(test, feature = "test-support"))]

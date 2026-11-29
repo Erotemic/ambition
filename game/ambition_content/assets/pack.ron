@@ -128,6 +128,7 @@
         // The prop sheets its rooms name.
         (path: "data/prop_sheets.ron", schema: "prop_sheets", version: 1),
         (path: "data/boss_art_keys.ron", schema: "boss_art_keys", version: 1),
+        (path: "data/boss_sheets.ron", schema: "boss_sheets", version: 1),
         // How a platform drawn as a prop sheet is laid on its platform.
         (path: "data/platform_looks.ron", schema: "platform_looks", version: 1),
         // Its worlds: the room play starts in, and each world file.
@@ -185,6 +186,8 @@
         (path: "data/npc_lives.ron", schema: "npc_lives", version: 1),
         // Its areas: the card shown on entering each, and the rooms it holds.
         (path: "data/area_cards.ron", schema: "area_cards", version: 1),
+        // Its startup card: the gifts the robot hands the Director.
+        (path: "data/vanity_gifts.ron", schema: "vanity_gifts", version: 1),
         // Nine difficulty rungs.  authored since 2026-07 and read by NOTHING until
         // this line: the engine floor (`for_level`) was consulted instead, so every
         // rung scored moves with the level-9 weight set.

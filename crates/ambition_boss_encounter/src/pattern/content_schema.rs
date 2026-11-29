@@ -74,6 +74,18 @@ pub fn boss_art_keys_schema() -> SchemaRegistration {
     )
 }
 
+/// The authored FILE kind: each boss sheet's layout, keyed by boss
+/// (`data/boss_sheets.ron`).
+pub const BOSS_SHEETS_SCHEMA: &str = "boss_sheets";
+
+/// The boss sheet layouts the boss catalog reads.
+pub fn boss_sheets_schema() -> SchemaRegistration {
+    ambition_content_pack::rules_schema::<crate::BossSheets>(
+        BOSS_SHEETS_SCHEMA, 1, BOSS_PATTERN_CAPABILITY,
+        "Boss sheet layouts: each role's row, frames and timing.", |_| Vec::new(),
+    )
+}
+
 // ── one boss encounter ───────────────────────────────────────────────────────
 
 /// One encounter file; there are several, and this family is what the

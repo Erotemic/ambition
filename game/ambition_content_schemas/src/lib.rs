@@ -15,6 +15,7 @@ pub mod gate_network;
 pub mod npc_lives;
 pub mod rules;
 pub mod text;
+pub mod vanity_gifts;
 pub mod yarn_dialogue;
 
 use ambition_content_pack::SchemaRegistration;
@@ -33,6 +34,7 @@ pub fn ambition_schemas() -> Vec<SchemaRegistration> {
         gate_directory::gate_directory_schema(),
         gate_network::gate_network_schema(),
         npc_lives::npc_lives_schema(),
+        vanity_gifts::vanity_gifts_schema(),
         yarn_dialogue::yarn_dialogue_schema(),
     ]
 }

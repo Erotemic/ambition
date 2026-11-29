@@ -426,14 +426,15 @@ fn participates(domain: &str) -> bool {
 /// request time against world state (the other providers' fragments in
 /// `BossCatalogRegistry`), so [`PendingGeneration`] carries the candidate
 /// catalog and the preparation freezes it (`PendingGenerationInputs::bosses`).
-/// The art keys (which sheet draws each boss, which rows each move claims) are
-/// part of the same fragment (`bosses::boss_catalog_fragment_from`), so they
-/// reload with it. The seed library and the validator bands are not in the
+/// The art keys (which sheet draws each boss, which rows each move claims) and
+/// the sheet layouts are part of the same fragment
+/// (`bosses::boss_catalog_fragment_from`), so they reload with it. The seed library and the validator bands are not in the
 /// catalog; they reload as pack-derived families.
 const BOSS_DOMAINS: &[&str] = &[
     ambition_boss_encounter::pattern::content_schema::BOSS_PROFILES_SCHEMA,
     ambition_boss_encounter::pattern::content_schema::BOSS_ENCOUNTER_SCHEMA,
     ambition_boss_encounter::pattern::content_schema::BOSS_ART_KEYS_SCHEMA,
+    ambition_boss_encounter::pattern::content_schema::BOSS_SHEETS_SCHEMA,
 ];
 
 /// The domains of the audio registries. Admitted at request time against the
@@ -818,6 +819,10 @@ const PACK_DERIVED_FAMILIES: &[PackDerivedFamily] = &[
         publish: crate::area_cards::publish,
     },
     PackDerivedFamily {
+        domain: ambition_content_schemas::vanity_gifts::VANITY_GIFTS_SCHEMA,
+        publish: publish_nothing_the_vanity_card_reads_at_spawn,
+    },
+    PackDerivedFamily {
         domain: ambition_projectiles::content_schema::MOTION_TECHNIQUES_SCHEMA,
         publish: publish_motion_techniques,
     },
@@ -868,6 +873,15 @@ fn publish_nothing_a_running_game_reads(
 ) {
 }
 
+
+/// The startup card's gifts publish nothing at the commit: the card reads
+/// them from the selected pack each time it spawns, so the next start draws
+/// the candidate's gifts.
+fn publish_nothing_the_vanity_card_reads_at_spawn(
+    _world: &mut bevy::ecs::world::World,
+    _pack: &ambition_content_pack::PreparedContentPack,
+) {
+}
 
 /// Ambition's launcher row and preparation label, restated from the
 /// candidate's text: the launcher draws its rows from the experience registry,

@@ -1,6 +1,8 @@
 //! Startup comic that plays the published character poses on a UI stage.
 
-use std::{collections::hash_map::RandomState, hash::BuildHasher, sync::LazyLock, time::Duration};
+use std::{collections::hash_map::RandomState, hash::BuildHasher, time::Duration};
+
+use ambition_content_schemas::vanity_gifts::{lowered_vanity_gifts, VanityGift};
 
 use ambition_platformer2d::game_shell::{
     ActiveShellSequence, FrontendOwnedEntity, FrontendPresentationKind, ShellSegmentScopedEntity,
@@ -52,25 +54,9 @@ fn card_is_active(active: Res<ActiveShellSequence>) -> bool {
         .is_some_and(|(_, _, kind)| kind.as_str() == MADE_THIS_MEME_CARD_SEGMENT_KIND)
 }
 
-#[derive(serde::Deserialize)]
-struct GiftArt {
-    path: String,
-    size: [f32; 2],
-    offer_grip: [f32; 2],
-    receive_grip: [f32; 2],
-}
-
-static GIFTS: LazyLock<Vec<GiftArt>> = LazyLock::new(|| {
-    let gifts: Vec<_> = ron::from_str(include_str!("../../assets/data/vanity_gifts.ron"))
-        .expect("Read the vanity card gifts");
-    assert!(!gifts.is_empty(), "The vanity card needs a gift");
-    gifts
-});
-
-impl GiftArt {
-    fn center_at(&self, hand: Vec2, grip: [f32; 2], rotation: Rot2) -> Vec2 {
-        hand - rotation * (Vec2::from(grip) * Vec2::from(self.size))
-    }
+/// Where `gift`'s center is when `hand` holds it at `grip`.
+fn gift_center_at(gift: &VanityGift, hand: Vec2, grip: [f32; 2], rotation: Rot2) -> Vec2 {
+    hand - rotation * (Vec2::from(grip) * Vec2::from(gift.size))
 }
 
 struct CardActor {
@@ -210,7 +196,7 @@ struct VanityCardRoot {
     robot: CardActor,
     director: CardActor,
     gift: Entity,
-    gift_art: &'static GiftArt,
+    gift_art: VanityGift,
     bubble: Entity,
     bubble_text: Entity,
     bubble_tail: Entity,
@@ -232,6 +218,7 @@ fn spawn_vanity_card(
     assets: Res<AssetServer>,
     content: Option<Res<SpriteContent>>,
     fonts: Option<Res<UiFonts>>,
+    pack: Option<Res<crate::pack::SelectedContentPack>>,
 ) {
     if !roots.is_empty() {
         return;
@@ -252,13 +239,18 @@ fn spawn_vanity_card(
     let mut robot = CardActor::new(robot, content, &assets, 2.00);
     let mut director = CardActor::new(director, content, &assets, 1.94);
 
-    let choice = RandomState::new().hash_one(activation_id.0) % GIFTS.len() as u64;
-    let gift_art = &GIFTS[choice as usize];
+    // Read at the spawn, so a reloaded pack's gifts are the next start's.
+    let Some(gifts) = pack.as_deref().and_then(|pack| lowered_vanity_gifts(pack.get())).filter(|gifts| !gifts.is_empty()) else {
+        bevy::log::warn_once!("The selected pack states no vanity_gifts; the vanity card is not drawn.");
+        return;
+    };
+    let choice = RandomState::new().hash_one(activation_id.0) % gifts.len() as u64;
+    let gift_art = gifts[choice as usize].clone();
     let gift_image = load_sheet_image(
         Some(content),
         &assets,
         "vanity-card",
-        gift_art.path.as_str(),
+        gift_art.path.clone(),
     );
 
     let root = commands
@@ -553,13 +545,15 @@ fn animate_vanity_card(
 
         let transfer = ease(t, TAKE, RELEASE);
         let rotation = Rot2::radians(-0.08 + 0.16 * transfer);
-        let art = root.gift_art;
-        let from = art.center_at(
+        let art = &root.gift_art;
+        let from = gift_center_at(
+            art,
             root.robot.palm(Vec2::new(1.23, 2.01)),
             art.offer_grip,
             rotation,
         );
-        let to = art.center_at(
+        let to = gift_center_at(
+            art,
             root.director.palm(Vec2::new(-1.51, 5.0)),
             art.receive_grip,
             rotation,

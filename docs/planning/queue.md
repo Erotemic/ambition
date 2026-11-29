@@ -1320,6 +1320,28 @@ frames after the save; the test runs in about 35 s with no Cargo build of the
 content. Still refused in Ambition's pack: `world_manifest`, which the LDtk
 world reload owns.
 
+**Boss sheets restated (2026-11-29):** `data/boss_sheets.ron` (each boss
+sheet's rows, frames and timing) was read from disk when the boss fragment was
+built and was not a pack source. A save that changed only that file left the
+pack fingerprint where it was, so nothing reloaded until the next restart; the
+exported source tree had no such file to watch. It is a pack source now
+(`boss_sheets` schema, `BOSS_SHEETS_SCHEMA`, lowered as `BossSheets`), the
+fragment reads the lowered sheets (`from_lowered_with_characters`), and it is
+in `BOSS_DOMAINS`. Probe (deleted after): mockingbird's rest row 0.11 s →
+0.2 s in the watched sources was frozen into the session 22 frames after the
+save; with the change stashed, the file was not in the exported sources.
+
+**Vanity gifts in the pack (2026-11-29):** the startup card's gifts
+(`data/vanity_gifts.ron`: each image, its size and both grips) were compiled
+into the binary with `include_str!`, so changing one needed a Cargo build.
+They are a pack source now (`vanity_gifts` schema, Ambition's capability,
+which refuses an empty list, a non-positive size or a non-number grip). The
+card reads them from the selected pack each time it spawns, so the reload
+family publishes nothing (`publish_nothing_the_vanity_card_reads_at_spawn`).
+Probe (deleted after): a gift's width edited in an exported root, 72 → 90,
+was requested, activated and read back from the App's selection (about 39 s
+with no Cargo build of the content).
+
 **Starting character restated (2026-11-20):** `ambition_rules.starting_character`
 reached the candidate catalog on a reload, but the provider's authored default
 (`PlatformerAuthoredCatalogRegistry`), which `prepare_platformer_content`
@@ -1976,8 +1998,9 @@ Sanic's three acts reload in their running sessions. See the
 measured. A 128 KiB module stack, instance reuse from the starting image and
 the guest's module table built into that image (`amb_prepare`) took a
 sentry call from about 89 to 28 µs (2026-11-28; native is 0.8 µs, Rhai
-10.6 µs). What remains is the image restore (6.4 µs for 4 pages) and the
-sentry's own guest work. I6's native arm is measured and not shipped; I7's
+10.6 µs). Since 2026-11-29 the restore copies back only the 4 KiB chunks a
+call changed (a call is 27.4–27.7 µs). What remains is the restore's read of
+every page to find them, and the sentry's own guest work. I6's native arm is measured and not shipped; I7's
 cancellation was measured with no defect; I5's `Checkpoint` eligibility
 waits for a module that declares it.
 

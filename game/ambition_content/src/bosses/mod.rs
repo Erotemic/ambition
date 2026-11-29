@@ -45,13 +45,6 @@ pub use gnu_ton::gate_gnu_ton_arena_ladder;
 /// `boss_profiles.ron`: the roster, the patterns and their timings.
 pub const BOSS_PROFILES_SOURCE_PATH: &str = "data/boss_profiles.ron";
 
-/// The boss sheet definitions read by the catalog.
-pub const BOSS_SHEETS_SOURCE_PATH: &str = "data/boss_sheets.ron";
-#[cfg(feature = "static_content")]
-const BOSS_SHEETS_RON_STATIC: Option<&'static str> = Some(include_str!("../../assets/data/boss_sheets.ron"));
-#[cfg(not(feature = "static_content"))]
-const BOSS_SHEETS_RON_STATIC: Option<&'static str> = None;
-
 /// The text of `boss_profiles.ron` this build reads.
 pub fn boss_profiles_ron() -> String {
     crate::pack::pack_source_text(BOSS_PROFILES_SOURCE_PATH)
@@ -99,22 +92,12 @@ pub fn seed_library_of(
 
 /// Ambition's immutable App-local boss contribution.
 ///
-/// NOT all of this is compiled content, and the pack fingerprint does not
-/// cover the rest. In the pack: the roster (`boss_profiles.ron`), the nine
-/// encounter files, the seed library and the calibration. NOT in the pack, and
-/// therefore changeable without moving the fingerprint:
-///
-/// * `boss_sheets.ron` — `BossSheetSpec` lives in `ambition_sprite_sheet`, which
-///   pulls `bevy_render`; migrating it needs the same placement analysis the
-///   profile vocabulary got, not just a handler;
-/// * `boss_art_keys.ron` — the sprite file of each sheet no boss character
-///   draws (the fallback sheet, the giant mount's) and the rows each special
-///   and each geometry strike claims. A boss's own sheet is its character's
-///   image.
-///
-/// Stated here rather than left implied, because "the boss content goes through
-/// the compiler" is the kind of half-true claim this whole effort exists to stop
-/// making.
+/// All of it is compiled content, covered by the pack fingerprint: the roster
+/// (`boss_profiles.ron`), the encounter files, the sheet layouts
+/// (`boss_sheets.ron`), the art keys (`boss_art_keys.ron`: the sprite file of
+/// each sheet no boss character draws, and the rows each special and each
+/// geometry strike claims), the seed library and the calibration. A boss's own
+/// sheet is its character's image.
 ///
 /// The fragment is built from the pack the caller names: a composition passes
 /// its selected pack ([`register`]), a reload its candidate (`crate::reload`).
@@ -147,13 +130,14 @@ pub fn boss_catalog_fragment_from(sprite_content: &ambition_platformer2d::sprite
     // from the character the behaviour is an instance of.
     let characters = ambition_characters::actor::character_catalog::content_schema::lowered_catalog(pack)
         .ok_or("the pack carries no lowered character catalog")?;
-    let fragment = ambition_boss_encounter::BossCatalogFragment::from_prepared_with_characters(
+    let fragment = ambition_boss_encounter::BossCatalogFragment::from_lowered_with_characters(
         crate::AMBITION_CONTENT_PROVIDER,
         Some("clockwork_warden"),
         Some("gradient_sentinel"),
         behaviors,
         encounters,
-        &crate::pack::source_text(BOSS_SHEETS_SOURCE_PATH, BOSS_SHEETS_RON_STATIC),
+        ambition_content_pack::lowered_rules::<ambition_boss_encounter::BossSheets>(pack, ambition_boss_encounter::pattern::content_schema::BOSS_SHEETS_SCHEMA)
+            .ok_or("the pack carries no lowered boss sheets")?.clone(),
         ambition_content_pack::lowered_rules::<ambition_boss_encounter::BossArtKeys>(pack, ambition_boss_encounter::pattern::content_schema::BOSS_ART_KEYS_SCHEMA)
             .ok_or("the pack carries no lowered boss art keys")?.clone(),
         Some(characters),

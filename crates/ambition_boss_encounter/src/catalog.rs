@@ -295,6 +295,10 @@ pub fn boss_image_of_character(
     entry.spritesheet().strip_prefix("sprites/").map(str::to_owned)
 }
 
+/// A provider's boss sheet layouts, keyed by boss, authored as one RON file
+/// (`boss_sheets.ron`).
+pub type BossSheets = BTreeMap<String, BossSheetSpec>;
+
 /// A provider's boss art keys, authored as one RON file beside its sheets.
 #[derive(Clone, Debug, Default, PartialEq, serde::Deserialize)]
 #[serde(deny_unknown_fields)]
@@ -428,17 +432,42 @@ impl BossCatalogFragment {
         behaviors: BTreeMap<String, BossBehaviorProfile>,
         encounters: BTreeMap<String, BossEncounterSpec>,
         boss_sheets_ron: &str,
+        art: BossArtKeys,
+        characters: Option<&ambition_characters::actor::character_catalog::CharacterCatalogData>,
+    ) -> Result<Self, BossCatalogAssemblyError> {
+        let provider_id = provider_id.into();
+        let sheets = ron::from_str::<BossSheets>(boss_sheets_ron).map_err(|error| {
+            BossCatalogAssemblyError::MalformedSheets {
+                provider_id: provider_id.clone(),
+                message: error.to_string(),
+            }
+        })?;
+        Self::from_lowered_with_characters(
+            provider_id,
+            fallback_boss_id,
+            fallback_sheet_key,
+            behaviors,
+            encounters,
+            sheets,
+            art,
+            characters,
+        )
+    }
+
+    /// [`Self::from_prepared_with_characters`], with the sheet layouts already
+    /// lowered by the pack (`BOSS_SHEETS_SCHEMA`).
+    #[allow(clippy::too_many_arguments)]
+    pub fn from_lowered_with_characters(
+        provider_id: impl Into<String>,
+        fallback_boss_id: Option<impl Into<String>>,
+        fallback_sheet_key: Option<impl Into<String>>,
+        behaviors: BTreeMap<String, BossBehaviorProfile>,
+        encounters: BTreeMap<String, BossEncounterSpec>,
+        sheets: BossSheets,
         mut art: BossArtKeys,
         characters: Option<&ambition_characters::actor::character_catalog::CharacterCatalogData>,
     ) -> Result<Self, BossCatalogAssemblyError> {
         let provider_id = provider_id.into();
-        let sheets =
-            ron::from_str::<BTreeMap<String, BossSheetSpec>>(boss_sheets_ron).map_err(|error| {
-                BossCatalogAssemblyError::MalformedSheets {
-                    provider_id: provider_id.clone(),
-                    message: error.to_string(),
-                }
-            })?;
         if let Some(characters) = characters {
             for behavior in behaviors.values() {
                 // The sheet this behaviour wears by its own name: its

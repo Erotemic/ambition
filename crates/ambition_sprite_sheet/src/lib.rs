@@ -322,12 +322,21 @@ pub struct BodyMetrics {
     pub authored_body: bool,
 }
 
-#[derive(Debug, Clone, Default)]
+#[derive(Clone, Default)]
 struct BodyAnimations {
     rows: std::collections::BTreeMap<String, AnimationMetrics>,
     /// Each pose's box, prepared once in the order of the sheet's rows
     /// ([`BodyMetrics::pose_body_bbox_in`]).
     pose_boxes: std::sync::OnceLock<Box<[Option<PixelRect>]>>,
+}
+
+/// Prints the authored rows only. The pose-box cache is derived from them, and
+/// whether a reader has filled it yet is not part of the record: two indices
+/// over one table printed differently once a parallel test had read a box.
+impl std::fmt::Debug for BodyAnimations {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        self.rows.fmt(f)
+    }
 }
 
 impl<'de> Deserialize<'de> for BodyAnimations {

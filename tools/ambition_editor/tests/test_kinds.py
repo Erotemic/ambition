@@ -279,25 +279,30 @@ def test_a_music_review_from_the_page_rates_only_an_offered_unchanged_render(tmp
     from asset_index import music_review
     saved = []
     version = SimpleNamespace(cue_id="theme", render_hash="abc", preview_sha256="p1", version_id="abc:p1")
+    earlier = SimpleNamespace(cue_id="theme", render_hash="abc", preview_sha256="p2", version_id="abc:p2")
     class Store:
         def __init__(self, tool): pass
         def save(self, v, **fields):
             saved.append((v, fields))
-            return SimpleNamespace(path=tmp_path / "tools/music/reviews/music/theme/abc--p1.review.yaml",
+            return SimpleNamespace(path=tmp_path / f"tools/music/reviews/music/theme/abc--{v.preview_sha256}.review.yaml",
                                    data={"current": {"score": fields["score"], "label": "Strong", "notes": fields["notes"], "issues": fields["issues"], "reviewed_at": "now"},
                                          "subject": {"score_sha256_at_review": "s"}})
-    module = SimpleNamespace(discover_render_versions=lambda *a, **k: [version], ReviewStore=Store)
+    module = SimpleNamespace(discover_render_versions=lambda *a, **k: [version, earlier], ReviewStore=Store)
     monkeypatch.setattr(music_review, "music_reviews_module", lambda tool: module)
     item = {"id": "music:theme", "kind": "music", "details": {"music_tool": "tools/music", "folder": "theme"},
-            "review_targets": [{"version_id": "abc:p1", "render_hash": "abc", "preview_sha256": "p1", "roles": ["what the game plays"]}]}
+            "review_targets": [{"version_id": "abc:p1", "render_hash": "abc", "preview_sha256": "p1", "roles": ["what the game plays"]}],
+            "older_renders": [{"version_id": "abc:p2", "render_hash": "abc", "preview_sha256": "p2", "roles": []}]}
     catalog = {"items": {"music:theme": item}}
     result = music_review.save(tmp_path, catalog, {"item": "music:theme", "version_id": "abc:p1", "score": 7.5, "notes": "Good", "issues": ["mix-master"]})
     assert result["review"]["score"] == 7.5 and saved[0][1]["issues"] == ["mix-master"]
+    edit = music_review.save(tmp_path, catalog, {"item": "music:theme", "version_id": "abc:p2", "score": 8, "notes": "Earlier mix"})
+    assert edit["path"] != result["path"]
+    assert saved[1][0] is earlier and saved[1][1]["notes"] == "Earlier mix"
     with pytest.raises(ValueError):
         music_review.save(tmp_path, catalog, {"item": "music:theme", "version_id": "other", "score": 5})
-    version.preview_sha256 = "rerendered"
+    earlier.preview_sha256 = "rerendered"
     with pytest.raises(LookupError):
-        music_review.save(tmp_path, catalog, {"item": "music:theme", "version_id": "abc:p1", "score": 5})
+        music_review.save(tmp_path, catalog, {"item": "music:theme", "version_id": "abc:p2", "score": 5})
 
 
 def test_a_world_page_has_a_map_and_room_previews(tmp_path, monkeypatch):

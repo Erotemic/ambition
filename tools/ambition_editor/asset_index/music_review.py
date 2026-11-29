@@ -16,14 +16,16 @@ def save(repo: Path, catalog: dict, data: dict) -> dict:
     item = (catalog.get("items") or {}).get(str(data.get("item", "")))
     if not item or item["kind"] != "music":
         raise ValueError("Name a music item of this index.")
-    target = next((t for t in item.get("review_targets", []) if t["version_id"] == data.get("version_id")), None)
+    renders = item.get("review_targets", []) + item.get("older_renders", [])
+    target = next((render for render in renders if render["version_id"] == data.get("version_id")), None)
     if not target:
         raise ValueError("The index does not offer this render version for review. Rebuild the inspector.")
     tool = repo / item["details"]["music_tool"]
     module = music_reviews_module(tool)
     version = next((v for v in module.discover_render_versions(tool, include_agent_bundles=False)
-                    if v.cue_id == item["details"]["folder"] and v.render_hash == target["render_hash"]), None)
-    if version is None or version.preview_sha256 != target["preview_sha256"]:
+                    if v.cue_id == item["details"]["folder"] and v.render_hash == target["render_hash"]
+                    and v.preview_sha256 == target["preview_sha256"]), None)
+    if version is None:
         raise LookupError("This render changed or is gone. Reload the inspector before reviewing it.")
     document = module.ReviewStore(tool).save(
         version, score=float(data["score"]), notes=str(data.get("notes", "")), issues=list(data.get("issues") or []),

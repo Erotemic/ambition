@@ -3,7 +3,8 @@
 // severs connections in an inner-product space.
 //
 // Behaviour lives in `assets/data/boss_profiles.ron` ("gram_reaper_boss");
-// its art in `boss_sheets.ron`. Music: a temporary authored fallback.
+// its art in `boss_sheets.ron`. Music: `gram_reaper_boss`, the haunted wing's
+// ballroom band gone hot (kin to the wing's `hylbert_haunted_wing`).
 (
     id: "gram_reaper_boss",
     name: "Gram Reaper",
@@ -13,8 +14,8 @@
     intro_seconds: 1.45,
     transition_seconds: 0.95,
     wake_radius: Some(400.0),
-    music_intro: "fast_paced_violin_boss",
-    music_phase1: "fast_paced_violin_boss",
-    music_phase2: "fast_paced_violin_boss",
-    music_enrage: "fast_paced_violin_boss",
+    music_intro: "gram_reaper_boss",
+    music_phase1: "gram_reaper_boss",
+    music_phase2: "gram_reaper_boss",
+    music_enrage: "gram_reaper_boss",
 )

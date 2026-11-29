@@ -30,7 +30,7 @@
         dialog_id: "fireball",
         // The robot's own projectile.
         wears: Some((id: "fireball", exclusive_slot: Some("projectile"))),
-        icon: Some("sprites/props/gauntlet_fireball.png"),
+        icon: Some("sprites/props/ability_fireball.png"),
     ),
     (
         display_name: "Eye Laser",
@@ -50,7 +50,7 @@
                 )),
             ],
         )),
-        icon: Some("sprites/props/gauntlet_beam.png"),
+        icon: Some("sprites/props/ability_eye_laser.png"),
     ),
     (
         display_name: "Lightning",
@@ -66,6 +66,7 @@
                 display_name: Some("Lightning"), gate: Technique("lightning"),
             ))],
         )),
+        icon: Some("sprites/props/ability_lightning.png"),
     ),
     // The three combat stances share the slot `stance`: wearing one takes it
     // from the others. Each rebinds the whole home hit kit (attacks, air

@@ -768,10 +768,11 @@ const PACK_DERIVED_FAMILIES: &[PackDerivedFamily] = &[
         publish: publish_nothing_the_next_session_derives,
     },
     // The boss seed library and the validator bands are calibration for the
-    // offline fight validator. MEASURED 2026-10-01: their only readers are
-    // `bosses::seed_library` and `bosses::validator_bands`, and only
-    // `tests/boss_fight_validator.rs` calls those. A running game reads neither,
-    // so a reload takes their change and has nothing to publish.
+    // offline fight validator. Their only readers are `bosses::seed_library_of`
+    // and `bosses::validator_bands_of` (and the text readers beside them), and
+    // only `tests/boss_fight_validator.rs` and `tests/boss_seeds.rs` call those
+    // (rechecked 2026-11-29). A running game reads neither, so a reload takes
+    // their change and has nothing to publish.
     PackDerivedFamily {
         domain: ambition_boss_encounter::pattern::content_schema::BOSS_SEEDS_SCHEMA,
         publish: publish_nothing_a_running_game_reads,

@@ -64,7 +64,10 @@ fn the_ninja_village_is_walked_round_its_loop_and_its_exam_is_passed() {
             &mut Keys::new(&mut app),
             |world, body| world.get::<EncounterMob>(body).is_some(),
             exam_cleared,
-            floor,
+            // Between its parts the fight waits at the examiner's end of the
+            // floor, where he steps in: a wait by the door end is a leg the
+            // examiner's arrival does not end, and he holds his mark.
+            ae::Vec2::new(1300.0, 480.0),
             60 * 180,
         )
         .unwrap_or_else(|e| panic!("the rank exam: {e}"));

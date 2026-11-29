@@ -66,6 +66,14 @@ fn a_zero_duration_pump_costs_no_simulation_and_the_canonical_period_resumes() {
         "no live rollback session, so nothing below is about a running sim"
     );
 
+    // The frame a session goes live is the frame its seats' presentation is
+    // first asked for: each local seat's menu, and its cube camera a frame
+    // later, are spawned after it. Sample once they exist, or the pumps are
+    // charged with a spawn the live session had already requested.
+    for _ in 0..10 {
+        app.update();
+    }
+
     // ── THE PUMP COSTS NOTHING ──
     //
     // ⛔⛔ AND "NOTHING" MEANS THE WORLD, NOT ONLY THE CLOCK. `capture.rs` says

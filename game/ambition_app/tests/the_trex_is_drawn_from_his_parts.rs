@@ -17,7 +17,7 @@ use std::collections::BTreeSet;
 use ambition_app::app::{build_visible_app_with, StartRoomMustResolve, StartRoomOverride, VisibleRenderMode};
 use ambition_platformer2d::render::rendering::actors::rigged::RiggedPresentedBy;
 use ambition_platformer2d::sprite_sheet::boss::{BossAnimator, BossDrawnCell};
-use ambition_platformer2d::sprite_sheet::character::CharacterAnimator;
+use ambition_platformer2d::sprite_sheet::character::{CharacterAnimator, NO_BAKED_IMAGE};
 use bevy::prelude::*;
 
 /// Frames the arena gets to boot and the boss to bind his parts.
@@ -70,7 +70,9 @@ fn the_tyrant_is_drawn_from_his_parts_in_the_row_his_fight_draws() {
         assert_eq!(animator.frame, cell.frame, "his parts must show the frame of `{want}` his fight draws");
         let root = world.get::<Sprite>(boss).expect("his root sprite");
         assert!(
-            !sheet.pages.iter().any(|page| page.texture == root.image),
+            // A sheet drawn from parts publishes no page: its pages hold the
+            // same no-image handle the driver blanks the root to.
+            !sheet.pages.iter().any(|page| page.texture != NO_BAKED_IMAGE && page.texture == root.image),
             "his root draws the baked boss frame of `{want}` under his parts"
         );
         rows.insert(want.to_string());

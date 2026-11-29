@@ -1516,7 +1516,21 @@ at 2 h after 1155 tests; fixed the same day):**
   with it (BRAIN: measure, or confirm the vacuum's brain never scores it).
 - `check_ldtk_uid_leak.py`: three worlds reclaimed (map `7cad5bf`); what
   allocates the leaked uids is not yet found.
-- The 677 tests the timed-out run did not reach have not been run.
+- The tests the timed-out run did not reach were run on their own (592
+  passed). Three tar pits tests failed under that 6-thread, 90-minute load
+  and pass alone. The three real reds are fixed:
+  - `the_tyrant_is_drawn_from_his_parts…` compared the root's image with
+    the boss sheet's pages. Since `44ac6a6cc` a part-drawn sheet's pages
+    hold the same no-image handle the driver blanks the root to, so the
+    blank root matched. The test now skips that handle.
+  - `zero_duration_pump` sampled on the frame the session went live. Each
+    seat's menu and its cube camera spawn after that frame, inside the
+    pumps. It now lets that presentation spawn before the shutter.
+  - The dojo exam: between waves the fight helper walked to its rally
+    place (x 720), but the body stops at x 724.3 against the exam's lock
+    wall, so that leg never arrives. When the examiner stood up, the
+    helper kept the rally leg. A
+    leg is dropped now when the target changes between rally and foe.
 - Three talk tests read choices the dialogue pass `845a32f8d` reworded
   (Bess, Ollie Lumen, the void curator); they now read the new lines. No
   other test names a choice that pass removed.

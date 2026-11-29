@@ -239,7 +239,8 @@ fn resolve_authored_defaults(doc: &HurtboxDoc, pose: Option<(&str, f32)>) -> Res
 /// Reads the MOVE clock from `MovePlayback.t` — the owner's proper time since the
 /// move started, which is the same clock the move's own hit windows use, so a
 /// move's hurtbox timeline and its hitbox timeline cannot disagree about when they
-/// are. The pose clock comes from the body state.
+/// are. A retimed move's hurt keys stay on its source timeline: they are read
+/// at `MoveSpec::source_motion`'s source instant of that clock. The pose clock comes from the body state.
 ///
 /// Deliberately NOT a query for `CharacterAnimator`, `Sprite`, or anything in
 /// `ambition_render`. This crate cannot even name them, which is the strongest
@@ -288,7 +289,12 @@ pub fn resolve_body_hurtboxes(
             }
             continue;
         }
-        let active_move = playback.map(|p| (p.spec.id.as_str(), p.t));
+        // A move's hurt keys are authored on its source timeline, so a
+        // retimed move reads them at the source instant of its clock (CLIP3).
+        let active_move = playback.map(|p| {
+            let source_t = p.spec.source_motion.as_ref().map_or(p.t, |map| map.source_s(p.t));
+            (p.spec.id.as_str(), source_t)
+        });
         let pose_clock = pose.map(|p| (p.pose.as_str(), p.elapsed_s));
         // The rig is feet-anchored and a hurt volume is centre-relative, so
         // the rig asks where the body's feet are from its centre.

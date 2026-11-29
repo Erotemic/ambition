@@ -1874,16 +1874,18 @@ pub fn advance_move_playback(
                             // The window's OWN start, not the move's clock: a
                             // hitbox track lays several Active windows end to
                             // end, and each box wants the shape drawn at the
-                            // moment it appears. Inert for a sheet that
-                            // publishes one shape per row (every character
-                            // sheet today) — it resolves the coarse shape.
+                            // moment it appears. Passed as the clip phase the
+                            // art shows then, so a retimed move samples its
+                            // source frame (CLIP3). Inert for a sheet that
+                            // publishes one shape per row: it resolves the
+                            // coarse shape.
                             authored_volumes.resolve(
                                 &character_catalog,
                                 sprite_cid,
                                 clip,
                                 kin.canonical_size,
                                 drawn_quad,
-                                Some(window.start_s),
+                                Some(pb.spec.phase_at(window.start_s)),
                             )
                         });
                         // The stage's floor on an art area: a limb drawn

@@ -200,8 +200,8 @@ value as completion of that owner's contract.
    family selection landed 2026-11-24, and the link context was bound
    2026-11-27: see the [L1 receipts](engine/capability-linking-and-prepared-facets.md#l1--one-owner-compiles-the-equipped-action-repertoire).
    CLIP3's first slice landed 2026-11-29: a retimed move keeps its
-   source-time map, and its clip samples source seconds. Open: CLIP3's
-   hurt-profile keys and sheet hit-area instant.)
+   source-time map, and its clip, hurt keys and sheet hit area read source
+   time. Open: CLIP3's inspector review of the Admiral.)
    The [family-selection refinement](engine/capability-linking-and-prepared-facets.md#select-attack-families-before-materializing-moves)
    preserves an untouched family's authored/scaled moves and retains the
    selected ranged executor, including explicit absence. Equal preset

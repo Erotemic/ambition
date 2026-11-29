@@ -627,7 +627,7 @@ fn test_blade_resolver(
     animation: &str,
     collision: ae::Vec2,
     _drawn_quad: Option<ae::Vec2>,
-    _clip_elapsed: Option<f32>,
+    _clip_phase: Option<f32>,
 ) -> Option<ae::CombatVolume> {
     (animation == "attack_side").then(|| {
         let hx = collision.x * 0.8;
@@ -962,10 +962,10 @@ fn the_strike_poly_comes_from_the_character_the_body_wears() {
         let sink = Arc::clone(&asked);
         app.insert_resource(
             crate::authored_volumes::AuthoredAttackVolumeResolver::from_closure(
-                move |catalog, cid, animation, collision, drawn_quad, clip_elapsed| {
+                move |catalog, cid, animation, collision, drawn_quad, clip_phase| {
                     sink.lock().expect("the sink is not poisoned")
                         .push(cid.map(str::to_string));
-                    test_blade_resolver(catalog, cid, animation, collision, drawn_quad, clip_elapsed)
+                    test_blade_resolver(catalog, cid, animation, collision, drawn_quad, clip_phase)
                 },
             ),
         );
@@ -1015,9 +1015,9 @@ fn the_strike_poly_is_scaled_by_the_quad_the_body_is_drawn_at() {
         let sink = Arc::clone(&asked);
         app.insert_resource(
             crate::authored_volumes::AuthoredAttackVolumeResolver::from_closure(
-                move |catalog, cid, animation, collision, drawn_quad, clip_elapsed| {
+                move |catalog, cid, animation, collision, drawn_quad, clip_phase| {
                     sink.lock().expect("the sink is not poisoned").push(drawn_quad);
-                    test_blade_resolver(catalog, cid, animation, collision, drawn_quad, clip_elapsed)
+                    test_blade_resolver(catalog, cid, animation, collision, drawn_quad, clip_phase)
                 },
             ),
         );

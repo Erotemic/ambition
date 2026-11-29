@@ -378,9 +378,13 @@ at that instant. Witness:
 `a_retimed_moves_clip_samples_its_source_motion` (`ambition_characters`;
 the fixture's strike at 0.1 of 0.4, timed to 0.05 of 0.7, samples phase
 0.25 rather than a uniform stretch's 0.071, and a second retime keeps it).
-Still open: source hurt-profile keys and the sheet hit-area instant
-(the second and fourth rows of the table below), and the inspector review of
-the Admiral. No in-game pixel measurement was made.
+Second slice, the same day: a move's hurt keys are read at the source
+instant of its clock (`resolve_body_hurtboxes`), and the sheet hit area takes
+the clip phase of its window's start instead of move seconds
+(`AuthoredAttackVolumeResolver`'s `clip_phase`; the frame is phase times the
+row's own frame count, so a row whose length differs from the move's
+still gives the frame it shows). Still open: the inspector review of the
+Admiral. No in-game pixel measurement was made.
 
 The original plan follows. This is shared preparation and playback work. It
 does not wait for ACT3 or a cast-wide art pass.

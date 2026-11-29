@@ -125,9 +125,9 @@ impl AuthoredAttackVolumeResolver {
         animation: &str,
         collision: ae::Vec2,
         drawn_quad: Option<ae::Vec2>,
-        clip_elapsed: Option<f32>,
+        clip_phase: Option<f32>,
     ) -> Option<ae::CombatVolume> {
-        (self.resolve)(catalog, sprite_character_id, animation, collision, drawn_quad, clip_elapsed)
+        (self.resolve)(catalog, sprite_character_id, animation, collision, drawn_quad, clip_phase)
     }
 }
 
@@ -143,7 +143,7 @@ fn no_authored_attack_volume(
     _animation: &str,
     _collision: ae::Vec2,
     _drawn_quad: Option<ae::Vec2>,
-    _clip_elapsed: Option<f32>,
+    _clip_phase: Option<f32>,
 ) -> Option<ae::CombatVolume> {
     None
 }
@@ -183,7 +183,7 @@ mod tests {
         _animation: &str,
         _collision: ae::Vec2,
         _drawn_quad: Option<ae::Vec2>,
-        _clip_elapsed: Option<f32>,
+        _clip_phase: Option<f32>,
     ) -> Option<ae::CombatVolume> {
         let x = if catalog.get("alpha").is_some() {
             1.0

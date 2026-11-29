@@ -26,7 +26,7 @@
 use ambition_characters::actor::character_catalog::CharacterCatalog;
 use ambition_platformer2d_core as ae;
 use ambition_sprite_sheet::character::catalog_join;
-use ambition_sprite_sheet::{FrameToBody, SheetRecord, SheetRegistry, frame_at};
+use ambition_sprite_sheet::{FrameToBody, SheetRecord, SheetRegistry};
 
 /// Baked sheets keyed by file root (not `record.target`), so the
 /// player's `player_robot_v3` stays distinct from the enemy `robot`: the
@@ -108,12 +108,13 @@ pub fn resolves_by_file_root(sprite_content: &ambition_sprite_sheet::SpriteConte
 /// the body's collision box, which places the sheet's feet against the body's
 /// toward-gravity face.
 ///
-/// `clip_elapsed` is seconds into the animation row. The FRAME it selects is
-/// the sheet's arithmetic, not the caller's: a row's `frame_duration_secs`
-/// lives in the manifest, so a caller that holds a clock never has to hold a
-/// frame rate too. A row publishing no per-frame geometry (every character
-/// sheet today) resolves the coarse per-animation shape whatever the clock
-/// says.
+/// `clip_phase` is how far through the animation row (`0..=1`) the shape is
+/// sampled: the clip phase presentation draws by (`MoveSpec::phase_at`),
+/// which is already in the source motion's time for a retimed move. The
+/// FRAME it selects is the row's own: phase times its frame count, so the
+/// caller never holds a frame rate, and a move whose length differs from the
+/// row's still samples the frame it shows. A row publishing no per-frame
+/// geometry resolves the coarse per-animation shape whatever the phase.
 ///
 /// Returns `None` when the sheet has no body metrics or nothing authored for
 /// `animation`; the caller falls back to its hardcoded volume.
@@ -122,12 +123,15 @@ pub fn manifest_attack_hitbox_local(
     animation: &str,
     collision: ae::Vec2,
     render_size: ae::Vec2,
-    clip_elapsed: Option<f32>,
+    clip_phase: Option<f32>,
 ) -> Option<ae::CombatVolume> {
     let metrics = record.body_metrics.as_ref()?;
     let entry = metrics.animations().get(animation)?;
     let hitbox = entry.hitbox.as_ref()?;
-    let frame = clip_elapsed.and_then(|elapsed| frame_at(entry, elapsed));
+    let frames = hitbox.frames.len();
+    let frame = clip_phase
+        .filter(|_| frames > 0)
+        .map(|phase| ((phase.clamp(0.0, 1.0) * frames as f32) as usize).min(frames - 1));
     FrameToBody::planting_feet(record, render_size, collision).volume(hitbox, frame)
 }
 
@@ -181,8 +185,9 @@ pub fn manifest_attack_hitbox_world(
 ///
 /// Body-local is the whole seam: combat spawns a hitbox that mirrors and
 /// rotates itself against its owner every query, so handing it a placed volume
-/// would mirror the swing twice. `clip_elapsed` is seconds into the clip, so a
-/// sheet publishing per-frame geometry drives the box that is live right now.
+/// would mirror the swing twice. `clip_phase` is the clip phase of the
+/// sampling instant, so a sheet publishing per-frame geometry drives the box
+/// drawn at that instant.
 /// `drawn_quad` is the quad the body carries (`ActorRenderSize`), which scales
 /// the blade exactly as it scales the art that shows it.
 #[allow(clippy::too_many_arguments)]
@@ -195,7 +200,7 @@ pub fn authored_attack_volume_resolver(sprite_content: &ambition_sprite_sheet::S
     animation: &str,
     collision: ae::Vec2,
     drawn_quad: Option<ae::Vec2>,
-    clip_elapsed: Option<f32>,
+    clip_phase: Option<f32>,
 ) -> Option<ae::CombatVolume> {
     match sprite_character_id {
         Some(cid) => actor_attack_hitbox_local(&sprite_content,
@@ -205,7 +210,7 @@ pub fn authored_attack_volume_resolver(sprite_content: &ambition_sprite_sheet::S
             animation,
             collision,
             drawn_quad,
-            clip_elapsed,
+            clip_phase,
         ),
         None => None,
     }
@@ -220,7 +225,7 @@ pub fn actor_attack_hitbox_local(sprite_content: &ambition_sprite_sheet::SpriteC
     animation: &str,
     collision: ae::Vec2,
     drawn_quad: Option<ae::Vec2>,
-    clip_elapsed: Option<f32>,
+    clip_phase: Option<f32>,
 ) -> Option<ae::CombatVolume> {
     let file_root = catalog.get(character_id)?.manifest_target()?;
     let record = authored
@@ -238,7 +243,7 @@ pub fn actor_attack_hitbox_local(sprite_content: &ambition_sprite_sheet::SpriteC
         )
         .unwrap_or(collision)
     });
-    manifest_attack_hitbox_local(record, animation, collision, render_size, clip_elapsed)
+    manifest_attack_hitbox_local(record, animation, collision, render_size, clip_phase)
 }
 
 /// [`actor_attack_hitbox_local`] placed for a body that exists right now and

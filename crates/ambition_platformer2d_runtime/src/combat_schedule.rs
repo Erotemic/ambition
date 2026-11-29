@@ -1370,7 +1370,7 @@ fn authored_volume_resolver_for(sprite_content: &ambition_sprite_sheet::SpriteCo
     let sheets = sheets.clone();
     let sprite_content = sprite_content.clone();
     ambition_combat::authored_volumes::AuthoredAttackVolumeResolver::from_closure(
-        move |catalog, sprite_character_id, animation, collision, drawn_quad, clip_elapsed| {
+        move |catalog, sprite_character_id, animation, collision, drawn_quad, clip_phase| {
             ambition_character_sprites::authored_attack_volume_resolver(&sprite_content,
                 &sheets,
                 catalog,
@@ -1378,7 +1378,7 @@ fn authored_volume_resolver_for(sprite_content: &ambition_sprite_sheet::SpriteCo
                 animation,
                 collision,
                 drawn_quad,
-                clip_elapsed,
+                clip_phase,
             )
         },
     )

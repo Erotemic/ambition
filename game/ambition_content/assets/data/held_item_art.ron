@@ -75,7 +75,9 @@
     "dive": (path: "sprites/props/gauntlet_dive.png", size: (26.0, 26.0)),
     "meteor": (path: "sprites/props/gauntlet_meteor.png", size: (26.0, 26.0)),
     "bomb": (path: "sprites/props/gauntlet_bomb.png", size: (26.0, 26.0)),
-    "grapple": (path: "sprites/props/gauntlet_grapple.png", size: (26.0, 26.0)),
+    // The grapple has a leather grip at x = 44 of 128 texels. Its tip
+    // points along the cast. The icon is a rotated view of this same prop.
+    "grapple": (path: "sprites/props/gauntlet_grapple.png", size: (32.0, 24.0), grip: Some(0.344), aims: true),
     "gravity_grenade": (path: "sprites/props/gauntlet_gravity_grenade.png", size: (26.0, 26.0)),
     "mark_recall": (path: "sprites/props/gauntlet_mark_recall.png", size: (26.0, 26.0)),
     "blink": (path: "sprites/props/gauntlet_blink.png", size: (26.0, 26.0)),

@@ -239,7 +239,7 @@
         category: Held,
         held_item_id: Some("grapple"),
         dialog_id: "grapple",
-        icon: Some("sprites/props/gauntlet_grapple.png"),
+        icon: Some("sprites/props/grapple_icon.png"),
     ),
     (
         display_name: "Gun-Sword",

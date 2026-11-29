@@ -105,12 +105,16 @@ to 2027. Actual performance ranking still needs measurements.
 - ▢ [Environmental collision profiles and ground support (ECP)](engine/environmental-collision-profiles.md)
   proposes connected ramp terrain, first-class rectangular and fighter ECB
   profiles, paired-support quadrupeds, continuous navigation and shared
-  mechanical poses. The Hobford companion snag is the first reproduction
-  and promotion trigger; Scout and the dog are the first profile customers.
-  Preserve the rectangular fast path and existing native movement authority.
-  Promote bounded gates after source review and customer evidence. Dynamic
+  mechanical poses. The 2026-11-29 source review locates the Hobford geometry;
+  its reported snag still needs a native capture. Bounded footprint recognition,
+  follower duration and supported-path/eligibility fixes can start against
+  existing rectangles, before new profiles. Preserve SUP1, E4/SR1 navigation
+  progress and existing native authority. Measure flat moving bodies in a mixed
+  room with a distant ramp, not only an all-flat room. Scout and the dog are
+  the first profile customers; prepared data and native pose admission precede
+  those pilots. Promote only a concrete gate with native acceptance. Dynamic
   ECBs follow fixed profiles and pose admission; rounded and compound
-  profiles need a new customer. No ECP card is selected in the queue here.
+  profiles need a new customer. No broad ECP card is selected in the queue here.
 - ▢ [Curved surfaces and local gravity](engine/curved-surfaces-and-local-gravity.md)
   is tentative. CV1's grounding contract now uses ECP's accepted mechanical
   pose. CV2 prepares authored curves with bounded native geometry. CV3 first

@@ -2,6 +2,9 @@
 
 **Selection:** Maintainer goal, 2026-11-16. **Status:** Complete, 2026-11-17, for the desktop Linux acceptance slice.
 Browser and Android loader limits are stated below. They are not claimed from desktop results.
+The [gameplay composition review](#gameplay-composition-review) adds bounded
+follow-through at source `c903d99e8c2e`; it preserves the completed acceptance
+fixture rather than claiming every later combination is already covered.
 
 ## Product result
 
@@ -33,7 +36,91 @@ At source snapshot `158aeb5dcb27` (2026-11-16), the engine has:
 - `--project` and `project.ron`, with `examples/projects/pulse_forge` as a scripted technique and LDtk world.
 - Port descriptions from domain owners and a generated script port reference.
 
-These facts are a starting point, not a claim that the goal is complete. Inspect the current branch before each change. Reuse these mechanisms; do not create a new extension runtime or second gameplay architecture.
+These are the original starting facts. The [acceptance receipt](#acceptance-receipt)
+below records the completed Linux slice. Inspect the current branch before
+each change. Reuse these mechanisms; do not create a new extension runtime or
+second gameplay architecture. Current WASM execution can reuse an instance
+whose starting state is proven restorable: the guarantee is fresh invocation
+state, not a newly allocated instance on every call.
+
+## Gameplay composition review
+
+**Reviewed 2026-11-29:** engine source
+`c903d99e8c2e3be689d4225fe466911cf995afa7`, after the documentation-only ramp
+review. This is source inspection and executed Python models of selected
+mapping, arithmetic and control-flow branches. No Rust, Rhai, WASM, native
+gameplay, rollback or benchmark was run. Earlier native receipts below retain
+their original platform, workload and limits. Recheck a newer implementation
+before applying these findings to it.
+
+### Progress and next useful abstractions
+
+The engine already runs external game logic through Rhai, module-only WASM
+builds and linked Rust under shared declarations. Pulse Forge supplies the
+authoring, parity, save and reload receipt. Bridge Warden and Switch Lab also
+show real composition: local child references bind before publication;
+private behavior state carries parameters and continuations; native owners
+perform construction, inventory exchange and durable-world operations; and
+callbacks can complete from their actual native results. W1/W2 construction,
+prepared host dispatch, generation-bound read suppliers and WASM starting-image
+reuse remain implemented. The next work should make those boundaries compose
+reliably as a game grows.
+
+The source review identifies these focused owner corrections:
+
+| Boundary | Concrete source witness | Existing owner and native proof |
+| --- | --- | --- |
+| Full schema identity to script fields | `left.cooldown` and `right.cooldown` become the same Rhai map key; a same-shape no-op can overwrite one record. | [Prepared script bindings](extension-state-and-execution.md#prepare-script-bindings-without-losing-schema-identity): exact mapping, independent updates, publication refusal/rebinding and native/WASM controls. |
+| Dormant durable state to a surviving live scope | Compatible readdition validates a saved schema but skips adoption into the body's existing store; first use can initialize over saved progress. | [Returning durable schemas](extension-state-and-execution.md#restore-returning-durable-schemas-at-publication): nonzero counter, same body/session, another retained module and populated rebase/replay. |
+| Typed costs to native admission | `[20, -20]` becomes zero before the resource owner sees the original terms; non-finite native/wire values also reach settlement. | [Cost validation](extension-domain-contracts.md#validate-each-cost-before-reduction): validate before reduction, retain the existing state/effect boundary and compare supported backend inputs. |
+| Source observation to module membership | A failed directory/entry read becomes an incomplete file set that can authorize removals. | [Fallible discovery](content-generation-and-reload.md#module-discovery-must-distinguish-failure-from-removal): failed and partial scans preserve selection, paired edits and held candidates; real deletion still works. |
+| Native retirement fact to selected handlers | Marking a source heard after its first subscription suppresses another valid subscription on that receiver. | [Retirement fanout](addressed-behavior-inbox.md#preserve-each-retirement-subscription): attempt every selected key with the existing bounded native-fact policy. |
+| Local operation to its authority | Behavior quota counts change when replay hides foreign rooms; creator provenance permits a visible foreign-room despawn. | [Construction/lifetime authority](reusable-authored-world-composition.md#local-operation-authority-in-admission-and-retirement): stable admission scope, caller-session and island checks, visible/hidden and whole-app controls. |
+
+There is one smaller storage consistency case: [initial-value elision](extension-state-and-execution.md#share-initial-value-equivalence-with-record-elision)
+and `SkipIfInitial` use different float equivalence rules. An accepted signed-zero
+write can change later reads and idle scheduling depending on prior record
+materialization. Keep this a bounded host correction, without changing the
+separately deliberate checksum normalization or claiming a shipped divergence.
+
+The shared abstractions are specific: an entry's checked binding to exact
+schema/codec identity; the admitted schema-membership transition at publication;
+a complete or failed source observation; native admission over the original
+requests and actual simulation authority; and a fact's selected delivery rows.
+Each removes a second interpretation at an existing boundary. None needs a
+new VM, general orchestration language, second generation coordinator, global
+state store or universal request sequencer.
+
+### Efficiency and implementation route
+
+Resolve fixed descriptor relationships during preparation. Keep ordinary
+invocations on prepared dispatch with fresh observations, bounded state staging
+and dynamic output checks. Adopt returning saved rows only at generation
+publication, not each tick. Validate costs while draining the existing bounded
+request set. Correct retirement fanout within already selected routes. Start
+population admission with an authority-correct on-demand count; a persistent
+index needs a measured reason and complete lifecycle updates.
+
+The local-operation policy must distinguish a simulation island from a physical
+room. The named session quota cannot silently acquire a new meaning; either
+make a local allowance explicit or retain a replay-stable global allocation.
+Whole-app authority can legitimately span rooms. These are native domain
+contracts, not extra script responsibilities.
+
+Route work through [I2/I3](../queue.md#i2i3--finish-independent-content-authoring-and-safe-reload)
+and the linked owners. Cost validation and local mutation authority have direct
+native acceptance; exact script bindings and returning state make larger
+compiler-free mechanics composable; discovery and fanout complete their
+publication/delivery cuts. This does not reorder the global queue. Preserve
+the existing body-technique executor-link, held world-post result, aggregate
+signal admission and occupied-door follow-ups; they are prior findings.
+
+For each correction, first make its small native witness fail, change the
+owning boundary, and keep its positive control. Extend the existing authoring
+parity fixture for supported common inputs; do not require backends to fault
+at an identical stage for values a script codec already refuses. Reuse the
+recorded measurement workload only if the implementation changes its costs.
+No new performance baseline or general speedup is claimed by this review.
 
 ## Definition of done
 

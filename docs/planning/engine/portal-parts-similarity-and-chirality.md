@@ -1,16 +1,16 @@
 # Portal parts: exact partitions, similarity transforms and numerical failures
 
-**State:** PARTLY IMPLEMENTED; structural corrections selected, 2026-11-21.
-**Reviewed source:** `b91b29d359358ea417353afce4f472dc7fab15ec`.
+**State:** PARTLY IMPLEMENTED; current followthrough reviewed 2026-11-29.
+**Reviewed source:** `c903d99e8c2e3be689d4225fe466911cf995afa7`.
 **Execution:** [PORTAL-SIMILARITY](../queue.md#portal-similarity--canonical-parts-and-scaled-mirror-portals).
 This is the delivery owner for the portal system. The supporting pages below
 specify individual contracts; they do not create competing queues.
 
-The review traced production code and existing witnesses. It did not run a
-Rust build, a game or a device benchmark. The broad-phase arithmetic example
-below was evaluated separately from the Rust engine. Source deductions and
-proposed acceptance must not be reported as reproduced gameplay failures or
-completed repairs.
+The [current portal review](portal-implementation-review.md) reconciles the
+November 22–27 receipts and specifies R1–R7 at the remaining handoffs. It read
+source/test source and evaluated small arithmetic fixtures, without a Rust
+build, game, replay or device run. Source deductions and proposed acceptance
+are not reproduced gameplay failures or completed repairs.
 
 ## Structural decision
 
@@ -161,14 +161,13 @@ The [pair and lifetime contract](portal-pair-identity-and-aperture.md) owns
 the full proposal. The structural change is to prepare additions, removals,
 replacement and occupied-end consequences as one portal edit.
 
-Current pressure is concrete:
-
-- A room replay's scope is erased by the unit `ClearPortals` bridge.
-- A held recast can test overlap against its own pending-despawn predecessor.
-- A transferred caster can retain a held record whose ends are dead or still
-  resident in the old room.
-- A reused channel or matching exit position does not identify which pair
-  occurrence an action used.
+P1 fixed scoped reset, same-position held recast, released-pair cooldown
+cleanup and unoccupied transfer between retained live rooms. T3 fixed
+room-scoped portal publication during replay. Keep those receipts. Current
+[R5](portal-implementation-review.md#r5--retain-held-pair-lifetime-and-request-identity)
+adds source-room retirement before held-record processing and overlap fizzle
+after the cleanup pass. Reused channels or matching exit positions still do
+not identify a connection occurrence or the outcome of an updated request.
 
 The portal owner evaluates the resulting candidate relation set. It keeps
 the old accepted relation and pose data while a closing connection drains or
@@ -188,20 +187,14 @@ or explicitly shared network ownership instead of inferring it from a number.
 
 ## Motion commits a trajectory and a final state together
 
-The [moving-frame plan](portals-are-moving-frames.md) contains the source
-traces and equations. Three existing paths currently give different answers:
-
-1. Temporal material casts follow moving maps over a recorded interval.
-2. Free item/projectile movement can stop at a crossing and continue the
-   remaining interval in the exit chart.
-3. Generic kernel transit maps an already integrated end position using the
-   map sampled at the crossing, then collapses `SweepSample` to arrival.
-
-For a translating exit with velocity `u`, crossing at time `tau` in a tick
-of duration `T` requires the exit's contribution over `T - tau`. Mapping the
-old end position with the frozen crossing map omits `u * (T - tau)`. A static
-map test cannot distinguish these results. Removing the completed path also
-makes a later projectile query see a crossing victim stationary at its exit.
+The [moving-frame plan](portals-are-moving-frames.md) retains M1–M3 receipts.
+M2 now interrupts kernel motion at root crossings and continues in the exit
+chart. Item/projectile force kicks split there, and generic transit only
+publishes the kernel result. The completed-endpoint remap is deleted.
+The [current review](portal-implementation-review.md#r1--commit-a-complete-motion-attempt)
+finds three remaining result boundaries: a refused suffix after live prefix
+writes, shared/native rate conversion and history available before item
+contact. These do not reopen the completed root-owner migration.
 
 The accepted operation must retain:
 
@@ -210,116 +203,62 @@ The accepted operation must retain:
 - Motion legs with their actual material charts, intervals and source turns.
 - The accepted final state and its next-step seed.
 
-A moving host is also a source of changed geometry. Admit its proposed
-trajectory, hosted aperture motion and affected material before committing
-the host. The current host adapter reads already published motion and has no
-admission result back to that writer. Refusal retains an accepted combined
-state or uses a separately admitted close/eviction policy; it cannot leave
-the portal behind a host that has already moved. Continuous motion keeps
-the connection incarnation but still requires this physical admission.
+A moving host is also a source of changed geometry. C5 now constrains its
+proposal using the carried body's remote obstruction, and the aperture
+follows the accepted host move. Preserve the pairwise yielding/unstoppable
+receipt. [R4](portal-implementation-review.md#r4--carry-exact-obstruction-evidence-through-response)
+finishes exact material, response coordinates and cumulative limited depth.
+Wider chained/moving-exit admission remains explicit scope, not a completed
+general solver. Continuous motion keeps connection identity while its
+geometry still needs admission.
 
 Reconciliation changes next-step contact/attachment facts. It does not erase
 history that later consumers in the current tick need. Discrete arrival has
 an explicit discontinuity; no straight collision segment joins remote points.
 
-Bind root transfer to this result. The kernel already has a refusal recovery
-that closes an unbacked aperture and continues ordinary falling. The later
-unrestricted portal pass must not rediscover that refused crossing and apply
-it. The existing `a_motion_refusal_steps_with_portals_closed_and_does_not_replay_an_old_sweep`
-fixture is a starting customer; extend it through production transit.
+Bind root transfer to this result. The closed/straddled refusal recovery and
+its restriction publication are landed. R1 must keep them while making an
+attempt's state, duration and accepted history agree.
 
-Contact response uses the same point/time/path witness as detection. The
-axis sweep currently tests approach with a static mapped displacement while
-material contact can include a moving exit. Reuse `ContactVelocityFrame` and
-`MaterialCollider::velocity_in_root` as the geometric moving-frame authority,
-with body, support and aperture rates first expressed in the
-[same comparison clock](portals-are-moving-frames.md#one-chronology-does-not-give-rates-the-same-unit).
-The helpers do not convert a caller's room-effective seconds automatically.
-Keep axis, momentum, crawler and bounce/slide policy differences explicit.
+M3 now keeps moving contact facts and uses per-tick point travel on the
+caller's duration for material response. Root transfer and the impact/parry
+payload readers still need [R2's comparison-clock boundary](portal-implementation-review.md#r2--convert-frame-rates-at-the-mover-clock-boundary).
+Keep axis, momentum, crawler and bounce/slide policies distinct.
 
 ### Canonical aperture contact replaces post-step snag repair
 
-`snag_straddlers` (deleted 2026-11-27, see the P3 receipts) projected the
-world AABB into the mouth frame, then wrote a positional carry after motion.
-That envelope can reject a rotated body which actually fits. Its correction
-also needs admission against other obstacles.
-
-A source-derived example uses a 20-by-2 rectangle at 45 degrees. Align the
-mouth normal with its long axis, give the opening half-length 12, and offset
-the body 4 along the tangent. Actual material spans tangent coordinates 3 to
-5. The projected world AABB has half-span 11 in both mouth axes. As the root
-moves from normal distance 12 to 1, the envelope's plane section reaches 14,
-so the snag pushes a physically fitting body back.
-
-Use the canonical body's aperture-rim/contact constraint in the accepted
-motion operation. Keep envelope rejection as conservative broad phase.
-Delete the second post-step seam-position authority once that constraint
-covers its customer. Closing an occupied portal remains a separate explicit
-topology operation; this does not authorize general geometry-repair pushout.
+**Done 2026-11-27:** P3 places canonical aperture-rim contact in accepted
+motion and deletes `snag_straddlers`, the post-step AABB position writer.
+Keep the P3 witnesses and envelope-only candidate role. R4 finds a different
+envelope-as-material consumer in host obstruction; it does not revive the
+removed snag path. Closing occupied topology remains a separate admitted
+operation, not permission for general geometry-repair pushout.
 
 ## Query preparation must preserve every reachable material image
 
-The existing performance correction filters room links before expensive cell
-construction. Keep that direction. Its current proof is incomplete.
-
+P4's full-turn bounds and repeated-link candidate corrections landed
+2026-11-26, with shared projectile source preparation and an unreachable-link
+control on 2026-11-27. Preserve
 [MaterialCast::reachable_links](../../../crates/ambition_platformer2d_core/src/frame/material_cast.rs)
-marks each directed link admitted once. Later frontier regions do not pass
-through an already admitted link. But the partition explicitly permits
-revisiting a link with a different region and transform. A visited endpoint
-is not a visited spatial state.
+and the receipt's actual scope. A visited endpoint is not a visited spatial
+state. Future query specializations must preserve that distinction.
 
 ### Curved support includes the pivot distance
 
-The same candidate builder maps bounds at the two endpoint poses and pads
-by the resulting box diagonal times total turn. That does not bound an
-image rotating far from a pivot: small shape size is not orbital radius.
-
-Use a tiny stationary source at `(-1,1000)`. A's entry at `(0,0)`, normal
-`-X`, half-length 2000 turns through a full revolution; its fixed exit at
-`(10000,0)`, normal `+X`, has the same size. Under Rotation convention,
-quarter-turn material lies near `(11000,1)`. Both endpoint maps place it
-near `(9999,1000)`. Padding by that small endpoint box's diagonal misses
-the intermediate image. C has entry `(10990,1)`, normal `-X`, and exit
-`(20000,1)`, normal `+X`, both with half-length 3. Its entry can be reached
-there but excluded from the candidate set. Its reverse entry stays outside
-the propagated bounds. C's entry also lies outside the rotating entry's
-swept disk, so this is not an overlapping-opening example.
-
-The entry sweeps the source front-to-back; the full-interval temporal query
-supports the carried material. Not every source is a free body whose query
-ends at the first root event: posed material and full-tick queries also use
-this API. A later dynamic rebase does not establish a universal query-prefix
-invariant that would justify these bounds.
-
-Bound curved support using distance from the relevant pivots, recorded turns,
-translation and composed-path motion. Endpoint equality does not remove full
-winding. Establish conservative bounds independently of the exact solver,
-which cannot discover a link the broad phase removed.
+**P4 receipt:** curved envelopes now account for the recorded turn and
+distance from the relevant pivots. The earlier remote-pivot/full-revolution
+case motivated the correction; its investigation is in Git history and the
+P4 receipt names the witnesses. Endpoint equality does not remove winding.
+Keep conservative candidate selection independent of the exact solver, which
+cannot discover an excluded link.
 
 ### A finite repeated-link counterexample
 
-All ends below are fixed vertical apertures under Rotation convention. Entry
-normals point left and exit normals point right. Include both directions of
-each pair. The source box is `x=[-72,70], y=[-0.5,0.5]`, rooted at `(-1,0)`,
-with zero translation and A as the current first link.
-
-| Link | Entry center / half-length | Exit center / half-length | Forward point map |
-| --- | --- | --- | --- |
-| A | `(0,0) / 10` | `(100,0) / 10` | `(x+100,y)` |
-| B | `(110,0) / 1` | `(-10,3) / 2` | `(2x-230,2y+3)` |
-| C | `(200,3.8) / 3` | `(1000,3.8) / 3` | `(x+800,y)` |
-
-Material point `(69,0.4)` takes A to `(169,0.4)`, B to `(108,3.8)`, then A
-to `(208,3.8)`. It is now through C's finite opening. On that second A image
-it misses B's narrow tangent interval, so B does not recapture it first.
-Use sufficient part/hop budget and finite backing hosts that do not obstruct
-the later beside-B route.
-
-The current bound-propagation loop, including its one-unit padding and
-inverse links, selects A, B and their inverses, then stops. C is absent because
-A's later region is not propagated. A separate arithmetic evaluation confirms
-that exclusion; an engine fixture must establish the exact resulting contact
-or refusal. This is not evidence of an executed production tunnel.
+**P4 receipt:** the earlier A→B→A→C example showed that the second region
+through A could reach C when the first could not. Repeated-link candidate
+handling is now corrected; the P4 receipt records its source/native coverage.
+Do not restore one-visit-per-endpoint exclusion or infer an accepted path
+from the set of channel names alone.
 
 ### A conservative query plan
 
@@ -507,9 +446,12 @@ generic benchmarking/guard framework for this work.
 ## Presentation is a query of one complete observer chart
 
 The [view/capture plan](portals-one-transit-for-every-mover.md) owns the details.
-Current restrictions are concrete: one portal eye per room, a host sample
-that drops camera rotation, channel-derived private layers, and capture
-allocation before view demand/readiness is known.
+V1–V5 now provide distinct eyes/private bindings, rolled clipping, sampled
+openings, demand-allocated targets with fresh-window fallback and card views.
+[R6/R7](portal-implementation-review.md#r6--present-one-selected-chart-sample)
+finish selected chart/material history, ordered camera composition and one
+admission pass over existing plus new window demand. Broader PV1–PV4
+requirements retain their stated scope.
 
 Retain one presented sample per observer. It includes the persistent camera
 chart, final projection after shake/finishing, actual viewport, and the
@@ -623,16 +565,19 @@ Witnesses: `ambition_portal2d extension::tests::a_held_slot_reports_what_became_
 (refused, then open once the body has an identity, pending when an end is
 moved to the dead channel, fizzled when asked over an open pair) and the
 scripted `app_it scripted_held_portal_pair`, which reads `outcome` from Rhai.
-P1 is complete; geometry-based pair-use matching goes with P2's crossing
-record (close-on-use should consume the accepted crossing, not overlap).
-
-**Remaining:** publish the accepted/refused outcome of a held request to its
-module (a reply port: opened, fizzled, refused for no identity/room), so a
-module stops re-asking a spent slot by its own bookkeeping.
+These three P1 slices are complete. Geometry-based pair-use matching goes
+with P2's crossing record: close-on-use should consume the accepted crossing,
+not overlap. [R5](portal-implementation-review.md#r5--retain-held-pair-lifetime-and-request-identity)
+adds source-room retirement and fizzle paths and distinguishes an update
+receipt from the accepted connection's observed state. It does not ask agents
+to rebuild the existing outcome port.
 
 ### P2 — Accepted motion, root transitions and retained history
 
 **Owner:** core motion authority with portal adapter and free-mover consumers.
+M1/M2 and their detailed receipts are in the moving-frame owner. Current
+followthrough is [R1–R3](portal-implementation-review.md#r1--commit-a-complete-motion-attempt):
+attempt ownership, rate conversion and early accepted-history publication.
 Extend the existing refusal fixture through the real post-movement transit.
 Add a translating exit at a nonterminal crossing time and a projectile hitting
 a target before/after that target crosses. Preserve one shared world clock,
@@ -875,12 +820,16 @@ repeated refused traffic; no always-on general shadow query is introduced.
 ### P5 — Observer chart and ordered handoff
 
 **Owner:** camera snapshot/response and portal view extraction.
+V1/V2/V3/V5 are bounded receipts. Finish
+[R6](portal-implementation-review.md#r6--present-one-selected-chart-sample)
+through their existing sample and camera owners.
 Use two observers in one room, a rolled rectangular viewport, two transitions
 between presented frames, and a reflected asymmetric scene. Retain current
 subject-scale adoption and authored camera priority.
 
-**Delete:** first-eye-per-room selection, axis-aligned reconstruction of a
-rolled view and last-event overwrite of a composed camera transition.
+**Delete next:** mixed live/presented chart facts and last-event overwrite of
+a composed camera transition. The first-eye and rolled-footprint corrections
+are already landed.
 **Accept:** each eye sees its own aperture footprint; ordered maps compose;
 continuous mode meets the screen equation at the selected sample, including
 several fixed ticks per render; shake/finish is not compounded. Parity
@@ -890,6 +839,9 @@ interpolated matrix.
 ### P6 — Demand, ready pictures and one source rasterization
 
 **Owner:** portal presentation with body-image and parallax providers.
+V4's first-capture readiness, closed over-budget panes and target lifetime
+remain done. [R7](portal-implementation-review.md#r7--admit-all-desired-windows-before-reusing-rigs)
+unifies demand ranking before rig reuse/allocation.
 Select observer/path demand and private view bindings before target allocation.
 Readiness gates exposure or dependent execution; admitted targets can be needed
 to produce that ready image in the same render graph. Keep the open-window
@@ -898,9 +850,10 @@ The carry's resolution/proxy fallback is a separate budget policy. First share a
 complete composed-body source image under an explicit equivalent-image proof;
 retain capture for the other families.
 
-**Delete:** room-wide demand for every animated root, duplicate capture of
-an already complete source, cross-room parallax copying and unready live panes
-at the selected consumers. Preserve existing pools.
+**Delete next:** separate old/new rig budget decisions, then room-wide demand
+and duplicate capture only where PV4 proves a complete equivalent source.
+Cross-room parallax filtering and first-capture guards are landed. Preserve
+them and existing pools.
 **Accept:** same-channel rooms remain isolated, two eyes receive correct
 pictures, capacity has a visible defined fallback, and ordinary sprites,
 meshes, text, children and independent limbs retain portal coverage/depth.

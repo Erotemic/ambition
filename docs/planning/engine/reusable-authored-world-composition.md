@@ -1,10 +1,13 @@
 # Reusable authored world composition — Engine 1.0 design program
 
-**State:** PLANNED, 2026-11-21. Start from the existing local-reference
-construction operation. A general authored format still requires two
-materially different uses. [The queue](../queue.md) selects work.
-**Source review:** `6895e5168638`; no new implementation or runtime result is
-claimed here.
+**State:** W1 and W2 are implemented. They share checked local references and
+native construction across actors, lifts, switches and doors. W3 remains a
+content-authoring proposal. W4 below is the remaining occupied-door operation
+found by source review at `c903d99e8c2e` on 2026-11-29. It does not reopen the
+construction work. The gameplay review at the same source adds the
+[local-operation authority follow-through](#local-operation-authority-in-admission-and-retirement)
+below. [The queue](../queue.md) selects work. These reviews ran no engine,
+gameplay test or benchmark.
 
 ## Goal
 
@@ -32,17 +35,13 @@ references among several objects before they become visible:
 | Bind behavior references and initialize subscriptions from the complete local map | [`BehaviorInitialization::prepare`](../../../crates/ambition_platformer2d_runtime/src/object_behaviors.rs) |
 | Lower actor creation, behavior bindings and native actor relations through that construction | [`actor_creation::lower`](../../../crates/ambition_platformer2d_runtime/src/actor_creation.rs) |
 
-These are implementation evidence for local binding, not evidence that a
-reusable world format is complete. Actor batches do not yet prove that a lift,
-switches and door can share one authored composition.
-
 The [Bridge Warden script](../../../examples/projects/bridge_warden/modules/bridge_warden.rhai)
-is the first customer. It creates a warden and two posts, reads their identities
-from the result vector, then attaches a behavior with references and
-subscriptions. This works. It also makes the author write construction and
-binding order. Creation-time behavior bindings with local targets already
-exist, so the first improvement can remove that order from this script without
-adding a new engine execution model.
+now binds its posts during construction. W2's
+[`create_mechanism`](../../../crates/ambition_platformer2d_runtime/src/mechanism_creation.rs)
+uses the same local-reference operation for lifts, switches and doors, each
+with its native owner. These are two distinct consumers of checked local
+binding. They do not by themselves establish a reusable authored format.
+Keep the W1/W2 receipts below and evaluate W3 against actual repeated authoring.
 
 ## Decision: local names and explicit bindings
 
@@ -270,6 +269,95 @@ under the same sync-test rollback, to make a door and its switch in one
 request. The new door is shut and stands in its room's gate solids; a press
 opens it and removes the solid, and the next press shuts it again.
 
+### Local operation authority in admission and retirement
+
+**State:** source-confirmed gaps at `c903d99e8c2e`, reviewed 2026-11-29.
+Small source-checked branch models support the cases; native authority and
+replay acceptance remains required. W1/W2 construction and child-specific
+retirement stay implemented within their existing fixtures.
+
+The current [object-call target resolver](../../../crates/ambition_platformer2d_runtime/src/object_behaviors.rs)
+checks the caller's actual session and `shares_simulation_island`. A foreign
+visible target and one hidden during local replay receive the same local
+refusal. Whole-app authority can span physical rooms. Apply that existing
+contract to the admission population and retirement mutation below; a valid
+object reference or creator relation alone is not operation authority.
+
+#### Admit behavior population under a replay-stable authority
+
+`prepare_creation` and `attach` in the same behavior owner count all
+query-visible bindings in a session, then compare the requested total with
+`max_bindings_per_session`. The limit is explicitly named for the session;
+its value comes from the subject's room through `RulesOf<ObjectBehaviorLimits>`.
+During [room replay](../../../crates/ambition_hosted_world/src/room_rollback.rs),
+foreign room members, including their private behavior states, receive
+`Disabled` and disappear from these ordinary queries.
+
+With one local binding, one foreign binding, a configured bound of two and
+one requested local binding, live admission counts two and refuses. Replay
+of the local room counts one and admits. This is a configured-bound witness;
+no shipped level is claimed to have reached the default bound of 1024.
+
+Make the allowance's authority explicit. A local operation can use an
+allowance owned by `SimulationIsland`; whole-app authority then keeps a
+session-wide allowance. This would change the public field's current meaning,
+so its schema, compatibility and authoring wording must be deliberate. If the
+contract instead retains a hard session-global cap across independent islands,
+allocate through a committed, replay-stable shared boundary. Counting hidden
+foreign entities is insufficient: their current population is still outside
+the local rewind. Do not silently reinterpret a documented session cap as a
+physical-room cap.
+
+Creation and attachment must use the same chosen population/admission
+operation. Begin with an authority-correct count on demand. A shared view at
+the current request cut is valid only if intervening committed additions and
+removals are reflected. Keep any reservation and commit with native
+construction: refusal consumes no occurrence range and publishes no partial
+root. Measure before introducing another persistent population index.
+
+**Native acceptance:** configure a small bound and run the same create and
+attach requests with a foreign room's bindings visible and hidden. Local
+results, allocation and state must agree under the chosen policy; a local
+over-capacity batch still refuses whole. Include room travel, privately owned
+bindings and whole-app authority. A retained global policy instead proves
+the recorded allocation and its replay. Use the real construction cut, not
+only a count helper with a hand-selected population.
+
+#### Creator provenance does not grant foreign mutation authority
+
+[`actor_creation::retire`](../../../crates/ambition_platformer2d_runtime/src/actor_creation.rs)
+resolves `retire_creation` against the session written in the requested
+object reference, checks `SpawnOrigin::Dynamic.parent` against the caller's
+`SimId`, then despawns. It does not check the caller's actual session or
+simulation island. The [occurrence resolver](../../../crates/ambition_platformer2d_shared_tangle/src/lifecycle/object_refs.rs)
+answers identity and liveness across rooms; it does not grant mutation rights.
+
+A creator can leave a child in room A and travel to B while another seat
+keeps A live. Its retained child reference and provenance remain valid.
+With independent room authorities, the live retirement request can despawn
+that visible child; replay of B hides A and instead reports `unknown_object`.
+This concerns direct mutation, separately from the
+[committed retirement notification](addressed-behavior-inbox.md#committed-world-boundary-between-islands)
+already planned at the inbox owner.
+
+Resolve against the caller's session, require the existing shared simulation
+authority, then check creator provenance before mutation. Factor the narrow
+local-target rule with object calls/attachment where it removes a duplicate
+interpretation; do not build a general remote method layer. Foreign-visible
+and foreign-hidden targets have the same local refusal. Whole-app authority
+can still retire its own child across physical rooms. A truly remote retirement
+would need an explicitly committed domain operation; it is not required here.
+
+**Native acceptance:** construct a child through the native creation path,
+retain its reference, and put the creator and child in different live room
+authorities. Before and during creator-room replay, the request must refuse
+with no foreign mutation and one terminal local result. Keep same-authority
+success, wrong-creator refusal, wrong-session and stale-reference controls,
+plus whole-app cross-room success. Keep the child and creator's actual
+provenance/lifetime rules in the witness rather than matching two invented
+strings. The correction adds an authority check to requested work; it does
+not add a per-tick scan or replace the existing occurrence index.
+
 ### W3 — expose placement and reuse through existing authoring tools
 
 Let an LDtk placement select the prepared definition and supply its parameters
@@ -287,6 +375,102 @@ follow a real need. They are not prerequisites for the first two customers.
 Do not create a crate until the shared API and a useful dependency boundary are
 established.
 
+### W4 — admit a door that would occupy a body's space
+
+**State:** source-confirmed missing operation at `c903d99e8c2e`; no occupied
+door was run in this review. First customer: the existing scripted mechanism.
+An author must be able to request a door close only when its new solid fits.
+The native operation decides and returns the result. A script-side query
+followed by a separate toggle cannot own that decision at the mutation cut.
+
+**Current path.** [`toggle_door_from_switch`](../../../crates/ambition_encounter_features/src/systems.rs)
+finds the room's door and calls `MechanismDoor::toggle`. The
+[door owner](../../../crates/ambition_platformer2d_world/src/mechanism_doors.rs)
+flips `open` and contributes a `Block::solid` on the next overlay publication.
+Neither operation asks whether new material intersects an occupant. Initial
+door creation validates keys, finite positive boxes and local bindings;
+[`RuntimeConstruction::commit`](../../../crates/ambition_platformer2d_construction/src/runtime.rs)
+validates the source and publishes the objects. That transaction does not
+supply an occupied-space policy for the new solid. The existing
+[mechanism witness](../../../game/ambition_app/tests/scripted_mechanism.rs)
+checks the door bit and overlay count with the player at its switch. It does
+not close the door over another body.
+
+The current immediate close is a supported behavior, not proof that every
+door should wait. The missing distinction is **the requested state versus
+the spatial change the world accepts**. General collision repair or crush
+damage after publication does not express refusal before the wall exists.
+[Crushing](crushing-and-obstruction-response.md) owns a moving driver's accepted
+motion and a body's response. A new static solid has no implied sweep,
+driver velocity or preferred ejection direction. Do not invent those facts.
+
+**First operation.** Add an explicit desired-state request for a mechanism
+door, with `CloseIfClear` as the bounded new policy. The names here describe
+semantics, not required public type names. Keep an explicit immediate policy
+for content that wants the current force-close behavior. Opening removes the
+solid and keeps the ordinary support-loss rules. A second close of a closed
+door reports that state; it must not toggle it open. The switch adapter and a
+script request call the same native door operation.
+
+The door owner must:
+
+1. Resolve the exact door occurrence, session and live room. State changes and
+   construction stay in their existing domains.
+2. Evaluate the proposed added material against the collision participants at
+   one declared simulation publication cut, before changing `open`. Use the
+   native room/body material queries. Candidate AABBs select work; actual
+   occupied parts decide it, including portal parts in that room. A body
+   outside the root box can still occupy a far-side part. Unknown coverage
+   cannot certify clearance.
+3. State the relevant population. Use the engine's physical collision rules
+   for bodies and physical items; do not check only the controlled actor or
+   the camera's room. Deliberately nonsolid objects remain outside the test.
+   Keep strict overlap separate from boundary contact and preserve the
+   query owner's numerical tolerance.
+4. On occupancy or unsupported geometry, leave the old state and collision
+   contribution intact. Return a native domain outcome. The script adapter
+   completes its action ticket from that outcome; an ordinary switch need
+   not allocate a script ticket. On success, publish the accepted state before readers use the
+   corresponding collision view. State when the result becomes observable;
+   an entity's construction receipt and effective collision publication are
+   different milestones.
+5. Recheck at the apply cut. A prior inspection is not a reservation. Two
+   requests in one tick must use a defined native order and see prior accepted
+   changes. Replay must reproduce the same decision with no host-local
+   occupancy read. Do not retain an admission result across a new execution.
+
+The first refusal is terminal. A caller may retry on its next native trigger.
+Persistent wait-for-clearance behavior can later own a pending close and
+cancellation, but it is not required to implement one honest close request.
+Use the existing [action result and inbox](addressed-behavior-inbox.md)
+contracts. Do not add a general geometry transaction engine or task scheduler.
+
+**Construction follow-through.** After the door operation works, let the
+mechanism's closed-door declaration select the same clearance policy. Prepare
+all required occupancy decisions before publishing any child. Preserve the
+existing whole-batch refusal: a refused closed door cannot leave its lift and
+switches behind. Explicit immediate construction remains distinct. Do not
+assume the generic occurrence transaction already makes this spatial decision.
+`RuntimeConstruction::commit` flushes deferred commands before admission.
+Final clearance must follow that flush, at the actual publication cut; a
+preflight made before it cannot authorize a now-occupied location.
+
+**Cost and deletion.** Inspect occupancy only for a requested spatial change.
+An unchanged door continues to use the existing overlay contribution. Reuse
+room candidate queries and exact material; add no per-tick all-body clearance
+scan. Remove the direct state-flip path for callers selecting `CloseIfClear`.
+Keep authored condition walls and encounter seals with their current policies
+until one of them selects this operation. Do not migrate all gates by name.
+
+**Proof.** Extend the existing mechanism witness: one body operates the switch
+while another occupies the open door; close-if-clear refuses without changing
+the door or either body. After the occupant leaves, the same request closes
+it. Cover a same-room NPC or ground item as an occupant, a portal-carried
+occupied part at the material-query owner, a repeated desired-state request,
+and rollback through the refusal and later acceptance. The immediate-policy
+control retains its stated behavior. A source-text guard or a new whole-engine
+matrix would not prove this operation.
+
 ## Acceptance
 
 - The Warden mechanism still observes native defeat and retirement, writes
@@ -294,9 +478,11 @@ established.
   binding code does not change that behavior.
 - The lift mechanism uses the normal movement, interaction and gate owners.
   It does not add copies of those implementations to the assembly layer.
-- Two copies in one room bind internally to their own children. A third copy
-  in a second live instance of the same authored room stays separate. One
-  explicit external binding is the only permitted connection in the scenario.
+- Two copies in one room bind internally to their own children. Bindings in
+  different live rooms stay separate. Q188 makes another simultaneous instance
+  of the same authored room inapplicable to Ambition; test that optional
+  composition only when a game selects it. One explicit external binding is
+  the only permitted connection in the scenario.
 - A missing local target or invalid child parameter refuses the complete
   instance before publication. The refusal identifies the definition, local
   key, field and source.
@@ -314,9 +500,11 @@ The provider-neutral world input in A3 of the
 lowering. An authored spatial assembly must not import prepared character
 sheets merely to expose placements.
 
-The [open-world residency](open-world-runtime-and-residency.md) contract already
-allows two live instances of one authored room. An assembly must preserve the
-same distinction: shared content, separate occurrences and mutable overlays.
+The [open-world residency](open-world-runtime-and-residency.md) vocabulary keeps
+authored room identity separate from a live occurrence. Q188 makes Ambition
+join the existing live instance of an authored room. Preserve the distinction
+for optional instancing without making that unselected feature an acceptance
+gate for the current mechanism.
 
 Do not mirror authored composition in Bevy parenting by default. Spatial
 transform inheritance, ownership of private state, lifetime ownership and

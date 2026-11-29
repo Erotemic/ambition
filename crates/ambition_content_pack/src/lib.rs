@@ -58,6 +58,17 @@ pub fn compile(
     registry: &SchemaRegistry,
     assets: &dyn AssetSource,
 ) -> Result<PreparedContentPack, CompileFailure> {
+    compile_with_advisory_references(draft, registry, assets, |_| false)
+}
+
+/// Compile for inspection. A missing reference selected by `advisory` gives
+/// a warning and has no resolved target.
+pub fn compile_with_advisory_references(
+    draft: &ContentPackDraft,
+    registry: &SchemaRegistry,
+    assets: &dyn AssetSource,
+    advisory: impl Fn(&PendingRef) -> bool,
+) -> Result<PreparedContentPack, CompileFailure> {
     let namespace = &draft.manifest.namespace;
 
     // ── schema resolution ────────────────────────────────────────────────
@@ -483,7 +494,13 @@ pub fn compile(
                 *unchecked.entry(pending.schema.clone()).or_default() += 1;
                 continue;
             }
-            reference_failures.push(pending.unresolved(&available));
+            let mut diagnostic = pending.unresolved(&available);
+            if advisory(pending) {
+                diagnostic.severity = Severity::Warning;
+                diagnostics.push(diagnostic);
+            } else {
+                reference_failures.push(diagnostic);
+            }
         }
     }
     for (kind, count) in unchecked {

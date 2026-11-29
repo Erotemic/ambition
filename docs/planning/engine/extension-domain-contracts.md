@@ -71,6 +71,69 @@ Do not ship a row with `TBD` as an active callable offer. A missing port is
 unavailable, not a no-op. Optional integration is explicit at module admission;
 required mechanics cannot disappear behind `Option` or an empty resource.
 
+## Link body techniques to installed execution
+
+**Open follow-up, source review 2026-11-29 at `c903d99e8c2e`.** A valid
+module and a valid character row can still name different actions. The
+[project source watcher](../../../game/ambition_app/src/app/source_pairing.rs)
+publishes changed code and content together. That establishes one candidate;
+it does not establish that each required body technique has an executor.
+Keep the completed paired-publication and
+[L2](capability-linking-and-prepared-facets.md#l2--link-one-candidate-across-two-mechanical-owners)
+receipts. Extend their selected-generation link with this missing relation.
+
+Pulse Forge supplies the first counterexample. Its
+[character row](../../../examples/projects/pulse_forge/content/characters.ron)
+puts `Technique("pulse_forge")` on Projectile. Its
+[module](../../../examples/projects/pulse_forge/modules/pulse_forge.rhai)
+selects `pulse_forge` on `technique_use`. Change only that selector to
+`pulse_forge_typo`. The module still has valid code, ports and state. The
+character still supplies the same action to `derive_action_scheme`.
+`resolve_control_slots` routes the edge and clears the ordinary projectile
+verb, but `queue_technique_uses` filters it out because no admitted selector
+matches. The source path has no candidate refusal for this relation. This
+review did not run the edited project.
+
+The existing `prepared::admission_refusals` is useful precedent: it checks
+each authored move effect against `TechniqueSupport`, including nested
+references. It does not check a body's `ActionGate::Technique` bindings.
+`install_module_technique` also concerns move effects, not this control-slot
+route. Do not treat those checks as proof that body actions have execution.
+
+The owning execution route must supply its offer with its implementation.
+For a module, use the selected admitted entry, trigger selector and phase.
+For native behavior, install the offer with the systems that perform it.
+Native routes are required: Sanic's `spin_dash`, MaryO's `run` and form
+change, and possessed boss actions already use technique gates. MaryO's run
+has coordinated readers; a possessed boss reads the press before the gate
+and uses the gate to prevent a second move. Do not require a script selector
+or exactly one system per technique. State the route's input and consume
+point in the offer.
+
+Link required character, equipment and ruleset bindings to these offers in
+the complete selected candidate. Run that link at startup and for code-only,
+content-only and paired edits. An invalid candidate keeps the last good
+generation. Its diagnostic names the authored source, control slot,
+technique and missing selected execution route. An unused module entry is
+not an error. An intentionally optional action needs an explicit optional
+binding; it cannot silently consume a required slot.
+
+Use the same linked action definition for prompts, control admission and
+execution selection. Recheck live body permission, cost and cooldown at
+consumption. Do not cache those mutable facts in the content generation.
+Do not add an independent string allowlist or make the runtime hide broken
+bindings. The migrated route must remove the per-tick scan of all admitted
+entries as its authority for whether an authored action exists.
+
+**First proof:** run Pulse Forge with the valid pair; refuse the selector-only
+rename while the old action still works; accept a matching binding and
+selector rename in one candidate. Cover both startup and development reload.
+Then preserve one native route, including its real read/consume order, with
+no placeholder script. Completion deletes the migrated duplicate support
+check and uses one linked offer for both the prompt and dispatch decision.
+The [current review](implementation-review.md#link-authored-actions-to-their-executors)
+sets this work beside the other implementation priorities.
+
 ## Installed ports
 
 Each port's contract card is in the doc comment of its value type. The full
@@ -169,6 +232,7 @@ read cut + registered own state
     -> invoke
     -> validate write set and requests
     -> commit own records and enqueue valid requests
+    -> settle native costs
     -> owning domain arbitrates/applies
     -> publish accepted/rejected result
     -> next eligible invocation consumes result
@@ -183,10 +247,21 @@ counters merely because it submitted an action.
 For work held across a confirmation boundary, **admitted** is a nonterminal
 stage. Retain the request's stable reply identity until the owner performs
 or refuses the operation. A queue entry is not terminal applied success.
-The current world-value adapter reports applied for a held write and can
-later log a compare-and-set refusal without returning it to the caller.
+The world-value owner now does this: `answer` emits nonterminal Admitted,
+`apply_confirmed_writes` returns the actual apply/refusal under the retained
+reply, and `retell_in_replay` repeats that decision at its recorded tick.
+This is the completed
 [CW1](causal-world-commit.md#cw1--prove-the-dependent-reader-case-and-complete-held-outcomes)
-revises that path through the existing ActionReply/ActionStage contract.
+outcome correction. It does not close the world read-cut and admission-budget
+work in that owner plan.
+
+World posts still have the earlier defect. `post_world_signals` reports
+terminal Applied for `world_signal_held`; its held row carries no reply.
+Later, `deliver` warns and drops a row when a recipient mailbox is full.
+The caller cannot distinguish that loss from admitted delivery. The
+[world-post follow-up](addressed-behavior-inbox.md#finish-the-world-post-admission-result)
+owns the correction. Mailbox admission, handler completion and a later
+gameplay action remain distinct results.
 
 Native and portable callers use the same causal domain operation. An
 independently replayed room consumes the committed world revision or
@@ -205,14 +280,132 @@ For the initial binding, validate bounded write sets without copying the entire
 store for each invocation. A reference implementation can use owned values for
 changed records. Later storage optimization must preserve this semantic cut.
 
+Cost refusal is a later domain decision. It removes the invocation's queued
+effects and supplies the existing correlated `invocation_cost_refused`
+result. Its committed handler records remain committed, so a callback can
+clear an awaiting flag. Preserve this
+[state and result contract](../../sdk/action-results.md).
+
+Request order has two levels. The
+[outbox](../../../crates/ambition_extension_host/src/exec.rs)
+preserves submission order within one port. The
+[host installation](../../../crates/ambition_extension_host/src/lib.rs)
+orders port adapters by installation order within each phase and stage.
+Costs settle before effect lowering. A script's sequence across different
+ports is not a global order of native effects. Keep this declared domain
+order; ordered-request parity does not replace it with a general sequencer.
+
+### Declare outcomes beside the native operation
+
+`ActionResult` is an open transport: it carries a domain code, stage,
+terminal flag and semantic subjects with optional exact object references.
+Its structural shape does not state which combinations an operation emits.
+`ScriptPortEntry` describes the port's fields, while
+`register_action_domain` currently records cancellation policy only. A
+script author must still find operation-specific outcome meanings in Rust
+or handwritten documentation.
+
+These meanings affect gameplay. Bridge Warden's `counted` callback waits
+for a terminal world-count result before testing the bridge threshold.
+The toll barrier's `spent` callback completes its caller as accepted only
+when the native consumption result has stage Applied. A wrong terminal stage can
+advance either continuation even though the requested work is still held
+or was refused.
+
+Use world-value writes and world posts as the first pair. Each native owner
+declares its own outcome cases, their stage and terminal meaning, subject
+roles, and cancellation policy. The same declaration constructs the native
+result and supplies the operation's discoverable description through the
+existing action registration and script-port metadata. Keep `ActionResult`
+as the shared envelope. Do not add a global enum of every domain result or
+a second descriptive registry.
+
+**Exit:** these two owners no longer assemble independent code/stage/terminal
+triples. The installed operation describes held admission and its terminal
+decision without a Rust source search. A loaded callback waits through Held,
+then branches on the real apply/refusal; the world-post proof also covers a
+full recipient mailbox. The same owner values drive both publication and
+the description, so changing the former changes the latter. No wider
+migration or new trace framework is part of this slice.
+
+### Validate each cost before reduction
+
+**Open follow-up, source review 2026-11-29 at `c903d99e8c2e`.** Native cost
+settlement already prevents effects when a body cannot pay a valid price.
+It does not yet preserve the native bank's checks on each original cost.
+The first customer is an authored ability that computes a price from charge
+or several helper requests. A bad term must receive a native refusal before
+it can cancel a valid price or poison a body's cooldown.
+
+[`settle_costs`](../../../crates/ambition_abilities/src/extension.rs)
+sums all `SpendMana` amounts for one invocation, then calls `mana::spend`
+only when the total is greater than zero. In contrast,
+[`ActorResources::can_pay`](../../../crates/ambition_platformer2d_core/src/resources.rs)
+rejects each negative or NaN term before it sums terms for one resource.
+The adapter discards the original terms before the bank can check them.
+With zero mana, submitted costs `[20.0, -20.0]` produce a zero total and
+leave the effect requests queued. The bank rejects the original list.
+A NaN total also skips the positive-total payment branch.
+
+The backend boundary does not repair this. The
+[typed SDK submission](../../../crates/ambition_extension_sdk/src/invoke.rs)
+checks the port, declaration and request count. The
+[`SpendMana` decoder](../../../crates/ambition_combat_port/src/wielded.rs)
+accepts raw `f32` wire bits. The
+[script field conversion](../../../crates/ambition_extension_sdk/src/structure.rs)
+requires finite numbers, but accepts a finite negative amount. Thus Rhai,
+WASM and linked-native calls all reach the negative-term case; native and
+WASM calls can also reach the NaN case. Keep domain admission in the native
+owner instead of relying on a particular backend's conversion.
+
+Cooldown is part of the same correction. The
+[`MovementCooldown` decoder](../../../crates/ambition_combat_port/src/motion.rs)
+accepts raw `f32` seconds. One NaN request can reach the stored duration.
+The [cooldown owner](../../../crates/ambition_abilities/src/ability_cooldown.rs)
+then considers it neither ready (`remaining <= 0.0`) nor eligible to tick
+down (`remaining > 0.0`). This source witness uses the native/wire path; it
+does not claim that the port has a Rhai binding.
+
+**Decision:** the existing abilities cost owner checks every original mana
+term and cooldown duration before reduction or mutation. Reuse the resource
+owner's cost semantics. Refuse invalid terms and a non-finite reduced total
+through the existing invocation-cost refusal. Define zero cost and zero
+duration explicitly. A discount computes a valid final price; a negative
+spend is not a refund. The same native rule applies after each backend's
+conversion. Do not add another validation registry or transaction manager.
+
+This remains one bounded pass over requests already collected for the
+invocation. A validity flag and checked reduction can avoid another stored
+list. Preserve invocation order, the prepared dispatch path, and the path
+with no costs. Do not add validation scans over all installed modules.
+
+**Evidence limit:** source tracing and a portable float32/control-flow
+probe establish the predicates above. This review did not execute Rust,
+the native schedule, Rhai, WASM or replay. The landed Pulse Forge parity
+receipt remains valid for its fixture; it does not cover these inputs.
+
+**First proof:** at the abilities owner, run the real settlement with valid
+positive and zero controls, two positive terms above the balance, a positive
+term cancelled by a negative one, a lone negative term, NaN mana and NaN
+cooldown. Include a single invocation with valid positive mana, invalid
+cooldown and an effect: validating cooldown only after debiting mana is too
+late. A refusal changes neither balance nor cooldown, removes the queued
+effects, and retains the correlated terminal rejection. The handler's
+already committed record remains committed. Exercise the finite negative
+case through the ordinary Rhai/WASM/native authoring route and the
+non-finite case through native/WASM. Require that no invalidly priced action
+applies; do not require Rhai's earlier conversion fault to occur at the same
+stage. Replay across the cut must retain the same state and native outcome.
+
 ### Example: a paid attack
 
-A module asks to spend a resource and launch an attack. Two independent requests
-can produce a paid-but-refused attack or a free attack. Choose the correct domain
-transaction: the owning action/admission service validates the cost and launch
-together, then reports one result. If reservation is needed, its token, expiry and
-cancellation are owned and rewound by that service. Do not build a distributed
-transaction coordinator in the generic extension host.
+A module asks to spend a resource and launch an attack. The abilities owner
+settles valid costs before any queued effect is lowered. A later native
+operation can still refuse at its own admission point. If the mechanic must
+charge only for a successful launch, the owning action service must validate
+cost and launch together and publish one result. Any reservation, expiry
+and cancellation belongs to that service and rewinds with it. Do not build
+a distributed transaction coordinator in the generic extension host.
 
 ### Example: spawn then attach state
 

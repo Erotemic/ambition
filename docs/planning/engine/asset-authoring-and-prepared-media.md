@@ -5,7 +5,7 @@
 `015613c0d7afdd1d3f371afcbfb3100e2d57526f`; music source
 `186a13f8115752a4bbdb4955fb9e46483562a2d4`; SFX source
 `cf1742d452cf4b7787ce5cc5d520a4b3cc4f76a6`.
-This review did not render media, listen to audio, or measure execution cost.
+The initial review did not render media, listen to audio, or measure execution cost.
 Recheck these paths before implementation; other agents can complete a slice.
 
 **Execution:** [ASSET-AUTHORING](../queue.md#asset-authoring--edit-owned-sources-and-prepare-the-meaning-once).
@@ -90,6 +90,29 @@ This is an authority problem before it is a GUI problem. An editable clip
 must not survive only because a family-specific builder happens to copy it.
 Nor can a derived side/back view become a second editable copy of the same
 motion without a declared override.
+
+**Current-source follow-up, 2026-11-29:** sprite source
+`0905e4d3222574fbd0d84bcba6431704a8c8902f` also separates a chargen spec from
+the target recipe that selects gear, grip, rows and frame policy. Studio's
+`load_example` sets the townsfolk `game` section aside; its pose cache keys
+completed spec JSON and a persistent `done` marker, omitting changes to the
+selected overlay and other derivation inputs. Keep generic spec preview as
+a labelled scope. A named-target preview and explicit preparation should use
+the same family-owned input resolution and actual source identity. The bounded
+Wizard/Nikobolt route and existing-cache correction are specified in
+[G5](sprite-generation-and-iteration.md#g5--make-preview-and-build-reuse-describe-their-inputs).
+SA1 continues to own source editing, stale-source refusal and disposable
+projections; G5 does not add a second catalog or freshness database.
+
+The same source review found two preparation follow-ups:
+[G1](sprite-generation-and-iteration.md#g1--select-work-before-family-preparation)
+selects clip/view dependencies before solving and reuses the existing drawn
+geometry for SVG and rig output within a worker;
+[G2](sprite-generation-and-iteration.md#g2--derive-motion-from-resolved-family-geometry)
+derives ratite neutral motion measures from the SVG joints already used by
+`CreatureSpec`. Keep full review/export products and authored motion tuning.
+These are family-level changes, not a new rig format or a replacement for
+SA2's motion-space conversion.
 
 ### Contract
 

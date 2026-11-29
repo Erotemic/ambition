@@ -34,7 +34,8 @@ mailbox through `ObjectRetiredPort`. The end-of-tick
 pass finds subscribed source occurrences that no longer resolve and retains
 `RetirementsHeard` state per receiver to avoid repeated notification. This
 implements a notification path; it does not prove committed cross-island
-retirement semantics. The authority boundary below still applies.
+retirement semantics. [Subscription identity](#preserve-each-retirement-subscription)
+also needs the local check below. The authority boundary still applies.
 
 ## Keep the meanings distinct
 
@@ -285,6 +286,44 @@ retirement facts. Subscriptions use occurrence references, bounded retention,
 explicit overflow diagnostics and deterministic order. Domain journals can keep
 typed native values; portable execution still uses the port's checked codec.
 
+### Preserve each retirement subscription
+
+**Open, source review 2026-11-29 at `c903d99e8c2e`.**
+[`behavior_events::prepare`](../../../crates/ambition_platformer2d_runtime/src/behavior_events.rs)
+admits two distinct subscription keys for the same source and retirement fact.
+The route index and `recipients` retain both keys. `publish_retirements` checks
+`RetirementsHeard` by source, then sets that marker inside the loop over
+subscription rows. After the first key queues, the second key sees the marker
+and is skipped. This occurs with an empty mailbox in one authority; it is not
+the signal capacity issue below. No overflow is counted for the skipped row.
+A source-control-flow model reproduces this branch. It is not a native test.
+
+Keep the fact identity and delivery identity distinct. Recognize one source's
+retirement once for each receiving instance, and attempt every selected
+subscription in deterministic order. The fixed subscription set permits the
+owner to group a receiver's routes, attempt all keys, then mark the source
+heard. A marker for each source and subscription is also valid if the owner
+needs that representation. Do not let one key suppress another admitted key.
+
+Preserve the native fact's bounded delivery policy. A full mailbox can refuse
+and count an attempted row; this correction does not require durable retries
+or atomic signal admission. Keep the existing route index, batch occurrence
+view, mailbox and shared inbox. Add no collector or persistent payload copy.
+Committed cross-island retirement remains separate work.
+
+**Native acceptance:** extend
+[`scripted_retirement`](../../../game/ambition_app/tests/scripted_retirement.rs)
+with two named methods and two subscription keys for one child on one behavior
+instance. Retire that child through the native creation owner. Both private
+counters must become one, and both deliveries must name the same occurrence.
+Further ticks must change neither counter. Keep the existing distinct-source
+case and add a second-receiver control. With only one free mailbox slot, count the refused
+attempt under the existing drop policy. Rewind through the retirement with the
+fixture's sync-test host. The current tests use different source occurrences;
+they do not prove this same-source case.
+
+### Keep authored signal admission distinct
+
 Authored signals (implemented 2026-11-19, `behavior_events::admit_signal`)
 are routed by `(sender, "ambition.objects.signal@1#<topic>")`. A subscribing
 entry names the topic as its selector on `object_signal`, so a topic can never
@@ -292,6 +331,9 @@ spell a native fact's key. The runtime names the sender from the emitting
 invocation's subject. A fanout of more than 16, a cross-island subscriber, a
 full mailbox or over-bound data refuses the whole signal before any mailbox
 changes. The sender's terminal result lists each recipient object.
+The capacity receipt covers one selected row per mailbox. Aggregate admission
+when several subscriptions share a mailbox remains
+[open below](#finish-the-world-post-admission-result).
 
 Authored signals require native admission. The owner must check the source,
 session, topic, data shape and byte bound, recipient bound, destination lifetime
@@ -338,9 +380,11 @@ host's cases: a speculative post retracted by a late input, a post held for
 another guest's input whose sender leaves play before it is admitted, a
 recipient that travelled to another room, and a recipient-room rewind across
 the admission tick. Named world values now provide a persistent-state road
-through `world_values.rs`. Their held-operation outcome and replay-stable
-read contract still need the correction in
-[causal world commit](causal-world-commit.md).
+through `world_values.rs`. CW1 corrected their held-operation outcome:
+the owner retains the reply, reports nonterminal Admitted, and returns the
+actual apply/refusal at confirmation. It repeats that decision at the
+writer's recorded replay tick. The remaining world read-cut and admission
+capacity work stays in [causal world commit](causal-world-commit.md).
 
 That plan also brings native shared-item, quest and flag consequences under
 the same boundary. A store's undo log is not proof of causal isolation:
@@ -351,6 +395,77 @@ domain operations and recorded destination admission across authorities.
 Existing deferred native action publishers still need their work ownership
 and traveling-recipient audit. A stable occurrence reference alone does not
 authorize a speculative write into another island.
+
+### Finish the world-post admission result
+
+**Open, source review 2026-11-29 at `c903d99e8c2e`.** The successful crossing
+receipt above does not cover completion under mailbox pressure.
+`world_posts::post_world_signals` reports terminal Applied with code
+`world_signal_held` before confirmation. `Held` retains the signal source
+but no `ActionReply`. At confirmation, `deliver` warns and skips a full
+recipient mailbox, logs only the rows it queued, and discards the ready
+post. No later result tells the caller which admission occurred. The
+single-history path can also report `world_signal_delivered` after this
+drop. These are source-derived paths; this review ran no new witness.
+
+Retain the action reply through confirmation and report held acceptance as
+nonterminal Admitted. The native post owner must decide destination
+admission before it reports terminal success. Use the authored signal's
+intended whole-fanout policy and recipient bound for this first slice:
+admit every selected delivery row or refuse before any mailbox changes.
+State the empty-recipient result. Report the selected recipient occurrences
+and the actual refusal under the same ticket. This commits mailbox
+admission; it does not promise that a handler has completed or that a later
+gameplay action has applied.
+
+The local-signal receipt above does not prove aggregate capacity when
+several subscriptions share one mailbox.
+[`behavior_events::prepare`](../../../crates/ambition_platformer2d_runtime/src/behavior_events.rs)
+requires unique subscription keys, but permits two keys for the same source
+and topic. `admit_signal` checks `room_for` once per route against the
+unchanged mailbox. With one free slot and two such routes, both checks can
+pass. Publication queues the first row, then drops the second; the debug
+assertion detects the partial result after mutation. This is a source-derived
+case, not a run performed by this review.
+
+Group selected delivery rows by mailbox before mutation. Check the combined
+slot demand, distinct evictable settled rows, byte bounds and sequence
+capacity. One free slot or settled row cannot admit two new rows. Then
+publish the complete admitted set. Fix or share this capacity preparation
+at the existing native signal admission owner where both local and confirmed
+world posts need the same operation. Keep their authority and confirmation
+decisions separate. Reusing the current per-route preflight unchanged is
+not proof of whole-fanout admission.
+
+Record the accepted rows and the sender's final decision at their input
+cuts. Replaying a recipient or sender reuses those decisions; it must not
+retry admission against today's mailbox occupancy or subscription set.
+Retain the existing traveling-recipient behavior. Source retirement must
+not retract a confirmed post or revive its caller to deliver a reply.
+Use the source-owned admission-budget rule in
+[causal world commit](causal-world-commit.md#cw2-follow-up--preserve-authority-under-pressure)
+so another room's pending count cannot change the sender's replay result.
+Keep this work in the existing world-post owner and action mailbox.
+
+**First proof:** a loaded callback records Pending after submission; no
+terminal success arrives while its room's post is held. Fill one selected
+mailbox before confirmation. The post then returns refusal, queues no
+partial fanout and does not advance the callback's success continuation.
+Repeat with capacity available and observe one destination admission and
+one terminal result. Also give one nearly full mailbox two subscriptions
+to the same source and topic, under distinct keys. With room for only one
+new row, the complete signal must refuse before it queues or evicts a row.
+Cover the same aggregate check through local signal admission and confirmed
+world-post admission. Rewind sender and recipient across their admission
+cuts while another room changes queue occupancy. Each replay sees the
+recorded decision, without duplicate delivery. Preserve the existing
+sender-retirement and traveling-recipient cases.
+
+The [domain outcome declaration](extension-domain-contracts.md#declare-outcomes-beside-the-native-operation)
+uses world values and this post owner as its first pair. Replace their
+independent code/stage/terminal construction with owner-defined cases that
+also describe the operation to scripts. No remote RPC or generic
+cross-room transaction manager is required.
 
 ## State and notifications
 
@@ -405,10 +520,14 @@ A room entered again is a new copy: a subscription made in the old copy hears
 nothing from the new one, and a fresh lookup subscribes to the new copy's
 object (`a_room_entered_again_is_a_new_copy_and_only_its_own_watch_hears_its_barrier`).
 No production road holds two copies of one room live at once (a crossing
-into a live room joins it), so that case is the locator check's alone. Body
-retirement facts wait for a customer mechanic; a locking-door capability
-remains open. The toll barrier uses the
-existing destructible return policy; it is not a general locking door.
+into a live room joins it), so that case is the locator check's alone.
+Retirement facts are implemented: `scripted_retirement` covers a creator's
+retirement and a room's removal of its children. The
+[same-source subscription check](#preserve-each-retirement-subscription) and
+committed cross-island semantics remain open. The toll barrier uses the
+existing destructible return policy; it does not establish safe occupied-door
+closure. That native operation remains in
+[reusable world composition](reusable-authored-world-composition.md#w4--admit-a-door-that-would-occupy-a-bodys-space).
 
 The first committed world-domain consequence is a posted signal (see
 "Committed world boundary between islands"). Arbitrary remote object calls

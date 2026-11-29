@@ -38,6 +38,13 @@ fn the_maps_regions_follow_the_worlds_edge_exits() {
     assert!(!port.contains(&"pirate_port_tavern".to_string()), "the tavern is behind a door");
     // The Math town's mine is under the woods, joined by a vertical exit.
     assert!(region_of(&map, "math_mobius_mine").contains(&"math_fractal_woods".to_string()));
+    assert_eq!(
+        region_of(&map, "noodly_nave"),
+        [
+            "noodly_belfry", "noodly_cistern", "noodly_narthex", "noodly_nave",
+            "noodly_reliquary", "noodly_sanctum", "noodly_scullery",
+        ],
+    );
     // The evil dimension's road west: the forest, the moor, the allotments,
     // the hamlet; the bakery behind its door is its own.
     let moor = region_of(&map, "evil_searchlight_moor");

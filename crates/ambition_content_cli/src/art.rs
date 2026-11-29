@@ -69,6 +69,7 @@ pub fn describe(pack: Option<&PreparedContentPack>, roots: &[PathBuf]) -> Value 
         .map(|manifest| manifest.worlds.iter().map(|world| json!({"id": world.id, "file": world.file, "required": world.required})).collect::<Vec<_>>());
     json!({"scope": pack.map(crate::asset_scope::describe), "semantics": semantics, "tool_version": env!("CARGO_PKG_VERSION"), "worlds": worlds, "schema": "ambition.art_content.v3", "provider": pack.map(|pack| pack.namespace.to_string()), "pack": pack.map(|pack| pack.id.to_string()),
         "fingerprint": pack.map(|pack| pack.fingerprint.hex()), "characters": characters, "sheets": sheets, "failures": failures,
+        "warnings": pack.into_iter().flat_map(|pack| pack.diagnostics.iter()).map(|diagnostic| diagnostic.render()).collect::<Vec<_>>(),
         "sources": pack.into_iter().flat_map(|pack| pack.sources.iter()).map(|source| json!({"path": source.declared_path, "schema": source.schema.to_string(),
             "fingerprint": source.content_fingerprint})).collect::<Vec<_>>(),
         "assets": pack.into_iter().flat_map(|pack| pack.assets.values()).map(|asset| json!({"path": asset.path,

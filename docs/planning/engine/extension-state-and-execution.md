@@ -24,9 +24,13 @@ not always Rust items.
 | Loaded code | `ambition_extension_wasm` (wasmi, deterministic, fuel, every call from the file's starting image, in a reused instance put back to it when loading proves it can be; an importing module is refused) |
 
 Open against this contract: the deterministic fault policy (today a fault is
-counted in `ExtensionFaults` and the session continues), save eligibility for
-body records and for checkpoints,
-durable references to unloaded entities and a production observation port.
+counted in `ExtensionFaults` and the session continues), a checkpoint save road
+when a declaring customer requires it, and durable references to unloaded
+entities. Body durability and production observations already have customers;
+the [procedural authoring receipt](first-class-procedural-game-authoring.md#acceptance-receipt)
+remains complete within its fixture. The source review below adds returning
+durable schemas, script binding identity and initial-value equivalence as
+bounded follow-through. It does not reopen the initial state-store campaign.
 
 Before code replacement is staged, the host checks every known saved schema
 from the composition's save roads. Candidate session admission checks the
@@ -52,6 +56,63 @@ from one clock domain. Admission prevents a camera entry from writing body or
 session state. Camera-only replacement publishes without a mechanical session
 rebuild and does not change the gameplay generation identity. See
 [camera compositions](../../systems/camera-and-visual-profiles.md).
+
+## Restore returning durable schemas at publication
+
+**State:** source-confirmed adoption gap at `c903d99e8c2e`, reviewed
+2026-11-29. A Python transition model supports the predicted result; no native
+reload, save or replay was executed in this review.
+
+Pulse Forge's [progress recipe](../../../examples/projects/pulse_forge/recipes/progress.rhai)
+keeps a durable body counter. Its
+[project-state test](../../../examples/projects/pulse_forge/host/tests/project_state.rs)
+proves save/load, incompatible replacement and incompatible readdition after
+removal. Keep that receipt. The missing case restores compatible code while
+the same body or session remains live.
+
+The current [host publication](../../../crates/ambition_extension_host/src/reload.rs)
+removes departed schemas' rows but keeps their `BodyRecords` and
+`SessionRecords` stores. A returning key has no before-schema, so ordinary
+retained-schema migration skips it. Saved-schema validation checks compatibility;
+it does not install the saved values. The
+[save adapter](../../../crates/ambition_platformer2d_runtime/src/module_save_road.rs)
+adopts body state only for `Without<BodyRecords>` and session state during an
+active save restore. Neither condition holds for these surviving scopes.
+The first returning invocation therefore reads the initial record. The next
+save mirror can replace the retained opaque row with that default-derived
+value through [`merged_rows`](../../../crates/ambition_extension_host/src/save.rs).
+
+For a saved counter of 60 and an entry that increments once, the source model
+predicts 1 after removal and compatible live readdition, instead of 61. A
+retained schema and a freshly constructed eligible body are controls. This is
+a transition beyond the existing incompatible-readdition fixture, not evidence
+that ordinary durable save/load is absent.
+
+**Required boundary.** At admitted module publication, the persistence adapter
+adopts saved values for newly admitted durable schema keys into eligible live
+scopes before the first invocation or save mirror. The host supplies the
+before/after membership relation; the adapter supplies the existing saved rows,
+stable body identity and compatibility/migration operation. Preserve retained
+live records. A new key with no saved row initializes normally; transient
+readdition still starts fresh. Code, adopted state and the new local rollback
+baseline become visible under the existing publication policy.
+
+Do not retain every departed live row, remove whole record components, replay
+the entire save restore, or import missing rows each tick. Those choices can
+restore unrelated state or import a saved future into a rewind. The useful
+shared fact is the changed schema membership of this generation, not a second
+record store. [Fallible source discovery](content-generation-and-reload.md#module-discovery-must-distinguish-failure-from-removal)
+separately prevents a failed scan from causing an unintended removal.
+
+**Native acceptance:** extend the real project-state path with a nonzero
+counter, remove its module, keep the authored body live, restore compatible
+code, invoke once, and inspect both live and mirrored saved values. Keep a
+second populated module active throughout. Retain incompatible-readdition,
+new-key initialization, transient reset and fresh-body controls. Cover the
+equivalent session record and a populated rebase/replay within the new
+generation. Later ticks must not readopt a saved future. Preparation/adoption
+is work at changed generation membership; ordinary invocations gain no new
+saved-row lookup.
 
 ## Saved-row identity validation (new durable-session customer, 2026-10-11)
 
@@ -157,6 +218,60 @@ reuse an old shape digest. Reject contradictory duplicate declarations. Initial
 admission uses exact schema matching; forward compatibility needs an explicit
 codec rule. Do not silently default an unknown authoritative field to zero.
 
+### Prepare script bindings without losing schema identity
+
+**State:** source-confirmed binding collision at `c903d99e8c2e`, reviewed
+2026-11-29. The executed evidence is a source-checked map model, not a Rhai or
+native invocation. No shipped content collision is claimed.
+
+The [SDK script adapter](../../../crates/ambition_extension_sdk/src/script.rs)
+uses `state_name` to shorten each writable schema to its last dot-separated
+segment. `invoke_script` constructs those named values and later reads each
+original schema's output under the same short name. Rhai's
+[`to_dynamic`](../../../crates/ambition_extension_rhai/src/lib.rs)
+collects them into one keyed map. Host admission checks full schema keys;
+the declaration parser resolves a `writes` spelling by the first matching
+local key, without its revision. Neither rejects this shortened-name ambiguity.
+
+One entry can legally write `left.cooldown` and `right.cooldown`, each with a
+`ticks: u32` field. Values 3 and 9 become one `this.state.cooldown` value; a
+no-op roundtrip can write that one value back to both full-key records. Equal
+field shapes allow this without a conversion fault. Existing multi-record
+entries such as [Apple Rain](../../../game/ambition_content_modules/src/apple_rain.rs)
+demonstrate the need for separate records, though their current names do not
+collide. Authoring should not depend on globally distinctive display suffixes.
+
+At the existing `PreparedScript::bind`/SDK binding boundary, resolve each
+entry's writable schemas and fixed trigger/read codecs once. Retain exact
+schema keys in the result, including provider, local key and revision. Give
+the author an injective spelling: an explicit key/revision under the module's
+provider context, or checked aliases to complete keys. A shorter spelling is
+valid only when it resolves uniquely, including at declaration. Unique short
+names can remain compatible. An ambiguous legacy spelling
+must refuse before publication with the file, entry and both keys named;
+map insertion order must not decide which state survives. Both conversion
+directions use the same prepared mapping.
+
+The binding belongs to the prepared code, schema and installed-port generation.
+Rebuild it on replacement; generation-local indexes are not saved identity.
+Keep dynamic record and request validation, fresh observations and bounded
+staging. A request's runtime alias still needs checking. This extends existing
+prepared dispatch and supplier binding rather than adding another registry,
+interpreter or reflection path. It can remove repeated descriptor-derived
+schema filtering and fixed port lookups from invocation; no timing benefit has
+been measured.
+
+**Native acceptance:** run the same-shape, two-key no-op through real Rhai and
+committed host records, then change one record independently through the
+supported spelling. Compare with native/WASM exact-key controls and the
+existing unique-short-name case. Include a declaration whose keys differ
+only by revision, so first-match local-name resolution cannot pass unnoticed.
+Refused ambiguity retains the old code and
+state. Accepted binding changes must rebind at publication and survive
+populated replay without old ordinals selecting new records. Do not weaken
+host schema identity or reject legal native/WASM declarations solely because
+an old script convenience name is ambiguous.
+
 ### Initial physical implementation
 
 Start with safe concrete host-owned storage registered through the existing
@@ -205,6 +320,29 @@ solution. Its layout/drop/thread-safety requirements belong to the adapter.
 Keep that unsafe work out of the default SDK. Compare it with safe typed chunks
 under M2 before changing storage. [Primary references](extension-iteration-evidence.md)
 document the relevant upstream contracts.
+
+### Share initial-value equivalence with record elision
+
+**Bounded secondary finding, source `c903d99e8c2e`.** The
+[host](../../../crates/ambition_extension_host/src/exec.rs) avoids materializing
+an absent record when `commit_to` finds it equal to the schema's initial record
+by `PartialEq`. `state_is_initial`, which drives `SkipIfInitial`, additionally
+compares exact wire bytes, explicitly including the sign of zero.
+
+With initial `+0.0`, an accepted `-0.0` write is elided for an absent row, so a
+later read yields `+0.0` and an idle invocation skips. If a previous nonzero
+write already materialized the row, the same write retains `-0.0` and the idle
+invocation runs. A source-derived float/branch probe confirms that distinction;
+it is not a native gameplay or rollback-divergence result.
+
+Use the same intended initial-value equivalence at elision and idle dispatch.
+The current explicit exact-wire rule is the compatibility control. Preserve
+the ordinary comparison as a fast rejection of non-initial values and retain
+elision for exactly initial rows. Do not change the separately deliberate
+checksum normalization in this correction. One native host test should write
+the same signed-zero value with and without prior row materialization, then
+check the read and idle decision, with exact-initial and non-initial controls.
+No new storage scheme or broad float campaign is required.
 
 ### Reference and population rules
 

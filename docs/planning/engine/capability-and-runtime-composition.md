@@ -100,25 +100,15 @@ absence or runtime behavior by itself.
 
 ### SC1 — select rule subjects inside the work gate
 
-**State:** DONE 2026-11-23 for the named writer. `walk_by_default_run_while_held(scope)`
-takes the installer's scope, the one `add_scoped_systems` gates its set with,
-and throttles only a body whose live room that scope governs (`LiveRuleRooms`,
-`RulesScope::governs`; `EveryRoom` resolves no room). The system keeps its
-name for the phase pins (`with_name`). `RulesScopeSet`'s description now says
-it is a work gate, not a subject filter. A temporary two-room probe (the
-world crate's `two_game_session`, scope `Mode("smash")`) measured the
-stage body throttled to 0.6 with run released and 1.0 held, and the hall
-body unchanged at 1.0 in both; it was removed. The spark writer is unchanged:
-it acts only on a `run` press of a body wearing a ranged grant.
-Planned from the static audit at `00bf92c22142`, 2026-11-22.
-Selected under
-[ARCHITECTURE-COMPOSITION](../queue.md#architecture-composition--link-owned-facts-and-preserve-causal-boundaries).
-This is a remaining caller of the existing per-subject room contract. Keep
-the completed S2 and profile receipts; no gameplay run or cost measurement
-was made for this finding.
+**State:** DONE 2026-11-23 for the named writer; source retained at
+`c903d99e8c2e`. `walk_by_default_run_while_held(scope)` takes the installer's
+scope and changes only a body whose live room it governs. `EveryRoom` needs
+no room lookup. The installer uses the same scope for `add_scoped_systems`.
+`RulesScopeSet` is documented as a work gate. Keep this receipt; the old
+unscoped-writer diagnosis is superseded.
 
-A gate answers whether any room needs work. The system must still select
-the subjects that its rule governs. These are different relations:
+A gate answers whether any room needs work. Subject selection answers which
+body the operation may change. Preserve these separate relations:
 
 | Relation | Existing owner | Meaning |
 | --- | --- | --- |
@@ -127,61 +117,20 @@ the subjects that its rule governs. These are different relations:
 | Subject permission | `LiveRuleRooms`, `RulesOf<T>`, `RulesScope::governs` | This body's room admits this rule |
 | Observation interval | Public schedule and room publication | Which published population the answer describes |
 
-**Source evidence.** [`add_scoped_systems`](../../../crates/ambition_platformer2d_runtime/src/mode_scope.rs)
-adds a set condition. It does not change a system's query. The underlying
-[`CurrentRoom::in_scope`](../../../crates/ambition_platformer2d_world/src/governing_rules.rs)
-deliberately asks whether **any** live room matches. In contrast,
-[`walk_by_default_run_while_held`](../../../game/ambition_demo_mary_o/src/movement.rs)
-iterates every player body with control and resolved technique edges. It
-takes no subject identity or room policy. A missing `run` edge reads as not
-held, so this system applies Mary-O's walk throttle to that body too.
+The native registration and writer are in
+[`Mary-O movement`](../../../game/ambition_demo_mary_o/src/movement.rs) and
+[its plugin](../../../game/ambition_demo_mary_o/src/lib.rs).
+The reported temporary two-room probe measured the stage body at 0.6 with
+run released and 1.0 held, while the hall body stayed at 1.0. It was removed.
+This review did not rerun it or measure cost. The spark writer keeps its
+separate ranged-grant and press policy.
 
-The [native registration](../../../game/ambition_demo_mary_o/src/lib.rs)
-places this mutation after `BodyControlGate` and before integration.
-[`gate_body_control`](../../../crates/ambition_platformer2d_actor/src/control/acceptance.rs)
-already resolves room-granted techniques through `RulesOf<DrivenTechniques>::of(entity)`.
-With one Mary-O room and one untagged room, the first room can wake the
-gait system while the foreign body receives no Mary-O room grant. If that
-body has no `run` of its own, the gait still changes its control. This is
-a supported composition derived from source, not a reproduced route in
-the shipped Mary-O world.
-
-**Change at the writer.** Capture the installer's `RulesScope` once and
-use it both for the coarse set gate and for subject selection. Add subject
-identity to the gait query. Resolve its room with the existing borrowed
-`LiveRuleRooms::{room_of, of}`, then ask `scope.governs` before changing
-control. A scope-taking system factory or install-time closure is sufficient.
-An existing domain rule declared through `DeclaredRules<T>` should instead
-use `RulesOf<T>::of` to select its actual rule. Mary-O's pack tuning does
-not need a second rule registry merely to ask which rooms its system serves.
-
-Keep the current held-edge rule after this selection. Absence and an idle
-edge are different facts, but this fix does not require a new edge API.
-Do not infer room permission from a missing or held technique. The existing
-body gate remains the owner of technique grants and action acceptance.
-
-Preserve `EveryRoom` with no world, named-mode absence, untagged rooms,
-and the existing unstamped-subject behavior. Keep mode-owner lifetime and
-the presentation gate's extra retirement frame with their current owners.
-A scope-independent `EveryRoom` check can avoid room resolution. For named
-scopes, reuse existing room access; it currently searches live roots and
-is not proven constant time. Reuse a resolved room within an existing room
-batch where available. Do not add a persistent marker mirror, whole-world
-scan, callback registry or generalized scoped-query interpreter.
-
-**Removal and proof.** Remove the implicit assumption that membership in
-`RulesScopeSet` restricts the query. Correct its public description to say
-what the helper actually guarantees; a rename alone does not fix the writer.
-A reader should find both the installed scope and the subject selection on
-the direct registration-to-writer path.
-
-For implementation, use two live rooms and let both bodies have nonzero
-control: the foreign body's control must stay unchanged, while Mary-O's
-held/released run states retain their existing throttle. Keep the
-`EveryRoom` no-session control. These discriminate subject selection from
-merely disabling the system. This audit specifies those cases; it did not
-execute them. No new input pipeline, movement kernel or capability split is
-needed.
+Standing rule: a set run condition does not filter a query. An existing
+`DeclaredRules<T>` consumer uses `RulesOf<T>::of(subject)` for its rule.
+A scope-owned writer reuses the installer's scope and resolves each selected
+subject's room before mutation. Preserve untagged rooms, mode absence,
+unstamped-subject policy and no-session `EveryRoom`. Do not infer permission
+from a missing technique edge. No parallel scoped-query registry is needed.
 
 ### Room gates have a stable observation interval
 

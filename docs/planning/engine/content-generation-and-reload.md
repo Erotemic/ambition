@@ -459,6 +459,72 @@ released) and the revert case, which has no `ReplaceWith` at all. Not measured t
 matter: a staged cast revision of a superseded generation did not leak into its
 successors even without the discard.
 
+### Module discovery must distinguish failure from removal
+
+**Source review, 2026-11-29 (`c903d99e8c2e`).** This is a planned correction
+deduced from source, not an executed native reload or a performance receipt.
+In [`extension_composition::module_files`](../../../crates/ambition_platformer2d_runtime/src/extension_composition/module_files.rs),
+`discover_module_files` continues after a directory `read_dir` error and
+drops individual entry errors. Its `is_dir`/`exists` predicates also hide
+metadata errors. `look_at_module_files` treats the returned list as complete:
+every previously watched entry absent from it becomes a removal. Ordinary
+whole-composition admission can accept that removal when the affected addon
+is not required by an explicit implementation selection.
+
+The concrete case is a watched directory containing a running auxiliary
+script that becomes unreadable for one poll. Its file can still exist, yet
+the scan produces the same removal set as an intentionally emptied directory.
+The existing native test
+[`a_script_added_to_a_watched_directory_runs_and_removed_leaves`](../../../game/ambition_app/tests/a_script_module_runs_without_a_build.rs)
+proves deliberate addition, removal and linked fallback. Preserve that
+receipt; it does not cover a failed directory enumeration. Startup already
+refuses a top-level directory read failure, but its parallel enumerator also
+drops per-entry errors.
+
+**Owner and contract.** Make the existing module source discovery operation
+fallible. It reports either a complete observed file set or a diagnostic
+naming the path and failed operation. Only a complete observation authorizes
+the removed-file difference. Keep a successfully observed deletion and an
+explicit change to the listed inputs expressible; distinguish those from an
+error that prevented observation. Preserve deterministic ordering and
+deduplication. Startup and live reload can share the enumerator, with their
+callers owning startup refusal or retention of the running generation.
+
+A failed observation does not update the watched file set, cache a partial
+set as an attempted composition, synthesize removals, or supersede or discard
+an existing staged candidate. The failed look itself changes neither the
+running generation nor a complete staged candidate. Report the source error
+and retry at the existing polling boundary; keep a simultaneous dirty content
+edit pending rather than clearing it as a failed compilation.
+The result must remain distinct from a successful unchanged scan: in
+[`source_pairing`](../../../game/ambition_app/src/app/source_pairing.rs),
+an unreadable module side cannot authorize a new content-only candidate from
+the same look. A previously complete candidate keeps its identity and the
+existing publication authority; it may still publish at its already
+authorized boundary. Observing a later source error does not turn it into a
+different candidate, freeze its publication, or grant a new publication boundary.
+
+**Native acceptance.** Exercise the real watcher, staging and publication
+path with deterministic failure injection at the enumeration seam. Cover a
+directory read error and an individual entry error, without depending on
+filesystem permissions or a timing race. Use two watched directories so a
+partial scan cannot publish only the successfully observed half. Check that
+the failed look does not change active selection, generation, live/saved
+records or any held candidate; a simultaneous content edit must not publish
+alone. Restore readability without another file save and prove the pending
+edit resumes. Then successfully observe a
+real deletion and prove removal still works. Include a held paired candidate
+to establish that a scan error neither replaces nor discards it, then let
+that previously complete candidate publish at its normal eligible boundary.
+
+Remove the silent error-to-absence conversion at this boundary. This does not
+require a new watcher framework, a second generation coordinator, hashing
+every source on every look, or per-tick filesystem work. Keep the existing
+poll cadence and unchanged-input path. No latency or frame-cost improvement
+is claimed. A deliberate unload followed by compatible readdition also needs
+the separate [returning durable-schema adoption contract](extension-state-and-execution.md#restore-returning-durable-schemas-at-publication);
+correct discovery alone does not restore a returning script's saved state.
+
 ## Activation state machine
 
 The names below are roles, not required Rust type names.

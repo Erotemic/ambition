@@ -414,124 +414,127 @@ An inventory that counts file names cannot prove this binding.
 
 ### CLIP3 — Preserve source motion under ruleset retiming
 
-**State:** first slice landed 2026-11-29. The prepared move keeps the map
-(`MoveSpec::source_motion`, a `SourceMotionMap` of `[selected_s, source_s]`
-knots). `move_timing_over` writes it, composing with any earlier retime, and
-the running grab composes its own startup/recovery rewrite onto the standing
-grab's map. `MoveSpec::phase_at` samples the clip in source seconds, and so
-do the rig and landmark readers that sample through it. The retimer now finds
-the live span by time, not window order, and forward-maps an authored
-`hold_at_s`. A collapsed segment is stated: the clip goes to the span's end
-at that instant. Witness:
-`a_retimed_moves_clip_samples_its_source_motion` (`ambition_characters`;
-the fixture's strike at 0.1 of 0.4, timed to 0.05 of 0.7, samples phase
-0.25 rather than a uniform stretch's 0.071, and a second retime keeps it).
-Second slice, the same day: a move's hurt keys are read at the source
-instant of its clock (`resolve_body_hurtboxes`), and the sheet hit area takes
-the clip phase of its window's start instead of move seconds
-(`AuthoredAttackVolumeResolver`'s `clip_phase`; the frame is phase times the
-row's own frame count, so a row whose length differs from the move's
-still gives the frame it shows). Still open: the inspector review of the
-Admiral. No in-game pixel measurement was made.
+**State:** partly complete. Source reviewed at `c903d99e8c2e`, 2026-11-29.
+The prepared source map, live strike sampling and hurt-key sampling landed.
+The attack forecast still passes move seconds to the phase-based sheet
+resolver. That is current correctness work, in addition to the Admiral
+inspector review. No game run or pixel measurement was made in this review.
 
-The original plan follows. This is shared preparation and playback work. It
-does not wait for ACT3 or a cast-wide art pass.
+**Completed (2026-11-29):** the prepared move keeps `source_motion`, a
+`SourceMotionMap` of `[selected_s, source_s]` knots. `move_timing_over`
+composes its map with an earlier retime. The running grab composes its
+startup/recovery rewrite onto the standing grab's map. `MoveSpec::phase_at`
+samples through that map, as do the rig and landmark readers that use it.
+The retimer finds the live span by time, not vector order, and forward-maps
+an authored `hold_at_s`. A collapsed segment selects its source end at that
+instant. Witness: `a_retimed_moves_clip_samples_its_source_motion`
+(`ambition_characters`): a source strike at 0.1 of 0.4 seconds, retimed to
+0.05 of 0.7 seconds, still samples phase 0.25, including after another retime.
 
-The current retimer changes gameplay windows by a piecewise map, but the
-clip still receives `selected_time / selected_pictured_duration`. Those
-operations preserve different beats. The Admiral supplies a concrete case:
+A second slice, `3a592530`, makes `resolve_body_hurtboxes` read source hurt
+keys at the mapped instant. Live strike creation passes the source clip
+phase of its window entry to `AuthoredAttackVolumeResolver`. The sheet
+reader selects a frame from that phase and its own frame count. This does
+not require row duration to equal move duration. Preserve these corrections.
 
-| Forward smash | First active | Last active | Total |
+#### Remaining: the forecast uses the old coordinate
+
+The production crossing is:
+
+1. [`advance_move_playback`](../../../crates/ambition_combat/src/moveset/mod.rs)
+   passes `pb.spec.phase_at(window.start_s)` to the authored volume resolver.
+2. [`authored_coverage_over`](../../../crates/ambition_combat/src/authored_coverage.rs)
+   still passes `w.start_s` to its resolver closure.
+3. The closure in [`tick_actor_brains`](../../../crates/ambition_platformer2d_actor/src/body/actors/update.rs)
+   forwards that value unchanged to the same `AuthoredAttackVolumeResolver`.
+4. [`manifest_attack_hitbox_local`](../../../crates/ambition_character_sprites/src/attack_hitbox.rs)
+   treats either value as normalized phase and selects
+   `floor(phase * frame_count)`, clamped to the last frame.
+
+The resolver changed from seconds to phase, but both values have type `f32`.
+The unchanged forecast caller therefore still compiles. The shared geometry
+rule does not give its callers a shared sampling coordinate.
+
+For a track with 20 distinct frames, the mismatch can be shown without a
+retime:
+
+| Prepared move | Forecast argument | Live strike argument | Selected frames |
 | --- | --- | --- | --- |
-| Source move and motion | 0.34 s | 0.42 s | 0.80 s |
-| Smash timing facet | 0.30 s | 0.35 s | 0.90 s |
+| Pictured duration 0.4 s, first active at 0.1 s | 0.1 | `phase_at(0.1) = 0.25` | 2 versus 5 |
+| The same source beat retimed to 0.05 of 0.7 s | 0.05 | `phase_at(0.05) = 0.25` | 1 versus 5 |
 
-At the selected first active instant, the current clip phase is 0.3333.
-The corresponding source phase is 0.425. The former samples source time
-about 0.2667 s instead of 0.34 s. This proves a coordinate disagreement.
-The source art leads the strike slightly and samples frame midpoints;
-this audit has not measured its visible pixel error in the game.
+These are derived examples, not measured Admiral frames. A coarse per-row
+shape hides the defect; a varying per-frame track exposes it.
 
-Sources: [`move_timing_over`](../../../crates/ambition_characters/src/move_damage.rs),
-[`scale_moveset`](../../../crates/ambition_characters/src/prepared.rs),
-[`MoveSpec::phase_at`](../../../crates/ambition_entity_catalog/src/lib.rs),
-[Admiral move](../../../game/ambition_content/assets/data/movesets/pirate_admiral.ron),
-[Smash timing](../../../game/ambition_content/assets/data/fighters/npc_pirate_admiral.ron),
-and [authored motion](../../../tools/ambition_sprite2d_renderer/ambition_sprite2d_renderer/targets/characters/_pirate_admiral_moves.py).
-The existing retime test checks windows/events and lag, not the motion sample.
+**Implementation:** first make the coverage projection sample
+`spec.phase_at(w.start_s)`, as live creation does. Then put this conversion
+at one explicit boundary beside the existing prepared move/source-map law.
+Both readers must either request a sample from the prepared move and its
+selected sampling instant, or pass a phase-specific value produced there.
+Choose one narrow API. A bare float that can mean either seconds or phase
+must not remain the cross-crate sampling contract. Reuse `SourceMotionMap`
+and `MoveSpec::phase_at`; no general clock framework or animation graph is
+needed.
 
-**Implementation:** retain a compact monotone map between selected action
-time and source motion time in the immutable prepared move. The current
-retimer needs only its few segment boundaries. At selected time `t`, sample
-the source clip through the inverse map and the source's pictured end.
-Keep the direct identity path when no retime applies. Preparation owns this
-map; render code must not reconstruct it from active-window names.
+Remove the old seconds-based resolver documentation and closure names.
+Remove a caller's duplicate conversion when the shared boundary owns it.
+Keep identity timing cheap and keep the existing sampled-at-window-entry
+rule: this fix does not change a strike to follow every rendered frame.
 
-Use exactly one coordinate conversion for each consumer:
+[ACT1](../engine/body-action-execution.md#act1-follow-through--resolve-the-request-before-spending)
+first selects the actual move and current eligibility. CLIP3 supplies that
+selected move's immutable source sample. An offer can become unavailable
+before execution; that does not justify different geometry under unchanged
+facts.
+
+#### Coordinate and lifetime rules to retain
 
 | Consumer | Coordinate and conversion |
 | --- | --- |
-| Playback, active/cancel windows and event firing | Selected gameplay seconds; already retimed, so do not inverse-map them again |
-| Source-authored move hurt keys | Inverse-map lookup to source seconds, or retime the prepared keys once; choose one |
+| Playback, active/cancel windows and event firing | Selected gameplay seconds; already retimed |
+| Source-authored move hurt keys | Map the selected instant to source seconds once |
 | Raster/part clip, admitted semantic rig and baked landmarks | Source clip phase, including the source `Settled` boundary |
-| Source sheet hit-area track | Convert its declared sampling instant through the source map; if its API takes row seconds, use phase times that row's duration |
+| Live strike and forecast sheet hit-area tracks | The same source clip phase at the selected window entry |
 | Explicit charge hold instant, repeat endpoints and absolute window/event instants | Apply the forward map at preparation |
-| Charge budget, loop duration, flow timeout and external lease | Preserve the declared owner's duration, or explicitly specialize it; these are not instants on the move timeline |
+| Charge budget, loop duration, flow timeout and external lease | Keep the declared owner's duration, or explicitly specialize it |
 
-The explicit `hold_at_s` is currently not retimed. A source hurt profile
-also reads playback time directly. The Admiral has no authored hurt profile,
-so the latter is a supported-composition gap, not an Admiral hurtbox finding.
-The sheet hit-area API expects row seconds while its caller supplies a move
-window instant. Source comments claiming every character uses coarse
-per-row tracks are stale: the Performer publishes explicit per-frame
-swing samples. The [empty-geometry audit](../engine/combat-model.md#preserve-an-authored-empty-geometry-sample)
-traces its borrowed second jab into an authored empty frame that becomes
-a coarse fallback. That is a separate result-semantics defect, not proof
-of an observed retiming error. Frame-duration rounding is also enough
-reason not to assume row duration equals source move duration.
-Preserve the sampling cut: current strike geometry is sampled at window
-entry and retained for that window. Convert that selected entry instant;
-do not silently replace the shape with current rendered-frame geometry.
-See [hurt selection](../../../crates/ambition_combat/src/hurtbox_resolution.rs),
-[landmarks](../../../crates/ambition_combat/src/body_landmarks.rs),
-[rig sampling](../../../crates/ambition_combat/src/body_rig.rs) and
-[sheet hit-area selection](../../../crates/ambition_character_sprites/src/attack_hitbox.rs).
-
-Keep physical geometry bound to its admitted source program. A visual
-fallback must not choose a different damage program or make simulation
-depend on a loaded sprite. Decorative motion and physical pose can project
-the same semantic beat differently under explicit bindings. All gameplay
-sampling remains available headlessly.
+Keep physical geometry bound to its admitted source program. Visual fallback
+must not select a different damage program or make simulation depend on
+loaded pixels. All physical sampling remains available headlessly.
 
 Preserve repeats, charge and settlement. A repeat returns through the same
-map; a charge hold keeps the same source pose while its charge budget runs.
-`Settled` can release the picture before the action ends. A fallback can use
-the same source phase or an explicit prepared beat binding; do not infer a
-new map from row spelling at runtime.
+map; a charge hold retains the source pose while its own budget runs.
+`Settled` can release the picture before the action ends. A fallback uses
+the same source phase or an explicit prepared beat binding, never a map
+inferred from row spelling. Validate collapsed intervals and state their
+boundary selection; no selected duration can preserve every instant of a
+nonzero source span. Do not recursively retime every field ending in `_s`.
 
-Validate the prepared product. Find active bounds by temporal extrema, or
-validate an explicit chronological-order contract; current vector order is
-not proof. Preserve authored volume priority when doing so. Collapsed active
-or tail intervals have no unique inverse: refuse a collapse that must
-preserve a live source span, or state its boundary selection explicitly.
-Do not divide by zero or promise to preserve a beat with no selected time.
-Do not recursively retime every field whose name ends in `_s`.
+[Authored empty geometry](../engine/combat-model.md#preserve-an-authored-empty-geometry-sample)
+has its own result semantics. A correct sample coordinate does not permit
+an empty frame to fall back to a coarse shape.
 
-**Remove:** total-duration normalization as the source sample for a
-nonuniform retime, repeated per-consumer clock guesses, and comments in the
-retimer/inspector that claim this already preserves the drawn swing.
-Keep the completed facet/preparation owner, authored geometry and phase
-driven presentation. No new animation graph or runtime retiming interpreter
-is required.
+**Witness:** use one per-frame hit track whose relevant frames have distinct
+volumes. At the first active window, require forecast coverage and the live
+spawned volume to read the same source sample and body-local placement.
+Cover identity timing, unequal-segment retiming and a coarse-row control.
+The current coverage helper tests ignore the closure's time argument, so
+those tests do not cover this crossing. A small production-path comparison
+is sufficient; no cast-wide audit is required.
 
-**Proof:** extend the existing unequal-segment retime test. Source phase
-must agree at mapped contact boundaries, an explicit charge hold and a
-source profile key. Check the identity path and a repeat/settled boundary
-where touched. In the existing inspector, review the Admiral's first active,
+The existing Admiral inspector review remains useful: inspect first active,
 last active and first actionable steps under source and Smash timing using
-the actual prepared sample. This validates phase correspondence; controller
-and visual review still decide whether the authored anticipation and recovery
-feel good.
+the actual prepared sample. The source forward smash spans 0.34 to 0.42 s
+of a 0.80 s move; its Smash timing spans 0.30 to 0.35 s of a 0.90 s move.
+The first active source phase is 0.425. Confirm the corrected sample and
+then assess the authored anticipation and recovery in play. Source timing
+agreement alone does not establish visual quality.
+
+Sources: [retiming](../../../crates/ambition_characters/src/move_damage.rs),
+[prepared move phase](../../../crates/ambition_entity_catalog/src/lib.rs),
+[Admiral move](../../../game/ambition_content/assets/data/movesets/pirate_admiral.ron),
+[Smash timing](../../../game/ambition_content/assets/data/fighters/npc_pirate_admiral.ron),
+and [authored motion](../../../tools/ambition_sprite2d_renderer/ambition_sprite2d_renderer/targets/characters/_pirate_admiral_moves.py).
 
 ### Review through the actual request
 

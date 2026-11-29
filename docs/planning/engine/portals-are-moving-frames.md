@@ -1,17 +1,55 @@
 # Portals are moving frames: one accepted motion, several charts
 
-**Status:** Initial frame work built 2026-10-15; the motion unification below
-is **planned**, following source review at
-`b91b29d359358ea417353afce4f472dc7fab15ec` on 2026-11-21.
+**Status (2026-11-29):** reviewed at engine source
+`c903d99e8c2e3be689d4225fe466911cf995afa7`. The initial frame work and the
+November 25–27 motion slices below have landed: the kernel owns body root
+crossings and residual motion (M2a–d), items/projectiles keep their native
+continuation, and the recorded M1/M3 history/contact corrections remain.
+Generic transit publishes accepted crossings; it no longer maps a completed
+endpoint or discovers another physical path. Current follow-through is R1–R3
+below. The historical failure descriptions explain the subsequent receipts.
 **Delivery owner:** [portal parts, similarity and chirality](portal-parts-similarity-and-chirality.md),
 executed through [PORTAL-SIMILARITY](../queue.md#portal-similarity--canonical-parts-and-scaled-mirror-portals).
 This page specifies the motion contract and its migration packets. It adds
 no independent queue or general-purpose physics framework.
 
-The new findings are source and mathematical counterexamples. No new game
-run, build or runtime reproduction was performed for this review. Existing
-tests establish their stated cases; they do not prove the stronger composed
-cases below. Preserve the implemented material and moving-frame mathematics.
+The November 29 follow-through used source inspection and exact scalar
+arithmetic. It did not run Rust, the game or a native reproduction. Earlier
+receipts retain their own stated validation; test source read in this pass
+is not a newly executed result. Preserve the implemented material and
+moving-frame mathematics.
+
+## Current-source follow-through (2026-11-29)
+
+The [current portal review](portal-implementation-review.md) owns the full
+producer/consumer traces, bounded changes and proposed native witnesses:
+
+- [R1 — commit a complete motion attempt](portal-implementation-review.md#r1--commit-a-complete-motion-attempt).
+  Kernel continuation commits a prefix and root change before its recursive
+  suffix can refuse. Outer recovery then retries the original full window
+  from that changed body, while the prefix's local chart events were lost.
+  An assisted exit can reach a scale-refused second pair that the unassisted
+  whole-window probe never reached. Give the attempt one accepted commit, or
+  retain an explicit accepted prefix and recover only its remaining interval.
+  Reuse the existing scratch/result owners and narrowed recovery policy.
+- [R2 — convert frame rates at the mover clock boundary](portal-implementation-review.md#r2--convert-frame-rates-at-the-mover-clock-boundary).
+  The M3 surface-step correction remains. `RootTransfer` and
+  `ContactVelocityFrame` still combine stored native velocity with aperture
+  `velocity`/`spin` published per shared simulation second. Kernel bodies,
+  items and projectiles can spend a different effective duration. Supply the
+  comparison clock at that boundary, including residual-window and source-turn
+  meaning; retain identity-rate fast paths and the existing zero-pace policy.
+- [R3 — expose accepted history before its first reader](portal-implementation-review.md#r3--expose-accepted-history-before-its-first-reader).
+  M2 moved root changes into WorldPrep, before loose-item physics. That reader
+  still passes no crossed history, while the kernel's prefix legs become
+  `CrossedTravel` only in the later Transit phase. Expose the current accepted,
+  stamped result before this physical reader. Passing the old component alone
+  would read last tick's history; its clear/write currently happens later.
+
+The R1 endpoint and R2 rate examples are source-derived predictions checked
+with scalar arithmetic, not executed native outcomes. Their production-path
+acceptance remains work. These cuts keep the landed continuation, moving
+contact, finite-aperture and ordinary single-leg paths.
 
 ## Implemented foundation to preserve
 
@@ -60,14 +98,19 @@ one operation, with one owner deciding when its writes become authoritative.
 
 ## Source evidence and counterexamples
 
+The failures described in this section are the November 21 starting points.
+Their subsequent landed receipts specify the corrections. The current source
+gaps are the R1–R3 follow-through above.
+
 ### A moving exit exposes the endpoint-remap error
 
-`crates/ambition_portal2d/src/placement.rs:315–324`,
-`PortalTransfer::at_crossing`, samples the entry and exit at crossing time,
-then maps its `center` argument through that instantaneous map.
-`swept_crossing_step` at 399–419 passes the completed body's center.
-Generic `portal_transit` commits that one map after integration
-(`crates/ambition_portal2d/src/transit.rs:542–575`).
+At the November 21 source, `PortalTransfer::at_crossing`
+(`crates/ambition_portal2d/src/placement.rs:315–324`) sampled the entry and
+exit at crossing time, then mapped its `center` argument through that map.
+`swept_crossing_step` at 399–419 passed the completed body's center.
+Generic `portal_transit` committed that map after integration
+(`crates/ambition_portal2d/src/transit.rs:542–575`). M2d later deleted this
+completed-endpoint route.
 
 Let entry be fixed, exit translate at velocity `u`, the map's linear part
 be `L`, crossing time be `tau`, and tick end be `T`. With constant root
@@ -110,8 +153,9 @@ travel; the item/projectile road (`prepare_body_crossing`) is unchanged.
 
 ### A chart change erases the target trajectory before projectile contact
 
-`platformer2d_core/src/movement/authority.rs:172–202`, `reconcile_transit`,
-collapses `SweepSample` to the final pose over `[0,1]`.
+The November 21 `reconcile_transit`
+(`platformer2d_core/src/movement/authority.rs:172–202`) collapsed
+`SweepSample` to the final pose over `[0,1]`.
 The runtime orders PlayerSimulation before Combat
 (`platformer2d_runtime/src/schedule.rs:83–95`); portal transit is in the former
 and projectile stepping is CombatSet::Materialize
@@ -124,7 +168,7 @@ can disappear, and a query can see the target before it physically arrived.
 The input substitution is visible in source; a specific hit/miss still needs
 an integrated witness. Ordinary moving-target CCD tests do not cover it.
 
-Generic transit also commits only the first root crossing. With aligned
+That generic transit also committed only the first root crossing. With aligned
 static pairs A: x=0 to 100 and B: x=150 to 300, a small body travelling
 from x=-10 to x=70 in its original chart should finish at x=320 after
 both crossings. One final map through A produces x=170. Canonical cells
@@ -142,12 +186,12 @@ queries that prefix over `[t0, tau]` and the arrival record only over
 hits (t 0.15, was a miss); a shot at the exit before the crossing no longer
 hits (was a hit at t 0); a later one at the exit hits from t 0.5. The
 strike-victim road (projectiles) passes the record, and since 2026-11-27 so
-does the boss feature road (`BossTargets`, same system, same tick). Held
-items do not, and must not: item physics runs in `CoreHeldItems`, before
-`PortalSet::Transit`, so a body's path there is still its whole tick in the
-entry chart and its `CrossedTravel` is the last tick's. The
-pose-held/kernel-collapsed `reconcile_transit` seed is unchanged, and the
-next-step seed still restarts at the arrival.
+does the boss feature road (`BossTargets`, same system, same tick). At the
+initial cut, held-item physics ran before the root transfer and correctly
+omitted `CrossedTravel`. M2 moved the transfer into WorldPrep; the item reader
+still omits the now-needed prefixes. R3 above owns that current gap and the
+history publication cut. M2d subsequently deleted the kernel's old transit
+reconciliation route; the next-step seed remains the accepted arrival state.
 
 **Landed (2026-11-25): generic transit takes every root crossing the
 budget admits.** After a transfer, the rest of the tick is a straight leg in
@@ -183,13 +227,13 @@ sets `max_hops=0` and an unbacked aperture. It correctly records `HopLimit`,
 then lets the body fall beyond the closed mouth into empty space, with a
 fresh sweep and unchanged material. Its comment states this recovery policy.
 
-Generic `portal_transit` later collects all room portals and reads that sweep
-(`transit.rs:476–531`). It has no accepted-link context or body budget input.
-Its `PreparedPortalTransfer::new` checks finite body/material payloads, while
-the stronger `prepare_body_crossing` at 377–409 checks link membership, hop
+The November 21 generic `portal_transit` later collected all room portals and read that sweep
+(`transit.rs:476–531`). It had no accepted-link context or body budget input.
+Its `PreparedPortalTransfer::new` checked finite body/material payloads, while
+the stronger `prepare_body_crossing` at 377–409 checked link membership, hop
 budget and rebased occupancy for item/projectile owners. The kernel fixture
-stops before this generic phase, which can rediscover the refused crossing.
-Extend that existing fixture through transit to expose the composed result.
+stopped before this generic phase, which could rediscover the refused crossing.
+The landed receipt below closes that override.
 
 **Landed (2026-11-25): transit keeps the accepted restriction.** A probe of
 `transit_step_with_tuning` over the fixture's recovered travel (the same
@@ -206,10 +250,11 @@ history apart from the next-step seed is still open.
 
 ### Exact CCD is followed by an incomplete velocity rule
 
-`platformer2d_core/src/movement/collision.rs:149–152` filters native contact
+The November 21 `platformer2d_core/src/movement/collision.rs:149–152` filtered native contact
 using `hit.map.vector(delta) - collider.displacement()`. Its surface carry
-and response at 203–236 also use inverse-vector maps of displacement.
-This omits moving-portal drift and a rotating surface's point velocity.
+and response at 203–236 also used inverse-vector maps of displacement.
+That omitted moving-portal drift and a rotating surface's point velocity;
+the M3 receipts below record the correction.
 
 For mapped root displacement `-1` along x, exit drift `+3`, and a stationary
 obstacle with normal `-X`, physical motion is `+2` and approaches the obstacle.
@@ -451,12 +496,12 @@ already through it. Keeping the same connection incarnation does not prove
 that its new trajectory is admissible.
 
 `crates/ambition_platformer2d_runtime/src/portal_world/hosts.rs::refresh_hosted_portal_frames`
-currently consumes published host motion and directly writes the aperture
-pose, velocity and step. It does not return material admission to the host.
-Move the proposal/admission boundary before that host writer commits. The
-material owner checks the proposed host/aperture trajectory and affected
-occupancy; the host's motion law consumes its accepted result or refusal.
-Commit the accepted host, aperture and material together.
+consumes published host motion and writes the aperture pose, velocity and
+step. The November 21 source had no material admission before that host
+writer. C5 later added the host admission boundary; see the M2e receipt.
+The contract remains: the material owner checks proposed host/aperture
+travel and affected occupancy, and the host's motion law consumes the
+accepted result or refusal. Host, aperture and material commit together.
 
 On refusal, retain a valid combined state or accepted prefix, or use an
 explicitly admitted close/eviction policy. Never move the host and silently

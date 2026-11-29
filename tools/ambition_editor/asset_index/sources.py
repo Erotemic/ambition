@@ -7,7 +7,7 @@ import os
 import subprocess
 from pathlib import Path
 
-from .paths import asset_root, roots
+from .paths import asset_root, publication_file, roots
 
 
 def renderer_python(repo: Path, python: str | None) -> str:
@@ -147,6 +147,8 @@ def _content(repo: Path, profile: str, out: Path, binary: Path | None = None) ->
     old = _read_cache(cache)
     sheet_roots = [r.path for r in roots(repo) if r.name.startswith("sprites") and r.origin == "generated"]
     files = _pack_inputs(pack, old.get("report", {})) | {binary}
+    if publication := publication_file(repo):
+        files.add(publication)
     # Page membership and metadata changes invalidate the Rust owner's loose-sheet view.
     files.update(p for root in sheet_roots for p in root.rglob("*") if p.suffix in (".ron", ".png"))
     before = {path: _stamp(path) for path in sorted(files)}

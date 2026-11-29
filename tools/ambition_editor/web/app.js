@@ -983,6 +983,12 @@
     notice.innerHTML = `<b>The character catalog is unavailable</b>, so Characters is empty. The All images, Generators, Inventory and lineages still show the art on disk.`
       + (profile.warnings || C.inventory.warnings || []).map((w) => `<pre>${esc(w)}</pre>`).join("");
     stamp.after(notice);
+  } else if (profile?.warnings?.length) {
+    const notice = document.createElement("details");
+    notice.className = "stamp";
+    notice.innerHTML = `<summary>Content warnings (${fmt(profile.warnings.length)})</summary>`
+      + profile.warnings.map((w) => `<pre>${esc(w)}</pre>`).join("");
+    stamp.after(notice);
   }
   // Served: the page may be the previous index while a refresh runs.
   if (location.protocol.startsWith("http")) {

@@ -234,6 +234,10 @@ def selected_music_cues(arguments: list[str]) -> list[str]:
             requested.extend(arguments[index + 1].split(","))
         elif argument.startswith("--cue="):
             requested.extend(argument.split("=", 1)[1].split(","))
+    if "--registry-only" in arguments:
+        if requested:
+            raise ValueError("Choose --registry-only or --cue")
+        return []
     available = registry.generation_cues()
     if not requested:
         return available
@@ -709,7 +713,7 @@ def run(family: str, arguments: list[str]) -> int:
             selection = store.selected()
     scope = {"cues": selected_music_cues(arguments), "registry": not any(
         arg == "--cue" or arg.startswith("--cue=") for arg in arguments)} if family == "music" else None
-    if family == "music" and mode != BuildMode.FORCE:
+    if family == "music" and mode != BuildMode.FORCE and "--registry-only" not in arguments:
         # Render what changed: a missing cue, or one whose own inputs changed
         # (`--include-shared` adds those only shared inputs made stale), and
         # refresh the registry. `--plan` lists them without rendering.

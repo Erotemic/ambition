@@ -1,11 +1,12 @@
 # Compiler boundaries and build products
 
-**State:** CB1–CB4 cuts LANDED (2026-11-22 to 2026-11-25; receipts in each
-section). Open: the conditional curved-search experiment. CB4's per-command build
-work is measured (one sample per row). The original
-review (source `3ed50e318392b9c2aedc7e900a3358f75f716474`) inspected source and
-manifests only; CB4's per-command build table is the one compile-time
-measurement so far.
+**State:** CB1–CB3 and CB4's base command cuts LANDED (2026-11-22 to
+2026-11-25). The 2026-11-29 source review at `c903d99e8c2e` selects CB4's
+remaining diagnostic-feature edge below. The Android CLI adapter and the
+conditional curved-search experiment also remain open. CB4 records one build
+sample per command selection. CB2/CB3 have no emitted-code or build-time
+measurement. The original review at
+`3ed50e318392b9c2aedc7e900a3358f75f716474` inspected source and manifests only.
 [The queue](../queue.md) selects packets from this owner.
 
 **Related owners:** [project builds](project-build-and-distribution.md),
@@ -45,15 +46,15 @@ and packaged asset bytes need different evidence. A host that supports several
 experiences may legitimately retain all their providers even while one room
 is active. Do not prune that product by its current room selection.
 
-## What the source establishes about cost
+## What the evidence establishes about cost
 
-| Candidate | Current evidence | Missing cost evidence |
+| Boundary | Landed result | Remaining evidence or work |
 | --- | --- | --- |
-| CB1 schema/checker inversion | A normal schema-library dependency reaches the CLI and aggregate native schema owners | Resolved closure and edit-to-build difference for an independent schema consumer |
-| CB2 installation conversion | Port metadata and codecs are already ordinary values, but schedule installation remains generic over port/system types | Emitted function families, codegen and warm consumer-edit cost |
-| CB3 phase adapters | Projectile lowering has five phase bindings; status lowering has four. Their phase marker only selects the drain | How much reducer code survives separately in the selected artifact |
-| CB4 tool activation | One bin package enables desktop/capture dependencies for every command; the harness also inherits facade defaults | Each command's resolved features, build work and retained bytes |
-| Curved-search experiment | The acceptance closure propagates through the world query into the numerical search | Duplicated emitted search code and the runtime cost of a borrowed callback |
+| CB1 schema/checker inversion | The checker depends on the schema library; the reverse CLI edge is gone | Independent-consumer build cost; Android's unused desktop command adapter |
+| CB2 installation conversion | Typed codecs and system conversion feed one non-generic schedule installer | Emitted function families, codegen and warm consumer-edit cost |
+| CB3 phase adapters | Phase-specific drains call shared projectile/status reducers | Emitted reducer code and actual build/size effect |
+| CB4 tool activation | Offline reports, simulation and visible/capture work have separate selections; base `sim` excludes rendering | Diagnostic features still select `game`; the reported build table has one sample per arm |
+| Curved-search experiment | Source passes the acceptance closure into numerical search | Substantial duplicated emitted code must justify the experiment |
 
 A conservative source census found 146 explicit external extension-port
 registration sites in 25 files, before test modules and excluding host
@@ -261,395 +262,118 @@ or changed Local lifetime. Those are different behavioral changes.
 
 ## CB4 — Select command dependencies and the harness's actual services
 
-**First slice (2026-11-22).** `ambition_app_tools` has an explicit `game`
-feature family holding the app, facade, harness, content, Smash, Bevy UI,
-image and Avian dependencies, all now optional. The 22 bins that simulate or
-capture declare `required-features = ["game"]`. `item_report` imports
-`ambition_persistence` from its owner and builds with
-`--no-default-features`. That graph has no app, facade, content or renderer
-crate (529 `cargo tree` lines against 3224 for the default selection), and
-the binary runs and refuses a missing save as before. Persistence still
-brings core, input and windowed Bevy, so it is not called renderer-free.
+**Base selection done, 2026-11-25.** The tools package has default-off
+`sim` and `game` families. Offline `item_report` uses persistence directly.
+`sim` supplies real gameplay without the renderer. `game` adds desktop,
+rendering and capture requirements. Each bin declares its requirements and
+supported launch sites name the family. Workspace lanes still select every
+required target; feature omission must not silently remove its tests.
 
-`game` is still a default, so every existing launch descriptor works
-unchanged. Making it genuinely default-off means updating those descriptors
-to name it; that is the next step, together with the harness's facade
-defaults and one real harness consumer. No compile-time result is claimed.
+The cut removed accidental facade defaults, presentation-only provider
+imports, and the renderer-backed LDtk spine from the simulation build. The
+world's parsed LDtk index remains available without that spine. The app and
+three demo providers keep their drawing adapters under `render`. Mechanical
+sheet facts, admitted content, gameplay, and rollback remain the same inputs.
 
-**Harness slice (2026-11-25).** `ambition_sim_harness` no longer takes the
-facade's defaults (`all_capabilities`); it asks for `rollback`, the one
-capability its runtime drives, and `capture` still adds the renderer. The
-harness's own normal graph (`cargo tree -e normal`, unique crates) fell from
-626 to 549 and no longer contains `ambition_render`, `bevy_render`, `wgpu`,
-the menus, the settings menu, touch input, the inventory UI, the portal
-presentation or the LDtk crate. Its 36 lib tests and its integration tests
-pass, and the tools package checks.
+| Boundary | Commit and retained proof |
+| --- | --- |
+| Harness selects rollback and optional capture | `88288e67`; the independent [`harness_alone`](../../../fixtures/harness_alone/Cargo.toml) workspace steps a room and reads its observation |
+| Tool families and launch sites | `3a517ae3`, `2dbe6f9e`; offline, simulation and capture commands keep their required features |
+| Provider and LDtk renderer edges | `291dc2de`, `59731e4b`; the parsed world index remains, while rendering adapters are optional |
+| App/demo and final simulation cut | `47509a18`, `0c81b8e0`; `sim` excludes `bevy_render`, `wgpu`, `bevy_ecs_ldtk` and Avian in its recorded normal graph |
+| Behavior control | The recorded `headless 300 --start-room goblin_encounter --dump-trace` result matches between `sim` and `game`, except dump timestamps |
 
-No current consumer's graph changes. The app selects facade defaults
-itself, the tools package asks for `capture` and `game`, and
-`capability_demo` takes the harness as a dev-dependency beside its own
-facade. The first beneficiary is a consumer of the harness alone, which is
-what the harness manifest promises. Still open: `game` default-off in the
-tools launch descriptors (about 60 direct cargo invocations in `scripts/`
-and the catalog).
+The existing guards are
+[`test_harness_alone_has_no_renderer.py`](../../../scripts/tests/test_harness_alone_has_no_renderer.py)
+and [`test_sim_tools_have_no_renderer.py`](../../../scripts/tests/test_sim_tools_have_no_renderer.py),
+with the visible family as the renderer control. The independent harness
+fixture supplies the behavior witness. Keep those checks at their current
+scope; this receipt does not add a new policy suite.
 
-**Default-off slice (2026-11-25).** `game` is no longer a default of
-`ambition_app_tools`. The plain selection's normal graph is 247 unique
-crates against 939 with `game`, and `cargo build -p ambition_app_tools`
-builds `item_report` alone.
+The harness normal graph, its development graph, and the full Ambition
+composition are different build subjects. The harness's independent fixture
+proves the first without workspace feature union. CPU-side Bevy types can
+remain without a GPU renderer. Do not infer release size or build time from
+these absence results.
 
-- **Bins.** The three bins cargo had been discovering by file name
-  (`officer_probe`, `whiff_drill`, `project_export`) are declared with
-  `required-features = ["game"]`. Discovery gives a bin no gate, so a
-  default build would otherwise have failed on their optional
-  dependencies.
-- **Launch sites.** Every launch site names the feature: CI, `run_headless.sh`,
-  `run_game.sh`'s match profiler, the capture and measure scripts, the
-  moveset inspector, `commands.json`, the bins' own usage lines and the user
-  docs.
-- **Workspace lanes.** `required-features` SKIPS a target and its tests
-  without a word, so every workspace-wide lane names
-  `ambition_app_tools/game` (`WORKSPACE_FEATURES` in `scripts/run_tests.py`):
-  the default and serial test lanes, clippy, the feature-union lane, CI
-  clippy and the target sweep's marker. Without it a green run would cover 25
-  fewer targets.
+**Reported build work, 2026-11-25 (`676979ae`).** Command: `cargo build -p
+ambition_app_tools --no-default-features --features F --bin headless -j 6`,
+dev profile, incremental on, the repo's native linker, one empty target
+directory per feature selection. The host was a shared 14-core VM with other
+sessions running. There was one sample per arm.
 
-`cargo check -p ambition_app_tools --features game --all-targets` is clean.
-No compile-time result is claimed.
-
-What CB4 still names, and what this slice did not do:
-
-- ~~**Harness consumer.**~~ Landed 2026-11-25, below.
-- ~~**Persistence.**~~ Its windowed Bevy is cut (2026-11-25, below).
-- ~~**Command families.**~~ The simulation family is split from capture
-  (2026-11-25, below).
-
-**Harness consumer (2026-11-25).** `fixtures/harness_alone` is the first
-consumer of the harness alone. It is its own workspace with its own
-lockfile, like the other fixtures, so nothing unifies its features with the
-app's. It depends on the harness at the harness's own selection (no
-`capture`), and on the facade at `rollback` only, for the room and control
-types its composition names. It repeats the root `bevy_ggrs` patch, as
-`external_consumer` does. Its test composes one room, steps it ten times and
-reads the observation back.
-
-Its normal graph has 372 unique crates. Absent: `bevy_render`,
-`bevy_core_pipeline`, `bevy_winit`, `wgpu`, `winit`, `ambition_render`,
-`ambition_app`, `ambition_content`. CPU-side Bevy crates survive, by name:
-`bevy_ui`, `bevy_text` and `bevy_sprite`, through `ambition_platformer2d_host`
-(which asks Bevy for `bevy_ui`) and `ambition_sprite_sheet` (which asks for
-`bevy_sprite`). `scripts/tests/test_harness_alone_has_no_renderer.py` holds
-the absence and the fixture's separate workspace. `run_tests.py` runs the
-fixture's test with the other external consumers. This is the harness
-result only. The full Ambition provider still compiles its presentation
-adapters (below). No compile-time result is claimed.
-
-**Persistence cut (2026-11-25).** `ambition_persistence` asked Bevy for
-`bevy_window`, but nothing in it names `bevy::window`: its display-mode
-vocabulary is plain enums and one `Resource`. The facade feature also turned
-on `bevy_image`, `bevy_a11y`, `bevy_asset` and `bevy_color`, with their async
-and hashing crates. Dropping it took the offline report's normal graph
-(`cargo tree -p ambition_app_tools --no-default-features -e normal`, unique
-crates) from 188 to 144. The `bevy_window` crate itself stays, through
-`ambition_input`'s direct dependency (input reads `CursorMoved`); no winit,
-renderer or asset server is in that graph. The workspace checks with every
-target, persistence's 140 lib tests pass, and `item_report` still refuses a
-missing save (exit 2). No compile-time result is claimed.
-
-**Simulation family (2026-11-25).** `ambition_app_tools` has a `sim`
-feature beside `game`: the composed game at `ambition_app/rl_sim` with no
-`visible` persona, the facade and harness without `capture`, Bevy, content
-and Avian. `game` is `sim` plus the desktop development persona, both
-`capture` features, the cube menu, `image` and the Smash demo, which is what
-every bin had before. `headless`, `rl_smoke`, `rl_random_walker`,
-`room_census`, `fight_discovery` and `trace_replay` require only `sim`;
-`moveset_export` still names the Smash roster and stays on `game`. The
-tools depend on `ambition_app` without its defaults, so `game` names
-`ambition_app/desktop_dev` itself. A workspace lane selecting
-`ambition_app_tools/game` unions both and builds every bin as before.
-
-For this the app compiles at `rl_sim` alone, which it did not: the launcher
-styling (needs `basic_shell_presentation`), the menu's departures (needs a
-menu backend), three debug-overlay drawers (need `input`) and the
-no-window plugin groups' `WinitPlugin` disable (there is no winit without a
-platform feature) are gated on what defines them. The app root allows
-unused helpers when `visible` is off, since the menu and overlay modules
-still compile for their always-on parts.
-
-Normal graphs (`cargo tree -p ambition_app_tools --no-default-features
---features F -e normal`, unique crates): `sim` 503, `game` 665. Absent
-from `sim`: winit, `bevy_winit`, the wayland and x11 crates, kira/cpal
-audio, egui and the inspector, lunex, yarnspinner and the Smash app.
-Surviving in `sim`, by name: `wgpu`, `bevy_render` and `ambition_render`,
-through `ambition_content`, which selects the facade's `all_capabilities`
-(the provider cut above). Behaviour: `headless 300 --start-room
-goblin_encounter --dump-trace` gives the same trace (every frame and event;
-only the dump's timestamp differs) built under `sim` and under `game`.
-No compile-time result is claimed.
-
-**Provider cut (2026-11-25).** `ambition_content` no longer selects the
-facade's `all_capabilities`. It asks for what it simulates with (`rollback`,
-`ldtk`, `ambition_portal2d`, `dialogue`, `content_pack`, `script_modules`), and
-a new `render` feature brings `ambition_render` (now an optional edge), the
-facade's renderer and the inventory UI. Under `render` sit the content
-`presentation` module, the item art roster's wielded visuals, and what only
-the renderer reads: the area cards, daylight, platform looks, the reload's
-publishers of those rows (each family stays in the reload table and
-publishes nothing without its reader), and the cut-rope arena's rope and
-anvil sprites (the arena's own state still resets on a replay). The provider's
-presentation declarations (framing profiles, defense cues, player glow) name
-their owner, `shared_tangle::gameplay_presentation`, and are made in every
-build. `ambition_fighter_specials` selected `all_capabilities` too; it now
-asks for `portal` only. That selection showed the facade did not compile
-without its renderer: `content::live_reload` and `sprite_reload` (under
-`content_pack`) call the prop and fx sheet restaters in `game_assets`, which
-was gated whole on `ambition_render`. The module is now in every selection,
-and only its drawing install (the plugin and binder) is gated.
-
-Content's own normal graph (`cargo tree -p ambition_content -e normal`, its
-dev-dependencies removed so cargo does not unify their features; unique
-crates): 451 at the parent commit, 440 now. Gone: `ambition_render`,
-`ambition_menu`, `ambition_inventory_ui`, `ambition_settings_menu`,
-`ambition_touch_input`, `ambition_portal2d_presentation`, `bevy_ui_render`.
-Still there, by name: `bevy_render`, `wgpu`, `bevy_core_pipeline` and
-`bevy_sprite_render`, through the runtime's `ldtk` feature, which turns on
-`ambition_platformer2d_ldtk/ldtk_runtime` and so `bevy_ecs_ldtk` with its
-default `render`. That is the next edge, and it is the engine's, not the
-provider's.
-
-No consumer changes. The app takes the facade's defaults, which link the
-renderer in every persona, so it selects `ambition_content/render`
-unconditionally, and the `sim` tools graph is unchanged. Content's tests
-select `render` through the self dev-dependency. `run_tests.py` checks
-`ambition_content --lib` with no features, the one run that sees a renderer
-name outside the gate. No compile-time result is claimed.
-
-**LDtk edge (2026-11-25).** The renderer in content's graph came through
-the LDtk runtime: the runtime's `ldtk` feature turned on
-`ambition_platformer2d_ldtk/ldtk_runtime`, so `bevy_ecs_ldtk` and with it
-`bevy_ecs_tilemap`, which asks Bevy for `bevy_render`, the core pipeline and
-sprite render whatever its own `render` feature says. What the session world
-holds from LDtk is only the area table, `LdtkRuntimeIndex`, which is built
-from the pure parser's project. It and `LdtkAreaBounds` moved out of the
-`bevy_ecs_ldtk` module (`ambition_platformer2d_ldtk::index`); the bundles'
-`LevelSet` is a function there (`level_set_for`). The runtime's `ldtk` is now
-the index alone, and `ldtk_runtime` (the spine, `LdtkWorldPlugin`, whose
-index the app's debug overlay and headless summary read) brings
-`bevy_ecs_ldtk`. The facade's `ldtk_runtime` forwards to it and the app
-selects it, so the app installs the spine as before. `ambition_sprite_fx`,
-the workspace's render floor (it declares a `Material2d`), was the last
-holder: content names it only in `presentation`, and it is now under
-`render` too.
-
-Content's own normal graph (same measure as above): 408 crates, against 451
-at the start of the provider cut. Absent now as well: `bevy_render`, `wgpu`,
-`bevy_core_pipeline`, `bevy_sprite_render`, `bevy_gizmos_render`,
-`bevy_ecs_ldtk`, `bevy_ecs_tilemap`. Surviving by name: `naga`, through
-`bevy_shader` (Bevy's CPU-side shader asset type, from its common features),
-not a GPU device. The app still takes the facade's defaults, so the `sim`
-tools graph still holds the renderer; the app's own cut is what remains.
-
-**App cut (2026-11-25).** The app no longer takes the facade's defaults. Its
-base selection is what every persona compiles: `content_pack`, the module
-backends, `ldtk_runtime`, `rollback`, `ldtk`, `ambition_portal2d`, the settings
-and touch vocabularies, `dialogue`, and three CPU-side vocabularies the menu
-model and shell need in every build (`ambition_menu`, which also installs the
-runtime's map simulation, `ambition_inventory_ui`, `load_presentation`; none
-of them reaches a renderer). A new app feature, `render`, holds what draws:
-the facade's `ambition_render` and portal presentation, and `render` on
-content and on each demo. `visible` and `visible_web_base` include it.
-
-The three demo providers do what content did. Each asks the facade for its
-simulation capabilities, names `shared_tangle::gameplay_presentation` for its
-HUD and defense declarations, and gates its looks under a `render` feature:
-Sanic's monitor and goal-post dressing and its view-cone rule; Smash's loading
-activity, portal view and the select screen's font; Mary-O's seven shader and
-overlay modules, her block, fire and castle-goal dressing and her platform
-looks. Each demo's tests select `render` through a self dev-dependency, and
-the standalone demo apps select it.
-
-The app had compiled at `rl_sim` only because Mary-O's manifest asked the
-facade for `ambition_render`; with that gone, 114 errors named what the app
-draws. Under `render` now:
-
-- the presentation half of `plugins.rs` and `AmbitionGamePresentationPlugin`;
-- `hud`, `scene_setup` and `visible_composition`;
-- the loading screen in `startup_loading`, while `CoverLook` and its schema
-  stay, since the host pack names them;
-- the visible builders (`build_visible_app*`, `run_visible`) and the
-  shared-host runners, which build the visible app with no window;
-- the session visuals in `shell_host`;
-- the presentation setup systems;
-- the debug, navigation, FPS and diagnostics overlays, and the render asset
-  budget;
-- the image census, which is the renderer's;
-- the "I made this" startup card, a registered render asset (the engine text
-  card is made in every build).
-
-The HUD vocabulary is named from its owner, as in the demos, and
-`ambition_game_bin` requires `render`. The `sim` bins call `run_headless` and
-`rl_sim` only. Every workspace lane unions `visible`, so the one run that
-compiles the app and the demos without their looks is `run_tests.py`'s
-existing `ambition_app_tools --features sim --bins` check.
-
-Normal graphs (same measure as the simulation family): `sim` 503 → 496,
-`game` 665 → 665. Gone from `sim`: `ambition_render`,
-`ambition_portal2d_presentation`, `ambition_sprite_fx`, `bevy_gizmos_render`,
-`bevy_post_process`, `bevy_scene`. The `game` graph is the same crate set, and
-every package in it resolves the same features (`{p}|{f}`) except the new
-`render` features on the app and the demos and the facade's empty `default`
-marker, so no build that draws lost or gained a capability. Surviving in
-`sim`, by name: `bevy_render`, `wgpu`, `bevy_ecs_ldtk`, through the app's
-`ldtk_runtime` spine, which the headless summary reads. Removing those needs a
-headless spine that does not build `bevy_ecs_ldtk`, which is the next edge,
-and an engine one. No compile-time result is claimed.
-
-**Renderer-free `sim` (2026-11-25).** The spine needed no headless form. It
-indexes the entities `bevy_ecs_ldtk` spawns, and only a render app spawns
-them (content adds `LdtkRuntimePlugin` only when a `RenderApp` exists), so in
-a simulation build it indexed nothing. The headless summary's two spine
-lines (`ldtk entities`, `spine revision`) therefore always read zero there,
-and they are deleted from `HeadlessReport`. Three edges had kept the renderer
-in `sim`:
-
-- **The LDtk runtime.** The app's base selection no longer names the
-  facade's `ldtk_runtime`; the app's `render` feature does, so `visible`,
-  `visible_web_base` and anything else that draws keep `LdtkWorldPlugin`, the
-  spine resources and the debug overlay that reads them (each now gated on
-  the feature). `headless` no longer selects it. Two features that implied it
-  without using it stop doing so: `portal_ldtk`, in the LDtk crate and the
-  facade (portal conversion is project parsing), and the menu's `ldtk` (the
-  map's room rectangles come from the parsed `ActiveLdtkProject`). The
-  loading screen's `LdtkWorldAssets` import and `host::render_recovery` are
-  gated on `render`, which their only callers already were.
-- **`bevy_dev_tools`.** The app asked Bevy for it in every build for the FPS
-  counter and the F1 panel, both already under `render`; `render` asks now.
-- **Avian.** The tools' `sim` selected `avian2d` at its defaults, whose
-  `debug-plugin` brings `bevy_render`. Only `smash_match_profile`, a `game`
-  bin, names Avian, so the dependency moved to `game`.
-
-Normal graphs (same measure): `sim` 496 → 443 crate lines, `game` unchanged,
-and every package in `game` resolves the same features (`{p} [{f}]`, 670
-lines, no difference). Absent from `sim` now: `bevy_render`, `wgpu`,
-`bevy_core_pipeline`, `bevy_pbr`, `bevy_sprite_render`, `bevy_ui_render`,
-`bevy_dev_tools`, `bevy_ecs_ldtk`, `bevy_ecs_tilemap`, `bevy_asset_loader`,
-`avian2d`. Surviving CPU-side Bevy crates, by name: `bevy_ui`, `bevy_text`,
-`bevy_sprite`, `bevy_gizmos`, and `naga` through `bevy_shader` (the shader
-asset type). `headless 300 --start-room goblin_encounter --dump-trace` writes
-the same trace under `sim` and `game` (300 frames; every field but the
-timestamps). The LDtk crate builds and its 75 tests pass at `portal_ldtk`
-alone; the four `a_ron_game_installs_no_ldtk_world` tests (the LDtk game
-still installs the spine) pass; the 53 absence contracts hold.
-`scripts/tests/test_sim_tools_have_no_renderer.py` holds the absence, with
-`game`'s renderer as its control.
-
-**Build work per command (2026-11-25).** `cargo build -p ambition_app_tools
---no-default-features --features F --bin headless -j 6`, dev profile,
-incremental on, the repo's native linker, each feature in its own empty
-target directory, on the shared 14-core VM with other sessions running. One
-sample each, so read the ratios, not the seconds:
-
-| | `sim` | `game` |
+| Work | `sim` | `game` |
 | --- | --- | --- |
 | Cold build | 455 s, 450 units | 859 s, 672 units |
 | No-op rebuild | 0.9 s | 1.2 s |
-| Edit `ambition_app/src/headless.rs` (append a private fn), rebuild | 5.1 s | 8.6 s |
-| `headless` binary (debug) | 295 MB | 396 MB |
+| Private function edit in `ambition_app/src/headless.rs`, rebuild | 5.1 s | 8.6 s |
+| `headless` binary with debug information | 295 MB | 396 MB |
 | Target directory | 8.4 GB | 12.9 GB |
 
-A simulation command's cold build is about half of the capture family's
-and its app-edit rebuild about 60 %, because the app crate and the binary
-it links no longer carry the renderer, the window and the LDtk runtime. The
-warm figure is a private-fn edit only (one edit class); a signature change
-was not measured. Debug binaries carry debug info, so the size row is not a
-shipped-size claim.
+This is evidence for the measured command selections and one warm edit class.
+The receipt has no repeated samples or run spread; its ratios have the same
+limit. It does not measure a public signature edit, release executable text,
+APK size, or the current head. The exported structured compile ledgers have
+no new rows for this run. Retain this reported result without treating it as
+a reproducible current baseline. A new cost claim needs the exact measured
+HEAD, toolchain, host, selection and timing output under the measurement
+contract below.
 
-**Execution owner:** `ambition_app_tools` command packaging and
-`ambition_sim_harness` dependency selection, coordinated with supported launch
-and test lanes. The Ambition provider's presentation cut is a separate proof.
+### CB4 follow-up — diagnostics retain the selected command family
 
-**Start:** [the tools manifest](../../../game/ambition_app_tools/Cargo.toml)
-has `default = []`, but normally depends on default-enabled `ambition_app`,
-facade capture, harness capture, Bevy UI, image, Avian and the Smash app. Every
-bin shares this activation. The historical app-bin split in the same manifest
-avoided unrelated relinks during app integration tests; preserve that win.
+**Observed at `c903d99e8c2e`, 2026-11-29.** The base `sim` cut holds, but
+[the tools manifest](../../../game/ambition_app_tools/Cargo.toml) defines
+`causal`, `profile` and `perf_probe` as selections of `game` plus their app
+instrument. `game` also selects desktop development, card rendering, capture,
+all facade capabilities, Smash, image and Avian. Therefore adding a cause
+recorder to `sim` reselects the visible product's dependencies.
 
-Separate the actual command requirements into offline reports, real simulation
-and visible/capture work. First implement genuinely default-off optional
-dependency families inside this existing bin-only package. Give each bin the
-appropriate `required-features`; update supported launch descriptors to select
-them explicitly. The old failed `required-features` attempt used gates that
-were already on through defaults, so it is not evidence against this cut.
+The existing
+[`rl_random_walker`](../../../game/ambition_app_tools/src/bin/rl_random_walker.rs)
+is a concrete customer: its `causal` code records movement causes while it
+steps the simulation. `--features sim,causal --bin rl_random_walker` activates
+`game` through the diagnostic feature even though the bin requires only
+`sim`. The corresponding
+[app features](../../../game/ambition_app/Cargo.toml) forward their instruments
+without selecting rendering. This is a source-established dependency edge,
+not a measured runtime or compile-time regression.
 
-Use [item_report](../../../game/ambition_app_tools/src/bin/item_report.rs) as the
-first offline witness: it reads a save through persistence APIs and never
-constructs an App. Import those APIs from their owner instead of the facade.
-Do not call persistence pure or renderer-free without resolving its remaining
-closure. Keep its saved-value format, audit results and platform path behavior.
+**Decision:** command selection owns the required services. Instrument
+selection adds the instrument to those services. Keep `sim,causal` distinct
+from `game,causal`, and keep `game,profile` available for visible profiling.
+Use the existing features and explicit launch selections. Do not add a
+package per instrument, another build system, or a second gameplay host.
+Do not use weak forwarding in a way that silently drops a requested recorder
+from an active consumer.
 
-[Headless](../../../game/ambition_app_tools/src/bin/headless.rs) and
-[extension_inspect](../../../game/ambition_app_tools/src/bin/extension_inspect.rs)
-need real gameplay composition. Keep their current adapter until the lower
-dependency cut exists. Captures keep their render/capture requirements.
-[moveset_export](../../../game/ambition_app_tools/src/bin/moveset_export.rs)
-currently boots the composed visible App to read prepared characters, provider
-overrides, the Smash roster and art metadata. Do not replace that with a second
-interpretation of source move tables. A later pure preparation consumer belongs
-to the existing capability-linking work and must read the same admitted values.
+**Remaining:** remove `game` as an implicit prerequisite of the simulation
+instruments. Check actual launch sites and any instrument that needs a
+visible adapter. Keep those requirements on that adapter or its explicit
+command selection. Existing `causal`, `profile` and `perf_probe` cfg paths
+must still be active when requested.
 
-Split coherent command families into packages only if feature union or target
-test ownership prevents the required independent build subject. Do not make
-one crate per bin. A schema checker should not automatically share a package
-with persistence reports just because both print text; compare their activated
-dependencies first. Selecting capture and simulation together legitimately
-unions features; report the exact selection under which isolation is claimed.
+**Acceptance:** resolve one diagnostic simulation command's normal feature
+graph independently and show that it retains renderer/capture absence. Run
+the causal walker far enough to produce the expected causal output. Use a
+visible profiling command as the control that still draws with its instrument.
+Record later build time or size separately. Existing base-`sim` absence and
+matching-trace receipts stay valid; this completion does not reopen the
+provider or LDtk extraction.
 
-### Finish the harness cut before claiming a headless product
+### Retained command boundaries
 
-[The harness manifest](../../../crates/ambition_sim_harness/Cargo.toml) makes
-capture optional but leaves facade defaults enabled in normal and development
-dependencies. [Facade defaults](../../../crates/ambition_platformer2d/Cargo.toml)
-select `all_capabilities`, including rendering, portal presentation and menus.
-Thus capture gating alone does not establish renderer absence.
+The owner remains `ambition_app_tools`, its app selections and the existing
+harness. A command that draws selects capture and rendering. A report does
+not need those services merely because another bin in its package uses them.
+`moveset_export` currently needs the composed roster and prepared art; a later
+pure consumer must read the same admitted values, rather than reinterpret
+source moves. That work belongs to capability linking.
 
-Disable those implicit defaults and name the harness's real requirements.
-Its [runtime](../../../crates/ambition_sim_harness/src/runtime.rs) genuinely
-uses rollback functions and public result types, so retain that capability in
-this slice. Trace the remaining normal/test consumers before selecting the
-minimal supported set; do not change their API to make a manifest look small.
-First prove a useful independent harness composition that steps and observes
-gameplay without selecting the renderer.
-
-The full Ambition composition is a second subject:
-[its manifest](../../../game/ambition_content/Cargo.toml) selects facade
-`all_capabilities` and directly imports render.
-[Its provider](../../../game/ambition_content/src/provider.rs) conditionally
-installs presentation at runtime, but those implementation types still compile.
-The later provider cut must make presentation adapters optional while retaining
-the same gameplay inputs. The clock/light split in
-[day_cycle](../../../game/ambition_content/src/day_cycle.rs), renderer-owned
-[area cards](../../../game/ambition_content/src/area_cards.rs), and art-catalog
-publication in [reload](../../../game/ambition_content/src/reload.rs) are real
-remaining edges. Start with optional modules/dependencies; a presentation crate
-needs an independent consumer justification. Keep mechanically significant
-sheet/body facts headlessly and preserve atomic mechanical-generation admission.
-
-**Delete:** unused normal dependency activation from each selected command
-subject, accidental facade defaults, and obsolete package/feature routes.
-No parallel save parser, headless provider registry or content compiler.
-
-**Accept:** the offline report, real simulation and capture execute unchanged.
-Preserve `causal`, `profile` and `perf_probe` forwarding. Feature-gated bins with
-tests must be selected by their supported test lane; `test = false` cannot
-silence real tests. Record the resolved graph and compiler work for each named
-command independently. Report harness renderer absence separately from full
-Ambition-provider renderer absence, naming surviving paths in the latter.
-
-**Stop/falsifier:** package movement without reduced activation is not a cut.
-If the current game provider still requires rendering, finish the bounded
-command/harness result and state that limit. Do not require every capability
-to become optional before delivering it, or claim no-render compilation from
-a no-window runtime test. Keep the existing main game bin/app-test separation.
+Keep mechanically significant sheet/body facts available headlessly and
+preserve atomic mechanical-generation admission. Keep the app's existing
+main-game-bin separation from tool bins. Package movement without reduced
+activation is not a dependency cut. Do not require every engine capability
+to become optional before delivering a useful command boundary.
 
 ## Conditional experiment: the curved-search callback boundary
 

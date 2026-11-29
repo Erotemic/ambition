@@ -3,8 +3,10 @@
 **State:** PO1 and PO2 landed 2026-11-25; RV1 and the RV2 cart pilot landed 2026-11-25; RV3 in progress (baked frames, group fades and the hit flash landed 2026-11-25). Selected by the maintainer on 2026-11-21. The customers
 are Scout inside and outside the cart, consistent order for body parts and
 effects, and Bevy 2D and 3D presentation tools that can coexist. Production
-source reviewed: `f41218979625`; planning includes the preceding runtime
-contract overlay. No build, image capture or performance measurement ran.
+source for the original proposal: `f41218979625`. Its review ran no build,
+image capture or performance measurement. The later implementation receipts
+below include native checks and captures. The 2026-11-29 source review at
+`c903d99e8c2e` retains them and the Android baseline below; it reran none.
 
 **Execution:** [PRESENTATION-COMPOSITION](../queue.md#presentation-composition--order-appearances-and-add-a-25d-view).
 This page owns scene/local ordering and the interface between shared sampled
@@ -1167,10 +1169,11 @@ shared value preparation are sufficient until source proves otherwise.
    resident images and 834 MB of decoded data in each mode. The camera
    census counts both gameplay output types.
 
-   On a Pixel 5 at Medium, side-on 2.5D drew 15.4 FPS in the Hall of
-   Characters and 27.6 FPS in Math Town Street. The 2D runs drew 19.3 and
-   46.7 FPS. Each room has one run per mode, with different builds and
-   CPU frequency limits.
+   On a Pixel 5 at Medium, side-on 2.5D drew 15.4 FPS against 2D's 19.3
+   in the Hall of Characters during the counter interval after sampling.
+   Math Town Street drew 27.6 against 46.7 FPS during sampling; its later
+   counter interval drew 30.4 against 46.9 FPS. Each room has one run per
+   mode, with different builds and CPU frequency limits.
    [Capture summaries and timing intervals](../../../dev/ambition_dev_measurements/summaries/android-side-on-renderer-20261128.md)
 
    The Pixel 5 showed a black square around Scout in side-on Math Town.
@@ -1192,6 +1195,19 @@ both renderers must consume the resulting authoritative material and poses.
 Keep the maintainer's product order in the queue.
 
 ## Focused acceptance and cost boundaries
+
+The [2026-11-28 Android baseline](../../../dev/ambition_dev_measurements/summaries/android-side-on-renderer-20261128.md)
+now supplies device evidence for the current side-on configuration. Side-on
+drew fewer frames than 2D in both recorded rooms. It still consumes 2D
+preparation/composition, and the report records a black square on Scout.
+Different heads, CPU limits and thermal states prevent attributing the whole
+gap to the 3D renderer. There is one run per room/mode and no GPU attribution.
+The after-sampling intervals still run simpleperf counters. Reported p50/p95
+values are medians of window percentiles. The exported summaries do not
+include the raw profile bundles or a successful host symbol report.
+Keep RV3's removal of the remaining 2D output dependencies as a bounded next
+cut. Repeat the matched consumer measurement before claiming a speedup;
+retaining a shared semantic sample does not imply duplicating realization.
 
 - Compare both outputs with the intended scene behavior. Record or repair
   defects found in either output.

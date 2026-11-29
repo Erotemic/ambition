@@ -109,7 +109,7 @@ def test_an_unpublished_music_player_uses_the_full_mix(tmp_path, monkeypatch, ha
     mix.write_bytes(b"OggS mix")
     if has_version:
         version = SimpleNamespace(preview_path=mix, is_latest=True, preview_sha256="p1",
-                                  version_id="abc:p1", render_hash="abc")
+                                  version_id="abc:p1", render_hash="abc", generated_at=100)
         monkeypatch.setattr(kinds, "_render_versions", lambda *_: {"sketch": [version]})
         monkeypatch.setattr(kinds, "music_reviews_module",
                             lambda *_: SimpleNamespace(ISSUE_TAGS=[], MIN_SCORE=1, MAX_SCORE=10))
@@ -118,6 +118,36 @@ def test_an_unpublished_music_player_uses_the_full_mix(tmp_path, monkeypatch, ha
     media = catalog["items"]["music:sketch"]["media"]
     assert media["unpublished"]
     assert (out / media["href"]).resolve() == mix
+    assert media.get("rendered_at") == (100 if has_version else None)
+
+
+def test_the_game_mix_and_the_newest_music_preview_keep_their_own_render_dates(tmp_path, monkeypatch):
+    pack = game(tmp_path)
+    script = tmp_path / "scripts/regen/music.sh"
+    script.parent.mkdir(parents=True)
+    script.touch()
+    out = tmp_path / "out"
+    audio = tmp_path / "game/ambition_content_library/generated/runtime/audio/music/generated/theme/full.ogg"
+    preview = tmp_path / "theme-new.ogg"
+    preview.write_bytes(b"OggS next mix")
+    hashes = HashCache(out / "hashes.json")
+    previous = SimpleNamespace(preview_path=audio, preview_sha256=hashes.digest(audio), is_latest=False,
+                               version_id="before:p1", render_hash="before", generated_at=100)
+    newest = SimpleNamespace(preview_path=preview, preview_sha256=hashes.digest(preview), is_latest=True,
+                             version_id="after:p2", render_hash="after", generated_at=200)
+    monkeypatch.setattr(kinds, "_render_versions", lambda *_: {"theme": [newest, previous]})
+    monkeypatch.setattr(kinds, "music_reviews_module",
+                        lambda *_: SimpleNamespace(ISSUE_TAGS=[], MIN_SCORE=1, MAX_SCORE=10))
+
+    items = kinds.collect(tmp_path, out, hashes, pack=pack, log=lambda _m: None)["items"]
+    theme = items["music:theme"]
+    assert theme["state"] == "present"
+    assert theme["fix"] == "./scripts/regen/music.sh --cue theme"
+    assert theme["media"]["rendered_at"] == 100
+    assert theme["media"]["render_hash"] == "before"
+    assert [(t["roles"], t["rendered_at"]) for t in theme["review_targets"]] == [
+        (["what the game plays"], 100), (["newest render"], 200),
+    ]
 
 
 def publish(library: Path, members: dict[str, bytes], roots: list[str]) -> None:

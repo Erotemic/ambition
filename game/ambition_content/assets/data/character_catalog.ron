@@ -777,6 +777,11 @@
             move_style: WalkHeavy,
             melee: Some(Lunge(windup_s: 0.75, active_s: 0.4, recover_s: 1.0, damage: 3, reach_px: 66.0, step_px: 0.0, rush_px: 260.0, armored: true)),
         ),
+        // A stationary stinger; the explicit move table places the damage at the cursor tip.
+        "dangling_pointer_sting": (
+            move_style: Walk,
+            melee: Some(Slam(windup_s: 0.70, active_s: 0.15, recover_s: 0.65, damage: 2, reach_px: 68.0)),
+        ),
         "scorpion_man_sting": (
             move_style: Walk,
             melee: Some(Slam(windup_s: 0.55, active_s: 0.12, recover_s: 0.6, damage: 2, reach_px: 58.0)),
@@ -870,6 +875,11 @@
         "life_spaceship_dash": (
             move_style: Float,
             melee: Some(Lunge(windup_s: 0.45, active_s: 0.2, recover_s: 0.5, damage: 1, reach_px: 30.0, step_px: 0.0, rush_px: 140.0)),
+        ),
+        // Packet Loss uses the Aerial dive for approach, then bites in reach.
+        "packet_loss_bite": (
+            move_style: Float,
+            melee: Some(Bite(windup_s: 0.15, active_s: 0.15, recover_s: 0.40, damage: 1, reach_px: 36.0)),
         ),
         // HighLife's replicator and its smaller, finite copies.
         "replicator_dash": (
@@ -8895,6 +8905,36 @@
         ),
         hall_dialogue_id: Some("hall_scorpion_man"),
         ),
+        // Automaton: a software-bug scorpion with a stale cursor for a stinger.
+        "dangling_pointer": (
+            sprite_tuning: Some((collision_scale: 1.0, frame_sample_inset: 1)),
+            display_name: "Dangling Pointer",
+            manifest: "sprites/dangling_pointer_spritesheet.ron",
+            tier: MainHall,
+            body_kind: Standard,
+            standing_height: Some(43.0),
+            composition: None,
+            default_action_set: "dangling_pointer_sting",
+            locomotion: Some((run_speed: 110.0, move_style: Walk)),
+            autonomous_profile: Some((
+                template: MeleeBrute,
+                aggro_radius: 380.0,
+                attack_range: 68.0,
+                patrol_effort: 0.4,
+                chase_effort: 0.8,
+                retreat_after_swing_s: 0.35,
+                attack_cooldown_s: 0.75,
+                tactics: (notice_s: 0.45, waits_its_turn: true, flinch_back_s: 0.25),
+            )),
+            max_health: Some(4),
+            tags: ["enemy", "automaton", "bug", "scorpion"],
+            barks: (
+                on_hit: ["*the cursor flickers*"],
+                provoked: ["Reference acquired."],
+                idle: ["*click*"],
+                hall: ["I used to point to something."],
+            ),
+        ),
         // ===== THE NILE: the Pyramid Tomb and its vigil.
         // The mummy: a body wrapped in old linen, with green eyes in the slit
         // of its wrap. Slow: it lifts both arms high (its windup row) and
@@ -9089,6 +9129,33 @@
             hall: ["Lightweight spaceship. Nine cells, period four, two cells along every four generations: half the speed of light, if the light is a cell a generation.", "Nobody built me. A rule did. Two or three neighbours to live, three to be born. I'm what fell out."],
         ),
         hall_dialogue_id: Some("hall_life_spaceship"),
+        ),
+        // Packet Loss: a flying software bug from the Automaton dimension.
+        "packet_loss": (
+            sprite_tuning: Some((collision_scale: 1.0, frame_sample_inset: 1)),
+            display_name: "Packet Loss",
+            manifest: "sprites/packet_loss_spritesheet.ron",
+            tier: MainHall,
+            body_kind: Floating,
+            standing_height: Some(29.0),
+            composition: None,
+            default_action_set: "packet_loss_bite",
+            locomotion: Some((run_speed: 210.0, move_style: Float, baseline_free_flight: Some(true))),
+            autonomous_profile: Some((
+                template: Aerial,
+                aggro_radius: 480.0,
+                attack_range: 36.0,
+                shares_sightings: false,
+                tactics: (dive_tell_s: 0.50, notice_s: 0.45),
+            )),
+            max_health: Some(2),
+            tags: ["enemy", "automaton", "bug", "dragonfly"],
+            barks: (
+                on_hit: ["Request timed out.", "*a wing packet drops*"],
+                provoked: ["Retrying."],
+                idle: ["*bzzt*"],
+                hall: ["Did you get that?", "Did you get that?"],
+            ),
         ),
         // A HighLife B36/S23 replicator. Its death art computes the twelve
         // generations, then the existing split finale makes the copies real.

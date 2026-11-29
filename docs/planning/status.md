@@ -25,6 +25,49 @@ mechanisms exist only for semantics Bevy does not define: rollback authority,
 deterministic identity, content generations, transactional
 construction/publication, session ownership, and persistence/custody.
 
+The [current implementation review](engine/implementation-review.md) inspects
+`c903d99e8c2e` on 2026-11-29. It preserves the completed action payload,
+input/observation, local construction and base simulation build cuts. Its
+remaining directions complete contextual action selection, authored action
+linkage, actual native outcomes, explicit door clearance, and work selected
+from reader demand. Owners hold acceptance; the queue holds order. This was
+a source and exported-evidence review, not a fresh gameplay or timing run.
+
+The focused [sprite generation review](engine/sprite-generation-and-iteration.md)
+extends that assessment into the character-authoring submodule. It proposes
+earlier work selection, shared resolved geometry, semantic preservation during
+visual optimization and reuse of existing frame/atlas results. Small Python
+probes support the stated handoff failures and work counts; whole-regeneration
+cost and current selected-character failures remain unmeasured. Existing family,
+runtime-part and immutable-publication boundaries stay in place.
+
+The [portal review](engine/portal-implementation-review.md) preserves landed
+kernel crossings, contact/support work and per-observer windows. Its remaining
+cuts complete motion attempt ownership, clock conversion, early accepted
+history, exact obstruction response, held-pair retirement and one selected
+presentation sample. Small source-derived arithmetic fixtures support the
+cases; native acceptance and current performance evidence remain pending.
+
+The [ramp and ground-support review](engine/environmental-collision-profiles.md#native-review-2026-11-29)
+preserves the hybrid profile plan and narrows its next native work: footprint
+support recognition, live slope execution bounds, admitted grounded paths,
+consistent support eligibility and interval-aware carry. Current map extraction
+locates the Hobford dog and ramps but does not reproduce the snag. Flat zones
+retain existing rectangle/index/cache paths; a mixed-room control measures the
+remaining support-preparation cost. Data preparation and native pose admission
+precede new fighter/dog profiles. The broad ECP track remains unselected.
+
+The [gameplay composition review](engine/first-class-procedural-game-authoring.md#gameplay-composition-review)
+preserves the external Rhai/WASM/linked-Rust authoring receipt, prepared
+dispatch, starting-image reuse and native local construction. Its next owner
+corrections preserve full schema identity in scripts, restore returning
+durable schemas, validate original costs, distinguish failed source scans,
+attempt every retirement subscription and apply simulation authority to
+construction quotas and creator-owned retirement. A smaller initial-state
+equivalence correction stays with the host. These findings use source and
+small branch models at `c903d99e8c2e`; native and replay acceptance remains
+pending. No new runtime or general orchestration framework is selected.
+
 ## Converged shapes
 
 These are implemented shapes as of their cited baselines, not irrevocable choices; re-examine the source and maintainer's updated direction before extending them.

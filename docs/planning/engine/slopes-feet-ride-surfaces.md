@@ -1,38 +1,35 @@
-# Slopes: a body keeps its support (proposed 2026-10-11, Jon asked for it)
+# Slopes: a body keeps its support
 
-IN PROGRESS (2026-10-15). It was deferred on 2026-10-11 until after the
-GNU-ton work; Jon lifted that on 2026-10-15, when the Math town's stair was
-built of 64 invisible treads: "we now have several instances of ramps,
-gnutons back, the cart ramp, and now the stairs in math town. we should make
-sure that our physics implementation of them is not hacky and elegantly mix
-game play on ramps efficient and smooth. or more generally angled platforms
-and walls. this also means we also need to make portals work on angled
-surfaces." The first proposal was for a slope mechanic in the movement
-kernel; Jon on 2026-10-11: "It needs to be a smooth ride when we have
-walkable slopes. We need to find the elegant solution."
+**Current state (2026-11-29, source `c903d99e8c2e`):** fixed walker slopes,
+rigid moving lines, tilted ledges and SUP1 changing-shape support have landed.
+The SUP1 source-phase, portal-cut and material-place fixes below are receipts,
+not open implementation tasks. This review did not rerun their native tests.
 
-**Current continuation (2026-11-22):** SUP1 below is planned from static
-source review at `00bf92c22142`, after planning commit `7858f185a658`.
-GNU's drawn support already changes length. The rigid-only motion record
-cannot describe both its previous and current shape. The earlier condition
-that shape change waits for a customer is met. Preserve the completed
-walker, mount-displacement and tilted-ledge work below. No new engine run,
-test, render or performance result is claimed.
+[Environmental collision profiles and ground support (ECP)](environmental-collision-profiles.md#native-review-2026-11-29)
+owns the current ramp review and proposed followthrough. The reported Hobford
+dog snag remains unreproduced. Current source establishes three bounded cuts:
 
-**Curves and grounded appearance (tentative, 2026-11-22):**
+- [Admit the grounded path before the lateral obstruction decision](environmental-collision-profiles.md#admit-grounded-motion-before-the-lateral-obstruction-decision).
+  A horizontal projection can block a free supported climb. A clear final
+  vertical correction does not prove clearance along the supported path.
+- [Use one support eligibility rule at native contact readers](environmental-collision-profiles.md#one-support-eligibility-rule-at-every-contact-reader).
+  The material gravity sweep can accept an open line that the walker's
+  50-degree support query rejects.
+- [Use the accepted operation interval for support queries and carry](environmental-collision-profiles.md#support-queries-use-the-accepted-interval).
+  M2 can divide a tick, while support consumers still request whole-tick
+  carry and literal start/end samples. This follows the static ramp cut and
+  preserves the landed SUP1 geometry and history.
+
+The evidence is current source and small executed Python calculations, not a
+native gameplay result. ECP owns the exact witnesses, deletion conditions and
+implementation boundaries. Its rectangular path remains first-class; later
+ECB or paired-support profiles do not need to block a native ramp repair.
+[The live queue](../queue.md) alone selects implementation order.
+
 [Curved surfaces and local gravity](curved-surfaces-and-local-gravity.md)
-separates the existing hill-contact goal from optional curve authoring,
-continuous local-frame walking and a static planetary proof. The source
-already has curve-to-chain preparation. It does not yet establish ordinary
-walking under continuously turning gravity. None of CV1–CV5 is selected
-in the queue by that investigation; SUP1 retains its current selection.
-
-**Profile and ramp continuation (2026-11-27):**
-[Environmental collision profiles and ground support (ECP)](environmental-collision-profiles.md)
-owns the Hobford diagnosis, connected static terrain, selectable rectangular,
-ECB and paired-support bodies, continuous support navigation and common
-mechanical pose. The existing full-span rectangle remains a first-class
-profile. ECP does not replace SUP1 or the optional continuous-gravity plan.
+separates grounded appearance from optional curve authoring, continuous
+local-frame walking and a static planetary proof. Those proposals do not
+reopen completed SUP1 work or select themselves ahead of ECP.
 
 ## The defaults this work takes (2026-10-15; feel is Jon's, each is a knob)
 
@@ -58,8 +55,8 @@ profile. ECP does not replace SUP1 or the optional continuous-gravity plan.
 walker's step after its box sweeps (`movement/integration.rs`). It is
 stateless, not the lasting attachment proposed below: what a body stands on
 is found again each tick, and the line it stood on at the start of the step
-is what it keeps to. The lasting attachment comes with lines that move
-(phase C).
+is what it keeps to. Moving-line carry has also landed; a broader lasting
+attachment migration remains separate from that delivery.
 
 - A chain segment within 50 degrees of up is a one-way floor for a walker;
   it stands on the highest point under its box; it is held on the line down
@@ -127,313 +124,121 @@ published at that start. Its geometry at contact time, material-point
 carry, point velocity and swept bounds describe the same accepted motion.
 The shape at the end does not determine the shape or travel before it.
 
-### Source evidence and the missing fact
+### Landed scope and standing contract
 
-The current customer is `npc_giant_gnu` and its whole-giant forms in the
-[character catalog](../../../game/ambition_content/assets/data/character_catalog.ron):
-drawn shoulders plus an eleven-point slope with `slope_follows: "hump"`.
-The [sprite author](../../../tools/ambition_sprite2d_renderer/ambition_sprite2d_renderer/targets/characters/gnu_ton_boss/giant_art.py)
-publishes named endpoint anchors. These are simulation metadata, lowered by
-[`surfaces_of`](../../../crates/ambition_sprite_sheet/src/surfaces.rs), not
-coordinates read from a rendered picture.
+The original customer was GNU's drawn shoulder: an eleven-point slope whose
+endpoint-fitted similarity changes length. A rigid midpoint/turn record could
+not retain the previous shape or carry a fixed material place. A contraction
+from `[-20,20]` to `[-10,10]` exposed the error: a point at x=10 must move to
+x=5, and bounds must keep the old extent.
 
-| Boundary | Current fact | Fact lost or assumed |
-| --- | --- | --- |
-| [`SurfaceTable::segment`](../../../crates/ambition_characters/src/actor/surfaces.rs) | Interpolates both endpoints between frame centers; loops or holds the last frame | A sample alone does not retain the intervening spans or selected source phase |
-| [`BackLedge::slope_line`](../../../crates/ambition_mount/src/lib.rs) | Maps the typed polyline to the current endpoints by a similarity, including scale | The current shape can change length |
-| `DrawnLedge::motion` and `mount_backs_are_ground`, in the same file | Keep midpoint displacement, angle change and pivot | Previous length and local material-point travel are discarded |
-| [`SurfaceChain` and `MaterialCollider`](../../../crates/ambition_platformer2d_core/src/world.rs), [`material_lines`](../../../crates/ambition_platformer2d_core/src/walkable_lines.rs), [`line_ledge_carry`](../../../crates/ambition_platformer2d_core/src/ledge_grab/runtime.rs) | Reconstruct rigid previous geometry, carry, bounds and velocity | They cannot recover the discarded change; a length-only change even reports `moves() == false` |
+**Landed 2026-11-25, verified in source at `c903d99e8c2e`:**
 
-The existing mount fixture
-`a_slope_that_follows_the_drawing_is_where_its_ends_are_drawn` changes its
-endpoint vector from `(200,-60)` to `(200,-80)`. The lengths are
-`sqrt(43600)` and `sqrt(46400)`. No rigid map can match both. The fixture
-checks current placement, midpoint displacement and turn, so it does not
-establish previous geometry or material-point carry.
+- [`SurfaceChain::shape_before`](../../../crates/ambition_platformer2d_core/src/world.rs)
+  retains the changing line's start points. `segment_before`, `place_before`,
+  `travel_at` and `segment_at_time` use a source segment and fraction `u`.
+  Static and rigid producers retain their direct paths.
+- The mount producer publishes previous shape only for an actual drawing
+  change. Prior support, material carry, ledge carry, point motion and swept
+  bounds consume that law. No shape vector is copied per rider.
+- The native material sweep casts each changing segment from its endpoints'
+  own motion. Contact time and material-point travel no longer come from a
+  rigid fit of a line that changed length.
+- [`follow_drawn_ledges`](../../../crates/ambition_platformer2d_runtime/src/drawn_ledges.rs)
+  samples `PinnedRow.elapsed`, the phase selected by its owner. It no longer
+  adds `1/60` to forecast another owner's clock. A held row contributes no
+  local shape change, while accepted host motion can still carry it.
 
-A smaller exact witness is contraction from `[-20,20]` to `[-10,10]` on a
-horizontal line at a fixed center. Published displacement and turn are
-zero. The time-zero query therefore sees the short current line, and the
-swept bounds omit the old outer parts. A point three quarters of the way
-along the source material moves from x=10 to x=5; rigid carry keeps x=10.
-This is a source counterexample, not a reproduced fall or measured GNU drift.
+The geometry at a declared time, material-point carry, contact motion and
+conservative bounds must describe the same admitted law. A source place is a
+segment and fraction, not changing world arc length. A transient place within
+one operation does not require a persistent attachment framework. A place
+retained across publications must use stable occurrence identity, not a
+rebuilt list index. Keep logical endpoint identity through winding/reflection
+and retain source parameter ranges when a line is cut.
 
-### Retain a source place and a motion interval
+For the current changing-shape record, endpoints interpolate linearly from
+`shape_before` to `points` over the published interval. This is the native
+motion law being tested; it does not establish every intervening drawn shape
+when an authored phase crosses several source spans. Keep that coverage limit
+explicit when admitting richer source trajectories.
 
-Keep the current endpoint-similarity gameplay shape in the first slice.
-Use immutable local support geometry and one prepared interval that states
-its motion. A place on that material is a source segment plus a parameter
-`u`, with `0 <= u <= 1`, in the stable surface occurrence. World arc length
-is a measurement of the current shape; it is not a stable material address
-when that shape stretches. A walker still uses its foot-span rule to find
-contact and change its place. This does not pin a walker to the floor.
+A row restart, disappearance or relocation is a cut unless its owner supplies
+a continuous transition. Do not turn missing geometry into a large finite
+velocity or keep support on an absent floor. A new motion law must establish
+its intervening geometry and bounds, including any segment collapse; two
+valid endpoint samples alone do not prove that law.
 
-For one moving segment, with `t` measured in the named shared comparison
-clock and endpoint rates expressed in that clock:
+For fixed material `u`, a segment's point is
+`(1-u) * a(t) + u * b(t)`. Its motion is evaluated at that same `u`. The
+walker's own travel, a crawler's adhesion and ledge release remain separate
+movement policies. Source phase belongs to the content/action owner; host
+motion belongs to the native motion owner. Neither reader creates a second
+clock. [The comparison-clock contract](portals-are-moving-frames.md#one-chronology-does-not-give-rates-the-same-unit)
+still applies when their rates differ.
 
-```text
-point(t,u) = (1-u) * a(t) + u * b(t)
-velocity(t,u) = (1-u) * a_rate(t) + u * b_rate(t)
-```
+### Landed witnesses
 
-The velocity is at fixed material `u`. Compose it with the host's accepted
-point motion once. A walker's own change of `u`, a crawler's adhesion and a
-ledge release are separate policies. Reuse the point-derivative rule in
-[body anchors A3](body-anchor-bindings.md); a point helper alone does not
-define a swept edge or its bounds.
+These are recorded implementation receipts, not new results from this review:
 
-The native support sample must supply all of these from one law:
+| Guard | What it establishes |
+| --- | --- |
+| `a_contracting_line_carries_its_material_and_keeps_its_old_extent` (core) | The x=10 place moves to x=5; bounds keep the old extent; start-time support differs from end-time support; rigid control |
+| `a_slope_that_follows_the_drawing_is_where_its_ends_are_drawn` (mount) | The two actual lengths and start/end geometry; each material point reaches its own place |
+| `a_stretching_segment_meets_the_body_when_its_end_arrives` and `a_tilting_segment_meets_a_body_corner_between_its_ends` (core) | Continuous contact from endpoint and interior motion; circle case |
+| `the_sweep_meets_a_stretching_line_when_its_end_arrives` (core) | The changing-segment result reaches `World::first_material_contact` |
+| `a_drawn_ledge_is_where_the_pinned_phase_draws_it` (runtime) | Placement at the selected source phase; a held phase moves no shape |
+| `a_body_on_a_shoulder_rides_it_through_a_hammer` (app_it) | Real GNU shoulder carry through windup, strike, hold and recover with its selected phase and host |
 
-- geometry, tangent and outward normal at a declared time;
-- a source location for a selected contact and its material-point motion;
-- carry between two times and velocity at the actual contact time;
-- conservative bounds for the whole admitted interval;
-- an explicit cut when continuous correspondence ends.
+The November 25 no-portal receipt records all 43 `gnu_ton_fight` tests passing.
+That result is historical. It is not new coverage of the ECP findings.
 
-Keep logical source endpoints and segment names when reflection or winding
-changes their query order. A left-to-right sort is not material identity.
-For a carved segment, retain the source parameter range. A transient
-coordinate inside one operation need not wait for all persistent support
-attachments. A coordinate retained across publications must use the lasting
-surface/occurrence rules already planned here, never a rebuilt list index.
+**Portal followthrough also landed:**
 
-### The source phase is not the world clock
+- November 27: a cut or curved cell, a line on an aperture plane and a line
+  reaching/leaving one use its own endpoint travel (portal S2/S3). The special
+  rigid fit for a line turning with the plane is exact for that case.
+- November 25: a portal on a stretching line binds by material place
+  (`PortalHost::Line { segment, fraction }`), guarded by
+  `a_portal_on_a_stretching_line_keeps_its_material_place`.
+- November 27: a rider beside a portal hole keeps its source place on either
+  cut piece, guarded by
+  `a_rider_beside_the_cut_keeps_its_material_place_on_both_sides` (portal S1).
 
-[`follow_drawn_ledges`](../../../crates/ambition_platformer2d_runtime/src/drawn_ledges.rs)
-samples `PinnedRow.elapsed + 1/60` in Progression for the next overlay.
-[`PinnedRow`](../../../crates/ambition_sprite_sheet/src/character/anim.rs)
-states that `elapsed` is the content owner's clock. The current
-[GNU conductor](../../../game/ambition_content_modules/src/gnu_ton/conductor.rs)
-advances walking `stride` by `abs(giant_vel.x) * dt / stride::SPEED` and pins
-that value. Other rows hold, restart or run at another rate. Replacing the
-constant with world `dt` would still predict a source phase the owner did
-not select.
+Do not reintroduce the rigid-only reduction, predicted source phase, lost old
+extent or private material-place reconstruction that these guards removed.
 
-The producer must give the resolved row/surface occurrence, its source
-coordinate over a named simulation interval, and the host's accepted
-motion for that same interval. A held source phase has zero local shape
-motion even while the host moves. Do not reconstruct the conductor's
-phase law in the support reader or add a free-running support clock.
+### Remaining consumer interval cut
 
-Make the rate conversion explicit. For fixed material `u`, a source shape
-`q` at phase `phi(T)` composed with accepted host map `H(T)` gives:
+[The current ECP source trace](environmental-collision-profiles.md#support-queries-use-the-accepted-interval)
+finds a different composition gap. M2 passes a prefix or suffix of the shared
+tick to ordinary movement. Its material sweeps and repair read that window,
+but entry support still samples time 0, settlement samples time 1 and line
+carry still uses the full tick. A half-tick operation on a translating line
+therefore requests motion outside its own interval.
 
-```text
-P(T,u) = H(T)(q(phi(T),u))
-dP/dT = host_point_velocity + H.linear * (dq/dphi * dphi/dT)
-```
-
-Here `host_point_velocity` is the derivative of the host map at that
-material sample, including admitted turn or scale. The phase producer
-supplies `phi(T)`; an endpoint rate already resolved in `T` gets no second
-pace factor. A source phase held still contributes zero local deformation,
-while host carry can remain nonzero. Contact and portal readers use the
-[same comparison-clock contract](portals-are-moving-frames.md#one-chronology-does-not-give-rates-the-same-unit).
-Native action clocks and frozen-body policy stay with their existing owners.
-
-For SUP1, preserve the table's stated interpolation. Split at its known
-frame-center boundaries, loop spans and terminal hold, and at boundaries
-of the source phase law. Retain unwrapped source travel: equal phases after
-a full loop do not prove no motion. Within a table span, endpoint positions
-and the fitted similarity coefficients are affine in source phase. Vertex
-paths are affine in simulation time only when the source-phase mapping
-and host translation are affine over that same interval. Otherwise retain
-the declared curve and its conservative bound. Rigid host and portal motion
-can also add curvature; use their accepted legs rather than treating the
-composed path as a chord. The first source case can use piecewise-affine
-phase spans; an unsupported law must not silently select that fast case.
-
-A row change or occurrence restart, disappearing surface, facing/parity
-change or root relocation is a cut unless its owner supplies a continuous
-transition.
-Two valid endpoint samples do not prove the intervening similarity is
-invertible. Check for a collapsed segment or zero scale within each span;
-report a source error during preparation where it is known. At a live cut,
-use native support-loss/admission policy. Do not turn a reset or missing
-sample into a large finite velocity, hold an absent floor, or silently use
-rigid history as a fallback.
-
-The current schedule publishes mount geometry in WorldPrep from the last
-`SweepSample`, then samples drawn surfaces in Progression. Name the cut and
-make the host, source phase and geometry agree there before claiming
-moving-GNU completion. A stationary-host proof can land first. A prior
-host step plus a forecast source phase is not proof of one accepted tick.
-[M1/M2](portals-are-moving-frames.md#bounded-delivery-packets) owns accepted
-host history and chart changes; the native content/action owner still owns
-source phase. SUP1 does not require a new global schedule or dependency graph.
+Use the existing material law at the operation's actual start and end. Carry
+the selected source place over that same range and test target support and
+other obstacles at the same end time. Do not scale a full-turn displacement as
+if it were linear translation. Preserve zero-body-clock host carry, native
+refusal, source cuts and the completed SUP1 portal cases. The required native
+partial-window and M2 witnesses remain open; scalar arithmetic does not close
+them. This cut follows static ramp work and does not require a new global
+schedule or trajectory framework.
 
 ### Keep the efficient cases
 
-Static, translating and rigid producers retain direct native variants.
-Select a variant from its complete admitted law, not equal endpoint poses
-or a tolerance that rounds a real scale change to zero. Only a producer
-with changing support geometry needs the new moving-edge path. Fixed
-topology and piecewise-linear source endpoints are enough for this customer;
-there is no general soft-body or nonuniform body-scale requirement.
+Static, translating and rigid supports retain direct native variants. Select
+the variant from the admitted motion law, not equal endpoint poses or a
+threshold that erases a real shape change. Prepare changed support geometry
+and bounds once and share them among its readers. Preserve material-place
+identity and the spans of the admitted source law; do not enumerate repeated loops before native work
+limits apply. A genuinely curved law needs conservative curved bounds.
 
-Prepare source geometry and the interval once per changed support and
-share them among contact, carry and ledge readers. Retain repeated source
-travel compactly and visit its spans on demand under the native contact
-work/refusal rules; do not allocate every crossed loop. Broad-phase bounds
-must also have finite work: a prepared full-loop source envelope can bound
-repeated cycles once, composed conservatively with host motion. Do not
-enumerate every lap before the contact work limit takes effect. Keep
-ordinary static and rigid samples fixed-size; add no per-rider point-vector
-copy or global per-body solve. For a linear vertex span, endpoint bounds
-contain the whole span; union the actual spans, including a shrink's old extent.
-Curved composed motion must use a valid curved bound. Keep moving edges
-inside the native material query and one-way rules, not a second solver
-whose result a later rigid query can contradict.
-
-Do not require a benchmark to establish the algebraic defect. Measure
-preparation, candidate/contact work and allocations before a speed claim
-or further cache. The existing translation contact implementation itself
-allocates a region vector; this plan does not claim it is allocation-free.
-Preserve the cost of unrelated static and rigid traffic.
-
-### Delivery, deletion and acceptance
-
-1. Add the bounded native support interval and source-coordinate queries.
-   Extend the existing mount fixture to verify its true start and end
-   geometry and the carry of a fixed source endpoint. Keep the producer's
-   previous sample until all readers of its accepted interval finish.
-2. Move the producer and its native readers together: prior support,
-   walking/frozen carry, ledge endpoint carry, material contact, point
-   velocity and swept bounds. Delete the changing-shape-to-rigid reduction
-   and private inverse-rigid reconstruction for this case. Keep proven
-   rigid producers on their direct path.
-3. Through the native mount overlay, check one expanding/shrinking support
-   with a contact and a ledge or frozen rider. Bounds must admit the old
-   extent; contact time, motion and velocity must agree. Then use one real
-   GNU source transition, including its selected source phase and host cut.
-   This is the production seam the algebra-only fixture cannot see.
-
-These are future acceptance cases. A local no-portal slice can land before
-the whole persistent-attachment or portal program. P3/M3 consumes the new
-kinematics for relative response; it cannot infer discarded source motion.
-A portal-hosted or crossing support must also use P2's accepted interval
-and admission. For a changing support admitted as a portal host, migrate
-host attribution and refresh to the same source place and point trajectory;
-the current world arc-distance attachment slides over stretched material.
-The [host contract](portals-are-moving-frames.md#driven-aperture-motion-is-admitted-before-the-host-commits)
-keeps aperture size/lift policy separate and requires refusal when that
-capability or fit is unavailable. Include one stretching-line attachment
-and a rigid control before claiming this conditional delivery complete.
-Do not mark those cases complete from the local witness.
-Preserve the existing frozen-body clock policy and GNU visual receipts.
-
-### Landed (2026-11-25): the shape motion and its time-sliced readers
-
-Delivery step 1 and the time-sliced part of step 2 are done.
-
-**The law.** `SurfaceChain::shape_before` holds the line's points as the
-tick began when its shape changed. Each point goes straight to its place in
-`points`, which is the table's own interpolation within a span: a drawn
-ledge's ends are interpolated linearly, and the slope's similarity
-coefficients are affine in them. A place on the line is a segment and a
-fraction `u`. The chain gains these queries:
-
-- `place_before`, `travel_at` (the per-tick travel at fixed `u`) and
-  `segment_at_time`;
-- `segment_before`, which a rigid line answers by its inverse motion.
-
-**Readers moved to the law:**
-
-- carry (`carried`) and `moves`;
-- the prior-support query at the start of the tick (`material_lines` at
-  `time`, which sees the segment where it stood then);
-- `lines_under`'s carried probe and its turn slack, which becomes the
-  difference of the ends' travel;
-- the line velocity and carry a support reports;
-- `MaterialCollider::velocity_at` and `normal_at_time`;
-- the ledge latch (the lip where that end began the tick) and the ledge
-  carry;
-- swept bounds, which add the start shape, so a shrink keeps its old
-  extent;
-- the navigation filter, which now uses `moves()`.
-
-`clears_material_contact` keeps the continuous result for such a line.
-
-**The producer.** `mount_backs_are_ground` publishes the start shape only
-when a drawing changed (`DrawnLedge::changed`). A held frame and a
-translating mount keep the rigid fast path, and nothing is copied per
-rider. Both shapes come from one end order: `DrawnLedge::ends` chooses the
-order once, left to right now, so an end keeps its identity when the
-drawing turns it past upright.
-
-**Witnesses:**
-
-- `a_contracting_line_carries_its_material_and_keeps_its_old_extent` (core)
-  covers the `[-20,20]` to `[-10,10]` case above. It checks carry 10 to 5,
-  the bounds, support at the start but not now, and a rigid control.
-- `a_slope_that_follows_the_drawing_is_where_its_ends_are_drawn` (mount)
-  now checks the true start geometry, both lengths (`sqrt(43600)` and
-  `sqrt(46400)`), and that every point is carried to its own place where
-  the rigid fit falls short.
-
-**Continuous sweeps (landed the same day).** `first_material_contact` (the
-kernel, projectile and righting sweeps) casts a changing segment by its own
-motion. `MaterialCastCells::against_deforming_where` puts each end in the
-cell's chart with its own relative motion. `deforming_segment_cast` then
-finds the first contact from two events:
-
-- an end reaching the body, which is the existing point cast with that
-  end's motion;
-- a body corner reaching the segment between its ends, which is a quadratic
-  in time. A circle body uses conservative advancement, whose step is the
-  clearance over the faster end's speed, so it cannot pass a contact.
-
-`MaterialCollider::displacement_at` gives the travel of the material under
-a contact. The kernel's approach test, its carry and its contact's surface
-velocity read it. The rigid fit is still published only for a cell cut by a
-portal or carried on a curve, which this cast does not admit.
-
-Witnesses (core):
-
-- `a_deforming_segment_cast_with_equal_end_motion_is_the_translation_cast`
-  compares 400 random configurations against the translation cast;
-- `a_stretching_segment_meets_the_body_when_its_end_arrives` (contact at
-  `t = 0.5`, where the rigid fit reaches `t = 1`);
-- `a_tilting_segment_meets_a_body_corner_between_its_ends` (`t = 7/15`, and
-  a circle);
-- `the_sweep_meets_a_stretching_line_when_its_end_arrives`, through
-  `World::first_material_contact`.
-
-**Source phase (landed the same day).** `follow_drawn_ledges` reads the
-phase the owner pinned this tick (`PinnedRow.elapsed`). Before, it read
-that phase plus a fixed 1/60, a forecast of another owner's clock: GNU's walk
-pins a distance-based stride, and a held row does not advance. The support's
-shape is now the drawing at the selected phase, published at the same cut
-as the mount's accepted step (its `SweepSample`). A row change or restart is
-the table's own cut. Witness: `a_drawn_ledge_is_where_the_pinned_phase_draws_it`
-(runtime) checks placement at the pinned phase, and that a held phase moves
-no shape.
-
-**The real GNU transition.** `a_body_on_a_shoulder_rides_it_through_a_hammer`
-(app_it) pins the hammer's rows on the real giant, with its source phase and
-host. At three places on the far shoulder a body stays on through windup,
-strike, hold and recover. Its feet are at most 0.0 px off the ground line,
-at most 9.8 px off the drawn frame (the frame's own step), and it moves at
-most 4.9 px in a tick. All 43 `gnu_ton_fight` tests pass on the new law,
-including `you_can_stand_on_the_giants_shoulders_until_it_bucks`, which was
-red before this work.
-
-**Done for the no-portal scope (2026-11-25).** Steps 1–3 are delivered
-without portals: the support interval and queries, every native reader
-(prior support, carry, ledges, contact, velocity, bounds and the continuous
-sweeps), the coherent source-phase cut, and the real GNU witness. As this
-section requires, the portal cases are NOT marked complete from these
-witnesses. They stay open under portal P2/M1/M2:
-
-- *closed 2026-11-27:* a cell cut by a portal, one carried on a curve, a
-  line on an aperture's plane and a line reaching or leaving one read the
-  line's own end travel (portal S2/S3). Only a line on a turning plane reads
-  the rigid fit, which is exact when the line turns with the plane;
-- *closed 2026-11-25:* a portal hosted on a stretching line attaches by its
-  material place (`PortalHost::Line { segment, fraction }`, witness
-  `a_portal_on_a_stretching_line_keeps_its_material_place`), and since
-  2026-11-27 a rider beside the hole it cuts keeps its material place on
-  either piece (portal S1).
+The existing contact path is not claimed to be allocation-free. Measure
+preparation, candidate work and allocation before a speed claim or another
+cache. Preserve ordinary static/rigid traffic; do not add per-rider shape
+copies or room scans to support the changing-shape case.
 
 ### Separate authoring decision: the whole curved hump
 
@@ -449,16 +254,20 @@ cannot determine a general affine map. Keep this as a separate product
 choice; do not infer missing deformation, read renderer transforms into
 simulation, or scale the giant's entire collision body to repair a surface.
 
-## The sites that move to it
+## Completed adoption
 
-| Site | Today | After |
-|---|---|---|
-| The Math town's switchback stair | 64 still one-way platforms | two one-way slope lines and a landing |
-| The gate cradle's stairs | 24 still one-way platforms | a one-way slope line at each end |
-| The cart of the wake room | 14 still one-way platforms | one line (done; the cart stands still) |
-| The giant gnu's back | 10 typed ledges a tick | one moving line (done); its shoulders are drawn lines that lift and tilt (done) |
+The fixed-walker and moving-line deliveries replaced the Math town's invisible
+stair treads, the gate cradle's treads, the wake-room cart's treads and the
+giant GNU's ledge sequence with native lines. GNU's shoulder lines also lift,
+turn and retain shape change. These are existing customers, not a proposed
+migration list.
 
-## Portals on angled surfaces (the second track)
+## Portals on angled surfaces (historical delivery)
+
+The following is the October 15 investigation and receipt. Its missing paths
+are not a description of current source. Current portal contracts and open
+cuts are owned by [the portal review](portal-implementation-review.md) and
+[moving frames](portals-are-moving-frames.md).
 
 Read from the code, 2026-10-15 (an audit; not run). The frame math is
 general already (`frame.rs`: points and velocities map through any normal,
@@ -609,14 +418,17 @@ A walker needs the first, a grounded state that does not break, and a true
 sweep. Gameplay-significant body turn must also be admitted; cosmetic
 interpolation of accepted poses is separate.
 
-## The order of the work
+## Design dependencies
+
+This older phase map states dependencies, not the live delivery order. ECP
+owns the current bounded ramp work; the queue selects it.
 
 | Phase | What it gives |
 |---|---|
 | A | The support that lasts: ids for blocks and chains in a composed world (carved blocks also), the contact derived from it, and the decision of the foot span. |
 | B | A walker on fixed slopes, WHOLE: floor to ramp to floor with no tick in the air, the true swept path, a jump, a drop through, a hit that knocks it off, the events of the ground. Not a walk on a lone chain. |
-| C | Preserve the built rigid/displacement slices and complete lasting support and release velocity. The cart ramp and giant back are already lines. SUP1 adds the current GNU customer's shape motion; it does not reopen the fixed per-second/per-step displacement fault. |
-| SUP1 | Current GNU support retains source place, source phase and one accepted shape trajectory through bounds, contact and carry. It can start before the complete persistent-attachment migration. |
+| C | Preserve the built rigid/displacement slices and complete lasting support and release velocity where selected. The cart ramp and giant back are already lines. SUP1's shape motion also landed; it does not reopen the fixed per-second/per-step displacement fault. |
+| SUP1 | Changing support geometry, source-phase selection and portal material-place followthrough landed November 25–27. The separate partial-operation consumer interval cut is described above. |
 | D | The rider and the crawler on the shared support; the circle's path at a corner and the launch from curvature. |
 | Later | Flat box to flat box by the same support; richer shape laws beyond SUP1 when a concrete mechanic needs them. |
 
@@ -624,7 +436,7 @@ interpolation of accepted poses is separate.
 rollout, not a law. The game is not released: a rule that is better and
 keeps what the play needs may replace the rule of today.
 
-## What must pass before the wake room or the giant use it
+## Acceptance for remaining support changes
 
 - Up and down a slope of some short segments: no jump of place, no `Landed`
   edge after the first.

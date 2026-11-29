@@ -81,6 +81,17 @@ per-room credits, settlement and retirement owner tests are implemented;
 its remaining hosted and replay-horizon limits stay with the owner. The
 alternate tick-rate campaign remains a plan.
 
+The [asset replacement and result lifetime review](engine/asset-preparation-and-residency.md#asset-replacement-and-result-lifetime-review)
+adds four bounded source findings: a pending quality change can remove the
+selected rig; multi-room parallax can retain a previous tier; room readiness
+can retain a manifest after its selected dependencies change; and root-owned
+part answers can outlive their rig producer. A6, A7 and PVS-2 own these
+corrections. Character tier convergence, per-live-room retirement, prepared
+rig bindings, the shared local sample and music preparation remain landed.
+Small branch models support the findings at `c903d99e8c2e`; native acceptance
+and performance measurements remain open. No new residency budget or general
+asset service is selected.
+
 ## Converged shapes
 
 These are implemented shapes as of their cited baselines, not irrevocable choices; re-examine the source and maintainer's updated direction before extending them.

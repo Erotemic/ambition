@@ -20,6 +20,76 @@ The loading UI observes the same readiness authority that gates the transition. 
 
 This document is deliberately separate from the semantic-part rendering roadmap. The two campaigns meet at asset preparation cost, but room readiness is a session/lifecycle authority and should not be owned by the renderer.
 
+## Readiness follows the selected presentation dependencies
+
+**Open, reviewed at `c903d99e8c2e`, 2026-11-29.** A cached readiness answer
+must identify the representation whose dependencies it proves. A count of
+realized characters cannot identify those dependencies. This is A7
+follow-through under [asset preparation](asset-preparation-and-residency.md#a7--explicit-readiness-semantics),
+with source and a small cache-guard model as evidence. No native transition
+or visible failure was reproduced in this review.
+
+The [active transition contributor](../../../crates/ambition_platformer2d/src/world_flow/room_transition_assets.rs)
+retains a concrete manifest and `realized_at_build`. Its poll rebuilds the
+manifest only when the realized character count changes. Its opening
+contribution is keyed by the transition sequence, and completed art stops
+polling. The [first-room job](../../../crates/ambition_platformer2d/src/world_flow/first_room_art.rs)
+uses the same count-only refresh and retains answered jobs until activation
+or retirement.
+
+The selected handles can change without changing that count. The current
+[one-room host quality road](../../../game/ambition_app/src/app/setup_systems.rs)
+replaces entity, boss and parallax families while retaining the character
+table. Its entity-sheet loader resolves the active sprite tier through the
+catalog; that gives a concrete replacement independent of the destination's
+backdrop. A pending manifest can still name the old handles. If the old
+dependencies satisfy image loading and this App's GPU-preparation predicate,
+and remain owned while a replacement page is delayed, the count-only poll
+can report the old manifest complete while the selected replacement is not
+ready. This counterexample does not depend on when unused images unload.
+
+There is also a window after art completes but before the cover is whole.
+The [authorization owner](../../../crates/ambition_platformer2d_runtime/src/room_transition/loading.rs)
+can still be waiting for that cover. A completed art answer does not remain
+valid through a change to its requested presentation dependencies. Quality
+is not an input to the mechanical content epoch, and it must not become one
+merely to invalidate this visual answer.
+
+**Owner and removal.** Use the same contributor and load work item. Retain
+the selected dependency identity, and invalidate its answer when relevant
+representation inputs change before authorization. Refresh demand and the
+manifest at that boundary; count remains progress data. Remove count as the
+sole refresh key and unconditional reuse of answered art after such a change.
+The existing load coordinator can update pre-commit work; add no second
+readiness service or room transaction.
+
+A pinned representation is valid only if the eventual drawable consumes it
+and its handles remain owned through publication. Old `AssetId`s in a
+manifest do not provide that guarantee. The first correction should refresh
+the existing work when the requested selection changes, before authorization.
+Do not restart mechanical construction for a presentation-quality change.
+Keep this separate from A6's [selected rig retention](asset-preparation-and-residency.md#retain-the-selected-rig-while-a-replacement-tier-loads):
+one protects a current drawable; this one proves the resources a pending
+transition is about to use.
+
+**Native acceptance.** Prime the host's quality tracker, hold a real visible
+transition before commit, and prepare its old dependencies. Change quality
+through the existing authority, keep the realized-character count equal,
+and delay a newly required entity page whose reduced variant exists.
+The work item must name and wait for that page, then settle once. Exercise
+both pending-art and art-complete/cover-pending variants. Extend the first-room
+fixture through its actual contributor with an explicit replacement producer.
+Its count/answered cache needs the same contract, but a cold pre-activation
+boot does not itself satisfy the host helper's live-session requirements.
+
+Retain the ready-neighbor/no-loading-screen receipt, missing-page refusal,
+App-local GPU preparation and render-absent host. Prefetch promotion already
+compares full manifests; preserve that working equality check. The missing
+refresh occurs after a contributor has retained its answer. Stable inputs
+must reuse the manifest, and an unrelated asset completion must not rebuild
+every room's dependencies. Keep first-draw work with `PresentationSettling`;
+image preparation alone does not prove that every presentation entity drew.
+
 ## Discovery results and the implemented shape (2026-10-05)
 
 ### Measured problem (Jon's GPU host, hub to hall)
@@ -130,13 +200,18 @@ colour, a wipe from any side.
 
 ### Anticipated music demand
 
-**Static refinement, 2026-11-22:** current room manifests and neighbour
-prefetch cover images, while provider music readiness proves catalog
-registration. Adaptive sources are requested only when Play wins.
+**Progress reconciled at `c903d99e8c2e`, 2026-11-29:**
 [MUS3](music-programs-and-playback.md#mus3--prepare-entrances-and-plan-transitions-on-the-correct-clock)
-adds known ambient/fight entrances and imminent continuations to the
-existing bounded preparation demand, with exact accepted product identity.
-Preparation grants no playback claim and does not load the whole catalog.
+now has native room preparation. Incoming, live, selected neighboring and
+transition-target rooms demand ambient openings, known fight entrances and
+immediate continuations from their prepared catalogs. The source-path cache
+retains their handles and releases departed demand. First-room art waits on
+the selected ambient opening, including required adaptive layers. Preserve
+the recorded decode, reuse, retirement and dormant-fight witnesses; this
+review did not rerun them. The former request-only-when-Play diagnosis is
+not current implementation work.
+
+Preparation still grants no playback claim and does not load the whole catalog.
 
 Room publication still determines the listening scope. Local decode,
 backend admission, and device unlock are distinct presentation facts; they

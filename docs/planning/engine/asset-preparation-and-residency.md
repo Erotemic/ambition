@@ -7,6 +7,52 @@ semantics.
 
 This page owns the **current asset lifecycle contract and open packets**.
 
+## Asset replacement and result lifetime review
+
+**Source review, 2026-11-29, `c903d99e8c2e`.** The existing owners cover
+declaration, quality selection, preparation and retirement. Four consumer
+handoffs remain incomplete. Source traces and small branch models support
+these findings; this review ran no native renderer, transition, GPU or
+performance test.
+
+| Boundary | Remaining work | Owner |
+| --- | --- | --- |
+| Character table to selected rig | A pending new tier replaces the table row while the root retains its old tier. The rig lookup then misses and can remove the old drawable. | [A6: retain the selected rig](#retain-the-selected-rig-while-a-replacement-tier-loads) |
+| Live rooms to parallax images | The shared renderer supports several rooms, but runtime family replacement requires one room. Warm theme/layer keys do not identify the quality request they answer. | [A6: converge each live room](#each-live-room-must-converge-its-parallax-representation) |
+| Selected images to a retained readiness answer | Equal character counts can describe different image dependencies. Pending and completed art work can keep a previous manifest before commit. | [A7: selected dependencies](readiness-driven-room-transitions.md#readiness-follows-the-selected-presentation-dependencies) |
+| Rig producer to held-item and gear answers | A root's placed part answers can outlive the separate producer. Existing readers can consume the old position and handles. | [PVS-2: withdraw retired answers](runtime-rigged-sprite-animation.md#withdraw-part-answers-when-their-producer-retires) |
+
+### Keep request, resolution and selected use distinct
+
+A requested quality tier, its resolved fallback and the representation a
+consumer currently uses are different facts during replacement. Preparation
+proves a named stage for a particular dependency set. Residency keeps that
+representation alive for its actual users. A cache of the latest requested
+rows cannot also stand for every consumer's selected realization.
+
+Carry these facts through the existing family and consumer owners:
+
+1. Semantic demand names the content and requested quality/source selection.
+2. The family resolves concrete products, including a missing-variant fallback.
+3. A consumer retains its selected realization while a candidate prepares.
+4. Readiness covers the dependencies that consumer is about to select.
+5. Replacement or retirement withdraws the prior drawable and its derived
+   answers when they are no longer current.
+
+The immediate reorganization is at those boundaries. The parallax family
+owns tier replacement for all live rooms. The body binder owns selection of
+its animator and parts together. The readiness contributor owns the validity
+of its work answer. The rig producer owns withdrawal of its published part
+answers. Use their current identities, relations and handles. Do not put all
+families behind a new global revision, cache or transaction service.
+
+**Progress to preserve:** character requested/resolved tiers and worn-form
+convergence, demand-owned retirement, per-live-room parallax ownership,
+App-local GPU readiness, expensive-stage pacing, prepared rig bindings and
+the shared local sample are implemented. The A6 and PVS sections below
+separate these receipts from the remaining work. Shared embedded package
+bytes remain a separate open change; this review adds no package measurement.
+
 ## Package size: order of work
 
 The Android APK measured on 2026-11-23 is about 2.8 GiB. Its ZIP entries
@@ -46,6 +92,17 @@ resident memory, and texture memory. Exercise the installed asset reader and
 check visual parity for lossless changes. Use the existing
 [delivery plan](asset-library-editor-and-delivery.md) and
 [part-first plan](part-first-publication.md) for their respective owners.
+
+**2026-11-29 source reconciliation:** shared embedded bytes remain open.
+`embed_libraries` still prepares metadata under each calling crate's `OUT_DIR`
+and emits that pack's own `include_bytes!` entries. Runtime
+`LibrarySnapshot::import_embedded` correctly reuses an already selected library
+identity; that does not give the generated binary bytes one build owner.
+The package figures above come from the **2026-11-23 baseline**. Reduction
+estimates remain projections; this audit adds no package or savings
+measurement. Implement the shared immutable byte owner while preserving
+provider selection/overrides, then measure the installed reader and package
+again.
 
 Performance conclusions that span the whole frame belong in
 [`performance-and-iteration.md`](performance-and-iteration.md).
@@ -391,12 +448,154 @@ A quality change must:
 5. retire old residency according to policy;
 6. avoid simulation changes.
 
-Include prop, FX, and character sheets in the same acceptance surface. Prop
-demand currently skips sheets with resident handles. The per-target prop
-loader also loads the Full tier. In Eureka Gate Court, a live Ultra to
-Potato change replaced Scout's art and kept the Full gate ring atlas. Extend
-prop demand to request the new tier and use the existing prop rebind when its
-pages are ready.
+Include prop, FX, and character sheets in the same acceptance surface.
+**Progress reconciled 2026-11-29:**
+[`load_prop_sheet_for_target`](../../../crates/ambition_platformer2d_assets/src/character_sprites/assets.rs)
+now accepts quality, selects a reduced record and retains requested/resolved
+tiers. The earlier always-Full loader diagnosis is retired. The
+[prop demand owner](../../../crates/ambition_platformer2d/src/game_assets/sheets.rs)
+still accepts any resident non-fracture source in `prop_sheet_ready`, and
+the ordinary non-packed road passes a quality budget only for fracture art.
+Complete demand and binding convergence through the existing prop owner.
+Keep the original Eureka Gate Court Ultra-to-Potato gate-atlas case as native
+acceptance; this review did not rerun it. Scaled loader support alone does
+not close live prop replacement.
+
+#### Retain the selected rig while a replacement tier loads
+
+**Open, reviewed at `c903d99e8c2e`, 2026-11-29.** A character table can
+contain the requested replacement before a body is ready to draw it. The
+root and rig binders must retain the same selected realization during that
+window. This review traced source and ran a small branch model; it did not
+run a native renderer or observe a blank frame.
+
+The [materializer](../../../crates/ambition_platformer2d_assets/src/character_sprites/assets.rs)
+publishes the new tier's handles into the character table while its images
+load. The [root binders](../../../crates/ambition_render/src/rendering/actors/mod.rs)
+correctly keep their old animator and `BoundSpriteQuality` until
+`realization_is_ready` accepts all required images through `AssetServer` and
+`Assets<Image>`. That existing check is not an `AppGpuPreparedImages` or
+device-ready receipt. However, the
+[rig binder](../../../crates/ambition_render/src/rendering/actors/rigged.rs)
+clears its `(tier, target)` cache when `GameAssets` changes and fills it
+from the latest table. It then looks up the root's old tier. That row is
+gone, so `wanted` is `None`; the pending-pages branch requires
+`wanted.is_some()` and cannot keep the old owner. The binder queues removal
+of the old rig and selects the old animator's baked fallback.
+
+For a [parts-only character](mary-o-part-realization.md), the fallback is
+`NO_BAKED_IMAGE`. The new representation is pending and the old parts can
+be removed without a drawable replacement. This is a composed consumer
+gap in the existing swap contract. The
+[production schedule](../../../crates/ambition_render/src/rendering/mod.rs)
+orders rig binding after both actor upgrade and player quality refresh;
+those earlier readers deliberately leave the old stamp unchanged.
+
+The existing
+[`a_tier_change_keeps_the_old_parts_until_the_new_pages_are_ready`](../../../crates/ambition_render/src/rendering/actors/rigged/tests.rs)
+manually sets `BoundSpriteQuality.scale` to the new tier before its pending
+loop. That proves retention when the new cache row is selected, but bypasses
+the actual root-binder handoff. Preserve its covered branch. The
+[visible quality tests](../../../game/ambition_app/tests/quality_change_keeps_each_character.rs)
+also retain identity and eventual round-trip residency; their settled-state
+checks do not establish uninterrupted drawing during the wait.
+
+**Owner and removal.** The renderer must select one physical realization
+for the root and its parts. Use the existing bound realization identity and
+the current readiness decision. Keep the complete old drawable until the
+replacement is admitted, then change the root's animator, pages, rig owner
+and bound stamp coherently. Remove the interpretation of absence from the
+latest tier cache as sufficient authority to withdraw the selected rig.
+The cache may accelerate lookup; it does not own this lifetime decision.
+
+Do not keep every old rig on every miss. A real change to baked-only art,
+another character or a retired occurrence must still remove obsolete parts.
+If a newer quality request replaces a pending candidate, its late completion
+must not select the superseded candidate. Reuse the current requested and
+bound realization facts; add no global history of every past tier.
+
+**Native acceptance.** Use a real parts-only realization and the installed
+root/rig binder order. Hold at least one required replacement page pending.
+Do not hand-edit the root's bound tier. On every pending update, require the
+old stamp and owner to remain and the body to retain visible part slots or
+a valid composed image. `NO_BAKED_IMAGE` with no drawable parts is failure.
+When the last required page arrives, require one coherent change on the
+same body. A claim of uninterrupted visible drawing must observe the actual
+drawable; separate delayed image loading from delayed GPU preparation in
+that witness. Old pages may remain only while an actual consumer owns them.
+
+Include a second request that supersedes the pending tier and a late
+completion of that older request. Retain a same-tier source-generation
+control: for this specific lookup, its new row remains under the old tier
+and the existing pending branch can keep the owner. Also retain an already
+ready replacement, an unchanged frame, and a genuine switch to baked-only
+art or a different character. Reuse the direct/composed drawing and
+settled-residency fixtures; this adds no alternate-rate or device matrix.
+
+**Cost boundary.** Keep current-realization reuse, asynchronous loading,
+the shared quality authority, requested-versus-resolved tier semantics,
+and expensive-stage upload pacing. Retain the old representation only
+while selected or used by another real consumer. Do not restore a load-start
+ration, copy the whole roster, or rebuild every body's rig each frame.
+This plan makes no frame-time improvement claim.
+
+#### Each live room must converge its parallax representation
+
+**Source audit, 2026-11-29 (`c903d99e8c2e`; native acceptance still open).**
+Two players viewing two live rooms already have room-owned parallax panels;
+the quality-dependent image owner has not completed that migration. The
+host's `reload_visual_quality_assets_on_scale_change` replaces non-character
+`GameAssets` families, but requires `SoleLiveRoomSpec`. Its `Single` parameter
+prevents it from running while two room roots are live. The shared renderer
+does iterate every live room, but `ParallaxLayerSet` keys images by
+`(theme, layer)` alone. Both its warm-residency check and its insertion guard
+accept a previous tier's handle as satisfying the new request.
+
+Consequently a warm Full → Half change with two rooms live can rebuild their
+panels from the same Full images. A Full → Potato change can load the Flat
+images while the old Full stack stays strongly owned by the same theme's
+layer set. This is a source-derived counterexample, not a fresh texture-memory
+measurement. The existing one-room host reload is the working control.
+
+Own replacement at the parallax asset-family boundary used by every live
+room. Record which quality/source request a retained representation answers,
+separately from the actual fallback images it resolved. A cached theme is
+not sufficient evidence that the current request is satisfied. Keep the old
+drawable representation until the replacement meets the required readiness,
+publish the replacement, and release superseded handles according to the
+existing owners. Apply the same identity to an empty/no-art result if it is
+cached. Do not make this depend on picking one representative room or
+rebuilding all of `GameAssets`.
+
+Preserve the landed residency policy: `retire_departed_parallax_themes`
+already keeps **every** live room's themes, alternates and door skins plus
+one-hop neighbors, and runs only when the live room set or definitions
+change. The native `a_theme_the_player_walked_away_from_leaves_assets_image`
+guard asks whether images actually leave `Assets<Image>`, rather than merely
+checking map removal. Character residency also already distinguishes
+requested from resolved tier, retires unowned declared realizations, and
+re-demands worn forms/skins under the active quality authority. Extend these
+contracts; do not replace them with generic eviction or a new numeric budget.
+
+**Native acceptance:** initialize the host's scale tracker in a one-room
+visible composition, admit a second room of a different theme, warm both
+Full representations, and switch to Half while keeping the room set fixed.
+Assert each room's selected image paths/identities change,
+including both local views; a layer-count assertion alone is insufficient.
+Delay replacements and check the old backdrop remains usable. Exercise
+Full → Potato → Half, missing reduced variants, two views sharing a theme,
+and return to one live room. Verify obsolete image release after the last
+owner lets go and retain the current room/neighbor retirement and re-demand
+guards. An unchanged request must not mutate `GameAssets`, respawn all panels,
+or re-request images each frame. No rendering work belongs in a headless
+composition, and no quality swap may alter simulation.
+
+**Source owners:**
+[`setup_systems.rs`](../../../game/ambition_app/src/app/setup_systems.rs)
+(`reload_visual_quality_assets_on_scale_change`),
+[`ParallaxLayerSet`](../../../crates/ambition_sprite_sheet/src/game_assets/mod.rs),
+the [shared parallax renderer](../../../crates/ambition_render/src/rendering/parallax.rs),
+and [theme retirement](../../../crates/ambition_platformer2d/src/world_flow/parallax_residency.rs).
 
 #### Adaptive quality
 
@@ -431,6 +630,12 @@ Examples:
 
 Replace generic “assets ready” predicates when their callers require different
 stages.
+
+The [selected-dependency review](readiness-driven-room-transitions.md#readiness-follows-the-selected-presentation-dependencies)
+adds the missing lifetime rule: a retained answer must still cover the
+representation selected before authorization. Replace the character-count-only
+refresh and completed-answer reuse when relevant dependencies change. Keep
+the same work item, App-local device readiness and mechanical construction.
 
 ## Instrumentation expectations
 

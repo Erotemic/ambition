@@ -220,8 +220,11 @@ links to.
   — native relation admission, prospective transfer cohorts, active versus
   reset state, and retained exit context (planned, source audit 2026-11-22).
 - [`engine/room-transition-loading.md`](engine/room-transition-loading.md)
-- [`engine/readiness-driven-room-transitions.md`](engine/readiness-driven-room-transitions.md) — readiness and visual transition follow-ups.
+- [`engine/readiness-driven-room-transitions.md`](engine/readiness-driven-room-transitions.md)
+  — readiness for the selected dependencies, retained answers and visual transitions.
 - [`engine/asset-preparation-and-residency.md`](engine/asset-preparation-and-residency.md)
+  — current replacement review: selected rigs, multi-room parallax, readiness
+  identity and retirement of derived part answers.
 - [`engine/open-world-runtime-and-residency.md`](engine/open-world-runtime-and-residency.md)
 - [`engine/binding-resolution-boundary.md`](engine/binding-resolution-boundary.md)
   — residual binding defects.

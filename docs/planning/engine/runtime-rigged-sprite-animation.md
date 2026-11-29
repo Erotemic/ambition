@@ -387,8 +387,11 @@ render transforms.
 
 ## Planned — compile visual relations and select work by stage
 
-**Status: PLANNED (2026-11-21 source audit, `7fbabd35ff8d`).** This page owns
-the animation/presentation specialization below. The shared contract is
+**Status: PARTIAL (2026-11-29 source reconciliation, `c903d99e8c2e`).** PVS-1's
+original list is done; the shared local sample and full-RGBA direct equality
+have also landed. PVS-2's remaining specialization and answer lifetime work,
+and PVS-3, stay open. This page owns the animation/presentation specialization
+below. The shared contract is
 [execution specialization and work selection](execution-specialization-and-work-selection.md).
 The [semantic-part plan](semantic-part-rendering-and-ragdolls.md) continues
 to own semantic part identity, effect coverage and the optional cell compositor.
@@ -400,15 +403,16 @@ unchanged atlas pages after GPU readiness, and retires empty trailing pages.
 Nov18 retained admitted part tables and removed realization-time decoding and
 warm-up workers. Preserve these receipts; this is not another pooling campaign.
 
-The remaining work is selected too late or by too broad a dependency:
+The original Nov21 audit's repeated-work list is partly retired by the receipts
+below. Current source separates those results from the remaining work:
 
-| Current source | Work repeated despite stable inputs |
+| Current source | Retained progress or remaining work |
 | --- | --- |
-| `rigged.rs::body_warp` and `RiggedSpriteAsset::row_draws_the_body_whole` | Without the preview override, ordinary owners invoke a whole-clip predicate before determining whether they have a warp. Intact clips scan all their draws; missing or fading clips can exit early. Composed bodies invoke it again. Its inputs are immutable flipbook data. |
-| `RiggedSpriteAsset::{legs_under,face_as,layer_over,head_turned_as}` | Samples reinterpret semantic track names and search other draw lists. Legs/expression joins can scan one frame for each draw of another. |
-| `baked_sheet_rons::prepare_sheet_table`, `bind_posed_parts` (retained 2026-11-24, below) | Admission prepares a rig and drops the value; rendering reparses/prepares it and measures the visual binding. The renderer's binding cache is cleared by any `GameAssets` change. Existing presentations retain their Arc, but a later new owner can redo an unchanged binding. |
-| `frame_draws`, `posed_reach`, `part_set::answer` | Procedural poses can be sampled twice; readers rebuild name-based answers and local transforms before final equality prevents writes. |
-| `drive_rigged_presentations` | Opacity/HSV/warp parameter changes set the same page dirty flag as source draws and run both source and finishing cameras. The terminal held-warp case already has a finishing-only exception. |
+| `RiggedSpriteAsset::{row_draws_the_body_whole,legs_under,face_as,layer_over,head_turned_as}` | PVS-1 retains whole-clip facts, per-track roles and first-match correspondence indexes. Do not reopen clip scans or track-name classification as current per-sample work. |
+| `baked_sheet_rons::prepare_sheet_table`, `BoundParts::binds` | Admitted rigs and compatible mechanical bindings are retained. `GameAssets` changes refresh the tier/sheet lookup without clearing the binding cache; quality tiers share the program. Preserve the Nov24 receipt. |
+| `sample_rigged_presentations`, `RiggedLocalSample`, `part_set::answer` | RV1/PVS-2 already extracts one local interpretation for 2D and card-view drawing and actual sample bounds. Held-frame specialization and bound reader selections remain open; `part_set::answer` still rebuilds name-based answers and placed parts. |
+| `drop_presentation`, `PartSetDraws` | A root's last part answers outlive removal of their separate producer. The existing baked-row clear runs only for an extant owner. Withdraw unavailable results at producer retirement while preserving reader leases (PVS-2 below). |
+| `drive_rigged_presentations` | PVS-3 remains open: opacity/HSV/warp parameter changes set the same page dirty flag as source draws and run both source and finishing cameras. The terminal held-warp case already has a finishing-only exception. |
 
 Owners are `ambition_sprite_sheet/src/character/rigged*`,
 `ambition_sprite_sheet/src/baked_sheet_rons.rs`, and
@@ -733,14 +737,17 @@ check before composition. An image request can use the atlas only if the
 final parts fit. A wide clip blend uses direct parts until it fits again.
 
 The selected [2D/2.5D presentation work](presentation-order-and-25d-rendering.md)
-adds a second consumer of this sample. Extract it before the current driver's
-`Sprite`/`Anchor` and slot writes. Retain the baked alternative, full appearance
-and group-operation meaning, provenance and unavailable state. Share one
-interpretation and presentation clock/state for equal inputs; each concrete
-renderer owns its GPU resources and completion. Do not use the current
-`PartSetDraws` alone as the new contract: it contains placed 2D output, omits
-full tint/opacity and does not represent every baked-row result. No sample
-must be materialized when no view or other reader demands it.
+already supplies the second consumer: RV1 extracts `RiggedLocalSample` before
+the 2D driver's `Sprite`/`Anchor` and slot writes, and the card view reads it
+too. Preserve that extraction, the baked alternative, full appearance and
+group-operation meaning, provenance and unavailable state while specializing
+stable inputs. Share one interpretation and presentation clock/state for equal
+inputs; each concrete renderer owns its GPU resources and completion. The
+remaining RV3 auxiliary/2D preparation dependencies stay with that plan.
+`PartSetDraws` alone is not this contract: it contains placed 2D output, omits
+full tint/opacity and does not represent every baked-row result. Work selection
+must account for all readers, including the explicit no-view host path; absence
+of a camera alone does not establish absence of presentation demand.
 
 Simulation hurt geometry/attachments and interpolated or finished presentation
 can have different clocks and authorities. They may share immutable definitions
@@ -752,8 +759,8 @@ The sampled-output identity includes every input an active local operator reads,
 including independent layer clocks and blend/follow-through state. Appearance
 inputs belong to the stage that consumes them: direct slot tint needs full RGBA,
 while a composed root quad's tint does not invalidate untinted local draws or
-source pixels. Current direct equality retains only RGB although slot tint uses
-alpha; do not carry that omission into the new contract. Room/layer, visibility,
+source pixels. Current direct equality uses `PartDrawTarget::World(LinearRgba)`;
+preserve all four channels. Room/layer, visibility,
 demand and world transform retain their own updates when local geometry stays equal.
 
 **Acceptance:** a held stepped frame does no new local interpretation while a
@@ -762,6 +769,49 @@ rewear, rewind/cut, quality replacement, part↔baked rows and reader add/remove
 select correct outputs. Keep the general operator sequence as the behavioral
 reference for specialization equivalence within its contract; known cache-key
 defects are not outputs to preserve.
+
+#### Withdraw part answers when their producer retires
+
+**Open native lifetime seam (2026-11-29, `c903d99e8c2e`).** The requests and
+`PartSetDraws` live on the visual root, while a separate `RiggedPresentation`
+produces them. `drop_presentation` removes `FrameInSprite` and despawns the
+owner but leaves the root's answers. The only `part_set::clear` call is inside
+the driver's loop over extant owners, in its baked/no-parts branch. A root
+whose flipbook disappears, or whose rewear waits for another character's
+pages, therefore keeps its previous answer even after its producer is gone.
+
+The production held-item reader makes this observable. `PosedHands` reads
+`PartSetDraws` without a current-owner/sample check; it retains its request
+while the same root still holds an item. `item_visuals` prefers that posed
+answer to its current fallback. Since the answer includes world placement,
+the item can keep the old hand position while the root moves. Answer entries
+also retain the old page handles. This is a source-supported result lifetime
+gap, not a measured GPU-memory leak. Wielded items and gear read the same
+published answers; fix their producer boundary rather than adding competing
+stale-result policies to each reader.
+
+On producer retirement without a valid current sample, withdraw the published
+answers before downstream readers run at that presentation cut. Preserve all
+independent requests. A replacement republishes from its own sample; old-owner
+cleanup must not clear a newer owner's answer when both occur in one update.
+Use the existing bind/unbind and owner relation; no process-wide revision
+registry or per-frame root census is required. A valid same-character producer
+retained while a quality replacement loads remains a valid answer source.
+
+**Native proof required:** extend
+`a_root_whose_sheet_loses_its_flipbook_draws_itself_again` with the production
+hand reader, a held item and a second independent lease. Use a published body
+whose drawn row supplies a hand and first assert both leases have answers.
+Keep the root, switch to the baked realization, then move it: answers become
+empty/unavailable and held art follows its current fallback. Withdrawn answers retain no old page
+handles; do not assert a particular GPU-release time. Extend
+`a_rewear_drops_the_old_characters_parts_while_the_new_pages_load` through the
+pending gap and new admission, including same-update replacement ordering.
+Preserve hybrid baked-row clearing, root destruction, independent reader
+withdrawal and valid old-quality retention. Existing retirement fixtures prove
+owner/slot/atlas cleanup and baked-root restoration, but do not register a
+part-answer reader. Source tracing and a small lifetime model establish this
+missing assertion; they are not a native test receipt.
 
 ### PVS-3 — separate source raster and finishing invalidation
 

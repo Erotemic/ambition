@@ -33,6 +33,13 @@ destructive room restore. It adds four source findings and reconciles CW2's
 implemented pressure/retirement work. Small arithmetic and branch models
 support the deductions; no native or performance run was made in this pass.
 
+The [asset replacement and result lifetime review](asset-preparation-and-residency.md#asset-replacement-and-result-lifetime-review)
+at the same source follows selected rigs, multi-room parallax, cached
+readiness and published part answers. Four source/model findings remain at
+the existing A6, A7 and PVS-2 owners. The review also reconciles completed
+tier selection, residency, sample preparation and music demand. It ran no
+native or performance witness.
+
 Use this page to choose a useful review question and find its existing owner.
 The [queue](../queue.md) is the sole execution order. [Tracks](../tracks.md)
 retains unselected implementation work. A row here does not select a product,
@@ -56,6 +63,7 @@ new consumers.
 | Runtime authoring | [SDK/demo publication](content-generation-and-reload.md#sdkdemo-publication--admit-owner-products-before-selection) admits affected owner products before selection. [External procedural authoring](first-class-procedural-game-authoring.md#acceptance-receipt) already runs Rhai and WASM against a built host. |
 | Cross-room item authority | [CW2](causal-world-commit.md#completion-receipt-2026-11-21) uses typed admission, per-room credits and reserved allocation settlement. Retirement has direct owner tests; hosted retirement and actual replayed admission remain narrower acceptance gaps. |
 | Product and view boundaries | The base simulation command excludes rendering. Both renderers consume `RiggedLocalSample` and `PresentedViewFrame`. CB4 diagnostics and RV3's remaining preparation/output dependencies are separate follow-ups below. |
+| Asset and presentation preparation | Characters retain requested/resolved tiers and re-demand worn forms; parallax retirement covers every live room and neighbors. PVS-1 retains clip/track facts and bindings, and direct equality includes full RGBA. A6, A7 and PVS-2 below complete specific replacement/result handoffs. |
 
 Moving-portal, occupied-material, support, scale and crush receipts remain
 with their owners. A completed pairwise crush pilot does not certify arbitrary
@@ -261,6 +269,37 @@ remaining dependence on 2D preparation/output. Its acceptance must identify
 which consumer produced the visible result. Existing device receipts are
 useful measurements of the current product; further comparative claims need
 the same scene, command, features and device with the renderer isolated.
+
+### Retain the selected representation and withdraw retired results
+
+[A6's rig handoff](asset-preparation-and-residency.md#retain-the-selected-rig-while-a-replacement-tier-loads)
+must keep the root and its parts on one selected realization while a new tier
+loads. A miss in a lookup rebuilt from the latest requested table does not
+authorize removal of the old drawable. Preserve genuine baked/character
+changes and reject late superseded candidates.
+
+[A6's parallax owner](asset-preparation-and-residency.md#each-live-room-must-converge-its-parallax-representation)
+must answer quality changes for every live room. Move this family replacement
+out of the sole-room host rebuild and distinguish requested selection from
+resolved fallback. Existing room/neighbor ownership and release receipts
+remain done; warm theme/layer keys alone cannot certify a new tier.
+
+[A7's readiness contributor](readiness-driven-room-transitions.md#readiness-follows-the-selected-presentation-dependencies)
+must invalidate its retained answer when selected dependencies change before
+authorization. A character count is progress, not dependency identity. Reuse
+the existing work item, and preserve App-local GPU readiness and the distinct
+first-draw owner.
+
+[PVS-2's part answers](runtime-rigged-sprite-animation.md#withdraw-part-answers-when-their-producer-retires)
+must become unavailable when the rig producer retires. Keep independent
+reader leases, and ensure old-owner cleanup cannot clear a replacement's
+answers. The real held-item reader accepts the retained world placement;
+producer retirement must withdraw that result before it is read again.
+
+These changes extend existing ownership. They need no all-roster copy,
+per-frame global census or new eviction service. Unchanged selections reuse
+their prepared values; declared residency owners and current or pending
+consumers determine which pages remain retained.
 
 ### Carry character demand and semantics through generation
 

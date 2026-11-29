@@ -128,6 +128,17 @@ continuation after destructive restore. Keep the completed input/action and
 GGRS mechanism receipts. These corrections use the current 60 Hz host;
 they do not select the alternate-rate campaign.
 
+The [asset replacement review](engine/asset-preparation-and-residency.md#asset-replacement-and-result-lifetime-review)
+adds four consumer corrections under A6, A7 and PVS-2. First compose the
+actual root and rig quality binders with a delayed replacement; retain the
+selected drawable and withdraw part answers only when their valid producer
+retires. Then complete parallax-family replacement for several live rooms
+and dependency-aware readiness before authorization. Native acceptance must
+use actual selected image identities, held-item readers and the existing
+load work item. Preserve unchanged-input reuse, requested/resolved fallback,
+current retirement receipts and headless simulation. These source/model
+findings do not select a new asset framework or a performance campaign.
+
 1. At the active independent-room boundary, run
    [CW1](engine/causal-world-commit.md#cw1--prove-the-dependent-reader-case-and-complete-held-outcomes)
    (done 2026-11-21: the dependent-reader case is a measured failing baseline
@@ -2358,6 +2369,13 @@ does not complete independent realization or establish lower frame cost.
 
 **Owner:** [presentation order and optional 2.5D rendering](engine/presentation-order-and-25d-rendering.md).
 PVS-2 retains visual sampling; portal P5/P6 retains projection/capture.
+
+The [replacement review](engine/asset-preparation-and-residency.md#asset-replacement-and-result-lifetime-review)
+adds a PVS-2 dependency: withdraw a root's placed part answers when its rig
+producer retires, while keeping reader leases and a valid retained old tier.
+Keep A6's character/parallax replacement and A7's room-readiness identity with
+their asset/lifecycle owners. RV3 must consume their current selected results;
+this does not reopen completed pose extraction or logical ordering.
 
 **Retained evidence:** PO1/PO2's cart ordering and RV1/RV2's shared-sample
 cuts are complete; do not restart them. The

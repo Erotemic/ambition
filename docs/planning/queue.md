@@ -1293,6 +1293,13 @@ new meta-test machinery as a proxy for behavior.
   the content identity is the suspect; it is not found.
 - A whole `app_it` run at 6 threads takes over three hours on this VM, so
   give it hours and write it to a log file.
+- Content check (inherited from 1b5743fa0, "Register Packet Loss aerial
+  enemy"): the pack named two sheets never published. `packet_loss` is
+  published (its renderer target handed its tween rows to the publish but
+  not the recording; fixed in renderer c0f9519). Open: `dangling_pointer`
+  has a catalog row and an action set and no art in any renderer history,
+  and nothing places it. The game still loads the pack; the check refuses
+  it until the art is drawn or the row is withdrawn.
 
 **Boss seed and fairness reds (found 2026-11-29, inherited; fixed
 2026-11-29):** three `content_it` tests. The pin had not moved since

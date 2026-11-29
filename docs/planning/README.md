@@ -199,13 +199,15 @@ links to.
 ### Engine: simulation, construction and lifetime
 
 - [`engine/simulation-authority-and-determinism.md`](engine/simulation-authority-and-determinism.md)
+  — current clock/replay review: one reaction budget, admitted input history,
+  scoped recordings and sufficient native continuation after restore.
 - [`engine/simulation-tick-rate-compatibility.md`](engine/simulation-tick-rate-compatibility.md)
   — audit and plan: a simulation rate other than 60 Hz (PLANNED).
 - [`engine/netcode.md`](engine/netcode.md) — netcode and the rollback host.
 - [`engine/island-rollback-and-compact-peer-input.md`](engine/island-rollback-and-compact-peer-input.md) — GGRS compact-input problem and conditional independent rollback branch; live portals stay local.
 - [`engine/causal-world-commit.md`](engine/causal-world-commit.md)
-  — planned correction to shared-world undo: confirmed domain operations,
-  retained decisions and replay-stable destination inputs.
+  — CW1/CW2 receipts and remaining acceptance; planned CW3/CW4 extension
+  through domain owners and scoped finality.
 - [`engine/hosted-world-networking-experiment.md`](engine/hosted-world-networking-experiment.md) — selected authoritative-host versus GGRS experiment and per-game synchronization decision.
 - [`engine/hosted-prediction-contract.md`](engine/hosted-prediction-contract.md)
   — planned native guest continuation, correction revisions, supported

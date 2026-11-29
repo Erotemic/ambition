@@ -231,33 +231,11 @@ input. Witness: `a_shaped_frame_lands_only_in_this_ticks_authority`
 (actor `control/queries.rs`), latched and latchless. IN1 is DONE. The UI/focus
 supply interruption landed as IN5.
 
-The current `ControlFrame` carries several meanings: a device sample, a
-tick's admitted input, body-interpreted control, and what remains after a
-consumer spends an edge. The recorder and replay reader use different cuts.
-
-| Source | Established boundary |
-| --- | --- |
-| [Device capture](../../../crates/ambition_platformer2d_runtime/src/input.rs), [GGRS input](../../../crates/ambition_platformer2d_rollback_ggrs/src/session.rs) | Render-rate samples enter a latch; the backend admits its fixed-tick frame before simulation interpretation |
-| [`shape_seat_frame`](../../../crates/ambition_platformer2d_actor/src/control/queries.rs) | Simulation edits both `SlotControls` and `SeatRawFrames` |
-| [Player schedule](../../../crates/ambition_platformer2d_runtime/src/player_schedule.rs), [recorder](../../../crates/ambition_platformer2d_runtime/src/input_stream.rs) | Capture occurs after reset consumption, direction gestures and portal shaping |
-| [Harness `step_frame`](../../../crates/ambition_sim_harness/src/runtime.rs), [input driver](../../../crates/ambition_platformer2d_runtime/src/input_drive.rs) | Recorded frames return through the ordinary input seam before those transformations |
-
-There is a concrete lost cause. Ambition's
-[`apply_player_reset_input_system`](../../../game/ambition_app/src/app/sim_systems.rs)
-clears `reset_pressed` in both tables, then requests a room replay. Its
-[registration](../../../game/ambition_app/src/app/plugins.rs) precedes the
-recorder. The recorded frame therefore lacks the request. No recorder reset
-hook supplies a new initial state; `InputStream::push` only replaces a
-speculative tail or restarts at an earlier tick. The current replay fixture
-uses run/jump/burst, where this distinction does not arise. This is a source
-finding; an accepted reset and decoded replay were not run in this audit.
-
-**Contract:** establish one immutable per-seat input value after sample
+**Standing contract:** record one immutable per-seat input value after sample
 coalescing and backend admission, before body-dependent interpretation or
-consumption. Record that value and inject replay at that same cut. A GGRS
-prediction and its later correction each supply the value for their tick;
-the existing tail rewrite records the corrected history. A plain driver and
-a hosted seat supply the same semantic stage through their existing adapters.
+consumption. Inject replay at that same cut. A GGRS prediction and its later
+correction each supply the value for their tick. A plain driver and a hosted
+seat use their existing adapters to supply the same semantic stage.
 
 | Value | Owner and lifetime |
 | --- | --- |
@@ -267,35 +245,137 @@ a hosted seat supply the same semantic stage through their existing adapters.
 | Resolved body control and remaining consumable edges | Current simulation execution; derived from the admitted input and native state |
 
 A reset, interaction or movement guard can alter its working result without
-erasing its cause. Reuse existing actor-control values and gesture owners.
-Remove writes from simulation interpretation back into raw proposals as
-their consumers move. Do not duplicate every table indefinitely or create
-a durable button journal. UI-only actions retain their host/UI owner.
+erasing its cause. Keep interpretation writes out of next-tick proposals.
+UI-only actions retain their host/UI owner. A replayable segment also needs
+its matching initial simulation/content context; an input file is not a
+complete checkpoint. Preserve version 2's admitted meaning and the separate
+peer-wire compatibility owner.
 
-The artifact must name its capture stage. Existing post-shaped streams
-cannot silently acquire the new pre-interpretation meaning under the same
-version. They can remain forensic observations. A replayable segment also
-needs its matching initial simulation/content context; this packet does not
-make a mid-session input file a complete checkpoint.
+#### IN1 follow-through — scoped replay and local sampling
 
-**First slice and removal:** publish the admitted value for every backend
-and driver at a simulation-side cut, then record it under that execution's
-assigned `SimTick`. Merely moving the recorder earlier is insufficient:
-latchless hosts currently publish `SlotControls` later, while early readers
-can use `SeatRawFrames`. Predicted and corrected executions must both enter
-this cut. Do not record at render/device capture or packet receipt, before
-the tick executes. Move or split `record_input_stream` there, retain
-speculative-tail replacement, and remove the claim that recording consumed
-control is sufficient for ordinary re-injection. Keep a distinct
-post-interpretation trace only where it answers a diagnostic question. This
-is a publication/order correction, not another input service or network
-protocol replacement.
+**State:** OPEN, bounded source findings at `c903d99e8c2e`, 2026-11-29.
+The capture-stage receipt above stays DONE. Two consumers of the admitted
+cut still assume more than the hosted room replay supplies. This plan owns
+input acquisition and the recorded artifact;
+[room replay](island-rollback-and-compact-peer-input.md) owns the selected
+history, seat membership and transfer cuts. Neither finding reopens the
+existing late-input-disposition or ISL-3 membership work.
 
-**Proof:** extend the existing recorder/decoded-stream/harness fixture with
-one accepted manual room replay and one real portal transit with held input.
-Check the resulting lifecycle/body state and retained gesture/guard state.
-Keep ordinary motion as the control. A final position alone does not prove
-that the next tick will interpret the same held input.
+##### Record only the history that replay actually replaces
+
+**Customer:** an armed multi-seat `InputStreamRecorder` during hosted room
+correction, for decoded replay and desynchronization diagnosis. The recorder
+already accepts a seat count. The existing native two-room fixture is the
+first acceptance customer; this source audit does not establish a shipped
+multi-room recorder UI or a failure in an unarmed session.
+
+The [recorder](../../../crates/ambition_platformer2d_runtime/src/input_stream.rs)
+reads every seat column on each executed tick. Its
+[`InputStream::push`](../../../crates/ambition_platformer2d_core/src/input_stream.rs)
+replaces the whole row and tail when a retained tick runs again. That works
+when the host supplies historical input for every recorded seat. During
+[room replay](../../../crates/ambition_hosted_world/src/room_rollback.rs),
+foreign bodies are disabled and only the replayed room's seats receive
+historical input. The host restores the live raw/slot/latch tables afterward,
+but the global recorder has already replaced all columns.
+
+For example, room B's seat held left at tick 10, neutral at 11 and right at
+12. Its live frame is now right. Correcting only room A across those ticks
+records B's current right value into B's old columns. Restoring B's live
+input tables does not restore the artifact. This finding concerns recorded
+history; it does not establish a change to B's live gameplay.
+
+**Contract and removal:** a whole-app replay can replace the full speculative
+tail. A partial replay updates only the seat/history columns that its owner
+selected, at the retained ticks. Keep unrelated columns and their tail.
+Remove the assumption that every scheduled recorder call supplies valid
+history for every seat. Reuse the existing replay membership/transfer cut;
+current occupants alone do not define historical membership. State what
+happens when replay starts before the recording was armed, so an old tick
+does not silently restart the recorder as another session.
+
+Keep the recorder derived. Its
+[rollback declaration](../../../crates/ambition_platformer2d_runtime/src/rollback/mod.rs)
+already removed growing-history clones from every snapshot. Preserve that
+cost, the current encoding and compact peer input. This correction does not
+require a new wire format, a version bump, or another scheduler. Keep the
+unarmed fast case and limit correction work to affected retained entries.
+
+**Native acceptance:** extend
+[`a_guests_room_rewinds_on_the_host`](../../../game/ambition_app/tests/a_guests_room_rewinds_on_the_host.rs)
+with an armed two-seat recorder. Give B distinct held values and one-shot
+edges; deliver a differing late input for A. Require a real room correction,
+bit-for-bit preservation of B's recorded columns and corrected A columns.
+Encode/decode the result and drive it through the ordinary seam from the
+matching two-room initial state. Compare body, gesture and lifecycle state
+with the on-time control. Cover the recording-start boundary and an existing
+transfer-cut case. Retain the
+[whole-app rollback recording control](../../../game/ambition_app/tests/input_stream_under_rollback.rs)
+and [reset/portal decoded replay controls](../../../game/ambition_app/tests/input_stream_replay.rs).
+This audit traced source and modeled the row replacement; it did not run
+these native fixtures.
+
+##### Capture admitted local input after acquisition; never reacquire history
+
+**Customer:** fixed hosted autoplay for unattended profiling and soak runs.
+The composition exists: the
+[visible CLI hook](../../../game/ambition_app/src/app/cli.rs) calls
+[`compose_hosted_world`](../../../game/ambition_app/src/app/hosted_launch.rs),
+which selects `Fixed60Hz` and `RewindsGuestRooms`; the
+[visible composition](../../../game/ambition_app/src/app/visible_composition.rs)
+then installs autoplay from `AMBITION_AUTOPLAY`.
+
+The [host registration](../../../crates/ambition_hosted_world/src/lib.rs)
+runs `drive_guests_and_save_rooms` before `SimClockHead`. On a live tick it
+stores a host seat's `latches.peek` or raw row in `inputs.local[tick]`.
+But [fixed autoplay](../../../crates/ambition_platformer2d/src/scripted_input.rs)
+samples and publishes later, inside `PlayerInput`, before
+`LocalInputPublication`. The retained row can therefore be the previous
+sample's levels while the actual admitted row contains this tick's new
+direction or press.
+
+There is a second mismatch. The room replay runs `FixedMain`, so the same
+autoplay sampling pair executes again without a `RoomReplay` guard.
+[`sample_local_inputs`](../../../crates/ambition_platformer2d_runtime/src/input_sampling.rs)
+advances `LocalInputClock` and runs the external input source. Publication
+then discards the restored latch contents and supplies the current sample.
+The [autopilot](../../../crates/ambition_platformer2d/src/autopilot.rs)
+is explicitly an external input source; its current order, follower state
+and async graph readiness are not historical causes. Even a simple change
+from left+press to right through `AutopilotOrder::Press` exposes the order
+error. A correction in another room also must not advance this source.
+
+**Contract and removal:** retain host-local input at the existing
+`AdmittedSeatInput` meaning, after all local producers publish and before
+simulation interpretation. Snapshot and correction work can keep its
+pre-clock position. Remove the earlier peek/raw capture as the authority
+for a producer that publishes later. Acquire an external sample once for a
+new local input tick. A room replay publishes the retained admitted frame
+through the ordinary seat path and does not rerun external acquisition.
+Adding only a replay guard is insufficient while the saved row still differs
+from the live admitted row. Disabling all latch publication would also be
+wrong: the historical frame must still reach the fixed simulation.
+
+Preserve the working
+[GGRS source rule](../../../crates/ambition_platformer2d_rollback_ggrs/src/session.rs):
+`sample_local_navigation` samples a new `(authority generation, input frame)`
+and republishes that same sample on a repeated request. Do not snapshot
+async navigation tasks or the full external policy to make reacquisition
+repeatable. Keep fixed-tick latch edges, retained levels, input interruption
+semantics and compact frames.
+
+**Native acceptance:** use the production fixed hosted/autoplay composition
+and put the host primary seat beside a guest. Change real Press orders
+across ticks, including a press/held/release sequence. Compare the stored
+host-local row with the frame seen at `AdmittedSeatInput` on each live tick.
+Deliver a differing late guest input and require a real correction. Check
+that historical execution adds no source samples or `LocalInputClock`
+advances, uses the retained admitted host rows, and matches the on-time
+native result. Add a foreign-room correction control. Keep the existing
+direct-driver hosted replay fixture and
+`a_repeated_input_request_keeps_the_same_sampled_command` as controls. A
+helper-only test cannot prove the production schedule order. This audit
+checked the source order and a phase model; native execution remains due.
 
 ### IN2 — resolve the input frame before applying a physical constraint
 

@@ -91,6 +91,86 @@ supports spawning. Exact transport rebinding after recreation remains a
 native-link proof. The first fixed-body prediction slice can reject that
 population change without introducing a second construction transaction.
 
+## Native continuation after destructive restore
+
+**Planned, source `c903d99e8c2e`, reviewed 2026-11-29:** a recreated object
+must retain the native state needed by its next operation. The first customer
+is a scripted lift after a native room rewind. The
+[W2 GGRS receipt](reusable-authored-world-composition.md#w2--bind-a-mechanism-with-different-domain-parts)
+remains valid at its recorded scope. This review inspected source and ran a
+small control-flow model; native room replay acceptance is still open.
+
+The [room snapshot owner](../../../crates/ambition_platformer2d_runtime/src/rollback/room_snapshot.rs)
+recreates a missing saved entity with `spawn_empty`, restores its registered
+component value rows, and maps saved entity references to the new stand-ins.
+The [hosted replay caller](../../../crates/ambition_hosted_world/src/room_rollback.rs)
+then runs the room again. Neither step reruns an actor construction recipe.
+This path must preserve three distinct obligations:
+
+| Obligation | Required result |
+| --- | --- |
+| Enrollment | The occurrence participates in the selected rollback backend. `require_rollback` alone does not save component values. |
+| Native value restoration | A recreated occurrence receives the state needed by its next native operation, including immutable lifetime links. |
+| Derived publication | A declared projection is rebuilt from restored authority before its readers run. A derived-state declaration alone does not perform that rebuild. |
+
+The [world registration](../../../crates/ambition_platformer2d_world/src/rooms/rollback.rs)
+enrolls `MechanismLift` but gives it no component value row. It does save the
+room's `MovingPlatformSet`. The
+[lift constructor](../../../crates/ambition_platformer2d_construction/src/lib.rs)
+inserts `MechanismLift { platform }`; its field names the physical platform
+row. The [platform owner](../../../crates/ambition_platformer2d_world/src/platforms/mod.rs)
+uses that facet in `a_retired_lift_leaves_its_room` to remove the named row
+when the occurrence leaves.
+
+After a saved lift is retired and its room is restored, the physical platform
+row returns. The occurrence's registered identity, room and creator rows can
+also return, but its `MechanismLift` facet has no restoration path. A later
+`retire_creation` can resolve and remove that occurrence without running the
+missing facet's removal observer. The physical platform can then remain.
+An in-place rewind does not expose this gap: the original entity still holds
+the field that construction inserted.
+
+**Owner and deletion boundary.** Keep the correction in the world domain.
+Retain the platform key through a component value registration that feeds
+both registrars' native room rows, beside the existing enrollment. The nearby
+`MechanismDoor` already declares both. Remove the specific construction-only
+`MechanismLift` waiver in
+[rollback coverage](../../../game/ambition_app/tests/rollback_coverage.rs)
+once the row exists. A value written only at construction can still be needed
+after the entity that held it has been destroyed. This is a bounded lifetime
+correction, not a new whole-engine snapshot census.
+
+Keep the generic snapshot owner free of concrete actor types. Do not solve
+this by calling constructors on every restored entity: construction can mint
+identities, add children and publish effects. Any future recipe-based restore
+must prove those effects occur once and that saved identities survive. This
+lift needs its saved native key, not another construction transaction.
+
+**Native acceptance.** Use the installed mechanism capability and its real
+registration. A fixture that manually registers the missing row does not
+test this seam.
+
+1. Create two lifts through `create_mechanism`. Save their room after native
+   construction completes. Retire the first through `retire_creation` and
+   verify that its platform row leaves while the sibling remains.
+2. Restore through the native room replay path. Inspect the restored key
+   before historical execution, or use a corrected history that omits the
+   first retirement. Resolve the surviving lift's original object reference
+   and retire it again. Its physical row must leave; the sibling must remain.
+   If replay repeats the original retirement, the lift must instead be gone
+   at replay's end; do not assert that a correctly retired lift still exists.
+3. Restore the same saved snapshot a second time and retire the recreated
+   lift again. Preserve the existing repeated-restore stand-in mapping.
+4. Keep an in-place value-restore control and an independently advancing
+   foreign room. Its population and platform state must match a forward-only
+   control after the target room's restoration. Retain the GGRS mechanism
+   fixture as a separate backend receipt.
+
+Preserve carried-row selection: a room without scripted lifts needs no lift
+value slice. Add no per-tick reconstruction, global platform-key scan, or
+whole-world component copy. Prepared authored catalogs remain shared; the
+new historical value is the lifetime link on each actual lift occurrence.
+
 ## Open item recipe and capture completion
 
 The source review at `f41218979625` finds an incomplete input, not a missing

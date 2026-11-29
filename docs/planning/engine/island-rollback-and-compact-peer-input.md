@@ -24,11 +24,34 @@ independent rooms are isolated. Keep the selected room topology, transport
 work and successful local replay proofs. Execute CW1-CW3 at the shared-world
 boundary before extending that boundary to more gameplay domains.
 
-At source `3ed50e318392`, CW1 and the ordinary CW2 cell path are implemented.
-The [CW2 completion packet](causal-world-commit.md#cw2-follow-up--preserve-authority-under-pressure)
-remains required: queue pressure still selects eager bag writes or refunds.
-Preserve the dated receipts below without treating them as proof of admission
-pressure, allocation conservation or source retirement.
+At reviewed source `c903d99e8c2e`, CW1, the ordinary CW2 cell path and the
+[CW2 pressure correction](causal-world-commit.md#completion-receipt-2026-11-21)
+are implemented. Typed admission, per-room credits and reserved settlement
+replace the eager overflow branches found at `3ed50e318392`. The November 24
+retirement tests exercise the bag owner directly. Keep the owner's remaining
+limits: hosted retirement, actual admission replay, exact recipient occurrence
+and replay across a retired acknowledgement row. CW3/CW4 remain planned.
+
+## Input history and native continuation under partial replay
+
+The [simulation review](simulation-authority-and-determinism.md#simulation-clock-and-replay-review)
+at `c903d99e8c2e` adds two focused consumers of the existing room replay
+contract. Its evidence is source and small branch models, not native replay.
+
+- [IN1](participant-action-system.md) owns the retained input cut and scoped
+  recording. Fixed autoplay is acquired inside the schedule that replay
+  runs, while local history is saved before that acquisition. Replaying must
+  consume the admitted frame without sampling again. An armed whole-session
+  recording must also retain foreign columns when only one room is corrected.
+- [Construction](construction-and-reconstitution.md#native-continuation-after-destructive-restore)
+  owns the recreated lift's missing native link. `MechanismLift` enrollment
+  does not capture its platform key; the next retirement needs that value
+  after a destructive restore. Keep the generic snapshot owner generic.
+
+The earlier device-latch, external-effect stream, writer census and portal
+publication receipts stay done. They do not exercise these specific readers
+or the lift's second retirement. Preserve pending live work, foreign history
+and selective row restoration while completing these handoffs.
 
 ## Guest prediction has a distinct continuation contract
 

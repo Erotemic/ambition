@@ -27,6 +27,12 @@ models expose remaining state-binding, durable readdition, cost admission,
 source discovery, retirement fanout and operation-authority gaps. They are
 native acceptance work at the existing owners, not executed engine results.
 
+The [simulation clock and replay review](simulation-authority-and-determinism.md#simulation-clock-and-replay-review)
+at the same source traces reaction budget production, fixed-host input and
+destructive room restore. It adds four source findings and reconciles CW2's
+implemented pressure/retirement work. Small arithmetic and branch models
+support the deductions; no native or performance run was made in this pass.
+
 Use this page to choose a useful review question and find its existing owner.
 The [queue](../queue.md) is the sole execution order. [Tracks](../tracks.md)
 retains unselected implementation work. A row here does not select a product,
@@ -48,6 +54,7 @@ new consumers.
 | Local construction | [W1/W2](reusable-authored-world-composition.md#implementation-slices) provide real local child bindings and native lifts, switches and doors. W4 extends a domain operation; it does not replace this composition. |
 | Prepared mechanical generation | [L2](capability-linking-and-prepared-facets.md#l2--link-one-candidate-across-two-mechanical-owners) removes the construction-time mechanical catalog read and admits the cast/sheet relation. Its two-owner publication proof remains done. |
 | Runtime authoring | [SDK/demo publication](content-generation-and-reload.md#sdkdemo-publication--admit-owner-products-before-selection) admits affected owner products before selection. [External procedural authoring](first-class-procedural-game-authoring.md#acceptance-receipt) already runs Rhai and WASM against a built host. |
+| Cross-room item authority | [CW2](causal-world-commit.md#completion-receipt-2026-11-21) uses typed admission, per-room credits and reserved allocation settlement. Retirement has direct owner tests; hosted retirement and actual replayed admission remain narrower acceptance gaps. |
 | Product and view boundaries | The base simulation command excludes rendering. Both renderers consume `RiggedLocalSample` and `PresentedViewFrame`. CB4 diagnostics and RV3's remaining preparation/output dependencies are separate follow-ups below. |
 
 Moving-portal, occupied-material, support, scale and crush receipts remain
@@ -60,6 +67,27 @@ configuration, not an isolated renderer comparison or a hardware-wide result.
 These findings already have source traces and implementation owners. They
 are no longer open-ended audit candidates. Their order here groups related
 boundaries; it does not change the queue.
+
+### Retain the next execution's time, input and native state
+
+[ACT2's producer](body-action-execution.md#include-gameplay-dilation-in-the-reaction-budget)
+must use the same gameplay dilation as its move, pose and travel consumers.
+The present reaction budget can clear a proper-time hold too soon. Keep the
+pre-decay share, unscaled hitstop and separate coordinate-travel semantics;
+fix the producer before selecting a broader tick-rate campaign.
+
+[IN1's follow-through](participant-action-system.md#in1-follow-through--scoped-replay-and-local-sampling)
+must retain local history at the admitted input cut, after fixed autoplay has
+published. Replay must consume that retained frame without acquiring input
+again. An armed global recorder must replace only the history selected by
+partial replay. Preserving foreign live input afterward does not repair
+columns already overwritten in its artifact.
+
+[Native continuation](construction-and-reconstitution.md#native-continuation-after-destructive-restore)
+requires a recreated lift's immutable platform key. Enrollment alone does
+not restore it. Add the value row at the world owner and prove the next
+retirement, preserving selective snapshots and the W2 GGRS receipt. These
+are completions of existing handoffs, not new general engine services.
 
 ### Preserve gameplay identity across prepared and live boundaries
 

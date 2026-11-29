@@ -121,21 +121,28 @@ and each owner's next incomplete slice. A shared helper, an admitted input
 or a retained value does not by itself complete the consumer contract.
 The product order above is unchanged.
 
+The [simulation clock and replay review](engine/simulation-authority-and-determinism.md#simulation-clock-and-replay-review)
+adds bounded work at existing owners: ACT2's dilated reaction producer,
+IN1's admitted local-history cut and scoped recording, and the lift's native
+continuation after destructive restore. Keep the completed input/action and
+GGRS mechanism receipts. These corrections use the current 60 Hz host;
+they do not select the alternate-rate campaign.
+
 1. At the active independent-room boundary, run
    [CW1](engine/causal-world-commit.md#cw1--prove-the-dependent-reader-case-and-complete-held-outcomes)
    (done 2026-11-21: the dependent-reader case is a measured failing baseline
    on the shared bag, and a held world-value write reports `Admitted`, then
    its real decision under the same ticket). The first CW2 cell grant/use
-   slice is implemented with four hosted cases. Completion remains open:
+   slice is implemented with four hosted cases. The
    [CW2 follow-up](engine/causal-world-commit.md#cw2-follow-up--preserve-authority-under-pressure)
-   removes eager grant, spend and refund on queue refusal, and keeps each
-   committed allocation owned through use or return (implemented 2026-11-21:
-   typed admission, per-room credits, settlement at the confirmed cut; three
-   pressure cases added to the hosted witness; source and recipient retirement witnessed 2026-11-24 in `committed_bag::retirement_tests`). Source-owned admission
-   credits replay at their recorded cuts; today's foreign queue cannot
-   change an old outcome. Prove pressure, destination replay and source
-   retirement before extending this road to more domains. Unrelated local
-   work continues.
+   removed eager overflow writes and refunds with typed admission, per-room
+   credits and settlement at the confirmed cut (2026-11-21; three additional
+   hosted pressure cases). Source and recipient retirement have direct
+   owner tests (2026-11-24). Complete the owner's named limits: retirement
+   in the hosted witness, actual admission during replay, exact recipient
+   occurrence and crossing a retired acknowledgement row. Do not reopen the
+   implemented pressure correction. CW3 extends the same authority contract
+   to other domains; unrelated local work continues.
 2. [Effects phase 6a](engine/actor-effects-and-modifier-composition.md#6a-preserve-issuer-identity-in-control-and-pose)
    preserves independent hold and pose issuers (pilot implemented 2026-11-21:
    holds and poses are claims keyed by application; a transform's expiry
@@ -636,6 +643,17 @@ transport, and does not promote networking or Smash polish in product order.
 **Narrative per room ([plan](engine/island-rollback-and-compact-peer-input.md#narrative-per-room-the-plan-2026-11-20)):** N1 (2026-11-20) keys live conversations by seat and body; N2 (2026-11-20) gives each live conversation its own Yarn runner on a shared variable store, its commands naming their own conversation. N3 (2026-11-20) draws a dialogue box per seat over its own view and lifts the refusal of a second seat's talk; N4 (2026-11-20) plays a cutscene per room, each on its own seat, pace, hold, rewind and view. The narrative plan is done.
 
 **Acceptance:** per the owner's ISL-2–ISL-4 acceptance, with every step's cost measured against the App-wide baseline; Smash keeps its single rollback domain.
+
+**Open replay-consumer follow-through, reviewed at `c903d99e8c2e`, 2026-11-29:**
+[IN1](engine/participant-action-system.md#in1-follow-through--scoped-replay-and-local-sampling)
+must capture host-local history at the admitted cut and consume it without
+fixed-autoplay reacquisition. Its recorder correction must retain foreign
+columns during partial replay. The
+[lift continuation](engine/construction-and-reconstitution.md#native-continuation-after-destructive-restore)
+must add the missing native value needed after a saved entity is recreated.
+Run these through the production room replay road. Keep existing replay,
+external-effect stream, writer census and GGRS receipts at their tested
+scope; the source models in this review are not native acceptance.
 
 **Native module-clock completion, open at `f41218979625`:**
 [ISL-1b](engine/island-rollback-and-compact-peer-input.md#isl-1b-completion--one-room-step-for-module-owned-work)

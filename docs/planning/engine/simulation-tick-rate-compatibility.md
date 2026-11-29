@@ -13,6 +13,25 @@ reassessment](architecture-reassessment-and-composable-multiplayer.md).
 
 **Owner:** Simulation host and its game composition. Each capability owns its own rate-dependent mechanics. This page records the cross-domain plan. `docs/planning/queue.md` remains the execution queue.
 
+## Current source qualification
+
+At `c903d99e8c2e` (2026-11-29), ordinary visible play still selects the
+rollback host, but the visible composition's pre-simulation hook can select
+the hosted-world road. [`compose_hosted_world`](../../../game/ambition_app/src/app/hosted_launch.rs)
+uses `Fixed60Hz` and enables `RewindsGuestRooms` for a host. Thus a real fixed
+host composition exists. It does not establish the offline Android product
+acceptance in P0-2 or prove another rate. `SIM_TICK_HZ` and the foundation's
+fixed period still select 60 Hz.
+
+The [simulation clock and replay review](simulation-authority-and-determinism.md#simulation-clock-and-replay-review)
+finds work needed at the current rate: ACT2's reaction producer omits body
+dilation, and fixed autoplay history is captured before its sample and
+reacquired during room replay. Complete those owner contracts at 60 Hz.
+Do not make them depend on a new tick-rate policy or treat their correction
+as evidence for 30/40/120 Hz. The older site list below remains an
+implementation checklist whose other entries need a fresh source check
+when this campaign is selected.
+
 ## Goal and scope
 
 Ambition must not require a 60 Hz simulation to be correct. It must support a lower rate on devices where simulation CPU cost limits play. It must also allow a higher rate in the future. An offline device may run a different rate from another offline device. Different rates may produce different trajectories, timings within one tick, or game feel. They must not cause broken collisions, missing events, incorrect elapsed-time behavior, or mismatched internal clocks.
@@ -66,7 +85,7 @@ An integer Hz is a rate, not a rational representation of the exact frame period
 
 **Sites**
 
-- `game/ambition_app/src/app/visible_composition.rs`: currently selects `SimulationHost::Rollback` unconditionally, including Android.
+- `game/ambition_app/src/app/visible_composition.rs`: selects `SimulationHost::Rollback` as its default on every platform; its pre-simulation hook can override that choice. `hosted_launch.rs` uses that hook for `Fixed60Hz` hosted play.
 - `game/ambition_app/src/app/plugins.rs`: installs `AmbitionRollbackPlugin` and game-specific rollback declarations only for a rollback host.
 - `crates/ambition_platformer2d_host/src/lib.rs`: frame-to-tick `SlotControlLatches` and the fixed-step drain.
 - `crates/ambition_platformer2d_runtime/src/input.rs`: input publication for fixed, rollback, and frame-step hosts.
@@ -74,7 +93,7 @@ An integer Hz is a rate, not a rational representation of the exact frame period
 - `crates/ambition_platformer2d_runtime/src/external_effects.rs`: uses confirmation only when `ConfirmedFrameBoundary` exists.
 - `game/ambition_app/src/host/platform/android.rs`: platform lifecycle and pause/resume.
 
-**Problem:** a single-player session normally has `check_distance = 0`, but it still runs under the GGRS schedule and local-session machinery. A fixed-step engine path exists; the **shipped Ambition composition** has not been accepted on that path as an equal product mode.
+**Problem:** an ordinary single-player session normally has `check_distance = 0`, but it still runs under the GGRS schedule and local-session machinery. The hosted composition uses a fixed-step host; the proposed **offline Android profile** has not passed the product acceptance below.
 
 **Change:** select `FixedStep` for an explicit offline Android profile. Do not install the GGRS backend, local sync-test owner, or rollback-only state registration on this road. Do not remove saving, checkpoints, session lifetime, item custody, or room transitions. These features must use the existing eager/ordinary host contract. The input latch must deliver one press or release event even when several render frames occur between simulation ticks. It must also avoid duplicating a press when several simulation ticks occur in one render frame.
 

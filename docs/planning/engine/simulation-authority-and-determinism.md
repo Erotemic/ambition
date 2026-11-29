@@ -1,10 +1,12 @@
 # Simulation authority and determinism
 
-**2026-10-26 scope:** Deterministic mechanics remain the engine base whether a game uses GGRS,
-level lockstep, local fixed stepping or peer-authoritative replication. Stable identity and
-ordering are not synonymous with snapshot registration, and rollback coverage applies to the
-state included in a selected rollback timeline. The current mutation/schema audits validate the
-GGRS composition, not region-scoped rollback isolation. See [ADR
+**Scope, reviewed 2026-11-29:** Deterministic mechanics remain the engine base
+whether a game uses GGRS, level lockstep, local fixed stepping or
+peer-authoritative replication. Stable identity, value capture and population
+membership are separate contracts. The mutation/schema audits cover their
+selected composition; the later [hosted room replay
+receipts](island-rollback-and-compact-peer-input.md) establish their named
+native cases. Neither proves every consumer under partial replay. See [ADR
 0023](../../adr/0023-same-build-determinism.md), [ADR
 0036](../../adr/0036-synchronization-is-an-optional-game-capability.md), [ADR
 0037](../../adr/0037-causally-isolated-simulation-islands.md), and [architecture
@@ -47,8 +49,12 @@ recreate a central concrete-type census in the runtime.
 ### Rollback participation
 
 Registering a component type is not enough. The authoritative entity population
-must also participate in the GGRS creation/destruction history. A value can have a
-codec and still be absent from the actual rewound population.
+must also participate in the selected history's creation and destruction.
+A value can have a codec and still be absent from the actual rewound population.
+The converse also matters: enrollment alone does not retain a native value
+needed after an entity is recreated. The [lift continuation
+case](construction-and-reconstitution.md#native-continuation-after-destructive-restore)
+separates these two obligations on the room snapshot road.
 
 ### Stable semantic identity
 
@@ -120,6 +126,84 @@ participant handicaps and CPU brain levels are separate concepts, and
 participant-specific assist/handicap state stays distinct from game/match policy.
 The topic is deprioritised: preserve enough architecture not to be boxed in later,
 and get the default game playing well first.
+
+## Simulation clock and replay review
+
+**Source:** `c903d99e8c2e3be689d4225fe466911cf995afa7`, reviewed
+2026-11-29. This pass read implementation and test source, and ran small
+Python arithmetic and branch models. It ran no native simulation, replay or
+performance measurement. The models support the named source deductions;
+the owner pages specify the native acceptance still required.
+
+### Resolve the value that the next execution will consume
+
+The remaining gaps cross three existing boundaries: the elapsed action
+budget, the admitted input frame and the native continuation after restore.
+Each already has an owner. Complete its handoff before adding another clock,
+input scheduler or reconstruction framework.
+
+| Boundary | Current gap | Bounded owner change |
+| --- | --- | --- |
+| Reaction budget to action consumers | `advance_body_reactions` omits `ClockDilation`, while move, pose and travel consumers apply it | [ACT2](body-action-execution.md#include-gameplay-dilation-in-the-reaction-budget): use the selected dilated proper interval in the pre-decay producer; keep unscaled hitstop and each consumer's existing integration factors |
+| External acquisition to local replay history | The fixed autoplay sampler runs again inside `FixedMain` replay; the live local history was captured before that tick's sample | [IN1](participant-action-system.md#in1-follow-through--scoped-replay-and-local-sampling): retain the input at the existing admitted-seat cut and consume that retained frame during replay; acquire each new external sample once |
+| Partial replay to an armed whole-session recording | The recorder replaces all seat columns although only one room's historical inputs were restored | [IN1](participant-action-system.md#in1-follow-through--scoped-replay-and-local-sampling): correct the replayed population and retain the other columns for that tick |
+| Saved occurrence to native continuation | A recreated lift has its platform row and occurrence restored, but lacks the `MechanismLift` key used by its next retirement | [Construction](construction-and-reconstitution.md#native-continuation-after-destructive-restore): retain that native component value beside its domain declaration |
+
+These are different consequences of incomplete handoffs. The clock producer
+and consumer must use compatible units. Replay must consume the input that
+was admitted at that cut, including its population. A restored occurrence
+must have the native state needed for its next operation. A checksum, a type
+registration or a successful forward run does not supply the missing fact.
+
+The input cases also separate gameplay authority from observation authority.
+Hiding room B protects its bodies from A's replay. It does not authorize a
+global recorder to replace B's historical columns with its current live
+input. The finding concerns the saved artifact; it does not show a foreign
+body being simulated by that recorder.
+
+### Preserve the efficient cases and completed work
+
+Keep `BodyActionStep` as the derived result of the existing reaction owner.
+Identity clock factors and the ordinary room fast case remain cheap. A
+self-ending dilation module keeps its world/room countdown; do not make it
+wait on the body clock it controls. This correction is needed at the current
+60 Hz rate and does not select the [alternate-rate
+campaign](simulation-tick-rate-compatibility.md).
+
+Keep the recorder's disarmed path, the tick-addressed stream format and the
+GGRS acquisition rule that samples only for a new frame. Use the existing
+admitted-seat cut for live history and replay. Neither a replay flag alone
+nor preserving only device latches repairs history captured before the
+actual sample.
+
+Keep room snapshots selective over carried rows. Immutable construction
+data can still be required by native continuation after `spawn_empty`.
+Retain that value or reconstruct it through a proven owner path before its
+next read. Do not rerun constructors and duplicate their world side effects.
+The [W2 GGRS receipt](reusable-authored-world-composition.md#implementation-slices)
+remains valid for its tested backend and history.
+
+The [CW2 pressure correction](causal-world-commit.md#completion-receipt-2026-11-21)
+is also implemented: typed authority/admission, per-room credits and reserved
+allocation settlement replaced eager overflow paths. The retirement owner
+tests are recorded there. Remaining hosted retirement, replayed admission,
+recipient occurrence and receipt-horizon limits stay explicit; the old
+pressure diagnosis is not current implementation work.
+
+### Bounded implementation order
+
+1. Complete ACT2's producer clock, with a positive gameplay-dilation and
+   recovery overlap through the native lowerer. Preserve pure hitstop and
+   identity-clock controls.
+2. Complete IN1's admitted history cut, then its scoped recording correction.
+   Use the real hosted autoplay composition, a local and guest seat sharing
+   the replayed room, and a second room whose input changes during the window.
+3. Complete the lift's native value row. Capture, retire, restore and retire
+   again, then repeat. Compare in-place restore and an untouched foreign room.
+
+These are small owner corrections with native witnesses. Keep broader
+ISL-1b module clocks, ISL-3 transfer membership, guest prediction and CW3/CW4
+at their existing owners. This review adds no general scheduler or transport.
 
 ## Established architecture
 

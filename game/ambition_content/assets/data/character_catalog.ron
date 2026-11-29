@@ -34,6 +34,17 @@
     // `run_speed`), never px/s — §4.7's brain→body seam. A policy that authored
     // absolute speeds could not be shared by a mite and a giant.
     autonomous_profiles: {
+        // Gnomes can use this profile when provoked or placed as foes.
+        "gnome_defender": (
+            template: MeleeBrute,
+            aggro_radius: 180.0,
+            attack_range: 23.0,
+            patrol_effort: 0.30,
+            chase_effort: 0.90,
+            attack_cooldown_s: 0.65,
+            shares_sightings: false,
+            tactics: (notice_s: 0.3, waits_its_turn: true),
+        ),
         // The pirate crew's three shapes, two pirates each.
         // The strikers and brutes close and swing their one cutlass stroke
         // (ENEMY-NOTICE): on first sight they stand a beat in their `notice`
@@ -1284,6 +1295,11 @@
             melee: None,
             ranged: None,
             special: None,
+        ),
+        // Short-reach defensive strike for gnomes.
+        "gnome_brawl": (
+            move_style: Walk,
+            melee: Some(Swipe(windup_s: 0.28, active_s: 0.10, recover_s: 0.36, damage: 1, reach_px: 23.0)),
         ),
         // A person who means no harm and can still defend themself: a
         // telegraphed swing of the fists, which their peaceful brain never
@@ -17634,6 +17650,72 @@
                 on_hit: ["Ow!", "Watch it!"],
                 provoked: ["Back away."],
                 hall: ["I can get through the brambles. Can you?"],
+            ),
+        ),
+        "gnome": (
+            display_name: "Gnome",
+            manifest: "sprites/gnome_spritesheet.ron",
+            tier: MainHall,
+            body_kind: Standard,
+            standing_height: Some(40.3),
+            composition: None,
+            default_brain: "patrol_peaceful",
+            default_action_set: "gnome_brawl",
+            locomotion: Some((run_speed: 108.0, move_style: Walk)),
+            abilities: Some([Walk, Jump, Attack]),
+            provoked_profile: Some("gnome_defender"),
+            max_health: Some(4),
+            tags: ["fantasy", "fey", "gnome", "townsfolk", "npc"],
+            cast: (importance: Background, roles: {"encounter": ["npc"]}),
+            barks: (
+                idle: ["Mind the roots."],
+                on_hit: ["Ow!"],
+                provoked: ["Keep your hands to yourself."],
+                hall: ["The cap keeps the rain out of my ears."],
+            ),
+        ),
+        "gnome_tinker": (
+            display_name: "Tinker Gnome",
+            manifest: "sprites/gnome_tinker_spritesheet.ron",
+            tier: MainHall,
+            body_kind: Standard,
+            standing_height: Some(41.8),
+            composition: None,
+            default_brain: "patrol_peaceful",
+            default_action_set: "gnome_brawl",
+            locomotion: Some((run_speed: 106.0, move_style: Walk)),
+            abilities: Some([Walk, Jump, Attack]),
+            provoked_profile: Some("gnome_defender"),
+            max_health: Some(4),
+            tags: ["fantasy", "fey", "gnome", "townsfolk", "npc"],
+            cast: (importance: Background, roles: {"encounter": ["npc"]}),
+            barks: (
+                idle: ["Needs another washer."],
+                on_hit: ["Ow!"],
+                provoked: ["Keep your hands to yourself."],
+                hall: ["If it rattles, bring it here."],
+            ),
+        ),
+        "gnome_forager": (
+            display_name: "Forager Gnome",
+            manifest: "sprites/gnome_forager_spritesheet.ron",
+            tier: MainHall,
+            body_kind: Standard,
+            standing_height: Some(37.9),
+            composition: None,
+            default_brain: "patrol_peaceful",
+            default_action_set: "gnome_brawl",
+            locomotion: Some((run_speed: 119.0, move_style: Walk)),
+            abilities: Some([Walk, Jump, Attack]),
+            provoked_profile: Some("gnome_defender"),
+            max_health: Some(3),
+            tags: ["fantasy", "fey", "gnome", "townsfolk", "npc"],
+            cast: (importance: Background, roles: {"encounter": ["npc"]}),
+            barks: (
+                idle: ["Not that mushroom."],
+                on_hit: ["Ow!"],
+                provoked: ["Keep your hands to yourself."],
+                hall: ["A basket is only useful if you can carry it home."],
             ),
         ),
         // A ground monster with a long neck, bat wings, and a snake tail.

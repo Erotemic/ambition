@@ -115,7 +115,10 @@ pack, so another engine game is inspected the same way (`--profile`,
   or a General MIDI program. A registered track the game lacks is missing;
   a score no registry names is unregistered. The Added column uses the first
   score commit in available Git history, through detected renames. A music review made before the
-  score last changed is marked. The player at the bottom of the page draws the
+  score last changed is marked. Each review player shows its render date from
+  the preview file. The main player shows the render date for a matched render
+  or the audio file date. Use **Copy** next to **Regenerate** for the track's
+  generation command. The player at the bottom of the page draws the
   sections of the file it plays from that file's `CHAPTERnnn` comments (the
   chapters VLC lists), shaded by the score's energy; click a section's name to
   start it, anywhere else on the strip to play from there, and press `[` / `]`

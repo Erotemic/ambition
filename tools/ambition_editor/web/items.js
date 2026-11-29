@@ -333,9 +333,23 @@
     sync();
   }
 
+  function audioDate(seconds, label) {
+    if (!Number.isFinite(seconds)) return "";
+    const date = new Date(seconds * 1000).toISOString();
+    return ` · ${label} <time datetime="${esc(date)}">${esc(date.slice(0, 16).replace("T", " "))} UTC</time>`;
+  }
+
   function media(item) {
     if (!item.media) return "";
-    if (item.media.type === "audio") return `<p><button type="button" class="play-big" data-play="${esc(item.id)}">▶</button> Play ${esc(item.display)}</p>${item.media.unpublished ? '<p class="empty">This is the music tool\'s newest render; the game does not have it yet.</p>' : ""}`;
+    if (item.media.type === "audio") {
+      const playback = `<p><button type="button" class="play-big" data-play="${esc(item.id)}">▶</button> Play ${esc(item.display)}</p>`;
+      if (item.kind !== "music") return playback;
+      const {render_hash, rendered_at, unpublished, href} = item.media;
+      const label = unpublished ? "Unpublished preview" : item.details.selected === false ? "Workspace audio" : "Game audio";
+      const file = item.files.find(row => row.href === href);
+      const date = Number.isFinite(rendered_at) ? audioDate(rendered_at, "Rendered") : audioDate(file?.mtime, "File date");
+      return playback + `<p class="n">${label}${render_hash ? ` · <code>${esc(render_hash)}</code>` : ""}${date}</p>`;
+    }
     if (item.media.type === "font") {
       const family = "asset-font-" + item.name.replace(/[^A-Za-z0-9]/g, "_");
       return `<style>@font-face { font-family: "${family}"; src: url("${esc(item.media.href)}"); }</style>
@@ -379,6 +393,7 @@
     return `<form class="music-review" data-item="${esc(item.id)}" data-version="${esc(target.version_id)}">
       <p><button type="button" class="ghost" data-play="${esc(item.id)}" data-href="${esc(target.href)}" data-note="${esc(target.roles.join(", "))}">▶</button>
         <b>${esc(target.roles.join(" · "))}</b> <code>${esc(target.version_id)}</code>
+        ${audioDate(target.rendered_at, "Rendered")}
         ${old ? ` · reviewed ${R().chip(old)}` : " · not reviewed"}</p>
       ${R().writable() ? `<div class="controls"><label>Score <input name="score" type="number" min="${low}" max="${high}" step="0.1" required value="${esc(typed.score)}"></label>
         <span class="n">1–3 replace · 3–5 major polish · 5–7 acceptable · 7–9 strong · 9–10 standout</span></div>
@@ -470,7 +485,7 @@
     app().innerHTML = `<p><a href="#${VIEW[item.kind]}">${esc(KINDS[item.kind] || item.kind)}</a></p>
       <h1>${esc(item.display)} ${chip(item.state)}</h1><p><code>${esc(item.id)}</code> ${item.tags.map(t => `<span class="chip">${esc(t)}</span>`).join(" ")}</p>
       ${item.reasons.map(r => `<p class="stamp stale">${esc(r)}</p>`).join("")}
-      ${item.fix ? `<p>Make it: <code>${esc(item.fix)}</code></p>` : ""}
+      ${item.fix ? `<p>${item.kind === "music" ? "Regenerate" : "Make it"} <code>${esc(item.fix)}</code> <button class="copy" data-copy="${esc(item.fix)}" type="button">Copy</button></p>` : ""}
       ${media(item)}
       ${scoreBox(item)}
       ${scoreHistory(item)}

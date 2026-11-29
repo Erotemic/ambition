@@ -153,7 +153,7 @@ fn layout(record: &crate::SheetRecord) -> Value {
         json!({"name": row.animation, "frames": row.frame_count, "ms": row.duration_ms,
             "mirror_of": row.mirror_of, "rects": rects})
     }).collect();
-    let bbox = record.body_metrics.as_ref().and_then(|metrics| metrics.pose_body_bbox(CharacterAnim::Idle));
+    let bbox = record.pose_body_bbox(CharacterAnim::Idle);
     let feet = record.body_metrics.as_ref().and_then(|metrics| metrics.feet_pixel);
     let parts: Vec<_> = record.body_metrics.as_ref().into_iter().flat_map(|metrics| &metrics.body_pixel_parts)
         .map(|part| json!({"x": part.x, "y": part.y, "w": part.w, "h": part.h})).collect();

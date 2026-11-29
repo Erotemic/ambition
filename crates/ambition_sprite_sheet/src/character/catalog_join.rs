@@ -17,7 +17,6 @@ use ambition_characters::actor::character_catalog::CharacterCatalogData;
 
 use super::sheets;
 use super::{CharacterAnim, CharacterSheetSpec};
-use crate::BodyMetrics;
 
 /// Look up the [`CharacterSheetSpec`] for a catalog `character_id`, from data
 /// only:
@@ -117,8 +116,8 @@ pub struct SpriteBodyCollision {
 ///
 /// Uses `pose_body_bbox`, which prefers the per-animation `idle` hurtbox, as
 /// the sheet-authored actor route (`posed_body_geometry`) does.
-fn body_pixel_extent(metrics: &BodyMetrics) -> Option<(f32, f32)> {
-    metrics.body_pixel_extent(CharacterAnim::Idle)
+fn body_pixel_extent(record: &crate::SheetRecord) -> Option<(f32, f32)> {
+    record.body_pixel_extent(CharacterAnim::Idle)
 }
 
 /// Derive a character's collision box from its catalog row: the id-keyed form of
@@ -154,8 +153,7 @@ pub fn sprite_body_collision_for_character_id_from_data(content: &crate::SpriteC
 /// idle body. The other sizing road (the placement box) is a fact of one spawn,
 /// not of the sheet, so it has no answer here.
 pub fn standing_world_per_pixel(content: &crate::SpriteContent, sheet: &str, standing_height: f32) -> Option<f32> {
-    let metrics = sheets::record_for_sheet_key(&content, sheet)?.body_metrics.as_ref()?;
-    let (_, body_h) = body_pixel_extent(metrics)?;
+    let (_, body_h) = body_pixel_extent(sheets::record_for_sheet_key(&content, sheet)?)?;
     (standing_height > 0.0 && body_h > 0.0).then(|| standing_height / body_h)
 }
 
@@ -210,7 +208,7 @@ pub fn sprite_body_at_standing_height(content: &crate::SpriteContent, sheet: &st
 /// The render quad of `record`'s frame at `scale` world units per pixel, and
 /// the collision box of the visible body inside it.
 fn body_at_scale(record: &crate::SheetRecord, scale: f32) -> Option<SpriteBodyCollision> {
-    let (body_w, body_h) = body_pixel_extent(record.body_metrics.as_ref()?)?;
+    let (body_w, body_h) = body_pixel_extent(record)?;
     let frame_w = record.frame_width.max(1) as f32;
     let frame_h = record.frame_height.max(1) as f32;
     let render = Vec2::new(frame_w * scale, frame_h * scale);

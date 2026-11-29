@@ -535,10 +535,25 @@ the renderer at its pin the target was republished (all seventeen rows, the
 spec's frame counts) and its rows named the same day. All nineteen boss
 sheets now bind by name.
 
+*Landed (2026-11-28, alias law):* a character pose's body box is read in
+the sheet's row order, the order the sheet draws a pose by. Of the rows that
+name a shared pose, the first with a box gives it, so the box comes from the
+row that draws the pose when that row has one.
+`SheetRecord::pose_body_bbox` and `SheetRecord::body_pixel_extent` are the
+readers. The metrics-only readers are crate-private and take the row order,
+and the per-pose table is still prepared once per sheet. A census of the
+7276 published records found 19 that disagreed, all on `slash` before
+`jab`: alice_v2, the goblin sheets and player_robot_v3, in each tier. Their
+Slash box was `jab`'s and is now `slash`'s. No other alias group disagreed.
+Only a pose an `ActorAnimOverride` pins resizes a posed body, so standing
+bodies are unchanged. The `slash` boxes are art-measured and include the
+swing (alice_v2: 262×339 against `jab`'s 213×206). A physical box that
+leaves the blade out is a renderer measurement question, not a choice
+between aliases.
+
 *Still open:* the retained session binding for
 the simulation's cursor and hurt sampling (they already read frame facts from
-the spec and geometry by key), explicit retiming overrides, and the
-character alias law below.
+the spec and geometry by key) and explicit retiming overrides.
 The source-to-native association belongs at content preparation, including
 headless mechanical preparation. The renderer consumes its visual projection.
 No renderer or gameplay run was made for this audit.

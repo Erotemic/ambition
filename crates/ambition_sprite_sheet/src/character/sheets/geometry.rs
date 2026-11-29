@@ -8,10 +8,10 @@ impl CharacterSheetSpec {
     /// the generator measured (or the target authored) for `anim`. `None` for a
     /// sheet that publishes no body.
     ///
-    /// Uses the one reader ([`crate::BodyMetrics::body_pixel_extent`]), so the
+    /// Uses the one reader ([`crate::SheetRecord::body_pixel_extent`]), so the
     /// quad, the collision box, and the sheet-authored actor route agree.
     pub fn body_pixel_extent(&self, anim: CharacterAnim) -> Option<Vec2> {
-        let (w, h) = self.record.body_metrics.as_ref()?.body_pixel_extent(anim)?;
+        let (w, h) = self.record.body_pixel_extent(anim)?;
         let extent = Vec2::new(w, h);
         (extent.x > 0.0 && extent.y > 0.0).then_some(extent)
     }
@@ -83,8 +83,7 @@ pub fn sprite_render_size_for_record(
     collision: Vec2,
 ) -> Vec2 {
     let frame = Vec2::new(record.frame_width.max(1) as f32, record.frame_height.max(1) as f32);
-    let body = record.body_metrics.as_ref()
-        .and_then(|metrics| metrics.body_pixel_extent(CharacterAnim::Idle))
+    let body = record.body_pixel_extent(CharacterAnim::Idle)
         .and_then(|(w, h)| (w > 0.0 && h > 0.0).then_some(Vec2::new(w, h)));
     let collision_scale = record.tuning.map(|t| t.collision_scale)
         .unwrap_or(tuning.collision_scale);

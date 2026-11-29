@@ -72,9 +72,8 @@ fn the_quad_placement_puts_the_art_on_the_box() {
     // flip in either direction fails here rather than looking plausible on
     // screen.
     let record = record_for_sheet_key(&sprite_content, SNAKE).expect("baked snake record");
-    let metrics = record.body_metrics.as_ref().expect("snake body metrics");
     for anim in [CharacterAnim::Idle, CharacterAnim::ShellIdle] {
-        let bbox = metrics.pose_body_bbox(anim).expect("pose bbox");
+        let bbox = record.pose_body_bbox(anim).expect("pose bbox");
         let geometry = geometry(&sprite_content, anim);
         // Frame top-left, in world units, once the quad is placed.
         let frame_origin = geometry.sprite_offset - geometry.render * 0.5;
@@ -317,8 +316,7 @@ fn drawn_body_rect(sprite_content: &ambition_sprite_sheet::SpriteContent, mode: 
     // Rebuilt from the manifest rather than from the helper, so a sign flip in
     // either fails here instead of looking plausible on screen.
     let record = record_for_sheet_key(&sprite_content, SNAKE).expect("baked snake record");
-    let metrics = record.body_metrics.as_ref().expect("snake body metrics");
-    let bbox = metrics
+    let bbox = record
         .pose_body_bbox(CharacterAnim::Idle)
         .expect("pose bbox");
     let frame_origin = kin.pos + offset - render * 0.5;

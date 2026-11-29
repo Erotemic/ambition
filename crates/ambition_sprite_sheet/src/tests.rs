@@ -138,9 +138,11 @@ fn body_metrics_animations_round_trip_from_renderer_emit() {
     use crate::character::CharacterAnim;
 
     assert_eq!(metrics.animations().len(), 6);
-    assert_eq!(metrics.pose_body_bbox(CharacterAnim::Idle).unwrap().w, 80);
-    assert_eq!(metrics.pose_body_bbox(CharacterAnim::Walk), None);
-    assert_eq!(metrics.pose_body_bbox(CharacterAnim::Jump), metrics.body_pixel_bbox);
+    // The sheet's rows, in record order: `idle` before `rest`.
+    let order = ["idle", "rest", "front_idle", "side_walk", "floor_slam", "side_sweep"];
+    assert_eq!(metrics.pose_body_bbox_in(CharacterAnim::Idle, order).unwrap().w, 80);
+    assert_eq!(metrics.pose_body_bbox_in(CharacterAnim::Walk, order), None);
+    assert_eq!(metrics.pose_body_bbox_in(CharacterAnim::Jump, order), metrics.body_pixel_bbox);
     let rest = metrics.animations().get("rest").expect("`rest` present");
     let rest_hurt = rest.hurtbox.as_ref().expect("`rest` hurtbox");
     assert!(rest_hurt.bbox.is_some(), "rest hurtbox has bbox");
@@ -509,7 +511,7 @@ fn a_refused_multi_record_sheet_indexes_none_of_its_records() {
 /// `BodyMetrics` with only a static body rectangle, for the extent tests
 /// below. `animations` is empty so the tests use the measured path, which a
 /// sheet with no per-pose hurtbox falls back to. These tests cover
-/// [`BodyMetrics::body_pixel_extent`].
+/// [`BodyMetrics::body_pixel_extent_in`].
 fn metrics_with_bbox(bbox: Option<PixelRect>, parts: Vec<NamedPixelRect>) -> BodyMetrics {
     BodyMetrics {
         body_pixel_bbox: bbox,
@@ -533,7 +535,7 @@ fn body_extent_prefers_single_bbox_when_no_parts() {
         vec![],
     );
     assert_eq!(
-        m.body_pixel_extent(character::CharacterAnim::Idle),
+        m.body_pixel_extent_in(character::CharacterAnim::Idle, []),
         Some((106.0, 83.0))
     );
 }
@@ -569,7 +571,7 @@ fn body_extent_bounds_disjoint_parts() {
         ],
     );
     assert_eq!(
-        m.body_pixel_extent(character::CharacterAnim::Idle),
+        m.body_pixel_extent_in(character::CharacterAnim::Idle, []),
         Some((128.0, 50.0))
     );
 }
@@ -585,7 +587,7 @@ fn body_extent_rejects_degenerate_box() {
         }),
         vec![],
     );
-    assert_eq!(m.body_pixel_extent(character::CharacterAnim::Idle), None);
+    assert_eq!(m.body_pixel_extent_in(character::CharacterAnim::Idle, []), None);
 }
 
 /// A file root that names several records does not resolve to the first one.

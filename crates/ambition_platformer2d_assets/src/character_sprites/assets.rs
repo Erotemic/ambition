@@ -913,8 +913,7 @@ mod sprite_body_collision_tests {
         let target = entry.manifest_target().unwrap();
         let spec = sheet_for_character_id_in(&sprite_content, &Default::default(), &catalog, cid).unwrap();
         let record = sheets::record_for_sheet_key(&sprite_content, target).unwrap();
-        let metrics = record.body_metrics.as_ref().unwrap();
-        let (body_w, body_h) = metrics
+        let (body_w, body_h) = record
             .body_pixel_extent(ambition_sprite_sheet::character::CharacterAnim::Idle)
             .unwrap();
         let frame_w = record.frame_width.max(1) as f32;

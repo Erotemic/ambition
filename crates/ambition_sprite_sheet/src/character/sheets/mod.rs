@@ -172,7 +172,7 @@ impl CharacterSheetSpec {
     /// from its art, not authored.
     pub fn authored_body_box(&self, anim: CharacterAnim) -> Option<crate::PixelRect> {
         let metrics = self.record.body_metrics.as_ref()?;
-        metrics.authored_body.then(|| metrics.pose_body_bbox(anim)).flatten()
+        metrics.authored_body.then(|| self.record.pose_body_bbox(anim)).flatten()
     }
 
     /// The pose's body, frame and offset in world units.
@@ -766,8 +766,7 @@ pub fn posed_body_geometry(content: &crate::SpriteContent,
 }
 
 fn posed_body_geometry_of(record: &SheetRecord, anim: CharacterAnim, world_per_pixel: f32) -> Option<PosedBodyGeometry> {
-    let metrics = record.body_metrics.as_ref()?;
-    let bbox = metrics.pose_body_bbox(anim)?;
+    let bbox = record.pose_body_bbox(anim)?;
     let frame_w = record.frame_width.max(1) as f32;
     let frame_h = record.frame_height.max(1) as f32;
     let (cx, cy) = bbox.center();

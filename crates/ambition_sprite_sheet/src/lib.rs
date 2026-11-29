@@ -195,6 +195,19 @@ pub struct ColumnTile {
 }
 
 impl SheetRecord {
+    /// The body rectangle for the pose `anim`, in frame pixels: the box of the
+    /// row that draws it, read in this sheet's row order
+    /// ([`BodyMetrics::pose_body_bbox_in`]). `None` with no body metrics.
+    pub fn pose_body_bbox(&self, anim: character::CharacterAnim) -> Option<PixelRect> {
+        self.body_metrics.as_ref()?.pose_body_bbox_in(anim, self.rows.iter().map(|row| row.animation.as_str()))
+    }
+
+    /// How big the character is in its frame for the pose `anim`
+    /// ([`BodyMetrics::body_pixel_extent_in`], in this sheet's row order).
+    pub fn body_pixel_extent(&self, anim: character::CharacterAnim) -> Option<(f32, f32)> {
+        self.body_metrics.as_ref()?.body_pixel_extent_in(anim, self.rows.iter().map(|row| row.animation.as_str()))
+    }
+
     /// Seconds the row named `animation` plays once, or `None` when the sheet
     /// does not draw it.
     pub fn row_seconds(&self, animation: &str) -> Option<f32> {
@@ -312,24 +325,37 @@ pub struct BodyMetrics {
 #[derive(Debug, Clone, Default)]
 struct BodyAnimations {
     rows: std::collections::BTreeMap<String, AnimationMetrics>,
-    pose_boxes: Box<[Option<PixelRect>]>,
+    /// Each pose's box, prepared once in the order of the sheet's rows
+    /// ([`BodyMetrics::pose_body_bbox_in`]).
+    pose_boxes: std::sync::OnceLock<Box<[Option<PixelRect>]>>,
 }
 
 impl<'de> Deserialize<'de> for BodyAnimations {
     fn deserialize<D: serde::Deserializer<'de>>(deserializer: D) -> Result<Self, D::Error> {
         let rows = std::collections::BTreeMap::<String, AnimationMetrics>::deserialize(deserializer)?;
-        let mut pose_boxes = Vec::new();
-        for (name, row) in &rows {
-            let Some(pose) = character::CharacterAnim::from_name(name) else { continue };
-            let Some(bbox) = row.hurtbox.as_ref().and_then(|hurtbox| hurtbox.bbox) else { continue };
-            let slot = pose as usize;
-            if slot >= pose_boxes.len() {
-                pose_boxes.resize(slot + 1, None);
+        Ok(Self { rows, pose_boxes: Default::default() })
+    }
+}
+
+impl BodyAnimations {
+    /// The box of each pose: of the rows that name it, in `order`, the first
+    /// with a hurtbox box.
+    fn pose_boxes<'a>(&self, order: impl IntoIterator<Item = &'a str>) -> &[Option<PixelRect>] {
+        self.pose_boxes.get_or_init(|| {
+            let mut pose_boxes = Vec::new();
+            for name in order {
+                let Some(pose) = character::CharacterAnim::from_name(name) else { continue };
+                let Some(bbox) = self.rows.get(name).and_then(|row| row.hurtbox.as_ref()).and_then(|hurtbox| hurtbox.bbox) else {
+                    continue;
+                };
+                let slot = pose as usize;
+                if slot >= pose_boxes.len() {
+                    pose_boxes.resize(slot + 1, None);
+                }
+                pose_boxes[slot].get_or_insert(bbox);
             }
-            // Use the first row, in name order, that gives the pose a box.
-            pose_boxes[slot].get_or_insert(bbox);
-        }
-        Ok(Self { rows, pose_boxes: pose_boxes.into_boxed_slice() })
+            pose_boxes.into_boxed_slice()
+        })
     }
 }
 
@@ -435,10 +461,20 @@ impl BodyMetrics {
     /// collision rectangle. If the sheet publishes a hurtbox for `anim`, return
     /// it; else fall back to [`Self::body_pixel_bbox`].
     ///
-    /// The first row name with a box determines the box for a shared pose.
-    pub fn pose_body_bbox(&self, anim: character::CharacterAnim) -> Option<PixelRect> {
+    /// `order` is the sheet's row names in record order, the order the sheet
+    /// draws a pose by (`anim_rows`: the first row that names it). Of a
+    /// shared pose's rows (`slash` and `jab`), the first in that order with a
+    /// box gives the box, so a pose's body comes from the row that draws it
+    /// when that row has one. The table is prepared on the first call, so
+    /// every call must pass the same order: read it through
+    /// [`SheetRecord::pose_body_bbox`].
+    pub(crate) fn pose_body_bbox_in<'a>(
+        &self,
+        anim: character::CharacterAnim,
+        order: impl IntoIterator<Item = &'a str>,
+    ) -> Option<PixelRect> {
         self.animations
-            .pose_boxes
+            .pose_boxes(order)
             .get(anim as usize)
             .copied()
             .flatten()
@@ -451,8 +487,12 @@ impl BodyMetrics {
     ///
     /// A disjoint-piece character (a boss with a head, a torso and two hands)
     /// publishes `body_pixel_parts` and its extent is their union; everything
-    /// else is [`Self::pose_body_bbox`].
-    pub fn body_pixel_extent(&self, anim: character::CharacterAnim) -> Option<(f32, f32)> {
+    /// else is [`Self::pose_body_bbox_in`].
+    pub(crate) fn body_pixel_extent_in<'a>(
+        &self,
+        anim: character::CharacterAnim,
+        order: impl IntoIterator<Item = &'a str>,
+    ) -> Option<(f32, f32)> {
         if !self.body_pixel_parts.is_empty() {
             let mut min = (f32::MAX, f32::MAX);
             let mut max = (f32::MIN, f32::MIN);
@@ -466,7 +506,7 @@ impl BodyMetrics {
             let extent = (max.0 - min.0, max.1 - min.1);
             return (extent.0 > 0.0 && extent.1 > 0.0).then_some(extent);
         }
-        self.pose_body_bbox(anim)
+        self.pose_body_bbox_in(anim, order)
             .map(|bbox| (bbox.w as f32, bbox.h as f32))
     }
 }

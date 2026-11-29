@@ -593,8 +593,9 @@ association once. (First slice 2026-11-28: a boss sheet row names its
 published row, and the drawn record row is bound once by name; six bosses
 name every row, and a record that breaks a named relation is refused. The
 same day the other thirteen name theirs, read from their published
-records (Barrow King's republished first). The session binding, retiming
-and the alias law remain.) Preserve the native cursor, hurt-part sample, death
+records (Barrow King's republished first). The alias law landed the same
+day: a pose's body box is read in the sheet's row order, as the sheet draws
+it. The session binding and retiming remain.) Preserve the native cursor, hurt-part sample, death
 timing and visual projection under equal-capacity row reordering; keep
 explicit retiming, independent rig/move sources and dense runtime handles.
 The duplicate fact collectors are removed (one EventMailbox scan for all native

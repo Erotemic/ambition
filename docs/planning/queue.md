@@ -2203,8 +2203,15 @@ keeps level throws (`lift_side`, no `lift_speed`; a rise still outranks), and
   flies each body by its own model (`BrainSnapshot::motion_model` →
   `BodyKit::model`); before that it flew Sanic as an axis body. Re-run on
   the same seeds: Sanic loses 2 stocks, not 4. One of the two is an aerial
-  `blue_streak` whose release point is still over the stage at 860 px/s;
-  check whether the lens or the press path let it through.
+  `blue_streak` from x=441 heading left. Probed: the throw check asked, and
+  the lens answered *regained via `spring_launch`* from the release point
+  (x=122, 860 px/s), which is plausible. The loss is EXECUTION: flying off
+  at 835 px/s the body stayed Advantage/Neutral/Disadvantage until x=38, and
+  then the brain endorsed `spring_launch` on four decisions (t1560–t1575)
+  and no move started. Find why the endorsed press never landed (reaction
+  delay vs decision interval, APM, the press resolver) before anything else.
+  ⚠ A peer's uncommitted actor-control edits changed that timeline in the
+  shared tree, so re-trace after they land.
 - **Autolink drop (1 of 4, and run 1's t874).** `polygon_rising_edge`
   catches him for two of four pulses and drops him with the pulse's
   velocity (carry plus up to 900 px/s correction): about 1000 px/s, out the

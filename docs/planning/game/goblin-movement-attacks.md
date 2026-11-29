@@ -56,6 +56,6 @@ new tests). New candidate frames plus revised forward-air and landing-lag
 frames were reviewed across all six jobs. Part recording and packing were
 exercised for the raider, spear and brute candidate rows. The generated volumes
 are still aggregate convex sweeps, not continuously updated runtime volumes.
-Full asset publication, Rust compilation and gameplay integration are not
-verified. The test environment uses an import-only `resvg_py` stub that
-rejects SVG rendering; the reviewed procedural goblin art does not use SVG.
+The raider, spearman, and brute bundles passed the quality checks. The
+workshop raid test passed. A combat test records a hit from the moor
+spearman while Scout gives no input.

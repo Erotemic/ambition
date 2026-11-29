@@ -2147,6 +2147,21 @@ The report's `recovery` count (2–5–5 per run) shows he does start way-home
 moves in other states; what is missing is a recovery after his own
 momentum leaves the stage.
 
+**Cause found and fixed (2026-11-29): the movement kernel, not the brain.**
+Sanic rides `MotionModel::SurfaceMomentum`, whose step set `on_ground` and
+never ran the landing-class refresh the axis model runs. So a spent
+`spring_launch` stayed spent through every landing (charges 0 at grounded
+t655, t740, t830 in run 0) until a hit or a respawn. `lifting_candidates`
+then offered no route, and the lens answered `no-route-found` honestly.
+The crawler model had the same gap; both now refresh when supported
+(`kernel.rs::refresh_on_support`). Re-run, 3 × 60 s: `recovery` 13–16–17,
+run 0 has no KO. **Still open:** run 1 loses Sanic at t874 out the TOP at
+4% and at t2882 at 55%, and run 2 at t1642 off the right at 35%. Trace those
+before touching brain scoring. Rollouts are off at every rung
+(`fighter_brain_ladder.ron`), so the rollout's movement veto never runs, and a
+grounded Jump/ShortHop carries a run with no ledge check (`walks_off` prices
+Approach/Dash/Retreat/Dodge only).
+
 **Remaining roads, remeasure before implementing:**
 
 1. Projectile launch value: a ranged move has `launch: 0` although its hit

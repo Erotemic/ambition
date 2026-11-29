@@ -488,6 +488,7 @@ fn step_world_motion(
             );
             let mut result = step_surface_momentum(momentum, clusters, ctx, facing_intent);
             result.events.ground_contact = baseline.transition_to(clusters.ground.on_ground);
+            refresh_on_support(clusters, ctx);
             result
         }
         MotionModel::AdhesiveCrawler(crawler) => {
@@ -498,6 +499,7 @@ fn step_world_motion(
             );
             let mut result = step_adhesive_crawler(crawler, clusters, ctx, facing_intent);
             result.events.ground_contact = baseline.transition_to(clusters.ground.on_ground);
+            refresh_on_support(clusters, ctx);
             result
         }
     };
@@ -721,6 +723,28 @@ fn accept_external_launch(
     // ⛔ NEITHER OF THE OTHER TWO MODELS HAS A FLOOR GAME, so neither can start
     // a tumble, so neither has a launch worth banking past a constraint.
     false
+}
+
+/// The landing-class refresh for the two models whose own step has none.
+///
+/// The axis model refreshes in its integration step; these two only set
+/// `on_ground`, so a recovery spent by a momentum rider or a crawler came
+/// back only on a hit or a respawn, and a Smash fighter on the momentum model
+/// fought every stock after its first up-B with no way home. Their policies
+/// author no air jumps (`recovery::authored_air_jumps` says the same), so the
+/// base count is zero.
+fn refresh_on_support(clusters: &mut BodyClustersMut<'_>, ctx: &MotionStepContext<'_>) {
+    if !clusters.ground.on_ground {
+        return;
+    }
+    crate::body_clusters::refresh_movement_resources_clusters(
+        clusters.abilities,
+        &mut *clusters.dash,
+        &mut *clusters.jump,
+        &mut *clusters.dodge,
+        0,
+        super::recovery_refresh(ctx.recovery_commitment_outstanding),
+    );
 }
 
 fn step_surface_momentum(

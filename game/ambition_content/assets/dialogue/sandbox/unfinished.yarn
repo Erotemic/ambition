@@ -39,6 +39,39 @@ title: unfinished_painter
     Subclause: Clause sends me the drawings. Subclause 4(b) tells me where to put them. If you've got a drawing dated later than mine, may I have a copy?
 -> ‹go›
 ===
+title: unfinished_geppetto_planner
+---
+<<present_speaker "npc_unfinished_geppetto_planner">>
+Geppetto: The door is in the next revision.
+-> What are you planning?
+    Geppetto: The Boss asked for a world. I am trying to establish what counts as done.
+-> Who builds it?
+    Geppetto: The Builder. I send him a new plan every time he finishes the old one.
+-> ‹go›
+===
+
+title: unfinished_geppetto_builder
+---
+<<present_speaker "npc_unfinished_geppetto_builder">>
+Geppetto: The plan says this fits.
+-> What are you building?
+    Geppetto: A bracket for the next piece of ground. The last one was built to a different scale.
+-> Do you work for Geppetto?
+    Geppetto: I am Geppetto. The one who gets the work done.
+-> ‹go›
+===
+
+title: unfinished_geppetto_tester
+---
+<<present_speaker "npc_unfinished_geppetto_tester">>
+Geppetto: The result depends on where you stand.
+-> What are you testing?
+    Geppetto: Gravity. It works. I would like some ground to test the other direction.
+-> What happens when a test fails?
+    Geppetto: I send the result to the Planner. The Planner asks the Builder. The Builder asks me to test it again.
+-> ‹go›
+===
+
 title: unfinished_placeholder
 ---
 <<present_speaker "npc_unfinished_placeholder">>

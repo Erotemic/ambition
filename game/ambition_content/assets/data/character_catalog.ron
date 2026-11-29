@@ -17754,6 +17754,57 @@
             ),
             hall_dialogue_id: Some("hall_npc_unfinished_subclause_painter"),
         ),
+        "npc_unfinished_geppetto_planner": (
+            display_name: "Geppetto (Planner)",
+            // A small instance of Geppetto. Plans the site and carries a folded blueprint.
+            manifest: "sprites/unfinished_geppetto_planner_spritesheet.ron",
+            tier: MainHall,
+            body_kind: Standard,
+            standing_height: Some(40.0),
+            composition: None,
+            default_brain: "stand_still",
+            default_action_set: "peaceful",
+            tags: ["townsfolk", "unfinished", "agent", "peaceful"],
+            barks: (
+                idle: ["The plan is nearly ready."],
+                hall: ["I have divided the work into three tasks. Two of them are making the plan."],
+            ),
+            hall_dialogue_id: Some("hall_npc_unfinished_geppetto_planner"),
+        ),
+        "npc_unfinished_geppetto_builder": (
+            display_name: "Geppetto (Builder)",
+            // A small instance of Geppetto. Fits components with a hammer and steel bracket.
+            manifest: "sprites/unfinished_geppetto_builder_spritesheet.ron",
+            tier: MainHall,
+            body_kind: Standard,
+            standing_height: Some(40.0),
+            composition: None,
+            default_brain: "stand_still",
+            default_action_set: "peaceful",
+            tags: ["townsfolk", "unfinished", "agent", "peaceful"],
+            barks: (
+                idle: ["Hold that thought."],
+                hall: ["I have built everything in the plan except the parts marked TBD."],
+            ),
+            hall_dialogue_id: Some("hall_npc_unfinished_geppetto_builder"),
+        ),
+        "npc_unfinished_geppetto_tester": (
+            display_name: "Geppetto (Tester)",
+            // A small instance of Geppetto. Checks world properties with a wired diagnostic meter.
+            manifest: "sprites/unfinished_geppetto_tester_spritesheet.ron",
+            tier: MainHall,
+            body_kind: Standard,
+            standing_height: Some(40.0),
+            composition: None,
+            default_brain: "stand_still",
+            default_action_set: "peaceful",
+            tags: ["townsfolk", "unfinished", "agent", "peaceful"],
+            barks: (
+                idle: ["Test in progress."],
+                hall: ["The gravity test passed. The ground test is still pending."],
+            ),
+            hall_dialogue_id: Some("hall_npc_unfinished_geppetto_tester"),
+        ),
         "npc_unfinished_placeholder": (
             display_name: "Placeholder",
             // A person in plain grey, standing in for someone not designed yet.

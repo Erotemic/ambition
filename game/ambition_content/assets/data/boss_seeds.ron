@@ -178,6 +178,7 @@
             "fluxions_pair", // …and its reflection, together
             "orbit",         // GNU-ton's fists orbit him for 4.5s: slip between them
             "sl_mandate", // the Supreme Leader: the orb's beam swept from high in front of him to the floor at his feet; behind him is safe
+            "boss_stage_pyro", // the Boss's encore: four jets pulse up from the side risers; the centre stays clear for the climb
         ],
         recipes: [
             (

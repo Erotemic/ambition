@@ -111,12 +111,32 @@ fn move_key(profile: &BossAttackProfile) -> &str {
 
 /// Walk one phase's authored step list into beats.
 ///
-/// A `Select` arm's steps are beats the fight can play, so they are walked as
-/// their own sequence (arms are alternatives, not a continuation). A `Stance`
+/// A `Select` arm's steps are beats the fight can play, so each arm is walked
+/// as a sequence (arms are alternatives, not a continuation). A `Stance`
 /// marker is a jump; its body is walked by the caller from `pattern.stances`.
 fn beats_in(steps: &[BossPatternStep], phase: BossEncounterPhase, out: &mut Vec<Beat>) {
+    let unrecovered = beats_of(steps, phase, out);
+    // A phase's timeline loops, so a strike that ends the list is followed by
+    // whatever begins it. If that is a `Rest`, the player has a punish window.
+    // Without this, every phase whose last beat is a strike would read as
+    // unpunishable.
+    for i in unrecovered {
+        for step in steps {
+            match step {
+                BossPatternStep::Rest { duration } => out[i].recovery_s += *duration,
+                _ => break,
+            }
+        }
+    }
+}
+
+/// Walk `steps` into beats, and return the strikes no `Rest` followed inside
+/// them: their punish window is whatever comes after the list. A strike that
+/// ends a `Select` arm is followed by what follows the `Select`, not by its
+/// own arm's first step.
+fn beats_of(steps: &[BossPatternStep], phase: BossEncounterPhase, out: &mut Vec<Beat>) -> Vec<usize> {
     let mut pending_telegraph: Option<(String, f32, Option<TelegraphSpec>)> = None;
-    let mut awaiting_recovery: Option<usize> = None;
+    let mut awaiting_recovery: Vec<usize> = Vec::new();
 
     for step in steps {
         match step {
@@ -127,7 +147,7 @@ fn beats_in(steps: &[BossPatternStep], phase: BossEncounterPhase, out: &mut Vec<
             } => {
                 // A telegraph ends the previous strike's punish window: whatever
                 // Rest we had (possibly none) is what the player got.
-                awaiting_recovery = None;
+                awaiting_recovery.clear();
                 pending_telegraph = Some((
                     move_key(profile).to_string(),
                     *duration,
@@ -150,40 +170,28 @@ fn beats_in(steps: &[BossPatternStep], phase: BossEncounterPhase, out: &mut Vec<
                     recovery_s: 0.0,
                     telegraph,
                 });
-                awaiting_recovery = Some(out.len() - 1);
+                awaiting_recovery = vec![out.len() - 1];
             }
             BossPatternStep::Rest { duration } => {
-                if let Some(i) = awaiting_recovery.take() {
+                for i in awaiting_recovery.drain(..) {
                     out[i].recovery_s += *duration;
                 }
                 pending_telegraph = None;
             }
             BossPatternStep::Select { table } => {
-                awaiting_recovery = None;
                 pending_telegraph = None;
+                awaiting_recovery.clear();
                 for arm in table {
-                    beats_in(&arm.steps, phase, out);
+                    awaiting_recovery.extend(beats_of(&arm.steps, phase, out));
                 }
             }
             BossPatternStep::Stance { .. } => {
-                awaiting_recovery = None;
+                awaiting_recovery.clear();
                 pending_telegraph = None;
             }
         }
     }
-
-    // A phase's timeline loops, so a strike that ends the list is followed by
-    // whatever begins it. If that is a `Rest`, the player has a punish window.
-    // Without this, every phase whose last beat is a strike would read as
-    // unpunishable.
-    if let Some(i) = awaiting_recovery {
-        for step in steps {
-            match step {
-                BossPatternStep::Rest { duration } => out[i].recovery_s += *duration,
-                _ => break,
-            }
-        }
-    }
+    awaiting_recovery
 }
 
 /// Every beat a fight can play, across every phase, plus every stance body.

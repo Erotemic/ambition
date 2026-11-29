@@ -1200,6 +1200,13 @@ Stack is its own agent (Q175), and an empty resolve bar leads to a final
 noncombat interaction in which he chooses to retire, not a kill-equivalent
 end (Q176).
 
+**Readability finding (2026-11-29, BD5):** the stage jets
+(`boss_stage_pyro`) telegraph with `mic_encore`, the pose of the encore that
+calls Clause and Wren, and neither authors a cue. Nothing on screen tells the
+two apart (`boss_fight_validator`, pinned at 4 errors). Fix it with a pose or
+cue of the jets' own when the fight is next drawn; the rule is diagnostic, so
+nothing is blocked.
+
 **Next action (Q176):** read the green room's scene against the ruling and,
 where the end still plays as a defeat, make the empty bar lead into a
 noncombat interaction he ends by retiring. Acceptance: a headless run that
@@ -1399,6 +1406,26 @@ print-only diagnostics whose questions are asserted elsewhere were deleted.
 No assertion was lost, and seven hosted boots are saved per run. Use
 current `AGENTS.md` verification policy: no test-count/source-count floors or
 new meta-test machinery as a proxy for behavior.
+
+**Boss seed and fairness reds (found 2026-11-29, inherited; fixed
+2026-11-29):** three `content_it` tests. The pin had not moved since
+2026-10-17.
+- `boss_seeds::every_shipped_boss_attack_key_belongs_to_exactly_one_seed` and
+  `boss_fight_validator::the_validator_can_judge_every_move_the_roster_plays`:
+  the bossofthegame's stage jets (`boss_stage_pyro`, 2026-11-17) were in no
+  seed. They are now `zone_denial`: four columns deny fixed floor spots, like
+  `hazard_column`. Their 1.4 s telegraph and 1.1 s strike lie inside that
+  seed's bands.
+- `boss_fight_validator::the_shipped_roster_against_section_threes_rules`
+  read 6 errors against a pin of 3.
+  - Two were the validator's own. It walked each `Select` arm as its own
+    loop, so a strike that ends an arm was credited none of the `Rest`
+    after the `Select`, or of the phase's leading `Rest`. GNU2's phase 1
+    (`Rest 1.6`, then buck or stomp) read as 0-tick punish windows. The
+    fold now hands an arm's unrecovered strikes to its caller.
+  - One is real: the stage jets share the `mic_encore` tell with the call of
+    Clause and Wren. The pin is 4 errors and 5 warnings, and the finding is
+    in [FINAL-BOSS](#final-boss--the-bossofthegame-on-the-shoulders-of-a-giant).
 
 **Ridge vine red (found 2026-11-27, inherited; fixed 2026-11-27):**
 `the_tar_pits::a_vine_climbs_from_the_ridge_road_to_the_canopy`. The ridge

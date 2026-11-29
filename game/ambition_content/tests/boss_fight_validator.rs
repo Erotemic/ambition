@@ -145,6 +145,12 @@ fn the_shipped_roster_against_section_threes_rules() {
 /// His conducted fight (2026-10-17, "the leash") took them back (4/6 → 3/5):
 /// a pose and a cue for every move, each its own, and a Rest after every
 /// Strike.
+/// The bossofthegame's stage jets (2026-11-17, `boss_stage_pyro`) add one error
+/// (3/5 → 4/5): their tell is `mic_encore`, the pose of the encore that calls
+/// Clause and Wren, so the two read the same. That is a finding for the fight,
+/// recorded in the queue. (The jets went uncatalogued until 2026-11-29, and
+/// two GNU2 strikes read as unpunishable until the validator credited a
+/// `Select` arm's last strike with the Rest after the `Select`.)
 ///
 /// The eighth warning: the smirking behemoth never demands a `WalkOut`. Its kit is a beam,
 /// a sweep, a slam and a nova — every one answered by jumping or dashing. A player
@@ -152,5 +158,5 @@ fn the_shipped_roster_against_section_threes_rules() {
 ///
 /// Rule 1 (telegraph proportionality) fires nowhere, which corrects BD4 §7's
 /// (`sweep`, `dash_through`), whose floor is 20 ticks, not a heavy's 30.
-const EXPECTED_ERRORS: usize = 3;
+const EXPECTED_ERRORS: usize = 4;
 const EXPECTED_WARNINGS: usize = 5;

@@ -1075,11 +1075,16 @@ two apart (`boss_fight_validator`, pinned at 4 errors). Fix it with a pose or
 cue of the jets' own when the fight is next drawn; the rule is diagnostic, so
 nothing is blocked.
 
-**Next action (Q176):** read the green room's scene against the ruling and,
-where the end still plays as a defeat, make the empty bar lead into a
-noncombat interaction he ends by retiring. Acceptance: a headless run that
-empties the bar reaches that interaction, with no death beat or kill
-flag on the Boss.
+**Q176, read against the scenes (2026-11-29):** the empty bar already
+leads to a noncombat end. The encounter's `retreat_scene` leaves him alive at
+1 HP, `boss_leaves_the_stage` has him say "That was a good one" and take
+five, and the green room's `boss_early_access` keeps him in office, as the
+Early Early Access ruling says (`final-boss.md`). The one beat that still
+played as a defeat, his `death` row as the scene opened, is now his `hit`
+row: the last blow staggers him and does not fell him. Witness:
+`the_stage_defeat_leaves_the_boss_alive_and_the_game_open` (alive
+throughout, no `bossofthegame_retired` flag). His retirement itself waits
+for the story content past Early Early Access.
 
 **Built 2026-11-12:** the dimension (`world.boss_ldtk`, map
 `generators/boss_stage/make_specs.py`): `boss_lobby` with the ring

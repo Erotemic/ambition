@@ -48,7 +48,10 @@
         id: "boss_leaves_the_stage",
         roles: [("boss", Placement("boss_stage.bossofthegame"))],
         beats: [
-            Command(line: "actor.pose @boss death hold"),
+            // His resolve is spent, and he is not: the last blow staggers him
+            // (`hit`), it does not fell him (`death`). The end is his to call
+            // (Q176).
+            Command(line: "actor.pose @boss hit hold"),
             CameraTrack(roles: ["boss"], seconds: 0.18),
             Command(line: "actor.push @boss 1100 70"),
             Wait(seconds: 1.0),

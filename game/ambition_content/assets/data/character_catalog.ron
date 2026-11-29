@@ -34,6 +34,27 @@
     // `run_speed`), never px/s — §4.7's brain→body seam. A policy that authored
     // absolute speeds could not be shared by a mite and a giant.
     autonomous_profiles: {
+        "centaur_defender": (
+            template: Skirmisher,
+            aggro_radius: 480.0,
+            attack_range: 280.0,
+            patrol_effort: 0.30,
+            chase_effort: 0.75,
+            shares_sightings: false,
+            tactics: (notice_s: 0.42),
+            ranged_volley: Some((windup_s: 0.60, firing_s: 0.18, recovery_s: 0.90)),
+        ),
+        "minotaur_defender": (
+            template: MeleeBrute,
+            aggro_radius: 340.0,
+            attack_range: 62.0,
+            patrol_effort: 0.32,
+            chase_effort: 0.86,
+            attack_cooldown_s: 0.85,
+            retreat_after_swing_s: 0.30,
+            shares_sightings: false,
+            tactics: (notice_s: 0.48, waits_its_turn: true),
+        ),
         // Gnomes can use this profile when provoked or placed as foes.
         "gnome_defender": (
             template: MeleeBrute,
@@ -385,6 +406,23 @@
     },
 
     action_set_presets: {
+        "centaur_bow": (
+            move_style: Walk,
+            melee: Some(Swipe(windup_s: 0.60, active_s: 0.10, recover_s: 0.40, damage: 1, reach_px: 42.0)),
+            ranged: Some(Weapon((
+                style: Arrow,
+                speed: 520.0,
+                damage: 2,
+                visual: Some("arrow"),
+                discharge: Some((muzzle: Offset(x: 0.50, y: -0.22), recoil: 0.0)),
+                refire_s: 0.90,
+                max_live: Some(2),
+            ))),
+        ),
+        "minotaur_charge": (
+            move_style: WalkHeavy,
+            melee: Some(Lunge(windup_s: 0.72, active_s: 0.24, recover_s: 0.84, damage: 3, reach_px: 62.0, step_px: 0.0, rush_px: 112.0)),
+        ),
         // The protagonist's own kit: a swipe, the Hadouken's bolt and a bubble
         // shield. How the bolt fires is the row's `ranged_execution`.
         "player_robot": (
@@ -1836,6 +1874,80 @@
     },
 
     characters: {
+        "centaur": (
+            sprite_tuning: Some((collision_scale: 1.0, frame_sample_inset: 1)),
+            display_name: "Woodland Centaur",
+            manifest: "sprites/centaur_spritesheet.ron",
+            tier: MainHall,
+            body_kind: Standard,
+            standing_height: Some(84.0),
+            composition: None,
+            default_brain: "patrol_peaceful",
+            default_action_set: "centaur_bow",
+            ranged_vfx: Some("arrow"),
+            locomotion: Some((run_speed: 180.0, move_style: Walk)),
+            abilities: Some([Walk, Attack]),
+            provoked_profile: Some("centaur_defender"),
+            max_health: Some(7),
+            tags: ["fantasy", "centaur", "woodland", "archer", "npc"],
+            cast: (importance: Background, roles: {"encounter": ["npc"]}),
+            barks: (idle: ["The trail is clear."], on_hit: ["Ow!"], provoked: ["Back away."], hall: ["I can carry my own pack, thanks."]),
+        ),
+        "centaur_ranger": (
+            sprite_tuning: Some((collision_scale: 1.0, frame_sample_inset: 1)),
+            display_name: "Trail Centaur",
+            manifest: "sprites/centaur_ranger_spritesheet.ron",
+            tier: MainHall,
+            body_kind: Standard,
+            standing_height: Some(84.0),
+            composition: None,
+            default_brain: "patrol_peaceful",
+            default_action_set: "centaur_bow",
+            ranged_vfx: Some("arrow"),
+            locomotion: Some((run_speed: 180.0, move_style: Walk)),
+            abilities: Some([Walk, Attack]),
+            provoked_profile: Some("centaur_defender"),
+            max_health: Some(7),
+            tags: ["fantasy", "centaur", "woodland", "archer", "npc"],
+            cast: (importance: Background, roles: {"encounter": ["npc"]}),
+            barks: (idle: ["The trail is clear."], on_hit: ["Ow!"], provoked: ["Back away."], hall: ["I can carry my own pack, thanks."]),
+        ),
+        "minotaur": (
+            sprite_tuning: Some((collision_scale: 1.0, frame_sample_inset: 1)),
+            display_name: "Minotaur",
+            manifest: "sprites/minotaur_spritesheet.ron",
+            tier: MainHall,
+            body_kind: Standard,
+            standing_height: Some(88.0),
+            composition: None,
+            default_brain: "patrol_peaceful",
+            default_action_set: "minotaur_charge",
+            locomotion: Some((run_speed: 132.0, move_style: WalkHeavy)),
+            abilities: Some([Walk, Attack]),
+            provoked_profile: Some("minotaur_defender"),
+            max_health: Some(10),
+            tags: ["fantasy", "minotaur", "bovine", "npc"],
+            cast: (importance: Background, roles: {"encounter": ["npc"]}),
+            barks: (idle: ["Mind the horns."], on_hit: ["Ow!"], provoked: ["Back away."], hall: ["The door is wide enough. I checked."]),
+        ),
+        "minotaur_ash": (
+            sprite_tuning: Some((collision_scale: 1.0, frame_sample_inset: 1)),
+            display_name: "Ash Minotaur",
+            manifest: "sprites/minotaur_ash_spritesheet.ron",
+            tier: MainHall,
+            body_kind: Standard,
+            standing_height: Some(88.0),
+            composition: None,
+            default_brain: "patrol_peaceful",
+            default_action_set: "minotaur_charge",
+            locomotion: Some((run_speed: 132.0, move_style: WalkHeavy)),
+            abilities: Some([Walk, Attack]),
+            provoked_profile: Some("minotaur_defender"),
+            max_health: Some(10),
+            tags: ["fantasy", "minotaur", "bovine", "npc"],
+            cast: (importance: Background, roles: {"encounter": ["npc"]}),
+            barks: (idle: ["Mind the horns."], on_hit: ["Ow!"], provoked: ["Back away."], hall: ["The door is wide enough. I checked."]),
+        ),
         // ===== Base characters (player, robot, goblin, sandbag). The
         // player slot is special-cased by the runtime (Brain::Player);
         // its catalog entry exists only to keep the sprite registry
@@ -17582,6 +17694,7 @@
         "faerie": (
             sprite_tuning: Some((collision_scale: 1.0, frame_sample_inset: 1)),
             display_name: "Faerie",
+            hall_dialogue_id: Some("fantasy_woodland_faerie"),
             manifest: "sprites/faerie_spritesheet.ron",
             tier: MainHall,
             body_kind: Floating,
@@ -17607,6 +17720,7 @@
         "faerie_trail": (
             sprite_tuning: Some((collision_scale: 1.0, frame_sample_inset: 1)),
             display_name: "Trail Faerie",
+            hall_dialogue_id: Some("fantasy_shelter_faerie"),
             manifest: "sprites/faerie_trail_spritesheet.ron",
             tier: MainHall,
             body_kind: Floating,
@@ -17632,6 +17746,7 @@
         "faerie_neutral": (
             sprite_tuning: Some((collision_scale: 1.0, frame_sample_inset: 1)),
             display_name: "Neutral Faerie",
+            hall_dialogue_id: Some("fantasy_stream_faerie"),
             manifest: "sprites/faerie_neutral_spritesheet.ron",
             tier: MainHall,
             body_kind: Floating,
@@ -17654,6 +17769,7 @@
         ),
         "gnome": (
             display_name: "Gnome",
+            hall_dialogue_id: Some("fantasy_hobford_gnome"),
             manifest: "sprites/gnome_spritesheet.ron",
             tier: MainHall,
             body_kind: Standard,
@@ -17676,6 +17792,7 @@
         ),
         "gnome_tinker": (
             display_name: "Tinker Gnome",
+            hall_dialogue_id: Some("fantasy_tinker_gnome"),
             manifest: "sprites/gnome_tinker_spritesheet.ron",
             tier: MainHall,
             body_kind: Standard,
@@ -17698,6 +17815,7 @@
         ),
         "gnome_forager": (
             display_name: "Forager Gnome",
+            hall_dialogue_id: Some("fantasy_forager_gnome"),
             manifest: "sprites/gnome_forager_spritesheet.ron",
             tier: MainHall,
             body_kind: Standard,

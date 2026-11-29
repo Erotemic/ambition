@@ -533,8 +533,11 @@ on every call), and about 37 times once a call reused an instance put back
 to an image that holds the guest's built module table (28 µs). wasmi and Rhai stay the loaded roads
 ([M1 results](extension-iteration-evidence.md#m1-results-the-native-shared-library-arm-2026-11-28-release-agent-machine)).
 
-**Open:** the per-call image restore (6.4 µs for 4 pages) and the guest's
-own work; a refused call's guest side is 2.0 µs.
+**Open:** the rest of the per-call image restore and the guest's own work; a
+refused call's guest side is 2.0 µs. The restore copies back only the 4 KiB
+chunks a call changed (2026-11-29, about 1.5 µs of its 6.4 µs; a call was
+28.6–29.3 µs and is 27.4–27.7 µs in the bake-off), but it still reads every
+page to find them.
 
 **Acceptance:** raw observations and a justified deployment choice. An
 unsupported platform is reported, not simulated. **Poison:** mutate a guest

@@ -120,8 +120,12 @@ customer exists, with the same contract and hidden-state tests.
 - Every call starts from the file's starting image: that is what stops a
   guest static from carrying state across a rewind. Since 2026-11-28 the
   image is restored into a reused instance rather than built anew (below).
-- Open: the image restore (6.4 µs for 4 pages) and the sentry's own guest
-  work.
+- The image restore (6.4 µs for 4 pages) compares the memory with the image
+  in 4 KiB chunks and copies back only the chunks a call changed (2026-11-29):
+  the bake-off's reused-instance call fell from 28.6–29.3 µs to 27.4–27.7 µs
+  (three runs each). The compare still reads every page.
+- Open: the rest of the restore (a call's dirty chunks are not known without
+  reading) and the sentry's own guest work.
 
 ### M1 results: the native shared-library arm (2026-11-28, release, agent machine)
 

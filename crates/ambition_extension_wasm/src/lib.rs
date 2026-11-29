@@ -283,7 +283,14 @@ impl Held {
         if data.len() != self.image.len() {
             return false;
         }
-        data.copy_from_slice(&self.image);
+        // A call writes a few chunks (its stack top, its input and output);
+        // comparing reads the rest without writing it back.
+        const CHUNK: usize = 4096;
+        for (now, was) in data.chunks_mut(CHUNK).zip(self.image.chunks(CHUNK)) {
+            if now != was {
+                now.copy_from_slice(was);
+            }
+        }
         self.globals
             .iter()
             .all(|(global, value)| global.set(&mut self.store, value.clone()).is_ok())

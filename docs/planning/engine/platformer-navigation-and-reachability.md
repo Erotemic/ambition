@@ -444,7 +444,16 @@ Both were probes, deleted after.
     for example `keep`, `viewing_walk`, `star` and `sanic_floor`. The
     body stands on both kinds natively.
   The policy must admit both kinds by a navigation rule that does not
-  read fill, then bound the work.
+  read fill, then bound the work. The unbounded rule was measured the
+  same day and reverted: admit every still flat with nothing solid above.
+  Over the 812 room/body builds, surfaces went 6501 → 6696, rollouts
+  121040 → 135295 and steps 6.93 M → 7.39 M, and 40 builds changed.
+  `math_tower_of_hanoi` took nearly all of it: 2 → 66 surfaces, and its
+  dog build went from 43 ms to 8.0 s (debug), as the module comment
+  recorded. The next largest were the observation deck (62 → 274 ms) and
+  `evil_gallows_hill` (76 → 240 ms). The walked census still routed 20
+  of 20. A bound that keeps the stacked disk tops cheap, for example
+  demanded supports only, comes first.
 The ordinary box paths are unchanged. The errand, dog and route-over-rooms
 app tests pass (19). The two censuses are ignored measurements. Run with
 `--ignored` after the change:

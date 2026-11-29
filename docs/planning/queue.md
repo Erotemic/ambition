@@ -2131,6 +2131,22 @@ floor's end (2026-11-19), and Sanic's roll is the committed roll of Q181
 (SANIC-ROLL, 2026-11-26). Re-run rung 5 before treating it as a brain
 defect, and do not add a fixed-range or stale-view brain workaround.
 
+**Rung 5 re-run (2026-11-29):** `smash_cpu_report match-report 60 sanic
+--opponent pointed_polygon --level 5 --runs 3`, traced with
+`AMBITION_MATCH_REPORT_TRACE_TICKS=1 … --runs 1 --first-run N`. The ledge
+holds, and Sanic still loses stocks he was not knocked out of, so it is a
+brain defect now, in recovery rather than approach:
+- run 0, KO at tick 915 at 8%: `blue_streak` from x=203 hits and carries
+  him right; the move ends near x=582 at about 13 px a tick, and he drifts
+  51 ticks with no move and no way-home attempt to the blast line at
+  x≈1040;
+- run 2, KO at tick 810 at 23%: from the ground at x=432 he jumps left at
+  run speed (about 515 px/s, no move), passes the edge near tick 768 and
+  falls to the bottom blast line with no move at all.
+The report's `recovery` count (2–5–5 per run) shows he does start way-home
+moves in other states; what is missing is a recovery after his own
+momentum leaves the stage.
+
 **Remaining roads, remeasure before implementing:**
 
 1. Projectile launch value: a ranged move has `launch: 0` although its hit

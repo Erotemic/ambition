@@ -179,12 +179,21 @@ pub struct ClipCandidate {
     /// picture that outlasts its gameplay hold (a landing) is asked for over
     /// a window longer than any row, and must not then hold its last frame.
     pub yields_at_end: bool,
+    /// The pose whose transitions its rows take: the carriage blend into it
+    /// and the follow-through it sets off ([`CharacterAnim::blends_in`],
+    /// [`CharacterAnim::follow_through`]). A landing's row is the landing's
+    /// beat and a recoil's the hit's, whether the sheet draws it from a pose
+    /// or a named row. `None`: drawn sharp, as a strike is.
+    ///
+    /// [`CharacterAnim::blends_in`]: ambition_sprite_sheet::character::CharacterAnim::blends_in
+    /// [`CharacterAnim::follow_through`]: ambition_sprite_sheet::character::CharacterAnim::follow_through
+    pub beat: Option<ambition_sprite_sheet::character::CharacterAnim>,
 }
 
 impl ClipCandidate {
     fn new<'a>(rows: impl IntoIterator<Item = &'a str>) -> Option<Self> {
         let rows: Vec<String> = rows.into_iter().map(str::to_string).collect();
-        (!rows.is_empty()).then_some(Self { rows, time: None, legs: None, occurrence: None, yields_at_end: false })
+        (!rows.is_empty()).then_some(Self { rows, time: None, legs: None, occurrence: None, yields_at_end: false, beat: None })
     }
 }
 
@@ -293,6 +302,8 @@ impl ClipRequest {
     pub fn from_body_state(chain: &[&str], struck_occurrence: u32) -> Option<Self> {
         let mut request = Self::from_chain(chain)?;
         request.head_mut().occurrence = ambition_character_sprites::pictures_a_hit(chain).then_some(struck_occurrence);
+        request.head_mut().beat = ambition_character_sprites::pictures_a_recoil(chain)
+            .then_some(ambition_sprite_sheet::character::CharacterAnim::Hit);
         Some(request)
     }
 
@@ -319,6 +330,7 @@ impl ClipRequest {
         let mut request = Self::from_chain(if hard { &["land_hard", "land_recovery"] } else { &["land", "land_recovery"] })?
             .timed(ClipTime::Seconds { elapsed, looping: false });
         request.head_mut().yields_at_end = true;
+        request.head_mut().beat = Some(if hard { LandHard } else { LandRecovery });
         Some(request)
     }
 

@@ -1418,7 +1418,10 @@ pub fn sample_rigged_presentations(
         // the other way is not a change of row here (the authored row, before
         // facing), and a strike or an impact does not blend.
         let authored_row = animator.authored_slot();
-        let blends = animator.drawn_clip().is_none() && animator.current.blends_in();
+        // The policy is the beat's, whether the sheet draws it from a pose or
+        // from a named row (`CharacterAnimator::transition_beat`).
+        let beat = animator.transition_beat();
+        let blends = beat.is_some_and(|beat| beat.blends_in());
         if !blends {
             presentation.blend_left = 0.0;
         } else if presentation.last_row.is_some_and(|last| last != authored_row) && !presentation.last_draws.is_empty() {
@@ -1430,11 +1433,10 @@ pub fn sample_rigged_presentations(
         // landing, a brake, a blow), carried on through the carriage poses
         // after it, and dropped at once by a strike or any clip.
         let row_changed = presentation.last_row.is_some_and(|last| last != authored_row);
-        let carriage = animator.drawn_clip().is_none()
-            && (animator.current.blends_in() || animator.current.follow_through().is_some());
+        let carriage = beat.is_some_and(|beat| beat.blends_in() || beat.follow_through().is_some());
         if !carriage {
             presentation.swing = None;
-        } else if let Some(follow) = animator.current.follow_through().filter(|_| row_changed) {
+        } else if let Some(follow) = beat.and_then(|beat| beat.follow_through()).filter(|_| row_changed) {
             presentation.swing = Some((follow, 0.0));
         }
         // The sheet faces +x; a body drawing its mirror rows faces -x.

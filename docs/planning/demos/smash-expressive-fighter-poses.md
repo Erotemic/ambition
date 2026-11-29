@@ -372,6 +372,15 @@ on a sheet with no charge row, with a missing pin above it, draws the
 move's row on the move's phase (0.4) with its walking legs; before, the
 charge erased both. Not yet observed in the running game.
 
+**Built (2026-11-29), step 4's beat:** a candidate names the pose whose
+transitions its rows take (`ClipCandidate::beat`): a landing's row takes
+`LandHard`/`LandRecovery`, a recoil's takes `Hit`, and a move's none. The
+animator carries it (`transition_beat`), and the rig's carriage blend and
+follow-through read it instead of `current` alone, so a row is not exempt
+for being named. The landing, drawn as a named row since that morning, had
+lost its follow-through; probed, it swings again (arms 14°, head 6°), and
+a named recoil now gets the `Hit` swing it never had.
+
 **Built (2026-11-29), step 6's binding:** a character sheet spec resolves
 its row names once (`row_names`), and its pose-alias fallback reads the
 spec's pose index. `clip_slot` used to build the sheet's resolver (one

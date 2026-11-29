@@ -49,6 +49,8 @@ pub struct CharacterAnimator {
     /// count of registered strikes, for a recoil), when the request names
     /// one. See [`Self::note_clip_occurrence`].
     clip_occurrence: Option<u32>,
+    /// The pose whose transitions the clip shown takes ([`Self::transition_beat`]).
+    clip_beat: Option<CharacterAnim>,
     /// When `Some`, the clip row is SLAVED to a move's normalized progress
     /// (`floor(phase * frames)`) instead of the sheet's frame clock. Set each
     /// frame by [`Self::slave_clip_to`]; cleared by any new request.
@@ -141,6 +143,7 @@ impl CharacterAnimator {
             // No move is playing on a body that has just been built.
             clip_slot: None,
             clip_occurrence: None,
+            clip_beat: None,
             clip_phase: None,
             clip_loops: false,
             mirrored: false,
@@ -486,6 +489,22 @@ impl CharacterAnimator {
             self.clip_held = false;
         }
         self.clip_occurrence = occurrence;
+    }
+
+    /// Say which pose's transitions the clip shown this frame takes, or
+    /// `None` for one drawn sharp. Call each frame, after the request.
+    pub fn note_clip_beat(&mut self, beat: Option<CharacterAnim>) {
+        self.clip_beat = beat;
+    }
+
+    /// The pose whose transitions apply to what is drawn: the pose itself, or
+    /// for a clip the beat its requester named ([`Self::note_clip_beat`]). A
+    /// named row is not exempt from the policy for being named.
+    pub fn transition_beat(&self) -> Option<CharacterAnim> {
+        match self.clip_slot {
+            None => Some(self.current),
+            Some(_) => self.clip_beat,
+        }
     }
 
     /// The authored row this animator draws, or `None` when it draws its

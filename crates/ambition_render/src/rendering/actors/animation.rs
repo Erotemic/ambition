@@ -111,6 +111,7 @@ pub(crate) fn apply_character_frame(
     // keeps its own clock, legs and occurrence.
     let owner = clip.and_then(|request| request.owner(animator.spec.row_name(animator.authored_slot())?));
     animator.note_clip_occurrence(owner.and_then(|owner| owner.occurrence));
+    animator.note_clip_beat(owner.and_then(|owner| owner.beat));
     let time = owner.and_then(|owner| owner.time);
     match time {
         Some(ambition_sim_view::ClipTime::Seconds { elapsed, looping }) => animator.slave_clip_to_seconds(elapsed, looping),

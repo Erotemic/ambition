@@ -336,10 +336,15 @@ const LAUNCH_DOWN_CLIPS: &[&str] = &["launch_down", "meteor", "launch", "tumble"
 /// recoil, or the launch a hit threw the body into. A new strike starts such
 /// a row again even when it resolves to the row already showing.
 pub fn pictures_a_hit(chain: &[&str]) -> bool {
+    pictures_a_recoil(chain) || [LAUNCH_UP_CLIPS, LAUNCH_SIDE_CLIPS, LAUNCH_DOWN_CLIPS].contains(&chain)
+}
+
+/// Whether `chain`, an answer of [`body_state_clip`], is a recoil's: the
+/// pictures the `Hit` pose's transitions belong to.
+pub fn pictures_a_recoil(chain: &[&str]) -> bool {
     [Recoil::High, Recoil::Mid, Recoil::Low, Recoil::Air]
         .iter()
         .any(|recoil| recoil.clip_chain() == chain)
-        || [LAUNCH_UP_CLIPS, LAUNCH_SIDE_CLIPS, LAUNCH_DOWN_CLIPS].contains(&chain)
 }
 
 /// The extent of a body of `size` along `dir`, for an axis-aligned `dir`.

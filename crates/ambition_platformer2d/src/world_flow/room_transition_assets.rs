@@ -1475,7 +1475,7 @@ pub(crate) fn prefetch_neighbor_room_preparation_system(
         mut character_load_states,
         frozen_cast,
         authored_sheets,
-        generation,
+        (generation, frozen_bosses),
         encounter_waves,
     ): (
         ResMut<Assets<TextureAtlasLayout>>,
@@ -1491,7 +1491,11 @@ pub(crate) fn prefetch_neighbor_room_preparation_system(
         // while the door builds from the session's frozen ones is a cache whose
         // entries can never be right — a silent, permanent miss at best, and a
         // promoted plan built from the wrong cast at worst.
-        Option<Res<crate::construction::mechanics::SessionMechanics>>,
+        (
+            Option<Res<crate::construction::mechanics::SessionMechanics>>,
+            // And the boss catalog frozen with them, for the same reason.
+            Option<Res<ambition_boss_encounter::ActiveSessionBosses>>,
+        ),
         Option<Res<EncounterWaveBook>>,
     ),
     // Grouped to stay under Bevy's SystemParam arity limit: where the players
@@ -1520,6 +1524,7 @@ pub(crate) fn prefetch_neighbor_room_preparation_system(
         crate::construction::mechanics::GenerationMechanics::for_live_session(
             generation.as_deref(),
             frozen_cast.as_deref(),
+            frozen_bosses.as_deref(),
         )
     else {
         // No prefetch this frame. The door prepares its own plan, and refuses for

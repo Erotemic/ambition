@@ -55,6 +55,8 @@ mod music;
 pub use music::{publish_boss_music, BOSS_MUSIC_SOURCE_KIND};
 
 mod roster;
+mod session_bosses;
+pub use session_bosses::{ActiveSessionBosses, SessionBosses};
 #[cfg(test)]
 mod tests;
 

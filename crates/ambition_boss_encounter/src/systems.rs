@@ -149,7 +149,8 @@ pub fn update_boss_encounters(
         ambition_platformer2d_world::rooms::LiveRoomSpecs,
         Query<(Entity, &ambition_characters::control::DrivingParticipant)>,
         Option<Res<ambition_time::SimTick>>,
-        Option<Res<crate::BossCatalog>>,
+        // The running session's catalog, not the App's (`SessionBosses`).
+        crate::SessionBosses,
         Query<
             (Entity, &ae::BodyKinematics),
             (
@@ -496,7 +497,7 @@ pub fn update_boss_encounters(
             continue;
         };
         let Some(reward) = catalog
-            .as_deref()
+            .get()
             .and_then(|catalog| catalog.behavior(&archetype))
             .map(|behavior| behavior.reward.clone())
         else {

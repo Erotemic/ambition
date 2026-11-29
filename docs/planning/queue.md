@@ -595,7 +595,9 @@ name every row, and a record that breaks a named relation is refused. The
 same day the other thirteen name theirs, read from their published
 records (Barrow King's republished first). The alias law landed the same
 day: a pose's body box is read in the sheet's row order, as the sheet draws
-it. The session binding and retiming remain.) Preserve the native cursor, hurt-part sample, death
+it. The session binding landed 2026-11-29: the frozen boss catalog is
+`ActiveSessionBosses`, which every simulation reader reads through
+`SessionBosses`. Retiming remains.) Preserve the native cursor, hurt-part sample, death
 timing and visual projection under equal-capacity row reordering; keep
 explicit retiming, independent rig/move sources and dense runtime handles.
 The duplicate fact collectors are removed (one EventMailbox scan for all native

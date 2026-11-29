@@ -546,13 +546,15 @@ fn build_spawned_bodies(
     sprite_content: Res<ambition_sprite_sheet::SpriteContent>,
     authored_sheets: Res<ambition_sprite_sheet::character::sheets::AuthoredSheets>,
     prepared: ambition_characters::prepared::SessionCast,
-    boss_catalog: Res<ambition_boss_encounter::BossCatalog>,
+    // The running session's boss catalog, as the cast above.
+    boss_catalog: ambition_boss_encounter::SessionBosses,
     active_session: Option<Res<ambition_platformer2d_shared_tangle::lifecycle::ActiveSessionScope>>,
     home: HomeBodyRecipe,
 ) {
-    let Some(session) =
-        ambition_platformer2d_shared_tangle::lifecycle::SessionSpawnScope::for_optional_active_session(active_session.as_deref())
-    else {
+    let (Some(session), Some(boss_catalog)) = (
+        ambition_platformer2d_shared_tangle::lifecycle::SessionSpawnScope::for_optional_active_session(active_session.as_deref()),
+        boss_catalog.get(),
+    ) else {
         return;
     };
     let empty_cast = ambition_characters::prepared::PreparedCharacterRegistry::default();
@@ -582,7 +584,7 @@ fn build_spawned_bodies(
             &mut ambition_platformer2d_shared_tangle::construction::RootScope::new(&mut commands, session, root),
             &authored_sheets,
             prepared.get().unwrap_or(&empty_cast),
-            &boss_catalog,
+            boss_catalog,
             &request,
             ambition_platformer2d_actor_spawn::RecordedFate::AsAuthored,
         );

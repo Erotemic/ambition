@@ -871,13 +871,14 @@ pub fn lower_boss_health_floors(mut outbox: ResMut<ExtensionOutbox>, mut bosses:
 /// states ([`crate::BossMut::rescale`]). A scope that is not a boss is refused.
 pub fn lower_boss_scales(sprite_content: bevy::prelude::Res<ambition_sprite_sheet::SpriteContent>,
     mut outbox: ResMut<ExtensionOutbox>,
-    // `Option`: a composition that runs conductors may hold no boss catalog;
-    // then a boss is scaled by its box alone.
-    boss_catalog: Option<Res<crate::BossCatalog>>,
+    // The running session's catalog (`SessionBosses`). A composition that runs
+    // conductors may hold no boss catalog; then a boss is scaled by its box
+    // alone.
+    boss_catalog: crate::SessionBosses,
     mut bosses: Query<crate::BossClusterQueryData>,
 ) {
     let empty = crate::BossCatalog::default();
-    let boss_catalog = boss_catalog.as_deref().unwrap_or(&empty);
+    let boss_catalog = boss_catalog.get().unwrap_or(&empty);
     for submitted in outbox.drain::<ambition_boss_special_port::BossScalePort>(&BOSS_CONDUCT) {
         match bosses.get_mut(submitted.scope) {
             Ok(mut boss) => boss.as_boss_mut().rescale(&sprite_content, submitted.value.scale, boss_catalog),

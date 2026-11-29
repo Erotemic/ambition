@@ -376,6 +376,9 @@ pub fn reset_session_scoped_resources_on_retire(
     // retired session's cast left installed would be what a menu or a select
     // screen shows instead of the published cast.
     commands.remove_resource::<ambition_characters::prepared::ActiveSessionCast>();
+    // ⛔ AND THE BOSS CATALOG, for the same reason: `SessionBosses` reads its
+    // presence as "a session runs".
+    commands.remove_resource::<ambition_boss_encounter::ActiveSessionBosses>();
 }
 
 fn reset(resources: SessionScopedResources) {

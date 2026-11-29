@@ -217,10 +217,8 @@ fn selected_rooms_decode_the_dormant_entrance_without_a_fight_claim_and_reuse_it
     .init_resource::<RoomMusicPreparation>()
     .init_resource::<super::super::room_transition_assets::RoomPreparationPrefetchState>()
     .insert_resource(bosses())
-    .insert_resource(crate::construction::mechanics::SessionMechanics {
-        bosses: bosses(),
-        ..Default::default()
-    })
+    .insert_resource(crate::construction::mechanics::SessionMechanics::default())
+    .insert_resource(crate::boss_encounter::ActiveSessionBosses(bosses()))
     .add_systems(
         Update,
         (

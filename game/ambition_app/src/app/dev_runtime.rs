@@ -146,10 +146,12 @@ pub(super) fn handle_ldtk_hot_reload(
         // that is the same argument that took them out of the reset and
         // transition roads. See the construction site for why the frozen ones
         // are the correct answer for a WORLD-only reload.
-        // And the cast frozen beside them (`ActiveSessionCast`, its owner).
+        // And the cast and boss catalog frozen beside them
+        // (`ActiveSessionCast`, `ActiveSessionBosses`, their owners).
         (
             Option<Res<ambition_platformer2d::construction::mechanics::SessionMechanics>>,
             Option<Res<ambition_platformer2d::characters::prepared::ActiveSessionCast>>,
+            Option<Res<ambition_platformer2d::boss_encounter::ActiveSessionBosses>>,
         ),
     ),
     mut content_identity: (
@@ -280,6 +282,7 @@ pub(super) fn handle_ldtk_hot_reload(
             catalogs.4.as_deref(),
             catalogs.5 .0.as_deref(),
             catalogs.5 .1.as_deref(),
+            catalogs.5 .2.as_deref(),
             &content_identity.0,
             // ⚠ `content_identity.1` (the prepared IDENTITY) is no longer handed
             // in: the reload writes it behind the room's verdict now, through the
@@ -586,6 +589,8 @@ pub(super) fn reload_ldtk_world_from_disk(
     >,
     // The cast frozen with them; refused with them when absent.
     session_cast: Option<&ambition_platformer2d::characters::prepared::ActiveSessionCast>,
+    // And the boss catalog frozen with them.
+    session_bosses: Option<&ambition_platformer2d::boss_encounter::ActiveSessionBosses>,
     prepared_content: &ambition_platformer2d::runtime::PreparedContent,
     epochs: &mut ambition_platformer2d::runtime::ContentEpochSequence,
     snapshot_schema: ambition_platformer2d::runtime::SnapshotSchemaFingerprint,
@@ -678,6 +683,7 @@ pub(super) fn reload_ldtk_world_from_disk(
         ambition_platformer2d::construction::mechanics::GenerationMechanics::for_live_session(
             session_mechanics,
             session_cast,
+            session_bosses,
         )
         .ok_or_else(|| {
             vec![

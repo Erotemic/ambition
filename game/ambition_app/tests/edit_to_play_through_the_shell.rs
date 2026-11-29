@@ -594,8 +594,8 @@ fn a_boss_tuning_saved_while_the_game_runs_is_played() {
         // freeze now; this asserts the frozen record directly as well.
         let frozen = sim
             .world()
-            .resource::<ambition_platformer2d::construction::mechanics::SessionMechanics>()
-            .bosses
+            .resource::<ambition_platformer2d::boss_encounter::ActiveSessionBosses>()
+            .0
             .behavior("mockingbird")
             .map(|b| b.strike_speed_scale);
         assert_eq!(frozen, Some(EDITED), "the session froze the catalog it was prepared from");
@@ -620,8 +620,8 @@ fn a_boss_art_key_saved_while_the_game_runs_is_played() {
     use ambition_content::content_watch::ContentSourceWatch;
     fn snap_rows(sim: &mut ambition_sim_harness::Platformer2dSimHarness) -> Vec<String> {
         sim.world()
-            .resource::<ambition_platformer2d::construction::mechanics::SessionMechanics>()
-            .bosses
+            .resource::<ambition_platformer2d::boss_encounter::ActiveSessionBosses>()
+            .0
             .special_animation_keys("mockingbird_snap")
             .to_vec()
     }

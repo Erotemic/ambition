@@ -190,7 +190,8 @@ pub(super) fn prepare_room_music(
     sessions: Option<Res<crate::provider::PreparedPlatformerSessions>>,
     rooms: Option<crate::world::rooms::LiveRoomSpecs>,
     frozen: Option<SessionWorldRef<PreparedMusicCatalog>>,
-    mechanics: Option<Res<crate::construction::mechanics::SessionMechanics>>,
+    // The boss catalog the running session was frozen with.
+    session_bosses: Option<Res<crate::boss_encounter::ActiveSessionBosses>>,
     bosses: Res<BossCatalog>,
     waves: Option<Res<crate::encounter::EncounterWaveBook>>,
     prefetch: Res<super::room_transition_assets::RoomPreparationPrefetchState>,
@@ -238,7 +239,7 @@ pub(super) fn prepare_room_music(
                 room_music_sources(
                     &prepared.music,
                     prepared.content.source().room_set().activation_spec(),
-                    &prepared.mechanical.bosses,
+                    &prepared.bosses.0,
                     waves.as_deref(),
                     phase,
                 )
@@ -281,9 +282,9 @@ pub(super) fn prepare_room_music(
             .as_deref()
             .is_some_and(|catalog| catalog.is_changed())
         || rooms.as_ref().is_some_and(|rooms| rooms.set_is_changed())
-        || mechanics
+        || session_bosses
             .as_ref()
-            .is_some_and(|mechanics| mechanics.is_changed())
+            .is_some_and(|session_bosses| session_bosses.is_changed())
         || (frozen.is_none() && bosses.is_changed())
     {
         preparation.rooms.clear();
@@ -293,7 +294,7 @@ pub(super) fn prepare_room_music(
         .map(|catalog| &**catalog)
         .or(direct.as_ref());
     let bosses = if frozen.is_some() {
-        mechanics.as_deref().map(|mechanics| &mechanics.bosses)
+        session_bosses.as_deref().map(|session_bosses| &session_bosses.0)
     } else {
         Some(&*bosses)
     };

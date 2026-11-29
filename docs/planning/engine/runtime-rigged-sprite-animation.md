@@ -551,9 +551,24 @@ swing (alice_v2: 262×339 against `jab`'s 213×206). A physical box that
 leaves the blade out is a renderer measurement question, not a choice
 between aliases.
 
-*Still open:* the retained session binding for
-the simulation's cursor and hurt sampling (they already read frame facts from
-the spec and geometry by key) and explicit retiming overrides.
+*Landed (2026-11-29, session binding):* the boss catalog a session was
+prepared against is its own resource, `ambition_boss_encounter::ActiveSessionBosses`.
+It is installed beside `SessionMechanics` at adoption (and by the direct
+session's freeze) and removed at teardown, as `ActiveSessionCast` is.
+`SessionMechanics` no longer holds a catalog; `GenerationMechanics::of` and
+`for_live_session` take the frozen catalog beside the cast and refuse a live
+rebuild without it. Simulation readers read it through `SessionBosses`: the
+frozen catalog while a session runs, the published one otherwise. Those
+readers are the animator driver (`drive_boss_animators`: role, cursor and
+emitted sample), the hurt-volume reader, the encounter tick's boss rewards,
+boss scale lowering, summons, staged actor spawns and hosted replicated
+bodies. The owner now sits below the actor monolith, so every boss crate can
+name it.
+Still on the App catalog, deliberately: `populate_boss_encounter_registry`
+(a one-time load), the room transition's cache-invalidation check, music
+preparation without a session, and presentation (`anim_index`).
+
+*Still open:* explicit retiming overrides.
 The source-to-native association belongs at content preparation, including
 headless mechanical preparation. The renderer consumes its visual projection.
 No renderer or gameplay run was made for this audit.

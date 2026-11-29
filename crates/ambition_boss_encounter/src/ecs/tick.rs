@@ -391,7 +391,10 @@ fn project_boss_attack_state(
 /// [`BossAnimator`](ambition_sprite_sheet::boss::BossAnimator).
 pub fn drive_boss_animators(
     mut commands: Commands,
-    boss_catalog: Res<crate::BossCatalog>,
+    // The running session's catalog, not the App's: a reload publishes the
+    // App's before its session is activated, and a resimulated frame must
+    // pick the rows and samples its session was prepared against.
+    boss_catalog: crate::SessionBosses,
     world_time: Res<WorldTime>,
     ecs_bosses: Query<(
         Entity,
@@ -410,11 +413,14 @@ pub fn drive_boss_animators(
     // A connect's room holds its boss's frames too (ISL-1b).
     freeze: ambition_platformer2d_shared_tangle::lifecycle::RoomFreeze,
 ) {
+    let Some(boss_catalog) = boss_catalog.get() else {
+        return;
+    };
     for (entity, feature_id, mut frame, scale) in &mut frames {
         let dt = world_time.entity_dt(ambition_time::ProperTimeScale::or_default(scale)) * freeze.scale_of(entity);
         // Both helpers belong to `crate::anim`; call them there.
         let Some((_, state)) =
-            crate::anim::ecs_boss_anim_state_and_entity(&boss_catalog, feature_id.as_str(), &ecs_bosses)
+            crate::anim::ecs_boss_anim_state_and_entity(boss_catalog, feature_id.as_str(), &ecs_bosses)
         else {
             continue;
         };
@@ -422,7 +428,7 @@ pub fn drive_boss_animators(
         frame.request_for_phase(anim, state.drive_phase());
         frame.tick(dt);
         match crate::anim::ecs_boss_animation_frame_sample(
-            &boss_catalog,
+            boss_catalog,
             feature_id.as_str(),
             &ecs_bosses,
             anim,

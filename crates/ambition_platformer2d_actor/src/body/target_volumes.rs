@@ -82,8 +82,8 @@ pub fn refresh_boss_damageable_volumes(
     // The boss catalog of the running session, and not that of the App: a
     // reload publishes the App's catalog before its session is activated, and
     // a resimulated frame must not read it. `None`: no session runs, see
-    // `SessionMechanics`.
-    generation: Option<Res<ambition_platformer2d_construction::mechanics::SessionMechanics>>,
+    // `ActiveSessionBosses`.
+    generation: Option<Res<ambition_boss_encounter::ActiveSessionBosses>>,
     mut bosses: Query<(
         ambition_boss_encounter::BossClusterRef,
         &ambition_characters::actor::BodyHealth,
@@ -102,7 +102,7 @@ pub fn refresh_boss_damageable_volumes(
     let Some(generation) = generation else {
         return;
     };
-    let boss_catalog = &generation.bosses;
+    let boss_catalog = &generation.0;
     for (
         feature,
         health,

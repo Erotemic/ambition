@@ -168,6 +168,7 @@ fn the_candidate_gate_refuses_rather_than_retiring_a_playing_session() {
                 starting_bag: Default::default(),
                 mechanics: Default::default(),
                 cast: Default::default(),
+                bosses: Default::default(),
             }),
             0,
         ));

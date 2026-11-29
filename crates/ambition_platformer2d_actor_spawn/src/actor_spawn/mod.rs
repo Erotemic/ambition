@@ -229,7 +229,9 @@ pub fn apply_spawn_actor_requests(sprite_content: bevy::prelude::Res<ambition_sp
     // The running session's frozen cast, or the published one with no
     // session (`SessionCast`).
     prepared: ambition_characters::prepared::SessionCast,
-    boss_catalog: bevy::prelude::Res<BossCatalog>,
+    // The running session's boss catalog, or the published one with no
+    // session (`SessionBosses`), as the cast above.
+    boss_catalog: ambition_boss_encounter::SessionBosses,
     cleared: ambition_boss_encounter::ClearedBossPlacements,
     active_session: Option<bevy::prelude::Res<ActiveSessionScope>>,
 ) {
@@ -242,9 +244,10 @@ pub fn apply_spawn_actor_requests(sprite_content: bevy::prelude::Res<ambition_sp
     // inlined so the two readings — "no cast published" and "this character is
     // not in the cast" — stay distinguishable at the call site.
     let empty_cast = ambition_characters::prepared::PreparedCharacterRegistry::default();
-    let Some(session_scope) =
-        SessionSpawnScope::for_optional_active_session(active_session.as_deref())
-    else {
+    let (Some(session_scope), Some(boss_catalog)) = (
+        SessionSpawnScope::for_optional_active_session(active_session.as_deref()),
+        boss_catalog.get(),
+    ) else {
         requests.clear();
         return;
     };
@@ -263,7 +266,7 @@ pub fn apply_spawn_actor_requests(sprite_content: bevy::prelude::Res<ambition_sp
             &mut commands,
             &authored_sheets,
             prepared.get().unwrap_or(&empty_cast),
-            &boss_catalog,
+            boss_catalog,
             session_scope,
             req,
             fate,

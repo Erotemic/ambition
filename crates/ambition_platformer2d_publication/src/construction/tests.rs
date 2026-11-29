@@ -1901,6 +1901,7 @@ fn the_population_cap_is_spent_at_plan_time_and_each_plan_gets_its_own_quota() {
                 &ambition_platformer2d_construction::mechanics::GenerationMechanics::of(
                     &generation,
                     &ambition_characters::prepared::ActiveSessionCast(None),
+                    &ambition_boss_encounter::ActiveSessionBosses::default(),
                 ),
                 // This fixture activates no content, so `content_unstated` is
                 // its honest answer for the one binding an ordinary road states.

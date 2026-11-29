@@ -1955,7 +1955,7 @@ fn a_room_prepared_for_the_next_generation_still_expects_the_live_one() {
         ActorConstructionContext::for_content_replacement(
             &recipes,
             &ambition_characters::actor::character_catalog::CharacterCatalog::empty(),
-            &ambition_platformer2d_construction::mechanics::GenerationMechanics::of(replacement_mechanics(), replacement_cast(),
+            &ambition_platformer2d_construction::mechanics::GenerationMechanics::of(replacement_mechanics(), replacement_cast(), replacement_bosses(),
             ),
             // The world it is being committed into, which is still N.
             live.0,
@@ -2018,7 +2018,7 @@ fn a_replacement_refuses_a_world_that_moved_under_it_and_names_the_binding_it_ex
             ActorConstructionContext::for_content_replacement(
                 &recipes,
                 &ambition_characters::actor::character_catalog::CharacterCatalog::empty(),
-                &ambition_platformer2d_construction::mechanics::GenerationMechanics::of(replacement_mechanics(), replacement_cast(),
+                &ambition_platformer2d_construction::mechanics::GenerationMechanics::of(replacement_mechanics(), replacement_cast(), replacement_bosses(),
                 ),
                 // … to be committed INTO a world running 4.
                 expected.0,

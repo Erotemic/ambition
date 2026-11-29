@@ -209,7 +209,7 @@ pub(crate) fn prepare_first_room_art_system(sprite_content: bevy::prelude::Res<c
                         #[cfg(feature = "audio")]
                         music: backend.as_ref().map_or_else(Vec::new, |_| {
                             super::music_preparation::room_music_sources(
-                                &prepared.music, room, &prepared.mechanical.bosses, None, None,
+                                &prepared.music, room, &prepared.bosses.0, None, None,
                             ).opening.into_iter().map(|path| asset_server.load(path)).collect()
                         }),
                         room: Arc::new(room.clone()),

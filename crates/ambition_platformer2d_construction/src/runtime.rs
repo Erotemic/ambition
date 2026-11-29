@@ -301,7 +301,11 @@ impl RuntimeConstruction {
             )
             .with_prepared(&cast)
             .with_forced_brains(&generation.forced_brains),
-            boss_catalog: generation.bosses.clone(),
+            boss_catalog: world
+                .get_resource::<ambition_boss_encounter::ActiveSessionBosses>()
+                .ok_or("The live session has no boss catalog.")?
+                .0
+                .clone(),
         };
         Ok(Self {
             caller,

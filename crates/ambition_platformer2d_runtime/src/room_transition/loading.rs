@@ -735,6 +735,8 @@ pub fn begin_room_transition_load_system(
         // The durable save: the room's `present_when` placements are answered
         // from its flags.
         Option<Res<ambition_persistence::save::AmbitionGameSave>>,
+        // The boss catalog frozen with the cast.
+        Option<Res<ambition_boss_encounter::ActiveSessionBosses>>,
     ),
     asset_contributor: Option<Res<RoomTransitionAssetContributor>>,
     mut plan_prefetch: Option<ResMut<super::prefetch::RoomConstructionPlanPrefetch>>,
@@ -760,6 +762,7 @@ pub fn begin_room_transition_load_system(
         generation,
         _session_gate,
         world_save,
+        frozen_bosses,
     ) = character_authorities;
     let save_flags = world_save.as_deref().map(|save| move |flag: &str| save.data().flag(flag));
     let world_flags = save_flags.as_ref().map(|flags| flags as &dyn Fn(&str) -> bool);
@@ -773,6 +776,7 @@ pub fn begin_room_transition_load_system(
         ambition_platformer2d_construction::mechanics::GenerationMechanics::for_live_session(
             generation.as_deref(),
             frozen_cast.as_deref(),
+            frozen_bosses.as_deref(),
         );
 
     // A rollback app stays a rollback app when its session is stopped. If readiness was already

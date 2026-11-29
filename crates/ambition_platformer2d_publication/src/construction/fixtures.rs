@@ -56,6 +56,14 @@ pub fn replacement_cast() -> &'static ambition_characters::prepared::ActiveSessi
     })
 }
 
+/// The boss catalog [`replacement_mechanics`] was frozen with, `'static` for
+/// the same reason.
+pub fn replacement_bosses() -> &'static ambition_boss_encounter::ActiveSessionBosses {
+    static BOSSES: std::sync::OnceLock<ambition_boss_encounter::ActiveSessionBosses> =
+        std::sync::OnceLock::new();
+    BOSSES.get_or_init(Default::default)
+}
+
 /// THE FIXTURE CAST every construction test builds bodies from.
 ///
 /// `'static` because `ActorConstructionContext` BORROWS the cast, and a
@@ -238,6 +246,7 @@ pub fn insert_summon_resources(world: &mut World) {
     world.init_resource::<bevy::ecs::message::Messages<ambition_characters::summon::SummonRequest>>();
     world.insert_resource(ambition_characters::actor::character_catalog::CharacterCatalog::empty());
     world.init_resource::<ambition_platformer2d_construction::mechanics::SessionMechanics>();
+    world.init_resource::<ambition_boss_encounter::ActiveSessionBosses>();
     world.insert_resource(ambition_boss_encounter::test_boss_catalog().clone());
     world.insert_resource(engine_construction_registry());
     world.insert_resource(fixture_cast().clone());

@@ -727,6 +727,8 @@ impl PlatformerPreparation<'_> {
                 // ⛔ THE TRANSACTION'S OWN CANDIDATE, never the App's
                 // published registry — see `candidate_cast_for`.
                 cast: ambition_characters::prepared::ActiveSessionCast(frozen_cast),
+                // ⛔ THE SAME VALUE the fingerprint was taken over.
+                bosses: ambition_boss_encounter::ActiveSessionBosses(frozen_bosses.unwrap_or_default()),
                 mechanical: SessionMechanics {
                     construction_schemas: self.content_inputs.0.as_deref().cloned().unwrap_or_default(),
                     sprite_content: self.sprite_content.clone(),
@@ -736,8 +738,6 @@ impl PlatformerPreparation<'_> {
                         .as_deref()
                         .cloned()
                         .unwrap_or_default(),
-                    // ⛔ THE SAME VALUE the fingerprint was taken over.
-                    bosses: frozen_bosses.unwrap_or_default(),
                     // ⛔⛤ **FROZEN IN THE SAME BREATH AS THE FINGERPRINT THAT
                     // COVERS THEM.** `Q126` put these two into
                     // `PreparedContentIdentity` via
@@ -1035,10 +1035,6 @@ pub fn install_direct_session_root(
             .get_resource::<ambition_sprite_sheet::character::sheets::AuthoredSheets>()
             .cloned()
             .unwrap_or_default(),
-        bosses: world
-            .get_resource::<ambition_boss_encounter::BossCatalog>()
-            .cloned()
-            .unwrap_or_default(),
         forced_brains: world
             .get_resource::<ambition_characters::brain::AuthoredBrainOverride>()
             .cloned()
@@ -1052,7 +1048,10 @@ pub fn install_direct_session_root(
             .copied()
             .unwrap_or_default(),
     };
-    app.insert_resource(DirectSessionMechanicsCapture(mechanics));
+    let bosses = ambition_boss_encounter::ActiveSessionBosses(
+        world.get_resource::<ambition_boss_encounter::BossCatalog>().cloned().unwrap_or_default(),
+    );
+    app.insert_resource(DirectSessionMechanicsCapture(mechanics, bosses));
     app.add_systems(
         bevy::app::PreStartup,
         freeze_direct_session_mechanics.after(ambition_characters::prepared::PreparationBarrier),
@@ -1087,7 +1086,7 @@ pub fn install_direct_session_root(
 /// A direct session's construction authority, captured with its fingerprint
 /// and waiting for the prepared cast.
 #[derive(Resource)]
-struct DirectSessionMechanicsCapture(SessionMechanics);
+struct DirectSessionMechanicsCapture(SessionMechanics, ambition_boss_encounter::ActiveSessionBosses);
 
 /// Complete a direct session's [`SessionMechanics`] with the cast the barrier
 /// folded, and install it.
@@ -1096,7 +1095,7 @@ struct DirectSessionMechanicsCapture(SessionMechanics);
 /// construction authority, and the two could describe different casts. That
 /// is a composition error, so it aborts.
 fn freeze_direct_session_mechanics(world: &mut World) {
-    let Some(DirectSessionMechanicsCapture(mechanics)) =
+    let Some(DirectSessionMechanicsCapture(mechanics, bosses)) =
         world.remove_resource::<DirectSessionMechanicsCapture>()
     else {
         return;
@@ -1110,6 +1109,7 @@ fn freeze_direct_session_mechanics(world: &mut World) {
         .get_resource::<ambition_characters::prepared::PreparedCharacterRegistry>()
         .cloned();
     world.insert_resource(ambition_characters::prepared::ActiveSessionCast(cast));
+    world.insert_resource(bosses);
     world.insert_resource(mechanics);
 }
 
@@ -1682,6 +1682,10 @@ pub struct PreparedPlatformerSession {
     /// The cast frozen with `mechanical`, installed beside it at adoption as
     /// `ActiveSessionCast` (its owner, readable below the actor monolith).
     pub cast: ambition_characters::prepared::ActiveSessionCast,
+    /// The boss catalog frozen with `mechanical`, installed beside it at
+    /// adoption as `ActiveSessionBosses` (its owner, readable below the actor
+    /// monolith).
+    pub bosses: ambition_boss_encounter::ActiveSessionBosses,
     /// The character catalog this generation's cast is folded from, when the
     /// transaction publishes one (`PendingGenerationInputs::catalog`). `None`:
     /// it publishes none, and the App's catalog is this generation's. Not in
@@ -2014,6 +2018,7 @@ fn prepare_candidate_platformer_session(
         prepared.content.clone(),
         &prepared.mechanical,
         &prepared.cast,
+        &prepared.bosses,
         prepared.character_catalog.as_ref(),
         default_character.as_str(),
         pending.route_id.clone(),
@@ -2344,6 +2349,8 @@ impl PlatformerSessionBuilder<'_, '_> {
         mechanical: &SessionMechanics,
         // The cast frozen with it.
         cast: &ambition_characters::prepared::ActiveSessionCast,
+        // The boss catalog frozen with it.
+        bosses: &ambition_boss_encounter::ActiveSessionBosses,
         // ⛔ THE CATALOG THE CAST IS FOLDED FROM, for the transaction that
         // publishes one; `None` when it publishes none, so the App's is this
         // generation's. See `PreparedPlatformerSession::character_catalog`.
@@ -2532,7 +2539,7 @@ impl PlatformerSessionBuilder<'_, '_> {
                         // ⛔ THE GENERATION BEING ACTIVATED, WITH NO FALLBACK.
                         // See `GenerationMechanics::of`.
                         &ambition_platformer2d_construction::mechanics::
-                            GenerationMechanics::of(mechanical, cast),
+                            GenerationMechanics::of(mechanical, cast, bosses),
                         // ⭐ THE ACTIVATION GENERATION, BOTH HALVES, FROM THE
                         // ONE VALUE THAT HOLDS THEM. `PreparedContentIdentity`
                         // carries `epoch` and `fingerprint` side by side; naming
@@ -2577,7 +2584,7 @@ impl PlatformerSessionBuilder<'_, '_> {
                         ),
                     )
                     .with_world_flags(world_flags),
-                boss_catalog: &mechanical.bosses,
+                boss_catalog: &bosses.0,
             },
         );
         let built = ambition_platformer2d_session::setup::simulation_world(&mechanical.sprite_content,
@@ -2631,7 +2638,7 @@ impl PlatformerSessionBuilder<'_, '_> {
                     sprite_content: &mechanical.sprite_content,
                     sheets: &mechanical.sheets,
                     characters: cast.cast(),
-                    bosses: &mechanical.bosses,
+                    bosses: &bosses.0,
                 },
             });
         }
@@ -2648,6 +2655,7 @@ impl PlatformerSessionBuilder<'_, '_> {
             publication,
             mechanics: mechanical.clone(),
             cast: cast.clone(),
+            bosses: bosses.clone(),
         }
     }
 }
@@ -2693,6 +2701,8 @@ pub struct PreparedCandidateSession {
     mechanics: ambition_platformer2d_construction::mechanics::SessionMechanics,
     /// The cast frozen with them, installed beside them.
     cast: ambition_characters::prepared::ActiveSessionCast,
+    /// The boss catalog frozen with them, installed beside them.
+    bosses: ambition_boss_encounter::ActiveSessionBosses,
 }
 
 /// The one candidate session this provider has prepared and not yet adopted.
@@ -2738,12 +2748,14 @@ impl PreparedCandidateSession {
             publication,
             mechanics,
             cast,
+            bosses,
             horizon,
             starting_bag,
             ..
         } = self;
         world.insert_resource(mechanics);
         world.insert_resource(cast);
+        world.insert_resource(bosses);
         // The bag of this session's experience. The save of the session
         // replaces it later, when the save holds an inventory.
         starting_bag.begin_the_session(world);
@@ -2937,6 +2949,10 @@ mod mechanical_registries_reach_the_identity {
             .world()
             .get_resource::<ambition_characters::prepared::ActiveSessionCast>()
             .expect("and its frozen cast beside it");
+        let frozen_bosses = app
+            .world()
+            .get_resource::<ambition_boss_encounter::ActiveSessionBosses>()
+            .expect("and its frozen boss catalog beside it");
         let published = app
             .world()
             .resource::<ambition_characters::prepared::PreparedCharacterRegistry>();
@@ -2948,13 +2964,14 @@ mod mechanical_registries_reach_the_identity {
         assert_eq!(frozen_cast.cast().map(|cast| cast.generation()), Some(published.generation()));
         assert_eq!(frozen.population_cap.cap(), Some(3));
         assert_eq!(
-            frozen.bosses.deterministic_dump(),
+            frozen_bosses.0.deterministic_dump(),
             ambition_boss_encounter::test_boss_catalog().deterministic_dump(),
         );
         assert!(
             ambition_platformer2d_construction::mechanics::GenerationMechanics::for_live_session(
                 Some(frozen),
                 Some(frozen_cast),
+                Some(frozen_bosses),
             )
             .is_some(),
             "a live rebuild accepts the frozen authority"

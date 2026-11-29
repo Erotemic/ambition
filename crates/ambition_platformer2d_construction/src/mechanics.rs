@@ -12,7 +12,7 @@
 /// bound through their source catalog fragments.
 ///
 /// A live rebuild must not fall back to mutable App registries. This
-/// resource and the active cast are removed at session retirement. A
+/// resource, the active cast and the boss catalog are removed at session retirement. A
 /// reader may see neither after retirement in the same schedule run, so
 /// it must accept an absent generation and skip its work.
 #[derive(bevy::prelude::Resource, Clone, Debug, Default)]
@@ -23,7 +23,8 @@ pub struct SessionMechanics {
     // The prepared character cast is stored in `ActiveSessionCast`,
     // with the same lifetime as this resource. Read it through `SessionCast`.
     pub sheets: ambition_sprite_sheet::character::sheets::AuthoredSheets,
-    pub bosses: ambition_boss_encounter::BossCatalog,
+    // The boss catalog is stored in `ActiveSessionBosses`, with the same
+    // lifetime as this resource. Read it through `SessionBosses`.
     /// The forced preset/profile a developer build asked for.
     ///
     /// ⚠ NOT `Option`: absent and default are the same mechanical fact here, and
@@ -54,31 +55,34 @@ pub struct GenerationMechanics<'a> {
 }
 
 impl<'a> GenerationMechanics<'a> {
-    /// Use the frozen values of an explicitly selected generation.
+    /// Use the frozen values of an explicitly selected generation, with the
+    /// cast and boss catalog frozen beside it.
     pub fn of(
         generation: &'a SessionMechanics,
         cast: &'a ambition_characters::prepared::ActiveSessionCast,
+        bosses: &'a ambition_boss_encounter::ActiveSessionBosses,
     ) -> Self {
         Self {
             construction_schemas: &generation.construction_schemas,
             sprite_content: &generation.sprite_content,
             characters: cast.cast(),
             sheets: &generation.sheets,
-            bosses: &generation.bosses,
+            bosses: &bosses.0,
             forced_brains: Some(&generation.forced_brains),
             population_cap: Some(&generation.population_cap),
         }
     }
 
-    /// Read both live generation inputs or refuse the rebuild.
+    /// Read every live generation input or refuse the rebuild.
     /// Never reconstruct a live room from current App registries.
     pub fn for_live_session(
         active: Option<&'a SessionMechanics>,
         cast: Option<&'a ambition_characters::prepared::ActiveSessionCast>,
+        bosses: Option<&'a ambition_boss_encounter::ActiveSessionBosses>,
     ) -> Option<Self> {
-        // Inserted and removed together; one without the other is a session
-        // that lost half its generation, and it is refused like a lost whole.
-        Some(Self::of(active?, cast?))
+        // Inserted and removed together; one without the others is a session
+        // that lost part of its generation, and it is refused like a lost whole.
+        Some(Self::of(active?, cast?, bosses?))
     }
 
     pub fn construction_schemas(&self) -> &'a ambition_platformer2d_shared_tangle::construction::ConstructionSchemaCatalog {
@@ -205,16 +209,13 @@ mod tests {
         assert_eq!(health(frozen.cast()), Some(9));
         assert_eq!(health(Some(&app_now)), Some(3));
 
-        let sheets = ambition_sprite_sheet::character::sheets::AuthoredSheets::default();
-        let bosses = ambition_boss_encounter::BossCatalog::default();
-
-        let _ = (&sheets, &bosses);
+        let bosses = ambition_boss_encounter::ActiveSessionBosses::default();
 
         // ⛔ THE ASSERTION THE ARM IS FOR — and since the fallback was deleted
         // it is structural rather than a ranking: a live rebuild is given the
         // generation and has nowhere else to read.
         assert_eq!(
-            health(GenerationMechanics::of(&generation, &frozen).characters()),
+            health(GenerationMechanics::of(&generation, &frozen, &bosses).characters()),
             Some(9),
             "a room rebuilt inside an activated generation was built from a cast \
              the App published later and this session never activated",
@@ -229,6 +230,7 @@ mod tests {
                 GenerationMechanics::of(
                     &SessionMechanics::default(),
                     &ambition_characters::prepared::ActiveSessionCast(None),
+                    &bosses,
                 )
                 .characters()
             ),
@@ -249,6 +251,7 @@ mod tests {
                 GenerationMechanics::of(
                     &SessionMechanics::default(),
                     &ambition_characters::prepared::ActiveSessionCast(Some(app_now.clone())),
+                    &bosses,
                 )
                 .characters()
             ),
@@ -290,7 +293,8 @@ mod tests {
         // lose to anything. The arms stay because they name WHICH value a
         // construction spends, and the control below gives them their teeth.
         let no_cast = ambition_characters::prepared::ActiveSessionCast(None);
-        let mechanics = GenerationMechanics::of(&generation, &no_cast);
+        let bosses = ambition_boss_encounter::ActiveSessionBosses::default();
+        let mechanics = GenerationMechanics::of(&generation, &no_cast, &bosses);
 
         assert_eq!(
             mechanics.population_cap(),
@@ -314,7 +318,7 @@ mod tests {
             population_cap: AuthoredPopulationCap::capped_at(99),
             ..SessionMechanics::default()
         };
-        let other_generation = GenerationMechanics::of(&capped_generation, &no_cast);
+        let other_generation = GenerationMechanics::of(&capped_generation, &no_cast, &bosses);
         assert_eq!(
             other_generation.population_cap(),
             Some(&AuthoredPopulationCap::capped_at(99)),
@@ -343,7 +347,7 @@ mod tests {
     #[test]
     fn a_live_room_rebuild_refuses_when_there_is_no_generation_to_rebuild_from() {
         assert!(
-            GenerationMechanics::for_live_session(None, None).is_none(),
+            GenerationMechanics::for_live_session(None, None, None).is_none(),
             "a live rebuild with no activated generation was handed something to \
              build out of anyway"
         );
@@ -353,11 +357,16 @@ mod tests {
         // satisfied by a constructor that refuses everything.
         let generation = SessionMechanics::default();
         let frozen = ambition_characters::prepared::ActiveSessionCast(None);
+        let bosses = ambition_boss_encounter::ActiveSessionBosses::default();
         assert!(
-            GenerationMechanics::for_live_session(Some(&generation), None).is_none(),
+            GenerationMechanics::for_live_session(Some(&generation), None, Some(&bosses)).is_none(),
             "a session that kept its mechanics and lost its cast was handed a rebuild"
         );
-        let mechanics = GenerationMechanics::for_live_session(Some(&generation), Some(&frozen))
+        assert!(
+            GenerationMechanics::for_live_session(Some(&generation), Some(&frozen), None).is_none(),
+            "a session that kept its mechanics and lost its boss catalog was handed a rebuild"
+        );
+        let mechanics = GenerationMechanics::for_live_session(Some(&generation), Some(&frozen), Some(&bosses))
             .expect("a session holding its generation may rebuild");
         assert!(
             mechanics.characters().is_none(),

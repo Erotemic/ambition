@@ -56,6 +56,7 @@ pub fn apply_summon_effects(
     // the App: a reload publishes the App's before the session that runs them
     // is activated. `None`: no session runs, see `SessionMechanics`.
     generation: Option<bevy::prelude::Res<ambition_platformer2d_construction::mechanics::SessionMechanics>>,
+    session_bosses: Option<bevy::prelude::Res<ambition_boss_encounter::ActiveSessionBosses>>,
     recipes: bevy::prelude::Res<ambition_platformer2d_construction::ActorConstructionRegistry>,
     active_session: Option<bevy::prelude::Res<ActiveSessionScope>>,
     identities: bevy::prelude::Query<&ambition_platformer2d_shared_tangle::sim_id::SimId>,
@@ -64,9 +65,10 @@ pub fn apply_summon_effects(
 ) {
     use ambition_platformer2d_shared_tangle::construction::{ConstructionPlan, ConstructionScope};
 
-    let (Some(session_scope), Some(generation)) = (
+    let (Some(session_scope), Some(generation), Some(session_bosses)) = (
         SessionSpawnScope::for_optional_active_session(active_session.as_deref()),
         generation,
+        session_bosses,
     ) else {
         requests.clear();
         return;
@@ -218,7 +220,7 @@ pub fn apply_summon_effects(
                 None => context,
             }
         },
-        boss_catalog: generation.bosses.clone(),
+        boss_catalog: session_bosses.0.clone(),
     };
 
     // Every minion's body is proved buildable before the batch is planned.

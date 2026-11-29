@@ -259,7 +259,7 @@ fn a_pool_noodle_by_the_pools_is_taken_and_swung() {
         let mut noodles: Vec<(Entity, f32, f32)> =
             items.iter(world).filter(|(_, item, _)| item.spec.id == "pool_noodle").map(|(e, _, body)| (e, body.pos.x, body.pos.y)).collect();
         assert_eq!(noodles.len(), 2, "the cistern has two pool noodles");
-        noodles.sort_by(|a, b| a.1.total_cmp(&b.1));
+        noodles.sort_by(|a, b| b.2.total_cmp(&a.2));
         (noodles[0].0, (noodles[0].1, noodles[0].2 - 16.0))
     };
     sim.teleport_player(at);

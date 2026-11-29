@@ -13,6 +13,14 @@
         label: "stage pyro",
         expiry_vfx: Some((fx: "ember_wisp", scale: 0.6)),
     ),
+    "faerie_mote": (
+        source: Sheet(target: "faerie_mote", animation: "travel", animate: true),
+        size: FixedWidth(14.0),
+        rotation: VelocityAligned,
+        debug_tint: (0.76, 0.88, 0.63, 1.0),
+        label: "faerie mote",
+        expiry_vfx: Some((fx: "classic_burst", scale: 0.22)),
+    ),
     "wanda_star": (
         source: Sheet(target: "wanda_star", animation: "travel", animate: true),
         size: FixedWidth(34.0),

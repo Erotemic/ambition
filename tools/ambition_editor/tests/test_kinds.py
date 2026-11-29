@@ -130,12 +130,16 @@ def test_the_game_mix_and_the_newest_music_preview_keep_their_own_render_dates(t
     audio = tmp_path / "game/ambition_content_library/generated/runtime/audio/music/generated/theme/full.ogg"
     preview = tmp_path / "theme-new.ogg"
     preview.write_bytes(b"OggS next mix")
+    older_preview = tmp_path / "theme-older.ogg"
+    older_preview.write_bytes(b"OggS first mix")
     hashes = HashCache(out / "hashes.json")
     previous = SimpleNamespace(preview_path=audio, preview_sha256=hashes.digest(audio), is_latest=False,
                                version_id="before:p1", render_hash="before", generated_at=100)
     newest = SimpleNamespace(preview_path=preview, preview_sha256=hashes.digest(preview), is_latest=True,
                              version_id="after:p2", render_hash="after", generated_at=200)
-    monkeypatch.setattr(kinds, "_render_versions", lambda *_: {"theme": [newest, previous]})
+    older = SimpleNamespace(preview_path=older_preview, preview_sha256=hashes.digest(older_preview), is_latest=False,
+                            version_id="older:p3", render_hash="older", generated_at=50)
+    monkeypatch.setattr(kinds, "_render_versions", lambda *_: {"theme": [newest, previous, older]})
     monkeypatch.setattr(kinds, "music_reviews_module",
                         lambda *_: SimpleNamespace(ISSUE_TAGS=[], MIN_SCORE=1, MAX_SCORE=10))
 
@@ -148,6 +152,9 @@ def test_the_game_mix_and_the_newest_music_preview_keep_their_own_render_dates(t
     assert [(t["roles"], t["rendered_at"]) for t in theme["review_targets"]] == [
         (["what the game plays"], 100), (["newest render"], 200),
     ]
+    retained, = theme["older_renders"]
+    assert retained["rendered_at"] == 50
+    assert (out / retained["href"]).resolve() == older_preview
 
 
 def publish(library: Path, members: dict[str, bytes], roots: list[str]) -> None:

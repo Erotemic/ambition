@@ -273,6 +273,10 @@
      Each table (by `id`) keeps its own sort while the page is open. */
   const sorts = {};
   const useCount = item => item.uses_count ?? item.uses.length;
+  function earlierRenderCount(item) {
+    const count = item.older_renders?.length;
+    return count ? ` · ${count} earlier ${count === 1 ? "render" : "renders"}` : "";
+  }
   // A date from Git; `exact` false: the score came in with an import, so it is no later than this.
   const dateCell = (at, exact) => at ? `<time datetime="${esc(at)}" title="${esc(at)}">${exact ? "" : "≤ "}${esc(at.slice(0, 10))}</time>` : '<small>Unknown</small>';
   const DAY = 24 * 3600 * 1000;
@@ -298,7 +302,7 @@
     return `<table class="tbl" id="${esc(id)}"><thead><tr>${TableSort.headers(cols, state)}</tr></thead><tbody>
       ${rows.map(i => `<tr><td>${i.media?.type === "audio" ? `<button type="button" class="ghost" data-play="${esc(i.id)}" title="Play ${esc(i.display)}">▶</button>` : ""}</td>
         ${withKind ? `<td>${esc(KINDS[i.kind] || i.kind)}</td>` : ""}
-        <td>${itemLink(i.id)}<br><small><code>${esc(i.name)}</code></small></td>${withAdded ? `<td>${dateCell(i.added_at, i.added_exact)}${i.added_by ? `<br><small>${esc(i.added_by)}</small>` : ""}</td><td>${dateCell(i.composed_at, true)}${i.composed_by ? `<br><small>${esc(i.composed_by)}</small>` : ""}</td><td>${dateCell(i.changed_at, true)}</td><td><small>${esc(i.changed_by || "")}</small></td>` : ""}<td>${chip(i.state)}</td><td>${useCount(i) || ""}</td>
+        <td>${itemLink(i.id)}<br><small><code>${esc(i.name)}</code>${earlierRenderCount(i)}</small></td>${withAdded ? `<td>${dateCell(i.added_at, i.added_exact)}${i.added_by ? `<br><small>${esc(i.added_by)}</small>` : ""}</td><td>${dateCell(i.composed_at, true)}${i.composed_by ? `<br><small>${esc(i.composed_by)}</small>` : ""}</td><td>${dateCell(i.changed_at, true)}</td><td><small>${esc(i.changed_by || "")}</small></td>` : ""}<td>${chip(i.state)}</td><td>${useCount(i) || ""}</td>
         <td>${R().chip(R().latest(i.id))}${i.reviews?.score_changed ? ' <span title="The score changed after this review">⚠</span>' : ""}</td>
         <td>${i.reasons.length ? `<small>${esc(i.reasons[0])}</small>` : ""}</td></tr>`).join("")}</tbody></table>`;
   }
@@ -360,16 +364,6 @@
     return "";
   }
 
-  function olderRenders(item) {
-    const renders = item.older_renders || [];
-    if (!renders.length) return "";
-    return `<details class="box"><summary>Earlier renders (${renders.length})</summary>
-      ${renders.map(render => `<p><button type="button" class="ghost" data-play="${esc(item.id)}"
-        data-href="${esc(render.href)}" data-note="${esc("Earlier render " + render.render_hash)}"
-        aria-label="Play render ${esc(render.render_hash)}">▶</button>
-        <code>${esc(render.render_hash)}</code>${audioDate(render.rendered_at, "Rendered")}</p>`).join("")}</details>`;
-  }
-
   function details(item) {
     if (item.kind === "world") {
       const rooms = item.details.rooms || [], pv = item.preview;
@@ -395,23 +389,33 @@
   // draws itself again when the reviews arrive or change, and that must not
   // clear a review being written.
   const musicDrafts = new Map();
-  function reviewForm(item, target) {
+  const musicRenders = item => [...(item.review_targets || []), ...(item.older_renders || [])];
+  function musicReviewNotes(row) {
+    return `<p>${R().chip(row)} · Reviewed ${dateCell(row.reviewed_at, true)}</p>
+      ${row.notes ? `<p class="review-text">${esc(row.notes)}</p>` : ""}
+      ${row.issues.length ? `<p class="n">${esc(row.issues.join(" · "))}</p>` : ""}`;
+  }
+
+  function musicRender(item, target, reviews) {
     const k = C.kinds.music || {}, tags = k.issue_tags || [], [low, high] = k.score_range || [1, 10];
-    const old = R().rowsFor(item.id).find(row => row.version_id === target.version_id);
+    const [old] = reviews;
     const draft = musicDrafts.get(target.version_id);
     const typed = {score: draft?.score ?? old?.score ?? "", notes: draft?.notes ?? old?.notes ?? "",
       issues: draft?.issues ?? old?.issues ?? []};
-    return `<form class="music-review" data-item="${esc(item.id)}" data-version="${esc(target.version_id)}">
-      <p><button type="button" class="ghost" data-play="${esc(item.id)}" data-href="${esc(target.href)}" data-note="${esc(target.roles.join(", "))}">▶</button>
-        <b>${esc(target.roles.join(" · "))}</b> <code>${esc(target.version_id)}</code>
-        ${audioDate(target.rendered_at, "Rendered")}
-        ${old ? ` · reviewed ${R().chip(old)}` : " · not reviewed"}</p>
-      ${R().writable() ? `<div class="controls"><label>Score <input name="score" type="number" min="${low}" max="${high}" step="0.1" required value="${esc(typed.score)}"></label>
+    const role = target.roles.join(" · ") || "Earlier render";
+    return `<article class="box">
+      <p><button type="button" class="ghost" data-play="${esc(item.id)}" data-href="${esc(target.href)}"
+        data-note="${esc(role + " " + target.render_hash)}" aria-label="Play ${esc(role)} ${esc(target.render_hash)}">▶</button>
+        <b>${esc(role)}</b> <code>${esc(target.version_id)}</code>${audioDate(target.rendered_at, "Rendered")}</p>
+      ${old ? reviews.map(musicReviewNotes).join("") : R().ready() ? '<p class="n">No review yet.</p>' : ""}
+      ${R().writable() ? `<details${draft ? " open" : ""}><summary>${old ? "Edit review" : "Write a review"}</summary>
+        <form class="music-review" data-item="${esc(item.id)}" data-version="${esc(target.version_id)}">
+        <div class="controls"><label>Score <input name="score" type="number" min="${low}" max="${high}" step="0.1" required value="${esc(typed.score)}"></label>
         <span class="n">1–3 replace · 3–5 major polish · 5–7 acceptable · 7–9 strong · 9–10 standout</span></div>
         <textarea name="notes" rows="3" placeholder="What works, what to change">${esc(typed.notes)}</textarea>
         <div class="controls">${tags.map(t => `<label><input type="checkbox" name="issues" value="${esc(t)}"${typed.issues.includes(t) ? " checked" : ""}> ${esc(t)}</label>`).join(" ")}</div>
-        <p class="controls"><button type="submit">${old ? "Update review" : "Save review"}</button> <span class="save-state" role="status"></span></p>`
-        : '<p class="empty">Open the page with <code>./scripts/asset_inspector.py</code> to save a review.</p>'}</form>`;
+        <p class="controls"><button type="submit">Save review</button> <span class="save-state" role="status"></span></p>
+        </form></details>` : ""}</article>`;
   }
 
   // The score's own words: its description and notes, its form, and what plays it.
@@ -453,17 +457,17 @@
   }
 
   function musicReviews(item) {
-    if (item.kind !== "music") return "";
-    if (!R().ready()) return R().loading();
-    const rows = R().rowsFor(item.id), targets = item.review_targets || [], last = rows[0];
-    const history = last ? `<p>Latest: ${R().chip(last)} · ${esc(last.reviewed_at)}${last.relation !== "current" ? ` · ${esc(last.relation)} version` : ""}</p>
-      ${item.reviews?.score_changed ? '<p class="stamp stale">The score changed after this review: the review is of an older version.</p>' : ""}
-      ${last.notes ? `<p class="review-text">${esc(last.notes)}</p>` : ""}
-      ${rows.length > 1 ? `<details><summary>All ${rows.length} reviews</summary>${rows.map(h => `<p>${R().chip(h)} · ${esc(h.reviewed_at)} · <code>${esc(h.version_id)}</code><br>${esc(h.notes)}</p>`).join("")}</details>` : ""}` : '<p class="empty">Never reviewed.</p>';
-    return `<section class="box" id="asset-reviews"><h2>Reviews (${rows.length})</h2>
-      <p class="n">The music tool's review files: its review window (<code>${esc(item.reviews?.command || "review_music.sh")}</code>) shows the same reviews.</p>${history}
-      ${targets.length ? `<h3>Rate a render</h3><p class="n">A review rates one exact render. Listen to it here; how far you listened is saved with the review.</p>${targets.map(t => reviewForm(item, t)).join("")}`
-        : '<p class="empty">The music tool has no render of this score to review.</p>'}</section>`;
+    const rows = R().rowsFor(item.id);
+    const renders = musicRenders(item);
+    const playable = new Set(renders.map(render => render.version_id));
+    const unavailable = rows.filter(row => !playable.has(row.version_id));
+    return `<section class="box" id="asset-reviews"><h2>Reviews${R().ready() ? ` (${rows.length})` : ""}</h2>
+      ${renders.map(render => musicRender(item, render, rows.filter(row => row.version_id === render.version_id))).join("")}
+      ${!renders.length && R().ready() ? '<p class="empty">No local audio previews.</p>' : ""}
+      ${unavailable.length ? `<h3>Reviews without local audio</h3>${unavailable.map(row =>
+        `<article class="box"><code>${esc(row.version_id)}</code>${musicReviewNotes(row)}</article>`).join("")}` : ""}
+      ${!R().ready() ? '<p role="status">Loading reviews…</p>' : R().writable() ? "" :
+        '<p class="n">To save a review, open the page with <code>./scripts/asset_inspector.py</code>.</p>'}</section>`;
   }
 
   function wireMusicReviews() {
@@ -473,14 +477,15 @@
     });
     document.querySelectorAll("form.music-review").forEach(form => form.onsubmit = async event => {
       event.preventDefault();
-      const item = items[form.dataset.item], target = item.review_targets.find(t => t.version_id === form.dataset.version);
+      const item = items[form.dataset.item], target = musicRenders(item).find(t => t.version_id === form.dataset.version);
       const state = form.querySelector(".save-state"), button = form.querySelector("[type=submit]");
       const data = new FormData(form), heard = played[target.href] || {seconds: 0, fraction: 0};
+      const previous = R().rowsFor(item.id).find(row => row.version_id === target.version_id);
       button.disabled = true; state.textContent = "Saving…";
       try {
         const saved = await R().save({id: item.id, version_id: target.version_id, score: Number(data.get("score")), notes: data.get("notes") || "",
-          issues: data.getAll("issues"), furthest_played_seconds: heard.seconds, furthest_played_fraction: heard.fraction});
-        if (item.reviews) item.reviews.score_changed = false;  // the new review rates the current score
+          issues: data.getAll("issues"), furthest_played_seconds: Math.max(heard.seconds, previous?.furthest_played_seconds || 0),
+          furthest_played_fraction: Math.max(heard.fraction, previous?.furthest_played_fraction || 0)});
         musicDrafts.delete(target.version_id);
         R().changed();
         const again = document.querySelector(`form[data-version="${CSS.escape(target.version_id)}"] .save-state`);
@@ -498,7 +503,7 @@
       ${item.reasons.map(r => `<p class="stamp stale">${esc(r)}</p>`).join("")}
       ${item.fix ? `<p>${item.kind === "music" ? "Regenerate" : "Make it"} <code>${esc(item.fix)}</code> <button class="copy" data-copy="${esc(item.fix)}" type="button">Copy</button></p>` : ""}
       ${media(item)}
-      ${olderRenders(item)}
+      ${item.kind === "music" ? musicReviews(item) : ""}
       ${scoreBox(item)}
       ${scoreHistory(item)}
       ${item.kind === "world" ? `<section class="box">${details(item)}</section>` : ""}
@@ -509,7 +514,7 @@
       <section class="box"><h2>Used by (${item.uses.length})</h2>${usedBy ? `<ul>${usedBy}</ul>` : '<p class="empty">No use found in game text or worlds.</p>'}</section>
       ${item.related.length ? `<section class="box"><h2>Related</h2><p>${item.related.map(r => itemLink(r, r)).join(" · ")}</p></section>` : ""}
       ${(() => { const d = item.kind === "world" ? "" : details(item); return d ? `<section class="box">${d}</section>` : ""; })()}
-      ${item.kind === "music" ? musicReviews(item) : R().section(item.id, {kind: item.kind, audio: item.media?.type === "audio" ? item.media.href : null,
+      ${item.kind === "music" ? "" : R().section(item.id, {kind: item.kind, audio: item.media?.type === "audio" ? item.media.href : null,
         parts: item.kind === "world" ? (item.details.rooms || []).map(room => room.id) : [], partLabel: "Room"})}`;
     R().wire();
     wireMusicReviews();

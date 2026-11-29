@@ -117,8 +117,11 @@ pack, so another engine game is inspected the same way (`--profile`,
   score commit in available Git history, through detected renames. A music review made before the
   score last changed is marked. Each review player shows its render date from
   the preview file. The main player shows the render date for a matched render
-  or the audio file date. Open **Earlier renders** to play the older previews
-  available on this machine. Use **Copy** next to **Regenerate** for the track's
+  or the audio file date. The Music list shows how many earlier previews each
+  song has on this machine. Select the song title to play them under **Reviews**,
+  just below the main player. The review for each render appears beside its
+  player. Use **Edit review** to update a rating for any playable render.
+  Use **Copy** next to **Regenerate** for the track's
   generation command. The player at the bottom of the page draws the
   sections of the file it plays from that file's `CHAPTERnnn` comments (the
   chapters VLC lists), shaded by the score's energy; click a section's name to

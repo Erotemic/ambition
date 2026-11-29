@@ -251,7 +251,11 @@ seconds since the touchdown. The request yields at the row's authored end
 (`yields_at_end`), and any other pose ends it. Measured through the real
 adapter on Scout's sheet: `land` plays its 6 frames over 0.43 s and
 `land_hard` its 8 over 0.76 s, then idle; a walk at 0.3 s takes over at
-once.
+once. Observed in the running game the same day (`capture_scene
+math_hotel_ballroom player … --art-snapshot --player-at 134,288@60:0,700
+--at-tick 61 --frames 60`): Scout touches down at tick 73 and draws
+`land_hard` frames 0–7 through tick 117 (0.75 s), then `idle`; the gameplay
+pose returns to `Idle` at tick 93, the unchanged 0.34 s hold.
 
 **Built (2026-11-29), step 3 for a rigged sheet:** a spec read with its
 sprite content takes each row's loop rule from the body rig that drew it

@@ -227,6 +227,19 @@ progress. An obstructed control still ends or replans within its declared
 bound. Preserve ordinary short legs and rewind. A bare `follow_leg` fixture
 does not cover the live deadline or pace selection.
 
+**Landed 2026-11-30 (budget only).** `RouteFollower` now gives a leg its
+walk to the approach point, plus its own travel past that point
+(`|land − approach|`), at the pace its owner passes (Roam's `pace(false)`), plus
+`LEG_TIME_MARGIN_S`. A walk's approach point is its landing, so walk legs
+keep their old budget. All three terms run on the follower's body clock, so
+they already share its pause and hitlag handling. A temporary probe walked a
+1,044 px slope at 120 px/s. It arrived at 8.3 s with 6.4 s left; with travel
+zeroed (the old budget), it gave up at 6.0 s, 718 px in. A blocked leg still
+ends at its budget. Still open: the budget is derived from straight-line
+distance at the pace the leg starts with, not from the rollout's admitted
+duration. A pace change mid-leg does not re-derive it, and the real-room
+Roam acceptance run is not done.
+
 ### Admit grounded motion before the lateral obstruction decision
 
 The current walker reads entry support, performs its lateral sweep, performs

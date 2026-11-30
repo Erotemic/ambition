@@ -1160,7 +1160,8 @@ grade's lift now holds the body, and the dog climbs at walking speed.
 **Navigation 2026-11-30:** `slope_exit` now recognises a wide body on the
 grade by its footprint on the piece's real line (the
 [owner's](engine/environmental-collision-profiles.md#support-recognition-must-use-the-native-footprint)
-partial landing); the leg time budget remains.
+partial landing). A leg's time budget now includes its own travel at the
+body's pace, so a long slope is no longer given up after six seconds.
 
 **LEVEL-1-KIT (done 2026-11-14 for verbs):** each level-1 room withholds the
 kit past run, one jump, drop through and the strike (the level field

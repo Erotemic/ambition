@@ -282,6 +282,18 @@ formula when its preconditions prove an exact box under translation. Preserve
 finite aperture ends, selected pose/topology, budgets and explicit refusal;
 unsupported preparation cannot silently become clear space.
 
+**Landed 2026-11-30 (one pair, fixed exit).** Carried publication clips the
+body's material polygon (its canonical box through its material map) at the
+mouth and maps it; `CarriedObstruction.part` carries that convex polygon and
+`mapped` only its bounds. `accepted_through` uses the bounds to select
+candidate solids and times contact and spent depth on the part with a swept
+separating-axis interval. A part that is an exact box under the map keeps the
+old inset box; any other part is inset off its clip plane only. A temporary
+probe (not kept) ran the stated case: part top y1.4142, envelope y7.7282; the
+exact part admitted the whole horizontal move where the envelope admitted
+none, and a solid the material does reach still stopped it. Finite aperture
+ends and chained/deforming hosts are still outside this publication.
+
 ### A limited host has one total depth allowance
 
 `accepted_through` adds the full `allowance_px / push_length` on each call.

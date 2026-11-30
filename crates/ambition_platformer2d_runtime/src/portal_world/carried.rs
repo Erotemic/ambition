@@ -49,29 +49,55 @@ pub(super) fn publish_carried_obstructions(
         let PortalHost::Face { face, .. } = &mouth.host else { continue };
         let Some(exit) = find_portal(in_room.iter().copied(), transit.straddling.partner()) else { continue };
         let Ok(map) = ae::frame::Sim2::through(&mouth.aperture(), &exit.aperture(), convention) else { continue };
-        let aabb = body.aabb();
-        if !(aabb.min.is_finite() && aabb.max.is_finite()) { continue; }
-        let Some(behind) = clip_behind(aabb, mouth.pos, mouth.normal) else { continue };
+        // The body's material, not its box: a turned body's box has empty
+        // corners that would stall the host on nothing (portal R4).
+        let Some(material) = material_corners(*body) else { continue };
+        let Some(behind) = clip_behind(&material, mouth.pos, mouth.normal) else { continue };
         let (Ok(x), Ok(y)) = (map.vector(Vec2::X), map.vector(Vec2::Y)) else { continue };
-        let mapped: Option<Vec<Vec2>> = behind.iter().map(|p| map.point(*p).ok()).collect();
-        let Some(mapped) = mapped.and_then(|points| ae::geometry::point_bounds(points).ok().flatten()) else { continue };
-        let mapped = Aabb::new(mapped.center(), (mapped.half_size() - Vec2::splat(CLIP_INSET)).max(Vec2::ZERO));
+        let Some(part): Option<Vec<Vec2>> = behind.iter().map(|p| map.point(*p).ok()).collect() else { continue };
+        let Some(bounds) = ae::geometry::point_bounds(part.iter().copied()).ok().flatten() else { continue };
+        let inset = Aabb::new(bounds.center(), (bounds.half_size() - Vec2::splat(CLIP_INSET)).max(Vec2::ZERO));
+        // An exact box under the map keeps the inset box it always used; any
+        // other part is inset only off the plane it was clipped at.
+        let (mapped, part) = if fills(&part, bounds) {
+            (inset, vec![inset.min, Vec2::new(inset.max.x, inset.min.y), inset.max, Vec2::new(inset.min.x, inset.max.y)])
+        } else {
+            let Some(behind) = clip_behind(&material, mouth.pos - mouth.normal * CLIP_INSET, mouth.normal) else { continue };
+            let Some(part): Option<Vec<Vec2>> = behind.iter().map(|p| map.point(*p).ok()).collect() else { continue };
+            let Some(bounds) = ae::geometry::point_bounds(part.iter().copied()).ok().flatten() else { continue };
+            (bounds, part)
+        };
         let Some(solids) = collision.room(room.map(InRoomInstance).as_ref()).and_then(|room| room.solids()) else { continue };
         // Which of these stop the part depends on the push, known only when
         // the host proposes its move.
         carried.0.push(CarriedObstruction {
-            platform: face.geo.clone(), body: entity, map: [x, y], mapped,
+            platform: face.geo.clone(), body: entity, map: [x, y], mapped, part,
             solids: full_solids(&solids, Some(&face.geo)), one_ways: one_way_supports(&solids, Some(&face.geo)),
             gravity_dir: Vec2::Y,
         });
     }
 }
 
-/// The polygon of `aabb` behind the plane through `origin` with `normal`
+/// The corners of `body`'s physical material: its canonical box through its
+/// material map, in order.
+fn material_corners(body: BodyKinematics) -> Option<[Vec2; 4]> {
+    let map = body.material_map().ok()?;
+    let half = body.canonical_size * 0.5;
+    let corner = |x: f32, y: f32| map.point(Vec2::new(x, y)).ok().filter(|p| p.is_finite());
+    Some([corner(-half.x, -half.y)?, corner(half.x, -half.y)?, corner(half.x, half.y)?, corner(-half.x, half.y)?])
+}
+
+/// Whether the polygon `part` is its own `bounds`: an exact box.
+fn fills(part: &[Vec2], bounds: Aabb) -> bool {
+    let area = part.iter().zip(part.iter().cycle().skip(1)).map(|(a, b)| a.perp_dot(*b)).sum::<f32>().abs() * 0.5;
+    let full = (bounds.max - bounds.min).x * (bounds.max - bounds.min).y;
+    (area - full).abs() <= 1.0e-4 * full.max(1.0)
+}
+
+/// The polygon of `corners` behind the plane through `origin` with `normal`
 /// (the side the normal points away from), `None` when nothing of it is.
-fn clip_behind(aabb: Aabb, origin: Vec2, normal: Vec2) -> Option<Vec<Vec2>> {
-    let corners = [aabb.min, Vec2::new(aabb.max.x, aabb.min.y), aabb.max, Vec2::new(aabb.min.x, aabb.max.y)];
+fn clip_behind(corners: &[Vec2], origin: Vec2, normal: Vec2) -> Option<Vec<Vec2>> {
     let mut out = Vec::with_capacity(6);
-    ae::polygon::clip_half_plane(&corners, |p| -(p - origin).dot(normal), &mut out);
+    ae::polygon::clip_half_plane(corners, |p| -(p - origin).dot(normal), &mut out);
     (out.len() >= 3).then_some(out)
 }

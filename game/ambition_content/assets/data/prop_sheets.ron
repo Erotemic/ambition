@@ -771,7 +771,6 @@
     "eureka_lab_coil_west": (),
     "eureka_lab_coil_east": (),
     "eureka_lab_discharge": (),
-    "eureka_lab_gantries": (),
     "eureka_lab_van_de_graaff": (),
     "eureka_lab_crate": (),
     "eureka_lab_workbench": (),
@@ -1113,7 +1112,6 @@
     "hill_salt_run_ladder": (),
     // The freight siding: its crates, loading stages, notice and fingerpost.
     "hill_freight_crates": (),
-    "hill_loading_stage": (),
     "hill_siding_notice": (),
     "hill_fingerpost": (),
     // The woods: the tree down across the path.

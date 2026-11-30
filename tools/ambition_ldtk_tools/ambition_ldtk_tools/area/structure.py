@@ -55,19 +55,51 @@ def trestle(x: int, y: int, w: int, floor: int, *, deck: int = GRID, rails: bool
 
     `skip`: the spans of x (a hole in the floor, a door) no post stands in.
     """
-    top, out = y + deck, []
-    if floor - top < GRID:
+    # A post starts at the top of the deck, behind it: a skin draws its deck
+    # higher or lower in the cell, and the post meets it either way.
+    top, out = y, []
+    if floor - (y + deck) < GRID:
         return [rail(x, y, w)] if rails else []
     bays = max(1, -(-(w - GRID) // spacing))
     xs = sorted({x + round((w - GRID) * i / bays / GRID) * GRID for i in range(bays + 1)})
     xs = [px for px in xs if not any(a < px + GRID and px < b for a, b in skip)]
     out += [post(px, top, floor) for px in xs]
-    if floor - top >= BRACE_HEIGHT and len(xs) > 1:
-        mid = top + ((floor - top) // 2 // GRID) * GRID
+    under = y + deck
+    if floor - under >= BRACE_HEIGHT and len(xs) > 1:
+        mid = under + ((floor - under) // 2 // GRID) * GRID
         out += [beam(a + GRID, mid, b - a - GRID) for a, b in zip(xs, xs[1:]) if b - a > GRID]
     if rails:
         out.append(rail(x, y, w))
     return out
+
+
+def chain_posts(points: list[tuple[int, int]], floor: int, *, spacing: int = POST_SPACING,
+                skip: tuple[tuple[int, int], ...] = ()) -> list[dict]:
+    """The posts under a sloped walk (a `SurfaceChain` through `points`, in px
+    of the level): one at each end and one at most each `spacing` between,
+    each from the cell the walk crosses down to `floor`.
+
+    `skip`: the spans of x (a hole in the floor, a door) no post stands in.
+    """
+    out = []
+    for (x0, y0), (x1, y1) in zip(points, points[1:]):
+        if x1 - x0 < GRID:
+            continue
+        bays = max(1, -(-(x1 - x0 - GRID) // spacing))
+        for i in range(bays + 1):
+            x = x0 + round((x1 - x0 - GRID) * i / bays / GRID) * GRID
+            x -= x % GRID
+            mid = x + GRID / 2
+            y = y0 + (y1 - y0) * (mid - x0) / (x1 - x0)
+            top = int(y // GRID) * GRID
+            if floor - top >= 2 * GRID and not any(a < x + GRID and x < b for a, b in skip):
+                out.append(post(x, top, floor))
+    seen, unique = set(), []
+    for c in out:
+        if c["px"][0] not in seen:
+            seen.add(c["px"][0])
+            unique.append(c)
+    return unique
 
 
 def intgrid_ron(*, structure: list[dict] = (), climbable: list[dict] = ()) -> str:
@@ -162,8 +194,11 @@ def derive_supports(collision: list[int], climbable: list[int] | None, c_wid: in
                 if bottom - under >= 1:
                     posts.append((col, bottom))
             posts = sorted(set(posts))
+            # A post starts at the top of its deck, behind it: a skin draws
+            # its deck higher or lower in the cell, and the post meets it
+            # either way.
             for col, bottom in posts:
-                out.append(post(col * grid, under * grid, bottom * grid))
+                out.append(post(col * grid, cy * grid, bottom * grid))
             for (a, a_bottom), (b, b_bottom) in zip(posts, posts[1:]):
                 low = min(a_bottom, b_bottom)
                 if (low - under) * grid >= BRACE_HEIGHT and b - a > 1:

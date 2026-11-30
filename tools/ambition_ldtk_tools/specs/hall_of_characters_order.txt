@@ -247,6 +247,7 @@ life_spaceship
 cuckoo_clock
 replicator
 replicator_copy
+deadlock
 
 [The orbital station]
 npc_station_okafor

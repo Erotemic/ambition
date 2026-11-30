@@ -304,14 +304,21 @@ on a long limb went from 1.208 s to 0.268 s. A four-rotation exterior-pivot
 case went from 1.451 s to 0.066 s in one run, with identical frame digests.
 These are synthetic tests, not a measured GNU-ton build speedup.
 
-**Remaining:** measure real store and GNU-ton before declaring this incident
-resolved. Profile recording, near-part nomination, actual paints, withdrawal
-retries and final replay separately. Reuse validation results for unchanged
+**GNU-ton publication (2026-11-30, renderer `148c322`).** The hitbox review
+now composites one frame at a time. Cropped layers and packed pages are
+released after their last use, before work starts on the armored giant. One
+forced build per version with one worker and isolated stores reduced worker
+peak RSS from 9,639 to 5,686 MiB and worker time from 789 to 602 s. All 112
+bundle members match, including the hitbox review and every quality tier.
+
+**Remaining:** reduce the peak while packing lockstep layer pages. Profile
+near-part nomination, actual paints, withdrawal retries and final replay
+separately. Reuse validation results for unchanged
 resolved draw sequences, with a proof that the tween guard and reference
 identity match. Do not skip checks or alter tolerance to save time. Evaluate
 whether a small history index is justified by real cold-miss timings, and
 add a shared memory reservation policy across worker processes and independent
-agents once representative worker peaks are known. A count of jobs alone
+agents after measurement of a representative mix of targets. A count of jobs alone
 cannot bound aggregate RAM. Do not make disk spilling the normal design.
 
 ## G5 — make preview and build reuse describe their inputs

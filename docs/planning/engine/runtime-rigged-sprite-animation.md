@@ -412,7 +412,7 @@ below. Current source separates those results from the remaining work:
 | `baked_sheet_rons::prepare_sheet_table`, `BoundParts::binds` | Admitted rigs and compatible mechanical bindings are retained. `GameAssets` changes refresh the tier/sheet lookup without clearing the binding cache; quality tiers share the program. Preserve the Nov24 receipt. |
 | `sample_rigged_presentations`, `RiggedLocalSample`, `part_set::answer` | RV1/PVS-2 already extracts one local interpretation for 2D and card-view drawing and actual sample bounds. Held-frame specialization and bound reader selections remain open; `part_set::answer` still rebuilds name-based answers and placed parts. |
 | `drop_presentation`, `PartSetDraws` | The bind system clears answers when a producer retires. Requests stay with the root (PVS-2 below). |
-| `drive_rigged_presentations` | PVS-3 remains open: opacity/HSV/warp parameter changes set the same page dirty flag as source draws and run both source and finishing cameras. The terminal held-warp case already has a finishing-only exception. |
+| `drive_rigged_presentations` | PVS-3 separates the source and finishing passes for each page. Cell-level refresh and its measurements remain open. |
 
 Owners are `ambition_sprite_sheet/src/character/rigged*`,
 `ambition_sprite_sheet/src/baked_sheet_rons.rs`, and
@@ -804,6 +804,14 @@ one loads. The oversized cascade also draws its parts directly when no cell
 fits. The rigged rendering and held-item check passed 59 tests.
 
 ### PVS-3 — separate source raster and finishing invalidation
+
+**Whole-page split, 2026-11-30, `c49987e62`.** A page records when the
+source draws, images or cell allocations change. The renderer confirms
+the source revision after the source and finishing pipelines run with
+their images ready. Opacity, color and warp changes then use the source
+image from that revision. The 59 native tests passed. An offscreen Vulkan
+test changed the color of a held Sandbag frame while the source camera
+stayed idle. All 34 sampled posed frames were visible through composition.
 
 First retain existing whole-page rendering and split its dirty states. Source
 pixels depend on the sampled draws, source image/realization revisions, ownership,

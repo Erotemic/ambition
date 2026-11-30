@@ -2203,15 +2203,22 @@ keeps level throws (`lift_side`, no `lift_speed`; a rise still outranks), and
   flies each body by its own model (`BrainSnapshot::motion_model` →
   `BodyKit::model`); before that it flew Sanic as an axis body. Re-run on
   the same seeds: Sanic loses 2 stocks, not 4. One of the two is an aerial
-  `blue_streak` from x=441 heading left. Probed: the throw check asked, and
-  the lens answered *regained via `spring_launch`* from the release point
-  (x=122, 860 px/s), which is plausible. The loss is EXECUTION: flying off
-  at 835 px/s the body stayed Advantage/Neutral/Disadvantage until x=38, and
-  then the brain endorsed `spring_launch` on four decisions (t1560–t1575)
-  and no move started. Find why the endorsed press never landed (reaction
-  delay vs decision interval, APM, the press resolver) before anything else.
-  ⚠ A peer's uncommitted actor-control edits changed that timeline in the
-  shared tree, so re-trace after they land.
+  `blue_streak` heading left: the throw check asked and the lens answered
+  *regained via `spring_launch`*, which is plausible; the loss was
+  EXECUTION. **Fixed 2026-11-29:** a Smash/Special press with no charge
+  policy still armed a hold of startup + `FULL_HOLD_TICKS`, called a no-op
+  because it does nothing to the body, but a hold in flight blocks arming
+  any other press. After `blue_streak` the hold had 62 ticks left while he
+  flew off, and the endorsed `spring_launch` was chosen six times and never
+  pressed. Now a press with no charge policy holds nothing. Re-run 3 × 60 s:
+  every endorsed `spring_launch` starts (37/37, was 38/44), and one Sanic
+  stock is lost per three runs, as before.
+  ⚠ `match_report`'s `KOs` column counts any damage reset to 0, including
+  the match restarting inside the window (both seats reset at t1 standing
+  on the stage). Count stock losses from positions, not from that column.
+- **Still open:** Sanic is never in `Recovery` while flying off at 800+
+  px/s over the stage (Advantage/Neutral until past the edge), so the way
+  home starts late.
 - **Autolink drop (1 of 4, and run 1's t874).** `polygon_rising_edge`
   catches him for two of four pulses and drops him with the pulse's
   velocity (carry plus up to 900 px/s correction): about 1000 px/s, out the

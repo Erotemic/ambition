@@ -966,31 +966,25 @@ fn decide(
             ticks: jitter,
             binding: *binding,
             hold_ticks: match binding.verb {
-                ambition_characters::brain::attack_kit::AttackVerb::Smash => {
-                    super::charge::hold_ticks_within(
-                        situation,
-                        commitment,
-                        // ⛔ THE MOVE'S OWN HOLD POINT, not its startup. The charge
-                        // begins where the timeline FREEZES, and a move that
-                        // resolves no policy never freezes at all — its whole
-                        // startup is the honest fallback, and holding a move that
-                        // cannot charge is a no-op the same way a string hold on a
-                        // move with no chain is.
-                        options
-                            .attacks
-                            .iter()
-                            .find(|attack| {
-                                Some(&attack.move_id) == wants_attack.as_ref().map(|(_, id)| id)
-                            })
-                            .map_or(0.0, |attack| {
-                                attack
-                                    .frames
-                                    .charge_hold_at_s
-                                    .unwrap_or(attack.frames.startup_s)
-                            }),
-                        cfg.tick_hz,
-                    )
-                }
+                // ⛔ THE MOVE'S OWN HOLD POINT, and NO HOLD for a move with none.
+                // The charge begins where the timeline FREEZES. Holding a move
+                // that resolves no charge policy does nothing to the BODY, and
+                // it was kept as "a no-op" through its startup plus a full
+                // charge — but not to the BRAIN: a hold in flight owns the
+                // button, so no other press can be armed until it runs out.
+                // Measured 2026-11-29, Sanic at rung 5: after `blue_streak` (a
+                // special with no charge) the hold had 62 ticks left as he flew
+                // off the stage, and the endorsed `spring_launch` was chosen on
+                // six decisions and never pressed.
+                ambition_characters::brain::attack_kit::AttackVerb::Smash
+                | ambition_characters::brain::attack_kit::AttackVerb::Special => options
+                    .attacks
+                    .iter()
+                    .find(|attack| Some(&attack.move_id) == wants_attack.as_ref().map(|(_, id)| id))
+                    .and_then(|attack| attack.frames.charge_hold_at_s)
+                    .map_or(0, |hold_at| {
+                        super::charge::hold_ticks_within(situation, commitment, hold_at, cfg.tick_hz)
+                    }),
                 // ⭐ A BASIC ATTACK HOLDS TOO, and for a different gesture: a
                 // held Smash is a CHARGE, a held anything-else CONTINUES A
                 // STRING. Both are the same button and the engine tells them
@@ -1011,31 +1005,6 @@ fn decide(
                                 Some(&attack.move_id) == wants_attack.as_ref().map(|(_, id)| id)
                             })
                             .map_or(0.0, |attack| attack.frames.startup_s),
-                        cfg.tick_hz,
-                    )
-                }
-                // ⭐ A SPECIAL HOLDS FOR THE SAME REASON A SMASH DOES, and
-                // reaches the same decision: how long is worth holding HERE.
-                // A move that resolves no charge policy reports no hold point
-                // and the fallback holds through its startup, which for a
-                // special that does not charge is a no-op — exactly as it is
-                // for a smash that does not.
-                ambition_characters::brain::attack_kit::AttackVerb::Special => {
-                    super::charge::hold_ticks_within(
-                        situation,
-                        commitment,
-                        options
-                            .attacks
-                            .iter()
-                            .find(|attack| {
-                                Some(&attack.move_id) == wants_attack.as_ref().map(|(_, id)| id)
-                            })
-                            .map_or(0.0, |attack| {
-                                attack
-                                    .frames
-                                    .charge_hold_at_s
-                                    .unwrap_or(attack.frames.startup_s)
-                            }),
                         cfg.tick_hz,
                     )
                 }

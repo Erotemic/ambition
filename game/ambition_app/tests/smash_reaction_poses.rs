@@ -390,12 +390,17 @@ fn every_reaction_pose_is_drawn_by_human_and_cpu_seats() {
     // On the ground for the low hit: in the air every hit is the air recoil.
     let (_, cpu) = seats(&mut app).expect("both seats");
     hold(&mut app, cpu, true);
-    for _ in 0..120 {
+    // Waits for the landing rather than a frame count: a CPU held at the top
+    // of an up-B or a high jump takes longer to come down than a short hop.
+    let mut landed = false;
+    for _ in 0..600 {
         app.update();
         if app.world().get::<ae::BodyGroundState>(cpu).is_some_and(|ground| ground.on_ground) {
+            landed = true;
             break;
         }
     }
+    assert!(landed, "the held CPU never landed, so the low hit below would be an air hit");
     interrupt_for_hit(&mut app, cpu);
     let height = app.world().get::<BodyKinematics>(cpu).unwrap().size().y;
     let mut combat = app.world_mut().get_mut::<BodyCombat>(cpu).unwrap();

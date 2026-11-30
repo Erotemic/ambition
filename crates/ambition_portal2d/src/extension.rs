@@ -358,12 +358,17 @@ fn lower_held_portal_pairs<L: LowersIn>(
     }
     // ⛔ A portal whose holder is gone, or that its holder no longer holds:
     // a body that is despawned takes its record with it, and its portals
-    // must not stay open.
-    for (portal, of, ..) in &portals {
+    // must not stay open. The same drain as a release (portal R5): a pair
+    // with a body in it closes once the body is out, so losing the issuer
+    // never cuts a straddler in two.
+    for (portal, of, placed, _) in &portals {
         let held = holders
             .get(of.0)
             .is_ok_and(|(_, held)| held.0.iter().any(|r| r.ends.contains(&portal)));
-        if !held {
+        let room = rooms.get(portal).ok().map(|r| r.0);
+        let occupied = straddlers.iter().any(|(body, transit)| live.of(body) == room
+            && (transit.straddling == placed.channel || transit.straddling == placed.channel.partner()));
+        if !held && !occupied {
             commands.entity(portal).try_despawn();
             retiring.push(portal);
         }

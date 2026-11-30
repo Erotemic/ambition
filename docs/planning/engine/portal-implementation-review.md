@@ -372,8 +372,14 @@ it (schema 558: the record's cursor encodes it). A temporary probe (not kept)
 opened a pair, despawned both ends as a room retirement does and moved the
 holder to the other live room asking the same slot: a pair opened there,
 where before nothing opened and the record stayed on the retired room.
-Occupied release/issuer-loss policy and request receipts that name a
-rejected update remain, with the Rhai witness extension.
+
+**Landed 2026-11-30 (issuer loss).** The stated policy is drain: a released
+pair with a body in it already stayed until the body was out, and a pair
+whose holder is gone now does the same instead of closing on the straddler.
+A temporary probe (not kept) despawned the holder of a pair a body straddled:
+both ends stayed while it straddled and closed once it left; before, they
+closed at once. Request receipts that name a rejected update and the
+retained binding remain, with the Rhai witness extension.
 
 **Remove:** room/lifetime inferred only from surviving ends and retirement
 paths that omit common cleanup. Keep local authored slot names separate from

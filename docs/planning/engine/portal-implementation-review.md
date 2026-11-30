@@ -249,6 +249,17 @@ represent; do not credit an unsupported deformation. Recovery/ejection must
 use admitted pose/shape changes when migrated. Pose preparation alone does
 not prove clearance against solids.
 
+**Landed 2026-11-30.** The response maps each canonical axis through the
+body's material map and credits `|column[world axis]| × shrink`, the
+physical relief that axis's squash opens; it squashes the canonical axis with
+the largest gain (only canonical Y under `Vertical`) and sends the remainder
+to the failure policy. Recovery grows about the centre by the same columns.
+An oblique body is credited only its box relief. A temporary probe (not
+kept) pinched a quarter-turned 24×48 body by 10 along world Y: under `Crush`
+its canonical width went 24→14 and its world height 24→14; under `Vertical`
+nothing squashed and the full 10 reached its damage. Recovery/ejection still
+probe poses against solids directly rather than through admitted changes.
+
 ### An envelope must not decide exact host obstruction
 
 [Carried obstruction publication](../../../crates/ambition_platformer2d_runtime/src/portal_world/carried.rs)

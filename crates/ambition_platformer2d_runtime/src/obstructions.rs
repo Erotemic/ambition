@@ -132,20 +132,37 @@ pub(crate) fn respond_to_obstructions(
             mode: ambition_combat::events::HitMode::Knockback, knockback: None, status: None,
             ignored_targets: Vec::new(), strike_sfx: None, attacker_move_instance: None,
         };
-        // Compression first: the body squashes along the crush axis down to
-        // `min_scale` of its rest size, and only what is left reaches its
-        // failure response. A body that may squash only along its own up
-        // does not squash across.
-        if let Some(compress) = resistance.compress.filter(|compress|
-            compress.axes == CompressAxes::Crush || deepest.axis == Axis::Y)
-        {
+        // Compression first: the body squashes down to `min_scale` of its
+        // rest size, and only the relief that actually opens along the crush
+        // axis is credited; the rest reaches its failure response. The crush
+        // axis is the world's, the squash is of the canonical box: a
+        // canonical axis gives `|column| * shrink` of physical relief along
+        // the world axis, through the body's material map. A quarter-turned
+        // body pinched along world Y squashes its canonical width, and one
+        // that may squash only along its own up (canonical Y) gets no relief
+        // from a pinch across it. An oblique body is credited only the box
+        // relief its similarity can represent.
+        if let Some(compress) = resistance.compress {
             let i = match deepest.axis { Axis::X => 0, Axis::Y => 1 };
             let rest = squash.as_deref().map_or(kin.canonical_size, |squash| squash.rest);
-            let scale = kin.material.scale().max(f32::EPSILON);
-            let room = (kin.canonical_size[i] - compress.min_scale * rest[i]).max(0.0) * scale;
-            let take = over.min(room);
+            let columns = kin.material_map().ok()
+                .and_then(|map| Some([map.vector(ambition_platformer2d_core::Vec2::X).ok()?, map.vector(ambition_platformer2d_core::Vec2::Y).ok()?]));
+            let axes: &[usize] = match compress.axes { CompressAxes::Crush => &[0, 1], CompressAxes::Vertical => &[1] };
+            // The canonical axis that relieves the pinch most per pixel of squash.
+            let best = columns.and_then(|columns| axes.iter().copied()
+                .map(|j| (j, columns[j][i].abs()))
+                .filter(|(_, gain)| *gain > 1.0e-4)
+                .max_by(|a, b| a.1.total_cmp(&b.1)));
+            let (j, take, shrink) = match best {
+                Some((j, gain)) => {
+                    let room = (kin.canonical_size[j] - compress.min_scale * rest[j]).max(0.0);
+                    let shrink = (over / gain).min(room);
+                    (j, shrink * gain, shrink)
+                }
+                None => (0, 0.0, 0.0),
+            };
             if take > 0.0 {
-                kin.canonical_size[i] -= take / scale;
+                kin.canonical_size[j] -= shrink;
                 match squash {
                     Some(mut squash) => squash.recover_per_s = compress.recover_per_s,
                     None => { commands.entity(row.body).insert(Squash { rest, recover_per_s: compress.recover_per_s }); }
@@ -204,8 +221,12 @@ pub(crate) fn recover_squashed_bodies(
         let room = live.of(entity).map(ambition_platformer2d_shared_tangle::lifecycle::InRoomInstance);
         let Some(world) = collision.room(room.as_ref()).and_then(|room| room.solids()) else { continue };
         let solids = ambition_platformer2d_world::platforms::obstruction::full_solids(&world, None);
-        let scale = kin.material.scale();
-        let half_growth = (grown - kin.canonical_size) * scale * 0.5;
+        // The growth's physical half extent along each world axis, through
+        // the body's material map: a turned body grows across what it squashed.
+        let Ok(map) = kin.material_map() else { continue };
+        let (Ok(x), Ok(y)) = (map.vector(Vec2::X), map.vector(Vec2::Y)) else { continue };
+        let growth = grown - kin.canonical_size;
+        let half_growth = (x.abs() * growth.x + y.abs() * growth.y) * 0.5;
         let fits = |pos: Vec2| {
             let mut probe = *kin;
             probe.canonical_size = grown;

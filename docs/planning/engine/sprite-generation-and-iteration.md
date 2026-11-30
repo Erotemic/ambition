@@ -319,11 +319,22 @@ replay. Across two runs per version on 56 GNU2 frames, 84 of 201 checks reused
 a result. Median time for the near-part stage was 13.67 s and 10.43 s. The
 part rasters and resolved draws matched.
 
-**Remaining:** reduce the peak while packing lockstep layer pages. Evaluate
-whether a small history index is justified by real cold-miss timings, and
-add a shared memory reservation policy across worker processes and independent
-agents after measurement of a representative mix of targets. A count of jobs alone
-cannot bound aggregate RAM. Do not make disk spilling the normal design.
+The full GNU-ton publication reused 1,636 checks across the two large rigs.
+Together with the PNG alias copy, the worker took 534 s instead of 602 s in one
+run per version. All 112 bundle files matched.
+
+**Page allocation (2026-11-30, renderer `5166a00`).** The packer reuses an
+image when its alpha bounds cover the entire raster. In a 50-frame packing
+fixture the median peak fell from 293 MiB to 209 MiB across three runs per
+version. All placements and pixels matched. One lock per Linux user covers
+the check and initialization of large page batches. Other workers see these
+pages in the next memory check. The full GNU-ton build kept all 112 bundle
+files, with a 530 s worker time and a 5,656 MiB peak in one run.
+
+**Remaining:** reduce the peak while packing lockstep layer pages. Measure
+cold history lookups before selecting a history index. The page lock covers
+the allocation of known page batches. A whole-worker budget still needs to
+account for pose preparation and frame working sets across independent runs.
 
 ## G5 — make preview and build reuse describe their inputs
 

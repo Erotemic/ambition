@@ -2096,7 +2096,8 @@ waits for a module that declares it.
   landed 2026-11-30 (each mana term and cooldown is checked before the sum;
   an invalid term refuses the invocation before anything is paid or armed).
   [Close construction/lifetime authority](engine/reusable-authored-world-composition.md#local-operation-authority-in-admission-and-retirement):
-  make behavior population admission replay-stable (open); retirement now
+  behavior population admission counts the caller's simulation island
+  (`max_bindings_per_island`) and retirement now
   requires the caller's session/island before creator provenance (landed
   2026-11-30). A documented
   session cap needs an explicit policy; physical room and simulation authority

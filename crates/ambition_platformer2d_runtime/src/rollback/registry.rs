@@ -432,7 +432,12 @@ use crate::content_identity::SnapshotSchemaFingerprint;
 // 556 -> 557: a hit's occurrence (CLIP1). `BodyCombat` counts registered
 // strikes (`struck_occurrence`), so a second hit on the same recoil row
 // restarts the row, and a resimulated hit restarts it where the original did.
-pub const GGRS_ROLLBACK_SCHEMA_VERSION: u32 = 557;
+// 557 -> 558: a held portal pair keeps its room (portal R5).
+// `HeldPortalPairs`' cursor encodes each record's lease room, which a
+// retired room's ends no longer carry.
+// 558 -> 559: a held portal pair's request receipt (portal R5).
+// `HeldPortalPairs`' cursor encodes whether each slot's latest ask was taken.
+pub const GGRS_ROLLBACK_SCHEMA_VERSION: u32 = 559;
 
 pub use ambition_platformer2d_core::rollback_kind::RollbackEntryKind;
 

@@ -19,6 +19,10 @@ pub struct RoomSpec {
     pub moving_platforms: Vec<crate::platforms::MovingPlatformState>,
     /// LDtk-authored decorative props. Render-only — see [`PropSpec`].
     pub props: Vec<PropSpec>,
+    /// The posts, beams and railings of the room's built structures.
+    /// Render-only, as props are: see [`StructurePiece`].
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub structures: Vec<StructurePiece>,
     /// LDtk-authored ground held-items (gauntlet / weapon pickups). See
     /// [`GroundItemSpec`].
     pub ground_items: Vec<GroundItemSpec>,
@@ -82,6 +86,7 @@ impl RoomSpec {
             kinematic_paths: Vec::new(),
             moving_platforms: Vec::new(),
             props: Vec::new(),
+            structures: Vec::new(),
             ground_items: Vec::new(),
             shrines: Vec::new(),
             gravity_zones: Vec::new(),

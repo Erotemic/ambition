@@ -55,9 +55,9 @@ mod host_adapter {
         >,
         bodies: Query<(
             &BodyKinematics,
-
             Option<&ambition_portal2d::PortalBackside>,
             Option<&ambition_portal2d::PortalTransit>,
+            Option<&ambition_sim_view::PresentedPose>,
         )>,
         viewers: Option<ResMut<PortalViewers>>,
     ) {
@@ -79,7 +79,7 @@ mod host_adapter {
             let Some(body) = body else {
                 continue;
             };
-            let (Ok((kin, backside, transit)), Some(room)) = (bodies.get(body), rooms.room_of(body)) else {
+            let (Ok((kin, backside, transit, presented)), Some(room)) = (bodies.get(body), rooms.room_of(body)) else {
                 continue;
             };
             let Some(world) = rooms.in_room(room) else {
@@ -88,19 +88,29 @@ mod host_adapter {
             let mut occluders = Vec::new();
             world.0.for_each_solid_aabb(false, &mut |aabb| occluders.push(aabb));
             // Each view of a room is an eye of it (`PortalViewers::publish`).
-            let Ok(material) = kin.material.at(Vec2::ZERO) else { continue; };
+            // The eye is the body as it is drawn (portal R6): its presented
+            // place and the material of that sample. Drawn on a leg before a
+            // crossing it made this tick, it has not crossed in that sample,
+            // so it is behind no portal and has come out of none.
+            let drawn = BodyKinematics {
+                pos: presented.map_or(kin.pos, |presented| presented.presented()),
+                material: presented.map_or(kin.material, |presented| presented.material(kin.material)),
+                ..*kin
+            };
+            let before = presented.is_some_and(|presented| presented.before_crossing());
+            let Ok(material) = drawn.material.at(Vec2::ZERO) else { continue; };
             let forward = material.direction(Vec2::X) * kin.facing.signum();
             viewers.publish(PortalViewer {
                 present: true,
                 observer,
-                eye: kin.pos,
+                eye: drawn.pos,
                 forward,
                 // The box the body has: the line of sight is tested from its
                 // four corners.
-                half_size: kin.aabb().half_size(),
+                half_size: drawn.aabb().half_size(),
                 room: Some(room),
-                on_back_of: backside.map(|back| back.channel),
-                crossed_into: transit.filter(|t| t.crossed).map(|t| t.straddling),
+                on_back_of: backside.filter(|_| !before).map(|back| back.channel),
+                crossed_into: transit.filter(|t| t.crossed && !before).map(|t| t.straddling),
                 occluders,
             });
         }
@@ -645,6 +655,7 @@ mod host_adapter {
                     to: leg.curr,
                     start: leg.time[0] as f32,
                     end: leg.time[1] as f32,
+                    material: leg.material,
                 }));
                 ambition_sim_view::PresentedCrossing::new(
                     &legs,
@@ -676,7 +687,7 @@ mod host_adapter {
     #[allow(clippy::too_many_arguments)]
     pub fn apply_portal_camera_continuity(
         mut commands: Commands,
-        transit: ambition_portal2d_presentation::PortalCameraTransit,
+        transit_mode: ambition_portal2d_presentation::PortalCameraTransit,
         config: Option<Res<PortalCameraContinuityConfig>>,
         (host_view, observer_views): (
             Option<Res<PortalCameraContinuityHostView>>,
@@ -705,15 +716,30 @@ mod host_adapter {
         // The session's portal map convention, from the resource that owns it.
         tuning: Option<Res<ambition_portal2d::PortalTuning>>,
         mut parallax_carry: Option<ResMut<ambition_portal2d_presentation::PortalParallaxCarry>>,
+        presented: Query<&ambition_sim_view::PresentedPose>,
+        // Transfers whose crossing the drawn body has not reached yet.
+        mut held: Local<Vec<ambition_portal2d::PortalBodyTransited>>,
     ) {
         let convention = tuning
             .as_deref()
             .map(|tuning| tuning.convention.map_convention())
             .unwrap_or_default();
-        let crossings: Vec<ambition_portal2d::PortalBodyTransited> = transited.read().cloned().collect();
-        let Some(transit) = transit.mode() else {
+        let fresh: Vec<ambition_portal2d::PortalBodyTransited> = transited.read().cloned().collect();
+        // A rewind re-emits the ticks it resimulates: a body's message at or
+        // before a held tick says that tick was simulated again, so the held
+        // copy is of the abandoned branch and is dropped, not folded twice.
+        held.retain(|kept| !fresh.iter().any(|ev| ev.body == kept.body && ev.tick <= kept.tick));
+        let mut crossings: Vec<ambition_portal2d::PortalBodyTransited> =
+            held.drain(..).chain(fresh).collect();
+        if transit_mode.mode().is_none() {
             return;
-        };
+        }
+        // An interpolated body is drawn up to a tick behind: the camera
+        // follows that drawn sample, so its chart takes a transfer only once
+        // the sample has passed the crossing (portal R6/PV2).
+        hold_undrawn_transfers(&mut crossings, &mut held, |body| {
+            presented.get(body).ok().map(|pose| (pose.tick(), pose.crossings_ahead()))
+        });
         let focus = focus_bodies.iter().next();
         let gravity_dir = ambition_platformer2d_shared_tangle::gravity::gravity_dir_or_default(
             gravity.as_deref(),
@@ -765,7 +791,9 @@ mod host_adapter {
                 .unwrap_or("none");
             let host_sample_source = if host_sample.is_some() { "host_view" } else { "fallback_world_center" };
 
-            let Some(config) = config.as_deref().filter(|_| transit != PortalCameraTransitMode::Pop) else {
+            // The rule of the room the followed body is in (portal R6/PV1).
+            let transit = transit_mode.mode_in(frames.room_of(followed));
+            let Some(config) = config.as_deref().filter(|_| transit != Some(PortalCameraTransitMode::Pop)) else {
                 // Disabled: no stale transit is replayed when it is enabled
                 // later. Keep the last visible camera anchor fresh even
                 // while the effect is disabled.
@@ -774,6 +802,7 @@ mod host_adapter {
                 continue;
             };
 
+            let mut camera_world = previous_host_camera_world;
             for ev in crossings.iter().filter(|ev| ev.body == followed) {
                 let exit_channel = ev.transfer.exit_channel;
                 let enter_channel = ev.transfer.entry_channel;
@@ -781,11 +810,13 @@ mod host_adapter {
                 let exit_frame = ev.transfer.exit.frame;
 
                 // The exact-continuity correction is only meaningful when the
-                // ENTRY aperture was on/near the previous visible view.
-                // Repeated portal crossings intentionally chain from that
-                // rendered view: body and camera are both mapped from the same
-                // pre-transfer frame.
-                let enter_portal_screen_before = enter_frame.origin - previous_host_camera_world;
+                // ENTRY aperture was on/near the view before this transfer.
+                // Several transfers in one frame (one per sim tick) fold in
+                // order: each maps the camera the one before it left, in the
+                // chart its own entry is in (portal R6). Each mapped the one
+                // pre-frame centre before, so a second map was applied to a
+                // camera still in the first entry's chart.
+                let enter_portal_screen_before = enter_frame.origin - camera_world;
                 let entry_visible = enter_portal_screen_before.x.abs() <= config.max_entry_screen_offset.x
                     && enter_portal_screen_before.y.abs() <= config.max_entry_screen_offset.y;
                 if !entry_visible {
@@ -805,8 +836,8 @@ mod host_adapter {
                             enter_portal_screen_before.y,
                             config.max_entry_screen_offset.x,
                             config.max_entry_screen_offset.y,
-                            previous_host_camera_world.x,
-                            previous_host_camera_world.y,
+                            camera_world.x,
+                            camera_world.y,
                             host_camera_world.x,
                             host_camera_world.y,
                             host_sample_source,
@@ -827,7 +858,7 @@ mod host_adapter {
                     continue;
                 }
 
-                let Ok(desired_camera_world) = ev.transfer.map.point(previous_host_camera_world) else {
+                let Ok(desired_camera_world) = ev.transfer.map.point(camera_world) else {
                     continue;
                 };
                 let correction = desired_camera_world - host_camera_world;
@@ -850,7 +881,7 @@ mod host_adapter {
                 // Debug the exact screen-space invariant.
                 let body_after = ev.transfer.exit_pos;
                 let body_before = ev.transfer.entry_pos;
-                let screen_before = body_before - previous_host_camera_world;
+                let screen_before = body_before - camera_world;
                 let screen_after = body_after - desired_camera_world;
                 let screen_error = screen_after - screen_before;
                 let body_screen_offset_world = screen_after;
@@ -945,13 +976,14 @@ mod host_adapter {
                     }
                 }
                 state.start_screen_anchor(desired_camera_world, body_screen_offset_world, roll);
+                camera_world = desired_camera_world;
                 // The camera moves through the pair on this frame; the
                 // foreground does not jump with it.
                 if let Some(carry) = parallax_carry.as_deref_mut() {
                     let rendered = |world: Vec2| {
                         ambition_platformer2d_core::config::world_size_to_bevy(world_frame.size, world, 0.0).truncate()
                     };
-                    carry.carry(Some(view), rendered(previous_host_camera_world), rendered(desired_camera_world));
+                    carry.carry(Some(view), rendered(camera_world), rendered(desired_camera_world));
                 }
                 if config.debug_log {
                     bevy::log::info!(
@@ -972,8 +1004,8 @@ mod host_adapter {
                         body_before.y,
                         body_after.x,
                         body_after.y,
-                        previous_host_camera_world.x,
-                        previous_host_camera_world.y,
+                        camera_world.x,
+                        camera_world.y,
                         host_camera_world.x,
                         host_camera_world.y,
                         desired_camera_world.x,
@@ -1010,7 +1042,11 @@ mod host_adapter {
 
             // While the followed body is in the aperture the anchor holds,
             // rolled as far through as it is; once it leaves, it clears.
+            // Drawn before a crossing it has made, it keeps the roll it had:
+            // the transit already reads the far side.
+            let drawn_behind = held.iter().any(|ev| ev.body == followed);
             match (body_kinematics.get(followed), body_transits.get(followed)) {
+                _ if drawn_behind => {}
                 (Ok(body), Ok(transit)) => {
                     if let Some(roll) = portal_camera_roll_at_progress(
                         body,
@@ -1025,8 +1061,46 @@ mod host_adapter {
                 }
                 _ => state.clear_effect(),
             }
-            state.last_host_camera_world = Some(previous_host_camera_world);
+            // The camera this frame's transfers left, in the chart it ends in.
+            state.last_host_camera_world = Some(camera_world);
         }
+    }
+
+    /// Move to `held` the transfers each body is not yet drawn past: the
+    /// last `ahead` of its newest tick, where `drawn(body)` is that tick and
+    /// how many of its crossings the drawn sample has still to reach. Both
+    /// lists keep their order.
+    fn hold_undrawn_transfers(
+        crossings: &mut Vec<ambition_portal2d::PortalBodyTransited>,
+        held: &mut Vec<ambition_portal2d::PortalBodyTransited>,
+        drawn: impl Fn(Entity) -> Option<(u64, usize)>,
+    ) {
+        let mut left: Vec<(Entity, u64, usize)> = Vec::new();
+        let mut hold = vec![false; crossings.len()];
+        for (index, ev) in crossings.iter().enumerate().rev() {
+            let slot = match left.iter().position(|(body, ..)| *body == ev.body) {
+                Some(slot) => slot,
+                None => {
+                    let (tick, ahead) = drawn(ev.body).unwrap_or((0, 0));
+                    left.push((ev.body, tick, ahead));
+                    left.len() - 1
+                }
+            };
+            let (_, tick, ahead) = &mut left[slot];
+            if ev.tick == *tick && *ahead > 0 {
+                *ahead -= 1;
+                hold[index] = true;
+            }
+        }
+        let mut index = 0;
+        crossings.retain(|ev| {
+            let keep = !hold[index];
+            index += 1;
+            if !keep {
+                held.push(ev.clone());
+            }
+            keep
+        });
     }
 
     fn portal_camera_roll_at_progress(
@@ -1214,7 +1288,9 @@ mod host_adapter {
                 Update,
                 (
                     (
-                        sync_portal_viewer,
+                        // The eye is of the drawn body, so it follows the
+                        // frame's resample of the presented poses (portal R6).
+                        sync_portal_viewer.after(ambition_sim_view::PresentedPoseStage::Resample),
                         // `.before(apply_portal_camera_continuity)` is enforced
                         // by the host's registration of the APPLY side, so no
                         // duplicate pin here.
@@ -1257,6 +1333,15 @@ mod host_adapter {
                         ambition_portal2d_presentation::PortalCameraTransitRule,
                     >,
                     ambition_platformer2d_runtime::project_room_rule::<
+                        ambition_portal2d_presentation::PortalViewConeMode,
+                        ambition_portal2d_presentation::PortalViewConeRule,
+                    >,
+                    // And each live room's, for a view or window of that room.
+                    ambition_platformer2d_runtime::project_live_room_rules::<
+                        PortalCameraTransitMode,
+                        ambition_portal2d_presentation::PortalCameraTransitRule,
+                    >,
+                    ambition_platformer2d_runtime::project_live_room_rules::<
                         ambition_portal2d_presentation::PortalViewConeMode,
                         ambition_portal2d_presentation::PortalViewConeRule,
                     >,
@@ -1796,7 +1881,7 @@ mod tests {
                     Vec2::new(95.0, 500.0), -Vec2::X * 400.0, ambition_platformer2d_core::frame::BodyMaterial::IDENTITY,
                     &PlacedPortal::fixed(purple, Vec2::new(100.0, 500.0), Vec2::X, 46.0).unwrap(),
                     &PlacedPortal::fixed(yellow, Vec2::new(1500.0, 500.0), -Vec2::X, 46.0).unwrap(),
-                    &ambition_portal2d::PortalTuning::default(),
+                    &ambition_portal2d::PortalTuning::default(), ambition_platformer2d_core::frame::thread::ClockRate::SHARED
                 ).unwrap(),
 
                 input_warp: false,

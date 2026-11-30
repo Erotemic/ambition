@@ -47,6 +47,8 @@ pub(super) struct Scene {
     first: Option<u32>,
     budget: PieceBudget,
     convention: MapConvention,
+    /// The mover's clock, which payload rates are read on (portal R2).
+    clock: crate::frame::thread::ClockRate,
 }
 
 /// Which side of one link's entry plane the cast's root is on, over the
@@ -204,7 +206,8 @@ impl Scene {
     }
 
     pub(super) fn admission(&self) -> MotionAdmission<'_> {
-        MotionAdmission { span: Default::default(), links: &self.links, first: self.first, budget: self.budget, convention: self.convention }
+        MotionAdmission { span: crate::frame::thread::StepSpan { clock: self.clock, ..Default::default() },
+            links: &self.links, first: self.first, budget: self.budget, convention: self.convention }
     }
 
     pub fn new(cast: &MaterialCast<'_>, admission: MotionAdmission<'_>) -> Arc<Self> {
@@ -220,6 +223,7 @@ impl Scene {
             first: admission.first,
             budget: admission.budget,
             convention: admission.convention,
+            clock: admission.span.clock,
         })
     }
     fn pose(&self, link_index: usize, time: f64) -> Result<Pose, NumericFault> {

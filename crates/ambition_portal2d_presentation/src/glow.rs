@@ -1,9 +1,10 @@
 //! The portal's line of light: where the opening of an aperture is.
 //!
 //! A portal is drawn as one thin glowing line along its opening
-//! (`shaders/portal_glow.wgsl`): a bright core, a glow that is wider on the
-//! room side (the side you go in from), a node at each end of the opening, and
-//! faint streaks drawn into it from the room side. The room side has the
+//! (`shaders/portal_glow.wgsl`): a bright core in a band of the channel's
+//! saturated rim colour, which reads on a light wall as on a dark one, a glow
+//! that is wider on the room side (the side you go in from), a node at each
+//! end of the opening, and faint streaks drawn into it from the room side. The room side has the
 //! portal's own colour and the other side has its partner's.
 //!
 //! A portal that is ADDED to a room opens from its middle, and a portal that
@@ -85,7 +86,10 @@ pub struct PortalGlowStyle {
 /// `shape`: `x` the opening's length in px, `y` and `z` the quad's size along
 /// and across the opening, `w` a seed. `phase`: `x` how far it has opened (0
 /// to 1), `y` how far it has dissolved (0 to 1). `front` and `back`: the
-/// colour of the room side and of the other side, linear.
+/// light core colour of the room side and of the other side, linear.
+/// `front_rim` and `back_rim`: the saturated rim colour of each side, which
+/// the glow around the core has, so a line reads on a light wall as on a dark
+/// one.
 #[derive(Asset, AsBindGroup, TypePath, Debug, Clone, PartialEq)]
 pub struct PortalGlowMaterial {
     #[uniform(0)]
@@ -96,6 +100,10 @@ pub struct PortalGlowMaterial {
     pub front: Vec4,
     #[uniform(3)]
     pub back: Vec4,
+    #[uniform(4)]
+    pub front_rim: Vec4,
+    #[uniform(5)]
+    pub back_rim: Vec4,
 }
 
 impl Material2d for PortalGlowMaterial {
@@ -198,13 +206,23 @@ fn seed_of(pos: Vec2) -> f32 {
     (pos.x * 0.0131 + pos.y * 0.0173).fract().abs()
 }
 
+/// The light core and the saturated rim of `channel`'s colour, linear.
+fn core_and_rim(channel: PortalChannel) -> (Vec4, Vec4) {
+    let (rim, core) = channel.display();
+    (linear(core), linear(rim))
+}
+
 fn material_of(glow: &PortalGlow, partner_look: PortalChannel) -> PortalGlowMaterial {
     let size = quad_size(glow.length);
+    let (front, front_rim) = core_and_rim(glow.look);
+    let (back, back_rim) = core_and_rim(partner_look);
     PortalGlowMaterial {
         shape: Vec4::new(glow.length, size.x, size.y, seed_of(glow.pos)),
         phase: Vec4::new(glow.appear, glow.dissolve, 0.0, 0.0),
-        front: linear(glow.look.display().1),
-        back: linear(partner_look.display().1),
+        front,
+        back,
+        front_rim,
+        back_rim,
     }
 }
 
@@ -560,7 +578,7 @@ pub fn sync_portal_light_lines(
         let placed =
             glow_transform_at(&placement.frame, line.pos, normal, length, line.depth.unwrap_or(crate::PORTAL_FRAME_Z));
         let size = quad_size(length);
-        let colour = linear(line.channel.display().1);
+        let (colour, rim) = core_and_rim(line.channel);
         let (Some(material), Some(mut transform)) = (material, transform) else {
             let mesh = unit_mesh.get_or_insert_with(|| meshes.add(Rectangle::default())).clone();
             commands.entity(entity).insert((
@@ -570,6 +588,8 @@ pub fn sync_portal_light_lines(
                     phase: Vec4::ZERO,
                     front: colour,
                     back: colour,
+                    front_rim: rim,
+                    back_rim: rim,
                 })),
                 placed,
                 Visibility::default(),
@@ -588,6 +608,8 @@ pub fn sync_portal_light_lines(
             phase: Vec4::new((current.phase.x + dt / APPEAR_S).min(1.0), 0.0, 0.0, 0.0),
             front: colour,
             back: colour,
+            front_rim: rim,
+            back_rim: rim,
         };
         if *current != wanted {
             if let Some(mut current) = materials.get_mut(&material.0) {

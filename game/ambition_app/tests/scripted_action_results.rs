@@ -489,7 +489,7 @@ fn result() {}
     sim.step_n(AgentAction::default(), 50);
     sim.rollback_health().unwrap();
     assert!(*sim.world().resource::<ExtensionGeneration>() == good_generation);
-    let changes = extension::look_at_module_files(sim.world_mut(), true).unwrap();
+    let changes = extension::look_at_module_files(sim.world_mut(), true).unwrap().unwrap();
     let refusal = extension::stage_module_file_changes(sim.world_mut(), changes).unwrap_err();
     assert!(refusal.contains("InvalidReplyEntry"), "{refusal}");
     let state = sim.world().get::<BodyRecords>(root).unwrap().get(&key).unwrap();

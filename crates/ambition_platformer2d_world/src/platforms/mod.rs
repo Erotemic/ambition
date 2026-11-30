@@ -798,6 +798,14 @@ impl MovingPlatformState {
         true
     }
 
+    /// How far this platform may push past a body's clearance under
+    /// `policy`, `None` when it is unstoppable. Only a platform with an
+    /// allowance may stall, so only its pushes are admitted against bodies
+    /// (crushing C3) and through its portals (C5).
+    pub fn stall_allowance(&self, policy: &ae::crush::CrushPolicy) -> Option<f32> {
+        policy.platform_authority(&self.name, self.authority, self.is_lift()).allowance_px()
+    }
+
     /// Whether this is a lift (so the advance asks whether it is ridden).
     pub fn is_lift(&self) -> bool {
         matches!(self.motion, MovingPlatformMotion::Lift { .. })

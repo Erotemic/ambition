@@ -71,6 +71,7 @@ fn held_pairs_of(world: &World, scope: Entity) -> Option<ambition_portal_port::H
                 HeldPairOutcome::Open if !record.ends.iter().all(|end| joined(*end)) => HeldPairOutcome::Pending,
                 outcome => outcome,
             },
+            request: record.request,
         }).collect()
     });
     pairs.sort_by(|a, b| (&a.module, a.slot).cmp(&(&b.module, b.slot)));
@@ -177,6 +178,12 @@ pub struct HeldPortalPairRecord {
     pub ends: [Entity; 2],
     /// It closes the first time a body comes out of it.
     pub closes_on_use: bool,
+    /// The live room its holder asked it in: the lease, kept apart from the
+    /// ends, which a room's retirement can remove while the holder arrives
+    /// somewhere else (portal R5). `None` for a refusal with no room.
+    pub room: Option<LiveRoomInstance>,
+    /// Whether the slot's latest ask was taken (portal R5).
+    pub request: HeldPairRequest,
     /// What became of the slot's ask. Anything but `Open` has no ends.
     /// Closed on use or fizzled, it is held closed, not spawned again, until
     /// its module stops asking; refused, it lasts one lowering and the next
@@ -191,7 +198,7 @@ impl HeldPortalPairRecord {
     }
 }
 
-use ambition_portal_port::HeldPairOutcome;
+use ambition_portal_port::{HeldPairOutcome, HeldPairRequest};
 
 /// Keep `record` as `owner`'s, among the records this lowering adds.
 fn add_record(new: &mut Vec<(Entity, Vec<HeldPortalPairRecord>)>, owner: Entity, record: HeldPortalPairRecord) {
@@ -218,6 +225,8 @@ impl ae::snapshot::SnapshotCursor for HeldPortalPairs {
             ae::snapshot::put_str(out, &record.module);
             ae::snapshot::put_u32(out, record.slot);
             ae::snapshot::put_u32(out, record.outcome as u32);
+            ae::snapshot::put_u32(out, record.room.map_or(u32::MAX, LiveRoomInstance::ordinal));
+            ae::snapshot::put_u32(out, record.request as u32);
         }
     }
 }
@@ -287,9 +296,9 @@ fn lower_held_portal_pairs<L: LowersIn>(
     // another live room no longer holds the pair it left behind: the pair is
     // released there, and its ask opens a new pair in the holder's room, so a
     // moved caster never edits another room's ends.
-    let foreign = |owner: Entity, r: &HeldPortalPairRecord| {
-        rooms.get(r.ends[0]).is_ok_and(|end| Some(end.0) != live.of(owner))
-    };
+    // The record's own room says so, not a surviving end: a retired room
+    // takes both ends with it, and the record must still read as left behind.
+    let foreign = |owner: Entity, r: &HeldPortalPairRecord| r.room.is_some() && r.room != live.of(owner);
     let asked = |owner: Entity, r: &HeldPortalPairRecord| {
         live.allows(owner)
             && !foreign(owner, r)
@@ -353,12 +362,17 @@ fn lower_held_portal_pairs<L: LowersIn>(
     }
     // ⛔ A portal whose holder is gone, or that its holder no longer holds:
     // a body that is despawned takes its record with it, and its portals
-    // must not stay open.
-    for (portal, of, ..) in &portals {
+    // must not stay open. The same drain as a release (portal R5): a pair
+    // with a body in it closes once the body is out, so losing the issuer
+    // never cuts a straddler in two.
+    for (portal, of, placed, _) in &portals {
         let held = holders
             .get(of.0)
             .is_ok_and(|(_, held)| held.0.iter().any(|r| r.ends.contains(&portal)));
-        if !held {
+        let room = rooms.get(portal).ok().map(|r| r.0);
+        let occupied = straddlers.iter().any(|(body, transit)| live.of(body) == room
+            && (transit.straddling == placed.channel || transit.straddling == placed.channel.partner()));
+        if !held && !occupied {
             commands.entity(portal).try_despawn();
             retiring.push(portal);
         }
@@ -375,23 +389,11 @@ fn lower_held_portal_pairs<L: LowersIn>(
         .filter(|(entity, _)| !retiring.contains(entity))
         .map(|(entity, portal)| (entity, rooms.get(entity).ok().map(|r| r.0), portal.clone()))
         .collect();
-    // ⛔ A closed pair's occurrence ends with it. A body's cooldown names the
-    // pair it crossed by channel, and a pair opened later in its room (its
-    // slot asked again) can resolve to the same channel: the cooldown would
-    // hold the body out of a pair it never crossed.
-    let closed: Vec<(Option<LiveRoomInstance>, PortalChannel)> = retiring
-        .iter()
-        .filter_map(|end| portals.get(*end).ok().map(|(_, _, portal, _)| (live.of(*end), portal.channel)))
-        .collect();
-    if !closed.is_empty() {
-        for (body, cooldown) in &cooling {
-            let room = live.of(body);
-            if closed.iter().any(|(r, channel)| *r == room && (cooldown.pair == *channel || cooldown.pair == channel.partner())) {
-                commands.entity(body).remove::<crate::PortalTransitCooldown>();
-            }
-        }
-    }
     let mut fizzled: Vec<(Entity, Arc<str>, u32)> = Vec::new();
+    // Held slots whose ask this tick was refused, and those whose ask was taken.
+    let mut rejected: Vec<(Entity, Arc<str>, u32)> = Vec::new();
+    let mut applied: Vec<(Entity, Arc<str>, u32)> = Vec::new();
+    let mut waiting: Vec<(Entity, Arc<str>, u32)> = Vec::new();
     let mut new: Vec<(Entity, Vec<HeldPortalPairRecord>)> = Vec::new();
     for s in &submitted {
         if !live.allows(s.scope) { continue; }
@@ -402,15 +404,18 @@ fn lower_held_portal_pairs<L: LowersIn>(
             .and_then(|(_, h)| h.0.iter().find(|r| &*r.module == module_of(&s.entry) && r.slot == pair.slot).cloned());
         let refusal = |outcome| HeldPortalPairRecord {
             module: Arc::from(module_of(&s.entry)), slot: pair.slot, phase: L::PHASE,
-            ends: [Entity::PLACEHOLDER; 2], closes_on_use: pair.closes_on_use, outcome,
+            ends: [Entity::PLACEHOLDER; 2], closes_on_use: pair.closes_on_use, outcome, room: live.of(s.scope),
+            request: HeldPairRequest::Applied,
         };
         let prepared = match as_portals(&pair.ends) {
             Ok(prepared) => prepared,
             Err(fault) => {
                 warn!("extension entry {} asked for an invalid portal pair: {fault:?}; refused", s.entry);
-                // A held pair keeps its ends; a new ask is answered.
-                if held.is_none() {
-                    add_record(&mut new, s.scope, refusal(HeldPairOutcome::RefusedInvalid));
+                // A held pair keeps its ends, and its receipt names this
+                // ask as the one refused; a new ask is answered.
+                match held {
+                    Some(_) => rejected.push((s.scope, Arc::from(module_of(&s.entry)), pair.slot)),
+                    None => add_record(&mut new, s.scope, refusal(HeldPairOutcome::RefusedInvalid)),
                 }
                 continue;
             }
@@ -428,7 +433,9 @@ fn lower_held_portal_pairs<L: LowersIn>(
                     }
                 }
                 open.retain(|(entity, ..)| !record.ends.contains(entity));
+                retiring.extend(record.ends);
                 fizzled.push((s.scope, record.module.clone(), record.slot));
+                applied.push((s.scope, record.module.clone(), record.slot));
                 continue;
             }
             // ⛔ An opening does not shrink onto a body in it: the part of
@@ -443,7 +450,10 @@ fn lower_held_portal_pairs<L: LowersIn>(
             });
             // Held: each end is what was asked this tick, in place, normal,
             // opening and look. Written only where it changed, so an
-            // unchanged pair is not marked changed.
+            // unchanged pair is not marked changed. Every edit is a cut at the
+            // tick's start (the step samples the end it is given), and a
+            // narrower opening asked over a body waits, which the receipt says.
+            let mut held_open = false;
             for (index, (end, asked)) in record.ends.iter().zip(&pair.ends).enumerate() {
                 if let Ok((_, _, mut portal, mut look)) = portals.get_mut(*end) {
                     let at = ae::Vec2::from(asked.at);
@@ -453,6 +463,7 @@ fn lower_held_portal_pairs<L: LowersIn>(
                     if portal.pos != at || portal.normal != prepared[index].normal {
                         portal.place_at(at, normal).expect("the complete pair passed placement validation");
                     }
+                    held_open |= straddled && asked.half_length < portal.half_length;
                     let half_length = if straddled { asked.half_length.max(portal.half_length) } else { asked.half_length };
                     if portal.half_length != half_length {
                         portal.half_length = half_length;
@@ -468,6 +479,11 @@ fn lower_held_portal_pairs<L: LowersIn>(
                         seen.2 = portal.clone();
                     }
                 }
+            }
+            if held_open {
+                waiting.push((s.scope, record.module.clone(), record.slot));
+            } else {
+                applied.push((s.scope, record.module.clone(), record.slot));
             }
             continue;
         }
@@ -496,6 +512,8 @@ fn lower_held_portal_pairs<L: LowersIn>(
                 ends: [Entity::PLACEHOLDER; 2],
                 closes_on_use: pair.closes_on_use,
                 outcome: HeldPairOutcome::Fizzled,
+                room: Some(room),
+                request: HeldPairRequest::Applied,
             };
             add_record(&mut new, s.scope, record);
             continue;
@@ -527,8 +545,42 @@ fn lower_held_portal_pairs<L: LowersIn>(
             ends,
             closes_on_use: pair.closes_on_use,
             outcome: HeldPairOutcome::Open,
+            room: Some(room),
+            request: HeldPairRequest::Applied,
         };
         add_record(&mut new, s.scope, record);
+    }
+    // ⛔ A closed pair's occurrence ends with it, by whichever road it closed
+    // (used, released, orphaned or fizzled) — so this runs after them all. A body's cooldown names the
+    // pair it crossed by channel, and a pair opened later in its room (its
+    // slot asked again) can resolve to the same channel: the cooldown would
+    // hold the body out of a pair it never crossed.
+    let closed: Vec<(Option<LiveRoomInstance>, PortalChannel)> = retiring
+        .iter()
+        .filter_map(|end| portals.get(*end).ok().map(|(_, _, portal, _)| (live.of(*end), portal.channel)))
+        .collect();
+    if !closed.is_empty() {
+        for (body, cooldown) in &cooling {
+            let room = live.of(body);
+            if closed.iter().any(|(r, channel)| *r == room && (cooldown.pair == *channel || cooldown.pair == channel.partner())) {
+                commands.entity(body).remove::<crate::PortalTransitCooldown>();
+            }
+        }
+    }
+    for (receipt, slots) in [
+        (HeldPairRequest::RejectedInvalid, rejected),
+        (HeldPairRequest::HeldOccupied, waiting),
+        (HeldPairRequest::Applied, applied),
+    ] {
+        for (owner, module, slot) in slots {
+            // Written only where it changes: a held pair asked every tick is
+            // not marked changed every tick.
+            let Ok((_, mut held)) = holders.get_mut(owner) else { continue };
+            let stale = |r: &HeldPortalPairRecord| r.module == module && r.slot == slot && r.request != receipt;
+            if held.0.iter().any(stale) {
+                if let Some(record) = held.0.iter_mut().find(|r| stale(r)) { record.request = receipt; }
+            }
+        }
     }
     for (owner, module, slot) in fizzled {
         if let Ok((_, mut held)) = holders.get_mut(owner) {

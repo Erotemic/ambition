@@ -408,12 +408,27 @@ impl PortalViewConeRule {
 pub struct PortalViewCones<'w> {
     config: Res<'w, PortalViewConeConfig>,
     rule: Option<Res<'w, PortalViewConeRule>>,
+    rooms: Option<Res<'w, crate::LiveRoomRules<PortalViewConeRule>>>,
 }
 
 impl PortalViewCones<'_> {
+    /// The active room's configuration.
     pub fn config(&self) -> std::borrow::Cow<'_, PortalViewConeConfig> {
         let rule = self.rule.as_deref().copied().unwrap_or_default();
         rule.over(&self.config)
+    }
+
+    /// The configuration for the windows of live room `room`: that room's
+    /// rule over the host's (portal R6/PV1). A room with no row reads the
+    /// active room's, as [`Self::config`].
+    pub fn config_in(
+        &self,
+        room: ambition_platformer2d_shared_tangle::lifecycle::LiveRoomInstance,
+    ) -> std::borrow::Cow<'_, PortalViewConeConfig> {
+        match self.rooms.as_deref().and_then(|rooms| rooms.of(Some(room))) {
+            Some(rule) => rule.over(&self.config),
+            None => self.config(),
+        }
     }
 }
 
@@ -1005,12 +1020,6 @@ pub fn sync_portal_view_cones(
         }
         return;
     }
-    if config.mode == PortalViewConeMode::Off {
-        for (entity, rig, ..) in &rigs {
-            retire_rig(&mut commands, entity, rig);
-        }
-        return;
-    }
     // A window is what an eye sees through a portal of its own live room, so
     // each live room that has an eye has its rigs, in that room's frame, and
     // a live room with no eye has none.
@@ -1023,6 +1032,12 @@ pub fn sync_portal_view_cones(
         let Some(placement) = frames.in_room(viewer.room) else {
             continue;
         };
+        // Each room's windows take that room's rule (portal R6/PV1): with two
+        // rooms live, one room's game may turn them off and the other's on.
+        let room_config = view_cones.config_in(placement.room);
+        if room_config.mode == PortalViewConeMode::Off {
+            continue;
+        }
         let host_view = observer_views.as_deref().and_then(|views| views.of(viewer.observer));
         let window = observer_views.as_deref().and_then(|views| views.window_of(viewer.observer));
         let mapped_from = window.map(|window| geometry::CaptureCameraFrame {
@@ -1037,6 +1052,7 @@ pub fn sync_portal_view_cones(
             |window| limit_capture_density(window.texels_per_world),
         );
         eyes.push(RoomEye {
+            config: room_config,
             placement,
             room_band: frames.band(placement.room),
             all: by_room.in_room(Some(placement.room)).to_vec(),
@@ -1053,7 +1069,11 @@ pub fn sync_portal_view_cones(
         return;
     }
     let now_s = time.elapsed_secs();
-    let mut active_captures = 0u32;
+    // Every window that wants a capture this frame, existing or new, ranked
+    // once (portal R7): a far window kept from last frame does not take the
+    // budget before a nearer new one can compete. Seam first, then nearest,
+    // then channel slot, then a stable tie.
+    let mut wanting: Vec<(bool, f32, usize, bool, Option<Entity>, RigKey)> = Vec::new();
 
     // The blend each window had, before this frame changes it: a window that
     // takes its viewer from its partner goes on from the partner's blend, and
@@ -1073,6 +1093,8 @@ pub fn sync_portal_view_cones(
     // First pass: update each live rig in place, or despawn it if its pair is
     // gone / it needs a full rebuild.
     let mut served: Vec<RigKey> = Vec::new();
+    // The windows that want a capture, and what applying it needs.
+    let mut deferred = Vec::new();
     // Rigs are offered the capture budget in a fixed order, not the query's:
     // a window at the seam being crossed first, then the nearest to its eye,
     // then by channel slot.
@@ -1095,7 +1117,7 @@ pub fn sync_portal_view_cones(
         .collect();
     order.sort_by(|a, b| b.1.cmp(&a.1).then(a.2.total_cmp(&b.2)).then(a.3.cmp(&b.3)).then(a.0.cmp(&b.0)));
     for (entity, ..) in order {
-        let Ok((entity, mut rig, mut cam_tf, mut proj, mut cam, mut target, mut layers)) = rigs.get_mut(entity) else {
+        let Ok((entity, mut rig, _, _, mut cam, _, mut layers)) = rigs.get_mut(entity) else {
             continue;
         };
         let Some(eye) = eye_of(rig.room, rig.observer) else {
@@ -1110,7 +1132,7 @@ pub fn sync_portal_view_cones(
             };
             rig.drawn_for = drawn_for;
         }
-        let RoomEye { placement: _, room_band, all, viewer, mapped_from, view, screen_scale } = eye;
+        let RoomEye { placement: _, room_band, all, viewer, mapped_from, view, screen_scale, .. } = eye;
         let (room_band, mapped_from, view, screen_scale) = (*room_band, *mapped_from, *view, *screen_scale);
         let viewer = Some(*viewer);
         let frame = eye.placement.frame;
@@ -1156,7 +1178,7 @@ pub fn sync_portal_view_cones(
             room_band,
         ));
 
-        let plan = compute_cone(&portal, &partner, &config, viewer, frame.size, convention);
+        let plan = compute_cone(&portal, &partner, &eye.config, viewer, frame.size, convention);
         // Which pane of the pair the viewer is in front of, before the window
         // can close: a closed window is still the near one or the far one, and
         // the portal's frame is drawn over or under the glass by this answer.
@@ -1251,27 +1273,149 @@ pub fn sync_portal_view_cones(
             );
         }
         match render {
-            Some(mut r) => {
+            Some(r) => {
                 // An open window is captured every frame (see
                 // `PortalCaptureQualityBudget`), as far as the tier has
                 // captures; the portal (or its partner) you are crossing
-                // always is, past the cap.
+                // always is, past the cap. Which windows those are is decided
+                // below, with the new windows among them.
                 let at_seam =
                     portal_at_seam(viewer, portal.pos) || portal_at_seam(viewer, partner.pos);
-                cam.is_active = at_seam || active_captures < effective.max_active_captures;
+                let distance = viewer.map_or(f32::INFINITY, |viewer| viewer.eye.distance(portal.pos));
+                let key = (rig.room, rig.observer, rig.channel);
+                wanting.push((at_seam, distance, portal_channel_render_slot(rig.channel), false, Some(entity), key));
+                deferred.push((entity, r, rebuild.tex, capture_frame.is_some(), frame, mapped_view, exit));
+            }
+            None => {
+                // Occluded / behind the surface: stop capturing and draw nothing.
+                cam.is_active = false;
+                if std::mem::take(&mut rig.drawn) {
+                    shut_window_mesh(meshes, &rig.mesh);
+                }
+            }
+        }
+    }
+
+    // Second pass: prepare rigs for desired pairs not yet served, room by room;
+    // they are spawned once the budget is ranked with the live rigs.
+    let mut fresh = Vec::new();
+    for eye in &eyes {
+    let RoomEye { placement, room_band, all, viewer, mapped_from, view, screen_scale, .. } = eye;
+    let (room_band, mapped_from, view, screen_scale) = (*room_band, *mapped_from, *view, *screen_scale);
+    let viewer = Some(*viewer);
+    let frame = placement.frame;
+    if frame.size == Vec2::ZERO {
+        continue;
+    }
+    for portal in all.iter() {
+        let Some(partner) = find_portal(all, portal.channel.partner()) else {
+            continue;
+        };
+        if served.contains(&(placement.room, viewer.and_then(|viewer| viewer.observer), portal.channel)) {
+            continue;
+        }
+        let (enter, exit) = (portal.aperture(), partner.aperture());
+        let mapped_view = mapped_camera_frame(mapped_from, &enter, &exit, convention);
+        let capture_frame = mapped_view.filter(|_| {
+            config.capture_camera_mode == PortalCaptureCameraMode::MappedCameraSnapshot
+        });
+        let rebuild = RebuildKey {
+            world_size: frame.size,
+            tex: capture_dims(
+                &effective,
+                &config,
+                frame.size,
+                partner.normal,
+                capture_frame,
+                screen_scale,
+            ),
+            recursion_depth: effective.recursion_depth,
+        };
+        let plan = compute_cone(portal, &partner, &eye.config, viewer, frame.size, convention);
+        // A rig that is built again goes on from the blend it had. A window
+        // that is new opens with the ease, from nothing or from its partner.
+        let taken_over = if viewer.is_some_and(|viewer| takes_over(viewer, portal.channel, &partner)) {
+            blend_before((placement.room, viewer.and_then(|viewer| viewer.observer), portal.channel.partner()))
+        } else {
+            0.0
+        };
+        let observer = viewer.and_then(|viewer| viewer.observer);
+        let blend = eased_blend(blend_before((placement.room, observer, portal.channel)), &plan, taken_over, step);
+        let reach = view.size.length();
+        let want = if plan.target > 0.0 && blend > 0.0 {
+            WindowShape::of(
+                &blend_cones(&plan.min, &plan.wedge, smooth01(blend), &enter, &exit, convention),
+                &enter,
+                reach,
+            )
+        } else {
+            WindowShape::SHUT
+        };
+        // A new window opens out of its aperture; one that takes its viewer
+        // from its partner starts where the partner was.
+        let shown = if taken_over > 0.0 {
+            want
+        } else {
+            ease_window(WindowShape::SHUT, want, step, time.delta_secs(), &enter, &exit, convention, view)
+        };
+        let opened = if plan.target > 0.0 { (blend / plan.target).clamp(0.0, 1.0) } else { 0.0 };
+        let cone = (!shown.is_shut()).then(|| shown.flushed(plan.flush * opened, reach).cone(&enter, &exit, convention));
+        let (z, pane_dominant) = pane_z(&config, viewer, portal, &partner, None);
+        let render = cone.as_ref().and_then(|cone| {
+            cone_render(
+                cone,
+                &enter,
+                &exit,
+                &frame,
+                &config,
+                view,
+                z,
+                capture_frame,
+                convention,
+            )
+        });
+        let at_seam = portal_at_seam(viewer, portal.pos) || portal_at_seam(viewer, partner.pos);
+        if render.is_some() {
+            let distance = viewer.map_or(f32::INFINITY, |viewer| viewer.eye.distance(portal.pos));
+            wanting.push((at_seam, distance, portal_channel_render_slot(portal.channel), true, None,
+                (placement.room, observer, portal.channel)));
+        }
+        fresh.push((render, capture_frame, rebuild, exit, z, portal, placement, observer, frame, all, partner, room_band,
+            mapped_view, blend, shown, pane_dominant));
+    }
+    }
+
+    // The ranked windows take the budget: a window at a seam always, the
+    // rest in order while captures remain.
+    wanting.sort_by(|a, b| b.0.cmp(&a.0).then(a.1.total_cmp(&b.1)).then(a.2.cmp(&b.2))
+        .then(a.3.cmp(&b.3)).then(a.4.cmp(&b.4)).then(a.5.0.cmp(&b.5.0)).then(a.5.1.cmp(&b.5.1)));
+    let mut captures = 0u32;
+    let admitted: Vec<RigKey> = wanting.iter()
+        .filter(|(seam, ..)| {
+            let admit = *seam || captures < effective.max_active_captures;
+            if admit { captures += 1; }
+            admit
+        })
+        .map(|(.., key)| *key)
+        .collect();
+    for (entity, mut r, tex, crop, frame, mapped_view, exit) in deferred {
+        let Ok((_, mut rig, mut cam_tf, mut proj, mut cam, mut target, _)) = rigs.get_mut(entity) else {
+            continue;
+        };
+        {
+                cam.is_active = admitted.contains(&(rig.room, rig.observer, rig.channel));
                 let uncropped_center = r.capture.center;
                 if cam.is_active {
-                    let size = if capture_frame.is_some() {
-                        r.crop_capture(rebuild.tex, rig.target_size)
+                    let size = if crop {
+                        r.crop_capture(tex, rig.target_size)
                     } else {
-                        rebuild.tex
+                        tex
                     };
                     if size != rig.target_size {
                         let image = capture_image(images, size);
                         *target = RenderTarget::Image(ImageRenderTarget::from(image));
                         rig.target_size = size;
                     }
-                    active_captures += 1;
                     rig.captured = Some(r.capture);
                     cam_tf.translation = frame.to_render(r.capture.center, 0.0);
                     cam_tf.rotation = r.capture.render_rotation();
@@ -1310,14 +1454,6 @@ pub fn sync_portal_view_cones(
                 if let Ok(mut ctf) = cones.get_mut(rig.cone) {
                     ctf.translation = r.centroid;
                 }
-            }
-            None => {
-                // Occluded / behind the surface: stop capturing and draw nothing.
-                cam.is_active = false;
-                if std::mem::take(&mut rig.drawn) {
-                    shut_window_mesh(meshes, &rig.mesh);
-                }
-            }
         }
     }
 
@@ -1344,86 +1480,13 @@ pub fn sync_portal_view_cones(
         rig.captured = None;
     }
 
-    // Second pass: spawn rigs for desired pairs not yet served, room by room.
+    // Spawn the new rigs, each with the budget's answer.
     let mut free_backdrop_slots = None;
-    for eye in &eyes {
-    let RoomEye { placement, room_band, all, viewer, mapped_from, view, screen_scale } = eye;
-    let (room_band, mapped_from, view, screen_scale) = (*room_band, *mapped_from, *view, *screen_scale);
-    let viewer = Some(*viewer);
-    let frame = placement.frame;
-    if frame.size == Vec2::ZERO {
-        continue;
-    }
-    for portal in all.iter() {
-        let Some(partner) = find_portal(all, portal.channel.partner()) else {
-            continue;
-        };
-        if served.contains(&(placement.room, viewer.and_then(|viewer| viewer.observer), portal.channel)) {
-            continue;
-        }
-        let (enter, exit) = (portal.aperture(), partner.aperture());
-        let mapped_view = mapped_camera_frame(mapped_from, &enter, &exit, convention);
-        let capture_frame = mapped_view.filter(|_| {
-            config.capture_camera_mode == PortalCaptureCameraMode::MappedCameraSnapshot
-        });
-        let rebuild = RebuildKey {
-            world_size: frame.size,
-            tex: capture_dims(
-                &effective,
-                &config,
-                frame.size,
-                partner.normal,
-                capture_frame,
-                screen_scale,
-            ),
-            recursion_depth: effective.recursion_depth,
-        };
-        let plan = compute_cone(portal, &partner, &config, viewer, frame.size, convention);
-        // A rig that is built again goes on from the blend it had. A window
-        // that is new opens with the ease, from nothing or from its partner.
-        let taken_over = if viewer.is_some_and(|viewer| takes_over(viewer, portal.channel, &partner)) {
-            blend_before((placement.room, viewer.and_then(|viewer| viewer.observer), portal.channel.partner()))
-        } else {
-            0.0
-        };
-        let observer = viewer.and_then(|viewer| viewer.observer);
-        let blend = eased_blend(blend_before((placement.room, observer, portal.channel)), &plan, taken_over, step);
-        let reach = view.size.length();
-        let want = if plan.target > 0.0 && blend > 0.0 {
-            WindowShape::of(
-                &blend_cones(&plan.min, &plan.wedge, smooth01(blend), &enter, &exit, convention),
-                &enter,
-                reach,
-            )
-        } else {
-            WindowShape::SHUT
-        };
-        // A new window opens out of its aperture; one that takes its viewer
-        // from its partner starts where the partner was.
-        let shown = if taken_over > 0.0 {
-            want
-        } else {
-            ease_window(WindowShape::SHUT, want, step, time.delta_secs(), &enter, &exit, convention, view)
-        };
-        let opened = if plan.target > 0.0 { (blend / plan.target).clamp(0.0, 1.0) } else { 0.0 };
-        let cone = (!shown.is_shut()).then(|| shown.flushed(plan.flush * opened, reach).cone(&enter, &exit, convention));
-        let (z, pane_dominant) = pane_z(&config, viewer, portal, &partner, None);
-        let mut render = cone.as_ref().and_then(|cone| {
-            cone_render(
-                cone,
-                &enter,
-                &exit,
-                &frame,
-                &config,
-                view,
-                z,
-                capture_frame,
-                convention,
-            )
-        });
+    for (mut render, capture_frame, rebuild, exit, z, portal, placement, observer, frame, all, partner, room_band,
+        mapped_view, blend, shown, pane_dominant) in fresh
+    {
         // A rig waits for its first capture before it draws a window.
-        let at_seam = portal_at_seam(viewer, portal.pos) || portal_at_seam(viewer, partner.pos);
-        if !at_seam && active_captures >= effective.max_active_captures {
+        if !admitted.contains(&(placement.room, observer, portal.channel)) {
             render = None;
         }
         let target_size = render.as_mut().map_or(UVec2::ZERO, |r| {
@@ -1490,9 +1553,6 @@ pub fn sync_portal_view_cones(
             ),
         };
         let active = render.is_some();
-        if active {
-            active_captures += 1;
-        }
         // Commands release old rigs after this system. Keep their layers in
         // use until then.
         let backdrop_slot = free_backdrop_slots
@@ -1559,7 +1619,6 @@ pub fn sync_portal_view_cones(
             Name::new(format!("Portal view capture ({})", portal.channel.name())),
         ));
     }
-    }
 }
 
 /// Draw a shut window as a mesh with no area.
@@ -1585,6 +1644,8 @@ fn shut_window_mesh(meshes: &mut Assets<Mesh>, mesh: &Handle<Mesh>) {
 
 /// One live room that has an eye, and what its windows are made from.
 struct RoomEye<'a> {
+    /// The window configuration of the eye's room.
+    config: std::borrow::Cow<'a, PortalViewConeConfig>,
     placement: crate::PortalPlacement,
     /// The render band of the room while two or more rooms are live.
     room_band: Option<usize>,

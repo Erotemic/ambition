@@ -43,13 +43,21 @@ pub fn time_of_contact(moving: Aabb, delta: Vec2, target: Aabb) -> Option<f32> {
     (enter <= exit && exit > 0.0).then_some(enter.max(0.0))
 }
 
-/// How deep `moving` already is in `target` along the direction of `delta`
-/// (0 when they do not overlap).
+/// How deep `moving` already is in `target` along the direction of `delta`:
+/// how far it would back up along it to stop overlapping (0 when they do
+/// not overlap). The leading face's depth, not the overlap's extent, which a
+/// box thinner than its depth caps at its own width.
 fn penetration(moving: Aabb, delta: Vec2, target: Aabb) -> f32 {
-    let overlap = (moving.max.min(target.max) - moving.min.max(target.min)).max(Vec2::ZERO);
+    let overlap = moving.max.min(target.max) - moving.min.max(target.min);
     if overlap.x <= 0.0 || overlap.y <= 0.0 { return 0.0; }
     let dir = delta.normalize_or_zero();
-    (overlap * dir.abs()).length()
+    (0..2).filter(|&axis| dir[axis] != 0.0)
+        .map(|axis| {
+            let depth = if dir[axis] > 0.0 { moving.max[axis] - target.min[axis] } else { target.max[axis] - moving.min[axis] };
+            depth.max(0.0) / dir[axis].abs()
+        })
+        .fold(f32::INFINITY, f32::min)
+        .min(f32::MAX)
 }
 
 /// The fraction of `delta` a platform whose box is `platform` may take
@@ -94,8 +102,13 @@ pub struct CarriedObstruction {
     /// The pair's linear map from the mouth's chart to the exit's, by
     /// columns (the images of +x and +y).
     pub map: [Vec2; 2],
-    /// The part of the body through the pair, in the exit's chart.
+    /// The bounds of `part`: the candidate filter, never the contact.
     pub mapped: Aabb,
+    /// The part of the body through the pair, in the exit's chart: its
+    /// material clipped at the mouth's plane and mapped, a convex polygon.
+    /// Contact with the exit's solids is timed on this, so a thin turned body
+    /// is not stalled by the empty corners of its box (portal R4).
+    pub part: Vec<Vec2>,
     /// The exit chart's solids that part is pushed against.
     pub solids: Vec<Aabb>,
     /// The exit chart's one-way supports, which stop the part only when it
@@ -116,7 +129,8 @@ impl CarriedObstructions {
 }
 
 /// The fraction of `delta` a host may take before a body it carries through
-/// a portal is pushed past `allowance_px` against the exit's solids.
+/// a portal is pushed past `allowance_px` (the host's own pixels) against the
+/// exit's solids.
 pub fn accepted_through(delta: Vec2, allowance_px: f32, carried: &[&CarriedObstruction]) -> f32 {
     let mut accepted = 1.0_f32;
     for through in carried {
@@ -125,12 +139,62 @@ pub fn accepted_through(delta: Vec2, allowance_px: f32, carried: &[&CarriedObstr
         if !(length > 0.0) || !length.is_finite() { continue; }
         let onto_one_ways = push.normalize_or_zero().dot(through.gravity_dir) > 0.5;
         let one_ways = through.one_ways.iter().filter(|_| onto_one_ways);
-        let clearance = through.solids.iter().chain(one_ways)
-            .filter_map(|solid| time_of_contact(through.mapped, push, *solid))
+        // The envelope selects the solids the part could reach; the part
+        // itself says when it does.
+        let candidates: Vec<(Aabb, (f32, f32))> = through.solids.iter().chain(one_ways)
+            .filter(|solid| time_of_contact(through.mapped, push, **solid).is_some())
+            .filter_map(|solid| sweep_interval(&through.part, push, *solid).map(|interval| (*solid, interval)))
+            .collect();
+        let clearance = candidates.iter()
+            .filter(|(_, (_, exit))| *exit > 0.0)
+            .map(|(_, (enter, _))| enter.max(0.0))
             .fold(f32::INFINITY, f32::min);
-        accepted = accepted.min(clearance + allowance_px / length);
+        // The same allowance as a local push (`accepted_fraction`): a depth,
+        // not a depth per tick. The part already pushed into the exit's
+        // solids on earlier ticks has spent that much of it: how far it
+        // would back up along the push to clear.
+        let spent = candidates.iter()
+            .filter(|(_, (enter, exit))| *enter < 0.0 && *exit > 0.0)
+            .map(|(_, (enter, _))| -enter * length)
+            .fold(0.0, f32::max);
+        // The allowance is the host's, in its own chart: a pair that scales
+        // by `s` turns the host's `allowance_px` into `s` times that at the
+        // exit, so a limited host gives way by the same move of its own
+        // whatever the pair magnifies (portal R4).
+        let scale = length / delta.length();
+        accepted = accepted.min(clearance + (allowance_px * scale - spent).max(0.0) / length);
     }
     accepted.clamp(0.0, 1.0)
+}
+
+/// When the convex `part`, translated by `delta * t`, overlaps `target`:
+/// the open interval of `t` (either end may be negative or past 1), by the
+/// separating axes of both shapes. `None` when it never does. Touching faces
+/// do not push, as in [`time_of_contact`].
+fn sweep_interval(part: &[Vec2], delta: Vec2, target: Aabb) -> Option<(f32, f32)> {
+    if part.len() < 3 { return None; }
+    let corners = [target.min, Vec2::new(target.max.x, target.min.y), target.max, Vec2::new(target.min.x, target.max.y)];
+    let edges = part.iter().zip(part.iter().cycle().skip(1))
+        .map(|(a, b)| (*b - *a).perp().normalize_or_zero())
+        .filter(|axis| *axis != Vec2::ZERO);
+    let project = |points: &[Vec2], axis: Vec2| points.iter()
+        .map(|point| point.dot(axis))
+        .fold((f32::INFINITY, f32::NEG_INFINITY), |(lo, hi), value| (lo.min(value), hi.max(value)));
+    let (mut enter, mut exit) = (f32::NEG_INFINITY, f32::INFINITY);
+    for axis in [Vec2::X, Vec2::Y].into_iter().chain(edges) {
+        let (lo, hi) = project(part, axis);
+        let (tlo, thi) = project(&corners, axis);
+        let d = delta.dot(axis);
+        if d == 0.0 {
+            if hi <= tlo || lo >= thi { return None; }
+            continue;
+        }
+        let (a, b) = ((tlo - hi) / d, (thi - lo) / d);
+        let (near, far) = if a < b { (a, b) } else { (b, a) };
+        enter = enter.max(near);
+        exit = exit.min(far);
+    }
+    (enter < exit).then_some((enter, exit))
 }
 
 /// The boxes a body pushed along `delta` is stopped by: the room's full

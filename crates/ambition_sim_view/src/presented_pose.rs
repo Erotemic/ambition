@@ -118,6 +118,12 @@ pub struct PresentedPose {
     /// Presentation only, as the shake is: its box stays on the floor, so a
     /// burial is never collision embedding. Zero for every other body.
     posture: Vec2,
+    /// The material of the leg the body is drawn on ([`CrossingLeg::material`]),
+    /// `None` when it is drawn on its arrival or with no crossing.
+    leg_material: Option<ambition_platformer2d_core::frame::BodyMaterial>,
+    /// How many of the last tick's crossings the drawn sample has not reached
+    /// yet: zero unless the body is drawn interpolated on a leg before one.
+    ahead: u8,
     /// The last tick put the body here by a warp ([`Self::push_warped`]).
     /// Interpolated, it is drawn at the warp's exit for that tick: its
     /// history reaches back along its new heading, which may be the far side
@@ -137,6 +143,10 @@ pub struct CrossingLeg {
     pub to: Vec2,
     pub start: f32,
     pub end: f32,
+    /// The body's material on this leg, in its chart: a body drawn before
+    /// its crossing is drawn with the turn, scale and parity it had there,
+    /// not the ones the crossing gave it (portal R6).
+    pub material: ambition_platformer2d_core::frame::BodyMaterial,
 }
 
 /// The most legs one tick's projection holds, the composed budget's hop
@@ -205,6 +215,12 @@ impl PresentedCrossing {
         &self.legs[..usize::from(self.count)]
     }
 
+    /// The body's material `time` of the way through the tick: its leg's,
+    /// or `None` on the arrival, which has the body's own.
+    pub fn material_at(&self, time: f32) -> Option<ambition_platformer2d_core::frame::BodyMaterial> {
+        self.legs().iter().find(|leg| time < leg.end).map(|leg| leg.material)
+    }
+
     /// Where the body was `time` of the way through the tick that ended at
     /// `end`.
     pub fn position(&self, time: f32, end: Vec2) -> Vec2 {
@@ -264,6 +280,8 @@ impl PresentedPose {
             posture: Vec2::ZERO,
             warped: false,
             crossing: None,
+            leg_material: None,
+            ahead: 0,
         }
     }
 
@@ -271,6 +289,36 @@ impl PresentedPose {
     #[inline]
     pub fn presented(self) -> Vec2 {
         self.presented + self.jitter + self.posture
+    }
+
+    /// The material to draw this body with, given its `current` one: the
+    /// material of the crossing leg it is drawn on, so its position and its
+    /// turn, scale and parity are of one sample (portal R6).
+    #[inline]
+    pub fn material(self, current: ambition_platformer2d_core::frame::BodyMaterial) -> ambition_platformer2d_core::frame::BodyMaterial {
+        self.leg_material.unwrap_or(current)
+    }
+
+    /// Whether this body is drawn on a leg before a crossing it made this
+    /// tick: in that sample it has not crossed yet.
+    #[inline]
+    pub fn before_crossing(self) -> bool {
+        self.leg_material.is_some()
+    }
+
+    /// How many crossings of tick [`Self::tick`] the drawn sample has not
+    /// reached: a presentation that consumes those transfers (the camera's
+    /// chart fold) waits until it has (portal R6/PV2). At most
+    /// [`MAX_CROSSING_LEGS`]; a longer chain kept only its longest legs.
+    #[inline]
+    pub fn crossings_ahead(self) -> usize {
+        usize::from(self.ahead)
+    }
+
+    /// The sim tick of the newest pose.
+    #[inline]
+    pub fn tick(self) -> u64 {
+        self.tick
     }
 
     /// The newest tick position, unsmoothed.
@@ -380,6 +428,10 @@ impl PresentedPose {
     /// pose (extrapolated), or BETWEEN the last two (`interpolate`: one tick
     /// behind, and never past where the body stopped).
     fn resample(&mut self, phase: f32, interpolate: bool) {
+        let drawn_crossing = self.crossing.filter(|_| interpolate && self.warped);
+        self.leg_material = drawn_crossing.and_then(|crossing| crossing.material_at(phase));
+        self.ahead = drawn_crossing
+            .map_or(0, |crossing| crossing.legs().iter().filter(|leg| phase < leg.end).count() as u8);
         self.presented = if !interpolate {
             self.current + self.tick_delta() * phase
         } else if let (true, Some(crossing)) = (self.warped, self.crossing) {
@@ -581,6 +633,16 @@ impl PresentedFeaturePoses {
         self.poses
             .get(&room).and_then(|rows| rows.get(id))
             .map_or(authoritative, |pose| pose.presented())
+    }
+
+    /// The material to draw feature `id` with, given its `current` one: that
+    /// of the crossing leg it is drawn on ([`PresentedPose::material`]).
+    #[inline]
+    pub fn material(&self, id: &str, room: Option<ambition_platformer2d_shared_tangle::lifecycle::LiveRoomInstance>,
+        current: ambition_platformer2d_core::frame::BodyMaterial) -> ambition_platformer2d_core::frame::BodyMaterial {
+        self.poses
+            .get(&room).and_then(|rows| rows.get(id))
+            .map_or(current, |pose| pose.material(current))
     }
 }
 
@@ -1027,7 +1089,7 @@ mod tests {
     /// for the whole tick.
     #[test]
     fn interpolated_draws_a_crossing_on_its_side_of_the_crossing_time() {
-        let leg = CrossingLeg { from: Vec2::ZERO, to: Vec2::new(10.0, 0.0), start: 0.0, end: 0.5 };
+        let leg = CrossingLeg { from: Vec2::ZERO, to: Vec2::new(10.0, 0.0), start: 0.0, end: 0.5, ..Default::default() };
         let crossing = PresentedCrossing::new(&[leg], Vec2::new(500.0, 0.0), 0.5).unwrap();
         let end = Vec2::new(510.0, 0.0);
         let drawn = |crossing: Option<PresentedCrossing>, phase: f32| {
@@ -1061,8 +1123,8 @@ mod tests {
     #[test]
     fn interpolated_draws_a_chain_of_crossings_leg_by_leg() {
         let legs = [
-            CrossingLeg { from: Vec2::new(-10.0, 0.0), to: Vec2::new(0.0, 0.0), start: 0.0, end: 0.125 },
-            CrossingLeg { from: Vec2::new(100.0, 0.0), to: Vec2::new(150.0, 0.0), start: 0.125, end: 0.75 },
+            CrossingLeg { from: Vec2::new(-10.0, 0.0), to: Vec2::new(0.0, 0.0), start: 0.0, end: 0.125, ..Default::default() },
+            CrossingLeg { from: Vec2::new(100.0, 0.0), to: Vec2::new(150.0, 0.0), start: 0.125, end: 0.75, ..Default::default() },
         ];
         let crossing = PresentedCrossing::new(&legs, Vec2::new(300.0, 0.0), 0.75).unwrap();
         let end = Vec2::new(320.0, 0.0);
@@ -1079,7 +1141,7 @@ mod tests {
         // A chain past the cap keeps its longest legs: the short second leg
         // goes, and over it the body is drawn where the next kept leg begins.
         let x = |from: f32, start: f32, end: f32| CrossingLeg {
-            from: Vec2::new(from, 0.0), to: Vec2::new(from + 10.0, 0.0), start, end,
+            from: Vec2::new(from, 0.0), to: Vec2::new(from + 10.0, 0.0), start, end, ..Default::default()
         };
         let long = [x(0.0, 0.0, 0.2), x(100.0, 0.2, 0.25), x(200.0, 0.25, 0.4), x(300.0, 0.4, 0.55), x(400.0, 0.55, 0.7)];
         let kept = PresentedCrossing::new(&long, Vec2::new(500.0, 0.0), 0.7).unwrap();

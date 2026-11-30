@@ -665,12 +665,20 @@ the wreck shows `TOTALED!` and Monty adds it to tonight's tally.
 
 - **The arena:** each of the three closets behind the stage doors
   (`math_hotel_door_1..3`, `math_town/make_specs.py` `hotel_closet`) is a
-  showroom 1600 x 912, the shape of the screen: the camera shows all of it
-  (zoom 3.0, which the fit to the room cuts to 1600 x 900), so both portal
-  ends and a whole charge are on screen. Each holds a `BossSpawn` that is
+  showroom 1600 x 912, the shape of the screen. Its camera zone has zoom
+  2.0: the view is twice the player's, so a charge is seen as it comes. A
+  zoom out stops where the view fills the room (`camera_snapshot`'s hold of
+  the view in its clamp box), so a large view preset shows the whole
+  showroom and nothing past its walls. Each holds a `BossSpawn` that is
   present only when its door hid the car of a round the contestant won
   (`present_when: "world.flag_set monty_prize_N"`; the yarn sets the flag on
   a win). The plain prize car is then absent.
+- **A death and a new try:** a death puts the flags back to the last
+  checkpoint's. The yarn banks a won round with `<<checkpoint>>` where the
+  contestant stands by Monty, so a contestant the car kills comes back to
+  the stage with the curtains open and the car in its showroom, and goes in
+  again. Without the bank the death shut the curtain in front of the
+  closet's spawn and took the car away.
 - **Engine extensions** (each a general port, not a car special):
   - `boss_drive` (`ambition.boss.drive`): the script holds the boss's
     velocity until another request or explicit release. Its body step moves
@@ -705,7 +713,9 @@ the wreck shows `TOTALED!` and Monty adds it to tonight's tally.
     out the strike.
   - The portal ends are drawn by the portal itself, with sparks that stream
     from each end (blue in, orange out), a ring that beats at each end, and
-    a starburst when the car comes out.
+    a starburst when the car comes out. A portal's glow has the saturated
+    rim colour of its channel and its core the light one, so the line and
+    its opening read on the showroom's light walls.
 
 ### Remaining work and decisions
 

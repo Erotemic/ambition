@@ -2191,11 +2191,23 @@ pub fn install_smash_content(app: &mut bevy::prelude::App) {
             crate::rules::SMASH_RULES_SCHEMA,
             crate::stages::SMASH_STAGES_SCHEMA,
             ambition_platformer2d::versus_match::match_rules::MATCH_RULES_SCHEMA,
-            // Each line is read where it is shown. The launcher row is read
-            // once when the launcher is built, so it keeps its start words.
+            // Each line is read where it is shown.
             crate::text::SMASH_TEXT_SCHEMA,
         ],
-        restated: Vec::new(),
+        // The launcher row and the preparation's name were built once from
+        // the text; they are stated again from the edited lines.
+        restated: vec![ambition_platformer2d::content::live_reload::Restater::new(
+            crate::text::SMASH_TEXT_SCHEMA,
+            |world, pack| {
+                ambition_platformer2d::game_shell::restate_launcher_words(
+                    world,
+                    &ambition_platformer2d::game_shell::ShellExperienceId::new(SMASH_EXPERIENCE),
+                    &text::line(pack, "launcher.label"),
+                    &text::line(pack, "launcher.description"),
+                    &text::line(pack, "launcher.preparing"),
+                );
+            },
+        )],
     });
     // The pack states the music; it states no procedural SFX, because the
     // fighters' moves name bank cues.

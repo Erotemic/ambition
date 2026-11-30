@@ -12,6 +12,7 @@ pub(super) const AMBITION_LAYER: &str = "Ambition";
 pub(super) const COLLISION_LAYER: &str = "Collision";
 pub(super) const WATER_LAYER: &str = "Water";
 pub(super) const CLIMBABLE_LAYER: &str = "Climbable";
+pub(super) const STRUCTURE_LAYER: &str = "Structure";
 pub(super) const GRID: i32 = 16;
 
 /// IntGrid Water layer values. Distinct from Collision values because
@@ -25,6 +26,13 @@ pub(super) const WATER_INT_GRID_MURKY: i32 = 2;
 pub(super) const CLIMBABLE_INT_GRID_LADDER: i32 = 1;
 pub(super) const CLIMBABLE_INT_GRID_VINE: i32 = 2;
 pub(super) const CLIMBABLE_INT_GRID_WALL: i32 = 3;
+
+/// IntGrid Structure layer values. A separate layer keeps the posts, beams
+/// and railings of a built structure out of the collision value space: no
+/// body touches them. Each cell run becomes a `StructurePiece`.
+pub(super) const STRUCTURE_INT_GRID_POST: i32 = 1;
+pub(super) const STRUCTURE_INT_GRID_BEAM: i32 = 2;
+pub(super) const STRUCTURE_INT_GRID_RAIL: i32 = 3;
 
 // IntGrid value → engine block kind.
 //
@@ -224,6 +232,27 @@ pub(super) fn emit_climbable_regions_from_intgrid(
     Ok(regions)
 }
 
+/// Lower a Structure IntGrid layer to `StructurePiece` rectangles, like
+/// `emit_climbable_regions_from_intgrid`. Value 1 → Post, 2 → Beam, 3 → Rail.
+pub(super) fn emit_structure_pieces_from_intgrid(
+    layer: &LdtkLayerInstance,
+    offset: ae::Vec2,
+) -> Result<Vec<ambition_platformer2d_world::rooms::StructurePiece>, String> {
+    use ambition_platformer2d_world::rooms::{StructureKind, StructurePiece};
+    let rects = merge_intgrid_rects(layer, offset)?;
+    let mut pieces = Vec::with_capacity(rects.len());
+    for (value, min, size) in rects {
+        let kind = match value {
+            STRUCTURE_INT_GRID_POST => StructureKind::Post,
+            STRUCTURE_INT_GRID_BEAM => StructureKind::Beam,
+            STRUCTURE_INT_GRID_RAIL => StructureKind::Rail,
+            other => return Err(format!("unknown Structure IntGrid value {other}")),
+        };
+        pieces.push(StructurePiece { kind, aabb: ae::aabb_from_min_size(min, size) });
+    }
+    Ok(pieces)
+}
+
 #[cfg(test)]
 mod intgrid_tests {
     //! Pure coverage for the IntGrid -> collision-rect lowering.
@@ -367,6 +396,12 @@ impl super::project::LdtkLevel {
         self.layer_instances
             .iter()
             .find(|layer| layer.identifier == CLIMBABLE_LAYER)
+    }
+
+    pub(super) fn structure_layer(&self) -> Option<&LdtkLayerInstance> {
+        self.layer_instances
+            .iter()
+            .find(|layer| layer.identifier == STRUCTURE_LAYER)
     }
 
 }

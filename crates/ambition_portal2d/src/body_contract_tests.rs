@@ -612,7 +612,7 @@ fn transit_publishes_the_crossing_the_kernel_took_and_takes_none_of_its_own() {
         let point = Vec2::new(20.0, 200.0);
         let vel = Vec2::new(-5400.0, 0.0);
         let transfer = RootTransfer::through(&pose.enter, &pose.exit, MapConvention::default(), point, vel,
-            ae::frame::BodyMaterial::IDENTITY, PortalTuning::default().min_exit_speed).unwrap();
+            ae::frame::BodyMaterial::IDENTITY, PortalTuning::default().min_exit_speed, ae::frame::thread::ClockRate::SHARED).unwrap();
         let rest = transfer.exit_vel * (2.0 / 3.0) / 60.0;
         let kin = BodyKinematics { pos: transfer.exit_pos + rest, vel: transfer.exit_vel, canonical_size: Vec2::splat(16.0), ..Default::default() };
         let before = SweepSample { prev: start, curr: point, time: [0.0, 1.0 / 3.0], ..SweepSample::at_rest(kin, Vec2::Y) };

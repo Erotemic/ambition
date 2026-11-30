@@ -19,7 +19,7 @@ use super::fields::{
     parse_optional_path, parse_path_mode, parse_pickup_kind, parse_points,
 };
 use super::intgrid::{
-    emit_climbable_regions_from_intgrid, emit_collision_blocks_from_intgrid,
+    emit_climbable_regions_from_intgrid, emit_structure_pieces_from_intgrid, emit_collision_blocks_from_intgrid,
     emit_water_regions_from_intgrid,
 };
 use super::project::{LdtkEntityInstance, LdtkLevel, LdtkProject};
@@ -188,6 +188,7 @@ impl LdtkProject {
         let mut camera_zones: Vec<CameraZoneSpec> = Vec::new();
         let mut kinematic_paths: Vec<KinematicPathSpec> = Vec::new();
         let mut props: Vec<PropSpec> = Vec::new();
+        let mut structures = Vec::new();
         let mut ground_items: Vec<ambition_platformer2d_world::rooms::GroundItemSpec> = Vec::new();
         let mut shrines: Vec<ambition_platformer2d_world::rooms::ShrineSpec> = Vec::new();
         let mut gravity_zones: Vec<ambition_platformer2d_world::rooms::GravityZoneSpec> =
@@ -393,6 +394,17 @@ impl LdtkProject {
                     }
                 }
             }
+
+            // IntGrid `Structure` layer: the posts, beams and railings the
+            // room draws, which no body touches.
+            if let Some(layer) = level.structure_layer() {
+                match emit_structure_pieces_from_intgrid(layer, offset) {
+                    Ok(pieces) => structures.extend(pieces),
+                    Err(message) => {
+                        errors.push(format!("level '{}' Structure: {message}", level.identifier))
+                    }
+                }
+            }
         }
 
         if !errors.is_empty() {
@@ -495,6 +507,7 @@ impl LdtkProject {
             kinematic_paths,
             moving_platforms: resolved_moving_platforms,
             props,
+            structures,
             ground_items,
             shrines,
             gravity_zones,

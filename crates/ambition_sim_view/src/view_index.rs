@@ -1310,7 +1310,7 @@ mod view_index_tests {
         publish(&mut app, 510.0);
         app.world_mut().resource_mut::<ambition_time::SimTick>().0 += 1;
         app.world_mut().resource_mut::<crate::PresentationPhase>().set(0.25);
-        let leg = CrossingLeg { from: ae::Vec2::ZERO, to: ae::Vec2::new(10.0, 0.0), start: 0.0, end: 0.5 };
+        let leg = CrossingLeg { from: ae::Vec2::ZERO, to: ae::Vec2::new(10.0, 0.0), start: 0.0, end: 0.5, ..Default::default() };
         let crossing = PresentedCrossing::new(&[leg], ae::Vec2::new(500.0, 0.0), 0.5).unwrap();
         app.world_mut().resource_mut::<DeclaredPoseWarps>().declare_crossing(body, crossing);
         app.update();

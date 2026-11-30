@@ -525,6 +525,33 @@ is claimed. A deliberate unload followed by compatible readdition also needs
 the separate [returning durable-schema adoption contract](extension-state-and-execution.md#restore-returning-durable-schemas-at-publication);
 correct discovery alone does not restore a returning script's saved state.
 
+**Landed 2026-11-30.** `enumerate_module_files` is the one enumerator for
+startup and live reload. It stats each listed path with `std::fs::metadata`,
+where only `NotFound` means absent. Startup keeps a missing listed file so its
+load names it; live reload counts it as gone. A stat, `read_dir` or per-entry
+error returns `Err` naming the path and the operation. Ordering and
+canonical-path deduplication are unchanged. Startup panics on `Err`, as it
+already did for a top-level `read_dir` failure. `look_at_module_files` now
+returns `Result<Option<ModuleFileChanges>, _>`. An `Err` leaves `files` and
+`attempted` alone, synthesizes no removal and touches no staged candidate.
+It is reported once per distinct error, and recovery is logged once.
+`propose_module_reload` skips that look. In `source_pairing`,
+`watch_project_sources` returns before any request, so a dirty content edit
+stays pending (`ContentSourceWatch::dirty`) and is not published alone. A held
+`PairedModuleCandidate` keeps its own publication boundary. The next poll
+retries.
+
+A temporary probe (not kept) used the real app watcher with two watched
+directories. A script in one was published, and the directory was then
+replaced by a symlink loop (`FilesystemLoop`, so no permission dependence).
+Over 120 frames nothing was published and the script still ran; the old
+`is_dir`/`exists` pair read that same state as a removal. With the
+directory restored and no save, nothing was published. A real deletion then
+published the removal. The per-entry error branch and the paired
+content-pending path were checked from source only, not exercised. Neighbouring
+receipts (`a_script_module_runs_without_a_build`, `scripted_action_results`,
+the project tests: 54) pass.
+
 ## Activation state machine
 
 The names below are roles, not required Rust type names.

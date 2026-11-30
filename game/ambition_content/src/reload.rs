@@ -893,17 +893,16 @@ fn publish_launcher_words(
     world: &mut bevy::ecs::world::World,
     pack: &ambition_content_pack::PreparedContentPack,
 ) {
-    use ambition_platformer2d::game_shell::{ShellExperienceId, ShellExperienceRegistry, ShellRouteCatalog};
     let Some(text) = ambition_content_schemas::text::lowered_ambition_text(pack) else {
         return;
     };
-    let id = ShellExperienceId::new(crate::provider::AMBITION_EXPERIENCE);
-    if let Some(mut registry) = world.get_resource_mut::<ShellExperienceRegistry>() {
-        registry.restate_words(&id, &text.line("launcher.label"), &text.line("launcher.description"));
-    }
-    if let Some(mut routes) = world.get_resource_mut::<ShellRouteCatalog>() {
-        routes.restate_preparation_label(&id, &text.line("launcher.preparing"));
-    }
+    ambition_platformer2d::game_shell::restate_launcher_words(
+        world,
+        &ambition_platformer2d::game_shell::ShellExperienceId::new(crate::provider::AMBITION_EXPERIENCE),
+        &text.line("launcher.label"),
+        &text.line("launcher.description"),
+        &text.line("launcher.preparing"),
+    );
 }
 
 /// The dialogue publishes nothing at the commit: the running Yarn project

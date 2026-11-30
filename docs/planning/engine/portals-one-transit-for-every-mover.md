@@ -151,6 +151,8 @@ opposite-wall pairs even though their map flips a tangent coordinate.
 per-view orientation goals. A policy that also requires an unmirrored result
 must explicitly select a **parity-restoring cut/fade/reframe**, with its own
 handoff boundary; it cannot describe that restoration as continuous easing.
+Which of these a game's Continuous camera does is open as
+[Q189](../awaiting-maintainer-decision.md#q189--after-a-reflecting-portal-pair-does-the-camera-show-the-mirrored-world-or-cut-back-to-an-unmirrored-one).
 Keep the existing **Pop** option for an intentional camera cut. Do not silently
 make a requested Continuous reflection fall back to Pop, and do not infer input
 frame from camera parity. The first implementation must represent these choices

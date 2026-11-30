@@ -101,6 +101,7 @@ pub(super) fn load_developer_modules(app: &mut App) {
         attempted: None,
         before_staging: None,
         pair_refused: false,
+        unreadable: None,
         frames_until_poll: 0,
     });
     app.init_resource::<ambition_platformer2d_core::PendingMechanicalEdits>();
@@ -359,6 +360,9 @@ struct WatchedModuleFiles {
     /// A candidate staged with content was discarded: the next change to
     /// either side asks for both again ([`module_pair_was_refused`]).
     pair_refused: bool,
+    /// The error of the last look that could not read the files, reported
+    /// once until it changes or the files read again.
+    unreadable: Option<String>,
 }
 
 /// Frames between two looks at the files: a stat per file is cheap, and a
@@ -398,19 +402,46 @@ pub struct ModuleFilesLookedWithContent;
 
 /// Look at the module files now: a file added to the list or to a listed
 /// directory is new, one gone from them leaves, each against the last
-/// admitted set. `None` when nothing changed, the composition watches no
+/// admitted set. `Ok(None)` when nothing changed, the composition watches no
 /// files, or this set was already tried and refused (`retry` asks again
 /// anyway, for a refused pair whose other half changed).
+///
+/// `Err` when the files could not be read: nothing is known about them, so
+/// nothing is removed, tried or forgotten, and the next look asks again.
 #[cfg(any(feature = "wasm_modules", feature = "script_modules"))]
-pub fn look_at_module_files(world: &mut World, retry: bool) -> Option<ModuleFileChanges> {
-    world.get_resource::<WatchedModuleFiles>()?;
+pub fn look_at_module_files(
+    world: &mut World,
+    retry: bool,
+) -> Result<Option<ModuleFileChanges>, String> {
+    if !world.contains_resource::<WatchedModuleFiles>() {
+        return Ok(None);
+    }
     let listed = match world.get_resource::<ExtensionModuleFiles>() {
         Some(files) => files.0.clone(),
         None => world.resource::<WatchedModuleFiles>().listed.clone(),
     };
+    let found = match enumerate_module_files(&listed, MissingListedFile::Gone) {
+        Ok(found) => {
+            if world.resource_mut::<WatchedModuleFiles>().unreadable.take().is_some() {
+                info!("{EXTENSION_MODULES_VAR}: the module files read again");
+            }
+            found
+        }
+        Err(reason) => {
+            let mut watched = world.resource_mut::<WatchedModuleFiles>();
+            if watched.unreadable.as_ref() != Some(&reason) {
+                error!(
+                    "{EXTENSION_MODULES_VAR}: the module files cannot be read; nothing is \
+                     reloaded or removed until they can: {reason}"
+                );
+                watched.unreadable = Some(reason.clone());
+            }
+            return Err(reason);
+        }
+    };
     let watched = world.resource::<WatchedModuleFiles>();
     let mut stamps = std::collections::BTreeMap::new();
-    let current: Vec<_> = discover_module_files(&listed)
+    let current: Vec<_> = found
         .into_iter()
         .map(|entry| {
             let prior = watched
@@ -434,7 +465,7 @@ pub fn look_at_module_files(world: &mut World, retry: bool) -> Option<ModuleFile
         })
         .collect();
     if current == watched.files || (!retry && watched.attempted.as_ref() == Some(&current)) {
-        return None;
+        return Ok(None);
     }
     let changed = current
         .iter()
@@ -449,11 +480,11 @@ pub fn look_at_module_files(world: &mut World, retry: bool) -> Option<ModuleFile
         .collect();
     let mut watched = world.resource_mut::<WatchedModuleFiles>();
     watched.attempted = Some(current.clone());
-    Some(ModuleFileChanges {
+    Ok(Some(ModuleFileChanges {
         changed,
         removed,
         current,
-    })
+    }))
 }
 
 /// Load the changed files and stage them, with the removed ones, as ONE
@@ -604,7 +635,7 @@ fn propose_module_reload(world: &mut World) {
         }
         watched.frames_until_poll = POLL_FRAMES;
     }
-    let Some(changes) = look_at_module_files(world, false) else {
+    let Ok(Some(changes)) = look_at_module_files(world, false) else {
         return;
     };
     match stage_module_file_changes(world, changes) {
@@ -636,62 +667,65 @@ fn publish_module_reload(world: &mut World) {
     }
 }
 
-/// The module files `listed` names now, while the game runs: as
-/// [`module_files`], but a directory that cannot be read gives none, and a
-/// listed file that is gone is gone.
+/// Whether a listed file that does not exist is part of the set.
 #[cfg(any(feature = "wasm_modules", feature = "script_modules"))]
-fn discover_module_files(listed: &[std::path::PathBuf]) -> Vec<std::path::PathBuf> {
+#[derive(Clone, Copy, PartialEq, Eq)]
+enum MissingListedFile {
+    /// Startup: it stays, and its load names it as missing.
+    Kept,
+    /// A running game: a listed file that is gone is a removal.
+    Gone,
+}
+
+/// The module files `listed` names now: each listed file, and each module
+/// file in a listed directory, sorted per directory and deduplicated. `Err`
+/// names the path and the operation that failed: a set read with an error is
+/// incomplete, and an entry it missed must not read as removed.
+#[cfg(any(feature = "wasm_modules", feature = "script_modules"))]
+fn enumerate_module_files(
+    listed: &[std::path::PathBuf],
+    missing: MissingListedFile,
+) -> Result<Vec<std::path::PathBuf>, String> {
     let mut files = Vec::new();
     for path in listed {
-        if path.is_dir() {
-            let Ok(entries) = std::fs::read_dir(path) else {
+        let metadata = match std::fs::metadata(path) {
+            Ok(metadata) => metadata,
+            Err(e) if e.kind() == std::io::ErrorKind::NotFound => {
+                if missing == MissingListedFile::Kept {
+                    files.push(path.clone());
+                }
                 continue;
-            };
-            let mut found: Vec<_> = entries
-                .filter_map(|entry| entry.ok().map(|e| e.path()))
-                .filter(|p| {
-                    p.extension()
-                        .and_then(|x| x.to_str())
-                        .is_some_and(|x| ModuleFileKind::EXTENSIONS.contains(&x))
-                })
-                .collect();
-            found.sort();
-            files.extend(found);
-        } else if path.exists() {
+            }
+            Err(e) => return Err(format!("cannot stat {}: {e}", path.display())),
+        };
+        if !metadata.is_dir() {
             files.push(path.clone());
+            continue;
         }
+        let entries = std::fs::read_dir(path)
+            .map_err(|e| format!("cannot list {}: {e}", path.display()))?;
+        let mut found = Vec::new();
+        for entry in entries {
+            let entry = entry.map_err(|e| format!("cannot read an entry of {}: {e}", path.display()))?;
+            let file = entry.path();
+            if file
+                .extension()
+                .and_then(|x| x.to_str())
+                .is_some_and(|x| ModuleFileKind::EXTENSIONS.contains(&x))
+            {
+                found.push(file);
+            }
+        }
+        found.sort();
+        files.extend(found);
     }
     let mut seen = std::collections::BTreeSet::new();
     files.retain(|path| seen.insert(path.canonicalize().unwrap_or_else(|_| path.clone())));
-    files
+    Ok(files)
 }
 
 #[cfg(any(feature = "wasm_modules", feature = "script_modules"))]
 fn module_files(listed: &[std::path::PathBuf]) -> Vec<std::path::PathBuf> {
-    let mut files = Vec::new();
-    for path in listed.iter().cloned() {
-        if path.is_dir() {
-            let mut found: Vec<_> = std::fs::read_dir(&path)
-                .unwrap_or_else(|e| {
-                    panic!(
-                        "{EXTENSION_MODULES_VAR}: cannot list {}: {e}",
-                        path.display()
-                    )
-                })
-                .filter_map(|entry| entry.ok().map(|e| e.path()))
-                .filter(|p| {
-                    p.extension()
-                        .and_then(|x| x.to_str())
-                        .is_some_and(|x| ModuleFileKind::EXTENSIONS.contains(&x))
-                })
-                .collect();
-            found.sort();
-            files.extend(found);
-        } else {
-            files.push(path);
-        }
-    }
-    let mut seen = std::collections::BTreeSet::new();
-    files.retain(|path| seen.insert(path.canonicalize().unwrap_or_else(|_| path.clone())));
-    files
+    enumerate_module_files(listed, MissingListedFile::Kept)
+        .unwrap_or_else(|e| panic!("{EXTENSION_MODULES_VAR}: {e}"))
 }

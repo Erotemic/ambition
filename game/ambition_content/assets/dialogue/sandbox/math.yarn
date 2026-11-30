@@ -383,6 +383,12 @@ Monty Carlo: Behind door number {$monty_final}...
         <<command "world.set_flag" "monty_car_3" false>>
         <<command "world.set_flag" "monty_prize_3" true>>
     <<endif>>
+    // Bank the won round here, in front of the doors: a contestant the car
+    // kills comes back to the stage with the curtains open and the car in
+    // its showroom, and can go in again. A death goes back to the last
+    // checkpoint's flags, so without this it shuts the curtains and takes
+    // the car away.
+    <<checkpoint>>
     <<if $monty_switched>>
         <<set $monty_wins_switched to $monty_wins_switched + 1>>
         Monty Carlo: [shout]A CAR![/shout] You switched, and the mathematics thanks you!

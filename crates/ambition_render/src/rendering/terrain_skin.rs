@@ -1463,6 +1463,14 @@ pub enum ThemedFixtureKind {
     WaterSurface { murky: bool, depth: f32 },
     /// Opaque scenery between parallax and water, bounded by the water volume.
     WaterBackdrop,
+    /// An upright of a built structure: its picture repeats down it and is
+    /// as wide as it is.
+    StructurePost,
+    /// A beam of a built structure: its picture repeats along it and is as
+    /// high as it is.
+    StructureBeam,
+    /// A railing of a built structure, as a beam is.
+    StructureRail,
 }
 
 /// A fixture visual of a room that names a theme (a ladder, a body of water,
@@ -1599,6 +1607,32 @@ fn wide_ladder_pieces(image: &Handle<Image>, min: Vec2, size: Vec2, z: f32) -> V
     out
 }
 
+/// The size of the post picture, and of the beam and the railing pictures,
+/// in world units (`terrain/fixtures.py`).
+const STRUCTURE_POST: Vec2 = Vec2::new(16.0, 32.0);
+const STRUCTURE_SPAN: Vec2 = Vec2::new(32.0, 16.0);
+
+/// The pieces of a picture of `picture` size that repeats along one axis of
+/// `min..min + size` (down it when `down`, else along it) and is stretched to
+/// fill the other: a post as wide as the cells it is painted on, and not a
+/// row of thin posts side by side.
+pub fn stretched_pieces(image: &Handle<Image>, min: Vec2, size: Vec2, picture: Vec2, down: bool, z: f32) -> Vec<(Sprite, Vec3)> {
+    let centre = min + size * 0.5;
+    let (lo, hi, period) = if down { (min.y, min.y + size.y, picture.y) } else { (min.x, min.x + size.x, picture.x) };
+    let mut out = Vec::new();
+    for (a, b, offset) in anchored_pieces(lo, hi, period) {
+        let (texture_min, texture_size, room_size, at) = if down {
+            (Vec2::new(0.0, offset), Vec2::new(picture.x, b - a), Vec2::new(size.x, b - a), Vec2::new(centre.x, (a + b) * 0.5))
+        } else {
+            (Vec2::new(offset, 0.0), Vec2::new(b - a, picture.y), Vec2::new(b - a, size.y), Vec2::new((a + b) * 0.5, centre.y))
+        };
+        let mut sprite = piece(image.clone(), texture_min, texture_size, false);
+        sprite.custom_size = Some(room_size);
+        out.push((sprite, Vec3::new(at.x - centre.x, centre.y - at.y, z)));
+    }
+    out
+}
+
 /// Give each ladder and each body of water of a room that names a theme the
 /// art of that theme, in pieces that are fixed to the room.
 ///
@@ -1634,6 +1668,9 @@ pub fn dress_themed_fixtures(
             ThemedFixtureKind::WaterClear => (RoomDressingPart::WaterClear, Vec2::splat(SKIN_PERIOD), fixture.min, fixture.size),
             ThemedFixtureKind::WaterMurky => (RoomDressingPart::WaterMurky, Vec2::splat(SKIN_PERIOD), fixture.min, fixture.size),
             ThemedFixtureKind::WaterBackdrop => (RoomDressingPart::WaterBackdrop, Vec2::ZERO, fixture.min, fixture.size),
+            ThemedFixtureKind::StructurePost => (RoomDressingPart::StructurePost, STRUCTURE_POST, fixture.min, fixture.size),
+            ThemedFixtureKind::StructureBeam => (RoomDressingPart::StructureBeam, STRUCTURE_SPAN, fixture.min, fixture.size),
+            ThemedFixtureKind::StructureRail => (RoomDressingPart::StructureRail, STRUCTURE_SPAN, fixture.min, fixture.size),
             // The picture is higher than the strip it takes the place of, and
             // its line goes on the top of the water.
             ThemedFixtureKind::WaterSurface { .. } => (
@@ -1669,6 +1706,10 @@ pub fn dress_themed_fixtures(
         let shift = (min + size * 0.5) - (fixture.min + fixture.size * 0.5);
         let pieces = if fixture.kind == ThemedFixtureKind::Ladder && size.x > LADDER_WIDTH {
             Some(wide_ladder_pieces(image, min, size, 0.005))
+        } else if fixture.kind == ThemedFixtureKind::StructurePost {
+            Some(stretched_pieces(image, min, size, period, true, 0.005))
+        } else if matches!(fixture.kind, ThemedFixtureKind::StructureBeam | ThemedFixtureKind::StructureRail) {
+            Some(stretched_pieces(image, min, size, period, false, 0.005))
         } else {
             pieces_of(image, min, size, period, 0.005)
         };

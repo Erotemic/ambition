@@ -573,8 +573,10 @@ fn a_yielding_host_stalls_on_a_body_whose_far_side_meets_a_solid() {
         let portal = app.world().get::<PlacedPortal>(mouth).expect("the portal is not closed").clone();
         assert!(matches!(portal.host, PortalHost::Face { .. }), "the mouth is on the host: {:?}", portal.host);
         assert!((portal.pos.x - (host_x(&app) + 50.0 + 2.0)).abs() < 1.0e-3, "the aperture stays on its host: {portal:?}");
+        // Only a host that may stall reads the part, so only its is prepared.
         let carried = app.world().resource::<CarriedObstructions>();
-        assert_eq!(carried.0.len(), 1, "{carried:?}");
+        let demanded = usize::from(!matches!(authority, SurfaceAuthority::Unstoppable));
+        assert_eq!(carried.0.len(), demanded, "{carried:?}");
         app.world_mut().entity_mut(body).remove::<PortalTransit>();
         let before = host_x(&app);
         app.update();

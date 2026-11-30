@@ -42,12 +42,16 @@ type Items<'w, 's> = Query<'w, 's,
 type Recipients<'w, 's> = Query<'w, 's,
     (Entity, &'static ae::CenteredAabb, &'static ambition_characters::actor::BodyHealth,
         Has<ambition_combat::death_rules::OutOfPlay>, Option<&'static ae::DepthPlane>,
-        Option<&'static BodyKinematics>, Option<&'static DamageableVolumes>, Option<&'static SimId>, Option<&'static ae::SweepSample>)>;
+        Option<&'static BodyKinematics>, Option<&'static DamageableVolumes>, Option<&'static SimId>, Option<&'static ae::SweepSample>,
+        Option<&'static ae::BodyFrameOutput>)>;
 
 struct Recipient {
     entity: Entity,
     body: Option<BodyKinematics>,
     motion: Option<ae::SweepSample>,
+    /// Its legs up to each portal crossing in this step, before the later
+    /// transit publishes them (portal R3).
+    crossed: Option<ae::CrossedTravel>,
     hurt: DamageableVolumes,
     position: Vec2,
     id: Option<SimId>,
@@ -80,6 +84,7 @@ pub fn ground_item_physics(
     portals: ItemGeometry,
     mut commands: Commands,
     mut populations: ParamSet<(Items, Recipients)>,
+    tick: Option<Res<ambition_time::SimTick>>,
 ) {
     let live = freeze.live();
     let shared_dt = time.sim_dt();
@@ -102,7 +107,8 @@ pub fn ground_item_physics(
     };
     let mut recipients = HashMap::<Option<LiveRoomInstance>, Vec<Recipient>>::new();
     if !solids.0.is_empty() {
-        for (entity, bounds, health, out, plane, body, hurt, id, motion) in populations.p1().iter() {
+        let tick = tick.map(|tick| tick.get());
+        for (entity, bounds, health, out, plane, body, hurt, id, motion, frame_out) in populations.p1().iter() {
             if ambition_combat::util::body_is_untouchable(Some(health), out, plane) {
                 continue;
             }
@@ -110,8 +116,16 @@ pub fn ground_item_physics(
             if solids.raw(room).is_none() {
                 continue;
             }
+            // The kernel's crossings of the step this tick ran, read where it
+            // left them: generic transit publishes `CrossedTravel` only after
+            // item physics, and clears last tick's then. An older step's
+            // output is not this tick's travel.
+            let crossed = frame_out
+                .filter(|out| tick.is_some() && out.stamp.map(|stamp| stamp.tick) == tick)
+                .filter(|out| !out.events.chart_changes.is_empty())
+                .map(|out| ae::CrossedTravel(out.events.chart_changes.iter().map(|change| change.before).collect()));
             recipients.entry(room).or_default().push(Recipient {
-                entity, body: body.copied(), motion: motion.copied(), position: bounds.aabb().center(),
+                entity, body: body.copied(), motion: motion.copied(), crossed, position: bounds.aabb().center(),
                 hurt: hurt.filter(|hurt| hurt.published()).cloned().unwrap_or_else(||
                     body.map_or_else(|| DamageableVolumes::world_box(bounds.aabb()), |body|
                         DamageableVolumes::body_box(body.canonical_size * 0.5))), id: id.cloned(),
@@ -135,7 +149,13 @@ pub fn ground_item_physics(
         let room = live.of(entity);
         let Some(world) = solids.raw(room) else { continue; };
         let down = gravity.dir_for(room, ae::Aabb::new(before.pos, before.half_extent()));
-        let admission = geometry.and_then(|geometry| geometry.motion_for(entity, room));
+        // Portal rates are published per shared second; the item spends its
+        // room's pace of each one (portal R2).
+        let admission = geometry.and_then(|geometry| geometry.motion_for(entity, room)).map(|policy|
+            match ae::frame::thread::ClockRate::new(freeze.scale_of(entity)) {
+                Ok(clock) => policy.on_clock(clock),
+                Err(_) => policy,
+            });
         let response = response.copied().unwrap_or(ItemBody {
             gravity_scale: 1.0, bounce: 0.0, slide: 0.0, rest_speed: 60.0,
         });
@@ -188,7 +208,7 @@ pub fn ground_item_physics(
                 for recipient in targets() {
                     if contacts.iter().any(|(_, hit, _)| hit.entity == recipient.entity) { continue; }
                     let hit = recipient.hurt.swept_body_contact(recipient.entity, recipient.body.as_ref(), recipient.motion.as_ref(),
-                        None, geometry, room, &cells)?;
+                        recipient.crossed.as_ref(), geometry, room, &cells)?;
                     let Some(hit) = hit else { continue; };
                     // A released item can start inside its holder. Only a new
                     // entry into each recipient produces an impact fact.

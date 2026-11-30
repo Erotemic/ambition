@@ -24,6 +24,7 @@ fn spec_with(meta: RoomMetadata, id: &str) -> RoomSpec {
         kinematic_paths: Vec::new(),
         moving_platforms: Vec::new(),
         props: Vec::new(),
+        structures: Vec::new(),
         ground_items: Vec::new(),
         shrines: Vec::new(),
         gravity_zones: Vec::new(),

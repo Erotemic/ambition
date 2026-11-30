@@ -622,7 +622,13 @@ pub fn carry_or_wake_settled_items(
         }
         let Some(world) = solids.raw(room) else { continue; };
         let down = gravity.dir_for(room, item.aabb());
-        let admission = geometry.and_then(|geometry| geometry.motion_for(entity, room));
+        // Portal rates are published per shared second; the item spends its
+        // room's pace of each one (portal R2).
+        let admission = geometry.and_then(|geometry| geometry.motion_for(entity, room)).map(|policy|
+            match ae::frame::thread::ClockRate::new(freeze.scale_of(entity)) {
+                Ok(clock) => policy.on_clock(clock),
+                Err(_) => policy,
+            });
         let prepared = (|| -> Result<Option<ae::movement::PreparedBodyPose>, ae::frame::thread::Refusal> {
             let numeric = |reason| ae::frame::thread::Refusal { path: vec![], link: None,
                 reason: ae::frame::thread::RefusalReason::Numeric(reason) };

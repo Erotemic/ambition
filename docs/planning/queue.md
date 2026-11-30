@@ -1328,6 +1328,15 @@ rows from the registry, so the edited words are the next frame's. Witness:
 `a_candidate_that_changes_only_the_launcher_words_restates_the_row` (edit
 the file, reload, activate: about 15 s, with no Cargo build of the content).
 
+**Versus, Smash, Sanic and Mary-O launcher words restated (2026-11-30):** the packs'
+reload plugins said the launcher row is "read once when the launcher is
+built, so it keeps its start words". Each now restates its row and
+preparation label from the edited text (`Restater` on `versus_text` /
+`smash_text`), through one shell helper that Ambition's reload also uses
+(`game_shell::restate_launcher_words`). A temporary probe (not kept) set the
+versus row and preparation label stale and restated them from the pack:
+`Versus` and `Prepare Versus` came back.
+
 **Boss art keys restated (2026-11-19):** `data/boss_art_keys.ron` (which sheet
 draws each boss, which rows each move claims) is part of the boss catalog
 fragment, but it was not a participating domain, so saving it refused the
@@ -2079,20 +2088,19 @@ waits for a module that declares it.
   transient reset and the no-per-tick-adoption rule. The host's smaller
   [initial-value equivalence](engine/extension-state-and-execution.md#share-initial-value-equivalence-with-record-elision)
   correction preserves exact idle/elision behavior without a storage rewrite.
-- [Validate each native cost before reduction](engine/extension-domain-contracts.md#validate-each-cost-before-reduction)
-  so invalid terms cannot cancel a price or poison cooldown. Preserve committed
-  handler state on later cost refusal and the existing cost-before-effect order.
+- [Validate each native cost before reduction](engine/extension-domain-contracts.md#validate-each-cost-before-reduction):
+  landed 2026-11-30 (each mana term and cooldown is checked before the sum;
+  an invalid term refuses the invocation before anything is paid or armed).
   [Close construction/lifetime authority](engine/reusable-authored-world-composition.md#local-operation-authority-in-admission-and-retirement):
   make behavior population admission replay-stable and require the caller's
   session/island as well as creator provenance for retirement. A documented
   session cap needs an explicit policy; physical room and simulation authority
   are not interchangeable.
-- [Distinguish failed source discovery from removals](engine/content-generation-and-reload.md#module-discovery-must-distinguish-failure-from-removal).
-  Partial scans retain selection and held candidates, and cannot permit one
-  half of a new paired edit to publish. Preserve successful deliberate deletion.
-  [Attempt every retirement subscription](engine/addressed-behavior-inbox.md#preserve-each-retirement-subscription)
-  before recording its source heard; keep native-fact capacity/drop semantics
-  and the separately open committed cross-island boundary.
+- [Distinguish failed source discovery from removals](engine/content-generation-and-reload.md#module-discovery-must-distinguish-failure-from-removal):
+  landed 2026-11-30 (one fallible enumerator; a failed look removes, tries and
+  publishes nothing and leaves a paired content edit pending).
+  [Attempt every retirement subscription](engine/addressed-behavior-inbox.md#preserve-each-retirement-subscription):
+  landed 2026-11-30 (a receiver is marked heard after all its keys are tried).
 - [Link required body actions to selected executors](engine/extension-domain-contracts.md#link-body-techniques-to-installed-execution)
   at startup and code-only, content-only and paired edits. Use owner-issued
   native or module routes with their actual read/consume order; do not
@@ -2477,21 +2485,34 @@ views, rolled clipping, sampled openings, fresh-window fallback and card
 windows. Detailed receipts stay with the owners. V1–V5 does not complete
 all broader PV1–PV4 requirements.
 
-**Next action:** start [R1](engine/portal-implementation-review.md#r1--commit-a-complete-motion-attempt)
-with a complete motion attempt/checkpoint, and
-[R2](engine/portal-implementation-review.md#r2--convert-frame-rates-at-the-mover-clock-boundary)
-with explicit native/shared rate conversion; R2 is independent. Use R1's
-accepted result for [R3](engine/portal-implementation-review.md#r3--expose-accepted-history-before-its-first-reader),
-so held-item contact receives current departure history before generic Transit.
+**Next action:** [R1](engine/portal-implementation-review.md#r1--commit-a-complete-motion-attempt)
+landed 2026-11-29 (a refused continuation restores the step's checkpoint). [R2](engine/portal-implementation-review.md#r2--convert-frame-rates-at-the-mover-clock-boundary)
+landed at the operation level 2026-11-29 (`ClockRate` on the mover's span);
+a two-room app probe agreed for the kernel and a free mover (2026-11-30); the
+impact consumer reads the exit's drift at pace 1, and a phase-aligned pace-½
+impact fixture is still to build. [R3](engine/portal-implementation-review.md#r3--expose-accepted-history-before-its-first-reader)
+landed 2026-11-30: item contact reads the current step's kernel legs from
+the frame output before generic Transit; an app run struck a crossing
+player on its departure leg the same tick (2026-11-30).
 [R4](engine/portal-implementation-review.md#r4--carry-exact-obstruction-evidence-through-response)
-corrects compression coordinates, envelope-as-material host obstruction and
-remote Limited depth. [R5](engine/portal-implementation-review.md#r5--retain-held-pair-lifetime-and-request-identity)
-finishes retired-source-room and late-fizzle lifetime paths.
+landed 2026-11-30: compression coordinates, remote Limited depth and exact
+carried material for host obstruction (one pair), C5 prepares only the
+hosts that may stall, and a scaled pair's allowance is the host's own;
+reflected, scaled and oblique compression controls agree (2026-11-30). [R5](engine/portal-implementation-review.md#r5--retain-held-pair-lifetime-and-request-identity)
+landed 2026-11-30: fizzle cleanup, held room, occupied issuer-loss drain
+and request receipts (`held_pairs@4`, with `held_occupied` for a
+narrower opening asked over a body), read by the Rhai witness.
 [R6](engine/portal-implementation-review.md#r6--present-one-selected-chart-sample)
-selects one body/material/eye/camera sample and folds its ordered maps;
+landed its ordered camera fold, drawn-sample material for actors and
+features, the drawn-body viewer, and the camera's chart cursor (a transfer
+waits until the body is drawn past it) and per-room camera and window rules
+2026-11-30 (composed roll and long histories remain; the reflection policy
+waits on [Q189](awaiting-maintainer-decision.md#q189--after-a-reflecting-portal-pair-does-the-camera-show-the-mirrored-world-or-cut-back-to-an-unmirrored-one)
+and does not block the rest of PV2);
 [R7](engine/portal-implementation-review.md#r7--admit-all-desired-windows-before-reusing-rigs)
-admits existing plus new window demand together. R4/R5/R7 can proceed at
-separate owners. Each correction has a bounded native producer/consumer case.
+landed 2026-11-30 (one ranking for live and new window demand). The
+remainders above are acceptance runs and small cuts; PV2's camera across an
+unequal (scaling) pair and its rollback rebase are the larger open work.
 
 **Acceptance:** accepted state, duration, restrictions, geometry and retained
 history agree at each read cut. A response credits actual physical relief;

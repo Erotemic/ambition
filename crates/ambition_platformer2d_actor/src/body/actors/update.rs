@@ -1669,7 +1669,13 @@ pub fn integrate_sim_bodies(
             #[cfg(feature = "causal")]
             record_operations,
             contact.field_for(actor_entity, &mut scratch.contacts),
-            passages.as_deref().and_then(|p| p.motion_for(actor_entity, room.map(|room| room.0))),
+            // Portal rates are published per shared second; this body spends
+            // its room's pace and its action share of each one (portal R2).
+            passages.as_deref().and_then(|p| p.motion_for(actor_entity, room.map(|room| room.0)))
+                .map(|admission| match ae::frame::thread::ClockRate::new(room_scale(actor_entity) * action_share) {
+                    Ok(clock) => admission.on_clock(clock),
+                    Err(_) => admission,
+                }),
         );
         frame_out.stamp = tick.as_ref().map(|tick| ae::BodyStepStamp {
             tick: tick.0,
@@ -1763,7 +1769,13 @@ pub fn integrate_sim_bodies(
             // the spec's gate rather than the component's presence.
             playback.map(|pb| &*pb),
             contact.field_for(player_entity, &mut scratch.contacts),
-            passages.as_deref().and_then(|p| p.motion_for(player_entity, room.map(|room| room.0))),
+            // Portal rates are published per shared second; this body spends
+            // its room's pace and its action share of each one (portal R2).
+            passages.as_deref().and_then(|p| p.motion_for(player_entity, room.map(|room| room.0)))
+                .map(|admission| match ae::frame::thread::ClockRate::new(room_scale(player_entity) * action_share) {
+                    Ok(clock) => admission.on_clock(clock),
+                    Err(_) => admission,
+                }),
         );
         frame_out.stamp = tick.as_ref().map(|tick| ae::BodyStepStamp {
             tick: tick.0,

@@ -151,7 +151,7 @@ fn came_out_at(app: &mut App, body: Entity, at: ae::Vec2) {
             ae::Vec2::ZERO, ae::Vec2::ZERO, ae::frame::BodyMaterial::IDENTITY,
             &ambition_platformer2d::portal::PlacedPortal::fixed(ambition_platformer2d::portal::PortalChannel::Gun(ambition_platformer2d::portal::PortalGunColor::BLUE), ae::Vec2::ZERO, -ae::Vec2::Y, 40.0).unwrap(),
             &ambition_platformer2d::portal::PlacedPortal::fixed(ambition_platformer2d::portal::PortalChannel::Gun(ambition_platformer2d::portal::PortalGunColor::ORANGE), at, ae::Vec2::Y, 40.0).unwrap(),
-            &ambition_platformer2d::portal::PortalTuning::default(),
+            &ambition_platformer2d::portal::PortalTuning::default(), ae::frame::thread::ClockRate::SHARED
         ).unwrap(),
 
         input_warp: false,

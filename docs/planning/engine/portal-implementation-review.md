@@ -79,6 +79,20 @@ example of preparation before publication, not a reason to merge integrators.
 unreported committed prefix. Keep the ordinary one-leg path and narrowed
 closed/straddled recovery.
 
+**Landed 2026-11-29 (restore policy).** The outermost crossing of a step
+takes one checkpoint (body clusters, model, travel record) when it finds the
+crossing, never on a step that crosses nothing. A refusal anywhere in the
+prefix, transfer or suffix restores it before the refusal returns, so the
+narrowed retry spends the whole window from the state the step began in. A
+temporary probe (not kept) ran the fixture's shape in core: an axis body of
+size 0.2 at 60 px/s crossing a floor mouth halfway, exit assistance 220,
+pair B at scale 2 just beyond the first probe's reach, `max_scale_exponent =
+0`. Without the checkpoint the body ended past B's plane at A's exit,
+(600, 303.98) at 238.75 px/s, with no chart change reported; with it, the
+retry ran once from the start, (100, 301.13), with the ScaleLimit refusal
+reported. Keeping an accepted prefix and retrying only its remainder is the
+other coherent policy; nothing needs it yet.
+
 **Accept:** extend the existing kernel chart-change fixture with admitted A
 and refused B. Check body/model, a retained maneuver timer, accepted windows,
 refusal and crossing events, then their real transit publication. Include B
@@ -138,6 +152,40 @@ impact/reflection consumer and a source-turn control. Use two live rooms or
 an explicit native-duration fixture: ordinary single-room slowdown can be
 carried by the shared clock itself and would hide this seam.
 
+**Landed 2026-11-29 (operation level).** A mover's clock is
+`ClockRate` (native seconds per shared second) on its `StepSpan`; a
+material cast's scene keeps it. `RootTransfer::through` puts both aperture
+frames' velocity and spin on it before the relative map and the exit
+assistance, and the contact payload reads link rates on it beside the
+source turn, which its caller already gives in native seconds. A frozen
+clock reads only still apertures; a moving one is refused, as
+`MaterialCollider::velocity_in_root` refuses a moving surface over no time.
+Actor bodies set `room pace × action share`; loose items and projectiles
+set their room pace, which is the factor their own `dt` spends. A temporary
+probe (not kept) evaluated the stated case: a static entry, an exit at 120
+shared px/s on the shared clock and at 60 on clock ½ both gave 480 px/s
+out against 600 in; the unconverted expression gave 540. A payload probe
+read the exit spin at twice its published rate on clock ½.
+
+**Run 2026-11-30 (two live rooms).** A temporary app probe (not kept) opened a
+second live room beside `portal_lab`, held the lab's `RoomPace` at ½ and sent
+a shot (free mover) and then the player (kernel) through the lab's moving
+pair. The exit moved at 120 shared px/s against 240 at pace 1. The shot's
+mapped velocity was 1440, the same native result as at pace 1, where the
+unconverted shared expression gives 1320. The player's was (224.4, 13.7),
+where the shared expression gives (104.4, 13.7). Both equal the clock-½
+recompute from the transfer's own apertures.
+
+**Run 2026-11-30 (impact consumer).** A temporary probe (not kept) threw a
+coconut at 600 into the lab's moving pair, with the player just past the
+exit. At pace 1 it struck the player on its far side at 840.3: its own 600
+plus the exit's native 240, so the item's contact reads the moving exit's
+drift. At pace ½ the lab's oscillating exit was in another phase of its motion
+after the same warm-up, and the throw did not reach the player, so the pace-½
+impact is still unmeasured; aligning the phase needs its own fixture. (A
+loose item spawned with no room stamp while two rooms are live is in no room
+and finds no portal: stamp it, as real spawns are.)
+
 ## R3 — expose accepted history before its first reader
 
 **Owner:** P2/M1 and the existing held-item contact adapter.
@@ -181,6 +229,25 @@ skipped/noncrossing step must not replay the old prefix. Keep the intentional
 release-inside-holder exclusion. A helper given manual history after Transit
 does not establish this producer/consumer cut.
 
+**Landed 2026-11-30 (consumer side).** Item physics now reads a recipient's
+crossing legs where the kernel left them, in its `BodyFrameOutput`, before
+Transit drains them: each `ChartChange.before`, the same legs Transit later
+publishes as `CrossedTravel`. Only an output stamped with the current
+`SimTick` counts, so a skipped step never replays an older prefix; the
+intentional `toi == 0` holder exclusion is unchanged. A temporary probe (not
+kept) ran real item physics against a target whose stamped departure leg met
+the item's path while its arrival was 400 px away: struck with this tick's
+stamp, missed with last tick's stamp and with no output (the old reading).
+The output was hand-built, so the full kernel-then-items app run named in
+Accept is still to do.
+
+**Run 2026-11-30 (app).** A temporary app probe (not kept) in `portal_lab`
+started the player 40 px in front of a wall entry, moving into it at 3000
+px/s, and swept a coconut along the entry's face 20 px out in the same tick.
+The kernel carried the player through (it ended 540 px away, at the exit), and
+the item step struck it on its departure leg in that tick. The next tick did
+not strike again. The control, the same sweep 300 px out, was not struck.
+
 ## R4 — carry exact obstruction evidence through response
 
 **Owner:** C4/C5 in [crushing and obstruction](crushing-and-obstruction-response.md),
@@ -206,6 +273,26 @@ represent; do not credit an unsupported deformation. Recovery/ejection must
 use admitted pose/shape changes when migrated. Pose preparation alone does
 not prove clearance against solids.
 
+**Landed 2026-11-30.** The response maps each canonical axis through the
+body's material map and credits `|column[world axis]| × shrink`, the
+physical relief that axis's squash opens; it squashes the canonical axis with
+the largest gain (only canonical Y under `Vertical`) and sends the remainder
+to the failure policy. Recovery grows about the centre by the same columns.
+An oblique body is credited only its box relief. A temporary probe (not
+kept) pinched a quarter-turned 24×48 body by 10 along world Y: under `Crush`
+its canonical width went 24→14 and its world height 24→14; under `Vertical`
+nothing squashed and the full 10 reached its damage. Recovery/ejection still
+probe poses against solids directly rather than through admitted changes.
+
+**Run 2026-11-30 (reflected, scaled and oblique controls).** A temporary
+probe (not kept) pinched a 24×48 compressible body (`Crush`, `min_scale` 0.5,
+damage 1/px) along world Y. Under a pinch of 10, the identity, reflected
+(parity −1), ×2-scaled and 45°-turned bodies each opened exactly 10 of world
+height and took no damage (canonical heights 38, 38, 43 and 33.86). Under 40,
+the squash stopped at its limit and the rest reached damage: identity and
+reflected 24 + 16, the 45° body its box relief 16.97 + 24 (the refusal case),
+and the ×2 body absorbed all 40.
+
 ### An envelope must not decide exact host obstruction
 
 [Carried obstruction publication](../../../crates/ambition_platformer2d_runtime/src/portal_world/carried.rs)
@@ -228,6 +315,18 @@ formula when its preconditions prove an exact box under translation. Preserve
 finite aperture ends, selected pose/topology, budgets and explicit refusal;
 unsupported preparation cannot silently become clear space.
 
+**Landed 2026-11-30 (one pair, fixed exit).** Carried publication clips the
+body's material polygon (its canonical box through its material map) at the
+mouth and maps it; `CarriedObstruction.part` carries that convex polygon and
+`mapped` only its bounds. `accepted_through` uses the bounds to select
+candidate solids and times contact and spent depth on the part with a swept
+separating-axis interval. A part that is an exact box under the map keeps the
+old inset box; any other part is inset off its clip plane only. A temporary
+probe (not kept) ran the stated case: part top y1.4142, envelope y7.7282; the
+exact part admitted the whole horizontal move where the envelope admitted
+none, and a solid the material does reach still stopped it. Finite aperture
+ends and chained/deforming hosts are still outside this publication.
+
 ### A limited host has one total depth allowance
 
 `accepted_through` adds the full `allowance_px / push_length` on each call.
@@ -236,6 +335,22 @@ limit of 3, initial gap 2 and successive proposed moves of 4, its box formula
 permits overlaps 2, then 5. This is within the existing axis-box scope.
 Use the same remaining-allowance meaning for local and through-portal
 admission, with an explicit chart/scale and residual-depth check.
+
+**Landed 2026-11-30.** `accepted_through` subtracts the depth the carried
+part already has in the exit's solids, as `accepted_fraction` does, and both
+measure that depth as the leading face's: how far the box would back up
+along the push to clear. The old overlap-extent measure capped a box thinner
+than its depth at its own width. A temporary probe (not kept) ran the stated
+case, limit 3, gap 2, moves of 4: overlaps 2, 3, 3 (before: 2, 5, ...; with
+the subtraction alone, a 1 px part still went 2, 4, 6).
+
+**Landed 2026-11-30 (scaled chart).** The allowance is the host's, in the
+host's own chart: through a pair that scales by `s` it is `s` times as deep at
+the exit, so a limited host gives way by the same move of its own whatever the
+pair magnifies. A temporary probe (not kept), limit 3, a part touching an exit
+solid and a host move of 4, admitted 3 px of host move through an identity
+pair and through a ×2 pair (6 px deep at the exit); before, the ×2 pair
+admitted 1.5.
 
 **Remove:** world-axis indexing as the general compression rule, envelope-as-
 material authority and the independent remote full-allowance calculation.
@@ -250,6 +365,14 @@ The C5 producer also prepares all matching bodies before the platform owner
 knows whether their hosts can stall. Select such host demand first and share
 immutable room/query input within the phase. Preserve body-specific pieces.
 This removes identified discarded work; its elapsed cost is unmeasured.
+
+**Landed 2026-11-30 (C5 demand).** The producer first selects each room's
+hosts that may stall (`MovingPlatformState::stall_allowance`, the reading the
+platform advance also uses) and prepares only bodies in their portals. A room
+with none prepares nothing. Each room's portals and each host's exit solids are
+gathered once per phase; the clipped part stays per body. The runtime C5 test
+now states the demand: a yielding host's body is prepared, an unstoppable
+host's is not. Elapsed cost is still unmeasured.
 
 ## R5 — retain held-pair lifetime and request identity
 
@@ -285,6 +408,41 @@ test source. Extend that existing port. A new scripting runtime or parallel
 portal registry is not needed to author these behaviors without an engine
 recompile. This review did not run that test.
 
+**Landed 2026-11-30 (fizzle cleanup).** An overlap fizzle now adds its ends
+to the retiring set, and the cooldown cleanup runs once after every closing
+road (used, released, orphaned, fizzled). A temporary probe (not kept)
+fizzled a held pair carrying a body's cooldown: the cooldown survived before
+and is cleared now.
+
+**Landed 2026-11-30 (held room).** `HeldPortalPairRecord.room` keeps the room
+its holder asked it in, apart from the ends, and "left behind" is judged from
+it (schema 558: the record's cursor encodes it). A temporary probe (not kept)
+opened a pair, despawned both ends as a room retirement does and moved the
+holder to the other live room asking the same slot: a pair opened there,
+where before nothing opened and the record stayed on the retired room.
+
+**Landed 2026-11-30 (issuer loss).** The stated policy is drain: a released
+pair with a body in it already stayed until the body was out, and a pair
+whose holder is gone now does the same instead of closing on the straddler.
+A temporary probe (not kept) despawned the holder of a pair a body straddled:
+both ends stayed while it straddled and closed once it left; before, they
+closed at once.
+
+**Landed 2026-11-30 (request receipt).** Each held slot carries a
+`HeldPairRequest` beside its connection outcome (port
+`ambition.portal.held_pairs@3`, schema 559): `applied`, or
+`rejected_invalid` when an invalid update was refused and the accepted ends
+stayed. A temporary probe (not kept) opened a pair (`open`, `applied`), asked
+an invalid update (`open`, `rejected_invalid`, both ends kept) and a valid
+one (`open`, `applied`).
+
+**Landed 2026-11-30 (Rhai witness).** The [scripted held-pair
+integration](../../../game/ambition_app/tests/scripted_held_portal_pair.rs)
+reads `request` too: its script asks a valid pair, then an update with an end
+that faces nowhere, then stops. Under the sync-test host it reads `open` and
+`applied`, then `open` and `rejected_invalid` with both ends still held, then
+no slot.
+
 **Remove:** room/lifetime inferred only from surviving ends and retirement
 paths that omit common cleanup. Keep local authored slot names separate from
 accepted connection occurrence and request receipt.
@@ -301,6 +459,16 @@ records translation/turn but samples end width throughout its interval.
 Keep the existing topology-edit requirement: declare the width edit's
 effective cut and occupied-material outcome. Continuous size interpolation
 is a separate choice, not established by current motion sampling.
+
+**Landed 2026-11-30 (width edit).** A held pair's width edit is declared a cut
+at the tick's start, as an asked place or turn is: it is written before
+motion, and the step samples the end it is given. Over a body the outcome is
+declared too. A narrower opening asked while a body straddles the pair waits
+(the part past the plane would be cut into the host), and its receipt now
+says so: `held_occupied` (port `held_pairs@4`). A temporary probe (not kept)
+opened a 65-wide pair, asked 40 over a straddler (`open`, `held_occupied`,
+still 65), then emptied the pair (`open`, `applied`, 40); before, the middle
+ask read `applied`.
 
 ## R6 — present one selected chart sample
 
@@ -329,6 +497,68 @@ unchanged previous camera center for each event and overwrites its anchor.
 For C=(10,0), H1=translation(100,0), and H2=90-degree rotation followed by
 translation(0,200), it writes H2(C)=(0,210). The ordered result is
 H2(H1(C))=(0,310). Per-view state fixed observer interference, not this fold.
+
+**Landed 2026-11-30 (camera fold).** The continuity loop carries one camera
+through a frame's transfers: each maps the camera the one before it left, the
+anchor is the last result, and the view's last camera is the composed one. A
+temporary probe (not kept) crossed a quarter-turn pair and back in one frame
+from C=(300,500): the target is H2(H1(C))=(300,500), where the old loop gave
+H2(C)=(−100,−700). Roll still takes the last transfer's, not a composed one.
+
+**Landed 2026-11-30 (actor material).** `CrossingLeg` carries the leg's body
+material (from its sweep record) and `PresentedPose::material` returns the
+material of the leg it is drawn on, so the actor transform's turn, scale and
+parity are of the same sample as its position. A temporary probe (not kept)
+on a 1→0.5 scale crossing at fraction 0.5: phase 0.25 drew x5 at scale 1,
+phase 0.75 x505 at 0.5; before, both drew the latest 0.5.
+
+**Landed 2026-11-30 (viewer).** `sync_portal_viewer` runs after the pose
+resample and publishes the eye, facing and extent of the drawn body (its
+presented place and that sample's material). Drawn on a leg before a crossing
+it made this tick, it is behind no portal and has come out of none. The app's
+portal, camera-continuity and window tests pass (79), and a `portal_lab`
+capture draws its windows as before. Window takeover reads only that
+viewer's eye and `crossed_into`, so it takes the same sample. Feature rows
+take their drawn leg's material too (`PresentedFeaturePoses::material`).
+Composed roll across several transfers, history beyond four legs and
+per-observer room rules remain.
+
+**Landed 2026-11-30 (chart cursor).** The camera fold takes a transfer only
+once the followed body is drawn past its crossing (PV2's cursor). Interpolated
+on a leg before a crossing of its newest tick (`PresentedPose::crossings_ahead`),
+the body's last transfers are held to a later frame, and its roll is left as it
+was. An extrapolated body is never drawn behind, so every shipped game but the
+interpolating smash demo consumes as before. A temporary probe (not kept)
+crossed a wall pair at fraction 0.5: at phase 0.25 the view had no anchor on
+two frames, and at phase 0.75 it took the transfer from the camera then
+(300→1700). Roll is still per crossing: the post-loop roll reads the current
+aperture, and the transient roll of an earlier pair is not carried into an
+adjacent one's.
+
+**Landed 2026-11-30 (per-room rules).** The host projects each live room's
+camera-transit and window rules into `LiveRoomRules` (beside the active-room
+resources). A view's camera mode is the rule of the room it frames, and each
+room eye's windows take their room's mode (an Off room has none). A temporary
+probe (not kept) opened a second live room under a `Pop`/`Static` rule: the
+active-room resources read neither (two rooms are no room), and the per-room
+rows gave the arena `Pop`/`Static` and the home room the host's
+`Continuous`/`Dynamic`. Composed roll and histories beyond four legs remain.
+
+**Landed 2026-11-30 (framed scale).** The camera frames its subject at the
+scale of the drawn sample, as it frames its place: drawn interpolated before
+a scaling crossing, the subject's size and the view's focused scale are the
+pre-crossing ones, so the zoom changes with the drawn body and the chart
+cursor's transfer, not a frame ahead of them. Extrapolating games frame as
+before.
+
+**Landed 2026-11-30 (rewind and the held transfer).** A rewind clears the
+transfer messages and its resimulation writes them again, so a transfer the
+cursor held across the rewind arrived twice. A body's message at or before a
+held tick now drops the held copy. A temporary probe (not kept) held a
+transfer at phase 0.25 and then delivered it again with the body drawn past
+it: the camera folded once (300→1700); without the drop it folded twice
+(3100). A crossing the new branch does not repeat is still presented until
+the general rollback correction (PV2) lands.
 
 Extend the selected presented sample with chart/material facts and a crossing
 cursor. Body material, visibility eye/facing/extent, side, camera and window
@@ -375,6 +605,16 @@ waits for assets/pipelines, and the
 [clip shader](../../../crates/ambition_portal2d_presentation/src/shaders/portal_clip.wgsl)
 discards untouched zero-alpha samples. This review does not select a new
 uninitialized-opaque-image failure or a replacement readiness mechanism.
+
+**Landed 2026-11-30.** `sync_portal_view_cones` now defers every capture
+decision: the live-rig pass records each open window that wants a capture,
+the new-rig pass prepares its windows without spawning them, and one ranking
+(seam, distance, channel slot, live before new, stable tie) admits the
+budget before either applies or spawns. A temporary probe (not kept), at
+budget 1 with a far live window (purple) and a nearer pair added (blue):
+blue alone was captured on its first frame; before, that frame captured
+both, over the budget. Seam priority, closed panes over the budget and the
+first-capture wait are unchanged; the 102 presentation tests pass.
 
 **Remove:** separate old-rig/new-rig budget decisions.
 **Accept:** retain a far rig, add a nearer eligible demand, and check this

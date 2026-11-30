@@ -151,12 +151,28 @@ ambition_extension_sdk::port_choices! {
     }
 }
 
+ambition_extension_sdk::port_choices! {
+    /// What became of the slot's latest ask, apart from the connection it
+    /// left (`HeldPairOutcome`): an invalid update to a held pair keeps the
+    /// accepted ends open and says that this ask was refused (portal R5).
+    pub enum HeldPairRequest {
+        /// The ask was taken: it opened, moved or kept the pair.
+        Applied = 0 => "applied",
+        /// The ask was not a valid pair; the slot keeps what it held.
+        RejectedInvalid = 1 => "rejected_invalid",
+        /// The ask was taken but for a narrower opening: a body is in the
+        /// pair, so the opening keeps its width until the pair is empty.
+        HeldOccupied = 2 => "held_occupied",
+    }
+}
+
 /// One held slot.
 #[derive(Clone, Debug, PartialEq)]
 pub struct HeldPairState {
     pub module: String,
     pub slot: u32,
     pub outcome: HeldPairOutcome,
+    pub request: HeldPairRequest,
 }
 /// Every slot a body's modules hold, by module and slot.
 #[derive(Clone, Debug, Default, PartialEq)]
@@ -171,6 +187,8 @@ ambition_extension_sdk::port_record! {
         slot: u32,
         /// What became of its ask.
         outcome: HeldPairOutcome,
+        /// Whether its latest ask was taken, apart from the connection.
+        request: HeldPairRequest,
     }
 }
 ambition_extension_sdk::port_record! {
@@ -182,7 +200,10 @@ ambition_extension_sdk::port_record! {
 impl Port for HeldPortalPairsPort {
     /// Version 2 (2026-11-26): each slot's `outcome` replaces `open`, so
     /// a refusal, a pending join and a fizzle are told apart.
-    const KEY: PortKey = PortKey::new("ambition.portal.held_pairs", 2);
+    /// Version 3 (2026-11-30): each slot's `request` says whether its latest
+    /// ask was taken, so a rejected update to an open pair is not read as
+    /// the pair's state.
+    const KEY: PortKey = PortKey::new("ambition.portal.held_pairs", 4);
     const ROLE: PortRole = PortRole::Observation;
     type Value = HeldPairs;
     fn encode(v: &HeldPairs, out: &mut Vec<u8>) {

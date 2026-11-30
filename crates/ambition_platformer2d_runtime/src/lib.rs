@@ -138,7 +138,7 @@ pub use content_identity::{
 pub use mode_scope::{
     ModeOwnersSpawned, ModeScopePlugin, ModeScopes, RulesScopeSet, ScopedSystemsAppExt,
     despawn_departed_mode_entities, in_base_mode, in_mode, in_rules_scope, install_mode_owner, install_mode_owner_with,
-    project_room_rule, room_uses,
+    project_live_room_rules, project_room_rule, room_uses,
 };
 pub use player_schedule::PlayerSchedulePlugin;
 #[cfg(feature = "portal")]

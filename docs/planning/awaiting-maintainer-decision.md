@@ -41,7 +41,36 @@ options, written `* **(a) …`. Derive gates from the field, not from row prose.
 Q171–Q178, Q180–Q183 and Q185–Q187 were ruled on 2026-11-26 and are
 recorded in [`maintainer-decisions.md`](maintainer-decisions.md); their
 implementation work is in [`queue.md`](queue.md). Q179 and Q188 were ruled on 2026-11-27 and are recorded there too.
-No question is open.
+
+## Q189 — After a reflecting portal pair, does the camera show the mirrored world or cut back to an unmirrored one?
+
+**Context.** A reflecting pair (opposite walls under the reflecting map
+convention) flips a tangent coordinate. The Continuous camera carries only a
+roll (`CameraChartTransit`), and `camera_roll_for_portal_transit` returns zero
+for such a pair. So the view keeps the camera's centre on the body across the
+seam but presents the far side unmirrored: what the window showed mirrored
+swaps left and right on screen at the crossing, with no stated cut. No
+continuous easing can restore an unmirrored view (the basis determinant would
+have to pass through zero), so the
+[presentation plan](engine/portals-one-transit-for-every-mover.md#reflection-is-a-policy-boundary-not-an-angle)
+(PV2) requires the policy to be chosen explicitly. Not blocking: the current
+behaviour stands until this is ruled. Owner: PV2 in that plan; reader:
+`ambition_portal2d_presentation` camera continuity.
+
+* **(a) Transport the mirror.** The view keeps the reflected chart: the picture
+  is continuous across the seam, and the world stays drawn mirrored until
+  another reflecting crossing or an explicit reframe. Controls are never
+  mirrored by the camera (only the body's own chirality, as now).
+* **(b) Restore with an explicit transition.** At the crossing the view cuts or
+  fades to the unmirrored chart, as a named transition (not easing); the swap
+  is presented as a deliberate cut rather than an unannounced flip.
+* **(c) A per-game setting**, with (a) or (b) as the default, as the house
+  door's turn/dollhouse choice is per game.
+
+What changes: (a) adds a parity bit to each view's chart and to every
+reader that assumes a positive basis (windows, parallax, HUD anchoring);
+(b) adds a transition to the continuity state and keeps the basis positive;
+(c) does both and adds the setting.
 
 `Q168` and `Q170` were decided on 2026-11-06 and are recorded in
 [`maintainer-decisions.md`](maintainer-decisions.md). Their remaining

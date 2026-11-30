@@ -75,20 +75,36 @@ impl PortalCameraTransitRule {
     }
 }
 
-/// The camera transit mode in force: the active room's rule over the host's
+/// The camera transit mode in force: a room's rule over the host's
 /// selection. Every reader of the live mode reads it here, so two systems
 /// cannot disagree about the mode in the same frame.
 #[derive(SystemParam)]
 pub struct PortalCameraTransit<'w> {
     selection: Option<Res<'w, PortalCameraContinuitySelection>>,
     rule: Option<Res<'w, PortalCameraTransitRule>>,
+    rooms: Option<Res<'w, ambition_platformer2d_shared_tangle::lifecycle::LiveRoomRules<PortalCameraTransitRule>>>,
 }
 
 impl PortalCameraTransit<'_> {
-    /// `None` when the host has no selection, so the feature is off.
+    /// The active room's mode. `None` when the host has no selection, so the
+    /// feature is off.
     pub fn mode(&self) -> Option<PortalCameraTransitMode> {
         let selection = *self.selection.as_deref()?;
         Some(self.rule.as_deref().map_or(selection.mode, |rule| rule.over(selection)))
+    }
+
+    /// The mode for a view whose followed body is in `room`: that room's
+    /// rule, so two views of two live rooms each take their own (portal
+    /// R6/PV1). A room with no row reads the active room's, as [`Self::mode`].
+    pub fn mode_in(
+        &self,
+        room: Option<ambition_platformer2d_shared_tangle::lifecycle::LiveRoomInstance>,
+    ) -> Option<PortalCameraTransitMode> {
+        let selection = *self.selection.as_deref()?;
+        match self.rooms.as_deref().and_then(|rooms| rooms.of(room)) {
+            Some(rule) => Some(rule.over(selection)),
+            None => self.mode(),
+        }
     }
 }
 

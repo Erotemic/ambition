@@ -1144,34 +1144,7 @@ Spectral graph theory, spectra of a matrix.
 
 
 Some mathamticians that can cast the spatial quotient more skillfully than others.
-
-----
-
-So in hylbert's hotel we have a haunted section that can act as a dungeon. We
-can actually do quite a bit with the hotel. 
-
-Maybe someone put a modulo curse on it, so now instead of having infinite rooms
-it wraps around and the guests have become infinitely crowded and identified.
-Maybe some of them don't like to be identified because they are very private,
-or secret agents or something - the crypto crew could come in here.
-
-There is also a haunted section with a spectral gap. The gap stabilizes the
-space. I'm not sure if maybe you are set on a quest to close the gap because
-they think the hole in the floor is the problem, but in reality it is the only
-thing keeping the subspaces stable. Or maybe the quest is more direct and they
-know they need to widen the gap because its closing and making everything in
-the hotel unstable.
-
-The boss will be the Gram Reaper.
-
----
-
-So discussing that I would be the bossofthegame with GPT yesterday was fun. Had
-some good ideas - some contrived ones too - it seems like it wants to be seen
-as helpful even though we are going to be in the antagonist role. It would be
-fun if I had one of the agent's "carry" me on its shoulders or something as I
-roamed around.  I also think I don't want to overdo it with I'm the final boss.
-It needs to be a later game reveal or perhaps something you can play the entire
+Ghing you can play the entire
 game - or complete a main story question - without ever finding out.
 
 
@@ -1234,3 +1207,6 @@ hole that takes you to the noodle dimension.
 ---
 
 Maybe there is a boss: A NEW CAR!
+
+Oh, it would be funny if tezla had a dialog line about how they used to make
+cars, but it wasn't working out.

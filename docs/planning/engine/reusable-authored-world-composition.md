@@ -366,6 +366,21 @@ provenance/lifetime rules in the witness rather than matching two invented
 strings. The correction adds an authority check to requested work; it does
 not add a per-tick scan or replace the existing occurrence index.
 
+**Landed 2026-11-30.** `actor_creation::retire` now resolves the target
+through the object-call rule (`object_behaviors::target`, now crate-visible),
+then checks creator provenance. That rule resolves in the caller's own
+session and requires `shares_simulation_island`. A target held by another
+authority, whether visible or hidden by a replay, gets the same terminal
+`unknown_object` with no mutation. Whole-app authority still spans rooms,
+since the island is the session there. A temporary probe (not kept) ran
+`scripted_retirement`'s fixture with a room-island policy, the creator in its
+session island and the child in a room island. Retirement was refused as
+`unknown_object`, and the child still resolved. The existing same-authority,
+wrong-creator and stale-reference receipts pass (48 creation/retirement/
+behavior tests). Not covered: two live room authorities through real room
+travel, and the creator-room replay. The behavior-population allowance above
+remains open.
+
 ### W3 — expose placement and reuse through existing authoring tools
 
 Let an LDtk placement select the prepared definition and supply its parameters

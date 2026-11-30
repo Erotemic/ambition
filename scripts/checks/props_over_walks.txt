@@ -32,7 +32,7 @@ automaton_arena_ring scenery
 automaton_block_stairs unreviewed
 automaton_clock_tower unreviewed
 automaton_life_relay_ramp structure
-automaton_tower_balcony structure
+automaton_tower_balcony structure  # its deck slopes: needs a chain, not boxes
 bakery_room unreviewed
 barrow_counterweights unreviewed
 barrow_sluice_pipe scenery
@@ -107,11 +107,11 @@ frontier_row_pump scenery
 frontier_row_shacks_east unreviewed
 frontier_row_shacks_west unreviewed
 frontier_rustler unreviewed
-frontier_saloon_balcony_walk structure
+frontier_saloon_balcony_walk scenery  # its walks include the bar top
 frontier_saloon_front unreviewed
 frontier_saloon_room unreviewed
 frontier_siding_station_house unreviewed
-frontier_siding_trestle structure
+frontier_siding_trestle scenery  # the gulch set piece: rails, gravel, broken planks under the trestle
 frontier_siding_windmill scenery
 frontier_store_front unreviewed
 frontier_tank_car unreviewed
@@ -169,7 +169,7 @@ jungle_fern_clump scenery
 jungle_nest unreviewed
 jungle_ribcage scenery
 keep_gallery_ramps structure
-keep_stair structure
+keep_stair scenery  # two lamp posts; no walk of its own
 ledges_gap unreviewed
 math_aqueduct_span_street scenery
 math_aqueduct_span_t1 scenery
@@ -195,7 +195,7 @@ neural_logic_gates scenery
 neural_memory_gallery structure
 neural_red_herring_board unreviewed
 neural_training_bypass unreviewed
-neural_weights_circuit_walk structure
+neural_weights_circuit_walk scenery  # its signal lines are the theme's circuitry
 neural_weights_racks unreviewed
 ninja_shrine_shaft unreviewed
 ninja_street_board unreviewed
@@ -220,7 +220,7 @@ orbital_shuttle unreviewed
 orbital_viewing_walk structure
 ossuary_room unreviewed
 pass_bridge unreviewed
-pass_lookout structure
+pass_lookout scenery  # a bamboo watch tower reached by a ladder
 plant_east unreviewed
 plant_west unreviewed
 plaza_well unreviewed
@@ -301,7 +301,7 @@ village_cedar_5 scenery
 village_dojo_exam unreviewed
 village_dojo_exam_markers scenery
 village_dojo_front unreviewed
-village_dojo_practice structure
+village_dojo_practice structure  # split the board over the door into its own prop first
 village_house_baker unreviewed
 village_house_weaver unreviewed
 village_shrine_stair unreviewed

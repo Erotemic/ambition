@@ -898,13 +898,13 @@ and distinguish direct findings from unmeasured effects.
 | A5.2 | Carry explicit context through CLI/HTTP preflight, then compose sprite/scenery receipts | Same-name rooms in two packs resolve correctly; later failure retains earlier outcomes; remove default-profile reconstruction and inferred `generated` results |
 | L4.1 | Finalize an entity move and a level clone before writing | Reviewed candidate is committed; refusal writes nothing; tracked source links survive; delete post-commit repair/validation |
 | SA1 | Edit one existing motion-bound character through its source; then separate robot source blocks | A rebuild preserves the edit; inspect does not overwrite source; remove writes to disposable projections and selected merge-back logic |
-| SA2 | Bind motion units explicitly for Director/Director Boss | A uniform coordinate change preserves frame-space trajectories and measurements; replace raster-factor equality as compatibility proof |
+| SA2 | Complete 2026-11-30 in renderer `27df173` | Director and Director Boss keep frame-space trajectories and measurements when the rig units change. The source round trip covers both facings. |
 | MA1 | Export music playback facts and link Hobford, then Dinosaur | One authored clock drives transitions; old audio retains old timing; remove duplicate game timing/paths and the migrated registry parser |
 | FX1 | Prepare common layer timing for synth/noise/Faust | Local control spans agree; intentional cropping stays explicit; remove backend duration precedence; review audible corrections |
 
 **Execution:** A5.2 context plumbing and L4.1 can begin independently of media
-schema work. SA1/SA2 share the sprite authoring owner and should coordinate
-their binding edits. MA1 and FX1 stay in separate audio owners. For each
+schema work. SA1 owns the remaining sprite source edits. MA1 and FX1 stay in
+separate audio owners. For each
 packet, implement its first customer and remove the displaced interpretation
 before expanding to more content. Preserve existing source formats where
 they remain the right owner.

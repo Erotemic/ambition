@@ -2081,9 +2081,9 @@ waits for a module that declares it.
   session/island as well as creator provenance for retirement. A documented
   session cap needs an explicit policy; physical room and simulation authority
   are not interchangeable.
-- [Distinguish failed source discovery from removals](engine/content-generation-and-reload.md#module-discovery-must-distinguish-failure-from-removal).
-  Partial scans retain selection and held candidates, and cannot permit one
-  half of a new paired edit to publish. Preserve successful deliberate deletion.
+- [Distinguish failed source discovery from removals](engine/content-generation-and-reload.md#module-discovery-must-distinguish-failure-from-removal):
+  landed 2026-11-30 (one fallible enumerator; a failed look removes, tries and
+  publishes nothing and leaves a paired content edit pending).
   [Attempt every retirement subscription](engine/addressed-behavior-inbox.md#preserve-each-retirement-subscription)
   before recording its source heard; keep native-fact capacity/drop semantics
   and the separately open committed cross-island boundary.

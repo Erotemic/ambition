@@ -64,13 +64,22 @@ fn watch_project_sources(world: &mut World, mut frames_until_poll: Local<u32>, m
     // A refused pair is asked for again as a pair: a change to its content
     // looks at its modules again, and a change to its modules asks for its
     // content again.
-    let mut modules = ext::look_at_module_files(world, refused && content.is_some());
+    //
+    // Modules that cannot be read are not a "no change": a content edit seen
+    // with them stays pending (asked for at a later look) rather than going
+    // alone, and a held pair is left to its own boundary.
+    let Ok(mut modules) = ext::look_at_module_files(world, refused && content.is_some()) else {
+        return;
+    };
     let content = match content {
         None if refused && modules.is_some() => Some(content_watch::watched_root(world)),
         content => content,
     };
     if refused && content.is_some() && modules.is_none() {
-        modules = ext::look_at_module_files(world, true);
+        let Ok(again) = ext::look_at_module_files(world, true) else {
+            return;
+        };
+        modules = again;
     }
     let held = world.contains_resource::<PairedModuleCandidate>();
     match (modules, content) {

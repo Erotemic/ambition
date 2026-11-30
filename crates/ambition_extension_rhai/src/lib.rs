@@ -67,6 +67,8 @@ struct ScriptedModule {
     ast: AST,
     /// For each entry, whether the script defines it.
     scripted: Vec<bool>,
+    /// For each entry, its schemas' names in `this.state`.
+    state: Vec<ambition_extension_sdk::script::EntryStateNames>,
 }
 
 /// One prepared script's modules, ready to run.
@@ -278,6 +280,17 @@ impl PreparedScript {
                 self.source, native.key
             ));
         }
+        // Only an entry the script runs needs script names; a native entry
+        // keeps its own records whatever their short names.
+        let state = scripted
+            .iter()
+            .enumerate()
+            .map(|(entry, scripted)| match scripted {
+                true => ambition_extension_sdk::script::EntryStateNames::of(&native, entry),
+                false => Ok(Default::default()),
+            })
+            .collect::<Result<Vec<_>, _>>()
+            .map_err(|e| format!("{}: {e}", self.source))?;
         let mut declared = native.clone();
         declared.code = ambition_extension_sdk::CodeIdentity::Loaded {
             abi: ABI.into(),
@@ -295,6 +308,7 @@ impl PreparedScript {
                 native,
                 ast: self.ast.clone(),
                 scripted,
+                state,
             }],
             keys,
             ports: self.ports.clone(),
@@ -368,6 +382,7 @@ impl ModuleBackend for RhaiModules {
             entry,
             input,
             self.ports.as_ref(),
+            &m.state[entry as usize],
             |key, inv| {
                 let mut this = to_dynamic(inv);
                 let options = rhai::CallFnOptions::new()

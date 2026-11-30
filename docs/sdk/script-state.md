@@ -27,6 +27,17 @@ entities must remain live. See [object behaviors](object-behaviors.md) for scrip
 directed method calls.
 
 
+## Names in `this.state`
+
+An entry sees each schema it writes under one name. A schema is named by
+the last segment of its key (`sentry.cadence` is `this.state.cadence`) when
+no other schema the entry writes shares that segment. When two do, each is
+named by its whole key: an entry writing `left.cooldown` and `right.cooldown`
+uses `this.state["left.cooldown"]` and `this.state["right.cooldown"]`. Writing
+`this.state.cooldown` there faults and commits nothing. An entry that writes
+two revisions of one key names them `key@revision` (`this.state["pair@2"]`).
+In `declare()`, `writes: ["pair"]` must then be spelled `"pair@1"` or `"pair@2"`.
+
 ## Rhai values
 
 A library can return a reusable kind declaration:

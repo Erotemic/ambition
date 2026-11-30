@@ -315,10 +315,76 @@ impl ScriptPorts {
     }
 }
 
-/// The schema's name in a script: the last segment of its key
-/// (`sentry.cadence` is `inv.state.cadence`).
+/// The schema's short name in a script: the last segment of its key
+/// (`sentry.cadence` is `inv.state.cadence`), when no other schema the entry
+/// writes shares it ([`EntryStateNames`]).
 pub fn state_name(schema: &StateSchema) -> &str {
     schema.key.key.rsplit('.').next().unwrap_or(&schema.key.key)
+}
+
+/// The names one entry's writable schemas take in `inv.state`, prepared when
+/// the code is bound and kept with it. Each name is exactly one schema's, so
+/// two records are never one script value:
+///
+/// - a schema's short name ([`state_name`]) when no other schema the entry
+///   writes shares it;
+/// - otherwise its whole key (`inv.state["left.cooldown"]`);
+/// - and `key@revision` when the entry writes two revisions of one key.
+#[derive(Clone, Debug, Default)]
+pub struct EntryStateNames {
+    /// Each written schema's name and its index in the module's schemas, in
+    /// declaration order.
+    names: Vec<(String, usize)>,
+    /// Short names two written schemas share: a script that writes one
+    /// faults instead of choosing a record.
+    withheld: Vec<String>,
+}
+
+impl EntryStateNames {
+    /// The names for entry `entry` of `module`. `Err` if no injective naming
+    /// exists (it names both schemas).
+    pub fn of(module: &ModuleDescriptor, entry: usize) -> Result<Self, String> {
+        let descriptor = &module.entries[entry];
+        let written: Vec<(usize, &StateSchema)> = module
+            .schemas
+            .iter()
+            .enumerate()
+            .filter(|(_, schema)| descriptor.writes.contains(&schema.key))
+            .collect();
+        let shared = |name: &str| written.iter().filter(|(_, other)| state_name(other) == name).count() > 1;
+        let repeated = |key: &str| written.iter().filter(|(_, other)| other.key.key.as_ref() == key).count() > 1;
+        let mut names: Vec<(String, usize)> = Vec::new();
+        let mut withheld: Vec<String> = Vec::new();
+        for (index, schema) in &written {
+            let short = state_name(schema);
+            let name = if !shared(short) {
+                short.to_owned()
+            } else {
+                if !withheld.iter().any(|known| known == short) {
+                    withheld.push(short.to_owned());
+                }
+                if repeated(&schema.key.key) {
+                    format!("{}@{}", schema.key.key, schema.key.revision)
+                } else {
+                    schema.key.key.to_string()
+                }
+            };
+            if let Some((_, other)) = names.iter().find(|(known, _)| *known == name) {
+                return Err(format!(
+                    "entry {}: {} and {} are both `state.{name}` to a script",
+                    descriptor.key, module.schemas[*other].key, schema.key
+                ));
+            }
+            names.push((name, *index));
+        }
+        withheld.retain(|short| !names.iter().any(|(name, _)| name == short));
+        Ok(Self { names, withheld })
+    }
+
+    /// Each written schema's name and its index in the module's schemas.
+    pub fn names(&self) -> impl Iterator<Item = (&str, usize)> {
+        self.names.iter().map(|(name, index)| (name.as_str(), *index))
+    }
 }
 
 fn value_to_script(kind: &FieldKind, value: &Value) -> Result<ScriptValue, String> {
@@ -400,7 +466,11 @@ fn fields_from_script(declared: &[FieldDecl], v: &ScriptValue) -> Result<Record,
 /// must not pass silently. The schema's own check (finite floats, sequence
 /// bounds) still runs when the host takes the record back.
 pub fn record_from_script(schema: &StateSchema, v: &ScriptValue) -> Result<Record, String> {
-    fields_from_script(&schema.fields, v).map_err(|e| format!("state.{}.{}", state_name(schema), e))
+    named_record_from_script(state_name(schema), schema, v)
+}
+
+fn named_record_from_script(name: &str, schema: &StateSchema, v: &ScriptValue) -> Result<Record, String> {
+    fields_from_script(&schema.fields, v).map_err(|e| format!("state.{name}.{e}"))
 }
 
 /// Run entry `entry` of `module` from a script: the SDK decodes the
@@ -408,11 +478,13 @@ pub fn record_from_script(schema: &StateSchema, v: &ScriptValue) -> Result<Recor
 /// the neutral `inv`, and the changed state and the requests are staged. Any
 /// error (a script fault, a misspelt field, an undeclared port) is a fault
 /// output, prefixed with the module and entry, and nothing is staged.
+/// `state` is the entry's [`EntryStateNames`], prepared with the code.
 pub fn invoke_script(
     module: &ModuleDescriptor,
     entry: u32,
     input: &[u8],
     ports: &ScriptPorts,
+    state: &EntryStateNames,
     call: impl FnOnce(&str, ScriptValue) -> Result<ScriptValue, String>,
 ) -> Vec<u8> {
     crate::abi::invoke_with(module, entry, input, |inv| {
@@ -430,12 +502,12 @@ pub fn invoke_script(
                 .ok_or_else(|| fault(format!("the observation port {port} is not reachable from scripts")))?;
             observe.push((entry.alias.to_string(), (entry.observe)(inv)?));
         }
-        let writes: Vec<&StateSchema> =
-            module.schemas.iter().filter(|schema| descriptor.writes.contains(&schema.key)).collect();
+        let names = state;
         let mut state = Vec::new();
-        for schema in &writes {
+        for (name, index) in names.names() {
+            let schema = &module.schemas[index];
             let record = inv.state(&schema.key)?.clone();
-            state.push((state_name(schema).to_owned(), record_to_script(schema, &record).map_err(fault)?));
+            state.push((name.to_owned(), record_to_script(schema, &record).map_err(fault)?));
         }
         let inv_value = ScriptValue::Map(vec![
             ("tick".into(), inv.tick().map_or(ScriptValue::Unit, |tick| ScriptValue::Int(tick as i64))),
@@ -448,9 +520,22 @@ pub fn invoke_script(
         ]);
         let out = call(&descriptor.key, inv_value).map_err(fault)?;
         let out_state = out.field("state").map_err(fault)?;
-        for schema in &writes {
-            let v = out_state.field(state_name(schema)).map_err(|e| fault(format!("state: {e}")))?;
-            let record = record_from_script(schema, v).map_err(fault)?;
+        for short in &names.withheld {
+            if out_state.field_opt(short).map_err(fault)?.is_some() {
+                let shared: Vec<&str> = names
+                    .names()
+                    .filter(|(_, index)| state_name(&module.schemas[*index]) == short.as_str())
+                    .map(|(name, _)| name)
+                    .collect();
+                return Err(fault(format!(
+                    "state.{short} is ambiguous: this entry writes {shared:?}; name the one meant"
+                )));
+            }
+        }
+        for (name, index) in names.names() {
+            let schema = &module.schemas[index];
+            let v = out_state.field(name).map_err(|e| fault(format!("state: {e}")))?;
+            let record = named_record_from_script(name, schema, v).map_err(fault)?;
             *inv.state(&schema.key)? = record;
         }
         let requests = match out.field_opt("requests").map_err(fault)? {

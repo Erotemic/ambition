@@ -2067,7 +2067,9 @@ waits for a module that declares it.
 - The [gameplay composition review](engine/first-class-procedural-game-authoring.md#gameplay-composition-review)
   preserves the completed authoring/parity fixture and adds source-confirmed
   cases at `c903d99e8c2e`. [Prepare exact script-state bindings](engine/extension-state-and-execution.md#prepare-script-bindings-without-losing-schema-identity)
-  instead of silently merging equal suffixes; [adopt returning durable schemas](engine/extension-state-and-execution.md#restore-returning-durable-schemas-at-publication)
+  instead of silently merging equal suffixes (landed 2026-11-30: names are
+  prepared at bind, a shared suffix becomes the whole key, `key@N` picks a
+  revision); [adopt returning durable schemas](engine/extension-state-and-execution.md#restore-returning-durable-schemas-at-publication)
   into surviving scopes at publication. Use a two-record no-op and the same
   live body's remove/readd counter as native witnesses. Keep retained records,
   transient reset and the no-per-tick-adoption rule. The host's smaller

@@ -272,6 +272,31 @@ populated replay without old ordinals selecting new records. Do not weaken
 host schema identity or reject legal native/WASM declarations solely because
 an old script convenience name is ambiguous.
 
+**Landed 2026-11-30.** `EntryStateNames` (SDK `script.rs`) is built when a
+script is bound (`PreparedScript::bind`) for each entry the script runs, and
+kept with that code. A replacement binds again. It retains each written
+schema's index in the module, so the exact key with its provider and revision.
+A schema's name in `this.state` is its short name when no other schema the
+entry writes shares it, so existing unique names are unchanged. When the short
+name is shared, the name is the whole key (`this.state["left.cooldown"]`).
+When the entry writes two revisions of one key it is `key@revision`. Both
+conversion directions use this one mapping, and `invoke_script` no longer
+filters schemas per call. A script that writes a shared short name faults
+naming the candidates and commits nothing; map order never picks a record.
+That legacy spelling is refused at its first invocation, not at publication,
+because a script's property use is not known before it runs. No shipped
+script collides. A native entry gets no names and is never refused for its
+schemas' suffixes. In a Rhai declaration, `writes: ["key"]` that matches
+several revisions is refused with each `key@N` spelling listed, and
+`key@revision` selects one. A temporary probe (not kept) ran real Rhai
+against committed host records under the sync-test host. One entry wrote
+`left.cooldown` (initial 3), `right.cooldown` (initial 9), `pair@1` and
+`pair@2`, with `left` changed alone after tick 10. Left reached 33; right and
+`pair@2` stayed at their initial values; rollback health held. A
+`this.state.cooldown` write faulted every invocation with no record
+committed, and `writes: ["pair"]` was refused at bind. Native/WASM exact-key
+controls were not run; their path does not use these names.
+
 ### Initial physical implementation
 
 Start with safe concrete host-owned storage registered through the existing

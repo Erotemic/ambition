@@ -33,7 +33,10 @@
 //!
 //! Ports are named as scripts name them (`projectile`, `sound`,
 //! `module_entity_tick`: docs/sdk/script-ports.md); a schema is named by its
-//! key, and its provider and the module's are one. Defaults: a schema is
+//! key (`key@revision` when the module declares two revisions of it), and its
+//! provider and the module's are one. In `this.state` an entry's schema is its
+//! key's last segment, or its whole key when two schemas the entry writes
+//! share that segment (`EntryStateNames`). Defaults: a schema is
 //! body-attached, transient, revision 1; an entry's limit is 8 requests and
 //! it runs on an idle trigger. Use `idle: "reset"` to reset its records.
 //! Use `idle: "skip_if_initial"` to skip an idle call if all its records
@@ -68,12 +71,26 @@ pub fn descriptor(table: &Dynamic, ports: &ScriptPorts) -> Result<ModuleDescript
     for (n, schema) in list(&table, "schemas")?.iter().enumerate() {
         schemas.push(schema_of(schema, &provider, &format!("schemas[{n}]"))?);
     }
+    // `key` names the schema with that key; `key@revision` one revision of
+    // it, which is required when the module declares more than one.
     let schema_key = |name: &str, at: &str| -> Result<SchemaKey, String> {
-        schemas
+        let (key, revision) = match name.rsplit_once('@') {
+            Some((key, revision)) => (key, Some(revision.parse::<u32>()
+                .map_err(|_| format!("{at}: \"{name}\": the revision after `@` is not a number"))?)),
+            None => (name, None),
+        };
+        let found: Vec<&StateSchema> = schemas
             .iter()
-            .find(|s: &&StateSchema| s.key.key == name)
-            .map(|s| s.key.clone())
-            .ok_or_else(|| format!("{at}: \"{name}\" is not one of this module's schemas"))
+            .filter(|s: &&StateSchema| s.key.key == key && revision.is_none_or(|r| s.key.revision == r))
+            .collect();
+        match found[..] {
+            [schema] => Ok(schema.key.clone()),
+            [] => Err(format!("{at}: \"{name}\" is not one of this module's schemas")),
+            _ => {
+                let spelled: Vec<String> = found.iter().map(|s| format!("{key}@{}", s.key.revision)).collect();
+                Err(format!("{at}: \"{name}\" names {} revisions; write one of {spelled:?}", found.len()))
+            }
+        }
     };
     let port = |alias: &str, at: &str| -> Result<PortKey, String> {
         ports.by_alias(alias).map(|p| p.key.clone()).ok_or_else(|| {

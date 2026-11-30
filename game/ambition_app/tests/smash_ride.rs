@@ -56,6 +56,7 @@ fn the_admirals_up_b_summons_a_shark_he_rides_until_he_jumps_off() {
         "seat 0 is not driven by a participant, so `drive_control_frame` is \
          talking to nobody and nothing below measures the up-B"
     );
+    crate::common::smash::stand_down_rivals(&mut app, 0);
 
     // ⛔⛔ SHARKS THIS ADMIRAL OWNS, not sharks on the stage. This counted every
     // `Mountable` in the world, which is a premise only a rival who never acts
@@ -511,6 +512,7 @@ fn an_admiral_picked_off_the_grid_can_ride_the_shark_it_summons() {
         app.world().get::<DrivingParticipant>(seat0).is_some(),
         "seat 0 is not driven, so the press below reaches nobody"
     );
+    crate::common::smash::stand_down_rivals(&mut app, 0);
     // ⛔⛔ THE ASSERTION THAT WOULD HAVE CAUGHT THE ORIGINAL BUG. The licence now
     // comes from the character, so it should be here on every road — but that is
     // the claim under test, not an assumption this test may make.
@@ -2495,6 +2497,7 @@ fn one_strong_hit(mounted: bool) -> (ambition_platformer2d::engine_core::Vec2, i
     };
     let victim = seat(&mut app, 0);
     let rival = seat(&mut app, 1);
+    crate::common::smash::stand_down_rivals(&mut app, 0);
 
     if mounted {
         let up_special = ambition_platformer2d::engine_core::ControlFrame {

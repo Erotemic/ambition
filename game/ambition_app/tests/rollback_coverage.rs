@@ -89,6 +89,10 @@ const WAIVED: &[(&str, &str)] = &[
         "ambition_platformer2d_shared_tangle::lifecycle::markers::WorldSprite",
         "presentation: marks a sprite both world renderers draw; only the renderers read it",
     ),
+    (
+        "ambition_platformer2d_shared_tangle::lifecycle::markers::AnimatedWorldSpriteTint",
+        "presentation: a WorldSprite whose color changes keeps its own card material; only the card renderer reads it",
+    ),
     ("ambition_vfx::", "presentation effects"),
     ("ambition_sfx::", "presentation audio"),
     ("ambition_audio::", "presentation audio"),

@@ -628,6 +628,7 @@ impl bevy::prelude::Plugin for BodySimulationPlugin {
                 .after(tick_boss_brains_system)
                 .after(crate::control::blank_scripted_control_frames)
                 .after(crate::control::drive_commanded_moves)
+                .after(crate::control::drive_commanded_velocities)
                 .in_set(ambition_platformer2d_shared_tangle::schedule::PlayerInputSet::ControlGate),
         );
     }

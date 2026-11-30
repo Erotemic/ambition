@@ -500,6 +500,13 @@ pub enum VfxMessage {
         pos: ae::Vec2,
         text: String,
     },
+    /// Large words across the screen of each view that frames the room, for
+    /// `seconds`: a caption for the moment (a boss's last word). A later
+    /// caption in the room replaces an earlier one.
+    Caption {
+        text: String,
+        seconds: f32,
+    },
     /// A burst thrown in one direction: `count` particles leave `pos` inside
     /// a cone of half-angle `spread` (radians) about `toward` (a unit vector,
     /// world space, +y down). A [`Self::Burst`] throws in every direction.

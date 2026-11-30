@@ -1,0 +1,27 @@
+// Boss encounter spec: A NEW CAR!, the prize of Monty Carlo's game show in
+// Hylbert's Hotel (Jon, 2026-11-29). A contestant who wins goes through the
+// door that hid the car, and the car drives at them.
+//
+// Behaviour lives in `assets/data/boss_profiles.ron` ("new_car"); its art in
+// `boss_sheets.ron` (the prize car's sheet). Music: `drive_on_down`. The
+// ballroom keeps `the_cost_is_correct`.
+(
+    id: "new_car",
+    name: "A NEW CAR!",
+    max_hp: 24,
+    phase1_to_transition_hp: 0.66,
+    phase2_to_enrage_hp: 0.30,
+    // The name card, a fanfare of honks and its drive in.
+    intro_seconds: 3.2,
+    transition_seconds: 1.4,
+    // It wakes when the contestant has walked in a little, after the room's
+    // own card has gone.
+    wake_radius: Some(1100.0),
+    slow_motion_finish: true,
+    // The card comes in as it revs, after the room's own card.
+    name_card: At(1.0),
+    music_intro: "drive_on_down",
+    music_phase1: "drive_on_down",
+    music_phase2: "drive_on_down",
+    music_enrage: "drive_on_down",
+)

@@ -543,6 +543,8 @@ fn install_fx_and_hud_systems(app: &mut App) {
             // where a rewind resimulates it.
             ambition_platformer2d::render::hud::spawn_player_hud,
             ambition_platformer2d::render::hud::update_player_hud,
+            // The caption over each view (a boss's last word).
+            ambition_platformer2d::render::hud::show_view_captions,
             // Ambition's built-in HP/MP/$ row hides whenever the active game
             // declared its OWN HUD (Sanic rings, Mary-O score), so vitals never
             // overlay a game that has no health/mana.

@@ -2271,12 +2271,56 @@ t655, t740, t830 in run 0) until a hit or a respawn. `lifting_candidates`
 then offered no route, and the lens answered `no-route-found` honestly.
 The crawler model had the same gap; both now refresh when supported
 (`kernel.rs::refresh_on_support`). Re-run, 3 × 60 s: `recovery` 13–16–17,
-run 0 has no KO. **Still open:** run 1 loses Sanic at t874 out the TOP at
-4% and at t2882 at 55%, and run 2 at t1642 off the right at 35%. Trace those
-before touching brain scoring. Rollouts are off at every rung
-(`fighter_brain_ladder.ron`), so the rollout's movement veto never runs, and a
-grounded Jump/ShortHop carries a run with no ledge check (`walks_off` prices
-Approach/Dash/Retreat/Dodge only).
+run 0 has no KO.
+
+**Level throws (2026-11-29):** the frame-data fold kept only RISING `Set`
+impulses, so `blue_streak` (860, 0) read as a move that carries its owner
+nowhere, and the brain pressed it with 180 px of floor left. The fold now
+keeps level throws (`lift_side`, no `lift_speed`; a rise still outranks), and
+`throws_itself_away` asks the lens from where any throw lets go. Re-run:
+`blue_streak` no longer leaves the stage; damage 54–111–125.
+
+**Still open, both traced (Sanic loses 4 stocks in 3 × 60 s):**
+- **Grounded jump with carry (3 of 4).** The momentum model runs him at
+  700–850 px/s; he jumps (or lands and re-hops) and the carry crosses the
+  whole stage and a side blast line with no hit. Rollouts are off at every
+  rung (`fighter_brain_ladder.ron`), so the rollout's movement veto never
+  runs, and `walks_off` prices Approach/Dash/Retreat/Dodge but not
+  Jump/ShortHop. Next: a takeoff check through the lens. The lens now
+  flies each body by its own model (`BrainSnapshot::motion_model` →
+  `BodyKit::model`); before that it flew Sanic as an axis body. Re-run on
+  the same seeds: Sanic loses 2 stocks, not 4. One of the two is an aerial
+  `blue_streak` heading left: the throw check asked and the lens answered
+  *regained via `spring_launch`*, which is plausible; the loss was
+  EXECUTION. **Fixed 2026-11-29:** a Smash/Special press with no charge
+  policy still armed a hold of startup + `FULL_HOLD_TICKS`, called a no-op
+  because it does nothing to the body, but a hold in flight blocks arming
+  any other press. After `blue_streak` the hold had 62 ticks left while he
+  flew off, and the endorsed `spring_launch` was chosen six times and never
+  pressed. Now a press with no charge policy holds nothing. Re-run 3 × 60 s:
+  every endorsed `spring_launch` starts (37/37, was 38/44), and one Sanic
+  stock is lost per three runs, as before.
+  ⚠ `match_report`'s `KOs` column counts any damage reset to 0, including
+  the match restarting inside the window (both seats reset at t1 standing
+  on the stage). Count stock losses from positions, not from that column.
+- **Still open:** Sanic is never in `Recovery` while flying off at 800+
+  px/s over the stage (Advantage/Neutral until past the edge), so the way
+  home starts late. Tried and reverted 2026-11-29: upgrading any airborne
+  body the lens says does not get back by drifting alone to `Recovery` made
+  it worse (1 → 6 stocks lost in 3 × 60 s, two out the TOP at 0%). The lens
+  endorsed `spring_launch` from (97, 110) over the stage; the real body rose
+  325 px and left through the top line. Checked: the lens's gravity (1150)
+  and death line (`-400..1040 × -240..720`) match the game's exactly, so
+  the lens is not grossly wrong; from y≈88 an 880 px/s rise peaks about
+  337 px up, right at the top line, and the lens passed it by a few pixels.
+  ⇒ A way home whose verdict is that close should not be endorsed from over
+  the stage; the upgrade needs a margin on the rise (or must not apply over
+  the floor) before it is tried again.
+- **Autolink drop (1 of 4, and run 1's t874).** `polygon_rising_edge`
+  catches him for two of four pulses and drops him with the pulse's
+  velocity (carry plus up to 900 px/s correction): about 1000 px/s, out the
+  top or side at 4%. `AutolinkFollow` says the victim *"is free the instant
+  the pulses stop"*, so the written velocity stays. Combat feel, not brain.
 
 **Remaining roads, remeasure before implementing:**
 

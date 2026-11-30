@@ -876,6 +876,7 @@ fn lens_for(
         crate::brain::fighter::recovery::BodyKit {
             abilities,
             movement: ae::MovementTuning::default(),
+            model: None,
         },
         // No routes: these fixtures test the VETO, and the difference under test
         // is the body's verb. A body carrying a way home would make the verdicts

@@ -1705,6 +1705,16 @@ fn travel_of(frames: &ambition_entity_catalog::MoveFrameData) -> Option<Travel> 
     }
 }
 
+/// The velocity a move THROWS its owner with, body-local (`+x` toward facing,
+/// `+y` toward its feet), and how far that carries before the move lets go.
+/// `None` for a move that throws nothing; a steered ride is not a throw.
+pub fn thrown_motion(frames: &MoveFrameData) -> Option<((f32, f32), f32)> {
+    match travel_of(frames)? {
+        Travel::Thrown { distance, .. } => Some((motion_of(frames), distance)),
+        Travel::Steered { .. } => None,
+    }
+}
+
 /// The body-local displacement a move COMMANDS of its owner, `+x` toward
 /// facing and `+y` toward its feet.
 ///

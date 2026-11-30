@@ -248,6 +248,16 @@ fn the_prizes_here(app: &mut bevy::prelude::App) -> std::collections::BTreeSet<S
         .collect()
 }
 
+/// The behaviour ids of the bosses in the session.
+fn the_bosses_here(app: &mut bevy::prelude::App) -> Vec<String> {
+    let world = app.world_mut();
+    world
+        .query::<&ambition_platformer2d::boss_encounter::BossConfig>()
+        .iter(world)
+        .map(|config| config.behavior.id.clone())
+        .collect()
+}
+
 /// The one door of 1, 2 and 3 whose flag `pattern` (`{}` the door) is set.
 fn the_door_flagged(app: &bevy::prelude::App, pattern: &str) -> u8 {
     let doors: Vec<u8> = (1..=3).filter(|n| flag(app, &pattern.replace("{}", &n.to_string()))).collect();
@@ -344,13 +354,17 @@ fn play(app: &mut bevy::prelude::App, pick: u8, switch: bool) -> Round {
         app.update();
     }
     assert!((1..=3).all(|n| flag(app, &format!("monty_open_{n}"))), "the show ends with every door open");
-    let car = the_door_flagged(app, "monty_car_{}");
+    // A won car is the prize (`monty_prize_N`): it waits awake in place of
+    // the parked car (`monty_car_N`).
+    let won = flag(app, "monty_won");
+    let car = the_door_flagged(app, if won { "monty_prize_{}" } else { "monty_car_{}" });
+    assert!((1..=3).all(|n| !flag(app, &format!("monty_car_{n}")) || !won), "a won car is not also parked");
     assert_eq!(
         (1..=3).filter(|n| flag(app, &format!("monty_goat_{n}"))).count(),
         2,
         "a goat behind each other door"
     );
-    Round { pick, goat, car, switched: switch, won: flag(app, "monty_won") }
+    Round { pick, goat, car, switched: switch, won }
 }
 
 /// ⭐ THE SHOW IS HONEST. Each round Monty opens a door that is neither the
@@ -379,8 +393,9 @@ fn monty_opens_a_goat_and_switching_wins_when_the_first_pick_was_wrong() {
 }
 
 /// The closets show nothing of a show before it ends: a shut curtain, no
-/// goat and no car. After a win, the chosen closet has the car and the
-/// prize case gives its money; a closet of a goat has a goat.
+/// goat and no car. After a win, the chosen closet has the car, awake (the
+/// boss A NEW CAR!, not the parked prize), and the prize case gives its
+/// money; a closet of a goat has a goat.
 #[test]
 fn a_winner_finds_the_car_and_takes_the_prize() {
     let mut app = a_session_in(LOBBY);
@@ -421,9 +436,10 @@ fn a_winner_finds_the_car_and_takes_the_prize() {
     go(&mut app, &format!("math_hotel_door_{car}"), Some(&format!("math_hotel_ballroom_door_{car}")));
     let walls = standing_walls(&mut app);
     let prizes = the_prizes_here(&mut app);
+    let bosses = the_bosses_here(&mut app);
     assert!(
-        !walls.contains(&format!("math_hotel_door_{car}_curtain")) && prizes == ["npc_math_car".to_string()].into(),
-        "behind door {car} is the car: {walls:?}, {prizes:?}"
+        !walls.contains(&format!("math_hotel_door_{car}_curtain")) && prizes.is_empty() && bosses == ["new_car".to_string()],
+        "behind door {car} is the car, awake: {walls:?}, {prizes:?}, {bosses:?}"
     );
     go(&mut app, BALLROOM, Some(&format!("math_hotel_door_{car}_door")));
     go(&mut app, &format!("math_hotel_door_{goat}"), Some(&format!("math_hotel_ballroom_door_{goat}")));

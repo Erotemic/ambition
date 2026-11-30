@@ -651,6 +651,7 @@ fn decide(
                 BodyKit {
                     abilities,
                     movement: *movement,
+                    model: snapshot.motion_model,
                 },
                 &routes,
                 1.0 / cfg.tick_hz.max(1.0),
@@ -784,26 +785,48 @@ fn decide(
     // (`ko_envelope selfko`, 23 fighters): three of five remaining self-KOs
     // were one fighter's up special pressed as an attack after a double jump,
     // rising through the top blast line at 0%.
+    //
+    // ⛔ AND A MOVE THAT THROWS ITS OWNER MUST LEAVE IT SOMEWHERE IT CAN GET
+    // BACK FROM. A special that leaves its floor is authored to, so the move
+    // will not stop at the ledge for him; the lens is asked from where the
+    // throw lets go, at the speed it was thrown. Measured 2026-11-29, Sanic at
+    // rung 5: `blue_streak` (860 px/s for 0.37 s) pressed with 180 px of floor
+    // ahead let go 128 px past the edge at 810 px/s, and from there the lens
+    // found no way home even with `spring_launch` in hand. A throw into the
+    // floor is not asked: its end would sit inside the solid it hits.
     let throws_itself_away = |binding: ambition_characters::brain::attack_kit::AttackBinding| {
         let Some(lens) = lens.as_ref() else {
             return false;
         };
-        snapshot
-            .attack_kit
-            .iter()
-            .find(|c| c.binding == binding)
-            .map(|c| c.frames.recovery_route)
-            .filter(|route| route.offers_a_way_home())
-            .is_some_and(|route| {
-                !lens.route_survives(
-                    super::recovery::RecoveryQuery {
-                        pos: view.self_view.pos,
-                        vel: view.self_view.vel,
-                        air_jumps_left: view.self_view.air_jumps_left,
-                    },
-                    route,
-                )
-            })
+        let Some(candidate) = snapshot.attack_kit.iter().find(|c| c.binding == binding) else {
+            return false;
+        };
+        let me = &view.self_view;
+        let here = super::recovery::RecoveryQuery {
+            pos: me.pos,
+            vel: me.vel,
+            air_jumps_left: me.air_jumps_left,
+        };
+        let route = candidate.frames.recovery_route;
+        if route.offers_a_way_home() {
+            return !lens.route_survives(here, route);
+        }
+        let Some(((side_speed, down_speed), distance)) =
+            ambition_characters::brain::fighter::options::thrown_motion(&candidate.frames)
+        else {
+            return false;
+        };
+        if down_speed > side_speed.abs() {
+            return false;
+        }
+        let basis = me.acceleration_frame();
+        let facing = if me.facing < 0.0 { -1.0 } else { 1.0 };
+        let thrown = basis.side * (side_speed * facing) + basis.down * down_speed;
+        !lens.regains_support(super::recovery::RecoveryQuery {
+            pos: me.pos + thrown.normalize_or_zero() * distance,
+            vel: thrown,
+            air_jumps_left: me.air_jumps_left,
+        })
     };
     // Keep the authored move id with the physical binding so traces can identify
     // the selected action even when multiple moves share a button/direction.
@@ -943,31 +966,25 @@ fn decide(
             ticks: jitter,
             binding: *binding,
             hold_ticks: match binding.verb {
-                ambition_characters::brain::attack_kit::AttackVerb::Smash => {
-                    super::charge::hold_ticks_within(
-                        situation,
-                        commitment,
-                        // ⛔ THE MOVE'S OWN HOLD POINT, not its startup. The charge
-                        // begins where the timeline FREEZES, and a move that
-                        // resolves no policy never freezes at all — its whole
-                        // startup is the honest fallback, and holding a move that
-                        // cannot charge is a no-op the same way a string hold on a
-                        // move with no chain is.
-                        options
-                            .attacks
-                            .iter()
-                            .find(|attack| {
-                                Some(&attack.move_id) == wants_attack.as_ref().map(|(_, id)| id)
-                            })
-                            .map_or(0.0, |attack| {
-                                attack
-                                    .frames
-                                    .charge_hold_at_s
-                                    .unwrap_or(attack.frames.startup_s)
-                            }),
-                        cfg.tick_hz,
-                    )
-                }
+                // ⛔ THE MOVE'S OWN HOLD POINT, and NO HOLD for a move with none.
+                // The charge begins where the timeline FREEZES. Holding a move
+                // that resolves no charge policy does nothing to the BODY, and
+                // it was kept as "a no-op" through its startup plus a full
+                // charge — but not to the BRAIN: a hold in flight owns the
+                // button, so no other press can be armed until it runs out.
+                // Measured 2026-11-29, Sanic at rung 5: after `blue_streak` (a
+                // special with no charge) the hold had 62 ticks left as he flew
+                // off the stage, and the endorsed `spring_launch` was chosen on
+                // six decisions and never pressed.
+                ambition_characters::brain::attack_kit::AttackVerb::Smash
+                | ambition_characters::brain::attack_kit::AttackVerb::Special => options
+                    .attacks
+                    .iter()
+                    .find(|attack| Some(&attack.move_id) == wants_attack.as_ref().map(|(_, id)| id))
+                    .and_then(|attack| attack.frames.charge_hold_at_s)
+                    .map_or(0, |hold_at| {
+                        super::charge::hold_ticks_within(situation, commitment, hold_at, cfg.tick_hz)
+                    }),
                 // ⭐ A BASIC ATTACK HOLDS TOO, and for a different gesture: a
                 // held Smash is a CHARGE, a held anything-else CONTINUES A
                 // STRING. Both are the same button and the engine tells them
@@ -988,31 +1005,6 @@ fn decide(
                                 Some(&attack.move_id) == wants_attack.as_ref().map(|(_, id)| id)
                             })
                             .map_or(0.0, |attack| attack.frames.startup_s),
-                        cfg.tick_hz,
-                    )
-                }
-                // ⭐ A SPECIAL HOLDS FOR THE SAME REASON A SMASH DOES, and
-                // reaches the same decision: how long is worth holding HERE.
-                // A move that resolves no charge policy reports no hold point
-                // and the fallback holds through its startup, which for a
-                // special that does not charge is a no-op — exactly as it is
-                // for a smash that does not.
-                ambition_characters::brain::attack_kit::AttackVerb::Special => {
-                    super::charge::hold_ticks_within(
-                        situation,
-                        commitment,
-                        options
-                            .attacks
-                            .iter()
-                            .find(|attack| {
-                                Some(&attack.move_id) == wants_attack.as_ref().map(|(_, id)| id)
-                            })
-                            .map_or(0.0, |attack| {
-                                attack
-                                    .frames
-                                    .charge_hold_at_s
-                                    .unwrap_or(attack.frames.startup_s)
-                            }),
                         cfg.tick_hz,
                     )
                 }

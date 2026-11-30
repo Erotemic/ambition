@@ -751,6 +751,16 @@
           "default": "Dormant",
           "sample": "PhaseScript:clockwork_warden",
           "note": "an unrecognised value becomes BossBrain::Custom(label), which `boss_encounter::behavior` genuinely consumes"
+        },
+        {
+          "name": "present_when",
+          "presence": "optional",
+          "patterns": [
+            "^(not )?world\\.flag_set [^ ]+$"
+          ],
+          "on_invalid": "refused",
+          "sample": "world.flag_set monty_prize_1",
+          "note": "the boss is in its room only while this is true, answered from the save when the room is prepared, as an NpcSpawn's is (RoomSpec::boss_presence). Absent is always."
         }
       ]
     },

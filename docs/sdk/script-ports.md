@@ -118,6 +118,14 @@ Port `ambition.boss.guard@1`, request: `this.requests.push(request("<alias>", #{
 |---|---|---|---|
 | `guarded` | bool | required | Refuse damage from melee and projectile hits until the guard changes. |
 
+## `boss_drive`
+
+Port `ambition.boss.drive@1`, request: `this.requests.push(request("<alias>", #{ .. }))`.
+
+| field | value | when absent | meaning |
+|---|---|---|---|
+| `velocity` | [x, y] or () | `()` | The velocity to hold (world units per second, +Y down). Omit it to give the body back to its pattern. |
+
 ## `mount`
 
 Port `ambition.boss.mount@5`, observation: read as `this.observe.<alias>`.
@@ -192,9 +200,27 @@ Port `ambition.feedback.camera_shake@1`, request: `this.requests.push(request("<
 |---|---|---|---|
 | `amplitude_px` | number | required | The size of the camera shake in pixels. |
 
+## `speech_bubble`
+
+Port `ambition.feedback.speech_bubble@1`, request: `this.requests.push(request("<alias>", #{ .. }))`.
+
+| field | value | when absent | meaning |
+|---|---|---|---|
+| `at` | [x, y] | required | World point of the bubble, +Y down. |
+| `text` | text | required | The words in it. |
+
+## `caption`
+
+Port `ambition.feedback.caption@1`, request: `this.requests.push(request("<alias>", #{ .. }))`.
+
+| field | value | when absent | meaning |
+|---|---|---|---|
+| `text` | text | required | The words of the caption. |
+| `duration_s` | number | `2.0` | How long it shows, in seconds. |
+
 ## `held_ray`
 
-Port `ambition.combat.held_ray@6`, request: `this.requests.push(request("<alias>", #{ .. }))`.
+Port `ambition.combat.held_ray@7`, request: `this.requests.push(request("<alias>", #{ .. }))`.
 
 | field | value | when absent | meaning |
 |---|---|---|---|
@@ -205,6 +231,7 @@ Port `ambition.combat.held_ray@6`, request: `this.requests.push(request("<alias>
 | `reach` | number | required |  |
 | `width` | number | required |  |
 | `damage` | integer (i32) | required |  |
+| `damage_types` | list of text | `[]` | Game-defined IDs for this damage amount. |
 | `knockback` | number | `1.0` |  |
 | `launch_dir` | one of: #{ world: [x, y] } \| #{ away: [x, y] }: x points away from the source or () | `()` |  |
 | `lifetime_s` | number | required |  |
@@ -529,11 +556,11 @@ Port `ambition.body.contact@4`, trigger: read as `this.trigger`.
 
 ## `hit_receptions`
 
-Port `ambition.combat.hit_receptions@3`, trigger: read as `this.trigger`.
+Port `ambition.combat.hit_receptions@4`, trigger: read as `this.trigger`.
 
 | field | value | meaning |
 |---|---|---|
-| `events` | list of { projectile: { id: text or (), room: integer (u32) or () } or (), observed_at: text, victim: { id: text or (), room: integer (u32) or () }, attacker: { id: text or (), room: integer (u32) or () } or (), source: one of: melee \| projectile \| contact \| hazard \| left_the_world \| pogo, decision: one of: ignored \| protected \| blocked \| armored \| wallet_shielded \| damaged, raw_damage: integer (i32), damage: integer (i32), wallet_spent: integer (i32), health_depleted: bool, move_instance: integer (u32) or (), incoming: bool, outgoing: bool } |  |
+| `events` | list of { projectile: { id: text or (), room: integer (u32) or () } or (), observed_at: text, victim: { id: text or (), room: integer (u32) or () }, attacker: { id: text or (), room: integer (u32) or () } or (), source: one of: melee \| projectile \| contact \| hazard \| left_the_world \| pogo, decision: one of: ignored \| protected \| blocked \| armored \| wallet_shielded \| damaged, raw_damage: integer (i32), damage_types: list of text, damage: integer (i32), wallet_spent: integer (i32), health_depleted: bool, move_instance: integer (u32) or (), incoming: bool, outgoing: bool } |  |
 | `truncated` | bool | More decisions matched the scope than its game-authored budget. |
 
 ## `projectile_outcomes`

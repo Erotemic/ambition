@@ -29,6 +29,7 @@ build, not necessarily current HEAD; revalidate before reopening a fix.
 | GNU-ton | Review remaining presentation, line/limb, arena/practice, tests, tuning and GPU issues against [`gnu-ton-fight-debts.md`](gnu-ton-fight-debts.md) and current phase-3 implementation |
 | Smirking Behemoth / Mode Collapse | Optional eye-beam material/aim tell; audition `mode_collapse_boss` (the degenerating loop, 2026-11-29) |
 | Supreme Leader | His own cue and War Room backdrop; human playtest and tuning (Q182/Q183 ruled: Hall encounter, title only, for now) |
+| A NEW CAR! | Built (2026-11-29): the three phases, the portal jumps, the springs and the total play in captures and in `tests/new_car.rs`; next: fight discovery and a human playtest |
 
 ## The design language
 
@@ -616,6 +617,101 @@ are not fought.
 - A cue of his own.
 - Human playtest and tuning: the uplink's blows, the lines' heights against
   every body, the Mandate's reach.
+
+## A NEW CAR! — straight-line momentum (Jon, 2026-11-29)
+
+The prize of Monty Carlo's game show in Hylbert's Hotel (`math.yarn`
+`hotel_monty_carlo`). A contestant who wins goes through the door that hid
+the car to see the prize. The name card says **A NEW CAR!**, and the car
+drives in at the contestant. The art is GPT's `math_show_car`: the same red
+convertible as the plain prize, with headlamp eyes, a grille mouth and
+damage rows. The music is `drive_on_down`; the ballroom keeps
+`the_cost_is_correct`.
+
+**The failed objective function: maximum speed, minimum steering.** The car
+optimises speed toward the contestant and nothing else. It goes in straight
+lines only. To change direction it must brake, skid and turn round, and when
+it lands from a jump it spins out. The player wins by reading which line it
+will take, getting off that line, and hitting it when it cannot drive: in
+the air, and while it brakes or spins out. On the ground at speed, its steel
+turns every blow (its guard).
+
+**Defeat: totaled.** The last hit crumples it: the hood flies up, the tyres
+go flat, steam and smoke, an explosion. The math dimension loves totals, so
+the wreck shows `TOTALED!` and Monty adds it to tonight's tally.
+
+### Phases
+
+| phase (HP) | name | what it does | what changes |
+|---|---|---|---|
+| intro | the reveal | the name card; the car revs, honks and drives in from the closet's far end | |
+| 1 (100–66%) | the test drive | charges from wall to wall; donuts | the plain lines: jump over it, hit it while it brakes and turns |
+| beat | the upgrade | horn fanfare, flash | the portals come |
+| 2 (66–30%) | the stunt drive | drives into a portal in the wall ahead and jumps out of a portal that opens in the air at the side | stay low or jump, as the height of the exit portal tells; hit it in the air and when it spins out |
+| beat | the springs | its wheels sprout coil springs (a bounce, a boing) | |
+| enrage (<30%) | the suspension | charges that spring up off the floor near the contestant; portal jumps that spring again when they land | a squat and a coil glow tell each spring: on a spring, stay low and run under it |
+| defeat | totaled | | the wreck, `TOTALED!`, the explosion |
+
+### The moves (each a `Special` that `game/ambition_content/rhai/new_car.rhai` performs)
+
+| key | what it is | the tell | the dodge | the window |
+|---|---|---|---|---|
+| `car_charge` | a straight run to the far wall at speed; it brakes and skids at the end | it faces you, revs twice and holds (the `windup` row), exhaust smoke, a honk | jump over it (it is low), or be past its end | the brake, the skid and the turn round (`brake`, `boss_turnaround`): its guard is down |
+| `car_donut` | donuts on the spot: a ring of tyre smoke that hurts | the front wheels turn in, the rear tyres smoke | stand clear of the ring | it is dizzy after (`recover`) |
+| `car_portal_jump` (phase 2 on) | it drives into a portal in the wall ahead; the other end opens in the air at the side, and it comes out in an arc. A high end: it flies over the middle. A low end: it comes in flat across the floor | the exit portal opens first, at the height that tells the dodge; a rising whoosh | high: stay low; low: jump | in the air (its guard is down), and the spin-out when it lands |
+| `car_spring_charge` (enrage) | a charge that springs up off the floor before it reaches you | a squat on the springs and a yellow coil glow, with a coil sound, 0.5 s before | stay low and run under it; a jump meets it | the hard landing and spin-out after |
+
+### Where and how
+
+- **The arena:** each of the three closets behind the stage doors
+  (`math_hotel_door_1..3`, `math_town/make_specs.py` `hotel_closet`) is a
+  showroom 1600 x 912, the shape of the screen: the camera shows all of it
+  (zoom 3.0, which the fit to the room cuts to 1600 x 900), so both portal
+  ends and a whole charge are on screen. Each holds a `BossSpawn` that is
+  present only when its door hid the car of a round the contestant won
+  (`present_when: "world.flag_set monty_prize_N"`; the yarn sets the flag on
+  a win). The plain prize car is then absent.
+- **Engine extensions** (each a general port, not a car special):
+  - `boss_drive` (`ambition.boss.drive`): the script holds the boss's
+    velocity for the tick. Its body step moves it, so it meets walls and
+    goes through portals as any moving body does. A boss is a free mover
+    with direct velocity, so the drive writes its velocity target on the
+    same control road as a scripted walk (`CommandedMove`). The script
+    adds its own gravity, so a jump is an arc.
+  - `present_when` on a `BossSpawn`: the same plan-time filter that an
+    `NpcSpawn` has.
+  - `caption` (`ambition.feedback.caption`): large words across the screen
+    of each view that frames the room, for some seconds
+    (`VfxMessage::Caption`, drawn by `hud::show_view_captions`). The car's
+    `TOTALED!` is one. It is presentation only. `GameplayBanner` stays the
+    inspector's readout: the engine's `PHASE 2` and `ENRAGED` banners are not
+    drawn for players.
+- **Data:** `npc_new_car` (`character_catalog.ron`); the `new_car` profile
+  (`boss_profiles.ron`); its encounter (`boss_encounters/new_car.ron`); its
+  sheet (`boss_sheets.ron`).
+- **Sound:** new cues in the SFX renderer: a horn, revs, a tyre screech, a
+  skid, a spring boing, the landing, the crash and the total.
+- **Multiplayer and replay:** its motion is its body's, its hit boxes are
+  room volumes, and its state is the script's record on its body.
+- **Rules the script keeps:**
+  - A charge goes where there is room to drive. When the run toward the
+    contestant is less than 360 (the contestant is thrown behind it, against
+    the wall), it charges the long way across the room (`charge_dir`).
+  - A strike starts the drive on the first tick of the strike that the car
+    is ready (revved, or parked after its turn), once a beat. A car still
+    spinning out when the strike comes goes when it can, and does not sit
+    out the strike.
+  - The portal ends are drawn by the portal itself, with sparks that stream
+    from each end (blue in, orange out), a ring that beats at each end, and
+    a starburst when the car comes out.
+
+### Remaining work and decisions
+
+- Fight discovery (`fight_discovery --room math_hotel_door_1`) and a human
+  playtest: the HP (24), the charge speeds and the gaps between beats are
+  first guesses.
+- The entry end at floor level by the west wall is over the door art, so
+  the car goes behind the door as it goes in.
 
 ## The Mockingbird — air chase (proposed 2026-10-06, Jon; built 2026-10-06)
 

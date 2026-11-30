@@ -264,8 +264,8 @@ Monty Carlo: Welcome, welcome, WELCOME to the ballroom! Three doors! One car! Tw
     Monty Carlo: Bottom third, door one. Middle third, door two. Top third, door three. Weyl proved each third comes up as often as the others.
     Monty Carlo: You could work out where the car is. Nobody does. They are too busy deciding whether to switch.
 -> What is in the glass case?
-    Monty Carlo: Tonight's prize! The car stays behind its door. Hylbert has infinitely many rooms and no garage.
-    Monty Carlo: So a winner takes the money in the case. The case opens when you win. It shuts when the next show starts.
+    Monty Carlo: Tonight's prize money! The case opens when you win. It shuts when the next show starts.
+    Monty Carlo: And a winner gets the car. Hylbert has infinitely many rooms and no garage, so it waits behind its door. Fully fuelled. Very keen.
 -> How am I doing? <<if $monty_rounds_switched + $monty_rounds_stayed > 0>>
     Monty Carlo: Tonight, you switched {$monty_rounds_switched} times and won {$monty_wins_switched}. You stayed {$monty_rounds_stayed} times and won {$monty_wins_stayed}.
     Monty Carlo: Keep playing. The fractions get closer to two thirds and one third. That is the law of large numbers. It is the only law in this ballroom.
@@ -294,6 +294,9 @@ title: hotel_monty_carlo__deal
 <<command "world.set_flag" "monty_car_2" false>>
 <<command "world.set_flag" "monty_car_3" false>>
 <<command "world.set_flag" "monty_won" false>>
+<<command "world.set_flag" "monty_prize_1" false>>
+<<command "world.set_flag" "monty_prize_2" false>>
+<<command "world.set_flag" "monty_prize_3" false>>
 Monty Carlo: [shout]Show number {$monty_show}![/shout] The car is hidden. The goats are briefed. The curtains are shut.
 Monty Carlo: Pick a door!
 -> Door number 1.
@@ -368,6 +371,18 @@ title: hotel_monty_carlo__reveal
 Monty Carlo: Behind door number {$monty_final}...
 <<if $monty_final == $monty_car>>
     <<command "world.set_flag" "monty_won" true>>
+    // The car behind the winner's door is the prize, and it is awake: it
+    // waits in its showroom in place of the parked car (A NEW CAR!).
+    <<if $monty_car == 1>>
+        <<command "world.set_flag" "monty_car_1" false>>
+        <<command "world.set_flag" "monty_prize_1" true>>
+    <<elseif $monty_car == 2>>
+        <<command "world.set_flag" "monty_car_2" false>>
+        <<command "world.set_flag" "monty_prize_2" true>>
+    <<else>>
+        <<command "world.set_flag" "monty_car_3" false>>
+        <<command "world.set_flag" "monty_prize_3" true>>
+    <<endif>>
     <<if $monty_switched>>
         <<set $monty_wins_switched to $monty_wins_switched + 1>>
         Monty Carlo: [shout]A CAR![/shout] You switched, and the mathematics thanks you!
@@ -375,7 +390,7 @@ Monty Carlo: Behind door number {$monty_final}...
         <<set $monty_wins_stayed to $monty_wins_stayed + 1>>
         Monty Carlo: [shout]A CAR![/shout] You stayed, and you won! It happens one time in three. Tonight it happened to you.
     <<endif>>
-    Monty Carlo: The prize case is open! Take the money. The car stays where it is; it has a room.
+    Monty Carlo: The prize case is open! And the car is YOURS. Go through door number {$monty_car} and see what you won!
 <<else>>
     Monty Carlo: A goat. Lovely animal. And the car was behind door number {$monty_car}.
     <<if $monty_switched>>

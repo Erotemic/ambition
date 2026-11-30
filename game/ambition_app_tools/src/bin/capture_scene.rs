@@ -98,6 +98,10 @@ struct SceneCaptureConfig {
     /// a state the world gets from a flag (a room's look, a gate) can be
     /// photographed, and a change of it can be filmed.
     flags: Vec<(String, u64)>,
+    /// World flags already set in the save the game boots with
+    /// (`--save-flag NAME`): a placement with a `present_when` is answered
+    /// when its room is prepared, before any `--flag` tick.
+    save_flags: Vec<String>,
     /// Switches to turn on, each on its sim tick (`--switch NAME[@TICK]`), so
     /// what a switch commands (a gate's boot sequence) can be filmed without
     /// a press. A switch is saved state, not a world flag.
@@ -395,6 +399,9 @@ OPTIONS:
                         LOOK from sim tick TICK [default: 60], as a
                         conversation's `<<transform>>` asks; repeat for more.
                         A look with a `transform` row plays it.
+    --save-flag NAME    boot with the world flag NAME set in the save; repeat
+                        for more. A placement with a `present_when` (the won
+                        car of a game show) is answered from it.
     --flag NAME[@TICK]  record the world flag NAME on sim tick TICK
                         [default: 1]; repeat for more flags. A room that reads
                         its state from a flag is photographed in that state.
@@ -614,6 +621,18 @@ fn main() {
     }
 
     let mut app = build_capture_app(&config);
+    if !config.save_flags.is_empty() {
+        // Before the first update, where the shipped game loads its save.
+        let mut data = app
+            .world()
+            .get_resource::<ambition_platformer2d::session::AmbitionGameSave>()
+            .map(|save| save.0.clone())
+            .unwrap_or_default();
+        for flag in &config.save_flags {
+            data.set_flag(flag.clone(), true);
+        }
+        app.insert_resource(ambition_platformer2d::session::AmbitionGameSave(data));
+    }
 
     install_capture_presentation(&mut app, &config);
     match config.route.clone() {
@@ -1902,6 +1921,7 @@ impl SceneCaptureConfig {
         let mut interact_on_arrival = false;
         let mut interact_at = None;
         let mut flags: Vec<(String, u64)> = Vec::new();
+        let mut save_flags: Vec<String> = Vec::new();
         let mut switches: Vec<(String, u64)> = Vec::new();
         let mut gate_dials = Vec::new();
         let mut hour: Option<(f32, u64)> = None;
@@ -2129,6 +2149,13 @@ impl SceneCaptureConfig {
                         .ok_or("--dial-gate requires ZONE:ADDRESS[@TICK]")?;
                     if address.is_empty() { return Err("the gate address is empty".to_owned()); }
                     gate_dials.push((zone.to_owned(), address.to_owned(), tick));
+                    2
+                }
+                "--save-flag" => {
+                    let Some(value) = args.get(i + 1) else {
+                        return Err("--save-flag requires a flag name".to_string());
+                    };
+                    save_flags.push(value.clone());
                     2
                 }
                 "--flag" => {
@@ -2621,6 +2648,7 @@ impl SceneCaptureConfig {
                 interact_on_arrival: false,
                 interact_at: None,
                 flags: Vec::new(),
+                save_flags: Vec::new(),
                 switches: Vec::new(),
                 gate_dials: Vec::new(),
                 hour: None,
@@ -2733,6 +2761,7 @@ impl SceneCaptureConfig {
             interact_on_arrival,
             interact_at,
             flags,
+            save_flags,
             switches,
             gate_dials,
             hour,

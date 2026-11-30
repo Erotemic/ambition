@@ -283,6 +283,111 @@ fn spawn_hud_of_view(
 /// that start at one point, or of the participants on one shared view) are
 /// stacked in view order and then in seat order, so no HUD covers another.
 #[allow(clippy::type_complexity)]
+/// One view's caption: large words across its view, a little above the
+/// middle (`VfxMessage::Caption`).
+#[derive(Component, Clone, Copy, Debug, PartialEq, Eq)]
+pub struct ViewCaptionText(pub Entity);
+
+/// The caption text's size, in logical px.
+const CAPTION_FONT: f32 = 64.0;
+
+/// The captions up: the live room each is for (`None`: every room), its
+/// words, and the time it goes.
+#[derive(Default)]
+pub struct CaptionsUp(Vec<(Option<ambition_platformer2d_shared_tangle::lifecycle::LiveRoomInstance>, String, f64)>);
+
+/// Show each caption (`VfxMessage::Caption`) over each local view that frames
+/// its room: a node per view that shows one, and none for a view that shows
+/// none. A later caption for a room replaces an earlier one.
+#[allow(clippy::type_complexity, clippy::too_many_arguments)]
+pub fn show_view_captions(
+    mut commands: Commands,
+    active_session: Option<Res<ActiveSessionScope>>,
+    mut messages: MessageReader<ambition_vfx::VfxInRoom>,
+    mut up: Local<CaptionsUp>,
+    time: Res<Time>,
+    frames: Option<Res<crate::rendering::PresentedViewFrames>>,
+    views: Query<(Entity, Option<&ViewPlacement>), With<LocalView>>,
+    mut drawn: Query<(Entity, &ViewCaptionText, &mut Text, &mut Node)>,
+    presentation: Option<Res<ResolvedGameplayPresentation>>,
+    ui_fonts: Option<Res<crate::ui_fonts::UiFonts>>,
+) {
+    let now = time.elapsed_secs_f64();
+    for message in messages.read() {
+        if let ambition_vfx::VfxMessage::Caption { text, seconds } = &message.vfx {
+            up.0.retain(|(room, ..)| *room != message.room);
+            up.0.push((message.room, text.clone(), now + f64::from(*seconds)));
+        }
+    }
+    up.0.retain(|(.., until)| *until > now);
+    let words_for = |view: Entity| {
+        let room = frames.as_deref().and_then(|frames| frames.of(view)).map(|frame| frame.room);
+        up.0.iter()
+            .rev()
+            .find(|(caption_room, ..)| caption_room.is_none() || *caption_room == room)
+            .map(|(_, words, _)| words.as_str())
+    };
+    let place = |node: &mut Node, placement: Option<&ViewPlacement>| {
+        let Some(gameplay) = presentation.as_deref().map(|presentation| presentation.gameplay_rect) else {
+            return;
+        };
+        let (min, size) = placement.copied().unwrap_or_default().carve(gameplay.min, gameplay.size());
+        let (left, top, width) = (Val::Px(min.x), Val::Px(min.y + 0.32 * size.y), Val::Px(size.x));
+        if node.left != left {
+            node.left = left;
+        }
+        if node.top != top {
+            node.top = top;
+        }
+        if node.width != width {
+            node.width = width;
+        }
+    };
+    let mut served = Vec::new();
+    for (entity, of, mut text, mut node) in &mut drawn {
+        let (Ok((_, placement)), Some(words)) = (views.get(of.0), words_for(of.0)) else {
+            commands.entity(entity).try_despawn();
+            continue;
+        };
+        if text.0 != words {
+            text.0 = words.to_owned();
+        }
+        place(&mut node, placement);
+        served.push(of.0);
+    }
+    let Some(session_scope) = SessionSpawnScope::for_optional_active_session(active_session.as_deref()) else {
+        return;
+    };
+    for (view, placement) in &views {
+        let Some(words) = words_for(view) else {
+            continue;
+        };
+        if served.contains(&view) {
+            continue;
+        }
+        let font = ui_fonts
+            .as_deref()
+            .map(|fonts| fonts.text_font(CAPTION_FONT, crate::ui_fonts::UiFontWeight::Semibold))
+            .unwrap_or(TextFont { font_size: FontSize::Px(CAPTION_FONT), ..default() });
+        let mut node = Node { position_type: PositionType::Absolute, justify_content: JustifyContent::Center, ..default() };
+        place(&mut node, placement);
+        commands.spawn_session_scoped(
+            session_scope,
+            (
+                ViewCaptionText(view),
+                node,
+                Text::new(words),
+                font,
+                TextLayout::justify(Justify::Center),
+                TextColor(Color::srgb(1.0, 0.86, 0.3)),
+                TextShadow { offset: Vec2::new(3.0, 3.0), color: Color::srgba(0.0, 0.0, 0.0, 0.85) },
+                ZIndex(37),
+                Name::new("Caption"),
+            ),
+        );
+    }
+}
+
 pub fn place_player_hud(
     presentation: Res<ResolvedGameplayPresentation>,
     views: Query<(&LocalViewId, Option<&ViewPlacement>), With<LocalView>>,

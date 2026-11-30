@@ -492,6 +492,8 @@ pub fn vfx_spawn_messages(sprite_content: bevy::prelude::Res<ambition_sprite_she
                     );
                 }
             }
+            // Drawn across the screen by the HUD (`hud::show_view_captions`).
+            VfxMessage::Caption { .. } => {}
             VfxMessage::SpeechBubble { pos, text } => {
                 spawn_speech_bubble(&mut commands, spawn_scope, world, pos, &text, &bubble_font, bubble_quotes);
             }

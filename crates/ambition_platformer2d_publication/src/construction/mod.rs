@@ -654,10 +654,26 @@ impl RoomFeatureConstructionPlan {
         // Before, only `NpcSpawn` counted: the hall is nothing else, and a room
         // of `EnemySpawn`s (the dense-melee pit) ignored the cap entirely. A
         // boss is not part of a crowd and is not capped.
+        //
+        // A boss with a `present_when` is answered as a placement's is, and an
+        // absent boss has no row.
         let capped_room;
-        let actor_room = if admission.cap().cap().is_some() {
+        let actor_room = if admission.cap().cap().is_some() || !room.boss_presence.is_empty() {
             let mut room = room.clone();
-            room.enemy_spawns.retain(|_| admission.admit_actor());
+            if admission.cap().cap().is_some() {
+                room.enemy_spawns.retain(|_| admission.admit_actor());
+            }
+            let presence_of = |id: &str| room.boss_presence.iter().find(|(boss, _)| boss == id).map(|(_, c)| c.clone());
+            let conditions: Vec<_> = room.boss_spawns.iter().map(|boss| presence_of(&boss.id)).collect();
+            let mut kept = conditions.into_iter();
+            room.boss_spawns.retain(|_| match kept.next().flatten() {
+                None => true,
+                Some(condition) => {
+                    let set = flag_set(&condition.flag);
+                    presence.insert(condition.flag.clone(), set);
+                    set != condition.negated
+                }
+            });
             capped_room = room;
             &capped_room
         } else {

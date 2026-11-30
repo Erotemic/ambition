@@ -622,6 +622,39 @@
         // posed from), row by row by name, where rigged sprites are admitted.
         parts: Some("npc_trex_enemy"),
     ),
+    // A NEW CAR! wears the prize car's sheet (`targets/characters/math_show_car.py`):
+    // boss_idle->Rest, boss_drive->DashEcho, attack_side->SideSweep,
+    // windup->FloorSlam, donut->SpikeHalo, hit->Hit, death->Death. Its
+    // conductor (`rhai/new_car.rhai`) draws the other rows by name (brake,
+    // boss_turnaround, recover, spring_coil, spring_jump, airborne,
+    // death_idle, and the `_damaged` and `_critical` rows of each).
+    //
+    // The frame is drawn 0.53 x the box's larger side tall (its length): the
+    // 112 px car in its 208 px frame is about 80 world units high.
+    "new_car": (
+        label_width: 100,
+        frame_width: 420,
+        frame_height: 208,
+        rows: [
+            (Rest, (frame_count: 12, duration_secs: 0.11, source: Some("boss_idle"))),
+            (DashEcho, (frame_count: 8, duration_secs: 0.045, source: Some("boss_drive"))),
+            (SideSweep, (frame_count: 12, duration_secs: 0.05, source: Some("attack_side"))),
+            (FloorSlam, (frame_count: 18, duration_secs: 0.05, source: Some("windup"))),
+            (SpikeHalo, (frame_count: 24, duration_secs: 0.055, source: Some("donut"))),
+            (Hit, (frame_count: 6, duration_secs: 0.045, source: Some("hit"))),
+            (Death, (frame_count: 16, duration_secs: 0.085, source: Some("death"))),
+        ],
+        collision_scale: 0.53,
+        feet_anchor_y: 0.0,
+        frame_sample_inset: 1,
+        body_centered: false,
+        authored_faces_left: false,
+        // Drawn from its character's PARTS (npc_new_car: the same sheet), row
+        // by row by name, where rigged sprites are admitted.
+        parts: Some("npc_new_car"),
+        // It draws its own tells (the revs, the coils' glow).
+        attack_tint: false,
+    ),
     // The Gram Reaper (`targets/characters/gram_reaper.py`), every row in PNG
     // order: idle->Rest, walk->DashEcho, attack_side->SideSweep,
     // ortho_slash->FloorSlam, vanish->DashEcho, enrage->SpikeHalo,

@@ -68,3 +68,27 @@ pub fn seat(app: &mut App, n: usize) -> Entity {
         .map(|(entity, _)| entity)
         .unwrap_or_else(|| panic!("the match seats fighter {n}"))
 }
+
+/// Give every seat but `keep` a brain that stands still, so a test that drives
+/// one seat by hand measures that seat and not what a live CPU did to it.
+///
+/// Call it as soon as the round is live. A rival stood down only after the
+/// press under test has already had the whole settle to act: it summons, it
+/// hits, and the assertions about the driven seat read its work.
+pub fn stand_down_rivals(app: &mut App, keep: usize) {
+    let rivals: Vec<Entity> = {
+        let world = app.world_mut();
+        world
+            .query::<(Entity, &MatchSeat)>()
+            .iter(world)
+            .filter(|(_, seat)| seat.0 != keep)
+            .map(|(entity, _)| entity)
+            .collect()
+    };
+    assert!(!rivals.is_empty(), "no rival to stand down, so this is not a match against anyone");
+    for rival in rivals {
+        app.world_mut()
+            .entity_mut(rival)
+            .insert(ambition_platformer2d::characters::brain::Brain::stand_still());
+    }
+}

@@ -230,7 +230,8 @@ impl PortalTransfer {
             mapped_vel: self.mapped_vel, exit_vel: self.exit_vel }
     }
 
-    /// The transfer of a body of `material` at `center` moving at `velocity`.
+    /// The transfer of a body of `material` at `center` moving at `velocity`
+    /// per second of its own `clock`.
     pub fn new(
         center: Vec2,
         velocity: Vec2,
@@ -238,20 +239,23 @@ impl PortalTransfer {
         enter: &PlacedPortal,
         exit: &PlacedPortal,
         tuning: &PortalTuning,
+        clock: ae::frame::thread::ClockRate,
     ) -> Result<Self, ae::frame::NumericFault> {
         Self::from_apertures(center, velocity, material, enter.channel, exit.channel,
-            enter.aperture(), exit.aperture(), tuning)
+            enter.aperture(), exit.aperture(), tuning, clock)
     }
 
     /// The transfer through `entry` to `leaving` at one instant
     /// ([`ae::frame::RootTransfer::through`]).
+    #[allow(clippy::too_many_arguments)]
     fn from_apertures(
         center: Vec2, velocity: Vec2, material: ae::frame::BodyMaterial,
         entry_channel: PortalChannel, exit_channel: PortalChannel,
         entry: ae::frame::PortalAperture, leaving: ae::frame::PortalAperture, tuning: &PortalTuning,
+        clock: ae::frame::thread::ClockRate,
     ) -> Result<Self, ae::frame::NumericFault> {
         let ae::frame::RootTransfer { map, exit_pos, mapped_vel, exit_vel, .. } = ae::frame::RootTransfer::through(
-            &entry, &leaving, tuning.convention.map_convention(), center, velocity, material, tuning.min_exit_speed)?;
+            &entry, &leaving, tuning.convention.map_convention(), center, velocity, material, tuning.min_exit_speed, clock)?;
         Ok(Self {
             map, enter: entry, exit: leaving,
             entry_channel, exit_channel,
@@ -284,10 +288,10 @@ pub struct CrossingRefusal {
 impl PortalTransfer {
     /// Sample one root transfer at its accepted crossing time.
     pub fn at_crossing(crossing: PortalCrossing, center: Vec2, velocity: Vec2,
-        material: ae::frame::BodyMaterial, tuning: &PortalTuning,
+        material: ae::frame::BodyMaterial, tuning: &PortalTuning, clock: ae::frame::thread::ClockRate,
     ) -> Result<Self, ae::frame::NumericFault> {
         let mut transfer=Self::from_apertures(crossing.root.point,velocity,material,
-            crossing.entry_channel,crossing.exit_channel,crossing.root.aperture,crossing.exit,tuning)?;
+            crossing.entry_channel,crossing.exit_channel,crossing.root.aperture,crossing.exit,tuning,clock)?;
         transfer.crossing_time=crossing.root.world_time;
         transfer.crossing_point=crossing.root.point;
         transfer.entry_pos=center;

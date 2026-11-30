@@ -39,16 +39,21 @@ impl RootTransfer {
     /// units (SCALE-FEEL SR2): it is applied at the scale the body leaves at,
     /// its own scale through the map, so a half-size body is pushed clear of
     /// the exit at half the speed and covers its own length in the same time.
+    ///
+    /// `velocity` is per second of the mover's own `clock`; the apertures'
+    /// published rates are put on it before they meet (portal R2).
+    #[allow(clippy::too_many_arguments)]
     pub fn through(enter: &PortalAperture, exit: &PortalAperture, convention: MapConvention,
         center: Vec2, velocity: Vec2, material: BodyMaterial, min_exit_speed: f32,
+        clock: super::thread::ClockRate,
     ) -> Result<Self, NumericFault> {
         let map = Sim2::through(enter, exit, convention)?;
         let exit_pos = map.point(center)?;
-        let mapped_vel = map.velocity(&enter.frame, &exit.frame, center, velocity)?;
+        let (enter_frame, frame) = (clock.frame(enter.frame)?, clock.frame(exit.frame)?);
+        let mapped_vel = map.velocity(&enter_frame, &frame, center, velocity)?;
         if !min_exit_speed.is_finite() {
             return Err(NumericFault::NonFinite);
         }
-        let frame = exit.frame;
         let arm = exit_pos.as_dvec2() - frame.pivot.as_dvec2();
         let surface = frame.velocity.as_dvec2() + f64::from(frame.spin) * DVec2::new(-arm.y, arm.x);
         let normal = frame.normal.as_dvec2().normalize();

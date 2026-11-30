@@ -966,7 +966,13 @@ pub fn step_projectiles(
         let mut candidate_game=*game;
         candidate_game.age=aged_game.age;
         let gravity_dir=gravity.dir_for(shot_room,before.aabb());
-        let admission=collision.motion_for(proj_entity,shot_room);
+        // Portal rates are published per shared second; the shot spends its
+        // room's pace of each one (portal R2).
+        let admission=collision.motion_for(proj_entity,shot_room).map(|policy|
+            match ae::frame::thread::ClockRate::new(freeze.scale_in(shot_room)) {
+                Ok(clock) => policy.on_clock(clock),
+                Err(_) => policy,
+            });
         #[cfg(feature="portal")]
         let admission=admission.map(|mut policy| {
             if let Some(first)=first_override {policy.first=Some(first);}

@@ -135,7 +135,13 @@ pub fn ground_item_physics(
         let room = live.of(entity);
         let Some(world) = solids.raw(room) else { continue; };
         let down = gravity.dir_for(room, ae::Aabb::new(before.pos, before.half_extent()));
-        let admission = geometry.and_then(|geometry| geometry.motion_for(entity, room));
+        // Portal rates are published per shared second; the item spends its
+        // room's pace of each one (portal R2).
+        let admission = geometry.and_then(|geometry| geometry.motion_for(entity, room)).map(|policy|
+            match ae::frame::thread::ClockRate::new(freeze.scale_of(entity)) {
+                Ok(clock) => policy.on_clock(clock),
+                Err(_) => policy,
+            });
         let response = response.copied().unwrap_or(ItemBody {
             gravity_scale: 1.0, bounce: 0.0, slide: 0.0, rest_speed: 60.0,
         });

@@ -2463,9 +2463,9 @@ windows. Detailed receipts stay with the owners. V1–V5 does not complete
 all broader PV1–PV4 requirements.
 
 **Next action:** start [R1](engine/portal-implementation-review.md#r1--commit-a-complete-motion-attempt)
-with a complete motion attempt/checkpoint, and
-[R2](engine/portal-implementation-review.md#r2--convert-frame-rates-at-the-mover-clock-boundary)
-with explicit native/shared rate conversion; R2 is independent. Use R1's
+with a complete motion attempt/checkpoint. [R2](engine/portal-implementation-review.md#r2--convert-frame-rates-at-the-mover-clock-boundary)
+landed at the operation level 2026-11-29 (`ClockRate` on the mover's span);
+its two-room app fixture is still to run. Use R1's
 accepted result for [R3](engine/portal-implementation-review.md#r3--expose-accepted-history-before-its-first-reader),
 so held-item contact receives current departure history before generic Transit.
 [R4](engine/portal-implementation-review.md#r4--carry-exact-obstruction-evidence-through-response)

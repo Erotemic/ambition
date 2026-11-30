@@ -138,6 +138,23 @@ impact/reflection consumer and a source-turn control. Use two live rooms or
 an explicit native-duration fixture: ordinary single-room slowdown can be
 carried by the shared clock itself and would hide this seam.
 
+**Landed 2026-11-29 (operation level).** A mover's clock is
+`ClockRate` (native seconds per shared second) on its `StepSpan`; a
+material cast's scene keeps it. `RootTransfer::through` puts both aperture
+frames' velocity and spin on it before the relative map and the exit
+assistance, and the contact payload reads link rates on it beside the
+source turn, which its caller already gives in native seconds. A frozen
+clock reads only still apertures; a moving one is refused, as
+`MaterialCollider::velocity_in_root` refuses a moving surface over no time.
+Actor bodies set `room pace × action share`; loose items and projectiles
+set their room pace, which is the factor their own `dt` spends. A temporary
+probe (not kept) evaluated the stated case: a static entry, an exit at 120
+shared px/s on the shared clock and at 60 on clock ½ both gave 480 px/s
+out against 600 in; the unconverted expression gave 540. A payload probe
+read the exit spin at twice its published rate on clock ½. Not yet run: the
+two-live-room or native-duration app fixture through the kernel and a free
+mover, and an impact/reflection consumer at pace ½.
+
 ## R3 — expose accepted history before its first reader
 
 **Owner:** P2/M1 and the existing held-item contact adapter.

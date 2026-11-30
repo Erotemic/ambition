@@ -87,7 +87,7 @@ pub(super) fn step_through_crossings(
     let free = !result.support.is_held() && result.events.contacts.is_empty();
     let to_crossing = if free { (probed - entering) / (end - start) as f32 * (end - 0.5) as f32 } else { Vec2::ZERO };
     let transfer = RootTransfer::through(&pose.enter, &pose.exit, admission.convention,
-        root.point, body.vel + to_crossing, body.material, reroot.min_exit_speed).map_err(numeric)?;
+        root.point, body.vel + to_crossing, body.material, reroot.min_exit_speed, admission.span.clock).map_err(numeric)?;
     let side = ctx.frame.basis().side;
     clusters.flight.carried_run = transfer.carried_run(side, side, clusters.flight.carried_run).map_err(numeric)?;
     clusters.kinematics.pos = transfer.exit_pos;

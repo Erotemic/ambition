@@ -186,6 +186,20 @@ the slope. The correct support remains selected, or the result explicitly
 states unsupported coverage. E4's landed material-scale and arrival-cost
 corrections stay intact.
 
+**Landed 2026-11-30 (recognition only).** `chain_walks` now keeps each
+piece's whole polyline beside its chord (`GroundMap::slope_lines`); joins,
+graph legs and touchdown splits still read the chord. `slope_exit` finds the
+piece by the highest point of that polyline under the body's full width,
+within `LAND_TOLERANCE`, which is the rule native support uses for an upright
+box. `SLOPE_END_REACH` now only joins a piece's end to a surface. On the High
+Meadow grade, the old centre test missed widths 48 and 64 at x 2300, and
+91.6 (the loaded dog) at 2100 and 2300. A probe found an exit for widths 24,
+48, 64 and 91.6 at x 1900, 2100 and 2300. The world-crate, actor and app
+navigation tests pass. Still open: this is a navigation-side copy of the
+native rule, not the native support query/result; the advisor's lower-flat
+substitution is unchanged when no piece is found; and the stop/reverse/replan
+acceptance above is not run.
+
 ### A validated leg retains its time budget
 
 [`NavGraph::rollout_from`](../../../crates/ambition_platformer2d_world/src/navigation/graph.rs)

@@ -1157,6 +1157,10 @@ cause is the movement law at that join, not navigation or width (see the
 owner). **Fixed 2026-11-30:** the balance check counted only the rising
 segment once the grade lifted the feet. Ground under the centre within the
 grade's lift now holds the body, and the dog climbs at walking speed.
+**Navigation 2026-11-30:** `slope_exit` now recognises a wide body on the
+grade by its footprint on the piece's real line (the
+[owner's](engine/environmental-collision-profiles.md#support-recognition-must-use-the-native-footprint)
+partial landing); the leg time budget remains.
 
 **LEVEL-1-KIT (done 2026-11-14 for verbs):** each level-1 room withholds the
 kit past run, one jump, drop through and the strike (the level field

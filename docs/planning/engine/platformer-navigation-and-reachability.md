@@ -129,6 +129,9 @@ acceptance before the wider continuous-support extension is complete:
   The advisor can then substitute an underlying flat start or report
   `Unsupported`. Use a valid native support location under the selected
   profile; retire that substitution with `slope_exit` after coverage.
+  **Recognition landed 2026-11-30:** `slope_exit` now finds a piece by its
+  whole polyline's highest point under the full width (see the owner); the
+  substitution and the native query remain.
 - [A validated leg retains its time budget](environmental-collision-profiles.md#a-validated-leg-retains-its-time-budget).
   Native graph rollouts allow longer slope legs, but `RouteFollower` gives a
   leg only the time to its approach point plus six seconds. A slope's

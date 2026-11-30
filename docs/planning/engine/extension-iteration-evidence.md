@@ -137,8 +137,24 @@ customer exists, with the same contract and hidden-state tests.
     selected.
   - Restoring only the stack and heap would let a guest static carry state
     across calls, which is exactly what the restore exists to prevent.
-- Open: the sentry's own guest work, of which the ABI glue is the measured
-  part (about 86k fuel for a call that does nothing, above).
+- **Translation fuel (2026-11-30).** wasmi's default lazy translation
+  charged each function's translation to the fuel of the first call that
+  ran it. Measured on `pulse_forge_modules.wasm`, a call naming a missing
+  module cost 26 382 fuel the first time and 6 075 after.
+  - So a call's fuel depended on what the process had run before. A replay,
+    or a peer with another history, could meet the 20M limit differently.
+  - The engine now compiles eagerly, and the first call costs what a warm
+    one does.
+  - Load time measured in release: `ambition_content_modules.wasm` went from
+    6.8 to 23.6 ms, and `pulse_forge_modules.wasm` from 1.1 to 4.0 ms.
+  - The 86k-fuel no-op figure above included translation. Warm glue on
+    Pulse Forge:
+    - a missing module: 6.1k fuel;
+    - a missing entry: 8.6k;
+    - an input that does not decode: 7.5k;
+    - a minimally valid input to a real entry: 21.8k;
+    - `amb_alloc` alone: 1.6k.
+- Open: the sentry's own guest work.
 
 ### M1 results: the native shared-library arm (2026-11-28, release, agent machine)
 

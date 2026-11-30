@@ -88,6 +88,12 @@ impl WasmModules {
     ) -> Result<(Arc<Self>, Vec<ModuleDescriptor>), LoadError> {
         let mut config = Config::default();
         config.consume_fuel(true);
+        // Translate every function at load. Lazily, wasmi charges a
+        // function's translation to the fuel of the call that first runs it,
+        // so what a call may do would depend on what this process ran before
+        // (a replay, or a peer with another history, would meet a different
+        // limit). Eager costs about 17 ms more for the 1 MB content file.
+        config.compilation_mode(wasmi::CompilationMode::Eager);
         let engine = Engine::new(&config);
         let module = Module::new(&engine, bytes).map_err(|e| LoadError::Compile(e.to_string()))?;
         if let Some(import) = module.imports().next() {
@@ -559,3 +565,4 @@ mod m1_measurement_tests {
         );
     }
 }
+

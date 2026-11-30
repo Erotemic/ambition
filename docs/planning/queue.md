@@ -1154,7 +1154,9 @@ change to global queue order. **Captured 2026-11-30:** the loaded dog (91.6
 wide) stalls at the shelf/upper-ramp join under a direct native command at
 54–90 px/s and climbs at 105–120. A 48-wide body stalls there too. The
 cause is the movement law at that join, not navigation or width (see the
-owner).
+owner). **Fixed 2026-11-30:** the balance check counted only the rising
+segment once the grade lifted the feet. Ground under the centre within the
+grade's lift now holds the body, and the dog climbs at walking speed.
 
 **LEVEL-1-KIT (done 2026-11-14 for verbs):** each level-1 room withholds the
 kit past run, one jump, drop through and the strike (the level field

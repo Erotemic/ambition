@@ -154,60 +154,127 @@ A direct unit test of the wiring may be cheaper than an end-to-end assertion.
 
 ### Pose ownership under script, encounter and plant control (new customer)
 
-**What landed (2026-10-12):** `PoseOwnedExternally` is a set
-of holds (`PoseHold::{Ride, Conductor, Transit, Path}`), not a boolean.
-Each producer claims and releases its own bit through `claim_pose_hold` /
-`release_pose_hold`; the marker goes when the last hold goes, and readers
-still test presence. The saddle, a boss conductor, the pipe ride and the
-Snake Plant each hold their own bit. The record is in the rollback clone
-(`mount.pose_owned_externally`). The Snake Plant releases `Path` when it is
-dead, out of its pot or no longer a plant, is shy of each player of its own
-live room (`LiveRoomOf::room_of`), and has its own out fraction
-(`SnakePlantOut`, rollback state): it read its fraction back from its
-position, which the movement step pushed out of the pipe solid, so it never
-left its mouth. Witnesses: `mary_o_it a_hold_is_its_holders` (three tests,
-five poisons). A hold across a rollback restore: a hold that no gameplay
-made, put on her outside any input, is gone after the restore of a GGRS
-sync-test session (`mary_o_it rollback_restore`; with the registration
-removed it stays). Not witnessed: arbitration between two holders that want different paths (no customer
-has two path holders on one body). The text below is the case as found.
+**Completed 2026-10-12.** `PoseOwnedExternally` is a set of independently
+owned bits (`PoseHold::{Ride, Conductor, Transit, Path}`), with native
+claim/release helpers. It suppresses the body's own displacement operations
+without declaring it out of play. The saddle, conductor, pipe and Snake
+Plant withdraw only their bit; the marker disappears after the last one.
+The rollback clone retains these facts (`mount.pose_owned_externally`).
+Do not reintroduce a common boolean or a second gameplay integrator.
 
-`PoseOwnedExternally` tells the movement kernel not to integrate a body.
-Three separate producers now use this marker: `ambition_boss_encounter`'s
-conducted limbs, Mary-O's pipe transit and Mary-O's Snake Plants. The
-marker is a **boolean**, not a record of its owner. One producer can
-remove it while another still expects to hold the same body. Do not
-address this by putting a second kinematic update in gameplay systems.
+The Snake Plant releases `Path` when dead, out of its pot or no longer a
+plant. It observes participants in its own live room and stores its own
+`SnakePlantOut` continuation instead of inferring it from a corrected pose.
+Receipts: `mary_o_it a_hold_is_its_holders` (three tests/five poisons) and
+`mary_o_it rollback_restore` (the unearned hold disappears on restore; the
+poison without registration retains it). These remain recorded native
+results, not fresh executions in the capture audit. Two incompatible path
+owners still need a concrete customer before selecting arbitration work.
 
-- `game/ambition_demo_mary_o/src/plant.rs:121-155` sets the marker while
-  its brain is recognized and its pot is found. If either becomes false
-  on a later tick, it `continue`s and does not release its marker. The
-  same path uses `players.single()` globally (`:121`) for its shy-range
-  test: a player in a different live room at overlapping coordinates can
-  change a plant's cycle. These are distinct correctness failures.
-- `game/ambition_demo_mary_o/src/pipe.rs:253-265` removes the common
-  marker on exit, with no check that another authority owns the pose.
-  Its position writes already use `movement::transit_body`, and that
-  common geometry/remap seam should stay.
+### Mounted launch and release already retain the native result
 
-**Target:** a source-qualified *pose lease* or equivalent admitted
-movement authority that projects to `PoseOwnedExternally` only while at
-least one valid source holds a body. Define arbitration or explicit
-refusal if two incompatible sources try to set one body's path in the
-same frame; do not let system order decide who wins. The engine
-movement kernel remains the one integrator/remap owner. A scripted path
-publishes a transit/pose request and releases its claim on cancellation,
-changed character/brain, room retirement, death, and rollback restore.
-Observation of a player uses `LiveRooms.of(player) == LiveRooms.of(plant)`
-and a deterministic target policy when more than one participant shares
-the room. Port the Snake Plant's behavior to I4 only when `actor_think`
-can express the cycle and its pose request without new native shortcuts.
+**Source/fixture review 2026-11-29 at `c903d99e8c2e`; no fresh native run.**
+The mount road already distinguishes constrained motion from a lost hit
+result. The kernel classifies a pending external launch while pose is held:
+it absorbs a non-tumbling launch and retains a tumbling launch's travel.
+The body clocks and attacks continue. Saddle placement can set current
+velocity to zero without consuming the retained launch.
 
-**Witness:** stop a plant brain or remove/change its pipe while it remains
-alive, and confirm the marker is released; a player in another live room
-cannot make it shy; two pose sources do not erase one another; an active
-pipe/boss limb restores its lease across rollback; the movement kernel
-still sees exactly one final authority and emits no artificial landing.
+The shark's authored `smash.riding` policy reads the native tumble result
+in `TECHNIQUE_EXECUTION` / `CombatSet::ContentSpecials`, then requests a
+native dismount. REL2's Settle drain accepts one end and releases only the
+Ride claim. The first free body step consumes the retained travel. An
+independent pose holder can correctly delay that free step further. This
+states the shark's hit-release policy, not a rule that every authored ride
+must end on a tumbling hit.
+
+The [native ride suite](../../../game/ambition_app/tests/smash_ride.rs)
+includes `a_flinch_leaves_the_admiral_aboard_and_a_launch_takes_him_off`
+and `a_mounted_launch_carries_the_same_travel_as_an_unmounted_one`.
+The latter uses the same strike, body and damage, then compares velocity
+within 1% on the first free step. Preserve that discriminating assertion,
+as well as clock progression, A1 saddle maps and admitted footprint writes.
+The kernel's weak/strong unit fixture supports the same distinction.
+
+The new [REL7 rearm case](relationship-endpoints-and-transitions.md#rel7--rearm-only-the-accepted-saddle-grant)
+can give a refused rider a Ride pose hold. Fix the accepted grant at the
+mount owner; replacing the movement kernel would not correct that fact.
+Capture below has a different hit-release policy and still needs its own
+motion projection. Keep the current native launch storage and ordinary
+free-body path; this audit establishes no performance change.
+
+**Reconciliation at `fd607443742c`:** `b9cc6cbd` adds landing-class
+resource refresh for `SurfaceMomentum` and `AdhesiveCrawler`. Keep that
+newer support refresh and its recovery receipts in the queue. The change
+does not alter the constrained-launch branch reviewed here; the capture
+held-step and mount rearm witnesses remain open.
+
+### Capture owns displacement during the held-body step
+
+**REL6, planned; source review 2026-11-29 at `c903d99e8c2e`.**
+[Capture's native lifecycle](relationship-endpoints-and-transitions.md#capture-admission-motion-and-release-review)
+already owns the captive's final pose through
+[`BodyPoseAdmission::constrain`](../../../crates/ambition_combat/src/capture/systems.rs).
+It claims `ControlHold::Relationship`, but never `PoseOwnedExternally`.
+Actor and home-body integrators derive the body-step flag from that marker,
+so capture alone does not reach the existing maneuver gate. Blanking current
+verbs does not remove a still-live buffered press.
+
+**Source-derived witness.** Use the supported native airborne `BodyHold`
+seize, an airborne captor, and an airborne victim with dodge enabled and
+dash disabled. Its air dodge is spent, active dodge/endlag is over, and a
+recent refused second dodge leaves `buffer_burst` live. Acquisition refills
+`air_dodge_spent` but does not claim pose ownership. On the next held step,
+[`update_body_control_in_frame`](../../../crates/ambition_platformer2d_core/src/movement/mod.rs)
+therefore still calls `apply_dodge`. The old press can spend the new budget
+and emit `MovementOp::AirDodge` despite neutral input. The later hold pin
+cannot undo that budget spend or emitted operation. The branch model does
+not execute the Bevy schedule, dodge physics or a portal crossing.
+
+**Implementation boundary.** Add capture's own claim to the existing pose
+vocabulary on accepted acquisition, and withdraw only that claim on every
+accepted end: throw, explicit release, escape, interruption, endpoint loss,
+separated transfer, anchor loss and pose refusal. Coordinate deferred claim
+settlement with [REL5](relationship-endpoints-and-transitions.md#rel5--settle-capture-endings-once-at-their-native-cut).
+Use the existing presence read in both integrators. Do not teach the kernel
+to inspect `CapturedBy`, create an executable owner registry, erase buffers,
+freeze body time or mark the captive out of play. Buffers expire on their
+normal clock; an unexpired one can become spendable after release.
+
+Keep the existing constraint's admitted material/pose, sweep and contact
+baseline, box mirror, named-anchor map and airborne release semantics.
+Externally owned pose does not mean skipping all body processing: combat,
+clocks and the selected launch disposition still have work to do. Empty
+capture paths and unconstrained body steps keep their current branches.
+
+**Do not import the saddle's launch policy by adding a bit.**
+[`step_admitted_motion`](../../../crates/ambition_platformer2d_core/src/movement/kernel.rs)
+currently defers external launch travel while pose is owned, then discards a
+non-tumbling launch as absorbed. That serves a rider whose weak hit does not
+end the saddle. Capture releases on `BodyCombat::is_knocked`, which includes
+non-tumbling hitstun/recoil. Applying the same absorption rule could consume
+the launch that a capture release should retain.
+
+Separate permission to perform one's own displacement from the native
+owner's decision to absorb or release an involuntary launch. Use the smallest
+existing seam: settle an already accepted release before launch consumption,
+or pass its passive retain/absorb disposition into the existing pending-launch
+road when timing requires it. Trace both before-integration and later-combat
+hit cuts. Retain `PendingLaunch` as the one staged travel fact; do not add a
+second velocity cache. Mount weak-hit absorption and capture hit-break remain
+distinct policies. A later ordinary release must not replay an old absorbed
+hit, and an accepted capture-breaking hit must not lose its travel.
+
+**Native acceptance.** Extend the real capture/held-body fixture with the
+prebuffered airborne case. Assert no budget spend or maneuver operation while
+held, normal clock advancement, release with an unexpired buffer, expired/no
+buffer controls and preservation of an independent pose claim. Exercise the
+supported actor and home-body module paths, without assuming fighter-grab
+eligibility is identical. Include weak and strong hit release at the actual
+receiver cuts, one landing after release, pose refusal at the last accepted
+pose, and rewind across grant/hold/end. Compare the next accepted motion and
+launch state, not only the pose after pinning. Reuse the existing direct,
+ordinary unheld and mount controls; no runtime saving is measured here.
 
 ### Grounded attack momentum (GROUNDED-ATTACK-MOMENTUM, Q169)
 

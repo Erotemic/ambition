@@ -1,16 +1,19 @@
 # Item recipes and live continuity
 
-**State:** IR1–IR4 done (2026-11-24). From the 2026-11-21 review of production source
-`f412189796254f280e9f5018b685314b6994060c`. The review checkout also contains
-planning changes through `2f33a7cfdd38`. This page reports source findings,
-not a new runtime measurement or an implemented change.
+**State:** IR1–IR4 done (2026-11-24), rechecked at source `c903d99e8c2e`,
+2026-11-29, against planning base `402c48b0`. Preserve those receipts. One
+bounded follow-up remains below: a rebuilt creator must not reuse the
+sequence of an item retained after its last checkpoint. This pass read
+source and existing fixtures and ran a separate branch model. It ran no
+native simulation, replay or performance test.
 
 **Owners:** [A7 item custody](item-custody-and-accounting.md),
 [construction](construction-and-reconstitution.md), and
 [OW3 residency](open-world-runtime-and-residency.md). The
 [queue](../queue.md#a7--make-item-occurrence-authority-explicit-where-it-carries-a-real-invariant)
-selects IR1–IR4. This page owns the shared recipe and continuity work; it does
-not replace those domains' identity, retention or publication contracts.
+records IR1–IR4 and the remaining follow-up. This page owns recipe and
+continuity work; it does not replace those domains' identity, retention or
+publication contracts.
 
 ## Decision
 
@@ -40,111 +43,57 @@ that the creator did not retain.
 
 ## Source findings
 
+The two findings below were the 2026-11-21 inputs to the completed IR1–IR4
+work. They are historical causes, not current implementation gaps.
+
 ### Reconstruction discards the original geometry
 
-`GroundItem::released` sets `BodyKinematics::canonical_size` to twice its
-`half_extent` argument. Real callers choose different extents:
+Before IR1, the mint retained provenance and a held-item ID but lost its
+canonical extent. Room and missing-custody reconstruction used a universal
+36 × 36 body. The shipped regrown coconut had a 14 × 11 body, and an ordinary
+actor weapon drop had a 32 × 32 body. Identity survived while geometry changed.
 
-| Creation road | Canonical size | Source |
-| --- | --- | --- |
-| Ordinary actor weapon drop | 32 × 32 | `ambition_platformer2d_actor/src/body/damage/actor_hit.rs`, `drop_held_weapon` |
-| Boss signature weapon drop | 36 × 36 | `body/damage/boss_hit.rs`, the same item-domain drop road |
-| Shipped trailhead regrown coconut | 14 × 11 | `ambition_platformer2d_items/src/regrowth.rs`, LDtk conversion, and `game/ambition_map_assets/ambition_content/worlds/dinosaur.ldtk` |
-| Shipped orchard regrown apple | 16 × 16 | The same regrowth road and `game/ambition_map_assets/ambition_content/worlds/science.ldtk` |
-
-`MintedItemDescription` in `pickup/minted_horizon.rs` retains only provenance
-and a held-item ID. Its live capture query does not read canonical geometry.
-`PersistedMintedItem` in `ambition_persistence/src/save_data.rs` has the same
-loss. Both `ambition_platformer2d_items/src/pickup/mod.rs` and
-`ambition_platformer2d_publication/src/construction/mod.rs` rebuild with
-`MINTED_ITEM_HALF_EXTENT`, which gives a 36 × 36 body.
-
-Thus a regrown coconut can keep its occurrence ID and held behavior but
-change its collision geometry after room reconstruction or save/load. The
-ordinary weapon drop supplies the same counterexample without map data.
-These are source deductions. The review inspected the shipped LDtk values;
-it did not run these gameplay transitions.
+IR1 retained the selected half extent and made both reconstruction roads use
+it. The end-to-end coconut receipt below covers the shipped authored input.
+Keep the explicit pre-v12 fallback; a save that never held the original
+extent cannot recover it exactly.
 
 ### Live motion invalidates dormant recipe work
 
-The current production path is:
+Before IR2–IR4, moving an item updated the whole occurrence map, invalidated
+recipe conversion and encoding, and could request a full save each confirmed
+frame. Room preparation also read recipes back from save rows.
 
-1. `ambition_held_items::record_placed_ground_items` records exact body
-   positions each simulation tick. Its population includes moving items
-   and items carried by moving support geometry.
-2. `AuthoredOccurrences::republish_placements` changes a row in one shared
-   `Arc<BTreeMap<SimId, OccurrenceWhereabouts>>`. Previous-tick
-   `OccurrenceMirrorKey` and `MintedMirrorKey` values retain that allocation.
-   The first position write therefore copies the whole map in the composed
-   path, even without a rollback host.
-3. `MintedItemRows::rows` uses the whole ledger in its change key. A position
-   change calls `minted_baseline_from_save`, merges all dormant recipes and
-   builds the persisted recipe vector again. The recipes did not change.
-4. `persist_occurrence_horizon_to_save` projects all occurrence rows and
-   filters all recipes. When the rounded save position changes,
-   `set_durable_horizon` replaces both row allocations, including the
-   unchanged recipe allocation. Their cached checksums no longer apply.
-5. Ordinary `session/src/room_preparation.rs` reads the saved recipes back
-   into typed data. The mirror is therefore also a simulation input.
-6. `autosave_sandbox_save` runs on each confirmed `Update`. If the saved
-   value changed, it serializes the full RON file. A changed rounded item
-   position can therefore cause full-file output on every confirmed moving
-   frame, in addition to the simulation work above.
-
-With `N` occurrence rows and `M` recipes, one changed position causes an
-`N`-row map copy, `M`-row recipe decode/merge, `M`-row recipe encoding and an
-`N`-row occurrence projection. A subpixel change can avoid the final save
-setter while still doing these earlier walks. This is a count of source
-operations, not a timing result.
-
-The quiet-world optimizations remain valid. The missing case is a small live
-population moving beside a large dormant population. Replacing the map with
-a faster map alone leaves the incorrect invalidation and save feedback loop.
+The native recipe owner, shared allocations and checksums, and pose capture
+at accepted lifecycle cuts removed that feedback loop. `placed_in` now uses
+the existing room placement index. The confirmed host pose overlay and
+one-second output interval preserve live positions without making every
+moving frame change the rollback save. The receipts below state their
+measured scope. They do not make a full file write independent of population
+or make every lifecycle change constant-cost.
 
 ## IR1 — retain the recipe chosen at mint
 
-Make this correctness packet independently complete before changing storage.
+**Standing contract:** the item owner retains the recipe selected at creation.
+Both room and missing-custody reconstruction use that recipe, including
+canonical half extent, stable spec reference and provenance. Identity and
+custody remain with their existing owners. Do not recover extent from a
+sprite, an ID spelling, a transformed world box or a universal default.
 
-1. Give the item owner one typed construction description. Start with the
-   proved missing fact: canonical extent. Retain the stable content
-   reference and any actual instance override. A regrown placement can
-   name its source recipe when the selected content inputs preserve that
-   meaning; a runtime choice needs its explicit value.
-2. Supply the description at original creation. Do not infer it later from
-   the ID spelling, current sprite, transformed world extent or parent
-   category. Canonical geometry and retained material use the existing
-   [scale contract](scale-relative-gameplay.md); applying material twice
-   during reconstruction is invalid.
-3. Resolve the description against the construction's pinned content
-   generation. A stable reference is not permission to read a newer global
-   registry during candidate construction. An admitted content change uses
-   the existing reload/migration rule.
-4. Make room and custody reconstruction consume the same prepared item
-   description through the existing construction seam. Keep occurrence and
-   custody decisions with their existing owners. Original creation uses the
-   same physical inputs.
-5. Name which other item fields are retained. An initial hanging policy and
-   a current remaining timer are different facts. This packet must not
-   silently make all initial state durable.
+Construction uses the selected content and continuity inputs. An admitted
+content change follows the current preparation and migration contract; a
+stable ID does not authorize an unrelated live registry read. Keep the
+retention table below explicit. Initial hang policy, remaining flight state
+and holder-derived material do not become durable merely because extent is.
 
-Use the existing save version/admission mechanism for older rows that lack a
-required recipe field. A conversion may recover a value only when retained
-content/provenance proves it. Otherwise use an explicit unsupported-version
-or reset policy. Exact recovery of an extent that was never stored cannot be
-promised. Provisional compatibility must not keep two semantic constructors.
-
-**Remove:** the universal-size assumption at reconstruction, the two private
-reconstruction parameter assemblies, and live-query inference of an immutable
-recipe. Keep the default extent only at mint sites that choose that value.
-
-**Acceptance:** create a non-default-size item, then reconstruct it through
-both the room and missing-custody roads. Preserve occurrence, recipe and
-canonical geometry. Include a regrown shipped coconut as the authored-input
-case. No portal is needed to expose this defect.
+Use the established save admission policy for older rows. The pre-v12 row
+keeps the default at which that format reconstructed it; no original extent
+was recorded. Preserve the non-default coconut through both native
+reconstruction roads. This packet is complete.
 
 ### IR1 first slice done (2026-11-22)
 
-The proved missing fact, canonical extent, is now part of the occurrence's
+Commit `ecbcd50a` made canonical extent part of the occurrence's
 recipe. `GroundItem::half_extent` is the extent its mint chose (every mint
 goes through `GroundItem::released`, which already took it), the capture
 copies it into `MintedItemDescription`, the checksum includes it, and
@@ -165,7 +114,8 @@ and baseline roll back by clone).
 
 ### IR1 done (2026-11-24)
 
-**End-to-end witness:** `a_regrown_coconut_keeps_its_extent_through_both_reconstructions`
+Commit `21a52828` supplied the **end-to-end witness**:
+`a_regrown_coconut_keeps_its_extent_through_both_reconstructions`
 (app_it, `the_primeval_trail`). The trailhead palm regrows
 `primeval_trailhead_coconut_1` at its authored extent (not the universal
 one). The room road: the trailhead unloads (the entity is gone in the hub)
@@ -200,62 +150,26 @@ not add it to the description by default.
 
 ## IR2 — read native item continuity
 
-Make typed item recipes available while their entities are absent. Do not
-move the only retained recipe from SaveData into a live-only component.
+**Standing contract:** the native owner keeps a selected recipe for every
+retained minted occurrence, including those whose live entity is absent.
+Current recipes, checkpoint recipes and replay inputs have distinct horizons.
+Sharing an allocation does not make the latest recipes a checkpoint.
 
-- The item owner retains recipes across live, dormant and carried states.
-  Existing retention policy decides when a terminal recipe can be removed.
-  Current state, checkpoint baselines and replay baselines keep their
-  distinct horizons, with shared immutable records where their values agree.
-- Select recipes from the retained occurrence population at that cut,
-  including dormant mints. Every retained minted occurrence that the cut can
-  reconstruct needs its selected recipe. The existing checkpoint recipe
-  capture queries only live entities; it cannot be reused unchanged. When
-  restore spares another room's newer occurrences, merge those recipes at
-  the same acceptance point. Neither the old checkpoint recipe map nor an
-  indiscriminate copy of every latest recipe describes that selected horizon.
-- Decode a saved recipe family once at durable adoption. Room preparation,
-  checkpoint capture and custody reconstruction read the native owner.
-  Preparation pins the selected recipe values with its other inputs.
-  Boss-defeat retraction also reads saved mint parentage today; move that
-  reader to the same native recipe owner.
-- Export occurrence, custody and recipe families from the same accepted
-  cut. Preserve the atomic association established by `set_durable_horizon`:
-  no recipe may survive in the file without the occurrence it describes.
-- Include the native exit context selected for a held occurrence. A recipe
-  can rebuild its extent without recovering its orphan fallback placement.
-  [REL4](relationship-endpoints-and-transitions.md#rel4--retain-exit-context-and-authorize-endpoint-succession)
-  proves that missing-mint reconstruction at zero loses a later legal exit.
-  Resolve the retained custodian within the admitted restore population,
-  with explicit succession where needed; a global bare-ID body map is not
-  that population.
-- Move every simulation reader off the serialized recipe family before
-  removing its per-tick mirror. Scheduling serialization in `Update` while
-  leaving room preparation dependent on it would supply stale authority.
+Decode durable rows at adoption. Room preparation, checkpoint capture,
+missing-custody construction and boss-defeat retraction read native recipes.
+Export occurrence, custody and recipe families from one accepted cut; a file
+must not retain a recipe without its occurrence. The shared `Arc` records and
+memoized checksums avoid repeated clone/hash work for an unchanged family.
 
-`MintedItemBaseline` currently uses a plain `BTreeMap`. Full snapshot clone
-and checksum paths still visit that map. Include these baselines when making
-unchanged recipe records shareable; changing only the SaveData allocation
-does not remove that cost. Baseline selection remains authoritative. Sharing
-storage cannot make a checkpoint read the latest recipes instead of its own.
-
-**Remove:** `minted_baseline_from_save` from ordinary simulation and room
-preparation, the saved-row feedback key, and repeated typed → save → typed
-conversion between item and session owners. The import/export codec remains
-at the durable boundary.
-
-**Acceptance:** one accepted checkpoint and one room reconstruction read the
-same native recipe selection, including a recipe whose entity is dormant.
-Leave a mint in room A, checkpoint in room B, restore, then reconstruct A.
-Also retain a post-checkpoint mint in a room the restore spares. In both
-cases its retained occurrence has the corresponding selected recipe.
-Durable adoption and export preserve the selected horizon and supported save
-meaning. A recipe change participates in the existing prepared-input
-dependency evidence.
+A restore retains the recipes of the occurrence population it actually
+keeps, including a spared room. Preserve the dormant-recipe witness below.
+The [REL4 held exit context](relationship-endpoints-and-transitions.md#rel4--retain-exit-context-and-authorize-endpoint-succession)
+and admitted custodian succession remain separate work. A sufficient physical
+recipe does not supply a missing orphan-release location.
 
 ### IR2 done (2026-11-24)
 
-**The native owner.** `RetainedMintRecipes`
+Commit `d038977c` supplied **the native owner**. `RetainedMintRecipes`
 (`ambition_platformer2d_items/src/pickup/minted_horizon.rs`) holds the
 recipe of every live mint and every dormant mint the ledger still has:
 placed in a room that is not live, or carried by a body that is not. It
@@ -298,105 +212,36 @@ and rollback-load timing bounds still hold with 10,000 dormant mints.
 
 **Not done here:** the held exit context is
 [REL4](relationship-endpoints-and-transitions.md#rel4--retain-exit-context-and-authorize-endpoint-succession)'s.
-A ledger position change still rebuilds the retention map (an O(M) merge,
-without the decode or the encode), because the ledger moves on every
-moving tick. Removing that walk is IR3's work.
+IR3 removed the ordinary motion invalidation described by the earlier
+receipt. A real retained-population or lifecycle-cut change can still rebuild
+the recipe merge; that cost is outside the unchanged-motion result.
 
 ## IR3 — stop active motion from copying dormant state
 
-Keep the live pose in `BodyKinematics`. Existing room rollback already saves
-and restores it. A mutable room snapshot that also receives every live pose
-would introduce another authority and another synchronization step.
+**Standing contract:** `BodyKinematics` owns a live item's pose. The occurrence
+ledger changes for creation, custody, accepted transfer and retirement, and
+captures the current center at the cuts that need a retained position. A
+missing entity during hidden construction or replay is not by itself a
+dormant object. Keep the selected historical inputs on a restore.
 
-For a held item, distinguish the hand-derived view from the stored body that
-current orphan release uses. That stored placement is required exit context,
-not disposable stale pose. Retain it at the selected cuts and prepare its
-destination meaning on accepted transfer, as REL4 states. Preserve the
-same-room orphan receipt; do not keep a duplicate hand pose current each tick
-to repair a boundary-only loss.
+Checkpoint, admitted reconstruction and room retirement must observe their
+selected tick. Capture before accepted teardown removes the live owner.
+Items retain their center; persistent authored bodies retain their own feet
+convention and sparse population rule. Do not make the disk-output timer a
+source of native construction state.
 
-Keep the small identity/disposition and room lookup needed for routing.
-Change it for creation, custody, transfer and retirement, not for ordinary
-motion. A native continuity read joins this disposition with either the live
-body or the explicitly retained dormant record. A missing entity during
-candidate publication or replay does not, by itself, make an item dormant.
-
-Capture the retained pose before an accepted room retirement removes its
-live owner. Capture checkpoint/save inputs at their existing accepted cuts.
-The checkpoint restore's spared-room merge currently copies live `Placed`
-rows; change that reader to capture the same joined current pose. A room
-exit or checkpoint on the tick an item moves must use the selected tick's
-state. Do not sample an arbitrary presentation frame.
-
-Capture remains domain-specific. Items retain their center; persistent
-authored bodies currently retain their feet. Exporting `BodyKinematics.pos`
-for both would change reconstruction. Preserve the sparse population rule:
-this is the existing eligible continuity population, not every authored body.
-
-Move each boundary explicitly:
-
-- **Checkpoint:** pin the accepted restore inputs once. The spared-room
-  join happens at acceptance. Migrate `verify_restored_domains` from whole
-  live-ledger equality to the selected discrete continuity and publication
-  obligations. Transit can reconcile a body's pose, so that check must not
-  demand equality with its pre-construction coordinates.
-- **Room transition:** retain target-room dependency revalidation before
-  destructive work. Capture an ordinary departure immediately before
-  accepted teardown, not when asynchronous preparation started. A restore
-  continues to use its pinned historical inputs.
-  `CandidateSave::horizon_of` and `PreparedFromSave::is_current` must use
-  that selected native cut. They must not obtain older geometry or
-  whereabouts merely because disk output is not yet due.
-- **Save:** freeze the export input after that tick's physics, custody,
-  ending decisions and deferred-command flush. Preserve the confirmed-state
-  gate for durable writes. An output task consumes the frozen values; it
-  does not read a later `World` after serialization becomes ready.
-
-Use existing room ownership to partition retained records and snapshots.
-Untouched dormant partitions and immutable recipes keep their allocations.
-An accepted transfer updates its participating owners through the current
-handoff contract. Local motion does not enter the global world-operation
-queue. Preserve the scope of room rewind and the existing
-[causal-world contract](causal-world-commit.md) for cross-history effects.
-The new recipe owner must follow the current local mint/end retraction.
-Restoring one room's records must not overwrite another room's current
-recipes or dispositions.
-
-The representation can retain per-partition encodings or encode a pinned
-native snapshot when an actual durable output is needed. A flat save file
-can still require `O(N + M)` work at export. The goal is to remove that work
-from native simulation and snapshot maintenance. Today's autosave cadence
-can still request full output on every changed confirmed frame. IR4 supplies
-an explicit output policy; moving work to `Update` or a background task alone
-does not remove that cost.
-
-A top-level `Arc<BTreeMap<Room, ...>>` can still copy or hash all room entries
-when one child changes. Count that root work. Do not claim independence from
-dormant-room count merely because item rows are partitioned. Select a more
-incremental root representation only if its measured cost warrants it.
-
-**Remove:** active position updates to the whole-world copy-on-write map,
-per-tick flattening of these derived save families, and duplicate derived
-checksums after all native readers have migrated. Keep intentional durable
-rounding and each retention policy explicit at export.
-
-**Acceptance and cost evidence:**
-
-- Hold the live population constant. Compare one moving item with no
-  dormant items and with many dormant items. Include a supported moving
-  item so the witness is not limited to short throws.
-- Count copied rows, recipe decodes, encoded rows and hash visits. Vary
-  dormant item count and dormant room count separately. Include root
-  containers, baseline clones and checksum work.
-- Compare retained values, reconstruction and rewind. Exercise a checkpoint
-  and a room exit on the same tick as motion. Keep an unchanged-world
-  control to preserve the current cheap path.
-- Keep full-save work outside this packet visible. Other SaveData families
-  still have clone/serialization checksum work; these changes do not prove
-  that all snapshot cost is independent of world history.
+Preserve room-local rewind and retained occurrences in spared rooms. No live
+motion enters the global world-operation queue. Keep the existing placement
+index, unchanged-row equality, shared recipe allocations and checksum memos.
+The native cost receipt below holds the live population constant while
+varying dormant rows; it is not a full-save or all-lifecycle cost result.
+Boundary capture, changed-family merges and full export may still visit the
+selected retained population. Do not add a new partitioned collection without
+a measured remaining customer.
 
 ### IR3 done (2026-11-24)
 
+Commit `f43c3b0d` completed IR3 and IR4.
 **The ledger no longer follows motion.** `record_placed_ground_items` writes
 an item's `Placed` row on the tick it comes to rest out of a hand (or is
 admitted as a mint) and not again while it moves; the live pose stays in
@@ -443,72 +288,23 @@ moves (the residual `the_save_of` names). The held exit context is REL4's.
 
 ## IR4 — select durable output without changing gameplay state
 
-**Proposed output policy:** preserve prompt writes for accepted semantic
-changes and coalesce changes that affect only retained position. Start the
-prototype with a one-second maximum pose-only interval. This is a disclosed
-crash-resume freshness tradeoff, not a measured optimum or a new gameplay
-clock. Keep the interval with persistence and record the selected value with
-the cost result.
+**Standing contract:** persistence writes accepted semantic changes at the
+first eligible confirmed opportunity and coalesces pose-only changes with
+`POSE_ONLY_OUTPUT_INTERVAL`, currently one second. It is a maximum interval,
+not a trailing debounce. Continuous motion cannot postpone it forever.
+A prompt write includes the eligible current pose and satisfies that output.
 
-| Cause | Output behavior |
-| --- | --- |
-| Accepted progress, quantity/custody/disposition change, checkpoint, room retirement or explicit save | Request output at the first eligible confirmed opportunity |
-| Only retained positions changed | At the finite deadline, export the latest eligible coherent cut |
-| No retained value changed | No write |
-| New or migrated save | Keep the existing initial/rewrite obligation |
-| A source file this build must not replace | Keep `SaveFileWritable`; a deadline cannot override it |
+The host clock schedules output and does not decide simulation state.
+Keep confirmation, save-owner selection, unsupported-file protection and
+failed-write handling. A deadline cannot authorize speculative output.
+Switch and graceful-quit flushes belong to the outgoing owner and retain
+ordering through teardown. A crash or abrupt browser close has no flush.
 
-Use a maximum-interval throttle, not a trailing debounce. Continuous motion
-must not postpone its deadline forever. A prompt write contains the whole
-selected cut, including current eligible positions, and can satisfy the
-pending pose write. New custody cannot be combined with an unrelated older
-position snapshot.
-
-Keep scheduling in persistence, using monotonic host time outside rollback
-and checksums. The timer decides when to request output; it does not decide
-which simulation facts exist. Candidate construction, native continuity and
-checkpoint capture remain independent of the disk timer. Preserve the
-existing immediate progress-flag write in a non-speculating composition.
-
-A due request waits for an eligible confirmed cut. Do not mark it complete
-when confirmation or the writer refuses. Preserve its save owner and
-session/timeline identity if a captured value waits for output. A changed
-experience must not send the old capture to the new owner's file. The
-persisted shadow advances only on successful installation, as it does now.
-Keep the current refused-state behavior and unsupported-file protection.
-
-The extra pose delay is bounded only while confirmed captures and successful
-writes are available. Existing prediction policy can postpone saving
-indefinitely; storage failure and process suspension also prevent a wall-time
-guarantee. A deadline never permits a speculative write.
-
-Close the graceful lifecycle gap before enabling the interval.
-`hand_the_save_to` currently parks the outgoing save but does not write it;
-shell/menu quit directly emits `AppExit`. On experience retirement/switch
-and graceful quit, freeze and attempt the outgoing owner's latest eligible
-confirmed cut before teardown completes. If output is asynchronous, keep
-ownership and ordering until it finishes; an older capture must not overwrite
-a newer one. Do not promise a flush after a crash or abrupt browser close.
-
-This changes disk freshness only. It does not establish a new checkpoint or
-bank an ordinary dialogue exchange. Preserve Q38's durable whereabouts,
-Q129's semantic agreement and Q164/Q151's retention rules in
-[maintainer decisions](../maintainer-decisions.md). Those rulings do not
-require every pose to reach disk on every frame.
-
-**Acceptance and measurement:** run IR3's moving-item case with persistence
-enabled. Report native simulation maintenance separately from capture,
-encoding and actual output. Continuous motion reaches the deadline; an
-accepted progress change does not wait for it; a checkpoint/room exit captures
-the exact selected cut; switch/quit uses the correct save owner; no pending
-request bypasses confirmation. Keep unsupported-file and failed-write
-behavior. Use the existing persistence fixture for these boundary cases.
-
-Every full-file write still traverses the exported population. Other save
-families retain their current output demands. If frame-by-frame pose
-durability later becomes a requirement, revise this policy explicitly and
-scope an incremental output format separately. Background serialization alone
-cannot provide both that guarantee and a size-independent write cost.
+This is disk freshness, not a new checkpoint or a change to dialogue banking.
+The pose delay is bounded while confirmed captures and successful writes
+are available; prediction, storage failure and suspension can postpone it.
+Every full file write still traverses the exported population. Separate
+native maintenance, capture, encoding and actual output when measuring it.
 
 ### IR4 done (2026-11-24)
 
@@ -546,21 +342,89 @@ control).
 format is a separate decision if frame-by-frame pose durability is ever
 required. Other save families keep their own output demands.
 
+## Reseed a rebuilt creator from the admitted item horizon
+
+**Open follow-up, source rechecked 2026-11-29.** A physical item can remain
+reconstructible while the creator of its identity loses its sequence state.
+The item recipe is sufficient; the rebuilt creator's next mint is not.
+
+**Native path:**
+
+1. `apply_hand_requests` selects the participant's current
+   `DrivingParticipant`, so a possessed authored body can equip a bag item.
+   The ordinary throw road sees no physical object behind that hand and mints
+   `SimId::spawned(creator, counter.next())` with matching `SpawnOrigin::Dynamic`.
+2. The throw's item is admitted to `AuthoredOccurrences`; its recipe enters
+   `RetainedMintRecipes`. If no checkpoint commits, the earlier
+   `MintedItemBaseline` does not contain that descendant.
+3. Release possession and retire the room. Ordinary `RoomContinuity` pins
+   the current retained recipes, so room construction can rebuild the item.
+   Construction also rebuilds the authored creator as a fresh root with the
+   same `SimId`. `SimId` requires a default `SimIdCounter`; the ordinary
+   `CharacterBody` constructor does not recover the retired counter.
+4. `start_counters_past_remembered_mints` raises new counters only from
+   `MintedItemBaseline`, the checkpoint/load family. It does not read the
+   ordinary room construction's retained horizon. A second accepted bag
+   throw by the rebuilt body can therefore reuse the surviving child's ID.
+
+The second throw allocates a new entity; it does not find and return the
+first item. Two live physical roots can then share one semantic `SimId`.
+`record_placed_ground_items` already remembers that key and admits no second
+occurrence row. `live_minted_descriptions` collects into a map keyed by the
+same ID, so it cannot retain both recipes. Distinct item specs make that lost
+authority visible. This is a source-supported composition, not an observed
+native duplication or replay failure.
+
+**Customer and fixture:** the shipped authored-body route is already exercised
+by `a_character_released_in_another_room_is_there_when_you_come_back` and the
+authored-enemy possession fixtures in `carried_item_crosses_rooms`.
+`death_restores_the_checkpoint::mint_a_dynamic_item` uses the real quantity,
+equip and throw road. Compose those roads with an authored possessible body
+whose hand can equip the item. Keep the first item alive and uncollected,
+and require actual parent and item entity retirement before returning. The
+current tests cover reconstruction and throwing separately; this review did
+not run their crossed case.
+
+**Replacement:** at admitted reconstruction, seed the rebuilt creator's mint
+sequence from the same selected retained item horizon that construction uses.
+Retain any constructor-reserved descendants and an existing greater counter.
+The item owner supplies typed parent/sequence facts; construction must not
+parse descendant ID strings. Keep the selection and its dependency evidence
+with the existing prepared operation. Do not write the current recipes into
+the checkpoint to make the seed see them.
+
+The seed is boundary work for newly materialized creators, not a per-tick
+walk of all retained recipes. An already-live or rollback-restored counter
+remains its current authority. Keep cheap unchanged ticks. Do not scan
+arbitrary live descendants during resimulation:
+the existing seed's comments record a replay failure when a future child
+raised a restored counter. A retracted child must not reserve a sequence in
+the earlier selected horizon. No global minting registry is required.
+
+**Acceptance:** mint after the last checkpoint, release the creator, unload
+its room, and return. Verify the old creator entity ended, its rebuilt root
+has the same authored identity, and the first item retained its own identity
+and recipe. Re-possess, grant/equip a second quantity and throw from a clear
+position. Require two distinct semantic IDs, two physical roots and two
+correct recipe/disposition records, including after another unload/return.
+A second item kind helps detect a recipe overwrite. Keep a checkpoint that
+already remembers the child, an unchanged live creator, another parent,
+constructor-reserved sequences and rewind-before-first-mint as controls.
+No new performance result or native acceptance is claimed here.
+
 ## Delivery and limits
 
-IR1 can land without IR2/IR3. IR2 changes native authority before IR3 removes
-the derived mirror. IR4 changes only output selection after native readers
-and capture no longer depend on the per-tick save mirror. A narrow interim
-optimization may key recipe retention
-on membership rather than position and preserve an unchanged recipe
-allocation. It must not be reported as completion of IR3: the global map
-copy and occurrence projection would remain.
+IR1–IR4 are completed receipts. Do not reintroduce per-frame ledger pose
+writes, save-row simulation input, universal reconstructed extent or deep
+clones of unchanged recipe records while completing the sequence follow-up.
+The existing [REL4](relationship-endpoints-and-transitions.md#rel4--retain-exit-context-and-authorize-endpoint-succession)
+held-exit context remains its own boundary.
 
-Reuse the existing item, construction, residency and persistence owners.
-This work needs no universal prefab type, ECS serializer or new collection
-library. If a shared data-structure operation emerges, give it the measured
-contract required by [K1–K3](data-structure-kernels.md). The domain must still
-decide which state exists, who owns it and when it can change.
+Reuse item, construction, residency and persistence owners. The current
+follow-up needs an admitted sequence floor, not a universal prefab type, ECS
+serializer or new collection library. A shared data-structure operation
+requires the measured contract in [K1–K3](data-structure-kernels.md). The domain
+still decides which state exists, who owns it and when it changes.
 
 Do not use Bevy change flags as the sole evidence of restored state, let
 cache presence decide existence, or widen persistence to every spawned

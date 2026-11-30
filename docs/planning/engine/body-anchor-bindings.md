@@ -1,9 +1,13 @@
 # Body anchor bindings
 
-**Status:** Planned. Source review at `f73c2d67ade5` (2026-11-21); production
-baseline `b91b29d3`. The arithmetic below is source-derived, not a runtime
-reproduction. This page owns shared body-point evaluation and alignment.
-[The queue](../queue.md) selects its delivery work.
+**Status:** A1 direct mapping and A2's capture binding/pose provenance are
+LANDED; authored seat sampling and consumer-selected point velocity retain
+their stated gates. Reconciled 2026-11-29 at engine `c903d99e8c2e`; this pass
+inspected source/test source and did not rerun the native receipts below.
+The original arithmetic review was at `f73c2d67ade5`, production `b91b29d3`.
+This page owns point evaluation/alignment. [The queue](../queue.md) selects
+work; [capture completion and motion](relationship-endpoints-and-transitions.md#capture-admission-motion-and-release-review)
+remain with the relation owner.
 
 Related owners: [semantic landmarks](runtime-rigged-sprite-animation.md),
 [named art places](the-art-says-where-a-body-stands.md),
@@ -47,22 +51,22 @@ make an unsupported collision path valid.
 Paths below are relative to the repository root. Line ranges identify the
 reviewed source, not permanent API contracts.
 
-| Customer | Current operation | Work to remove |
+| Customer | Current result | Remaining boundary |
 |---|---|---|
-| Rider soles to seat | `ambition_mount/src/lib.rs:841–863` subtracts `desired.size().y / 2` from `Mountable::seat`, then uses `saddle_world_offset` and the mount's gravity frame | The combined offset and saddle-specific point mapper (`2203–2228`) |
-| Captive root to hold point | `ambition_combat/src/capture/systems.rs:2893–2915` reconstructs rig-feet origin, facing and gravity rotation around a raw attachment slot | This private point conversion and the silent root fallback |
-| Held item in hand | `ambition_held_items/src/lib.rs:287–304` already uses the shared landmark material map | Preserve this as a control; do not add another hand-placement path |
+| Rider soles to seat | Mount maps the seat and rider soles through independent materials; `root_placing` aligns them | A named seat needs a rig that authors it; current direct seat offsets remain valid |
+| Captive root to hold point | Capture uses shared `rig_point_in_world`, with its declared gravity-relative offset added once | Acquisition completion and held-step authority belong to AC3/REL6, not another anchor mapper |
+| Held item in hand | Shared landmark mapping and retained material basis remain in use | REL4 owns orphan exit context and endpoint succession |
 
-The paths in this table are under `crates/`. Mount's seat contract already
-says it is a point on the mount, independent of rider size (`lib.rs:121–139`).
-The capture owner already refuses an absent authored hold name when it
-acquires a hold (`ambition_combat/src/extension.rs:684–697`).
+The original combined saddle offset and capture's private rig-point
+conversion were removed by A1. The arithmetic below remains the reason to
+keep each endpoint's material map, not a defect still present in current
+source. See the native receipts under [A1/A2](#delivery-packets-and-proof).
 
 **Arithmetic witness.** Take a prepared seat `(0,-50)`, mount material scale
 `0.5`, rider canonical height `40`, and rider material scale `1`. Use root
 zero, ordinary facing and no turn. The seat is at `-25`; the rider's sole is
-`20` below its root. The required root is `-45`. Current saddle arithmetic
-gives `-70`. Mapping that combined offset through the parent gives `-35`.
+`20` below its root. The required root is `-45`. The former saddle arithmetic
+gave `-70`. Mapping that combined offset through the parent gives `-35`.
 Both fail because the endpoints have independent material maps. This is an
 arithmetic counterexample; no gameplay scene was run during this review.
 
@@ -111,31 +115,26 @@ or incompatible cut is an explicit failure.
 
 ## A selected point has a lifetime
 
-Capture currently stores `hold_attachment: Option<u16>` (`capture/mod.rs:
-62–79`). At use, `pose_captives:2905–2908` indexes the current pose and falls
-back to the root if the point or pose is absent. The original name is lost.
-A replacement rig can assign that index to a different point.
+**A2's capture implementation is in place.** `HoldPoint { slot, name }`
+retains the semantic selection. `in_rig` uses the bound slot while its name
+key still agrees, scans only on mismatch, and rebinds the same name after a
+reorder. Missing rig/name releases through the capture owner; `None` remains
+an explicit root anchor. An unavailable current pose leaves the body at its
+accepted pose. A stale sample cannot supply the replacement rig's point.
 
-Live rig retraction is supported. The existing
-`a_character_that_stops_authoring_a_body_rig_has_it_retracted` test replaces
-the prepared character and removes its rig and pose
-(`ambition_platformer2d_actor/src/character_projection/tests.rs:766–797`). It does not test
-the capture failure; it establishes that the definition can change in use.
+`BodyRigPose::resolved_for` names the solved rig by retained `Arc` identity.
+Changed rigs are solved again even if clip/frame names match; unchanged rigs
+keep their reuse. `BodyRig` requires the derived pose component, so a body
+recreated during restore gets a pose to fill. Capture remaps its live captor
+reference and restores its complete cloned binding. A second generation
+registry or per-tick name index would duplicate this boundary.
 
-Keep the semantic selector and bind its resolved slot to the prepared owner
-and generation that give it meaning. Reuse the prepared-facet generation
-receipt; do not create a second version registry. A generation or body-form
-change invalidates that binding before it can read a new pose. The relation
-owner chooses an explicit rebind to the same selector, a refusal, or release.
-
-Distinguish: optional point absent, required point unavailable, pose not yet
-resolved, body retired, and numeric map failure. `BodyLandmarks::in_world`
-already separates absence from map failure. Do not turn those outcomes into
-a successful root anchor. Resolve names at binding/rebinding, not by scanning
-rig names on every tick. Rollback restores the relation's body references
-and binding receipt with the selected generation; stale derived samples are
-discarded. The owning relation still ends itself when either endpoint
-occurrence retires.
+Preserve the distinctions among an optional root, a removed required name,
+an unavailable current pose, endpoint retirement and numeric map failure.
+Point evaluation produces a proposal; native pose admission still controls
+the write. The specific binder/mapper/resolver tests below prove their named
+seams; a full held-pair hosted replay is a separate composition witness under
+[REL3/ISL-3a](relationship-endpoints-and-transitions.md#rel3--prepare-a-transfer-cohort-and-native-relation-dispositions).
 
 ## Point motion is reusable; velocity policy is not implicit
 
@@ -200,8 +199,9 @@ body's own linear material map.
   each act once; a turned pair turns once. `player_pilots_mount_end_to_end`
   asks the same two maps.
 
-Open from A1: the capture's root fallback for an absent pose (A2), and a
-capture witness at unequal scales.
+A2 subsequently removed the absent-pose root fallback. The explicitly named
+capture witness at unequal scales remains a separate acceptance item; do not
+reopen the completed mapping because that witness is narrower.
 
 ### A2 — sampled named points and invalidation
 

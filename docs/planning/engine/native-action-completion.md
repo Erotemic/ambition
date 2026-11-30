@@ -1,147 +1,67 @@
 # Native action completion and cancellation
 
-**State:** PLANNED, 2026-11-22. Source reviewed at production commit
-`f412189796254f280e9f5018b685314b6994060c`, with planning overlays through
-`b4021ad9f482`. These are source-derived
-failures. No new runtime or timing result is claimed.
+**State:** AC1 and AC2 LANDED (receipts below); AC3 PLANNED. Capture review
+2026-11-29 at engine source `c903d99e8c2e3be689d4225fe466911cf995afa7`,
+with documentation through `a1798abb6afa`. This pass inspected source and
+existing test source, with small branch models. It ran no native gameplay,
+replay or performance witness.
 **Selection:** [ARCHITECTURE-COMPOSITION](../queue.md#architecture-composition--link-owned-facts-and-preserve-causal-boundaries).
 
 ## Decision
 
 The native owner reports the result of an admitted operation. Its adapter
-must retain the relation between that request and the result. A later query
-about an object's existence cannot recover that relation.
-
-Cancellation controls work already admitted. It needs its own request
-identity and result, but it must not need a spare slot in the pending-work
-pool that the target already occupies.
+retains the relation between the request and that result. A later existence
+query, an earlier contact, or a queued component insertion cannot establish
+that this operation succeeded.
 
 Use the existing construction receipt, action mailbox and addressed delivery
-pass. These two corrections do not need a general transaction service, new
-dispatcher or second identity allocator. Construction still provides the
-bounded guarantees in [immutable content and construction](immutable-content-and-transactional-construction.md).
+pass where their lifetimes apply. A same-execution capture decision can return
+a small native result without becoming durable pending work. The owner keeps
+its actual admission and publication cut; another owner must not infer it.
+These packets need no general transaction service or second identity allocator.
+Construction retains [its bounded guarantees](immutable-content-and-transactional-construction.md).
 
 ## Current evidence
 
-| Boundary | Current source | Lost fact or incorrect dependency |
+| Boundary | Current source and result | Remaining obligation |
 | --- | --- | --- |
-| Ride adapter to summon executor | [`lower_summon_rides`, `answer_ride_summons`](../../../crates/ambition_abilities/src/ride.rs) | The adapter predicts an ID from only its own requests, then treats any matching live entity as success |
-| Shared summon allocation and construction | [`apply_summon_effects`](../../../crates/ambition_platformer2d_actor/src/body/summon.rs) | All producers share the sequence; the executor discards the actual construction receipt |
-| Receipt to post-construction initialization | [`ConstructionReceipt::entity`](../../../crates/ambition_platformer2d_shared_tangle/src/construction/mod.rs) and the summon executor | Reservation and birth statuses scan live IDs even though the receipt already names each new entity |
-| Portable cancellation to native cancellation | [`cancel_actions`](../../../crates/ambition_platformer2d_runtime/src/action_replies.rs) | A new pending action is reserved before native cancellation can run |
-| Action admission | [`ActionMailbox::begin`, `reject`, `record`](../../../crates/ambition_platformer2d_shared_tangle/src/action_results.rs) | The 32-pending bound blocks cancellation; the same journal already supports terminal refusal without a pending slot |
-
-The existing fixtures prove isolated summon outcomes and native cancellation.
-They do not prove mixed summon allocation or cancellation through a saturated
-portable adapter. Preserve their receipts and add the missing cases.
+| Summon completion | [`apply_summon_effects`](../../../crates/ambition_platformer2d_actor/src/body/summon.rs) keeps the construction receipt and optional reply, initializes the exact body and publishes the result | Preserve AC1's actual receipt and its narrower recorded test coverage |
+| Cancellation | [`ActionMailbox`](../../../crates/ambition_platformer2d_shared_tangle/src/action_results.rs) separates work from control admission; [`cancel_actions`](../../../crates/ambition_platformer2d_runtime/src/action_replies.rs) uses the latter | Preserve native cancellation before target settlement; a full work pool must still allow control |
+| Hit-grab effect | [`lower_struck_seizes`](../../../crates/ambition_combat/src/extension/reaction.rs) clears launch, velocity, hitstun and recoil before queuing acquisition | A refused or losing capture must not erase a reaction |
+| Capture decision | [`acquire_captures`](../../../crates/ambition_combat/src/capture/systems.rs) performs full eligibility and deterministic matching after the adapter | Share an explicit capture policy and accepted result, rather than predicting them in the adapter |
+| Hit provenance | [`dispatch_landed_hit_effects`](../../../crates/ambition_combat/src/on_hit.rs) still uses the contact stream; `queue_strikes` exposes striker credit but no accepted-reaction occurrence | A contact cannot authorize replacing some other hit's accepted reaction |
+| Initial held pose | `finalize_new_capture_pose` can release after an invalid map or refused native pose | Define acquisition completion through the first admitted pose before it replaces a reaction |
 
 ## AC1 — Complete summons from the construction receipt
 
 ### Failure and customer
 
-A body can fire the
-[puppy-slug gun](../../../crates/ambition_abilities/src/thrown/puppy_slug_gun.rs)
-and ask for a ride through a status method in one tick. The gun queues its
-ordinary `SummonRequest` in `PlayerSimulation`. The ride request lowers
-later in Combat's `technique_execution`. Neither producer advances the
-summoner's counter; the common executor owns that advance.
-
-If the counter is `n`, the ride adapter predicts `n`. The executor assigns
-`n` to the slug and `n + 1` to the mount. On the next tick, the ride poll can
-report the slug as `ride_summoned`. This is a legal composition derived from
-the [installed schedule](../../../crates/ambition_platformer2d_runtime/src/extension_composition.rs),
-not a reproduced playtest failure.
-
-The poll also confuses construction with later lifetime: a mount can be built
-and then retire before the poll. Absence at that later cut does not mean the
-construction failed. The
-[ride contract](../../../crates/ambition_combat_port/src/ride.rs) already
-separates creation/reservation from boarding.
+**Historical defect, corrected.** A ride adapter predicted its summon ID
+without the executor's other same-body requests, then polled for a live ID.
+A puppy-slug summon could consume that ID first; later retirement could also
+make a completed construction look absent. A reserved root did not prove a
+usable limbed body was built. AC1 removed those inferences.
 
 ### Implementation
 
-1. Carry the admitted caller correlation through the native summon request.
-   Keep it optional for native callers that need no reply. The executor
-   remains the only owner of sequence reservation and allocation order.
-2. Retain the `ConstructionReceipt` returned by `ConstructionPlan::commit`.
-   After the existing command flush, use `receipt.entity(id)` for mount
-   reservation and birth statuses. Capture the new object's result subject
-   at this cut, while its exact occurrence is known.
-3. Publish terminal success after required initialization and counter
-   advance. Report that this request constructed and reserved its mount.
-   Boarding, lease expiry and later survival retain their existing owners.
-4. Publish the existing failure result on each correlated request affected
-   by a supported refusal. Cover missing summoner identity, preflight,
-   planning and counter revalidation. Preserve current whole-batch refusal;
-   do not quietly change it to partial success.
-5. Deliver through the existing mailbox at the next eligible `actor_think`
-   cut. Update the port card to state the real production and read cuts.
-   Remove the extra tick used only to infer the result.
-
-**Allocation is not body completion.** The receipt supplies an exact root
-entity; it does not prove that its recipe populated a usable body. In current
-source, [`spawn_runtime_minion_into`](../../../crates/ambition_platformer2d_actor_spawn/src/actor_spawn/mod.rs)
-can return early for a limbed host after the root has received its `SimId`.
-[`preflight_planned_bodies`](../../../crates/ambition_platformer2d_construction/src/lib.rs)
-checks registration and the body blueprint but misses that family refusal.
-Move this existing refusal into summon preflight, or carry the constructor's
-typed outcome. Refuse before root allocation and counter spending. Completion
-requires both the exact receipt and the supported constructor's completed
-body/initialization contract. Do not replace a false existence proof with a
-false receipt proof or add a general rollback engine for this bounded case.
-
-**Layer constraint:** `ambition_characters` deliberately has no dependency
-on `ambition_platformer2d_shared_tangle`. Do not put that crate's ECS-facing
-`ActionReply` in `SummonRequest` and restore the edge. Factor a small pure
-reply address from the existing SDK `ObjectRef` and `ActionTicket`, or place
-the native envelope at the existing integration boundary. Keep ECS lookup
-and publication with the action owner. This does not require a new crate.
-
-`ObjectRef` identifies an occurrence; its allocation room is not its current
-rollback authority after travel. AC1 covers the current same-tick native
-executor. Preserve its source/summoner ownership checks. It does not solve
-the [deferred cross-island publisher problem](addressed-behavior-inbox.md#committed-world-boundary-between-islands).
-
-A missing observer cannot invent cancellation. Ride cancellation stays
-unsupported. If the observer retires, ordinary mailbox retirement decides
-delivery; the completed construction is still a completed construction.
-Capture the result subject before later target retirement. Never resolve an
-old result against a replacement at the same authored name.
-
-The command flush is not a call to authored reply code. Replies remain
-scheduled deliveries. Native construction messages already clear on rewind,
-and the source reissues them; the action journal already rewinds. Retain those
-boundaries instead of adding a durable pending-summon result table.
+The executor owns allocation and retains the exact `ConstructionReceipt`.
+Its optional pure SDK reply address avoids a characters → shared_tangle
+edge. It initializes the receipt's body, advances the counter and reports
+success; supported whole-batch refusals report failure. Limbed runtime
+minions are refused in preflight before allocation. Boarding and later
+survival remain separate native operations.
 
 ### Removal and proof
 
-Delete `RideSummon`, `RideSummons`, their codec and rollback registration,
-the adapter's `taken` map and counter prediction, `answer_ride_summons`, and
-its scheduled pass. Delete the executor's post-commit identity scans for
-reservation and birth statuses. Do not replace those scans with a new
-global index when the exact receipt is already available.
-
-Extend [the real summon fixture](../../../game/ambition_app/tests/scripted_summon_outcomes.rs)
-with a mixed same-body summon batch. The reply must name the mount, not the
-earlier creation. Include an unsupported limbed summon refused before birth,
-a refused batch, and retirement after commit but before reply delivery.
-Use the existing action retry and populated replay
-fixtures to prove one construction and one terminal result per request.
-Keep unsupported cancellation as a control.
-
-The source establishes removed work: one next-tick pass, per-request live-ID
-searches, and extra rollback state. Count visited entities and snapshot bytes
-before claiming a runtime saving. The receipt need not be retained after this
-commit; completion does not add a permanent object registry. Existing action
-recipient lookup still has its current cost; AC1 removes summon inference
-scans, not every lookup in the action system.
+Keep the deleted prediction/poll machinery deleted. The native
+[scripted summon fixture](../../../game/ambition_app/tests/scripted_summon_outcomes.rs)
+is the existing customer. The receipt below records what was and was not
+executed; this review did not rerun it or upgrade its coverage.
 
 ### AC1 first slice done (2026-11-22)
 
-`apply_summon_effects` keeps the `ConstructionReceipt` that
-`ConstructionPlan::commit` returns, and reads the mount reservation and the
-birth statuses from `receipt.entity(id)`. The two post-commit scans of every
-live `SimId` are gone.
+`apply_summon_effects` reads mount reservation and birth status targets from
+`receipt.entity(id)`. Its two post-commit live-identity scans are gone.
 
 ### AC1 done (2026-11-23)
 
@@ -186,72 +106,23 @@ not measured on HEAD.
 
 ### Failure and customer
 
-`CancelAction` has a mandatory reply. Its adapter calls ordinary action
-admission before `cancel_action`. At 32 pending actions, admission refuses
-with `too_many_pending_actions`, so native cancellation never gets a chance
-to release the target's slot.
-
-A concrete supported case is 32 queued object calls from an active caller
-to a paused receiver. Use two live rooms in one local/GGRS session authority,
-with simulation islands disabled. The
-[call owner](../../../crates/ambition_platformer2d_runtime/src/object_behaviors.rs)
-admits same-authority calls and gives the receiver 32 slots per binding.
-The [inbox](../../../crates/ambition_platformer2d_runtime/src/behavior_inbox.rs)
-pauses both delivery and active-time expiry with the receiver's room. The
-caller stays active and can request cancellation, but its own full mailbox
-refuses every attempt. Native `cancel_call` could stop the queued method.
-
-This is independent of foreign queue pressure in CW2 and of the inbox's
-per-tick delivery budget. Raising any of those limits does not fix it.
+**Historical defect, corrected.** Portable cancellation once reserved an
+ordinary pending-work slot before asking the native cancellation owner.
+At the 32-slot limit it could not control work already occupying the pool.
 
 ### Implementation
 
-Factor action identity admission from pending-work admission in the existing
-mailbox. Add one synchronous cancellation operation which:
-
-1. checks the request's producer, scope, signature, selector and high watermark;
-2. returns an existing retained decision for an identical retry;
-3. claims the new cancellation occurrence without adding a pending-work row;
-4. asks the existing native cancellation owner to suppress the target;
-5. records terminal `Applied` or `Rejected` for the cancellation in the
-   existing bounded journal.
-
-Keep the target pending until its owner accepts cancellation. On success,
-the target publishes `Canceled` through its own ticket and frees its slot.
-On refusal, the target stays unchanged. Do not free the slot first or mark
-work canceled before the native owner can suppress its later mutation.
-
-`ActionMailbox::reject` already allocates an occurrence and writes a terminal
-row without a pending slot. Share its identity and journal machinery; do not
-create a cancellation queue, reserve a hidden extra slot, or temporarily
-increase capacity. Pending capacity bounds outstanding native work, not the
-ability to control that work.
-
-Preserve the existing callback contract. A cancellation still has its own
-result and later-cut callback. A quarantined identical retry can retry
-delivery, but cannot run the native cancellation again. Preserve payload
-reuse checks, stale request watermarks, module ownership and exact target
-occurrence. A retained terminal target refuses as already terminal; an
-expired or unknown target refuses as unknown. Neither can create target work.
-
-Keep the existing 64-row journal and its overflow policy, including dropped
-unacknowledged rows. This packet does not promise unbounded receipt retention.
-If the current adapter exposes a submitted progress row, retain that journal
-meaning without retaining a pending operation. Cancellation itself finishes
-synchronously inside one native step.
+Control and work requests share occurrence, retry, payload-reuse and journal
+checks. Only work consumes a pending slot. The native owner first accepts
+cancellation; then the target publishes `Canceled` and frees its slot while
+the cancellation records its own terminal result. Refusal leaves target work
+unchanged. Retain the existing 64-row journal and later-cut callback delivery.
 
 ### Removal and proof
 
-Remove `CancelActionPort`'s dependence on ordinary pending-action admission.
-Keep the current cancellation policies and addressed callback dispatcher.
-
-Extend [the object-call cancellation fixture](../../../game/ambition_app/tests/scripted_object_behaviors.rs)
-through the portable adapter: fill the caller with 32 admitted calls to the
-paused same-authority receiver, then cancel one. The target becomes Canceled,
-the cancellation becomes Applied, and the other 31 calls remain pending.
-Resuming the receiver must not invoke the canceled method. Retry the same
-request and then a reused request with another payload. Use the existing
-journal/replay tests for bounded history, rollback and authorization refusal.
+Keep cancellation off ordinary pending-work admission. Preserve unsupported
+cancellation, already-terminal/unknown target, ownership and retained-retry
+refusals. The receipt below states the actual full-mailbox and replay proof.
 
 ### AC2 done (2026-11-22)
 
@@ -270,14 +141,106 @@ originals) before it cancels, under GGRS sync-test replay. The paused
 same-authority receiver case with object calls is not added: the fixture's
 full mailbox exercises the same admission path.
 
+## AC3 — replace a hit reaction only with an admitted capture
+
+### Failure and customer
+
+This refines the existing
+[hit-reaction follow-up](combat-reception-and-injury.md#reaction-data-refinement-done-2026-11-23).
+The shipped [Goblin move](../../../game/ambition_content/assets/data/movesets/goblin.ron)
+uses `headlong_charge` with an on-hit grab; the
+[hit-grab module](../../../game/ambition_demo_smash_modules/src/hit_grab.rs)
+submits `SeizeStruck` for the struck body. The hit resolver can contact several
+victims in one use. There is no one-victim limit on that strike.
+
+`lower_struck_seizes` checks standing and committed holds, then calls
+`take_launch`, pins velocity and zeros hitstun/recoil for every proposal.
+Only later does `acquire_captures` check full participant, control, liveness,
+room, hostility and knocked-state eligibility and reserve both endpoints.
+Two grounded victims can therefore both lose their reactions while only one
+becomes the captor's captive. A struck or otherwise ineligible captor can
+leave every proposal refused after those writes. These are source/model
+counterexamples, not a recorded Goblin match.
+
+The upstream distinction also matters. `LandedBodyHit` is a contact fact
+emitted beside the hit request, before receiver acceptance. The home-body
+receiver chooses the first pending hit and marks later rows ignored. A
+contact-driven seize can therefore try to replace another hit's reaction.
+`OnHitEffectMessage` and `SeizeStruck` do not retain the accepted-reaction
+context needed to distinguish them. A striker credit identifies a body; it
+is not this hit's permission to clear a reaction.
+
+### Native admission and completion
+
+1. Lower the intent without changing the victim. Carry its exact selected
+   target and the native context needed to identify the reaction it may
+   replace. Reuse existing hit/request occurrence and invocation identity;
+   do not ask authored code to manufacture a trusted native receipt.
+2. Resolve the capture policy read-only at the native admission cut. Ordinary
+   grabs still obey **hit beats grab**, including at the captor. A hit-grab
+   may supersede only the accepted reaction associated with its own allowed
+   hit, while preserving all other participant, room, control, hostility and
+   structural checks. Moving the clear into `begin_capture` alone fails:
+   ordinary `knocked` admission would first reject that same victim. A broad
+   victim exemption is also wrong because it can erase an unrelated hit.
+3. Reserve both endpoints under existing `CaptureOccupancy` and stable
+   priority. Retain the winning pair and prepare its initial native pose.
+   Complete the grant and its reaction replacement at the cut where that
+   pose can be admitted. If readiness or pose admission fails, leave the
+   reaction and budgets unchanged; never publish a replacement on the
+   promise that a later pin will succeed. Keep ordinary post-acquisition
+   anchor loss, interruption and pose refusal as release of a real hold;
+   those later events do not resurrect the old hit.
+4. Return an accepted/refused native result to the interested caller. Reuse
+   the existing result delivery if an authored consumer needs a reply; do
+   not add a durable capture ledger or next-tick existence poll just to
+   authorize a same-cut native mutation. Acquisition, initial placement and
+   eventual release are separate results, not one timeless success flag.
+
+**Preserve receiver timing.** Actor reception and home-body pending-hit
+reception occur at different cuts. The latter can drain on the next
+`PlayerSimulation`. A phase-local table cannot invent acceptance before
+that receiver runs. Carry the intent with the relevant native pending row,
+or correlate it with the receiver's actual outcome and state the resulting
+completion cut. Keep pending context inside existing replay-owned state when
+it crosses an execution. Revalidate endpoints at completion. Do not move all
+hit reception to a new global phase for this packet. A body outside the
+current hit-grab participant policy stays refused, with its prior and pending
+reactions intact; this packet does not silently widen that policy.
+
+Coordinate with [CR1](combat-reception-and-injury.md): use the actual accepted
+hit/reaction context at that owner. Do not globally redirect pogo or other
+contact-triggered effects to a different policy. The exact context can be a
+small native envelope or an invocation-bound lookup; it must not be a copy
+of body timers whose later restoration could overwrite another accepted hit.
+
+### Removal and proof
+
+Remove speculative reaction writes and duplicated partial eligibility from
+`lower_struck_seizes`. Keep the existing single-victim
+[hit-grab fixture](../../../game/ambition_app/tests/smash_hit_properties.rs) as a
+control. Add a real move with two grounded victims: deterministic matching
+holds one; the other retains its earned launch, hitstun and recoil. Add an
+ineligible/struck captor, an occupied endpoint, a receiver-ignored contact,
+and initial-pose refusal. Assert no refused proposal causes capture-only
+recovery refill or move cancellation. The hit retains its own accepted
+consequences. A successful hit-grab replaces exactly its selected reaction
+and uses ordinary gravity, constraint and release owners.
+
+Prove ordinary hit-versus-grab and mutual-parry controls, the relevant
+receiver's actual completion timing, and replay of the accepted/refused
+case. Read native relation, pending reaction, control claims and next motion.
+A helper-only matching test cannot establish this composition. Retain the
+[REL5/REL6](relationship-endpoints-and-transitions.md#capture-admission-motion-and-release-review)
+terminal-operation and motion-policy obligations instead of folding them
+into an unbounded capture rewrite.
+
 ## Delivery order and limits
 
-AC1 and AC2 can ship independently. Both retain existing owners and delete a
-specific false inference or admission dependency. They need no changes to
-portal geometry, world-post confirmation, general object delivery or the
-cutscene occurrence work in SS7/SS8.
-
-Update the SDK explanations and the script-first census when each packet is
-implemented. The earlier isolated-case receipts remain valid evidence; they
-do not prove the composition cases above. This plan does not reopen the
-whole script-first program.
+AC1 and AC2 are completed receipts. AC3 is the selected bounded follow-up
+when this owner is taken from the queue. It can share native end/admission
+facts with REL5/REL6, while each packet retains its own acceptance.
+Update the port card and script-facing timing with the implemented result.
+Keep prepared dispatch, message run conditions and ordinary unheld-body
+paths. No runtime saving is measured here; the intended reduction is removal
+of adapter prediction and speculative state repair.

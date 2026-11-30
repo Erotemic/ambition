@@ -53,6 +53,31 @@ publication receipts stay done. They do not exercise these specific readers
 or the lift's second retirement. Preserve pending live work, foreign history
 and selective row restoration while completing these handoffs.
 
+## Possession maintenance must obey the selected replay owner
+
+The [mount/control review](control-authority-and-ai-policy.md#keep-foreign-possession-intact-during-room-replay)
+at `c903d99e8c2e` identifies a component-write gap after the earlier resource
+classification work. When B's possession already exists in A's saved clock,
+replay hides B's endpoints. Global possession loss cleanup reads them as
+removed, drops the real target's claim through commands and clears its
+record. The host restores B's live resource row afterward; it does not
+restore that component. The driver can survive while possession-dependent
+pickup eligibility is lost.
+
+Classify the native possession transition before any record or endpoint
+write. Reuse `RoomReplay` and keep local acquisition, release and actual
+target-loss cleanup active. Hidden foreign membership is not endpoint death.
+The native proof requires B's established possession, an actual late-input
+replay of A, immediate foreign-state inspection and collection on the next
+live tick. Keep selected-room loss/release controls and full-session rollback.
+
+The writer census, foreign-row preservation and earlier room-replay receipts
+remain implemented. A resource-only classification did not prove that each
+entity-addressed consequence of its owner was scoped. Fix that native
+boundary; do not add more foreign snapshots or forbid possession during
+independent-room replay. Source and branch evidence support this finding;
+the composed hosted witness has not run in this review.
+
 ## Guest prediction has a distinct continuation contract
 
 The source review at `34b4ab0b7f4f` adds
@@ -1651,7 +1676,11 @@ host's intents, read on live ticks. A traversal only sets a link's idle timer
 back to full (`GateNetworkState::used`). `PossessionState` is each seat's (the
 body it drives and the hold that takes another), so the host saves it with the
 clock and, after a replay, keeps the live records of the seats outside the
-room, as it does their gestures. The Hall of Bosses' switches set the life the
+room, as it does their gestures. The later
+[possession review](#possession-maintenance-must-obey-the-selected-replay-owner)
+finds that this preserves resource rows but not foreign claim writes made
+by false endpoint-loss cleanup. Keep this dated census result within that
+limit. The Hall of Bosses' switches set the life the
 press publishes rather than toggling it, so a repeated press sets the same
 state; a press a replay takes back keeps its effect, a recorded limit of those
 practice switches. Census: **0 unclassified**, and the ceiling is 0: a new

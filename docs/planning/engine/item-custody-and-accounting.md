@@ -11,8 +11,11 @@ persistent occurrence behavior across residency and restore are built and
 guarded. The atomic durable-horizon write is done (2026-11-21). This page owns A7
 (separate item custody and accounting from lifecycle orchestration) in the
 [frontier](actor-monolith-work-frontier.md).
-The follow-up at `f41218979625` selects sufficient item recipes, native
-continuity, and one exchange rule for shops and procedural callers below.
+Source rechecked at `c903d99e8c2e`, 2026-11-29, against planning base
+`402c48b0`. IR1–IR4, the A7 exchange rule and CW2's pressure/retirement
+corrections are implemented. The held-exit and scoped succession work remains
+open. This review read source and existing fixtures; it ran no native
+simulation, replay or performance test.
 
 ## Scope
 
@@ -89,17 +92,19 @@ particular physical manifestation being indestructible.
   keys detonation to a seat (`PlacedMine { owner_seat }`) while the object is
   an ordinary `GroundItem`. An opponent can hold it while it remains the
   placer's to set off.
-- **The shared bag across rooms that rewind alone (CW2, 2026-11-21).** A
+- **The shared bag across rooms that rewind alone (CW2).** A
   cell grant or cell use on the implemented ordinary path is a proposal
   (`ambition_platformer2d_items::committed_bag`). The bag decides it once
   its tick is confirmed, and spends an allocated cell in the body's room at
   that tick. See [causal-world-commit](causal-world-commit.md#cw2--one-native-shared-item-operation-uses-the-committed-road).
-  **Completion remains open at `3ed50e318392`:** queue refusal still falls
-  through to eager grant, spend or refund. The
-  [CW2 follow-up](causal-world-commit.md#cw2-follow-up--preserve-authority-under-pressure)
-  makes authority classification precede admission and gives each allocation
-  an identified, bounded settlement obligation. Do not extend the anonymous
-  return or eager-on-refusal pattern to merchant and reward operations.
+  The [pressure correction](causal-world-commit.md#cw2-follow-up--preserve-authority-under-pressure)
+  is implemented by `aa041dd7`: typed admission selects the authority before
+  submission, per-room credits bound proposals, and an allocation reserves
+  its settlement row before debit. `0cd04db9` retains that obligation when
+  the source or recipient room retires. Refusal does not fall through to an
+  eager grant, spend or refund. These are the cell/narrative-grant receipts;
+  they do not put every merchant or world-facing exchange on the committed
+  road. Keep those wider authority questions at the causal-world owner.
 - **Possession moves the driver, not the goods.** `OwnedItems` is session
   scope and the hand is body scope, so possession transfers nothing.
 
@@ -151,12 +156,12 @@ provenance-keyed reader cannot see them. That is stated at the site as
 session-only (2026-11-21): they end with the match's session, and no
 checkpoint saves a match. Items are off in Smash by Jon's call.
 
-The original census did not establish that a retained mint description is
-sufficient. The [IR1 review](item-recipes-and-live-continuity.md#ir1--retain-the-recipe-chosen-at-mint)
-finds that a description loses the creator's canonical extent, and both
-restore roads substitute 36 × 36. Regrown coconuts and ordinary weapon drops
-provide different original sizes. Retain the recipe at its existing creator;
-do not centralize all creators merely to fix reconstruction.
+The original census did not establish recipe sufficiency. [IR1 is now
+complete](item-recipes-and-live-continuity.md#ir1-done-2026-11-24): a retained
+mint description carries the creator's canonical extent, and the regrown
+coconut witness crosses both room and held-item reconstruction. A rebuild
+deliberately rests; flight and hanging state remain separate policy. Preserve
+the recipe at its existing creator rather than centralizing unrelated mints.
 
 ## Invariants
 
@@ -232,12 +237,12 @@ Gaps the matrix shows:
 | Item | Work | Acceptance |
 | --- | --- | --- |
 | Atomic durable horizon | **Done 2026-11-21.** `set_minted_items` is gone. `set_durable_horizon(occurrences, custody, minted)` writes all three and keeps a minted row only when its occurrence is among the rows. The item domain still owns what a minted row means (`MintedItemRows`, a system parameter in `minted_horizon.rs`); the session's `persist_occurrence_horizon_to_save` asks it for the rows and writes them in the same call, behind the same change key. Witness: `no_minted_row_names_an_occurrence_the_save_does_not_hold` (persistence) | One write; the guard becomes a property of the writer, not only a fixture test |
-| Sufficient mint recipe | **IR1 extent slice done 2026-11-22:** the selected extent is retained and both reconstruction roads consume it; keep the [receipt](item-recipes-and-live-continuity.md#ir1-first-slice-done-2026-11-22). Native end-to-end reconstruction and other retained fields remain open | A non-default-size occurrence preserves identity and canonical geometry through both restore roads |
+| Sufficient mint recipe | **Done IR1 (2026-11-24):** the selected extent is retained and both reconstruction roads consume it; the [end-to-end receipt](item-recipes-and-live-continuity.md#ir1-done-2026-11-24) covers room retirement and banked-hand reconstruction | A non-default-size occurrence preserves identity and canonical geometry; rebuilding at rest is deliberate |
 | Native recipe and continuity authority | **Done IR2/IR3 (2026-11-24):** typed recipes read while entities are dormant; live pose kept in the body; captured at checkpoint commit, operation admission and room retirement ([IR3 done](item-recipes-and-live-continuity.md#ir3-done-2026-11-24)) | One moving item does not decode dormant recipes or rebuild their save rows each tick; checkpoint, exit and rewind retain their selected cuts |
 | Held exit context | **Planned REL4 with IR2/IR3:** retain the placement used if a holder disappears, including its chart; rebuild it and explicitly admit its transfer policy | A missing held mint does not later release at zero; crossing does not reinterpret source coordinates in the destination |
 | Scoped custodian handoff | **Planned REL4 with A10:** retain the old live occurrence and use accepted reconstruction/succession to resolve its replacement | One publication cannot strip a same-ID, same-spec holder in another live room; legitimate replacement still works |
 | Durable output selection | **Done IR4 (2026-11-24):** preserve prompt semantic writes and coalesce pose-only writes with a finite persistence interval | Continuous movement does not trigger full-file output each frame; confirmation, save ownership and checkpoint policy stay intact |
-| Shop/native exchange | **Planned below:** one pure check and apply rule over the selected bag and wallet | Subject-bound offer checks and accepted operations share eligibility; exact payout and refusal leave no partial changes |
+| Shop/native exchange | **Done A7 exchange (`cd82a041`, 2026-11-24):** one pure calculation serves offer checks and accepted exchanges over the selected bag and wallet | Subject-bound preview and acceptance share eligibility; exact payout and refusal leave no partial changes |
 | `durably_held` width | **Decided 2026-11-21: it stays the component.** It matches `ItemCustody`, so it holds items lying on the ground too. An `InCustody` row for such an item only reaches the file while the ledger says `InCustody`, and the item domain can rebuild both variants, so the width costs nothing a load cannot answer. Narrowing it to `Held` drops rows, the direction that loses an item | Decided explicitly; dropping a save row is the dangerous direction |
 | Lifetime matrix | **Done 2026-10-22**, above | Each row names its owner and phase |
 | Orphaned holder | **Done 2026-11-17**: the item comes back where it was taken (`return_released_items`); a carrying body's death mints no weapon copy (`FeatureHitWriters::carries_an_object`). Witness: `an_item_whose_holder_is_gone_comes_back_where_it_was_taken` | An item outlives its holder in exactly one stated way |
@@ -267,17 +272,12 @@ publication's effects. Spec equality is not evidence of occurrence identity.
 
 ### A7 exchange — one rule for an offer and its accepted exchange
 
-**Landed 2026-11-24 (receipt at the end of this section); planned at source
-review `f41218979625`, 2026-11-21.**
-`ambition_items::transaction::InventoryExchange` already owns atomic stored
-quantity and wallet exchange. `shop::{buy,sell}` implement separate laws,
-while merchant options ask still other questions. The current paths disagree:
-
-| Customer | Current result | Shared domain rule needed |
-| --- | --- | --- |
-| Buy a Health Cell with enough money but a full stack | `can_afford(8)` opens the option; purchase refuses | Check the complete offered exchange, including capacity |
-| Sell a Gun-Sword that is held but absent from the bag | `inventory.holds` can open the option; sale cannot remove a stored quantity | Check the quantity source that the sale actually consumes |
-| Sell a cell for 4 with a wallet at `i32::MAX - 2` | Shop removes the cell, credits only 2 and reports `Sold` | Exact payout or refusal before either owner changes |
+**Done by `cd82a041`, 2026-11-24; source rechecked 2026-11-29.**
+`ambition_items::transaction::InventoryExchange` owns the calculation used
+by native and procedural exchanges, shop acceptance and the merchant offer.
+The migration removed three disagreements: a full stack could pass the
+offer, a held-only item could appear sellable, and an overflowing sale could
+remove the item for a partial payout. The receipt below records the guards.
 
 `inventory.holds` is a valid general possession question. It includes
 physical hands and can see another driven body's held item. Do not change
@@ -286,19 +286,11 @@ explicit custody exchange; that is not what today's bag sale does.
 
 #### Shared calculation, separate acceptance cuts
 
-Lower buy and sell into the existing `InventoryExchange` terms. Keep a thin
-shop terms constructor and the current narrative request transport. Catalog
-spelling resolves at its current adapter: `item_by_dialog_id` for dialogue,
-`item_by_id` for portable calls. Capacity and exact payout stay in the pure
-item owner.
-
-Expose the item-and-price check through a typed shop binding over that
-owner, or deliberately extend the existing prepared-call adapter. The current
-generic Yarn `condition(id, arg)` accepts one domain argument and cannot
-carry both terms. Do not encode them into a query string or add an offer
-registry to work around that adapter limit.
-
-Extract one private calculation behind two public operations:
+Buy and sell lower into `InventoryExchange` terms through
+`ShopTransactionRequested::exchange`. Catalog spelling resolves at its
+adapter: `item_by_dialog_id` for dialogue, `item_by_id` for portable calls.
+Typed `can_buy` and `can_sell` bindings carry the item and price without a
+query-string encoding or offer registry. One private calculation serves:
 
 - `check(catalog, bag, wallet)` reads current state and returns the existing
   `ExchangeRefusal` or success. It publishes no change.
@@ -306,9 +298,9 @@ Extract one private calculation behind two public operations:
   borrowed inputs, then immediately installs the result and returns
   `ExchangeApplied`.
 
-The calculation can retain today's small fixed-bag copy. The preview does
+The calculation retains the small fixed-bag copy. The preview does
 not return a later commit token or reserve currency. Acceptance always
-evaluates current state again. Bind the payer through
+evaluates current state again. The payer is bound through
 [O6a](authored-gameplay-logic-and-orchestration.md#o6a--bind-the-merchants-question-and-action-to-the-same-subject);
 a correct exchange against the wrong wallet still gives the wrong offer.
 
@@ -325,8 +317,7 @@ has a merchant-stock leg; this packet adds no stock system.
 
 #### State the policy changes
 
-This migration is not behavior-equivalent in every old corner case. The
-proposed policy follows the existing exchange law:
+The completed migration follows the exchange law in these cases:
 
 | Case | Selected policy |
 | --- | --- |
@@ -336,10 +327,10 @@ proposed policy follows the existing exchange law:
 | Reserved/placeholder catalog slot | Refuse through the existing `is_real` rule |
 | Multiple reasons to refuse | Use the exchange owner's deterministic refusal order; do not keep a second shop order |
 
-Both Yarn buy/sell commands already reject negative authored prices. The
-native signed-price path needs the same explicit conversion before unsigned
-exchange terms. Keep whole-coin wallet semantics, including supported debt;
-this is not an actor resource meter.
+Both Yarn commands reject negative authored prices. The native signed-price
+path also refuses them before producing unsigned exchange terms. Keep
+whole-coin wallet semantics, including supported debt; this is not an actor
+resource meter.
 
 #### Keep history ownership with the caller
 
@@ -350,23 +341,16 @@ scope requirements. Share the pure exchange and actual change receipt, not
 the complete world-facing wrapper. Each adapter keeps its provenance,
 retention, application timing and row grouping.
 
-The shared bag still has the [CW2](causal-world-commit.md) migration. This
-packet neither completes causal isolation nor adds another eager write path
-on admission refusal. A future committed merchant operation uses the same
-pure rule inside its selected authority boundary.
+The [CW2 cell road](causal-world-commit.md) has its own confirmed authority
+and completed pressure handling. A7's pure rule does not, by itself, make
+merchant or procedural exchanges causally isolated across independent room
+histories. A future committed merchant operation uses this same rule inside
+its selected authority boundary.
 
-**Remove:** independent shop buy/sell arithmetic, the duplicate `ShopTx`
-outcome after callers use `Result<ExchangeApplied, ExchangeRefusal>`, and
-narrative before/after reconstruction of changes the receipt already names.
-Replace merchant wallet-only and possession-only offer guards with the
-subject-bound exchange check. Keep the general questions for other callers.
-
-**Acceptance:** reuse the two-seat merchant witness from O6. Add the concrete
-full-stack, held-only item and exact-payout refusal cases to the existing
-exchange/merchant fixtures. Change state between preview and consume and
-check that acceptance re-evaluates it. Verify that both history adapters keep
-their current retention and that no failed exchange changes either owner.
-No new global offer registry, cache or economy framework is needed.
+Preserve refusal before either owner changes, current-state re-evaluation
+at acceptance and each adapter's history retention. The shared arithmetic
+does not require one world-facing wrapper, offer registry or economy
+framework.
 
 #### A7 exchange landed (2026-11-24)
 
@@ -464,6 +448,43 @@ reference does not force a body to stay resident. A candidate reconstruction
 attempt is not a new persistent identity. FI5/FI9 in
 [acceptance](fast-iteration-acceptance.md) exercise refused and accepted
 transfer and replay between submission and acknowledgement.
+
+### Native object consumption and exchange
+
+**Implemented; source rechecked 2026-11-29.**
+[`ambition_breakables::consumption`](../../../crates/ambition_breakables/src/consumption.rs)
+already joins one admitted object transition to the native inventory rule.
+`consume_contact` admits current movement output in the caller's room and
+session. `consume_self` admits the behavior's own destructible and an exact
+local body. Both reach the same `commit` operation.
+
+The owner prepares the object transition and checks its history and effect
+services before applying the exchange. The inventory owner computes a full
+result before writing the bag or wallet. A successful exchange is followed
+by the already checked object change and, for a persistent authored object,
+the spent-occurrence row. A refused exchange leaves the object available.
+The runtime adapter publishes its terminal result after this operation;
+the existing action owner handles correlated request retries.
+
+Keep this composition. Item amounts and wallet policy belong to
+`InventoryExchange`; object eligibility and spent state belong to the
+breakable owner; each adapter retains its history and reply rules. Sharing
+the pure rule does not require a central service with every room, custody,
+session and interaction dependency.
+
+The existing [loaded contact fixtures](../../../game/ambition_app/tests/scripted_contact_consumption.rs)
+cover insufficient funds, competing claimants, a repeated correlated
+request, one committed reward, collision withdrawal, replay and saved spent
+state. A second customer purchases from an autonomous body's head contact.
+The authored-price edit fixture reloads the script, then admits the cheaper
+exchange without rebuilding the host. The [inventory fixtures](../../../game/ambition_app/tests/scripted_inventory_exchanges.rs)
+also cover native/scripted exchange, refusal and the real checkpoint restore.
+These fixtures were read, not rerun, in this review.
+
+Those receipts do not close held-exit context, every independently rewound
+merchant operation, or the [dormant world-event clock](open-world-runtime-and-residency.md).
+Review each remaining boundary at its owner before adding another transaction
+layer around this completed path.
 
 ## Forbidden regressions
 

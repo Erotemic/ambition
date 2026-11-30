@@ -46,6 +46,35 @@ aftermath and a room-owned capability term. It adds four bounded source/model
 findings and reconciles typed reactions, interruption, effect intervals and
 retained-target sweep progress. Native acceptance remains required.
 
+The [world-object lifecycle and consumption review](open-world-runtime-and-residency.md#world-object-lifecycle-and-consumption-review)
+at the same source follows breakable transitions, item/wallet settlement and
+room reconstruction. It credits the completed breakable extraction, atomic
+exchange, loaded consumption, IR1–IR4 and CW2 pressure work. Two source/model
+findings remain at the live-to-dormant return timer and the rebuilt creator's
+mint sequence. Neither requires another transaction bus or per-tick dormant
+population pass. Native lifecycle and replay acceptance remain open.
+
+The [capture admission, motion and release review](relationship-endpoints-and-transitions.md#capture-admission-motion-and-release-review)
+at the same source refines the known hit-grab reaction replacement gap and
+adds terminal-operation and held-step findings. Two throw requests can consume the same
+relation before removal applies; a grant followed by release cannot
+find its new endpoint; and a held body can spend a buffered maneuver despite
+blank control. AC3 and REL5/REL6 retain existing capture, body-step and native
+result owners. REL1/REL2, A1/A2, native REL3, summon/cancel completion and
+ISL-3a history scoping remain credited. The remaining hosted split-capture
+witness is narrower than those completed roads. No native run was made.
+
+The [mount and possession authority review](control-authority-and-ai-policy.md#mount-and-possession-authority-review)
+at the same source finds two additional transition gaps. Competing revivals
+can grant a Ride pose hold to a rider that loses the saddle. Local room replay
+can mistake hidden foreign possession endpoints for removed bodies and clear
+a live target's claim. REL7 and scoped possession maintenance stay at the
+existing native owners. The review also makes REL2's known licence limit
+concrete at prepared character publication. Mounted weak/strong launch,
+one-step release, two-seat handoff and retained-source possession receipts
+remain completed. Evidence is source, fixture source and branch models;
+no native replay or performance run was made.
+
 Use this page to choose a useful review question and find its existing owner.
 The [queue](../queue.md) is the sole execution order. [Tracks](../tracks.md)
 retains unselected implementation work. A row here does not select a product,
@@ -72,6 +101,13 @@ new consumers.
 | Asset and presentation preparation | Characters retain requested/resolved tiers and re-demand worn forms; parallax retirement covers every live room and neighbors. PVS-1 retains clip/track facts and bindings, and direct equality includes full RGBA. A6, A7 and PVS-2 below complete specific replacement/result handoffs. |
 | Combat outcomes | CR1 owns connect/block publication and preserves strike origin; typed `HitStatus` reaches both receivers. ACT1 carries the interrupted move occurrence as gameplay data. Remaining finalization must report this hit's actual result. |
 | Effects and projectile motion | Effects6a's body-contact occurrence/withdrawal, 6b's quasar and numeric 6c are implemented. Projectile contact consumes admitted retained target motion; neither that receipt nor the existing return lifetime completes every history or landing case. |
+| World-object transitions | [A5](actor-monolith-work-frontier.md#a5-give-destructible-world-objects-their-full-transition-authority) already has a breakable owner for construction, hit/stand/script transitions, return state, volumes and rollback. Stand collapse accepts autonomous bodies. |
+| Consumption and accounting | [A7](item-custody-and-accounting.md#a7-exchange--one-rule-for-an-offer-and-its-accepted-exchange) uses one exchange calculation for shop preview and acceptance. The native object-consumption road couples its checked object transition with inventory/wallet settlement; loaded retry, competing-claim and replay receipts retain their stated scope. |
+| Item continuity and cost | [IR1–IR4](item-recipes-and-live-continuity.md) retain sufficient native recipes, shared allocations/checksums, live pose authority and selected output capture. Ordinary moving ticks no longer rebuild dormant recipes. The new sequence case does not reopen that migration. |
+| Capture structure and anchors | REL1 shares endpoint occupancy and stable priority; `CapturedBy` keeps one direction and remaps its captor. A1/A2 use native material maps, semantic name binding and current-rig pose provenance. |
+| Relation transfer and completion | REL2 accepts active rides/endings; native REL3 moves actual companions and ends split captures after final refusal checks. ISL-3a scopes host history cuts. AC1 uses exact construction receipts and AC2 admits cancellation without a pending-work slot. |
+| Mounted result lifetime | The kernel absorbs weak saddle hits and retains tumbling launch travel. The shark policy requests native release; the first free step has a mounted/unmounted velocity-equivalence fixture. Independent pose claims remain intact. |
+| Control and rider policy | The shipped pilot road copies accepted rider travel while the mount keeps its own brain. A4 has two-seat, target-removal and rollback handoff receipts. The separate rider-side `MountedBrainCache` still has no production constructor. |
 
 Moving-portal, occupied-material, support, scale and crush receipts remain
 with their owners. A completed pairwise crush pilot does not certify arbitrary
@@ -336,6 +372,89 @@ belong with their native producer; each reader should not reconstruct them
 from later mutable state. Preserve direct ordinary paths and current local
 queries. No new effect store or general result bus is required.
 
+### Transfer the state needed after room reconstruction
+
+[OW5's return-time handoff](open-world-runtime-and-residency.md#transfer-live-return-time-at-room-retirement)
+must carry the live local remainder into the dormant session-clock deadline.
+The first absence currently fixes the deadline while the live timer can
+follow a slower or held room. Reconstruction can therefore restore the
+object early. Project the replacement deadline at admitted retirement and
+preserve its original horizon owners and room-write undo. A refused candidate
+must leave the live record unchanged. Keep dormant records shared and idle;
+do not repair this by rewriting the whole schedule each tick.
+
+[Item creator reconstruction](item-recipes-and-live-continuity.md#reseed-a-rebuilt-creator-from-the-admitted-item-horizon)
+must use the same selected continuity as the items it restores. A new root
+can otherwise count from zero beside a post-checkpoint child whose recipe
+survived in `RetainedMintRecipes`. Raise only the new root's counter from
+that admitted horizon, preserving reserved descendants and ordinary replay.
+Retained child identity and the authority that allocates the next identity
+must agree. Existing live descendants are not a valid reseed source for a
+rewound body.
+
+The native exchange and object-consumption owners already express their
+tested customers. Keep their checked commit and refusal behavior. These two
+findings complete reconstruction inputs at existing owners; they do not
+select a common persistence framework or centralize every mint operation.
+
+### Complete capture at its actual native boundaries
+
+[AC3](native-action-completion.md#ac3--replace-a-hit-reaction-only-with-an-admitted-capture)
+makes hit-grab reaction replacement conditional on the winning acquisition
+and first admitted pose. The shipped Goblin's multi-victim contact can clear
+reactions on proposals that lose matching. Preserve actual accepted-reaction
+context, ordinary hit-beats-grab and distinct actor/home receiver cuts. A
+contact callback or later body timer is not that permission. Native capture
+refusal must leave prior and pending reactions intact.
+
+[REL5](relationship-endpoints-and-transitions.md#rel5--settle-capture-endings-once-at-their-native-cut)
+needs the effective pair within the operation cut: accepted new endpoints
+and already consumed ends. Take a hold once before throw damage/launch;
+settle grant/release and capture-owned claims against the same state. An
+endpoint-only adapter repair can leave a queued control claim behind. Keep
+stable grant priority and the existing pummel/throw/carry schedule semantics.
+
+[REL6](unified-movement-kernel.md#capture-owns-displacement-during-the-held-body-step)
+projects capture's displacement ownership into the shared body step so a
+buffered maneuver cannot spend a freshly refilled budget while held. Do not
+erase input memory or stop combat clocks. The current constrained-launch
+branch absorbs non-tumbling hits for mounts; capture's hit-break policy
+requires an explicit retain/absorb decision before reusing that branch.
+Preserve native pose admission, independent claims and unchanged-body paths.
+
+These corrections need no persistent inverse relation, universal relation
+identifier or new command bus. Their native acceptance reads damage,
+reaction/budget, claims and the next accepted motion; checking only the final
+pinned pose or absent component would miss the findings.
+
+### Make rearm grants and possession maintenance obey their accepted authority
+
+[REL7](relationship-endpoints-and-transitions.md#rel7--rearm-only-the-accepted-saddle-grant)
+joins saddle admission with all rider grants. Two autonomous reset records
+can reach one rearm cut through authored in-place revival. The current
+guarded slot write accepts only one, but unconditional rider writes give
+both a motion hold. Reuse the board law and a bounded native grant; refuse
+the loser before any hold or cached controller restoration. Ordinary board,
+reserved arrival, single revival and one-end dismount remain implemented.
+
+[Possession maintenance](control-authority-and-ai-policy.md#keep-foreign-possession-intact-during-room-replay)
+must classify replay ownership before interpreting endpoint absence. Foreign
+entities are hidden from queries but can still receive entity-addressed
+commands. Restoring only a foreign possession resource row does not restore
+the removed target claim. Scope the whole native transition and preserve
+true local removal. The native witness must inspect the foreign target
+before the next live input refresh, then exercise actual pickup eligibility.
+
+[Effective licence publication](relationship-endpoints-and-transitions.md#revalidate-the-effective-role-and-licence-at-publication)
+refines an existing open limit. Decide the continuing-ride law at the native
+owner, then inspect the published replacement. Equivalent retract/regrant
+must preserve the ride; a temporary missing component is not a terminal
+decision. Keep change-driven publication and independent claim ownership.
+
+These packets add no global relation graph, per-tick claim reconstruction
+or new movement solver. Their value is one truthful native transition at
+the point where the existing owner already has the required facts.
+
 ### Carry character demand and semantics through generation
 
 [Sprite G1/G2](sprite-generation-and-iteration.md#g1--select-work-before-family-preparation)
@@ -443,23 +562,26 @@ selected merely to keep this audit map occupied.
 
 ## Recommended next audit
 
-**World-object lifecycle and transactional consumption.** Follow one authored
-breakable from hit, stand and script consumption through its native commit,
-inventory/wallet result, collision withdrawal, room unload and reconstruction.
-This is the next review recommendation, not a change to product execution order.
+**Scripted travel and navigation execution.** Follow an authored movement
+request through `CommandedMove`, director/conductor or route-following policy,
+accepted body motion and the result that continues or ends the request.
+Start with a scripted ridden mount: the current steering code deliberately
+keeps script travel authority while accepting rider facing. Trace what
+happens when control changes, the command ends, movement is refused or the
+body leaves the command's lifetime.
 
-Start with `ambition_breakables`, the [A5 owner](actor-monolith-work-frontier.md),
-[item custody](item-custody-and-accounting.md),
-[item continuity](item-recipes-and-live-continuity.md), and
-[actor resources](composable-actor-resources.md). Construction, consumption,
-return/respawn and volume publication already live in `ambition_breakables`;
-reconcile its remaining acceptance before proposing extraction again.
-The existing loaded claim/purchase fixtures already cover native consumption,
-item/wallet commit and replay for their stated cases. Preserve those receipts.
+Read [body actions](body-action-execution.md),
+[navigation](platformer-navigation-and-reachability.md),
+[story playback](story-sequences.md) and
+[pose ownership](unified-movement-kernel.md#pose-ownership-under-script-encounter-and-plant-control-new-customer)
+at their native owners. Inspect who owns progress, retry, completion and
+cancellation, and whether scripts and AI use the accepted motion result
+instead of inferring success from elapsed time or the requested pose.
+These are audit questions, not newly established failures.
 
-The useful question is whether every supported ingress observes the same
-object occurrence and admitted result, especially when a request retries,
-another consumer wins, or the room is reconstructed. Identify any duplicate
-authority, lost current-session state or repeated catalog/population work at
-the actual owner. Keep authored behavior available without native builds.
-Do not expand this into deferred cross-version save compatibility.
+Preserve landed route-cost and preparation reuse, flat direct walking,
+shared body integration, native action receipts and the mount result chain.
+Choose one native refusal/control-change/replay witness before proposing a
+shared continuation type. The goal is authored movement with a bounded,
+usable result and no private second motion path. This recommendation does
+not reorder the queue or select a general command framework.

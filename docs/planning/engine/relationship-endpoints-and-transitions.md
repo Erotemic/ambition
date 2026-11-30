@@ -1,11 +1,12 @@
 # Relationship endpoints and accepted transitions
 
-**State:** REL1 and REL2 LANDED 2026-11-23 (receipts in their sections);
-REL3 and REL4 PLANNED. Source audit 2026-11-22. Runtime source:
-`00bf92c2214274fdf2ecaacdc0abfd19be569a50`. The preceding geometry overlay is
-`e5809118734b`; it changes documentation only.
-The counterexamples below follow native value and control paths. They are
-not gameplay reproductions or measured performance results.
+**State:** REL1/REL2 LANDED 2026-11-23; REL3's native transfer roads LANDED
+2026-11-24, with hosted history scoping in ISL-3a on 2026-11-25. REL4 remains
+PLANNED. The 2026-11-29 capture review adds REL5/REL6 and refines AC3. The
+later mount review adds REL7 and refines REL2's existing licence limit at
+engine source `c903d99e8c2e3be689d4225fe466911cf995afa7`, with planning through
+`457e45c83a77`. Findings are from source/test-source inspection and small
+branch models; no native gameplay, replay or timing run is claimed.
 
 **Owners:** capture, mount, possession and item domains own their relations.
 The existing lifecycle/publication owners coordinate accepted endpoint
@@ -40,77 +41,63 @@ universal identity type or new per-frame world walk.
 
 ## Source evidence
 
-| Boundary | Current evidence | Missing distinction |
+| Boundary | Current evidence | Assessment |
 | --- | --- | --- |
-| Capture ingress | [`acquire_captures`](../../../crates/ambition_combat/src/capture/systems.rs) reserves both endpoints; [`lower_body_holds`](../../../crates/ambition_combat/src/extension.rs) calls the same grant but reserves only captors | Shared mutation does not establish shared admission |
-| Ride ingress | [`can_commandeer`, `board_reserved_mounts`, `board`](../../../crates/ambition_mount/src/lib.rs) compare positions or admit a pair without common room evidence; [interaction selection](../../../crates/ambition_platformer2d_actor/src/body/interact/selection.rs) supplies all mounts | Two nearby coordinate values do not establish a common physical space |
-| Ride state and end | The same mount file retains `RidingOn` after an undriven rider's death, and deferred dismount removal permits two `RiderDismounted` messages; the [ability adapter](../../../crates/ambition_abilities/src/ride.rs) has local deduplication | Reset association, active ride, end request and accepted end are different facts |
-| Departing cohort | [`project_body_custody`](../../../crates/ambition_platformer2d_actor/src/body_custody.rs) grows mount/limb custody beneath session or possession travelers; [`leave_through_zones`](../../../crates/ambition_platformer2d_actor/src/body/direction.rs) and [`cross_on_errands`](../../../crates/ambition_platformer2d_actor/src/body/errand.rs) start from arbitrary bodies | A current projection is not prospective closure under a new root |
-| Possession return | Custody records possessed → home; [release](../../../crates/ambition_platformer2d_actor/src/control/possession.rs) copies the target's position into home without changing room membership | A return body can be a transfer companion without being physically attached |
-| Held-item continuation | [`restore_custody_to_checkpoint`](../../../crates/ambition_platformer2d_items/src/pickup/mod.rs) rebuilds a missing held mint at zero; [`return_released_items`](../../../crates/ambition_held_items/src/lib.rs) uses that stored body if the holder is gone | Data not read during a relation can still be required by its exit |
-| Handoff identity | [`CustodyHandoff`](../../../crates/ambition_platformer2d_publication/src/custody_handoffs.rs) retains a custodian's bare `SimId`; its drain builds a global `SimId → Entity` map | A definition address does not select a live occurrence or authorize succession |
+| Capture admission | [`CaptureOccupancy`](../../../crates/ambition_combat/src/capture/mod.rs) and [`lower_body_holds`](../../../crates/ambition_combat/src/extension.rs) reserve both endpoints in declared priority | REL1 is implemented; fighter and module entry policies remain intentionally distinct |
+| Ride admission/end | [`BoardCase`, `ActiveRides`, `apply_dismount_requests`](../../../crates/ambition_mount/src/lib.rs) establish scope, active pair and one accepted end | REL2 is implemented; preserve reset association and its stated remaining limits |
+| Revival rearm | `enforce_mount_rider_link` checks an empty saddle before deferred writes, then grants rider constraints separately | REL7 must condition every rearm effect on the accepted saddle grant |
+| Possession in a foreign replay | Native loss cleanup mistakes hidden endpoints for removed ones and commands can still edit them | [Control authority](control-authority-and-ai-policy.md#keep-foreign-possession-intact-during-room-replay) owns scoped record/component transitions |
+| Transfer | [`apply_world_replacement`](../../../crates/ambition_platformer2d_publication/src/transaction.rs) and native direct crossing include attachments and settle split relations | REL3's old forward-simulation defects are corrected; hosted split-capture proof is narrower work |
+| Capture grant and terminal verbs | `lower_body_holds` retains new captors without their actual captive; [`apply_capture_throws`](../../../crates/ambition_combat/src/capture/systems.rs) rereads a relation whose removal is deferred | REL5 needs one effective relation state during the operation cut |
+| Capture motion | `begin_capture` claims control; [`PoseHold`](../../../crates/ambition_platformer2d_core/src/movement/facts.rs) has no capture owner | REL6 must prevent buffered maneuver spending while preserving native hit-release policy |
+| Held-item continuation | [`restore_custody_to_checkpoint`](../../../crates/ambition_platformer2d_items/src/pickup/mod.rs) and [`CustodyHandoff`](../../../crates/ambition_platformer2d_publication/src/custody_handoffs.rs) | REL4 still owns retained exit placement and scoped endpoint succession; capture does not replace it |
 
 ### Two transfer witnesses expose the same missing operation
 
-**Mounted NPC.** A normal room-scoped NPC rider supplies no mount custody
-edge unless it is already beneath a recognized traveler root. Native
-direction and errand departure nevertheless start at that NPC and traverse
-the current custody projection. The rider can enter another live room while
-the mount remains in the source. Possessing the same rider changes that
-closure, although its ride and physical departure are otherwise the same.
-The useful abstraction makes the transfer's actual roots explicit; a late
-cross-room check that merely dismounts the NPC would lose intended travel.
+**Historical diagnosis, now implemented by REL3.** A room-scoped NPC rider
+needed its actual departure cohort, including mount and limbs; possession
+needed the inactive home's membership to follow its target when another seat
+kept the source room live. Current custody alone was not that prospective
+cohort, and moving membership alone did not place the mount under the rider.
 
-Membership alone is also insufficient. Publication places explicit arrivals,
-not every custody member. The existing rider/mount/limbs crossing fixture in
-[`carried_item_crosses_rooms`](../../../game/ambition_app/tests/carried_item_crosses_rooms.rs)
-explicitly pins the mount beneath the rider with `place_body` while crossing.
-It proves survival/custody, not a consistent native destination pose. Without
-that configuration, the next saddle pin can pull the rider away from its
-accepted arrival. Preserve that receipt and add the missing placement proof.
-
-**Possession with a retained source.** Alice possesses an actor in A; Bob
-keeps A live; Alice's actor enters B. Custody traversal grows from custodian
-to dependent. Starting with the possessed actor cannot discover its home
-through the existing actor → home custody edge.
-[`apply_world_replacement`](../../../crates/ambition_platformer2d_publication/src/transaction.rs)
-moves arrivals plus custody, and leaves other source residents in place
-when `keeps_left` is true. The home stays in A. Native release then places
-it at the actor's B coordinates while its `InRoomInstance` still says A.
-
-The existing solo foreign-room release test in
-[`carried_item_crosses_rooms`](../../../game/ambition_app/tests/carried_item_crosses_rooms.rs)
-does not contradict this: retiring the source remaps all surviving source
-bodies. The retained-source rule is itself guarded by
-`a_room_stays_live_for_another_player_and_not_for_the_subjects_own_bodies`
-in [transition commit](../../../crates/ambition_platformer2d_runtime/src/room_transition/commit.rs).
-Compose those two supported behaviors in the new witness.
+The native transfer now grows from actual roots, places attachments through
+their owner and carries the inactive home as membership without inventing a
+second driven arrival. The receipts below cover NPC arrival without test-side
+mount placement and retained-source possession. Keep capture separate from
+custody; a generic reversed graph would lose these policy distinctions.
 
 ### A hold can outlive the spatial domain that admitted it
 
-Fighter and native module capture check common room at acquisition.
-`body_custody` excludes capture with the premise that only versus stages
-use it. Native [T-rex](../../../game/ambition_content_modules/src/trex.rs)
-and [Hunny](../../../game/ambition_content_modules/src/hunny.rs) holds make
-that premise false. Keeping physical attachment separate from custody is
-still correct.
+**Historical diagnosis, native split corrected by REL3.** Native T-rex and
+Hunny holds are supported outside versus stages. A captured home body can
+use an automatic exit; a captor can also travel without its captive. Before
+the correction, a retained source left two live endpoints in different rooms
+and a pose owner could apply one room's coordinates in the other.
 
-A captive home body keeps `DrivingParticipant`. The
-[zone transition owner](../../../crates/ambition_platformer2d_session/src/rooms/systems.rs)
-can admit its automatic Walk/EdgeExit while the captor carries it into the
-zone. Alternatively, a possessed captor can cross without its captive.
-If another participant retains the source, both endpoints remain alive in
-different rooms. Capture maintenance checks existence/reaction, not common
-room. Its pose owner applies the captor's coordinates to the captive;
-`BodyPoseAdmission` knows the captive's room, not the source of that point.
+Accepted publication/direct crossing now releases the split hold before the
+next reader, and a refused crossing leaves it intact. The existing real-room
+capture witness proves the retained-source automatic exit. Keep the narrower
+hosted late-input proof under ISL-3a; do not hide foreign-room bodies less
+strictly or reopen native REL3 because that composition proof is still owed.
 
-After crossing, [room replay](../../../crates/ambition_hosted_world/src/room_rollback.rs)
-hides foreign-room entities with `Disabled`. The same foreign captor then
-appears absent to capture maintenance, so replay can release a hold that
-forward simulation kept. Making foreign entities visible to replay would
-retain the invalid dependency. Resolve the relation at the accepted
-transfer instead. A native fixture can place a hold beside an automatic
-exit; this audit does not claim that a shipped boss room has that layout.
+## Capture admission, motion and release review
+
+The 2026-11-29 pass finds four source/model failures in three bounded packets:
+
+| Packet | Failure | Native result to retain |
+| --- | --- | --- |
+| [AC3](native-action-completion.md#ac3--replace-a-hit-reaction-only-with-an-admitted-capture) | Hit-grab lowering erases reactions before complete capture admission, including losers of one-captor matching | The winning capture and its first admitted pose may replace only their permitted accepted reaction |
+| [REL5](#rel5--settle-capture-endings-once-at-their-native-cut) | Two throws can consume the same deferred relation; a new grant followed by release is invisible to the release branch | The actual admitted endpoints and the accepted end must be effective within the cut |
+| [REL6](#rel6--project-capture-motion-ownership-without-changing-hit-policy) | Capture blocks current control but leaves the buffered-maneuver path enabled | The body step must know that capture owns displacement, with explicit launch disposition |
+
+Preserve completed structure: `CapturedBy` is one stored pair with a derived
+inverse, `SmashHoldState` owns fighter policy, `MapEntities` remaps the captor,
+and A2 retains a named point plus cached slot. The slot fast path and rig-pose
+provenance are implemented. Missing anchors release; an unavailable current
+pose never substitutes the root or a stale rig sample. No new global relation
+graph, durable capture ID or per-tick endpoint registry follows from these
+findings. The new cases must exercise the actual adapter, operation and next
+body step, not only a pure matching helper.
 
 ## Native states and the proposed disposition matrix
 
@@ -136,32 +123,12 @@ its own stated disposition; it must not silently leave an occupied saddle.
 
 ## REL1 — capture owns admission at every ingress
 
-Make fighter and native hold acquisition share capture's structural law:
-each body participates in at most one active capture, in either role. Check
-committed occupancy and endpoints already admitted in the current drain
-before cancellation, budget changes or relation insertion.
-
-The current native drain can grant two captors the same victim before
-deferred inserts become visible. It can also let an already captured B
-seize C, creating A → B → C. Pose/throw queries exclude captured captors;
-C then has no eligible pose owner. Calling `begin_capture` in both paths
-does not prevent either state.
-
-Retain different entry policies. A jaw hold need not inherit fighter
-grounded/defense rules; fighter mutual-grab parry remains deliberate policy.
-Preserve the actual schedule cuts: native holds drain at `BOSS_CONDUCT`,
-fighter acquisition settles later. Share admission at each cut against
-settled state and local reservations. Do not delay both into a new global
-bus. Use explicit deterministic proposal priority where requests compete;
-Bevy query order must not select the winner.
-
-**Remove:** the native adapter's captor-only `seized` approximation and
-duplicate structural admission. Keep its authored reach/anchor policy.
-
-**Proof:** at the existing native extension fixture, submit two captors for
-one victim and attempt B → C while A holds B. Vary delivery order under the
-same declared priority. No refused grant performs side effects. Single
-native carry and fighter mutual parry are controls.
+**Completed contract.** A body takes part in at most one capture, in either
+role. Check committed endpoints and this drain's admitted endpoints before
+cancellation, budget refill or insertion. Native jaw holds retain their own
+reach/anchor/airborne policy; fighter grabs retain grounded/defense and mutual
+parry rules. Their existing schedule cuts remain separate. Calling one grant
+helper is insufficient unless both ingresses use the same structural law.
 
 **Landed 2026-11-23 (`cb705720a`).** `capture::CaptureOccupancy` is the one
 structural law: committed holds at both ends, then both ends of each edge a
@@ -176,44 +143,12 @@ are the controls.
 
 ## REL2 — distinguish an active ride and admit its transitions once
 
-Expose one mount-owned active-ride view for steering, pinning, observations,
-interaction and travel. It must require the accepted current pair and its
-occupied saddle, not just `RidingOn`. Start with a typed query over native
-state. Separate the retained reset association only as needed to give each
-fact one writer and to avoid states no reader can interpret.
-
-The existing `a_dead_rider_frees_the_saddle_and_its_revival_takes_it_back`
-guard in [mount pair tests](../../../crates/ambition_platformer2d_actor/src/body/mount_pair_tests.rs)
-requires that reset behavior without `MountedBrainCache`. Preserve it and
-GNU's finale lookup. Neither a dead rider's remembered mount nor a pending
-reservation is an active ride. Make reset eligibility a stated native
-policy instead of letting a current `DrivingParticipant` query silently
-stand for relation origin or persistence.
-
-Use one native board eligibility law for manual boarding, reservation
-arrival and rearm. It includes current endpoint liveness, mount role,
-licence, common execution scope, saddle occupancy and reservation ownership.
-Selection adds reach/preference; final board revalidates at the write cut.
-Staged construction still wires and verifies its own local endpoints; it
-does not need to call live `board` before its candidate is publishable.
-Use the existing room/session contract, including an explicit roomless
-composition case. Two absent room stamps do not prove common session.
-
-End a ride once before announcing its terminal fact. Interact bail and
-lease expiry can currently both read the old `RidingOn` while removal is
-deferred. `apply_dismount_requests` emits twice. Resolve causes under a
-stated deterministic priority and admit one end for that current pair.
-A native mutation or small per-drain accepted set is sufficient; remove
-the ability adapter's `asked` deduplication once the native owner supplies
-the promise. Preserve the other owners' pose/control claims.
-
-**Proof:** a foreign same-coordinate mount is neither offered nor boarded;
-a reservation cannot board after its rider changes rooms; same-room exact
-target boarding still works. Bail plus expiry yields one end fact. A dead
-NPC's reset association reports no active ride, then revival re-admits it
-when the saddle is available. Keep the existing commandeer and possession
-death receipts. No demonstrated same-pair leave/reboard ABA case requires
-a new relation occurrence token in this slice.
+**Completed contract.** A reset association and an occupied saddle answer
+different questions. Native selection and final boarding share eligibility;
+an accepted terminal transition emits once. Keep the dead-NPC revival
+association and GNU's finale customer, while live steering, observations and
+travel read the active pair. No demonstrated same-pair leave/reboard case
+required a new occurrence token in this slice.
 
 **Landed 2026-11-23 (`66e7d2386`, `e49d9dbd5`).**
 
@@ -245,93 +180,54 @@ Open: the saddle pin's own `PoseRefused` end is still a second writer of
 and the pin reads only an active ride. Form/control revalidation of an
 active ride's licence is not done here.
 
+### Revalidate the effective role and licence at publication
+
+**Refinement of the existing REL2 limit, reviewed 2026-11-29.**
+[`GrantedCharacterBody::retract`](../../../crates/ambition_platformer2d_actor_spawn/src/character_body.rs)
+removes a previously granted `CanPilot`.
+[Prepared character projection](../../../crates/ambition_platformer2d_actor/src/character_projection/mod.rs) then
+derives the new licence from `prepared.mount.pilotable_classes`. Character
+changes and activated cast replacement can use that road without an engine
+rebuild. The active-ride steady branch, steering and saddle pin do not test
+the new licence. A rider can therefore retain a ride that fresh boarding
+would refuse. This trace proves the licence producer; it does not establish
+every possible mount-role replacement producer.
+
+`CanPilot` currently states an entry law. Define the continued-ride policy
+before changing that meaning. If the published form must remain licensed,
+revalidate the affected active pair after the replacement's effective inputs
+settle, before the next dependent steering, saddle or body-step use. An
+equivalent same-class retract/regrant preserves the ride. A final
+licence that excludes the current mount produces one native end, preserving
+other control/pose claims. If a domain deliberately keeps an admitted ride
+through a form change, state and test that policy at the same owner.
+
+Do not dismount on the temporary absence between retract and regrant, or
+turn `RemovedComponents<CanPilot>` alone into an accepted end. A driver
+change is not itself a mount-class change. Use affected native publications;
+ordinary unchanged rides need no new all-body eligibility pass.
+
+Prove one compatible publication, one published licence withdrawal and a
+refused publication. Assert the active pair, selected native end, unrelated
+claims and next body step; then restore across the accepted publication.
+Keep rearm contention under REL7, where the inputs already admit each
+candidate but only one saddle grant can succeed.
+
 ## REL3 — prepare a transfer cohort and native relation dispositions
 
-The transfer plan must distinguish moving membership, arrival placement,
-endpoint retirement/succession and native relation effects. A possession
-home needs membership movement, not another arrival at the doorway.
-A mount may follow a rider although the saddle poses the rider on the mount.
-Neither fact can be inferred by reversing every attachment edge.
-Active companions need a consistent destination configuration, not just a
-new room stamp. The native mount owner uses A1 to place the mount so its
-seat and the arriving rider's soles agree; dependent owners prepare their
-own poses. Preserve their material, velocity and discontinuity policies.
-Admit the whole required configuration before any member changes. This is
-native pair/assembly preparation, not a general constraint solver. Keep the
-possession home's membership-only case explicit.
+**Native roads completed.** Prepare the actual transfer roots and companions,
+separate membership from arrival placement, and settle each affected native
+relation after final refusal checks. Refused/held/canceled operations make no
+relation change of their own. Preserve ordinary native progression while a
+crossing waits, and re-read the current facts at its accepted cut.
 
-1. Start with the actual selected roots, including an NPC departure. Ask
-   native owners for required companions and active relations touching the
-   affected endpoints. Reuse the bounded closure operation where suitable.
-   Include the inactive possession home when its target crosses. Do not add
-   a reverse custody edge that cycles with possessed → home.
-2. Prepare the complete cohort and its native preserve/release/refuse
-   decisions before source-room retention and history footprint are fixed.
-   Preserve ordinary local behavior for unaffected endpoints. The first
-   capture policy releases a split hold on successful transfer; it adds no
-   automatic captive custody. This audit does not add a blanket ban on a
-   captured body's existing automatic exit.
-3. Revalidate the prepared endpoint facts at the final accepted operation
-   cut. An accepted intent slot or a ready asset is not publication success.
-   Relation/control changes during preparation invalidate the relevant
-   evidence. Refresh before final admission or refuse the stale operation;
-   do not discover a refusal after retirement has started.
-   `apply_world_replacement` still checks arrivals, target/sinks, mint and
-   source-root validity after entry into `promote_and_finalize`. Withdrawal
-   must follow those last checks, or a shared non-mutating preflight factored
-   from them, as well as the new relation evidence. The earlier promotion or
-   restore-consequence seam is not sufficient. No later ordinary refusal
-   may leave the old world with its relations already withdrawn.
-4. Inside that accepted cut, execute native end effects while required source
-   context still exists. Make deferred relation writes visible before any
-   destructive endpoint change or new-room reader. Apply membership and
-   arrival by their separate policies, then publish accepted outcomes.
-   Refused, held or cancelled operations cause no relation changes of their
-   own. Ordinary native progression can still end a relation while a
-   transfer waits; the later preflight must observe that change.
-5. Use this native disposition road for the existing publication crossing
-   and direct live-room direction/errand crossing. Their authorization and
-   persistence policies stay distinct. Do not repair only the participant
-   publication road or defer cleanup to a later `RoomLoaded` observer.
-   Cover direction's existing direct terminal/dormant despawn arms too:
-   settle native endpoint effects before a permitted retirement. Preserve
-   the errand refusal when a dormant destination cannot reconstruct the
-   complete cohort; do not turn `SessionOnly` rides into durable records.
-
-Keep dependencies directed. Publication already composes combat, mount and
-item owners. Possession remains with control: the composition supplies its
-typed companion/evidence through the transfer plan. Do not add a production
-publication → actor-monolith dependency to inspect its private resource.
-Choose the smallest existing composition seam that can revalidate this
-evidence at the same cut; a cached companion list without that check is
-insufficient. If the private binding type prevents this, move only the
-passive binding/read contract to an existing lower control-data owner that
-both sides can use. Keep its one authority, remapping and rollback contract;
-do not add a shadow copy for publication. No string-keyed callbacks or
-executable service registry.
-
-The [construction verifier](construction-and-reconstitution.md#verification)
-already proves endpoints minted within one receipt. Keep that proof.
-This new obligation concerns retained live relations touching a move,
-replacement or retirement; it is not a reopen of A10 demolition.
-[ISL-3](island-rollback-and-compact-peer-input.md#isl-3a--retain-the-transfer-footprint-and-its-membership-cut)
-must consume the accepted cohort and all affected relation owners when
-forming the history cut. Do not teach replay to read hidden foreign bodies.
-
-**Proof:** use a room-scoped NPC rider with a limbed mount for a live-to-live
-departure. Check arrival and seat/soles agreement immediately and after the
-next native pin, without test-side mount repositioning. Then use the
-retained-source possession case above. Add the native
-capture/automatic-exit case with source retention, successful separation
-and late refusal: stage/hold a valid operation, invalidate an arrival or
-relation fact before final commit, and keep the old capture, control and
-membership unchanged. An intent-slot rejection does not prove that cut.
-Check membership before another ordinary tick can repair it. Include one
-direct retirement/dormant-refusal witness for the existing NPC exit arms.
-Replay the accepted destination state and compare with forward
-simulation. Existing solo and possessed rider/mount/limbs crossings remain
-controls. These are discriminating native witnesses, not a combinatorial
-relationship harness or a demand to test every controller permutation.
+A possession home follows in membership; a mount is placed beneath its rider
+with the native anchor math. A split capture releases without making capture
+a custody edge. Unsupported dormant cohorts remain refused. Keep publication
+and direct direction/errand authorization distinct, with their native end
+effects applied before the next endpoint reader. A late cleanup observer
+cannot replace that cut. The existing construction receipt still owns proof
+of endpoints newly minted together; A10 is not reopened.
 
 **Progress (2026-11-24): the direct crossing roads.** Direction
 (`leave_through_zones`) and errand (`cross_on_errands`) now find their cohort
@@ -397,9 +293,15 @@ The late refusal for a held capture is the publication witness above; no
 real-room fixture yet stages a crossing and then invalidates it before
 commit.
 
-REL3's own roads are done. What remains is
-[ISL-3a](island-rollback-and-compact-peer-input.md#isl-3a--retain-the-transfer-footprint-and-its-membership-cut)'s:
-its history footprint must consume this cohort when it is built.
+**Hosted progress and remaining proof.**
+[ISL-3a](island-rollback-and-compact-peer-input.md#isl-3a--retain-the-transfer-footprint-and-its-membership-cut)
+landed history scoping and its membership cut on 2026-11-25. Do not keep the
+whole host implementation open under this receipt. Its specific split-capture
+witness remains: combine the retained-source automatic exit with late-input
+correction, then read both histories, memberships, native pair/control claims
+and next accepted motion. A successful cut must not recreate the ended pair;
+a refused/held crossing must not end it on that crossing's behalf. Existing
+mapper, anchor and resolver tests do not by themselves prove that host case.
 
 ## REL4 — retain exit context and authorize endpoint succession
 
@@ -486,6 +388,167 @@ two live instances with the same spec, affect one publication and assert
 the other hand is unchanged. A legitimate reconstructed successor and a
 refused publication are controls. Preserve IR1's canonical-extent receipt.
 
+## REL5 — settle capture endings once at their native cut
+
+### Two consequences of stale in-cut relation state
+
+**Repeated throw.** The supported SDK can submit several requests for one
+body in an invocation. `lower_body_holds` forwards each throw; authored
+capture techniques also forward each valid throw. `apply_capture_throws`
+loops over them and reads the same committed `CapturedBy`. Its first
+`release_capture` only queues removal, so a second request damages and
+launches the same captive again. Native damage-3 throws with no move-use
+staling cause damage-6 and two launch reactions; authored staling can change
+that arithmetic. A final assertion that the relation is absent misses this.
+No shipped duplicate-throw content or gameplay run is claimed.
+
+**Grant then release.** The same adapter admits all seize proposals before
+its verb pass. It records only the captors, using `Entity::PLACEHOLDER` to
+make carry/pummel/throw recognize a fresh grant. `Release` instead queries
+the old committed inverse. A valid `Seize` followed by `Release` in one
+supported invocation therefore leaves the grant standing.
+
+Retaining the actual victim alone is insufficient. `begin_capture` also
+queues its control claim. [`release_control_hold`](../../../crates/ambition_characters/src/control.rs)
+returns when the current query has no claim; a later queued claim can survive
+the relation removal. With another claim present, clearing the not-yet-set
+relationship bit also cannot cancel that queued insertion. Settle relation
+and owned projections against the same effective state.
+
+### Native operation and order
+
+Keep `CapturedBy` as the committed authority. Extend the existing drain's
+local accepted state to retain actual pairs, including accepted new grants
+and already consumed ends. A terminal operation must take its pair once
+before damage, launch or move credit. Return the victim and necessary native
+end context to the accepted consequence. A subsequent request for that ended
+hold is a no-op/refusal, even before ECS removal is visible.
+
+A local consumed set in the throw drain is a valid first fix for the duplicate
+throw. Complete the adapter separately with actual endpoints and coordinated
+owned-claim settlement; do not treat that set as proof of grant/release.
+Use a command that reads the effective claim state when it applies, or an
+equivalent native commit. End only capture's control and, after REL6, pose
+claim. Preserve unrelated control/pose claims. No mirrored persistent
+`Capturing` component, durable end log or new universal relation ID is needed.
+
+State the operation order in the port card. Preserve stable `SimId` priority
+for competing grants, pummel before throw, and throw before carry in the
+existing `Materialize` chain. Separate systems already flush a throw before
+a later carry; the defect is two throws inside one system. The first slice
+can coalesce/refuse later terminal verbs under a declared native priority;
+it must not imply arbitrary source-list order when the host still batches
+verbs by phase. A grant accepted and then released has occurred: do not
+silently undo its move cancellation or recovery refill as if it were refused.
+
+### Removal and proof
+
+Delete the placeholder presence fiction and terminal side effects on a
+relation already consumed in the same cut. Preserve the existing one-end
+release helper's airborne baseline, admitted pose/sweep, contact mirror and
+other-owner claims.
+
+At the real module fixture, submit two throws; then grant and release in one
+invocation. Assert exact native damage, one launch consequence, relation and
+owned claims, not just final pose. Include one/no hold, two independent holds,
+refused grant, grant plus pummel/throw, pummel plus throw, throw plus carry and
+an independent control claim. Exercise authored throw ingress too. Rewind
+across the accepted terminal cut and compare the next native step. A malformed
+or lost endpoint must fail before damage/credit. These source-model cases are
+not yet native acceptance receipts.
+
+## REL6 — project capture motion ownership without changing hit policy
+
+Capture claims control but does not currently claim the shared external-pose
+fact. A still-live buffered air dodge can spend the budget that acquisition
+just refilled, even while current input is blank and the body is later pinned.
+[The movement owner](unified-movement-kernel.md#capture-owns-displacement-during-the-held-body-step)
+contains the exact airborne witness, native projection and launch-policy
+constraint. Claim on accepted acquisition; withdraw only capture's claim at
+every accepted release, including pose refusal and separated transfer.
+
+Keep this separate from REL5's one-end admission and AC3's reaction-replacement
+permission. Adding a pose bit alone is not completion: the generic constrained
+launch branch currently absorbs non-tumbling hits, while capture can release
+on a non-tumbling reaction. Its accepted release must preserve the appropriate
+launch travel without changing mount behavior or erasing buffered input.
+
+## REL7 — rearm only the accepted saddle grant
+
+**Planned; source finding at `c903d99e8c2e`, 2026-11-29.** The normal exclusive
+`board` operation applies its pair after final admission. Revival rearm has
+a separate write shape in
+[`enforce_mount_rider_link`](../../../crates/ambition_mount/src/lib.rs):
+
+1. A revived rider without `Mounted` checks `BoardCase` against committed
+   saddle state. If the saddle is empty, it queues a guarded slot assignment.
+2. It separately queues `Mounted`, `PoseHold::Ride`, and any legacy cached
+   brain/action-set and control claim. These writes do not depend on whether
+   the guarded slot assignment succeeds.
+3. Two admissible revival candidates can both read the empty saddle. Only
+   one guarded assignment wins, but both riders acquire their constraints.
+   `ActiveRides` correctly rejects the loser, so it gets no saddle pin while
+   the body kernel still sees its external pose hold. The next enforcement
+   pass sees `Mounted` and takes its steady branch.
+
+### Supported producer and observed limit
+
+An autonomous rider A can board a mount, die and retain its reset association.
+Rider B can take the freed saddle, then also die. Authored
+`RespawnPolicy::InPlace` intervals can make their native revival timers end
+on the same body step. The
+[actor integration](../../../crates/ambition_platformer2d_actor/src/body/movement.rs)
+resets health before the mount enforcement cut in `CombatSet::Settle`.
+Both reset records can then compete for the one saddle.
+
+This is supported authored composition, not a claim that a shipped scene
+already produces simultaneous revival. The branch model checks the two
+candidate orders and the loser on the next pass. It does not execute Bevy.
+No production `MountedBrainCache` is needed: the uncached rearm branch also
+grants both `Mounted` and the Ride hold.
+
+### One decision must grant both sides
+
+Use `BoardCase` and the current native mount owner. Retain accepted saddle
+occupancy within this rearm cut, or perform final admission and all effects
+in one native commit. Existing occupants and reservations retain their law.
+Competing otherwise-admissible revivals need a stated deterministic native
+priority, or an explicit all-refused policy. The current query loop has no
+declared contest priority; this alone is not a runtime nondeterminism proof.
+No new identity type is required.
+
+Fresh `board` intentionally refuses a rider that already has `RidingOn`.
+Rearm still has that reset record. Share the smaller admitted-pair grant,
+or state a native rearm mode; do not bypass the fresh-board guard at callers.
+
+Only the accepted rider receives `Mounted`, the Ride hold and any cached
+controller restoration. Refusal ends its stale reset association under the
+existing refused-rearm policy. It must not modify the winner's saddle or
+erase an independent pose/control claim. Do not repair this later by pinning
+every rider that holds a Ride bit; that would hide the disagreement between
+the pair and its constraint.
+
+Keep dead-rider saddle release, single-rider revival, GNU's reset association,
+scope refusal, final reservation admission and one-end dismount. This is a
+bounded rearm correction. It does not reopen REL2's shared eligibility or
+REL3's transfer and attachment placement.
+
+### Native proof and cost
+
+Build two licensed autonomous riders and one mount through native construction.
+Use real hit deaths and authored InPlace timers to reach simultaneous revival.
+Run native integration and mount settlement; inspect the result immediately.
+Exactly the accepted relation may hold Ride pose authority. Check both proposal
+orders, a reserved or occupied saddle, one candidate, separate mounts and a
+refused licence/scope. A losing body's next step must be free of Ride authority;
+an independent holder may still constrain it. Restore across the rearm cut and
+require the same admitted result.
+
+The temporary contest state is bounded by this cut's rearm candidates. Keep
+existing mount run gating and active-pair reads. No persistent inverse graph,
+per-tick all-body reconciliation or replacement movement solver is needed.
+No frame-time or allocation improvement has been measured by this review.
+
 ## Cost, removal and limits
 
 Admission needs current native endpoint reads, small local reservations and
@@ -501,7 +564,7 @@ boundary traversal expensive, measure that customer before adding an index
 or data-structure package. Existing small vectors/sets and closure helpers
 are enough to establish the semantics first.
 
-Preserve A1/A2, I1/I2 target binding, AC1's construction receipt slice, AC2,
+Preserve A1/A2, I1/I2 target binding, completed AC1/AC2,
 IR1, native rollback `MapEntities`, and independent pose/control claims.
 Live `Entity` references are appropriate within these relations' current
 lifetimes; the audit found no need to replace all of them with durable IDs.

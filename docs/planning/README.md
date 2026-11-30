@@ -101,6 +101,7 @@ links to.
   skins, foregrounds and motes for each biome; the rules of the art lane.
 - [`game/collision-guided-environmental-composition.md`](game/collision-guided-environmental-composition.md) — making platforms read as branches, ledges and masonry: art beyond clean collision (the spectral-wing pilot).
 - [`game/bosses.md`](game/bosses.md) — boss design language and specific bosses.
+- [`game/monty-car-boss.md`](game/monty-car-boss.md) — Monty Hall prize encounter, A NEW CAR.
 - [`game/boss-cinematics-gnu2-and-motion.md`](game/boss-cinematics-gnu2-and-motion.md) — roster-wide cinematic intros, real GNU2 portal finale and measured GNU mount/part-motion repair.
 - [`game/chargen-species-knobs-and-2d-overlays.md`](game/chargen-species-knobs-and-2d-overlays.md) — species parameters and per-view overlay art.
 - [`game/character-generations.md`](game/character-generations.md) — audit
@@ -136,7 +137,8 @@ links to.
 - [`engine/network-topology-and-authority-research.md`](engine/network-topology-and-authority-research.md) — network authority models and unresolved topology tradeoffs, not an approved migration.
 - [`engine/peer-room-commit-protocol.md`](engine/peer-room-commit-protocol.md) — live peer-room commit requirements and remaining acceptance.
 - [`engine/actor-monolith-work-frontier.md`](engine/actor-monolith-work-frontier.md)
-  — bounded ownership packets A1–A12 and their state.
+  — bounded ownership packets A1–A12, including the completed breakable owner
+  and its remaining return-time handoff.
 - [`engine/actor-monolith-decomposition.md`](engine/actor-monolith-decomposition.md)
   — carve rules and edge dispositions for the actor kernel.
 - [`engine/internal-module-cycle-breaking.md`](engine/internal-module-cycle-breaking.md)
@@ -176,8 +178,8 @@ links to.
 - [`engine/addressed-behavior-inbox.md`](engine/addressed-behavior-inbox.md) —
   shared delivery, complete retirement fanout and the remaining signal/result contracts.
 - [`engine/native-action-completion.md`](engine/native-action-completion.md) —
-  native summon completion from construction receipts, and cancellation
-  without a spare pending-work slot.
+  completed summon/cancellation contracts and AC3's conditional capture
+  completion before hit-reaction replacement.
 
 - [`engine/first-class-procedural-game-authoring.md`](engine/first-class-procedural-game-authoring.md)
   — completed Rhai/WASM/linked-Rust authoring fixture and the gameplay
@@ -218,8 +220,9 @@ links to.
   — shared vocabulary.
 - [`engine/instance-lifetime-provenance-and-persistence.md`](engine/instance-lifetime-provenance-and-persistence.md)
 - [`engine/relationship-endpoints-and-transitions.md`](engine/relationship-endpoints-and-transitions.md)
-  — native relation admission, prospective transfer cohorts, active versus
-  reset state, and retained exit context (planned, source audit 2026-11-22).
+  — completed admission/transfer receipts; capture terminal operations and
+  motion ownership, accepted revival rearm, effective pilot licences and
+  retained item-exit context.
 - [`engine/room-transition-loading.md`](engine/room-transition-loading.md)
 - [`engine/readiness-driven-room-transitions.md`](engine/readiness-driven-room-transitions.md)
   — readiness for the selected dependencies, retained answers and visual transitions.
@@ -227,6 +230,8 @@ links to.
   — current replacement review: selected rigs, multi-room parallax, readiness
   identity and retirement of derived part answers.
 - [`engine/open-world-runtime-and-residency.md`](engine/open-world-runtime-and-residency.md)
+  — live and dormant ownership, the world-object review, and transfer of local
+  return time at room retirement.
 - [`engine/binding-resolution-boundary.md`](engine/binding-resolution-boundary.md)
   — residual binding defects.
 
@@ -238,14 +243,17 @@ links to.
   remaining shared ownership work.
 - [`engine/character-authoring-package.md`](engine/character-authoring-package.md)
 - [`engine/item-custody-and-accounting.md`](engine/item-custody-and-accounting.md)
-  — occurrence, custody and entitlement.
+  — occurrence, custody and entitlement; completed shop and native object
+  consumption transactions with their remaining scope limits.
 - [`engine/item-recipes-and-live-continuity.md`](engine/item-recipes-and-live-continuity.md)
-  — sufficient reconstruction recipes, one live pose owner, and durable
-  capture that does not rebuild dormant data on each motion tick (planned).
+  — completed native recipes and capture without motion-driven dormant work;
+  the remaining creator-sequence handoff at reconstruction.
 - [`engine/participant-action-system.md`](engine/participant-action-system.md)
 - [`engine/interaction-opportunities-and-activation.md`](engine/interaction-opportunities-and-activation.md)
   — domain-owned opportunities, prompt projections and accepted gesture consumption.
 - [`engine/control-authority-and-ai-policy.md`](engine/control-authority-and-ai-policy.md)
+  — current mount/possession review: scoped replay maintenance, native rider
+  grants and preserved control, transfer and launch receipts.
 - [`engine/capability-progression-and-world-gating.md`](engine/capability-progression-and-world-gating.md)
 
 ### Engine: combat, movement and world
@@ -263,6 +271,8 @@ links to.
 - [`engine/performer-up-b-the-wire.md`](engine/performer-up-b-the-wire.md) —
   built; feel is open.
 - [`engine/unified-movement-kernel.md`](engine/unified-movement-kernel.md)
+  — shared body motion and capture's missing held-step authority, with explicit
+  buffer and involuntary-launch policy.
 - [`engine/the-art-says-where-a-body-stands.md`](engine/the-art-says-where-a-body-stands.md)
   The debts of the GNU-ton giant (2026-10-11) and the design that pays
   them: a sheet says each place on its body. Not built.

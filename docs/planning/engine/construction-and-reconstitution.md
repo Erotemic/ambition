@@ -173,19 +173,23 @@ new historical value is the lifetime link on each actual lift occurrence.
 
 ## Open item recipe and capture completion
 
-The source review at `f41218979625` finds an incomplete input, not a missing
-construction framework: a runtime item's retained description omits its
-canonical extent. The two reconstruction roads then supply a common 36 × 36
-body even when the mint used different geometry.
-[IR1](item-recipes-and-live-continuity.md#ir1--retain-the-recipe-chosen-at-mint)
-makes both roads consume the same item-owned recipe and pinned content.
+[IR1–IR4](item-recipes-and-live-continuity.md) are complete (2026-11-24),
+rechecked at `c903d99e8c2e` on 2026-11-29. The retained item recipe carries
+canonical extent through both reconstruction roads. Ordinary continuity reads
+the native retained recipes; save rows are their export. Current pose stays
+in the live body and is captured at the declared lifecycle and output cuts.
+Preserve those receipts, item-center/body-feet conventions, target-input
+revalidation and the accepted checkpoint's pinned inputs.
 
-IR2/IR3 separate native continuity from its save encoding. A live body owns
-its current pose. Preparation consumes a frozen domain capture, with item
-center/body-feet conventions and the operation's retention policy preserved.
-Keep target-input revalidation at room commit and the accepted checkpoint's
-pinned inputs. This changes the facts supplied to the existing transaction;
-it does not create another constructor or publication bracket.
+The remaining [creator-sequence handoff](item-recipes-and-live-continuity.md#reseed-a-rebuilt-creator-from-the-admitted-item-horizon)
+is a different continuation input. Ordinary reconstruction can restore a
+post-checkpoint child from current recipes while its rebuilt creator starts
+from a counter floored only by checkpoint recipes. The next throw can reuse
+that child's identity. Raise the new root's counter from the same admitted
+item horizon used by this construction, preserving any existing constructor
+reservation. Do not scan arbitrary live descendants during replay or reset
+already-live counters from a later horizon. This belongs in the current
+construction/item boundary, with no second constructor or publication bracket.
 
 ## Open native summon completion
 

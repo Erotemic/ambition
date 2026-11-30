@@ -16,6 +16,35 @@ systemic platformer and separated multiplayer (Alice and Bob in different rooms)
 queue](../queue.md) selects execution. This page owns residency and activity
 semantics. Construction, custody, spatial facts and rollback keep their owners.
 
+## World-object lifecycle and consumption review
+
+**Source reviewed at `c903d99e8c2e`, 2026-11-29, after planning base
+`402c48b0`.** The breakable owner already covers construction, hit/stand/script
+transitions, return state, volume publication and rollback. Native object
+consumption commits its checked transition with the item/wallet exchange.
+[A7 accounting](item-custody-and-accounting.md#native-object-consumption-and-exchange)
+and [IR1–IR4 continuity](item-recipes-and-live-continuity.md) have completed
+receipts; do not restart their extraction, exchange or storage migrations.
+
+Two reconstruction handoffs remain:
+
+| Boundary | Current gap | Existing owner |
+| --- | --- | --- |
+| Live local timer to dormant return deadline | The first session-clock deadline stays fixed while a room hold or slowdown changes the live remainder. Reconstruction can restore an object early. | [OW5 time transfer](#transfer-live-return-time-at-room-retirement) |
+| Retained child to rebuilt creator | Ordinary construction restores current retained recipes, but the new creator's counter floor reads checkpoint recipes only. A later throw can reuse a retained child's identity. | [Item creator continuation](item-recipes-and-live-continuity.md#reseed-a-rebuilt-creator-from-the-admitted-item-horizon) |
+
+At admitted retirement, carry the current local remainder into the dormant
+clock, retaining its original ownership and undo. At admitted reconstruction,
+raise the new creator's counter from the same selected item horizon, retaining
+constructor reservations. Candidate facts and committed authority must agree;
+refusal must leave live state unchanged. Preserve shared dormant allocations,
+cached checksums, live pose authority and ordinary direct operations.
+
+This pass used source inspection, existing fixture inspection and small
+source/branch models. It ran no native room transition, replay or performance
+witness. The [next audit recommendation](architectural-audit-frontier.md#recommended-next-audit)
+follows native capture through acquisition, held-body motion and release.
+
 ## Goal
 
 Support a persistent world larger than its live simulation. An actor, item,
@@ -130,12 +159,13 @@ budget is stored, because a budget with no consumer is not a policy.
 - Dormant records add no all-world walk to an idle tick: the custody projection
   reads a custody index, and the save mirrors walk dormant rows only when an
   input changed (FI9).
-  **Open at `f41218979625`:** an active item's exact position is such an
-  input on every moving tick. It invalidates recipe work that does not depend
-  on position. [IR1–IR4](item-recipes-and-live-continuity.md) retain sufficient
-  native recipes and keep current pose in the body, with explicit captures
-  at retirement, checkpoint and save boundaries. Quiet-tick measurements
-  do not establish the moving-item cost beside dormant rooms.
+  **IR1–IR4 are done (2026-11-24), source rechecked 2026-11-29.**
+  [Native item recipes](item-recipes-and-live-continuity.md) retain the minted
+  extent and share live plus dormant recipe storage. Motion stays in the
+  live body; admission, custody/disposition and explicit pose captures update
+  continuity at their owning cuts. Moving an item no longer invalidates
+  dormant recipe preparation on every tick. The owner retains its measured
+  moving-item receipt; this review did not rerun that measurement.
 - A room has at most one live room, so the durable rows can name a place by
   its room id (`outlook_for(room)`, `WorldTimeSchedule`). The
   publication verifier refuses an open or a replace into a room another live
@@ -153,10 +183,12 @@ budget is stored, because a budget with no consumer is not a policy.
   per snapshot at 10,000 records before). Census of the readers that walk
   dormant rows: the custody projection reads an index, the save mirror walks
   only when its key changed, and the rest run at a commit or a restore.
-  This does not cover every snapshot representation. `MintedItemBaseline`
-  still deep-clones and hashes its map, and the rest of SaveData still has
-  serialization work. IR2/IR3 include recipe baselines and identify the
-  remaining cost rather than claiming that `Arc` removes all history work.
+  `MintedItemBaseline` now also shares its recipe allocation and retained
+  checksum. [IR3](item-recipes-and-live-continuity.md#ir3-done-2026-11-24)
+  removed the active-motion invalidation above. Whole-file serialization
+  still visits exported rows, and persistent authored bodies retain their
+  separate pose policy. IR4's save projection and bounded pose-only flush
+  do not make every history or file operation constant cost.
 
 ### Logical time while a room is not live (OW5)
 
@@ -165,8 +197,10 @@ a broken breakable's respawn and a collected pickup's regrowth (Q152). Each is
 due on `GameplayElapsed`, the session's sum of scaled simulation dt.
 `WorldTimeSchedule` keeps the due time by (room definition id, authored id).
 While the room is live, the occurrence's live `RespawnTimer` is the authority,
-and `mirror_breakable_respawns` and `regrow_pickups` keep the record. When the
-room retires, the record stays and nothing ticks it. Construction builds an
+and it advances at that room's pace. `mirror_breakable_respawns` and
+`regrow_pickups` create the schedule record on the first absence. When the
+room retires, that record stays and nothing ticks it. The local-to-dormant
+handoff below remains open. Construction builds an
 occurrence that is not yet due as gone (a breakable broken, a pickup
 collected), with the time that remains. A replay, a checkpoint restore and
 session teardown forget the records. A pickup authors its regrowth as a
@@ -175,6 +209,85 @@ breakable authors its respawn (`respawn: AfterSeconds` with
 respawn, regrowth/restocking (regrowth done 2026-10-04; shop restocking has
 no stock to refill, because a shop sells without a count), then scheduled
 persistent characters.
+
+#### Transfer live return time at room retirement
+
+**Open OW5 case, source rechecked at `c903d99e8c2e`, 2026-11-29.**
+The current first-departure record assumes that the live timer and the
+session clock advance together. With several live rooms, a local hold or
+slowdown breaks that assumption.
+
+- `ambition_breakables::update_ecs_breakables` and
+  `ambition_platformer2d_items::regrow_pickups` decrement `RespawnTimer` by
+  `WorldTime::sim_dt() * RoomFreeze::scale_of(entity)`.
+- `SessionElapsedPlugin` advances `GameplayElapsed` only by the shared
+  `WorldTime::sim_dt()`. With multiple rooms, one room's local hold/scale
+  does not stop or scale that shared clock.
+- `WorldTimeSchedule::record_from` inserts `elapsed + remaining` only if
+  the key is absent. The existing deadline and participant owners stay
+  unchanged while the live timer runs.
+- `remaining_scheduled_returns` later reads `due - GameplayElapsed`.
+  The publication commit passes that result to native construction. There
+  is no ordinary-retirement handoff from the still-running live timer.
+
+Thus a live timer can retain two seconds while its schedule says one second,
+or retain positive time after its recorded deadline has expired. If its room
+then retires, reconstruction uses the older shared deadline. A breakable can
+return, or a touched pickup regrow, earlier than the remaining interval at
+retirement permits. This is a source-supported state mismatch; no native
+early-respawn session was run in this review.
+
+**Supported witness:** keep room B live while an authored `AfterSeconds`
+platform in A is broken. Run A under a local slowdown or hold while B and
+the session clock advance. Release the hold before travel, then move A's
+last resident into B so that A actually retires. Return before the live
+remainder should end. The held interval must not disappear at retirement.
+The existing `breakable_respawn_across_rooms` and
+`pickup_regrowth_across_rooms` fixtures establish ordinary return, replay
+and checkpoint ownership, but do not compose this local-pace transition.
+
+**Completion:** retain the established clock policy. A live occurrence uses
+its room's pace; a dormant return uses the session's logical clock. At the
+accepted retirement cut, transfer the actual remaining interval to the
+dormant schedule before removing its live authority:
+
+```text
+dormant_due = session_elapsed_at_retirement + live_remaining
+```
+
+Preserve the original participant owners of the absence. The body that
+leaves last must not become the new owner of another participant's break
+or collection. Record replacement through the existing room-write/undo
+mechanism so replay can restore the previous value. A request, refused
+publication or crossing that leaves A live performs no transfer. Apply the
+rule to each room an accepted transfer retires; do not assume the initiating
+body's room is the only one released.
+
+When one publication also reconstructs an affected occurrence, its candidate
+must read the projected return facts that the same commit will publish.
+Candidate preparation must not change the live schedule. Keep the transfer
+and retirement within the accepted publication; a refusal leaves both live
+timer and deadline intact. Same-room replay and checkpoint restoration
+select their own horizon or reset policy. Preserve those choices instead
+of applying ordinary retirement transfer to every reconstruction.
+
+Do not replace `record_from` with an unconditional per-tick deadline write.
+That would copy shared dormant records and grow undo work for every live
+timer. Use the existing retirement work and only timers whose authority
+ends. Keep value-based start/finish detection: an `Added<RespawnTimer>` gate
+would let rollback loads create a different record on different peers.
+Preserve unchanged `Arc` sharing, retained checksums, the original ownership
+set and the dormant deadline road. No global timer service is required.
+
+**Native acceptance:** compose actual room pace, a native break/collection,
+accepted retirement and publication. Compare the remaining interval at
+retirement with reconstruction after measured session time away. Include
+normal two-room pace, a local hold followed by release, local slowdown,
+one-room shared slowdown, a room that stays live, and a return already due.
+Keep another room's records unchanged, preserve participant checkpoint
+ownership, and rewind across the deadline replacement. Retain runtime props'
+explicit room lifetime; they have no dormant reconstruction recipe and do
+not acquire one from this correction.
 
 ### The view half
 

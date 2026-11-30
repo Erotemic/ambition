@@ -149,6 +149,35 @@ retained-target sweeps and typed effect intervals. These source/model findings
 need native composition witnesses, with unchanged paths and replay controls
 at their current owners. The product order above is unchanged.
 
+The [world-object lifecycle and consumption review](engine/open-world-runtime-and-residency.md#world-object-lifecycle-and-consumption-review)
+adds two reconstruction cases. [OW5](engine/open-world-runtime-and-residency.md#transfer-live-return-time-at-room-retirement)
+must transfer a live local return interval into its dormant session deadline
+at admitted retirement. [Item continuity](engine/item-recipes-and-live-continuity.md#reseed-a-rebuilt-creator-from-the-admitted-item-horizon)
+must raise a rebuilt creator's mint counter from the same admitted recipes
+used by construction, preserving reservations and replay. Keep the completed
+breakable owner, shared exchange, loaded consumption, IR1–IR4 and CW2 pressure
+receipts. These cases require native composition witnesses; they add no
+per-tick dormant-map work and do not reorder the product queue.
+
+The [capture review](engine/relationship-endpoints-and-transitions.md#capture-admission-motion-and-release-review)
+adds AC3 and REL5/REL6 at existing owners. Preserve reactions until the winning
+capture and initial pose are admitted; consume a hold once before terminal
+consequences; let same-cut release see a newly admitted pair and settle its
+claims; project capture's motion ownership without importing mount weak-hit
+absorption. Existing endpoint matching, anchors, transfer and replay scoping
+remain landed. These source/model findings require native adapter and body-step
+witnesses; no new global relation service or product reordering is selected.
+
+The [mount/control review](engine/control-authority-and-ai-policy.md#mount-and-possession-authority-review)
+adds REL7's competing-revival grant and foreign possession maintenance during
+room replay. One accepted saddle decision must own every rider constraint;
+replay ownership must be known before hidden endpoints are treated as lost.
+It refines the existing licence limit at effective character publication,
+preserving compatible regrant. Keep native boarding, mounted launch, one-end
+dismount, two-seat handoff and REL3 transfer receipts. These are bounded
+source/model findings at current owners, not a new relation framework or
+product priority change.
+
 1. At the active independent-room boundary, run
    [CW1](engine/causal-world-commit.md#cw1--prove-the-dependent-reader-case-and-complete-held-outcomes)
    (done 2026-11-21: the dependent-reader case is a measured failing baseline
@@ -268,6 +297,26 @@ at their current owners. The product order above is unchanged.
    lifecycle work during replays, retracts an undecided crossing a replay
    decides again, and retires history at one cut. See the
    [receipt](engine/island-rollback-and-compact-peer-input.md#isl-3a--retain-the-transfer-footprint-and-its-membership-cut).)
+   [REL5](engine/relationship-endpoints-and-transitions.md#rel5--settle-capture-endings-once-at-their-native-cut)
+   now supplies the bounded capture end cases: duplicate throws, and a fresh
+   grant followed by release. Retain actual endpoints and same-cut consumed
+   state; settle only capture's own claims. Prove exact damage/launch and no
+   leaked hold, preserving native pummel/throw/carry order.
+   [REL6](engine/unified-movement-kernel.md#capture-owns-displacement-during-the-held-body-step)
+   gives the body step capture's pose ownership. Prove no buffered maneuver
+   spend while held, clocks/buffers preserved, and correct weak/strong hit
+   release under the actual launch cuts. Keep the specific hosted split-hold
+   witness under ISL-3a; native REL3 is done.
+   [REL7](engine/relationship-endpoints-and-transitions.md#rel7--rearm-only-the-accepted-saddle-grant)
+   makes revival rearm's saddle and rider grants one accepted operation.
+   Prove competing authored InPlace revivals, a refused rider's next free
+   step and replay while preserving independent holds. At A4's control owner,
+   [scope possession maintenance](engine/control-authority-and-ai-policy.md#keep-foreign-possession-intact-during-room-replay)
+   before false foreign endpoint loss can write claims during local replay.
+   Keep local target-loss cleanup and prove the foreign actor still collects
+   on the next live tick. REL2's already-open
+   [licence policy](engine/relationship-endpoints-and-transitions.md#revalidate-the-effective-role-and-licence-at-publication)
+   evaluates settled publication, before dependent use, not transient removal.
 6. [Story SS7/SS8](engine/story-sequences.md#own-each-admitted-playback-before-binding-its-roles)
    first gives each admitted cutscene run an owner occurrence. A request
    follows that run's transitions; it cannot start from the presence of an
@@ -310,18 +359,18 @@ at their current owners. The product order above is unchanged.
    (`MountPresses`). The portal toggle followed on 2026-11-23: the
    generator answers each toggle, and only a toggle that turned it spends
    the press.)
-8. [Native completion AC1/AC2](engine/native-action-completion.md) reuses the
-   actual construction receipt for summon identity and initialization, and
-   separates cancellation identity from pending-work capacity. Check the
-   existing unsupported limbed-summon refusal before allocation. Delete ID
-   prediction, next-tick existence polling and post-commit identity scans.
-   These packets can ship independently of the earlier composition work.
-   (AC2 landed 2026-11-22: a cancellation is a control request with its own
-   identity and result and no pending slot, so a full caller can cancel.
-   AC1 landed 2026-11-23: a summon request carries its reply, and the
-   executor answers at its commit from the receipt. A limbed-host summon is
-   refused in preflight before allocation. The ride adapter's counter
-   prediction, `RideSummons` and its next-tick pass are gone.)
+8. [Native completion AC1/AC2](engine/native-action-completion.md) is
+   implemented: receipt-owned summon initialization/reply, unsupported limbed
+   preflight, and control-request cancellation without a pending-work slot.
+   Keep deleted prediction, next-tick polling and live-ID scans deleted;
+   preserve the exact recorded coverage in the owner.
+   [AC3](engine/native-action-completion.md#ac3--replace-a-hit-reaction-only-with-an-admitted-capture)
+   replaces the hit-grab adapter's speculative reaction clear with conditional
+   native acquisition. Carry the permitted accepted-reaction context; preserve
+   losing/refused victims and first-pose refusal, ordinary grab priority and
+   native participant/receiver timing. Prove the Goblin multi-victim case,
+   ignored or unrelated reaction, successful capture and replay. A moved clear
+   or blanket knocked-state exemption alone is not completion.
    [Combat CR1](engine/combat-reception-and-injury.md#cr1--finalize-one-native-hit-outcome)
    still needs one finalization from actual surface, injury and reaction
    decisions. Its reporter-owned connect/block, damaging boss/lethal
@@ -522,26 +571,21 @@ presentation fill as support remains.) Preserve ordinary box paths, bounded edge
 and the distinction between unsupported coverage and an exhausted admitted
 route. Existing E4 receipts remain closed.
 
-[E6 / IR1–IR4](engine/item-recipes-and-live-continuity.md) first retains the
-physical recipe chosen at mint, then removes the live → save → live recipe
-loop. Keep current pose in the body and capture domain placement at accepted
-retirement/checkpoint/save cuts. Move every native reader before removing the
-mirror. Count whole-map copies, baseline/hash work and export rows while one
-item moves beside increasing dormant populations. The correctness packet IR1
-can land independently of the later storage change. (IR1's extent slice landed 2026-11-22: a
-minted item keeps the canonical extent its mint chose, through the save and
-both reconstruction roads. IR1 is done 2026-11-24: a shipped regrown
-coconut keeps its extent through the room and custody roads end to end, and
-the retained/not-retained item fields are named on the owner page.
-IR2 is done 2026-11-24: the item owner retains live and dormant recipes
-natively, and room preparation, the checkpoint capture and boss retraction
-read that record instead of the save codec. IR3 is done 2026-11-24: a moving
-item no longer writes the occurrence ledger; its pose is captured at the
-checkpoint commit, the operation admission and the room retirement. A moving
-tick beside 10,000 dormant rows fell from 2.43 ms to 3.5 µs in the ledger
-path. IR4 is done 2026-11-24: the file joins live poses at output, a
-pose-only change is written at most once a second, a semantic change at
-once, and a switch or a quit writes the outgoing cut.)
+[E6 / IR1–IR4](engine/item-recipes-and-live-continuity.md) are complete
+(2026-11-24), source rechecked 2026-11-29. IR1 retains the mint's canonical
+geometry through both reconstruction roads. IR2 gives ordinary native readers
+the retained recipe owner instead of the save codec. IR3 keeps current pose
+in the live body and captures it at accepted lifecycle cuts. Its recorded
+ledger-path moving tick beside 10,000 dormant rows fell from 2.43 ms to
+3.5 µs; this review did not rerun or generalize that measurement. IR4 selects
+pose-only output at most once a second while preserving prompt semantic and
+outgoing switch/quit capture.
+
+Preserve shared recipe/baseline allocations, cached checksums and the native
+geometry witnesses. The [remaining creator-sequence case](engine/item-recipes-and-live-continuity.md#reseed-a-rebuilt-creator-from-the-admitted-item-horizon)
+belongs at reconstruction, where a new root must use the selected item
+horizon. It does not reopen moving-item storage or authorize an idle scan of
+every dormant recipe.
 
 The [data-structure kernels](engine/data-structure-kernels.md#delivery-and-deletion-criteria)
 retain the completed K1 `RangeGrid` and K2 strict unique lookup.
@@ -2057,42 +2101,31 @@ Death drops already share one road (`spawn_death_drop`); reward policy only
 reads outcomes (pickup grant source, chest rewards). One asymmetry is recorded:
 match items have identity and no provenance.
 
-**Next implementation, updated against `00bf92c22142`:**
+**Completed scope and remaining follow-through, source `c903d99e8c2e`, 2026-11-29:**
 
-1. [IR1](engine/item-recipes-and-live-continuity.md#ir1--retain-the-recipe-chosen-at-mint)
-   has retained canonical extent and both reconstruction readers since
-   2026-11-22. Keep its [first-slice receipt](engine/item-recipes-and-live-continuity.md#ir1-first-slice-done-2026-11-22).
-   The shipped native reconstruction witness and the retained-field table
-   landed 2026-11-24 ([IR1 done](engine/item-recipes-and-live-continuity.md#ir1-done-2026-11-24));
-   IR1 is complete. Do not redo the extent migration.
-2. IR2 moves dormant recipe readers off the save codec. (Done 2026-11-24:
-   [IR2 done](engine/item-recipes-and-live-continuity.md#ir2-done-2026-11-24),
-   `RetainedMintRecipes` is the item owner's native record, and the save's
-   minted rows are its export.) IR3 keeps active
-   pose in the live body, captures retained state at accepted boundaries and
-   removes motion-driven dormant work. (Done 2026-11-24:
-   [IR3 done](engine/item-recipes-and-live-continuity.md#ir3-done-2026-11-24).) Preserve the atomic horizon receipt
-   below, existing room rewind and domain placement conventions. E6 owns
-   the cost evidence; IR3's ledger-path measurement is on its receipt.
-   IR4 separately reduces pose-only output frequency. It preserves prompt
-   semantic writes and adds the required graceful switch/quit capture.
-   (Done 2026-11-24: [IR4 done](engine/item-recipes-and-live-continuity.md#ir4-done-2026-11-24).)
-   [REL4](engine/relationship-endpoints-and-transitions.md#rel4--retain-exit-context-and-authorize-endpoint-succession)
-   adds held-item exit context to those selected cuts: missing reconstruction
-   must not replace the orphan fallback with zero, and accepted transfer
-   must give it explicit destination meaning. Keep same-room return-where-taken
-   behavior, bind-time material and actual release admission; no per-tick
-   hand-pose mirror. Scope custodian resolution to the selected population
-   and use accepted succession for publication handoffs, so a same-ID holder
-   in another live instance is untouched. Preserve A10's existing receipt
-   ownership and refusal behavior.
+1. [IR1–IR4](engine/item-recipes-and-live-continuity.md) are complete. Keep
+   canonical geometry, the native retained recipe owner, shared allocations
+   and checksums, capture at accepted cuts, and selected output frequency.
+   The new [creator-sequence handoff](engine/item-recipes-and-live-continuity.md#reseed-a-rebuilt-creator-from-the-admitted-item-horizon)
+   must floor a new reconstructed root from that operation's admitted item
+   horizon. A current retained child must not share its identity with the
+   creator's next throw. Preserve constructor reservations and replay; never
+   floor an already-live or rewound body from arbitrary later descendants.
+2. [REL4](engine/relationship-endpoints-and-transitions.md#rel4--retain-exit-context-and-authorize-endpoint-succession)
+   remains a separate exit-context and endpoint-succession follow-up. Missing
+   held-item reconstruction must not replace the orphan fallback with zero;
+   accepted transfer must give it explicit destination meaning. Keep same-room
+   return-where-taken behavior, bind-time material and actual release admission.
+   Scope resolution to the selected population and preserve A10's receipt
+   ownership and refusal behavior. No per-tick hand-pose mirror is needed.
 3. [A7 exchange](engine/item-custody-and-accounting.md#a7-exchange--one-rule-for-an-offer-and-its-accepted-exchange)
-   makes shop offer checks and accepted exchanges share the existing pure
-   `InventoryExchange` law. Pair it with O6a's actual payer. Keep narrative
-   and procedural history retention separate and preserve CW2's open causal
-   work. This slice can proceed independently of IR2/IR3. (Landed
-   2026-11-24: shop deals lower to the exchange's `check`/`apply`, and the
-   merchant offers ask `can_buy`/`can_sell` of the conversation's payer.)
+   is complete: shop preview and acceptance share `InventoryExchange`, using
+   the conversation's actual payer. The loaded native consumption road also
+   commits the checked object transition and exchange together. Keep refusal,
+   competing-claim, retry, collision-withdrawal and replay receipts within
+   their tested scope. Narrative and procedural history retention remain
+   distinct. CW2's pressure correction is complete; its named causal limits
+   remain with that owner.
 
 Centralize only a real invariant. The recipe does not require moving all
 minting sites behind a generic request bus.
@@ -2489,13 +2522,15 @@ Witness: `a_raider_s_shark_is_the_protagonist_s_once_the_raider_is_down`
 
 **Next action:** Jon rides a raider's shark by hand in the sky lookout.
 
-**Native follow-up, source `00bf92c22142`:**
+**Native progress and follow-up, reviewed at `c903d99e8c2e`:**
 [REL2/REL3](engine/relationship-endpoints-and-transitions.md#rel2--distinguish-an-active-ride-and-admit-its-transitions-once)
-are selected under ARCHITECTURE-COMPOSITION. They preserve these customer
-receipts while separating an active ride from reset intent, completing
-scope admission, emitting one accepted end and preparing a coherent
-destination for a mounted transfer. They do not require the remaining
-`MountedBrainCache` customer or reopen possession claim ownership.
+have completed common scope, active-pair reads, one accepted end and coherent
+native transfer/arrival. The later
+[REL7 rearm](engine/relationship-endpoints-and-transitions.md#rel7--rearm-only-the-accepted-saddle-grant)
+corrects grants to competing revival candidates. REL2 retains its stated
+active-licence publication policy. Preserve the shipped pilot road and its
+direct control handoff; these corrections need no production
+`MountedBrainCache` customer. They remain under ARCHITECTURE-COMPOSITION.
 
 **Acceptance:** the customer mounts, the mount obeys the rider, and on
 dismount the mount runs the brain it had before; the same after a rewind.

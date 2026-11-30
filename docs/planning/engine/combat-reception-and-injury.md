@@ -242,12 +242,17 @@ fixture `the_home_receiver_installs_a_status_only_for_a_hit_it_accepts`.
 These existing tests were read, not rerun. Pogo and other contact effects
 retain their current meaning.
 
-**Separate native-capture follow-up:** `lower_struck_seizes` clears launch
-and stun before its `CaptureAttemptRequested` has succeeded. An accepted
-hit is not an accepted capture. Commit that replacement only with native
-capture acquisition, retaining the original reaction on refusal. This is
-fallible relation work under [native action completion](native-action-completion.md),
-not a fifth duration status or a prerequisite for the completed migration.
+**Separate native-capture follow-up:**
+[AC3](native-action-completion.md#ac3--replace-a-hit-reaction-only-with-an-admitted-capture)
+now traces `lower_struck_seizes` through complete native admission. One
+Goblin strike can request several captures, clear every reaction, then win
+only one. The contact stream also does not identify an accepted receiver
+reaction. Retain that context and replace only the winning capture's
+permitted reaction after its first pose is admitted; refusal preserves prior
+and pending reactions. Keep actor/home reception cuts distinct, ordinary
+hit-beats-grab and native participant policy. This is fallible relation
+work, not a fifth duration status or a prerequisite for the completed
+migration. REL5/REL6 separately own terminal consumption and held-step motion.
 
 ### Publish the reaction earned by this hit
 

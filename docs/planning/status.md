@@ -100,9 +100,49 @@ retain the room restriction written while it was driven. CR1, projectile
 flight and the existing capability projection own these corrections. Typed
 hit reactions, move interruption, effect application slices and admitted
 retained-target sweeps are implemented and remain credited. The source/branch
-models at `c903d99e8c2e` are not native or performance receipts. The
-[recommended next audit](engine/architectural-audit-frontier.md#recommended-next-audit)
-follows world-object consumption into item/resource changes and reconstruction.
+models at `c903d99e8c2e` are not native or performance receipts.
+
+The [world-object lifecycle and consumption review](engine/open-world-runtime-and-residency.md#world-object-lifecycle-and-consumption-review)
+at the same source preserves the completed breakable owner, shared exchange
+calculation, loaded consumption fixtures, IR1–IR4 and CW2's pressure correction.
+It finds two remaining reconstruction handoffs. A local return timer can
+disagree with its retained session deadline after room slowdown or hold. A
+rebuilt creator can select current retained items while its mint counter is
+raised only from checkpoint recipes. Transfer the remaining live interval at
+admitted retirement, and raise a new creator's counter from the same admitted
+item horizon used by construction. Preserve sharing, cached checksums and
+the prohibition on scanning later live descendants during replay. These are
+source/model findings; native acceptance remains open.
+
+The [capture admission, motion and release review](engine/relationship-endpoints-and-transitions.md#capture-admission-motion-and-release-review)
+refines hit-grab reaction replacement and identifies repeated throw effects,
+a new grant invisible to same-cut release, and buffered maneuver spending
+while held. AC3 requires the winning acquisition, accepted reaction context
+and first admitted pose. REL5 consumes terminal operations once and settles
+owned claims with the effective pair. REL6 projects held-body displacement
+ownership while preserving capture's own hit-release policy. Source and small
+branch models support these cases; native acceptance remains open. REL1/REL2,
+A1/A2, native REL3, AC1/AC2 and ISL-3a history scoping stay implemented; only
+the named hosted split-capture proof remains owed at that continuity seam.
+
+The [mount and possession authority review](engine/control-authority-and-ai-policy.md#mount-and-possession-authority-review)
+finds two further native transition gaps. Competing autonomous revivals can
+both receive Ride pose holds although only one gets the saddle. REL7 makes
+each rider grant conditional on the same accepted saddle decision. During
+local room replay, possession cleanup can mistake hidden foreign endpoints
+for removed bodies; restoring the live resource row leaves the target claim
+missing. Scope the transition's record and component writes before loss
+interpretation, retaining actual local removal. The existing active-licence
+limit now has a prepared-character publication witness, including compatible
+regrant. These remain source/model findings requiring native acceptance.
+The mounted weak/strong launch, first-free-step velocity comparison, A4
+two-seat/rollback and REL3 retained-source companion receipts stay completed.
+
+The [recommended next audit](engine/architectural-audit-frontier.md#recommended-next-audit)
+follows scripted travel and navigation execution from an authored request
+through accepted motion, progress, completion and cancellation. Start with
+the existing scripted ridden-mount exception and preserve flat direct walking
+and route preparation reuse.
 
 ## Converged shapes
 

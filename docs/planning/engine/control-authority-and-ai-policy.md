@@ -1,17 +1,37 @@
-# Control authority and AI policy are two facts in one component
+# Control authority and AI policy are separate facts
 
 **Scope:** the split between who drives a body (control authority) and what the
 body's own brain would do (AI policy). **Owner:** the engine. The split is
-built. Open work is in A4 of the [frontier](actor-monolith-work-frontier.md) and
-in the owed rewind witness below.
+built. A4 of the [frontier](actor-monolith-work-frontier.md#a4-co-locate-accepted-control-and-body-execution)
+retains its native acceptance. The current review adds a specific foreign-room
+replay gap and routes ride rearming to the mount owner.
+
+## Mount and possession authority review
+
+**Reviewed 2026-11-29:** engine source
+`c903d99e8c2e3be689d4225fe466911cf995afa7`, planning through `457e45c83a77`.
+This pass reads source and fixture source, with small branch models. It does
+not claim a new native gameplay, replay or performance run.
+
+| Boundary | Assessment | Owner |
+| --- | --- | --- |
+| Competing rider revivals | Two reset associations can pass an empty-saddle read; the losing rider still receives a motion hold | [REL7](relationship-endpoints-and-transitions.md#rel7--rearm-only-the-accepted-saddle-grant) makes all rearm effects follow one accepted grant |
+| Possession during another room's replay | Hidden live endpoints appear removed; restoring the foreign resource row leaves its target claim missing | [Scoped possession maintenance](#keep-foreign-possession-intact-during-room-replay) covers both record and component writes |
+| Effective mount licence changes | The existing REL2 limit has a native authoring path through prepared character grants | [Revalidation](relationship-endpoints-and-transitions.md#revalidate-the-effective-role-and-licence-at-publication) must use settled inputs and explicit continuation policy |
+| Mounted motion and release | Weak-hit absorption, retained tumbling launch and one accepted dismount have native fixture assertions | [Movement receipt](unified-movement-kernel.md#mounted-launch-and-release-already-retain-the-native-result) stays completed |
+
+The control split, two-seat handoffs, one-step body motion, independent claim
+release and REL3 transfer are existing progress. The new replay case does
+not reopen those contracts. Nor does a ride imply that a rider's brain was
+replaced: the shipped pilot road below keeps both brains.
 
 ## Current model
 
-- **Who drives a body** is `ambition_characters::brain::DrivingParticipant(PlayerSlot)`,
+- **Who drives a body** is `ambition_characters::control::DrivingParticipant(PlayerSlot)`,
   set at the spawn/seat site and moved for a possession by one system,
   `control::project_driving_participant`. It is rollback-registered
-  (`actor.driving_participant`). `control/authority.rs` is its only production
-  writer.
+  (`actor.driving_participant`). `control/authority.rs` owns the production
+  possession redirect; construction supplies initial seat assignments.
 - **AI policy** is `Brain`, a one-variant enum (`StateMachine(StateMachineCfg)`).
   There is no player variant, so no exhaustive match mixes "a human is driving"
   with wanderer arms. A driven body keeps its own policy for the whole
@@ -41,21 +61,28 @@ Rules learned from the claim arbiter:
   `an_ordinary_dismount_releases_the_mount_claim`).
 - The mount claim is the brain swap, not the ride. A carried body and a
   controlled body are different facts; a seated fighter keeps driving itself.
-- `MountedBrainCache` has no production constructor, so no shipped body is
-  mount-controlled today and `ControlClaimant::Mount` has no production writer.
-  Q76 (2026-10-03) keeps the capability: give it an early customer and restore
-  the mount's previous brain on dismount ([queue](../queue.md#mount-rider-customer--a-shipped-rider-controls-a-shipped-mount)).
-  The erasure of a possession by a dying mount was still reachable, and is
-  guarded.
+- `MountedBrainCache` still has no production constructor. It is a rider-side
+  brain/action-set cache, distinct from the shipped pilot road. Thus the
+  legacy rider brain-swap claim has no production producer at this source.
+  Keep that capability's stated limit without calling ordinary riding absent.
+- The [shipped mount customer](../queue.md#mount-rider-customer--a-shipped-rider-controls-a-shipped-mount)
+  uses `commandeer_mounts` and `steer_mount_from_rider`. The participant stays
+  on the rider; its accepted travel intent reaches the mount before native
+  integration. The mount's own brain keeps ticking and resumes control after
+  dismount. No mount-side brain cache is needed. `CommandedMove` retains its
+  explicit travel authority while taking the rider's facing.
 
 Witnesses: `a_mount_dying_under_a_possession_leaves_the_player_driving` and
 `a_mount_dying_under_a_possession_survives_rewinds`
 (`game/ambition_app/tests/carried_item_crosses_rooms.rs`), and the A4 acceptance
 table in the frontier.
 
-**Owed:** a production test that rewinds across each control transition and
-asserts that the effective authority comes back the same. The codec round-trip is
-unit-tested; only a rewind proves the restore.
+The [A4 production table](actor-monolith-work-frontier.md#a4-co-locate-accepted-control-and-body-execution)
+already covers independent two-seat possession, rollback handoffs, actual
+target removal, a mount dying under possession, and timed dismount followed
+by one free body step. Preserve those assertions. The separate-room replay
+composition below is still owed; a codec test or a global rewind cannot
+substitute for it.
 
 ### Name collision
 
@@ -81,20 +108,92 @@ driver field must not reconstruct a possessed actor as a home avatar.
 
 ## Planned possession companion at a retained-source crossing
 
-The `00bf92c22142` [endpoint audit](relationship-endpoints-and-transitions.md#two-transfer-witnesses-expose-the-same-missing-operation)
-finds a missing membership companion. When a possessed target crosses and
-another seat retains its source room, current custody closure moves the
-target without its inactive home. Release copies the target's position into
-home, but does not change home's `InRoomInstance`. The solitary crossing
-receipt remains valid: source retirement moves all surviving source bodies.
+**Completed by [REL3](relationship-endpoints-and-transitions.md#rel3--prepare-a-transfer-cohort-and-native-relation-dispositions),
+2026-11-24.** Keep this heading for incoming links. The inactive home now
+follows its possessed target as a membership companion when another seat
+retains the source. It is not a second driven arrival. Release places home
+at the target's let-go point in the destination, at rest.
 
-Control supplies the inactive home as a native membership companion of the
-target's accepted transfer. [REL3](relationship-endpoints-and-transitions.md#rel3--prepare-a-transfer-cohort-and-native-relation-dispositions)
-keeps that separate from arrival pose: home is not a second driven arrival.
-Release still places it at the target at rest. Do not add a reverse custody
-edge, replace the body with the participant, or reopen the control-claim
-split. Prove Alice's crossing while Bob retains the source, then release away
-from arrival; inspect both room stamps and the one driving assignment.
+Receipt: `a_possessed_body_crossing_from_a_kept_room_takes_its_home_with_it`
+in [the native transfer suite](../../../game/ambition_app/tests/carried_item_crosses_rooms.rs).
+The solitary-crossing receipt also remains valid. No reverse custody edge
+or new control identity is needed. The replay finding below concerns foreign
+component writes during another room's simulation, not transfer membership.
+
+## Keep foreign possession intact during room replay
+
+**Source finding at `c903d99e8c2e`, 2026-11-29.** Room A can replay while room
+B has an active possession. Choose B's possession before the historical tick
+saved for A; keep that possession live when A rewinds. The two participants,
+rooms and ordinary possessed actor are supported native composition. No
+cross-room acquisition or crossing is needed.
+
+[`replay_room_ticks`](../../../crates/ambition_hosted_world/src/room_rollback.rs)
+installs a saved clock containing all possession rows. It hides foreign room
+bodies with `Disabled`, then runs the native schedule. The
+[possession chain](../../../crates/ambition_platformer2d_runtime/src/player_schedule.rs)
+still runs `release_possession_if_target_lost` when any row is possessed,
+followed by custody and driver projection.
+
+The [loss cleanup](../../../crates/ambition_platformer2d_actor/src/control/possession.rs)
+iterates every seat. Its ordinary presence query cannot see B's hidden home
+and target, so it takes the removed-endpoint branch. `drop_claim` addresses
+the actual hidden entity through commands: it removes the possession claim
+and queues neutral control. The driver projector cannot see that target's
+driver, so the actual `DrivingParticipant` can remain. At replay completion,
+the host restores B's live possession resource row, but not those component
+writes.
+
+The next live tick's existing-possession branch does not file the claim
+again. The target can still receive input, yet
+[`body_collects_on_touch`](../../../crates/ambition_platformer2d_shared_tangle/src/markers.rs)
+no longer qualifies this non-player actor through possession. Pickup readers
+use that predicate. The persistent finding is the missing claim; ordinary
+input may replace the temporary neutral frame on the next live tick.
+
+### Scope the native transition before interpreting absence
+
+Use the existing
+[`RoomReplay::allows`](../../../crates/ambition_platformer2d_shared_tangle/src/lifecycle/room_writes.rs)
+contract. Establish which possession rows the selected execution may change
+before treating an endpoint's absence as removal. Apply that authority to
+the whole transition: trigger, loss cleanup and driver projection, including
+their record and entity writes. Keep custody projection consistent with the
+settled local result.
+
+Ownership must remain available when a selected-room target was actually
+removed. A read-only membership query with deliberate visibility, or the
+existing replay boundary's seat ownership, can supply that fact. Choose the
+smallest representation at these owners. Do not infer ownership from the
+same filtered presence query that caused the error.
+
+Foreign rows remain unchanged during A's replay. Local acquisition, explicit
+release and real endpoint-loss cleanup still replay. Preserve full-session
+rollback and the rule against moving unrelated authored seat assignments.
+Refiling every claim each tick would hide only one consequence. Restoring
+more foreign components afterward would leave the unauthorized transition
+in place. Neither is the correction. Do not expose foreign bodies to normal
+simulation or refuse all replays while possession exists.
+
+### Native proof and cost
+
+Extend [the existing host-room fixture](../../../game/ambition_app/tests/a_guests_room_rewinds_on_the_host.rs):
+
+1. Establish B's possession before A's saved tick. Deliver late input that
+   actually replays A. Immediately inspect B's resource pair, driver, claim,
+   control frame and custody, before another live tick can repair anything.
+2. Advance a live tick and collect an item through B's possessed actor.
+   Compare with the on-time arm. A surviving driver alone is insufficient.
+3. Replay a local possession release and a real local target deletion.
+   Each must return only its own seat. Keep the idle and acquired-after-save
+   foreign controls so the fixture exposes the required history condition.
+4. Preserve independent claim release in the existing claim tests. This does
+   not require a new production customer for `MountedBrainCache`.
+
+The executed branch model distinguishes hidden endpoints, actual removal
+and restoration of foreign rows. It is not a Bevy or native replay test.
+The correction can remain proportional to the existing participant table.
+It requires no new all-body scan, relation graph or per-tick claim rebuild.
 
 ## Planned input continuation at a control handoff
 
@@ -123,15 +222,15 @@ control registry; expose/use the accepted transition at the existing owner.
 
 | authority | crate / module | production writers |
 |---|---|---|
-| `DrivingParticipant` | `ambition_characters::control` | `actor_monolith::control::authority` |
-| `PossessionState` | `actor_monolith::control::possession` | `possession.rs`, `control/authority.rs`, `session/teardown.rs` (defaults it at session end) |
+| `DrivingParticipant` | `ambition_characters::control` | `ambition_platformer2d_actor::control::authority` redirects possession; construction supplies initial seats |
+| `PossessionState` | `ambition_platformer2d_actor::control::possession` | `possession.rs`, `control/authority.rs`, host replay clock restore and session teardown |
 | `ControlClaims` | `shared_tangle::temporary_control` | `file_claim` and `drop_claim`, called by the possession and mount domains |
 | `ControlledSubject` | `shared_tangle::markers` | `possession.rs`, `session/teardown.rs` |
 
 `session/teardown.rs` is a lifetime edge, not a second authority. A census of
 "who writes this" cannot tell those apart by itself.
 
-The writers concentrate in the monolith's `control/` module:
+The native transition writers concentrate in the actor crate's `control/` module:
 `control/authority.rs` and `control/possession.rs` are one domain with a module
 path that says so. Possession eligibility stays optional ability policy.
 
@@ -210,47 +309,20 @@ the second-body fixture must fail.
 
 ### Scripted movement cannot borrow combat recoil as a control lease
 
-**What landed (2026-10-12):** the pipe ride holds
-`ControlHold::Transit` (the existing `ControlHolds` gate, which blanks the
-frame at `blank_scripted_control_frames`) and `PoseHold::Transit`. It
-claims both on entry and on each tick of the ride, and releases only those
-two at the end. `TRANSIT_LOCK` and its write to `recoil_lock_timer` are
-deleted. Witness: `a_pipe_ride_leaves_a_recoil_and_another_holders_hold`
-(a recoil set mid-ride outlives the ride; another pose holder keeps its
-hold). No road cancels a ride: only `run_pipe_transits` removes
-`PipeTransit`, and it releases both holds when it does. Measured: a level
-clock that runs out mid-ride lets the ride end, the holds go, and the death
-replay comes after (an `hp = 0` poke is not a death in Mary-O: death is a
-hit, a kernel reset or the clock). The rollback restore of a hold is
-witnessed (`mary_o_it rollback_restore`). Not witnessed: two bodies in pipes
-at once. The text below is the case as found.
+**Completed 2026-10-12.** The pipe ride owns `ControlHold::Transit` at the
+existing control gate and `PoseHold::Transit` at the body step. It releases
+only those claims. `TRANSIT_LOCK` and the pipe's writes to combat recoil
+are deleted. Keep input/action holds separate from driving assignment,
+pose ownership and actual recoil.
 
-**New immediate customer:** `game/ambition_demo_mary_o/src/pipe.rs:226-267`
-uses the shared `movement::transit_body` to move a body along its pipe, which
-is correct. But it keeps the actor from steering by setting
-`BodyCombat.recoil_lock_timer = TRANSIT_LOCK` each tick and sets the timer to
-`0.0` on exit. This is not a recoil: a concurrent attack, capture or other
-combat event may set a real recoil lock during transit, and pipe exit
-unconditionally deletes it. The `a_pipe_ride_is_not_a_landing` production
-tests check land SFX/dust, not this collision of authorities.
-
-**Target:** a source-owned, temporary *input/action hold* evaluated at the
-existing control gate. It is separate from who drives the body
-(`DrivingParticipant`/`ControlClaims`), from movement pose ownership, and
-from combat recoil. The pipe acquires its own hold for its own transit,
-releases only that claim on exit, interruption, despawn or room teardown,
-and reconstructs it deterministically after rewind. A combat hit during
-the ride keeps its real recoil/hitstun. Two different holds can coexist;
-ending one does not clear the other. Do not add another control gate, or
-silently make `recoil_lock_timer` a multi-purpose lock.
-
-**Witness:** enter a pipe with a non-zero recoil timer, let a hit or other
-independent source increase recoil mid-ride, finish the pipe, and compare
-against an identical control body without the pipe. The independent lock
-must survive. Test early cancellation, restore, and two simultaneous bodies.
-Poison: the old `= 0.0` on exit makes the first case fail. An engine
-control-hold abstraction should have at least pipe plus one scripted
-movement/cutscene consumer before widening its public authoring format.
+Receipt: `a_pipe_ride_leaves_a_recoil_and_another_holders_hold` preserves a
+recoil acquired mid-ride and another pose holder. The recorded level-clock
+case lets transit finish before death replay; `mary_o_it rollback_restore`
+covers hold restoration. `run_pipe_transits` owns removal and releases both
+transit claims. Two simultaneous pipe bodies remain outside that recorded
+coverage. These are earlier native receipts, not fresh runs in this audit.
+Do not restore the old recoil workaround or widen the public hold format
+without a concrete second scripted customer.
 
 ## Acceptance
 
@@ -260,8 +332,9 @@ movement/cutscene consumer before widening its public authoring format.
   variants contain no player arm.
 - A movement-only game's linked-crate count does not rise. Met, by not moving
   the brain data (see the decision above).
-- A rewind across each control transition restores the same effective authority.
-  Owed (see above).
+- Native rollback handoff and mounted-motion receipts retain the same authority
+  within their tested scope. The foreign-room possession composition above
+  still needs its native proof.
 
 ## Authority-first decomposition constraint
 

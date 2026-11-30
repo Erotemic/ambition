@@ -18,7 +18,7 @@ fresh source/behavior preflight for every packet
     +-- A1 checkpoint restoration (closed; verification widening open)
     |       -> A7 item custody/accounting separation
     +-- A2a geometry, A2b obstruction and swept targets, A2c contact
-    |   recipient (landed) -> A5 destructibles
+    |   recipient (landed) -> A5 destructibles (owner landed; lifetime follow-up)
     +-- A3 construction placement adapter (lowering moved; acceptance open)
     +-- A4 accepted control/body execution (regrouping open)
     +-- A6 definitions / materialization (field census delivered)
@@ -202,32 +202,70 @@ checks cover home and actor riders before the saddle pin and after timed
 release, with later rollback loads. A system registration count does not prove
 that each body takes one step.
 
+The 2026-11-29 [mount/control review](control-authority-and-ai-policy.md#mount-and-possession-authority-review)
+preserves this table. Its new A4 composition is
+[foreign possession during local replay](control-authority-and-ai-policy.md#keep-foreign-possession-intact-during-room-replay):
+scope native record and component writes before treating a hidden endpoint
+as removed. The mount owner separately completes
+[REL7 rearm grants](relationship-endpoints-and-transitions.md#rel7--rearm-only-the-accepted-saddle-grant).
+Neither finding calls for another actor extraction or a second control gate.
+
 ## A5. Give destructible world objects their full transition authority
 
-**State:** A2's contact contract is established and the writer inventory is
-done. `Breakable::apply_damage` (`ambition_interaction`) owns the breakable
-state machine; ECS writers orchestrate it. Breakables, chests and falling chests
-do not share a transition authority: a breakable transitions through a
-`#[must_use]` domain method, a chest through the `Opened` marker, a falling
-chest not at all. There is nothing duplicated to consolidate yet.
+**State:** the native owner is built. Source rechecked at `c903d99e8c2e`,
+2026-11-29. `ambition_breakables` entered the tree in `2f8f8105`
+(2026-11-12). It owns the private `BreakableFeature` state, authored
+construction, accepted strike/consume transitions, stand timers, return
+mirrors, damage-volume publication and rollback registration.
+`Breakable::apply_damage` remains the small state primitive in
+`ambition_interaction`. Runtime installs the systems and composes their
+collision contribution with other world contributors. Do not start another
+crate extraction from the old destination text.
 
-Write-only authored fields are deleted. `ChestSpec::new(reward)` is the only
-chest constructor. An encounter's reward chest persists through
-`encounter_reward_looted_flag`; an authored chest through its `Spent`
-occurrence row (Q63), which lowers through `ChestSpec::opened`.
-`features/ecs/world_overlay.rs::breakable_geometry_agreement` guards melee and
-projectile geometry agreement. A published surface plus a damageable volume
-gives one compound contact (Q96).
+**Preserve these native roads:**
 
-**Destination:** one logical destructible-object owner, initially a module.
-Move live state, health and respawn transitions, collision contribution and
-installation together. Do not pull all interactive objects into a breakables
-crate. No `FeatureKind` dispatcher.
+- Hit and stand use `ambition_breakables::strike`; one successful transition
+  publishes `BrokenCommitted` and starts a return timer only for the authored
+  `AfterSeconds` policy. Hit, stand and
+  script consumption retain their own admitted effects and reward policy.
+- `consume_contact` and `consume_self` share checked consumption and inventory
+  commitment. The loaded `scripted_contact_consumption` fixtures cover failed
+  costs, competing claims, purchase, collision withdrawal, replay, saved
+  spent state and an edited price. Keep those receipts at the
+  [item/accounting owner](item-custody-and-accounting.md).
+- Runtime factories use the authored placement lowerer after bounded batch
+  validation. They admit room-lifetime objects with an optional positive
+  return delay; persistent dynamic props are explicitly refused. Creator
+  retirement does not itself retire the prop.
+- Stand eligibility is body-generic. `23b46d8b` (2026-11-18) added the
+  `an_autonomous_body_loads_the_same_breakable_support` guard; current code
+  queries `BodyKinematics`, not a player marker. Preserve the same-room
+  condition and the existing native geometry contract.
+- `ambition_platformer2d_runtime::world_overlay::breakable_geometry_agreement`
+  guards the published geometry. An intact contributed surface carries its
+  placement identity; a broken object loses its damage and rebound volumes
+  and its solid contribution at the declared publication cut. A surface and
+  damageable volume form one compound projectile contact (Q96).
 
-**Acceptance:** hit, stand and pogo eligibility; simultaneous contacts; one
-break transition; respawn and collision restoration; geometry agreement; room
-replay and save policy; no duplicate effects or rewards; headless operation.
-Player-only stand eligibility stays until it is separately decided.
+Chests keep their container owner in `ambition_world_items`. Existing chest
+constructor and `Spent`/encounter-reward policy remain separate; this packet
+does not select an all-interactables dispatcher.
+
+**Open lifetime case:** the
+[OW5 return-clock handoff](open-world-runtime-and-residency.md#transfer-live-return-time-at-room-retirement)
+must retain a slowed or held live object's remaining interval when its room
+retires. The live timer is correct at local room pace, but the first shared
+deadline can be stale by retirement. Keep native loaded/unloaded respawn,
+pickup regrowth, participant checkpoint ownership and room-undo receipts.
+The source and branch model establish the mismatch; this review ran no
+native simulation or performance test.
+
+**Acceptance:** extend the existing native return fixtures across a two-room
+local hold/slowdown and accepted retirement, then reconstruction. Preserve
+hit, stand and pogo eligibility; simultaneous-contact deduplication; one
+break and one admitted reward; collision restoration; room replay and save
+policy; and headless operation. This review selects the lifetime witness at
+this owner. It does not select a migration of every interactive object.
 
 ## A6. Separate prepared character definitions from live materialization/policy
 

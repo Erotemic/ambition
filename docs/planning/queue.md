@@ -2468,7 +2468,8 @@ landed at the operation level 2026-11-29 (`ClockRate` on the mover's span);
 a two-room app probe agreed for the kernel and a free mover (2026-11-30); an
 impact consumer at pace ½ is still to run. [R3](engine/portal-implementation-review.md#r3--expose-accepted-history-before-its-first-reader)
 landed 2026-11-30: item contact reads the current step's kernel legs from
-the frame output before generic Transit; its full app run is still to do.
+the frame output before generic Transit; an app run struck a crossing
+player on its departure leg the same tick (2026-11-30).
 [R4](engine/portal-implementation-review.md#r4--carry-exact-obstruction-evidence-through-response)
 landed 2026-11-30: compression coordinates, remote Limited depth and exact
 carried material for host obstruction (one pair; the C5 demand ordering is

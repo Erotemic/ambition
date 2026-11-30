@@ -232,6 +232,13 @@ stamp, missed with last tick's stamp and with no output (the old reading).
 The output was hand-built, so the full kernel-then-items app run named in
 Accept is still to do.
 
+**Run 2026-11-30 (app).** A temporary app probe (not kept) in `portal_lab`
+started the player 40 px in front of a wall entry, moving into it at 3000
+px/s, and swept a coconut along the entry's face 20 px out in the same tick.
+The kernel carried the player through (it ended 540 px away, at the exit), and
+the item step struck it on its departure leg in that tick. The next tick did
+not strike again. The control, the same sweep 300 px out, was not struck.
+
 ## R4 — carry exact obstruction evidence through response
 
 **Owner:** C4/C5 in [crushing and obstruction](crushing-and-obstruction-response.md),

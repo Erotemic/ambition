@@ -2319,11 +2319,17 @@ keeps level throws (`lift_side`, no `lift_speed`; a rise still outranks), and
   `Recover` as its movement (over the floor that brakes toward its centre),
   and the way home is still pressed from `Recovery` alone. 6 × 60 s: Sanic
   loses 2 stocks, was 4.
-- **Still open:** `spring_launch` pressed from the GROUND at run speed. Its
-  `Set (0, -880)` does not cancel a momentum rider's tangential speed (the
-  kernel says a `vel` write is approximate for a surface-momentum rider), so
-  he rises with 400+ px/s of run and leaves the stage with the recovery
-  spent. Owner: the authored-impulse seam on the momentum model.
+- **Fixed 2026-11-29:** `spring_launch` pressed from the GROUND at run
+  speed kept 400+ px/s of run: its `Set (0, -880)` was written to `vel`,
+  which a riding momentum body republishes from its tangential speed. A
+  momentum owner's authored impulse now goes through the launch gateway
+  (`stage_launch`, flinchless), which ends the ride for an off-surface burst.
+  Not yet seen in a measured run: no grounded spring at speed occurred in
+  6 × 60 s (3 stocks lost, 2 before; noise at this sample).
+- ⚠ Flake seen once under the parallel `smash` filter:
+  `smash_ride::a_mounted_launch_carries_the_same_travel_as_an_unmounted_one`
+  panicked at `expect("the victim has kinematics")`; it passes alone with
+  and without the change above.
 - **Autolink drop (1 of 4, and run 1's t874).** `polygon_rising_edge`
   catches him for two of four pulses and drops him with the pulse's
   velocity (carry plus up to 900 px/s correction): about 1000 px/s, out the

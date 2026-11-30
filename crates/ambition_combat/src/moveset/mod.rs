@@ -1280,6 +1280,9 @@ pub fn advance_move_playback(
         // frozen step its travel takes. The strike volume and its hit memory
         // stay live; only the timeline, charge and flow stand still.
         Option<(&ambition_characters::actor::BodyCombat, Option<&ambition_characters::actor::BodyActionStep>)>,
+        // The launch gateway, for an owner whose velocity its model owns: see
+        // the `Impulse` arm.
+        Option<&mut ae::BodyFlightState>,
     )>,
     // IS ATTACK STILL DOWN? The body-generic resolved gesture, produced by
     // `resolve_attack_gestures` earlier in this same tick — never a device and
@@ -1326,6 +1329,7 @@ pub fn advance_move_playback(
         mut effects,
         drawn,
         reactions,
+        mut flight,
     ) in &mut players
     {
         let drawn_quad = drawn.map(|quad| quad.0);
@@ -1613,7 +1617,24 @@ pub fn advance_move_playback(
                     let resolved = mode.apply_local(
                         (current.x, current.y), (authored.x, authored.y),
                     );
-                    kin.vel = body_frame.to_world(ae::Vec2::new(resolved.0, resolved.1));
+                    let resolved = body_frame.to_world(ae::Vec2::new(resolved.0, resolved.1));
+                    // ⛔ A MOMENTUM RIDER'S `vel` IS REPUBLISHED FROM ITS RUN.
+                    // Written here, a riding body's velocity was overwritten by
+                    // its tangential speed on the next step: Sanic's
+                    // `spring_launch` (`Set (0, -880)`) from the ground kept
+                    // 400+ px/s of run and carried him off the stage with his
+                    // recovery spent. The launch gateway hands the velocity to
+                    // the model, which ends the ride for an off-surface burst
+                    // and sets the run for one along the floor. A push, not a
+                    // hit; a hit already waiting this tick keeps the slot.
+                    match (motion.as_deref(), flight.as_deref_mut()) {
+                        (Some(ae::MotionModel::SurfaceMomentum(_)), Some(flight)) => {
+                            if flight.pending_launch_state().is_empty() {
+                                flight.stage_launch(resolved, true, Default::default());
+                            }
+                        }
+                        _ => kin.vel = resolved,
+                    }
                     continue;
                 }
                 // A `Vfx` says where it happens in the same body-local terms a

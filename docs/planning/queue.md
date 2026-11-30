@@ -2469,8 +2469,8 @@ its two-room app fixture is still to run. [R3](engine/portal-implementation-revi
 landed 2026-11-30: item contact reads the current step's kernel legs from
 the frame output before generic Transit; its full app run is still to do.
 [R4](engine/portal-implementation-review.md#r4--carry-exact-obstruction-evidence-through-response)
-corrects compression coordinates, envelope-as-material host obstruction and
-remote Limited depth. [R5](engine/portal-implementation-review.md#r5--retain-held-pair-lifetime-and-request-identity)
+corrects compression coordinates and envelope-as-material host obstruction;
+its remote Limited depth landed 2026-11-30. [R5](engine/portal-implementation-review.md#r5--retain-held-pair-lifetime-and-request-identity)
 finishes retired-source-room and late-fizzle lifetime paths.
 [R6](engine/portal-implementation-review.md#r6--present-one-selected-chart-sample)
 selects one body/material/eye/camera sample and folds its ordered maps;

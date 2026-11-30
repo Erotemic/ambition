@@ -43,13 +43,21 @@ pub fn time_of_contact(moving: Aabb, delta: Vec2, target: Aabb) -> Option<f32> {
     (enter <= exit && exit > 0.0).then_some(enter.max(0.0))
 }
 
-/// How deep `moving` already is in `target` along the direction of `delta`
-/// (0 when they do not overlap).
+/// How deep `moving` already is in `target` along the direction of `delta`:
+/// how far it would back up along it to stop overlapping (0 when they do
+/// not overlap). The leading face's depth, not the overlap's extent, which a
+/// box thinner than its depth caps at its own width.
 fn penetration(moving: Aabb, delta: Vec2, target: Aabb) -> f32 {
-    let overlap = (moving.max.min(target.max) - moving.min.max(target.min)).max(Vec2::ZERO);
+    let overlap = moving.max.min(target.max) - moving.min.max(target.min);
     if overlap.x <= 0.0 || overlap.y <= 0.0 { return 0.0; }
     let dir = delta.normalize_or_zero();
-    (overlap * dir.abs()).length()
+    (0..2).filter(|&axis| dir[axis] != 0.0)
+        .map(|axis| {
+            let depth = if dir[axis] > 0.0 { moving.max[axis] - target.min[axis] } else { target.max[axis] - moving.min[axis] };
+            depth.max(0.0) / dir[axis].abs()
+        })
+        .fold(f32::INFINITY, f32::min)
+        .min(f32::MAX)
 }
 
 /// The fraction of `delta` a platform whose box is `platform` may take
@@ -125,10 +133,17 @@ pub fn accepted_through(delta: Vec2, allowance_px: f32, carried: &[&CarriedObstr
         if !(length > 0.0) || !length.is_finite() { continue; }
         let onto_one_ways = push.normalize_or_zero().dot(through.gravity_dir) > 0.5;
         let one_ways = through.one_ways.iter().filter(|_| onto_one_ways);
-        let clearance = through.solids.iter().chain(one_ways)
+        let solids: Vec<Aabb> = through.solids.iter().chain(one_ways).copied().collect();
+        let clearance = solids.iter()
             .filter_map(|solid| time_of_contact(through.mapped, push, *solid))
             .fold(f32::INFINITY, f32::min);
-        accepted = accepted.min(clearance + allowance_px / length);
+        // The same allowance as a local push (`accepted_fraction`): a depth,
+        // not a depth per tick. The part already pushed into the exit's
+        // solids on earlier ticks has spent that much of it.
+        let spent = solids.iter()
+            .map(|solid| penetration(through.mapped, push, *solid))
+            .fold(0.0, f32::max);
+        accepted = accepted.min(clearance + (allowance_px - spent).max(0.0) / length);
     }
     accepted.clamp(0.0, 1.0)
 }

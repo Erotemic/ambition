@@ -280,6 +280,15 @@ permits overlaps 2, then 5. This is within the existing axis-box scope.
 Use the same remaining-allowance meaning for local and through-portal
 admission, with an explicit chart/scale and residual-depth check.
 
+**Landed 2026-11-30.** `accepted_through` subtracts the depth the carried
+part already has in the exit's solids, as `accepted_fraction` does, and both
+measure that depth as the leading face's: how far the box would back up
+along the push to clear. The old overlap-extent measure capped a box thinner
+than its depth at its own width. A temporary probe (not kept) ran the stated
+case, limit 3, gap 2, moves of 4: overlaps 2, 3, 3 (before: 2, 5, ...; with
+the subtraction alone, a 1 px part still went 2, 4, 6). The allowance stays
+in exit-chart pixels; a scaled pair's chart choice is not yet stated.
+
 **Remove:** world-axis indexing as the general compression rule, envelope-as-
 material authority and the independent remote full-allowance calculation.
 

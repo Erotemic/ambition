@@ -393,6 +393,18 @@ the same signed-zero value with and without prior row materialization, then
 check the read and idle decision, with exact-initial and non-initial controls.
 No new storage scheme or broad float campaign is required.
 
+**Landed 2026-11-30.** `is_exactly_initial` in `exec.rs` checks ordinary
+equality as the fast rejection, then exact wire bytes. Elision
+(`commit_to`), `SkipIfInitial` (`state_is_initial`) and `ResetState`
+(`reset_idle`) all use it. A `-0.0` written over an initial `+0.0` is now
+stored whether or not the row existed. It reads back `-0.0`, an idle
+invocation runs, and an idle reset puts `+0.0` back. A row that is exactly
+initial is still elided. Checksum normalization is unchanged. A temporary
+predicate probe (not kept) checked three cases: `+0.0` initial, `-0.0` and
+`1.0` not. The native write-with/without-materialization host test was not
+added (bug fixes add no permanent test); the shared predicate makes the two
+paths one decision by construction.
+
 ### Reference and population rules
 
 Use the existing SimId semantics and per-spawner counters. References also carry

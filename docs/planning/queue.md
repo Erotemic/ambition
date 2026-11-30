@@ -2090,7 +2090,8 @@ waits for a module that declares it.
   live body's remove/readd counter as native witnesses. Keep retained records,
   transient reset and the no-per-tick-adoption rule. The host's smaller
   [initial-value equivalence](engine/extension-state-and-execution.md#share-initial-value-equivalence-with-record-elision)
-  correction preserves exact idle/elision behavior without a storage rewrite.
+  correction landed 2026-11-30 (one exact-initial rule for elision and both
+  idle policies).
 - [Validate each native cost before reduction](engine/extension-domain-contracts.md#validate-each-cost-before-reduction):
   landed 2026-11-30 (each mana term and cooldown is checked before the sum;
   an invalid term refuses the invocation before anything is paid or armed).

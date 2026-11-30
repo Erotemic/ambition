@@ -986,7 +986,7 @@ fn reset_idle(world: &mut World, admitted: &Admitted, scope: Entity, writes: &[S
         .filter(|key| {
             current
                 .get(key)
-                .is_some_and(|record| *record != admitted.schemas[*key].schema.initial_record())
+                .is_some_and(|record| !is_exactly_initial(&admitted.schemas[*key].schema, record))
         })
         .cloned()
         .collect();
@@ -1031,6 +1031,23 @@ fn stored_state<'a>(
     Ok(store.and_then(|store| store.get_stored(key)))
 }
 
+/// Whether `record` is exactly `schema`'s initial record: equal values, and
+/// equal wire bytes, so a `-0.0` is not the initial `+0.0`. Elision (an
+/// initial record is not stored) and the idle policies use this one rule, so
+/// a value reads back the same whether or not its row was stored before.
+fn is_exactly_initial(schema: &ambition_extension_sdk::StateSchema, record: &Record) -> bool {
+    let initial = schema.initial_record();
+    // The ordinary comparison rejects almost every non-initial value.
+    if *record != initial {
+        return false;
+    }
+    let mut record_bytes = Vec::new();
+    let mut initial_bytes = Vec::new();
+    record.put_wire(&mut record_bytes);
+    initial.put_wire(&mut initial_bytes);
+    record_bytes == initial_bytes
+}
+
 fn state_is_initial(
     world: &World,
     admitted: &Admitted,
@@ -1042,18 +1059,7 @@ fn state_is_initial(
         let schema = &admitted.schemas[key];
         match stored_state(world, scope, session, key, schema.schema.attachment) {
             Ok(None) => true,
-            Ok(Some(stored)) if stored.shape == schema.shape => {
-                let initial = schema.schema.initial_record();
-                if stored.record != initial {
-                    return false;
-                }
-                // Compare the exact values, including the sign of zero.
-                let mut record_bytes = Vec::new();
-                let mut initial_bytes = Vec::new();
-                stored.record.put_wire(&mut record_bytes);
-                initial.put_wire(&mut initial_bytes);
-                record_bytes == initial_bytes
-            }
+            Ok(Some(stored)) if stored.shape == schema.shape => is_exactly_initial(&schema.schema, &stored.record),
             _ => false,
         }
     })
@@ -1129,7 +1135,7 @@ where
         .into_iter()
         .filter(|(key, record)| {
             current.is_some_and(|r| r.get(key).is_some())
-                || *record != admitted.schemas[key].schema.initial_record()
+                || !is_exactly_initial(&admitted.schemas[key].schema, record)
         })
         .collect();
     if state.is_empty() {

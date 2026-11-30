@@ -364,8 +364,16 @@ recompile. This review did not run that test.
 to the retiring set, and the cooldown cleanup runs once after every closing
 road (used, released, orphaned, fizzled). A temporary probe (not kept)
 fizzled a held pair carrying a body's cooldown: the cooldown survived before
-and is cleared now. Foreign-room retirement with held lifetime, occupied
-release policy and request receipts remain.
+and is cleared now.
+
+**Landed 2026-11-30 (held room).** `HeldPortalPairRecord.room` keeps the room
+its holder asked it in, apart from the ends, and "left behind" is judged from
+it (schema 558: the record's cursor encodes it). A temporary probe (not kept)
+opened a pair, despawned both ends as a room retirement does and moved the
+holder to the other live room asking the same slot: a pair opened there,
+where before nothing opened and the record stayed on the retired room.
+Occupied release/issuer-loss policy and request receipts that name a
+rejected update remain, with the Rhai witness extension.
 
 **Remove:** room/lifetime inferred only from surviving ends and retirement
 paths that omit common cleanup. Keep local authored slot names separate from

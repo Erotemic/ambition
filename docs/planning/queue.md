@@ -2472,8 +2472,8 @@ the frame output before generic Transit; its full app run is still to do.
 landed 2026-11-30: compression coordinates, remote Limited depth and exact
 carried material for host obstruction (one pair; the C5 demand ordering is
 still open). [R5](engine/portal-implementation-review.md#r5--retain-held-pair-lifetime-and-request-identity)
-finishes the retired-source-room lifetime path (late-fizzle cleanup landed
-2026-11-30).
+has its fizzle cleanup and held room (2026-11-30); occupied release
+policy and request receipts remain.
 [R6](engine/portal-implementation-review.md#r6--present-one-selected-chart-sample)
 selects one body/material/eye/camera sample and folds its ordered maps;
 [R7](engine/portal-implementation-review.md#r7--admit-all-desired-windows-before-reusing-rigs)

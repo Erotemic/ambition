@@ -177,6 +177,10 @@ pub struct HeldPortalPairRecord {
     pub ends: [Entity; 2],
     /// It closes the first time a body comes out of it.
     pub closes_on_use: bool,
+    /// The live room its holder asked it in: the lease, kept apart from the
+    /// ends, which a room's retirement can remove while the holder arrives
+    /// somewhere else (portal R5). `None` for a refusal with no room.
+    pub room: Option<LiveRoomInstance>,
     /// What became of the slot's ask. Anything but `Open` has no ends.
     /// Closed on use or fizzled, it is held closed, not spawned again, until
     /// its module stops asking; refused, it lasts one lowering and the next
@@ -218,6 +222,7 @@ impl ae::snapshot::SnapshotCursor for HeldPortalPairs {
             ae::snapshot::put_str(out, &record.module);
             ae::snapshot::put_u32(out, record.slot);
             ae::snapshot::put_u32(out, record.outcome as u32);
+            ae::snapshot::put_u32(out, record.room.map_or(u32::MAX, LiveRoomInstance::ordinal));
         }
     }
 }
@@ -287,9 +292,9 @@ fn lower_held_portal_pairs<L: LowersIn>(
     // another live room no longer holds the pair it left behind: the pair is
     // released there, and its ask opens a new pair in the holder's room, so a
     // moved caster never edits another room's ends.
-    let foreign = |owner: Entity, r: &HeldPortalPairRecord| {
-        rooms.get(r.ends[0]).is_ok_and(|end| Some(end.0) != live.of(owner))
-    };
+    // The record's own room says so, not a surviving end: a retired room
+    // takes both ends with it, and the record must still read as left behind.
+    let foreign = |owner: Entity, r: &HeldPortalPairRecord| r.room.is_some() && r.room != live.of(owner);
     let asked = |owner: Entity, r: &HeldPortalPairRecord| {
         live.allows(owner)
             && !foreign(owner, r)
@@ -386,7 +391,7 @@ fn lower_held_portal_pairs<L: LowersIn>(
             .and_then(|(_, h)| h.0.iter().find(|r| &*r.module == module_of(&s.entry) && r.slot == pair.slot).cloned());
         let refusal = |outcome| HeldPortalPairRecord {
             module: Arc::from(module_of(&s.entry)), slot: pair.slot, phase: L::PHASE,
-            ends: [Entity::PLACEHOLDER; 2], closes_on_use: pair.closes_on_use, outcome,
+            ends: [Entity::PLACEHOLDER; 2], closes_on_use: pair.closes_on_use, outcome, room: live.of(s.scope),
         };
         let prepared = match as_portals(&pair.ends) {
             Ok(prepared) => prepared,
@@ -481,6 +486,7 @@ fn lower_held_portal_pairs<L: LowersIn>(
                 ends: [Entity::PLACEHOLDER; 2],
                 closes_on_use: pair.closes_on_use,
                 outcome: HeldPairOutcome::Fizzled,
+                room: Some(room),
             };
             add_record(&mut new, s.scope, record);
             continue;
@@ -512,6 +518,7 @@ fn lower_held_portal_pairs<L: LowersIn>(
             ends,
             closes_on_use: pair.closes_on_use,
             outcome: HeldPairOutcome::Open,
+            room: Some(room),
         };
         add_record(&mut new, s.scope, record);
     }

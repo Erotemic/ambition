@@ -1,4 +1,4 @@
-ggrs-rollback-schema-v557
+ggrs-rollback-schema-v558
 ability.bomb_fuse	component-clone	BombFuse	bevy_ggrs clone snapshot; value-probed for localization, not in the session checksum
 ability.cooldown	component-clone	AbilityCooldown	bevy_ggrs clone snapshot; value-probed for localization, not in the session checksum
 ability.gravity_grenade_fuse	component-clone	GravityGrenadeFuse	bevy_ggrs clone snapshot; value-probed for localization, not in the session checksum
@@ -101,6 +101,7 @@ body.base_size	component-canonical	BodyBaseSize	bevy_ggrs canonical codec snapsh
 body.blink	component-canonical	BodyBlinkState	bevy_ggrs canonical codec snapshot + identical canonical checksum projection
 body.carried_acceleration	component-canonical	CarriedAcceleration	bevy_ggrs canonical codec snapshot + identical canonical checksum projection
 body.commanded_move	component-clone	CommandedMove	bevy_ggrs clone snapshot; value-probed for localization, not in the session checksum
+body.commanded_velocity	component-clone	CommandedVelocity	bevy_ggrs clone snapshot; value-probed for localization, not in the session checksum
 body.contact	component-clone	BodyContact	bevy_ggrs clone snapshot; value-probed for localization, not in the session checksum
 body.dash	component-canonical	BodyDashState	bevy_ggrs canonical codec snapshot + identical canonical checksum projection
 body.death_beat	component-clone	DeathBeat	bevy_ggrs clone snapshot; not in the session checksum

@@ -1313,7 +1313,7 @@ rows from the registry, so the edited words are the next frame's. Witness:
 `a_candidate_that_changes_only_the_launcher_words_restates_the_row` (edit
 the file, reload, activate: about 15 s, with no Cargo build of the content).
 
-**Versus and Smash launcher words restated (2026-11-30):** the two packs'
+**Versus, Smash, Sanic and Mary-O launcher words restated (2026-11-30):** the packs'
 reload plugins said the launcher row is "read once when the launcher is
 built, so it keeps its start words". Each now restates its row and
 preparation label from the edited text (`Restater` on `versus_text` /

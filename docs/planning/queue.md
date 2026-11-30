@@ -2476,7 +2476,8 @@ landed 2026-11-30: fizzle cleanup, held room, occupied issuer-loss drain
 and request receipts (`held_pairs@3`); the Rhai witness reading the receipt
 and GNU-ton's width-edit cut remain.
 [R6](engine/portal-implementation-review.md#r6--present-one-selected-chart-sample)
-selects one body/material/eye/camera sample and folds its ordered maps;
+selects one body/material/eye/camera sample (its ordered camera fold landed
+2026-11-30);
 [R7](engine/portal-implementation-review.md#r7--admit-all-desired-windows-before-reusing-rigs)
 landed 2026-11-30 (one ranking for live and new window demand). R4/R5/R7 can proceed at
 separate owners. Each correction has a bounded native producer/consumer case.

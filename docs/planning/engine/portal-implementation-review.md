@@ -434,6 +434,14 @@ For C=(10,0), H1=translation(100,0), and H2=90-degree rotation followed by
 translation(0,200), it writes H2(C)=(0,210). The ordered result is
 H2(H1(C))=(0,310). Per-view state fixed observer interference, not this fold.
 
+**Landed 2026-11-30 (camera fold).** The continuity loop carries one camera
+through a frame's transfers: each maps the camera the one before it left, the
+anchor is the last result, and the view's last camera is the composed one. A
+temporary probe (not kept) crossed a quarter-turn pair and back in one frame
+from C=(300,500): the target is H2(H1(C))=(300,500), where the old loop gave
+H2(C)=(−100,−700). Roll still takes the last transfer's, not a composed one,
+and the selected presented sample is still to do.
+
 Extend the selected presented sample with chart/material facts and a crossing
 cursor. Body material, visibility eye/facing/extent, side, camera and window
 must use that sample. Fold only its newly consumed admitted maps, each from

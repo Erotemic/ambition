@@ -774,6 +774,7 @@ mod host_adapter {
                 continue;
             };
 
+            let mut camera_world = previous_host_camera_world;
             for ev in crossings.iter().filter(|ev| ev.body == followed) {
                 let exit_channel = ev.transfer.exit_channel;
                 let enter_channel = ev.transfer.entry_channel;
@@ -781,11 +782,13 @@ mod host_adapter {
                 let exit_frame = ev.transfer.exit.frame;
 
                 // The exact-continuity correction is only meaningful when the
-                // ENTRY aperture was on/near the previous visible view.
-                // Repeated portal crossings intentionally chain from that
-                // rendered view: body and camera are both mapped from the same
-                // pre-transfer frame.
-                let enter_portal_screen_before = enter_frame.origin - previous_host_camera_world;
+                // ENTRY aperture was on/near the view before this transfer.
+                // Several transfers in one frame (one per sim tick) fold in
+                // order: each maps the camera the one before it left, in the
+                // chart its own entry is in (portal R6). Each mapped the one
+                // pre-frame centre before, so a second map was applied to a
+                // camera still in the first entry's chart.
+                let enter_portal_screen_before = enter_frame.origin - camera_world;
                 let entry_visible = enter_portal_screen_before.x.abs() <= config.max_entry_screen_offset.x
                     && enter_portal_screen_before.y.abs() <= config.max_entry_screen_offset.y;
                 if !entry_visible {
@@ -805,8 +808,8 @@ mod host_adapter {
                             enter_portal_screen_before.y,
                             config.max_entry_screen_offset.x,
                             config.max_entry_screen_offset.y,
-                            previous_host_camera_world.x,
-                            previous_host_camera_world.y,
+                            camera_world.x,
+                            camera_world.y,
                             host_camera_world.x,
                             host_camera_world.y,
                             host_sample_source,
@@ -827,7 +830,7 @@ mod host_adapter {
                     continue;
                 }
 
-                let Ok(desired_camera_world) = ev.transfer.map.point(previous_host_camera_world) else {
+                let Ok(desired_camera_world) = ev.transfer.map.point(camera_world) else {
                     continue;
                 };
                 let correction = desired_camera_world - host_camera_world;
@@ -850,7 +853,7 @@ mod host_adapter {
                 // Debug the exact screen-space invariant.
                 let body_after = ev.transfer.exit_pos;
                 let body_before = ev.transfer.entry_pos;
-                let screen_before = body_before - previous_host_camera_world;
+                let screen_before = body_before - camera_world;
                 let screen_after = body_after - desired_camera_world;
                 let screen_error = screen_after - screen_before;
                 let body_screen_offset_world = screen_after;
@@ -945,13 +948,14 @@ mod host_adapter {
                     }
                 }
                 state.start_screen_anchor(desired_camera_world, body_screen_offset_world, roll);
+                camera_world = desired_camera_world;
                 // The camera moves through the pair on this frame; the
                 // foreground does not jump with it.
                 if let Some(carry) = parallax_carry.as_deref_mut() {
                     let rendered = |world: Vec2| {
                         ambition_platformer2d_core::config::world_size_to_bevy(world_frame.size, world, 0.0).truncate()
                     };
-                    carry.carry(Some(view), rendered(previous_host_camera_world), rendered(desired_camera_world));
+                    carry.carry(Some(view), rendered(camera_world), rendered(desired_camera_world));
                 }
                 if config.debug_log {
                     bevy::log::info!(
@@ -972,8 +976,8 @@ mod host_adapter {
                         body_before.y,
                         body_after.x,
                         body_after.y,
-                        previous_host_camera_world.x,
-                        previous_host_camera_world.y,
+                        camera_world.x,
+                        camera_world.y,
                         host_camera_world.x,
                         host_camera_world.y,
                         desired_camera_world.x,
@@ -1025,7 +1029,8 @@ mod host_adapter {
                 }
                 _ => state.clear_effect(),
             }
-            state.last_host_camera_world = Some(previous_host_camera_world);
+            // The camera this frame's transfers left, in the chart it ends in.
+            state.last_host_camera_world = Some(camera_world);
         }
     }
 

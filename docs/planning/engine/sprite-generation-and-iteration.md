@@ -58,8 +58,8 @@ view's `idle`, which a `COMPOSED` turn draws). `build_rigs(rows=...)` builds
 one motion library per figure, and `write_character` draws each figure once
 for its SVG and its rigs. Every rig records the sheet's whole row policy
 (`publish_views`), and `RiggedCharacter` reads it from all of them, not from
-the first document's clips. The exported SVG keeps every view; a caller that
-passes no rows (studio, CLI, Fia, Alice, the band) still gets the whole library.
+the first document's clips. The exported SVG keeps every view. A caller that
+passes no rows still gets the whole library.
 
 Measured against the same tree without the cut (real solving, one run each,
 two renders at a time):
@@ -73,6 +73,15 @@ two renders at a time):
 Every published member (sheet, part table and pages, actor, canonical) is
 byte-identical; only the review rig documents hold fewer clips. Rasterizing
 the frames is now most of a resident's time.
+
+**Alice follow-through (2026-11-30, renderer `669eccc`).** The sheet uses its
+own motion library to select clip views before solving. One draw pass supplies
+the SVG and the rigs. Preparation solves 149 clip views instead of 605. Across
+three runs, median time is 4.09 s instead of 9.42 s and median peak RSS is
+70.8 MiB instead of 81.6 MiB. Sheet, actor, parts and portrait outputs match
+with the same tween policy. The combat turn test checks contact geometry
+through this build path. Portrait and review preparation still has all views
+of each clip.
 
 ## G2 — derive motion from resolved family geometry
 

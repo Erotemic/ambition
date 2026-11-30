@@ -165,9 +165,17 @@ set their room pace, which is the factor their own `dt` spends. A temporary
 probe (not kept) evaluated the stated case: a static entry, an exit at 120
 shared px/s on the shared clock and at 60 on clock ½ both gave 480 px/s
 out against 600 in; the unconverted expression gave 540. A payload probe
-read the exit spin at twice its published rate on clock ½. Not yet run: the
-two-live-room or native-duration app fixture through the kernel and a free
-mover, and an impact/reflection consumer at pace ½.
+read the exit spin at twice its published rate on clock ½.
+
+**Run 2026-11-30 (two live rooms).** A temporary app probe (not kept) opened a
+second live room beside `portal_lab`, held the lab's `RoomPace` at ½ and sent
+a shot (free mover) and then the player (kernel) through the lab's moving
+pair. The exit moved at 120 shared px/s against 240 at pace 1. The shot's
+mapped velocity was 1440, the same native result as at pace 1, where the
+unconverted shared expression gives 1320. The player's was (224.4, 13.7),
+where the shared expression gives (104.4, 13.7). Both equal the clock-½
+recompute from the transfer's own apertures. An impact/reflection consumer at
+pace ½ has not been run.
 
 ## R3 — expose accepted history before its first reader
 

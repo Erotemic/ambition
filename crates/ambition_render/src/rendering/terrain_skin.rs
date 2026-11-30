@@ -1454,12 +1454,13 @@ pub fn lay_room_terrain(
 }
 
 /// What a fixture of a room is to the art of its theme.
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+#[derive(Clone, Copy, Debug, PartialEq)]
 pub enum ThemedFixtureKind {
     Ladder,
     WaterClear,
     WaterMurky,
-    WaterSurface,
+    /// The surface strip. Depth is the height of the authored water body.
+    WaterSurface { murky: bool, depth: f32 },
     /// Opaque scenery between parallax and water, bounded by the water volume.
     WaterBackdrop,
 }
@@ -1480,6 +1481,92 @@ pub struct ThemedFixture {
 /// line of the water is (`terrain/fixtures.py`).
 const WATER_SURFACE_HEIGHT: f32 = 8.0;
 const WATER_SURFACE_LINE: f32 = 2.6;
+
+// Shared atlas layout: terrain/liquid_motion.py. Keep the guards outside
+// each sprite rectangle so linear sampling does not read the next frame.
+const LIQUID_PERIOD: f32 = 128.0;
+const LIQUID_BODY_HEIGHT: f32 = 64.0;
+const LIQUID_SURFACE_HEIGHT: f32 = 16.0;
+const LIQUID_SURFACE_LINE: f32 = 5.0;
+const LIQUID_FRAMES: usize = 16;
+const LIQUID_COLUMNS: usize = 2;
+const LIQUID_GUARD: u32 = 1;
+const LIQUID_FRAME_MILLIS: u128 = 100;
+
+fn liquid_tile_px(surface: bool) -> UVec2 {
+    (Vec2::new(LIQUID_PERIOD, if surface { LIQUID_SURFACE_HEIGHT } else { LIQUID_BODY_HEIGHT })
+        * SKIN_PX_PER_UNIT).as_uvec2()
+}
+
+fn liquid_atlas_size(tile: UVec2) -> UVec2 {
+    (tile + UVec2::splat(2 * LIQUID_GUARD)) * UVec2::new(LIQUID_COLUMNS as u32, (LIQUID_FRAMES / LIQUID_COLUMNS) as u32)
+}
+
+fn liquid_frame_rect(rect: Rect, tile: UVec2, frame: usize) -> Rect {
+    let cell = UVec2::new((frame % LIQUID_COLUMNS) as u32, (frame / LIQUID_COLUMNS) as u32);
+    let offset = (cell * (tile + UVec2::splat(2 * LIQUID_GUARD)) + UVec2::splat(LIQUID_GUARD)).as_vec2();
+    Rect::from_corners(rect.min + offset, rect.max + offset)
+}
+
+fn liquid_frame(time: Option<&Time>) -> usize {
+    time.map_or(0, |time| (time.elapsed().as_millis() / LIQUID_FRAME_MILLIS % LIQUID_FRAMES as u128) as usize)
+}
+
+/// Each piece keeps its crop relative to the tile, not to an atlas frame.
+/// All pieces use the same presentation clock, including those in portal views.
+#[derive(Component, Clone, Copy, Debug)]
+pub struct LiquidFixtureMotion {
+    rect: Rect,
+    tile: UVec2,
+    frame: usize,
+}
+
+pub fn animate_liquid_fixtures(time: Option<Res<Time>>, mut pieces: Query<(&mut Sprite, &mut LiquidFixtureMotion)>) {
+    let frame = liquid_frame(time.as_deref());
+    for (mut sprite, mut motion) in &mut pieces {
+        if motion.frame != frame {
+            sprite.rect = Some(liquid_frame_rect(motion.rect, motion.tile, frame));
+            motion.frame = frame;
+        }
+    }
+}
+
+fn liquid_motion_parts(kind: ThemedFixtureKind) -> Option<(RoomDressingPart, RoomDressingPart, bool)> {
+    use RoomDressingPart as P;
+    match kind {
+        ThemedFixtureKind::WaterClear => Some((P::WaterClearMotion, P::WaterSurfaceMotion, false)),
+        ThemedFixtureKind::WaterMurky => Some((P::WaterMurkyMotion, P::WaterMurkySurfaceMotion, false)),
+        ThemedFixtureKind::WaterSurface { murky: false, .. } => Some((P::WaterClearMotion, P::WaterSurfaceMotion, true)),
+        ThemedFixtureKind::WaterSurface { murky: true, .. } => Some((P::WaterMurkyMotion, P::WaterMurkySurfaceMotion, true)),
+        _ => None,
+    }
+}
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+enum LiquidMotionState { Static, Loading, Ready }
+
+// Select the pair together. A missing or invalid atlas must not leave half
+// of a volume on the animated path and half on the static path.
+fn liquid_motion_state(
+    assets: &GameAssets, images: Option<&Assets<Image>>, server: Option<&AssetServer>,
+    theme: ParallaxTheme, body: RoomDressingPart, surface: RoomDressingPart,
+) -> LiquidMotionState {
+    let mut loading = false;
+    for (part, is_surface) in [(body, false), (surface, true)] {
+        let Some(handle) = assets.room_dressing.get(theme, part) else { return LiquidMotionState::Static; };
+        if let Some(image) = images.and_then(|images| images.get(handle)) {
+            if image.size() != liquid_atlas_size(liquid_tile_px(is_surface)) {
+                return LiquidMotionState::Static;
+            }
+        } else if server.is_some_and(|server| matches!(server.get_load_state(handle.id()), Some(bevy::asset::LoadState::Loading | bevy::asset::LoadState::NotLoaded | bevy::asset::LoadState::Loaded))) {
+            loading = true;
+        } else {
+            return LiquidMotionState::Static;
+        }
+    }
+    if loading { LiquidMotionState::Loading } else { LiquidMotionState::Ready }
+}
+
 
 /// The width of the ladder picture, and how much of it at each side is a rail
 /// with the end of a rung (`terrain/fixtures.py`: a rail is at 2.2 and at
@@ -1520,6 +1607,9 @@ fn wide_ladder_pieces(image: &Handle<Image>, min: Vec2, size: Vec2, z: f32) -> V
 pub fn dress_themed_fixtures(
     mut commands: Commands,
     assets: Option<Res<GameAssets>>,
+    images: Option<Res<Assets<Image>>>,
+    server: Option<Res<AssetServer>>,
+    time: Option<Res<Time>>,
     mut fixtures: Query<(Entity, &ThemedFixture, &mut Sprite), Without<TerrainSkinned>>,
 ) {
     let Some(assets) = assets else {
@@ -1529,6 +1619,15 @@ pub fn dress_themed_fixtures(
         if !assets.room_dressing.attempted(fixture.theme) {
             continue;
         }
+        let motion = liquid_motion_parts(fixture.kind);
+        let mut animated = None;
+        if let Some((body, surface, is_surface)) = motion {
+            match liquid_motion_state(&assets, images.as_deref(), server.as_deref(), fixture.theme, body, surface) {
+                LiquidMotionState::Loading => continue,
+                LiquidMotionState::Ready => animated = Some((if is_surface { surface } else { body }, liquid_tile_px(is_surface))),
+                LiquidMotionState::Static => (),
+            }
+        }
         commands.entity(entity).try_insert(TerrainSkinned);
         let (part, period, min, size) = match fixture.kind {
             ThemedFixtureKind::Ladder => (RoomDressingPart::Ladder, Vec2::new(16.0, 32.0), fixture.min, fixture.size),
@@ -1537,13 +1636,23 @@ pub fn dress_themed_fixtures(
             ThemedFixtureKind::WaterBackdrop => (RoomDressingPart::WaterBackdrop, Vec2::ZERO, fixture.min, fixture.size),
             // The picture is higher than the strip it takes the place of, and
             // its line goes on the top of the water.
-            ThemedFixtureKind::WaterSurface => (
+            ThemedFixtureKind::WaterSurface { .. } => (
                 RoomDressingPart::WaterSurface,
                 Vec2::new(SKIN_PERIOD, 0.0),
                 Vec2::new(fixture.min.x, fixture.min.y - WATER_SURFACE_LINE),
                 Vec2::new(fixture.size.x, WATER_SURFACE_HEIGHT),
             ),
         };
+        let (part, period, min, size) = if let Some((part, _)) = animated {
+            match fixture.kind {
+                ThemedFixtureKind::WaterSurface { depth, .. } => (
+                    part, Vec2::new(LIQUID_PERIOD, 0.0),
+                    Vec2::new(fixture.min.x, fixture.min.y - LIQUID_SURFACE_LINE),
+                    Vec2::new(fixture.size.x, LIQUID_SURFACE_LINE + depth.max(0.0).min(LIQUID_SURFACE_HEIGHT - LIQUID_SURFACE_LINE)),
+                ),
+                _ => (part, Vec2::new(LIQUID_PERIOD, LIQUID_BODY_HEIGHT), min, size),
+            }
+        } else { (part, period, min, size) };
         let Some(image) = assets.room_dressing.get(fixture.theme, part) else {
             continue;
         };
@@ -1567,15 +1676,23 @@ pub fn dress_themed_fixtures(
             continue;
         };
         *sprite = Sprite::from_color(Color::NONE, fixture.size);
+        let frame = liquid_frame(time.as_deref());
         commands.queue(move |world: &mut World| {
             let Ok(mut body) = world.get_entity_mut(entity) else {
                 return;
             };
             body.despawn_related::<Children>();
             body.with_children(|parent| {
-                for (sprite, at) in pieces {
+                for (mut sprite, at) in pieces {
                     let at = at + Vec3::new(shift.x, -shift.y, 0.0);
-                    parent.spawn((sprite, Transform::from_translation(at), FixtureArtPiece, Name::new("Fixture art piece")));
+                    let motion = animated.and_then(|(_, tile)| sprite.rect.map(|rect| {
+                        sprite.rect = Some(liquid_frame_rect(rect, tile, frame));
+                        LiquidFixtureMotion { rect, tile, frame }
+                    }));
+                    let mut child = parent.spawn((sprite, Transform::from_translation(at), FixtureArtPiece, Name::new("Fixture art piece")));
+                    if let Some(motion) = motion {
+                        child.insert(motion);
+                    }
                 }
             });
         });
@@ -1640,7 +1757,7 @@ mod tests {
             body
         };
         let ladder = fixture(&mut world, ParallaxTheme::new("cave"), ThemedFixtureKind::Ladder, Vec2::new(96.0, 64.0), Vec2::new(16.0, 96.0));
-        let surface = fixture(&mut world, ParallaxTheme::new("cave"), ThemedFixtureKind::WaterSurface, Vec2::new(0.0, 200.0), Vec2::new(128.0, 4.0));
+        let surface = fixture(&mut world, ParallaxTheme::new("cave"), ThemedFixtureKind::WaterSurface { murky: false, depth: 144.0 }, Vec2::new(0.0, 200.0), Vec2::new(128.0, 4.0));
         let backdrop = fixture(&mut world, ParallaxTheme::new("pirate_port"), ThemedFixtureKind::WaterBackdrop, Vec2::new(0.0, 784.0), Vec2::new(2816.0, 144.0));
         let plain = fixture(&mut world, ParallaxTheme::new("lab"), ThemedFixtureKind::Ladder, Vec2::new(96.0, 64.0), Vec2::new(16.0, 96.0));
         world.run_system_once(dress_themed_fixtures).unwrap();
@@ -1672,6 +1789,54 @@ mod tests {
 
         assert_eq!(world.entity(plain).get::<Sprite>().unwrap().color, Color::WHITE, "a theme with no ladder");
         assert_eq!(world.entity(plain).get::<Children>().unwrap().len(), 1, "and its rung stays");
+    }
+
+    #[test]
+    fn liquid_motion_keeps_partial_tiles_and_shallow_water_in_phase() {
+        let mut world = World::new();
+        let mut images = Assets::<Image>::default();
+        let mut assets = GameAssets::default();
+        let theme = ParallaxTheme::new("pirate_port");
+        for (part, surface) in [(RoomDressingPart::WaterClearMotion, false), (RoomDressingPart::WaterSurfaceMotion, true)] {
+            let size = liquid_atlas_size(liquid_tile_px(surface));
+            let image = images.add(Image::new_fill(
+                bevy::render::render_resource::Extent3d { width: size.x, height: size.y, depth_or_array_layers: 1 },
+                bevy::render::render_resource::TextureDimension::D2,
+                &[255, 255, 255, 255],
+                bevy::render::render_resource::TextureFormat::Rgba8UnormSrgb,
+                RenderAssetUsages::all(),
+            ));
+            assets.room_dressing.insert(theme, part, image);
+        }
+        world.insert_resource(images);
+        world.insert_resource(assets);
+        world.insert_resource(Time::<()>::default());
+        let min = Vec2::new(117.0, 29.0);
+        let size = Vec2::new(269.0, 3.0);
+        let body = world.spawn((ThemedFixture { theme, kind: ThemedFixtureKind::WaterClear, min, size }, Sprite::from_color(Color::WHITE, size))).id();
+        let strip_size = Vec2::new(size.x, 4.0);
+        let strip = world.spawn((ThemedFixture { theme, kind: ThemedFixtureKind::WaterSurface { murky: false, depth: size.y }, min, size: strip_size }, Sprite::from_color(Color::WHITE, strip_size))).id();
+        world.run_system_once(dress_themed_fixtures).unwrap();
+        assert_eq!(fixture_pieces(&mut world, body).iter().map(|(size, _)| size.x * size.y).sum::<f32>(), size.x * size.y);
+        let crest = fixture_pieces(&mut world, strip);
+        assert_eq!(crest.iter().map(|(size, _)| size.x).sum::<f32>(), size.x);
+        assert!(crest.iter().all(|(size, at)| size.y == 8.0 && (at.y - 3.0).abs() < 1e-4));
+        for frame in [0, 1, 15, 0] {
+            let elapsed = world.resource::<Time>().elapsed();
+            let next = if frame == 0 && !elapsed.is_zero() { 1600 } else { frame as u64 * 100 };
+            world.resource_mut::<Time>().advance_by(std::time::Duration::from_millis(next).saturating_sub(elapsed));
+            world.run_system_once(animate_liquid_fixtures).unwrap();
+            let mut pieces = world.query::<(&Sprite, &LiquidFixtureMotion)>();
+            let mut count = 0;
+            for (sprite, motion) in pieces.iter(&world) {
+                assert_eq!(motion.frame, frame);
+                assert_eq!(sprite.rect, Some(liquid_frame_rect(motion.rect, motion.tile, frame)));
+                count += 1;
+            }
+            assert!(count > 2);
+        }
+        assert_eq!(liquid_atlas_size(liquid_tile_px(false)), UVec2::new(516, 1040));
+        assert_eq!(liquid_atlas_size(liquid_tile_px(true)), UVec2::new(516, 272));
     }
 
     fn fixture_pieces(world: &mut World, body: Entity) -> Vec<(Vec2, Vec3)> {

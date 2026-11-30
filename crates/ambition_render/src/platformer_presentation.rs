@@ -118,6 +118,12 @@ impl Plugin for SessionRoomVisualsPlugin {
             )
                 .after(crate::rendering::apply_entity_art),
         );
+        app.add_systems(
+            Update,
+            crate::rendering::terrain_skin::animate_liquid_fixtures
+                .after(crate::rendering::terrain_skin::dress_themed_fixtures)
+                .run_if(any_with_component::<crate::rendering::terrain_skin::LiquidFixtureMotion>),
+        );
         // The earth under a surface chain and the cap on each of its segments.
         app.add_systems(
             Update,

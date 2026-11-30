@@ -19,8 +19,9 @@ use std::collections::{HashMap, HashSet};
 use bevy::prelude::*;
 
 use ambition_asset_manager::AssetId;
+use ambition_platformer2d_core::WaterKind;
 
-use super::{load_sheet_image, ParallaxTheme};
+use super::{load_sheet_image, GameAssets, ParallaxTheme};
 
 /// One picture of the dressing of a theme.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
@@ -61,6 +62,14 @@ pub enum RoomDressingPart {
     WaterMurky,
     /// The line of the surface of a body of water. It repeats along it.
     WaterSurface,
+    /// Shared atlas of animated clear water body tiles.
+    WaterClearMotion,
+    /// Shared atlas of animated murky water body tiles.
+    WaterMurkyMotion,
+    /// Shared atlas of animated clear water surface tiles.
+    WaterSurfaceMotion,
+    /// Shared atlas of animated murky water surface tiles.
+    WaterMurkySurfaceMotion,
     /// An opaque scene behind a water volume. It is fitted to that volume and
     /// drawn behind the play, in front of camera-relative parallax.
     WaterBackdrop,
@@ -130,6 +139,7 @@ impl RoomDressingPart {
     pub const ALL: &'static [Self] =
         &[Self::Fill, Self::BreakableBrick, Self::Cap, Self::Under, Self::Side, Self::OneWay, Self::Motes, Self::Decor, Self::Door, Self::DoorOpening,
             Self::Shadow, Self::Ladder, Self::WaterClear, Self::WaterMurky, Self::WaterSurface, Self::WaterBackdrop,
+            Self::WaterClearMotion, Self::WaterMurkyMotion, Self::WaterSurfaceMotion, Self::WaterMurkySurfaceMotion,
             Self::BlinkSoft, Self::BlinkHard, Self::BlinkEdge, Self::HazardFill, Self::HazardEdge,
             Self::DecorGlow, Self::Pillar, Self::Underhang, Self::Pendant, Self::LedgeEnd, Self::Trailing,
             Self::Motif];
@@ -155,6 +165,10 @@ impl RoomDressingPart {
             Self::WaterClear => "water_clear",
             Self::WaterMurky => "water_murky",
             Self::WaterSurface => "water_surface",
+            Self::WaterClearMotion => "water_clear_motion",
+            Self::WaterMurkyMotion => "water_murky_motion",
+            Self::WaterSurfaceMotion => "water_surface_motion",
+            Self::WaterMurkySurfaceMotion => "water_murky_surface_motion",
             Self::WaterBackdrop => "water_backdrop",
             Self::BlinkSoft => "blink_soft",
             Self::BlinkHard => "blink_hard",
@@ -168,6 +182,21 @@ impl RoomDressingPart {
             Self::LedgeEnd => "ledge_end",
             Self::Trailing => "trailing",
             Self::Motif => "motif",
+        }
+    }
+
+    pub const fn liquid_motion_pair(kind: WaterKind) -> [Self; 2] {
+        match kind {
+            WaterKind::Clear => [Self::WaterClearMotion, Self::WaterSurfaceMotion],
+            WaterKind::Murky => [Self::WaterMurkyMotion, Self::WaterMurkySurfaceMotion],
+        }
+    }
+
+    pub const fn liquid_motion_kind(self) -> Option<WaterKind> {
+        match self {
+            Self::WaterClearMotion | Self::WaterSurfaceMotion => Some(WaterKind::Clear),
+            Self::WaterMurkyMotion | Self::WaterMurkySurfaceMotion => Some(WaterKind::Murky),
+            _ => None,
         }
     }
 
@@ -208,7 +237,8 @@ impl RoomDressingSet {
         self.attempted.insert(theme);
         let mut added = 0;
         for &part in RoomDressingPart::ALL {
-            if self.handles.contains_key(&(theme, part)) {
+            // Load the motion atlases only for rooms with water.
+            if part.liquid_motion_kind().is_some() || self.handles.contains_key(&(theme, part)) {
                 continue;
             }
             let Some(path) = catalog.try_path_for_load(&room_dressing_asset_id(theme, part)) else {
@@ -219,6 +249,28 @@ impl RoomDressingSet {
             added += 1;
         }
         added
+    }
+
+    /// Bind the atlas pair for one liquid kind to the room's theme. Different
+    /// themes that select the same source share its image handles.
+    fn ensure_liquid_motion_loaded(
+        &mut self,
+        catalog: &ambition_asset_manager::platformer_assets::Platformer2dAssetCatalog,
+        asset_server: &AssetServer,
+        theme: ParallaxTheme,
+        source: ParallaxTheme,
+        kind: WaterKind,
+    ) {
+        let parts = RoomDressingPart::liquid_motion_pair(kind);
+        if parts.iter().all(|part| self.handles.contains_key(&(theme, *part))) {
+            return;
+        }
+        let [Some(body), Some(surface)] = parts.map(|part| catalog.try_path_for_load(&room_dressing_asset_id(source, part))) else {
+            return;
+        };
+        for (part, path) in parts.into_iter().zip([body, surface]) {
+            self.handles.insert((theme, part), load_sheet_image(None, asset_server, "room-dressing", path));
+        }
     }
 
     pub fn get(&self, theme: ParallaxTheme, part: RoomDressingPart) -> Option<&Handle<Image>> {
@@ -253,6 +305,24 @@ impl RoomDressingSet {
     /// reader.
     pub fn mark_attempted(&mut self, theme: ParallaxTheme) {
         self.attempted.insert(theme);
+    }
+}
+
+/// Load only the liquid appearances that a room uses. Call this during room
+/// preparation and also when a host presents a room without preparation.
+/// A room theme can select another atlas source or keep its static art.
+pub fn ensure_room_liquid_motion(
+    assets: &mut GameAssets,
+    catalog: &ambition_asset_manager::platformer_assets::Platformer2dAssetCatalog,
+    asset_server: &AssetServer,
+    room: &ambition_platformer2d_world::rooms::RoomSpec,
+) {
+    let Some(theme) = ParallaxTheme::named_by_room_metadata(&room.metadata) else { return; };
+    let Some(source) = assets.room_themes.water_motion_source(theme) else { return; };
+    for kind in [WaterKind::Clear, WaterKind::Murky] {
+        if room.world.water_regions.iter().any(|region| region.kind == kind) {
+            assets.room_dressing.ensure_liquid_motion_loaded(catalog, asset_server, theme, source, kind);
+        }
     }
 }
 

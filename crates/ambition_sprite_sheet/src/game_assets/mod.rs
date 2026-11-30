@@ -267,6 +267,10 @@ pub struct RoomThemes {
     /// and also when that art is not generated.
     #[serde(default)]
     pub water_mattes: std::collections::BTreeMap<String, [f32; 3]>,
+    /// The atlas source by theme. A null value keeps the static liquid art.
+    /// A theme with no entry uses the shared liquid atlas source.
+    #[serde(default)]
+    pub water_motion_sources: std::collections::BTreeMap<String, Option<String>>,
 }
 
 impl RoomThemes {
@@ -279,7 +283,22 @@ impl RoomThemes {
         self.water_mattes.get(theme.key()).copied()
     }
 
+    pub fn water_motion_source(&self, theme: ParallaxTheme) -> Option<ParallaxTheme> {
+        match self.water_motion_sources.get(theme.key()) {
+            None => Some(ParallaxTheme::new("liquid")),
+            Some(source) => source.as_deref().and_then(ParallaxTheme::from_key),
+        }
+    }
+
     pub(crate) fn merge(&mut self, other: Self) -> Result<(), String> {
+        for (key, source) in other.water_motion_sources {
+            if key.trim().is_empty() || source.as_ref().is_some_and(|source| source.trim().is_empty()) {
+                return Err(format!("Invalid liquid motion source for room theme {key:?}"));
+            }
+            if self.water_motion_sources.insert(key.clone(), source).is_some() {
+                return Err(format!("Two libraries define the liquid motion source of room theme {key:?}"));
+            }
+        }
         for (key, matte) in other.water_mattes {
             if self.water_mattes.insert(key.clone(), matte).is_some() {
                 return Err(format!("Two libraries define the water matte of room theme {key:?}"));

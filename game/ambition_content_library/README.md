@@ -104,3 +104,13 @@ A pack can read a schema source from a selected library:
 ambient mote styles. Background image roles remain in `authored/catalog.json`.
 A new theme key needs no engine enum entry. Room metadata must select its theme
 through `visual_profile.parallax_theme`.
+
+
+Water fixtures use shared animated surface and body atlases by default.
+Regenerate the four atlases with `./scripts/regen/backgrounds.sh --skin liquid`.
+The `water_motion_sources` map in `room_themes.json` can select a different
+atlas source or set a theme to `null` to preserve its static liquid artwork
+(as Primeval does for tar). Custom sources use the same four catalog roles
+and guarded 16-frame layout as `terrain/liquid_motion.py`. A missing or
+invalid atlas pair falls back to the original static fixtures. Liquid
+physics, authored waterlines and underwater backgrounds are unchanged.

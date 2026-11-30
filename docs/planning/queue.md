@@ -2108,10 +2108,9 @@ waits for a module that declares it.
   [Attempt every retirement subscription](engine/addressed-behavior-inbox.md#preserve-each-retirement-subscription):
   landed 2026-11-30 (a receiver is marked heard after all its keys are tried).
 - [Finish WorldPost's actual outcome](engine/addressed-behavior-inbox.md#finish-the-world-post-admission-result):
-  retain its reply while held, preflight aggregate row demand per selected
-  mailbox before delivery, and return the native admission/refusal under the same ticket.
-  Sender/recipient replay reuses the recorded decision. A mailbox delivery
-  does not mean the handler's later gameplay action completed. Start the
+  admission landed 2026-11-30: the held reply, whole-fanout aggregate
+  preflight (shared with local signals), the recorded decision retold on
+  sender replay, and source-owned post credits. Remaining: start the
   [owner-declared outcome pilot](engine/extension-domain-contracts.md#declare-outcomes-beside-the-native-operation)
   with world values and world posts, preserving the completed world-value
   held-result behavior and the shared result envelope.

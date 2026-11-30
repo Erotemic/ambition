@@ -251,7 +251,10 @@ fn a_world_post_crosses_rooms_once_and_only_when_confirmed() {
     }
     assert_eq!(posts(&host), (1, 0), "held while Alice's input for the sending tick has not come");
     assert_eq!(heard(&mut host).0, 0);
-    assert_eq!(root(&mut host, bob).unwrap().get(FieldRef(6)).unwrap(), &Value::Text("world_signal_held".into()));
+    // A held post is `Admitted`, not terminal: the sender has no terminal
+    // answer until the world decides it.
+    assert_eq!(root(&mut host, bob).unwrap().get(FieldRef(6)).unwrap(), &Value::Text(String::new()),
+        "a held post told its sender a terminal result before confirmation");
     // The sender leaves play while its post is held: the post carries what
     // it needs, so it still arrives, named.
     host.world_mut().despawn(bob);

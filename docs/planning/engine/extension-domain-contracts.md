@@ -211,7 +211,10 @@ Rust (`DeclaredRules<DrivenTechniques>`), so they change only with a build,
 and the startup link checks them.
 
 **Startup link landed 2026-11-30.** `technique_link::link_at_startup` runs
-once, after the first module generation is admitted. With no last good
+once in `Startup`, after `ExtensionHostPlugin::finish` has admitted the
+first module generation. It is not in the sim schedule: a whole-world reader
+there conflicts with every writer, and the match-verdict ordering guard
+counted that pair. With no last good
 generation to keep, an unserved binding refuses the start, and the panic
 names each source, slot and technique. A measurement before the change
 found 9 bindings in the shipped sandbox and intro compositions, all served.
@@ -355,12 +358,11 @@ This is the completed
 outcome correction. It does not close the world read-cut and admission-budget
 work in that owner plan.
 
-World posts still have the earlier defect. `post_world_signals` reports
-terminal Applied for `world_signal_held`; its held row carries no reply.
-Later, `deliver` warns and drops a row when a recipient mailbox is full.
-The caller cannot distinguish that loss from admitted delivery. The
-[world-post follow-up](addressed-behavior-inbox.md#finish-the-world-post-admission-result)
-owns the correction. Mailbox admission, handler completion and a later
+World posts were corrected on 2026-11-30 by the
+[world-post follow-up](addressed-behavior-inbox.md#finish-the-world-post-admission-result).
+A held post reports nonterminal Admitted. The sender then hears the
+whole-fanout delivery or the refusal under the retained reply, and a sender
+replay retells it. Mailbox admission, handler completion and a later
 gameplay action remain distinct results.
 
 Native and portable callers use the same causal domain operation. An

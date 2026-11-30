@@ -153,19 +153,21 @@ fn unserved(world: &World) -> Vec<String> {
     lines
 }
 
-/// The startup link: once the first module generation is admitted, every
-/// technique the content binds must have a route. There is no last good
-/// generation to keep, so a missing one refuses the start, naming each.
+/// The startup link: every technique the content binds must have a route.
+/// There is no last good generation to keep, so a missing one refuses the
+/// start, naming each.
 ///
-/// Read-only and unordered on purpose: an exclusive system ordered after
-/// `ExtensionSet::Admit` adds a sync point to the sim schedule, and moving
-/// when the admission set's commands apply leaked a refused candidate
-/// session's reserved scope. A tick late is fine for a check made once.
-pub(crate) fn link_at_startup(world: &World, mut linked: Local<bool>) {
-    if *linked || !world.contains_resource::<ambition_extension_host::AdmittedExtensions>() {
+/// It runs in `Startup`, after `ExtensionHostPlugin::finish` has admitted
+/// the first module generation, and not in the sim schedule: a whole-world
+/// reader there conflicts with every writer (the schedule's ordering guards
+/// count those pairs), and an exclusive system ordered after
+/// `ExtensionSet::Admit` added a sync point that leaked a refused candidate
+/// session's reserved scope. An App that never calls `finish` admits on its
+/// first sim tick instead, and is not checked here.
+pub(crate) fn link_at_startup(world: &World) {
+    if !world.contains_resource::<ambition_extension_host::AdmittedExtensions>() {
         return;
     }
-    *linked = true;
     let missing = unserved(world);
     if !missing.is_empty() {
         panic!(

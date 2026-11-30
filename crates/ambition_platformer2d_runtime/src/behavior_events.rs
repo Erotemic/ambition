@@ -257,6 +257,33 @@ pub(crate) fn signal_event(world: &World, topic: &str) -> Option<String> {
         .filter(|source| source.topical).map(|source| source.event(topic))
 }
 
+/// Whether every mailbox in `recipients` takes its rows of `len` bytes
+/// together. Several subscriptions can share one mailbox, so each mailbox's
+/// demand is summed: its free slots and the distinct settled rows it can
+/// give up must cover all of them, and its sequence must not run out. Checked
+/// before any row is queued, so a refusal changes no mailbox.
+pub(crate) fn fanout_fits(world: &World, recipients: &[(ObjectRef, Entity, String)], len: usize) -> Result<(), &'static str> {
+    let mut demand: BTreeMap<Entity, usize> = BTreeMap::new();
+    for (_, entity, _) in recipients { *demand.entry(*entity).or_default() += 1; }
+    for (entity, rows) in demand {
+        let mailbox = world.get::<EventMailbox>(entity).ok_or("signal_recipient_unavailable")?;
+        if len > mailbox.max_bytes as usize { return Err("signal_data_bound"); }
+        let free = (mailbox.capacity as usize).saturating_sub(mailbox.rows.len());
+        let settled = mailbox.rows.iter().filter(|row| !row.delivery.progress.pending()).count();
+        if mailbox.capacity == 0 || free + settled < rows || mailbox.next_sequence.checked_add(rows as u64).is_none() {
+            return Err("signal_queue_full");
+        }
+    }
+    Ok(())
+}
+
+/// The objects `recipients` belong to: a behavior's mailbox is its own
+/// occurrence, so the sender hears of the object it runs for.
+pub(crate) fn heard_objects(world: &World, recipients: &[(ObjectRef, Entity, String)]) -> Vec<ObjectRef> {
+    recipients.iter().map(|(reference, entity, _)|
+        world.get::<ObjectScopeOwner>(*entity).map_or(*reference, |owner| owner.0)).collect()
+}
+
 /// The most methods one signal reaches. A signal admitted to fewer than all
 /// its subscribers would be a partial fact, so a larger set refuses.
 pub const MAX_SIGNAL_RECIPIENTS: usize = 16;
@@ -275,13 +302,9 @@ pub(crate) fn admit_signal(world: &mut World, source: ObjectRef, authority: Simu
     // Every recipient is checked before any changes: a refusal leaves all as they were.
     for (_, entity, _) in &recipients {
         if simulation_island(&world, *entity) != Some(authority) { return Err("cross_island_signal_unsupported"); }
-        let mailbox = world.get::<EventMailbox>(*entity).ok_or("signal_recipient_unavailable")?;
-        if bytes.len() > mailbox.max_bytes as usize { return Err("signal_data_bound"); }
-        room_for(mailbox, bytes.len()).map_err(|()| "signal_queue_full")?;
     }
-    // A behavior's mailbox is its own occurrence: the sender hears of the object it runs for.
-    let heard: Vec<_> = recipients.iter().map(|(reference, entity, _)|
-        world.get::<ObjectScopeOwner>(*entity).map_or(*reference, |owner| owner.0)).collect();
+    fanout_fits(&world, &recipients, bytes.len())?;
+    let heard = heard_objects(&world, &recipients);
     let report = publish_encoded(&mut world, source, authority, &event, recipients, &bytes);
     debug_assert_eq!(report.queued as usize, heard.len(), "admission checked every recipient");
     Ok(heard)
@@ -587,3 +610,4 @@ fn publish_collected(world: &mut World, mut reader: Local<Option<CollectedReads>
         }
     }
 }
+

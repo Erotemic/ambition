@@ -22,39 +22,86 @@ use ambition_platformer2d_shared_tangle::lifecycle::*;
 use ambition_world_port::behavior::*;
 use bevy::{ecs::world::DeferredWorld, prelude::*};
 
-/// The most posts held for confirmation at once, across the world.
-pub const MAX_HELD_WORLD_POSTS: usize = 64;
+/// How many posts one room may have in flight: held, or decided on a tick
+/// its replay can still run. A post takes a credit when it is made and gives
+/// it back at its decision's tick. The balance is counted from the room's own
+/// posts, so a replay of the room meets the admissions it met before,
+/// whatever another room has posted since.
+pub const WORLD_POST_CREDITS_PER_ROOM: usize = 16;
 
+type Reply = ambition_platformer2d_shared_tangle::action_results::ActionReply;
+
+/// A post held for confirmation, with the reply its sender waits on: the
+/// sender was told only that it was admitted.
 #[derive(Clone, Debug)]
-struct Held { write: RoomWrite, source: ObjectRef, event: String, bytes: Vec<u8> }
+struct Held { write: RoomWrite, source: ObjectRef, event: String, bytes: Vec<u8>, reply: Option<Reply> }
 
 /// One row the world road queued: replayed when its recipient's room runs
 /// `tick` again.
 #[derive(Clone, Debug)]
 struct Admitted { tick: u64, recipient: ObjectRef, key: String, source: ObjectRef, event: String, bytes: Vec<u8> }
 
-/// The world road's posts: held until confirmed, and admitted, by tick.
+/// The world's decision on one held post, made on the live tick `tick`: its
+/// sender's room gets the credit back there, and a replay of that room that
+/// runs `tick` tells the sender again.
+#[derive(Clone, Debug)]
+struct Decided {
+    tick: u64,
+    write: RoomWrite,
+    reply: Option<Reply>,
+    code: Result<&'static str, &'static str>,
+    heard: Vec<ObjectRef>,
+}
+
+/// The world road's posts: held until confirmed, the world's decisions on
+/// them, and the rows they admitted, by tick.
 #[derive(Resource, Default)]
-pub struct WorldPosts { held: Vec<Held>, admitted: Vec<Admitted> }
+pub struct WorldPosts { held: Vec<Held>, decided: Vec<Decided>, admitted: Vec<Admitted> }
 
 impl WorldPosts {
     /// Posts waiting for their sending tick to be confirmed.
     pub fn held(&self) -> usize { self.held.len() }
     /// Rows queued by the road that a room replay can still run again.
     pub fn admitted(&self) -> usize { self.admitted.len() }
+    /// Decisions a replay of a sender's room can still tell again.
+    pub fn decided(&self) -> usize { self.decided.len() }
+    /// The credits `room` has left at `tick`: its posts made by then that
+    /// were not yet decided by then.
+    fn credits(&self, room: LiveRoomInstance, tick: u64) -> usize {
+        let made_by = |write: &RoomWrite| write.room == room && write.tick <= tick;
+        let waiting = self.held.iter().filter(|post| made_by(&post.write)).count();
+        let deciding = self.decided.iter().filter(|row| made_by(&row.write) && row.tick > tick).count();
+        WORLD_POST_CREDITS_PER_ROOM.saturating_sub(waiting + deciding)
+    }
+}
+
+/// Tell `reply` the world's decision on a post: `Applied` naming each
+/// recipient object, or the refusal.
+fn tell(world: &mut World, reply: Option<&Reply>, code: Result<&'static str, &'static str>, heard: &[ObjectRef]) {
+    use ambition_extension_sdk::action::{ActionStage, ActionSubject};
+    use ambition_platformer2d_shared_tangle::action_results::publish_action_result;
+    let (stage, code, subjects) = match code {
+        Ok(code) => (ActionStage::Applied, code, heard.iter()
+            .map(|object| ActionSubject {key: "recipient".into(), object: Some(*object)}).collect()),
+        Err(code) => (ActionStage::Rejected, code, Vec::new()),
+    };
+    publish_action_result(world, reply, stage, true, code, "", subjects);
 }
 
 /// Hold or deliver each post, and answer its sender. The sender is the object
-/// its script runs for; a script cannot name another.
+/// its script runs for; a script cannot name another. A held post is
+/// `Admitted`, not terminal: the sender hears the world's decision under the
+/// same ticket when its tick is confirmed ([`admit_confirmed_posts`]).
 fn post_world_signals<L: ambition_extension_host::LowersIn>(world: &mut World) {
     use ambition_platformer2d_shared_tangle::action_results::{begin_action_request, publish_action_result};
     use ambition_extension_sdk::action::ActionStage;
+    enum Posted { Delivered(Vec<ObjectRef>), Held }
     let requests = world.resource_mut::<ambition_extension_host::ExtensionOutbox>().drain::<PostWorldSignalPort>(&L::PHASE);
     for submitted in requests {
         let request = submitted.value;
         let dispatch = begin_action_request::<PostWorldSignalPort>(world, submitted.state_scope, &submitted.entry, &request);
         if !dispatch.execute { continue; }
-        let result = (|| -> Result<&'static str, &'static str> {
+        let result = (|| -> Result<Posted, &'static str> {
             if !valid_signal_topic(&request.topic) { return Err("invalid_signal_topic"); }
             ensure_object_occurrence(world, submitted.scope).ok_or("emitter_without_identity")?;
             let from = object_reference(world, submitted.scope).ok_or("emitter_without_identity")?;
@@ -65,63 +112,93 @@ fn post_world_signals<L: ambition_extension_host::LowersIn>(world: &mut World) {
             let mut bytes = Vec::new();
             ObjectSignalPort::encode(&ObjectSignal {from, topic: request.topic.clone(), data}, &mut bytes);
             let SimulationIsland::Room(_, room) = authority else {
-                // One timeline: every subscriber hears it now.
+                // One timeline: every subscriber hears it now, or none does.
                 // Its own view: `ensure_object_occurrence` above can add an occurrence.
-                deliver(world, &mut Default::default(), from, &event, &bytes, None);
-                return Ok("world_signal_delivered");
+                return admit(world, &mut Default::default(), from, &event, &bytes, None).map(Posted::Delivered);
             };
-            if world.resource::<WorldPosts>().held.len() >= MAX_HELD_WORLD_POSTS { return Err("world_post_queue_full"); }
             let tick = world.resource::<ambition_time::SimTick>().0;
-            world.resource_mut::<WorldPosts>().held.push(Held {write: RoomWrite {room, tick}, source: from, event, bytes});
-            Ok("world_signal_held")
+            if world.resource::<WorldPosts>().credits(room, tick) == 0 { return Err("world_post_credits_spent"); }
+            world.resource_mut::<WorldPosts>().held.push(Held {write: RoomWrite {room, tick}, source: from, event, bytes,
+                reply: dispatch.reply.clone()});
+            Ok(Posted::Held)
         })();
-        let (stage, code) = match result {
-            Ok(code) => (ActionStage::Applied, code),
-            Err(code) => (ActionStage::Rejected, code),
-        };
-        publish_action_result(world, dispatch.reply.as_ref(), stage, true, code, "", Vec::new());
+        match result {
+            Ok(Posted::Held) => {
+                publish_action_result(world, dispatch.reply.as_ref(), ActionStage::Admitted, false, "world_signal_held", "", Vec::new());
+            }
+            Ok(Posted::Delivered(heard)) => tell(world, dispatch.reply.as_ref(), Ok("world_signal_delivered"), &heard),
+            Err(code) => tell(world, dispatch.reply.as_ref(), Err(code), &[]),
+        }
     }
 }
 
-/// Queue `bytes` from `source` for every method subscribed to `event`, where
-/// each is now; with `log`, record each row against this tick.
-fn deliver(world: &mut World, objects: &mut crate::behavior_events::OccurrenceView, source: ObjectRef, event: &str,
-    bytes: &[u8], mut log: Option<&mut Vec<Admitted>>) {
+/// Admit `bytes` from `source` to every method subscribed to `event`, where
+/// each is now, or to none: the whole fanout is checked against each
+/// mailbox's combined demand before any row is queued. With `log`, record
+/// each row against this tick. Returns the recipients' objects.
+fn admit(world: &mut World, objects: &mut crate::behavior_events::OccurrenceView, source: ObjectRef, event: &str,
+    bytes: &[u8], mut log: Option<&mut Vec<Admitted>>) -> Result<Vec<ObjectRef>, &'static str> {
     let mut deferred = DeferredWorld::from(&mut *world);
     let recipients = crate::behavior_events::recipients(&deferred, objects, source, event);
+    if recipients.len() > crate::behavior_events::MAX_SIGNAL_RECIPIENTS { return Err("signal_recipient_bound"); }
+    crate::behavior_events::fanout_fits(&deferred, &recipients, bytes.len())?;
+    let heard = crate::behavior_events::heard_objects(&deferred, &recipients);
     let tick = deferred.resource::<ambition_time::SimTick>().0;
     for (recipient, entity, key) in recipients {
-        if !crate::behavior_events::queue_row(&mut deferred, entity, source, event, key.clone(), bytes) {
-            warn!(?source, ?recipient, event, "A world post found its subscriber's mailbox full.");
-            continue;
-        }
+        let queued = crate::behavior_events::queue_row(&mut deferred, entity, source, event, key.clone(), bytes);
+        debug_assert!(queued, "admission checked every mailbox's combined demand");
         if let Some(log) = log.as_deref_mut() {
             log.push(Admitted {tick, recipient, key, source, event: event.to_owned(), bytes: bytes.to_vec()});
         }
     }
+    Ok(heard)
 }
 
-/// On a live tick: admit every held post whose sending tick is confirmed.
+/// On a live tick: decide every held post whose sending tick is confirmed,
+/// and tell each sender the decision: delivered to its whole fanout, or
+/// refused with no row queued.
 fn admit_confirmed_posts(world: &mut World) {
     let boundary = world.get_resource::<ConfirmedFrameBoundary>().copied();
     let now = world.resource::<ambition_time::SimTick>().0;
     let mut posts = world.remove_resource::<WorldPosts>().unwrap_or_default();
     posts.admitted.retain(|row| row.tick.saturating_add(ROOM_REWIND_HORIZON_TICKS) >= now);
+    posts.decided.retain(|row| row.tick.saturating_add(ROOM_REWIND_HORIZON_TICKS) >= now);
     let (ready, waiting): (Vec<Held>, Vec<Held>) = std::mem::take(&mut posts.held).into_iter()
         .partition(|post| boundary.is_none_or(|boundary| boundary.is_confirmed(post.write.tick as i32)));
     posts.held = waiting;
     let mut objects = crate::behavior_events::OccurrenceView::default();
+    let mut told = Vec::new();
     for post in ready {
-        deliver(world, &mut objects, post.source, &post.event, &post.bytes, Some(&mut posts.admitted));
+        let (code, heard) = match admit(world, &mut objects, post.source, &post.event, &post.bytes, Some(&mut posts.admitted)) {
+            Ok(heard) => (Ok("world_signal_delivered"), heard),
+            Err(code) => (Err(code), Vec::new()),
+        };
+        posts.decided.push(Decided {tick: now, write: post.write, reply: post.reply, code, heard});
+        told.push(posts.decided.len() - 1);
     }
+    let tell_now: Vec<Decided> = told.iter().map(|index| posts.decided[*index].clone()).collect();
     world.insert_resource(posts);
+    for row in tell_now {
+        tell(world, row.reply.as_ref(), row.code, &row.heard);
+    }
 }
 
-/// While a room replays: queue again each row the road admitted to that room
-/// on the tick now running. The rewind restored its mailbox from before it.
+/// While a room replays: tell each sender in it again the decision it heard
+/// on the tick now running, and queue again each row the road admitted to
+/// that room on that tick. The rewind restored its mailboxes from before it.
 fn readmit_in_replay(world: &mut World) {
     let Some(replay) = world.get_resource::<RoomReplay>().copied() else { return; };
     let now = world.resource::<ambition_time::SimTick>().0;
+    // Each sender in the replayed room hears again the decision it heard on
+    // this tick, into the mailbox its rewind restored; admission is not run
+    // again against today's mailboxes.
+    let decided: Vec<Decided> = world.resource::<WorldPosts>().decided.iter().filter(|row| row.tick == now).cloned().collect();
+    for row in decided {
+        let Some(reply) = row.reply.as_ref() else { continue; };
+        let Some(entity) = reply.recipient.resolve(world) else { continue; };
+        if !replay.allows(object_scope_room(world, entity)) { continue; }
+        tell(world, Some(reply), row.code, &row.heard);
+    }
     let rows: Vec<Admitted> = world.resource::<WorldPosts>().admitted.iter().filter(|row| row.tick == now).cloned().collect();
     if rows.is_empty() { return; }
     let objects = ObjectIndex::capture(world);

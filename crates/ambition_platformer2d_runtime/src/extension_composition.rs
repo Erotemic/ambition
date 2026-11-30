@@ -60,11 +60,7 @@ pub fn install_ports(app: &mut App) {
     ambition_boss_encounter::extension::install_summons(app);
     ambition_abilities::extension::install_for_technique_execution(app);
     ambition_extension_host::reload::link_candidates_with(app, crate::technique_link::link_module_candidate);
-    {
-        use ambition_platformer2d_shared_tangle::schedule::SimScheduleExt;
-        let sim = app.sim_schedule();
-        app.add_systems(sim, crate::technique_link::link_at_startup);
-    }
+    app.add_systems(Startup, crate::technique_link::link_at_startup);
     // A move's held portal pair (a recovery), under the same gate as the
     // boss's below.
     #[cfg(feature = "portal")]

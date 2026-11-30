@@ -187,13 +187,32 @@ replay delivers it again into the mailbox the rewind restored. Each
 subscriber hears it exactly once. With one rollback authority (local play,
 GGRS) every room shares one timeline, and a post is delivered at once.
 
-The sender's `reply` is `applied` with the code `world_signal_held` (or
-`world_signal_delivered` with one authority). It names no recipients, because
-none has heard it yet. Refusals: `invalid_signal_topic`, `signal_data_bound`,
-`emitter_without_identity`, and `world_post_queue_full` when 64 posts already
-wait. A full mailbox at delivery drops the row and counts it in the mailbox's
-`dropped`, as a native fact does. A post is a message, not a remote call: it
-cannot reach a method by name, and nothing answers it.
+A held post's `reply` is `admitted` with the code `world_signal_held`, and it
+is not terminal. When the sending tick is confirmed, the world decides the
+post, and the sender hears that decision under the same ticket. The post is
+either `applied` with `world_signal_delivered`, naming each recipient object,
+or `rejected`. With one rollback authority that decision comes at once. A
+post with no subscribers is delivered to nobody: `applied`, with no
+recipients.
+
+A post reaches all its subscribers or none. Each mailbox's rows are counted
+together, so two subscriptions in one mailbox need two free (or settled)
+slots. A mailbox that cannot take them all refuses the whole post
+(`signal_queue_full`), and no row is queued anywhere. The decision means the
+rows were queued in the mailboxes. It does not mean any handler has run.
+
+Other refusals:
+- `invalid_signal_topic`, `signal_data_bound` and `emitter_without_identity`.
+- `signal_recipient_bound`: more than 16 subscriptions.
+- `world_post_credits_spent`: the sending room already has 16 posts in
+  flight. Its own posts are the only ones counted, so a replay of the room
+  meets the same admissions.
+
+A replay of the sender's room that runs the decision tick tells it the same
+decision again. Admission is not retried against today's mailboxes. If the
+sender is gone when the post is decided, the post is still delivered, and no
+one is told. A post is a message, not a remote call: it cannot reach a method
+by name, and nothing answers it.
 
 The witness is `a_world_post_crosses_rooms_once_and_only_when_confirmed`.
 Bob's post on a predicted tick is taken back by his late input. His real post

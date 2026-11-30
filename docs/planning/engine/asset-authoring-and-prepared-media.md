@@ -194,96 +194,23 @@ required for this proof.
 
 ## SA2 — make motion-space conversion explicit
 
-### The current invariant confuses two units
+**Complete 2026-11-30, sprite renderer `27df173`.** A binding used to
+treat equal raster scales as proof that two rigs used the same motion units.
+The binding now converts root and bone-local translations and position
+tracks to the SVG rig's units before evaluation. The same mapping applies
+facing. Pose, clip, and procedural source writers use the inverse. The
+separate raster scale maps the rig to frame pixels.
 
-`load_svg_rig_definition` in
-[`motion_ir.py`](../../../tools/ambition_sprite2d_renderer/ambition_sprite2d_renderer/authoring/motion_ir.py)
-resolves transformed markers into root SVG user units. Pose root translations
-and bone-local translation deltas use those units. `to_rig_document` multiplies
-rest geometry and motion translations by `render.frame_px_per_rig_unit` to
-obtain the renderer's pixel coordinates. Facing reflection is already explicit
-and invertible.
+Director and Director Boss declare the current 1.0 conversion, so their
+outputs agree with the previous projections. The motion IR tests change the
+SVG user units and verify the dash attack, part pivots, and body measurements
+in the same frame space. They also check sparse source round trips and
+dimensionless parameters in both facings.
 
-The motion IR guide's section **A shared library fixes its readers' unit scale**
-and `test_every_binding_on_one_library_shares_that_library_unit_scale` in
-[`test_motion_ir.py`](../../../tools/ambition_sprite2d_renderer/tests/test_motion_ir.py)
-require equal raster conversion for bindings that share a library. Equal
-pixels per rig unit do not establish equal motion units or body proportions.
-Different raster conversions can also be correct for the same motion.
-
-Replace that assertion with a coordinate contract. Do not preserve the
-current test by forcing authors to reshape SVG art to satisfy a raster rule.
-
-### Contract and bounded mathematical proof
-
-Distinguish three values:
-
-- `motion_to_rig`: a positive uniform unit conversion, resolved by the binding;
-- the existing motion/source-facing conversion;
-- `frame_px_per_rig_unit`: presentation conversion after pose evaluation.
-
-Names are illustrative; extend the existing serialized binding and library
-space declaration. Do not add a separate runtime transform stack. A library
-has one declared source space. A binding states how that space maps to its
-rig, even when the conversion is identity. Preparation refuses unresolved or
-unsupported space relations instead of inferring them from output pixels.
-
-Apply the unit conversion once in prepared motion, before direct sampling,
-Godot, and the `RigDocument` adapter consume it. Patching only the sheet
-converter would leave those readers in different spaces. Include root and
-bone-local linear deltas and dimensioned position tracks. Rotations and
-dimensionless scalar tracks retain their meanings. Rest geometry remains
-in the rig's own space. A length-valued parameter needs an owner-declared unit;
-do not multiply every scalar track. Facing conversion keeps the existing
-reflection of horizontal deltas and rotation signs. A frontend's source
-export applies the inverse conversion exactly once.
-
-For a uniform re-expression of a rig by a positive factor `q`, use:
-
-```text
-rig rest geometry and art coordinates: q times the previous coordinates
-motion_to_rig: q times the previous conversion
-frame_px_per_rig_unit: previous conversion divided by q
-```
-
-With an unchanged frame anchor, compare the evaluated positions after mapping
-both results into the same frame/reference space. Raw rig-space positions
-correctly become `q` times larger; frame positions and trajectories remain
-equivalent within the renderer's stated numeric tolerance. The assertion
-covers actual evaluated positions, not only equal metadata.
-It is a unit-change proof, not a requirement for bit-identical SVG raster
-antialiasing on every library version.
-
-This conversion does not retarget body proportions, joint topology, contacts,
-or rest poses. Rig-profile compatibility and the existing reviewed anatomical
-retarget operation remain separate. A matching pixel height proves none of
-those properties. Gameplay height, collision, and attack timing are outside
-this presentation-unit change.
-
-This packet does not resume the held cast-wide
-[texel-density rollout](character-texel-density.md) or select density, quality
-tier, or supersampling policy. `frame_px_per_rig_unit`, `render_scale`, and
-`supersample` remain distinct controls. Use one bounded binding-space proof.
-
-### First implementation and deletion
-
-Use `director` and `director_boss`, which share `director_pen_v1`. Their
-declared motion parameters are opacity/visibility values, so the first proof
-does not need a general physical-units system for arbitrary parameters.
-
-Add the binding conversion, prepare/export inverse, and direct unit-change
-proof in the motion owner. Recheck facing reflection with a translated pose.
-Replace the equal-raster-scale test and amend the submodule guide in the same
-change. Preserve the current look by writing the current identity conversion
-for migrated bindings; further family adoption is separate work.
-
-**Acceptance:** changing only raster density changes presentation resolution,
-not the motion-to-rig interpretation. Uniformly re-expressed rig coordinates
-with compensating conversions preserve geometry and motion in the common
-frame space, and preserve published mechanical measurements. Keep the earlier Director dash regression
-caught by the new proof. A saved pose round-trips through both facing choices.
-Unsupported proportions or unknown length-valued controls do not receive a
-guessed conversion.
+A uniform unit conversion keeps the rig's topology and proportions. Use
+retargeting to adapt motion to different proportions. See the renderer's
+[motion IR guide](../../../tools/ambition_sprite2d_renderer/docs/authoring/motion_ir_v1.md)
+for the binding contract.
 
 ## MA1 — export playback facts; link game music policy
 

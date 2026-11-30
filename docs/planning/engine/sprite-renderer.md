@@ -50,7 +50,7 @@ bespoke targets into a common pose model or rig.
   motion into rig units before sampling. Raster conversion remains a
   presentation choice; it does not prove body-proportion compatibility.
   [SA2](asset-authoring-and-prepared-media.md#sa2--make-motion-space-conversion-explicit)
-  replaces the current equal-raster-factor test with a bounded unit proof.
+  checks the conversion with Director and Director Boss.
 - **Dependencies stay at the edges.** The core uses only Pillow and the
   standard library (`test_core_minimal_deps`). PySide6 and rich live in the
   GUI and CLI only.
@@ -127,7 +127,7 @@ effects to its portrait too. Remaining portrait work is per-character art.
 
 ## Open
 
-- **Source ownership and motion spaces:** SA1/SA2 above are selected
+- **Source ownership:** SA1 above is selected
   bounded work after the 2026-11-21 source review. They preserve plural
   families, immutable publication, part-first output, and the held
   cast-wide texel-density rollout. A target-result preview uses family

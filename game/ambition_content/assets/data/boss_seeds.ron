@@ -135,7 +135,7 @@
         fair_counters: [WalkOut, Dash, Blink],
         threat: Medium,
         telegraph: (min_s: 0.45, max_s: 1.10),
-        active: (min_s: 0.45, max_s: 0.50),
+        active: (min_s: 0.45, max_s: 1.70),
         instances: [
             "inu_howl", // the Inugami: head back, a ring pushes you off it
             "wolf_howl", // Wolfenstein: a ring that pushes you off him; unleashed, it calls the pack
@@ -143,6 +143,7 @@
             "buck",            // GNU-ton's gnu throws whoever stands on its back
             "noodly_pulse",    // the FSM: a ring of noodles flung out from the bell
             "trex_roar",       // the T-rex, enraged: a roar that blows you off him and brings the ceiling down
+            "car_donut",       // A NEW CAR!: donuts on the spot, drifting at you, in a ring of smoke that hurts: stand off
         ],
         recipes: [
             (
@@ -324,8 +325,8 @@
         skill_tested: "Commit to a side before the boss does; do not chase.",
         fair_counters: [Jump, Dash, WalkOut],
         threat: Medium,
-        telegraph: (min_s: 0.40, max_s: 1.10),
-        active: (min_s: 0.45, max_s: 2.00),
+        telegraph: (min_s: 0.40, max_s: 1.15),
+        active: (min_s: 0.45, max_s: 3.60),
         instances: [
             "inu_bite", // the Inugami: it gathers back, darts straight through where you are, and skids past
             "wolf_lunge", // Wolfenstein: low, then a bite across most of the room; he skids
@@ -334,6 +335,9 @@
             "mockingbird_dive", // the Mockingbird: across the sky at where you were, a bite at the end, then winded (the punish)
             "mockingbird_double_dive", // the Mockingbird, wounded: the dive turns at the end of its first bite and comes again
             "sl_gate_step", // the Supreme Leader: a ring opens behind you; he steps out of it and sweeps
+            "car_charge", // A NEW CAR!: wall to wall at full speed; it brakes at the far wall (the punish)
+            "car_portal_jump", // A NEW CAR!: into a portal ahead, out of one in the air at the other wall, high or low
+            "car_spring_charge", // A NEW CAR!, enraged: a charge that springs over you and lands spinning out
         ],
         recipes: [
             (

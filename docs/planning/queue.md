@@ -1150,7 +1150,11 @@ accepted support and route state before naming the reported cause. The same
 owner identifies bounded native support/path and live follower corrections
 for existing rectangles, plus a mixed-room flat-cost control. This is a route
 to the collision owner, not selection of the whole ECP0–ECP8 campaign or a
-change to global queue order.
+change to global queue order. **Captured 2026-11-30:** the loaded dog (91.6
+wide) stalls at the shelf/upper-ramp join under a direct native command at
+54–90 px/s and climbs at 105–120. A 48-wide body stalls there too. The
+cause is the movement law at that join, not navigation or width (see the
+owner).
 
 **LEVEL-1-KIT (done 2026-11-14 for verbs):** each level-1 room withholds the
 kit past run, one jump, drop through and the strike (the level field

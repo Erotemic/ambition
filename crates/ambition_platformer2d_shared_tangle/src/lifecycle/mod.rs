@@ -63,6 +63,7 @@ pub use object_occurrence::{BrokenCommitted, CollectedCommitted, DefeatCommitted
 pub(crate) use object_occurrence::ObjectOccurrenceSequence;
 pub use reset_slots::{ContentDialogueFollowupSet, ContentRoomReplayResetSet, ContentRoomResetSet};
 pub use room_instance::{
+    LiveRoomRules,
     ExecutionScope, ExecutionScopes, InRoomInstance, LiveBodies,
     LiveBodyId, LiveRoomInstance,
     LiveRoomOf, LiveRooms, RoomInstanceRoot, SoleLiveRoom, TransactionRooms, activation_room_root,

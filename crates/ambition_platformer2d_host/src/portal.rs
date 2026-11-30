@@ -687,7 +687,7 @@ mod host_adapter {
     #[allow(clippy::too_many_arguments)]
     pub fn apply_portal_camera_continuity(
         mut commands: Commands,
-        transit: ambition_portal2d_presentation::PortalCameraTransit,
+        transit_mode: ambition_portal2d_presentation::PortalCameraTransit,
         config: Option<Res<PortalCameraContinuityConfig>>,
         (host_view, observer_views): (
             Option<Res<PortalCameraContinuityHostView>>,
@@ -726,9 +726,9 @@ mod host_adapter {
             .unwrap_or_default();
         let mut crossings: Vec<ambition_portal2d::PortalBodyTransited> =
             held.drain(..).chain(transited.read().cloned()).collect();
-        let Some(transit) = transit.mode() else {
+        if transit_mode.mode().is_none() {
             return;
-        };
+        }
         // An interpolated body is drawn up to a tick behind: the camera
         // follows that drawn sample, so its chart takes a transfer only once
         // the sample has passed the crossing (portal R6/PV2).
@@ -786,7 +786,9 @@ mod host_adapter {
                 .unwrap_or("none");
             let host_sample_source = if host_sample.is_some() { "host_view" } else { "fallback_world_center" };
 
-            let Some(config) = config.as_deref().filter(|_| transit != PortalCameraTransitMode::Pop) else {
+            // The rule of the room the followed body is in (portal R6/PV1).
+            let transit = transit_mode.mode_in(frames.room_of(followed));
+            let Some(config) = config.as_deref().filter(|_| transit != Some(PortalCameraTransitMode::Pop)) else {
                 // Disabled: no stale transit is replayed when it is enabled
                 // later. Keep the last visible camera anchor fresh even
                 // while the effect is disabled.
@@ -1326,6 +1328,15 @@ mod host_adapter {
                         ambition_portal2d_presentation::PortalCameraTransitRule,
                     >,
                     ambition_platformer2d_runtime::project_room_rule::<
+                        ambition_portal2d_presentation::PortalViewConeMode,
+                        ambition_portal2d_presentation::PortalViewConeRule,
+                    >,
+                    // And each live room's, for a view or window of that room.
+                    ambition_platformer2d_runtime::project_live_room_rules::<
+                        PortalCameraTransitMode,
+                        ambition_portal2d_presentation::PortalCameraTransitRule,
+                    >,
+                    ambition_platformer2d_runtime::project_live_room_rules::<
                         ambition_portal2d_presentation::PortalViewConeMode,
                         ambition_portal2d_presentation::PortalViewConeRule,
                     >,

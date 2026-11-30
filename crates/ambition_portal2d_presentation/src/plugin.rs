@@ -81,6 +81,7 @@ impl Plugin for PortalPresentationPlugin {
         // The selection's default enables Continuous for portal-lab debugging.
         app.init_resource::<PortalCameraContinuitySelection>();
         app.init_resource::<crate::PortalCameraTransitRule>();
+        app.init_resource::<crate::LiveRoomRules<crate::PortalCameraTransitRule>>();
         app.init_resource::<PortalCameraContinuityConfig>();
         app.init_resource::<crate::PortalParallaxCarry>();
         app.init_resource::<PortalCameraContinuityHostView>();
@@ -153,6 +154,7 @@ impl Plugin for PortalPresentationPlugin {
             app.add_message::<ambition_platformer2d_shared_tangle::developer_hotkeys::DeveloperAction>();
             app.init_resource::<view_cones::PortalViewConeConfig>();
             app.init_resource::<view_cones::PortalViewConeRule>();
+            app.init_resource::<crate::LiveRoomRules<view_cones::PortalViewConeRule>>();
             app.init_resource::<view_cones::PortalCaptureQualityBudget>();
             app.init_resource::<view_cones::PortalViewConeDebugDumpRequest>();
             app.init_resource::<PortalDebugOverlay>();

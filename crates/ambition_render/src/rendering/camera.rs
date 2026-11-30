@@ -71,9 +71,10 @@ pub fn publish_portal_camera_clamp(
         With<LocalView>,
     >,
 ) {
-    let enabled =
-        transit.mode() == Some(ambition_portal2d_presentation::PortalCameraTransitMode::Continuous);
     for (resolved, mut presentation, state) in &mut views {
+        // The rule of the room this view frames (portal R6/PV1).
+        let enabled = transit.mode_in(resolved.frame().map(|frame| frame.room))
+            == Some(ambition_portal2d_presentation::PortalCameraTransitMode::Continuous);
         let clamp_center = enabled.then(|| state.and_then(|s| s.clamp_padding_center_world)).flatten();
         let crossing = enabled
             .then(|| state.filter(|s| s.active_weight() > 0.0).map(|s| s.roll_radians))
@@ -251,7 +252,7 @@ pub fn present_view_frames(
         // in `PortalObserverViews`.
         #[cfg(feature = "portal_render")]
         {
-            let portal_continuity_enabled = portal_continuity.transit.mode()
+            let portal_continuity_enabled = portal_continuity.transit.mode_in(Some(frame.room))
                 == Some(ambition_portal2d_presentation::PortalCameraTransitMode::Continuous);
             let ordinary_center_world = snapshot.center_world;
             let portal_clamp_padding_still_needed =

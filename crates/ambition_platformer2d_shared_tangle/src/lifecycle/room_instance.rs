@@ -37,6 +37,29 @@ use super::{session_world_entity, SessionRoot, SessionScopeId, SessionScopedEnti
 #[derive(Component, Clone, Copy, Debug, Default, PartialEq, Eq, PartialOrd, Ord, Hash)]
 pub struct LiveRoomInstance(u32);
 
+/// A rule `R` of each live room, for a reader that keys its work by a room
+/// and cannot see rooms (a portal view by the room of the body it follows, a
+/// window by its eye's room). With two rooms live, an active-room rule reads
+/// no room; this answers each. Projected every frame from the rooms' declared
+/// rules (`project_live_room_rules`); nothing else writes it.
+#[derive(bevy::prelude::Resource, Clone, Debug, PartialEq)]
+pub struct LiveRoomRules<R>(pub Vec<(LiveRoomInstance, R)>);
+
+impl<R> Default for LiveRoomRules<R> {
+    fn default() -> Self {
+        Self(Vec::new())
+    }
+}
+
+impl<R: Copy> LiveRoomRules<R> {
+    /// The rule of live room `room`; `None` for no room or a room with no
+    /// row (no session), whose reader takes the active room's rule.
+    pub fn of(&self, room: Option<LiveRoomInstance>) -> Option<R> {
+        let room = room?;
+        self.0.iter().find(|(live, _)| *live == room).map(|(_, rule)| *rule)
+    }
+}
+
 impl LiveRoomInstance {
     /// The activation room: a session that has published nothing is standing in
     /// its first live room, not in none.

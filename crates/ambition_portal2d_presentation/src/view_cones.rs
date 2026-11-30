@@ -408,12 +408,27 @@ impl PortalViewConeRule {
 pub struct PortalViewCones<'w> {
     config: Res<'w, PortalViewConeConfig>,
     rule: Option<Res<'w, PortalViewConeRule>>,
+    rooms: Option<Res<'w, crate::LiveRoomRules<PortalViewConeRule>>>,
 }
 
 impl PortalViewCones<'_> {
+    /// The active room's configuration.
     pub fn config(&self) -> std::borrow::Cow<'_, PortalViewConeConfig> {
         let rule = self.rule.as_deref().copied().unwrap_or_default();
         rule.over(&self.config)
+    }
+
+    /// The configuration for the windows of live room `room`: that room's
+    /// rule over the host's (portal R6/PV1). A room with no row reads the
+    /// active room's, as [`Self::config`].
+    pub fn config_in(
+        &self,
+        room: ambition_platformer2d_shared_tangle::lifecycle::LiveRoomInstance,
+    ) -> std::borrow::Cow<'_, PortalViewConeConfig> {
+        match self.rooms.as_deref().and_then(|rooms| rooms.of(Some(room))) {
+            Some(rule) => rule.over(&self.config),
+            None => self.config(),
+        }
     }
 }
 
@@ -1005,12 +1020,6 @@ pub fn sync_portal_view_cones(
         }
         return;
     }
-    if config.mode == PortalViewConeMode::Off {
-        for (entity, rig, ..) in &rigs {
-            retire_rig(&mut commands, entity, rig);
-        }
-        return;
-    }
     // A window is what an eye sees through a portal of its own live room, so
     // each live room that has an eye has its rigs, in that room's frame, and
     // a live room with no eye has none.
@@ -1023,6 +1032,12 @@ pub fn sync_portal_view_cones(
         let Some(placement) = frames.in_room(viewer.room) else {
             continue;
         };
+        // Each room's windows take that room's rule (portal R6/PV1): with two
+        // rooms live, one room's game may turn them off and the other's on.
+        let room_config = view_cones.config_in(placement.room);
+        if room_config.mode == PortalViewConeMode::Off {
+            continue;
+        }
         let host_view = observer_views.as_deref().and_then(|views| views.of(viewer.observer));
         let window = observer_views.as_deref().and_then(|views| views.window_of(viewer.observer));
         let mapped_from = window.map(|window| geometry::CaptureCameraFrame {
@@ -1037,6 +1052,7 @@ pub fn sync_portal_view_cones(
             |window| limit_capture_density(window.texels_per_world),
         );
         eyes.push(RoomEye {
+            config: room_config,
             placement,
             room_band: frames.band(placement.room),
             all: by_room.in_room(Some(placement.room)).to_vec(),
@@ -1116,7 +1132,7 @@ pub fn sync_portal_view_cones(
             };
             rig.drawn_for = drawn_for;
         }
-        let RoomEye { placement: _, room_band, all, viewer, mapped_from, view, screen_scale } = eye;
+        let RoomEye { placement: _, room_band, all, viewer, mapped_from, view, screen_scale, .. } = eye;
         let (room_band, mapped_from, view, screen_scale) = (*room_band, *mapped_from, *view, *screen_scale);
         let viewer = Some(*viewer);
         let frame = eye.placement.frame;
@@ -1162,7 +1178,7 @@ pub fn sync_portal_view_cones(
             room_band,
         ));
 
-        let plan = compute_cone(&portal, &partner, &config, viewer, frame.size, convention);
+        let plan = compute_cone(&portal, &partner, &eye.config, viewer, frame.size, convention);
         // Which pane of the pair the viewer is in front of, before the window
         // can close: a closed window is still the near one or the far one, and
         // the portal's frame is drawn over or under the glass by this answer.
@@ -1284,7 +1300,7 @@ pub fn sync_portal_view_cones(
     // they are spawned once the budget is ranked with the live rigs.
     let mut fresh = Vec::new();
     for eye in &eyes {
-    let RoomEye { placement, room_band, all, viewer, mapped_from, view, screen_scale } = eye;
+    let RoomEye { placement, room_band, all, viewer, mapped_from, view, screen_scale, .. } = eye;
     let (room_band, mapped_from, view, screen_scale) = (*room_band, *mapped_from, *view, *screen_scale);
     let viewer = Some(*viewer);
     let frame = placement.frame;
@@ -1315,7 +1331,7 @@ pub fn sync_portal_view_cones(
             ),
             recursion_depth: effective.recursion_depth,
         };
-        let plan = compute_cone(portal, &partner, &config, viewer, frame.size, convention);
+        let plan = compute_cone(portal, &partner, &eye.config, viewer, frame.size, convention);
         // A rig that is built again goes on from the blend it had. A window
         // that is new opens with the ease, from nothing or from its partner.
         let taken_over = if viewer.is_some_and(|viewer| takes_over(viewer, portal.channel, &partner)) {
@@ -1628,6 +1644,8 @@ fn shut_window_mesh(meshes: &mut Assets<Mesh>, mesh: &Handle<Mesh>) {
 
 /// One live room that has an eye, and what its windows are made from.
 struct RoomEye<'a> {
+    /// The window configuration of the eye's room.
+    config: std::borrow::Cow<'a, PortalViewConeConfig>,
     placement: crate::PortalPlacement,
     /// The render band of the room while two or more rooms are live.
     room_band: Option<usize>,

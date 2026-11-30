@@ -261,6 +261,31 @@ pub fn project_room_rule<T, R>(
     }
 }
 
+/// Project each live room's declared rule `T` into
+/// [`LiveRoomRules<R>`](ambition_platformer2d_shared_tangle::lifecycle::LiveRoomRules),
+/// for a reader that keys its work by a room and cannot see rooms: with two
+/// rooms live, [`project_room_rule`]'s one answer is no room's. Written only
+/// when the answer changes; an app without the table does nothing.
+pub fn project_live_room_rules<T, R>(
+    rooms: Option<ambition_platformer2d_world::rooms::LiveRoomSpecs>,
+    rules: ambition_platformer2d_world::governing_rules::RulesOf<T>,
+    out: Option<ResMut<ambition_platformer2d_shared_tangle::lifecycle::LiveRoomRules<R>>>,
+) where
+    T: Clone + std::fmt::Debug + Send + Sync + 'static,
+    R: From<Option<T>> + PartialEq + Send + Sync + 'static,
+{
+    let Some(mut out) = out else { return };
+    let mut next: Vec<_> = rooms
+        .iter()
+        .flat_map(|rooms| rooms.live_rooms())
+        .map(|(room, _)| (room, R::from(rules.in_live_room(Some(room)).cloned())))
+        .collect();
+    next.sort_by_key(|(room, _)| *room);
+    if out.0 != next {
+        out.0 = next;
+    }
+}
+
 /// The set in which every declared mode owner is brought into being and told
 /// which room it is in ([`ModeVisit`]). It runs in `GameplayEffects`, and a
 /// game's rules that read their owner on the tick it is born run `.after` it.

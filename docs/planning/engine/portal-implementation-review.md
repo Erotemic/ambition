@@ -471,6 +471,15 @@ two frames, and at phase 0.75 it took the transfer from the camera then
 aperture, and the transient roll of an earlier pair is not carried into an
 adjacent one's.
 
+**Landed 2026-11-30 (per-room rules).** The host projects each live room's
+camera-transit and window rules into `LiveRoomRules` (beside the active-room
+resources). A view's camera mode is the rule of the room it frames, and each
+room eye's windows take their room's mode (an Off room has none). A temporary
+probe (not kept) opened a second live room under a `Pop`/`Static` rule: the
+active-room resources read neither (two rooms are no room), and the per-room
+rows gave the arena `Pop`/`Static` and the home room the host's
+`Continuous`/`Dynamic`. Composed roll and histories beyond four legs remain.
+
 Extend the selected presented sample with chart/material facts and a crossing
 cursor. Body material, visibility eye/facing/extent, side, camera and window
 must use that sample. Fold only its newly consumed admitted maps, each from

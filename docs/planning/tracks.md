@@ -67,6 +67,14 @@ possession and item disposition remain native. Broader durable relationships,
 cross-room summon delivery and generic graph/index work stay unselected;
 the live cohort fixes do not establish their contracts.
 
+The [cross-room follow-through](engine/cross-room-travel-and-custody.md)
+adds native NPC-held item membership/disposition, current destination and
+whole-configuration admission, supported dormant settlement and the direct
+autonomous history cut. These refine ARCHITECTURE-COMPOSITION, A7 and
+SIMULATION-ISLANDS at their existing owners. Preserve the completed native
+ride/capture and participant transfer receipts. No general route planner,
+durable mount graph, relation index or per-tick dormant pass is selected.
+
 The following [observation audit](engine/world-facts-observations-and-memory.md)
 selects OBS1–OBS3 under ARCHITECTURE-COMPOSITION. It repairs native direct
 evidence admission, source-aware tactical memory/crew reports and module

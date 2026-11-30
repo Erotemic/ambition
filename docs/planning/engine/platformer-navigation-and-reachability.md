@@ -1127,6 +1127,50 @@ hub; switched on, it goes through and takes the Blink. Poison (the errand
 road does not ask): red at "the dog went through a gate portal that is
 shut".
 
+## Autonomous crossing admission
+
+**Source review `fd607443742c`, 2026-11-29.** The completed dog receipts
+above cover fetching after entry into another room, a durable lone body's
+dormant booking, gate refusal on the errand road, and whole-world sync
+rollback. Preserve them. The [cross-room review](cross-room-travel-and-custody.md)
+adds the carried return trip and independently rewinding-room composition.
+
+Resolve the current loading-zone meaning once for each accepted request.
+The participant detector uses the gate network's current selected route
+and gate passability. Errands already check passability. Direction uses
+only the static edge, treats its absence as terminal scene departure, and
+treats multiple live destination instances as dormant. Share those current
+facts while keeping route choice, named scene exits and participant intent
+as distinct policies. This does not require NPC planning over undialed gates.
+
+An accepted destination is an exact live instance or a supported dormant
+disposition. Ambiguity and closed/unavailable routes need truthful results.
+Errand's remote item lookup also needs an exact accepted occurrence or
+unique scoped resolution when several instances carry the same authored
+ID; its current exact-room test has only one matching item. Preserve the
+declared local-first lookup and refuse unresolved remote ambiguity.
+
+Admit arrival against the destination and the actual required body/group
+geometry. Direct transit currently uses the nominal door point without
+that check. A nearby-point policy can be bounded and explicit; failure
+must leave the source whole. Native transit still owns reconciliation.
+
+Read native ItemCustody, rides and limbs to prepare the actual transfer
+group. Residency's InCustodyOf projection omits an ordinary NPC-held item.
+The item owner must settle membership, source suppression and its later
+release context. Dormant admission must check supported dispositions for
+that full group before retirement. These are [A7](item-custody-and-accounting.md#autonomous-travel-with-a-held-occurrence)
+and [REL3](relationship-endpoints-and-transitions.md#rel3--prepare-a-transfer-cohort-and-native-relation-dispositions)
+work, not another navigation inventory.
+
+Finally, publish direct autonomous transfer through the
+[affected history cut](island-rollback-and-compact-peer-input.md#autonomous-travel-must-publish-through-the-same-history-cut).
+The hosted destination must not replay an arriving NPC out of existence.
+Keep complete native admission/result ownership under the accepted travel
+use from [TR1–TR4](scripted-travel-and-navigation-execution.md). Live-room
+reuse and flat GroundMap navigation remain cheap; no full graph rebuild,
+room loading or all-room replay hold is needed for these corrections.
+
 ## Architecture direction
 
 ### Use real body capabilities

@@ -8,6 +8,12 @@ engine source `c903d99e8c2e3be689d4225fe466911cf995afa7`, with planning through
 `457e45c83a77`. Findings are from source/test-source inspection and small
 branch models; no native gameplay, replay or timing run is claimed.
 
+The [cross-room review](cross-room-travel-and-custody.md), at engine
+`fd607443742c`, preserves REL3's ride, limb, possession and capture receipts.
+It adds the missing native held-item edge/disposition, complete destination
+placement and autonomous history-cut cases. Those are open consumers of
+the contract; the earlier receipts do not establish them.
+
 **Owners:** capture, mount, possession and item domains own their relations.
 The existing lifecycle/publication owners coordinate accepted endpoint
 changes. [Queue](../queue.md) selects bounded work under
@@ -116,10 +122,13 @@ They do not make all relations share one storage or lifetime.
 Retirement of a live representation, terminal death, resettable defeat and
 durable demotion are distinct operations. Do not infer their policy from
 `despawn`. Mount custody is currently `SessionOnly`; there is no durable
-mount graph to reconstruct. `cross_on_errands` refuses dormant travel with
-a nontrivial cohort. Preserve that limit until the destination road can
-restore the required native facts. Direction's terminal/dormant exit uses
-its own stated disposition; it must not silently leave an occupied saddle.
+mount graph to reconstruct. `cross_on_errands` refuses a dormant cohort
+larger than one, but [XR1](cross-room-travel-and-custody.md#xr1--derive-the-cohort-from-native-custody)
+shows that its set can omit an NPC-held item. Direction's dormant arm
+books only the eligible root and despawns its recognized group. These are
+not complete dormant admission. [XR3](cross-room-travel-and-custody.md#xr3--settle-dormant-departure-before-retirement)
+requires supported dispositions for the full native group before retirement.
+Keep a declared terminal scene exit distinct from durable demotion.
 
 ## REL1 — capture owns admission at every ingress
 
@@ -215,7 +224,8 @@ candidate but only one saddle grant can succeed.
 
 ## REL3 — prepare a transfer cohort and native relation dispositions
 
-**Native roads completed.** Prepare the actual transfer roots and companions,
+**Native ride/capture roads completed; held-item follow-through open.**
+Prepare the actual transfer roots and companions,
 separate membership from arrival placement, and settle each affected native
 relation after final refusal checks. Refused/held/canceled operations make no
 relation change of their own. Preserve ordinary native progression while a
@@ -223,11 +233,21 @@ crossing waits, and re-read the current facts at its accepted cut.
 
 A possession home follows in membership; a mount is placed beneath its rider
 with the native anchor math. A split capture releases without making capture
-a custody edge. Unsupported dormant cohorts remain refused. Keep publication
+a custody edge. Refuse unsupported dormant cohorts after the actual native
+group is known; the current errand size guard is not sufficient. Keep publication
 and direct direction/errand authorization distinct, with their native end
 effects applied before the next endpoint reader. A late cleanup observer
 cannot replace that cut. The existing construction receipt still owns proof
 of endpoints newly minted together; A10 is not reopened.
+
+The [cross-room follow-through](cross-room-travel-and-custody.md) supplies
+three missing inputs at this boundary: native ItemCustody for a resident
+holder, legal destination poses for the required attachments, and an
+accepted history cut for direct autonomous travel. Current InCustodyOf is
+a residency projection. Do not treat it as the full prospective transfer
+graph or change ordinary room retirement to make it one. A legal rider
+root and correct saddle alignment do not prove that the mount fits the
+destination. Admit the complete required configuration before mutation.
 
 **Progress (2026-11-24): the direct crossing roads.** Direction
 (`leave_through_zones`) and errand (`cross_on_errands`) now find their cohort
@@ -302,6 +322,12 @@ correction, then read both histories, memberships, native pair/control claims
 and next accepted motion. A successful cut must not recreate the ended pair;
 a refused/held crossing must not end it on that crossing's behalf. Existing
 mapper, anchor and resolver tests do not by themselves prove that host case.
+
+That landing applies to recorded lifecycle operations. Direct direction
+and errand travel do not record the transfer the host watches.
+[XR4](cross-room-travel-and-custody.md#xr4--publish-the-room-history-cut)
+adds their native import/history boundary without reopening the participant
+implementation or requiring a new global coordinator.
 
 ## REL4 — retain exit context and authorize endpoint succession
 

@@ -16,7 +16,7 @@ restore inputs, cancellation, prefetch coherence and domain mutation timing.
 
 ## Current contract
 
-A room transition is not a direct mutation request. It progresses through one
+A room-publication transition is not a direct mutation request. It progresses through one
 prepared lifecycle transaction:
 
 ```text
@@ -30,6 +30,15 @@ intent
 
 The eager/headless and rollback hosts consume the same construction semantics.
 They differ only in when commitment is authorized.
+
+Direct autonomous direction/errand travel is a separate current path: it
+can move between already-live rooms or book a durable body into a dormant
+room without construction. The [cross-room review](cross-room-travel-and-custody.md)
+owns its missing native custody, route/arrival admission and history cut.
+Share those facts with the existing owners; do not add room loading or
+presentation readiness to an NPC's already-live transfer merely to reuse
+this coordinator. A dormant booking requires supported dispositions for
+the actual carried group before retirement.
 
 A crossing publication names the live room it leaves and carries a
 `LiveRoomSuccession`: it replaces that room, opens a second live room while

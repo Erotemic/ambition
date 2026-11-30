@@ -148,11 +148,22 @@ arrival, direct flat walks, E4/cache work and completed role/skip receipts
 remain in place. This was source and test-source review; native acceptance
 and performance results are not claimed.
 
+The [cross-room review](engine/cross-room-travel-and-custody.md), also at
+`fd607443742c`, finds that a resident NPC's held item can be omitted from
+its transfer group. Membership and source suppression need the native
+item owner's disposition. Direction also lacks the current gate/link and
+destination distinctions used elsewhere; actual arriving bodies need
+physical admission. Dormant retirement must settle the full supported
+group, and direct live travel must publish its affected history cut before
+a destination can rewind. These are source findings and authored placement
+arithmetic, not executed native results. Preserve REL3's existing native
+relations, IR1–IR4, lone-dog bookings and participant ISL-3a.
+
 The [recommended next audit](engine/architectural-audit-frontier.md#recommended-next-audit)
-follows one autonomous traveller and its carried cohort across live,
-dormant and ambiguous destination instances. Inspect native arrival,
-custody, durable whereabouts and local replay, preserving completed
-relationship-transfer receipts.
+follows live content reload and form replacement while an NPC owns an
+accepted Visit and held item. Check publication, retained work and native
+results through compatible, incompatible and refused replacements. Keep
+current generation/rebind owners and the deferred cross-version-save scope.
 
 ## Converged shapes
 

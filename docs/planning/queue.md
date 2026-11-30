@@ -193,6 +193,19 @@ source findings with native acceptance owed. Preserve the shared kernel,
 flat GroundMap path, E4/cache work, role bindings and repaired skip order.
 No product reordering or general task framework is selected.
 
+The [cross-room review](engine/cross-room-travel-and-custody.md), at the same
+source, follows that accepted travel through its next boundary. First
+compose the native held-item edge and disposition with a live transfer and
+its accepted history cut. Require current gate/link, exact destination and
+whole-body arrival admission at that cut. Then enforce the supported
+dormant group before retirement. The first customer takes an item in A,
+crosses to B, survives A's retirement/re-entry and releases it; the hosted
+case corrects B from a tick before arrival while unrelated C keeps replay.
+Keep REL3, IR1–IR4, lone-dog dormant and participant ISL-3a receipts.
+These are source-derived follow-through at A7, navigation, construction and
+the host, with native acceptance owed. Live-to-live travel needs no new
+room load, global NPC queue or session rebase.
+
 1. At the active independent-room boundary, run
    [CW1](engine/causal-world-commit.md#cw1--prove-the-dependent-reader-case-and-complete-held-outcomes)
    (done 2026-11-21: the dependent-reader case is a measured failing baseline
@@ -741,6 +754,17 @@ history and replay; keep foreign lifecycle work out of hidden-world replay.
 Body/custody and input membership change at one publication cut. CW4's
 scoped finality query remains a later optimization, not a prerequisite.
 The owner also records a smaller late-input edge disposition correction.
+
+**Autonomous consumer, source `fd607443742c`:**
+[XR4](engine/island-rollback-and-compact-peer-input.md#autonomous-travel-must-publish-through-the-same-history-cut)
+shares that accepted cut with direct direction/errand travel. Those paths
+currently change room membership without the operation the host watches,
+so a destination rewind can delete an arrived NPC. Retain the exact travel
+use and complete cohort, allow pre-cut corrections, and retain its
+published footprint until the host consumes it before late-input restore.
+The current participant implementation remains done. Keep the live NPC
+fast path and unrelated histories; do not route every NPC through the
+participant coordinator's single-operation slot.
 
 ### GNUTON-POLISH — the GNU-ton fight, presentable (Jon 2026-11-21)
 
@@ -2133,6 +2157,12 @@ match items have identity and no provenance.
    return-where-taken behavior, bind-time material and actual release admission.
    Scope resolution to the selected population and preserve A10's receipt
    ownership and refusal behavior. No per-tick hand-pose mirror is needed.
+   The [autonomous carried-item slice](engine/item-custody-and-accounting.md#autonomous-travel-with-a-held-occurrence)
+   adds native ItemCustody to transfer preparation, because residency's
+   InCustodyOf omits a room-resident holder's item. Settle source suppression
+   and the admitted destination disposition with membership. Refuse
+   unsupported dormant groups before retiring them; keep the ordinary
+   nontraveling fixture/item retirement rule.
 3. [A7 exchange](engine/item-custody-and-accounting.md#a7-exchange--one-rule-for-an-offer-and-its-accepted-exchange)
    is complete: shop preview and acceptance share `InventoryExchange`, using
    the conversation's actual payer. The loaded native consumption road also

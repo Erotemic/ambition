@@ -14,8 +14,10 @@ guarded. The atomic durable-horizon write is done (2026-11-21). This page owns A
 Source rechecked at `c903d99e8c2e`, 2026-11-29, against planning base
 `402c48b0`. IR1–IR4, the A7 exchange rule and CW2's pressure/retirement
 corrections are implemented. The held-exit and scoped succession work remains
-open. This review read source and existing fixtures; it ran no native
-simulation, replay or performance test.
+open. The later [cross-room review](cross-room-travel-and-custody.md), at
+`fd607443742c`, adds native carried-item membership and disposition for an
+autonomous holder. These reviews read source and existing fixtures; they
+ran no native simulation, replay or performance test.
 
 ## Scope
 
@@ -250,6 +252,40 @@ Gaps the matrix shows:
 | Menu equip | **Done (re-read 2026-11-21).** The menu writes a stamped `ItemEquipRequested`; `apply_hand_requests` applies it in the sim through `change_hand`, the road a script's `equip` takes. A bag-backed hand is stated session-only in `ambition_platformer2d_items::persist` | One equip road, or the menu's stated as session-only |
 | Item carve boundary | See below | The proofs below |
 | Agent surface | **Built 2026-11-21, over a save file:** `cargo run -p ambition_app_tools --bin item_report -- [--save PATH] where ID \| list [--room R] [--body B] \| audit \| explain ID`. It reports an occurrence's disposition, the body holding it, a mint's provenance and definition, and the bag's counts; `audit` names the rows a load cannot honour (custody without its row or held while placed, a mint with no minted row, a duplicate row) and exits 1. An authored item's definition is its room's record, which the report names rather than reads. A live-world view is not built | Reports definition, stack identity, occurrence, custody owner, provenance and disposition |
+
+### Autonomous travel with a held occurrence
+
+[XR1/XR3](cross-room-travel-and-custody.md) refine A7 at the actual transfer
+cut. `ItemCustody::Held` is the physical relation. `InCustodyOf` is a
+derived exemption from room retirement and is absent when the holder is
+an ordinary RoomResident. CrossingCohort currently reads only that marker
+plus native ride/limb edges, so it can omit the item an NPC actually holds.
+
+The item owner must contribute the native carry edge, admitted destination
+disposition and source suppression. Moving only the root leaves the item
+in the source sweep; moving only the item's stamp can let source
+construction author it again. Keep native membership, occurrence custody
+and the later release consistent. A live suppression fact must not promise
+a durable holder reconstruction that the selected road cannot perform.
+
+Use [REL4](relationship-endpoints-and-transitions.md#rel4--retain-exit-context-and-authorize-endpoint-succession)
+for the destination fallback and its material basis. Keep that retained
+exit context separate from a second per-tick hand-pose mirror. The current
+same-room fixture in which the holder and item retire together remains
+valid; globally making NPC-held items nonresident is not the correction.
+
+Dormant departure first requires the complete group. The existing errand
+`len() == 1` guard can miss a held item. Refuse unsupported reconstruction
+with a result for the accepted travel owner before booking or retiring
+the body. Keep the completed empty-hand dormant dog path. A terminal
+scene exit has its own explicit goods disposition.
+
+**Acceptance:** native pickup in A, directed departure to live B, A's
+retirement and re-entry, then native release in B retain one occurrence
+and one owner. The dormant full-hand control either reconstructs the
+supported whole result or leaves the source intact with a refusal. Compose
+the live case with [XR4's hosted history cut](cross-room-travel-and-custody.md#xr4--publish-the-room-history-cut);
+the existing whole-world sync receipts remain done.
 
 ### Held state must retain the next legal exit
 

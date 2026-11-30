@@ -1,0 +1,361 @@
+# Cross-room travel and custody
+
+**State:** source audit and bounded planning update, 2026-11-29. Engine
+source: `fd607443742ce6550e8cdd2370e3260e85831802`. Planning starts after
+`e3440f047049fa81ee002db937be55f318221d11`, the scripted-travel review.
+This pass read production code and test source. It ran no native simulation,
+replay or performance witness. The [queue](../queue.md) keeps its product
+order.
+
+## Assessment
+
+The useful shared boundary is one accepted room crossing. It must name the
+actual body and destination, include the native relations that travel,
+settle their live or dormant disposition, and publish the affected history
+cut. A room stamp, a residency exemption and a physical custody relation
+answer different questions.
+
+The engine already has most of these operations. Direct NPC travel does
+not compose them all. Keep its live-to-live path small. Share the required
+admission facts and native effects without forcing an NPC through player
+input, room construction, asset readiness or a new global travel queue.
+
+| Boundary | Current source finding | Existing owner |
+| --- | --- | --- |
+| A room-resident NPC carries an item through a live exit | The crossing reads residency custody, which omits this native held-item relation | [XR1](#xr1--derive-the-cohort-from-native-custody), [A7](item-custody-and-accounting.md#autonomous-travel-with-a-held-occurrence), [REL3](relationship-endpoints-and-transitions.md#rel3--prepare-a-transfer-cohort-and-native-relation-dispositions) |
+| A direction resolves and enters a destination | Closed gates, an already dialed route and ambiguous live instances have different meanings on the direct and participant roads | [XR2](#xr2--resolve-and-admit-the-actual-destination), [navigation](platformer-navigation-and-reachability.md#autonomous-crossing-admission) |
+| A body leaves for a dormant room | A root booking does not settle every member of the actual carried group | [XR3](#xr3--settle-dormant-departure-before-retirement), [custody](item-custody-and-accounting.md#autonomous-travel-with-a-held-occurrence), [construction](construction-and-reconstitution.md#autonomous-transfer-and-dormant-admission) |
+| An autonomous transfer joins independently rewinding rooms | No recorded transfer tells the host to retire the affected pre-crossing histories | [XR4](#xr4--publish-the-room-history-cut), [ISL-3](island-rollback-and-compact-peer-input.md#autonomous-travel-must-publish-through-the-same-history-cut) |
+
+These are source-derived findings. The existing dog, mount and participant
+crossing fixtures remain evidence for the paths they execute. They are not
+native reproductions of the new combinations below.
+
+## Progress to preserve
+
+- [The dog fetch fixtures](../../../game/ambition_app/tests/a_dog_sent_for_an_item.rs)
+  already cover route-driven pickup, entry into another live room,
+  source re-entry without a second dog, and a durable lone dog's dormant
+  departure. Their whole-world sync tests cover live and dormant replay.
+  The closed-gate errand fixture already proves that the dog waits until
+  the gate opens. A fetch is allowed to supply the intent for a Door;
+  requiring another human Interact press would break that contract.
+- [Errand resolution](../../../crates/ambition_platformer2d_actor/src/body/errand.rs)
+  preserves the live room of its selected item on the final hop. It refuses
+  an ambiguous intermediate definition and a route to a live item through
+  a dormant intermediate room. These are useful existing distinctions.
+- [REL3](relationship-endpoints-and-transitions.md#rel3--prepare-a-transfer-cohort-and-native-relation-dispositions)
+  already adds active mounts and limbs to the departure group, places the
+  mount under its rider, carries a possessed body's home in membership,
+  and ends split rides/captures through their native owners. The
+  [NPC rider fixture](../../../game/ambition_app/tests/a_rider_leaves_with_its_mount.rs)
+  and [publication fixtures](../../../game/ambition_app/tests/carried_item_crosses_rooms.rs)
+  remain completed receipts. A capture is not a carry edge by default.
+- [ISL-3a](island-rollback-and-compact-peer-input.md#isl-3a--retain-the-transfer-footprint-and-its-membership-cut)
+  already records the affected histories of lifecycle operations, permits
+  corrections before publication, and retires only those histories at the
+  cut. Its participant witnesses remain completed.
+- [IR1–IR4](item-recipes-and-live-continuity.md) retain item recipes,
+  canonical extent, shared allocations and checksums, and capture at the
+  required native boundaries. Ordinary motion does not rebuild dormant
+  recipes. The new custody consumer does not reopen that work.
+- The [movement transit](../../../crates/ambition_platformer2d_core/src/movement/authority.rs)
+  resets departure contact state and records a discrete arrival. It does
+  not turn a teleport into a swept contact path. Preserve that authority.
+
+## XR1 — Derive the cohort from native custody
+
+### Source path
+
+[take_ground_item](../../../crates/ambition_held_items/src/lib.rs) records
+`ItemCustody::Held { holder }`, the hand and its material basis. The
+residency projector deliberately adds `InCustodyOf` only when the holder
+travels outside ordinary room residency. An item held by a room-resident
+NPC remains resident with that room. The item-domain fixture preserves
+this rule.
+
+[CrossingCohort::edges](../../../crates/ambition_platformer2d_actor/src/body/crossing.rs)
+reads `InCustodyOf`, active rides and limbs. It does not read native
+ItemCustody. Thus an ordinary NPC that picks up a physical item can have
+a crossing cohort that contains the body but omits the held occurrence.
+This is the same distinction that required native mount edges in REL3;
+the mount correction is present, but it does not cover items.
+
+The live failure path is specific:
+
+1. An NPC takes an item in room A through the ordinary pickup path.
+2. `actor.leave_through` sends it into live B. The body's room stamp moves;
+   the held occurrence keeps its stamp in A.
+3. The residency projector still sees a room-resident holder and does not
+   add a carry marker. It does not restamp the item from the holder.
+4. A later publication retires A while a seat keeps B live. The
+   [room-resident sweep](../../../crates/ambition_platformer2d_runtime/src/room_transition/commit.rs)
+   includes the item. [Publication](../../../crates/ambition_platformer2d_publication/src/transaction.rs)
+   despawns it, while the NPC in B retains its HeldItem specification.
+
+The current defect loses the physical held occurrence. Do not describe
+this trace as two simultaneous physical copies. That is a hazard of an
+incomplete correction: moving only the item's stamp into B leaves its
+authored-source suppression unresolved.
+
+Pickup does not itself write an occurrence/custody row. The live occurrence
+projection reads InCustodyOf and away-body facts; the placed-item recorder
+skips Held items. With no row, source construction chooses Authored; an
+older Placed row in A also permits reconstruction there. A correct live
+transfer must therefore settle the item's occurrence disposition as well
+as its membership. See
+[continuity](../../../crates/ambition_platformer2d_shared_tangle/src/lifecycle/continuity.rs)
+and [construction](../../../crates/ambition_platformer2d_publication/src/construction/mod.rs).
+
+### Correction and first proof
+
+Let the item owner supply its actual held-occurrence edge and the
+disposition required by this crossing. Compose it with existing native
+ride/limb edges at the accepted root. Keep room residency a derived
+lifetime policy; inserting InCustodyOf on every NPC-held object would
+change room retirement semantics to repair a different consumer.
+
+Membership, source suppression, held relation and retained exit context
+must agree after the cut. Keep the item owner responsible for those facts.
+Use [REL4](relationship-endpoints-and-transitions.md#rel4--retain-exit-context-and-authorize-endpoint-succession)
+for destination fallback/material meaning. Merely adding an item to a
+generic entity list is insufficient. A live suppression record must survive
+ordinary projection; it must not claim a durable holder reconstruction that
+the dormant road cannot perform.
+
+Extend the existing dog/NPC fixture: native pickup in A, authored departure
+to live B, source retirement and re-entry, then native release. Assert one
+physical occurrence with the original identity, one hand owner, correct
+room membership and an admitted release in B. A room-resident holder that
+never travels is the control. Do not require a new permanent global relation
+graph or update a second hand pose on every frame.
+
+## XR2 — Resolve and admit the actual destination
+
+### Current route distinctions
+
+[leave_through_zones](../../../crates/ambition_platformer2d_actor/src/body/direction.rs)
+uses static `RoomSet::transition_through`. It does not read gate phases or
+the selected gate-network route. By contrast, the
+[participant detector](../../../crates/ambition_platformer2d_session/src/rooms/systems.rs)
+uses `route_zone`, which consults `GateNetworkState::route_from` before
+falling back to the static transition. Errand crossing already asks
+`GatePortalRegistry::lets_through`.
+
+Consequences for a supported authored direction:
+
+- A closed portal does not receive the errand/participant passability check.
+  Reaching the direction's zone can commit a crossing anyway.
+- An already dialed ring without a static edge can return no static
+  transition. Direction treats this as leaving the scene and despawns the
+  cohort. Consuming a currently selected route is separate from future
+  AI planning that chooses and dials a route.
+- A definition with zero live instances and one with several live instances
+  both enter the same dormant/despawn branch. Ambiguity is not dormancy.
+  It supplies no particular live destination and no evidence that the
+  occurrence should retire.
+
+Errand's final-hop distinction also has an admission limit. `Errand.fetch`
+holds a SimId, and `errand_crossing` selects the first in-world item with
+that ID across the visible rooms. Two live instances may contain the same
+authored placement. The existing exact-room fixture creates only one
+matching item. Preserve its result; require an exact accepted occurrence
+or a unique scoped resolution before calling that selection exact. Do not
+make ECS iteration order choose the target.
+
+### Arrival is another admission input
+
+Both direct crossing paths call `transit_body` at the transition's nominal
+arrival. A Door arrival in
+[rooms::spawn](../../../crates/ambition_platformer2d_world/src/rooms/spawn.rs)
+uses the fixed `PLAYER_HALF_H` of 23 plus a 3-pixel margin. The direct paths
+do not check the arriving body's actual shape against destination geometry.
+This proves a missing check; it is not a claim that a particular shipped
+door has reproduced an overlap in this review.
+
+Participant staging already consults destination geometry and actual size.
+Do not copy `validated_spawn` as if it were a refusal API: when its search
+finds no clear point it returns the clamped base. The common contract needs
+an admitted placement or a refusal for the actual body/material and native
+attachments. An explicit bounded placement policy may select a nearby
+clear point. It must not claim arrival at an invalid point or introduce a
+general collision repair step. The successful transit still uses the
+existing movement owner.
+
+The existing REL3 rider fixture supplies a concrete placement customer.
+In [the authored map](../../../game/ambition_map_assets/ambition_content/worlds/sandbox.ldtk),
+`gnu_ton_arena_exit` leads to room `gnu_ton_approach`, whose height is 512.
+The target zone `gnu_ton_approach_to_arena` has bottom 448, with solid floor
+below it, so the nominal rider root arrives at y=422. The fixture spawns
+a rider 39 high. With ordinary material and the
+[authored resting saddle](../../../game/ambition_content/assets/data/character_catalog.ron)
+at y=-232.05, native saddle alignment gives the mount root y=673.55,
+already below the room. This is source arithmetic, not a measured pose:
+[drawn ledges](../../../crates/ambition_platformer2d_runtime/src/drawn_ledges.rs)
+can change the saddle height. The native witness must read the actual
+accepted seat, material and complete footprint. Preserve the existing
+alignment receipt and add the missing physical admission.
+
+### Correction and first proof
+
+Resolve one crossing request through current source-zone routing and
+passability. Keep these outcomes distinct: a selected live instance, a
+supported dormant destination, a declared terminal scene exit, an ambiguous
+target, a closed/unavailable route, and a refused arrival. A missing static
+edge must not turn all other cases into successful terminal departure.
+
+The arrival policy consumes the accepted body's geometry and the resolved
+destination view. Recheck changed gate, destination and body facts at the
+accepted cut. An operation held for confirmation may not use an earlier
+permission after its inputs change. Return the result to the accepted
+travel owner through [TR4](scripted-travel-and-navigation-execution.md#tr4--finish-story-work-from-native-results);
+normal condition queries and fire-and-forget directions keep their role.
+
+Reuse existing fixtures for native direction through a closed/open gate,
+an already dialed ring, and duplicated destination instances. Add the
+two-matching-item control to the scoped errand resolver. For placement,
+use a body larger than the nominal doorway body, a clear destination and
+a blocked destination; prove refusal leaves the source whole. These checks
+do not require general dynamic-world route search or new navigation graphs.
+
+## XR3 — Settle dormant departure before retirement
+
+The existing dormant dog receipt covers a durable lone body. It does not
+establish an item, rider, mount or limb reconstruction protocol.
+
+The errand dormant arm admits the root's Placed row only when
+`moving.len() == 1`, then despawns the body. XR1 makes that guard incomplete:
+an NPC-held item may be absent from the set. The item remains in the source
+and later becomes an orphan release there. The dog leaves with a full
+hand but its physical item does not make the trip.
+
+Direction's dormant arm has no corresponding group restriction. It books
+the eligible root and despawns the recognized group, which can include an
+active mount and limbs. Mount custody is SessionOnly; a root Placed row
+does not describe that graph. The code also discards the booking result.
+This pass found no concrete live-root producer that makes that result false;
+do not invent a separate terminal-row bug. Still, the accepted settlement
+must be the condition for retirement, not a best-effort side effect.
+
+The first correction is bounded: determine the full native cohort, admit
+only dormant dispositions the existing constructor can reconstruct, and
+refuse or retain the operation when required members are unsupported.
+Report the reason to the travel owner. Do not silently shed an item, erase
+a mount, or wait forever without a declared pending reason. A terminal
+scene exit remains an explicit different policy; it still needs native
+dispositions for persistent goods and split relations.
+
+Prepare the root and every retained member's destination obligation before
+retiring any member. Apply it at the same accepted boundary as membership,
+relation ends and history. Reuse the occurrence/recipe owners and their
+construction inputs. A full durable mount graph is later work unless the
+selected content needs it. Cross-version save migration remains deferred.
+
+**Proof:** a full-hand NPC and an active rider attempt the dormant road.
+Unsupported groups must remain intact in the source with a truthful
+result. The existing empty-hand dog must still leave and reconstruct once.
+If a held-item disposition is implemented, wake the destination and then
+reopen the source. Prove the original item once with the admitted outcome:
+a placed item has the correct placement and an empty hand; continued
+holding has restored custody and a later native release. Neither policy
+may be implied merely by a root-only Placed assertion.
+
+## XR4 — Publish the room-history cut
+
+The direct systems run in GameplayGated after body/item custody. Neither
+records a PendingLifecycleCommit nor an equivalent accepted history cut.
+They change membership and pose inside the simulation.
+
+[The hosted room coordinator](../../../crates/ambition_hosted_world/src/room_rollback.rs)
+learns affected histories from the pending lifecycle operation. It also
+tracks changes to guest-seat room membership. An autonomous body crossing
+with no seat change triggers neither source. Its source and destination
+histories remain eligible for replay.
+
+The concrete destination failure is:
+
+1. B has a guest and snapshots from before an NPC arrived from A.
+2. The direct crossing moves that NPC to B on a live tick.
+3. A changed late input makes B restore a pre-arrival snapshot.
+4. [RoomSnapshotRows::restore](../../../crates/ambition_platformer2d_runtime/src/rollback/room_snapshot.rs)
+   despawns current B members absent from that snapshot, including the NPC
+   and any companions that actually transferred. A is not replayed, so
+   it does not reproduce the outgoing crossing.
+
+Source replay exposes the other side. Foreign room roots are Disabled;
+normal LiveRoomSpecs queries cannot see them. Direction may interpret the
+hidden destination as dormant and retire the actor during source replay.
+Direct ledger booking does not supply the missing native import or cut.
+
+ISL-3a fixed the analogous participant history boundary. Keep that receipt.
+The dog sync fixtures use whole-world rollback settings; they are not
+hosted independent-room proof. Missing rollback component registration is
+not this diagnosis.
+
+### Correction and first proof
+
+Retain the exact accepted travel use before mutation. An equal-valued
+replacement Visit or Errand cannot inherit its transfer or consume its
+result. At its accepted live boundary, bind the complete cohort, source
+and destination authority, dispositions
+and affected room histories. Share this contract with the existing
+lifecycle/host owner; do not require every NPC to occupy the participant
+coordinator's single-operation slot.
+
+The first implementation can use the current conservative confirmation
+policy. Keep the affected prefixes available for correction before the
+cut. A correction may withdraw a still-undecided departure. Once accepted,
+apply native membership/transit/settlement and retain the published cut
+until the host consumes it before the next late-input restore. Retire only
+the affected pre-cut histories. An unrelated room C keeps simulation and replay.
+Existing ISL-3a conservatively retires touched histories after a recorded
+lifecycle refusal as well as success, unless withdrawn. Preserve that
+declared policy; this audit does not require changing it.
+
+Gating publication off during RoomReplay is necessary but insufficient:
+it does not protect a body that arrived on an earlier live tick from B's
+later restore. Keeping B's history across an import would require a
+retained native import at B's replay input cut; ISL-3a already distinguishes
+that later protocol. No global history reset is required for the first
+correction.
+
+Extend the existing hosted fixtures with a native NPC transfer and a
+destination correction dated before arrival. After XR1, carry a physical
+item through this same case. Assert one occurrence, one accepted custody
+and the correct arrival. Correct the source before acceptance to cancel
+the trip, including a dormant booking control. Keep room C correcting
+while the operation waits and commits. A hand-stamped membership test
+does not exercise the faulty boundary.
+
+## Execution order and cost
+
+First establish XR1's complete native cohort and XR4's accepted publication
+cut for one live-to-live customer, with XR2's destination, passability and
+arrival admission required at that first cut. Then enforce XR3's supported
+dormant subset before expanding it. This is an order within the existing correctness work; it
+does not reorder the product queue.
+
+Do work for an active crossing and its affected relations. Keep direct
+flat navigation, cached geometry, the shared body transit and live-room
+reuse. Dormant rooms need no per-tick simulation or relation scan. Do not
+require asset preparation, all-room graph rebuilding, complete motion
+journals, a global relation index or a full-session rebase for an NPC's
+live-to-live crossing. Cost claims need measurement when implementation
+changes; this review supplies no timing result.
+
+## Recommended next audit
+
+**Live content reload and active character/form replacement.** Follow one
+NPC with an accepted Visit and a held item through a compatible content
+reload, an incompatible capability change and a refused candidate. Inspect
+what is retained, rebound or retired at publication, including the script's
+pending result and the next native body step.
+
+Start with [content generation and reload](content-generation-and-reload.md),
+[prepared facets](capability-linking-and-prepared-facets.md),
+[form rebind](controlled-character-actor-kernel.md#form-rebind--admit-and-apply-the-complete-intrinsic-form)
+and [native completion](native-action-completion.md). Preserve candidate
+publication, immutable prepared generations and existing retain/rebind
+rules. Promote a new correction only from a concrete consumer failure.
+This connects the custody/travel findings to faster scripted iteration
+without selecting cross-version save compatibility or a new reload framework.

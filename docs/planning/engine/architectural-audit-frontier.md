@@ -1,7 +1,7 @@
 # Architectural audit frontier
 
 **State:** source-owner audit map, 2026-11-29. Latest focused source:
-`fd607443742ce6550e8cdd2370e3260e85831802`, for scripted travel below.
+`fd607443742ce6550e8cdd2370e3260e85831802`, for scripted and cross-room travel below.
 Earlier passes reviewed `c903d99e8c2e3be689d4225fe466911cf995afa7`,
 compared with `1bef25200e002f01b6afdbc7033e3f00b1ec0b72`.
 The [current implementation review](implementation-review.md) records the
@@ -85,6 +85,14 @@ native-result obligation concrete with required workshop walks and the
 final boss's live-room departure. Shared movement, E4/cache work and
 completed role/skip receipts remain credited. The pass inspected source
 and test source; it ran no native simulation, replay or performance witness.
+
+The [cross-room travel review](cross-room-travel-and-custody.md) at that source
+finds a missing native held-item edge and disposition for resident NPCs,
+unequal current route/arrival admission, incomplete dormant group settlement,
+and direct transfers that bypass the hosted history cut. Preserve native
+mount/capture transfer, lone-dog dormant booking, whole-world dog replay,
+IR1–IR4 and participant ISL-3a receipts. Evidence is source/test-source and
+authored doorway arithmetic; no native or timing run was made.
 
 Use this page to choose a useful review question and find its existing owner.
 The [queue](../queue.md) is the sole execution order. [Tracks](../tracks.md)
@@ -484,6 +492,28 @@ one-axis walks and route policy distinct. No new general task graph or
 per-tick dormant work is needed. Preserve flat direct walks, derived
 geometry caches, current body integration and completed role/skip behavior.
 
+### Admit the whole autonomous crossing
+
+[XR1–XR4](cross-room-travel-and-custody.md) carry one accepted travel use
+through destination selection, native custody, placement, disposition and
+the affected histories. Residency's InCustodyOf does not enumerate every
+held physical item. The item owner supplies that edge and source suppression;
+native relations supply the actual arriving configuration. A valid rider
+root does not prove that the mount fits.
+
+Share current gate/link meaning and exact destination resolution. Keep
+closed, ambiguous and unsupported results distinct from dormant booking
+or terminal scene exit. The dormant road admits the complete supported
+group before retirement. The live road retains a publication cut until
+the host consumes it before late-input restore. Participant ISL-3a already
+does this for its recorded operations; direct NPC travel is the new consumer.
+
+Keep live-to-live transit small: no room constructor, asset readiness,
+new global queue, universal relation graph or full-session rebase. The
+first native proof is pickup in A, transfer to B, A's retirement/re-entry
+and native release, composed with a pre-arrival correction in hosted B.
+Unrelated C must retain simulation and replay.
+
 ### Carry character demand and semantics through generation
 
 [Sprite G1/G2](sprite-generation-and-iteration.md#g1--select-work-before-family-preparation)
@@ -591,23 +621,19 @@ selected merely to keep this audit map occupied.
 
 ## Recommended next audit
 
-**Cross-room autonomous travel and custody settlement.** Follow one
-directed or fetching body carrying an item through its requested departure.
-Compare a uniquely live destination, a dormant destination and a
-destination definition with more than one live instance. Inspect accepted
-arrival, the complete carried cohort, durable whereabouts and local replay.
+**Live content reload and active character/form replacement.** The
+[cross-room audit](cross-room-travel-and-custody.md) completes the prior
+source review recommendation; its native acceptance remains open.
+Next follow an NPC with an accepted Visit and a held item through compatible
+reload, incompatible capability replacement and a refused candidate.
+Inspect retained/rebound/retired work, the pending native result and the
+next body step at publication.
 
-The [travel review's live-departure case](scripted-travel-and-navigation-execution.md#departure-is-different-from-absence)
-supplies the first customer: leaving the stage succeeds while a bound boss
-remains alive in the green room. That is a result distinction, not proof
-that every transfer path is defective.
-
-Read [cross-room navigation](platformer-navigation-and-reachability.md),
-[construction](construction-and-reconstitution.md),
-[custody](item-custody-and-accounting.md) and
-[relationship endpoints](relationship-endpoints-and-transitions.md)
-before promoting work. Preserve completed native mount/capture transfer,
-world-commit and live/dormant lifecycle receipts. Choose one actual
-admission/refusal/replay witness before proposing another abstraction.
-Old-save compatibility across content versions remains deferred, and this
-recommendation does not reorder the product queue.
+Read [content generation](content-generation-and-reload.md),
+[prepared facets](capability-linking-and-prepared-facets.md),
+[form rebind](controlled-character-actor-kernel.md#form-rebind--admit-and-apply-the-complete-intrinsic-form)
+and [native completion](native-action-completion.md). Keep immutable
+generations, candidate publication and existing retain/rebind behavior.
+Promote work only from a concrete consumer failure. Cross-version save
+compatibility stays deferred; this review question does not reorder the
+product queue or select a new reload framework.

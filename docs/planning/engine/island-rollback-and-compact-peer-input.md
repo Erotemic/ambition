@@ -409,6 +409,50 @@ Not done: the custody-owner check across a split capture at the cut (the
 footprint includes custody's rooms, but no witness holds a capture through
 a crossing), and ISL-3b's scoped finality.
 
+### Autonomous travel must publish through the same history cut
+
+**Open consumer, source `fd607443742c`, 2026-11-29.** ISL-3a's recorded
+lifecycle receipts remain done. The [cross-room review](cross-room-travel-and-custody.md#xr4--publish-the-room-history-cut)
+finds that direct `leave_through_zones` and `cross_on_errands` do not enter
+that boundary. They change room stamps, poses and whereabouts without a
+pending lifecycle operation or another transfer cut the host consumes.
+No seat needs to move, so seat membership cannot detect the transfer.
+
+If B restores a snapshot from before the NPC arrived from A,
+RoomSnapshotRows removes the current B member absent from that snapshot.
+A is not replayed and cannot repeat the transfer. During source replay,
+hidden foreign roots can also make direction select its dormant/despawn
+arm. A `!RoomReplay` gate alone fixes only the second case.
+
+Retain the exact accepted travel use under its native owner; a same-valued
+replacement cannot inherit its transfer or result. At accepted publication,
+share its exact cohort, source/destination histories and relation effects
+with the host's existing cut contract. Keep corrections before that cut;
+withdraw an undecided crossing when its corrected source no longer requests
+it. The conservative first implementation can wait for the existing
+confirmation boundary, publish outside replay, and retire only the touched
+pre-cut histories before the next late-input restore. Retain the published
+cut until the host consumes it. Include the complete native held-item
+relation from XR1; residency projection is not the whole
+transfer group.
+
+This shares admission and publication meaning, not the participant
+coordinator's type or single-operation slot. Live-to-live NPC travel needs
+no room constructor, asset readiness pass, session-global queue or global
+rebase. Keep room C correcting while A/B settle. Do not retain B's old
+snapshots and assume they can reproduce an import without a native import
+record; the later protocol above owns that stronger behavior.
+Keep ISL-3a's current conservative retirement after a recorded lifecycle
+refusal as well as success, unless the operation was withdrawn.
+
+**Acceptance:** use native directed/fetch travel and a changed destination
+input dated before arrival in the hosted fixture. Preserve one body and,
+after XR1, one carried occurrence. Correct the source decision before
+acceptance and prove no remaining transfer or dormant booking. An unrelated
+guest room must retain history and reach its on-time result. The existing
+dog live/dormant tests use whole-world sync rollback; they remain valid
+without proving this hosted composition. This review ran no native witness.
+
 ### ISL-3b / CW4 — ask finality of the history that produced the request
 
 This refines [CW4](causal-world-commit.md#cw4--replace-the-global-confirmation-floor-only-when-useful),

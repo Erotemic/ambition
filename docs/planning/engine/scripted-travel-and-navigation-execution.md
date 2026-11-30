@@ -8,6 +8,11 @@ witness. The [queue](../queue.md) keeps its product order.
 
 ## Assessment
 
+**Follow-through:** the [cross-room review](cross-room-travel-and-custody.md)
+traces the accepted travel use into native custody, destination admission,
+dormant settlement and the hosted history cut. TR1–TR4 still own the
+request's lifetime, execution opportunity and result recipient.
+
 The engine already shares physical movement. The next useful boundary is
 the lifetime of a particular accepted movement operation: who requested it,
 which body it controls, when it may execute, and how it ends.

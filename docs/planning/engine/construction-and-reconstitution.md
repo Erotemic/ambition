@@ -428,6 +428,36 @@ plugin mutation remains an engine fault; do not convert it into a successful
 refusal. If a fallback reconstructs the pinned old scenario, label it recovered,
 not unchanged.
 
+## Autonomous transfer and dormant admission
+
+The [cross-room review](cross-room-travel-and-custody.md), at engine
+`fd607443742c`, distinguishes direct transfer between live rooms from room
+construction. Direction and errands can restamp and transit a body without
+candidate publication. Keep that cheap road, but require the same truthful
+native admission facts before it mutates membership, pose or relations.
+
+Resolve the destination occurrence and prepare the actual required body
+configuration. A valid root point does not admit its attached mount or
+limbs. Current direct paths use the nominal door arrival without checking
+destination space. Participant staging does more, but `validated_spawn`
+returns its base when no fit exists; it is not a fallible proof of admission.
+Use actual native geometry and an explicit bounded placement/refusal policy.
+Then apply through the existing body transit and relation owners.
+
+For dormant travel, prepare each required member's supported obligation
+before retiring any live member. A root Placed row does not reconstruct
+its held goods or a SessionOnly mount graph. The first correction may
+refuse unsupported groups with a native result. Keep the completed lone
+durable-body booking and IR1–IR4 recipe construction. Terminal scene exit
+is a separate declared disposition, not a fallback for ambiguous routing.
+
+The accepted transfer also supplies the affected room histories to
+[ISL-3](island-rollback-and-compact-peer-input.md#autonomous-travel-must-publish-through-the-same-history-cut).
+This does not require a new session, a global rebase, asset readiness for an
+already-live destination or another construction protocol. Test the native
+NPC carrying a physical item, source retirement/re-entry and destination
+replay; a manually restamped fixture does not establish this boundary.
+
 ## The session edge
 
 A session starts from nothing the last one left: a session that follows

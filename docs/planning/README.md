@@ -312,6 +312,9 @@ links to.
 - [`engine/scripted-travel-and-navigation-execution.md`](engine/scripted-travel-and-navigation-execution.md)
   — scripted walk lifetime, admitted route execution, shared Visit ownership
   and native story results; preserves flat walking and preparation reuse.
+- [`engine/cross-room-travel-and-custody.md`](engine/cross-room-travel-and-custody.md)
+  — native carried groups, current route/arrival admission, dormant
+  disposition and the accepted room-history cut for autonomous travel.
 - [`engine/behavioral-fidelity-and-approximate-navigation.md`](engine/behavioral-fidelity-and-approximate-navigation.md)
 - [`engine/world-geometry-and-spatial-semantics.md`](engine/world-geometry-and-spatial-semantics.md)
   — exact occupied material, navigation coverage and replay publication;

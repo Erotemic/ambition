@@ -1462,8 +1462,8 @@
     ),
     "mother_lode": (
         label_width: 100,
-        frame_width: 392,
-        frame_height: 336,
+        frame_width: 768,
+        frame_height: 864,
         rows: [
             (Rest, (frame_count: 8, duration_secs: 0.125, source: Some("idle"))),
             (Rest, (frame_count: 10, duration_secs: 0.09, source: Some("hammer_lift"))),
@@ -1479,13 +1479,15 @@
             (FloorSlam, (frame_count: 8, duration_secs: 0.051, source: Some("split"))),
             (Rest, (frame_count: 12, duration_secs: 0.08, source: Some("core_open"))),
         ],
-        // The 208 px body in the 336 px frame aligns with the 136 px placement.
-        collision_scale: 1.4844,
-        feet_anchor_y: -0.309524,
+        // Larger art around the unchanged, centered 154x208 logical body.
+        collision_scale: 3.8170285714,
+        feet_anchor_y: -0.1203703704,
         frame_sample_inset: 1,
         body_centered: false,
         authored_faces_left: false,
-        parts: None,
+        // The authored attack colors and part-based recovery/defeat poses.
+        parts: Some("mother_lode"),
+        attack_tint: false,
     ),
     "barrow_king": (
         label_width: 100,

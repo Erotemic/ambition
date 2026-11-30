@@ -57,6 +57,37 @@ change. The model is `design_history.attribution`'s: the resource ledger, a
 `Co-Authored-By` trailer or a model named in the message, and otherwise GPT
 (Jon's rule for a commit with no trailer).
 
+## Browser memory and index refreshes
+
+The Characters roster mounts cover images only near the viewport (at most 96
+attached images); scrolling away removes those images without removing the
+cards or changing their layout. Collapsed forms and parts do not load their
+covers. The roster reads lineage counts from the compact catalog; full design
+history is loaded on demand for detail pages. An older saved index still works
+but needs one rebuild to gain the compact lineage counts.
+
+To isolate browsing memory from the automatic background index rebuild, use an
+existing index with:
+
+```bash
+./scripts/asset_inspector.py serve --open --kill --no-refresh --host localhost
+```
+
+This serves the saved index without rebuilding it automatically; if no index
+exists, it builds once before serving. To refresh it explicitly while minimizing
+preview worker pressure, stop the inspector and run:
+
+```bash
+./scripts/asset_inspector.py build --jobs 1 --no-previews
+```
+
+Omit `--no-previews` when new preview images are needed. Then reopen the
+inspector. Compare the browser tab and GPU process in the browser task manager
+with the Python server and any build subprocesses in the system process monitor.
+The existing `List previews` checkbox is also useful for an A/B comparison.
+The live-cover limit bounds the application's attached images, not the browser's
+internal decoded-image or GPU caches, which can reclaim memory asynchronously.
+
 Ordinary status queries rely on manifests and receipts without rerendering.
 `--deep` rechecks bytes, `--no-previews` avoids generating preview strips, and
 `--authorship` adds an optional Git history scan.

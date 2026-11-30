@@ -391,7 +391,8 @@ def serve(repo: Path, out: Path, *, host="all", port=8767, open_browser=False, b
     seen_publication = publication_stamp()
     seen_content = content_stamps() if refresh_command else {}
     seen_concepts = concept_stamps() if refresh_command else {}
-    status["content_fingerprint"] = fingerprint
+    if refresh_command:
+        status["content_fingerprint"] = fingerprint
     status["built_at"] = catalog_built_at()
     child_box: list = []
     refresh_lock = threading.Lock()

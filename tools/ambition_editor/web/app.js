@@ -28,7 +28,7 @@
     }
     byTarget = Object.fromEntries(Object.entries(targetAssets).filter(([, ids]) => ids.length === 1).map(([key, ids]) => [key, ids[0]]));
   }
-  let timers = [];
+  let timers = [], disposeAnimation = null;
 
   // ---- helpers ------------------------------------------------------------------------
   const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]);
@@ -60,6 +60,11 @@
     if (b) { copy(b.dataset.copy); b.textContent = "copied"; setTimeout(() => (b.textContent = "copy"), 900); }
   });
   function stopTimers() { timers.forEach(clearInterval); timers = []; }
+  function stopAnimation() {
+    stopTimers();
+    if (disposeAnimation) disposeAnimation();
+    disposeAnimation = null;
+  }
   function img(src, alt, cls) { return src ? `<img loading="lazy" src="${esc(src)}" alt="${esc(alt || "")}"${cls ? ` class="${cls}"` : ""}>` : ""; }
 
   // ---- search ------------------------------------------------------------------------
@@ -355,10 +360,13 @@
       <h2 style="margin-top:12px">Pose grid</h2><div class="poses" id="poses">${rows.map((r, i) => `<div class="pose" data-row="${i}"><canvas width="1" height="1" data-strip="${esc(r.strip || "")}" data-subject-strip="${esc(r.subject_strip || "")}" data-frames="${r.frames}"></canvas>${esc(r.name)}</div>`).join("")}</div></section>`;
   }
 
-  const stripCache = new Map();
-  function loadStrip(src) {
-    if (!stripCache.has(src)) stripCache.set(src, new Promise((ok, bad) => { const im = new Image(); im.onload = () => ok(im); im.onerror = bad; im.src = src; }));
-    return stripCache.get(src);
+  function loadImage(src) {
+    return new Promise((ok, bad) => {
+      const im = new Image();
+      im.onload = () => { im.onload = im.onerror = null; ok(im); };
+      im.onerror = () => { im.onload = im.onerror = null; bad(new Error(src)); };
+      im.src = src;
+    });
   }
   // A sheet's frames, drawn into a cell: `load(row, subject)` gives a function
   // `(ctx, frame, w, h)` that draws that row's frame filling a w×h cell.
@@ -367,6 +375,13 @@
   // game does, so no frame is ever stored.
   function frameSource(a) {
     const rows = a.layout.rows, play = a.layout.part_play;
+    // Deduplicate concurrent requests, not every decoded strip visited this
+    // session. The active player owns its drawer; a pose owns only its canvas.
+    const pending = new Map();
+    function loadStrip(src) {
+      if (!pending.has(src)) pending.set(src, loadImage(src).finally(() => pending.delete(src)));
+      return pending.get(src);
+    }
     if (!play) return { load(i, subject) {
       const src = subject ? rows[i].subject_strip : rows[i].strip;
       if (!src) return Promise.reject(new Error("no strip"));
@@ -374,34 +389,56 @@
       const columns = subject ? rows[i].subject_columns : rows[i].strip_columns;
       return loadStrip(src).then((im) => (ctx, f, w, h) => ctx.drawImage(im, (f % columns) * cw, Math.floor(f / columns) * ch, cw, ch, 0, 0, w, h));
     } };
+    // The atlas and draw table are shared by rows of this ONE animation view.
+    let parts;
     return { load(i, subject) {
-      return loadParts(play).then(({ table, atlas }) => (ctx, f, w, h) =>
+      if (!parts) parts = loadParts(play).catch(error => { parts = null; throw error; });
+      return parts.then(({ table, atlas }) => (ctx, f, w, h) =>
         drawPartFrame(ctx, table, atlas, rows[i].name, f, subject ? a.layout.framing : null, w, h));
     } };
   }
-  const partCache = new Map();
   function loadParts(play) {
-    if (!partCache.has(play.key)) partCache.set(play.key, new Promise((ok, bad) => {
-      const done = () => window.ART_PARTS && window.ART_PARTS[play.key] ? ok(window.ART_PARTS[play.key]) : bad(new Error("draw table not loaded"));
-      if (window.ART_PARTS && window.ART_PARTS[play.key]) return done();
-      const tag = document.createElement("script"); tag.src = play.script; tag.onload = done; tag.onerror = bad; document.head.appendChild(tag);
-    }).then((table) => Promise.all(play.atlas.map(loadStrip)).then((atlas) => ({ table, atlas }))));
-    return partCache.get(play.key);
+    return new Promise((ok, bad) => {
+      const tag = document.createElement("script");
+      tag.src = play.script;
+      tag.onload = () => {
+        const table = window.ART_PARTS?.[play.key];
+        // The generated script is only a transport for offline/file:// use.
+        // Do not keep every table rooted on window after consuming it.
+        if (window.ART_PARTS) delete window.ART_PARTS[play.key];
+        tag.remove();
+        if (table) ok(table); else bad(new Error("draw table not loaded"));
+      };
+      tag.onerror = () => { tag.remove(); bad(new Error(play.script)); };
+      document.head.appendChild(tag);
+    }).then(async table => ({table, atlas: await Promise.all(play.atlas.map(loadImage))}));
   }
   const tintCache = new WeakMap();
+  const TINT_BYTES = 16 * 1024 * 1024; // Per live atlas page, estimated RGBA pixels.
   function tintedPart(page, part, tint) {
-    if (!tintCache.has(page)) tintCache.set(page, new Map());
+    if (!tintCache.has(page)) tintCache.set(page, {entries: new Map(), bytes: 0});
     const cache = tintCache.get(page), id = part.join(",") + "|" + tint.join(",");
-    if (!cache.has(id)) {
+    const hit = cache.entries.get(id);
+    if (hit) { cache.entries.delete(id); cache.entries.set(id, hit); return hit; }
+    {
       const [, x, y, w, h] = part, c = document.createElement("canvas"); c.width = w; c.height = h;
       const g = c.getContext("2d");
       g.drawImage(page, x, y, w, h, 0, 0, w, h);
       g.globalCompositeOperation = "multiply"; g.fillStyle = `rgb(${tint.map((k) => Math.round(255 * k)).join(",")})`; g.fillRect(0, 0, w, h);
       g.globalCompositeOperation = "destination-in"; g.drawImage(page, x, y, w, h, 0, 0, w, h);
-      cache.set(id, c);
+      const bytes = w * h * 4;
+      if (bytes <= TINT_BYTES) {
+        while (cache.entries.size && (cache.bytes + bytes > TINT_BYTES || cache.entries.size >= 256)) {
+          const [key, old] = cache.entries.entries().next().value;
+          cache.bytes -= old.width * old.height * 4;
+          cache.entries.delete(key);
+        }
+        cache.entries.set(id, c); cache.bytes += bytes;
+      }
+      return c;
     }
-    return cache.get(id);
   }
+  const fadeLayers = new WeakMap();
   // Frame `f` of `clip` from parts into a w×h cell: the whole frame scaled to
   // the cell, or through the sheet's subject camera (`framing`) when given.
   // A part texel p lands at feet + at + R·S·(p − pivot) / texel_scale.
@@ -411,7 +448,13 @@
     f = Math.min(f, entry.frames.length - 1);
     const fade = entry.opacity ? entry.opacity[Math.min(f, entry.opacity.length - 1)] : 1;
     let target = ctx;
-    if (fade < 1) { const layer = document.createElement("canvas"); layer.width = w; layer.height = h; target = layer.getContext("2d"); }
+    if (fade < 1) {
+      let layer = fadeLayers.get(ctx);
+      if (!layer) { layer = document.createElement("canvas"); fadeLayers.set(ctx, layer); }
+      if (layer.width !== w) layer.width = w;
+      if (layer.height !== h) layer.height = h;
+      target = layer.getContext("2d"); target.clearRect(0, 0, w, h);
+    }
     let view;
     if (framing && framing.anchor) {
       const k = framing.scale * w;
@@ -438,17 +481,19 @@
     if (target !== ctx) { ctx.save(); ctx.globalAlpha = fade; ctx.drawImage(target.canvas, 0, 0); ctx.restore(); }
   }
   function wireAnimation(a) {
-    stopTimers();
+    stopAnimation();
     wireReference(a);
     const canvas = document.getElementById("player");
     if (!canvas || !a.layout) return;
     const rows = a.layout.rows;
-    let [cw, ch] = a.layout.framing?.cell || [128, 128], loadVersion = 0;
+    let [cw, ch] = a.layout.framing?.cell || [128, 128], loadVersion = 0, active = true;
     let row = Math.max(0, rows.findIndex((r) => (a.preview_row ? r.name === a.preview_row : ["idle", "rest", "stand"].includes(r.name)))), frame = 0, playing = true, strip = null, speed = 1, scale = 2;
     const info = document.getElementById("frameinfo"), ctx = canvas.getContext("2d"), source = frameSource(a);
     function draw() {
-      if (document.getElementById("player") !== canvas) return;
-      canvas.width = cw * scale; canvas.height = ch * scale; ctx.imageSmoothingEnabled = true; ctx.imageSmoothingQuality = "high"; ctx.clearRect(0, 0, canvas.width, canvas.height);
+      if (!active || document.getElementById("player") !== canvas) return;
+      if (canvas.width !== cw * scale) canvas.width = cw * scale;
+      if (canvas.height !== ch * scale) canvas.height = ch * scale;
+      ctx.imageSmoothingEnabled = true; ctx.imageSmoothingQuality = "high"; ctx.clearRect(0, 0, canvas.width, canvas.height);
       if (strip) strip(ctx, frame, cw * scale, ch * scale);
       document.getElementById("scrub").max = Math.max(0, rows[row].frames - 1);
       document.getElementById("scrub").value = frame;
@@ -460,7 +505,7 @@
       [cw, ch] = subject ? a.layout.framing?.cell || [128, 128] : a.layout.cell || [96, 96];
       row = i; frame = 0; strip = null; playing = true;
       document.querySelectorAll("#anims .anim, #poses .pose").forEach((el) => el.classList.toggle("on", +el.dataset.row === i));
-      source.load(i, subject).then((drawer) => { if (version === loadVersion) { strip = drawer; draw(); } }, () => { info.textContent = "preview not drawn: run the build without --no-previews"; });
+      source.load(i, subject).then((drawer) => { if (active && version === loadVersion) { strip = drawer; draw(); } }, () => { if (active && version === loadVersion) info.textContent = "preview not drawn: run the build without --no-previews"; });
       restart();
     }
     function restart() {
@@ -508,16 +553,17 @@
     select(row);
     // Pose grid: the middle frame of each animation, drawn when it scrolls into view.
     const io = new IntersectionObserver((entries) => entries.forEach((en) => {
-      if (!en.isIntersecting) return;
+      if (!active || !en.isIntersecting || !en.target.isConnected) return;
       const c = en.target; io.unobserve(c);
       const subject = document.getElementById("framing").value === "subject";
       const [w, h] = subject ? a.layout.framing?.cell || [128, 128] : a.layout.cell || [96, 96];
       source.load(+c.parentElement.dataset.row, subject).then((drawer) => {
-        if (!c.isConnected || subject !== (document.getElementById("framing").value === "subject")) return;
+        if (!active || !c.isConnected || subject !== (document.getElementById("framing").value === "subject")) return;
         const n = +c.dataset.frames || 1, mid = Math.floor(n / 2);
         c.width = w; c.height = h; drawer(c.getContext("2d"), mid, w, h);
       }, () => {});
     }));
+    disposeAnimation = () => { active = false; strip = null; io.disconnect(); };
     document.querySelectorAll("#poses canvas").forEach((c) => { c.classList.add("checker"); io.observe(c); });
     document.getElementById("framing").addEventListener("change", () => {
       select(row);
@@ -845,7 +891,9 @@
     if (["gen", "generators", "coverage"].includes(view)) loads.push(loadGenerators());
     if (view === "findings") loads.push(Catalog.load("findings").then(rows => { C.findings = rows; }));
     if (["characters", "character"].includes(view) || view === "inventory" || view === "overview" && query) loads.push(loadCharacters());
-    if (["characters", "character"].includes(view) || view === "inventory" && mode === "history") loads.push(loadLineages());
+    // Current rosters carry compact lineage counts. Older saved indexes still
+    // work (and load their original history chunk until the next index build).
+    if (view === "character" || view === "characters" && !C.character_history_counts || view === "inventory" && mode === "history") loads.push(loadLineages());
     if (view === "character") {
       loads.push(loadImages(), Promise.all([loadUnits(), Catalog.record("character", id)]).then(async ([, rows]) => {
         Object.assign(C.characterDetails, rows);
@@ -871,7 +919,8 @@
   let routeVersion = 0;
   async function route() {
     const version = ++routeVersion;
-    stopTimers();
+    stopAnimation();
+    window.stopArtCharacterPreviews();
     window.ArtInventory.stop();
     const raw = location.hash.slice(1);
     if (raw.startsWith("gallery?")) {

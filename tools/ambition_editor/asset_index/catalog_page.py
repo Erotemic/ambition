@@ -63,6 +63,37 @@ def _asset_search(a, generator):
     return " ".join(field or "" for field in fields).lower()
 
 
+def _lineage_item_count(ids, records, fallback):
+    """Count the same distinct recorded looks as ArtLineage.items in app.js."""
+    def record(key):
+        return records[key] if key in records else fallback.get(key) or {}
+
+    chains = set()
+    for key in ids:
+        seen = set()
+        while key and key not in seen:
+            seen.add(key)
+            key = record(key).get("continues")
+        chains.update(seen)
+    origins = {origin for key in chains for origin in record(key).get("split_from", [])}
+    looks = set()
+
+    def add(item, target):
+        commit = (item.get("sha") or item.get("commit") or "")[:12]
+        target = target or "+".join(item.get("ids") or [])
+        looks.add((commit, target))
+
+    for key in chains | origins:
+        row = record(key)
+        for track in row.get("tracks", []):
+            for item in track.get("variations", []):
+                add(item, item.get("target") or track.get("track"))
+        for item in row.get("eras", []):
+            ids = item.get("ids") or []
+            add(item, item.get("target") or (ids[0] if len(ids) == 1 else ""))
+    return len(looks)
+
+
 def write(out: Path, catalog: dict, *, prune=False):
     """Write all chunks before the index. An open page keeps its chunk URLs."""
     folder = out / CHUNKS
@@ -140,6 +171,9 @@ def write(out: Path, catalog: dict, *, prune=False):
     chunk("review-summary", {"latest": latest, "backlog": dict(Counter(row["id"] for row in review["backlog"]["rows"])),
                              "polish_threshold": core["polish_threshold"]})
 
+    core["character_history_counts"] = True
+    visual_lineages = catalog.get("lineages") or {}
+    lineage_specs = inventory.get("lineages") or {}
     character_rows = {}
     for key, actor in identities.items():
         actor_units = [units[uid] for uid in actor["units"]]
@@ -158,6 +192,7 @@ def write(out: Path, catalog: dict, *, prune=False):
                                    catalog=_select(actor["catalog"], "tags manifest cast"),
                                    cover=cover, inventory_cover=inventory_cover, art_families=list(dict.fromkeys(families)),
                                    needs_art=needs_art,
+                                   history_count=_lineage_item_count(actor.get("lineages", []), visual_lineages, lineage_specs),
                                    coverage_gaps=list(dict.fromkeys(c["action"] for c in actor["coverage"]
                                                                     if not c["valid"] or c["resolution"]["state"] not in ("direct", "alias"))))
     chunk("characters", dict(identities=character_rows, character_groups=inventory.get("character_groups", []),

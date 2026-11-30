@@ -54,6 +54,15 @@ def test_no_command_serves_and_opens(monkeypatch, tmp_path):
     assert served["open_browser"] and callable(served["build"])
 
 
+def test_no_refresh_serves_without_a_refresh_command(monkeypatch, tmp_path):
+    served = {}
+    monkeypatch.setattr(build, "repo_root", lambda: tmp_path)
+    monkeypatch.setattr(server, "serve", lambda repo, out, **kw: served.update(kw) or 0)
+    assert build.main(["serve", "--no-refresh"]) == 0
+    assert served["refresh_command"] is None
+    assert callable(served["build"])  # still build once if there is no index
+
+
 def test_a_failed_export_still_watches_a_new_missing_source(tmp_path):
     from asset_index.sources import content_cache, content_watch
 

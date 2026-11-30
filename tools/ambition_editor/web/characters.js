@@ -27,8 +27,9 @@
     const origins = [...new Set(chains.flatMap(path => path.flatMap(id => lineageRecord(id).split_from || [])))];
     return {chains, origins};
   }
-  const historyCounts = new Map();
+  const historyCounts = new Map(); // Compatibility with indexes built before history_count.
   function lineageItemCount(actor) {
+    if (Number.isInteger(actor.history_count)) return actor.history_count;
     if (!historyCounts.has(actor.key)) {
       const {chains, origins} = lineageSections(actor);
       const records = [...new Set([...chains.flat(), ...origins])].map(lineageRecord);
@@ -96,7 +97,7 @@
     const lineages = lineagesFor(actor).map(id => I.lineages[id]?.name || id);
     const labels = castBadges(actor);
     return `<a class="card character-card" data-character="${esc(actor.key)}" href="#character/${enc(actor.key)}">
-      <div class="img checker">${window.ArtCatalog.previews() ? actor.cover ? `<img src="${esc(actor.cover)}" loading="lazy" alt="${esc(actor.display)}">` : '<span class="empty">No published preview</span>' : ''}</div>
+      <div class="img checker">${window.ArtCatalog.previews() ? actor.cover ? `<span class="character-preview" data-cover-src="${esc(actor.cover)}" data-cover-alt="${esc(actor.display)}"></span>` : '<span class="empty">No published preview</span>' : ''}</div>
       <div class="meta"><div class="nm">${esc(actor.display)}</div><code>${esc(actor.id)}</code>
         ${labels ? `<div class="sub">${labels}</div>` : ''}
         <div class="sub">${familiesFor(actor).map(name => badge(name)).join(' ')}${actor.relations.form_of ? badge('form') : actor.relations.part_of ? badge('part') : ''}
@@ -242,7 +243,73 @@
       <section class="box"><h2>Character data</h2><details><summary>Prepared catalog record</summary><pre class="evidence">${esc(JSON.stringify(actor.catalog, null, 2))}</pre></details></section></div>`;
   }
 
+  // Native lazy loading delays a request but does not remove the image from the
+  // DOM once it has been visited. Keep only a small near-viewport working set.
+  // The fixed-size card slot stays in the layout, so scrolling does not jump.
+  const MAX_LIVE_COVERS = 96;
+  let stopPreviews = () => {};
+  window.stopArtCharacterPreviews = () => stopPreviews();
+  function wireRosterPreviews(app) {
+    const slots = [...app.querySelectorAll('.character-preview[data-cover-src]')];
+    if (!slots.length) return;
+    const nearby = new Map(), live = new Map();
+    let stopped = false;
+    function release(slot) {
+      const image = live.get(slot);
+      if (!image) return;
+      image.removeAttribute('src');
+      image.remove();
+      live.delete(slot);
+    }
+    function reconcile() {
+      if (stopped) return;
+      const middle = window.innerHeight / 2;
+      // The cap also handles very large viewports or an expanded group.
+      const wanted = new Set([...nearby.keys()].sort((a, b) => {
+        const distance = slot => { const r = slot.getBoundingClientRect(); return Math.abs((r.top + r.bottom) / 2 - middle); };
+        return distance(a) - distance(b);
+      }).slice(0, MAX_LIVE_COVERS));
+      for (const slot of live.keys()) if (!wanted.has(slot)) release(slot);
+      for (const slot of wanted) {
+        if (live.has(slot) || !slot.isConnected) continue;
+        const image = document.createElement('img');
+        image.alt = slot.dataset.coverAlt;
+        image.decoding = 'async';
+        slot.append(image);
+        live.set(slot, image);
+        image.src = slot.dataset.coverSrc;
+      }
+    }
+    const observer = new IntersectionObserver(entries => {
+      if (stopped) return;
+      for (const entry of entries) {
+        if (entry.isIntersecting && entry.target.isConnected) nearby.set(entry.target, true);
+        else nearby.delete(entry.target);
+      }
+      reconcile();
+    }, {rootMargin: '240px 0px', threshold: 0});
+    for (const slot of slots) observer.observe(slot);
+    // Re-prioritize when the limit is reached even if all entries remain in the
+    // observer's margin. No per-scroll layout work for normal-size viewports.
+    let raf = 0;
+    const onScroll = () => {
+      if (nearby.size <= MAX_LIVE_COVERS || raf) return;
+      raf = requestAnimationFrame(() => { raf = 0; reconcile(); });
+    };
+    window.addEventListener('scroll', onScroll, {passive: true});
+    stopPreviews = () => {
+      stopped = true;
+      observer.disconnect();
+      window.removeEventListener('scroll', onScroll);
+      if (raf) cancelAnimationFrame(raf);
+      for (const slot of live.keys()) release(slot);
+      nearby.clear();
+      stopPreviews = () => {};
+    };
+  }
+
   window.renderArtCharacters = function (key, ui) {
+    stopPreviews();
     const app = document.getElementById('app');
     if (!I) { app.innerHTML = '<p class="empty">Rebuild the inspector to read the current game catalog.</p>'; return; }
     if (I.profile.state !== 'available') {
@@ -252,6 +319,7 @@
     }
     const actor = C.characterDetails[key];
     app.innerHTML = key ? actor ? detail(actor, ui) : `<h1>Character unavailable</h1><p>${esc(key)} is absent from the current catalog.</p><a href="#characters">Characters</a>` : roster();
+    if (!key) wireRosterPreviews(app);
     app.querySelectorAll('[data-character-filter]').forEach(element => element.onchange = () => {
       if (element.type === 'number' && !element.checkValidity()) return;
       filters[element.dataset.characterFilter] = element.value;

@@ -360,6 +360,7 @@ def main(argv: list[str] | None = None) -> int:
     s.add_argument("--host", default="all",
                    help="IPv4 bind address, localhost (default), or all (0.0.0.0)")
     s.add_argument("--kill", action="store_true", help="stop an asset inspector already serving this port, then serve")
+    s.add_argument("--no-refresh", action="store_true", help="serve the saved index without background rebuilds (build once if absent)")
     for page in (b, s):
         page.add_argument("--out", type=Path, default=None, help="default: <repo>/.agent/asset_inspector")
         page.add_argument("--jobs", type=int, default=4, help=f"preview processes (at most {thumbs.MAX_JOBS})")
@@ -480,10 +481,10 @@ def main(argv: list[str] | None = None) -> int:
             if flag in options:
                 del options[options.index(flag):options.index(flag) + 2]
         options = [o for o in options if o not in ("--open", "--kill")
-                   and not o.startswith(("--port=", "--host="))]
+                   and o != "--no-refresh" and not o.startswith(("--port=", "--host="))]
         command = [sys.executable, str(repo / "scripts" / "asset_inspector.py"), "build", *options]
         return serve(repo, out, host=args.host, port=args.port, open_browser=args.open, build=run,
-                     refresh_command=command, kill=args.kill, profile=args.profile, binary=args.content_binary)
+                     refresh_command=None if args.no_refresh else command, kill=args.kill, profile=args.profile, binary=args.content_binary)
     run()
     if args.open:
         webbrowser.open((out / "index.html").as_uri())

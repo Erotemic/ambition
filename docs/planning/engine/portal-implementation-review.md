@@ -360,6 +360,13 @@ test source. Extend that existing port. A new scripting runtime or parallel
 portal registry is not needed to author these behaviors without an engine
 recompile. This review did not run that test.
 
+**Landed 2026-11-30 (fizzle cleanup).** An overlap fizzle now adds its ends
+to the retiring set, and the cooldown cleanup runs once after every closing
+road (used, released, orphaned, fizzled). A temporary probe (not kept)
+fizzled a held pair carrying a body's cooldown: the cooldown survived before
+and is cleared now. Foreign-room retirement with held lifetime, occupied
+release policy and request receipts remain.
+
 **Remove:** room/lifetime inferred only from surviving ends and retirement
 paths that omit common cleanup. Keep local authored slot names separate from
 accepted connection occurrence and request receipt.

@@ -375,22 +375,6 @@ fn lower_held_portal_pairs<L: LowersIn>(
         .filter(|(entity, _)| !retiring.contains(entity))
         .map(|(entity, portal)| (entity, rooms.get(entity).ok().map(|r| r.0), portal.clone()))
         .collect();
-    // ⛔ A closed pair's occurrence ends with it. A body's cooldown names the
-    // pair it crossed by channel, and a pair opened later in its room (its
-    // slot asked again) can resolve to the same channel: the cooldown would
-    // hold the body out of a pair it never crossed.
-    let closed: Vec<(Option<LiveRoomInstance>, PortalChannel)> = retiring
-        .iter()
-        .filter_map(|end| portals.get(*end).ok().map(|(_, _, portal, _)| (live.of(*end), portal.channel)))
-        .collect();
-    if !closed.is_empty() {
-        for (body, cooldown) in &cooling {
-            let room = live.of(body);
-            if closed.iter().any(|(r, channel)| *r == room && (cooldown.pair == *channel || cooldown.pair == channel.partner())) {
-                commands.entity(body).remove::<crate::PortalTransitCooldown>();
-            }
-        }
-    }
     let mut fizzled: Vec<(Entity, Arc<str>, u32)> = Vec::new();
     let mut new: Vec<(Entity, Vec<HeldPortalPairRecord>)> = Vec::new();
     for s in &submitted {
@@ -428,6 +412,7 @@ fn lower_held_portal_pairs<L: LowersIn>(
                     }
                 }
                 open.retain(|(entity, ..)| !record.ends.contains(entity));
+                retiring.extend(record.ends);
                 fizzled.push((s.scope, record.module.clone(), record.slot));
                 continue;
             }
@@ -529,6 +514,23 @@ fn lower_held_portal_pairs<L: LowersIn>(
             outcome: HeldPairOutcome::Open,
         };
         add_record(&mut new, s.scope, record);
+    }
+    // ⛔ A closed pair's occurrence ends with it, by whichever road it closed
+    // (used, released, orphaned or fizzled) — so this runs after them all. A body's cooldown names the
+    // pair it crossed by channel, and a pair opened later in its room (its
+    // slot asked again) can resolve to the same channel: the cooldown would
+    // hold the body out of a pair it never crossed.
+    let closed: Vec<(Option<LiveRoomInstance>, PortalChannel)> = retiring
+        .iter()
+        .filter_map(|end| portals.get(*end).ok().map(|(_, _, portal, _)| (live.of(*end), portal.channel)))
+        .collect();
+    if !closed.is_empty() {
+        for (body, cooldown) in &cooling {
+            let room = live.of(body);
+            if closed.iter().any(|(r, channel)| *r == room && (cooldown.pair == *channel || cooldown.pair == channel.partner())) {
+                commands.entity(body).remove::<crate::PortalTransitCooldown>();
+            }
+        }
     }
     for (owner, module, slot) in fizzled {
         if let Ok((_, mut held)) = holders.get_mut(owner) {

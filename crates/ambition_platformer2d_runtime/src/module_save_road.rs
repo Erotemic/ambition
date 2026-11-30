@@ -92,6 +92,61 @@ pub fn install_module_save_road(app: &mut App) {
             ambition_platformer2d_shared_tangle::lifecycle::CheckpointDomainApply,
             start_body_records_fresh,
         );
+    ambition_extension_host::reload::adopt_arriving_schemas_with(app, adopt_returning_durable_records);
+}
+
+/// A publication brought schema keys back (a module removed, then readded):
+/// each live durable body and the session take the saved rows of exactly
+/// those keys, which the save kept while the module was away. Once, at the
+/// publication; a record that stayed live is not touched, and a key with no
+/// saved row starts from its initial value. Before the loaded save is
+/// applied, the restore gives every row back instead.
+fn adopt_returning_durable_records(world: &mut World, arrived: &[ambition_extension_sdk::SchemaKey]) {
+    if !world.get_resource::<SaveRestored>().is_some_and(|restored| restored.0) {
+        return;
+    }
+    let (Some(admitted), Some(save)) = (world.get_resource::<AdmittedExtensions>(), world.get_resource::<AmbitionGameSave>()) else {
+        return;
+    };
+    let admitted = admitted.0.clone();
+    let arrived: Vec<String> = arrived
+        .iter()
+        .filter(|key| admitted.schemas.get(*key).is_some_and(|schema| {
+            matches!(SaveRoad::of(schema.schema.attachment, schema.schema.save), Some(ROAD | BODY_ROAD))
+        }))
+        .map(ToString::to_string)
+        .collect();
+    if arrived.is_empty() {
+        return;
+    }
+    let returning = |row: &SavedRow| arrived.contains(&row.key);
+    let session_rows: Vec<SavedRow> = save.data().module_records().iter().map(to_saved).filter(returning).collect();
+    let mut body_rows: BTreeMap<String, Vec<SavedRow>> = BTreeMap::new();
+    for row in save.data().body_module_records() {
+        let saved = SavedRow { key: row.key.clone(), schema: row.schema.clone(), record: row.record.clone() };
+        if returning(&saved) {
+            body_rows.entry(row.body.clone()).or_default().push(saved);
+        }
+    }
+    if !session_rows.is_empty() {
+        let mut sessions = world.query::<&mut SessionRecords>();
+        if let Ok(mut records) = sessions.single_mut(world) {
+            for problem in adopt_saved_rows(&admitted, ROAD, &mut records.0, &session_rows) {
+                warn!(target: "ambition_platformer2d::save", "{problem}; the returning record starts from its initial value");
+            }
+        }
+    }
+    if !body_rows.is_empty() {
+        let mut bodies = world.query::<(&SimId, &SpawnOrigin, &mut BodyRecords)>();
+        for (id, origin, mut records) in bodies.iter_mut(world) {
+            let Some(saved) = body_rows.get(id.as_str()).filter(|_| durable_identity(origin)) else {
+                continue;
+            };
+            for problem in adopt_saved_rows(&admitted, BODY_ROAD, &mut records.0, saved) {
+                warn!(target: "ambition_platformer2d::save", "{id}: {problem}; the returning record starts from its initial value");
+            }
+        }
+    }
 }
 
 /// The module rows carried by this save, with their storage roads.

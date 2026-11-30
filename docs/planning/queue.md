@@ -2085,7 +2085,8 @@ waits for a module that declares it.
   instead of silently merging equal suffixes (landed 2026-11-30: names are
   prepared at bind, a shared suffix becomes the whole key, `key@N` picks a
   revision); [adopt returning durable schemas](engine/extension-state-and-execution.md#restore-returning-durable-schemas-at-publication)
-  into surviving scopes at publication. Use a two-record no-op and the same
+  into surviving scopes at publication (landed 2026-11-30: the host names the
+  arriving keys, and the save road adopts their saved rows once). Use a two-record no-op and the same
   live body's remove/readd counter as native witnesses. Keep retained records,
   transient reset and the no-per-tick-adoption rule. The host's smaller
   [initial-value equivalence](engine/extension-state-and-execution.md#share-initial-value-equivalence-with-record-elision)

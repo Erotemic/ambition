@@ -48,6 +48,22 @@ impl StagedModuleReplacement {
     }
 }
 
+/// What a save road does with the schema keys a publication brings into the
+/// generation (none of their records are live: a departed key's records were
+/// removed). Called once, at the publication, with the new generation
+/// admitted and before any invocation or save mirror under it.
+pub type SchemaArrivalAdopter = fn(&mut World, &[ambition_extension_sdk::SchemaKey]);
+
+/// The adopters a composition's save roads installed ([`adopt_arriving_schemas_with`]).
+#[derive(Resource, Default)]
+struct SchemaArrivalAdopters(Vec<SchemaArrivalAdopter>);
+
+/// Install `adopter`: a save road whose saved rows can outlive their module
+/// gives them back when a later publication brings the schema back.
+pub fn adopt_arriving_schemas_with(app: &mut App, adopter: SchemaArrivalAdopter) {
+    app.world_mut().get_resource_or_init::<SchemaArrivalAdopters>().0.push(adopter);
+}
+
 /// One rebuilt file: where it came from, and what it now exports.
 pub struct LoadedArtifact {
     pub artifact: Arc<str>,
@@ -219,11 +235,23 @@ pub fn publish_staged_replacement(world: &mut World) -> bool {
     );
     let before = world.resource::<AdmittedExtensions>().0.clone();
     migrate_records(world, &before, &admitted);
+    let arrived: Vec<ambition_extension_sdk::SchemaKey> = admitted
+        .schemas
+        .keys()
+        .filter(|key| !before.schemas.contains_key(*key))
+        .cloned()
+        .collect();
     let selections = &world.resource::<ExtensionComposition>().selections;
     let generation = crate::ExtensionGeneration::with_selections(&declared, selections);
     world.insert_resource(generation);
     world.resource_mut::<ExtensionComposition>().declared = declared;
     world.insert_resource(AdmittedExtensions(admitted));
+    if !arrived.is_empty() {
+        let adopters = world.get_resource::<SchemaArrivalAdopters>().map(|a| a.0.clone()).unwrap_or_default();
+        for adopt in adopters {
+            adopt(world, &arrived);
+        }
+    }
     true
 }
 

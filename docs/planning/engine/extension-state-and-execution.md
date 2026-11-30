@@ -114,6 +114,30 @@ generation. Later ticks must not readopt a saved future. Preparation/adoption
 is work at changed generation membership; ordinary invocations gain no new
 saved-row lookup.
 
+**Landed 2026-11-30.** `publish_staged_replacement` computes the schema keys
+the new generation admits that the old one did not. It runs each
+`SchemaArrivalAdopter` a composition installed
+(`reload::adopt_arriving_schemas_with`) once, after the new generation is
+admitted and before any invocation or mirror under it. The host names no
+save. The platformer save road's `adopt_returning_durable_records` adopts
+saved rows for exactly those keys. Session-durable rows go to the session
+store; body-durable rows go to each live body with a durable identity,
+through the existing `adopt_saved_rows` compatibility and migration. It does
+nothing before the loaded save is applied, since the restore gives every row
+back then. Retained records are untouched; arrived keys have no live record,
+because departure removed it. A key with no saved row starts from its initial
+value. Transient keys are not adopted. Nothing runs per tick.
+
+A temporary probe (not kept) followed Pulse Forge's project path. The progress
+counter reached 61, its module file was removed (the live record went, and the
+saved row stayed), and the same source was restored. At publication the
+counter read 62 (61 adopted, plus that tick), and 5 ticks later 67. The
+mirrored save row followed it. Before the change, the source model predicted
+a restart from the initial value. The session-record twin, a populated
+rewind inside the new generation, and the second-module and fresh-body
+controls were not exercised. The existing `project_state` receipts
+(incompatible readdition among them) pass.
+
 ## Saved-row identity validation (new durable-session customer, 2026-10-11)
 
 **What landed (2026-10-12):** the schema written in a saved row is its

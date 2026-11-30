@@ -276,6 +276,25 @@ reference cache. Use the existing target selection to measure a no-op build,
 one forced GNU-ton build and a small prop against the real store; do not
 force a full catalog to test this change.
 
+**Real-store follow-through, 2026-11-29:** a forced GNU-ton build
+launched its worker after 2.25 s. Coordinator RSS at launch was 317 MiB
+(peak 430 MiB), compared with 11.46 GiB RSS in the earlier incident.
+A 30-second `py-spy` capture of the GNU2 worker (2,969 samples) put all
+samples in near-part withdrawal, 95.7% in on-demand reference painting,
+and 89.0% in Pillow's image-transform leaf. The actual paint is retained
+once it is made; this capture does not show repeated painting after eviction.
+The standalone `rigdoc.blit_rotated` path allocated and rotated an
+all-angle square for each part. It now transforms only the rectangle for
+the current angle, with a transparent filter margin and the same bicubic
+or bilinear filter. The nearest-neighbor path retains its old rounding.
+Randomized parity tests compare the composed bytes to the old square,
+including exterior pivots, opacity, squash, and clipping. The synthetic
+`tools/ambition_sprite2d_renderer/scripts/benchmark_bounded_rotation.py`
+compares full-frame digests and elapsed time. Three runs of 16 rotations
+on a long limb went from 1.208 s to 0.268 s. A four-rotation exterior-pivot
+case went from 1.451 s to 0.066 s in one run, with identical frame digests.
+These are synthetic tests, not a measured GNU-ton build speedup.
+
 **Remaining:** measure real store and GNU-ton before declaring this incident
 resolved. Profile recording, near-part nomination, actual paints, withdrawal
 retries and final replay separately. Reuse validation results for unchanged

@@ -1194,6 +1194,14 @@ its path, in the chart it is drawn in next. A dropped leg is shorter than
 every kept one, so a frame rarely samples it. The leg-by-leg witness checks
 that a five-leg chain drops its shortest leg and draws that start point.
 
+**Replaced 2026-11-30 (portal review R6).** Sampling a kept leg over a
+dropped one is not exact chronology. It drew the body on the wrong side of
+that crossing, and it counted fewer crossings ahead than the body had, so
+the camera's chart cursor could fold a transfer early. A chain past four
+legs now has no projection. Its warp is an explicit cut to the tick's end
+pose, with no crossing ahead. The leg-by-leg witness asserts that five legs
+give none and four give one.
+
 Extrapolated views draw past the tick's end, so the crossing is behind
 them. Only position follows the crossing; the body's turn and material still
 change with the tick's pose. No game run was made: the projection is unit

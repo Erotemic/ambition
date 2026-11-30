@@ -542,7 +542,8 @@ room eye's windows take their room's mode (an Off room has none). A temporary
 probe (not kept) opened a second live room under a `Pop`/`Static` rule: the
 active-room resources read neither (two rooms are no room), and the per-room
 rows gave the arena `Pop`/`Static` and the home room the host's
-`Continuous`/`Dynamic`. Composed roll and histories beyond four legs remain.
+`Continuous`/`Dynamic`. Composed roll remains (histories beyond four legs are
+a cut since 2026-11-30, below).
 
 **Landed 2026-11-30 (framed scale).** The camera frames its subject at the
 scale of the drawn sample, as it frames its place: drawn interpolated before
@@ -568,7 +569,11 @@ and preserve focused scale once. Current `CameraChartTransit` carries roll
 only; continuous reflection still needs a full similarity basis or an explicit
 parity-restoring cut. That policy requirement was already in PV2.
 
-`PresentedCrossing` retains at most four legs and drops short legs from longer
+**Landed 2026-11-30 (history bound).** A chain past four legs is an explicit
+cut, not a sample of kept legs over dropped intervals. `PresentedCrossing::new`
+gives none, and the warp draws the tick's end pose with no crossing ahead.
+
+`PresentedCrossing` retained at most four legs and dropped short legs from longer
 histories. A higher-hop customer needs complete selected history or an explicit
 cut when it is unavailable. Sampling a later retained leg over a missing
 interval is not exact chronology. Bound compact history without retaining

@@ -74,6 +74,36 @@ impl PropDraw {
     }
 }
 
+/// What a piece of a built structure is: its theme draws each kind its own
+/// way (a timber post, a steel column, an iron railing).
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash, serde::Serialize, serde::Deserialize)]
+pub enum StructureKind {
+    /// An upright that holds a deck or a roof: a leg, a column, a stilt. Its
+    /// picture repeats down it and is as wide as it is.
+    Post,
+    /// A horizontal member that holds nothing up a body can stand on: a tie
+    /// beam, a lintel, a cross brace. Its picture repeats along it and is as
+    /// high as it is.
+    Beam,
+    /// A railing along the edge of a walk: a top rail on balusters. Its
+    /// picture repeats along it and is as high as it is.
+    Rail,
+}
+
+/// A piece of a built structure that a room draws and that no body touches:
+/// the posts under a gallery, its railings, the beams between its legs.
+///
+/// The walk tops of the structure are ordinary one-way or solid blocks in the
+/// engine `World`. The pieces are what the eye needs to see a building in
+/// them, and not a row of floating planks. The LDtk `Structure` IntGrid layer
+/// authors them, as the `Collision` layer authors the blocks.
+#[derive(Clone, Copy, Debug, PartialEq, serde::Serialize, serde::Deserialize)]
+pub struct StructurePiece {
+    pub kind: StructureKind,
+    /// The rectangle of the piece, in world space (y is down).
+    pub aabb: ae::Aabb,
+}
+
 /// LDtk-authored held item resting on the ground, pick-up-able with `Attack`.
 ///
 /// Resolved to a [`crate::items::pickup::GroundItem`] at room load through the

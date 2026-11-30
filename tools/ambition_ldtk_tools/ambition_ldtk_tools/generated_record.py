@@ -89,10 +89,19 @@ def _fields(instances) -> list:
     return sorted([f.get("__identifier"), _plain(f.get("__value"))] for f in instances or [])
 
 
+#: Layers added to the projects after levels were recorded. An empty one is
+#: what the project adds to each level when it gets the layer, not an edit,
+#: and it is left out of the hash, so each record made before stays true.
+LATER_LAYERS = {"Structure"}
+
+
 def fingerprint(level: dict) -> str:
     """A hash of what an edit inside `level` can change."""
     layers = []
     for layer in level.get("layerInstances") or []:
+        if (layer.get("__identifier") in LATER_LAYERS and not any(layer.get("intGridCsv") or [])
+                and not layer.get("entityInstances") and not layer.get("gridTiles")):
+            continue
         entities = sorted(
             [
                 e.get("__identifier"),

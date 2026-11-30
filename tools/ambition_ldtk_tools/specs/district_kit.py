@@ -99,6 +99,14 @@ def prop(name, kind, x, y, w, h):
     return entity("Prop", x, y, w, h, name=name, kind=kind)
 
 
+def supports(x, y, w, h, rails=True):
+    """The posts, braces and railings of the walks in the box: `area create`
+    derives them from the room's cells onto its Structure layer
+    (`ambition_ldtk_tools.area.structure.derive_supports`). It is not an
+    entity: a built structure is cells, not a prop."""
+    return f'( type: "Supports", px: [{round(x)}, {round(y)}], size: [{round(w)}, {round(h)}], fields: ( rails: {str(rails).lower()} ) ),'
+
+
 def water(wid, x, y, w, h):
     return entity("WaterVolume", x, y, w, h, id=wid, name=wid.replace("_", " "))
 

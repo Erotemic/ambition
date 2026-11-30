@@ -79,6 +79,20 @@ example of preparation before publication, not a reason to merge integrators.
 unreported committed prefix. Keep the ordinary one-leg path and narrowed
 closed/straddled recovery.
 
+**Landed 2026-11-29 (restore policy).** The outermost crossing of a step
+takes one checkpoint (body clusters, model, travel record) when it finds the
+crossing, never on a step that crosses nothing. A refusal anywhere in the
+prefix, transfer or suffix restores it before the refusal returns, so the
+narrowed retry spends the whole window from the state the step began in. A
+temporary probe (not kept) ran the fixture's shape in core: an axis body of
+size 0.2 at 60 px/s crossing a floor mouth halfway, exit assistance 220,
+pair B at scale 2 just beyond the first probe's reach, `max_scale_exponent =
+0`. Without the checkpoint the body ended past B's plane at A's exit,
+(600, 303.98) at 238.75 px/s, with no chart change reported; with it, the
+retry ran once from the start, (100, 301.13), with the ScaleLimit refusal
+reported. Keeping an accepted prefix and retrying only its remainder is the
+other coherent policy; nothing needs it yet.
+
 **Accept:** extend the existing kernel chart-change fixture with admitted A
 and refused B. Check body/model, a retained maneuver timer, accepted windows,
 refusal and crossing events, then their real transit publication. Include B
@@ -137,6 +151,23 @@ free mover, with final rate and remaining displacement. Exercise an actual
 impact/reflection consumer and a source-turn control. Use two live rooms or
 an explicit native-duration fixture: ordinary single-room slowdown can be
 carried by the shared clock itself and would hide this seam.
+
+**Landed 2026-11-29 (operation level).** A mover's clock is
+`ClockRate` (native seconds per shared second) on its `StepSpan`; a
+material cast's scene keeps it. `RootTransfer::through` puts both aperture
+frames' velocity and spin on it before the relative map and the exit
+assistance, and the contact payload reads link rates on it beside the
+source turn, which its caller already gives in native seconds. A frozen
+clock reads only still apertures; a moving one is refused, as
+`MaterialCollider::velocity_in_root` refuses a moving surface over no time.
+Actor bodies set `room pace × action share`; loose items and projectiles
+set their room pace, which is the factor their own `dt` spends. A temporary
+probe (not kept) evaluated the stated case: a static entry, an exit at 120
+shared px/s on the shared clock and at 60 on clock ½ both gave 480 px/s
+out against 600 in; the unconverted expression gave 540. A payload probe
+read the exit spin at twice its published rate on clock ½. Not yet run: the
+two-live-room or native-duration app fixture through the kernel and a free
+mover, and an impact/reflection consumer at pace ½.
 
 ## R3 — expose accepted history before its first reader
 

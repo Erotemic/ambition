@@ -107,6 +107,15 @@ pub enum RoomDressingPart {
     Trailing,
     /// A motif in the middle of a large wall face (a sigil, a crest).
     Motif,
+    /// An upright of a built structure (a timber post, a steel column, a
+    /// stilt): it repeats down the post and is stretched to its width.
+    StructurePost,
+    /// A beam of a built structure (a tie beam, a lintel): it repeats along
+    /// the beam and is stretched to its height.
+    StructureBeam,
+    /// A railing along a walk: it repeats along the railing and is stretched
+    /// to its height.
+    StructureRail,
 }
 
 /// How many squares the [`RoomDressingPart::LedgeEnd`] and
@@ -132,7 +141,7 @@ impl RoomDressingPart {
             Self::Shadow, Self::Ladder, Self::WaterClear, Self::WaterMurky, Self::WaterSurface, Self::WaterBackdrop,
             Self::BlinkSoft, Self::BlinkHard, Self::BlinkEdge, Self::HazardFill, Self::HazardEdge,
             Self::DecorGlow, Self::Pillar, Self::Underhang, Self::Pendant, Self::LedgeEnd, Self::Trailing,
-            Self::Motif];
+            Self::Motif, Self::StructurePost, Self::StructureBeam, Self::StructureRail];
 
     /// The structural roles: the parts the game lays by the size of their
     /// picture, so a theme draws each at the size it wants.
@@ -168,6 +177,9 @@ impl RoomDressingPart {
             Self::LedgeEnd => "ledge_end",
             Self::Trailing => "trailing",
             Self::Motif => "motif",
+            Self::StructurePost => "structure_post",
+            Self::StructureBeam => "structure_beam",
+            Self::StructureRail => "structure_rail",
         }
     }
 

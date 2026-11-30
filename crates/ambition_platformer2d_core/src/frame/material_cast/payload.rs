@@ -236,19 +236,22 @@ impl MaterialCastCells<'_> {
             let next_point_change = exit.variation(world_half)
                 + scale * (point_change + enter.variation(world_half) + angle * reach);
             let next_point = point.shift(-enter.origin).scale(linear).shift(exit.origin);
-            let enter_spin = f64::from(link.enter.frame.spin);
-            let exit_spin = f64::from(link.exit.frame.spin);
+            // The apertures' rates on the mover's clock, which its stored
+            // velocity and its source turn are already on (portal R2).
+            let clock = admission.span.clock;
+            let enter_spin = clock.native_spin(f64::from(link.enter.frame.spin))?;
+            let exit_spin = clock.native_spin(f64::from(link.exit.frame.spin))?;
             let entry_surface = point
                 .shift(-enter.pivot)
                 .scale(j * enter_spin)
-                .shift(link.enter.frame.velocity.as_dvec2());
+                .shift(clock.native(link.enter.frame.velocity.as_dvec2())?);
             let relative = speed.add(entry_surface.scale(-DMat2::IDENTITY));
             let relative_change = speed_change
                 + enter_spin.abs() * (point_change + enter.shift.length() * world_half);
             let next_speed = relative
                 .scale(linear)
                 .add(next_point.shift(-exit.pivot).scale(j * exit_spin))
-                .shift(link.exit.frame.velocity.as_dvec2());
+                .shift(clock.native(link.exit.frame.velocity.as_dvec2())?);
             speed_change = scale * (relative_change + angle * relative.norm(body))
                 + exit_spin.abs() * (next_point_change + exit.shift.length() * world_half);
             for (vector, change) in &mut vectors {

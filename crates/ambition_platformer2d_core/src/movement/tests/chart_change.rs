@@ -2,7 +2,7 @@
 //! where the body's root crosses a pair and continues it in the exit's chart.
 
 use super::super::*;
-use crate::frame::thread::{MotionAdmission, PieceBudget, PortalLink, Reroot, StepSpan};
+use crate::frame::thread::{ClockRate, MotionAdmission, PieceBudget, PortalLink, Reroot, StepSpan};
 use crate::frame::{MapConvention, PortalAperture, PortalFrame, RootTransfer};
 use crate::test_support::*;
 use crate::{AbilitySet, Vec2, World};
@@ -35,7 +35,7 @@ fn step(body: &mut crate::body_clusters::BodyClusterScratch, world: &World, admi
 
 fn admitted(links: &[PortalLink]) -> MotionAdmission<'_> {
     MotionAdmission { links, first: None, budget: PieceBudget::COMPOSED, convention: MapConvention::Reflection,
-        span: StepSpan { window: [0.0, 1.0], reroot: Some(Reroot { closed: &[], min_exit_speed: 0.0 }) } }
+        span: StepSpan { reroot: Some(Reroot { closed: &[], min_exit_speed: 0.0 }), ..StepSpan::WHOLE } }
 }
 
 fn pair(exit: PortalAperture) -> [PortalLink; 2] {
@@ -73,7 +73,7 @@ fn a_crossing_through_a_turned_pair_falls_under_the_exit_sides_gravity() {
         "the velocity at the crossing is the policy's by then: {:?}", change.transfer.entry_vel);
     // ...through the pair at the crossing point...
     let transfer = RootTransfer::through(&change.pose.enter, &change.pose.exit, MapConvention::Reflection,
-        change.point, alone.kinematics.vel + half, alone.kinematics.material, 0.0).unwrap();
+        change.point, alone.kinematics.vel + half, alone.kinematics.material, 0.0, ClockRate::SHARED).unwrap();
     alone.kinematics.pos = transfer.exit_pos;
     alone.kinematics.vel = transfer.exit_vel - half;
     alone.kinematics.material = alone.kinematics.material.carried(transfer.map).unwrap();

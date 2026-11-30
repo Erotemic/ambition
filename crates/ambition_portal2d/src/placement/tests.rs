@@ -8,7 +8,7 @@ fn transfer_at(center: Vec2, vel: Vec2, enter: PlacedPortal, exit: PlacedPortal,
         root: ae::frame::RootCrossing { point: center, toi: 0.0, world_time: 0.0, aperture: enter.aperture() },
         exit: exit.aperture(), entry_channel: enter.channel, exit_channel: exit.channel,
         entry_step: enter.step, exit_step: exit.step,
-    }, center, vel, ae::frame::BodyMaterial::IDENTITY, tuning)
+    }, center, vel, ae::frame::BodyMaterial::IDENTITY, tuning, ae::frame::thread::ClockRate::SHARED)
 }
 
 /// The crossing a motion owner takes in a recorded step (a flying item, a
@@ -18,7 +18,7 @@ fn swept(body: ae::BodyKinematics, record: ae::SweepSample, portals: &[PlacedPor
     let domain = body.canonical_box().unwrap();
     let cast = record.material_cast(&domain).unwrap();
     let hit = first_portal_crossing_through(&cast, portals, None, 1.0).unwrap()?;
-    Some(PortalTransfer::at_crossing(hit, hit.root.point, body.vel, record.material, tuning).unwrap())
+    Some(PortalTransfer::at_crossing(hit, hit.root.point, body.vel, record.material, tuning, ae::frame::thread::ClockRate::SHARED).unwrap())
 }
 
 fn floor(channel: PortalChannel, pos: Vec2) -> PlacedPortal {
@@ -520,7 +520,7 @@ fn unequal_aperture_transfer_keeps_actual_velocity_samples_and_inverse_map() {
     let velocity = Vec2::new(30.0, 1000.0);
     for convention in [crate::PortalConvention::Rotation, crate::PortalConvention::Reflection] {
         let tuning = PortalTuning { convention, min_exit_speed: 0.0, ..Default::default() };
-        let forward = PortalTransfer::new(position, velocity, ae::frame::BodyMaterial::IDENTITY, &enter, &exit, &tuning).unwrap();
+        let forward = PortalTransfer::new(position, velocity, ae::frame::BodyMaterial::IDENTITY, &enter, &exit, &tuning, ae::frame::thread::ClockRate::SHARED).unwrap();
         assert_eq!(forward.map.scale(), 0.5);
         assert_eq!(forward.entry_pos, position);
         assert_eq!(forward.entry_vel, velocity);
@@ -541,7 +541,7 @@ fn exit_assistance_does_not_rewrite_the_measured_entry_velocity() {
     exit.vel = Vec2::new(80.0, 0.0);
     let velocity = Vec2::new(0.0, 5.0);
     let tuning = PortalTuning::default();
-    let transfer = PortalTransfer::new(Vec2::ZERO, velocity, ae::frame::BodyMaterial::IDENTITY, &enter, &exit, &tuning).unwrap();
+    let transfer = PortalTransfer::new(Vec2::ZERO, velocity, ae::frame::BodyMaterial::IDENTITY, &enter, &exit, &tuning, ae::frame::thread::ClockRate::SHARED).unwrap();
     assert_eq!(transfer.entry_vel, velocity);
     assert_eq!(transfer.mapped_vel, Vec2::new(85.0, 0.0));
     assert_eq!(transfer.exit_vel, Vec2::new(80.0 + tuning.min_exit_speed, 0.0));
@@ -624,7 +624,7 @@ fn exit_assistance_is_in_the_leaving_bodys_units() {
     let equal = PlacedPortal::fixed(YELLOW, Vec2::new(500.0, 200.0), Vec2::X, 40.0).unwrap();
     let halving = PlacedPortal::fixed(YELLOW, Vec2::new(500.0, 200.0), Vec2::X, 20.0).unwrap();
     for (scale, exit, leaving) in [(1.0, &equal, 1.0), (2.0, &equal, 2.0), (1.0, &halving, 0.5), (2.0, &halving, 1.0)] {
-        let transfer = PortalTransfer::new(Vec2::new(100.0, 100.0), Vec2::ZERO, material(scale), &enter, exit, &tuning).unwrap();
+        let transfer = PortalTransfer::new(Vec2::new(100.0, 100.0), Vec2::ZERO, material(scale), &enter, exit, &tuning, ae::frame::thread::ClockRate::SHARED).unwrap();
         let out = transfer.exit_vel.dot(Vec2::X);
         assert!((out - tuning.min_exit_speed * leaving).abs() < 1.0e-3,
             "scale {scale} leaving at {leaving}: {out} against {}", tuning.min_exit_speed * leaving);

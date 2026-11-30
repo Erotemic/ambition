@@ -130,6 +130,38 @@ area wipes the second pass, so re-run `entity add` after every `area create`.
 Worked example: `apply` in `game/ambition_demo_mary_o/tools/mary_o_level.py`,
 which runs the two passes for each Mary-O level.
 
+## A built structure is cells, not a prop
+
+A gallery, a stair, a catwalk or a scaffold has two parts:
+
+- Its walks: `OneWayPlatform` or `Solid` cells on the `Collision` layer.
+- What holds them up and keeps a body on them: cells of the `Structure`
+  IntGrid layer, 1 = Post, 2 = Beam, 3 = Rail. No body touches these cells.
+  The room's theme draws each one in its own build (timber, steel, stone,
+  cane): `terrain/fixtures.py`, `structure_post`, `structure_beam` and
+  `structure_rail`.
+
+Do not draw a structure as a `Prop` over its walks: the picture and the walks
+drift apart when a walk moves. `scripts/checks/check_props_over_walks.py`
+fails on a new prop kind whose box holds walk tops or ladder cells. Its list,
+`scripts/checks/props_over_walks.txt`, gives the class of each kind that
+does so now (`structure` to rebuild, `scenery` that stays a prop).
+
+Three ways to author the cells:
+
+- In LDtk, paint the `Structure` layer by hand.
+- In an area spec, put a `Supports` box: `area create` gives each one-way walk
+  in it, and each solid deck at most two cells thick, posts down to the
+  ground, a brace between high posts and a railing along a high walk
+  (`ambition_ldtk_tools/area/structure.py`, `derive_supports`). The helper
+  is `district_kit.supports(x, y, w, h, rails=True)`. For exact placement,
+  put the cells in the spec's `intgrid: (structure: [...])`
+  (`area.structure.trestle`, `intgrid_ron`).
+- For a room owned in LDtk, rebuild a prop as cells:
+  `python -m ambition_ldtk_tools.structure_migrate --ldtk WORLD --kind KIND`.
+
+A sign, a crane or a lamp on a structure stays a small prop of its own.
+
 ## Keys, doors and levers
 
 A door that a key opens is two entities and no code.

@@ -745,6 +745,65 @@ pub struct StepSpan<'a> {
     /// chart. `None`: the kernel never moves the root, and the caller's
     /// transit does after the step.
     pub reroot: Option<Reroot<'a>>,
+    /// The mover's clock against the shared one, which aperture rates are
+    /// published on ([`ClockRate`]).
+    pub clock: ClockRate,
+}
+
+/// How fast a mover's own clock runs against the shared simulation clock:
+/// native seconds per shared second (portal R2).
+///
+/// A portal aperture publishes its velocity and spin per shared second. A
+/// body, item or projectile stores its velocity per native second: room pace
+/// and the body's action share both shorten the time it spends in a tick. An
+/// aperture rate joins a stored velocity only after [`Self::native`] puts it
+/// on the mover's clock. At pace 1/2 an exit moving 120 native px/s
+/// publishes 60 shared px/s, and a body at 600 native px/s leaves at 720,
+/// not 660.
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub struct ClockRate(f64);
+
+impl ClockRate {
+    /// A mover on the shared clock.
+    pub const SHARED: Self = Self(1.0);
+
+    /// A mover whose clock runs `rate` native seconds per shared second.
+    pub fn new(rate: f32) -> Result<Self, NumericFault> {
+        if !rate.is_finite() { return Err(NumericFault::NonFinite); }
+        if rate < 0.0 { return Err(NumericFault::InvalidFrame); }
+        Ok(Self(f64::from(rate)))
+    }
+
+    /// Native seconds per shared second.
+    pub fn rate(self) -> f64 { self.0 }
+
+    /// A rate per shared second, per native second. A frozen clock has no
+    /// inverse: only a still surface can be read on it, as
+    /// `MaterialCollider::velocity_in_root` reads one over no time.
+    pub fn native(self, shared: DVec2) -> Result<DVec2, NumericFault> {
+        if !shared.is_finite() { return Err(NumericFault::NonFinite); }
+        if shared == DVec2::ZERO || self.0 == 1.0 { return Ok(shared); }
+        if self.0 == 0.0 { return Err(NumericFault::InvalidFrame); }
+        let native = shared / self.0;
+        if !native.is_finite() { return Err(NumericFault::Overflow); }
+        Ok(native)
+    }
+
+    /// An angular rate per shared second, per native second ([`Self::native`]).
+    pub fn native_spin(self, shared: f64) -> Result<f64, NumericFault> {
+        self.native(DVec2::new(shared, 0.0)).map(|value| value.x)
+    }
+
+    /// `frame` with its velocity and spin on this clock.
+    pub fn frame(self, frame: PortalFrame) -> Result<PortalFrame, NumericFault> {
+        if self.0 == 1.0 { return Ok(frame); }
+        let velocity = Sim2::IDENTITY.vector_from_wide(self.native(frame.velocity.as_dvec2())?)?;
+        let spin = self.native_spin(f64::from(frame.spin))?;
+        let narrowed = spin as f32;
+        if !narrowed.is_finite() { return Err(NumericFault::Overflow); }
+        if spin != 0.0 && narrowed == 0.0 { return Err(NumericFault::Underflow); }
+        Ok(PortalFrame { velocity, spin: narrowed, ..frame })
+    }
 }
 
 /// How the movement kernel moves a body's root through a link it reaches.
@@ -760,7 +819,7 @@ pub struct Reroot<'a> {
 
 impl StepSpan<'_> {
     /// A whole tick whose root a later transit moves.
-    pub const WHOLE: StepSpan<'static> = StepSpan { window: [0.0, 1.0], reroot: None };
+    pub const WHOLE: StepSpan<'static> = StepSpan { window: [0.0, 1.0], reroot: None, clock: ClockRate::SHARED };
 }
 
 impl Default for StepSpan<'_> {
@@ -774,6 +833,11 @@ pub fn step_window(admission: Option<MotionAdmission<'_>>) -> [f64; 2] {
 }
 
 impl MotionAdmission<'_> {
+    /// The same admission for a mover on `clock` ([`ClockRate`]).
+    pub fn on_clock(self, clock: ClockRate) -> Self {
+        Self { span: StepSpan { clock, ..self.span }, ..self }
+    }
+
     /// The world regions `source`, rooted at `root`, occupies at the start
     /// of this admission's window: each admitted part's polygon, cut at the
     /// openings it is in and carried through them. `None` when no link cuts

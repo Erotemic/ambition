@@ -41,6 +41,7 @@ INTGRID_COLORS: dict[str, dict[int, str]] = {
     },
     "Water": {1: "#2563eb", 2: "#1e40af"},
     "Climbable": {1: "#84cc16", 2: "#65a30d", 3: "#a3e635"},
+    "Structure": {1: "#7a5230", 2: "#a0703f", 3: "#d2a060"},
 }
 
 ENTITY_COLORS: dict[str, str] = {

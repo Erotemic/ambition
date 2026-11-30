@@ -646,6 +646,12 @@ def slow_python_checker_jobs() -> list[Job]:
         # The authoring policy (`ambition_ldtk_tools policy check`) had no gate,
         # and five CameraZones drifted onto the wrong layer. It runs under the
         # LDtk tool's interpreter, which has the package.
+        # A gallery, a stair or a scaffold is cells (walks, and posts, beams
+        # and railings on the Structure layer), not a picture over walks.
+        Job(
+            "LDtk worlds: no new prop paints the walks of a structure",
+            [sys.executable, "scripts/checks/check_props_over_walks.py"],
+        ),
         Job(
             "LDtk worlds: the authoring policy holds",
             [

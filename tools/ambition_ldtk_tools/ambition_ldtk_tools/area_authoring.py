@@ -120,20 +120,15 @@ def find_layer_def_optional(project: dict, identifier: str) -> dict | None:
     return None
 
 
-def ensure_climbable_layer_def(project: dict) -> dict:
-    """Ensure the project has a Climbable IntGrid layer def. If it
-    doesn't, add one (mirroring the Water layer's shape but with
-    Ladder/Vine/Wall intGridValues) and add an empty Climbable layer
-    instance to every existing level so the schema stays consistent.
+def ensure_intgrid_layer_def(project: dict, identifier: str, doc: str, values: list[tuple[int, str, str]]) -> dict:
+    """Ensure the project has the IntGrid layer def `identifier`, with
+    `values` as (value, name, colour). If it does not, add one and add an
+    empty instance of it to every existing level, so the schema stays
+    consistent.
 
-    Returns the layer def. Idempotent: if the def already exists,
-    returns it without modifying the project.
-
-    Mirrors the runtime's Climbable IntGrid value mapping in
-    `crates/ambition_platformer2d_actor/src/ldtk_world.rs`:
-        1 = Ladder, 2 = Vine, 3 = Wall
-    """
-    existing = find_layer_def_optional(project, "Climbable")
+    Returns the layer def. Idempotent: if the def already exists, returns it
+    without modifying the project."""
+    existing = find_layer_def_optional(project, identifier)
     if existing is not None:
         return existing
 
@@ -144,10 +139,10 @@ def ensure_climbable_layer_def(project: dict) -> dict:
 
     layer_def = {
         "__type": "IntGrid",
-        "identifier": "Climbable",
+        "identifier": identifier,
         "type": "IntGrid",
         "uid": next_uid,
-        "doc": "Climbable surfaces: 1=Ladder, 2=Vine, 3=Wall.",
+        "doc": doc,
         "uiColor": None,
         "gridSize": grid_size,
         "guideGridWid": 0,
@@ -169,27 +164,8 @@ def ensure_climbable_layer_def(project: dict) -> dict:
         "uiFilterTags": [],
         "useAsyncRender": False,
         "intGridValues": [
-            {
-                "value": 1,
-                "identifier": "Ladder",
-                "color": "#C28447",
-                "tile": None,
-                "groupUid": 0,
-            },
-            {
-                "value": 2,
-                "identifier": "Vine",
-                "color": "#5FA452",
-                "tile": None,
-                "groupUid": 0,
-            },
-            {
-                "value": 3,
-                "identifier": "Wall",
-                "color": "#9B7A4A",
-                "tile": None,
-                "groupUid": 0,
-            },
+            {"value": value, "identifier": name, "color": colour, "tile": None, "groupUid": 0}
+            for value, name, colour in values
         ],
         "intGridValuesGroups": [],
         "autoRuleGroups": [],
@@ -201,22 +177,19 @@ def ensure_climbable_layer_def(project: dict) -> dict:
     }
     project["defs"]["layers"].append(layer_def)
 
-    # Add an empty Climbable layer instance to every existing level so
-    # the layer schema stays consistent across the project. Levels
-    # without ladders just have a Climbable layer of all-zero IntGrid
-    # cells.
+    # Add an empty instance of the layer to every existing level, so the
+    # layer schema stays consistent across the project.
     for level in project.get("levels", []):
         if any(
-            lyr.get("__identifier") == "Climbable"
+            lyr.get("__identifier") == identifier
             for lyr in level.get("layerInstances", [])
         ):
             continue
         c_wid = level["pxWid"] // grid_size
         c_hei = level["pxHei"] // grid_size
-        # Allocate a fresh iid for this layer instance.
-        layer_iid, _ = allocate_iid(project, "Climbable")
+        layer_iid, _ = allocate_iid(project, identifier)
         empty_layer = {
-            "__identifier": "Climbable",
+            "__identifier": identifier,
             "__type": "IntGrid",
             "iid": layer_iid,
             "layerDefUid": layer_def["uid"],
@@ -244,10 +217,49 @@ def ensure_climbable_layer_def(project: dict) -> dict:
     return layer_def
 
 
+def ensure_climbable_layer_def(project: dict) -> dict:
+    """Ensure the project has a Climbable IntGrid layer def
+    (`ensure_intgrid_layer_def`).
+
+    Mirrors the runtime's Climbable IntGrid value mapping in
+    `crates/ambition_platformer2d_ldtk/src/intgrid.rs`:
+        1 = Ladder, 2 = Vine, 3 = Wall
+    """
+    return ensure_intgrid_layer_def(
+        project,
+        "Climbable",
+        "Climbable surfaces: 1=Ladder, 2=Vine, 3=Wall.",
+        [(1, "Ladder", "#C28447"), (2, "Vine", "#5FA452"), (3, "Wall", "#9B7A4A")],
+    )
+
+
+def ensure_structure_layer_def(project: dict) -> dict:
+    """Ensure the project has a Structure IntGrid layer def
+    (`ensure_intgrid_layer_def`): the posts, beams and railings a room draws
+    and no body touches.
+
+    Mirrors the runtime's Structure IntGrid value mapping in
+    `crates/ambition_platformer2d_ldtk/src/intgrid.rs`:
+        1 = Post, 2 = Beam, 3 = Rail
+    """
+    return ensure_intgrid_layer_def(
+        project,
+        "Structure",
+        "Built structure no body touches: 1=Post, 2=Beam, 3=Rail.",
+        [(1, "Post", "#7A5230"), (2, "Beam", "#A0703F"), (3, "Rail", "#D2A060")],
+    )
+
+
 CLIMBABLE_INTGRID_VALUES = {
     "Ladder": 1,
     "Vine": 2,
     "Wall": 3,
+}
+
+STRUCTURE_INTGRID_VALUES = {
+    "Post": 1,
+    "Beam": 2,
+    "Rail": 3,
 }
 
 
@@ -257,26 +269,28 @@ def paint_climbable_layer(
     c_hei: int,
     grid_size: int,
     cells: list[dict],
+    values: dict[str, int] = CLIMBABLE_INTGRID_VALUES,
+    layer: str = "climbable",
 ) -> int:
-    """Paint Climbable IntGrid cells from a list of {kind, px, size}
-    rectangles. `kind` must be one of "Ladder", "Vine", "Wall".
-    Returns the count of cells painted across all rects.
+    """Paint IntGrid cells from a list of {kind, px, size} rectangles.
+    `kind` must be a key of `values` (for the Climbable layer, "Ladder",
+    "Vine", "Wall"). Returns the count of cells painted across all rects.
     """
     painted = 0
     for cell in cells:
         kind = cell.get("kind")
-        value = CLIMBABLE_INTGRID_VALUES.get(kind)
+        value = values.get(kind)
         if value is None:
             raise SystemExit(
-                f"climbable cell missing or invalid 'kind' (got {kind!r}); "
-                f"must be one of {sorted(CLIMBABLE_INTGRID_VALUES)}"
+                f"{layer} cell missing or invalid 'kind' (got {kind!r}); "
+                f"must be one of {sorted(values)}"
             )
         px = cell.get("px")
         size = cell.get("size")
         if px is None or len(px) != 2:
-            raise SystemExit(f"climbable cell {kind} missing 'px: [x, y]'")
+            raise SystemExit(f"{layer} cell {kind} missing 'px: [x, y]'")
         if size is None or len(size) != 2:
-            raise SystemExit(f"climbable cell {kind} missing 'size: [w, h]'")
+            raise SystemExit(f"{layer} cell {kind} missing 'size: [w, h]'")
         painted += paint_intgrid_rect(
             csv,
             c_wid,
@@ -776,7 +790,18 @@ def build_level(project: dict, spec: dict) -> dict:
     lowered_cells = 0
     # Spec-local `ref` handle → the built entity's iid (mount-link targets).
     ref_handles: dict[str, str] = {}
+    # `Supports` is not an entity: a box whose one-way walks get posts,
+    # braces and railings on the Structure layer, derived from the room's
+    # cells once they are all painted (`area.structure.derive_supports`).
+    supports: list[tuple[tuple[int, int, int, int], bool]] = []
     for ent_spec in spec.get("entities", []):
+        if ent_spec.get("type") == "Supports":
+            px, size = ent_spec.get("px"), ent_spec.get("size")
+            if not px or not size:
+                raise SystemExit("a Supports box needs 'px: [x, y]' and 'size: [w, h]'")
+            rails = (ent_spec.get("fields") or {}).get("rails", True)
+            supports.append(((int(px[0]), int(px[1]), int(size[0]), int(size[1])), bool(rails)))
+            continue
         value = entity_to_intgrid_value(ent_spec)
         if value is None:
             instance = build_entity_instance(
@@ -911,6 +936,38 @@ def build_level(project: dict, spec: dict) -> dict:
         climbable_layer["layerDefUid"] = climbable_def["uid"]
         climbable_layer["entityInstances"] = []
         layer_instances.append(climbable_layer)
+
+    # Optional Structure IntGrid layer: posts, beams and railings.
+    structure_cells = list((spec.get("intgrid") or {}).get("structure") or [])
+    if supports:
+        from ambition_ldtk_tools.area.structure import derive_supports
+
+        climb_cells = [0] * (c_wid * c_hei)
+        if climbable_cells:
+            paint_climbable_layer(climb_cells, c_wid, c_hei, grid_size, climbable_cells)
+        for box, rails in supports:
+            structure_cells += derive_supports(csv, climb_cells, c_wid, c_hei, box, rails=rails, grid=grid_size)
+    if structure_cells:
+        structure_def = ensure_structure_layer_def(project)
+        structure_iid, _ = allocate_iid(project, "Structure")
+        structure_csv = [0] * (c_wid * c_hei)
+        painted = paint_climbable_layer(
+            structure_csv, c_wid, c_hei, grid_size, structure_cells,
+            STRUCTURE_INTGRID_VALUES, "structure",
+        )
+        print(f"  painted {painted} Structure IntGrid cells")
+        structure_layer = {
+            "__identifier": "Structure",
+            "__type": "IntGrid",
+            "iid": structure_iid,
+            "layerDefUid": structure_def["uid"],
+            "intGridCsv": structure_csv,
+            **base_layer,
+        }
+        structure_layer["iid"] = structure_iid
+        structure_layer["layerDefUid"] = structure_def["uid"]
+        structure_layer["entityInstances"] = []
+        layer_instances.append(structure_layer)
 
     # Every other IntGrid layer the project defines (Water), empty: a level
     # without the instance cannot be painted (`intgrid paint` refuses it).

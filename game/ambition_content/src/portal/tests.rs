@@ -45,7 +45,7 @@ fn step_axis_scratch_through(
     let result = ae::step_motion(model, &mut clusters, ae::MotionStepContext {
         admission: Some(MotionAdmission { links: &links, first: None, budget: PieceBudget::COMPOSED,
             convention: portal.convention.map_convention(),
-            span: StepSpan { window: [0.0, 1.0], reroot: Some(Reroot { closed: &[], min_exit_speed: portal.min_exit_speed }) } }),
+            span: StepSpan { reroot: Some(Reroot { closed: &[], min_exit_speed: portal.min_exit_speed }), ..StepSpan::WHOLE } }),
         world, input: ae::InputState::default(), frame, facing_intent: 0.0, dt,
         contact: ambition_platformer2d_core::BodyContactField::NONE,
         pose_owned_externally: false, recovery_commitment_outstanding: false,
@@ -501,7 +501,7 @@ fn n_pairs_transit_routes_to_the_matching_partner() {
     let hit = ambition_portal2d::first_portal_crossing_through(&cast, &portals, None, 1.0).unwrap()
         .expect("the centroid crossed the purple plane");
     let transfer = ambition_portal2d::PortalTransfer::at_crossing(hit, hit.root.point, body.vel, body.material,
-        &ambition_portal2d::PortalTuning::default()).unwrap();
+        &ambition_portal2d::PortalTuning::default(), ae::frame::thread::ClockRate::SHARED).unwrap();
     assert_eq!(transfer.exit_channel, YELLOW, "purple links to yellow");
     assert!(transfer.exit_pos.x > 600.0, "emerges at the yellow portal, got {:?}", transfer.exit_pos);
 }

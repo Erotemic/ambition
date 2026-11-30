@@ -212,6 +212,18 @@ skipped/noncrossing step must not replay the old prefix. Keep the intentional
 release-inside-holder exclusion. A helper given manual history after Transit
 does not establish this producer/consumer cut.
 
+**Landed 2026-11-30 (consumer side).** Item physics now reads a recipient's
+crossing legs where the kernel left them, in its `BodyFrameOutput`, before
+Transit drains them: each `ChartChange.before`, the same legs Transit later
+publishes as `CrossedTravel`. Only an output stamped with the current
+`SimTick` counts, so a skipped step never replays an older prefix; the
+intentional `toi == 0` holder exclusion is unchanged. A temporary probe (not
+kept) ran real item physics against a target whose stamped departure leg met
+the item's path while its arrival was 400 px away: struck with this tick's
+stamp, missed with last tick's stamp and with no output (the old reading).
+The output was hand-built, so the full kernel-then-items app run named in
+Accept is still to do.
+
 ## R4 — carry exact obstruction evidence through response
 
 **Owner:** C4/C5 in [crushing and obstruction](crushing-and-obstruction-response.md),

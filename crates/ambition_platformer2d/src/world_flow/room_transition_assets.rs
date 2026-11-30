@@ -641,6 +641,7 @@ pub(crate) fn build_room_asset_manifest(sprite_content: &crate::sprite_sheet::Sp
         &room.metadata,
         Some(&quality.budget),
     );
+    crate::sprite_sheet::game_assets::ensure_room_liquid_motion(assets, catalog, asset_server, room);
     for skin in crate::sprite_sheet::game_assets::door_skins(room) {
         assets.room_dressing.ensure_theme_loaded(catalog, asset_server, skin);
     }
@@ -727,6 +728,11 @@ pub fn build_loaded_room_asset_manifest(
     if let Some(named) = ParallaxTheme::named_by_room_metadata(&room.metadata) {
         for named in std::iter::once(named).chain(assets.room_themes.alternate(named)) {
             for &part in RoomDressingPart::ALL {
+                // Optional motion has a static fallback. It must not turn a
+                // failed decorative atlas load into a room-transition failure.
+                if part.liquid_motion_kind().is_some() {
+                    continue;
+                }
                 if let Some(handle) = assets.room_dressing.get(named, part) {
                     add_image_handle(
                         &mut draft,

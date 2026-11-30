@@ -66,6 +66,9 @@ pub fn present_live_room_visuals(
         let scope = session_scope.in_room(Some(room));
         let spec = rooms.rooms().spec(definition);
         if let (Some(assets), Some(catalog), Some(server)) = (assets.as_deref_mut(), catalog.as_deref(), asset_server.as_deref()) {
+            if !spec.world.water_regions.is_empty() {
+                game_assets::ensure_room_liquid_motion(assets, catalog, server, spec);
+            }
             for skin in game_assets::door_skins(spec) {
                 if !assets.room_dressing.attempted(skin) {
                     assets.room_dressing.ensure_theme_loaded(catalog, server, skin);
@@ -624,7 +627,11 @@ fn spawn_water_region(
             RoomVisual,
         ),
     );
-    if let Some(fixture) = fixture(ThemedFixtureKind::WaterSurface, region_min, strip_size) {
+    let surface_kind = ThemedFixtureKind::WaterSurface {
+        murky: matches!(region.kind, ae::WaterKind::Murky),
+        depth: render.y,
+    };
+    if let Some(fixture) = fixture(surface_kind, region_min, strip_size) {
         strip.insert(fixture);
     }
 }

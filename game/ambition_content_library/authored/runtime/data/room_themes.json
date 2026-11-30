@@ -2,6 +2,9 @@
   "alternates": {
     "hub_clean": "hub_corrupt"
   },
+  "water_motion_sources": {
+    "primeval": null
+  },
   "water_mattes": {
     "pirate_port": [
       0.12,

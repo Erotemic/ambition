@@ -132,6 +132,51 @@ the handoff. Keep the existing defeat/finale/reset fixture as the control
 for retained encounter authority. Test same-cut start/stop at the local
 adapter only if that application contract changes.
 
+### Held velocity is another accepted movement command
+
+Source `9192714287d8` adds a concrete TR1 customer:
+`CommandedVelocity`, submitted through `ambition.boss.drive` for A NEW CAR.
+It uses ordinary body integration and is registered for rollback. The
+[port](../../../crates/ambition_boss_special_port/src/conduct.rs) holds its
+velocity until a new request or explicit release. It is not a one-tick
+impulse. Preserve the car's current wall, gravity and portal behavior.
+
+The [adapter](../../../crates/ambition_boss_encounter/src/conduct.rs) keeps
+only the velocity. The submission already has entry, invocation, scope and
+optional occurrence identity, but the native command drops that issuer.
+Normal extension reload replaces entries and state while keeping live
+bodies. Removing the issuing entry can therefore leave its drive active.
+The normal car script submits each active tick; this is a source-supported
+ownership gap, not a reported failure of the shipped fight.
+
+Deferred edits also expose two local batch cases. From no drive, start then
+stop can retain the queued start. From an existing drive, stop then start
+can let the queued removal erase the new value. Resolve each batch against
+its effective state before publishing the component change.
+
+Walk and drive must also agree on the accepted policy. Currently walk
+clears attack intent before drive wins velocity; releasing drive can reveal
+the earlier walk without new admission. Select the effective command before
+its movement and attack policy. Define replacement and any intended
+resumption. Keep walk-to-mark and held-velocity behavior distinct, with one
+ordinary integration. No shipped simultaneous walk/drive producer was found;
+the supported composition still needs this result.
+
+Extend TR1's issuer/use and accepted-target lifetime to both commands. Retire
+or transfer the command when its admitted authority ends, including entry
+replacement at reload. An old release must preserve a newer accepted use,
+even when values match. Keep work proportional to active commands, the
+existing native scope identities and GNU-ton's retained finale association.
+
+**Acceptance:** submit through the real script port, remove its issuer at
+normal reload, and observe retirement before the next eligible control cut.
+Check local start/stop order and walk/drive policy at the native adapter.
+Retain the car's movement/portal fixture and GNU-ton's finale/reset fixture.
+Rewind within one admitted generation; code reload establishes a new
+baseline. The [remaining-work review](remaining-gameplay-and-authoring-work.md#extend-native-movement-ownership-to-held-velocity-drives)
+links the control and reload paths. This extends TR1; it is not a new task
+framework or a change to the global queue.
+
 ## TR2 — Charge a route only when it can execute
 
 ### Native failure path

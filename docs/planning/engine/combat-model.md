@@ -124,9 +124,11 @@ CPU-vs-CPU or player-play regression, not to appease an overconstrained test.
 
 ## Preserve an authored empty geometry sample
 
-**State:** planned refinement from static source `00bf92c22142`, 2026-11-22.
-The existing source binding and coordinate owners remain in place. This
-section owns the meaning of their answer to a combat geometry query.
+**State:** planned refinement, reconciled at source `9192714287d8` and
+renderer `be327915`. The existing source binding and coordinate owners
+remain in place. This section owns geometry authority and the meaning of
+the selected source's answer. The [remaining-work review](remaining-gameplay-and-authoring-work.md)
+records the installed chargen work and the new preservation customer.
 
 ### Evidence and current customer
 
@@ -137,11 +139,19 @@ publishes a coarse hull over the active swing. The publisher preserves
 those empty entries in the native frame array.
 
 The Performer also borrows Pointed Polygon's second jab without replacing
-its timing. That move plays `attack_side`, and its active window starts
-at 50 ms. Current combat samples the source at window entry, so this
-composition selects frame `floor(0.05 / 0.04) = 1`. The frame is authored
-empty. `frame_space::sample` ignores that empty entry and returns the
-coarse whole-swing hull instead.
+its timing. Its Active window opens at 0.05 s in a 0.22 s source move.
+Current live combat uses `MoveSpec::phase_at` and selects
+`floor((0.05 / 0.22) * 10) = 2`, a populated frame. The earlier
+`floor(0.05 / 0.04) = 1` example no longer describes that live path.
+Do not retime the jab to repair the old example. An explicitly selected
+empty source phase still exposes the sampler's coarse fallback.
+
+Hash Collision supplies a necessary preservation case. Its landed native
+export has 16 frame entries, no coarse shape, and launcher hulls in cells
+6–8. Live window openings select cells 3, 5 and 6. The two empty pin cells
+currently retain the moveset's RON catch rectangles and Autolink reactions;
+the launcher uses native geometry. Applying a global Empty-suppresses rule
+before selecting geometry authority would remove both catches.
 
 Sources: [motion timing](../../../tools/ambition_sprite2d_renderer/ambition_sprite2d_renderer/data/motion/humanoid/performer_stage_v1/clips/attack_side.clip.json),
 [active samples](../../../tools/ambition_sprite2d_renderer/ambition_sprite2d_renderer/data/motion/humanoid/performer_stage_v1/specs/attack_side.spec.json),
@@ -150,9 +160,12 @@ Sources: [motion timing](../../../tools/ambition_sprite2d_renderer/ambition_spri
 [native serialization](../../../tools/ambition_sprite2d_renderer/ambition_sprite2d_renderer/core/manifest_ron.py),
 [borrowed jab](../../../game/ambition_content/assets/data/movesets/pointed_polygon.ron),
 [Performer binding](../../../game/ambition_content/assets/data/movesets/performer.ron),
+[Alice moves](../../../game/ambition_content/assets/data/movesets/alice.ron),
+[Alice export](../../../tools/ambition_sprite2d_renderer/ambition_sprite2d_renderer/targets/characters/alice_v2.py),
 and [sampling](../../../crates/ambition_sprite_sheet/src/frame_space.rs).
-This is a source-derived counterexample; no generated bundle or live hit
-was observed in this audit.
+These are current source-derived cases. The earlier native Alice slice is
+retained evidence; this reconciliation did not run new gameplay or render
+a new bundle.
 
 Changing the sampler to return `None` does not close the defect.
 [`manifest_attack_hitbox_local`](../../../crates/ambition_character_sprites/src/attack_hitbox.rs)
@@ -167,17 +180,25 @@ move region and reach in place.
 
 ### Contract at the existing owners
 
-Preserve three answers through the sprite selection and combat bridge:
+First prepare each volume's geometry authority: the authored moveset shape
+or a selected native sprite source, with its permitted absence rule.
+`vfx: Some(...)` currently requests the sprite override. Remove that
+implicit coupling: adding or removing an effect must not choose a different
+damage source. A volume that selects moveset geometry does not ask an empty
+sprite cell to approve its shape.
+
+For a volume that selects native geometry, preserve three answers through
+the sprite selection and combat bridge:
 
 | Answer | Meaning | Combat consequence |
 | --- | --- | --- |
 | Unauthored | No geometry is declared for this admitted query | Use a fallback only where the move's existing geometry policy permits one |
-| Empty | The selected authored sample contains no shape | No strike or coverage from this volume; no coarse or move fallback |
+| Empty | The selected native sample contains no shape | No strike or coverage from this native volume; no coarse or move fallback |
 | Shape | The selected authored sample contains geometry | Use that geometry through the existing coordinate and strike-region owners |
 
-These are domain meanings, not required public type names. At a declared
-sampling instant, a present frame array selects an authored sample even
-when that sample is empty.
+These are domain meanings, not required public type names. They apply after
+source selection. At a declared sampling instant, a present frame array
+selects an authored sample even when that sample is empty.
 Without a frame array, a declared coarse shape remains a valid static
 program. Coarse geometry can also serve an explicitly coarse inspection;
 it is not a substitute for a selected empty sample. Keep the declared
@@ -188,10 +209,13 @@ Malformed geometry and a missing required source refuse admission. They
 are not an `Unauthored` answer. Optional unbound geometry remains supported.
 
 The sprite schema owns these source meanings. The Python family emits
-them; it does not decide gameplay fallback policy. Combat owns its small
-result and the fallback permitted for the selected volume. Preserve
-named source identity and the selected metadata generation. Image
-residency and a visual fallback cannot change this answer.
+them; it does not decide gameplay fallback policy. Combat owns source
+selection, its small result and the fallback permitted for the selected
+volume. Preserve named source identity and the selected canonical metadata
+generation. Existing mechanical admission remains separate from visual
+quality and image residency. Preserve that boundary. Simultaneous volumes
+that need different shapes require explicit volume/source selection; one
+row-wide contact cue cannot distinguish them.
 
 Lower this result through strike creation and AI coverage together. The
 minimum hit-area floor and the rule that joins a strike to the body apply
@@ -241,18 +265,20 @@ a second live boss-damage road.
 
 ### Bounded delivery and proof
 
-Implement the result in the existing schema/sampler, character adapter
-and combat bridge, then remove the selected-frame `is_populated` fallback
-and the empty-to-fallback interpretations at their consumers. Resolve the
-borrowed jab's content intent explicitly: if it should hit at 50 ms, give
-it the intended timing or source geometry. Do not restore global fallback
-to retain that one move's provisional behavior.
+Prepare explicit geometry authority and migrate Hash's pins to moveset
+geometry and its launcher to native geometry. Preserve their damage,
+reaction and timing. Carry the native source result through the existing
+schema/sampler, character adapter and combat bridge. Then remove the
+selected-frame `is_populated` fallback and the empty-to-fallback
+interpretations at those consumers. Keep effect selection independent.
 
 Use the existing sprite/combat seam to prove three cases with coarse and
 move fallbacks available: no frame program uses the declared coarse
 shape; a populated sample uses its shape; an empty sample produces no
-strike and no AI strike region. Include the inherited-jab composition,
-the all-empty coverage update and the capture-only control. The current
+strike and no AI strike region. Use a correctly selected empty Performer
+phase, and retain its populated inherited-jab selection as a control.
+Prove that Hash retains both authored catches and its native launcher.
+Include the all-empty coverage update and the capture-only control. The current
 [parity witness](../../../game/ambition_demo_smash_app/tests/the_brain_admits_by_the_geometry_that_hits.rs)
 skips an empty expected region; it cannot prove this unchanged. Check
 completed Empty work against reconstruction of a missing Shape, using

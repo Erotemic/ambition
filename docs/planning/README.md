@@ -124,6 +124,9 @@ links to.
 
 ### Engine: architecture
 
+- [`engine/remaining-gameplay-and-authoring-work.md`](engine/remaining-gameplay-and-authoring-work.md)
+  — reconciliation of the delivered audits and chargen work, missing gameplay
+  contracts, remaining pose work, and links to unfinished work at its owners.
 - [`engine/implementation-review.md`](engine/implementation-review.md)
   — current source assessment, completed cuts, remaining action and authoring
   contracts, and the limits of exported measurements.

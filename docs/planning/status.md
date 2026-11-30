@@ -35,13 +35,22 @@ linkage, actual native outcomes, explicit door clearance, and work selected
 from reader demand. Owners hold acceptance; the queue holds order. This was
 a source and exported-evidence review, not a fresh gameplay or timing run.
 
+The [remaining-work reconciliation](engine/remaining-gameplay-and-authoring-work.md)
+at `9192714287d8` confirms that the delivered audits and cumulative chargen/Alice
+source are present. It corrects the empty-geometry plan to preserve Hash's
+authored catches, and records held-drive lifetime, listener-owned environmental
+mixing, passage contact delivery and required named-draw identity. These are
+source findings with native acceptance still owed. Generated assets and omitted
+dirty work are outside the source archive.
+
 The focused [sprite generation review](engine/sprite-generation-and-iteration.md)
-extends that assessment into the character-authoring submodule. It proposes
-earlier work selection, shared resolved geometry, semantic preservation during
-visual optimization and reuse of existing frame/atlas results. Small Python
-probes support the stated handoff failures and work counts; whole-regeneration
-cost and current selected-character failures remain unmeasured. Existing family,
-runtime-part and immutable-publication boundaries stay in place.
+now has landed G1–G6 receipts for demand, resolved geometry, semantic points and
+boxes, tween policy, preview and frame/atlas reuse. Recent publication-memory
+cuts are also present. Existing G1/G4 own the remaining Alice preparation,
+real-store measurements, unchanged-sequence validation and worker memory work.
+The Alice pose/contact pass is retained; it does not prove the remaining moves,
+combo transitions or a fresh in-game publication. Existing family, runtime-part
+and immutable-publication boundaries stay in place.
 
 The [portal review](engine/portal-implementation-review.md) preserves landed
 kernel crossings, contact/support work and per-observer windows. Its remaining
@@ -171,10 +180,11 @@ first current customer. Evidence is source/test-source and authored span
 arithmetic; no new native playback or listening result is claimed.
 
 The [recommended next audit](engine/architectural-audit-frontier.md#recommended-next-audit)
-follows combat and movement sound feedback: an impact/landing and a held
-ability through authored SFX, local listening, interruption and retirement.
-Check the gameplay-facing edit path and preserve current sound/effect
-owners. The wider reload question remains unselected.
+continues combat and movement sound feedback with an accepted impact/landing
+and a held ability. Listener-environment and passage-contact findings are now
+recorded. Check the remaining authored cue/lifetime path through interruption,
+body removal and confirmed delivery. Preserve current sound/effect owners.
+The wider reload question remains unselected.
 
 ## Converged shapes
 

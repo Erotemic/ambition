@@ -681,11 +681,13 @@ the wreck shows `TOTALED!` and Monty adds it to tonight's tally.
   closet's spawn and took the car away.
 - **Engine extensions** (each a general port, not a car special):
   - `boss_drive` (`ambition.boss.drive`): the script holds the boss's
-    velocity for the tick. Its body step moves it, so it meets walls and
-    goes through portals as any moving body does. A boss is a free mover
+    velocity until another request or explicit release. Its body step moves
+    it, so it meets walls and goes through portals as any moving body does.
+    A boss is a free mover
     with direct velocity, so the drive writes its velocity target on the
     same control road as a scripted walk (`CommandedMove`). The script
-    adds its own gravity, so a jump is an arc.
+    adds its own gravity, so a jump is an arc. [TR1](../engine/scripted-travel-and-navigation-execution.md#held-velocity-is-another-accepted-movement-command)
+    owns the remaining issuer/reload lifetime and command replacement work.
   - `present_when` on a `BossSpawn`: the same plan-time filter that an
     `NpcSpawn` has.
   - `caption` (`ambition.feedback.caption`): large words across the screen

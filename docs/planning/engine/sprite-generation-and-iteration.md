@@ -220,6 +220,72 @@ Against the same tree without the cut, every output byte-identical:
 The reference images the sharing steps measure against are still drawn; they
 are what the steps are judged by.
 
+### G4 follow-through — bound the active sprite publication working set
+
+**2026-11-29, snapshot `b707ce3b2dba`.** The user's coordinator stayed at
+11.46 GiB RSS while waiting for one GNU-ton worker (1.70 GiB RSS). The
+coordinator held every historical manifest as a parsed object and as cached
+JSON, including on forced builds. The change checks the selected bundle
+first, streams history only for unresolved units, and limits the manifest
+cache to 16 MiB and 128 entries. It keeps the historical order and checks
+bundle integrity before reuse. A forced build does not search history.
+
+The renderer also eliminates retained data and unnecessary work:
+
+- A part-first page-less sheet measures each accepted frame once. It keeps
+  crop and visible bounds, edge warnings and frame metadata rather than all
+  pixels. The first and canonical images remain actual paint; explicit
+  capture still receives pixels. Uniform crop translates the measured bounds.
+- Interning uses raster digests with exact byte equality on a matching key,
+  not a second persistent copy of every raster. Near-part matching converts
+  the necessary crop arrays to float32 when it compares them, rather than
+  retaining float32 arrays for all parts.
+- Replay measures the direct pixel comparison once, and searches neighbors
+  only for unmatched pixels. A dense mismatch uses the dense search. The
+  original radius, threshold, alpha handling and blob rules remain in force.
+- Derived reference frames are recomposed on demand, with a bounded raw
+  reference cache (128 MiB by default). Evicted actual paint is compressed
+  losslessly in RAM so replay never needs to repaint it. This compressed
+  set can still grow with the number of painted frames; the cache limit is
+  **not** a total worker memory budget. Disk spilling is optional, off by
+  default (`AMBITION_ART_REFERENCE_SPILL=1`), and only for evicted actual paint.
+
+The worker implementation and policy reader are separate from the
+coordinator. New recipes retain all observed output inputs plus explicit
+worker dependencies; coordinator-only source changes remain provenance
+when the worker does not read that source. Old recipes keep their strict
+input lists. This is not a blanket compatibility exemption and can require
+an initial rebuild for the changed dependencies.
+
+**Synthetic measurements:** fresh processes, no real publication store.
+History selection used 1,000 historical bundles (about 99 MiB manifest JSON),
+three runs per case. A current target went from 406 to 95 MiB peak RSS and
+991 to 0.184 ms selection time. A forced target went from 406 to 95 MiB and
+708 to 0.016 ms. These timings exclude rendering and publication.
+A 30-frame page-less fixture went from 263 to 228 MiB and 0.644 to 0.514 s
+(two runs per version; timing varies). A 30-comparison 840 x 680 sparse
+replay fixture went from 7.815 to 0.957 s (two runs per version). The latter
+two fixtures produced identical output digests with disk spilling off.
+
+Reproduce with `scripts/benchmark_publication_history.py` and
+`scripts/benchmark_part_working_set.py` in the sprite renderer. Both accept
+`--legacy-pythonpath PATH` to compare with an unchanged renderer checkout.
+Set `AMBITION_ART_PERF=1` for per-stage JSON records with PID, elapsed time,
+current RSS and peak RSS. `AMBITION_ART_REFERENCE_CACHE_MB` controls the raw
+reference cache. Use the existing target selection to measure a no-op build,
+one forced GNU-ton build and a small prop against the real store; do not
+force a full catalog to test this change.
+
+**Remaining:** measure real store and GNU-ton before declaring this incident
+resolved. Profile recording, near-part nomination, actual paints, withdrawal
+retries and final replay separately. Reuse validation results for unchanged
+resolved draw sequences, with a proof that the tween guard and reference
+identity match. Do not skip checks or alter tolerance to save time. Evaluate
+whether a small history index is justified by real cold-miss timings, and
+add a shared memory reservation policy across worker processes and independent
+agents once representative worker peaks are known. A count of jobs alone
+cannot bound aggregate RAM. Do not make disk spilling the normal design.
+
 ## G5 — make preview and build reuse describe their inputs
 
 ### One interpretation of a named target

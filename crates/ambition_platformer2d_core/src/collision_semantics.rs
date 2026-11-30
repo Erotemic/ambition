@@ -446,6 +446,9 @@ pub fn footing(
     } else {
         return Footing::Balanced;
     };
+    if centre_held_under_a_grade(world, body, gravity_dir, side, drop_through, bands) {
+        return Footing::Balanced;
+    }
     if past <= balance.teeter_band * half_span {
         Footing::Teetering
     } else {
@@ -453,6 +456,50 @@ pub fn footing(
             push: toward * (balance.tip_speed * half_span),
         }
     }
+}
+
+/// Whether a body whose feet a walkable grade lifts still has ground under
+/// its centre: a block top or a walkable line under the centre, no deeper
+/// below the feet than that grade rises over the body's half-width.
+///
+/// A body walking from a floor onto a ramp stands on the ramp's lower corner
+/// of its box, and its feet leave the floor it came from by up to
+/// `grade × half-width`. That floor is out of the contact band, and the
+/// ramp's span starts ahead of the centre, so without this the centre reads
+/// as past the end of its support and a slow walker was pushed back off every
+/// ramp it reached (the High Meadow dog, 2026-11-30). A ledge over a hole has
+/// nothing under the centre within that depth, and still tips.
+fn centre_held_under_a_grade(
+    world: &World,
+    body: Aabb,
+    gravity_dir: Vec2,
+    side: Vec2,
+    drop_through: bool,
+    bands: ContactBands,
+) -> bool {
+    let grade = crate::walkable_lines::steepest_grade_underfoot(world, body, gravity_dir, side, bands);
+    if grade <= 0.0 {
+        return false;
+    }
+    let half = body.half_size();
+    let half_span = half.x * side.x.abs() + half.y * side.y.abs();
+    let reach = grade * half_span + bands.contact;
+    let centre = body.center().dot(side);
+    let feet = body.feet_coord(gravity_dir);
+    let held_by_block = world
+        .blocks
+        .in_region(support_region(body, gravity_dir, reach))
+        .any(|block| {
+            let (a, b) = (block.aabb.min.dot(side), block.aabb.max.dot(side));
+            is_support_surface(block.kind)
+                && !(matches!(block.kind, BlockKind::OneWay) && drop_through)
+                && a.min(b) <= centre
+                && centre <= a.max(b)
+                && body_on_support_side(body, block.aabb, gravity_dir)
+                && (-reach..=bands.contact).contains(&support_face_separation(body, block.aabb, gravity_dir))
+        });
+    held_by_block
+        || crate::walkable_lines::line_under_point(world, body, gravity_dir, side, centre, feet - bands.contact, feet + reach)
 }
 
 // The lingua franca between the world's geometry and a body's interpretation

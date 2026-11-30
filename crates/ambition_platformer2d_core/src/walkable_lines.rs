@@ -224,6 +224,77 @@ pub fn spans_underfoot(world: &World, body: Aabb, down: Vec2, side: Vec2, bands:
     spans
 }
 
+/// The steepest walkable grade the body stands on: the largest
+/// `rise / run` of the segments [`spans_underfoot`] counts, 0 on flat lines
+/// or none.
+pub fn steepest_grade_underfoot(world: &World, body: Aabb, down: Vec2, side: Vec2, bands: ContactBands) -> f32 {
+    let mut steepest = 0.0f32;
+    if world.chains.is_empty() || down == Vec2::ZERO {
+        return steepest;
+    }
+    let up = -down;
+    let min_up = WALK_SLOPE_LIMIT_DEG.to_radians().cos();
+    let half = body.half_size();
+    let half_span = half.x * side.x.abs() + half.y * side.y.abs();
+    let centre = body.center().dot(side);
+    let (lo, hi) = (centre - half_span, centre + half_span);
+    let feet = body.feet_coord(down);
+    let region = crate::collision_semantics::support_region(body, down, bands.contact.max(ON_LINE_EPSILON));
+    for chain in world.chains.in_region(region) {
+        for si in 0..chain.segment_count() {
+            let (a, b) = chain.segment(si);
+            let t = b - a;
+            let len = t.length();
+            if len <= 1.0e-4 || Vec2::new(t.y, -t.x).dot(up) / len < min_up {
+                continue;
+            }
+            let (sa, sb) = (a.dot(side), b.dot(side));
+            let (u0, u1) = (sa.min(sb).max(lo), sa.max(sb).min(hi));
+            if u1 - u0 <= bands.edge_overlap || (sb - sa).abs() <= 1.0e-6 {
+                continue;
+            }
+            let at = |u: f32| a + t * ((u - sa) / (sb - sa));
+            let highest = at(u0).dot(down).min(at(u1).dot(down));
+            if highest < feet - ON_LINE_EPSILON || highest > feet + bands.contact {
+                continue;
+            }
+            steepest = steepest.max((t.dot(down) / (sb - sa)).abs());
+        }
+    }
+    steepest
+}
+
+/// Whether a walkable line passes under the side coordinate `at` of `body`
+/// with its height there between `above` and `below` (coordinates along
+/// `down`).
+pub fn line_under_point(world: &World, body: Aabb, down: Vec2, side: Vec2, at: f32, above: f32, below: f32) -> bool {
+    if world.chains.is_empty() || down == Vec2::ZERO || !(above <= below) {
+        return false;
+    }
+    let up = -down;
+    let min_up = WALK_SLOPE_LIMIT_DEG.to_radians().cos();
+    let Some(region) = crate::collision_semantics::support_region(body, down, (below - body.feet_coord(down)).max(ON_LINE_EPSILON)) else {
+        return false;
+    };
+    world.chains.in_region(Some(region)).any(|chain| {
+        (0..chain.segment_count()).any(|si| {
+            let (a, b) = chain.segment(si);
+            let t = b - a;
+            let len = t.length();
+            if len <= 1.0e-4 || Vec2::new(t.y, -t.x).dot(up) / len < min_up {
+                return false;
+            }
+            let (sa, sb) = (a.dot(side), b.dot(side));
+            if at < sa.min(sb) || at > sa.max(sb) {
+                return false;
+            }
+            let k = if (sb - sa).abs() > 1.0e-6 { (at - sa) / (sb - sa) } else { 0.0 };
+            let height = (a + t * k).dot(down);
+            (above..=below).contains(&height)
+        })
+    })
+}
+
 /// Find line support with the same admitted material used by movement.
 pub(crate) fn material_lines(
     world: &World, body: &crate::BodyKinematics, down: Vec2, above: f32, below: f32,

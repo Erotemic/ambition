@@ -122,6 +122,38 @@ contact in the step makes a slow body rise and drop at that corner
 rectangle/chain seam), and repeat the sweep on an isolated ramp without the
 rectangle corner.
 
+**Diagnosed and fixed 2026-11-30: the dog's balance.** A temporary kernel
+probe (not kept) copied the join: a solid shelf meeting an open ramp chain
+with a 32 px flat runout at the meadow's grade (304/752). With the test
+tuning and no balance, every width (48, 91.6) and speed (54–270 px/s)
+climbed. With `Balance::LONG_BODY` (the dog's `balance: Some(())`), the
+91.6-wide body stalled at the join up to 135 px/s, and the 48-wide one up
+to 81.
+- **The mechanism.** The ramp lifts the body's feet off the shelf by its
+  lower box corner. That puts the shelf and the flat runout out of the
+  contact band. `walkable_lines::spans_underfoot` then gives only the
+  rising segment, whose span starts ahead of the centre. So `footing` read
+  the centre as past the end of its support, and tipped the body back at
+  4 half-widths per second. A fast walker outran the push.
+- **The fix, in the balance check only.**
+  `collision_semantics::centre_held_under_a_grade` lets a block top or a
+  walkable line under the centre still hold it. The surface may lie no
+  deeper below the feet than the steepest walkable grade underfoot rises
+  over the half-width (`walkable_lines::steepest_grade_underfoot`,
+  `line_under_point`). A ledge over a hole has nothing there and still
+  tips. The 12 px join tolerance and every snap are unchanged.
+- **Re-run.**
+  - The kernel probe climbed at every width and speed with the balance on.
+  - In the shipped room, the dog under a brainless `CommandedMove` climbed
+    the upper ramp at 54 px/s (to x 2098.5) and at 90.
+  - Under its brain over 60 s, it never walked in place (the longest such
+    run was 1 tick). It did not choose the ramp in that minute.
+  - The core suite passes (986), as do the app's dog, companion, balance,
+    ramp, slope, navigation and walked-route tests (31).
+
+The `slope_exit` width mismatch below remains a separate navigation
+correction.
+
 ### Support recognition must use the native footprint
 
 Native support uses the highest point under the body's full material span.

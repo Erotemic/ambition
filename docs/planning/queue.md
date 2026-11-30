@@ -2218,7 +2218,16 @@ keeps level throws (`lift_side`, no `lift_speed`; a rise still outranks), and
   on the stage). Count stock losses from positions, not from that column.
 - **Still open:** Sanic is never in `Recovery` while flying off at 800+
   px/s over the stage (Advantage/Neutral until past the edge), so the way
-  home starts late.
+  home starts late. Tried and reverted 2026-11-29: upgrading any airborne
+  body the lens says does not get back by drifting alone to `Recovery` made
+  it worse (1 → 6 stocks lost in 3 × 60 s, two out the TOP at 0%). The lens
+  endorsed `spring_launch` from (97, 110) over the stage; the real body rose
+  325 px and left through the top line. ⇒ **First check the lens's fidelity
+  for a momentum body:** trace one launch in the lens and in the game side
+  by side. Suspects: the lens frame's gravity comes from the axis tuning
+  (`kit.movement.gravity`) while the momentum step falls under the real
+  body's motion frame, and the perceived `death_line()` top versus where the
+  game resets. Only then revisit the Recovery upgrade.
 - **Autolink drop (1 of 4, and run 1's t874).** `polygon_rising_edge`
   catches him for two of four pulses and drops him with the pulse's
   velocity (carry plus up to 900 px/s correction): about 1000 px/s, out the

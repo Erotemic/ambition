@@ -658,6 +658,34 @@ fn decide(
             )
         });
 
+    // ⛔ A FLIGHT THE FLOOR BELOW WILL NOT CATCH IS STEERED HOME. `classify`
+    // asks whether there is ground straight down, and a body carried across
+    // the stage at 500+ px/s always has some: it read Neutral and Advantage,
+    // kept driving at its foe, and asked for its way home only past the
+    // ledge, too fast to brake (measured 2026-11-29, Sanic at rung 5). So an
+    // airborne body asks the lens, and one that does not get back by
+    // drifting alone steers home now.
+    //
+    // ⚠ ONLY THE STEERING. Calling the whole tick `Recovery` also pressed the
+    // way home from high over the stage, where the lens passed a rise by a
+    // few pixels and the body left through the top line (1 → 6 stocks lost
+    // in 3 × 60 s). The way home is still pressed from `Recovery` alone.
+    if situation != Situation::Recovery && !view.self_view.on_ground {
+        if let Some(lens) = lens.as_ref() {
+            let flight = lens.best_route(super::recovery::RecoveryQuery {
+                pos: view.self_view.pos,
+                vel: view.self_view.vel,
+                air_jumps_left: view.self_view.air_jumps_left,
+            });
+            if !(flight.regained() && flight.route.is_none()) {
+                options.movement = vec![ambition_characters::brain::fighter::options::MoveOption {
+                    verb: ambition_characters::brain::fighter::options::MovementVerb::Recover,
+                    score: 1.0,
+                }];
+            }
+        }
+    }
+
     // L3 refines L2's ranking when the profile pays for rollouts. `None` means
     // this profile does not, or there was nothing to refine.
     let refined = refine_by_rollout(

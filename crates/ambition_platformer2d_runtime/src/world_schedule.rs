@@ -329,6 +329,15 @@ impl bevy::prelude::Plugin for FeatureInteractionSchedulePlugin {
                 .after(ambition_platformer2d_actor::control::blank_scripted_control_frames)
                 .in_set(ambition_platformer2d_shared_tangle::schedule::PlayerInputSet::ControlGate),
         );
+        // A script's drive (a held velocity), on the same blanked frame, after
+        // the walk: a body with both is driven.
+        app.add_systems(
+            sim,
+            ambition_platformer2d_actor::control::drive_commanded_velocities
+                .run_if(bevy::prelude::any_with_component::<ambition_characters::control::CommandedVelocity>)
+                .after(ambition_platformer2d_actor::control::drive_commanded_moves)
+                .in_set(ambition_platformer2d_shared_tangle::schedule::PlayerInputSet::ControlGate),
+        );
         // The cast half of the conversation break. It sits in a set the
         // conversation ordering vocabulary declares and this domain fills —
         // the temporal twin of the `ConversationCutBark` message port.

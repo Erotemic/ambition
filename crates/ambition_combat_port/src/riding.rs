@@ -188,6 +188,60 @@ impl Port for SpeechBubblePort {
     }
 }
 
+ambition_extension_sdk::port_record! {
+    SpeechBubble {
+        /// World point of the bubble, +Y down.
+        at: [f32; 2],
+        /// The words in it.
+        text: String,
+    }
+}
+ambition_extension_sdk::script_port!(SpeechBubblePort);
+
+/// The request port marker for a caption: large words across the screen.
+///
+/// Port card:
+///
+/// * **Operation** — show `text` across the screen for `duration_s` seconds.
+///   A later caption replaces an earlier one. Presentation: no simulation
+///   state reads it.
+/// * **Owner** — `ambition_boss_encounter::conduct` (`VfxMessage::Caption`),
+///   for the views that frame the live room of the body the invocation ran
+///   for.
+/// * **Time** — offered in `boss_conduct`.
+pub struct CaptionPort;
+
+#[derive(Clone, Debug, PartialEq)]
+pub struct Caption {
+    pub text: String,
+    pub duration_s: f32,
+}
+
+impl Port for CaptionPort {
+    const KEY: PortKey = PortKey::new("ambition.feedback.caption", 1);
+    const ROLE: PortRole = PortRole::Request;
+    type Value = Caption;
+
+    fn encode(v: &Caption, out: &mut Vec<u8>) {
+        wire::put_str(out, &v.text);
+        wire::put_f32(out, v.duration_s);
+    }
+
+    fn decode(r: &mut WireReader<'_>) -> Result<Caption, WireError> {
+        Ok(Caption { text: r.str()?.to_owned(), duration_s: r.f32()? })
+    }
+}
+
+ambition_extension_sdk::port_record! {
+    Caption {
+        /// The words of the caption.
+        text: String,
+        /// How long it shows, in seconds.
+        duration_s: f32 = 2.0,
+    }
+}
+ambition_extension_sdk::script_port!(CaptionPort);
+
 /// The request port marker for a shake of the camera.
 ///
 /// Port card:
@@ -238,6 +292,16 @@ mod tests {
         let mut out = Vec::new();
         CameraShakePort::encode(&v, &mut out);
         assert_eq!(CameraShakePort::decode(&mut WireReader::new(&out)).unwrap(), v);
+    }
+
+    #[test]
+    fn a_caption_survives_the_wire() {
+        let v = Caption { text: "TOTALED!".into(), duration_s: 2.5 };
+        let mut out = Vec::new();
+        CaptionPort::encode(&v, &mut out);
+        let mut r = WireReader::new(&out);
+        assert_eq!(CaptionPort::decode(&mut r).unwrap(), v);
+        r.finish().unwrap();
     }
 
     #[test]

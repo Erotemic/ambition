@@ -2674,6 +2674,15 @@ The Car: *toot* (Someone has polished the bow.)
     The Car: *the keys are in it; the closet has no way out wide enough for a car*
 ===
 
+title: hall_npc_new_car
+---
+A NEW CAR!: *HONK HONK* (Its headlamps follow you. Its bow is crooked.)
+-> What happened to you?
+    A NEW CAR!: *a long sad toot* (Somebody totaled it. The sum came to one car.)
+-> Can I drive you?
+    A NEW CAR!: *it revs twice and does not stop revving*
+===
+
 title: hall_npc_math_monty
 ---
 Monty Carlo: Three doors! One car! Switch! Always switch!

@@ -86,7 +86,7 @@ pub use ride::{
     HoldCourse, HoldCoursePort, Ride, RidePort, Saddle, SaddlePort, SummonRide, SummonRidePort, TumblingPort,
 };
 pub use riding::{
-    Burst, BurstPort, CameraShake, CameraShakePort, RidingHitbox, RidingHitboxPort, RidingKnockback, SpeechBubble,
+    Burst, BurstPort, CameraShake, CameraShakePort, Caption, CaptionPort, RidingHitbox, RidingHitboxPort, RidingKnockback, SpeechBubble,
     SpeechBubblePort,
 };
 pub use slow::{SlowBodies, SlowBodiesPort};

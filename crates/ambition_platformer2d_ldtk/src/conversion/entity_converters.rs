@@ -1062,6 +1062,13 @@ pub(super) fn convert_boss_spawn(ctx: &LdtkEntityCtx<'_>) -> Result<RoomEmission
     if let Some(predecessor) = field_entity_ref(entity, "wakes_after") {
         emission.boss_successions.push((id.clone(), predecessor));
     }
+    // A boss that is in its room only while a world flag says so (the car of a
+    // game show, in the closet of the door that hid it, once it is won).
+    if let Some(text) = field_text(entity, "present_when") {
+        let condition = ambition_platformer2d_world::placements::PresenceCondition::parse(&text)
+            .map_err(|error| format!("BossSpawn `present_when`: {error}"))?;
+        emission.boss_presence.push((id.clone(), condition));
+    }
     if let Some(mount_id) = field_entity_ref(entity, "mounted_on") {
         emission.mount_links.push((id, mount_id));
     }

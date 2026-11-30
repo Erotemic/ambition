@@ -712,6 +712,47 @@ pub fn walk_bosses(
     }
 }
 
+/// The `ambition.boss.drive` requests of this tick, for [`drive_bosses`].
+pub fn drain_boss_drives(
+    mut outbox: ResMut<ExtensionOutbox>,
+) -> Vec<ambition_extension_host::Submitted<ambition_boss_special_port::BossDrive>> {
+    outbox.drain::<ambition_boss_special_port::BossDrivePort>(&BOSS_CONDUCT)
+}
+
+/// Lower `ambition.boss.drive`: hold the boss's velocity
+/// (`CommandedVelocity`), or give the body back to its pattern. Its body step
+/// moves it, so it goes through a portal it drives into. A drive the boss
+/// already holds is changed in place.
+pub fn drive_bosses(
+    In(requests): In<Vec<ambition_extension_host::Submitted<ambition_boss_special_port::BossDrive>>>,
+    mut bosses: Query<Option<&mut ambition_characters::control::CommandedVelocity>, With<BossConfig>>,
+    mut commands: Commands,
+) {
+    for submitted in requests {
+        let Ok(held) = bosses.get_mut(submitted.scope) else {
+            warn!("extension entry {} asked to drive {:?}, which is not a boss; refused", submitted.entry, submitted.scope);
+            continue;
+        };
+        match (submitted.value.velocity, held) {
+            (Some(v), Some(mut held)) => {
+                let velocity = ae::Vec2::from(v);
+                if held.velocity != velocity {
+                    held.velocity = velocity;
+                }
+            }
+            (Some(v), None) => {
+                commands
+                    .entity(submitted.scope)
+                    .try_insert(ambition_characters::control::CommandedVelocity { velocity: ae::Vec2::from(v) });
+            }
+            (None, Some(_)) => {
+                commands.entity(submitted.scope).try_remove::<ambition_characters::control::CommandedVelocity>();
+            }
+            (None, None) => {}
+        }
+    }
+}
+
 /// The `ambition.boss.foe_launch` requests of this tick, for [`launch_foes`].
 pub fn drain_foe_launches(
     mut outbox: ResMut<ExtensionOutbox>,
@@ -760,6 +801,29 @@ pub fn show_speech_bubbles(
         let bubble = submitted.value;
         vfx.for_room(rooms.of(submitted.scope))
             .write(ambition_vfx::vfx::VfxMessage::SpeechBubble { pos: ae::Vec2::from(bubble.at), text: bubble.text });
+    }
+}
+
+/// Drain this tick's `ambition.feedback.caption` requests, for [`show_captions`].
+pub fn drain_captions(
+    mut outbox: ResMut<ExtensionOutbox>,
+) -> Vec<ambition_extension_host::Submitted<ambition_combat_port::Caption>> {
+    outbox.drain::<ambition_combat_port::CaptionPort>(&<ambition_extension_host::InBossConduct as ambition_extension_host::LowersIn>::PHASE)
+}
+
+/// Lower `ambition.feedback.caption` into `VfxMessage::Caption`, in the live
+/// room of the body the entry ran for.
+pub fn show_captions(
+    In(requests): In<Vec<ambition_extension_host::Submitted<ambition_combat_port::Caption>>>,
+    mut vfx: ambition_vfx::vfx::VfxWriter,
+    rooms: ambition_platformer2d_shared_tangle::lifecycle::LiveRooms,
+) {
+    for submitted in requests {
+        let caption = submitted.value;
+        vfx.for_room(rooms.of(submitted.scope)).write(ambition_vfx::vfx::VfxMessage::Caption {
+            text: caption.text,
+            seconds: caption.duration_s.max(0.0),
+        });
     }
 }
 

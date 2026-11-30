@@ -1034,6 +1034,55 @@ impl Port for BossWalkPort {
     }
 }
 
+/// The request port marker for a drive of the boss's own body: the script
+/// holds its velocity.
+///
+/// Port card:
+///
+/// * **Operation** — the boss moves at `velocity` (world units per second,
+///   +Y down) under its own body step, so it meets walls and floors and goes
+///   through portals as any moving body does. The drive holds until the next
+///   request; one with no velocity gives the body back to its pattern. A boss
+///   is a free mover with direct velocity, so the drive is its velocity
+///   target, written on the same control road as a walk
+///   ([`BossWalkPort`]): the body step clamps it to the body's flight
+///   terminal. The body has no gravity: a script that wants an arc adds its
+///   own (`velocity[1] += g * dt`) each tick. A car drives this way.
+/// * **Owner** — `ambition_boss_encounter::conduct`
+///   (`ambition_characters::control::CommandedVelocity`).
+/// * **Scope** — the boss the invocation ran for. A scope that is not a boss
+///   is refused.
+/// * **Time** — `boss_conduct`; the next body step moves the boss.
+pub struct BossDrivePort;
+
+#[derive(Clone, Copy, Debug, Default, PartialEq)]
+pub struct BossDrive {
+    pub velocity: Option<[f32; 2]>,
+}
+
+impl Port for BossDrivePort {
+    const KEY: PortKey = PortKey::new("ambition.boss.drive", 1);
+    const ROLE: PortRole = PortRole::Request;
+    type Value = BossDrive;
+
+    fn encode(v: &BossDrive, out: &mut Vec<u8>) {
+        ambition_extension_sdk::structure::put(v, out)
+    }
+
+    fn decode(r: &mut WireReader<'_>) -> Result<BossDrive, WireError> {
+        ambition_extension_sdk::structure::read(r)
+    }
+}
+
+ambition_extension_sdk::port_record! {
+    BossDrive {
+        /// The velocity to hold (world units per second, +Y down). Omit it to
+        /// give the body back to its pattern.
+        velocity: Option<[f32; 2]> = None,
+    }
+}
+ambition_extension_sdk::script_port!(BossDrivePort);
+
 /// The request port marker for a launch of the body a boss fights.
 ///
 /// Port card:

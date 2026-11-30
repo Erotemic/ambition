@@ -250,6 +250,11 @@ impl Plugin for AmbitionBossContentPlugin {
             "game/ambition_content/rhai/gram_reaper.rhai",
             include_str!("../../rhai/gram_reaper.rhai"),
         );
+        ambition_platformer2d::extension::add_shipped_script(
+            app,
+            "game/ambition_content/rhai/new_car.rhai",
+            include_str!("../../rhai/new_car.rhai"),
+        );
         // Compose all authored boss behavior, encounter, sheet, and special-row
         // data into this App. The same provider fragment serves standalone and
         // multi-game hosts without process-global install order.

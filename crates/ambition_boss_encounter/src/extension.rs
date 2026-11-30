@@ -128,6 +128,11 @@ pub fn install_conduct(app: &mut App) {
         "ambition_boss_encounter",
         crate::conduct::drain_boss_walks.pipe(crate::conduct::walk_bosses),
     );
+    app.install_extension_submitted_request::<ambition_boss_special_port::BossDrivePort, _>(
+        BOSS_CONDUCT,
+        "ambition_boss_encounter",
+        crate::conduct::drain_boss_drives.pipe(crate::conduct::drive_bosses),
+    );
     app.install_extension_submitted_request::<ambition_boss_special_port::FoeLaunchPort, _>(
         BOSS_CONDUCT,
         "ambition_boss_encounter",
@@ -142,6 +147,11 @@ pub fn install_conduct(app: &mut App) {
         BOSS_CONDUCT,
         "ambition_boss_encounter",
         crate::conduct::drain_speech_bubbles::<InBossConduct>.pipe(crate::conduct::show_speech_bubbles),
+    );
+    app.install_extension_submitted_request::<ambition_combat_port::CaptionPort, _>(
+        BOSS_CONDUCT,
+        "ambition_boss_encounter",
+        crate::conduct::drain_captions.pipe(crate::conduct::show_captions),
     );
     app.install_extension_submitted_request::<DrawnRowPort, _>(
         BOSS_CONDUCT,

@@ -508,6 +508,47 @@ impl CommandedMove {
     }
 }
 
+/// A script holds this body's velocity: while it is present, the body's
+/// control is written to move it at `velocity` (world units per second, +Y
+/// down).
+///
+/// The same control road as [`CommandedMove`], for a script that drives a
+/// body on both axes and changes its speed each tick (a car that charges,
+/// brakes and jumps). A free mover reads `velocity_target`, and a free mover
+/// with direct velocity (a boss) moves at it exactly, up to its flight
+/// terminal. A grounded body reads `locomotion`: it gets the side part of the
+/// velocity as a throttle of its own top speed, and its own gravity and jump
+/// keep the vertical part. The script that attaches it removes it.
+#[derive(Component, Clone, Copy, Debug, PartialEq)]
+pub struct CommandedVelocity {
+    pub velocity: ambition_platformer2d_core::Vec2,
+}
+
+impl CommandedVelocity {
+    /// Write this drive into `control`. `walker` is as in
+    /// [`CommandedMove::steer`].
+    pub fn steer(
+        &self,
+        facing: f32,
+        walker: Option<(f32, ambition_platformer2d_core::MotionFrame)>,
+        control: &mut crate::actor::control::ActorControlFrame,
+    ) {
+        let side = walker.map_or(ambition_platformer2d_core::Vec2::X, |(_, frame)| {
+            frame.basis().side
+        });
+        let along = self.velocity.dot(side);
+        // A drive at a crawl does not turn the body round.
+        control.facing = crate::brain::face_toward(facing, along, 1.0);
+        // `+ 0.0`: the control frame is compared bit for bit, and -0.0 is not 0.0.
+        control.velocity_target =
+            ambition_platformer2d_core::WorldVec2::new(self.velocity.x + 0.0, self.velocity.y + 0.0);
+        if let Some((top_speed, _)) = walker {
+            let throttle = if top_speed > 1e-3 { (along / top_speed).clamp(-1.0, 1.0) } else { 0.0 };
+            control.locomotion = ambition_platformer2d_core::LocalAxes::new(throttle + 0.0, 0.0);
+        }
+    }
+}
+
 /// CPU struggle cadence, shared by every brain family so escape timing does not
 /// depend on the AI template.
 const STRUGGLE_PRESSES_PER_SECOND: f32 = 6.0;

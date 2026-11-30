@@ -13569,6 +13569,26 @@
             ),
             hall_dialogue_id: Some("hall_npc_math_car"),
         ),
+        // A NEW CAR! (`docs/planning/game/bosses.md`): the same convertible as
+        // the prize, awake. The boss of the game show's closets: a contestant
+        // who wins goes in to see the prize, and it drives at them. 80 high
+        // and about 290 long, so a jump clears it.
+        "npc_new_car": (
+            display_name: "A NEW CAR!",
+            cast: (importance: Secondary, roles: {"encounter": ["boss"]}),
+            manifest: "sprites/math_show_car_spritesheet.ron",
+            tier: MainHall,
+            body_kind: Wide,
+            standing_height: Some(80.0),
+            composition: None,
+            default_brain: "stand_still",
+            default_action_set: "peaceful",
+            tags: ["boss", "vehicle", "car", "prize", "math_town"],
+            barks: (
+                hall: ["*HONK HONK*", "Zero to sixty in one third of a show."],
+            ),
+            hall_dialogue_id: Some("hall_npc_new_car"),
+        ),
         // ===== Castle Godwin's staff (the Evil dimension), made by chargen: the
         // kitchens under the gatehouse.
         "npc_castle_hargreave": (

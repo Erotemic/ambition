@@ -1,0 +1,558 @@
+// A NEW CAR! (`docs/planning/game/bosses.md`): the conductor of the game
+// show's prize car. The boss pattern says which move and when; this script
+// drives the car (`boss_drive`, the body step moves it, so it goes through its
+// portals), holds its hit boxes and its guard, and draws its rows.
+//
+// The car has no gravity of its own (a boss is a free mover): the script adds
+// it, so a jump is an arc. On the floor it rides a few pixels over the floor,
+// so its feet do not catch on the face where a portal end meets the floor.
+import "ambition/boss_beats.rhai" as beats;
+
+fn g_() { 1600.0 }            // gravity, units/s/s
+fn hover_() { 3.0 }           // ride height over the floor
+fn accel_() { 2600.0 }        // to full speed in about 0.3 s
+fn brake_() { 1900.0 }        // braking deceleration
+fn spin_decel_() { 1300.0 }   // the slide of a spin-out
+fn wall_gap_() { 14.0 }       // where a brake stops it before a wall
+fn turn_s_() { 0.52 }         // the turn round (13 frames x 40 ms)
+fn spin_s_() { 0.85 }         // a spin-out after a landing
+fn coil_s_() { 0.45 }         // the spring tell
+fn pop_vy_() { -720.0 }       // the spring jump
+fn half_end_() { 60.0 }       // half the length of a portal end
+fn damage_() { 3 }
+fn portal_slot_() { 0 }
+
+fn declare() {
+    #{
+        provider: "ambition", key: "new_car",
+        schemas: [
+            beats::schema("new_car.beat"),
+            #{ key: "new_car.drive", fields: [
+                #{ tag: 1, name: "mode", kind: "text 12", initial: "park" },
+                #{ tag: 2, name: "t", kind: "f32" },
+                #{ tag: 3, name: "dir", kind: "f32" },
+                #{ tag: 4, name: "vel", kind: "vec2" },
+                #{ tag: 5, name: "key", kind: "text 32" },
+                #{ tag: 6, name: "sprung", kind: "bool" },
+                #{ tag: 7, name: "exit_y", kind: "f32" },
+                #{ tag: 8, name: "portal", kind: "bool" },
+                #{ tag: 9, name: "passed", kind: "bool" },
+                #{ tag: 10, name: "gen", kind: "u32" },
+                #{ tag: 11, name: "intro", kind: "f32" },
+                #{ tag: 12, name: "health", kind: "f32" },
+                #{ tag: 13, name: "max", kind: "f32" },
+                #{ tag: 14, name: "hit_t", kind: "f32" },
+                #{ tag: 15, name: "dead_t", kind: "f32" },
+                #{ tag: 16, name: "entry_x", kind: "f32" },
+                #{ tag: 17, name: "exit_x", kind: "f32" },
+                #{ tag: 18, name: "beat_t", kind: "f32" },
+                #{ tag: 19, name: "puff_t", kind: "f32" },
+                #{ tag: 20, name: "between", kind: "bool" },
+                #{ tag: 21, name: "last_x", kind: "f32" },
+                #{ tag: 22, name: "high", kind: "bool" },
+                #{ tag: 23, name: "rebound", kind: "bool" },
+                #{ tag: 24, name: "glow_t", kind: "f32" },
+                #{ tag: 25, name: "pulse_t", kind: "f32" },
+                #{ tag: 26, name: "struck", kind: "bool" },
+            ] },
+        ],
+        entries: [#{
+            key: "perform", phase: "boss_conduct",
+            trigger: #{ port: "boss_conduct", selector: "new_car" },
+            writes: ["new_car.beat", "new_car.drive"],
+            requests: ["boss_drive", "boss_guard", "drawn_row", "held_damage_box", "attack_mark",
+                       "held_portal_pair", "sound", "effect", "burst", "camera_shake",
+                       "caption", "conducted_pose"],
+            limit: 24,
+        }],
+    }
+}
+
+fn sgn(x) { if x < 0.0 { -1.0 } else { 1.0 } }
+
+fn approach(v, target, step) {
+    if v < target { min(target, v + step) } else { max(target, v - step) }
+}
+
+// The speed of a charge in each phase.
+// The way a charge goes: at the target, unless the run that way is too short
+// to drive (a contestant thrown behind it, against the wall). Then across the
+// room, the long way: a car cannot charge a wall it is touching.
+fn charge_dir(x, half, hall, target_x, facing) {
+    let at = if abs(target_x - x) < half * 0.5 { facing } else { sgn(target_x - x) };
+    let room_right = hall.right - (x + half);
+    let room_left = (x - half) - hall.left;
+    let room = if at > 0.0 { room_right } else { room_left };
+    if room >= 360.0 { at } else if room_right >= room_left { 1.0 } else { -1.0 }
+}
+
+fn top_speed(boss) {
+    if boss.enraged { 920.0 } else if boss.health < 0.66 * 24.0 { 860.0 } else { 780.0 }
+}
+
+// The damage suffix of the sheet's boss rows.
+fn wear(car, boss) {
+    let max = if car.max > 0.0 { car.max } else { boss.health };
+    let frac = if max > 0.0 { boss.health / max } else { 1.0 };
+    if frac < 0.30 { "_critical" } else if frac < 0.66 { "_damaged" } else { "" }
+}
+
+fn row(name, suffix, elapsed, looping) {
+    let names = if suffix == "" { [name] } else { [name + suffix, name] };
+    request("drawn_row", #{ on: "body", names: names, elapsed: elapsed, looping: looping })
+}
+
+fn sound(cue, at) { request("sound", #{ cue: cue, at: at }) }
+
+fn puff(fx, at, scale) { request("effect", #{ fx: fx, at: at, scale: scale }) }
+
+fn body_box(car, x, y, w, h, gen) {
+    request("held_damage_box", #{
+        slot: 0, generation: gen, center: [x, y], half_extent: [w * 0.5 - 6.0, h * 0.5 - 4.0],
+        damage: damage_(), knockback: 1.5, lifetime_s: 0.08,
+    })
+}
+
+// The colours of the two ends: the way in and the way out.
+fn entry_color() { [0.35, 0.7, 1.0, 1.0] }
+fn exit_color() { [1.0, 0.6, 0.2, 1.0] }
+
+// Sparks that stream off an end while it is open, so the player sees it.
+fn end_glow(at, nx, color) {
+    request("burst", #{ at: [at[0] + nx * 8.0, at[1]], count: 9, speed: 220.0, color: color, kind: "spark" })
+}
+
+fn upright(at, nx) { #{ at: at, normal: [nx, 0.0], half_length: half_end_() } }
+
+// The pair of a portal jump: the entry in front of the wall the car drives
+// at, facing it; the exit in the air in front of the other wall, facing the
+// other way, so the car comes out still driving the same way.
+fn portal_pair(car, floor) {
+    let entry_y = floor - half_end_() - 2.0;
+    request("held_portal_pair", #{
+        slot: portal_slot_(),
+        ends: [upright([car.entry_x, entry_y], -car.dir), upright([car.exit_x, car.exit_y], car.dir)],
+        looks: [24, 25],
+    })
+}
+
+fn perform() {
+    let boss = this.trigger;
+    let dt = this.dt;
+    let frame = beats::advance(this.state.beat, boss, dt);
+    let beat = frame.beat;
+    let car = this.state.drive;
+    let requests = this.requests;
+    if boss.room == () {
+        this.state.beat = beat;
+        return;
+    }
+
+    let x = boss.position[0];
+    let y = boss.position[1];
+    let w = boss.size[0];
+    let h = boss.size[1];
+    let half = w * 0.5;
+    let feet = y + h * 0.5;
+    let hall = if boss.hall == () { #{ left: 0.0, right: boss.room[0], floor: feet + hover_() } } else { boss.hall };
+    let floor = hall.floor;
+    let ride = floor - hover_();
+    let grounded = feet >= ride - 2.0;
+    let target_x = if boss.target_body == () { x + boss.facing * 200.0 } else { boss.target_body.position[0] };
+    let suffix = wear(car, boss);
+    let rear = [x - boss.facing * half * 0.6, feet - 6.0];
+    car.max = max(car.max, boss.health);
+    car.t += dt;
+    car.beat_t += dt;
+    car.puff_t -= dt;
+    car.hit_t -= dt;
+    if car.dir == 0.0 { car.dir = boss.facing; }
+    let vx = car.vel[0];
+    let vy = car.vel[1];
+
+    // ---- Totaled. ----
+    if !boss.alive {
+        if car.dead_t == 0.0 {
+            requests += [
+                sound("boss.new_car.crash", boss.position),
+                puff("classic_burst", [x, y - 10.0], 2.6),
+                puff("smoke_burst", [x + half * 0.4, y - 20.0], 2.0),
+                request("burst", #{ at: boss.position, count: 40, speed: 380.0,
+                                    color: [1.0, 0.72, 0.35, 1.0], kind: "spark" }),
+                request("camera_shake", #{ amplitude_px: 12.0 }),
+            ];
+            if car.portal { car.portal = false; }
+        }
+        let before = car.dead_t;
+        car.dead_t += dt;
+        if before < 0.9 && car.dead_t >= 0.9 {
+            requests += [
+                sound("boss.new_car.total", boss.position),
+                // The math dimension loves a total.
+                request("caption", #{ text: "TOTALED!", duration_s: 2.6 }),
+                puff("smoke_burst", [x - half * 0.3, y - 30.0], 1.6),
+            ];
+        }
+        // A wreck falls to the floor: its body has no gravity, and a dead
+        // body is not driven.
+        if !grounded {
+            vy = min(vy + g_() * dt, 1200.0);
+            let ny = min(y + vy * dt, ride - h * 0.5);
+            requests.push(request("conducted_pose", #{ pose: #{ position: [x, ny], velocity: [0.0, vy] } }));
+        }
+        car.vel = [0.0, vy];
+        let r = if car.dead_t < 1.4 { "death" } else { "death_idle" };
+        requests.push(row(r, "", if r == "death" { car.dead_t } else { car.dead_t - 1.4 }, r == "death_idle"));
+        requests.push(request("boss_guard", #{ guarded: false }));
+        this.state.beat = beat;
+        this.state.drive = car;
+        this.requests = requests;
+        return;
+    }
+
+    // ---- A blow that lands. ----
+    if car.health > 0.0 && boss.health < car.health {
+        requests.push(sound("boss.new_car.hit", boss.position));
+        requests.push(request("burst", #{ at: boss.position, count: 10, speed: 240.0,
+                                          color: [1.0, 0.9, 0.6, 1.0], kind: "spark" }));
+        car.hit_t = 0.27;
+    }
+    car.health = boss.health;
+
+    // ---- Asleep: the plain prize. ----
+    if !boss.awake {
+        requests.push(request("boss_drive", #{ velocity: [0.0, 0.0] }));
+        requests.push(row("idle", "", car.t, true));
+        // No shield on show: a sleeping boss takes no damage anyway.
+        requests.push(request("boss_guard", #{ guarded: false }));
+        car.vel = [0.0, 0.0];
+        this.state.beat = beat;
+        this.state.drive = car;
+        this.requests = requests;
+        return;
+    }
+
+    // ---- The reveal: it wakes, honks, revs and drives in. ----
+    let intro = boss.invulnerable && !boss.between_phases && car.intro >= 0.0 && car.intro < 3.2;
+    if intro {
+        let i0 = car.intro;
+        car.intro += dt;
+        let i = car.intro;
+        let toward = sgn(target_x - x);
+        if i0 == 0.0 {
+            requests.push(sound("boss.new_car.horn_fanfare", boss.position));
+            car.dir = toward;
+        }
+        if i0 < 0.7 && i >= 0.7 { requests.push(sound("boss.new_car.rev", boss.position)); }
+        if i0 < 1.6 && i >= 1.6 { requests.push(sound("boss.new_car.roar", boss.position)); }
+        if i0 < 2.5 && i >= 2.5 { requests.push(sound("boss.new_car.screech", boss.position)); }
+        if i < 0.7 {
+            requests.push(row("notice", "", i, false));
+            vx = 0.0;
+        } else if i < 1.6 {
+            requests.push(row("windup", suffix, i - 0.7, false));
+            vx = 0.0;
+        } else if i < 2.5 {
+            requests.push(row("boss_drive", suffix, i - 1.6, true));
+            vx = approach(vx, car.dir * 700.0, accel_() * dt);
+        } else {
+            requests.push(row("brake", suffix, i - 2.5, false));
+            vx = approach(vx, 0.0, brake_() * dt);
+        }
+        vy = if grounded { (ride - feet) / max(dt, 0.001) } else { min(vy + g_() * dt, 1200.0) };
+        car.vel = [vx, vy];
+        requests.push(request("boss_drive", #{ velocity: car.vel }));
+        requests.push(request("boss_guard", #{ guarded: true }));
+        car.mode = "park";
+        this.state.beat = beat;
+        this.state.drive = car;
+        this.requests = requests;
+        return;
+    }
+    if car.intro < 3.2 { car.intro = 3.2; }
+
+    // ---- The beats between phases: a fanfare; the springs come. ----
+    if boss.between_phases {
+        if !car.between {
+            requests.push(sound(if boss.enraged || boss.health < 0.32 * car.max { "boss.new_car.spring_coil" }
+                                else { "boss.new_car.horn_fanfare" }, boss.position));
+            requests.push(request("burst", #{ at: boss.position, count: 22, speed: 260.0,
+                                              color: [1.0, 0.85, 0.3, 1.0], kind: "spark" }));
+            car.portal = false;
+        }
+        car.between = true;
+        vx = approach(vx, 0.0, brake_() * dt);
+        vy = if grounded { (ride - feet) / max(dt, 0.001) } else { min(vy + g_() * dt, 1200.0) };
+        car.vel = [vx, vy];
+        requests.push(request("boss_drive", #{ velocity: car.vel }));
+        requests.push(row(if boss.health < 0.32 * car.max { "spring_coil" } else { "boss_idle" }, suffix, car.t, true));
+        requests.push(request("boss_guard", #{ guarded: true }));
+        car.mode = if grounded { "park" } else { "air" };
+        this.state.beat = beat;
+        this.state.drive = car;
+        this.requests = requests;
+        return;
+    }
+    car.between = false;
+
+    // ---- A new beat of the pattern. ----
+    let key = beat.key;
+    if frame.started {
+        car.key = key;
+        car.beat_t = 0.0;
+        car.sprung = false;
+        car.passed = false;
+        car.rebound = false;
+        car.struck = false;
+        let toward = charge_dir(x, half, hall, target_x, boss.facing);
+        car.dir = toward;
+        let parked = car.mode == "park" || car.mode == "dizzy";
+        if beat.stage == "warning" && parked {
+            car.mode = if toward != boss.facing { "turn" } else { "rev" };
+            car.t = 0.0;
+        }
+        if key == "car_portal_jump" && beat.stage == "warning" {
+            car.entry_x = if toward > 0.0 { hall.right - 2.0 } else { hall.left + 2.0 };
+            car.exit_x = if toward > 0.0 { hall.left + 4.0 } else { hall.right - 4.0 };
+            // The height of the exit is the dodge: high, stay low; low, jump.
+            car.high = beat.generation % 2 == 0;
+            car.exit_y = if car.high { floor - 270.0 } else { floor - 92.0 };
+            car.portal = true;
+            car.glow_t = 0.0;
+            car.pulse_t = 0.45;
+            requests.push(sound("boss.gnu_ton.portal_open", [car.exit_x, car.exit_y]));
+            // The exit opens with a ring, so the eye goes to its height.
+            requests.push(puff("shockwave", [car.exit_x, car.exit_y], 1.4));
+            requests.push(puff("shockwave", [car.entry_x, floor - half_end_()], 1.0));
+        }
+    }
+    // The strike of a charge, a donut or a jump starts the drive: on the
+    // first tick of the strike the car is ready, so a car still turning or
+    // spinning out when the strike comes goes as soon as it can.
+    if beat.stage == "strike" && !car.struck && (car.mode == "rev" || car.mode == "park") {
+        car.struck = true;
+        car.t = 0.0;
+        car.gen += 1;
+        if key == "car_donut" {
+            car.mode = "donut";
+            requests.push(sound("boss.new_car.screech", boss.position));
+        } else {
+            car.mode = "drive";
+            if car.dir != boss.facing { car.dir = boss.facing; }
+            requests.push(sound("boss.new_car.roar", boss.position));
+            requests.push(sound("boss.new_car.horn", boss.position));
+        }
+    }
+
+    // ---- The car's own motion, by mode. ----
+    let guarded = false;
+    let hurts = false;
+    let mode = car.mode;
+    if mode == "turn" {
+        vx = 0.0;
+        requests.push(row("boss_turnaround", suffix, car.t, false));
+        if car.t >= turn_s_() {
+            // Face the other way: a crawl that way turns its control.
+            vx = -boss.facing * 6.0;
+            car.mode = if beat.stage == "warning" { "rev" } else { "park" };
+            car.t = 0.0;
+        }
+    } else if mode == "rev" {
+        vx = 0.0;
+        guarded = true;
+        requests.push(row("windup", suffix, car.t, false));
+    } else if mode == "drive" {
+        let top = top_speed(boss);
+        vx = approach(vx, car.dir * top, accel_() * dt);
+        guarded = true;
+        hurts = abs(vx) > 200.0;
+        requests.push(row("boss_drive", suffix, car.t, true));
+        if car.puff_t <= 0.0 && car.t < 0.4 {
+            requests.push(puff("skid_puff", rear, 1.2));
+            car.puff_t = 0.08;
+        }
+        let front = x + car.dir * half;
+        let wall = if car.dir > 0.0 { hall.right } else { hall.left };
+        let stop = vx * vx / (2.0 * brake_());
+        let portal_drive = car.key == "car_portal_jump" && car.portal && !car.passed;
+        // The spring of the enrage: a tell, then a jump over where you are.
+        let ahead = (target_x - x) * car.dir;
+        if car.key == "car_spring_charge" && !car.sprung && ahead > 0.0 && ahead < 330.0 + coil_s_() * abs(vx) {
+            car.mode = "coil";
+            car.t = 0.0;
+            car.sprung = true;
+            requests.push(sound("boss.new_car.spring_coil", boss.position));
+        } else if !portal_drive && (front + car.dir * stop - wall) * car.dir >= -wall_gap_() {
+            car.mode = "brake";
+            car.t = 0.0;
+            requests.push(sound("boss.new_car.screech", boss.position));
+        }
+        // Through the portal: it comes out of the other end, in the air.
+        if portal_drive && (x - car.last_x) * car.dir < -200.0 {
+            car.passed = true;
+            car.mode = "air";
+            car.t = 0.0;
+            vy = if car.high { -220.0 } else { -90.0 };
+            requests.push(sound("boss.new_car.horn", boss.position));
+            requests.push(puff("starburst", [car.exit_x, car.exit_y], 1.3));
+            requests.push(request("burst", #{ at: [car.exit_x, car.exit_y], count: 26, speed: 380.0,
+                                              color: exit_color(), kind: "spark" }));
+            requests.push(request("camera_shake", #{ amplitude_px: 6.0 }));
+        }
+    } else if mode == "coil" {
+        // It keeps driving while its springs coil.
+        vx = approach(vx, car.dir * top_speed(boss), accel_() * dt);
+        hurts = true;
+        requests.push(row("spring_coil", suffix, car.t, false));
+        if car.t >= coil_s_() {
+            car.mode = "air";
+            car.t = 0.0;
+            vy = pop_vy_();
+            requests.push(sound("boss.new_car.spring_pop", boss.position));
+            requests.push(puff("landing_puff", [x, floor - 4.0], 1.8));
+        }
+    } else if mode == "air" {
+        hurts = true;
+        let r = if car.t < 0.32 && car.sprung { "spring_jump" } else { "airborne" };
+        requests.push(row(r, suffix, car.t, r == "airborne"));
+        if car.t > 0.05 && grounded && vy >= 0.0 {
+            car.mode = "spin";
+            car.t = 0.0;
+            requests += [
+                sound("boss.new_car.land", [x, floor]),
+                sound("boss.new_car.skid", boss.position),
+                puff("landing_puff", [x - half * 0.5, floor - 4.0], 2.0),
+                puff("landing_puff", [x + half * 0.5, floor - 4.0], 2.0),
+                request("camera_shake", #{ amplitude_px: 7.0 }),
+            ];
+            // In the enrage a portal jump springs again where it lands.
+            if boss.enraged && car.key == "car_portal_jump" && !car.rebound {
+                car.rebound = true;
+                car.sprung = true;
+                car.mode = "coil";
+                vx = car.dir * 520.0;
+                requests.push(sound("boss.new_car.spring_coil", boss.position));
+            }
+        }
+    } else if mode == "brake" {
+        vx = approach(vx, 0.0, brake_() * dt);
+        hurts = abs(vx) > 260.0;
+        requests.push(row("brake", suffix, car.t, false));
+        if car.puff_t <= 0.0 && abs(vx) > 60.0 {
+            requests.push(puff("skid_puff", rear, 1.4));
+            car.puff_t = 0.07;
+        }
+        if abs(vx) < 1.0 {
+            car.mode = "turn";
+            car.t = 0.0;
+            requests.push(sound("boss.new_car.skid", boss.position));
+        }
+    } else if mode == "spin" {
+        vx = approach(vx, 0.0, spin_decel_() * dt);
+        requests.push(row("donut", suffix, car.t, true));
+        if car.puff_t <= 0.0 {
+            requests.push(puff("skid_puff", rear, 1.5));
+            car.puff_t = 0.09;
+        }
+        if car.t >= spin_s_() && abs(vx) < 1.0 {
+            car.mode = if charge_dir(x, half, hall, target_x, boss.facing) != boss.facing { "turn" } else { "park" };
+            car.t = 0.0;
+        }
+    } else if mode == "donut" {
+        // Donuts on the spot, drifting at you: a ring of smoke that hurts.
+        vx = approach(vx, sgn(target_x - x) * 110.0, 400.0 * dt);
+        guarded = true;
+        requests.push(row("donut", suffix, car.t, true));
+        let ring = beats::box_between(x - half - 40.0, y - h * 0.5 - 20.0, x + half + 40.0, floor);
+        requests.push(request("held_damage_box", #{
+            slot: 1, generation: car.gen, center: ring.center, half_extent: ring.half,
+            damage: damage_(), knockback: 1.3, lifetime_s: 0.08 }));
+        requests.push(request("attack_mark", #{ slot: 1, center: ring.center, half_extent: ring.half,
+                                                progress: min(1.0, car.t / 1.7), active: true }));
+        if car.puff_t <= 0.0 {
+            let side = if (car.t * 7.0).floor() % 2.0 == 0.0 { 1.0 } else { -1.0 };
+            requests.push(puff("smoke_burst", [x + side * half * 0.7, floor - 18.0], 1.1));
+            car.puff_t = 0.14;
+        }
+        if beat.stage != "strike" {
+            car.mode = "dizzy";
+            car.t = 0.0;
+            requests.push(sound("boss.new_car.skid", boss.position));
+        }
+    } else if mode == "dizzy" {
+        vx = approach(vx, 0.0, brake_() * dt);
+        requests.push(row("recover", suffix, car.t, false));
+        if car.puff_t <= 0.0 {
+            requests.push(puff("dizzy_stars", [x, y - h * 0.7], 1.4));
+            car.puff_t = 0.8;
+        }
+    } else {
+        // Parked.
+        vx = approach(vx, 0.0, brake_() * dt);
+        if beat.stage == "warning" && car.mode == "park" {
+            car.mode = "rev";
+            car.t = 0.0;
+        }
+        requests.push(row("boss_idle", suffix, car.t, true));
+    }
+    if car.hit_t > 0.0 && (car.mode == "park" || car.mode == "dizzy" || car.mode == "turn") {
+        requests.push(row("hit", suffix, 0.27 - car.hit_t, false));
+    }
+
+    // ---- Vertical motion: its own gravity, or the ride over the floor. ----
+    if car.mode == "air" || car.mode == "coil" && vy < 0.0 {
+        vy = min(vy + g_() * dt, 1200.0);
+    } else if grounded {
+        vy = (ride - feet) / max(dt, 0.001);
+        vy = max(-300.0, min(600.0, vy));
+    } else {
+        // Off a ledge or a portal's low end: it falls.
+        vy = min(vy + g_() * dt, 1200.0);
+        if car.mode == "drive" && car.t > 0.05 && car.passed { car.mode = "air"; }
+    }
+
+    // ---- The portals: open from the tell until it is wholly out. ----
+    if car.portal {
+        let out = car.passed && (x - car.exit_x) * car.dir > half + 24.0;
+        let late = beat.key != "car_portal_jump" && !car.passed;
+        if out || late {
+            car.portal = false;
+        } else {
+            requests.push(portal_pair(car, floor));
+            car.glow_t -= dt;
+            car.pulse_t -= dt;
+            if car.pulse_t <= 0.0 {
+                // A ring that beats at each end while the pair is open.
+                car.pulse_t = 0.45;
+                requests.push(puff("shockwave", [car.entry_x, floor - half_end_() - 2.0], 0.8));
+                requests.push(puff("shockwave", [car.exit_x, car.exit_y], 0.8));
+            }
+            if car.glow_t <= 0.0 {
+                car.glow_t = 0.05;
+                requests.push(end_glow([car.entry_x, floor - half_end_() - 2.0], -car.dir, entry_color()));
+                requests.push(end_glow([car.exit_x, car.exit_y], car.dir, exit_color()));
+            }
+            if beat.stage == "warning" {
+                // Where it comes out: the band it flies through.
+                let band = if car.high {
+                    let reach = car.exit_x + car.dir * 520.0;
+                    beats::box_between(min(car.exit_x, reach), floor - 300.0, max(car.exit_x, reach), floor - 120.0)
+                } else {
+                    let reach = car.exit_x + car.dir * 640.0;
+                    beats::box_between(min(car.exit_x, reach), floor - 90.0, max(car.exit_x, reach), floor)
+                };
+                requests.push(request("attack_mark", #{ slot: 2, center: band.center, half_extent: band.half,
+                                                        progress: frame.progress, active: false }));
+            }
+        }
+    }
+
+    if hurts { requests.push(body_box(car, x, y, w, h, car.gen)); }
+    car.vel = [vx, vy];
+    car.last_x = x;
+    requests.push(request("boss_drive", #{ velocity: car.vel }));
+    requests.push(request("boss_guard", #{ guarded: guarded }));
+    this.state.beat = beat;
+    this.state.drive = car;
+    this.requests = requests;
+}

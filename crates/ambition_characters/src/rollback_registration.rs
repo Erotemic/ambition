@@ -78,6 +78,13 @@ where
                 ^ (cmd.speed.to_bits() as u64)
         },
     );
+    // A script's drive writes the body's control every tick it is present,
+    // for the same reason as the walk.
+    registrar.rollback_component_clone_probed::<crate::control::CommandedVelocity>(
+        OWNER,
+        "body.commanded_velocity",
+        |cmd| (cmd.velocity.x.to_bits() as u64) << 32 ^ (cmd.velocity.y.to_bits() as u64),
+    );
     registrar.rollback_component_clone_entity_map::<crate::actor::limb::LimbRig>(
         OWNER,
         "limb.rig",

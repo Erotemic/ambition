@@ -46,6 +46,13 @@ pub struct RoomSpec {
     /// sleeps (`Dormant`) until the save records its predecessor `Cleared`
     /// (Wolfenstein's head rises as the Inugami when he falls).
     pub boss_successions: Vec<(String, String)>,
+    /// Authored boss presence: `(boss_id, condition)`. A `BossSpawn` with a
+    /// `present_when` emits one. The boss is in its room only while the
+    /// condition holds, answered when the room's plan is prepared, as an
+    /// `NpcSpawn`'s is ([`crate::placements::PlacementRecord::present_when`]):
+    /// the car of a game show is in the closet only when it was won.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub boss_presence: Vec<(String, crate::placements::PresenceCondition)>,
     /// Authored placement records consumed by the lowering registry.
     pub placements: Vec<crate::placements::PlacementRecord>,
     /// Authored encounter trigger volumes in this room (at most one today).
@@ -84,6 +91,7 @@ impl RoomSpec {
             lights: Vec::new(),
             mount_links: Vec::new(),
             boss_successions: Vec::new(),
+            boss_presence: Vec::new(),
             placements: Vec::new(),
             encounter_triggers: Vec::new(),
             lock_walls: Vec::new(),

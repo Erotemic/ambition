@@ -86,7 +86,7 @@ fn watch_project_sources(world: &mut World, mut frames_until_poll: Local<u32>, m
         (None, None) => {}
         // Modules held for a content generation in flight join it: proposing
         // them now would publish the pair's code ahead of its content.
-        (Some(changes), None) if held => match ext::stage_module_file_changes(world, changes) {
+        (Some(changes), None) if held => match stage_with_content(world, changes) {
             Ok(names) => info!("{names:?} changed; staged with the content reload in flight"),
             Err(reason) => error!("changed modules are NOT loaded; the staged pair stays: {reason}"),
         },
@@ -94,7 +94,7 @@ fn watch_project_sources(world: &mut World, mut frames_until_poll: Local<u32>, m
         (None, Some(root)) => {
             content_watch::request_from_sources(world, &root);
         }
-        (Some(changes), Some(root)) => match ext::stage_module_file_changes(world, changes) {
+        (Some(changes), Some(root)) => match stage_with_content(world, changes) {
             Err(reason) => {
                 error!("a script and its content changed together and the script is refused; the running pair stays: {reason}");
                 content_watch::forget_source_change(world);
@@ -128,6 +128,17 @@ fn watch_project_sources(world: &mut World, mut frames_until_poll: Local<u32>, m
             }
         },
     }
+}
+
+/// Stage module changes that publish with a content candidate: their
+/// technique link is checked against that candidate when it is admitted, not
+/// against the content that runs now (a matching rename changes both).
+fn stage_with_content(world: &mut World, changes: ext::ModuleFileChanges) -> Result<Vec<String>, String> {
+    use ambition_platformer2d::runtime::technique_link::ModulesStagedWithContent;
+    world.insert_resource(ModulesStagedWithContent);
+    let staged = ext::stage_module_file_changes(world, changes);
+    world.remove_resource::<ModulesStagedWithContent>();
+    staged
 }
 
 /// A module change on its own: its own road, the mechanical-edit protocol.

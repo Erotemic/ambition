@@ -616,6 +616,11 @@ impl Plugin for SanicRulesPlugin {
                     transform_technique(),
                 ]),
             );
+            // Native systems execute both: no module selects them.
+            ambition_platformer2d::characters::action_scheme::declare_native_technique_route(app, "spin_dash",
+                "ambition_demo_sanic", "ball_dash reads the Attack edge (hold to rev, release to launch)");
+            ambition_platformer2d::characters::action_scheme::declare_native_technique_route(app, TRANSFORM_TECHNIQUE_ID,
+                "ambition_demo_sanic", "toggle_sanic_form reads the Utility press");
             // A body whose character states `wallet_shield` spends its rings to
             // absorb a hit here, and the rings scatter.
             app.declare_rules(

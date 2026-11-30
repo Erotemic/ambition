@@ -64,6 +64,21 @@ pub fn adopt_arriving_schemas_with(app: &mut App, adopter: SchemaArrivalAdopter)
     app.world_mut().get_resource_or_init::<SchemaArrivalAdopters>().0.push(adopter);
 }
 
+/// A composition's check that a module candidate still serves what the
+/// running content requires of it (a body's technique binding needs a
+/// selected execution route). `Err` refuses the candidate before it is
+/// staged; the running code stays. Given the running generation and the
+/// candidate.
+pub type CandidateLink = fn(&World, &Admitted, &Admitted) -> Result<(), String>;
+
+#[derive(Resource, Default)]
+struct CandidateLinks(Vec<CandidateLink>);
+
+/// Install `link`, run on every module candidate before it is staged.
+pub fn link_candidates_with(app: &mut App, link: CandidateLink) {
+    app.world_mut().get_resource_or_init::<CandidateLinks>().0.push(link);
+}
+
 /// One rebuilt file: where it came from, and what it now exports.
 pub struct LoadedArtifact {
     pub artifact: Arc<str>,
@@ -198,6 +213,11 @@ pub fn stage_module_changes(
         }
     }
     crate::save::validate_saved_rows(&candidate, saved)?;
+    if let Some(links) = world.get_resource::<CandidateLinks>() {
+        for link in &links.0 {
+            link(world, &current, &candidate)?;
+        }
+    }
     let presentation_only = changed_views_only && candidate.digest == current.digest;
     world.resource_mut::<StagedModuleReplacement>().candidate = Some((Arc::new(candidate), declared));
     if presentation_only { publish_staged_replacement(world); }

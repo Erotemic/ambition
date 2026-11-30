@@ -194,12 +194,26 @@ impl ScratchProject {
         std::fs::create_dir_all(dir.join("worlds")).unwrap();
         std::fs::copy(example().join("worlds/drill.ldtk"), dir.join("worlds/drill.ldtk")).unwrap();
         std::fs::write(dir.join("modules/pulse_forge.rhai"), script).unwrap();
-        let content = example().join("content").canonicalize().unwrap();
+        // The project's own copy of the content: a test that unbinds the
+        // technique edits it, never the example. It sits as deep under the
+        // repository as the example's, so its relative library paths resolve.
+        let copy = Self::content_of(&dir);
+        std::fs::create_dir_all(&copy).unwrap();
+        for entry in std::fs::read_dir(example().join("content")).unwrap() {
+            let entry = entry.unwrap();
+            std::fs::copy(entry.path(), copy.join(entry.file_name())).unwrap();
+        }
+        let content = copy.canonicalize().unwrap();
         std::fs::write(dir.join("project.ron"), format!(
             "(schema: \"ambition.project.v1\", name: \"pulse test\", content: Some({:?}), worlds: Some(\"worlds\"), modules: [\"modules\"], starting_items: Some([]))",
             content.to_str().unwrap(),
         )).unwrap();
         Self(dir)
+    }
+
+    fn content_of(dir: &std::path::Path) -> PathBuf {
+        example().join("../../../target/project-technique-content")
+            .join(dir.file_name().unwrap()).join("content")
     }
 
     fn sim(&self, rollback: bool) -> Platformer2dSimHarness {
@@ -218,6 +232,7 @@ impl ScratchProject {
 impl Drop for ScratchProject {
     fn drop(&mut self) {
         let _ = std::fs::remove_dir_all(&self.0);
+        let _ = std::fs::remove_dir_all(Self::content_of(&self.0).parent().unwrap());
     }
 }
 
@@ -380,6 +395,17 @@ fn a_project_technique_keeps_last_good_code_then_reloads_and_leaves() {
         "the new speed reaches the projectile domain"
     );
 
+    // The script leaves with the character's binding to it, in one save: a
+    // technique a character still binds keeps its execution route.
+    let characters = ScratchProject::content_of(&project.0).join("characters.ron");
+    let bound = std::fs::read_to_string(&characters).unwrap();
+    let unbound = bound.replace(r#"            techniques: [(
+                id: ("pulse_forge"), slot: Projectile,
+                display_name: Some("Pulse Forge"), gate: Technique("pulse_forge"),
+            )],
+"#, "");
+    assert_ne!(bound, unbound, "the premise: the keeper binds the technique");
+    std::fs::write(&characters, unbound).unwrap();
     std::fs::remove_file(project.0.join("modules/pulse_forge.rhai")).unwrap();
     for _ in 0..50 {
         sim.step(AgentAction::default());

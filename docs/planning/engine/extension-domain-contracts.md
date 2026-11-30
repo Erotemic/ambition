@@ -134,6 +134,60 @@ check and uses one linked offer for both the prompt and dispatch decision.
 The [current review](implementation-review.md#link-authored-actions-to-their-executors)
 sets this work beside the other implementation priorities.
 
+**Slicing (2026-11-30).** The authored technique bindings as found:
+- **Module routes:** `eye_laser`, `contextual_blink`, `contextual_blink_2`
+  and `contextual_blink_3` are linked Rust module entries; `lightning` is a
+  shipped Rhai script; `pulse_forge` belongs to the example project.
+- **Native routes:** Sanic's `spin_dash` (the rules' `DrivenTechniques`,
+  `ball_dash.rs`); MaryO's `run` (`mary_o_forms.ron`, `movement.rs`) and its
+  cosmic transform (`cosmic.rs`).
+- **Boss possession:** it builds its gates from move ids at runtime. It is a
+  native route with no authored binding.
+
+The slices:
+1. A native route registry beside the action scheme, and the census of
+   required bindings over characters, equipment grants and rules techniques.
+2. The link on module staging (code-only and paired), so a selector-only
+   rename is refused while the old action keeps working.
+3. The same link at content admission (content-only and paired) and at
+   startup.
+4. `queue_technique_uses` and the prompt read the linked offer, and the
+   per-tick scan of admitted entries is deleted.
+
+**Slices 1–2 landed 2026-11-30.**
+- **Native routes.** `NativeTechniqueRoutes` in
+  `ambition_characters::action_scheme` is filled by
+  `declare_native_technique_route`, called by the plugin whose systems read
+  the edge. Sanic declares `spin_dash` and `transform`; MaryO declares `run`
+  and `transform`.
+- **Census.** `technique_link::required_technique_bindings` in the runtime
+  collects the running content's bindings: catalog characters' techniques,
+  every equipment row's technique grants (including levels), and every rules
+  scope's `DrivenTechniques` (`DeclaredRules::declared`).
+- **Host hook.** The host gained `reload::link_candidates_with`, run on every
+  module candidate before it is staged.
+- **The link.** `link_module_candidate` refuses a candidate that takes away
+  the route of a binding the running generation serves. The diagnostic names
+  the source, slot and technique. A binding no route served before does not
+  refuse an unrelated code edit; the startup link (slice 3) owns that case.
+- **Paired edits.** `source_pairing` stages modules that publish with a
+  content candidate under `ModulesStagedWithContent`, so their link belongs
+  to that candidate's admission (slice 3). A matching rename is accepted
+  today.
+
+A temporary probe (not kept) ran the Pulse Forge project. A selector-only
+rename to `pulse_forge_typo` was refused, with the message `character
+forge_keeper / Projectile / technique "pulse_forge": no selected module entry
+executes it any more`. Nothing was published, and the old route stayed
+admitted. A matching selector and binding rename (`pulse_forge_two`) in one
+save published.
+
+Still open:
+- the link for content-only and paired candidates at content admission, and
+  at startup;
+- the prompt and dispatch reading the linked offer;
+- deleting the per-tick selector scan in `queue_technique_uses`.
+
 ## Installed ports
 
 Each port's contract card is in the doc comment of its value type. The full

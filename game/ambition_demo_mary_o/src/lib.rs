@@ -1701,6 +1701,10 @@ impl Plugin for MaryORulesPlugin {
         // before the shared movement phase consumes the frame — the throttle
         // they set then flows through the ordinary body path, replay and
         // rollback included.
+        ambition_platformer2d::characters::action_scheme::declare_native_technique_route(app, movement::RUN,
+            "ambition_demo_mary_o", "walk_by_default_run_while_held and fire_spark_on_run_press read the held edge");
+        ambition_platformer2d::characters::action_scheme::declare_native_technique_route(app, cosmic::TRANSFORM_TECHNIQUE_ID,
+            "ambition_demo_mary_o", "toggle_cosmic_form reads the press");
         let gait = (
             movement::walk_by_default_run_while_held(self.scope),
             movement::fire_spark_on_run_press,

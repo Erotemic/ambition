@@ -104,6 +104,12 @@ impl<T: std::fmt::Debug> DeclaredRules<T> {
     /// Panics on a second declaration of the same scope. Two games that claim
     /// one set of rooms is not a precedence question with a correct answer; it
     /// is a composition mistake.
+    /// Every declaration, for a check over all of them (which techniques
+    /// any rules scope binds); a room's rules are [`Self::governing`].
+    pub fn declared(&self) -> impl Iterator<Item = &T> {
+        self.declarations.iter().map(|(_, rules)| rules)
+    }
+
     pub fn declare(&mut self, scope: RulesScope, rules: T) {
         if let Some((_, existing)) = self
             .declarations

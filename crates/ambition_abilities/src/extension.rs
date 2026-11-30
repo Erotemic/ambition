@@ -431,6 +431,17 @@ fn wielder_of(
 /// held or released. Bodies in the order of their `SimId`, as for wielded
 /// uses, so two bodies' costs settle in one order on every peer.
 #[allow(clippy::type_complexity)]
+/// The technique ids a module entry of `admitted` executes: the selectors of
+/// its `technique_use` triggers.
+pub fn technique_module_routes(admitted: &ambition_extension_host::Admitted) -> std::collections::BTreeSet<&str> {
+    admitted
+        .entries
+        .iter()
+        .filter(|e| e.descriptor.trigger.port == TechniqueUsePort::KEY)
+        .map(|e| e.descriptor.trigger.selector.as_ref())
+        .collect()
+}
+
 pub fn queue_technique_uses(
     admitted: Res<AdmittedExtensions>,
     mut invocations: ResMut<ExtensionInvocations>,

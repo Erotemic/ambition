@@ -182,12 +182,11 @@ World-value writes now retain their reply while held, report nonterminal
 Admitted, and return the actual apply/refusal at confirmation. Their replay
 path repeats the recorded decision. Keep this completed CW1 cut.
 
-World posts still do the earlier thing: `post_world_signals` reports
-terminal Applied for `world_signal_held`. The held row carries no reply.
-Later `deliver` can find a full destination mailbox, warn, and drop that
-delivery. A sender that branches on terminal Applied cannot learn the actual
-result. The immediate, single-authority route likewise reports success
-without an aggregate delivery result.
+World posts now match (2026-11-30). A held post keeps its reply and reports
+nonterminal Admitted. At confirmation, the whole fanout is admitted or
+refused under the same ticket, using an aggregate per-mailbox check shared
+with local signals. The single-authority route takes the same admission.
+See the [world-post follow-up](addressed-behavior-inbox.md#finish-the-world-post-admission-result).
 
 Source: [world values](../../../crates/ambition_platformer2d_runtime/src/world_values.rs),
 [world posts](../../../crates/ambition_platformer2d_runtime/src/world_posts.rs).

@@ -11,24 +11,103 @@ pub enum ActionCancellationPolicy {
     Handler(fn(&mut World, &ActionReply) -> bool),
 }
 
+/// One result a domain's operation can publish, declared by its native
+/// owner: the code, its stage, whether it ends the action, the roles of the
+/// subjects it names, and what it means. The owner publishes the case
+/// itself ([`publish_outcome`]), so what the registry describes is what the
+/// operation sends.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct ActionOutcome {
+    pub code: &'static str,
+    pub stage: ActionStage,
+    pub terminal: bool,
+    /// The `key` of each subject the result names (`recipient`).
+    pub subjects: &'static [&'static str],
+    pub meaning: &'static str,
+}
+
+impl ActionOutcome {
+    /// A terminal refusal, naming nothing.
+    pub const fn refusal(code: &'static str, meaning: &'static str) -> Self {
+        Self { code, stage: ActionStage::Rejected, terminal: true, subjects: &[], meaning }
+    }
+}
+
+/// What an action domain declares: its cancellation policy and, where its
+/// owner declares them, the outcomes it publishes.
+#[derive(Clone, Copy)]
+pub struct ActionDomain {
+    pub cancellation: ActionCancellationPolicy,
+    pub outcomes: &'static [ActionOutcome],
+}
+
 /// Immutable installation data. Domain queues and mailboxes own rollback state.
 #[derive(Resource, Default)]
-pub struct ActionCancellationPolicies(
-    std::collections::BTreeMap<String, ActionCancellationPolicy>,
+pub struct ActionDomains(
+    std::collections::BTreeMap<String, ActionDomain>,
 );
 
+impl ActionDomains {
+    /// The outcomes `domain` declares; empty for a domain that declares none.
+    pub fn outcomes(&self, domain: &str) -> &'static [ActionOutcome] {
+        self.0.get(domain).map_or(&[], |domain| domain.outcomes)
+    }
+}
+
 pub fn register_action_domain(app: &mut App, domain: &str, policy: ActionCancellationPolicy) {
-    app.init_resource::<ActionCancellationPolicies>();
-    let mut policies = app.world_mut().resource_mut::<ActionCancellationPolicies>();
-    if let Some(old) = policies.0.insert(domain.into(), policy) {
-        let same = match (old, policy) {
+    declare_action_domain(app, domain, policy, &[]);
+}
+
+/// Register `domain` with its cancellation policy and the outcomes its owner
+/// publishes.
+pub fn declare_action_domain(app: &mut App, domain: &str, policy: ActionCancellationPolicy,
+    outcomes: &'static [ActionOutcome]) {
+    app.init_resource::<ActionDomains>();
+    let mut domains = app.world_mut().resource_mut::<ActionDomains>();
+    let declared = ActionDomain { cancellation: policy, outcomes };
+    if let Some(old) = domains.0.insert(domain.into(), declared) {
+        let same = match (old.cancellation, policy) {
             (ActionCancellationPolicy::Unsupported, ActionCancellationPolicy::Unsupported)
             | (ActionCancellationPolicy::PendingTicket, ActionCancellationPolicy::PendingTicket) => true,
             (ActionCancellationPolicy::Handler(a), ActionCancellationPolicy::Handler(b)) => std::ptr::fn_addr_eq(a, b),
             _ => false,
         };
         assert!(same, "an action domain has two cancellation policies: {domain}");
+        assert!(old.outcomes == outcomes, "an action domain declares two outcome sets: {domain}");
     }
+}
+
+/// Publish a declared outcome to `reply`: the stage, terminal flag and code
+/// come from the case, and `subjects` must carry its roles.
+pub fn publish_outcome(world: &mut World, reply: Option<&ActionReply>, outcome: &ActionOutcome,
+    subjects: Vec<ActionSubject>) -> bool {
+    debug_assert!(subjects.iter().all(|subject| outcome.subjects.contains(&subject.key.as_str())),
+        "{} names a subject its declaration does not", outcome.code);
+    publish_action_result(world, reply, outcome.stage, outcome.terminal, outcome.code, "", subjects)
+}
+
+/// Every registered action domain, its cancellation policy and its declared
+/// outcomes, as text.
+pub fn describe_action_domains(world: &World) -> String {
+    use std::fmt::Write;
+    let mut out = String::new();
+    let Some(domains) = world.get_resource::<ActionDomains>() else { return out; };
+    for (name, domain) in &domains.0 {
+        let cancellation = match domain.cancellation {
+            ActionCancellationPolicy::Unsupported => "cannot be cancelled",
+            ActionCancellationPolicy::PendingTicket => "cancellable while pending",
+            ActionCancellationPolicy::Handler(_) => "cancelled by its owner",
+        };
+        let _ = writeln!(out, "{name} ({cancellation})");
+        for outcome in domain.outcomes {
+            let end = if outcome.terminal { "terminal" } else { "not terminal" };
+            let names = if outcome.subjects.is_empty() { String::new() } else {
+                format!(", names {}", outcome.subjects.join(", "))
+            };
+            let _ = writeln!(out, "  {} — {:?}, {end}{names}: {}", outcome.code, outcome.stage, outcome.meaning);
+        }
+    }
+    out
 }
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -67,8 +146,8 @@ pub fn cancel_action(world: &mut World, scope: Entity, ticket: &ActionTicket)
         } else { Refusal::UnknownTicket });
     };
     let stage = pending.stage;
-    let policy = world.get_resource::<ActionCancellationPolicies>()
-        .and_then(|policies| policies.0.get(&ticket.domain)).copied().ok_or(Refusal::UnknownDomain)?;
+    let policy = world.get_resource::<ActionDomains>()
+        .and_then(|domains| domains.0.get(&ticket.domain)).map(|domain| domain.cancellation).ok_or(Refusal::UnknownDomain)?;
     let recipient = ActionRecipient::of(world, scope).ok_or(Refusal::UnknownTicket)?;
     let reply = ActionReply { recipient, ticket: ticket.clone() };
     match policy {

@@ -536,8 +536,11 @@ to an image that holds the guest's built module table (28 µs). wasmi and Rhai s
 **Open:** the rest of the per-call image restore and the guest's own work; a
 refused call's guest side is 2.0 µs. The restore copies back only the 4 KiB
 chunks a call changed (2026-11-29, about 1.5 µs of its 6.4 µs; a call was
-28.6–29.3 µs and is 27.4–27.7 µs in the bake-off), but it still reads every
-page to find them.
+28.6–29.3 µs and is 27.4–27.7 µs in the bake-off). It still reads every
+page to find them, but that read is the floor: a bare 256 KiB `memcmp` costs
+5.2 µs and a blind full copy 4.7–5.1 µs (2026-11-30,
+[evidence](extension-iteration-evidence.md#m1-results-wasmi-release-agent-machine)).
+What remains is the guest's ABI glue.
 
 **Acceptance:** raw observations and a justified deployment choice. An
 unsupported platform is reported, not simulated. **Poison:** mutate a guest

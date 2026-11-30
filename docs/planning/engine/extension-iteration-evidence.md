@@ -124,8 +124,21 @@ customer exists, with the same contract and hidden-state tests.
   in 4 KiB chunks and copies back only the chunks a call changed (2026-11-29):
   the bake-off's reused-instance call fell from 28.6–29.3 µs to 27.4–27.7 µs
   (three runs each). The compare still reads every page.
-- Open: the rest of the restore (a call's dirty chunks are not known without
-  reading) and the sentry's own guest work.
+- The restore is at the cost of reading the memory (measured 2026-11-30 on
+  the agent machine, with a standalone `rustc -O` loop over a 4-page,
+  256 KiB memory with 3 dirty chunks, 20 000 iterations, two runs). The
+  chunked compare-and-copy took 6.2–6.3 µs, matching the 6.4 µs above. One
+  whole-memory `memcmp` alone took 5.2 µs, and a blind full copy with no
+  compare took 4.7–5.1 µs. No cheaper compare or copy remains.
+  - Saving more needs the dirty chunks without reading, which wasmi does not
+    expose.
+  - Instrumenting every guest store to record them would add interpreted
+    work to each store, likely more than the ≈5 µs it could save. It is not
+    selected.
+  - Restoring only the stack and heap would let a guest static carry state
+    across calls, which is exactly what the restore exists to prevent.
+- Open: the sentry's own guest work, of which the ABI glue is the measured
+  part (about 86k fuel for a call that does nothing, above).
 
 ### M1 results: the native shared-library arm (2026-11-28, release, agent machine)
 

@@ -426,10 +426,21 @@ fn wielder_of(
     }
 }
 
-/// One invocation for each body whose action scheme carries a bound
-/// technique, for each such technique: IDLE when its slot is not pressed,
-/// held or released. Bodies in the order of their `SimId`, as for wielded
-/// uses, so two bodies' costs settle in one order on every peer.
+/// The technique ids a module entry of `admitted` executes: the selectors of
+/// its `technique_use` triggers in the technique execution phase, read from
+/// the admission's prepared dispatch. The technique link and
+/// [`queue_technique_uses`] read this one relation.
+pub fn technique_module_routes(admitted: &ambition_extension_host::Admitted) -> std::collections::BTreeSet<&str> {
+    admitted.dispatch().selectors_of(&TECHNIQUE_EXECUTION, &TechniqueUsePort::KEY).collect()
+}
+
+/// One invocation for each body whose action scheme carries a technique a
+/// module entry executes, for each such technique: IDLE when its slot is not
+/// pressed, held or released. Bodies in the order of their `SimId`, as for
+/// wielded uses, so two bodies' costs settle in one order on every peer.
+///
+/// Whether a technique has a module route is the admission's prepared
+/// dispatch, the relation the technique link checked every binding against.
 #[allow(clippy::type_complexity)]
 pub fn queue_technique_uses(
     admitted: Res<AdmittedExtensions>,
@@ -448,26 +459,21 @@ pub fn queue_technique_uses(
         Option<&ambition_platformer2d_core::movement::MotionModel>,
     )>,
 ) {
-    let bound: Vec<&str> = admitted
-        .0
-        .entries
-        .iter()
-        .filter(|e| e.descriptor.trigger.port == TechniqueUsePort::KEY)
-        .map(|e| e.descriptor.trigger.selector.as_ref())
-        .collect();
-    if bound.is_empty() {
+    let dispatch = admitted.0.dispatch();
+    if dispatch.selectors_of(&TECHNIQUE_EXECUTION, &TechniqueUsePort::KEY).next().is_none() {
         return;
     }
+    let routed = |id: &str| !dispatch.bound_to(&TECHNIQUE_EXECUTION, &TechniqueUsePort::KEY, id).is_empty();
     let driven = driven.entities();
     let mut using: Vec<_> = users
         .iter()
-        .filter(|(_, _, edges, ..)| edges.0.iter().any(|(id, _)| bound.contains(&id.as_str())))
+        .filter(|(_, _, edges, ..)| edges.0.iter().any(|(id, _)| routed(id)))
         .collect();
     using.sort_by(|a, b| {
         (a.6.map(SimId::as_str), a.0.to_bits()).cmp(&(b.6.map(SimId::as_str), b.0.to_bits()))
     });
     for (entity, control, edges, kin, frame, bank, id, counts, cooldown, model) in using {
-        for (technique, edge) in edges.0.iter().filter(|(id, _)| bound.contains(&id.as_str())) {
+        for (technique, edge) in edges.0.iter().filter(|(id, _)| routed(id)) {
             let used = TechniqueUse {
                 held: edge.held,
                 released: edge.released,

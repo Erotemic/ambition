@@ -293,8 +293,8 @@ object reference or creator relation alone is not operation authority.
 
 #### Admit behavior population under a replay-stable authority
 
-`prepare_creation` and `attach` in the same behavior owner count all
-query-visible bindings in a session, then compare the requested total with
+Before 2026-11-30, `prepare_creation` and `attach` in the same behavior
+owner counted all query-visible bindings in a session, then compare the requested total with
 `max_bindings_per_session`. The limit is explicitly named for the session;
 its value comes from the subject's room through `RulesOf<ObjectBehaviorLimits>`.
 During [room replay](../../../crates/ambition_hosted_world/src/room_rollback.rs),
@@ -330,6 +330,23 @@ over-capacity batch still refuses whole. Include room travel, privately owned
 bindings and whole-app authority. A retained global policy instead proves
 the recorded allocation and its replay. Use the real construction cut, not
 only a count helper with a hand-selected population.
+
+**Landed 2026-11-30 (allowance owned by the simulation island).**
+`prepare_creation` and `attach` both count `island_population`: the behavior
+instances whose `simulation_island` is the caller's (for attach, the
+target's, which `target` requires to be the caller's). Under whole-app
+authority the island is the session, so every shipped game counts exactly
+what it counted before. Where rooms are independent authorities (hosted
+guest-room rewind), the allowance is per room. A replay of the room then
+counts what its live tick counted. The field is renamed
+`max_bindings_per_island`, so the change in meaning is explicit, and a serde
+alias still reads `max_bindings_per_session`. No shipped data sets it. The
+count is computed on demand at the construction cut; there is no new index.
+A temporary probe (not kept) placed one local and one foreign binding under
+room islands. The local count was 1 live and 1 with the foreign room
+disabled as in a replay; the old session count was 2 then 1. With islands
+off, it was 2. A configured-bound create/attach through room travel and a
+real replay was not run.
 
 #### Creator provenance does not grant foreign mutation authority
 

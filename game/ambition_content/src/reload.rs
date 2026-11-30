@@ -1859,6 +1859,17 @@ pub fn request_reload(
             return ReloadRequest::Refused(MoveReload::CharacterCatalogRefused(reason));
         }
     };
+    // Each technique the candidate's characters and items bind needs a selected
+    // execution route: a native one, or a module entry (the staged one when
+    // code publishes with this content).
+    if let Err(refusals) = ambition_platformer2d::runtime::technique_link::link_content_candidate(
+        world,
+        character_catalog.as_ref().map(|candidate| &candidate.assembled.catalog),
+        ambition_items::content_schema::lowered_item_catalog(&pack),
+    ) {
+        discard_staged_reload(world);
+        return ReloadRequest::Refused(MoveReload::Refused(refusals));
+    }
     if character_catalog.is_some() {
         if let Err(reason) = stage_cast_from_pack(world, &pack) {
             discard_staged_reload(world);

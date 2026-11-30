@@ -411,7 +411,43 @@ authorize a speculative write into another island.
 
 ### Finish the world-post admission result
 
-**Open, source review 2026-11-29 at `c903d99e8c2e`.** The successful crossing
+**Admission landed 2026-11-30.** What changed:
+- A held post keeps its reply and reports nonterminal `Admitted`
+  (`world_signal_held`).
+- At confirmation, `world_posts::admit` decides the whole fanout through
+  `behavior_events::fanout_fits`. That check counts each mailbox's combined
+  demand (free slots plus distinct settled rows, the byte bound and the
+  sequence) before any row is queued. The post then reports `Applied`
+  (`world_signal_delivered`, with a `recipient` subject per object) or the
+  refusal, under the same ticket.
+- The single-history path takes the same admission. Local `admit_signal`
+  uses the same aggregate check, keeping its own island rule.
+- No subscribers means `Applied` with no recipients.
+- The decision is recorded by tick (`Decided`). A replay of the sender's
+  room retells it, and does not admit again; recipient replay re-queues the
+  recorded rows as before.
+- The global held cap is replaced by source-owned credits
+  (`WORLD_POST_CREDITS_PER_ROOM`). A room's own held and still-deciding
+  posts are counted, as the committed bag does, so another room's posts
+  cannot change a replay's admission.
+- A sender gone at the decision is not revived, and the post is still
+  delivered.
+
+Temporary probes (not kept):
+- In the hosted witness with the sender kept alive, the sender's code was
+  empty while held and `world_signal_delivered` after the decision. One
+  decision was recorded, and the post was heard once across the recipient
+  rewind.
+- A unit probe gave one mailbox two subscriptions to the same source and
+  topic, under distinct keys, with one free slot. The old per-route check
+  passed, while `admit_signal` refused with `signal_queue_full` and queued
+  nothing. The control, with two free slots, admitted both rows.
+
+The witness now asserts that a held post gives its sender no terminal code.
+The owner-declared outcome pilot below remains.
+
+**Source review 2026-11-29 at `c903d99e8c2e` (the defect, kept for the
+record).** The successful crossing
 receipt above does not cover completion under mailbox pressure.
 `world_posts::post_world_signals` reports terminal Applied with code
 `world_signal_held` before confirmation. `Held` retains the signal source

@@ -134,6 +134,109 @@ check and uses one linked offer for both the prompt and dispatch decision.
 The [current review](implementation-review.md#link-authored-actions-to-their-executors)
 sets this work beside the other implementation priorities.
 
+**Slicing (2026-11-30).** The authored technique bindings as found:
+- **Module routes:** `eye_laser`, `contextual_blink`, `contextual_blink_2`
+  and `contextual_blink_3` are linked Rust module entries; `lightning` is a
+  shipped Rhai script; `pulse_forge` belongs to the example project.
+- **Native routes:** Sanic's `spin_dash` (the rules' `DrivenTechniques`,
+  `ball_dash.rs`); MaryO's `run` (`mary_o_forms.ron`, `movement.rs`) and its
+  cosmic transform (`cosmic.rs`).
+- **Boss possession:** it builds its gates from move ids at runtime. It is a
+  native route with no authored binding.
+
+The slices:
+1. A native route registry beside the action scheme, and the census of
+   required bindings over characters, equipment grants and rules techniques.
+2. The link on module staging (code-only and paired), so a selector-only
+   rename is refused while the old action keeps working.
+3. The same link at content admission (content-only and paired) and at
+   startup.
+4. `queue_technique_uses` and the prompt read the linked offer, and the
+   per-tick scan of admitted entries is deleted.
+
+**Slices 1–2 landed 2026-11-30.**
+- **Native routes.** `NativeTechniqueRoutes` in
+  `ambition_characters::action_scheme` is filled by
+  `declare_native_technique_route`, called by the plugin whose systems read
+  the edge. Sanic declares `spin_dash` and `transform`; MaryO declares `run`
+  and `transform`.
+- **Census.** `technique_link::required_technique_bindings` in the runtime
+  collects the running content's bindings: catalog characters' techniques,
+  every equipment row's technique grants (including levels), and every rules
+  scope's `DrivenTechniques` (`DeclaredRules::declared`).
+- **Host hook.** The host gained `reload::link_candidates_with`, run on every
+  module candidate before it is staged.
+- **The link.** `link_module_candidate` refuses a candidate that takes away
+  the route of a binding the running generation serves. The diagnostic names
+  the source, slot and technique. A binding no route served before does not
+  refuse an unrelated code edit; the startup link (slice 3) owns that case.
+- **Paired edits.** `source_pairing` stages modules that publish with a
+  content candidate under `ModulesStagedWithContent`, so their link belongs
+  to that candidate's admission (slice 3). A matching rename is accepted
+  today.
+
+A temporary probe (not kept) ran the Pulse Forge project. A selector-only
+rename to `pulse_forge_typo` was refused, with the message `character
+forge_keeper / Projectile / technique "pulse_forge": no selected module entry
+executes it any more`. Nothing was published, and the old route stayed
+admitted. A matching selector and binding rename (`pulse_forge_two`) in one
+save published.
+
+**Slice 3 (content admission) landed 2026-11-30.** `request_reload` runs
+`technique_link::link_content_candidate` after it builds the candidate
+character catalog, and before the cast is staged. The selected routes are
+the native ones plus the staged module candidate's selectors, or the running
+module set's when nothing is staged. A paired rename is therefore linked
+against the code it publishes with. The same regression rule applies: a
+candidate binding with no selected route is refused (`MoveReload::Refused`,
+naming the source, slot and technique) unless that same source and technique
+was already unserved in the running content.
+
+A temporary probe (not kept) on Pulse Forge covered four cases:
+- A content-only rebinding to `pulse_forge_typo` was refused, and the keeper
+  kept `pulse_forge`.
+- The control, rebinding to `run` (a native route), published within the
+  same 120 frames.
+- A selector typo saved with an unrelated content edit was refused as a pair,
+  and nothing was published.
+- A matching rename in both published.
+
+**Item candidates landed 2026-11-30.** The content link reads the candidate
+pack's item catalog (`wears` and every `levels` row), so a new item grant
+with no route refuses the reload. A grant that was already unserved in the
+running catalog does not. A temporary probe (not kept) added a
+`probe_unserved` grant to the fireball row: it was refused, and the
+unchanged catalog was accepted. Driven-technique rules are declared in
+Rust (`DeclaredRules<DrivenTechniques>`), so they change only with a build,
+and the startup link checks them.
+
+**Startup link landed 2026-11-30.** `technique_link::link_at_startup` runs
+once in `Startup`, after `ExtensionHostPlugin::finish` has admitted the
+first module generation. It is not in the sim schedule: a whole-world reader
+there conflicts with every writer, and the match-verdict ordering guard
+counted that pair. With no last good
+generation to keep, an unserved binding refuses the start, and the panic
+names each source, slot and technique. A measurement before the change
+found 9 bindings in the shipped sandbox and intro compositions, all served.
+A temporary probe (not kept) started Pulse Forge with its binding renamed to
+`pulse_forge_typo`. The start was refused, naming
+`character forge_keeper / Projectile / technique "pulse_forge_typo"`.
+
+**Slice 4 (linked dispatch) landed 2026-11-30.** The admission's prepared
+dispatch (`PreparedDispatch::selectors_of` and `bound_to`, built once per
+admission) is the one module route relation:
+- `technique_module_routes`, which every link reads, takes the
+  `technique_use` selectors in the `TECHNIQUE_EXECUTION` phase from it. An
+  entry on that port in another phase is never triggered, so it no longer
+  counts as a route.
+- `queue_technique_uses` asks it whether a technique has a module route,
+  and the per-tick scan of every admitted entry is deleted.
+
+The prompt names each bound technique by its slot without a separate support
+check. The link refuses any binding with no route, so a named technique
+always has one. Permission, cost and cooldown are still checked live at
+consumption.
+
 ## Installed ports
 
 Each port's contract card is in the doc comment of its value type. The full
@@ -255,12 +358,11 @@ This is the completed
 outcome correction. It does not close the world read-cut and admission-budget
 work in that owner plan.
 
-World posts still have the earlier defect. `post_world_signals` reports
-terminal Applied for `world_signal_held`; its held row carries no reply.
-Later, `deliver` warns and drops a row when a recipient mailbox is full.
-The caller cannot distinguish that loss from admitted delivery. The
-[world-post follow-up](addressed-behavior-inbox.md#finish-the-world-post-admission-result)
-owns the correction. Mailbox admission, handler completion and a later
+World posts were corrected on 2026-11-30 by the
+[world-post follow-up](addressed-behavior-inbox.md#finish-the-world-post-admission-result).
+A held post reports nonterminal Admitted. The sender then hears the
+whole-fanout delivery or the refusal under the retained reply, and a sender
+replay retells it. Mailbox admission, handler completion and a later
 gameplay action remain distinct results.
 
 Native and portable callers use the same causal domain operation. An
@@ -319,6 +421,25 @@ result and supplies the operation's discoverable description through the
 existing action registration and script-port metadata. Keep `ActionResult`
 as the shared envelope. Do not add a global enum of every domain result or
 a second descriptive registry.
+
+**Pilot landed 2026-11-30.** The registry behind `register_action_domain`
+(now `ActionDomains`) holds each domain's cancellation policy and,
+through `declare_action_domain`, the `ActionOutcome` cases its owner
+publishes: code, stage, terminal flag, subject roles and meaning. There is
+no second registry.
+- `world_values::outcomes` declares `world.set_value` and `world.add_count`.
+  `world_posts::outcomes` declares `world.post_signal`, including the
+  `recipient` subject and the shared fanout refusals.
+- Both owners publish only through `publish_outcome` with those values.
+  A world post that maps a code it never declared panics.
+- `describe_action_domains` renders the registry, and `extension_inspect`
+  prints it, so a script author reads `world_signal_held — Admitted, not
+  terminal` without searching the Rust source.
+- The held-then-decided reply and the full-mailbox refusal were probed with
+  the world-post admission above.
+
+The other domains still register cancellation only. Migrating them is not
+part of this slice.
 
 **Exit:** these two owners no longer assemble independent code/stage/terminal
 triples. The installed operation describes held admission and its terminal

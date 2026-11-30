@@ -2072,54 +2072,18 @@ measured. A 128 KiB module stack, instance reuse from the starting image and
 the guest's module table built into that image (`amb_prepare`) took a
 sentry call from about 89 to 28 µs (2026-11-28; native is 0.8 µs, Rhai
 10.6 µs). Since 2026-11-29 the restore copies back only the 4 KiB chunks a
-call changed (a call is 27.4–27.7 µs). What remains is the restore's read of
-every page to find them, and the sentry's own guest work. I6's native arm is measured and not shipped; I7's
+call changed (a call is 27.4–27.7 µs). That read is at the cost of one bare
+`memcmp` of the memory (measured 2026-11-30: 6.3 µs against 5.2 µs, and a
+blind full copy costs 4.7–5.1 µs). What remains is the sentry's own guest
+work, mainly the ABI glue: about 86k fuel for a call that does nothing. I6's native arm is measured and not shipped; I7's
 cancellation was measured with no defect; I5's `Checkpoint` eligibility
 waits for a module that declares it.
 
-**Correctness follow-ups:**
-
-- The [gameplay composition review](engine/first-class-procedural-game-authoring.md#gameplay-composition-review)
-  preserves the completed authoring/parity fixture and adds source-confirmed
-  cases at `c903d99e8c2e`. [Prepare exact script-state bindings](engine/extension-state-and-execution.md#prepare-script-bindings-without-losing-schema-identity)
-  instead of silently merging equal suffixes (landed 2026-11-30: names are
-  prepared at bind, a shared suffix becomes the whole key, `key@N` picks a
-  revision); [adopt returning durable schemas](engine/extension-state-and-execution.md#restore-returning-durable-schemas-at-publication)
-  into surviving scopes at publication (landed 2026-11-30: the host names the
-  arriving keys, and the save road adopts their saved rows once). Use a two-record no-op and the same
-  live body's remove/readd counter as native witnesses. Keep retained records,
-  transient reset and the no-per-tick-adoption rule. The host's smaller
-  [initial-value equivalence](engine/extension-state-and-execution.md#share-initial-value-equivalence-with-record-elision)
-  correction landed 2026-11-30 (one exact-initial rule for elision and both
-  idle policies).
-- [Validate each native cost before reduction](engine/extension-domain-contracts.md#validate-each-cost-before-reduction):
-  landed 2026-11-30 (each mana term and cooldown is checked before the sum;
-  an invalid term refuses the invocation before anything is paid or armed).
-  [Close construction/lifetime authority](engine/reusable-authored-world-composition.md#local-operation-authority-in-admission-and-retirement):
-  make behavior population admission replay-stable (open); retirement now
-  requires the caller's session/island before creator provenance (landed
-  2026-11-30). A documented
-  session cap needs an explicit policy; physical room and simulation authority
-  are not interchangeable.
-- [Distinguish failed source discovery from removals](engine/content-generation-and-reload.md#module-discovery-must-distinguish-failure-from-removal):
-  landed 2026-11-30 (one fallible enumerator; a failed look removes, tries and
-  publishes nothing and leaves a paired content edit pending).
-  [Attempt every retirement subscription](engine/addressed-behavior-inbox.md#preserve-each-retirement-subscription):
-  landed 2026-11-30 (a receiver is marked heard after all its keys are tried).
-- [Link required body actions to selected executors](engine/extension-domain-contracts.md#link-body-techniques-to-installed-execution)
-  at startup and code-only, content-only and paired edits. Use owner-issued
-  native or module routes with their actual read/consume order; do not
-  require a script for every technique or exactly one reader. Pulse Forge's
-  selector-only rename must be refused while its old action keeps working;
-  a matching paired rename is accepted. Keep unused module entries legal.
-- [Finish WorldPost's actual outcome](engine/addressed-behavior-inbox.md#finish-the-world-post-admission-result):
-  retain its reply while held, preflight aggregate row demand per selected
-  mailbox before delivery, and return the native admission/refusal under the same ticket.
-  Sender/recipient replay reuses the recorded decision. A mailbox delivery
-  does not mean the handler's later gameplay action completed. Start the
-  [owner-declared outcome pilot](engine/extension-domain-contracts.md#declare-outcomes-beside-the-native-operation)
-  with world values and world posts, preserving the completed world-value
-  held-result behavior and the shared result envelope.
+**Correctness follow-ups:** none open. The review's cases (exact script
+state bindings, returning durable schemas, initial-value equivalence, native
+cost validation, construction/lifetime authority, module discovery,
+retirement subscriptions, technique links and the world-post outcome) landed
+2026-11-30; each owner page keeps its receipt.
 
 **Acceptance:** exercise the action mismatch and paired repair through the
 existing built host, plus one real native route. A loaded callback receives

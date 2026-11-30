@@ -20,8 +20,8 @@
 
 use ambition_extension_sdk::{action::ActionStage, phases::ACTOR_THINK, script::ScriptValue};
 use ambition_platformer2d_core::{ConfirmedFrameBoundary, snapshot::{Reader, SnapshotState, put_bytes}};
-use ambition_platformer2d_shared_tangle::action_results::{begin_action_request, publish_action_result,
-    register_action_domain, ActionCancellationPolicy};
+use ambition_platformer2d_shared_tangle::action_results::{begin_action_request, declare_action_domain,
+    publish_outcome, ActionCancellationPolicy, ActionOutcome};
 use ambition_platformer2d_shared_tangle::lifecycle::*;
 use ambition_world_port::behavior::*;
 use bevy::prelude::*;
@@ -38,6 +38,35 @@ pub const MAX_PENDING_WORLD_CHANGES: usize = 64;
 #[derive(Clone, Debug)]
 enum Write { Set { value: ScriptValue, expect: Option<u32> }, Add(i32) }
 
+/// The outcomes of a world-value write, as its writer hears them.
+pub mod outcomes {
+    use super::{ActionOutcome, ActionStage};
+    pub const SET: ActionOutcome = ActionOutcome { code: "world_value_set", stage: ActionStage::Applied, terminal: true,
+        subjects: &[], meaning: "the world applied the value" };
+    pub const ADDED: ActionOutcome = ActionOutcome { code: "world_count_added", stage: ActionStage::Applied, terminal: true,
+        subjects: &[], meaning: "the world added to the count" };
+    pub const HELD: ActionOutcome = ActionOutcome { code: "world_value_held", stage: ActionStage::Admitted, terminal: false,
+        subjects: &[], meaning: "held until the writing room's tick is confirmed; the world's decision follows under the same ticket" };
+    pub const INVALID_KEY: ActionOutcome = ActionOutcome::refusal("invalid_world_key", "the key is not 1 to 48 of a-z, 0-9, _, . and -");
+    pub const VALUE_BOUND: ActionOutcome = ActionOutcome::refusal("world_value_bound", "the encoded value is larger than 1024 bytes");
+    pub const QUEUE_FULL: ActionOutcome = ActionOutcome::refusal("world_write_queue_full", "64 writes already wait for confirmation");
+    pub const NO_AUTHORITY: ActionOutcome = ActionOutcome::refusal("writer_without_authority", "the writer belongs to no rollback authority");
+    pub const NO_SAVE: ActionOutcome = ActionOutcome::refusal("no_world_save", "no save layer is installed");
+    pub const STORE_FULL: ActionOutcome = ActionOutcome::refusal("world_value_store_full", "the save already keeps 256 world values");
+    pub const REVISION_CHANGED: ActionOutcome = ActionOutcome::refusal("revision_changed", "another write changed the revision the write expected");
+    pub const OVERFLOW: ActionOutcome = ActionOutcome::refusal("world_count_overflow", "the count would overflow");
+    pub const NOT_A_COUNT: ActionOutcome = ActionOutcome::refusal("not_a_count", "the value is not a whole number");
+    pub const NO_SESSION: ActionOutcome = ActionOutcome::refusal("no_session", "no session is live");
+    pub const CHANGES_FULL: ActionOutcome = ActionOutcome::refusal("world_change_queue_full", "64 changes already wait to be heard");
+    /// `world.set_value`.
+    pub const SET_VALUE: &[ActionOutcome] = &[SET, HELD, INVALID_KEY, VALUE_BOUND, QUEUE_FULL, NO_AUTHORITY, NO_SAVE,
+        STORE_FULL, REVISION_CHANGED, NO_SESSION, CHANGES_FULL];
+    /// `world.add_count`.
+    pub const ADD_COUNT: &[ActionOutcome] = &[ADDED, HELD, INVALID_KEY, QUEUE_FULL, NO_AUTHORITY, NO_SAVE,
+        STORE_FULL, OVERFLOW, NOT_A_COUNT, NO_SESSION, CHANGES_FULL];
+}
+type Outcome = &'static ActionOutcome;
+
 /// A write held for confirmation, with the reply its writer waits on: the
 /// writer was told only that it was admitted, and hears the world's decision
 /// (applied, or the refusal it meets then) under the same ticket.
@@ -49,14 +78,6 @@ struct Held {
     reply: Option<ambition_platformer2d_shared_tangle::action_results::ActionReply>,
 }
 
-/// What admission did with a write that passed its checks.
-enum Admission {
-    /// The world applied it now.
-    Applied(&'static str),
-    /// Held until its tick is confirmed: pending, not yet a world change.
-    Held(&'static str),
-}
-
 /// One decision the world told a held write's writer, by the live tick it
 /// was told on: a replay of the writer's room that runs that tick tells it
 /// again, into the mailbox its rewind restored.
@@ -64,8 +85,7 @@ enum Admission {
 struct Decided {
     tick: u64,
     reply: ambition_platformer2d_shared_tangle::action_results::ActionReply,
-    stage: ActionStage,
-    code: &'static str,
+    outcome: Outcome,
 }
 
 /// Writes from rooms that rewind alone, waiting for their tick to be
@@ -115,52 +135,52 @@ pub fn world_values(world: &World) -> WorldValues {
 }
 
 /// Apply one write to the save and queue its change. The code names the outcome.
-fn apply(world: &mut World, key: &str, op: &Write) -> Result<&'static str, &'static str> {
+fn apply(world: &mut World, key: &str, op: &Write) -> Result<Outcome, Outcome> {
     let (current, revision) = {
-        let save = world.get_resource::<ambition_persistence::save::AmbitionGameSave>().ok_or("no_world_save")?;
+        let save = world.get_resource::<ambition_persistence::save::AmbitionGameSave>().ok_or(&outcomes::NO_SAVE)?;
         if save.data().world_value(key).is_none() && save.data().world_values().len() >= MAX_WORLD_VALUES {
-            return Err("world_value_store_full");
+            return Err(&outcomes::STORE_FULL);
         }
         save.data().world_value(key).map_or((ScriptValue::Unit, 0), |row| (decode(&row.value), script_revision(row.revision)))
     };
     let value = match op {
-        Write::Set { expect: Some(expect), .. } if *expect != revision => return Err("revision_changed"),
+        Write::Set { expect: Some(expect), .. } if *expect != revision => return Err(&outcomes::REVISION_CHANGED),
         Write::Set { value, .. } => value.clone(),
         Write::Add(delta) => match current {
             ScriptValue::Unit => ScriptValue::Int(i64::from(*delta)),
-            ScriptValue::Int(count) => ScriptValue::Int(count.checked_add(i64::from(*delta)).ok_or("world_count_overflow")?),
-            _ => return Err("not_a_count"),
+            ScriptValue::Int(count) => ScriptValue::Int(count.checked_add(i64::from(*delta)).ok_or(&outcomes::OVERFLOW)?),
+            _ => return Err(&outcomes::NOT_A_COUNT),
         },
     };
-    let Some(home) = session_world_entity(world) else { return Err("no_session"); };
+    let Some(home) = session_world_entity(world) else { return Err(&outcomes::NO_SESSION); };
     if world.get::<WorldValueChanges>(home).is_some_and(|changes| changes.rows.len() >= MAX_PENDING_WORLD_CHANGES) {
-        return Err("world_change_queue_full");
+        return Err(&outcomes::CHANGES_FULL);
     }
     let written = world.resource_mut::<ambition_persistence::save::AmbitionGameSave>().data_mut()
         .put_world_value(key, encode(&value));
     world.entity_mut(home).entry::<WorldValueChanges>().or_default().into_mut()
         .rows.push(WorldValue {key: key.to_owned(), value, revision: script_revision(written)});
-    Ok(match op { Write::Set { .. } => "world_value_set", Write::Add(_) => "world_count_added" })
+    Ok(match op { Write::Set { .. } => &outcomes::SET, Write::Add(_) => &outcomes::ADDED })
 }
 
 /// Check a write, then apply it now, or hold it when its room rewinds alone.
 fn admit(world: &mut World, scope: Entity, key: &str, op: Write,
-    reply: Option<&ambition_platformer2d_shared_tangle::action_results::ActionReply>) -> Result<Admission, &'static str> {
-    if !valid_world_key(key) { return Err("invalid_world_key"); }
+    reply: Option<&ambition_platformer2d_shared_tangle::action_results::ActionReply>) -> Result<Outcome, Outcome> {
+    if !valid_world_key(key) { return Err(&outcomes::INVALID_KEY); }
     if let Write::Set { value, .. } = &op {
-        let checked = crate::object_behaviors::checked_data(value, MAX_WORLD_VALUE_BYTES).ok_or("world_value_bound")?;
-        if checked != *value { return Err("world_value_bound"); }
+        let checked = crate::object_behaviors::checked_data(value, MAX_WORLD_VALUE_BYTES).ok_or(&outcomes::VALUE_BOUND)?;
+        if checked != *value { return Err(&outcomes::VALUE_BOUND); }
     }
     match simulation_island(world, scope) {
         Some(SimulationIsland::Room(_, room)) => {
-            if world.resource::<HeldWorldWrites>().held.len() >= MAX_HELD_WORLD_WRITES { return Err("world_write_queue_full"); }
+            if world.resource::<HeldWorldWrites>().held.len() >= MAX_HELD_WORLD_WRITES { return Err(&outcomes::QUEUE_FULL); }
             let tick = world.resource::<ambition_time::SimTick>().0;
             world.resource_mut::<HeldWorldWrites>().held.push(Held {write: RoomWrite {room, tick}, key: key.to_owned(), op,
                 reply: reply.cloned()});
-            Ok(Admission::Held("world_value_held"))
+            Ok(&outcomes::HELD)
         }
-        Some(SimulationIsland::Session(_)) => apply(world, key, &op).map(Admission::Applied),
-        None => Err("writer_without_authority"),
+        Some(SimulationIsland::Session(_)) => apply(world, key, &op),
+        None => Err(&outcomes::NO_AUTHORITY),
     }
 }
 
@@ -189,13 +209,9 @@ fn lower_adds<L: ambition_extension_host::LowersIn>(world: &mut World) {
 
 /// A held write is `Admitted` and not terminal: the writer hears its real
 /// outcome when the world decides it ([`apply_confirmed_writes`]).
-fn answer(world: &mut World, reply: Option<&ambition_platformer2d_shared_tangle::action_results::ActionReply>, result: Result<Admission, &'static str>) {
-    let (stage, terminal, code) = match result {
-        Ok(Admission::Applied(code)) => (ActionStage::Applied, true, code),
-        Ok(Admission::Held(code)) => (ActionStage::Admitted, false, code),
-        Err(code) => (ActionStage::Rejected, true, code),
-    };
-    publish_action_result(world, reply, stage, terminal, code, "", Vec::new());
+fn answer(world: &mut World, reply: Option<&ambition_platformer2d_shared_tangle::action_results::ActionReply>, result: Result<Outcome, Outcome>) {
+    let (Ok(outcome) | Err(outcome)) = result;
+    publish_outcome(world, reply, outcome, Vec::new());
 }
 
 /// On a live tick: apply every held write whose tick is confirmed, in the
@@ -212,13 +228,10 @@ fn apply_confirmed_writes(world: &mut World) {
         .partition(|write| boundary.is_none_or(|boundary| boundary.is_confirmed(write.write.tick as i32)));
     store.held = waiting;
     for write in ready {
-        let (stage, code) = match apply(world, &write.key, &write.op) {
-            Ok(code) => (ActionStage::Applied, code),
-            Err(code) => (ActionStage::Rejected, code),
-        };
+        let (Ok(outcome) | Err(outcome)) = apply(world, &write.key, &write.op);
         let Some(reply) = write.reply else { continue; };
-        publish_action_result(world, Some(&reply), stage, true, code, "", Vec::new());
-        world.resource_mut::<HeldWorldWrites>().decided.push(Decided {tick: now, reply, stage, code});
+        publish_outcome(world, Some(&reply), outcome, Vec::new());
+        world.resource_mut::<HeldWorldWrites>().decided.push(Decided {tick: now, reply, outcome});
     }
 }
 
@@ -231,7 +244,7 @@ fn retell_in_replay(world: &mut World) {
     for row in rows {
         let Some(entity) = row.reply.recipient.resolve(world) else { continue; };
         if !replay.allows(object_scope_room(world, entity)) { continue; }
-        publish_action_result(world, Some(&row.reply), row.stage, true, row.code, "", Vec::new());
+        publish_outcome(world, Some(&row.reply), row.outcome, Vec::new());
     }
 }
 
@@ -350,8 +363,8 @@ pub(crate) fn install(app: &mut App) {
     use ambition_platformer2d_shared_tangle::schedule::{SimScheduleExt, Platformer2dSimulationPhase};
     app.init_resource::<HeldWorldWrites>();
     require_on_session_root::<WorldValueChanges>(app);
-    register_action_domain(app, "world.set_value", ActionCancellationPolicy::Unsupported);
-    register_action_domain(app, "world.add_count", ActionCancellationPolicy::Unsupported);
+    declare_action_domain(app, "world.set_value", ActionCancellationPolicy::Unsupported, outcomes::SET_VALUE);
+    declare_action_domain(app, "world.add_count", ActionCancellationPolicy::Unsupported, outcomes::ADD_COUNT);
     // Any body entry may write (a status tick, a contact, a hit), as it may post.
     ambition_extension_host::install_submitted_request_in_body_phases!(app, SetWorldValuePort,
         "ambition_platformer2d_runtime", lower_sets);

@@ -91,6 +91,36 @@ fn replace_slots<'a>(techniques: &mut Vec<ActionSpec>, incoming: impl Iterator<I
     }
 }
 
+/// The techniques native systems execute. An authored binding to one of these
+/// ids has an execution route without a module. The plugin that installs the
+/// systems reading the technique's edge declares it, with what reads it.
+#[derive(bevy::prelude::Resource, Debug, Default, Clone)]
+pub struct NativeTechniqueRoutes(std::collections::BTreeMap<String, NativeTechniqueRoute>);
+
+/// Who executes a native technique, and where it reads the routed edge.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct NativeTechniqueRoute {
+    pub owner: &'static str,
+    /// The input it reads and where it consumes it, for a diagnostic.
+    pub reads: &'static str,
+}
+
+impl NativeTechniqueRoutes {
+    /// Declare that `owner`'s systems execute technique `id`.
+    pub fn declare(&mut self, id: &str, owner: &'static str, reads: &'static str) {
+        self.0.insert(id.to_owned(), NativeTechniqueRoute { owner, reads });
+    }
+
+    pub fn route(&self, id: &str) -> Option<&NativeTechniqueRoute> {
+        self.0.get(id)
+    }
+}
+
+/// Declare a native technique route on `app` ([`NativeTechniqueRoutes`]).
+pub fn declare_native_technique_route(app: &mut bevy::prelude::App, id: &str, owner: &'static str, reads: &'static str) {
+    app.world_mut().get_resource_or_init::<NativeTechniqueRoutes>().declare(id, owner, reads);
+}
+
 /// Techniques a game's rules give to the body a player drives, whichever body
 /// that is. Declared per rules scope (`declare_rules`), so they exist only in
 /// the rooms those rules govern.

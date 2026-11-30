@@ -271,17 +271,25 @@ fn prepare_bindings(world: &World, bindings: &[BehaviorBinding],
                 event_capacity: limits.max_event_history, event_max_bytes: limits.max_data_bytes}})
     }).collect()
 }
+/// The behavior instances in simulation island `island`: the population a
+/// local operation's allowance counts. A room authority's island is its room,
+/// so a replay of it (which hides the other rooms) counts what the live tick
+/// counted; under whole-app authority the island is the session.
+fn island_population(world: &mut World, island: SimulationIsland) -> usize {
+    let instances: Vec<Entity> = world.query_filtered::<Entity, With<BehaviorInstance>>().iter(world).collect();
+    instances.into_iter().filter(|entity| simulation_island(world, *entity) == Some(island)).count()
+}
+
 /// Validate the complete creation batch before the native owner mints any root.
 pub(crate) fn prepare_creation(world: &mut World, caller: Entity, groups: &[&[BehaviorBinding]])
     -> Result<Vec<Vec<PreparedBehaviorState>>, String> {
-    let session = world.get::<SessionScopedEntity>(caller).ok_or("The creator has no session.")?.0;
+    let island = simulation_island(world, caller).ok_or("The creator has no session.")?;
     let limits = limits(world, caller);
     let count = groups.iter().try_fold(0usize, |count, group| count.checked_add(group.len()))
         .ok_or("Too many requested behavior instances.")?;
     if count == 0 { return Ok(groups.iter().map(|_| Vec::new()).collect()); }
-    let population = world.query::<(&SessionScopedEntity, &BehaviorInstance)>().iter(world)
-        .filter(|(owner, _)| owner.0 == session).count();
-    if population.saturating_add(count) > limits.max_bindings_per_session as usize
+    let population = island_population(world, island);
+    if population.saturating_add(count) > limits.max_bindings_per_island as usize
         || groups.iter().any(|group| group.len() > limits.max_bindings_per_object as usize) {
         return Err("The object or session behavior bound cannot admit this creation batch.".into());
     }
@@ -297,16 +305,14 @@ fn attach(world: &mut World) {
         let result = (|| -> Result<(), String> {
             let entity = target(world, submitted.scope, request.target)?;
             let session = world.get::<SessionScopedEntity>(entity).unwrap().0;
+            let island = simulation_island(world, entity).expect("a resolved target has a session");
             let limits = limits(world, entity);
-            let mut instances = world.query::<(&SessionScopedEntity, &ObjectScopeOwner, &BehaviorInstance)>();
-            let mut population = 0usize;
-            let mut existing = BTreeSet::new();
-            for (_, owner, instance) in instances.iter(world).filter(|(session_owner, _, _)| session_owner.0 == session) {
-                population += 1;
-                if owner.0 == request.target { existing.insert(instance.key.clone()); }
-            }
+            let population = island_population(world, island);
+            let mut instances = world.query::<(&ObjectScopeOwner, &BehaviorInstance)>();
+            let existing: BTreeSet<_> = instances.iter(world)
+                .filter(|(owner, _)| owner.0 == request.target).map(|(_, instance)| instance.key.clone()).collect();
             if request.bindings.is_empty() || existing.len().saturating_add(request.bindings.len()) > limits.max_bindings_per_object as usize
-                || population.saturating_add(request.bindings.len()) > limits.max_bindings_per_session as usize
+                || population.saturating_add(request.bindings.len()) > limits.max_bindings_per_island as usize
                 || request.bindings.iter().any(|binding| existing.contains(&binding.key)) {
                 return Err("Behavior keys must be new and the object and session bounds must permit the batch.".into());
             }

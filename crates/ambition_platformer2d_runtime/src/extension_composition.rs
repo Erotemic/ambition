@@ -59,6 +59,8 @@ pub fn install_ports(app: &mut App) {
     // After the damage box: the host lowers request ports in install order.
     ambition_boss_encounter::extension::install_summons(app);
     ambition_abilities::extension::install_for_technique_execution(app);
+    ambition_extension_host::reload::link_candidates_with(app, crate::technique_link::link_module_candidate);
+    app.add_systems(Startup, crate::technique_link::link_at_startup);
     // A move's held portal pair (a recovery), under the same gate as the
     // boss's below.
     #[cfg(feature = "portal")]

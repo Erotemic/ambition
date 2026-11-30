@@ -1316,6 +1316,17 @@ delete any duplicate Rust value. The [packet catalog](engine/fast-iteration-impl
 owns candidate ports and checks; recheck the current source rather than using
 the 2026-10-16 declaration count as a new inventory.
 
+**Census 2026-11-30 (source, not the old count).**
+- Every demo pack's test pins zero unwatched schemas: Smash, versus, Sanic
+  and Mary-O.
+- A temporary probe (not kept) listed Ambition's shipped pack: 43 schemas,
+  and one, `world_manifest` (`data/worlds.ron`), does not take part in a
+  reload. An edit to it is refused and costs a restart, not a Cargo build.
+- Restating it would mean adding and removing whole LDtk worlds in a
+  running session. Under the restart-is-fine rule that is not selected.
+- No other startup-only authored value was found. Reopen this row when a
+  new schema or reader appears.
+
 **Launcher words restated (2026-11-14):** Ambition's launcher row and its
 preparation's name (`data/ambition_text.ron`: `launcher.label`,
 `launcher.description`, `launcher.preparing`) were read once, when the
@@ -2478,7 +2489,8 @@ narrower opening asked over a body), read by the Rhai witness.
 landed its ordered camera fold, drawn-sample material for actors and
 features, the drawn-body viewer, and the camera's chart cursor (a transfer
 waits until the body is drawn past it) and per-room camera and window rules
-2026-11-30 (composed roll and long histories remain; the reflection policy
+2026-11-30 (composed roll remains; a chain past four legs is an explicit
+cut; the reflection policy
 waits on [Q189](awaiting-maintainer-decision.md#q189--after-a-reflecting-portal-pair-does-the-camera-show-the-mirrored-world-or-cut-back-to-an-unmirrored-one)
 and does not block the rest of PV2);
 [R7](engine/portal-implementation-review.md#r7--admit-all-desired-windows-before-reusing-rigs)

@@ -351,3 +351,24 @@ fn canonical_pair(a: String, b: String) -> (String, String) {
 
 #[cfg(test)]
 mod register_tests;
+
+/// Restate experience `id`'s launcher words from edited content: its row's
+/// name and description ([`ShellExperienceRegistry::restate_words`]) and the
+/// label its preparation shows
+/// ([`crate::ShellRouteCatalog::restate_preparation_label`]). A provider's
+/// reload calls it with the words its candidate states, so the launcher shows
+/// them without a restart. Either resource may be absent.
+pub fn restate_launcher_words(
+    world: &mut bevy::prelude::World,
+    id: &ShellExperienceId,
+    label: &str,
+    description: &str,
+    preparing: &str,
+) {
+    if let Some(mut registry) = world.get_resource_mut::<ShellExperienceRegistry>() {
+        registry.restate_words(id, label, description);
+    }
+    if let Some(mut routes) = world.get_resource_mut::<crate::ShellRouteCatalog>() {
+        routes.restate_preparation_label(id, preparing);
+    }
+}

@@ -41,7 +41,8 @@ mod abandon;
 pub use abandon::{ShellAbandonOffer, ShellAbandonRequested};
 
 pub use experience::{
-    ExperienceAvailability, ExperienceRegistration, ShellExperienceAppExt, ShellExperienceRegistry,
+    restate_launcher_words, ExperienceAvailability, ExperienceRegistration, ShellExperienceAppExt,
+    ShellExperienceRegistry,
 };
 pub use frontend::*;
 pub use id::*;

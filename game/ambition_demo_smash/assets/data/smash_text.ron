@@ -1,5 +1,6 @@
 // The lines the Smash demo shows (schema `smash_text`, owned by the demo).
-// An edit here is shown at the next start, with no Rust build. A `{word}` is
+// An edit here is shown from the next match, launcher row too, with no Rust
+// build and no restart (a build that reads the pack off disk). A `{word}` is
 // a hole the game fills; a line may leave out a hole it fills, and may not
 // name one it does not. A key names a line, not its words.
 {

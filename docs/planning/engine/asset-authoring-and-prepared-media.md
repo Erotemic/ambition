@@ -67,7 +67,16 @@ Pointed Polygon's jab used the edit in its target preview and part publication.
 The robot prepares geometry and constraints from its optional authoring file by
 the SVG. The scientist prepares a stale rig in memory and checks the SVG and
 builder inputs. The editor directs writes from these projections to their sources.
-PCA's channel ownership and a target preview in the GUI remain open.
+
+**PCA source ownership complete 2026-11-30, sprite renderer `eef9c59`.**
+The SVG markers supply the current geometry, including the hand and eye parts.
+The motion file supplies authored clips and explicit channel overrides. The
+combat program supplies the other channels and the reaction clips. The target
+and the Imperfect Automaton prepare the same motion. The old extractor and the
+checked-in PCA rig were removed. A parry override changed the target frame and
+its verified part draws. All seven sheet products matched in a full comparison.
+One run per version took 27.88 s and 25.53 s, with peak RSS of 4,729 MiB and
+4,012 MiB. A target preview in the GUI remains open.
 
 ### Evidence
 
@@ -77,28 +86,9 @@ them through `CharacterMotionBinding` into a renderer projection. It is a real
 pilot, not a missing format. Keep its authored pose identity and sparse,
 rest-relative transforms.
 
-Other authoring paths still edit generated rig JSON. The root sprite README
-describes SVG-to-rig rebuild, GUI editing, and sheet generation as separate
-steps. Family rebuilds have different rules for keeping edits:
-
-- `scripts/build_scientist_fighter_rigs.py::build_one` replaces generated
-  clips; `authoring/canonical_scientist_rig.py::ensure_scientist_rig` can
-  trigger that rebuild during pose audit.
-- `scripts/build_player_robot_v3_svg.py::_preserved_authoring_blocks` keeps
-  only `gameplay_geometry` and `animation_constraints` during a rebuild.
-- `targets/characters/rigged/pca_rig_extract.py::merge_doc` keeps old clips,
-  but the later `pca_combat_authoring.author_pca_combat_clips` replaces
-  selected channels.
-- `gui/app.py::save` writes the open `RigDocument` without resolving these
-  different ownership rules.
-
-These paths are relative to the sprite submodule. Use the exact target route
-rather than treating every rig JSON file as the same kind of source.
-
-This is an authority problem before it is a GUI problem. An editable clip
-must not survive only because a family-specific builder happens to copy it.
-Nor can a derived side/back view become a second editable copy of the same
-motion without a declared override.
+An editable clip needs an authored source with a defined owner. A change to a
+derived side or back view needs a declared override when it changes the motion
+for only that view.
 
 **Current-source follow-up, 2026-11-29:** sprite source
 `0905e4d3222574fbd0d84bcba6431704a8c8902f` also separates a chargen spec from

@@ -341,6 +341,14 @@ knows whether their hosts can stall. Select such host demand first and share
 immutable room/query input within the phase. Preserve body-specific pieces.
 This removes identified discarded work; its elapsed cost is unmeasured.
 
+**Landed 2026-11-30 (C5 demand).** The producer first selects each room's
+hosts that may stall (`MovingPlatformState::stall_allowance`, the reading the
+platform advance also uses) and prepares only bodies in their portals. A room
+with none prepares nothing. Each room's portals and each host's exit solids are
+gathered once per phase; the clipped part stays per body. The runtime C5 test
+now states the demand: a yielding host's body is prepared, an unstoppable
+host's is not. Elapsed cost is still unmeasured.
+
 ## R5 — retain held-pair lifetime and request identity
 
 **Owner:** P1/T1–T4 in the [pair plan](portal-pair-identity-and-aperture.md).

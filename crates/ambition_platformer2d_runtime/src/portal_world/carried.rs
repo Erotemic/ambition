@@ -16,7 +16,8 @@
 use bevy::prelude::*;
 
 use ambition_platformer2d_core::{self as ae, Aabb, AabbExt, BodyKinematics, Vec2};
-use ambition_platformer2d_shared_tangle::lifecycle::{InRoomInstance, LiveRooms};
+use ambition_platformer2d_shared_tangle::lifecycle::{InRoomInstance, LiveRoomInstance, LiveRooms, RoomInstanceRoot};
+use ambition_platformer2d_world::collision::MovingPlatformSet;
 use ambition_platformer2d_world::platforms::obstruction::{full_solids, one_way_supports, CarriedObstruction, CarriedObstructions};
 use ambition_portal2d::{find_portal, PlacedPortal, PortalHost, PortalTransit, PortalTuning};
 
@@ -26,27 +27,60 @@ const CLIP_INSET: f32 = 0.05;
 
 /// Publish, for each body in a portal on a moving face, the part of it the
 /// face would push through the pair.
+///
+/// Only a face host that may stall reads these (the platform advance admits
+/// an unstoppable host's move unread), so the demand is selected first: each
+/// room's stallable hosts. Each room's portals, and each host's exit solids,
+/// are gathered once and shared by its bodies; only the body's part is its own.
+#[allow(clippy::too_many_arguments)]
 pub(super) fn publish_carried_obstructions(
     collision: ambition_platformer2d_world::collision::CollisionWorld,
     live: LiveRooms,
     tuning: Option<Res<PortalTuning>>,
+    policy: Option<Res<ae::crush::CrushPolicy>>,
+    rooms: Query<(&LiveRoomInstance, &MovingPlatformSet), With<RoomInstanceRoot>>,
     bodies: Query<(Entity, &BodyKinematics, &PortalTransit), Without<ae::BodyInStorage>>,
     portals: Query<(Entity, &PlacedPortal)>,
     mut carried: ResMut<CarriedObstructions>,
 ) {
-    carried.0.clear();
+    if !carried.0.is_empty() {
+        carried.0.clear();
+    }
+    let default_policy = ae::crush::CrushPolicy::default();
+    let policy = policy.as_deref().unwrap_or(&default_policy);
+    // The demand: hosts that may stall, by room.
+    let stallable: Vec<(LiveRoomInstance, ae::GeoId)> = rooms.iter()
+        .flat_map(|(room, platforms)| platforms.0.iter()
+            .filter(|platform| platform.stall_allowance(policy).is_some())
+            .map(move |platform| (*room, platform.as_collision_block().id)))
+        .collect();
+    if stallable.is_empty() {
+        return;
+    }
     let convention = tuning.as_deref().map(|t| t.convention.map_convention()).unwrap_or_default();
     let mut bodies: Vec<_> = bodies.iter().collect();
     // Identity order, so the published list is the same on every peer.
     bodies.sort_by_key(|(entity, ..)| *entity);
+    // Shared within the phase: each room's portals, each host's exit solids.
+    let mut room_portals: Vec<(Option<LiveRoomInstance>, Vec<&PlacedPortal>)> = Vec::new();
+    let mut host_solids: Vec<(Option<LiveRoomInstance>, ae::GeoId, Vec<ae::Aabb>, Vec<ae::Aabb>)> = Vec::new();
     for (entity, body, transit) in bodies {
         let room = live.of(entity);
-        let in_room: Vec<&PlacedPortal> = portals.iter()
-            .filter(|(portal, _)| live.of(*portal) == room)
-            .map(|(_, portal)| portal)
-            .collect();
+        let slot = match room_portals.iter().position(|(held, _)| *held == room) {
+            Some(slot) => slot,
+            None => {
+                let in_room = portals.iter().filter(|(portal, _)| live.of(*portal) == room).map(|(_, portal)| portal).collect();
+                room_portals.push((room, in_room));
+                room_portals.len() - 1
+            }
+        };
+        let in_room = &room_portals[slot].1;
         let Some(mouth) = find_portal(in_room.iter().copied(), transit.straddling) else { continue };
         let PortalHost::Face { face, .. } = &mouth.host else { continue };
+        // An unstamped body (one live room) reads its host in any room.
+        if !stallable.iter().any(|(held, geo)| room.is_none_or(|room| *held == room) && *geo == face.geo) {
+            continue;
+        }
         let Some(exit) = find_portal(in_room.iter().copied(), transit.straddling.partner()) else { continue };
         let Ok(map) = ae::frame::Sim2::through(&mouth.aperture(), &exit.aperture(), convention) else { continue };
         // The body's material, not its box: a turned body's box has empty
@@ -67,12 +101,20 @@ pub(super) fn publish_carried_obstructions(
             let Some(bounds) = ae::geometry::point_bounds(part.iter().copied()).ok().flatten() else { continue };
             (bounds, part)
         };
-        let Some(solids) = collision.room(room.map(InRoomInstance).as_ref()).and_then(|room| room.solids()) else { continue };
+        let solids = match host_solids.iter().position(|(held, geo, ..)| *held == room && *geo == face.geo) {
+            Some(slot) => slot,
+            None => {
+                let Some(solids) = collision.room(room.map(InRoomInstance).as_ref()).and_then(|room| room.solids()) else { continue };
+                host_solids.push((room, face.geo.clone(), full_solids(&solids, Some(&face.geo)), one_way_supports(&solids, Some(&face.geo))));
+                host_solids.len() - 1
+            }
+        };
+        let (_, _, solids, one_ways) = &host_solids[solids];
         // Which of these stop the part depends on the push, known only when
         // the host proposes its move.
         carried.0.push(CarriedObstruction {
             platform: face.geo.clone(), body: entity, map: [x, y], mapped, part,
-            solids: full_solids(&solids, Some(&face.geo)), one_ways: one_way_supports(&solids, Some(&face.geo)),
+            solids: solids.clone(), one_ways: one_ways.clone(),
             gravity_dir: Vec2::Y,
         });
     }

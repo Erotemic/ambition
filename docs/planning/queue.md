@@ -2472,8 +2472,8 @@ the frame output before generic Transit; an app run struck a crossing
 player on its departure leg the same tick (2026-11-30).
 [R4](engine/portal-implementation-review.md#r4--carry-exact-obstruction-evidence-through-response)
 landed 2026-11-30: compression coordinates, remote Limited depth and exact
-carried material for host obstruction (one pair; the C5 demand ordering is
-still open). [R5](engine/portal-implementation-review.md#r5--retain-held-pair-lifetime-and-request-identity)
+carried material for host obstruction (one pair), and C5 prepares only the
+hosts that may stall. [R5](engine/portal-implementation-review.md#r5--retain-held-pair-lifetime-and-request-identity)
 landed 2026-11-30: fizzle cleanup, held room, occupied issuer-loss drain
 and request receipts (`held_pairs@3`), read by the Rhai witness;
 GNU-ton's width-edit cut remains.

@@ -526,6 +526,13 @@ active-room resources read neither (two rooms are no room), and the per-room
 rows gave the arena `Pop`/`Static` and the home room the host's
 `Continuous`/`Dynamic`. Composed roll and histories beyond four legs remain.
 
+**Landed 2026-11-30 (framed scale).** The camera frames its subject at the
+scale of the drawn sample, as it frames its place: drawn interpolated before
+a scaling crossing, the subject's size and the view's focused scale are the
+pre-crossing ones, so the zoom changes with the drawn body and the chart
+cursor's transfer, not a frame ahead of them. Extrapolating games frame as
+before.
+
 Extend the selected presented sample with chart/material facts and a crossing
 cursor. Body material, visibility eye/facing/extent, side, camera and window
 must use that sample. Fold only its newly consumed admitted maps, each from

@@ -1990,6 +1990,9 @@ pub fn resolve_camera_observation(
         // pair's view by seat 0's tick sawtooth.
         if let Some(presented) = presented.get(followed).ok().filter(|_| !cast_declared) {
             player_body.pos += presented.delta();
+            // Its scale too: drawn before a scaling crossing, it is framed
+            // at the scale it is drawn at (portal R6).
+            player_body.material = presented.material(player_body.material);
         }
         SelectedFraming {
             framed: followed,
@@ -2045,7 +2048,8 @@ pub fn resolve_camera_observation(
                 facing: kin.facing,
                 velocity_world: kin.vel,
                 look: poses.get(subject).map_or(0.0, |pose| camera_look(pose.gaze_secs)),
-                scale: kin.material.scale(),
+                // The drawn sample's scale, as its place is (portal R6).
+                scale: presented.get(subject).map_or(kin.material, |p| p.material(kin.material)).scale(),
             },
             subject_frames.get(subject).ok().map(|frame| frame.down()),
             center,

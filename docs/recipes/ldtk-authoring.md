@@ -145,7 +145,8 @@ Do not draw a structure as a `Prop` over its walks: the picture and the walks
 drift apart when a walk moves. `scripts/checks/check_props_over_walks.py`
 fails on a new prop kind whose box holds walk tops or ladder cells. Its list,
 `scripts/checks/props_over_walks.txt`, gives the class of each kind that
-does so now (`structure` to rebuild, `scenery` that stays a prop).
+does so now: `scenery` stays a prop (a building whose roof is a walk, a
+ship, a rock, a sign), `converted` is cells now and must not come back.
 
 Three ways to author the cells:
 
@@ -154,13 +155,32 @@ Three ways to author the cells:
   in it, and each solid deck at most two cells thick, posts down to the
   ground, a brace between high posts and a railing along a high walk
   (`ambition_ldtk_tools/area/structure.py`, `derive_supports`). The helper
-  is `district_kit.supports(x, y, w, h, rails=True)`. For exact placement,
-  put the cells in the spec's `intgrid: (structure: [...])`
-  (`area.structure.trestle`, `intgrid_ron`).
+  is `district_kit.supports(x, y, w, h, rails=True, clip=False)`.
+  - A post starts at the top of its deck, behind it, so it meets the deck
+    in each skin.
+  - A sloped walk is a `SurfaceChain`: a chain in the box gets posts too.
+    A chain with `fill: true` is the top of the ground: a post stops on it
+    and it gets no posts.
+  - With `clip`, only the part of a walk in the box is built: use it for a
+    deck that runs on into a roof drawn by a prop.
+- For exact placement, put the cells in the spec's
+  `intgrid: (structure: [...])` (`area.structure.trestle`, `post`, `beam`,
+  `intgrid_ron`). A deck that hangs (a rack from a beam, stalls under a
+  vault) has hanger posts from above, not posts down to the ground.
 - For a room owned in LDtk, rebuild a prop as cells:
   `python -m ambition_ldtk_tools.structure_migrate --ldtk WORLD --kind KIND`.
+  `--show-chains` makes the room draw a chain that the prop drew
+  (`visual: "none"`).
 
-A sign, a crane or a lamp on a structure stays a small prop of its own.
+A sign, a crane, a lamp or a painting on a structure stays a small prop of
+its own: move its drawing into a `Piece` with a tight frame.
+
+Depth: the top of a post, in the walk it holds up, draws behind the room's
+blocks, so the deck covers it. The rest of the post, the braces and the
+railings draw in front of every prop, as a door does: a house front must not
+hide what the player stands on. A walk itself (a block, a chain) draws behind
+the props that are not backdrops. A picture of a whole wall in front of a
+walk hides it: give the wall `backdrop: true` in `prop_sheets.ron`.
 
 ## Keys, doors and levers
 

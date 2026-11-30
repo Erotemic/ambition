@@ -775,10 +775,21 @@ fn spawn_climbable_region(
 /// room's blocks, so a deck lies on the top of its posts, and in front of
 /// the earth under a chain (`WORLD_Z_BLOCK - 0.5`).
 const STRUCTURE_Z: f32 = WORLD_Z_BLOCK - 0.25;
+/// Where the rest of a built structure draws: its posts under their decks,
+/// its braces and railings. In front of all the scenery, as a door and a
+/// moving platform, because a structure carries the player: a house front
+/// or a wall picture must not hide what the player stands on.
+const STRUCTURE_FRONT_Z: f32 = SCENERY_Z_FRONT + 0.005;
+/// The size of a cell of the `Structure` layer.
+const STRUCTURE_CELL: f32 = 16.0;
 
 /// Draw one piece of a built structure (a post, a beam, a railing). It is a
 /// flat colour until the art of the room's theme takes its place
 /// (`terrain_skin::dress_themed_fixtures`).
+///
+/// A post starts behind the walk it holds up, so a skin's deck meets it:
+/// that part draws behind the room's blocks (`STRUCTURE_Z`). The rest draws
+/// in front of the scenery (`STRUCTURE_FRONT_Z`).
 fn spawn_structure_piece(
     commands: &mut Commands,
     session_scope: SessionSpawnScope,
@@ -786,28 +797,89 @@ fn spawn_structure_piece(
     piece: &ambition_platformer2d_world::rooms::StructurePiece,
     theme: Option<ambition_sprite_sheet::game_assets::ParallaxTheme>,
 ) {
+    use ambition_platformer2d_world::rooms::StructureKind;
+    let (center, half) = (piece.aabb.center(), piece.aabb.half_size());
+    let (top, bottom) = (center.y - half.y, center.y + half.y);
+    let split = match piece.kind {
+        StructureKind::Post => under_its_walk(world, center.x - half.x, center.x + half.x, top).min(bottom),
+        StructureKind::Beam | StructureKind::Rail => top,
+    };
+    for (y0, y1, z) in [(top, split, STRUCTURE_Z), (split, bottom, STRUCTURE_FRONT_Z)] {
+        if y1 - y0 > 0.5 {
+            spawn_structure_part(commands, session_scope, world, piece.kind, center.x - half.x, y0, half.x * 2.0, y1 - y0, z, theme);
+        }
+    }
+}
+
+/// The y under the walk a post at `x0..x1` that starts at `top` holds up:
+/// the bottom of each block it starts in, or of the cell a slope crosses at
+/// its top. `top` when it starts in neither.
+fn under_its_walk(world: &ae::World, x0: f32, x1: f32, top: f32) -> f32 {
+    let mut y = top;
+    loop {
+        let below = world
+            .blocks
+            .iter()
+            .filter(|block| {
+                let (c, h) = (block.aabb.center(), block.aabb.half_size());
+                c.x - h.x < x1 && x0 < c.x + h.x && c.y - h.y <= y + 0.5 && y < c.y + h.y
+            })
+            .map(|block| block.aabb.center().y + block.aabb.half_size().y)
+            .fold(y, f32::max);
+        if below <= y {
+            break;
+        }
+        y = below;
+    }
+    let mid = (x0 + x1) * 0.5;
+    for chain in world.chains.iter() {
+        for pair in chain.points.windows(2) {
+            let (a, b) = if pair[0].x <= pair[1].x { (pair[0], pair[1]) } else { (pair[1], pair[0]) };
+            if b.x - a.x > 0.0 && a.x <= mid && mid <= b.x {
+                let at = a.y + (b.y - a.y) * (mid - a.x) / (b.x - a.x);
+                if top - 0.5 <= at && at < top + STRUCTURE_CELL {
+                    y = y.max(((at / STRUCTURE_CELL).floor() + 1.0) * STRUCTURE_CELL);
+                }
+            }
+        }
+    }
+    y
+}
+
+#[allow(clippy::too_many_arguments)]
+fn spawn_structure_part(
+    commands: &mut Commands,
+    session_scope: SessionSpawnScope,
+    world: &ae::World,
+    kind: ambition_platformer2d_world::rooms::StructureKind,
+    x: f32,
+    y: f32,
+    width: f32,
+    height: f32,
+    z: f32,
+    theme: Option<ambition_sprite_sheet::game_assets::ParallaxTheme>,
+) {
     use super::terrain_skin::ThemedFixtureKind;
     use ambition_platformer2d_world::rooms::StructureKind;
-    let size = piece.aabb.half_size() * 2.0;
-    let render = BVec2::new(size.x, size.y);
-    let (colour, kind) = match piece.kind {
+    let render = BVec2::new(width, height);
+    let (colour, fixture) = match kind {
         StructureKind::Post => (Color::srgb(0.36, 0.26, 0.18), ThemedFixtureKind::StructurePost),
         StructureKind::Beam => (Color::srgb(0.42, 0.31, 0.21), ThemedFixtureKind::StructureBeam),
         StructureKind::Rail => (Color::srgba(0.48, 0.36, 0.24, 0.85), ThemedFixtureKind::StructureRail),
     };
+    let center = ae::Vec2::new(x + width * 0.5, y + height * 0.5);
     let mut body = commands.spawn_session_scoped(
         session_scope,
         (
             Sprite::from_color(colour, render),
-            Transform::from_translation(world_to_bevy(world, piece.aabb.center(), STRUCTURE_Z)),
-            Name::new(format!("Structure ({:?})", piece.kind)),
+            Transform::from_translation(world_to_bevy(world, center, z)),
+            Name::new(format!("Structure ({kind:?})")),
             WorldSprite,
             RoomVisual,
         ),
     );
     if let Some(theme) = theme {
-        let min = piece.aabb.center() - piece.aabb.half_size();
-        body.insert(super::terrain_skin::ThemedFixture { theme, kind, min: BVec2::new(min.x, min.y), size: render });
+        body.insert(super::terrain_skin::ThemedFixture { theme, kind: fixture, min: BVec2::new(x, y), size: render });
     }
 }
 

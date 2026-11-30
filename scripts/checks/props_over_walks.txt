@@ -9,17 +9,12 @@
 
 allotment_beds scenery
 allotment_west scenery
-art_backstage_costume_rig structure
 art_curators_route_map scenery
-art_forge_firing_racks structure
-art_gallery_staging structure
-art_garden_scaffold structure
+art_forge_firing_pots scenery  # an ornament on a structure built as cells
 art_great_loom scenery
-art_library_stair structure
-art_loom_drying_rack structure
-art_picture_catwalk structure
-art_plaza_open_gallery structure
-art_stacks_ladder_case structure
+art_library_book_shelves scenery  # an ornament on a structure built as cells
+art_palace_catwalk_lamp_blue scenery  # an ornament on a structure built as cells
+art_staging_sketches scenery  # an ornament on a structure built as cells
 authority_baggage_hall scenery
 authority_baggage_wall_east scenery
 authority_baggage_wall_west scenery
@@ -31,8 +26,7 @@ authority_office_counter scenery
 automaton_arena_ring scenery
 automaton_block_stairs scenery
 automaton_clock_tower scenery
-automaton_life_relay_ramp structure
-automaton_tower_balcony structure  # its deck slopes: needs a chain, not boxes
+automaton_tower_cable_hooks scenery  # an ornament on a structure built as cells
 bakery_room scenery
 barrow_counterweights scenery
 barrow_sluice_pipe scenery
@@ -50,7 +44,7 @@ castle_mess_table scenery
 catacombs_east scenery
 catacombs_west scenery
 cellars_vault scenery
-climb_route_lower structure
+climb_route_lower scenery  # notice boards on posts and lamps over the landings
 coconut_palm scenery
 collider_tunnel scenery
 complaints_room scenery
@@ -92,15 +86,14 @@ frontier_lie_down_inn_front scenery
 frontier_lie_down_inn_room scenery
 frontier_livery_front scenery
 frontier_livery_room scenery
-frontier_lookout_post structure
+frontier_lookout_summit scenery  # an ornament on a structure built as cells
 frontier_mercantile_front scenery
 frontier_ore_car scenery
 frontier_pad_booth scenery
 frontier_pad_cargo scenery
 frontier_pad_freighter scenery
-frontier_pad_loading_walk structure
 frontier_parts_yard scenery
-frontier_railhead_grade structure
+frontier_railhead_street_rails scenery  # rails on the street under the tramway
 frontier_refinery_tanks scenery
 frontier_row_pump scenery
 frontier_row_shacks_east scenery
@@ -115,9 +108,7 @@ frontier_siding_windmill scenery
 frontier_store_front scenery
 frontier_tank_car scenery
 frontier_telegraph_front scenery
-frontier_tipple_road structure
 frontier_water_tower scenery
-frontier_water_tower_service_walk structure
 frontier_works_crane scenery
 frontier_yard_tracks scenery
 gallery_exhibits scenery
@@ -149,7 +140,6 @@ history_bell_stupa scenery
 history_benin_palace scenery
 history_cheomseongdae scenery
 history_haamonga scenery
-history_hillfort_walk structure
 history_latte_house scenery
 history_maya_pyramid scenery
 history_pagoda scenery
@@ -166,7 +156,6 @@ inn_room scenery
 jungle_fern_clump scenery
 jungle_nest scenery
 jungle_ribcage scenery
-keep_gallery_ramps structure
 keep_stair scenery  # two lamp posts; no walk of its own
 ledges_gap scenery
 math_aqueduct_span_street scenery
@@ -175,7 +164,7 @@ math_aqueduct_span_t2 scenery
 math_hall_east scenery
 math_hall_west scenery
 math_hotel_lift_shaft scenery
-math_office_gallery structure
+math_office_map_shelves scenery  # an ornament on a structure built as cells
 math_zeno_aqueduct scenery
 math_zeno_reservoir scenery
 mine_bismuth scenery
@@ -190,7 +179,6 @@ neural_callosum_caps scenery
 neural_dendrite_tree scenery
 neural_echo_screens scenery
 neural_logic_gates scenery
-neural_memory_gallery structure
 neural_red_herring_board scenery
 neural_training_bypass scenery
 neural_weights_circuit_walk scenery  # its signal lines are the theme's circuitry
@@ -199,23 +187,23 @@ ninja_shrine_shaft scenery
 ninja_street_board scenery
 ninja_way_east scenery
 ninja_way_west scenery
-noodle_brothlehem_fixtures structure
+noodle_brothlehem_fixtures scenery  # houses, a cart and an awning: their tops are the walks
 noodle_curry_house_fixtures scenery
-noodle_fizzuvius_caldera_fixtures structure
-noodle_fizzuvius_slopes_fixtures structure
-noodle_fizzy_flats_fixtures structure
+noodle_fizzuvius_caldera_fixtures scenery  # rock crusts under the walks, signs, the bubble lift's guides
+noodle_fizzuvius_slopes_fixtures scenery  # rock-candy outcrops under the walks, signs, a ladder
+noodle_fizzy_flats_fixtures scenery  # the hermitage, springs and crystals; its decks are cells
 noodle_market_racks scenery
-noodle_terraces_fixtures structure
-noodly_belfry_fixtures structure
+noodle_terraces_fixtures scenery  # paddies, wheat and the lift's guides; the terraces are cells
+noodly_belfry_fixtures scenery  # bells, the hazards' tracks and the lift's stops
 noodly_cistern_plumbing scenery
 noodly_narthex_fixtures scenery
-noodly_nave_fixtures structure
-noodly_reliquary_fixtures structure
+noodly_nave_fixtures scenery  # banners on brackets, and doors
+noodly_reliquary_fixtures scenery  # lamps and the vault; its stalls, hangers and beam are cells
 noodly_sanctum_fixtures scenery
 noodly_scullery_fixtures scenery
 obs_deck_window scenery
 orbital_shuttle scenery
-orbital_viewing_walk structure
+orbital_viewing_scope scenery  # an ornament on a structure built as cells
 ossuary_room scenery
 pass_bridge scenery
 pass_lookout scenery  # a bamboo watch tower reached by a ladder
@@ -229,9 +217,9 @@ port_chandlery scenery
 port_drain_shaft scenery
 port_freight_booth scenery
 port_harbour_house scenery
-port_net_alley structure
+port_net_alley_nets scenery  # an ornament on a structure built as cells
 port_net_loft scenery
-port_plaza_loading_walk structure
+port_plaza_hoist scenery  # the hoist beside a structure built as cells
 port_tavern_room scenery
 port_warehouse scenery
 port_waterfront_middle scenery
@@ -260,7 +248,7 @@ shadow_dojo_hall scenery
 shoulders_apple_tree_east scenery
 shoulders_apple_tree_middle scenery
 shoulders_apple_tree_west scenery
-sky_lookout_deck structure
+sky_lookout_deck scenery  # the sky ship itself: hull, mast, crow's nest and perch
 spoke_east scenery
 spoke_west scenery
 spur_east scenery
@@ -286,7 +274,6 @@ tunnel_west scenery
 unfinished_backlog scenery
 unfinished_cranes scenery
 unfinished_gauges scenery
-unfinished_inspection_scaffold structure
 unfinished_office_wall scenery
 unfinished_scaffold_dressing scenery
 unfinished_spill scenery
@@ -299,7 +286,6 @@ village_cedar_5 scenery
 village_dojo_exam scenery
 village_dojo_exam_markers scenery
 village_dojo_front scenery
-village_dojo_practice structure  # split the board over the door into its own prop first
 village_house_baker scenery
 village_house_weaver scenery
 village_shrine_stair scenery
@@ -316,13 +302,22 @@ woods_far_west scenery
 woods_great_tree scenery
 woods_root_hole scenery
 workshop_room scenery
-
-# Rebuilt as cells.
 art_amphi_east_aisle converted
+art_backstage_costume_rig converted
+art_forge_firing_racks converted
+art_gallery_staging converted
+art_garden_scaffold converted
+art_library_stair converted
+art_loom_drying_rack converted
+art_picture_catwalk converted
+art_plaza_open_gallery converted
+art_stacks_ladder_case converted
 authority_catwalk converted
 authority_clock_walk converted
 authority_stairwell converted
 automaton_arena_viewing_gallery converted
+automaton_life_relay_ramp converted
+automaton_tower_balcony converted
 business_records_archive_stairs converted
 business_records_service_stairs converted
 castle_barracks_bunk_walks converted
@@ -333,16 +328,30 @@ castle_wolfenstein_galleries converted
 cove_ledges converted
 eureka_court_walks converted
 eureka_lab_gantries converted  # the coil lab's backdrop draws the gantries
+frontier_lookout_post converted
+frontier_pad_loading_walk converted
 frontier_pad_service_steps converted
+frontier_railhead_grade converted
+frontier_tipple_road converted
+frontier_water_tower_service_walk converted
 hill_loading_stage converted
+history_hillfort_walk converted
 jungle_survey_walk converted
+keep_gallery_ramps converted
+math_office_gallery converted
 neural_echo_viewing_balcony converted
+neural_memory_gallery converted
 noodle_temple_stair_fixtures converted
 orbital_bay_gangways converted
 orbital_service_walks converted
+orbital_viewing_walk converted
 port_east_pier_supports converted
 port_gantry converted
+port_net_alley converted
+port_plaza_loading_walk converted
 port_waterfront_stair converted
 quad_campus_walks converted
+unfinished_inspection_scaffold converted
 unfinished_scaffold converted
+village_dojo_practice converted
 war_room_galleries converted

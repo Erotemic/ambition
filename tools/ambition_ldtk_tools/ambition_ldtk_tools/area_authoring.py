@@ -793,14 +793,15 @@ def build_level(project: dict, spec: dict) -> dict:
     # `Supports` is not an entity: a box whose one-way walks get posts,
     # braces and railings on the Structure layer, derived from the room's
     # cells once they are all painted (`area.structure.derive_supports`).
-    supports: list[tuple[tuple[int, int, int, int], bool]] = []
+    supports: list[tuple[tuple[int, int, int, int], bool, bool]] = []
     for ent_spec in spec.get("entities", []):
         if ent_spec.get("type") == "Supports":
             px, size = ent_spec.get("px"), ent_spec.get("size")
             if not px or not size:
                 raise SystemExit("a Supports box needs 'px: [x, y]' and 'size: [w, h]'")
-            rails = (ent_spec.get("fields") or {}).get("rails", True)
-            supports.append(((int(px[0]), int(px[1]), int(size[0]), int(size[1])), bool(rails)))
+            fields = ent_spec.get("fields") or {}
+            supports.append(((int(px[0]), int(px[1]), int(size[0]), int(size[1])),
+                             bool(fields.get("rails", True)), bool(fields.get("clip", False))))
             continue
         value = entity_to_intgrid_value(ent_spec)
         if value is None:
@@ -940,13 +941,18 @@ def build_level(project: dict, spec: dict) -> dict:
     # Optional Structure IntGrid layer: posts, beams and railings.
     structure_cells = list((spec.get("intgrid") or {}).get("structure") or [])
     if supports:
-        from ambition_ldtk_tools.area.structure import derive_supports
+        from ambition_ldtk_tools.area.structure import derive_supports, parse_points
 
+        # A sloped walk gets posts; a filled chain is the top of the ground.
+        chain_specs = [e.get("fields") or {} for e in spec.get("entities", []) if e.get("type") == "SurfaceChain"]
+        chains = [parse_points(f.get("points", "")) for f in chain_specs if not f.get("fill")]
+        grounds = [parse_points(f.get("points", "")) for f in chain_specs if f.get("fill")]
         climb_cells = [0] * (c_wid * c_hei)
         if climbable_cells:
             paint_climbable_layer(climb_cells, c_wid, c_hei, grid_size, climbable_cells)
-        for box, rails in supports:
-            structure_cells += derive_supports(csv, climb_cells, c_wid, c_hei, box, rails=rails, grid=grid_size)
+        for box, rails, clip in supports:
+            structure_cells += derive_supports(csv, climb_cells, c_wid, c_hei, box, rails=rails, grid=grid_size, clip=clip,
+                                               chains=chains, grounds=grounds)
     if structure_cells:
         structure_def = ensure_structure_layer_def(project)
         structure_iid, _ = allocate_iid(project, "Structure")

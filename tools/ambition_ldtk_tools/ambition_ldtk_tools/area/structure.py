@@ -73,33 +73,54 @@ def trestle(x: int, y: int, w: int, floor: int, *, deck: int = GRID, rails: bool
     return out
 
 
-def chain_posts(points: list[tuple[int, int]], floor: int, *, spacing: int = POST_SPACING,
-                skip: tuple[tuple[int, int], ...] = ()) -> list[dict]:
-    """The posts under a sloped walk (a `SurfaceChain` through `points`, in px
-    of the level): one at each end and one at most each `spacing` between,
-    each from the cell the walk crosses down to `floor`.
-
-    `skip`: the spans of x (a hole in the floor, a door) no post stands in.
-    """
-    out = []
+def chain_post_tops(points: list[tuple[int, int]], *, spacing: int = POST_SPACING) -> list[tuple[int, int]]:
+    """Where the posts under a sloped walk (a `SurfaceChain` through
+    `points`, in px of the level) stand: (x, top) of each, one at each end of
+    each segment and one at most each `spacing` between; `top` is the top of
+    the cell the walk crosses there, so the post starts behind the walk."""
+    tops: dict[int, int] = {}
     for (x0, y0), (x1, y1) in zip(points, points[1:]):
+        if x1 < x0:
+            (x0, y0), (x1, y1) = (x1, y1), (x0, y0)
         if x1 - x0 < GRID:
             continue
         bays = max(1, -(-(x1 - x0 - GRID) // spacing))
         for i in range(bays + 1):
             x = x0 + round((x1 - x0 - GRID) * i / bays / GRID) * GRID
             x -= x % GRID
-            mid = x + GRID / 2
-            y = y0 + (y1 - y0) * (mid - x0) / (x1 - x0)
-            top = int(y // GRID) * GRID
-            if floor - top >= 2 * GRID and not any(a < x + GRID and x < b for a, b in skip):
-                out.append(post(x, top, floor))
-    seen, unique = set(), []
-    for c in out:
-        if c["px"][0] not in seen:
-            seen.add(c["px"][0])
-            unique.append(c)
-    return unique
+            y = y0 + (y1 - y0) * (min(max(x + GRID / 2, x0), x1) - x0) / (x1 - x0)
+            tops.setdefault(x, int(y // GRID) * GRID)
+    return sorted(tops.items())
+
+
+def chain_y(points: list[tuple[int, int]], x: float) -> float | None:
+    """The y of the chain through `points` at `x`, or None off its ends."""
+    for (x0, y0), (x1, y1) in zip(points, points[1:]):
+        if x1 < x0:
+            (x0, y0), (x1, y1) = (x1, y1), (x0, y0)
+        if x0 <= x <= x1 and x1 > x0:
+            return y0 + (y1 - y0) * (x - x0) / (x1 - x0)
+    return None
+
+
+def chain_posts(points: list[tuple[int, int]], floor: int, *, spacing: int = POST_SPACING,
+                skip: tuple[tuple[int, int], ...] = ()) -> list[dict]:
+    """The posts under a sloped walk down to `floor` (`chain_post_tops`).
+
+    `skip`: the spans of x (a hole in the floor, a door) no post stands in.
+    """
+    return [post(x, top, floor) for x, top in chain_post_tops(points, spacing=spacing)
+            if floor - top >= 2 * GRID and not any(a < x + GRID and x < b for a, b in skip)]
+
+
+def parse_points(text: str) -> list[tuple[int, int]]:
+    """A `SurfaceChain`'s `points` field ("x,y; x,y; ...") as (x, y) pairs."""
+    out = []
+    for pair in (text or "").split(";"):
+        if pair.strip():
+            x, y = pair.split(",")
+            out.append((round(float(x)), round(float(y))))
+    return out
 
 
 def intgrid_ron(*, structure: list[dict] = (), climbable: list[dict] = ()) -> str:
@@ -121,7 +142,8 @@ def intgrid_ron(*, structure: list[dict] = (), climbable: list[dict] = ()) -> st
 
 def derive_supports(collision: list[int], climbable: list[int] | None, c_wid: int, c_hei: int,
                     box: tuple[int, int, int, int], *, rails: bool = True, grid: int = GRID,
-                    spacing: int = POST_SPACING) -> list[dict]:
+                    spacing: int = POST_SPACING, clip: bool = False, chains: list[list[tuple[int, int]]] = (),
+                    grounds: list[list[tuple[int, int]]] = ()) -> list[dict]:
     """The posts, braces and railings of each one-way walk in `box` (x, y, w,
     h in px of the level), from the level's own cells.
 
@@ -133,6 +155,14 @@ def derive_supports(collision: list[int], climbable: list[int] | None, c_wid: in
     a ladder in its way. Two posts higher than `BRACE_HEIGHT` have a brace
     between them. With `rails`, a walk higher than `BRACE_HEIGHT` over what
     is under it has a railing, except over a ladder that comes up to it.
+    With `clip`, a walk is cut to `box` and built there however little of
+    it is in the box (a deck that runs on into a roof drawn by a prop).
+
+    A sloped walk is a `SurfaceChain`, not cells: each of `chains` (its
+    points, in px of the level) most of whose width is in `box` has posts
+    (`chain_post_tops`) down to the first cell that is not open. Each of
+    `grounds` (every chain of the room, the filled ones too) is ground: a
+    post stops at the first one under it.
     """
     one_way, solid, solidish = 2, 1, (1, 2, 3, 4, 5)
 
@@ -144,7 +174,32 @@ def derive_supports(collision: list[int], climbable: list[int] | None, c_wid: in
     bx, by, bw, bh = box
     cx0, cy0 = max(0, bx // grid), max(0, by // grid)
     cx1, cy1 = min(c_wid, -(-(bx + bw) // grid)), min(c_hei, -(-(by + bh) // grid))
+    def _open_below(col, y):
+        n = 0
+        while y + n < c_hei and at(collision, col, y + n) == 0:
+            n += 1
+        return n
+
+    def chain_ground(col, y, limit):
+        """The row of the first chain under row `y` in column `col`."""
+        best = limit
+        for points in [*chains, *grounds]:
+            cy = chain_y(points, col * grid + grid / 2)
+            if cy is not None and cy >= (y + 1) * grid:
+                best = min(best, int(cy // grid))
+        return best
+
     out: list[dict] = []
+    for points in chains:
+        xs = [x for x, _ in points]
+        inside = min(max(xs), bx + bw) - max(min(xs), bx)
+        if max(xs) - min(xs) < grid or inside < 0.6 * (max(xs) - min(xs)):
+            continue
+        for x, top in chain_post_tops(points, spacing=spacing):
+            col, row = x // grid, top // grid
+            y = min(row + 1 + _open_below(col, row + 1), chain_ground(col, row + 1, c_hei))
+            if y - row >= 2 and not at(climbable, col, row + 1):
+                out.append(post(x, top, y * grid))
     for cy in range(cy0, cy1):
         cx = 0
         while cx < c_wid:
@@ -156,6 +211,8 @@ def derive_supports(collision: list[int], climbable: list[int] | None, c_wid: in
             while cx < c_wid and at(collision, cx, cy) == value and at(collision, cx, cy - 1) not in solidish:
                 cx += 1
             end = cx
+            if clip:
+                start, end = max(start, cx0), min(end, cx1)
             inside = min(end, cx1) - max(start, cx0)
             if end - start < 2 or inside < 0.6 * (end - start):
                 continue
@@ -174,7 +231,7 @@ def derive_supports(collision: list[int], climbable: list[int] | None, c_wid: in
                 y = under
                 while y < cy1 and at(collision, col, y) == 0:
                     y += 1
-                return y
+                return min(y, chain_ground(col, under, cy1))
 
             def laddered(col, y_to):
                 return any(at(climbable, col, y) for y in range(under, y_to))

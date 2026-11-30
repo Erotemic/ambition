@@ -99,12 +99,14 @@ def prop(name, kind, x, y, w, h):
     return entity("Prop", x, y, w, h, name=name, kind=kind)
 
 
-def supports(x, y, w, h, rails=True):
+def supports(x, y, w, h, rails=True, clip=False):
     """The posts, braces and railings of the walks in the box: `area create`
     derives them from the room's cells onto its Structure layer
     (`ambition_ldtk_tools.area.structure.derive_supports`). It is not an
-    entity: a built structure is cells, not a prop."""
-    return f'( type: "Supports", px: [{round(x)}, {round(y)}], size: [{round(w)}, {round(h)}], fields: ( rails: {str(rails).lower()} ) ),'
+    entity: a built structure is cells, not a prop. With `clip`, only the
+    part of a walk in the box is built (a deck that runs on into a roof)."""
+    clipped = ", clip: true" if clip else ""
+    return f'( type: "Supports", px: [{round(x)}, {round(y)}], size: [{round(w)}, {round(h)}], fields: ( rails: {str(rails).lower()}{clipped} ) ),'
 
 
 def water(wid, x, y, w, h):

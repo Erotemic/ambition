@@ -91,11 +91,11 @@
     // Its scenery: an easel with a canvas that somebody started, a crayon as
     // tall as a door, and a heap of pots of paint.
     "art_easel": (),
-    "art_plaza_open_gallery": (backdrop: true),
+    "art_plaza_paintings": (backdrop: true),
     "art_cliffs_fold": (backdrop: true),
-    "art_garden_scaffold": (backdrop: true),
+    "art_garden_bust": (backdrop: true),
     "art_caverns_cork": (),
-    "art_gallery_staging": (backdrop: true),
+    "art_staging_sketches": (backdrop: true),
     // The look of the palette lifts of the plaza and the cliffs.
     "art_palette_lift": (),
     "art_giant_crayon": (),
@@ -118,7 +118,9 @@
     "art_film_camera": (),
     "art_directors_chair": (),
     "art_studio_light": (),
-    "art_picture_catwalk": (backdrop: true),
+    "art_palace_catwalk_lamp_amber": (backdrop: true),
+    "art_palace_catwalk_lamp_cream": (backdrop: true),
+    "art_palace_catwalk_lamp_blue": (backdrop: true),
     "art_picture_orbital_flat": (backdrop: true),
     "art_monolith": (),
     "art_clapperboard": (),
@@ -252,7 +254,6 @@
     "history_longhouse": (),
     "history_standing_stone": (),
     "history_palisade": (),
-    "history_hillfort_walk": (),
     "history_rune_stone": (),
     // South Asia. The key is a small square seal of white steatite with the
     // one-horned bull cut in it; a key is drawn a little larger than its box,
@@ -497,9 +498,9 @@
     // Its scenery: a teetering stack of giant books, a lectern with a book that
     // glows, and a street lamp whose post is a quill in a pot of ink.
     "art_book_tower": (),
-    "art_library_stair": (),
+    "art_library_book_shelves": (),
     "art_library_endings": (backdrop: true),
-    "art_stacks_ladder_case": (backdrop: true),
+    "art_stacks_book_shelf": (backdrop: true),
     "art_lectern": (),
     "art_quill_lamp": (),
     // The Amphitheatre (`targets/props/art_stage_props.py`). Its curtain is
@@ -512,7 +513,7 @@
     "art_theatre_masks": (),
     "art_costume_trunk": (),
     "art_amphi_pit_walkway": (backdrop: true),
-    "art_backstage_costume_rig": (backdrop: true),
+    "art_backstage_costumes": (backdrop: true),
     // The Resonant Reach (`targets/props/art_resonance_props.py`). Each of its
     // three chimes is a brass tube on a stand; each door of the Concert Hall's
     // stage is a golden organ pipe with its note on it, and the chime of the
@@ -539,8 +540,8 @@
     "art_potters_wheel": (),
     "art_great_loom": (),
     "art_crane": (),
-    "art_forge_firing_racks": (backdrop: true),
-    "art_loom_drying_rack": (backdrop: true),
+    "art_forge_firing_pots": (backdrop: true),
+    "art_loom_drying_cloths": (backdrop: true),
     // The Math town. The cradle is the stand a gate ring sits in: a plinth
     // with stairs at each end (walked on zero-speed one-way platforms the
     // room places) and two pylons that hold the ring. The house fronts
@@ -584,7 +585,7 @@
     "math_office_drafting": (),
     "math_office_cabinet": (),
     "math_office_theodolite": (),
-    "math_office_gallery": (),
+    "math_office_map_shelves": (),
     "math_obs_dome": (),
     "math_obs_telescope": (),
     "math_obs_platform": (),
@@ -641,7 +642,7 @@
     // (`wolfenstein` rows `bench_sleep`, `bench_wake`); it stays after.
     "wolfenstein_bench": (),
     // The command wall and gallery decks in the War Room.
-    "war_room_command_wall": (),
+    "war_room_command_wall": (backdrop: true),
     // The old drain under Castle Godwin: its cracked wall and the cracked
     // floor over its mouth (`LockWall` looks: each fills its wall's box), and
     // the breach left when either is broken through.
@@ -712,7 +713,7 @@
     // larger than its box, as a pickup is.
     "port_harbour_house": (),
     "port_freight_booth": (),
-    "port_plaza_loading_walk": (),
+    "port_plaza_hoist": (),
     "port_plaza_cargo_sling": (),
     "port_lamp_post": (),
     "port_gantry_crane": (),
@@ -722,7 +723,7 @@
     "port_chandler_stall": (),
     "port_chandlery": (),
     "port_net_loft": (),
-    "port_net_alley": (),
+    "port_net_alley_nets": (),
     "port_tavern_room": (),
     "port_warehouse": (),
     "port_brig": (),
@@ -747,7 +748,7 @@
     "village_house_weaver": (),
     "village_tea_house": (),
     "village_dojo_front": (),
-    "village_dojo_practice": (),
+    "village_dojo_sign_board": (),
     "village_storehouse": (),
     "village_notice_board": (),
     "village_watch_house": (),
@@ -786,7 +787,7 @@
     "qed_studio": (),
     "qed_production": (),
     // The Pirate Cove (PvN).
-    "cove_cave": (),
+    "cove_cave": (backdrop: true),
     "cove_skyship_pennant": (),
     "cove_doorways": (),
     "cove_dressing": (),
@@ -919,7 +920,6 @@
     "keep_gate": (),
     "keep_banner": (),
     "keep_star_statue": (),
-    "keep_gallery_ramps": (),
     "keep_stair": (),
     "bridge_span": (),
     "bridge_switch": (),
@@ -1219,7 +1219,7 @@
     "volcano_east": (),
     // The orbital station's observation deck: its window.
     "obs_deck_window": (),
-    "orbital_viewing_walk": (),
+    "orbital_viewing_scope": (),
     // Eureka's gate court.
     "court_furniture": (),
     // The founder's crypt, under the Searchlight Moor (Evil).
@@ -1254,7 +1254,7 @@
     // piece is drawn in its room's coordinates, over the room's walk lines.
     "neural_signpost": (),
     "neural_callosum_caps": (),
-    "neural_memory_gallery": (),
+    "neural_memory_frames": (),
     "neural_cathedral_lift_fibres": (backdrop: true),
     "neural_cathedral_memory_lift": (),
     "neural_dendrite_tree": (),
@@ -1263,7 +1263,7 @@
     "neural_red_herring_board": (),
     "neural_weights_racks": (),
     "neural_weights_circuit_walk": (),
-    "neural_echo_screens": (),
+    "neural_echo_screens": (backdrop: true),
     // The Central Hub's scenery (`targets/props/authority_props.py`): each
     // piece drawn in its room's coordinates.
     "authority_info_booth": (),
@@ -1271,7 +1271,7 @@
     "authority_freight_crate_small": (),
     "authority_freight_case": (),
     "authority_baggage_wall_west": (),
-    "authority_baggage_wall_east": (),
+    "authority_baggage_wall_east": (backdrop: true),
     "authority_baggage_hall": (),
     "authority_baggage_conveyor": (),
     "authority_baggage_claw": (),
@@ -1321,7 +1321,6 @@
     "unfinished_spill": (),
     "unfinished_scaffold_dressing": (),
     "unfinished_cranes": (),
-    "unfinished_inspection_scaffold": (),
     "unfinished_office_wall": (backdrop: true),
     "unfinished_gauges": (),
     "unfinished_backlog": (),
@@ -1330,10 +1329,9 @@
     "automaton_cafe": (),
     "automaton_waterwheel": (),
     "automaton_block_stairs": (),
-    "automaton_clock_tower": (),
-    "automaton_tower_balcony": (),
+    "automaton_clock_tower": (backdrop: true),
+    "automaton_tower_cable_hooks": (),
     "automaton_still_life": (),
-    "automaton_life_relay_ramp": (),
     "automaton_sierpinski_panel": (),
     "automaton_tape": (),
     "automaton_tape_landings": (),
@@ -1346,12 +1344,13 @@
     // is drawn in its room's coordinates, over the room's walk lines.
     "frontier_pad_booth": (),
     "frontier_pad_cargo": (),
-    "frontier_pad_loading_walk": (),
+    "frontier_pad_weighing_scale": (),
     "frontier_pad_freighter": (),
     "frontier_saloon_front": (),
     "frontier_store_front": (),
     "frontier_water_tower": (),
-    "frontier_water_tower_service_walk": (),
+    "frontier_water_tower_pump_pipe": (),
+    "frontier_boardwalk_crate": (),
     "frontier_livery_front": (),
     "frontier_assay_front": (),
     "frontier_saloon_room": (),
@@ -1362,7 +1361,7 @@
     "frontier_corral_west": (),
     "frontier_corral_east": (),
     "frontier_corral_fence": (),
-    "frontier_lookout_post": (),
+    "frontier_lookout_summit": (),
     // The Frontier's first slice (`targets/props/frontier_slice_props.py`).
     "frontier_siding_station_house": (),
     "frontier_lie_down_inn_front": (),
@@ -1392,14 +1391,17 @@
     "frontier_rustler": (),
     "frontier_loose_crate": (),
     "frontier_yard_tracks": (),
-    "frontier_tipple_road": (),
+    "frontier_tipple_shed": (),
     "frontier_furnace_house": (),
     "frontier_slag_pots": (),
     "frontier_works_crane": (),
     "frontier_row_shacks_west": (),
     "frontier_row_pump": (),
     "frontier_row_shacks_east": (),
-    "frontier_railhead_grade": (),
+    "frontier_railhead_notice": (),
+    "frontier_railhead_signal": (),
+    "frontier_railhead_water_tower": (),
+    "frontier_railhead_street_rails": (),
     "noodle_market_curry_entrance": (),
     "noodle_market_racks": (),
     "mine_headframe": (),

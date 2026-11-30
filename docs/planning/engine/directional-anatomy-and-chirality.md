@@ -129,6 +129,12 @@ not a fix for that mismatch.
 
 ## B. Goblin migration (next delivery)
 
+**Shared layout, 2026-11-30, renderer `03bfd65`.** The shoulder fit, limb
+art and effects read the same projected layout. The weapon hand and support
+hand use named roles in the layout. Base Goblin, raider and brute matched all
+234 sampled frame rasters. The probe made 514 chest projections instead of
+1,186.
+
 Use the existing `_goblin_moves.py`, `_goblin_direction.py`, `_goblin_look.py`,
 `goblin_side.py` and `_goblin_enemy_motion.py` as the owners. Keep all looks,
 including the parameterized eye anatomy. Work in one family, not a second

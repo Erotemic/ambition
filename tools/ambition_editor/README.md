@@ -334,10 +334,17 @@ Every review uses the format of the music tool's reviews
 Music reviews are the music tool's own files, under its `reviews/music/<cue>/`.
 The music page saves through the music tool's review code, so its review window
 (`review_music.sh`) and this page show the same reviews. The other kinds have
-the same keys under the schema `ambition.asset_review.v1`. They are saved in
-`tools/ambition_editor/reviews/<kind>/<asset>/<version>[--<part>].review.yaml`.
-These files are authored data: commit them. `tests/test_reviews.py` checks that
-the scale and rubric agree with the music tool's.
+the same keys under the schema `ambition.asset_review.v1`. Each review uses
+`reviews/<kind>/<asset>/<version>[--<part>].review.yaml` in its owner repository.
+
+- `tools/ambition_sprite2d_renderer` holds character and image reviews.
+- `tools/ambition_sfx_renderer` holds sound effect reviews.
+- `game/ambition_map_assets` holds reviews of the worlds it contains.
+- `tools/ambition_editor` holds reviews of fonts, reference art, and worlds
+  that the main repository owns.
+
+Commit review files in the repository that owns them. `tests/test_reviews.py`
+checks that the scale and rubric agree with the music tool's.
 
 A version is identified by the bytes of the asset:
 

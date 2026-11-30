@@ -21,6 +21,8 @@ MUSIC_TOOL = Path(__file__).resolve().parents[2] / "ambition_music_renderer"
 
 @pytest.fixture
 def catalog(tmp_path):
+    for owner in ("tools/ambition_sprite2d_renderer", "tools/ambition_sfx_renderer", "game/ambition_map_assets"):
+        (tmp_path / owner / ".git").mkdir(parents=True)
     path = tmp_path / reviews.ASSETS / "sprites/body.png"
     path.parent.mkdir(parents=True)
     path.write_bytes(b"first published pixels")
@@ -77,6 +79,7 @@ def test_a_review_keeps_its_version_and_asks_for_a_re_review_after_a_change(tmp_
     subject = reviews.all_subjects(catalog)["prop:crate"]
     saved = reviews.save(tmp_path, catalog, {"id": "prop:crate", "version_id": subject["version_id"], "score": 4,
                                              "notes": "Reads as a barrel.", "issues": ["silhouette-readability"]})
+    assert saved["path"].startswith("tools/ambition_sprite2d_renderer/reviews/image/prop_crate/")
     document = yaml.safe_load((tmp_path / saved["path"]).read_text())
     assert document["schema"] == reviews.SCHEMA and document["score_scale"] == {"min": 1.0, "max": 10.0}
     assert document["subject"]["id"] == "prop:crate" and document["subject"]["version_id"] == subject["version_id"]
@@ -110,8 +113,9 @@ def test_a_save_refuses_a_stale_page_changed_bytes_a_bad_score_and_unknown_tags(
             reviews.save(tmp_path, catalog, {"id": "sfx:ui.confirm", "version_id": version, "score": score})
     with pytest.raises(ValueError):
         reviews.save(tmp_path, catalog, {"id": "sfx:ui.confirm", "version_id": version, "score": 5, "issues": ["composition"]})
-    reviews.save(tmp_path, catalog, {"id": "sfx:ui.confirm", "version_id": version, "score": 5, "issues": ["mix-level"],
-                                     "furthest_played_seconds": 0.4, "furthest_played_fraction": 1.0})
+    saved = reviews.save(tmp_path, catalog, {"id": "sfx:ui.confirm", "version_id": version, "score": 5, "issues": ["mix-level"],
+                                             "furthest_played_seconds": 0.4, "furthest_played_fraction": 1.0})
+    assert saved["path"].startswith("tools/ambition_sfx_renderer/reviews/sfx/sfx_ui.confirm/")
     assert reviews.snapshot(tmp_path, catalog)["reviews"][0]["furthest_played_fraction"] == 1.0
     (tmp_path / "out/audio/sfx/ui.confirm.ogg").write_bytes(b"OggS louder")
     with pytest.raises(reviews.ConflictError):
@@ -161,11 +165,38 @@ def test_an_unpublished_item_has_nothing_to_review_and_an_unpublished_track_rate
 
 
 def test_a_file_that_does_not_read_is_a_problem_not_a_failure(tmp_path, catalog):
-    bad = tmp_path / "tools/ambition_editor/reviews/image/prop_crate/broken.review.yaml"
+    bad = tmp_path / "tools/ambition_sprite2d_renderer/reviews/image/prop_crate/broken.review.yaml"
     bad.parent.mkdir(parents=True)
     bad.write_text("schema: something.else\n")
     report = reviews.snapshot(tmp_path, catalog)
     assert report["reviews"] == [] and "broken.review.yaml" in report["problems"][0]
+
+
+def test_world_reviews_follow_the_authored_world(tmp_path, catalog):
+    worlds = tmp_path / "game/ambition_content/assets/worlds"
+    worlds.mkdir(parents=True)
+    mapped = tmp_path / "game/ambition_map_assets/owned.ldtk"
+    mapped.write_text("{}")
+    (worlds / "mapped.ldtk").symlink_to(mapped)
+    (worlds / "local.ldtk").write_text("{}")
+    for name, owner in (("mapped", "game/ambition_map_assets"), ("local", "tools/ambition_editor")):
+        source = (worlds / f"{name}.ldtk").relative_to(tmp_path).as_posix()
+        key = f"world:{name}"
+        catalog["items"][key] = {"kind": "world", "display": name, "sources": [source],
+                                  "version_files": [[source, hashlib.sha256(b"{}").hexdigest()]]}
+        version = reviews.all_subjects(catalog)[key]["version_id"]
+        saved = reviews.save(tmp_path, catalog, {"id": key, "version_id": version, "score": 5, "part": "entrance"})
+        assert saved["path"].startswith(f"{owner}/reviews/world/world_{name}/")
+    assert {row["id"] for row in reviews.snapshot(tmp_path, catalog)["reviews"]} == {"world:mapped", "world:local"}
+
+
+def test_a_visual_review_requires_an_initialized_sprite_submodule(tmp_path, catalog):
+    (tmp_path / "tools/ambition_sprite2d_renderer/.git").rmdir()
+    key = "prop:crate"
+    version = reviews.all_subjects(catalog)[key]["version_id"]
+    with pytest.raises(ValueError, match="Initialize the tools/ambition_sprite2d_renderer submodule"):
+        reviews.save(tmp_path, catalog, {"id": key, "version_id": version, "score": 5})
+    assert reviews.snapshot(tmp_path, catalog)["reviews"] == []
 
 
 def test_http_save_returns_the_snapshot_and_refuses_a_stale_page(tmp_path, catalog):
@@ -182,6 +213,7 @@ def test_http_save_returns_the_snapshot_and_refuses_a_stale_page(tmp_path, catal
             payload = {"id": "game:person", "version_id": version, "score": 5.5, "notes": "The hat clips.", "part": "death"}
             saved = request("POST", payload)
             assert saved["saved"]["review"]["label"] == "Acceptable"
+            assert saved["saved"]["path"].startswith("tools/ambition_sprite2d_renderer/reviews/character/game_person/")
             assert request()["backlog"]["rows"][0]["part"] == "death"
             with pytest.raises(HTTPError) as error:
                 request("POST", dict(payload, version_id="stale page"))

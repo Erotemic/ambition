@@ -8,10 +8,9 @@ The format is the music review of the music tool
 * the exact version that was reviewed, one file for each version;
 * an edit replaces `current` and does not add a new review.
 
-Music reviews stay with the music tool, so its review GUI and this page read and
-write the same files. This module writes the other kinds (characters and
-bosses, images such as props and effects, sound effects, fonts and worlds)
-with the same keys under the schema `ambition.asset_review.v1`. It reads both.
+The music tool's review GUI and this page use the same music reviews. This
+module saves other reviews in the repository that owns the asset. These files
+use the same keys under the schema `ambition.asset_review.v1`.
 
 A review can name a part of its subject: an animation of a character or a
 sheet, or a room of a world. Each (subject, version, part) has one file.
@@ -36,6 +35,10 @@ MUSIC_SCHEMA_V1 = "ambition.music_review.v1"
 MUSIC_SCHEMA = "ambition.music_review.v2"
 SNAPSHOT_SCHEMA = "ambition.asset_reviews.v1"
 ASSETS = "game/ambition_content_library/generated/runtime"
+_ART_REPO = Path("tools/ambition_sprite2d_renderer")
+_SFX_REPO = Path("tools/ambition_sfx_renderer")
+_MAP_REPO = Path("game/ambition_map_assets")
+_LOCAL_REVIEWS = Path("tools/ambition_editor/reviews")
 
 #: The music tool's scale and rubric. `tests/test_reviews.py` compares them with
 #: `ambition_music_renderer.music_reviews`, so the two tools cannot drift apart.
@@ -186,19 +189,37 @@ def _safe(text: str) -> str:
 
 
 class Store:
-    """The review files of every kind except music: `reviews/<kind>/<subject>/`."""
+    """Read and save asset reviews in their owner repositories."""
 
     def __init__(self, repo: Path):
-        self.root = repo / "tools" / "ambition_editor" / "reviews"
+        self.repo = repo
+
+    def _owner(self, subject: dict) -> Path | None:
+        kind = subject["kind"]
+        if kind == "character" or (kind == "image" and subject.get("family") != "reference"):
+            return _ART_REPO
+        if kind == "sfx":
+            return _SFX_REPO
+        if kind == "world":
+            maps = (self.repo / _MAP_REPO).resolve()
+            if any((self.repo / source).resolve().is_relative_to(maps) for source in subject.get("sources", [])):
+                return _MAP_REPO
+        return None
 
     def path(self, subject: dict, part: str) -> Path:
+        owner = self._owner(subject)
+        if owner and not (self.repo / owner / ".git").exists():
+            raise ValueError(f"Initialize the {owner} submodule before you save a review.")
+        root = self.repo / (owner / "reviews" if owner else _LOCAL_REVIEWS)
         name = subject["version_id"][:24] + (f"--{_safe(part)}" if part else "")
-        return self.root / subject["kind"] / _safe(subject["id"]) / f"{name}.review.yaml"
+        return root / subject["kind"] / _safe(subject["id"]) / f"{name}.review.yaml"
 
     def load(self, problems: list | None = None) -> list[tuple[Path, dict]]:
         """Every review file. One that does not read goes to `problems`, or raises without it."""
         found = []
-        for path in sorted(self.root.glob("*/*/*.review.yaml")):
+        roots = [_LOCAL_REVIEWS] + [owner / "reviews" for owner in (_ART_REPO, _SFX_REPO, _MAP_REPO)]
+        paths = sorted(path for root in roots for path in (self.repo / root).glob("*/*/*.review.yaml"))
+        for path in paths:
             try:
                 data = yaml.load(path.read_text(encoding="utf8"), Loader=_Loader) or {}
                 if data.get("schema") != SCHEMA:
@@ -331,8 +352,7 @@ def backlog(rows: list[dict]) -> dict:
 # --- saving from the page and the CLI ------------------------------------------------
 
 def save(repo: Path, catalog: dict, data: dict) -> dict:
-    """Save one review. Music goes to the music tool's review owner; every other
-    kind to `Store`. `version_id` must be the version the page showed."""
+    """Save a review of the version that the page showed."""
     key = str(data.get("id") or "")
     item = (catalog.get("items") or {}).get(key)
     fields = {name: data.get(name) for name in ("notes", "furthest_played_seconds", "furthest_played_fraction")}

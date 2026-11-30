@@ -79,6 +79,20 @@ example of preparation before publication, not a reason to merge integrators.
 unreported committed prefix. Keep the ordinary one-leg path and narrowed
 closed/straddled recovery.
 
+**Landed 2026-11-29 (restore policy).** The outermost crossing of a step
+takes one checkpoint (body clusters, model, travel record) when it finds the
+crossing, never on a step that crosses nothing. A refusal anywhere in the
+prefix, transfer or suffix restores it before the refusal returns, so the
+narrowed retry spends the whole window from the state the step began in. A
+temporary probe (not kept) ran the fixture's shape in core: an axis body of
+size 0.2 at 60 px/s crossing a floor mouth halfway, exit assistance 220,
+pair B at scale 2 just beyond the first probe's reach, `max_scale_exponent =
+0`. Without the checkpoint the body ended past B's plane at A's exit,
+(600, 303.98) at 238.75 px/s, with no chart change reported; with it, the
+retry ran once from the start, (100, 301.13), with the ScaleLimit refusal
+reported. Keeping an accepted prefix and retrying only its remainder is the
+other coherent policy; nothing needs it yet.
+
 **Accept:** extend the existing kernel chart-change fixture with admitted A
 and refused B. Check body/model, a retained maneuver timer, accepted windows,
 refusal and crossing events, then their real transit publication. Include B

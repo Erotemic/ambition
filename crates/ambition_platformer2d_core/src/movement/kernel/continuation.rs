@@ -58,6 +58,15 @@ pub(super) fn step_through_crossings(
     };
     let probed = candidate.kinematics.vel;
     drop(candidate);
+    // Portal R1: the prefix, the transfer and the rest of the window are one
+    // attempt. A refusal anywhere in it puts back the body, its model and its
+    // travel record as the step found them, so the caller's narrowed retry
+    // spends the whole window from there, not from a prefix nobody reported.
+    // Only the outermost crossing holds the checkpoint; a step that crosses
+    // nothing never takes one.
+    let checkpoint = (hops == 0).then(|| (crate::body_clusters::BodyClusterScratch::candidate(model, clusters),
+        clusters.sweep.as_deref().copied()));
+    let attempt = (|| {
     let at = root.world_time.clamp(start, end);
     let share = ((at - start) / (end - start)) as f32;
     let within = |window: [f64; 2], first: Option<u32>| MotionAdmission {
@@ -129,6 +138,12 @@ pub(super) fn step_through_crossings(
         *record = SweepSample { time: [end, end], ..SweepSample::at_rest(*clusters.kinematics, retained_down) };
     }
     Ok(MotionStepResult { events, support: SupportFact::Airborne, surface_normal: -ctx.frame.down() })
+    })();
+    if let (Err(_), Some((body, sweep))) = (&attempt, checkpoint) {
+        body.commit(model, clusters);
+        if let (Some(record), Some(sweep)) = (clusters.sweep.as_deref_mut(), sweep) { *record = sweep; }
+    }
+    attempt
 }
 
 /// Whether the pair's map takes the frame's run axis to its opposite (and

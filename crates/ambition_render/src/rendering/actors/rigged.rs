@@ -954,6 +954,7 @@ pub fn bind_rigged_presentations(sprite_content: bevy::prelude::Res<ambition_spr
         Option<&BoundSpriteQuality>,
         &mut Sprite,
         Option<&RiggedPresentedBy>,
+        Option<&mut PartSetDraws>,
     )>,
     presentations: Query<&RiggedPresentation>,
 ) {
@@ -980,7 +981,7 @@ pub fn bind_rigged_presentations(sprite_content: bevy::prelude::Res<ambition_spr
     }
     // A root that went away took its owner with it (`RiggedPresentedBy`); a
     // root that lost its sheet loses its owner below.
-    for (root, animator, bound, mut sprite, presented) in &mut roots {
+    for (root, animator, bound, mut sprite, presented, answer) in &mut roots {
         let owner = presented.map(RiggedPresentedBy::owner);
         let tier = bound.map_or(TextureResolutionScale::Full, |bound| bound.scale);
         let wanted = sheets_by_tier.get(&tier).and_then(|sheets| sheets.get(animator.spec.base_sheet_key()));
@@ -1006,12 +1007,12 @@ pub fn bind_rigged_presentations(sprite_content: bevy::prelude::Res<ambition_spr
             // (both have `idle`, `walk`). Drop them now: the root draws the new
             // character's baked sheet until its pages are ready.
             if current.is_some_and(|current| current.target != target) {
-                drop_presentation(&mut commands, root, owner);
+                drop_presentation(&mut commands, root, owner, answer);
                 draw_baked_frame(&mut sprite, animator);
             }
             continue;
         }
-        drop_presentation(&mut commands, root, owner);
+        drop_presentation(&mut commands, root, owner, answer);
         match wanted {
             Some(pages) => {
                 let rig = ambition_sprite_sheet::baked_body_rigs::admitted_body_rig(&sprite_content, target);
@@ -1034,8 +1035,17 @@ pub fn bind_rigged_presentations(sprite_content: bevy::prelude::Res<ambition_spr
 
 /// Despawn `root`'s presentation owner, if it has one. Its impostor cell is
 /// given back by [`give_back_the_cell_of_a_removed_presentation`].
-fn drop_presentation(commands: &mut Commands, root: Entity, owner: Option<Entity>) {
+fn drop_presentation(
+    commands: &mut Commands,
+    root: Entity,
+    owner: Option<Entity>,
+    answer: Option<Mut<PartSetDraws>>,
+) {
     if let Some(owner) = owner {
+        if let Some(mut answer) = answer {
+            // Withdraw the draws before the new owner can answer the leases.
+            part_set::clear(&mut answer);
+        }
         commands.entity(root).try_remove::<FrameInSprite>();
         commands.entity(owner).try_despawn();
     }

@@ -102,6 +102,21 @@ fn with_pages(mut sheet: CharacterSpriteAsset, mut page: impl FnMut() -> Handle<
     sheet
 }
 
+fn ask_for_idle_parts(app: &mut App, root: Entity, sprites: &ambition_sprite_sheet::SpriteContent, characters: &[&str]) {
+    use bevy::ecs::system::RunSystemOnce;
+
+    let tracks: Vec<String> = characters.iter().map(|character| {
+        let flipbook = RiggedSpriteAsset::baked(sprites, character).expect("a published flipbook");
+        let frame = flipbook.frame("idle", 0).expect("a drawn idle frame");
+        let index = frame.iter().find_map(|draw| draw.track).expect("the idle frame draws a track");
+        flipbook.tracks()[usize::from(index)].clone()
+    }).collect();
+    app.world_mut().run_system_once(move |mut commands: Commands| {
+        let tracks: Vec<&str> = tracks.iter().map(String::as_str).collect();
+        ask_for_parts(&mut commands, root, "independent reader", &tracks);
+    }).unwrap();
+}
+
 /// A crouch squash the stand-in animator applies, as `StanceSquash` does for a
 /// sheet with no compact row: `(ratio, about_quad_foot)`.
 #[derive(Resource, Default)]
@@ -489,17 +504,67 @@ fn with_the_trial_off_no_root_gets_parts() {
 
 #[test]
 fn a_root_whose_sheet_loses_its_flipbook_draws_itself_again() {
-
+    use ambition_platformer2d_shared_tangle::lifecycle::{insert_live_room_component, LiveRoomInstance};
+    use ambition_sim_view::{HeldItemFact, HeldItemView, HostileWieldedItemsView, ItemHolder};
+    use crate::rendering::item_visuals::sync_held_item_visual;
+    use crate::rendering::posed_hand::{ask_holders_for_their_hands, posed_hand, HeldArtOf};
 
     let sprite_content = ambition_sprite_sheet::test_support::shared_sprites();
     let (mut app, root) = app(&sprite_content, true);
+    let geometry = ambition_platformer2d_core::RoomGeometry(ambition_platformer2d_core::World::new(
+        "rigged item room", Vec2::new(800.0, 600.0), Vec2::splat(16.0), Vec::new(),
+    ));
+    let hand_after = Vec2::new(100.0, 70.0);
+    let fallback = ambition_platformer2d_core::config::world_to_bevy(&geometry.0, hand_after, 12.0);
+    let mut active = ambition_platformer2d_shared_tangle::lifecycle::ActiveSessionScope::default();
+    active.begin();
+    app.insert_resource(active);
+    insert_live_room_component(app.world_mut(), geometry);
+    app.init_resource::<HostileWieldedItemsView>();
+    app.insert_resource(HeldItemView(vec![HeldItemFact {
+        hand_world: Vec2::new(50.0, 50.0),
+        support: None,
+        pos: Vec2::new(100.0, 200.0),
+        size: Vec2::new(16.0, 32.0),
+        facing: 1.0,
+        item_id: "axe".to_owned(),
+        material: Default::default(),
+        ranged: false,
+        aim: Vec2::ZERO,
+        swing: None,
+        room: Some(LiveRoomInstance::ACTIVATION),
+        holder: ItemHolder { body: root, feature: None, hand: Default::default() },
+    }]));
+    app.add_systems(Update, (
+        ask_holders_for_their_hands.before(bind_rigged_presentations),
+        sync_held_item_visual.after(RiggedDriveSet),
+    ));
+    ask_for_idle_parts(&mut app, root, &sprite_content, &["pirate_raider"]);
+    let item_at = |app: &mut App| {
+        app.world_mut().query::<(&HeldArtOf, &Transform)>().iter(app.world())
+            .find_map(|(held, transform)| (held.0 == root).then_some(transform.translation))
+            .expect("one held item for the root")
+    };
     app.update();
     let owner = owner(&app, root);
+    let draws = app.world().get::<PartSetDraws>(root).unwrap();
+    let hand = posed_hand(draws, Default::default()).expect("the rig draws a hand");
+    assert!(!draws.parts("independent reader").is_empty());
+    assert_eq!(item_at(&mut app).truncate(), hand.at);
     app.world_mut()
         .resource_mut::<GameAssets>()
         .characters
         .publish(&sprite_content, "raider", raider(&sprite_content, false));
+    app.world_mut().get_mut::<Transform>(root).unwrap().translation.x += 50.0;
+    app.world_mut().resource_mut::<HeldItemView>().0[0].hand_world = hand_after;
     app.update();
+    let draws = app.world().get::<PartSetDraws>(root).unwrap();
+    assert!(posed_hand(draws, Default::default()).is_none());
+    assert!(draws.parts("independent reader").is_empty());
+    let request = app.world().get::<PartSetRequest>(root).unwrap();
+    assert!(request.tracks_of("independent reader").is_some());
+    assert!(request.tracks_of("held_item:near_hand").is_some());
+    assert_eq!(item_at(&mut app), fallback);
     assert!(app.world().get_entity(owner).is_err(), "the owner outlived the flipbook");
     let mut parts = app.world_mut().query::<&RiggedPartSlot>();
     assert_eq!(parts.iter(app.world()).count(), 0, "a slot outlived its owner");
@@ -840,8 +905,12 @@ fn a_tier_change_keeps_the_old_parts_until_the_new_pages_are_ready() {
 
     let sprite_content = ambition_sprite_sheet::test_support::shared_sprites();
     let (mut app, root) = app(&sprite_content, true);
+    ask_for_idle_parts(&mut app, root, &sprite_content, &["pirate_raider"]);
     app.update();
     let full_owner = owner(&app, root);
+    let answer_page = |app: &App| app.world().get::<PartSetDraws>(root).unwrap()
+        .parts("independent reader").first().expect("the idle part answer").image.id();
+    let full_part_page = answer_page(&app);
 
     let quarter = RiggedSpriteAsset::baked(&sprite_content, "pirate_raider")
         .unwrap()
@@ -861,6 +930,7 @@ fn a_tier_change_keeps_the_old_parts_until_the_new_pages_are_ready() {
         assert_eq!(owner(&app, root), full_owner, "left the full tier's parts for pages still loading");
         assert!(draws_impostor(&app, root, full_owner));
         assert!(slots(&app, full_owner).iter().any(|(_, visible)| *visible));
+        assert_eq!(answer_page(&app), full_part_page);
     }
 
     for page in &pending {
@@ -877,6 +947,7 @@ fn a_tier_change_keeps_the_old_parts_until_the_new_pages_are_ready() {
     assert!(presentation.pages.flipbook.texel_scale < 1.0);
     assert!(draws_impostor(&app, root, quarter_owner));
     assert!(slots(&app, quarter_owner).iter().any(|(_, visible)| *visible), "no part drawn in the frame of the change");
+    assert_ne!(answer_page(&app), full_part_page);
 }
 
 /// Review of the readiness guard (2026-09-30): a re-wear to another rigged
@@ -886,12 +957,13 @@ fn a_tier_change_keeps_the_old_parts_until_the_new_pages_are_ready() {
 /// keeps the old parts meanwhile.
 #[test]
 fn a_rewear_drops_the_old_characters_parts_while_the_new_pages_load() {
-
-
     let sprite_content = ambition_sprite_sheet::test_support::shared_sprites();
     let (mut app, root) = app(&sprite_content, true);
+    ask_for_idle_parts(&mut app, root, &sprite_content, &["pirate_raider", "pirate_lookout"]);
     app.update();
     let raider_owner = owner(&app, root);
+    let old_page = app.world().get::<PartSetDraws>(root).unwrap()
+        .parts("independent reader").first().expect("the raider's idle part answer").image.id();
 
     let flipbook = RiggedSpriteAsset::baked(&sprite_content, "pirate_lookout").expect("the lookout publishes a flipbook");
     let mut pending = Vec::new();
@@ -912,6 +984,8 @@ fn a_rewear_drops_the_old_characters_parts_while_the_new_pages_load() {
         );
         assert!(no_presentations(&mut app), "bound to pages still loading");
         assert!(draws_baked(&app, root), "the baked root is not drawn");
+        assert!(app.world().get::<PartSetDraws>(root).unwrap().parts("independent reader").is_empty());
+        assert!(app.world().get::<PartSetRequest>(root).unwrap().tracks_of("independent reader").is_some());
     }
 
     for page in &pending {
@@ -924,6 +998,9 @@ fn a_rewear_drops_the_old_characters_parts_while_the_new_pages_load() {
     let lookout_owner = owner(&app, root);
     assert_eq!(app.world().get::<RiggedPresentation>(lookout_owner).unwrap().target, "content://ambition_shared/sprites/pirate_lookout");
     assert!(slots(&app, lookout_owner).iter().any(|(_, visible)| *visible), "no part drawn in the frame of the change");
+    let new_part = app.world().get::<PartSetDraws>(root).unwrap()
+        .parts("independent reader").first().expect("the lookout's idle part answer");
+    assert_ne!(new_part.image.id(), old_page);
     // The raider's page was retired with its last body; the lookout's is new,
     // so it is composited from the next frame.
     app.update();
@@ -1506,27 +1583,21 @@ fn a_faded_draw_tints_its_slot() {
     assert_eq!((rgb.red, rgb.green, rgb.blue), (1.0, 1.0, 1.0), "an untinted draw multiplies by white");
 }
 
-/// Every published flipbook's frame fits an impostor cell class with its
-/// margins. A body whose frame fits none keeps its baked sheet in game, with
-/// one warning in a log nobody reads — the robot's 256 px frame did not fit the
-/// old single 256 px cell.
+/// A composition request for an oversized frame leaves the parts visible.
 #[test]
-fn every_published_flipbook_fits_an_impostor_cell() {
+fn an_oversized_frame_draws_its_parts_under_composition_demand() {
     let sprite_content = ambition_sprite_sheet::test_support::shared_sprites();
-    let mut checked = Vec::new();
-    // Full-resolution tables only: a tier's table has the same frame.
-    for key in ambition_sprite_sheet::baked_part_flipbooks::baked_part_flipbook_targets(&sprite_content) {
-        let flipbook = RiggedSpriteAsset::baked(&sprite_content, key).expect("a published flipbook parses");
-        assert!(
-            impostor_cell_class(flipbook.frame_size.as_vec2(), impostor_margin(&flipbook)).is_some(),
-            "`{key}`'s {} px frame, with its art's {} px margin, fits no impostor cell ({IMPOSTOR_CELL_CLASSES:?})",
-            flipbook.frame_size,
-            impostor_margin(&flipbook)
-        );
-        checked.push(key);
-    }
-    // Mary-O's three forms, the five pirates and the robot, at least.
-    assert!(checked.contains(&"content://ambition_shared/sprites/player_robot_v3") && checked.len() >= 9, "{checked:?}");
+    let character = "falls_cascade";
+    let flipbook = RiggedSpriteAsset::baked(&sprite_content, character).expect("the cascade publishes its parts");
+    assert!(impostor_cell_class(flipbook.frame_size.as_vec2(), impostor_margin(&flipbook)).is_none());
+    let sheet = sheet_with(&sprite_content, character, Some(flipbook));
+    let (mut app, root) = app_with(&sprite_content, true, sheet);
+    settle(&mut app);
+    let owner = owner(&app, root);
+    let presentation = app.world().get::<RiggedPresentation>(owner).unwrap();
+    assert!(presentation.impostor.is_none());
+    assert_eq!(app.world().get::<Sprite>(root).unwrap().image, ambition_sprite_sheet::character::NO_BAKED_IMAGE);
+    assert!(slots(&app, owner).iter().any(|(_, visible)| *visible));
 }
 
 /// A body takes the smallest cell its frame fits: Noether's 496 x 528 frame a

@@ -2472,8 +2472,9 @@ the frame output before generic Transit; an app run struck a crossing
 player on its departure leg the same tick (2026-11-30).
 [R4](engine/portal-implementation-review.md#r4--carry-exact-obstruction-evidence-through-response)
 landed 2026-11-30: compression coordinates, remote Limited depth and exact
-carried material for host obstruction (one pair), and C5 prepares only the
-hosts that may stall. [R5](engine/portal-implementation-review.md#r5--retain-held-pair-lifetime-and-request-identity)
+carried material for host obstruction (one pair), C5 prepares only the
+hosts that may stall, and a scaled pair's allowance is the host's own; the
+reflected and oblique support/refusal controls are still to run. [R5](engine/portal-implementation-review.md#r5--retain-held-pair-lifetime-and-request-identity)
 landed 2026-11-30: fizzle cleanup, held room, occupied issuer-loss drain
 and request receipts (`held_pairs@4`, with `held_occupied` for a
 narrower opening asked over a body), read by the Rhai witness.
@@ -2481,10 +2482,13 @@ narrower opening asked over a body), read by the Rhai witness.
 landed its ordered camera fold, drawn-sample material for actors and
 features, the drawn-body viewer, and the camera's chart cursor (a transfer
 waits until the body is drawn past it) and per-room camera and window rules
-2026-11-30 (composed roll and long histories remain);
+2026-11-30 (composed roll and long histories remain; the reflection policy
+waits on [Q189](awaiting-maintainer-decision.md#q189--after-a-reflecting-portal-pair-does-the-camera-show-the-mirrored-world-or-cut-back-to-an-unmirrored-one)
+and does not block the rest of PV2);
 [R7](engine/portal-implementation-review.md#r7--admit-all-desired-windows-before-reusing-rigs)
-landed 2026-11-30 (one ranking for live and new window demand). R4/R5/R7 can proceed at
-separate owners. Each correction has a bounded native producer/consumer case.
+landed 2026-11-30 (one ranking for live and new window demand). The
+remainders above are acceptance runs and small cuts; PV2's camera across an
+unequal (scaling) pair and its rollback rebase are the larger open work.
 
 **Acceptance:** accepted state, duration, restrictions, geometry and retained
 history agree at each read cut. A response credits actual physical relief;

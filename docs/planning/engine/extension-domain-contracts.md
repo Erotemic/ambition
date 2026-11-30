@@ -422,6 +422,25 @@ existing action registration and script-port metadata. Keep `ActionResult`
 as the shared envelope. Do not add a global enum of every domain result or
 a second descriptive registry.
 
+**Pilot landed 2026-11-30.** The registry behind `register_action_domain`
+(now `ActionDomains`) holds each domain's cancellation policy and,
+through `declare_action_domain`, the `ActionOutcome` cases its owner
+publishes: code, stage, terminal flag, subject roles and meaning. There is
+no second registry.
+- `world_values::outcomes` declares `world.set_value` and `world.add_count`.
+  `world_posts::outcomes` declares `world.post_signal`, including the
+  `recipient` subject and the shared fanout refusals.
+- Both owners publish only through `publish_outcome` with those values.
+  A world post that maps a code it never declared panics.
+- `describe_action_domains` renders the registry, and `extension_inspect`
+  prints it, so a script author reads `world_signal_held — Admitted, not
+  terminal` without searching the Rust source.
+- The held-then-decided reply and the full-mailbox refusal were probed with
+  the world-post admission above.
+
+The other domains still register cancellation only. Migrating them is not
+part of this slice.
+
 **Exit:** these two owners no longer assemble independent code/stage/terminal
 triples. The installed operation describes held admission and its terminal
 decision without a Rust source search. A loaded callback waits through Held,

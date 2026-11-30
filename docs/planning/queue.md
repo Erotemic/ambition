@@ -2107,13 +2107,6 @@ waits for a module that declares it.
   publishes nothing and leaves a paired content edit pending).
   [Attempt every retirement subscription](engine/addressed-behavior-inbox.md#preserve-each-retirement-subscription):
   landed 2026-11-30 (a receiver is marked heard after all its keys are tried).
-- [Finish WorldPost's actual outcome](engine/addressed-behavior-inbox.md#finish-the-world-post-admission-result):
-  admission landed 2026-11-30: the held reply, whole-fanout aggregate
-  preflight (shared with local signals), the recorded decision retold on
-  sender replay, and source-owned post credits. Remaining: start the
-  [owner-declared outcome pilot](engine/extension-domain-contracts.md#declare-outcomes-beside-the-native-operation)
-  with world values and world posts, preserving the completed world-value
-  held-result behavior and the shared result envelope.
 
 **Acceptance:** exercise the action mismatch and paired repair through the
 existing built host, plus one real native route. A loaded callback receives

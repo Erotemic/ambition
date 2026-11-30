@@ -4,7 +4,8 @@
 //! It answers, without a debugger or World access: which ports are installed;
 //! which entries run, in which order, with linked or loaded code; what each
 //! reads, writes and requests; which modules a loaded file replaced; the
-//! generation text the content identity holds; and, after N ticks, each
+//! generation text the content identity holds; each action domain's
+//! cancellation policy and declared outcomes; and, after N ticks, each
 //! body's records by field name. With `--try-replace` it stages a rebuilt
 //! module file the way a hot reload does and prints whether admission takes
 //! it, and why not.
@@ -112,6 +113,10 @@ fn main() {
     }
 
     print!("{}", inspect::describe_composition(sim.world()));
+    // Each action domain's cancellation policy and the outcomes its owner
+    // declares: what a script's reply can carry, and which are terminal.
+    println!("action domains:");
+    print!("{}", ambition_platformer2d::platformer::action_results::describe_action_domains(sim.world()));
     print!("{}", inspect::describe_records(sim.world_mut()));
 
     if let Some(file) = &args.compare {

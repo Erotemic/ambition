@@ -1187,8 +1187,8 @@ const RESOURCE_WAIVED: &[(&str, &str)] = &[
         "a list of functions filled while the App is built and only read after: the adopters a module publication calls with the schema keys that arrived. It holds no game state; rewinding it would change nothing",
     ),
     (
-        "ambition_platformer2d_shared_tangle::action_results::cancellation::ActionCancellationPolicies",
-        "native cancellation policies set during plugin installation; domain queues and mailboxes own all pending work and rollback state",
+        "ambition_platformer2d_shared_tangle::action_results::cancellation::ActionDomains",
+        "each action domain's cancellation policy and declared outcomes, set during plugin installation and only read after; domain queues and mailboxes own all pending work and rollback state",
     ),
     (
         "ambition_platformer2d_runtime::external_effects::ExternalEffectFamilies",

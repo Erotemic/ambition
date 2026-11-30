@@ -31,6 +31,34 @@ pub const WORLD_POST_CREDITS_PER_ROOM: usize = 16;
 
 type Reply = ambition_platformer2d_shared_tangle::action_results::ActionReply;
 
+/// The outcomes of `post_world_signal`, as its sender hears them.
+pub mod outcomes {
+    use ambition_extension_sdk::action::ActionStage;
+    use ambition_platformer2d_shared_tangle::action_results::ActionOutcome;
+    pub const HELD: ActionOutcome = ActionOutcome { code: "world_signal_held", stage: ActionStage::Admitted, terminal: false,
+        subjects: &[], meaning: "held until the sending room's tick is confirmed; the world's decision follows under the same ticket" };
+    pub const DELIVERED: ActionOutcome = ActionOutcome { code: "world_signal_delivered", stage: ActionStage::Applied, terminal: true,
+        subjects: &["recipient"], meaning: "a row was queued for every subscriber (none when there are none); no handler has run yet" };
+    /// `world.post_signal`.
+    pub const POST: &[ActionOutcome] = &[HELD, DELIVERED,
+        ActionOutcome::refusal("invalid_signal_topic", "the topic is not 1 to 48 of a-z, 0-9, _, . and -"),
+        ActionOutcome::refusal("emitter_without_identity", "the sender has no object identity"),
+        ActionOutcome::refusal("emitter_without_authority", "the sender belongs to no rollback authority"),
+        ActionOutcome::refusal("signal_data_bound", "the data is larger than a recipient's mailbox takes"),
+        ActionOutcome::refusal("signals_not_installed", "this composition installs no signals"),
+        ActionOutcome::refusal("world_post_credits_spent", "the sending room already has 16 posts in flight"),
+        ActionOutcome::refusal("signal_recipient_bound", "more than 16 subscriptions would hear it"),
+        ActionOutcome::refusal("signal_queue_full", "a recipient mailbox cannot take all its rows; none was queued"),
+        ActionOutcome::refusal("signal_recipient_unavailable", "a subscriber keeps no mailbox"),
+    ];
+    /// The declared case for `code`.
+    pub(crate) fn of(code: &str) -> &'static ActionOutcome {
+        POST.iter().find(|outcome| outcome.code == code)
+            .unwrap_or_else(|| panic!("world.post_signal published an undeclared outcome: {code}"))
+    }
+}
+type Outcome = &'static ambition_platformer2d_shared_tangle::action_results::ActionOutcome;
+
 /// A post held for confirmation, with the reply its sender waits on: the
 /// sender was told only that it was admitted.
 #[derive(Clone, Debug)]
@@ -49,7 +77,7 @@ struct Decided {
     tick: u64,
     write: RoomWrite,
     reply: Option<Reply>,
-    code: Result<&'static str, &'static str>,
+    outcome: Outcome,
     heard: Vec<ObjectRef>,
 }
 
@@ -75,17 +103,12 @@ impl WorldPosts {
     }
 }
 
-/// Tell `reply` the world's decision on a post: `Applied` naming each
+/// Tell `reply` the world's decision on a post: delivered, naming each
 /// recipient object, or the refusal.
-fn tell(world: &mut World, reply: Option<&Reply>, code: Result<&'static str, &'static str>, heard: &[ObjectRef]) {
-    use ambition_extension_sdk::action::{ActionStage, ActionSubject};
-    use ambition_platformer2d_shared_tangle::action_results::publish_action_result;
-    let (stage, code, subjects) = match code {
-        Ok(code) => (ActionStage::Applied, code, heard.iter()
-            .map(|object| ActionSubject {key: "recipient".into(), object: Some(*object)}).collect()),
-        Err(code) => (ActionStage::Rejected, code, Vec::new()),
-    };
-    publish_action_result(world, reply, stage, true, code, "", subjects);
+fn tell(world: &mut World, reply: Option<&Reply>, outcome: Outcome, heard: &[ObjectRef]) {
+    use ambition_extension_sdk::action::ActionSubject;
+    let subjects = heard.iter().map(|object| ActionSubject {key: "recipient".into(), object: Some(*object)}).collect();
+    ambition_platformer2d_shared_tangle::action_results::publish_outcome(world, reply, outcome, subjects);
 }
 
 /// Hold or deliver each post, and answer its sender. The sender is the object
@@ -93,8 +116,7 @@ fn tell(world: &mut World, reply: Option<&Reply>, code: Result<&'static str, &'s
 /// `Admitted`, not terminal: the sender hears the world's decision under the
 /// same ticket when its tick is confirmed ([`admit_confirmed_posts`]).
 fn post_world_signals<L: ambition_extension_host::LowersIn>(world: &mut World) {
-    use ambition_platformer2d_shared_tangle::action_results::{begin_action_request, publish_action_result};
-    use ambition_extension_sdk::action::ActionStage;
+    use ambition_platformer2d_shared_tangle::action_results::{begin_action_request, publish_outcome};
     enum Posted { Delivered(Vec<ObjectRef>), Held }
     let requests = world.resource_mut::<ambition_extension_host::ExtensionOutbox>().drain::<PostWorldSignalPort>(&L::PHASE);
     for submitted in requests {
@@ -123,11 +145,9 @@ fn post_world_signals<L: ambition_extension_host::LowersIn>(world: &mut World) {
             Ok(Posted::Held)
         })();
         match result {
-            Ok(Posted::Held) => {
-                publish_action_result(world, dispatch.reply.as_ref(), ActionStage::Admitted, false, "world_signal_held", "", Vec::new());
-            }
-            Ok(Posted::Delivered(heard)) => tell(world, dispatch.reply.as_ref(), Ok("world_signal_delivered"), &heard),
-            Err(code) => tell(world, dispatch.reply.as_ref(), Err(code), &[]),
+            Ok(Posted::Held) => { publish_outcome(world, dispatch.reply.as_ref(), &outcomes::HELD, Vec::new()); }
+            Ok(Posted::Delivered(heard)) => tell(world, dispatch.reply.as_ref(), &outcomes::DELIVERED, &heard),
+            Err(code) => tell(world, dispatch.reply.as_ref(), outcomes::of(code), &[]),
         }
     }
 }
@@ -169,17 +189,17 @@ fn admit_confirmed_posts(world: &mut World) {
     let mut objects = crate::behavior_events::OccurrenceView::default();
     let mut told = Vec::new();
     for post in ready {
-        let (code, heard) = match admit(world, &mut objects, post.source, &post.event, &post.bytes, Some(&mut posts.admitted)) {
-            Ok(heard) => (Ok("world_signal_delivered"), heard),
-            Err(code) => (Err(code), Vec::new()),
+        let (outcome, heard) = match admit(world, &mut objects, post.source, &post.event, &post.bytes, Some(&mut posts.admitted)) {
+            Ok(heard) => (&outcomes::DELIVERED, heard),
+            Err(code) => (outcomes::of(code), Vec::new()),
         };
-        posts.decided.push(Decided {tick: now, write: post.write, reply: post.reply, code, heard});
+        posts.decided.push(Decided {tick: now, write: post.write, reply: post.reply, outcome, heard});
         told.push(posts.decided.len() - 1);
     }
     let tell_now: Vec<Decided> = told.iter().map(|index| posts.decided[*index].clone()).collect();
     world.insert_resource(posts);
     for row in tell_now {
-        tell(world, row.reply.as_ref(), row.code, &row.heard);
+        tell(world, row.reply.as_ref(), row.outcome, &row.heard);
     }
 }
 
@@ -197,7 +217,7 @@ fn readmit_in_replay(world: &mut World) {
         let Some(reply) = row.reply.as_ref() else { continue; };
         let Some(entity) = reply.recipient.resolve(world) else { continue; };
         if !replay.allows(object_scope_room(world, entity)) { continue; }
-        tell(world, Some(reply), row.code, &row.heard);
+        tell(world, Some(reply), row.outcome, &row.heard);
     }
     let rows: Vec<Admitted> = world.resource::<WorldPosts>().admitted.iter().filter(|row| row.tick == now).cloned().collect();
     if rows.is_empty() { return; }
@@ -224,8 +244,8 @@ fn forget_posts(mut posts: ResMut<WorldPosts>) {
 pub(crate) fn install(app: &mut App) {
     use ambition_platformer2d_shared_tangle::schedule::{SimScheduleExt, Platformer2dSimulationPhase};
     app.init_resource::<WorldPosts>();
-    ambition_platformer2d_shared_tangle::action_results::register_action_domain(app, "world.post_signal",
-        ambition_platformer2d_shared_tangle::action_results::ActionCancellationPolicy::Unsupported);
+    ambition_platformer2d_shared_tangle::action_results::declare_action_domain(app, "world.post_signal",
+        ambition_platformer2d_shared_tangle::action_results::ActionCancellationPolicy::Unsupported, outcomes::POST);
     // A body entry of any phase may post (a status tick, a contact, a hit).
     ambition_extension_host::install_submitted_request_in_body_phases!(app, PostWorldSignalPort,
         "ambition_platformer2d_runtime", post_world_signals);

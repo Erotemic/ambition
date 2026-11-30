@@ -453,8 +453,11 @@ resample and publishes the eye, facing and extent of the drawn body (its
 presented place and that sample's material). Drawn on a leg before a crossing
 it made this tick, it is behind no portal and has come out of none. The app's
 portal, camera-continuity and window tests pass (79), and a `portal_lab`
-capture draws its windows as before. Feature rows, window takeover's own
-reads and composed roll remain.
+capture draws its windows as before. Window takeover reads only that
+viewer's eye and `crossed_into`, so it takes the same sample. Feature rows
+take their drawn leg's material too (`PresentedFeaturePoses::material`).
+Composed roll across several transfers, history beyond four legs and
+per-observer room rules remain.
 
 Extend the selected presented sample with chart/material facts and a crossing
 cursor. Body material, visibility eye/facing/extent, side, camera and window

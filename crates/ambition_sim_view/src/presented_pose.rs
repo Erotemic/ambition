@@ -613,6 +613,16 @@ impl PresentedFeaturePoses {
             .get(&room).and_then(|rows| rows.get(id))
             .map_or(authoritative, |pose| pose.presented())
     }
+
+    /// The material to draw feature `id` with, given its `current` one: that
+    /// of the crossing leg it is drawn on ([`PresentedPose::material`]).
+    #[inline]
+    pub fn material(&self, id: &str, room: Option<ambition_platformer2d_shared_tangle::lifecycle::LiveRoomInstance>,
+        current: ambition_platformer2d_core::frame::BodyMaterial) -> ambition_platformer2d_core::frame::BodyMaterial {
+        self.poses
+            .get(&room).and_then(|rows| rows.get(id))
+            .map_or(current, |pose| pose.material(current))
+    }
 }
 
 /// The feature-side counterpart of [`advance_presented_body_poses`].

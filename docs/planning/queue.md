@@ -2073,9 +2073,9 @@ waits for a module that declares it.
   transient reset and the no-per-tick-adoption rule. The host's smaller
   [initial-value equivalence](engine/extension-state-and-execution.md#share-initial-value-equivalence-with-record-elision)
   correction preserves exact idle/elision behavior without a storage rewrite.
-- [Validate each native cost before reduction](engine/extension-domain-contracts.md#validate-each-cost-before-reduction)
-  so invalid terms cannot cancel a price or poison cooldown. Preserve committed
-  handler state on later cost refusal and the existing cost-before-effect order.
+- [Validate each native cost before reduction](engine/extension-domain-contracts.md#validate-each-cost-before-reduction):
+  landed 2026-11-30 (each mana term and cooldown is checked before the sum;
+  an invalid term refuses the invocation before anything is paid or armed).
   [Close construction/lifetime authority](engine/reusable-authored-world-composition.md#local-operation-authority-in-admission-and-retirement):
   make behavior population admission replay-stable and require the caller's
   session/island as well as creator provenance for retirement. A documented

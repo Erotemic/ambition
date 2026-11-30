@@ -836,11 +836,19 @@ struct Costs {
     entry: std::sync::Arc<str>,
     mana: f32,
     cooldown: Option<f32>,
+    /// A term no price may hold: a negative or NaN mana amount (the bank's
+    /// own rule, `ActorResources::can_pay`) or a negative or non-finite
+    /// cooldown. Checked on each term before the sum, so a bad term cannot
+    /// cancel a valid price or reach the stored cooldown.
+    invalid: Option<&'static str>,
 }
 
 /// Pay each invocation's costs, in the order the host ran the invocations,
-/// all of them or none: an invocation whose cooldown runs, or whose body
-/// cannot pay its mana, is refused whole ([`ExtensionOutbox::refuse_invocation`]).
+/// all of them or none: an invocation with an invalid term, whose cooldown
+/// runs, or whose body cannot pay its mana, is refused whole
+/// ([`ExtensionOutbox::refuse_invocation`]) before anything is paid or armed.
+/// A zero price spends nothing; a zero cooldown arms nothing (the action still
+/// waits for a cooldown already running). A negative spend is not a refund.
 ///
 /// ⛔ THE SNAPSHOT IS NOT THE BANK. Two entries bound to one item see one
 /// trigger value: the same mana and the same ready cooldown. Each can ask; the
@@ -859,14 +867,25 @@ pub fn settle_costs<P: LowersIn>(
         scope: Entity,
         entry: &std::sync::Arc<str>,
     ) -> &'a mut Costs {
-        costs.entry(invocation).or_insert_with(|| Costs { scope, entry: entry.clone(), mana: 0.0, cooldown: None })
+        costs.entry(invocation).or_insert_with(|| Costs { scope, entry: entry.clone(), mana: 0.0, cooldown: None, invalid: None })
     }
     for submitted in outbox.drain::<SpendManaPort>(&P::PHASE) {
-        of(&mut costs, submitted.invocation, submitted.scope, &submitted.entry).mana += submitted.value.amount;
+        let cost = of(&mut costs, submitted.invocation, submitted.scope, &submitted.entry);
+        let amount = submitted.value.amount;
+        // Also refuses NaN, which no comparison would.
+        if !(amount >= 0.0) {
+            cost.invalid.get_or_insert("a mana term is negative or not a number");
+        }
+        cost.mana += amount;
     }
     for submitted in outbox.drain::<MovementCooldownPort>(&P::PHASE) {
         let cost = of(&mut costs, submitted.invocation, submitted.scope, &submitted.entry);
-        cost.cooldown = Some(cost.cooldown.map_or(submitted.value.seconds, |s| s.max(submitted.value.seconds)));
+        let seconds = submitted.value.seconds;
+        if !(seconds >= 0.0 && seconds.is_finite()) {
+            cost.invalid.get_or_insert("a cooldown is negative or not finite");
+            continue;
+        }
+        cost.cooldown = Some(cost.cooldown.map_or(seconds, |s| s.max(seconds)));
     }
     // The bodies whose cooldown an earlier invocation armed this tick, by
     // inserting the component (a command, not visible to the query yet).
@@ -879,6 +898,10 @@ pub fn settle_costs<P: LowersIn>(
             );
             outbox.refuse_invocation(invocation);
         };
+        if let Some(why) = cost.invalid.or((!cost.mana.is_finite()).then_some("its mana price is not finite")) {
+            refuse(&mut outbox, why);
+            continue;
+        }
         let Ok((mut cooldown, bank)) = bodies.get_mut(cost.scope) else {
             refuse(&mut outbox, "the body is gone");
             continue;
@@ -893,7 +916,7 @@ pub fn settle_costs<P: LowersIn>(
             refuse(&mut outbox, "it has not the mana");
             continue;
         }
-        if let Some(seconds) = cost.cooldown {
+        if let Some(seconds) = cost.cooldown.filter(|seconds| *seconds > 0.0) {
             crate::ability_cooldown::try_use_ability(&mut cooldown, &mut commands, cost.scope, seconds);
             armed.push(cost.scope);
         }

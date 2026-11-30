@@ -379,6 +379,19 @@ invocation. A validity flag and checked reduction can avoid another stored
 list. Preserve invocation order, the prepared dispatch path, and the path
 with no costs. Do not add validation scans over all installed modules.
 
+**Landed 2026-11-30.** `settle_costs` checks each original term as it
+collects it: a mana amount by the bank's own rule (`!(amount >= 0.0)`, which
+also refuses NaN) and a cooldown that is negative or not finite. An invalid
+term, or a mana total that is not finite, refuses the invocation through
+`refuse_invocation` before any cooldown is read, any mana spent or anything
+armed. A zero price spends nothing, and a zero cooldown arms nothing (the
+action still waits for a cooldown already running). A temporary probe (not
+kept) ran the Rhai route of `scripted_cost_outcomes` under the sync-test host:
+`[20, −20]` and a lone `−5` were each rejected (`invocation_cost_refused`, no
+actor created), and a valid `1.0` was applied; before the change, both invalid
+prices were applied and created their actor. Rollback health held. The NaN
+terms reach this only through native or WASM and meet the same predicates.
+
 **Evidence limit:** source tracing and a portable float32/control-flow
 probe establish the predicates above. This review did not execute Rust,
 the native schedule, Rhai, WASM or replay. The landed Pulse Forge parity

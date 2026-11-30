@@ -275,6 +275,15 @@ its canonical width went 24→14 and its world height 24→14; under `Vertical`
 nothing squashed and the full 10 reached its damage. Recovery/ejection still
 probe poses against solids directly rather than through admitted changes.
 
+**Run 2026-11-30 (reflected, scaled and oblique controls).** A temporary
+probe (not kept) pinched a 24×48 compressible body (`Crush`, `min_scale` 0.5,
+damage 1/px) along world Y. Under a pinch of 10, the identity, reflected
+(parity −1), ×2-scaled and 45°-turned bodies each opened exactly 10 of world
+height and took no damage (canonical heights 38, 38, 43 and 33.86). Under 40,
+the squash stopped at its limit and the rest reached damage: identity and
+reflected 24 + 16, the 45° body its box relief 16.97 + 24 (the refusal case),
+and the ×2 body absorbed all 40.
+
 ### An envelope must not decide exact host obstruction
 
 [Carried obstruction publication](../../../crates/ambition_platformer2d_runtime/src/portal_world/carried.rs)

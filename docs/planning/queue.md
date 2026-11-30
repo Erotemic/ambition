@@ -2473,8 +2473,8 @@ player on its departure leg the same tick (2026-11-30).
 [R4](engine/portal-implementation-review.md#r4--carry-exact-obstruction-evidence-through-response)
 landed 2026-11-30: compression coordinates, remote Limited depth and exact
 carried material for host obstruction (one pair), C5 prepares only the
-hosts that may stall, and a scaled pair's allowance is the host's own; the
-reflected and oblique support/refusal controls are still to run. [R5](engine/portal-implementation-review.md#r5--retain-held-pair-lifetime-and-request-identity)
+hosts that may stall, and a scaled pair's allowance is the host's own;
+reflected, scaled and oblique compression controls agree (2026-11-30). [R5](engine/portal-implementation-review.md#r5--retain-held-pair-lifetime-and-request-identity)
 landed 2026-11-30: fizzle cleanup, held room, occupied issuer-loss drain
 and request receipts (`held_pairs@4`, with `held_occupied` for a
 narrower opening asked over a body), read by the Rhai witness.

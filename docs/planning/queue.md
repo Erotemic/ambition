@@ -2473,8 +2473,8 @@ landed 2026-11-30: compression coordinates, remote Limited depth and exact
 carried material for host obstruction (one pair; the C5 demand ordering is
 still open). [R5](engine/portal-implementation-review.md#r5--retain-held-pair-lifetime-and-request-identity)
 landed 2026-11-30: fizzle cleanup, held room, occupied issuer-loss drain
-and request receipts (`held_pairs@3`); the Rhai witness reading the receipt
-and GNU-ton's width-edit cut remain.
+and request receipts (`held_pairs@3`), read by the Rhai witness;
+GNU-ton's width-edit cut remains.
 [R6](engine/portal-implementation-review.md#r6--present-one-selected-chart-sample)
 landed its ordered camera fold, drawn-sample material for actors and
 features, the drawn-body viewer, and the camera's chart cursor (a transfer

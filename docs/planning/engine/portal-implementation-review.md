@@ -386,8 +386,14 @@ closed at once.
 `rejected_invalid` when an invalid update was refused and the accepted ends
 stayed. A temporary probe (not kept) opened a pair (`open`, `applied`), asked
 an invalid update (`open`, `rejected_invalid`, both ends kept) and a valid
-one (`open`, `applied`). The Rhai witness still reads `outcome` only; it does
-not yet read `request`.
+one (`open`, `applied`).
+
+**Landed 2026-11-30 (Rhai witness).** The [scripted held-pair
+integration](../../../game/ambition_app/tests/scripted_held_portal_pair.rs)
+reads `request` too: its script asks a valid pair, then an update with an end
+that faces nowhere, then stops. Under the sync-test host it reads `open` and
+`applied`, then `open` and `rejected_invalid` with both ends still held, then
+no slot.
 
 **Remove:** room/lifetime inferred only from surviving ends and retirement
 paths that omit common cleanup. Keep local authored slot names separate from

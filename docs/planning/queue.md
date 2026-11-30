@@ -2074,8 +2074,11 @@ sentry call from about 89 to 28 µs (2026-11-28; native is 0.8 µs, Rhai
 10.6 µs). Since 2026-11-29 the restore copies back only the 4 KiB chunks a
 call changed (a call is 27.4–27.7 µs). That read is at the cost of one bare
 `memcmp` of the memory (measured 2026-11-30: 6.3 µs against 5.2 µs, and a
-blind full copy costs 4.7–5.1 µs). What remains is the sentry's own guest
-work, mainly the ABI glue: about 86k fuel for a call that does nothing. I6's native arm is measured and not shipped; I7's
+blind full copy costs 4.7–5.1 µs). The engine compiles eagerly since
+2026-11-30, because lazy translation charged a call's fuel by process
+history. Warm ABI glue is 6–9k fuel on the fault paths and 22k for a
+minimally valid call (the old 86k included translation). What remains is the
+sentry's own guest work. I6's native arm is measured and not shipped; I7's
 cancellation was measured with no defect; I5's `Checkpoint` eligibility
 waits for a module that declares it.
 

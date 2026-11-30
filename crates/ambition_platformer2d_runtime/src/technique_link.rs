@@ -30,14 +30,19 @@ pub struct ModulesStagedWithContent;
 
 type Characters = ambition_characters::actor::character_catalog::CharacterCatalog;
 
+type Items = ambition_items::ItemCatalog;
+
 /// Every technique binding the running content authors.
 pub fn required_technique_bindings(world: &World) -> Vec<TechniqueBinding> {
-    bindings_with(world, None)
+    bindings_with(world, None, None)
 }
 
-/// The bindings with `characters` in place of the running character catalog
-/// (a content candidate's), and the running items and rules.
-fn bindings_with(world: &World, characters: Option<&Characters>) -> Vec<TechniqueBinding> {
+/// The bindings with a content candidate's catalogs in place of the running
+/// ones: `characters` when it re-stages the cast, and `items` (the
+/// candidate's item catalog, `Some(None)` when it has none). The rules are
+/// always the running ones: driven techniques are declared in code, so they
+/// change only with a build, which the startup link checks.
+fn bindings_with(world: &World, characters: Option<&Characters>, items: Option<Option<&Items>>) -> Vec<TechniqueBinding> {
     let mut bindings = Vec::new();
     let mut push = |source: String, spec: &ActionSpec| {
         if let ActionGate::Technique(id) = &spec.gate {
@@ -51,7 +56,7 @@ fn bindings_with(world: &World, characters: Option<&Characters>) -> Vec<Techniqu
             }
         }
     }
-    if let Some(items) = world.get_resource::<ambition_items::ItemCatalog>() {
+    if let Some(items) = items.unwrap_or_else(|| world.get_resource::<Items>()) {
         for meta in items.rows() {
             for row in meta.wears.iter().chain(&meta.levels) {
                 for spec in row.grants.iter().filter_map(ambition_characters::equipment::EquipmentGrant::technique) {
@@ -99,13 +104,14 @@ pub fn link_module_candidate(world: &World, current: &Admitted, candidate: &Admi
     Err(format!("the candidate leaves authored techniques without an execution route:\n{}", lost.join("\n")))
 }
 
-/// The content candidate link: refuse a candidate whose character catalog
-/// binds a technique the selected module set does not execute, where the
-/// running content's binding was served (or there was none). The selected set
-/// is the staged module candidate when one waits to publish with this
+/// The content candidate link: refuse a candidate whose character or item
+/// catalog binds a technique the selected module set does not execute, where
+/// the running content's binding was served (or there was none). The selected
+/// set is the staged module candidate when one waits to publish with this
 /// content (a paired rename), else the running one. `characters` is the
-/// candidate's catalog, `None` when the candidate keeps the running one.
-pub fn link_content_candidate(world: &World, characters: Option<&Characters>) -> Result<(), Vec<String>> {
+/// candidate's character catalog, `None` when the candidate keeps the running
+/// one; `items` is the candidate's item catalog, `None` when it has none.
+pub fn link_content_candidate(world: &World, characters: Option<&Characters>, items: Option<&Items>) -> Result<(), Vec<String>> {
     let Some(current) = world.get_resource::<ambition_extension_host::AdmittedExtensions>() else {
         return Ok(());
     };
@@ -120,7 +126,7 @@ pub fn link_content_candidate(world: &World, characters: Option<&Characters>) ->
         .filter(|binding| !served(native, &running_routes, &binding.technique))
         .map(|binding| (binding.source, binding.technique))
         .collect();
-    let mut refusals: Vec<String> = bindings_with(world, characters)
+    let mut refusals: Vec<String> = bindings_with(world, characters, Some(items))
         .into_iter()
         .filter(|binding| !served(native, &selected_routes, &binding.technique))
         .filter(|binding| !unserved_before.iter().any(|(source, id)| *source == binding.source && *id == binding.technique))

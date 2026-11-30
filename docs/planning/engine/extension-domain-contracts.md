@@ -201,8 +201,14 @@ A temporary probe (not kept) on Pulse Forge covered four cases:
   and nothing was published.
 - A matching rename in both published.
 
-Items and rules are taken from the running world. A candidate pack that
-changes item or rules technique grants is not yet linked.
+**Item candidates landed 2026-11-30.** The content link reads the candidate
+pack's item catalog (`wears` and every `levels` row), so a new item grant
+with no route refuses the reload. A grant that was already unserved in the
+running catalog does not. A temporary probe (not kept) added a
+`probe_unserved` grant to the fireball row: it was refused, and the
+unchanged catalog was accepted. Driven-technique rules are declared in
+Rust (`DeclaredRules<DrivenTechniques>`), so they change only with a build,
+and the startup link checks them.
 
 **Startup link landed 2026-11-30.** `technique_link::link_at_startup` runs
 once, after the first module generation is admitted. With no last good
@@ -214,7 +220,6 @@ A temporary probe (not kept) started Pulse Forge with its binding renamed to
 `character forge_keeper / Projectile / technique "pulse_forge_typo"`.
 
 Still open:
-- item and rules candidates;
 - the prompt and dispatch reading the linked offer, and deleting the
   per-tick selector scan in `queue_technique_uses`.
 

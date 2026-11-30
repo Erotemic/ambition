@@ -446,8 +446,15 @@ material (from its sweep record) and `PresentedPose::material` returns the
 material of the leg it is drawn on, so the actor transform's turn, scale and
 parity are of the same sample as its position. A temporary probe (not kept)
 on a 1→0.5 scale crossing at fraction 0.5: phase 0.25 drew x5 at scale 1,
-phase 0.75 x505 at 0.5; before, both drew the latest 0.5. Feature rows,
-the native viewer/eye/side and window takeover still read latest facts.
+phase 0.75 x505 at 0.5; before, both drew the latest 0.5.
+
+**Landed 2026-11-30 (viewer).** `sync_portal_viewer` runs after the pose
+resample and publishes the eye, facing and extent of the drawn body (its
+presented place and that sample's material). Drawn on a leg before a crossing
+it made this tick, it is behind no portal and has come out of none. The app's
+portal, camera-continuity and window tests pass (79), and a `portal_lab`
+capture draws its windows as before. Feature rows, window takeover's own
+reads and composed roll remain.
 
 Extend the selected presented sample with chart/material facts and a crossing
 cursor. Body material, visibility eye/facing/extent, side, camera and window

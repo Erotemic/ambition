@@ -55,9 +55,9 @@ mod host_adapter {
         >,
         bodies: Query<(
             &BodyKinematics,
-
             Option<&ambition_portal2d::PortalBackside>,
             Option<&ambition_portal2d::PortalTransit>,
+            Option<&ambition_sim_view::PresentedPose>,
         )>,
         viewers: Option<ResMut<PortalViewers>>,
     ) {
@@ -79,7 +79,7 @@ mod host_adapter {
             let Some(body) = body else {
                 continue;
             };
-            let (Ok((kin, backside, transit)), Some(room)) = (bodies.get(body), rooms.room_of(body)) else {
+            let (Ok((kin, backside, transit, presented)), Some(room)) = (bodies.get(body), rooms.room_of(body)) else {
                 continue;
             };
             let Some(world) = rooms.in_room(room) else {
@@ -88,19 +88,29 @@ mod host_adapter {
             let mut occluders = Vec::new();
             world.0.for_each_solid_aabb(false, &mut |aabb| occluders.push(aabb));
             // Each view of a room is an eye of it (`PortalViewers::publish`).
-            let Ok(material) = kin.material.at(Vec2::ZERO) else { continue; };
+            // The eye is the body as it is drawn (portal R6): its presented
+            // place and the material of that sample. Drawn on a leg before a
+            // crossing it made this tick, it has not crossed in that sample,
+            // so it is behind no portal and has come out of none.
+            let drawn = BodyKinematics {
+                pos: presented.map_or(kin.pos, |presented| presented.presented()),
+                material: presented.map_or(kin.material, |presented| presented.material(kin.material)),
+                ..*kin
+            };
+            let before = presented.is_some_and(|presented| presented.before_crossing());
+            let Ok(material) = drawn.material.at(Vec2::ZERO) else { continue; };
             let forward = material.direction(Vec2::X) * kin.facing.signum();
             viewers.publish(PortalViewer {
                 present: true,
                 observer,
-                eye: kin.pos,
+                eye: drawn.pos,
                 forward,
                 // The box the body has: the line of sight is tested from its
                 // four corners.
-                half_size: kin.aabb().half_size(),
+                half_size: drawn.aabb().half_size(),
                 room: Some(room),
-                on_back_of: backside.map(|back| back.channel),
-                crossed_into: transit.filter(|t| t.crossed).map(|t| t.straddling),
+                on_back_of: backside.filter(|_| !before).map(|back| back.channel),
+                crossed_into: transit.filter(|t| t.crossed && !before).map(|t| t.straddling),
                 occluders,
             });
         }
@@ -1220,7 +1230,9 @@ mod host_adapter {
                 Update,
                 (
                     (
-                        sync_portal_viewer,
+                        // The eye is of the drawn body, so it follows the
+                        // frame's resample of the presented poses (portal R6).
+                        sync_portal_viewer.after(ambition_sim_view::PresentedPoseStage::Resample),
                         // `.before(apply_portal_camera_continuity)` is enforced
                         // by the host's registration of the APPLY side, so no
                         // duplicate pin here.

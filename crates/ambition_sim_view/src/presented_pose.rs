@@ -295,6 +295,13 @@ impl PresentedPose {
         self.leg_material.unwrap_or(current)
     }
 
+    /// Whether this body is drawn on a leg before a crossing it made this
+    /// tick: in that sample it has not crossed yet.
+    #[inline]
+    pub fn before_crossing(self) -> bool {
+        self.leg_material.is_some()
+    }
+
     /// The newest tick position, unsmoothed.
     ///
     /// No shipped overlay draws from this. The debug collision box deliberately

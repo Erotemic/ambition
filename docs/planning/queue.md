@@ -2109,8 +2109,8 @@ waits for a module that declares it.
   landed 2026-11-30 (a receiver is marked heard after all its keys are tried).
 - [Link required body actions to selected executors](engine/extension-domain-contracts.md#link-body-techniques-to-installed-execution)
   at startup and code-only, content-only and paired edits. Native routes
-  and the code-only link landed 2026-11-30 (slices 1–2); content admission,
-  startup and the linked dispatch remain. Use owner-issued
+  and the code-only and content/paired links landed 2026-11-30 (slices 1–3);
+  startup, item/rules candidates and the linked dispatch remain. Use owner-issued
   native or module routes with their actual read/consume order; do not
   require a script for every technique or exactly one reader. Pulse Forge's
   selector-only rename must be refused while its old action keeps working;

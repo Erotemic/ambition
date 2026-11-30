@@ -28,15 +28,23 @@ pub struct TechniqueBinding {
 #[derive(Resource)]
 pub struct ModulesStagedWithContent;
 
+type Characters = ambition_characters::actor::character_catalog::CharacterCatalog;
+
 /// Every technique binding the running content authors.
 pub fn required_technique_bindings(world: &World) -> Vec<TechniqueBinding> {
+    bindings_with(world, None)
+}
+
+/// The bindings with `characters` in place of the running character catalog
+/// (a content candidate's), and the running items and rules.
+fn bindings_with(world: &World, characters: Option<&Characters>) -> Vec<TechniqueBinding> {
     let mut bindings = Vec::new();
     let mut push = |source: String, spec: &ActionSpec| {
         if let ActionGate::Technique(id) = &spec.gate {
             bindings.push(TechniqueBinding { source, slot: spec.slot, technique: id.clone() });
         }
     };
-    if let Some(catalog) = world.get_resource::<ambition_characters::actor::character_catalog::CharacterCatalog>() {
+    if let Some(catalog) = characters.or_else(|| world.get_resource::<Characters>()) {
         for (id, entry) in catalog.iter() {
             for spec in &entry.techniques {
                 push(format!("character {id}"), spec);
@@ -89,4 +97,36 @@ pub fn link_module_candidate(world: &World, current: &Admitted, candidate: &Admi
         return Ok(());
     }
     Err(format!("the candidate leaves authored techniques without an execution route:\n{}", lost.join("\n")))
+}
+
+/// The content candidate link: refuse a candidate whose character catalog
+/// binds a technique the selected module set does not execute, where the
+/// running content's binding was served (or there was none). The selected set
+/// is the staged module candidate when one waits to publish with this
+/// content (a paired rename), else the running one. `characters` is the
+/// candidate's catalog, `None` when the candidate keeps the running one.
+pub fn link_content_candidate(world: &World, characters: Option<&Characters>) -> Result<(), Vec<String>> {
+    let Some(current) = world.get_resource::<ambition_extension_host::AdmittedExtensions>() else {
+        return Ok(());
+    };
+    let native = world.get_resource::<NativeTechniqueRoutes>();
+    let staged = world
+        .get_resource::<ambition_extension_host::reload::StagedModuleReplacement>()
+        .and_then(|staged| staged.admitted());
+    let running_routes = ambition_abilities::extension::technique_module_routes(&current.0);
+    let selected_routes = ambition_abilities::extension::technique_module_routes(staged.unwrap_or(&current.0));
+    let unserved_before: Vec<(String, String)> = required_technique_bindings(world)
+        .into_iter()
+        .filter(|binding| !served(native, &running_routes, &binding.technique))
+        .map(|binding| (binding.source, binding.technique))
+        .collect();
+    let mut refusals: Vec<String> = bindings_with(world, characters)
+        .into_iter()
+        .filter(|binding| !served(native, &selected_routes, &binding.technique))
+        .filter(|binding| !unserved_before.iter().any(|(source, id)| *source == binding.source && *id == binding.technique))
+        .map(|binding| format!("{} / {:?} / technique \"{}\": no selected execution route (no native route and no module entry with that `technique_use` selector)",
+            binding.source, binding.slot, binding.technique))
+        .collect();
+    refusals.dedup();
+    if refusals.is_empty() { Ok(()) } else { Err(refusals) }
 }

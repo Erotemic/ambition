@@ -182,11 +182,34 @@ executes it any more`. Nothing was published, and the old route stayed
 admitted. A matching selector and binding rename (`pulse_forge_two`) in one
 save published.
 
+**Slice 3 (content admission) landed 2026-11-30.** `request_reload` runs
+`technique_link::link_content_candidate` after it builds the candidate
+character catalog, and before the cast is staged. The selected routes are
+the native ones plus the staged module candidate's selectors, or the running
+module set's when nothing is staged. A paired rename is therefore linked
+against the code it publishes with. The same regression rule applies: a
+candidate binding with no selected route is refused (`MoveReload::Refused`,
+naming the source, slot and technique) unless that same source and technique
+was already unserved in the running content.
+
+A temporary probe (not kept) on Pulse Forge covered four cases:
+- A content-only rebinding to `pulse_forge_typo` was refused, and the keeper
+  kept `pulse_forge`.
+- The control, rebinding to `run` (a native route), published within the
+  same 120 frames.
+- A selector typo saved with an unrelated content edit was refused as a pair,
+  and nothing was published.
+- A matching rename in both published.
+
+Items and rules are taken from the running world. A candidate pack that
+changes item or rules technique grants is not yet linked.
+
 Still open:
-- the link for content-only and paired candidates at content admission, and
-  at startup;
-- the prompt and dispatch reading the linked offer;
-- deleting the per-tick selector scan in `queue_technique_uses`.
+- startup (this composition-wide report needs a policy for test harnesses
+  that compose partial module sets);
+- item and rules candidates;
+- the prompt and dispatch reading the linked offer, and deleting the
+  per-tick selector scan in `queue_technique_uses`.
 
 ## Installed ports
 

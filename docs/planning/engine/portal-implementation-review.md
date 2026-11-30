@@ -435,6 +435,16 @@ Keep the existing topology-edit requirement: declare the width edit's
 effective cut and occupied-material outcome. Continuous size interpolation
 is a separate choice, not established by current motion sampling.
 
+**Landed 2026-11-30 (width edit).** A held pair's width edit is declared a cut
+at the tick's start, as an asked place or turn is: it is written before
+motion, and the step samples the end it is given. Over a body the outcome is
+declared too. A narrower opening asked while a body straddles the pair waits
+(the part past the plane would be cut into the host), and its receipt now
+says so: `held_occupied` (port `held_pairs@4`). A temporary probe (not kept)
+opened a 65-wide pair, asked 40 over a straddler (`open`, `held_occupied`,
+still 65), then emptied the pair (`open`, `applied`, 40); before, the middle
+ask read `applied`.
+
 ## R6 — present one selected chart sample
 
 **Owner:** P5/PV1–PV2 in the [presentation plan](portals-one-transit-for-every-mover.md).

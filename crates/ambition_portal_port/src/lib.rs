@@ -160,6 +160,9 @@ ambition_extension_sdk::port_choices! {
         Applied = 0 => "applied",
         /// The ask was not a valid pair; the slot keeps what it held.
         RejectedInvalid = 1 => "rejected_invalid",
+        /// The ask was taken but for a narrower opening: a body is in the
+        /// pair, so the opening keeps its width until the pair is empty.
+        HeldOccupied = 2 => "held_occupied",
     }
 }
 
@@ -200,7 +203,7 @@ impl Port for HeldPortalPairsPort {
     /// Version 3 (2026-11-30): each slot's `request` says whether its latest
     /// ask was taken, so a rejected update to an open pair is not read as
     /// the pair's state.
-    const KEY: PortKey = PortKey::new("ambition.portal.held_pairs", 3);
+    const KEY: PortKey = PortKey::new("ambition.portal.held_pairs", 4);
     const ROLE: PortRole = PortRole::Observation;
     type Value = HeldPairs;
     fn encode(v: &HeldPairs, out: &mut Vec<u8>) {

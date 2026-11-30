@@ -253,7 +253,9 @@ record's presence is not proof of an active connection. Since port version 3
 (2026-11-30, portal R5) each slot also carries `request`: `applied`, or
 `rejected_invalid` when an invalid update to a held pair was refused and the
 accepted ends stayed, so a rejected update is not read as the pair's state.
-Witness:
+Since version 4 (2026-11-30) a narrower opening asked while a body straddles
+the pair reads `held_occupied`: the opening keeps its width until the pair is
+empty. Witness:
 `ambition_portal2d extension::tests::a_held_slot_reports_what_became_of_its_ask`.
 
 The script path also exists. The Rhai module in

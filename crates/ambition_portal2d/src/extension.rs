@@ -393,6 +393,7 @@ fn lower_held_portal_pairs<L: LowersIn>(
     // Held slots whose ask this tick was refused, and those whose ask was taken.
     let mut rejected: Vec<(Entity, Arc<str>, u32)> = Vec::new();
     let mut applied: Vec<(Entity, Arc<str>, u32)> = Vec::new();
+    let mut waiting: Vec<(Entity, Arc<str>, u32)> = Vec::new();
     let mut new: Vec<(Entity, Vec<HeldPortalPairRecord>)> = Vec::new();
     for s in &submitted {
         if !live.allows(s.scope) { continue; }
@@ -449,7 +450,10 @@ fn lower_held_portal_pairs<L: LowersIn>(
             });
             // Held: each end is what was asked this tick, in place, normal,
             // opening and look. Written only where it changed, so an
-            // unchanged pair is not marked changed.
+            // unchanged pair is not marked changed. Every edit is a cut at the
+            // tick's start (the step samples the end it is given), and a
+            // narrower opening asked over a body waits, which the receipt says.
+            let mut held_open = false;
             for (index, (end, asked)) in record.ends.iter().zip(&pair.ends).enumerate() {
                 if let Ok((_, _, mut portal, mut look)) = portals.get_mut(*end) {
                     let at = ae::Vec2::from(asked.at);
@@ -459,6 +463,7 @@ fn lower_held_portal_pairs<L: LowersIn>(
                     if portal.pos != at || portal.normal != prepared[index].normal {
                         portal.place_at(at, normal).expect("the complete pair passed placement validation");
                     }
+                    held_open |= straddled && asked.half_length < portal.half_length;
                     let half_length = if straddled { asked.half_length.max(portal.half_length) } else { asked.half_length };
                     if portal.half_length != half_length {
                         portal.half_length = half_length;
@@ -475,7 +480,11 @@ fn lower_held_portal_pairs<L: LowersIn>(
                     }
                 }
             }
-            applied.push((s.scope, record.module.clone(), record.slot));
+            if held_open {
+                waiting.push((s.scope, record.module.clone(), record.slot));
+            } else {
+                applied.push((s.scope, record.module.clone(), record.slot));
+            }
             continue;
         }
         if new
@@ -558,7 +567,11 @@ fn lower_held_portal_pairs<L: LowersIn>(
             }
         }
     }
-    for (receipt, slots) in [(HeldPairRequest::RejectedInvalid, rejected), (HeldPairRequest::Applied, applied)] {
+    for (receipt, slots) in [
+        (HeldPairRequest::RejectedInvalid, rejected),
+        (HeldPairRequest::HeldOccupied, waiting),
+        (HeldPairRequest::Applied, applied),
+    ] {
         for (owner, module, slot) in slots {
             // Written only where it changes: a held pair asked every tick is
             // not marked changed every tick.

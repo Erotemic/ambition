@@ -130,3 +130,42 @@ pub fn link_content_candidate(world: &World, characters: Option<&Characters>) ->
     refusals.dedup();
     if refusals.is_empty() { Ok(()) } else { Err(refusals) }
 }
+
+/// Every binding the running content authors with no execution route.
+fn unserved(world: &World) -> Vec<String> {
+    let Some(admitted) = world.get_resource::<ambition_extension_host::AdmittedExtensions>() else {
+        return Vec::new();
+    };
+    let native = world.get_resource::<NativeTechniqueRoutes>();
+    let routes = ambition_abilities::extension::technique_module_routes(&admitted.0);
+    let mut lines: Vec<String> = required_technique_bindings(world)
+        .into_iter()
+        .filter(|binding| !served(native, &routes, &binding.technique))
+        .map(|binding| format!("  - {} / {:?} / technique \"{}\"", binding.source, binding.slot, binding.technique))
+        .collect();
+    lines.dedup();
+    lines
+}
+
+/// The startup link: once the first module generation is admitted, every
+/// technique the content binds must have a route. There is no last good
+/// generation to keep, so a missing one refuses the start, naming each.
+///
+/// Read-only and unordered on purpose: an exclusive system ordered after
+/// `ExtensionSet::Admit` adds a sync point to the sim schedule, and moving
+/// when the admission set's commands apply leaked a refused candidate
+/// session's reserved scope. A tick late is fine for a check made once.
+pub(crate) fn link_at_startup(world: &World, mut linked: Local<bool>) {
+    if *linked || !world.contains_resource::<ambition_extension_host::AdmittedExtensions>() {
+        return;
+    }
+    *linked = true;
+    let missing = unserved(world);
+    if !missing.is_empty() {
+        panic!(
+            "authored techniques have no execution route (no native route and no selected module entry \
+             with that `technique_use` selector):\n{}",
+            missing.join("\n")
+        );
+    }
+}

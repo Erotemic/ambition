@@ -204,9 +204,16 @@ A temporary probe (not kept) on Pulse Forge covered four cases:
 Items and rules are taken from the running world. A candidate pack that
 changes item or rules technique grants is not yet linked.
 
+**Startup link landed 2026-11-30.** `technique_link::link_at_startup` runs
+once, after the first module generation is admitted. With no last good
+generation to keep, an unserved binding refuses the start, and the panic
+names each source, slot and technique. A measurement before the change
+found 9 bindings in the shipped sandbox and intro compositions, all served.
+A temporary probe (not kept) started Pulse Forge with its binding renamed to
+`pulse_forge_typo`. The start was refused, naming
+`character forge_keeper / Projectile / technique "pulse_forge_typo"`.
+
 Still open:
-- startup (this composition-wide report needs a policy for test harnesses
-  that compose partial module sets);
 - item and rules candidates;
 - the prompt and dispatch reading the linked offer, and deleting the
   per-tick selector scan in `queue_technique_uses`.

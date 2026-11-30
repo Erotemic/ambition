@@ -178,6 +178,21 @@ dismount, two-seat handoff and REL3 transfer receipts. These are bounded
 source/model findings at current owners, not a new relation framework or
 product priority change.
 
+The [scripted travel review](engine/scripted-travel-and-navigation-execution.md)
+at `fd607443742c` adds three bounded owner corrections. Retire a mounted
+script's accepted walk when its authorizing association truly ends, while
+preserving GNU-ton's retained finale association. Charge navigation retries
+only for admitted execution; a conversation hold is not a failed attempt.
+Admit a shared Visit under one owner so Life cannot remove or consume a
+replacement direction by coordinate equality. Then finish SS8's existing
+result follow-up: required scenes receive their operation's native failure,
+arrival or departure, rather than polling a current Visit or body absence.
+The first witnesses use native dismount, the dog's held direct visit, a
+directed scientist and the workshop/final-boss scene paths. These are
+source findings with native acceptance owed. Preserve the shared kernel,
+flat GroundMap path, E4/cache work, role bindings and repaired skip order.
+No product reordering or general task framework is selected.
+
 1. At the active independent-room boundary, run
    [CW1](engine/causal-world-commit.md#cw1--prove-the-dependent-reader-case-and-complete-held-outcomes)
    (done 2026-11-21: the dependent-reader case is a measured failing baseline

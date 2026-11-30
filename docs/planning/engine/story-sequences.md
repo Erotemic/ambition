@@ -9,7 +9,9 @@ authored calls bind to their actual participants, and a skip ends the
 presentation without completing the gameplay work for it. SS7 step 1 is
 conversations (below, "SS7 progress"), step 2 scene roles and the brute
 scene, step 3 the doorway scene. SS8 is below ("SS8 landed"). The open
-items each records are listed with it.
+items each records are listed with it. The 2026-11-29
+[travel review](scripted-travel-and-navigation-execution.md) preserves those
+receipts and gives the remaining movement-result work concrete customers.
 Asked by Jon on 2026-11-14 after playing level 1: "do we have
 an expressive enough way to codify these authored sequences that doesn't
 require recompile of the engine? Because now that we are starting to author
@@ -41,7 +43,8 @@ the Creator's last words are a cutscene whose `Fall` beat kills him.
 ## Historical gaps from level 1 (2026-11-14)
 
 These motivated SS1–SS6; the receipts below describe what subsequently
-landed. Current work is SS7–SS8, after those receipts.
+landed. Current work is the occurrence and native-result refinements
+of SS7–SS8, after those receipts.
 
 1. **Actors cannot be directed.** No beat or command makes a character walk
    to a place, leave through a door, turn, take a pose or appear. The raid
@@ -208,8 +211,9 @@ own binding/admission point (SS7). None needs a new scripting language.
   Creator is set on him, and he throws a bomb that wounds the Creator (the
   Creator is `beaten_at: 1` too, so the blast cannot kill him before his
   last words). Then he takes the case, opens the yard gate
-  (`intro_case_taken`; the Creator's last words set it too), runs out
-  through the lane edge with `runs_where_sent`, and the scene waits for
+  (`intro_case_taken`; the Creator's last words set it too). In the
+  current scene he walks to the departure mark, the case shipment is
+  recorded, and `actor.depart` retires him before the scene observes
   `actor.gone`. His going wins the raid.
   Witness: `game/ambition_app/tests/the_raid_brute_takes_the_case.rs` (the
   Creator's health falls when the bomb lands and stays above zero). The
@@ -266,15 +270,14 @@ fire-and-forget adapter; it uses the same admission. A queued occurrence that
 is later passed over by the seen check reports not-played for its own
 interested tickets, never completion inferred from an earlier run.
 
-Repeatable uses of one definition must be independent in different rooms.
-The current
-[`drain_cutscene_triggers`](../../../crates/ambition_platformer2d_runtime/src/cutscene.rs)
-adds global `active.plays(id)` exclusion to room capacity. Remove that
-definition exclusion for repeatable scripts. Preserve it for scripts with a
-seen flag in this slice: otherwise two rooms can start the same globally
-once-only scene before either writes the flag. Keep room capacity and
-world-scene exclusivity. Do not introduce a new reservation policy across
-different definitions that happen to share a flag.
+Independent use of one script in different rooms landed 2026-11-24.
+Current `drain_cutscene_triggers` uses `active.plays_in(id, room)`,
+alongside room capacity and world-scene exclusivity. Preserve those rules.
+The seen check reads the published save flag; it is not a reservation
+between pending or simultaneous runs. State the intended once-only
+admission policy when adding occurrence ownership. Do not restore global
+definition exclusion for repeatable scripts or imply that the current
+flag check reserves every run sharing that flag.
 
 Emit start and terminal facts at the actual playback transitions. The runtime
 bridge binds existing
@@ -317,10 +320,10 @@ requires a native-trigger policy change, state and select it separately.
 
 A playback occurrence is a cutscene's run key, not another identity for an
 actor. Role references keep the existing SimId/ObjectRef boundary below.
-Likewise, ticket retirement does not end the scene; current cutscene request
-cancellation is unsupported. This slice does not add cancellation or change
-the current presentation-end meaning of `cutscene_ended`. SS8 states the
-separate gameplay settlement change.
+Likewise, ticket retirement does not end the scene. This slice keeps
+cancellation unsupported and preserves completion after the retained scene
+cursor finishes. It replaces script-presence inference with the admitted
+run's transition; optional presentation dismissal is separate.
 
 **First delivery:**
 
@@ -340,8 +343,8 @@ Extend the existing
 [`scripted_cutscene_outcomes`](../../../game/ambition_app/tests/scripted_cutscene_outcomes.rs)
 witness with overlapping A/B requests: B cannot start early, and A cannot
 wait through B. Include empty-scene start/end, duplicate waiting native
-triggers, independent repeatable use in two rooms, and the retained seen-flag
-exclusion. Rewind across queue/start/end and rewind one room while another
+triggers, independent repeatable use in two rooms, and the declared seen-flag
+admission policy. Rewind across queue/start/end and rewind one room while another
 continues; each ticket must retain its admitted occurrence. These are bounded
 semantic cases, not a matrix over every authored scene.
 
@@ -375,107 +378,43 @@ The probe was then removed.
 The full two-room narrative-end path (runner, input owner, pending work)
 was not driven through a live two-instance session.
 
-The plan as written:
+Remaining acceptance uses duplicate authored identities in two live rooms,
+different driving seats, and equal opening tick/node/context. Ending one
+conversation must leave the other's runner, input owner and pending work
+intact. Rewind through opening and end; a control handoff must not create
+a new conversation.
 
-**Source refinement at `00bf92c22142`, 2026-11-22.** Preserve the existing
-conversation occurrence, role bindings, ledger and continuations. Complete
-its identity with the opening live-room scope; do not replace it with a
-new task or conversation framework.
-
-[`ConversationInstanceId`](../../../crates/ambition_conversation/src/instance.rs)
-contains opening tick, node, bare initiator/talker `SimId` values and the
-dialogue context. [`open_between`](../../../crates/ambition_conversation/src/opening.rs)
-does not capture the opening room. Existing `LiveBodyId` names a body by
-its `SimId` and live room precisely because separate instances can contain
-the same authored placements.
-
-Two different seats can control equivalent authored initiator placements
-in two live instances of one room and open the same node with equivalent
-talkers/context on the same tick. Their body entities and seats differ, so
-[`ActiveConversation::open`](../../../crates/ambition_conversation/src/authority.rs)
-keeps both. Their minted IDs are equal: `of_instance` finds the first,
-and `close_instance` removes both. Runner routing and the
-[narrative ledger](../../../crates/ambition_conversation/src/ledger.rs)
-also depend on that identity. This is a source-derived counterexample,
-not a newly run two-room reproduction.
-
-Capture the opening scope in the identity, or use the existing qualified
-endpoint identities. Keep that scope stable through redirection and
-continuation; do not re-key from participants' current location or mutable
-`InputOwner`. Opening scope distinguishes the conversation occurrence.
-It does not replace the existing live endpoint resolver or prevent a
-supported participant from moving. No UUID, new global counter or extra
-per-tick room scan is needed.
-
-Prove this through the real opening and narrative-end path: use duplicate
-authored placements in two rooms, distinct driving seats, equal tick/node/
-context, and assert that ending one conversation leaves the other's runner,
-input owner and pending work intact. Different home `slot:0`/`slot:1`
-identities are a control, not the failing arm. Preserve replay equality and
-the existing rule that a control handoff does not create a new conversation.
-Update the existing identity codec/checksum where its representation changes.
+The corrected identity keeps opening scope stable through later
+redirection and travel. Current live endpoint resolution is separate.
+Do not re-key an occurrence from mutable input ownership or restore the
+old unqualified identity. The remaining full-session narrative witness
+above is narrower than the completed source correction.
 
 #### Bind participants and calls
 
-**Current source:** actor commands select bodies by character name through
-[`direction::cast_in`](../../../crates/ambition_platformer2d_actor/src/body/direction.rs),
-optionally in the command's room. `arrived`, `gone` and `beaten` independently
-query the matching population without that room context. The
-[`cutscene adapter`](../../../crates/ambition_platformer2d_runtime/src/cutscene.rs)
-carries a room into commands, but its wait answers are keyed by raw condition
-text. The same line cannot have independent answers for two bound scenes.
+**Current baseline, checked at `fd607443742c`.** Scene and conversation
+roles are implemented. A live-room invocation binds its `@roles` as
+qualified occupants; a unique bound body can still be found after travel.
+The shared call boundary binds both commands and conditions. A missing,
+fallen or ambiguous individual is not silently replaced by its character
+population. Intentional population and cohort queries remain available.
 
-The original Yarn binding gap was addressed by the progress receipts below. The
-[`conversation instance`](../../../crates/ambition_conversation/src/instance.rs)
-names its initiator, talker and opening room (the opening-scope refinement
-above landed 2026-11-23). The generic
-[`command`](../../../crates/ambition_conversation/src/dialog/authored_commands.rs)
-and [condition](../../../crates/ambition_conversation/src/dialog/authored_conditions.rs)
-bridges now bind authored `@roles` through the existing instance and shared
-call boundary. They still refuse raw reference parameters, which must not
-become an alternate string-to-identity route. The command bridge's missing
-conversation room context is a separate remaining qualification issue;
-do not reopen the completed role-binding receipt to address it.
+Scene wait answers are keyed by room, script and beat. That already
+removes the old raw-line conflation. The separate playback-occurrence
+work above prevents one run's request from being answered by another
+run of the same definition. Extend that occurrence through the existing
+bindings; do not rebuild SS7's completed role system.
 
-**Decision:** prepare a reusable call, then bind its invocation's explicit
-roles and context. A character kind, a population query, a bound occurrence
-and an operation issued to that occurrence are distinct. The shared
-authored-call boundary carries the bindings/context into both commands and
-conditions; cutscenes and conversations retain their own cursor, ledger and
-authority. This page owns the first delivery through both frontends.
+An active scene retains its admitted script and roles through reload.
+The dated receipts below retain the native coverage and its limits.
+The doorway raiders remain an explicit live population queried after
+their spawn milestone; a captured cohort still needs a concrete customer.
 
-Use existing occurrence references and lexical construction bindings from
-[reusable authored composition](reusable-authored-world-composition.md).
-`AuthoredArg::Reference` currently carries SimId and native object ports use
-ObjectRef: adapt explicitly through the existing live resolver at the domain
-boundary, without creating a third lifetime identity. A room-local place
-name remains a place; static content names remain content names. Role lookup
-does not grant a command permission to mutate the object.
-
-The first two customers are the Creator's
-[`intro.yarn`](../../../game/ambition_content/assets/dialogue/sandbox/intro.yarn)
-conversation and the brute's
-[`intro.ron`](../../../game/ambition_content/assets/data/cutscenes/intro.ron)
-choreography. Instead of repeatedly spelling `npc_creator`, the conversation
-can address its talker and ask about that same body. A scene binds its Creator
-and brute roles and uses those references throughout. An illustrative
-`actor.arrived(@talker)` is a proposed binding meaning, not current syntax.
-
-1. Prepare one individual reference parameter through the shared call
-   boundary, and bind it from the existing conversation talker and one scene
-   placement. A required unique binding refuses absent/ambiguous targets with
-   source context. Do not silently choose the first body of that character.
-2. Migrate the Creator dialogue and brute scene. Address cutscene condition
-   answers by the admitted playback occurrence above and prepared call/beat;
-   conversation calls retain their existing conversation occurrence, qualified
-   by its captured opening scope as above.
-   Delete raw-line answer conflation and repeated individual population
-   selection. Preserve the
-   narrative ledger and current command/action-reply runner.
-3. Bind the doorway raiders as a cohort **after** their spawn milestone. They
-   do not exist at scene start. State whether each group binding captures
-   members at that point or is deliberately a live population query. Keep
-   existing broadcast forms as explicit adapters with their old meaning.
+A bound actor, its current Visit and a particular requested walk remain
+different facts. [TR3/TR4](scripted-travel-and-navigation-execution.md)
+complete movement ownership and native results. The existing SimId,
+qualified occupant and ObjectRef boundaries supply body identity.
+No third lifetime identity or per-tick role rebinding is needed.
 
 **SS7 progress (2026-11-21): roles through the shared boundary and Yarn.**
 `ParamKind::Individual` is a parameter that takes a character id (its
@@ -594,77 +533,34 @@ existing [domain action-outcome protocol](extension-domain-contracts.md).
 
 ### SS8 — skip presentation; settle stated gameplay obligations
 
-**Current source:** `CutsceneBeat::consequence` and `CutsceneRuntime::skip`
-in [ambition_cutscene](../../../crates/ambition_cutscene/src/lib.rs) emit all
-remaining Command beats together. The runtime adapter queues them, writes
-the seen flag and removes the scene. `WaitFor` also advances identically on
-satisfaction or timeout. These describe the implementation, not a guarantee
-that skipping preserves its intended gameplay outcome.
+**Implemented baseline.** Skip ends optional presentation and keeps the
+script cursor. Commands retain their order; required WaitUntil beats
+remain required, and each wait uses its own beat's answer. The seen flag
+is written at completion. The former blanket emission of all remaining
+commands is a historical defect, corrected by the receipt below.
 
-The brute script exposes the distinction. `direction::send` applies a Visit
-and returns `Done`; `leave_through_zones` later performs the actual transfer
-or departure. `direction::throw` launches a held item with a 0.45–0.85 second
-flight; item/contact/combat owners later determine its impact. Removing all
-time issues walking, throwing, releasing and leaving together. A release can
-remove the just-issued Visit; the throw starts from the current positions,
-not the positions the skipped walk would have reached. The normal-play
-[raid witness](../../../game/ambition_app/tests/the_raid_brute_takes_the_case.rs)
-checks departure and a wounded but living Creator, not skip equivalence.
+**Remaining:** a native refusal, unavailable binding or failed movement
+does not yet give a required scene step an explicit recovery path.
+[Travel results](#travel-results-for-required-scene-work) below selects
+the concrete Visit and departure handoffs. A best-effort WaitFor may
+still expire and proceed. Keep that declared policy separate from a
+required result; a timeout cannot invent arrival, impact or departure.
 
-**Decision:** a skip ends optional presentation; it does not prove remaining
-work completed. Keep the cutscene's existing cursor and explicit obligations
-until their owning domains settle them. Immediate flag/fall consequences can
-retain their simple path. A cosmetic delay can disappear; a dependency on
-arrival, creation, departure or impact needs the relevant result. A deliberate
-best-effort wait may time out and proceed. A required result must distinguish
-satisfaction from refusal, an unanswerable condition and timeout, with an
-explicit failure/abort policy; none silently becomes successful completion.
-A flag's applied result establishes that fact, not completion of a population
-change triggered by it. The doorway scene still needs the actual spawn/binding
-milestone before it directs the new cohort.
+Retain the existing scene cursor and its admitted roles. Link requested
+native work to that occurrence and its operation. A later run must not
+inherit its results or obligations. Keep command application, launch,
+arrival, impact, departure and presentation dismissal distinct.
+For a play contract with required work, optional presentation ending
+does not settle that work.
 
-Attach those obligations to the SS7 playback occurrence. Keep the occurrence
-after optional presentation ends while its stated gameplay work is pending.
-A later run of the same script cannot inherit its replies, role bindings or
-obligations. Distinguish presentation dismissal from gameplay settlement in
-the existing action contract when this slice changes the current completion
-meaning; do not infer either event from absence in `ActiveCutscene`.
-For a play request whose contract includes required gameplay, dismissal
-cannot terminally complete its ticket. Settle or fail that ticket from the
-stated obligations; a retired ticket cannot receive a second completion.
+An already-launched projectile remains committed work. Skipping neither
+erases it nor launches it again. Cancellation follows the native owner's
+policy, and independent presentation/control claims release separately.
+Do not hold the whole room merely to await work, advance extra world
+ticks, create a second skip script, or add a global story transaction.
 
-The first operation owners are navigation/transfer for **leave through a
-zone**, and held-item/contact for **throw**. Identify the specific result each
-scene requires before adding vocabulary: command application, departure,
-launch and impact differ. Use existing typed requests, action replies and
-cancellation policies; do not add a generic completion enum or pending-work
-registry. A fast settlement is available only if its domain supplies an
-admitted operation with defined semantics. The scene may not infer a teleport,
-damage event or inventory transfer by executing commands with time removed.
-
-An already-launched projectile is committed work: ending the presentation
-neither erases it nor launches it again. Cancel pending scene-owned work only
-under its domain's policy. Release presentation/control contributions under
-the [source-lifetime contract](actor-effects-and-modifier-composition.md),
-without dropping an outstanding gameplay obligation or retaining a whole-room
-presentation hold merely because work is pending. Do not advance the whole
-World extra ticks to finish a skipped scene.
-
-Delivery uses two shipped cases. For the brute, compare normal play and skip
-before/after the throw and before departure against the stated story outcome;
-define the result if the required movement or impact fails. For the doorway
-scene, skip before `intro_raiders_coming` must preserve the dependency on
-spawning/binding the raiders before directing them. An arbitrary longer delay
-does not establish that dependency.
-
-Delete the blanket skip-all-commands consequence rule and “seen on queue
-emission” for scenes carrying outstanding gameplay work. Keep one authored
-sequence interpretation; do not maintain a second skip script that must be
-kept in sync. Rewind while pending, target retirement and skip after acceptance
-must preserve the existing action/room-lifetime guarantees. Completion and
-presentation-dismissal state must be distinguished where the seen flag gates
-later story. This work adds neither a universal sequencer nor a global story
-transaction.
+The workshop normal/skip/restore receipts below remain completed. Their
+successful routes do not prove recovery after a refused required action.
 
 **SS8 repair (2026-11-25).** A skip removes the presentation and keeps the
 script cursor. Each wait uses the answer for its own beat. The command runner
@@ -698,6 +594,46 @@ the case and leaves, all three raiders fall, and no case remains. The bomb
 is thrown once per durable timeline, never twice. This was a temporary
 probe in `the_raid_brute_takes_the_case.rs` (deleted): it captured the save
 at the first tick a bomb flies and booted `intro_wake_room` from it.
+
+### Travel results for required scene work
+
+**Source review 2026-11-29 at `fd607443742c`; no native run.**
+[TR4](scripted-travel-and-navigation-execution.md#tr4--finish-story-work-from-native-results)
+makes the existing failure-policy obligation concrete:
+
+- Visit already records Pending, Arrived, NoRoute and ExecutionFailed.
+  `direction::arrived` treats every non-arrived live body as not there
+  yet. `answer_cutscene_wait` then stores only a Boolean. The workshop's
+  required arrival waits cannot distinguish terminal failure or an
+  unavailable binding from work still in progress.
+- `boss_leaves_the_stage` asks `actor.leave_through` through the
+  green-room door, then waits up to 24 seconds for `actor.gone @boss`.
+  A second seat can keep the green room live. The native crossing succeeds,
+  but the unique bound boss remains alive there, so gone stays false.
+  Conversely, death can satisfy gone without proving that crossing.
+
+Receive the result of the admitted operation, including the reason it
+ended. [Visit ownership](radiant-npc-planning.md#live-task-ownership-under-authored-direction)
+prevents replacement work, including an equal destination, from answering
+the old request. The scene chooses abort, bounded retry or authored
+fallback for native failure, supersession or retirement. Existing action
+replies can deliver a requested result; no new result transport or
+universal condition lifecycle is needed.
+
+Keep `command_applied` as the honest result that a direction command
+installed intent. Do not rename it arrival or convert every one-step
+command into pending work. Keep `actor.gone` as absence. A departure
+receipt comes from the accepted native crossing and names its origin;
+do not delete a traveller to satisfy a scene. The workshop's current
+ending is walk-to-mark, ship the case, explicit `actor.depart`, then
+gone. It is not the final boss's live-room leave-through case.
+
+First acceptance uses a workshop-style required walk that reaches native
+NoRoute or bounded ExecutionFailed. Normal and skipped playback must
+choose the same declared failure policy, and a later equal-point request
+cannot satisfy it. Rewind through admission and result. For departure,
+use the final boss with live and dormant destination controls and retain
+the carried cohort. Do not reopen completed role bindings or skip order.
 
 ## Acceptance for the first slice (SS1 + SS2)
 

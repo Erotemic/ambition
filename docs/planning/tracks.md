@@ -152,7 +152,12 @@ to 2027. Actual performance ranking still needs measurements.
   [`engine/capability-progression-and-world-gating.md`](engine/capability-progression-and-world-gating.md).
 - ▢ **Platformer navigation/reachability.** Build the navigation program from a
   real route-planning customer. Do not treat fighter rollout vocabulary defects
-  as evidence about navigation architecture. Owner:
+  as evidence about navigation architecture. The
+  [travel audit](engine/scripted-travel-and-navigation-execution.md) adds
+  bounded continuation work: a conversation-held route must not spend
+  execution retries, and Life and authored directions need one admitted
+  Visit owner. Preserve E4, direct flat walks and existing ECP5 ownership.
+  Owner:
   [`engine/platformer-navigation-and-reachability.md`](engine/platformer-navigation-and-reachability.md).
 
 ### Capability, package and SDK boundaries
@@ -166,10 +171,13 @@ there is no all-crates extraction program.
 
 - ▢ **Shared gameplay bindings.** Select two-ended
   [body anchor alignment](engine/body-anchor-bindings.md),
-  [scene/conversation occurrence roles and skip settlement](engine/story-sequences.md),
+  [scene/conversation occurrence and native-result refinements](engine/story-sequences.md),
   and [domain interaction opportunities](engine/interaction-opportunities-and-activation.md)
   under ARCHITECTURE-COMPOSITION. Share the relation each consumer needs;
   keep movement, lifetime, sequencing and acceptance with their owners.
+  Role binding and skip order have landed. Required travel still needs
+  its own arrival/failure or departure result; current body absence is
+  not a crossing receipt.
 
 - ▢ **Capability/runtime composition beyond SC1.** The selected room-subject
   correction uses current room access and does not reopen completed profile

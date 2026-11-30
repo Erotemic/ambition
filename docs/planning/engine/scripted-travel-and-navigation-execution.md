@@ -1,0 +1,325 @@
+# Scripted travel and navigation execution
+
+**State:** source audit and bounded planning update, 2026-11-29. Engine
+source: `fd607443742ce6550e8cdd2370e3260e85831802`. The review includes the
+recovered world-object, capture and mount plans. It read production code
+and existing test source. It ran no native simulation, replay or performance
+witness. The [queue](../queue.md) keeps its product order.
+
+## Assessment
+
+The engine already shares physical movement. The next useful boundary is
+the lifetime of a particular accepted movement operation: who requested it,
+which body it controls, when it may execute, and how it ends.
+
+Keep direct one-axis commands, route following and scene sequencing as
+different policies. They need consistent admission and result meanings;
+they do not need one universal sequencer or another physics path.
+
+| Boundary | Source finding | Existing owner |
+| --- | --- | --- |
+| A script walks a ridden mount | A true dismount removes the target association but leaves the mount's command active | [TR1](#tr1--retire-the-accepted-scripted-walk), [movement](unified-movement-kernel.md#scripted-walk-ownership-after-a-ride-ends) |
+| A conversation holds a navigating body | The follower spends its attempt budget before the control gate discards its output | [TR2](#tr2--charge-a-route-only-when-it-can-execute), [navigation](platformer-navigation-and-reachability.md#execution-admission-for-a-retained-route) |
+| A scene directs an NPC with a daily plan | Both producers write one Visit; the daily plan recognizes and removes work by destination equality | [TR3](#tr3--give-a-visit-one-admitted-owner), [NPC execution](radiant-npc-planning.md#live-task-ownership-under-authored-direction) |
+| A scene waits for travel or departure | Native failure becomes a false arrival condition; a successful live-room departure does not make the body gone | [TR4](#tr4--finish-story-work-from-native-results), [SS8](story-sequences.md#travel-results-for-required-scene-work) |
+
+TR1–TR3 are new source-derived composition findings. TR4 makes SS8's
+existing recovery/result obligation concrete. None is a claim that a new
+native regression test has failed.
+
+## Progress to preserve
+
+- [CommandedMove](../../../crates/ambition_characters/src/control.rs)
+  produces frame-aware control through
+  [the control gate](../../../crates/ambition_platformer2d_actor/src/control/acceptance.rs).
+  Ordinary integration still owns collisions and accepted displacement.
+  Its stated contract is a one-axis walk, not general pathfinding.
+- [Mount steering](../../../crates/ambition_mount/src/lib.rs) preserves
+  scripted travel and takes rider facing. The
+  [GNU-ton conductor](../../../game/ambition_content_modules/src/gnu_ton/conductor.rs)
+  reads actual mount position and velocity. Its stride uses actual velocity;
+  its timeout stops an attempt and does not claim arrival. Native mount
+  motion, independent pose holds, launch/release and GNU2 portal receipts
+  stay completed.
+- [follow_leg](../../../crates/ambition_platformer2d_core/src/navigation.rs)
+  is shared by native graph validation and live consumers. RouteFollower
+  is the retained execution wrapper shared by actor brains and seat autoplay;
+  graph validation calls follow_leg directly. Arrival reads actual feet,
+  support and velocity; landing at the right height on another surface
+  can fail. Reuse this execution law without overstating wrapper coverage.
+- The [advisor](../../../crates/ambition_platformer2d_actor/src/body/navigation.rs)
+  serves direct walks from GroundMap before full graph preparation. The
+  existing direct-dog-visit fixture asserts one ground preparation and no
+  motion measurement or traversal graph. E4's arrival-state search,
+  terminal walk cost, motion reuse and demanded results remain built.
+- Unsupported coverage remains distinct from NoRoute. Actor graph
+  publication is complete and synchronous; graph caches are derived.
+  Existing cache-drop replay and ECP5 footprint/whole-leg-budget work
+  retain their own scope. A controller hold is not a graph-key input.
+- [SS7/SS8](story-sequences.md) already bind roles, distinguish beat answers,
+  retain the admitted script through reload, and keep required work after
+  skip. The workshop's normal/skip/save receipts remain done.
+- [Life](../../../crates/ambition_platformer2d_actor/src/body/life.rs)
+  already distinguishes Visit failure from success and replans. Its
+  standalone planner and live/dormant execution remain separate.
+- [Native action replies](native-action-completion.md) already distinguish
+  admission, application and completion, retain caller lifetime, and admit
+  cancellation without another pending-work slot. Keep AC1/AC2 completed.
+
+These are current source and recorded receipts, not new executions.
+
+## TR1 — Retire the accepted scripted walk
+
+### Native failure path
+
+[walk_mounts](../../../crates/ambition_boss_encounter/src/conduct.rs)
+resolves the submitting boss's RidingOn and installs CommandedMove on that
+mount. The command stores target, speed and arrival band, without its
+issuer or operation.
+
+A native dismount request or refused saddle pose reaches
+`dissolve_ride`. It clears the slot, removes RidingOn, Mounted and the
+lease, releases only the Ride hold, and emits RiderDismounted. The mount's
+command remains. On its next invocation GNU-ton cannot observe MountView;
+the conductor returns before its normal speed-zero stop.
+
+The surviving mount continues under the old command. At the mark the
+component still stands. A later valid rider therefore enters the scripted
+travel branch and gets facing control only. This is a complete source
+path, not a report that the shipped arena currently refuses that saddle.
+
+### Native correction
+
+Bind the issuer/application and the actual target when the walk is
+accepted. End, replace and stop must refer to that accepted operation,
+not whichever mount a later relationship lookup returns. A true loss of
+its authorizing association must end or explicitly transfer the command
+before the next eligible control cut. An old stop must preserve a newer
+operation, including a replacement with equal target and speed.
+
+Retain GNU-ton's intended finale. Autonomous defeat removes Mounted but
+keeps RidingOn for reset and encounter choreography. The finale still
+conducts the giant and submits speed zero. Do not replace every lookup
+with an active-ride requirement, cancel every command on death, or make
+the relation owner delete all commands from a mount. The travel adapter
+must declare whether an active saddle or retained encounter association
+authorizes its operation.
+
+Issuer retirement, removal of its selected execution entry, and transfer
+need the same explicit lifetime rule. Check simulation authority before
+interpreting an absent endpoint during room replay; hidden foreign bodies
+are not retired. Use existing scoped identities and native lifecycle
+cuts, with work proportional to active operations.
+
+Both mount and boss adapters also read pre-application command state while
+queuing edits. From an absent command, start followed by stop in one drained
+batch can leave the queued start. No shipped producer for that batch was
+found. Complete the local effective-state rule with TR1; do not make it
+a separate global sequencing campaign.
+
+### First acceptance
+
+Start a GNU-ton walk through its real conductor and adapter, then end the
+ride through the native dismount API. The old walk must stop under the
+declared policy, and a subsequent accepted rider must regain travel.
+An old end must preserve a separately admitted replacement. Rewind across
+the handoff. Keep the existing defeat/finale/reset fixture as the control
+for retained encounter authority. Test same-cut start/stop at the local
+adapter only if that application contract changes.
+
+## TR2 — Charge a route only when it can execute
+
+### Native failure path
+
+A pending Visit or Errand can belong to a body admitted as a conversation
+talker or joined participant.
+[Conversation projection](../../../crates/ambition_conversation/src/hold.rs)
+holds its control without pausing world simulation or removing the task.
+
+[tick_actor_brains](../../../crates/ambition_platformer2d_actor/src/body/actors/update.rs)
+excludes driven and dormant actors, but still ticks this body.
+[The follower adapter](../../../crates/ambition_characters/src/brain/state_machine/nav_follower.rs)
+supplies the brain's room-scaled interval to RouteFollower. Each retained
+leg spends time, and timeout increments misses. The later control gate
+blanks the frame. After three misses, task advice and
+[Visit settlement](../../../crates/ambition_platformer2d_actor/src/body/visit.rs)
+can record ExecutionFailed for movement the body was not allowed to try.
+
+Use a conversation for this witness. Cutscene hold projection already
+exempts pending visits and errands. This case also differs from ECP5's
+long-slope allowance: that leg executes, but its budget omits valid travel.
+
+### Native correction
+
+Derive execution permission from the same authority that selects accepted
+body control. Give the existing continuation the distinction between
+admitted execution, temporary withholding and replacement. Do not charge
+a withheld attempt's deadline or failed-maneuver count.
+
+Continue to observe actual body state. A carrier, external displacement
+or support change can invalidate the retained maneuver while control is
+held. On release, re-enter from accepted state; do not replay an old jump,
+dash or flight-toggle edge. Arrival may still be observed, but an owner's
+cancellation and another controller's movement need explicit policies.
+
+Keep cognition time separate from execution opportunity. Stopping the
+whole brain would also stop unrelated perception and policy work.
+Existing body/action time owns hitstop and dilation; navigation consumes
+the admitted interval, without adding another clock authority.
+Known holds can be resolved before mutation; a later control replacement
+must not leave a charged attempt falsely recorded as executed.
+
+### First acceptance and cost
+
+Compose the existing direct dog visit with a native conversation. Hold it
+beyond the three finite leg budgets, release it, and complete the same
+request. Include displacement during the hold and a route that actually
+tries to move against an obstruction. Only the latter should consume
+bounded retries. Rewind across hold and release.
+
+Retain the flat control's one ground preparation and zero full graphs.
+No remeasurement or graph rebuild follows solely from hold/release.
+Follower state remains small rollback state; reusable geometry remains
+derived. No frame-time improvement is claimed without measurement.
+
+## TR3 — Give a Visit one admitted owner
+
+[Visit](../../../crates/ambition_platformer2d_actor/src/body/visit.rs)
+contains only place and outcome. Two real producers share it:
+
+- [Direction commands](../../../crates/ambition_platformer2d_actor/src/body/direction.rs)
+  replace Visit and select a navigation brain without settling Life.
+- Life records `Doing::GoingTo(place)`, recognizes its result by equal
+  coordinates, and removes any Visit when it replans. Its conversation
+  interruption can also remove the current Visit.
+
+The [scientists' authored lives](../../../game/ambition_content/assets/data/npc_lives.ron)
+use this path for workbench, lunch and the lab. A supported scene can
+address those same bodies. No shipped scene directing the scientists
+was found, and no composed native run is claimed.
+
+A script's lunch request can replace a Life workbench request, then lose
+its Visit at the next Life replan. If the replacement also targets the
+workbench, Life can consume its result as the older step and remove it.
+Neither destination equality nor a current Arrived flag identifies the
+operation a caller may settle.
+
+### Admission and handoff
+
+One native admission must choose takeover, refusal or explicit joining.
+For a directed takeover, interrupt or suspend the old owner according to
+policy; that owner must stop writing or removing the replacement. When
+direction ends, Life can replan from current facts through its existing
+interruption path. Do not let both authorities continue to own the walk.
+
+Retain enough owner/use identity for result delivery and cleanup. Existing
+Life revision/step and scene/action occurrence provide caller context;
+use existing native body identities for the accepted target. Repeated
+updates to one command need not allocate a new use each tick. A distinct
+accepted request remains distinct even when its coordinates are equal.
+
+Keep one Visit, one advisor/follower and one body integration path. The
+native owner returns its actual admission and terminal reason. A script
+that requests a reply uses the existing action delivery; ordinary
+fire-and-forget commands need no new mailbox entry. Retain only bounded
+result associations that real consumers need.
+
+`actor.release` is currently a body-wide imperative that removes Visit,
+Leaving, Posed and Errand and restores the default brain. Keep that
+published meaning explicit. Do not reuse it as an operation-specific
+cancel callback that claims to preserve replacement work.
+
+### First acceptance
+
+Use a real scientist's GoingTo step. Direct it to a different place, then
+to an equal place under a distinct request. Replan or end the prior owner
+and prove that it cannot remove the replacement or earn completion from
+its result. The declared takeover/refusal must be observable. Rewind
+across admission and settlement. Existing independent scientists and
+conversation interruption remain controls.
+
+## TR4 — Finish story work from native results
+
+### A terminal failure is not still pending
+
+Visit already distinguishes Pending, Arrived, NoRoute and ExecutionFailed.
+`direction::arrived` reduces both failures to “not there yet.”
+[answer_cutscene_wait](../../../crates/ambition_platformer2d_runtime/src/cutscene.rs)
+then stores only whether the condition was satisfied; an unanswerable
+binding is false too.
+
+The [workshop](../../../game/ambition_content/assets/data/cutscenes/intro.ron)
+has required WaitUntil beats for Dennis' impact mark and the brute's throw
+and departure marks. A native terminal failure leaves such a wait with
+no recovery arm in normal or skipped playback. This refines SS8's already
+open failure policy; the retained skip cursor is correct.
+
+Expose the outcome of the particular accepted Visit. The scene selects
+abort, bounded retry or authored fallback for failure, supersession or
+retirement. Do not convert those states into arrival. Keep ordinary
+world-condition queries and best-effort WaitFor timeouts available;
+not every condition needs a lifecycle.
+
+The existing `command_applied` reply is valid: the direction command did
+install intent. Keep that immediate application result distinct from
+later arrival. Do not change every authored command to pending work.
+
+### Departure is different from absence
+
+[boss_leaves_the_stage](../../../game/ambition_content/assets/data/cutscenes/boss_stage.ron)
+requests leave_through to the green-room door, then waits up to 24 seconds
+for `actor.gone @boss`. When another seat keeps the destination live,
+`leave_through_zones` transfers the boss and its custody closure.
+The unique bound boss remains alive in that room; `gone` still finds it.
+The scene can therefore spend the full timeout after a successful departure.
+Death would make that condition true without proving the requested crossing.
+
+Report the accepted crossing for the requested departure and origin.
+Do not redefine `gone`, despawn a live traveller, or infer crossing from
+a later population query. Preserve the existing native transfer and
+durable-whereabouts owners. The workshop now uses a different ending:
+walk to its mark, ship the case, then explicit `actor.depart`.
+
+### First acceptance
+
+A required workshop-style walk must branch on genuine native NoRoute or
+bounded ExecutionFailed in both normal and skipped playback. A later walk
+to the same point must not satisfy the earlier request. Rewind across the
+result. Separately, the final boss's departure must settle in both live
+and dormant destination cases while retaining the carried cohort.
+Keep refusal distinct from accepted crossing. These are bounded existing
+customers, not a matrix of every scene.
+
+## Delivery order and structural limits
+
+1. Close TR1 at commanded-walk admission and native end. Preserve the
+   defeat/finale policy and no-command schedule gate.
+2. Close TR2 at accepted control and the existing follower. This can
+   proceed independently of Visit identity.
+3. Close TR3 at Visit admission, owner handoff and result retention.
+4. Use that native result in TR4. Keep scene cursor, role binding and
+   action transport with their current owners.
+
+Share the operation rules before forcing a common type. A one-axis mark
+walk, an optional conversation adjustment and a required route have
+different success policies. Extract a small owner/use or result helper
+only where the native consumers actually share its semantics. No new
+global task graph, identity allocator, per-tick dormant scan or motion
+journal is needed. Keep unchanged-input preparation and flat walking cheap.
+
+## Recommended next audit
+
+**Cross-room autonomous travel and custody settlement.** Start with one
+directed or fetching actor carrying an item. Follow its accepted departure
+into a uniquely live destination, a dormant destination and an ambiguous
+destination definition with more than one live instance. Inspect arrival
+admission, the whole carried cohort, durable whereabouts and local replay.
+
+The live-departure distinction above is the starting customer, not proof
+that all those crossings are defective. Read the existing
+[cross-room navigation](platformer-navigation-and-reachability.md),
+[construction](construction-and-reconstitution.md),
+[custody](item-custody-and-accounting.md) and
+[relationship](relationship-endpoints-and-transitions.md) receipts first.
+Preserve completed mount/capture transfer and world-commit work. Old-save
+compatibility across content versions remains deferred.

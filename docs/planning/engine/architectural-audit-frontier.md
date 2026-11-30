@@ -1,8 +1,9 @@
 # Architectural audit frontier
 
-**State:** source-owner audit map, 2026-11-29. Latest reviewed source:
-`c903d99e8c2e3be689d4225fe466911cf995afa7`, compared with
-`1bef25200e002f01b6afdbc7033e3f00b1ec0b72`.
+**State:** source-owner audit map, 2026-11-29. Latest focused source:
+`fd607443742ce6550e8cdd2370e3260e85831802`, for scripted travel below.
+Earlier passes reviewed `c903d99e8c2e3be689d4225fe466911cf995afa7`,
+compared with `1bef25200e002f01b6afdbc7033e3f00b1ec0b72`.
 The [current implementation review](implementation-review.md) records the
 source traces, counterexamples, progress and measurement limits. That pass
 read source, test source and exported evidence; it did not run the engine.
@@ -75,6 +76,16 @@ one-step release, two-seat handoff and retained-source possession receipts
 remain completed. Evidence is source, fixture source and branch models;
 no native replay or performance run was made.
 
+The [scripted travel and navigation review](scripted-travel-and-navigation-execution.md)
+at `fd607443742c` finds three owner gaps: a command can outlive the
+ride association that supplied its target, a held follower can count
+unexecuted attempts as failures, and Life can remove or consume a
+replacement Visit by destination equality. It also makes SS8's existing
+native-result obligation concrete with required workshop walks and the
+final boss's live-room departure. Shared movement, E4/cache work and
+completed role/skip receipts remain credited. The pass inspected source
+and test source; it ran no native simulation, replay or performance witness.
+
 Use this page to choose a useful review question and find its existing owner.
 The [queue](../queue.md) is the sole execution order. [Tracks](../tracks.md)
 retains unselected implementation work. A row here does not select a product,
@@ -106,6 +117,7 @@ new consumers.
 | Item continuity and cost | [IR1–IR4](item-recipes-and-live-continuity.md) retain sufficient native recipes, shared allocations/checksums, live pose authority and selected output capture. Ordinary moving ticks no longer rebuild dormant recipes. The new sequence case does not reopen that migration. |
 | Capture structure and anchors | REL1 shares endpoint occupancy and stable priority; `CapturedBy` keeps one direction and remaps its captor. A1/A2 use native material maps, semantic name binding and current-rig pose provenance. |
 | Relation transfer and completion | REL2 accepts active rides/endings; native REL3 moves actual companions and ends split captures after final refusal checks. ISL-3a scopes host history cuts. AC1 uses exact construction receipts and AC2 admits cancellation without a pending-work slot. |
+| Travel and story foundations | CommandedMove and route followers use ordinary body integration. E4 retains arrival costs and preparation reuse; GroundMap handles direct walks. SS7 bindings and SS8's retained skip cursor are built. [TR1–TR4](scripted-travel-and-navigation-execution.md) complete specific ownership/result handoffs. |
 | Mounted result lifetime | The kernel absorbs weak saddle hits and retains tumbling launch travel. The shark policy requests native release; the first free step has a mounted/unmounted velocity-equivalence fixture. Independent pose claims remain intact. |
 | Control and rider policy | The shipped pilot road copies accepted rider travel while the mount keeps its own brain. A4 has two-seat, target-removal and rollback handoff receipts. The separate rider-side `MountedBrainCache` still has no production constructor. |
 
@@ -455,6 +467,23 @@ These packets add no global relation graph, per-tick claim reconstruction
 or new movement solver. Their value is one truthful native transition at
 the point where the existing owner already has the required facts.
 
+### Keep accepted travel under its native owner
+
+[TR1–TR4](scripted-travel-and-navigation-execution.md) cover the current
+scripted-travel review. Retain the exact command issuer and accepted body
+through a true ride end, without canceling the intended defeat/finale
+association. Derive the follower's execution opportunity from accepted
+control; a conversation-held attempt has not failed. Admit one Visit owner
+and settle that operation, so old Life cleanup cannot remove a new scene's
+walk or consume its equal-point result.
+
+Required story work then receives that native outcome. Command application
+remains distinct from arrival, and live-room departure from body absence.
+Reuse action replies for interested callers and keep condition queries,
+one-axis walks and route policy distinct. No new general task graph or
+per-tick dormant work is needed. Preserve flat direct walks, derived
+geometry caches, current body integration and completed role/skip behavior.
+
 ### Carry character demand and semantics through generation
 
 [Sprite G1/G2](sprite-generation-and-iteration.md#g1--select-work-before-family-preparation)
@@ -562,26 +591,23 @@ selected merely to keep this audit map occupied.
 
 ## Recommended next audit
 
-**Scripted travel and navigation execution.** Follow an authored movement
-request through `CommandedMove`, director/conductor or route-following policy,
-accepted body motion and the result that continues or ends the request.
-Start with a scripted ridden mount: the current steering code deliberately
-keeps script travel authority while accepting rider facing. Trace what
-happens when control changes, the command ends, movement is refused or the
-body leaves the command's lifetime.
+**Cross-room autonomous travel and custody settlement.** Follow one
+directed or fetching body carrying an item through its requested departure.
+Compare a uniquely live destination, a dormant destination and a
+destination definition with more than one live instance. Inspect accepted
+arrival, the complete carried cohort, durable whereabouts and local replay.
 
-Read [body actions](body-action-execution.md),
-[navigation](platformer-navigation-and-reachability.md),
-[story playback](story-sequences.md) and
-[pose ownership](unified-movement-kernel.md#pose-ownership-under-script-encounter-and-plant-control-new-customer)
-at their native owners. Inspect who owns progress, retry, completion and
-cancellation, and whether scripts and AI use the accepted motion result
-instead of inferring success from elapsed time or the requested pose.
-These are audit questions, not newly established failures.
+The [travel review's live-departure case](scripted-travel-and-navigation-execution.md#departure-is-different-from-absence)
+supplies the first customer: leaving the stage succeeds while a bound boss
+remains alive in the green room. That is a result distinction, not proof
+that every transfer path is defective.
 
-Preserve landed route-cost and preparation reuse, flat direct walking,
-shared body integration, native action receipts and the mount result chain.
-Choose one native refusal/control-change/replay witness before proposing a
-shared continuation type. The goal is authored movement with a bounded,
-usable result and no private second motion path. This recommendation does
-not reorder the queue or select a general command framework.
+Read [cross-room navigation](platformer-navigation-and-reachability.md),
+[construction](construction-and-reconstitution.md),
+[custody](item-custody-and-accounting.md) and
+[relationship endpoints](relationship-endpoints-and-transitions.md)
+before promoting work. Preserve completed native mount/capture transfer,
+world-commit and live/dormant lifecycle receipts. Choose one actual
+admission/refusal/replay witness before proposing another abstraction.
+Old-save compatibility across content versions remains deferred, and this
+recommendation does not reorder the product queue.

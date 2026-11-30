@@ -3,8 +3,9 @@
 The frame-aware movement kernel, typed resolution seams, rollback
 registration, surface-momentum operations and portal transit geometry
 are implemented. Git history has the architecture and migration record.
-Two older customer-gated items remain below. A new scripted-pose ownership
-issue is recorded after them; it has concrete October 11 customers.
+Customer-gated items and dated receipts remain below. Independent scripted
+pose ownership is built. The current travel review adds command lifetime
+after a true ride end; it does not reopen pose-hold composition.
 
 ## Portal motion completion selected 2026-11-21
 
@@ -170,6 +171,37 @@ Receipts: `mary_o_it a_hold_is_its_holders` (three tests/five poisons) and
 poison without registration retains it). These remain recorded native
 results, not fresh executions in the capture audit. Two incompatible path
 owners still need a concrete customer before selecting arbitration work.
+
+### Scripted walk ownership after a ride ends
+
+**Source review 2026-11-29 at `fd607443742c`; native acceptance owed.**
+[TR1](scripted-travel-and-navigation-execution.md#tr1--retire-the-accepted-scripted-walk)
+follows GNU-ton's mount walk through a true native dismount. The adapter
+installs CommandedMove on the current mount. Dismount removes RidingOn
+but leaves that command. The conductor's next missing MountView returns
+before its normal stop, so the old mount retains script travel authority.
+A later valid rider receives facing control only while the command remains.
+
+Bind the issuer and exact target at command admission. Stop, replacement
+and owner retirement act on that operation and preserve newer work.
+The command owner consumes the relation's native end; the mount owner
+must not delete unrelated commands. Preserve GNU-ton's retained inactive
+association after defeat, which intentionally permits the finale and
+reset. Requiring every observation to find an active saddle would break
+that customer.
+
+Use the existing identity, lifecycle and rollback boundaries, with
+authority checked before an endpoint hidden by foreign-room replay is
+treated as lost. Only active commands need maintenance. Keep the
+no-command schedule gate, frame-aware steering and one native integration.
+The local adapter must also see effective starts/stops within its
+application cut; a pre-application absent query cannot cancel a queued start.
+
+First acceptance uses the actual conductor, native dismount, a later rider
+and rewind, with a replacement-command control and the existing finale
+fixture. The shared native result can feed action replies when a script
+asks to await it. Optional spacing, one-axis walking and routed travel
+retain their different completion policies.
 
 ### Mounted launch and release already retain the native result
 

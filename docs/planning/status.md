@@ -138,11 +138,21 @@ regrant. These remain source/model findings requiring native acceptance.
 The mounted weak/strong launch, first-free-step velocity comparison, A4
 two-seat/rollback and REL3 retained-source companion receipts stay completed.
 
+The [scripted travel review](engine/scripted-travel-and-navigation-execution.md)
+at `fd607443742c` finds three continuation gaps: a mounted script's walk can
+outlive a true ride end; a conversation-held follower can spend retries
+before its output is discarded; and Life can remove or consume a scripted
+Visit without owning that operation. Native story failures and accepted
+departures refine SS8's existing result work. Shared integration, actual-state
+arrival, direct flat walks, E4/cache work and completed role/skip receipts
+remain in place. This was source and test-source review; native acceptance
+and performance results are not claimed.
+
 The [recommended next audit](engine/architectural-audit-frontier.md#recommended-next-audit)
-follows scripted travel and navigation execution from an authored request
-through accepted motion, progress, completion and cancellation. Start with
-the existing scripted ridden-mount exception and preserve flat direct walking
-and route preparation reuse.
+follows one autonomous traveller and its carried cohort across live,
+dormant and ambiguous destination instances. Inspect native arrival,
+custody, durable whereabouts and local replay, preserving completed
+relationship-transfer receipts.
 
 ## Converged shapes
 

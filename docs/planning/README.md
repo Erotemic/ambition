@@ -309,6 +309,9 @@ links to.
 - [`engine/collision-and-ccd.md`](engine/collision-and-ccd.md)
 - [`engine/kinematic-world-objects.md`](engine/kinematic-world-objects.md)
 - [`engine/platformer-navigation-and-reachability.md`](engine/platformer-navigation-and-reachability.md)
+- [`engine/scripted-travel-and-navigation-execution.md`](engine/scripted-travel-and-navigation-execution.md)
+  — scripted walk lifetime, admitted route execution, shared Visit ownership
+  and native story results; preserves flat walking and preparation reuse.
 - [`engine/behavioral-fidelity-and-approximate-navigation.md`](engine/behavioral-fidelity-and-approximate-navigation.md)
 - [`engine/world-geometry-and-spatial-semantics.md`](engine/world-geometry-and-spatial-semantics.md)
   — exact occupied material, navigation coverage and replay publication;

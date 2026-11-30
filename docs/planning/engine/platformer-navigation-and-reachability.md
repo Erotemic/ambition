@@ -57,6 +57,42 @@ only, not physical reachability. It has no production reader yet. So:
   `ambition_encounter_features/src/lock_walls.rs`) until something reads the
   first.
 
+## Execution admission for a retained route
+
+**Source review 2026-11-29 at `fd607443742c`; native acceptance owed.**
+[TR2](scripted-travel-and-navigation-execution.md#tr2--charge-a-route-only-when-it-can-execute)
+finds a different failure from the ECP5 leg-duration gap. A conversation
+can hold a body with a pending Visit or Errand. The brain and RouteFollower
+still spend room-scaled time and count missed legs; the later control gate
+discards their movement output. Three misses can end the task as
+ExecutionFailed although its movement was withheld.
+
+Derive the follower's execution opportunity from accepted body control.
+Pause the attempt budget when authority is temporarily withheld; distinguish
+replacement and cancellation. Keep cognition and physical clocks with their
+owners. Continue to observe accepted pose and support, and re-enter from
+that state after release instead of repeating a stale maneuver edge.
+A route that actually executes against a blocker must still have bounded
+retry and failure. Do not stop all brain time or add a second navigation
+controller.
+
+The first composed witness is the real dog's direct flat Visit plus its
+native conversation hold. Keep it held beyond the three leg budgets,
+then release and complete the same request. Include changed pose during
+the hold, an actually blocked control and rewind. The existing separate
+direct-visit and conversation fixtures do not establish this combination.
+Cutscene projection already exempts pending visits/errands; use the
+conversation producer for the failing arm.
+
+Preserve GroundMap's cheap direct walk, complete derived graph publication,
+E4's cost/reuse work, and unsupported versus NoRoute. Hold/release must
+not change the standing experiment key or rebuild unchanged geometry.
+[TR3](scripted-travel-and-navigation-execution.md#tr3--give-a-visit-one-admitted-owner)
+owns the request identity shared by Life and authored directions;
+[TR4](scripted-travel-and-navigation-execution.md#tr4--finish-story-work-from-native-results)
+carries native terminal outcomes to scenes. These do not widen ECP5 or
+select approximate navigation as the default.
+
 ## Ordinary slope navigation (ECP5, proposed 2026-11-27)
 
 The Hobford companion report is a concrete route-planning customer. Native

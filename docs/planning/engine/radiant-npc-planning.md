@@ -1,7 +1,8 @@
 # Radiant NPC planning — authored lives on a replaceable planner
 
 **State:** Initial capability built: slices 1–7 have completion receipts below.
-The dormant-completion refinement is planned and remains separately selectable.
+The dormant-completion refinement and live task-ownership correction are
+planned and remain separately selectable.
 This page owns the plan for
 [RADIANT-NPC-HTN](../queue.md#radiant-npc-htn--authored-npc-lives-and-replaceable-planning---done-2026-11-17).
 **Related:** [agentic character runtime](agentic-character-runtime.md) (the
@@ -414,6 +415,45 @@ A source review of the slices above found lifecycle gaps. Fixed:
   and the executor holds `Arc<dyn LifePlanner>` per domain and depends on
   the contract only. Navigation and the verbs' execution do not change with
   the planner. A second planner (utility scoring) implements the same trait.
+
+## Live task ownership under authored direction
+
+**Source review 2026-11-29 at `fd607443742c`; no native run.**
+[TR3](scripted-travel-and-navigation-execution.md#tr3--give-a-visit-one-admitted-owner)
+follows two existing producers into Visit. The record holds only place and
+outcome. `direction::send` replaces it and selects a navigation preset.
+Life continues to own `Doing::GoingTo(place)`; `carry_out` recognizes
+the result by equal coordinates, while `replan` removes any current
+Visit. Conversation interruption can remove that record too.
+
+A supported script can direct Nikobolt or Coulomba while a daily go_to
+step stands. A different destination can lose its Visit at the old plan's
+next replan. An equal destination can have its new result consumed as
+the old step's completion. The scientists and direction commands are
+current native customers; no shipped scene directing those scientists
+or new native reproduction is claimed.
+
+Give Visit one admitted owner/use. At a directed takeover, interrupt or
+suspend the old Life step under a declared policy, or refuse the request.
+Explicit joining is another possible policy; coordinate equality is not
+joining. An old replan, interruption or completion may remove only its
+own operation. On release, Life uses its existing replan path and current
+facts. Keep its planner core, daily claims and dormant LIFE1/LIFE2 rules
+separate from this live execution correction.
+
+Use existing Life revision/step and scene/action occurrence for requester
+context, plus existing native body identity. Reuse the advisor, follower
+and movement kernel. Preserve bounded result delivery only for actual
+subscribers; do not add a general task registry or a mailbox per daily step.
+The body-wide `actor.release` command keeps its explicit meaning and
+must not masquerade as cancellation of one operation.
+
+First acceptance: replace a real scientist's GoingTo request with a
+scripted request to a different point, then an equal point. Replan or
+end the old owner; its cleanup cannot erase the replacement, and the
+replacement's result cannot earn the old step's effects. Rewind across
+handoff and result. Keep the existing conversation-interruption and
+independent-scientist receipts.
 
 ## Dormant completion — execute a supported prefix of the plan
 

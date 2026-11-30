@@ -533,6 +533,15 @@ pre-crossing ones, so the zoom changes with the drawn body and the chart
 cursor's transfer, not a frame ahead of them. Extrapolating games frame as
 before.
 
+**Landed 2026-11-30 (rewind and the held transfer).** A rewind clears the
+transfer messages and its resimulation writes them again, so a transfer the
+cursor held across the rewind arrived twice. A body's message at or before a
+held tick now drops the held copy. A temporary probe (not kept) held a
+transfer at phase 0.25 and then delivered it again with the body drawn past
+it: the camera folded once (300→1700); without the drop it folded twice
+(3100). A crossing the new branch does not repeat is still presented until
+the general rollback correction (PV2) lands.
+
 Extend the selected presented sample with chart/material facts and a crossing
 cursor. Body material, visibility eye/facing/extent, side, camera and window
 must use that sample. Fold only its newly consumed admitted maps, each from

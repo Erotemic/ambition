@@ -724,8 +724,13 @@ mod host_adapter {
             .as_deref()
             .map(|tuning| tuning.convention.map_convention())
             .unwrap_or_default();
+        let fresh: Vec<ambition_portal2d::PortalBodyTransited> = transited.read().cloned().collect();
+        // A rewind re-emits the ticks it resimulates: a body's message at or
+        // before a held tick says that tick was simulated again, so the held
+        // copy is of the abandoned branch and is dropped, not folded twice.
+        held.retain(|kept| !fresh.iter().any(|ev| ev.body == kept.body && ev.tick <= kept.tick));
         let mut crossings: Vec<ambition_portal2d::PortalBodyTransited> =
-            held.drain(..).chain(transited.read().cloned()).collect();
+            held.drain(..).chain(fresh).collect();
         if transit_mode.mode().is_none() {
             return;
         }

@@ -311,11 +311,15 @@ forced build per version with one worker and isolated stores reduced worker
 peak RSS from 9,639 to 5,686 MiB and worker time from 789 to 602 s. All 112
 bundle members match, including the hitbox review and every quality tier.
 
-**Remaining:** reduce the peak while packing lockstep layer pages. Profile
-near-part nomination, actual paints, withdrawal retries and final replay
-separately. Reuse validation results for unchanged
-resolved draw sequences, with a proof that the tween guard and reference
-identity match. Do not skip checks or alter tolerance to save time. Evaluate
+**Near-part replay (2026-11-30, renderer `85018ac`).** A search keeps its fixed
+paint references and reuses a result if the part rasters, resolved draws,
+frame settings and tween policy match. The candidate still goes through the
+tween guard. Timing records show nomination, paint, withdrawal and final
+replay. Across two runs per version on 56 GNU2 frames, 84 of 201 checks reused
+a result. Median time for the near-part stage was 13.67 s and 10.43 s. The
+part rasters and resolved draws matched.
+
+**Remaining:** reduce the peak while packing lockstep layer pages. Evaluate
 whether a small history index is justified by real cold-miss timings, and
 add a shared memory reservation policy across worker processes and independent
 agents after measurement of a representative mix of targets. A count of jobs alone

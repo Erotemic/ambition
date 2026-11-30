@@ -96,6 +96,10 @@ pub struct GroundMap {
     pub half: Vec2,
     pub surfaces: Vec<StandSurface>,
     pub(super) slope_pieces: Vec<(Vec2, Vec2)>,
+    /// Each slope piece's own line, point by point (same order as
+    /// `slope_pieces`): a piece is its two ends for joins and plans, and
+    /// this for where a body on it stands.
+    pub(super) slope_lines: Vec<Vec<Vec2>>,
 }
 
 impl GroundMap {
@@ -104,7 +108,7 @@ impl GroundMap {
         let walks = chain_walks(world, frame);
         let surfaces = standing_with_flats(world, frame, half * 2.0, walks.flats);
         let surfaces = split_at_touchdowns(surfaces, &walks.pieces, frame, half.x);
-        Some(Self { frame, half, surfaces, slope_pieces: walks.pieces })
+        Some(Self { frame, half, surfaces, slope_pieces: walks.pieces, slope_lines: walks.lines })
     }
 
     /// A grounded start within the clearance span of one continuous support.
@@ -227,18 +231,30 @@ impl GroundMap {
     /// slope leg lands (a body knocked onto the cart's ramp walks down it to
     /// the floor past its foot, or up it onto the cart). `None` when the feet
     /// are on no piece, or that end joins no surface.
+    ///
+    /// The feet are on a piece as native support has them: an upright box
+    /// rests on the highest point of the line under its whole width, so its
+    /// centre-foot stands off the line by `grade × half-width` (18.5 px for
+    /// the 91.6-wide High Meadow dog). The piece is found by that highest
+    /// point, within a landing tolerance; [`SLOPE_END_REACH`] is only the
+    /// joining of a piece's end to a surface.
     pub fn slope_exit(&self, feet: Vec2, toward: Vec2) -> Option<(usize, Vec2)> {
         let (along, below) = (self.frame.along(feet), self.frame.below(feet));
-        let piece = self.slope_pieces.iter().find(|(p, q)| {
-            let (a0, a1) = (self.frame.along(*p), self.frame.along(*q));
-            let (lo, hi) = (a0.min(a1), a0.max(a1));
-            if along < lo || along > hi || (a1 - a0).abs() < f32::EPSILON {
-                return false;
-            }
-            let t = (along - a0) / (a1 - a0);
-            let line = self.frame.below(*p) + t * (self.frame.below(*q) - self.frame.below(*p));
-            (line - below).abs() <= SLOPE_END_REACH
-        })?;
+        let (lo, hi) = (along - self.half.x, along + self.half.x);
+        let piece = self.slope_pieces.iter().zip(&self.slope_lines).find(|(_, line)| {
+            // The highest point of the piece's line under the body's width.
+            let highest = line.windows(2).filter_map(|pair| {
+                let (p, q) = (pair[0], pair[1]);
+                let (a0, a1) = (self.frame.along(p), self.frame.along(q));
+                let (u0, u1) = (a0.min(a1).max(lo), a0.max(a1).min(hi));
+                if u1 < u0 || (a1 - a0).abs() < f32::EPSILON {
+                    return None;
+                }
+                let at = |u: f32| self.frame.below(p) + (u - a0) / (a1 - a0) * (self.frame.below(q) - self.frame.below(p));
+                Some(at(u0).min(at(u1)))
+            }).reduce(f32::min);
+            highest.is_some_and(|highest| (highest - below).abs() <= LAND_TOLERANCE)
+        }).map(|(piece, _)| piece)?;
         let direction = (self.frame.along(toward) - along).signum();
         let end = if (self.frame.along(piece.1) - self.frame.along(piece.0)) * direction >= 0.0 { piece.1 } else { piece.0 };
         let end_along = self.frame.along(end);
@@ -269,6 +285,8 @@ pub(crate) struct ChainWalks {
     /// Each part of a chain between two flats, or between a flat and the
     /// chain's end, as its two end points (world).
     pub pieces: Vec<(Vec2, Vec2)>,
+    /// Each piece's points, from its first end to its last (world).
+    pub lines: Vec<Vec<Vec2>>,
 }
 
 /// How level a chain segment is to count as flat, on the fall axis.
@@ -285,7 +303,7 @@ pub(crate) fn chain_walks(world: &World, frame: NavFrame) -> ChainWalks {
         let probe = frame.point(frame.along(middle), frame.below(middle) + offset);
         solids.iter().any(|polygon| inside(polygon, probe))
     };
-    let mut walks = ChainWalks { flats: Vec::new(), pieces: Vec::new() };
+    let mut walks = ChainWalks { flats: Vec::new(), pieces: Vec::new(), lines: Vec::new() };
     for chain in world.chains.iter() {
         let points = &chain.points;
         if points.len() < 2 || chain.moves() || chain.carrier.is_some() {
@@ -311,8 +329,12 @@ pub(crate) fn chain_walks(world: &World, frame: NavFrame) -> ChainWalks {
             0
         };
         let mut piece_start = segment(first).0;
+        let mut piece_start_n = 0usize;
+        let line = |from: usize, to: usize| -> Vec<Vec2> { (from..=to).map(|k| points[(first + k) % points.len()]).collect() };
         let mut runs: Vec<(Vec2, Vec2)> = Vec::new();
+        let mut run_starts: Vec<usize> = Vec::new();
         let mut opening_piece: Option<(Vec2, Vec2)> = None;
+        let mut opening_end = 0usize;
         let mut n = 0;
         while n < segments {
             let i = first + n;
@@ -330,20 +352,33 @@ pub(crate) fn chain_walks(world: &World, frame: NavFrame) -> ChainWalks {
                 let piece = (piece_start, run_start);
                 if chain.closed && runs.is_empty() {
                     opening_piece = Some(piece);
+                    opening_end = n;
                 } else {
                     walks.pieces.push(piece);
+                    walks.lines.push(line(piece_start_n, n));
                 }
             }
             runs.push((run_start, run_end));
+            run_starts.push(n);
             piece_start = run_end;
+            piece_start_n = end + 1;
             n = end + 1;
         }
         let end_point = if chain.closed { segment(first).0 } else { points[points.len() - 1] };
         match (chain.closed, opening_piece) {
             // Round the closing join, from the last flat to the first.
-            (true, Some((_, to))) => walks.pieces.push((piece_start, to)),
-            (true, None) if !runs.is_empty() && piece_start != runs[0].0 => walks.pieces.push((piece_start, runs[0].0)),
-            (false, _) if piece_start != end_point => walks.pieces.push((piece_start, end_point)),
+            (true, Some((_, to))) => {
+                walks.pieces.push((piece_start, to));
+                walks.lines.push(line(piece_start_n, segments + opening_end));
+            }
+            (true, None) if !runs.is_empty() && piece_start != runs[0].0 => {
+                walks.pieces.push((piece_start, runs[0].0));
+                walks.lines.push(line(piece_start_n, segments + run_starts[0]));
+            }
+            (false, _) if piece_start != end_point => {
+                walks.pieces.push((piece_start, end_point));
+                walks.lines.push(line(piece_start_n, segments));
+            }
             _ => {}
         }
         for (k, (p, q)) in runs.into_iter().enumerate() {

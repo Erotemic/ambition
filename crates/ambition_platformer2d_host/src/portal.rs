@@ -716,15 +716,25 @@ mod host_adapter {
         // The session's portal map convention, from the resource that owns it.
         tuning: Option<Res<ambition_portal2d::PortalTuning>>,
         mut parallax_carry: Option<ResMut<ambition_portal2d_presentation::PortalParallaxCarry>>,
+        presented: Query<&ambition_sim_view::PresentedPose>,
+        // Transfers whose crossing the drawn body has not reached yet.
+        mut held: Local<Vec<ambition_portal2d::PortalBodyTransited>>,
     ) {
         let convention = tuning
             .as_deref()
             .map(|tuning| tuning.convention.map_convention())
             .unwrap_or_default();
-        let crossings: Vec<ambition_portal2d::PortalBodyTransited> = transited.read().cloned().collect();
+        let mut crossings: Vec<ambition_portal2d::PortalBodyTransited> =
+            held.drain(..).chain(transited.read().cloned()).collect();
         let Some(transit) = transit.mode() else {
             return;
         };
+        // An interpolated body is drawn up to a tick behind: the camera
+        // follows that drawn sample, so its chart takes a transfer only once
+        // the sample has passed the crossing (portal R6/PV2).
+        hold_undrawn_transfers(&mut crossings, &mut held, |body| {
+            presented.get(body).ok().map(|pose| (pose.tick(), pose.crossings_ahead()))
+        });
         let focus = focus_bodies.iter().next();
         let gravity_dir = ambition_platformer2d_shared_tangle::gravity::gravity_dir_or_default(
             gravity.as_deref(),
@@ -1025,7 +1035,11 @@ mod host_adapter {
 
             // While the followed body is in the aperture the anchor holds,
             // rolled as far through as it is; once it leaves, it clears.
+            // Drawn before a crossing it has made, it keeps the roll it had:
+            // the transit already reads the far side.
+            let drawn_behind = held.iter().any(|ev| ev.body == followed);
             match (body_kinematics.get(followed), body_transits.get(followed)) {
+                _ if drawn_behind => {}
                 (Ok(body), Ok(transit)) => {
                     if let Some(roll) = portal_camera_roll_at_progress(
                         body,
@@ -1043,6 +1057,43 @@ mod host_adapter {
             // The camera this frame's transfers left, in the chart it ends in.
             state.last_host_camera_world = Some(camera_world);
         }
+    }
+
+    /// Move to `held` the transfers each body is not yet drawn past: the
+    /// last `ahead` of its newest tick, where `drawn(body)` is that tick and
+    /// how many of its crossings the drawn sample has still to reach. Both
+    /// lists keep their order.
+    fn hold_undrawn_transfers(
+        crossings: &mut Vec<ambition_portal2d::PortalBodyTransited>,
+        held: &mut Vec<ambition_portal2d::PortalBodyTransited>,
+        drawn: impl Fn(Entity) -> Option<(u64, usize)>,
+    ) {
+        let mut left: Vec<(Entity, u64, usize)> = Vec::new();
+        let mut hold = vec![false; crossings.len()];
+        for (index, ev) in crossings.iter().enumerate().rev() {
+            let slot = match left.iter().position(|(body, ..)| *body == ev.body) {
+                Some(slot) => slot,
+                None => {
+                    let (tick, ahead) = drawn(ev.body).unwrap_or((0, 0));
+                    left.push((ev.body, tick, ahead));
+                    left.len() - 1
+                }
+            };
+            let (_, tick, ahead) = &mut left[slot];
+            if ev.tick == *tick && *ahead > 0 {
+                *ahead -= 1;
+                hold[index] = true;
+            }
+        }
+        let mut index = 0;
+        crossings.retain(|ev| {
+            let keep = !hold[index];
+            index += 1;
+            if !keep {
+                held.push(ev.clone());
+            }
+            keep
+        });
     }
 
     fn portal_camera_roll_at_progress(

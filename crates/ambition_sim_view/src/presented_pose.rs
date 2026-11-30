@@ -121,6 +121,9 @@ pub struct PresentedPose {
     /// The material of the leg the body is drawn on ([`CrossingLeg::material`]),
     /// `None` when it is drawn on its arrival or with no crossing.
     leg_material: Option<ambition_platformer2d_core::frame::BodyMaterial>,
+    /// How many of the last tick's crossings the drawn sample has not reached
+    /// yet: zero unless the body is drawn interpolated on a leg before one.
+    ahead: u8,
     /// The last tick put the body here by a warp ([`Self::push_warped`]).
     /// Interpolated, it is drawn at the warp's exit for that tick: its
     /// history reaches back along its new heading, which may be the far side
@@ -278,6 +281,7 @@ impl PresentedPose {
             warped: false,
             crossing: None,
             leg_material: None,
+            ahead: 0,
         }
     }
 
@@ -300,6 +304,21 @@ impl PresentedPose {
     #[inline]
     pub fn before_crossing(self) -> bool {
         self.leg_material.is_some()
+    }
+
+    /// How many crossings of tick [`Self::tick`] the drawn sample has not
+    /// reached: a presentation that consumes those transfers (the camera's
+    /// chart fold) waits until it has (portal R6/PV2). At most
+    /// [`MAX_CROSSING_LEGS`]; a longer chain kept only its longest legs.
+    #[inline]
+    pub fn crossings_ahead(self) -> usize {
+        usize::from(self.ahead)
+    }
+
+    /// The sim tick of the newest pose.
+    #[inline]
+    pub fn tick(self) -> u64 {
+        self.tick
     }
 
     /// The newest tick position, unsmoothed.
@@ -409,8 +428,10 @@ impl PresentedPose {
     /// pose (extrapolated), or BETWEEN the last two (`interpolate`: one tick
     /// behind, and never past where the body stopped).
     fn resample(&mut self, phase: f32, interpolate: bool) {
-        self.leg_material = self.crossing.filter(|_| interpolate && self.warped)
-            .and_then(|crossing| crossing.material_at(phase));
+        let drawn_crossing = self.crossing.filter(|_| interpolate && self.warped);
+        self.leg_material = drawn_crossing.and_then(|crossing| crossing.material_at(phase));
+        self.ahead = drawn_crossing
+            .map_or(0, |crossing| crossing.legs().iter().filter(|leg| phase < leg.end).count() as u8);
         self.presented = if !interpolate {
             self.current + self.tick_delta() * phase
         } else if let (true, Some(crossing)) = (self.warped, self.crossing) {

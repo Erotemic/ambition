@@ -2477,7 +2477,8 @@ and request receipts (`held_pairs@3`); the Rhai witness reading the receipt
 and GNU-ton's width-edit cut remain.
 [R6](engine/portal-implementation-review.md#r6--present-one-selected-chart-sample)
 landed its ordered camera fold, drawn-sample material for actors and
-features, and the drawn-body viewer 2026-11-30 (composed roll, long
+features, the drawn-body viewer, and the camera's chart cursor (a transfer
+waits until the body is drawn past it) 2026-11-30 (composed roll, long
 histories and per-observer room rules remain);
 [R7](engine/portal-implementation-review.md#r7--admit-all-desired-windows-before-reusing-rigs)
 landed 2026-11-30 (one ranking for live and new window demand). R4/R5/R7 can proceed at

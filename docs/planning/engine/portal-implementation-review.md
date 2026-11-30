@@ -459,6 +459,18 @@ take their drawn leg's material too (`PresentedFeaturePoses::material`).
 Composed roll across several transfers, history beyond four legs and
 per-observer room rules remain.
 
+**Landed 2026-11-30 (chart cursor).** The camera fold takes a transfer only
+once the followed body is drawn past its crossing (PV2's cursor). Interpolated
+on a leg before a crossing of its newest tick (`PresentedPose::crossings_ahead`),
+the body's last transfers are held to a later frame, and its roll is left as it
+was. An extrapolated body is never drawn behind, so every shipped game but the
+interpolating smash demo consumes as before. A temporary probe (not kept)
+crossed a wall pair at fraction 0.5: at phase 0.25 the view had no anchor on
+two frames, and at phase 0.75 it took the transfer from the camera then
+(300→1700). Roll is still per crossing: the post-loop roll reads the current
+aperture, and the transient roll of an earlier pair is not carried into an
+adjacent one's.
+
 Extend the selected presented sample with chart/material facts and a crossing
 cursor. Body material, visibility eye/facing/extent, side, camera and window
 must use that sample. Fold only its newly consumed admitted maps, each from

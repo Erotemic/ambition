@@ -543,6 +543,8 @@ impl Plugin for HostCameraPlugin {
                 (
                     crate::portal::apply_portal_camera_continuity
                         .after(Platformer2dSimulationPhase::CoreSimulation)
+                        // It reads where each followed body is drawn.
+                        .after(ambition_sim_view::PresentedPoseStage::Resample)
                         .after(crate::portal::sync_portal_camera_continuity_focus)
                         .before(ViewCameraSet),
                     // Same-frame pad into the sim resolve (E4-17): after the

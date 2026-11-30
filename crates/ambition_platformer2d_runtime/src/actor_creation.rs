@@ -25,15 +25,16 @@ pub fn install(app: &mut App) {
 /// caller as its parent leaves the world now, and its subscribers hear
 /// `object_retired` at the tail of the tick.
 fn retire<L: LowersIn>(world: &mut World) {
-    use ambition_platformer2d_shared_tangle::{construction::SpawnOrigin, lifecycle::{resolve_object, SessionScopeId},
-        sim_id::SimId};
+    use ambition_platformer2d_shared_tangle::{construction::SpawnOrigin, sim_id::SimId};
     let submitted = world.resource_mut::<ExtensionOutbox>().drain::<RetireCreationPort>(&L::PHASE);
     for submitted in submitted {
         let request = submitted.value;
         let dispatch = ambition_platformer2d_shared_tangle::action_results::begin_action_request::<RetireCreationPort>(
             world, submitted.state_scope, &submitted.entry, &request);
         if !dispatch.execute { continue; }
-        let found = resolve_object(world, SessionScopeId(request.object.session), request.object)
+        // The caller's session and island first: provenance does not let a
+        // creator mutate a child another authority holds.
+        let found = crate::object_behaviors::target(world, submitted.scope, request.object)
             .map_err(|_| "unknown_object")
             .and_then(|object| {
                 let creator = world.get::<SimId>(submitted.scope).ok_or("not_your_creation")?;

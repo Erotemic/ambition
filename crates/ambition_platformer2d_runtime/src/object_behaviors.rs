@@ -157,7 +157,11 @@ pub(crate) fn limits(world: &mut World, subject: Entity) -> ObjectBehaviorLimits
     let mut state = SystemState::<RulesOf<ObjectBehaviorLimits>>::new(world);
     state.get(world).ok().and_then(|rules| rules.of(subject).copied()).unwrap_or_default()
 }
-fn target(world: &World, caller: Entity, reference: ObjectRef) -> Result<Entity, &'static str> {
+/// The live object `reference` names for an operation by `caller`: resolved
+/// in the caller's own session and in its simulation island. A target that
+/// another authority holds, visible or hidden by a replay, is refused alike.
+/// A creator relation or a valid reference is not authority.
+pub(crate) fn target(world: &World, caller: Entity, reference: ObjectRef) -> Result<Entity, &'static str> {
     let scope = world.get::<SessionScopedEntity>(caller).ok_or("caller_without_session")?.0;
     let target = resolve_object(world, scope, reference).map_err(|_| "object_not_live_in_authority")?;
     if !shares_simulation_island(world, caller, target) { return Err("object_not_live_in_authority"); }

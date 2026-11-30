@@ -76,7 +76,14 @@ and the Imperfect Automaton prepare the same motion. The old extractor and the
 checked-in PCA rig were removed. A parry override changed the target frame and
 its verified part draws. All seven sheet products matched in a full comparison.
 One run per version took 27.88 s and 25.53 s, with peak RSS of 4,729 MiB and
-4,012 MiB. A target preview in the GUI remains open.
+4,012 MiB.
+
+**First composed draft preview complete 2026-11-30, sprite renderer `b533545`.**
+`preview-pose` and the rig editor's **Preview pose draft** command draw Pointed
+Polygon through its target clip composer. It draws the earlier frames needed
+for a streak and checks the same source revisions as `apply-pose`. Preview reads
+the draft from JSON and writes an image on request. The CLI accepts a clip and
+frame. A complete before-and-after sheet comparison matched all seven products.
 
 ### Evidence
 

@@ -21,8 +21,8 @@ from collections import Counter, defaultdict
 from pathlib import Path
 from typing import Any
 
-from . import SCHEMA, assets as assets_mod, catalog_page, categories, diagnostics, generators, kinds, lineage, reference_art, related, thumbs, usage, inventory, reviews, sheets, sources
-from .paths import forget_roots, relative_url, repo_root, roots
+from . import SCHEMA, assets as assets_mod, catalog_page, categories, character_sounds, diagnostics, generators, kinds, lineage, reference_art, related, thumbs, usage, inventory, reviews, sheets, sources
+from .paths import forget_roots, library_path, relative_url, repo_root, roots
 from .scan import HashCache, scan
 from .page import copy as copy_page
 
@@ -145,6 +145,14 @@ def build(
         families = {"libraries": [], "notice": f"{type(error).__name__}: {error}"}
     catalog["families"] = families
     catalog.update(kinds.collect(repo, out, hashes, pack=sources.pack_dir(repo, profile), families=families, log=log))
+    if inspection is not None:
+        step("the sounds of each character")
+        try:
+            pack = sources.pack_dir(repo, profile)
+            procedural = character_sounds.procedural_sounds(pack, library_path(repo).parent)
+            character_sounds.attach(repo, pack, inspection["identities"], catalog["items"], procedural)
+        except (OSError, ValueError) as error:
+            log(f"NOTICE: the sounds of the characters are unknown: {error}")
     catalog["categories"] = categories.categorize(catalog)
     catalog["reviews"] = reviews.snapshot(repo, catalog)
     hashes.save()

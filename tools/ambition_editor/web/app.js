@@ -903,6 +903,9 @@
     if (view === "inventory") loads.push(window.ArtInventory.load(id || "current", loadImages));
     if (KIND_OF_VIEW[view]) loads.push(loadItems([KIND_OF_VIEW[view]]));
     if (view === "item" && Object.hasOwn(C.item_labels, id)) loads.push(loadItems([id.split(":")[0]]));
+    // A character's sounds play on its page; a sound names the characters that play it.
+    if (view === "character") loads.push(loadItems(["sfx"]));
+    if (view === "item" && id.startsWith("sfx:")) loads.push(loadCharacters());
     if (view === "overview" && query) loads.push(loadItems(Object.values(KIND_OF_VIEW)));
     if (view === "reviews") loads.push(window.AssetReviews.ensure());
     if (["asset", "character", "item"].includes(view)) {

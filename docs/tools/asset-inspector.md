@@ -1,6 +1,6 @@
 ---
 status: current
-last_verified: 2026-11-29
+last_verified: 2026-11-30
 related_docs:
   - docs/tools/generated-visual-tools.md
   - docs/concepts/asset-management.md
@@ -26,7 +26,22 @@ with its canonical image in a zoomable viewer: the vector design from its
 bundle's review files when the target writes one (a chargen character's
 five-view turnaround, sharp at any zoom), and the canonical image (one pose
 at the sheet's frame size). A character's animation player loops by default
-and scales up to 8x. `serve --open` can also save
+and scales up to 8x. Its Sounds section plays each sound effect the game's
+data and scripts name for the character, with the file and line of each place
+(`asset_index/character_sounds.py`):
+
+- content data: the sound belongs to the nearest record round it that names a
+  catalog character (a catalog row, a moveset entity, a fighter facet, a boss
+  profile's `character`). A moveset that borrows an archetype's table has the
+  sounds of the archetype's moves it does not replace;
+- scripts (Rhai, and Rust modules that declare an extension): the characters
+  of the script's trigger selectors, such as the boss of `boss_conduct`;
+- the dialogue voice: the voiceprint the game resolves for the character's
+  display name.
+
+A procedural sound (`sfx_registry.ron`, synthesized at run time) shows with no
+clip. A sound effect's page lists the characters that play it. A sound that a
+character plays only through a name built at run time is not found. `serve --open` can also save
 reviews of every asset kind, in the music tool's review format: a score from 1
 to 10, notes and issue tags for one exact version. `reviews backlog --json`
 lists the reviews that ask for work.

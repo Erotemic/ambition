@@ -511,6 +511,9 @@
         <section class="box"><h2>Source</h2>${item.sources.length ? item.sources.map(p => `<p>${source(p)}</p>`).join("") : '<p class="empty">No source is known.</p>'}</section>
         <section class="box"><h2>Files</h2>${item.files.length ? item.files.map(f => `<p><a href="${esc(f.href)}"><code>${esc(f.path)}</code></a> <small>${esc(Math.round(f.bytes / 1024))} KiB</small></p>`).join("") : '<p class="empty">Not generated.</p>'}</section>
       </div>
+      ${item.kind === "sfx" ? `<section class="box"><h2>Characters (${(item.characters || []).length})</h2>${(item.characters || []).length
+        ? `<p>${item.characters.map(key => `<a href="#character/${encodeURIComponent(key)}">${esc(C.inventory.identities?.[key]?.display || key)}</a>`).join(" · ")}</p>`
+        : '<p class="empty">No character\'s content or script names this sound.</p>'}</section>` : ""}
       <section class="box"><h2>Used by (${item.uses.length})</h2>${usedBy ? `<ul>${usedBy}</ul>` : '<p class="empty">No use found in game text or worlds.</p>'}</section>
       ${item.related.length ? `<section class="box"><h2>Related</h2><p>${item.related.map(r => itemLink(r, r)).join(" · ")}</p></section>` : ""}
       ${(() => { const d = item.kind === "world" ? "" : details(item); return d ? `<section class="box">${d}</section>` : ""; })()}

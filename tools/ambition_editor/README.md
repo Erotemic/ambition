@@ -129,7 +129,7 @@ pack, so another engine game is inspected the same way (`--profile`,
   to step between sections. The score's Form table plays from any section. The
   served page answers byte-range requests, which seeking needs.
 - **Sound** reads the sound bank and the sound tool's sources. The page plays
-  each clip, extracted from the bank.
+  each clip, extracted from the bank, and lists the characters that play it.
 - **Fonts** reads the font policy and the downloaded files, and draws a sample.
 - **Worlds** reads the pack's LDtk worlds: each room's music, parallax theme and
   biome. A room's music links to its track. A world page draws a map of its
@@ -261,7 +261,7 @@ character. Expand a group to open each entry. **All catalog entries** shows the
 flat catalog. Independent characters remain separate when they share art or
 ancestry. Click a card to open its character page.
 The page includes animation playback, coverage, current products, forms, parts,
-derivations, and a visual design lineage. Normal builds show cached historical
+derivations, a visual design lineage, and its sounds. Normal builds show cached historical
 looks in date order, followed by the current published sprite. The recorded
 variations remain available when the curated era list is empty. Expand the
 timeline to see all variations or curated milestones. Open a thumbnail to

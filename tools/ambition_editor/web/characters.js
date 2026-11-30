@@ -216,6 +216,38 @@
     }).join('')}${ancestry}</div>`;
   }
 
+  // The sound effects its content and scripts name for it (`asset_index/character_sounds.py`).
+  const FIELD = {hit_sfx: 'hit', sfx: 'sound', death_sound: 'death', script: 'script', voice: 'voice'};
+  const editorLink = (path, line, text) => `<a href="${esc(C.repo_abs ? `vscode://file/${C.repo_abs}/${path}:${line}` : `${C.repo_href}/${path}`)}" title="Open ${esc(path)}:${line} in the editor"><code>${esc(text)}</code></a>`;
+  // One line for each file and field: `boss_profiles.ron:1720, 1724 · cue`.
+  function placeLines(places) {
+    const groups = new Map();
+    for (const place of places) {
+      const key = [place.path, place.field || '', place.borrowed || ''].join('|');
+      if (!groups.has(key)) groups.set(key, {...place, lines: []});
+      groups.get(key).lines.push(place.line);
+    }
+    return [...groups.values()].map(group => {
+      const shown = group.lines.slice(0, 6).map((line, index) => editorLink(group.path, line, index ? String(line) : `${group.path.split('/').pop()}:${line}`)).join(', ');
+      const more = group.lines.length > 6 ? ` and ${group.lines.length - 6} more` : '';
+      const field = FIELD[group.field] || group.field || '';
+      return `${shown}${more}${field ? ` · ${esc(field)}` : ''}${group.borrowed ? ` · borrowed from ${esc(group.borrowed)}` : ''}`;
+    }).join('<br>');
+  }
+  function sounds(actor) {
+    if (!actor.sounds) return '<p class="empty">Rebuild the inspector to list the sounds of this character.</p>';
+    if (!actor.sounds.length) return '<p class="empty">No content or script names a sound for this character.</p>';
+    const rows = actor.sounds.map(({sound, places, procedural}) => {
+      const item = C.items[sound];
+      const play = item?.media?.type === 'audio' ? `<button type="button" class="ghost" data-play="${esc(sound)}" title="Play ${esc(item.display)}">▶</button>` : '';
+      const state = item && item.state !== 'present' ? ` ${badge(item.state, true)}` : '';
+      const name = item ? `<a href="#item/${enc(sound)}">${esc(sound.slice(4))}</a>` : `<code>${esc(sound.slice(4))}</code>`;
+      const made = procedural ? ` <span title="${esc(procedural)}">· procedural, synthesized at run time</span>` : '';
+      return `<tr><td>${play}</td><td>${name}${state}${made}</td><td>${placeLines(places)}</td></tr>`;
+    }).join('');
+    return `<table class="tbl"><thead><tr><th></th><th>Sound</th><th>Named in</th></tr></thead><tbody>${rows}</tbody></table>`;
+  }
+
   function detail(actor, ui) {
     const units = unitsFor(actor), assets = assetsFor(actor), selected = assets[0];
     const descriptions = [...new Set([actor.catalog.gameplay_description, actor.catalog.authoring_description, selected?.description].filter(text => typeof text === 'string' && text.trim()))];
@@ -227,7 +259,7 @@
       ${descriptions.map(text => `<p class="lede">${esc(text)}</p>`).join('')}
       <div class="chips">${castBadges(actor)} ${(actor.catalog.tags || []).map(tag => `<span>${esc(tag)}</span>`).join('')}
         ${window.AssetEdits.served ? '<button type="button" id="edit-character-cast">Edit cast</button>' : ''}</div>
-      <p class="controls"><a href="#character-lineage" data-jump="character-lineage">Character lineage</a><a href="#asset-reviews" data-jump="asset-reviews">Reviews</a><a href="#character-coverage" data-jump="character-coverage">Animation coverage</a><a href="#character-products" data-jump="character-products">Art and generation</a></p>
+      <p class="controls"><a href="#character-lineage" data-jump="character-lineage">Character lineage</a><a href="#asset-reviews" data-jump="asset-reviews">Reviews</a><a href="#character-coverage" data-jump="character-coverage">Animation coverage</a><a href="#character-sounds" data-jump="character-sounds">Sounds</a><a href="#character-products" data-jump="character-products">Art and generation</a></p>
       <div id="character-reference">${selected ? ui.referenceBox(selected) : ''}</div>
       ${sameArt.length ? `<p>Entries using the same art: ${sameArt.map(other => characterLink(other.key)).join(' · ')}</p>` : ''}
       <dl class="kv"><dt>Added to game</dt><dd>${esc(dateLabel(actor.added_at))}</dd><dt>Art generated</dt><dd>${esc(generationLabel(actor))}</dd></dl>
@@ -240,6 +272,7 @@
         ${units.map(unit => `<p>${unitLink(unit)} ${badge(unit.status.state, needsArt(actor))} · ${esc(unit.game_use)}<br><code>${esc(unit.repair)}</code></p>`).join('') || '<p class="empty">No art bundle is registered for this character.</p>'}
       </section><div id="character-art-panels">${selected ? ui.assetPanels(selected, {references: false}) : '<p class="empty">No published art is available. This character remains in the roster.</p>'}</div>
       <section class="box" id="character-coverage"><h2>Animation coverage</h2>${table(['Action', 'Tier', 'Resolution', 'Row', 'Source', 'Profile', 'Runtime product'], coverage)}</section>
+      <section class="box" id="character-sounds"><h2>Sounds${actor.sounds?.length ? ` (${actor.sounds.length})` : ''}</h2>${sounds(actor)}</section>
       <section class="box"><h2>Character data</h2><details><summary>Prepared catalog record</summary><pre class="evidence">${esc(JSON.stringify(actor.catalog, null, 2))}</pre></details></section></div>`;
   }
 

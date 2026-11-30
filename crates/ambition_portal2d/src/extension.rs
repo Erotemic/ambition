@@ -71,6 +71,7 @@ fn held_pairs_of(world: &World, scope: Entity) -> Option<ambition_portal_port::H
                 HeldPairOutcome::Open if !record.ends.iter().all(|end| joined(*end)) => HeldPairOutcome::Pending,
                 outcome => outcome,
             },
+            request: record.request,
         }).collect()
     });
     pairs.sort_by(|a, b| (&a.module, a.slot).cmp(&(&b.module, b.slot)));
@@ -181,6 +182,8 @@ pub struct HeldPortalPairRecord {
     /// ends, which a room's retirement can remove while the holder arrives
     /// somewhere else (portal R5). `None` for a refusal with no room.
     pub room: Option<LiveRoomInstance>,
+    /// Whether the slot's latest ask was taken (portal R5).
+    pub request: HeldPairRequest,
     /// What became of the slot's ask. Anything but `Open` has no ends.
     /// Closed on use or fizzled, it is held closed, not spawned again, until
     /// its module stops asking; refused, it lasts one lowering and the next
@@ -195,7 +198,7 @@ impl HeldPortalPairRecord {
     }
 }
 
-use ambition_portal_port::HeldPairOutcome;
+use ambition_portal_port::{HeldPairOutcome, HeldPairRequest};
 
 /// Keep `record` as `owner`'s, among the records this lowering adds.
 fn add_record(new: &mut Vec<(Entity, Vec<HeldPortalPairRecord>)>, owner: Entity, record: HeldPortalPairRecord) {
@@ -223,6 +226,7 @@ impl ae::snapshot::SnapshotCursor for HeldPortalPairs {
             ae::snapshot::put_u32(out, record.slot);
             ae::snapshot::put_u32(out, record.outcome as u32);
             ae::snapshot::put_u32(out, record.room.map_or(u32::MAX, LiveRoomInstance::ordinal));
+            ae::snapshot::put_u32(out, record.request as u32);
         }
     }
 }
@@ -386,6 +390,9 @@ fn lower_held_portal_pairs<L: LowersIn>(
         .map(|(entity, portal)| (entity, rooms.get(entity).ok().map(|r| r.0), portal.clone()))
         .collect();
     let mut fizzled: Vec<(Entity, Arc<str>, u32)> = Vec::new();
+    // Held slots whose ask this tick was refused, and those whose ask was taken.
+    let mut rejected: Vec<(Entity, Arc<str>, u32)> = Vec::new();
+    let mut applied: Vec<(Entity, Arc<str>, u32)> = Vec::new();
     let mut new: Vec<(Entity, Vec<HeldPortalPairRecord>)> = Vec::new();
     for s in &submitted {
         if !live.allows(s.scope) { continue; }
@@ -397,14 +404,17 @@ fn lower_held_portal_pairs<L: LowersIn>(
         let refusal = |outcome| HeldPortalPairRecord {
             module: Arc::from(module_of(&s.entry)), slot: pair.slot, phase: L::PHASE,
             ends: [Entity::PLACEHOLDER; 2], closes_on_use: pair.closes_on_use, outcome, room: live.of(s.scope),
+            request: HeldPairRequest::Applied,
         };
         let prepared = match as_portals(&pair.ends) {
             Ok(prepared) => prepared,
             Err(fault) => {
                 warn!("extension entry {} asked for an invalid portal pair: {fault:?}; refused", s.entry);
-                // A held pair keeps its ends; a new ask is answered.
-                if held.is_none() {
-                    add_record(&mut new, s.scope, refusal(HeldPairOutcome::RefusedInvalid));
+                // A held pair keeps its ends, and its receipt names this
+                // ask as the one refused; a new ask is answered.
+                match held {
+                    Some(_) => rejected.push((s.scope, Arc::from(module_of(&s.entry)), pair.slot)),
+                    None => add_record(&mut new, s.scope, refusal(HeldPairOutcome::RefusedInvalid)),
                 }
                 continue;
             }
@@ -424,6 +434,7 @@ fn lower_held_portal_pairs<L: LowersIn>(
                 open.retain(|(entity, ..)| !record.ends.contains(entity));
                 retiring.extend(record.ends);
                 fizzled.push((s.scope, record.module.clone(), record.slot));
+                applied.push((s.scope, record.module.clone(), record.slot));
                 continue;
             }
             // ⛔ An opening does not shrink onto a body in it: the part of
@@ -464,6 +475,7 @@ fn lower_held_portal_pairs<L: LowersIn>(
                     }
                 }
             }
+            applied.push((s.scope, record.module.clone(), record.slot));
             continue;
         }
         if new
@@ -492,6 +504,7 @@ fn lower_held_portal_pairs<L: LowersIn>(
                 closes_on_use: pair.closes_on_use,
                 outcome: HeldPairOutcome::Fizzled,
                 room: Some(room),
+                request: HeldPairRequest::Applied,
             };
             add_record(&mut new, s.scope, record);
             continue;
@@ -524,6 +537,7 @@ fn lower_held_portal_pairs<L: LowersIn>(
             closes_on_use: pair.closes_on_use,
             outcome: HeldPairOutcome::Open,
             room: Some(room),
+            request: HeldPairRequest::Applied,
         };
         add_record(&mut new, s.scope, record);
     }
@@ -541,6 +555,17 @@ fn lower_held_portal_pairs<L: LowersIn>(
             let room = live.of(body);
             if closed.iter().any(|(r, channel)| *r == room && (cooldown.pair == *channel || cooldown.pair == channel.partner())) {
                 commands.entity(body).remove::<crate::PortalTransitCooldown>();
+            }
+        }
+    }
+    for (receipt, slots) in [(HeldPairRequest::RejectedInvalid, rejected), (HeldPairRequest::Applied, applied)] {
+        for (owner, module, slot) in slots {
+            // Written only where it changes: a held pair asked every tick is
+            // not marked changed every tick.
+            let Ok((_, mut held)) = holders.get_mut(owner) else { continue };
+            let stale = |r: &HeldPortalPairRecord| r.module == module && r.slot == slot && r.request != receipt;
+            if held.0.iter().any(stale) {
+                if let Some(record) = held.0.iter_mut().find(|r| stale(r)) { record.request = receipt; }
             }
         }
     }

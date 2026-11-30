@@ -378,8 +378,16 @@ pair with a body in it already stayed until the body was out, and a pair
 whose holder is gone now does the same instead of closing on the straddler.
 A temporary probe (not kept) despawned the holder of a pair a body straddled:
 both ends stayed while it straddled and closed once it left; before, they
-closed at once. Request receipts that name a rejected update and the
-retained binding remain, with the Rhai witness extension.
+closed at once.
+
+**Landed 2026-11-30 (request receipt).** Each held slot carries a
+`HeldPairRequest` beside its connection outcome (port
+`ambition.portal.held_pairs@3`, schema 559): `applied`, or
+`rejected_invalid` when an invalid update was refused and the accepted ends
+stayed. A temporary probe (not kept) opened a pair (`open`, `applied`), asked
+an invalid update (`open`, `rejected_invalid`, both ends kept) and a valid
+one (`open`, `applied`). The Rhai witness still reads `outcome` only; it does
+not yet read `request`.
 
 **Remove:** room/lifetime inferred only from surviving ends and retirement
 paths that omit common cleanup. Keep local authored slot names separate from

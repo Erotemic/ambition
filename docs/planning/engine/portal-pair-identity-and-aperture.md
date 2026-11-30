@@ -249,7 +249,11 @@ the port's same-tick consumption and make any changed effect timing explicit.
 and are joined off the dead channel, else `pending`; `closed_on_use` and
 `fizzled` are held while the slot is asked; `refused_invalid` and
 `refused_no_room` last one lowering, and the next ask is judged again. A
-record's presence is not proof of an active connection. Witness:
+record's presence is not proof of an active connection. Since port version 3
+(2026-11-30, portal R5) each slot also carries `request`: `applied`, or
+`rejected_invalid` when an invalid update to a held pair was refused and the
+accepted ends stayed, so a rejected update is not read as the pair's state.
+Witness:
 `ambition_portal2d extension::tests::a_held_slot_reports_what_became_of_its_ask`.
 
 The script path also exists. The Rhai module in

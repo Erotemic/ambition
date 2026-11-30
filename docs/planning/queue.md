@@ -2472,8 +2472,9 @@ the frame output before generic Transit; its full app run is still to do.
 landed 2026-11-30: compression coordinates, remote Limited depth and exact
 carried material for host obstruction (one pair; the C5 demand ordering is
 still open). [R5](engine/portal-implementation-review.md#r5--retain-held-pair-lifetime-and-request-identity)
-has its fizzle cleanup, held room and occupied issuer-loss drain
-(2026-11-30); request receipts naming a rejected update remain.
+landed 2026-11-30: fizzle cleanup, held room, occupied issuer-loss drain
+and request receipts (`held_pairs@3`); the Rhai witness reading the receipt
+and GNU-ton's width-edit cut remain.
 [R6](engine/portal-implementation-review.md#r6--present-one-selected-chart-sample)
 selects one body/material/eye/camera sample and folds its ordered maps;
 [R7](engine/portal-implementation-review.md#r7--admit-all-desired-windows-before-reusing-rigs)

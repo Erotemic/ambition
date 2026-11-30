@@ -435,7 +435,9 @@ use crate::content_identity::SnapshotSchemaFingerprint;
 // 557 -> 558: a held portal pair keeps its room (portal R5).
 // `HeldPortalPairs`' cursor encodes each record's lease room, which a
 // retired room's ends no longer carry.
-pub const GGRS_ROLLBACK_SCHEMA_VERSION: u32 = 558;
+// 558 -> 559: a held portal pair's request receipt (portal R5).
+// `HeldPortalPairs`' cursor encodes whether each slot's latest ask was taken.
+pub const GGRS_ROLLBACK_SCHEMA_VERSION: u32 = 559;
 
 pub use ambition_platformer2d_core::rollback_kind::RollbackEntryKind;
 

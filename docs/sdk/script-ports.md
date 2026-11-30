@@ -1229,9 +1229,9 @@ Port `ambition.portal.held_pair@2`, request: `this.requests.push(request("<alias
 
 ## `held_portal_pairs`
 
-Port `ambition.portal.held_pairs@2`, observation: read as `this.observe.<alias>`.
+Port `ambition.portal.held_pairs@3`, observation: read as `this.observe.<alias>`.
 
 | field | value | meaning |
 |---|---|---|
-| `pairs` | list of { module: text, slot: integer (u32), outcome: one of: open \| pending \| closed_on_use \| fizzled \| refused_invalid \| refused_no_room } | The held slots, by module and slot. |
+| `pairs` | list of { module: text, slot: integer (u32), outcome: one of: open \| pending \| closed_on_use \| fizzled \| refused_invalid \| refused_no_room, request: one of: applied \| rejected_invalid } | The held slots, by module and slot. |
 

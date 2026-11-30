@@ -91,6 +91,37 @@ small test robot. The actual loaded sheet can change the dog's width from
 the authored placement box. No width inferred from a balance-test fixture
 or a different sprite publication closes this reproduction.
 
+**Captured 2026-11-30 (temporary app probes, not kept).** These ran the
+shipped `intro_high_meadow` under `fixed_60hz_room_sim` with the real
+loaded dog, `NpcSpawn-105874`.
+- **Loaded body.** The canonical size is 91.6×64, not the 64×64 placement
+  box, at material scale 1. It starts at (1680, 944) on the shelf.
+- **Under its brain.** In 60 s of `companion_dog_roam`, the dog walked right
+  to the shelf's join with the upper ramp and stalled at x 1721–1724 for
+  about 18 s.
+  - It commanded 36–40 px/s right.
+  - It rose about 4 px off the shelf (y 944 to 940), lost ground (falling
+    at 24 px/s) and settled back, over and over.
+  - Its front edge was about 8 px onto the grade.
+  - It later turned back, and returned to the same place.
+- **Under a direct command, no brain.** With `Brain` removed and a native
+  `CommandedMove` to (2100, 780) up the ramp, the same body climbed the
+  whole ramp at 105 and 120 px/s. At 54, 70 and 90 px/s it stalled at the
+  same x 1722–1724 in the same rise-and-drop cycle.
+- **Width.** Shrinking the body to 48 wide, at 54 px/s, also stalled, with
+  its front edge about 10 px onto the grade.
+
+So the reported snag is in the native movement law at that join, not in
+navigation, `slope_exit` or the dog's width: a slow walker cannot leave the
+shelf's flat top for the grade, and a fast one can. The join is where the
+shelf rectangle's top-right corner (1760, 976) meets the ramp chain's flat
+runout (1728–1760) and its first rising segment. The width mismatch in
+`slope_exit` below is real, but it is not this cause. Next: find which
+contact in the step makes a slow body rise and drop at that corner
+(support recognition, the step-up allowance per tick, or the
+rectangle/chain seam), and repeat the sweep on an isolated ramp without the
+rectangle corner.
+
 ### Support recognition must use the native footprint
 
 Native support uses the highest point under the body's full material span.

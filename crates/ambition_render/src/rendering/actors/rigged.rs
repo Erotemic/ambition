@@ -105,6 +105,7 @@ use std::sync::Arc;
 mod readiness;
 
 use bevy::camera::visibility::RenderLayers;
+use bevy::ecs::message::MessageCursor;
 use bevy::prelude::*;
 use bevy::render::render_resource::{AsBindGroup, Extent3d, TextureDimension, TextureFormat, TextureUsages};
 use bevy::shader::ShaderRef;
@@ -316,10 +317,11 @@ pub struct ImpostorAtlas {
     /// Its cameras and its quad: what retiring the page despawns.
     entities: Vec<Entity>,
     taken: Vec<bool>,
-    /// How many times this page has been rendered. A render clears the WHOLE
-    /// page, so a cell holds its body's pixels only if that body was drawn
-    /// into the latest render (`RiggedPresentation::shown`).
+    /// Revision of the source draws and cell allocations. A source pass
+    /// clears the page and draws all its cells.
     pub generation: u64,
+    allocation_changed: bool,
+    images_pending: bool,
     pass_ready: readiness::PassReady,
 }
 
@@ -327,6 +329,7 @@ impl ImpostorAtlas {
     fn take(&mut self) -> Option<u32> {
         let free = self.taken.iter().position(|taken| !taken)?;
         self.taken[free] = true;
+        self.allocation_changed = true;
         Some(free as u32)
     }
 
@@ -342,6 +345,7 @@ impl ImpostorAtlas {
 
     fn give(&mut self, cell: u32) {
         if let Some(taken) = self.taken.get_mut(cell as usize) {
+            self.allocation_changed |= *taken;
             *taken = false;
         }
     }
@@ -1129,7 +1133,8 @@ fn build_atlas(commands: &mut Commands, assets: &mut ImpostorAssets, class: usiz
     });
     let centre = impostor_grid_origin(class, page) + Vec2::new(side * 0.5, -side * 0.5);
     let mut cameras = vec![commands
-        .spawn((Name::new("rigged impostor camera"), impostor_camera(&premultiplied, IMPOSTOR_CAMERA_ORDER, centre, impostor_compositing())))
+        .spawn((Name::new("rigged impostor camera"), readiness::SourceDraw::default(),
+                impostor_camera(&premultiplied, IMPOSTOR_CAMERA_ORDER, centre, impostor_compositing())))
         .id()];
     let mut entities = cameras.clone();
     let mut material = None;
@@ -1185,6 +1190,8 @@ fn build_atlas(commands: &mut Commands, assets: &mut ImpostorAssets, class: usiz
         entities,
         taken: vec![false; (cells * cells) as usize],
         generation: 0,
+        allocation_changed: false,
+        images_pending: false,
         pass_ready,
     }
 }
@@ -1557,19 +1564,21 @@ fn baked_frame(
 ///
 /// Runs after the animators, so it draws the frame they chose this frame.
 #[allow(clippy::too_many_arguments)]
-pub fn drive_rigged_presentations(
+fn drive_rigged_presentations(
     mut commands: Commands,
     mut impostors: ImpostorAssets,
     mut owners: Query<
         (Entity, &RiggedPresentationOf, &mut RiggedPresentation, &mut Visibility, &mut Transform, &RiggedLocalSample),
         Without<RiggedPartSlot>,
     >,
-    mut cameras: Query<&mut Camera, With<RiggedImpostorCamera>>,
+    mut cameras: Query<(&mut Camera, Option<&mut readiness::SourceDraw>), With<RiggedImpostorCamera>>,
     mut roots: Roots,
     mut slots: Slots,
     mut too_large: Local<HashSet<String>>,
     mut posed_past_cell: Local<HashSet<String>>,
     mut held_warp_tick: Local<u64>,
+    image_events: Option<Res<Messages<AssetEvent<Image>>>>,
+    mut image_cursor: Local<MessageCursor<AssetEvent<Image>>>,
     preview: Option<Res<BodyWarpPreview>>,
     time: Option<Res<Time>>,
 ) {
@@ -1693,8 +1702,16 @@ pub fn drive_rigged_presentations(
     // rasterizer against 9.6 ms baked (2026-10-03).
     let mut drawing: [Vec<bool>; IMPOSTOR_CELL_CLASSES.len()] =
         std::array::from_fn(|class| vec![false; atlases.0[class].len()]);
-    let mut changed = drawing.clone();
-    let mut pending_gpu = drawing.clone();
+    let mut source_changed = drawing.clone();
+    let mut pending_images = drawing.clone();
+    let changed_images: HashSet<_> = if let Some(events) = image_events.as_deref() {
+        image_cursor.read(events).filter_map(|event| match event {
+            AssetEvent::Added { id } | AssetEvent::Modified { id } => Some(*id),
+            _ => None,
+        }).collect()
+    } else {
+        HashSet::new()
+    };
     let mut cells: [Vec<ImpostorCellOpacity>; IMPOSTOR_CELL_CLASSES.len()] = std::array::from_fn(|class| {
         atlases.0[class].iter().map(|atlas| ImpostorCellOpacity::opaque(atlas.side, atlas.cell_size())).collect()
     });
@@ -1783,9 +1800,9 @@ pub fn drive_rigged_presentations(
             continue;
         };
         drawing[class][page] = true;
-        pending_gpu[class][page] |= gpu.is_some() && (!atlas.pass_ready.is_ready()
-            || gpu_images.as_deref().is_none_or(|ready| presentation.pages.pages.iter()
-                .any(|image| !ready.is_prepared(image.id().untyped()))));
+        source_changed[class][page] |= presentation.pages.pages.iter().any(|image| changed_images.contains(&image.id()));
+        pending_images[class][page] |= gpu.is_some() && gpu_images.as_deref().is_none_or(|ready|
+            presentation.pages.pages.iter().any(|image| !ready.is_prepared(image.id().untyped())));
         // The body's warp and how far through it this frame is.
         match preview.or_else(|| body_warp(animator, &flipbook, row, performed)) {
             // The warp fades its slivers itself: the row's own fade, which a
@@ -1815,7 +1832,7 @@ pub fn drive_rigged_presentations(
         owner_transform.set_if_neq(Transform::from_translation(place));
         let slots_changed = presentation.update_draws(draws, PartDrawTarget::Atlas { place, generation: atlas.generation });
         if slots_changed {
-            changed[class][page] = true;
+            source_changed[class][page] = true;
         }
         // Stamped with the page's generation after the render decision.
         drawn_into.push((owner, class, page));
@@ -1892,9 +1909,8 @@ pub fn drive_rigged_presentations(
     for (class, (pages, cells)) in atlases.0.iter_mut().zip(cells).enumerate() {
         for (page, (atlas, cells)) in pages.iter_mut().zip(cells).enumerate() {
             let drawing = drawing[class][page];
-            let mut changed = changed[class][page];
-            if atlas.cells != cells {
-                changed = true;
+            let finish_changed = atlas.cells != cells;
+            if finish_changed {
                 if let Some(mut material) = atlas
                     .material
                     .as_ref()
@@ -1904,20 +1920,27 @@ pub fn drive_rigged_presentations(
                 }
                 atlas.cells = cells;
             }
-            // Cache only after the finishing pipeline and source images are ready.
-            // CPU pose equality cannot certify a completed GPU image.
-            let run = drawing && (changed || pending_gpu[class][page]);
-            if run {
+            let images_pending = pending_images[class][page];
+            let source_changed = source_changed[class][page] || atlas.allocation_changed
+                || (images_pending && !atlas.images_pending);
+            atlas.images_pending = images_pending;
+            if drawing && source_changed {
                 atlas.generation += 1;
+                atlas.allocation_changed = false;
             }
-            // A held warp changes only the finishing pass. Its source parts stay cached.
+            let pending_gpu = gpu.is_some() && (images_pending || !atlas.pass_ready.is_ready(atlas.generation));
+            let source = drawing && (source_changed || pending_gpu);
             let animate_held = drawing && held_warp_changed
                 && atlas.cells.warp.iter().any(|warp| warp.x == 1.0 && warp.y >= 0.98);
+            let finish = source || drawing && (finish_changed || animate_held);
             for (pass, entity) in atlas.cameras.iter().enumerate() {
-                let active = run || (pass > 0 && animate_held);
-                if let Ok(mut camera) = cameras.get_mut(*entity) {
+                let active = if pass == 0 { source } else { finish };
+                if let Ok((mut camera, stamp)) = cameras.get_mut(*entity) {
                     if camera.is_active != active {
                         camera.is_active = active;
+                    }
+                    if let Some(mut stamp) = stamp {
+                        stamp.set_if_neq(readiness::SourceDraw((source && !images_pending).then_some(atlas.generation)));
                     }
                 }
             }

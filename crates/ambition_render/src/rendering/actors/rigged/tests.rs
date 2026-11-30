@@ -2444,32 +2444,56 @@ fn a_paired_opening_composites_only_the_pictures_it_can_carry() {
 #[test]
 fn an_unchanged_impostor_waits_for_gpu_readiness_before_it_rests() {
     use ambition_asset_manager::image_stages::AppGpuPreparedImages;
+    use ambition_sprite_sheet::character::CharacterColorShift;
     let sprites = ambition_sprite_sheet::test_support::shared_sprites();
     let (mut app, root) = app(&sprites, true);
     let images_ready = AppGpuPreparedImages::default();
     app.insert_resource(images_ready.clone()).init_resource::<readiness::GpuImpostors>()
-        .init_resource::<Assets<Mesh>>().init_resource::<Assets<ImpostorUnpremultiply>>();
+        .init_resource::<Assets<Mesh>>().init_resource::<Assets<ImpostorUnpremultiply>>()
+        .init_resource::<Messages<AssetEvent<Image>>>();
     let ids: Vec<_> = app.world().resource::<Assets<Image>>().ids().collect();
     for id in ids { images_ready.mark_prepared(id.untyped()); }
     for _ in 0..4 { app.update(); }
     let impostor = app.world().get::<RiggedPresentation>(owner(&app,root)).unwrap().impostor.unwrap();
-    let atlas = app.world().resource::<RiggedImpostorAtlas>().page(&impostor).unwrap();
-    let cameras = atlas.cameras.clone();
-    let pass_ready = atlas.pass_ready.clone();
-    let active = |app: &App| cameras.iter().all(|camera|app.world().get::<Camera>(*camera).unwrap().is_active);
-    assert!(active(&app), "an unchanged pose cannot certify a finished image");
+    let page = app.world().resource::<RiggedImpostorAtlas>().page(&impostor).unwrap();
+    let cameras = page.cameras.clone();
+    let pass_ready = page.pass_ready.clone();
+    let revision = page.generation;
+    let active = |app: &App| cameras.iter().map(|camera| app.world().get::<Camera>(*camera).unwrap().is_active)
+        .collect::<Vec<_>>();
+    assert_eq!(active(&app), [true, true], "an unchanged pose needs GPU completion");
     app.update();
-    assert!(active(&app));
-    pass_ready.acknowledge();
+    assert_eq!(active(&app), [true, true]);
+    pass_ready.acknowledge(revision);
     app.update();
-    assert!(!active(&app), "the finished image can stay cached");
-    let source = app.world().get::<RiggedPresentation>(owner(&app,root)).unwrap().pages.pages[0].id().untyped();
-    images_ready.mark_awaiting(source);
+    assert_eq!(active(&app), [false, false]);
+
+    app.world_mut().entity_mut(root).insert(CharacterColorShift { hue_degrees: 60.0, saturation: 1.0, value: 1.0 });
     app.update();
-    assert!(active(&app), "new source pixels need another render");
-    images_ready.mark_prepared(source);
+    assert_eq!(active(&app), [false, true]);
+    assert_eq!(atlas(&app).generation, revision);
     app.update();
-    assert!(!active(&app));
+    assert_eq!(active(&app), [false, false]);
+
+    let source = app.world().get::<RiggedPresentation>(owner(&app,root)).unwrap().pages.pages[0].id();
+    images_ready.mark_awaiting(source.untyped());
+    app.update();
+    assert_eq!(active(&app), [true, true]);
+    assert_eq!(app.world().get::<readiness::SourceDraw>(cameras[0]).unwrap().0, None);
+    let new_revision = atlas(&app).generation;
+    assert!(new_revision > revision);
+    images_ready.mark_prepared(source.untyped());
+    app.update();
+    assert_eq!(active(&app), [true, true]);
+    assert_eq!(app.world().get::<readiness::SourceDraw>(cameras[0]).unwrap().0, Some(new_revision));
+    pass_ready.acknowledge(new_revision);
+    app.update();
+    assert_eq!(active(&app), [false, false]);
+
+    app.world_mut().resource_mut::<Messages<AssetEvent<Image>>>().write(AssetEvent::Modified { id: source });
+    app.update();
+    assert_eq!(active(&app), [true, true]);
+    assert!(atlas(&app).generation > new_revision);
 }
 
 /// RV1: the 2D driver draws the body's local sample and interprets nothing

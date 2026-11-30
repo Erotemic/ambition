@@ -645,6 +645,7 @@ mod host_adapter {
                     to: leg.curr,
                     start: leg.time[0] as f32,
                     end: leg.time[1] as f32,
+                    material: leg.material,
                 }));
                 ambition_sim_view::PresentedCrossing::new(
                     &legs,

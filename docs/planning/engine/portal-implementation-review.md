@@ -439,8 +439,15 @@ through a frame's transfers: each maps the camera the one before it left, the
 anchor is the last result, and the view's last camera is the composed one. A
 temporary probe (not kept) crossed a quarter-turn pair and back in one frame
 from C=(300,500): the target is H2(H1(C))=(300,500), where the old loop gave
-H2(C)=(−100,−700). Roll still takes the last transfer's, not a composed one,
-and the selected presented sample is still to do.
+H2(C)=(−100,−700). Roll still takes the last transfer's, not a composed one.
+
+**Landed 2026-11-30 (actor material).** `CrossingLeg` carries the leg's body
+material (from its sweep record) and `PresentedPose::material` returns the
+material of the leg it is drawn on, so the actor transform's turn, scale and
+parity are of the same sample as its position. A temporary probe (not kept)
+on a 1→0.5 scale crossing at fraction 0.5: phase 0.25 drew x5 at scale 1,
+phase 0.75 x505 at 0.5; before, both drew the latest 0.5. Feature rows,
+the native viewer/eye/side and window takeover still read latest facts.
 
 Extend the selected presented sample with chart/material facts and a crossing
 cursor. Body material, visibility eye/facing/extent, side, camera and window

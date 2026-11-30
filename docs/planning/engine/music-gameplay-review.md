@@ -367,11 +367,19 @@ No CPU, memory or regeneration speedup is measured by this review.
 
 ## Recommended next audit
 
-**Combat and movement sound feedback, including sustained sounds and the
-local listener.** Follow one accepted impact or landing, and one held
+The later [reconciliation](remaining-gameplay-and-authoring-work.md#resolve-environmental-sound-from-the-listening-subject)
+records the listener-environment mismatch, transition timing and passage
+contact-delivery gaps. Those concrete contracts still need native acceptance.
+They leave MUS5–MUS8 and all completed playback receipts intact.
+
+**Accepted impact/landing and sustained-ability sound feedback.** Follow one
+accepted impact or landing, and one held
 ability, into authored SFX, spatial mixing and retirement. Check interruption,
 body removal, two local rooms, pause and replay at the existing sound owners.
-Include environmental mixing when the local controlled body changes.
+Keep accepted-hit and landing feedback already emitted by their native owners.
+Distinguish a `.loop` cue name from an owned held-sound operation; inspect the
+selected customer's intended lifetime before adding a port. Music cue/state
+selection remains under MUS8.
 
 The product question is whether an author can express a coherent gameplay
 cue and its lifetime through data/scripts, with the correct listener and

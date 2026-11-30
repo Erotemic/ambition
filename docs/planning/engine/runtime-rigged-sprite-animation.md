@@ -719,6 +719,26 @@ checks the shared record seam without requiring a cast-wide migration.
 These are planned cases. Dense runtime lookup remains; names and static
 joins resolve once. No frame-time or compile-time gain is claimed.
 
+### Preserve required named draws through visual optimization
+
+G3's canonical `track_geometry` closes point and box queries after visual
+merges and splits. The actual named-draw reader remains separate.
+`part_set::answer` matches optimized track names, while held-hand and worn-gear
+placement require the intended draw's membership, pivot, orientation and order.
+Current tiny optimizer fixtures retain pixels and G3 geometry but lose exact
+`head` or `near_hand` draw matches after a merge. This is not a reported
+regression in a regenerated shipped character.
+
+Declare the real reader's requirements before lowering, or preserve an exact
+resolved membership/placement answer after lowering. A whole merged-raster
+alias cannot stand in for either member. Keep other valid merges, split sharing,
+mechanical generation admission and G3's completed geometry repair.
+
+The [remaining-work review](remaining-gameplay-and-authoring-work.md#preserve-required-named-draws-through-visual-optimization)
+owns the current evidence and bounded acceptance: one held hand and one worn
+attachment through optimization, absence, view change and replacement, with
+draw/texel cost. PVS-2 below still owns retirement of their published answers.
+
 ### PVS-2 — sample once for consumers at the same presentation cut
 
 A simple stepped frame with no active modifiers may borrow its admitted draw

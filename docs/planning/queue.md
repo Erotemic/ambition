@@ -193,6 +193,11 @@ source findings with native acceptance owed. Preserve the shared kernel,
 flat GroundMap path, E4/cache work, role bindings and repaired skip order.
 No product reordering or general task framework is selected.
 
+The `9192714287d8` [TR1 extension](engine/scripted-travel-and-navigation-execution.md#held-velocity-is-another-accepted-movement-command)
+adds A NEW CAR's held velocity to that ownership boundary. Retain the admitted
+issuer through reload and resolve local start/stop plus walk/drive policy before
+application. Preserve one body integration and the retained finale association.
+
 The [cross-room review](engine/cross-room-travel-and-custody.md), at the same
 source, follows that accepted travel through its next boundary. First
 compose the native held-item edge and disposition with a live transfer and
@@ -215,6 +220,12 @@ Start with actual request/attempt witnesses, preserving radio precedence,
 further authored state-selection capability. These are source findings;
 native output acceptance remains owed. This audit does not reorder the
 product priorities or select a new music runtime.
+
+The [remaining-work reconciliation](engine/remaining-gameplay-and-authoring-work.md)
+confirms the prior deliveries and records the additional named-draw, move-binding,
+listener-environment and gate-contact contracts. Existing owners retain design
+and acceptance. It does not add another execution order or reopen landed sprite
+G1–G6 work.
 
 1. At the active independent-room boundary, run
    [CW1](engine/causal-world-commit.md#cw1--prove-the-dependent-reader-case-and-complete-held-outcomes)
@@ -259,7 +270,8 @@ product priorities or select a new music runtime.
    still passes window seconds where live sheet-hit sampling passes source
    phase. Correct that crossing and distinguish the coordinate in the
    boundary; prove it with a per-frame track under the selected time map.
-   Keep window-entry sampling and explicit-empty geometry.)
+   Hash supplies the concrete live/forecast cells: 3/5/6 versus 2/3/4.
+   Keep window-entry sampling and explicit geometry authority.)
    The [family-selection refinement](engine/capability-linking-and-prepared-facets.md#select-attack-families-before-materializing-moves)
    preserves an untouched family's authored/scaled moves and retains the
    selected ranged executor, including explicit absence. Equal preset
@@ -278,10 +290,13 @@ product priorities or select a new music runtime.
    publishes both changes at activation or neither; activation refuses a
    candidate whose sheet mechanics are no longer live.) The independent
    [authored-empty geometry slice](engine/combat-model.md#preserve-an-authored-empty-geometry-sample)
-   carries Unauthored/Empty/Shape through the sprite/combat boundary.
-   An empty selected strike sample contributes no strike or AI strike
-   region; its window entry is completed work without repeated per-tick
-   resolution. Keep capture and push coverage separate. Preserve CLIP3's
+   first selects each volume's moveset or native geometry authority, then
+   carries Unauthored/Empty/Shape through the native sprite/combat boundary.
+   Migrate Hash's two catches to explicit moveset geometry and its launcher
+   to native geometry before removing empty fallback. VFX presence must not
+   choose collision geometry. An empty selected native sample contributes no
+   strike or AI strike region; its window entry is completed work without
+   repeated per-tick resolution. Keep capture and push coverage separate. Preserve CLIP3's
    time map and the current geometry sampling cut, and the existing pulse
    plan's memory ownership where an empty intermediate segment needs it.
 4. [World composition W1/W2](engine/reusable-authored-world-composition.md#implementation-slices)

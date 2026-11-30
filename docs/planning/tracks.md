@@ -430,6 +430,12 @@ These are opportunities, not migration work.
   native fact or authored timing condition. A typed script track or cue/state
   request then uses the same scoped claim and prepared program. Prove an
   edit on a prebuilt host, independent release and position-preserving mix.
+- ▢ **Listener environment and passage contact sound.** The
+  [source findings](engine/remaining-gameplay-and-authoring-work.md#resolve-environmental-sound-from-the-listening-subject)
+  select local listening subjects for acoustics and accepted passage edges
+  for transient cues. The first customers are possession/spectating and a
+  passage replacement at equal ripple count. Preserve room isolation, exact
+  loop retirement, voice limits and the existing begin-passage cue.
 - ▢ **Further musical transition capabilities.** The completed
   [MUS1–MUS4 work](queue.md#music-playback--owned-handoffs-and-prepared-entrances)
   supplies handoff ownership, candidate arbitration, prepared entrances,

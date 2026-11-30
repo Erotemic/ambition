@@ -1,7 +1,11 @@
 # Architectural audit frontier
 
-**State:** source-owner audit map, 2026-11-29. Latest focused source:
-`fd607443742ce6550e8cdd2370e3260e85831802`, for travel and gameplay music below.
+**State:** source-owner audit map, 2026-11-29. Latest reconciliation:
+`9192714287d8932877e4406547bad4c850e5aecb`, with renderer `be327915`.
+The [remaining-work review](remaining-gameplay-and-authoring-work.md) confirms
+the delivered plans and chargen work, corrects stale interpretations, and
+records the new gameplay and authoring contracts. Travel and gameplay music
+below were first reviewed at `fd607443742ce6550e8cdd2370e3260e85831802`.
 Earlier passes reviewed `c903d99e8c2e3be689d4225fe466911cf995afa7`,
 compared with `1bef25200e002f01b6afdbc7033e3f00b1ec0b72`.
 The [current implementation review](implementation-review.md) records the
@@ -267,8 +271,12 @@ has a narrower consumer defect: live strike creation maps selected seconds
 to source clip phase, while coverage forecasting passes seconds to a sampler
 that now expects phase. Share the selected move/sample boundary or a narrow
 phase value. Preserve entry-window sampling and the separate authored-empty
-geometry contract. A production-path witness must compare the actual selected
-move and sampled frame, not only call a helper with matching inputs.
+geometry contract. Hash now supplies the concrete live/forecast cells: 3/5/6
+versus 2/3/4. Select per-volume geometry authority before interpreting Empty;
+its authored pin catches must remain while the launcher uses native geometry.
+The old Performer 50 ms live-empty example is stale. A production-path witness
+must compare the actual selected move and sampled frame, not only call a helper
+with matching inputs. [Current evidence and acceptance](remaining-gameplay-and-authoring-work.md#select-geometry-authority-before-interpreting-an-empty-sample).
 
 ### Link an authored action to its installed executor
 
@@ -496,6 +504,11 @@ control; a conversation-held attempt has not failed. Admit one Visit owner
 and settle that operation, so old Life cleanup cannot remove a new scene's
 walk or consume its equal-point result.
 
+TR1 also owns the newer held-velocity drive. Retain its accepted issuer through
+script entry replacement and reload. Resolve effective walk/drive state before
+movement and attack policy, including local start/stop batches. Preserve the
+car's ordinary body integration and GNU-ton's retained finale association.
+
 Required story work then receives that native outcome. Command application
 remains distinct from arrival, and live-room departure from body absence.
 Reuse action replies for interested callers and keep condition queries,
@@ -556,25 +569,47 @@ is needed. The source findings still need native acceptance.
 ### Carry character demand and semantics through generation
 
 [Sprite G1/G2](sprite-generation-and-iteration.md#g1--select-work-before-family-preparation)
-move selected work and resolved geometry to their consumers before preparation.
-Townsfolk currently filters output after full motion solving; ratite neutral
-channels use copied rest measures before SVG joints are resolved. Reuse the
-existing family structures and keep full review/geometry demand explicit.
+landed selected work before family preparation and resolved rest geometry at
+its consumers. Townsfolk and Fia carry row demand. Alice's custom library still
+prepares without row demand and is evaluated again for view selection; finish
+that specific G1 customer while retaining the completed shared-family work.
 
 [G3/G4](sprite-generation-and-iteration.md#g3--preserve-semantics-through-visual-optimization)
-complete the part-publication handoff. Exact optimized track names currently
-feed native semantic points/boxes, while tween policy can arrive after sharing.
-Small optimizer fixtures preserve endpoint pixels but lose a point, reduce a
-box or change an intermediate pose. Final replay images are also reconstructed
-again for sheet facts. Supply the actual consumer requirements before lowering
-and reuse validated facts without weakening replay or mechanical admission.
+landed canonical point/box records, tween policy before sharing, and reuse of
+accepted frame facts. Subsequent memory cuts preserve the same owners. Existing
+G4 retains real-store/GNU-ton measurements, unchanged-draw proof reuse and
+aggregate worker memory admission. Preserve replay checks and the normal
+in-memory path; do not reopen completed cuts from their old failure prose.
 
 [G5/G6](sprite-generation-and-iteration.md#g5--make-preview-and-build-reuse-describe-their-inputs)
-complete existing reuse contracts: target preview needs the family recipe and
-its source identity; optional absent inputs need an observation; atlas builds
-need the packer's prior verified state. Keep source snapshots, immutable
-bundles, parent lineage, concurrent unit merging and the existing packer.
-These are concrete handoff findings, not a new cache/rig/framework campaign.
+landed target recipe/source preview, observations of optional absent inputs,
+and reuse of verified atlas state. Keep source snapshots, immutable bundles,
+parent lineage, concurrent unit merging and the existing packer.
+
+The new [named-draw finding](remaining-gameplay-and-authoring-work.md#preserve-required-named-draws-through-visual-optimization)
+is a distinct consumer contract: a held hand or worn attachment needs the actual
+draw's membership and placement after lowering. G3's point/box record does not
+answer that query. Preserve required draw identity or supply an exact resolved
+answer; do not alias the whole merged raster or disable all visual optimization.
+
+The cumulative pose/Alice source is installed. [Remaining native review](remaining-gameplay-and-authoring-work.md#native-pose-quality-and-cost-still-need-a-product-pass)
+covers content bindings, unreviewed Alice moves, two-hand release, solver branch
+limits, attack-to-attack transitions and draw/texel cost. The old focused render
+results do not prove a new game publication or the full roster.
+
+### Keep sound at the accepted listener and passage boundary
+
+The [remaining-work review](remaining-gameplay-and-authoring-work.md#resolve-environmental-sound-from-the-listening-subject)
+finds environmental mixing tied to the home avatar while spatial listening
+follows resolved local views. Use the same listener subject/room, with explicit
+multi-view and global music policies. Its transition must also follow the
+declared elapsed-time law.
+
+[Gate contact sounds](remaining-gameplay-and-authoring-work.md#emit-gate-contact-sounds-from-accepted-passage-edges)
+currently infer transient cues from increasing ripple counts. Publish accepted
+passage phase edges through existing confirmed delivery; retain state for the
+open-gate hum. Preserve voice bounds, exact retirement, room isolation and the
+already emitted begin-passage cue. These findings need native acceptance.
 
 ## Existing owners for further capability work
 
@@ -660,15 +695,16 @@ selected merely to keep this audit map occupied.
 
 ## Recommended next audit
 
-**Combat and movement sound feedback, including sustained sounds and the
-local listener.** The maintainer selected gameplay music over the preceding
-reload recommendation. The [music review](music-gameplay-review.md) completes
-that source audit; its native corrections and acceptance remain open.
+**Accepted impact/landing and sustained-ability sound feedback.** The
+maintainer selected gameplay music over the preceding reload recommendation.
+The [music review](music-gameplay-review.md) and the
+[listener/passage findings](remaining-gameplay-and-authoring-work.md#resolve-environmental-sound-from-the-listening-subject)
+record the reviewed boundaries; their native corrections remain open.
 
 Next trace one accepted impact or landing and one held ability through
 authored SFX, spatial mixing, interruption and retirement. Include body
-removal, two local rooms, pause and replay, then environmental mixing when
-the local controlled body changes. Ask whether data/scripts express the
+removal, two local rooms, pause and confirmed replay delivery. Ask whether
+data/scripts express the
 cue and its lifetime through the existing owners without stale or repeated
 sound. Preserve accepted combat-result, effect delivery and SFX timing
 receipts. Promote a correction only from a concrete native path; this

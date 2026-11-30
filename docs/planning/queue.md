@@ -2227,8 +2227,16 @@ keeps level throws (`lift_side`, no `lift_speed`; a rise still outranks), and
   the lens is not grossly wrong; from y≈88 an 880 px/s rise peaks about
   337 px up, right at the top line, and the lens passed it by a few pixels.
   ⇒ A way home whose verdict is that close should not be endorsed from over
-  the stage; the upgrade needs a margin on the rise (or must not apply over
-  the floor) before it is tried again.
+  the stage. **Landed instead (2026-11-29):** only the STEERING is upgraded.
+  An airborne body the lens says does not get back by drifting alone takes
+  `Recover` as its movement (over the floor that brakes toward its centre),
+  and the way home is still pressed from `Recovery` alone. 6 × 60 s: Sanic
+  loses 2 stocks, was 4.
+- **Still open:** `spring_launch` pressed from the GROUND at run speed. Its
+  `Set (0, -880)` does not cancel a momentum rider's tangential speed (the
+  kernel says a `vel` write is approximate for a surface-momentum rider), so
+  he rises with 400+ px/s of run and leaves the stage with the recovery
+  spent. Owner: the authored-impulse seam on the momentum model.
 - **Autolink drop (1 of 4, and run 1's t874).** `polygon_rising_edge`
   catches him for two of four pulses and drops him with the pulse's
   velocity (carry plus up to 900 px/s correction): about 1000 px/s, out the

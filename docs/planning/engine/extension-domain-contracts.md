@@ -219,9 +219,20 @@ A temporary probe (not kept) started Pulse Forge with its binding renamed to
 `pulse_forge_typo`. The start was refused, naming
 `character forge_keeper / Projectile / technique "pulse_forge_typo"`.
 
-Still open:
-- the prompt and dispatch reading the linked offer, and deleting the
-  per-tick selector scan in `queue_technique_uses`.
+**Slice 4 (linked dispatch) landed 2026-11-30.** The admission's prepared
+dispatch (`PreparedDispatch::selectors_of` and `bound_to`, built once per
+admission) is the one module route relation:
+- `technique_module_routes`, which every link reads, takes the
+  `technique_use` selectors in the `TECHNIQUE_EXECUTION` phase from it. An
+  entry on that port in another phase is never triggered, so it no longer
+  counts as a route.
+- `queue_technique_uses` asks it whether a technique has a module route,
+  and the per-tick scan of every admitted entry is deleted.
+
+The prompt names each bound technique by its slot without a separate support
+check. The link refuses any binding with no route, so a named technique
+always has one. Permission, cost and cooldown are still checked live at
+consumption.
 
 ## Installed ports
 

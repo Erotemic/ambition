@@ -2107,14 +2107,6 @@ waits for a module that declares it.
   publishes nothing and leaves a paired content edit pending).
   [Attempt every retirement subscription](engine/addressed-behavior-inbox.md#preserve-each-retirement-subscription):
   landed 2026-11-30 (a receiver is marked heard after all its keys are tried).
-- [Link required body actions to selected executors](engine/extension-domain-contracts.md#link-body-techniques-to-installed-execution)
-  at startup and code-only, content-only and paired edits. Native routes
-  and the code-only, content/paired (with item candidates) and startup
-  links landed 2026-11-30; the linked dispatch remains. Use owner-issued
-  native or module routes with their actual read/consume order; do not
-  require a script for every technique or exactly one reader. Pulse Forge's
-  selector-only rename must be refused while its old action keeps working;
-  a matching paired rename is accepted. Keep unused module entries legal.
 - [Finish WorldPost's actual outcome](engine/addressed-behavior-inbox.md#finish-the-world-post-admission-result):
   retain its reply while held, preflight aggregate row demand per selected
   mailbox before delivery, and return the native admission/refusal under the same ticket.

@@ -325,6 +325,16 @@ impl PreparedDispatch {
             .and_then(|selectors| selectors.get(selector))
             .map_or(&[], Vec::as_slice)
     }
+
+    /// The selectors some entry of `phase` binds on `port`: what that
+    /// trigger can execute in this admission.
+    pub fn selectors_of<'a>(&'a self, phase: &Phase, port: &PortKey) -> impl Iterator<Item = &'a str> + 'a {
+        self.phases
+            .get(phase)
+            .and_then(|phase| phase.by_trigger.get(port))
+            .into_iter()
+            .flat_map(|selectors| selectors.keys().map(|selector| selector.as_ref()))
+    }
 }
 
 /// A deep copy re-prepares its dispatch: its `entries` are public and may be

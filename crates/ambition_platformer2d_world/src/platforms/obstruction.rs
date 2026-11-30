@@ -129,7 +129,8 @@ impl CarriedObstructions {
 }
 
 /// The fraction of `delta` a host may take before a body it carries through
-/// a portal is pushed past `allowance_px` against the exit's solids.
+/// a portal is pushed past `allowance_px` (the host's own pixels) against the
+/// exit's solids.
 pub fn accepted_through(delta: Vec2, allowance_px: f32, carried: &[&CarriedObstruction]) -> f32 {
     let mut accepted = 1.0_f32;
     for through in carried {
@@ -156,7 +157,12 @@ pub fn accepted_through(delta: Vec2, allowance_px: f32, carried: &[&CarriedObstr
             .filter(|(_, (enter, exit))| *enter < 0.0 && *exit > 0.0)
             .map(|(_, (enter, _))| -enter * length)
             .fold(0.0, f32::max);
-        accepted = accepted.min(clearance + (allowance_px - spent).max(0.0) / length);
+        // The allowance is the host's, in its own chart: a pair that scales
+        // by `s` turns the host's `allowance_px` into `s` times that at the
+        // exit, so a limited host gives way by the same move of its own
+        // whatever the pair magnifies (portal R4).
+        let scale = length / delta.length();
+        accepted = accepted.min(clearance + (allowance_px * scale - spent).max(0.0) / length);
     }
     accepted.clamp(0.0, 1.0)
 }

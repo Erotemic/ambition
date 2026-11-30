@@ -324,8 +324,15 @@ measure that depth as the leading face's: how far the box would back up
 along the push to clear. The old overlap-extent measure capped a box thinner
 than its depth at its own width. A temporary probe (not kept) ran the stated
 case, limit 3, gap 2, moves of 4: overlaps 2, 3, 3 (before: 2, 5, ...; with
-the subtraction alone, a 1 px part still went 2, 4, 6). The allowance stays
-in exit-chart pixels; a scaled pair's chart choice is not yet stated.
+the subtraction alone, a 1 px part still went 2, 4, 6).
+
+**Landed 2026-11-30 (scaled chart).** The allowance is the host's, in the
+host's own chart: through a pair that scales by `s` it is `s` times as deep at
+the exit, so a limited host gives way by the same move of its own whatever the
+pair magnifies. A temporary probe (not kept), limit 3, a part touching an exit
+solid and a host move of 4, admitted 3 px of host move through an identity
+pair and through a ×2 pair (6 px deep at the exit); before, the ×2 pair
+admitted 1.5.
 
 **Remove:** world-axis indexing as the general compression rule, envelope-as-
 material authority and the independent remote full-allowance calculation.

@@ -60,6 +60,15 @@ authored meaning, not a reinterpretation of existing numeric z bands.
 
 ## SA1 — editable sources and disposable sprite projections
 
+**First routes complete 2026-11-30, sprite renderer `68d94bd` and `6ebab5a`.**
+`motion-tool pose-draft` names the source pose and all bindings that use it.
+`apply-pose` checks the draft's source revisions and changes one authored pose.
+Pointed Polygon's jab used the edit in its target preview and part publication.
+The robot prepares geometry and constraints from its optional authoring file by
+the SVG. The scientist prepares a stale rig in memory and checks the SVG and
+builder inputs. The editor directs writes from these projections to their sources.
+PCA's channel ownership and a target preview in the GUI remain open.
+
 ### Evidence
 
 The sprite [motion IR](../../../tools/ambition_sprite2d_renderer/docs/authoring/motion_ir_v1.md)

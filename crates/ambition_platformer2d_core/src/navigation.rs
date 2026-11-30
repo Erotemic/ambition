@@ -568,7 +568,8 @@ pub fn mix(seed: u64) -> u64 {
     z ^ (z >> 31)
 }
 
-/// A leg is given up when it takes this much longer than its walk (s).
+/// A leg is given up when it takes this much longer than its walk to the
+/// approach point and its own travel past it, both at the body's pace (s).
 pub const LEG_TIME_MARGIN_S: f32 = 6.0;
 /// A goal is given up after this many legs failed in a row.
 pub const MISSES_PER_GOAL: u8 = 3;
@@ -706,11 +707,17 @@ impl RouteFollower {
                 FollowStep { followed: Followed::Arrived, input: None }
             }
             NavNext::Leg(leg) => {
-                let side = facts.leg.side;
-                let walk = (approach_point(&leg) - facts.leg.feet).dot(side).abs() / facts.walk_speed.max(1.0);
+                let (side, pace) = (facts.leg.side, facts.walk_speed.max(1.0));
+                let approach = approach_point(&leg);
+                let walk = (approach - facts.leg.feet).dot(side).abs() / pace;
+                // The leg's own travel past its approach point: a slope's
+                // whole run, which the margin alone does not cover (752 px of
+                // High Meadow grade is 6.3 s at 120 px/s). A walk's approach
+                // point is its landing, so it adds nothing there.
+                let travel = (leg.land - approach).length() / pace;
                 self.leg = Some(leg);
                 self.phase = LegPhase::Approach;
-                self.time_left = walk + LEG_TIME_MARGIN_S;
+                self.time_left = walk + travel + LEG_TIME_MARGIN_S;
                 going(None)
             }
             NavNext::NoRoute => {

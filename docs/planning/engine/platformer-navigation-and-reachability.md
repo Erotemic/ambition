@@ -141,6 +141,8 @@ acceptance before the wider continuous-support extension is complete:
   common follower through the companion's Roam adapter and body clock. The
   existing graph traversal helper calls `follow_leg` directly and does not
   cover this timeout.
+  **Budget landed 2026-11-30:** a leg's own travel at the owner's pace is
+  now part of its allowance (see the owner).
 
 These are source and arithmetic witnesses, not a reproduction of the
 reported Hobford frame. First native acceptance includes wide/narrow controls,

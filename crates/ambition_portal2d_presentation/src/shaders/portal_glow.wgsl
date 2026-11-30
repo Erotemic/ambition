@@ -1,9 +1,10 @@
 // A portal as a thin line of light along its opening. See `glow.rs`.
 //
 // The quad's x is along the opening and its +y is toward the room (the side a
-// body goes in from). The line has a bright core, a glow that is wider on the
-// room side, a node at each end of the opening, a pulse that runs from the
-// ends to the middle, and faint streaks drawn into it from the room side.
+// body goes in from). The line has a bright core in a band of its rim
+// colour, a glow that is wider on the room side, a node at each end of the
+// opening, a pulse that runs from the ends to the middle, and faint streaks
+// drawn into it from the room side.
 //
 // `phase.x` opens it from its middle (a portal that was added), and `phase.y`
 // breaks it up and closes it (a portal that was removed). All lengths are px.
@@ -16,9 +17,13 @@
 @group(#{MATERIAL_BIND_GROUP}) @binding(0) var<uniform> shape: vec4<f32>;
 // x: how far it has opened (0 to 1); y: how far it has dissolved (0 to 1).
 @group(#{MATERIAL_BIND_GROUP}) @binding(1) var<uniform> phase: vec4<f32>;
-// The colour of the room side, and of the other side (linear).
+// The light core colour of the room side, and of the other side (linear).
 @group(#{MATERIAL_BIND_GROUP}) @binding(2) var<uniform> front: vec4<f32>;
 @group(#{MATERIAL_BIND_GROUP}) @binding(3) var<uniform> back: vec4<f32>;
+// The saturated rim colour of each side (linear): the colour of the glow. A
+// glow in the light core colour is lost on a light wall.
+@group(#{MATERIAL_BIND_GROUP}) @binding(4) var<uniform> front_rim: vec4<f32>;
+@group(#{MATERIAL_BIND_GROUP}) @binding(5) var<uniform> back_rim: vec4<f32>;
 
 fn hash(p: vec2<f32>) -> f32 {
     let h = dot(p, vec2<f32>(127.1, 311.7));
@@ -60,6 +65,7 @@ fn shade(in: MeshFragment) -> vec4<f32> {
     let in_span = 1.0 - step(half, abs(p.x));
     let room_side = smoothstep(-1.0, 1.0, p.y);
     let tint = mix(back.rgb, front.rgb, room_side);
+    let rim = mix(back_rim.rgb, front_rim.rgb, room_side);
 
     // A dissolving line breaks up: the low places of a noise go first.
     let grain = noise(vec2<f32>(p.x * 0.33 + seed * 31.0, seed * 7.0));
@@ -79,6 +85,9 @@ fn shade(in: MeshFragment) -> vec4<f32> {
     let support = clamp(1.0 - d / (0.5 * shape.z - 4.0), 0.0, 1.0);
     let reach = mix(2.6, 6.0, room_side) * (1.0 + 2.4 * fresh + 1.6 * gone);
     let glow = exp(-d / reach) * 0.59 * support * support;
+    // A band of the rim colour round the core: a light core and a light
+    // glow are lost on a light wall, and the band is not.
+    let band = (1.0 - smoothstep(3.2 - edge, 3.2 + edge, d)) * 0.9;
 
     // The tips mark the two ends of the opening.
     let end = vec2<f32>(abs(p.x) - half, p.y);
@@ -109,12 +118,13 @@ fn shade(in: MeshFragment) -> vec4<f32> {
     let bits = exp(-bit_d * bit_d / 2.4) * smoothstep(0.0, 0.2, gone) * (1.0 - gone)
         * (1.0 - step(whole, abs(p.x))) * 0.9;
 
-    let soft = (glow + streaks) * haze + pulses * fade + bits;
-    let hot = (core + nodes) * fade + flare;
+    let soft = clamp((glow + streaks) * haze + band * fade + pulses * fade + bits, 0.0, 1.0);
+    let hot = clamp((core + nodes) * fade + flare, 0.0, 1.0);
     let white = vec3<f32>(1.0, 1.0, 1.0);
-    let total = soft + hot;
-    let colour = (tint * soft + mix(tint, white, 0.5) * hot) / max(total, 0.0001);
-    return vec4<f32>(colour, clamp(total, 0.0, 1.0));
+    // The hot core over the glow and the band in the rim colour.
+    let total = hot + soft * (1.0 - hot);
+    let colour = (mix(tint, white, 0.5) * hot + rim * soft * (1.0 - hot)) / max(total, 0.0001);
+    return vec4<f32>(colour, total);
 }
 
 // The camera blends in the space its main texture stores: under `SRGB_OUTPUT`

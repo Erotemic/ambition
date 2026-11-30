@@ -431,29 +431,41 @@ pub fn resolve_follow_camera_snapshot(
     if let Some(zoom) = intent.zoom {
         target_scale = zoom;
     }
-    let fit_bounds = active_zone
-        .filter(|zone| !input.overview_camera && zone.composition.fit == ambition_platformer2d_world::rooms::CameraFit::FitView)
-        .and_then(|zone| {
-            use ambition_world_port::camera::BoundsRequest;
-            match &intent.bounds {
-                BoundsRequest::Footprint(rect) => Some(ae::Aabb {min:rect.min.into(),max:rect.max.into()}),
-                BoundsRequest::Centers(_) | BoundsRequest::Unbounded => None,
-                BoundsRequest::Inherit => match zone.clamp_mode {
-                    CameraClampMode::None => None,
-                    CameraClampMode::RoomBounds => Some(input.view_box.unwrap_or(ae::Aabb {min:ae::Vec2::ZERO.into(),max:input.world.size.into()})),
-                    CameraClampMode::ZoneBounds if zone.composition.bounds_space == ambition_platformer2d_world::rooms::CameraBoundsSpace::Footprint => Some(zone.composition.bounds.unwrap_or(zone.aabb)),
-                    CameraClampMode::ZoneBounds => None,
-                },
-            }
-        });
-    if let Some(bounds) = fit_bounds {
+    // The footprint the view is held in: the clamp's box, when it has one.
+    let hold_bounds = if input.overview_camera {
+        None
+    } else {
+        use ambition_world_port::camera::BoundsRequest;
+        match &intent.bounds {
+            BoundsRequest::Footprint(rect) => Some(ae::Aabb {min:rect.min.into(),max:rect.max.into()}),
+            BoundsRequest::Centers(_) | BoundsRequest::Unbounded => None,
+            BoundsRequest::Inherit => match active_zone.map_or(CameraClampMode::default(), |zone| zone.clamp_mode) {
+                CameraClampMode::None => None,
+                CameraClampMode::RoomBounds => Some(input.view_box.unwrap_or(ae::Aabb {min:ae::Vec2::ZERO.into(),max:input.world.size.into()})),
+                CameraClampMode::ZoneBounds => active_zone
+                    .filter(|zone| zone.composition.bounds_space == ambition_platformer2d_world::rooms::CameraBoundsSpace::Footprint)
+                    .map(|zone| zone.composition.bounds.unwrap_or(zone.aabb)),
+            },
+        }
+    };
+    if let Some(bounds) = hold_bounds {
         let (view, _) = fit_camera_view(
             input.base_view * target_scale * input.focus.scale,
             input.viewport_px,
             input.aspect_policy,
         );
         let span: ae::Vec2 = (bounds.max - bounds.min).into();
-        target_scale *= (span.x / view.x).min(span.y / view.y).min(1.0);
+        let fit = (span.x / view.x).min(span.y / view.y).min(1.0);
+        let fit_view = active_zone.is_some_and(|zone| zone.composition.fit == ambition_platformer2d_world::rooms::CameraFit::FitView);
+        target_scale = if fit_view {
+            target_scale * fit
+        } else {
+            // A zoom out (a zone's, an encounter's, a script's) shows more of
+            // the box, never the void past it: it stops where the view fills
+            // the box. It never zooms in past the player's own view, so a box
+            // smaller than that view still shows past its edges.
+            (target_scale * fit).max(target_scale.min(1.0))
+        };
     }
     let dt = input.dt.clamp(0.0, MAX_CAMERA_SMOOTH_DT);
     let cut = input.snap_camera

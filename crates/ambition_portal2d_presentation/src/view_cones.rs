@@ -1053,7 +1053,11 @@ pub fn sync_portal_view_cones(
         return;
     }
     let now_s = time.elapsed_secs();
-    let mut active_captures = 0u32;
+    // Every window that wants a capture this frame, existing or new, ranked
+    // once (portal R7): a far window kept from last frame does not take the
+    // budget before a nearer new one can compete. Seam first, then nearest,
+    // then channel slot, then a stable tie.
+    let mut wanting: Vec<(bool, f32, usize, bool, Option<Entity>, RigKey)> = Vec::new();
 
     // The blend each window had, before this frame changes it: a window that
     // takes its viewer from its partner goes on from the partner's blend, and
@@ -1073,6 +1077,8 @@ pub fn sync_portal_view_cones(
     // First pass: update each live rig in place, or despawn it if its pair is
     // gone / it needs a full rebuild.
     let mut served: Vec<RigKey> = Vec::new();
+    // The windows that want a capture, and what applying it needs.
+    let mut deferred = Vec::new();
     // Rigs are offered the capture budget in a fixed order, not the query's:
     // a window at the seam being crossed first, then the nearest to its eye,
     // then by channel slot.
@@ -1095,7 +1101,7 @@ pub fn sync_portal_view_cones(
         .collect();
     order.sort_by(|a, b| b.1.cmp(&a.1).then(a.2.total_cmp(&b.2)).then(a.3.cmp(&b.3)).then(a.0.cmp(&b.0)));
     for (entity, ..) in order {
-        let Ok((entity, mut rig, mut cam_tf, mut proj, mut cam, mut target, mut layers)) = rigs.get_mut(entity) else {
+        let Ok((entity, mut rig, _, _, mut cam, _, mut layers)) = rigs.get_mut(entity) else {
             continue;
         };
         let Some(eye) = eye_of(rig.room, rig.observer) else {
@@ -1251,65 +1257,18 @@ pub fn sync_portal_view_cones(
             );
         }
         match render {
-            Some(mut r) => {
+            Some(r) => {
                 // An open window is captured every frame (see
                 // `PortalCaptureQualityBudget`), as far as the tier has
                 // captures; the portal (or its partner) you are crossing
-                // always is, past the cap.
+                // always is, past the cap. Which windows those are is decided
+                // below, with the new windows among them.
                 let at_seam =
                     portal_at_seam(viewer, portal.pos) || portal_at_seam(viewer, partner.pos);
-                cam.is_active = at_seam || active_captures < effective.max_active_captures;
-                let uncropped_center = r.capture.center;
-                if cam.is_active {
-                    let size = if capture_frame.is_some() {
-                        r.crop_capture(rebuild.tex, rig.target_size)
-                    } else {
-                        rebuild.tex
-                    };
-                    if size != rig.target_size {
-                        let image = capture_image(images, size);
-                        *target = RenderTarget::Image(ImageRenderTarget::from(image));
-                        rig.target_size = size;
-                    }
-                    active_captures += 1;
-                    rig.captured = Some(r.capture);
-                    cam_tf.translation = frame.to_render(r.capture.center, 0.0);
-                    cam_tf.rotation = r.capture.render_rotation();
-                    if let Projection::Orthographic(o) = &mut *proj {
-                        o.scaling_mode = ScalingMode::Fixed {
-                            width: r.capture.size.x,
-                            height: r.capture.size.y,
-                        };
-                    }
-                } else {
-                    // Over the capture budget there is no current picture of
-                    // this view: the window shows none (the rims still draw),
-                    // never an older capture standing in for a live view.
-                    if std::mem::take(&mut rig.drawn) {
-                        shut_window_mesh(meshes, &rig.mesh);
-                    }
-                    continue;
-                }
-                if let Some(mut mesh) = meshes.get_mut(&rig.mesh) {
-                    apply_mesh(&mut mesh, &r);
-                    rig.drawn = true;
-                }
-                let anchor = mapped_view.map_or(uncropped_center, |view| view.center);
-                rig.parallax_anchor = frame.to_render(anchor, 0.0).truncate();
-                rig.parallax_visible_view = mapped_view.map(|view| view.size);
-                if let RenderTarget::Image(image) = &*target {
-                    let draw = PortalClipMaterial::window(
-                        config.tint,
-                        image.handle.clone(),
-                        r.capture.visible_half(exit.frame.origin, exit.frame.normal),
-                    );
-                    if materials.get(&rig.material) != Some(&draw) {
-                        materials.insert(rig.material.id(), draw).ok();
-                    }
-                }
-                if let Ok(mut ctf) = cones.get_mut(rig.cone) {
-                    ctf.translation = r.centroid;
-                }
+                let distance = viewer.map_or(f32::INFINITY, |viewer| viewer.eye.distance(portal.pos));
+                let key = (rig.room, rig.observer, rig.channel);
+                wanting.push((at_seam, distance, portal_channel_render_slot(rig.channel), false, Some(entity), key));
+                deferred.push((entity, r, rebuild.tex, capture_frame.is_some(), frame, mapped_view, exit));
             }
             None => {
                 // Occluded / behind the surface: stop capturing and draw nothing.
@@ -1321,31 +1280,9 @@ pub fn sync_portal_view_cones(
         }
     }
 
-    // A rig that has not captured for a while lets its target go: only a
-    // window that is captured holds one (V4). The image is removed, and the
-    // material forgets it.
-    for (_, mut rig, _, _, cam, mut target, _) in &mut rigs {
-        if cam.is_active {
-            rig.idle_secs = 0.0;
-            continue;
-        }
-        rig.idle_secs += time.delta_secs();
-        if rig.idle_secs < IDLE_TARGET_RELEASE_SECS || rig.target_size == UVec2::ZERO {
-            continue;
-        }
-        if let RenderTarget::Image(image) = &*target {
-            images.remove(image.handle.id());
-        }
-        *target = RenderTarget::None { size: UVec2::ONE };
-        if let Some(mut material) = materials.get_mut(&rig.material) {
-            material.color_texture = Handle::default();
-        }
-        rig.target_size = UVec2::ZERO;
-        rig.captured = None;
-    }
-
-    // Second pass: spawn rigs for desired pairs not yet served, room by room.
-    let mut free_backdrop_slots = None;
+    // Second pass: prepare rigs for desired pairs not yet served, room by room;
+    // they are spawned once the budget is ranked with the live rigs.
+    let mut fresh = Vec::new();
     for eye in &eyes {
     let RoomEye { placement, room_band, all, viewer, mapped_from, view, screen_scale } = eye;
     let (room_band, mapped_from, view, screen_scale) = (*room_band, *mapped_from, *view, *screen_scale);
@@ -1408,7 +1345,7 @@ pub fn sync_portal_view_cones(
         let opened = if plan.target > 0.0 { (blend / plan.target).clamp(0.0, 1.0) } else { 0.0 };
         let cone = (!shown.is_shut()).then(|| shown.flushed(plan.flush * opened, reach).cone(&enter, &exit, convention));
         let (z, pane_dominant) = pane_z(&config, viewer, portal, &partner, None);
-        let mut render = cone.as_ref().and_then(|cone| {
+        let render = cone.as_ref().and_then(|cone| {
             cone_render(
                 cone,
                 &enter,
@@ -1421,9 +1358,119 @@ pub fn sync_portal_view_cones(
                 convention,
             )
         });
-        // A rig waits for its first capture before it draws a window.
         let at_seam = portal_at_seam(viewer, portal.pos) || portal_at_seam(viewer, partner.pos);
-        if !at_seam && active_captures >= effective.max_active_captures {
+        if render.is_some() {
+            let distance = viewer.map_or(f32::INFINITY, |viewer| viewer.eye.distance(portal.pos));
+            wanting.push((at_seam, distance, portal_channel_render_slot(portal.channel), true, None,
+                (placement.room, observer, portal.channel)));
+        }
+        fresh.push((render, capture_frame, rebuild, exit, z, portal, placement, observer, frame, all, partner, room_band,
+            mapped_view, blend, shown, pane_dominant));
+    }
+    }
+
+    // The ranked windows take the budget: a window at a seam always, the
+    // rest in order while captures remain.
+    wanting.sort_by(|a, b| b.0.cmp(&a.0).then(a.1.total_cmp(&b.1)).then(a.2.cmp(&b.2))
+        .then(a.3.cmp(&b.3)).then(a.4.cmp(&b.4)).then(a.5.0.cmp(&b.5.0)).then(a.5.1.cmp(&b.5.1)));
+    let mut captures = 0u32;
+    let admitted: Vec<RigKey> = wanting.iter()
+        .filter(|(seam, ..)| {
+            let admit = *seam || captures < effective.max_active_captures;
+            if admit { captures += 1; }
+            admit
+        })
+        .map(|(.., key)| *key)
+        .collect();
+    for (entity, mut r, tex, crop, frame, mapped_view, exit) in deferred {
+        let Ok((_, mut rig, mut cam_tf, mut proj, mut cam, mut target, _)) = rigs.get_mut(entity) else {
+            continue;
+        };
+        {
+                cam.is_active = admitted.contains(&(rig.room, rig.observer, rig.channel));
+                let uncropped_center = r.capture.center;
+                if cam.is_active {
+                    let size = if crop {
+                        r.crop_capture(tex, rig.target_size)
+                    } else {
+                        tex
+                    };
+                    if size != rig.target_size {
+                        let image = capture_image(images, size);
+                        *target = RenderTarget::Image(ImageRenderTarget::from(image));
+                        rig.target_size = size;
+                    }
+                    rig.captured = Some(r.capture);
+                    cam_tf.translation = frame.to_render(r.capture.center, 0.0);
+                    cam_tf.rotation = r.capture.render_rotation();
+                    if let Projection::Orthographic(o) = &mut *proj {
+                        o.scaling_mode = ScalingMode::Fixed {
+                            width: r.capture.size.x,
+                            height: r.capture.size.y,
+                        };
+                    }
+                } else {
+                    // Over the capture budget there is no current picture of
+                    // this view: the window shows none (the rims still draw),
+                    // never an older capture standing in for a live view.
+                    if std::mem::take(&mut rig.drawn) {
+                        shut_window_mesh(meshes, &rig.mesh);
+                    }
+                    continue;
+                }
+                if let Some(mut mesh) = meshes.get_mut(&rig.mesh) {
+                    apply_mesh(&mut mesh, &r);
+                    rig.drawn = true;
+                }
+                let anchor = mapped_view.map_or(uncropped_center, |view| view.center);
+                rig.parallax_anchor = frame.to_render(anchor, 0.0).truncate();
+                rig.parallax_visible_view = mapped_view.map(|view| view.size);
+                if let RenderTarget::Image(image) = &*target {
+                    let draw = PortalClipMaterial::window(
+                        config.tint,
+                        image.handle.clone(),
+                        r.capture.visible_half(exit.frame.origin, exit.frame.normal),
+                    );
+                    if materials.get(&rig.material) != Some(&draw) {
+                        materials.insert(rig.material.id(), draw).ok();
+                    }
+                }
+                if let Ok(mut ctf) = cones.get_mut(rig.cone) {
+                    ctf.translation = r.centroid;
+                }
+        }
+    }
+
+    // A rig that has not captured for a while lets its target go: only a
+    // window that is captured holds one (V4). The image is removed, and the
+    // material forgets it.
+    for (_, mut rig, _, _, cam, mut target, _) in &mut rigs {
+        if cam.is_active {
+            rig.idle_secs = 0.0;
+            continue;
+        }
+        rig.idle_secs += time.delta_secs();
+        if rig.idle_secs < IDLE_TARGET_RELEASE_SECS || rig.target_size == UVec2::ZERO {
+            continue;
+        }
+        if let RenderTarget::Image(image) = &*target {
+            images.remove(image.handle.id());
+        }
+        *target = RenderTarget::None { size: UVec2::ONE };
+        if let Some(mut material) = materials.get_mut(&rig.material) {
+            material.color_texture = Handle::default();
+        }
+        rig.target_size = UVec2::ZERO;
+        rig.captured = None;
+    }
+
+    // Spawn the new rigs, each with the budget's answer.
+    let mut free_backdrop_slots = None;
+    for (mut render, capture_frame, rebuild, exit, z, portal, placement, observer, frame, all, partner, room_band,
+        mapped_view, blend, shown, pane_dominant) in fresh
+    {
+        // A rig waits for its first capture before it draws a window.
+        if !admitted.contains(&(placement.room, observer, portal.channel)) {
             render = None;
         }
         let target_size = render.as_mut().map_or(UVec2::ZERO, |r| {
@@ -1490,9 +1537,6 @@ pub fn sync_portal_view_cones(
             ),
         };
         let active = render.is_some();
-        if active {
-            active_captures += 1;
-        }
         // Commands release old rigs after this system. Keep their layers in
         // use until then.
         let backdrop_slot = free_backdrop_slots
@@ -1558,7 +1602,6 @@ pub fn sync_portal_view_cones(
             },
             Name::new(format!("Portal view capture ({})", portal.channel.name())),
         ));
-    }
     }
 }
 

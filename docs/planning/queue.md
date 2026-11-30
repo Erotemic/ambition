@@ -2478,7 +2478,7 @@ and GNU-ton's width-edit cut remain.
 [R6](engine/portal-implementation-review.md#r6--present-one-selected-chart-sample)
 selects one body/material/eye/camera sample and folds its ordered maps;
 [R7](engine/portal-implementation-review.md#r7--admit-all-desired-windows-before-reusing-rigs)
-admits existing plus new window demand together. R4/R5/R7 can proceed at
+landed 2026-11-30 (one ranking for live and new window demand). R4/R5/R7 can proceed at
 separate owners. Each correction has a bounded native producer/consumer case.
 
 **Acceptance:** accepted state, duration, restrictions, geometry and retained

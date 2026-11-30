@@ -480,6 +480,16 @@ waits for assets/pipelines, and the
 discards untouched zero-alpha samples. This review does not select a new
 uninitialized-opaque-image failure or a replacement readiness mechanism.
 
+**Landed 2026-11-30.** `sync_portal_view_cones` now defers every capture
+decision: the live-rig pass records each open window that wants a capture,
+the new-rig pass prepares its windows without spawning them, and one ranking
+(seam, distance, channel slot, live before new, stable tie) admits the
+budget before either applies or spawns. A temporary probe (not kept), at
+budget 1 with a far live window (purple) and a nearer pair added (blue):
+blue alone was captured on its first frame; before, that frame captured
+both, over the budget. Seam priority, closed panes over the budget and the
+first-capture wait are unchanged; the 102 presentation tests pass.
+
 **Remove:** separate old-rig/new-rig budget decisions.
 **Accept:** retain a far rig, add a nearer eligible demand, and check this
 frame's admitted identity against an equivalent all-new demand set. Keep

@@ -174,8 +174,17 @@ pair. The exit moved at 120 shared px/s against 240 at pace 1. The shot's
 mapped velocity was 1440, the same native result as at pace 1, where the
 unconverted shared expression gives 1320. The player's was (224.4, 13.7),
 where the shared expression gives (104.4, 13.7). Both equal the clock-½
-recompute from the transfer's own apertures. An impact/reflection consumer at
-pace ½ has not been run.
+recompute from the transfer's own apertures.
+
+**Run 2026-11-30 (impact consumer).** A temporary probe (not kept) threw a
+coconut at 600 into the lab's moving pair, with the player just past the
+exit. At pace 1 it struck the player on its far side at 840.3: its own 600
+plus the exit's native 240, so the item's contact reads the moving exit's
+drift. At pace ½ the lab's oscillating exit was in another phase of its motion
+after the same warm-up, and the throw did not reach the player, so the pace-½
+impact is still unmeasured; aligning the phase needs its own fixture. (A
+loose item spawned with no room stamp while two rooms are live is in no room
+and finds no portal: stamp it, as real spawns are.)
 
 ## R3 — expose accepted history before its first reader
 

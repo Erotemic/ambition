@@ -2465,8 +2465,9 @@ all broader PV1–PV4 requirements.
 **Next action:** [R1](engine/portal-implementation-review.md#r1--commit-a-complete-motion-attempt)
 landed 2026-11-29 (a refused continuation restores the step's checkpoint). [R2](engine/portal-implementation-review.md#r2--convert-frame-rates-at-the-mover-clock-boundary)
 landed at the operation level 2026-11-29 (`ClockRate` on the mover's span);
-a two-room app probe agreed for the kernel and a free mover (2026-11-30); an
-impact consumer at pace ½ is still to run. [R3](engine/portal-implementation-review.md#r3--expose-accepted-history-before-its-first-reader)
+a two-room app probe agreed for the kernel and a free mover (2026-11-30); the
+impact consumer reads the exit's drift at pace 1, and a phase-aligned pace-½
+impact fixture is still to build. [R3](engine/portal-implementation-review.md#r3--expose-accepted-history-before-its-first-reader)
 landed 2026-11-30: item contact reads the current step's kernel legs from
 the frame output before generic Transit; an app run struck a crossing
 player on its departure leg the same tick (2026-11-30).

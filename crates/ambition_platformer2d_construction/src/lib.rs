@@ -2033,6 +2033,7 @@ pub fn reinstatable_authored_requests(
         kinematic_paths: _,
         moving_platforms: _,
         props: _,
+        structures: _,
         shrines: _,
         gravity_zones: _,
         debug_labels: _,

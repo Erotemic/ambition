@@ -34,6 +34,7 @@ LAYER_VALUE_NAMES: dict[str, dict[int, str]] = {
     },
     "Water": {1: "ClearWater", 2: "MurkyWater"},
     "Climbable": {1: "Ladder", 2: "Vine", 3: "Wall"},
+    "Structure": {1: "Post", 2: "Beam", 3: "Rail"},
 }
 
 

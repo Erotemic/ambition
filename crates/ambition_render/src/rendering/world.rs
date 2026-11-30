@@ -176,6 +176,9 @@ pub fn spawn_room_visuals(
     for region in &world.climbable_regions {
         spawn_climbable_region(commands, session_scope, world, region, theme);
     }
+    for structure in &spec.structures {
+        spawn_structure_piece(commands, session_scope, world, structure, theme);
+    }
     for zone in &spec.loading_zones {
         spawn_loading_zone(commands, session_scope, world, zone, way_of(&zone.id), assets, theme);
     }
@@ -765,6 +768,46 @@ fn spawn_climbable_region(
                 y += 16.0;
             }
         });
+    }
+}
+
+/// Where the posts, beams and railings of a built structure draw: behind the
+/// room's blocks, so a deck lies on the top of its posts, and in front of
+/// the earth under a chain (`WORLD_Z_BLOCK - 0.5`).
+const STRUCTURE_Z: f32 = WORLD_Z_BLOCK - 0.25;
+
+/// Draw one piece of a built structure (a post, a beam, a railing). It is a
+/// flat colour until the art of the room's theme takes its place
+/// (`terrain_skin::dress_themed_fixtures`).
+fn spawn_structure_piece(
+    commands: &mut Commands,
+    session_scope: SessionSpawnScope,
+    world: &ae::World,
+    piece: &ambition_platformer2d_world::rooms::StructurePiece,
+    theme: Option<ambition_sprite_sheet::game_assets::ParallaxTheme>,
+) {
+    use super::terrain_skin::ThemedFixtureKind;
+    use ambition_platformer2d_world::rooms::StructureKind;
+    let size = piece.aabb.half_size() * 2.0;
+    let render = BVec2::new(size.x, size.y);
+    let (colour, kind) = match piece.kind {
+        StructureKind::Post => (Color::srgb(0.36, 0.26, 0.18), ThemedFixtureKind::StructurePost),
+        StructureKind::Beam => (Color::srgb(0.42, 0.31, 0.21), ThemedFixtureKind::StructureBeam),
+        StructureKind::Rail => (Color::srgba(0.48, 0.36, 0.24, 0.85), ThemedFixtureKind::StructureRail),
+    };
+    let mut body = commands.spawn_session_scoped(
+        session_scope,
+        (
+            Sprite::from_color(colour, render),
+            Transform::from_translation(world_to_bevy(world, piece.aabb.center(), STRUCTURE_Z)),
+            Name::new(format!("Structure ({:?})", piece.kind)),
+            WorldSprite,
+            RoomVisual,
+        ),
+    );
+    if let Some(theme) = theme {
+        let min = piece.aabb.center() - piece.aabb.half_size();
+        body.insert(super::terrain_skin::ThemedFixture { theme, kind, min: BVec2::new(min.x, min.y), size: render });
     }
 }
 

@@ -66,7 +66,6 @@
     "noodly_nave_fixtures": (),
     "noodly_scullery_fixtures": (),
     "noodly_narthex_fixtures": (),
-    "noodle_temple_stair_fixtures": (),
     "noodle_terraces_fixtures": (),
     "noodle_terraces_grain_car": (),
     "noodle_brothlehem_fixtures": (),
@@ -513,7 +512,6 @@
     "art_theatre_masks": (),
     "art_costume_trunk": (),
     "art_amphi_pit_walkway": (backdrop: true),
-    "art_amphi_east_aisle": (backdrop: true),
     "art_backstage_costume_rig": (backdrop: true),
     // The Resonant Reach (`targets/props/art_resonance_props.py`). Each of its
     // three chimes is a brass tube on a stand; each door of the Concert Hall's
@@ -596,7 +594,6 @@
     // and the fittings of its decks. The quarantine gate and the spur hatch
     // are the looks of two lock walls, and fill their walls' boxes.
     "orbital_hauler": (),
-    "orbital_bay_gangways": (),
     "orbital_shuttle": (),
     "orbital_freight_stack": (),
     "orbital_consignment": (),
@@ -609,7 +606,6 @@
     "orbital_galley": (),
     "orbital_hydroponics": (),
     "orbital_grow_deck": (),
-    "orbital_service_walks": (),
     "orbital_machinery": (),
     "orbital_bench": (),
     // The spoke's tram car: the sheet of a moving platform (`platform_looks.ron`).
@@ -628,21 +624,16 @@
     // specimen vats (both play their `idle` rows) and the operating table;
     // and Wolfenstein's iron throne.
     "castle_guard_post": (),
-    "castle_gatehouse_gallery": (),
     "castle_wanted_poster": (),
     "castle_propaganda_poster_a": (),
     "castle_propaganda_poster_b": (),
     "castle_propaganda_poster_c": (),
     "castle_searchlight": (),
     "castle_bunk_bed": (),
-    "castle_barracks_bunk_walks": (),
     "castle_locker_row": (),
     "castle_mess_table": (),
     "castle_rally_podium": (),
-    "castle_muster_galleries": (),
-    "castle_wolfenstein_galleries": (),
     "castle_tesla_coil": (),
-    "castle_lab_service_tower": (),
     "castle_specimen_vat": (),
     "castle_operating_table": (),
     "castle_iron_throne": (),
@@ -651,7 +642,6 @@
     "wolfenstein_bench": (),
     // The command wall and gallery decks in the War Room.
     "war_room_command_wall": (),
-    "war_room_galleries": (),
     // The old drain under Castle Godwin: its cracked wall and the cracked
     // floor over its mouth (`LockWall` looks: each fills its wall's box), and
     // the breach left when either is broken through.
@@ -725,21 +715,19 @@
     "port_plaza_loading_walk": (),
     "port_plaza_cargo_sling": (),
     "port_lamp_post": (),
+    "port_gantry_crane": (),
     "port_waterfront_west": (),
     "port_waterfront_middle": (),
     "port_tavern_front": (),
-    "port_waterfront_stair": (),
     "port_chandler_stall": (),
     "port_chandlery": (),
     "port_net_loft": (),
     "port_net_alley": (),
     "port_tavern_room": (),
     "port_warehouse": (),
-    "port_gantry": (),
     "port_brig": (),
     "port_cove_entrance": (),
     "port_dock_clutter": (),
-    "port_east_pier_supports": (),
     "port_swim_landing": (),
     "port_manifest_page": (scale: 1.4),
     // The General's tower inside, one floor each (`targets/props/
@@ -800,7 +788,7 @@
     "qed_production": (),
     // The Pirate Cove (PvN).
     "cove_cave": (),
-    "cove_ledges": (),
+    "cove_skyship_pennant": (),
     "cove_doorways": (),
     "cove_dressing": (),
     // Zeno's Aqueduct (Math, out of town).
@@ -1198,7 +1186,6 @@
     "spur_east": (),
     // The primeval trailhead's ranger hut.
     "jungle_ranger_hut": (),
-    "jungle_survey_walk": (),
     "jungle_run_rib_walk": (),
     // Hylbert's ballroom: the game show, its goats and its car.
     "math_ballroom_room": (),
@@ -1217,7 +1204,6 @@
     // Eureka's quad, filled in.
     "quad_raised_walk": (),
     "quad_cafe": (),
-    "quad_campus_walks": (),
     "quad_lecture_hall": (),
     "quad_fountain": (),
     "quad_lab_front": (),
@@ -1238,7 +1224,6 @@
     "orbital_viewing_walk": (),
     // Eureka's gate court.
     "court_furniture": (),
-    "eureka_court_walks": (),
     // The founder's crypt, under the Searchlight Moor (Evil).
     "moor_crypt_gate": (),
     "crypt_room": (),
@@ -1264,10 +1249,9 @@
     "business_stamp_press": (),
     "business_shredder": (),
     "business_records_desk": (),
-    "business_records_service_stairs": (),
-    "business_records_archive_stairs": (),
     "business_lecture_room": (),
     "business_folder_carrier": (),
+    "business_carrier_track": (),
     // The Neural dimension's scenery (`targets/props/neural_props.py`): each
     // piece is drawn in its room's coordinates, over the room's walk lines.
     "neural_signpost": (),
@@ -1282,15 +1266,12 @@
     "neural_weights_racks": (),
     "neural_weights_circuit_walk": (),
     "neural_echo_screens": (),
-    "neural_echo_viewing_balcony": (),
     // The Central Hub's scenery (`targets/props/authority_props.py`): each
     // piece drawn in its room's coordinates.
     "authority_info_booth": (),
-    "authority_catwalk": (),
     "authority_freight_crate": (),
     "authority_freight_crate_small": (),
     "authority_freight_case": (),
-    "authority_stairwell": (),
     "authority_baggage_wall_west": (),
     "authority_baggage_wall_east": (),
     "authority_baggage_hall": (),
@@ -1318,7 +1299,6 @@
     "authority_baggage_lift_shaft": (),
     "authority_baggage_lift": (),
     "authority_clock_arcade": (),
-    "authority_clock_walk": (backdrop: true),
     "authority_blossom_tree": (),
     "authority_bench": (),
     "authority_lamp_post": (),
@@ -1340,8 +1320,8 @@
     "unfinished_site_cabin": (),
     "unfinished_survey_post": (),
     "unfinished_half_trees": (),
-    "unfinished_scaffold": (),
     "unfinished_spill": (),
+    "unfinished_scaffold_dressing": (),
     "unfinished_cranes": (),
     "unfinished_inspection_scaffold": (),
     "unfinished_office_wall": (backdrop: true),
@@ -1363,14 +1343,12 @@
     "automaton_state_table": (),
     "automaton_glider_lift": (),
     "automaton_arena_ring": (),
-    "automaton_arena_viewing_gallery": (backdrop: true),
     "automaton_failure_log": (),
     // The Frontier's scenery (`targets/props/frontier_props.py`): each piece
     // is drawn in its room's coordinates, over the room's walk lines.
     "frontier_pad_booth": (),
     "frontier_pad_cargo": (),
     "frontier_pad_loading_walk": (),
-    "frontier_pad_service_steps": (),
     "frontier_pad_freighter": (),
     "frontier_saloon_front": (),
     "frontier_store_front": (),

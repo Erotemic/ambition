@@ -19,8 +19,16 @@ revision is not established. The historical diagnosis used source
 `00bf92c2214274fdf2ecaacdc0abfd19be569a50`; the receipt below separates it
 from current code. This review did not execute either revision.
 
+**Gameplay review, 2026-11-29:** the
+[focused source audit](music-gameplay-review.md) at `fd607443742c` adds
+MUS5–MUS8 below. Yarn request scope, the cut-rope retry claim, repeated
+missed admissions and two boss score bindings need follow-through.
+The new work preserves the completed MUS1–MUS4 and MA1 receipts. It is
+source/test-source review and authored span arithmetic, with native
+acceptance still required.
+
 **Execution:** the existing [music playback row](../queue.md#music-playback--owned-handoffs-and-prepared-entrances).
-This page owns selection-to-playback contracts and MUS1–MUS4. It supersedes
+This page owns selection-to-playback contracts and MUS1–MUS8. It supersedes
 the diagnosis-only direction for that row. It does not supersede the
 completed heard-room selection, provider authority, or existing diagnostics.
 [MA1](asset-authoring-and-prepared-media.md#ma1--export-playback-facts-link-game-music-policy)
@@ -346,6 +354,14 @@ requested operation needs material the selected product cannot supply.
 Otherwise reject the operation or use an explicit authored alternative.
 Do not require every simple cue to export unused variants.
 
+The [GNU-ton customer](music-gameplay-review.md#keep-gnu-tons-appended-intro-ring-through-the-chosen-release)
+uses a finite tail already appended to its intro file. Its default zero
+continuation fade cuts that material at MusicalEnd. Link published facts
+and an explicit release envelope at the existing two-group owner. This is
+separate from a standalone tail extracted from a folded loop. A positive
+shared fade also fades in the successor; separate entry/release envelopes
+are required if the successor must start at full gain.
+
 Use composition-level mastering for new recipes. Preserve existing V1/V2
 regeneration policy and accepted media; the renderer deliberately retains
 `legacy_section_postprocess` for those sources. Changing that policy is a
@@ -474,6 +490,12 @@ applies to the pickup's earlier start, not only its destination downbeat.
 If the deadline is missed, choose another allowed boundary. Do not turn
 “next bar” into “next bar plus 80 ms”. The fixed minimum-delay clamp is
 removed.
+
+The [MUS6 source case](music-gameplay-review.md#mus6--reschedule-an-expired-boundary-without-failing-the-musical-use)
+shows a remaining limit: two pre-admission misses exhaust the executor's
+fault retry budget for the same held use. Replanning then keeps a terminal
+outcome. Separate expired-plan recovery from bounded backend-fault retry;
+preserve the valid outgoing loop and the continuation-use identity.
 
 A loop can continue until a later allowed exit. An exhausted one-shot
 cannot continue forever. Its recipe must define an admitted continuation,
@@ -1005,6 +1027,25 @@ acceptance customer. Observe admission and transport timing separately from
 speaker-audible output. The older
 death/respawn gap did not recur in the new route test; this does not establish
 its historical cause.
+
+## Gameplay follow-through from the 2026-11-29 review
+
+The [focused review](music-gameplay-review.md) owns the source traces,
+counterexamples, native acceptance and removal conditions for these cuts.
+They extend the existing owners; the MUS1–MUS4 receipts above stay complete.
+
+| Cut | First implementation | Acceptance and removal |
+| --- | --- | --- |
+| MUS5 | Carry the issuing conversation/session/live room into narrative music. Restore retry entrances through the canonical boss attempt. | Local fight preemption preserves the narrative request; origin departure retires it. Cut-rope victory after retry matches first-attempt successor policy. Remove the unscoped narrative slot and separate room-lifetime retry claim. |
+| MUS6 | Return a missed deadline to the existing transition planner without failing the musical use. | Two misses then stable updates reach a later allowed exit. Preserve bounded real-fault retry, exact canceled handles and completed-use state. Remove permanent `Failed(MissedStart)` as the result for a reschedulable loop transition. |
+| MUS7 | Bind Inugami's published intro/body products, then link GNU-ton's retained intro material and explicit release. | Keep the 7.26-second tear-off gate; the body loops without repeating the intro. The ring remains under the declared incoming envelope and retires within its bound. Remove duplicated score facts and the unintended full-file boss loop. |
+| MUS8 | Bind an authored reinforcement fact/timing choice to a prepared state; expose a typed script track or cue/state request. | A prebuilt host accepts a state/binding edit; independent sources release independently and same-section state changes preserve position. Remove the special wave/time interpretation when its replacement is proved. |
+
+Start with MUS5's native source witnesses. MUS6 and MUS7 can proceed at
+their separate owners once the accepted products and current source are
+checked. MUS8 is a further authoring capability, not a condition for closing
+the concrete lifetime and transport defects. It shares the source contract
+from MUS5 and the native preparation/executor already in place.
 
 ### Source entry points for an implementing agent
 

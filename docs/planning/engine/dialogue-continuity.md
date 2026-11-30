@@ -134,6 +134,24 @@ the box is open; content brings it with `conversation.join` or spawns it in
 earshot. Interact on a member of a live conversation by another seat does
 not join it.
 
+## Music requested by a conversation
+
+The [gameplay music review](music-gameplay-review.md#mus5--retain-the-source-and-lifetime-of-a-gameplay-music-request)
+finds a remaining presentation handoff at `fd607443742c`. Yarn's `music`
+command writes one global track slot, although the runner already identifies
+the participant and live room, and the native session owner is available. Audio selection
+later assigns the current heard room, and listening focus can clear the
+request before its actual owner leaves.
+
+MUS5 carries the issuing context into the existing music candidate owner.
+Preemption does not retire that request. Dialogue closure also does not
+retire it: the authored Automaton challenge needs the music afterward.
+Use its declared source-room departure, owned clear/replacement and
+session/context lifetime. A different instance of the same room definition
+must not inherit it. Keep music as presentation state and preserve the
+implemented radio/fight/narrative order. This source finding does not reopen
+conversation membership, holds or the completed native conversation receipts.
+
 ## What this does not change
 
 `RoomTransition` and `Cutscene` stay globally world-stopping. A room is loading,

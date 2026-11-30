@@ -138,6 +138,24 @@ For each P0 and P1 row, record one of these states: `implemented` (with source, 
 
 **Completion rule:** use the [program's authoring acceptance gate](script-first-ambition-gameplay.md#completion-gate-and-handoff). A required authoring capability without a working path keeps the program open. The first-slice receipt and port counts do not close it. Record remaining contracts and evidence here without making theoretical remote RPC a prerequisite.
 
+### Prepared music state selection
+
+The [MUS8 review](music-gameplay-review.md#mus8--select-prepared-music-states-through-authored-gameplay)
+distinguishes an SFX `sound` request from music-program control. Yarn music
+and encounter `SetMusic` take a simple track string; prepared cue/state
+selection currently comes from native room/encounter/boss bindings. Named
+mix states and gain-only transitions already work in the music owner.
+
+The first current dependency is the goblin reinforcement cue's hardcoded
+wave/time branch, separate from authored spawn timing. Bind a prepared
+state to its accepted reinforcement fact or an explicit authored time
+condition. A further typed track or cue/state request should use the same
+scoped source lifetime, priority and preparation as native music. Prove a
+calm/threat/release edit on a prebuilt host with two independent sources.
+Preserve position for a held same-section mix and refuse unknown states.
+This is an open capability extension, not a reopening of C1–C7 or a claim
+that current Rhai SFX can control adaptive music.
+
 ## Program scope after the first slice
 
 The program remains open. The maintainer permits capability work without a

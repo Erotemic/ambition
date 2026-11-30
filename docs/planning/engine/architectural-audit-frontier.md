@@ -1,7 +1,7 @@
 # Architectural audit frontier
 
 **State:** source-owner audit map, 2026-11-29. Latest focused source:
-`fd607443742ce6550e8cdd2370e3260e85831802`, for scripted and cross-room travel below.
+`fd607443742ce6550e8cdd2370e3260e85831802`, for travel and gameplay music below.
 Earlier passes reviewed `c903d99e8c2e3be689d4225fe466911cf995afa7`,
 compared with `1bef25200e002f01b6afdbc7033e3f00b1ec0b72`.
 The [current implementation review](implementation-review.md) records the
@@ -93,6 +93,17 @@ and direct transfers that bypass the hosted history cut. Preserve native
 mount/capture transfer, lone-dog dormant booking, whole-world dog replay,
 IR1–IR4 and participant ISL-3a receipts. Evidence is source/test-source and
 authored doorway arithmetic; no native or timing run was made.
+
+The [gameplay music review](music-gameplay-review.md) at that source finds
+lost dialogue request scope, a cut-rope retry claim that outlives its attempt,
+and a terminal retry result after two missed transition admissions. It also
+finds two authored boss forms that need proper game binding: Inugami's
+intro/body loop and GNU-ton's appended intro ring. MUS5–MUS8 use the current
+selection, prepared program and bounded executor. The further authoring
+cut removes a hardcoded reinforcement rule and exposes prepared states to
+scripts. MUS1–MUS4, MA1 and the native capture receipts remain complete.
+This was source/test-source review and authored span arithmetic, with no
+new native playback, encoded-product inspection or listening result.
 
 Use this page to choose a useful review question and find its existing owner.
 The [queue](../queue.md) is the sole execution order. [Tracks](../tracks.md)
@@ -514,6 +525,34 @@ first native proof is pickup in A, transfer to B, A's retirement/re-entry
 and native release, composed with a pre-arrival correction in hosted B.
 Unrelated C must retain simulation and replay.
 
+### Preserve gameplay meaning through music selection and transition
+
+[MUS5](music-gameplay-review.md#mus5--retain-the-source-and-lifetime-of-a-gameplay-music-request)
+retains a narrative request's issuing conversation, live room and session
+before selection. Listening focus must not invent its owner or retire it.
+The cut-rope retry entrance must also follow its canonical boss attempt,
+so victory after replay does not leave a room-lifetime fight claim.
+
+[MUS6](music-gameplay-review.md#mus6--reschedule-an-expired-boundary-without-failing-the-musical-use)
+separates an expired transition boundary from the backend-fault retry budget.
+Two missed admissions currently leave a held phase transition terminal even
+when a healthy loop has later allowed exits. Keep the musical use, exact
+voice accounting and bounded real-fault behavior.
+
+[MUS7](music-gameplay-review.md#mus7--play-the-authored-form-of-the-selected-boss-music)
+links existing score meaning to the game: Inugami's intro followed by its
+body loop, and GNU-ton's finite appended ring under an explicit release.
+Keep the 7.26-second tear-off entrance, published product facts and current
+group limits. A positive paired crossfade differs from a full-gain incoming
+downbeat with an independent outgoing fade.
+
+[MUS8](music-gameplay-review.md#mus8--select-prepared-music-states-through-authored-gameplay)
+is the further authoring direction. Use accepted reinforcement facts or
+explicit authored timing, then expose typed cue/state requests through the
+same scoped owner. Named states already support gain-only changes without
+restarting playback. No new director, generic intensity graph or music VM
+is needed. The source findings still need native acceptance.
+
 ### Carry character demand and semantics through generation
 
 [Sprite G1/G2](sprite-generation-and-iteration.md#g1--select-work-before-family-preparation)
@@ -621,19 +660,16 @@ selected merely to keep this audit map occupied.
 
 ## Recommended next audit
 
-**Live content reload and active character/form replacement.** The
-[cross-room audit](cross-room-travel-and-custody.md) completes the prior
-source review recommendation; its native acceptance remains open.
-Next follow an NPC with an accepted Visit and a held item through compatible
-reload, incompatible capability replacement and a refused candidate.
-Inspect retained/rebound/retired work, the pending native result and the
-next body step at publication.
+**Combat and movement sound feedback, including sustained sounds and the
+local listener.** The maintainer selected gameplay music over the preceding
+reload recommendation. The [music review](music-gameplay-review.md) completes
+that source audit; its native corrections and acceptance remain open.
 
-Read [content generation](content-generation-and-reload.md),
-[prepared facets](capability-linking-and-prepared-facets.md),
-[form rebind](controlled-character-actor-kernel.md#form-rebind--admit-and-apply-the-complete-intrinsic-form)
-and [native completion](native-action-completion.md). Keep immutable
-generations, candidate publication and existing retain/rebind behavior.
-Promote work only from a concrete consumer failure. Cross-version save
-compatibility stays deferred; this review question does not reorder the
-product queue or select a new reload framework.
+Next trace one accepted impact or landing and one held ability through
+authored SFX, spatial mixing, interruption and retirement. Include body
+removal, two local rooms, pause and replay, then environmental mixing when
+the local controlled body changes. Ask whether data/scripts express the
+cue and its lifetime through the existing owners without stale or repeated
+sound. Preserve accepted combat-result, effect delivery and SFX timing
+receipts. Promote a correction only from a concrete native path; this
+does not select a general feedback framework or reorder the product queue.

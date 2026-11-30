@@ -350,7 +350,10 @@ links to.
 
 - [`engine/music-programs-and-playback.md`](engine/music-programs-and-playback.md)
   — scoped musical goals, owned playback groups, prepared timing, and strict
-  intro/loop/ending/layer recipes; static Wolfenstein handoff audit.
+  intro/loop/ending/layer recipes; completed MUS1–MUS4 and bounded follow-through.
+- [`engine/music-gameplay-review.md`](engine/music-gameplay-review.md)
+  — dialogue and retry source lifetime, missed transition deadlines, authored
+  boss form and retained rings, and script selection of prepared music states.
 - [`engine/render-animation-and-vfx.md`](engine/render-animation-and-vfx.md) —
   presentation ownership and body-owned drawables.
 - [`engine/contact-driven-hit-presentation.md`](engine/contact-driven-hit-presentation.md)

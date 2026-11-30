@@ -419,10 +419,22 @@ These are opportunities, not migration work.
   audio campaign as its execution authority. Use the
   [music program/lifecycle owner](engine/music-programs-and-playback.md)
   behind each selected frontend route.
-- ▢ **Further musical transition capabilities.** The
-  [selected music row](queue.md#music-playback--owned-handoffs-and-prepared-entrances)
-  addresses handoff ownership, candidate arbitration, prepared entrances,
-  and common recipes. Phase-preserving cross-product entry, independent loop
+- ▢ **Gameplay music follow-through.** [MUS5–MUS7](engine/music-gameplay-review.md)
+  correct source lifetime, repeated missed admissions and two current boss
+  form bindings at the existing owners. Preserve completed MUS1–MUS4/MA1,
+  radio precedence and native captures. Source findings need actual native
+  acceptance; a prepared recipe alone is not an audible result.
+- ▢ **Authored music state selection.**
+  [MUS8](engine/music-gameplay-review.md#mus8--select-prepared-music-states-through-authored-gameplay)
+  replaces the reinforcement cue's hardcoded wave/time rule with a declared
+  native fact or authored timing condition. A typed script track or cue/state
+  request then uses the same scoped claim and prepared program. Prove an
+  edit on a prebuilt host, independent release and position-preserving mix.
+- ▢ **Further musical transition capabilities.** The completed
+  [MUS1–MUS4 work](queue.md#music-playback--owned-handoffs-and-prepared-entrances)
+  supplies handoff ownership, candidate arbitration, prepared entrances,
+  and common recipes. MUS7's finite appended intro ring uses existing media.
+  Phase-preserving cross-product entry, independent loop
   release tails, scheduled pickups, and layered stingers need the product
   facts, bounded voice budget, and native support stated in
   [MUS3/MUS4](engine/music-programs-and-playback.md#authoring-interface-and-rejection).

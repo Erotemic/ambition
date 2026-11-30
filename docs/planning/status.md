@@ -159,11 +159,22 @@ a destination can rewind. These are source findings and authored placement
 arithmetic, not executed native results. Preserve REL3's existing native
 relations, IR1–IR4, lone-dog bookings and participant ISL-3a.
 
+The [gameplay music review](engine/music-gameplay-review.md), also at
+`fd607443742c`, finds lost narrative request scope, a retry claim that
+outlives the cut-rope boss attempt, and terminal failure after two missed
+transition admissions. It also links two actual authored customers to
+remaining game policy: Inugami's intro/body loop and GNU-ton's retained
+intro ring. MUS5–MUS7 use current native owners and preserve completed
+MUS1–MUS4/MA1 and the existing software captures. MUS8 is a further data/script
+state-selection capability, with a hardcoded reinforcement rule as its
+first current customer. Evidence is source/test-source and authored span
+arithmetic; no new native playback or listening result is claimed.
+
 The [recommended next audit](engine/architectural-audit-frontier.md#recommended-next-audit)
-follows live content reload and form replacement while an NPC owns an
-accepted Visit and held item. Check publication, retained work and native
-results through compatible, incompatible and refused replacements. Keep
-current generation/rebind owners and the deferred cross-version-save scope.
+follows combat and movement sound feedback: an impact/landing and a held
+ability through authored SFX, local listening, interruption and retirement.
+Check the gameplay-facing edit path and preserve current sound/effect
+owners. The wider reload question remains unselected.
 
 ## Converged shapes
 

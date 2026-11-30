@@ -206,6 +206,16 @@ These are source-derived follow-through at A7, navigation, construction and
 the host, with native acceptance owed. Live-to-live travel needs no new
 room load, global NPC queue or session rebase.
 
+The [gameplay music review](engine/music-gameplay-review.md), also at
+`fd607443742c`, adds bounded MUS5–MUS7 follow-through: source-owned narrative
+and retry requests, rescheduling after repeated missed admissions, and the
+existing Inugami/GNU-ton score forms at the prepared playback boundary.
+Start with actual request/attempt witnesses, preserving radio precedence,
+`2fb366d1e`, native captures and all completed MUS1–MUS4/MA1 work. MUS8 is a
+further authored state-selection capability. These are source findings;
+native output acceptance remains owed. This audit does not reorder the
+product priorities or select a new music runtime.
+
 1. At the active independent-room boundary, run
    [CW1](engine/causal-world-commit.md#cw1--prove-the-dependent-reader-case-and-complete-held-outcomes)
    (done 2026-11-21: the dependent-reader case is a measured failing baseline
@@ -2843,6 +2853,17 @@ Done 2026-11-18: the long Jungle and Magical worlds are folded into connected re
 ### Music playback — owned handoffs and prepared entrances
 
 Done 2026-11-23: music handoffs are owned and entrances prepared. The prior same-product continuation finding is closed by explicit continuation-use identity (`2fb366d1e`); retain the owner's native-capture limits. Owner: [music programs and owned playback](engine/music-programs-and-playback.md#a-continuation-use-is-distinct-from-its-scheduling-deadline); [diagnostics](../systems/music-playback-diagnostics.md).
+
+**Gameplay follow-through, 2026-11-29:** the
+[MUS5–MUS8 source review](engine/music-gameplay-review.md) preserves that
+receipt. First retain Yarn source scope and retire the cut-rope retry
+entrance with its canonical attempt. Separate missed-plan recovery from
+real backend retry, then connect Inugami's published intro/body products
+and GNU-ton's retained intro ring to explicit native policy. The current
+executor, group limits and preparation remain. The reinforcement binding
+and typed script cue/state request are further authoring work in
+[tracks](tracks.md#combat-ai-and-behavior-reservoir), not conditions for
+reopening the completed November 23 work.
 
 ### SCALE-FEEL — the same body behavior at a different scale
 

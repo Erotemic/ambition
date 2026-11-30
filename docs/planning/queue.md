@@ -2465,9 +2465,9 @@ all broader PV1–PV4 requirements.
 **Next action:** [R1](engine/portal-implementation-review.md#r1--commit-a-complete-motion-attempt)
 landed 2026-11-29 (a refused continuation restores the step's checkpoint). [R2](engine/portal-implementation-review.md#r2--convert-frame-rates-at-the-mover-clock-boundary)
 landed at the operation level 2026-11-29 (`ClockRate` on the mover's span);
-its two-room app fixture is still to run. Use R1's
-accepted result for [R3](engine/portal-implementation-review.md#r3--expose-accepted-history-before-its-first-reader),
-so held-item contact receives current departure history before generic Transit.
+its two-room app fixture is still to run. [R3](engine/portal-implementation-review.md#r3--expose-accepted-history-before-its-first-reader)
+landed 2026-11-30: item contact reads the current step's kernel legs from
+the frame output before generic Transit; its full app run is still to do.
 [R4](engine/portal-implementation-review.md#r4--carry-exact-obstruction-evidence-through-response)
 corrects compression coordinates, envelope-as-material host obstruction and
 remote Limited depth. [R5](engine/portal-implementation-review.md#r5--retain-held-pair-lifetime-and-request-identity)

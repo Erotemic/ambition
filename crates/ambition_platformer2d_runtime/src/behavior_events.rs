@@ -354,11 +354,17 @@ fn publish_retirements(world: &mut World) {
         let mut bytes = Vec::new();
         ObjectRetiredPort::encode(&ObjectRetired {object: source}, &mut bytes);
         let recipients = recipients(&world.into(), &mut objects, source, &event);
+        // One receiver may subscribe under several keys: every key is
+        // attempted, and only then is the source heard by that receiver.
+        let mut heard = Vec::new();
         for (_, entity, key) in recipients {
             let room = world.get::<InRoomInstance>(entity).map(|at| at.0).or_else(|| world.get::<LiveRoomInstance>(entity).copied());
             if replay.is_some_and(|replay| !replay.allows(room)) { continue; }
             if world.get::<RetirementsHeard>(entity).is_some_and(|heard| heard.sources.contains(&source)) { continue; }
             queue_row(&mut world.into(), entity, source, &event, key, &bytes);
+            if !heard.contains(&entity) { heard.push(entity); }
+        }
+        for entity in heard {
             world.entity_mut(entity).entry::<RetirementsHeard>().or_default().into_mut().sources.push(source);
         }
     }

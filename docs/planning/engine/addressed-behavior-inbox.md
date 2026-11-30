@@ -322,6 +322,19 @@ attempt under the existing drop policy. Rewind through the retirement with the
 fixture's sync-test host. The current tests use different source occurrences;
 they do not prove this same-source case.
 
+**Landed 2026-11-30.** `publish_retirements` now attempts every selected row
+for a source first, in the route index's order. Only afterwards does it mark
+`RetirementsHeard` for each receiver that had a row attempted. A receiver's
+second key therefore no longer sees the marker its first key set. A full
+mailbox still refuses and counts the row under the existing policy, and the
+source is still marked heard. Nothing new is stored. A temporary probe (not
+kept) ran `scripted_retirement`'s sync-test fixture with keys `a` and `a2`
+on one child, bound to methods `gone` and `gone2`. Each counter became 1,
+both named the same occurrence, and 30 more ticks with rewinds changed
+neither. The existing distinct-source test passes. The second-receiver
+control and the one-free-slot case were not exercised; that ordering and drop
+path is unchanged.
+
 ### Keep authored signal admission distinct
 
 Authored signals (implemented 2026-11-19, `behavior_events::admit_signal`)

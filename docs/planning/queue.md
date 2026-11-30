@@ -2084,9 +2084,8 @@ waits for a module that declares it.
 - [Distinguish failed source discovery from removals](engine/content-generation-and-reload.md#module-discovery-must-distinguish-failure-from-removal):
   landed 2026-11-30 (one fallible enumerator; a failed look removes, tries and
   publishes nothing and leaves a paired content edit pending).
-  [Attempt every retirement subscription](engine/addressed-behavior-inbox.md#preserve-each-retirement-subscription)
-  before recording its source heard; keep native-fact capacity/drop semantics
-  and the separately open committed cross-island boundary.
+  [Attempt every retirement subscription](engine/addressed-behavior-inbox.md#preserve-each-retirement-subscription):
+  landed 2026-11-30 (a receiver is marked heard after all its keys are tried).
 - [Link required body actions to selected executors](engine/extension-domain-contracts.md#link-body-techniques-to-installed-execution)
   at startup and code-only, content-only and paired edits. Use owner-issued
   native or module routes with their actual read/consume order; do not

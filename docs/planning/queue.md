@@ -2099,8 +2099,10 @@ call changed (a call is 27.4–27.7 µs). That read is at the cost of one bare
 blind full copy costs 4.7–5.1 µs). The engine compiles eagerly since
 2026-11-30, because lazy translation charged a call's fuel by process
 history. Warm ABI glue is 6–9k fuel on the fault paths and 22k for a
-minimally valid call (the old 86k included translation). What remains is the
-sentry's own guest work. I6's native arm is measured and not shipped; I7's
+minimally valid call (the old 86k included translation). Since 2026-11-30
+a guest runs on a per-call arena allocator (`CallArena`, installed by
+`export_modules!`): the sentry call went from 43.4k to 20.4k fuel and from
+25.5–25.9 to 21.3–21.7 µs. What remains is the sentry's own guest work. I6's native arm is measured and not shipped; I7's
 cancellation was measured with no defect; I5's `Checkpoint` eligibility
 waits for a module that declares it.
 

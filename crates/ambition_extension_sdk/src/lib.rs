@@ -34,6 +34,8 @@ pub mod schema;
 pub mod typed;
 pub mod wire;
 pub mod abi;
+#[cfg(target_arch = "wasm32")]
+pub mod call_arena;
 pub mod script;
 pub mod structure;
 

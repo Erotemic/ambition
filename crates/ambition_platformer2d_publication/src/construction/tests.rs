@@ -597,6 +597,7 @@ fn a_body_forced_hostile_swings_when_its_kit_can() {
         guard: Default::default(),
         sim_time: 0.0,
         dt: 1.0 / 60.0,
+        execution_withheld: false,
         max_run_speed: 120.0,
         // A fixture body on default tuning: `None` resolves to the engine's
         // canonical movement table.

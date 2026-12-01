@@ -60,6 +60,10 @@ only, not physical reachability. It has no production reader yet. So:
 ## Execution admission for a retained route
 
 **Source review 2026-11-29 at `fd607443742c`; native acceptance owed.**
+*First step landed 2026-12-01: a body under `ControlHolds` or `CommandedMove`
+withholds its follower (`RouteFollower::withhold`), which charges nothing,
+and a native conversation hold no longer fails the dog's visit. Rewind and
+the obstruction contrast are still owed; see TR2.*
 [TR2](scripted-travel-and-navigation-execution.md#tr2--charge-a-route-only-when-it-can-execute)
 finds a different failure from the ECP5 leg-duration gap. A conversation
 can hold a body with a pending Visit or Errand. The brain and RouteFollower

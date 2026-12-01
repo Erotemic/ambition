@@ -356,7 +356,7 @@ pub fn tick_actor_brains(
     coverage_source: AuthoredCoverageSource,
     mut decisions: ResMut<ActorDecisionFrames>,
     // Body state for a decision that reads the world or shares a sighting.
-    (bodies, clusters, decision_inputs, crew_policies, mounts, reservations): (
+    (bodies, clusters, decision_inputs, crew_policies, mounts, reservations, withheld): (
         Query<(
             &ae::BodyKinematics,
             bevy::prelude::Has<ae::Unmirrored>,
@@ -387,6 +387,16 @@ pub fn tick_actor_brains(
             Has<ambition_characters::control::CommandedMove>,
         ), With<ambition_characters::control::ActorControl>>,
         Query<&ambition_mount::MountReservedFor>,
+        // Bodies whose control another controller holds or replaces this
+        // tick: the gate blanks a held body's frame and a commanded walk
+        // overwrites it, so what the brain writes is not executed.
+        Query<
+            (),
+            bevy::prelude::Or<(
+                With<ambition_characters::control::ControlHolds>,
+                With<ambition_characters::control::CommandedMove>,
+            )>,
+        >,
     ),
     // ACT1: what the move admission reads that the actor cluster does not
     // carry, so the kit is offered by the trigger's own rule.
@@ -761,6 +771,7 @@ pub fn tick_actor_brains(
                     snapshot.side_contact_normal = snapshot.side_contact_normal
                         .or_else(|| decision_facts.side_contacts.get(&this_actor_entity).copied());
                     snapshot.navigation = navigation.of(this_actor_entity);
+                    snapshot.execution_withheld = withheld.contains(this_actor_entity);
                     // ONE AUTHORITY FOR WHERE A MOVE HITS. The kit's regions
                     // came from the RON boxes; the strike spawn places a
                     // vfx-tagged volume by the sprite's authored hit polygon
@@ -2647,6 +2658,8 @@ fn build_enemy_brain_snapshot(
         // threading it is what makes the difficulty knob live in-engine.
         sim_time,
         dt,
+        // `tick_actor_brains` resolves it from the body's control holds.
+        execution_withheld: false,
         // ⛔⛔ THE THROTTLE SCALE, WHICH FOR A FLYING BODY IS ITS FLIGHT SPEED —
         // this field's own doc says so (*"a boss's flight speed for a body that
         // flies"*) and this site handed it the RUN speed regardless. The flight

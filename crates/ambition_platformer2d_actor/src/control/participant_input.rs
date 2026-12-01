@@ -214,6 +214,8 @@ pub fn tick_controlled_brains(
             guard: Default::default(),
             sim_time: 0.0,
             dt: 0.0,
+            // The participant IS the accepted controller.
+            execution_withheld: false,
             // Free-mover velocity targets use the body's own commanded top speed.
             max_run_speed: motion_model.map_or(0.0, |model| model.commanded_top_speed(effects)),
             // The player brain does not predict; it translates a stick. Nothing

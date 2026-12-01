@@ -662,6 +662,18 @@ impl RouteFollower {
         self.goal.filter(|_| self.leg.is_none() && self.misses >= MISSES_PER_GOAL)
     }
 
+    /// A step in which another controller holds the body: what the follower
+    /// would write is discarded, so no attempt is made and none is charged.
+    /// The goal and its misses stay. A leg in progress is dropped without a
+    /// miss: the body may be moved while it is held, and on release it takes
+    /// a route from where it then stands rather than resuming a remembered
+    /// run-up or jump.
+    pub fn withhold(&mut self) -> FollowStep {
+        self.leg = None;
+        let followed = if self.goal.is_some() { Followed::Going } else { Followed::Idle };
+        FollowStep { followed, input: None }
+    }
+
     /// One step.
     pub fn step(&mut self, facts: &FollowFacts) -> FollowStep {
         let going = |input| FollowStep { followed: Followed::Going, input };

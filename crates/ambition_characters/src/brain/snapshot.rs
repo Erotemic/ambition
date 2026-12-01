@@ -158,6 +158,12 @@ pub struct BrainSnapshot {
     pub sim_time: f32,
     /// Scaled dt for this tick (seconds).
     pub dt: f32,
+    /// Another controller holds this body's control this tick (a conversation,
+    /// a cutscene, a script's walk), so the gate will discard what the brain
+    /// writes. The brain still thinks; work that charges an attempt (a route
+    /// leg's deadline and misses) is not charged for movement the body was
+    /// not allowed to try.
+    pub execution_withheld: bool,
 
     /// The controlled body's ground-run capability in px/s — "the fastest this
     /// character can run". AI brains that think in absolute speeds turn that into
@@ -380,6 +386,7 @@ impl BrainSnapshot {
             guard: GuardFact::default(),
             sim_time: 0.0,
             dt: 1.0 / 60.0,
+            execution_withheld: false,
             max_run_speed: 120.0,
             movement_tuning: None,
             motion_model: None,

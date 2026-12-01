@@ -301,24 +301,17 @@ pub(crate) fn drive_guests_and_save_rooms(world: &mut World) {
         inputs.used.entry(*seat).or_default().insert(tick, frame);
         ambition_platformer2d_runtime::input_drive::drive_slot_frame(world, *seat, frame);
     }
-    // A host seat in a guest's room: record what its devices gave this tick,
-    // and give it that again when the tick is replayed. A device host folds
-    // presses into latches; a host without them (headless drivers) writes the
-    // seat's raw row.
-    for seat in &local {
-        use ambition_characters::control::{SeatRawFrames, SlotControlLatches};
-        if inputs.replaying {
+    // A host seat in a guest's room is given its admitted input again when
+    // the tick is replayed. It was recorded at the admitted cut
+    // (`record_local_seats_at_the_admitted_cut`), after every local producer
+    // published, and a replay acquires no new external sample.
+    if inputs.replaying {
+        for seat in &local {
             let recorded = inputs.local.get(seat).and_then(|record| record.get(&tick)).copied().unwrap_or_default();
-            if let Some(mut latches) = world.get_resource_mut::<SlotControlLatches>() {
+            if let Some(mut latches) = world.get_resource_mut::<ambition_characters::control::SlotControlLatches>() {
                 latches.reset(*seat);
             }
             ambition_platformer2d_runtime::input_drive::drive_slot_frame(world, *seat, recorded);
-        } else {
-            let given = match world.get_resource::<SlotControlLatches>() {
-                Some(latches) => latches.peek(*seat),
-                None => world.get_resource::<SeatRawFrames>().map(|raw| raw.get(*seat)).unwrap_or_default(),
-            };
-            inputs.local.entry(*seat).or_default().insert(tick, given);
         }
     }
     if let (Some(rows), Some(now)) = (world.remove_resource::<RoomSnapshotRows>(), clock(world)) {
@@ -338,6 +331,38 @@ pub(crate) fn drive_guests_and_save_rooms(world: &mut World) {
     }
     inputs.forget_before(tick);
     world.insert_resource(inputs);
+}
+
+/// At the admitted cut (`AdmittedSeatInput`) of a live tick: record what each
+/// host seat in a guest's room was admitted with, so a replay of that room
+/// gives it the same frame. Taken here and not at the tick head because a
+/// local producer (fixed autoplay) publishes inside `PlayerInput`; at the
+/// head the seat still held the previous sample. A device host folds presses
+/// into latches; a host without them (headless drivers) has the seat's raw
+/// row.
+pub(crate) fn record_local_seats_at_the_admitted_cut(world: &mut World) {
+    use ambition_characters::control::{SeatRawFrames, SlotControlLatches};
+    if !world.contains_resource::<RewindsGuestRooms>()
+        || world.get_resource::<GuestInputs>().is_none_or(|inputs| inputs.replaying)
+    {
+        return;
+    }
+    let tick = world.resource::<SimTick>().0;
+    let (_, local) = guest_rooms(world);
+    let given: Vec<(PlayerSlot, ControlFrame)> = local
+        .into_iter()
+        .map(|seat| {
+            let frame = match world.get_resource::<SlotControlLatches>() {
+                Some(latches) => latches.peek(seat),
+                None => world.get_resource::<SeatRawFrames>().map(|raw| raw.get(seat)).unwrap_or_default(),
+            };
+            (seat, frame)
+        })
+        .collect();
+    let mut inputs = world.resource_mut::<GuestInputs>();
+    for (seat, frame) in given {
+        inputs.local.entry(seat).or_default().insert(tick, frame);
+    }
 }
 
 /// On a live tick, before anything reads the histories: follow the lifecycle

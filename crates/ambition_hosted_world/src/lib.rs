@@ -309,6 +309,11 @@ impl Plugin for HostedWorldPlugin {
                         .before(ambition_platformer2d_shared_tangle::schedule::SimClockHead),
                 );
                 app.add_systems(
+                    sim,
+                    room_rollback::record_local_seats_at_the_admitted_cut
+                        .in_set(ambition_platformer2d_runtime::AdmittedSeatInput),
+                );
+                app.add_systems(
                     PreUpdate,
                     (retire_departed_guests, apply_guest_inputs, note_guest_rooms).chain().after(ServerSystems::Receive),
                 );

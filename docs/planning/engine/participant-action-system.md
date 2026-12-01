@@ -253,7 +253,8 @@ peer-wire compatibility owner.
 
 #### IN1 follow-through — scoped replay and local sampling
 
-**State:** OPEN, bounded source findings at `c903d99e8c2e`, 2026-11-29.
+**State:** the local-sampling half LANDED 2026-12-01; the scoped recording
+half is OPEN (bounded source findings at `c903d99e8c2e`, 2026-11-29).
 The capture-stage receipt above stays DONE. Two consumers of the admitted
 cut still assume more than the hosted room replay supplies. This plan owns
 input acquisition and the recorded artifact;
@@ -316,6 +317,31 @@ This audit traced source and modeled the row replacement; it did not run
 these native fixtures.
 
 ##### Capture admitted local input after acquisition; never reacquire history
+
+**Landed 2026-12-01.** The host now records a host seat in a guest's room
+in `record_local_seats_at_the_admitted_cut`, in `AdmittedSeatInput` on a
+live tick, from the same latch peek or raw row as before.
+`drive_guests_and_save_rooms` keeps only the replay half: it gives that seat
+its retained frame at the head of a replayed tick. `sample_local_inputs` and
+`publish_sampled_local_inputs` return while a `RoomReplay` is in scope, so
+a replay neither advances `LocalInputClock` nor asks the external source
+again. The GGRS road, which has no `RoomReplay`, keeps its own
+`(generation, frame)` rule.
+
+A temporary probe (not kept) took the shared-room host fixture and drove
+Alice's seat from a counting producer in `LocalInputSampling`, published by
+the two sampling systems in the composition's sim schedule. That is
+`Update` in this harness, so the replay ran them. Bob's inputs arrived 3
+frames late. Before the fix, the producer ran 267 times against 201 on
+time, once more for each of the 66 replayed ticks, and Alice ended at x=35
+against 112. After the fix, both runs called it 201 times and both bodies
+matched the on-time ending. Not run: the real `AMBITION_AUTOPLAY`
+composition with the autopilot, a second room whose input changes during
+the window, and the recording-start boundary. Hosted world 10 and runtime
+285 pass, as do 139 host-rewind, hosted, input-stream, autoplay, autopilot,
+room-rewind, two-player and guest app tests.
+
+The review that opened the case follows.
 
 **Customer:** fixed hosted autoplay for unattended profiling and soak runs.
 The composition exists: the

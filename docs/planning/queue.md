@@ -124,8 +124,8 @@ The product order above is unchanged.
 The [simulation clock and replay review](engine/simulation-authority-and-determinism.md#simulation-clock-and-replay-review)
 adds bounded work at existing owners. ACT2's dilated reaction producer
 landed 2026-12-01, as did the lift's saved native key for continuation
-after destructive restore; IN1's admitted local-history cut and scoped
-recording remain. Keep the completed input/action and
+after destructive restore, and IN1's admitted local-history cut; IN1's
+scoped recording remains. Keep the completed input/action and
 GGRS mechanism receipts. These corrections use the current 60 Hz host;
 they do not select the alternate-rate campaign.
 

@@ -34,7 +34,12 @@ impl SampledLocalInputs {
 
 /// Sample once for a new input tick. Historical replay does not call this.
 pub fn sample_local_inputs(world: &mut World) {
-    if !world.contains_resource::<SampledLocalInputs>() {
+    // A room replay re-runs ticks whose input the host already admitted and
+    // retained; an external source (autoplay, the autopilot) is asked once
+    // per new tick, never for history.
+    if !world.contains_resource::<SampledLocalInputs>()
+        || world.contains_resource::<ambition_platformer2d_shared_tangle::lifecycle::RoomReplay>()
+    {
         return;
     }
     let raw_dt = world
@@ -53,6 +58,10 @@ pub fn sample_local_inputs(world: &mut World) {
 /// Publish the sampled seats through the host's ordinary input boundary.
 /// A repeated request for one tick republishes the same sample.
 pub fn publish_sampled_local_inputs(world: &mut World) {
+    // During a room replay the host publishes each seat's retained frame.
+    if world.contains_resource::<ambition_platformer2d_shared_tangle::lifecycle::RoomReplay>() {
+        return;
+    }
     let Some(samples) = world.get_resource::<SampledLocalInputs>() else {
         return;
     };

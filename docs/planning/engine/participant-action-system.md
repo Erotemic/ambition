@@ -253,8 +253,8 @@ peer-wire compatibility owner.
 
 #### IN1 follow-through — scoped replay and local sampling
 
-**State:** the local-sampling half LANDED 2026-12-01; the scoped recording
-half is OPEN (bounded source findings at `c903d99e8c2e`, 2026-11-29).
+**State:** both halves LANDED 2026-12-01 (bounded source findings at
+`c903d99e8c2e`, 2026-11-29); their full native acceptance is open.
 The capture-stage receipt above stays DONE. Two consumers of the admitted
 cut still assume more than the hosted room replay supplies. This plan owns
 input acquisition and the recorded artifact;
@@ -263,6 +263,28 @@ history, seat membership and transfer cuts. Neither finding reopens the
 existing late-input-disposition or ISL-3 membership work.
 
 ##### Record only the history that replay actually replaces
+
+**Landed 2026-12-01.** `record_input_stream` reads `RoomReplay`. Inside a
+room replay it calls the new `InputStream::rewrite_columns` with only the
+seats whose driven body is in the replayed room (the hidden rooms' bodies
+are disabled, so the query sees the room's restored membership), and keeps
+every other column and the tail. A tick the stream does not hold, before
+arming or past its end, is left alone instead of restarting the
+recording. Whole-app replays still `push` and replace the speculative tail.
+The wire format and the unarmed path are unchanged.
+
+A temporary probe (not kept) armed a two-seat recorder on the hosted
+fixture with the rooms apart. Alice, in the hub, changed direction every
+five frames, and Bob's inputs arrived 3 frames late (13 rewinds, 39
+replayed ticks). Before the fix, Alice's recorded column differed from the
+on-time recording at 15 ticks; the first was tick 123, right recorded as
+left. After it, both columns matched the on-time recording at all 91 ticks.
+Not run: the decode-and-drive replay of the result, one-shot edges, a
+transfer cut, and the recording-start boundary. Core 986 and runtime 285
+pass, as do 117 input-stream, host-rewind, room-rewind, replay and
+recording app tests.
+
+The review that opened the case follows.
 
 **Customer:** an armed multi-seat `InputStreamRecorder` during hosted room
 correction, for decoded replay and desynchronization diagnosis. The recorder

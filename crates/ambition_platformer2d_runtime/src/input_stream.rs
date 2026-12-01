@@ -75,30 +75,50 @@ pub struct AdmittedSeatInput;
 /// `seat_frame_this_tick` names which table holds this tick's input on this host: a latch or
 /// rollback host has published `SlotControls`; a latchless host has the driver's raw row and
 /// publishes it later. A resimulated tick records again and replaces the speculative tail.
+///
+/// A room replay (`RoomReplay`) supplies history only for the seats whose
+/// bodies are in the replayed room; the others are hidden and keep their live
+/// input. So it re-records only those seats' columns at the tick and keeps
+/// the rest of the row and the tail.
+#[allow(clippy::too_many_arguments)]
 pub fn record_input_stream(
     tick: Res<SimTick>,
     latches: Option<Res<SlotControlLatches>>,
     rollback: Option<Res<ambition_platformer2d_shared_tangle::schedule::SimulationReplayState>>,
     slots: Res<SlotControls>,
     raw: Res<SeatRawFrames>,
+    room_replay: Option<Res<ambition_platformer2d_shared_tangle::lifecycle::RoomReplay>>,
+    drivers: bevy::prelude::Query<(
+        &ambition_characters::control::DrivingParticipant,
+        &ambition_platformer2d_shared_tangle::lifecycle::InRoomInstance,
+    )>,
     mut recorder: ResMut<InputStreamRecorder>,
 ) {
     let slot_count = recorder.slot_count;
     let Some(stream) = recorder.stream.as_mut() else {
         return;
     };
-    stream.push(
-        tick.get(),
-        (0..slot_count).map(|slot| {
-            ambition_platformer2d_actor::control::seat_frame_this_tick(
-                latches.as_deref(),
-                rollback.as_deref(),
-                &slots,
-                &raw,
-                ambition_characters::control::PlayerSlot(slot),
-            )
-        }),
-    );
+    let frame_of = |slot: u8| {
+        ambition_platformer2d_actor::control::seat_frame_this_tick(
+            latches.as_deref(),
+            rollback.as_deref(),
+            &slots,
+            &raw,
+            ambition_characters::control::PlayerSlot(slot),
+        )
+    };
+    match room_replay {
+        Some(replay) => stream.rewrite_columns(
+            tick.get(),
+            drivers
+                .iter()
+                .filter(|(_, room)| room.0 == replay.room)
+                .map(|(driver, _)| driver.0 .0)
+                .filter(|slot| *slot < slot_count)
+                .map(|slot| (usize::from(slot), frame_of(slot))),
+        ),
+        None => stream.push(tick.get(), (0..slot_count).map(frame_of)),
+    }
 }
 
 #[cfg(test)]

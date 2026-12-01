@@ -167,6 +167,27 @@ impl InputStream {
         self.frames.push(frame);
     }
 
+    /// Re-record only some seats' columns AT `tick`, keeping every other
+    /// column and the tail: a replay of one room supplies history for that
+    /// room's seats alone. A tick the stream does not hold (before it was
+    /// armed, or past its end) is left alone rather than starting a new
+    /// recording.
+    pub fn rewrite_columns(&mut self, tick: u64, columns: impl IntoIterator<Item = (usize, ControlFrame)>) {
+        let Some(start) = self.start_tick() else { return };
+        let Some(frame) = tick
+            .checked_sub(start)
+            .and_then(|offset| usize::try_from(offset).ok())
+            .and_then(|offset| self.frames.get_mut(offset))
+        else {
+            return;
+        };
+        for (slot, control) in columns {
+            if let Some(column) = frame.slots.get_mut(slot) {
+                *column = control;
+            }
+        }
+    }
+
     /// The first recorded tick, if any.
     pub fn start_tick(&self) -> Option<u64> {
         self.frames.first().map(|f| f.tick)

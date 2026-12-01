@@ -236,9 +236,12 @@ impl TurnClock {
     /// or pin, is drawn as `anim` toward `facing`, and was drawn as `before`
     /// (its pose and its facing).
     pub fn next(self, before: Option<(CharacterAnim, f32)>, anim: CharacterAnim, facing: f32, free: bool, dt: f32) -> Self {
+        if !free || !turns_on_the_ground(anim) {
+            return Self::default();
+        }
         match before {
             Some((before_anim, before_facing))
-                if free && before_facing != facing && turns_on_the_ground(before_anim) && turns_on_the_ground(anim) =>
+                if before_facing != facing && turns_on_the_ground(before_anim) =>
             {
                 Self { secs: 0.0 }
             }
@@ -1634,6 +1637,22 @@ mod pose_view_tests {
 
         world.run_schedule(Update);
         assert_eq!(world.get::<BodyPoseView>(body).unwrap().turn_secs, dt.as_secs_f32());
+    }
+
+    #[test]
+    fn an_interrupted_ground_turn_does_not_resume() {
+        let dt = 1.0 / 60.0;
+        let walk = CharacterAnim::Walk;
+        let turn = TurnClock::default().next(Some((walk, 1.0)), walk, -1.0, true, dt);
+        assert!(turn.clip(walk, true).is_some());
+
+        let pinned = turn.next(Some((walk, -1.0)), walk, -1.0, false, dt);
+        let released = pinned.next(Some((walk, -1.0)), walk, -1.0, true, dt);
+        assert!(released.clip(walk, true).is_none());
+
+        let airborne = turn.next(Some((walk, -1.0)), CharacterAnim::Fall, -1.0, true, dt);
+        let landed = airborne.next(Some((CharacterAnim::Fall, -1.0)), walk, -1.0, true, dt);
+        assert!(landed.clip(walk, true).is_none());
     }
 
     /// A run slows through a few walking frames before it stands, and its stop

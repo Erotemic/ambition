@@ -66,6 +66,29 @@ fn a_quality_realization_uses_the_admitted_table_after_its_source_is_gone() {
 }
 
 #[test]
+fn a_tier_rejects_swapped_parts_with_the_same_part_count() {
+    use ambition_persistence::settings::TextureResolutionScale;
+    use crate::baked_part_flipbooks::BakedPartFlipbook;
+
+    let mut tier = ambition_sprite_part_format::read_ron(FIXTURE).unwrap();
+    tier.parts.swap(0, 1);
+    tier.clips.clear();
+    tier.texel_scale = 0.5;
+    let tier = ron::ser::to_string(&tier).unwrap();
+    let content = crate::SpriteContent::from_texts(crate::baked_sheet_rons::SheetTexts {
+        part_flipbooks: vec![
+            ("fixture", BakedPartFlipbook::Ron(Arc::from(FIXTURE)), "fixture_parts.ron"),
+            ("fixture.0_5x", BakedPartFlipbook::Ron(Arc::from(tier)), "fixture_half_parts.ron"),
+        ],
+        ..Default::default()
+    }).unwrap();
+    let full = RiggedSpriteAsset::baked(&content, "fixture").unwrap();
+    assert_eq!(full.for_tier(&content, TextureResolutionScale::Half), Some(Err(
+        RiggedSpriteError::TierPartMismatch { tier: "0_5x", part: 0, found: "b".into(), expected: "a".into() },
+    )));
+}
+
+#[test]
 fn a_published_flipbook_keeps_its_draw_order_and_holds_its_last_frame() {
     let asset = RiggedSpriteAsset::from_published_ron(FIXTURE).expect("the fixture parses");
     assert_eq!(asset.max_draws(), 2);

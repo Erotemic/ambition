@@ -147,6 +147,8 @@ pub struct RiggedSpriteAsset {
     /// The road the game draws this character by (see [`Realize`]).
     pub realize: Realize,
     pub parts: Vec<RigPart>,
+    /// The published part labels in draw-index order. A tier must keep this order.
+    part_names: Arc<[String]>,
     /// The semantic name of each track a draw's `track` indexes (a rig part's
     /// name: `torso`, `near_arm`; `overlay:<layer>` for an effect layer).
     /// Private, so it cannot change apart from [`Self::track_roles`].
@@ -512,6 +514,7 @@ pub enum RiggedSpriteError {
         parts: usize,
         expected: usize,
     },
+    TierPartMismatch { tier: &'static str, part: usize, found: String, expected: String },
     /// A row stated as a part clip and as a baked clip.
     TwoRealizations(String),
     /// A sheet row that the flipbook states as neither a part clip nor a baked
@@ -554,6 +557,10 @@ impl std::fmt::Display for RiggedSpriteError {
             Self::TierMismatch { tier, parts, expected } => write!(
                 f,
                 "has {parts} parts in its `{tier}` tier table and {expected} at full resolution"
+            ),
+            Self::TierPartMismatch { tier, part, found, expected } => write!(
+                f,
+                "has `{found}` at part {part} in its `{tier}` tier table and `{expected}` at full resolution"
             ),
             Self::TwoRealizations(row) => write!(f, "states `{row}` as a part clip and as a baked clip"),
             Self::Unrealized(row) => write!(f, "states the sheet row `{row}` as neither a part clip nor a baked clip"),
@@ -747,6 +754,7 @@ impl RiggedSpriteAsset {
             placement: published.placement,
             realize: published.realize,
             parts,
+            part_names: published.parts.into_iter().map(|part| part.name).collect(),
             wound_tracks: (0..published.tracks.len()).filter(|i| is_wound_track(&published.tracks[*i])).map(|i| i as u16).collect(),
             track_roles: TrackRoles::of_all(&published.tracks),
             hierarchy,
@@ -803,8 +811,8 @@ impl RiggedSpriteAsset {
 
     /// The flipbook for `tier`: the published draws, drawn from the tier's
     /// atlas pages. A tier table publishes its parts and pages alone (its
-    /// clips are empty: draws have no tier); any draws it has are ignored. `None` when the tier publishes no table; a tier table that
-    /// is not this flipbook's (another part count) is refused.
+    /// clips are empty: draws have no tier). The tier keeps the full table's
+    /// part count and label order. Returns `None` if the tier has no table.
     ///
     /// Each part keeps its full-resolution size and pivot, so a body draws the
     /// same size at every tier: the tier table's own sizes are rounded.
@@ -819,6 +827,13 @@ impl RiggedSpriteAsset {
                 tier: suffix,
                 parts: tiered.parts.len(),
                 expected: self.parts.len(),
+            }));
+        }
+        if let Some((part, (expected, found))) = self.part_names.iter().zip(tiered.part_names.iter())
+            .enumerate().find(|(_, (expected, found))| expected != found)
+        {
+            return Some(Err(RiggedSpriteError::TierPartMismatch {
+                tier: suffix, part, found: found.clone(), expected: expected.clone(),
             }));
         }
         let parts = tiered

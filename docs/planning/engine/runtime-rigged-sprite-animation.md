@@ -803,6 +803,19 @@ reader across a rewear, and the answer from an old quality tier while the new
 one loads. The oversized cascade also draws its parts directly when no cell
 fits. The rigged rendering and held-item check passed 59 tests.
 
+#### Share immutable stepped frames
+
+**Complete 2026-12-01, `a5285d31d`.** A held frame uses its range in the
+shared part table. The general sampler still applies the pose operators in
+their usual order for layers, wounds, transitions and other changing
+inputs. The 2D and card paths use the same sample. The actor rendering
+check with the card feature passed 105 tests.
+
+In three headless Pirate Admiral runs, the median update time for 100 held
+actors went from 0.463 ms to 0.442 ms. For 400 it went from 1.876 ms to
+1.705 ms. Both versions produced 36 visible parts per actor. The runs used
+the dev profile and did not measure GPU time.
+
 ### PVS-3 — separate source raster and finishing invalidation
 
 **Whole-page split, 2026-11-30, `c49987e62`.** A page records when the

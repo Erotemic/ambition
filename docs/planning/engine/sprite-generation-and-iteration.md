@@ -331,8 +331,16 @@ the check and initialization of large page batches. Other workers see these
 pages in the next memory check. The full GNU-ton build kept all 112 bundle
 files, with a 530 s worker time and a 5,656 MiB peak in one run.
 
-**Remaining:** reduce the peak while packing lockstep layer pages. Measure
-cold history lookups before selecting a history index. The page lock covers
+**History lookup (2026-12-01, renderer `82b2b5e`).** A historical lookup
+reads the unit name at the end of each manifest. It verifies the full
+manifest and its payload before reuse. It falls back to reading the full
+manifest if the layout differs. On this machine, a fresh-process search
+for one stale Raider bundle checked 25,029 historical keys in 4.1 s
+instead of 37.4 s, with the same result. Only five historical manifests
+needed full verification. The selected bundle, history order, and lineage
+records use the same formats.
+
+**Remaining:** reduce the peak while packing lockstep layer pages. The page lock covers
 the allocation of known page batches. A whole-worker budget still needs to
 account for pose preparation and frame working sets across independent runs.
 

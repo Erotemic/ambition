@@ -30,8 +30,8 @@ The renderer's `chargen` modules own implementation; this page owns the design.
   marks) take art too. Their groups say `data-overlay-gear="true"`: drawn
   when the gear is, skipped when the spec is drawn alone (the studio).
 - The studio has an overlay select, and `validate` checks the name.
-- Subjects: Nikobolt Tesseract (head, hair, moustache, coat, hands, a minus
-  pin), Coulomba Tesseract (pigeon head, beak in every mouth channel, hat,
+- Subjects: Nicholas Tezla (head, hair, moustache, coat, hands, a minus
+  pin), Coulomba Tezla (pigeon head, beak in every mouth channel, hat,
   clothes, a plus brooch) and Alice v2 (bob and band, softer jaw, lashes,
   lips, a loose open jacket whose V is set in centimetres, so it is not the
   generator's violin-shaped opening). Test: `tests/test_chargen_overlay.py`.
@@ -56,13 +56,13 @@ The renderer's `chargen` modules own implementation; this page owns the design.
   identical to the plain view everywhere but on the detail.
 - Ten residents are one-sided: seven kimono wearers (Nagisa's nihongami
   too), and three overlays with mirrored cells: André Rebouças's and
-  Nikobolt's watch chains, Coulomba's cocked hat with its plume, bow and
+  Nicholas's watch chains, Coulomba's cocked hat with its plume, bow and
   roses. The cells were derived once from the plain cells (the rules are in
   the renderer commit) and are now ordinary art: a front or back cell is
   the detail flipped about the body's line; a three-quarter cell flips the
   detail about its own centre, foreshortened on the far side; a side cell
   moves the detail to the hidden side of what covers it. Two plain cells
-  were wrong and are fixed: Nikobolt's three-quarter chain ran to his right,
+  were wrong and are fixed: Nicholas's three-quarter chain ran to his right,
   and his side view showed a chain on his far side.
 - An item held in a hand (a bag, a staff, a brush) is not one-sided: it
   stays in the far hand whichever way the character faces, the sprite
@@ -107,7 +107,7 @@ Rulings it must keep:
   character can be more or less unique. Measured by `applies.py`, switchable
   in the studio.
 - **Part-generic, heads first.** Any rig part or bone; Jon's ask is about
-  features in general (Nikobolt needs hair, moustache, torso, hands).
+  features in general (Nicholas needs hair, moustache, torso, hands).
 - **Faces follow expressions.** An eye or mouth overlay must follow the face
   channels (`face.face_channels`: per emotion and viseme opacity parts, and
   the `face_blink` overlay part). Static features first.

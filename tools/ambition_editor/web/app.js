@@ -690,11 +690,15 @@
     const failed = item.render?.state === 'failed';
     return `<span class="controls" title="${esc(item.render?.failure || 'Run ./scripts/regen/lineages.sh to prepare recorded looks, then rebuild the inspector.')}">${failed ? 'Historical render failed' : 'Historical preview not cached'}</span>`;
   }
+  function curatedMilestones(lineage) {
+    return (lineage.eras || []).flatMap(era => [era, ...(era.revisions || []).map(item => ({...item, eraLabel: era.label}))]);
+  }
   function lineageItems(lineage) {
     const variations = (lineage.tracks || []).flatMap(track => (track.variations || []).map(item => ({...item, target: item.target || track.track})));
-    const milestones = (lineage.eras || []).map(item => ({...item,
+    const milestones = curatedMilestones(lineage).map(item => ({...item,
       target: item.target || (item.ids?.length === 1 ? item.ids[0] : ''),
-      subject: item.note, by: item.pin?.label, attribution_note: item.pin?.note, holistic: true}));
+      ...(item.pin ? {by: item.pin.label, attribution_note: item.pin.note} : {}),
+      curated_era: !item.revision_of, holistic: !item.revision_of}));
     const looks = new Map();
     for (const item of [...variations, ...milestones]) {
       const key = (item.sha || item.commit || '').slice(0, 12) + ':' + (item.target || item.ids?.join('+') || '');
@@ -714,11 +718,14 @@
     const targetOf = (e) => e.target || (e.ids && e.ids.length === 1 ? e.ids[0] : "");
     const last = {};
     const curatedEras = l.eras || [];
-    curatedEras.forEach((e, i) => { if (targetOf(e)) last[targetOf(e)] = i; });
-    const eras = curatedEras.map((e, i) => {
+    const milestones = curatedMilestones(l);
+    milestones.forEach((e, i) => { if (targetOf(e)) last[targetOf(e)] = i; });
+    const eras = milestones.map((e, i) => {
       const now = last[targetOf(e)] === i ? byTarget[targetOf(e)] : null;
       const gen = e.generator;
       const lines = [`<b>${esc(e.label)}</b>`, `${esc((e.date || "").slice(0, 10))} · <code>${esc(e.commit.slice(0, 9))}</code>${targetOf(e) ? ` · <code>${esc(targetOf(e))}</code>` : ""}`];
+      if (e.eraLabel) lines.push(`Revision of ${esc(e.eraLabel)}`);
+      if (e.review) lines.push(esc(e.review));
       if (e.pin) lines.push(`commit: ${esc(e.pin.label)}`);
       if (gen && gen.lines) {
         if (gen.parts.code.length) lines.push(`code: ${shareText(gen.parts.code)}`);
@@ -732,22 +739,23 @@
     }).join("");
     const all = lineageItems(l);
     const major = all.filter(e => e.holistic && e.still);
-    const visible = major.length ? major : all.filter(e => e.still);
+    const visible = l.reviewed ? all.filter(e => e.curated_era) : (major.length ? major : all.filter(e => e.still));
     const current = a ? `<figure class="history-current"><div class="checker">${a.cover ? `<a href="#asset/${enc(a.id)}">${img(a.cover, a.display)}</a>` : '<span class="controls">Current preview unavailable</span>'}</div><figcaption><b>${a.identities?.length ? 'Current published look' : 'Selected art'}</b><br>${esc(a.display)}${C.built_at ? `<br>Inspected ${esc(C.built_at.slice(0, 10))}` : ''}</figcaption></figure>` : '';
     return `<section class="box visual-lineage" data-lineage="${esc(l.lineage || '')}"><h2>Character lineage: ${esc(l.name)}</h2>
       ${(l.maintained || []).length ? `<h3>Maintained variants (${l.maintained.length})</h3><p class="controls">Drawn with current authoring sources. Archive revisions are comparison references.</p><div class="thumbs lineage-previews">${l.maintained.map(maintainedLineageFig).join('')}</div><h3>Archive references</h3>` : ''}
       ${l.summary ? `<p>${esc(l.summary)}</p>` : ''}<p class="controls">Recorded looks, oldest first. Open an image to inspect the original.</p>
+      ${l.reviewed ? `<h3>Reviewed visual eras (${curatedEras.length})</h3>` : ''}
       <div class="thumbs lineage-previews history-summary">${visible.map(variationFig).join('')}${current}</div>
       ${!visible.length ? '<p class="empty">No earlier snapshots are cached for this lineage.</p>' : ''}
       ${all.length > visible.length ? `<details><summary>All recorded variations (${all.length})</summary><div class="thumbs lineage-previews">${all.map(variationFig).join('')}</div></details>` : ''}
-      ${curatedEras.length ? `<details><summary>Curated milestones (${curatedEras.length})</summary><div class="thumbs lineage-previews">${eras}</div></details>` : ''}
+      ${milestones.length ? `<details><summary>Curated milestones (${milestones.length})</summary><div class="thumbs lineage-previews">${eras}</div></details>` : ''}
       ${l.targets?.length ? `<p class="controls">Art targets: ${l.targets.map(t => `<code>${esc(t)}</code>`).join(' · ')}</p>` : ''}</section>`;
   }
   // The survey's variations of one track (`design_history/variations.yaml`):
   // the holistic looks, and every variation behind a toggle.
   function variationFig(v) {
     const lines = [v.label ? `<b>${esc(v.label)}</b>` : '', `${esc((v.date || '').slice(0, 10))} · <code>${esc(v.commit.slice(0, 9))}</code>`, esc(v.target), v.by ? `<span title="${esc(v.attribution_note || 'Recorded session attribution; not proof of pixel authorship.')}">${esc(v.by)}${v.attribution_note?.startsWith('Recorded survey') ? ' · unverified' : ''}</span>` : ''].filter(Boolean);
-    return `<figure title="${esc(v.subject || v.note || '')}"><div class="checker">${v.still ? `<a href="${esc(v.still)}" target="_blank" rel="noopener">${img(v.preview || v.still, v.label || v.subject || 'Historical look')}</a>` : missingLineagePreview(v)}</div><figcaption>${lines.join("<br>")}</figcaption></figure>`;
+    return `<figure title="${esc(v.review || v.note || v.subject || '')}"><div class="checker">${v.still ? `<a href="${esc(v.still)}" target="_blank" rel="noopener">${img(v.preview || v.still, v.label || v.subject || 'Historical look')}</a>` : missingLineagePreview(v)}</div><figcaption>${lines.join("<br>")}</figcaption></figure>`;
   }
   window.ArtLineage = {render: lineageBox, items: lineageItems};
   function authorshipBox(w) {

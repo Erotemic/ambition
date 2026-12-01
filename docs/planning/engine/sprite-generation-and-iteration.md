@@ -354,9 +354,17 @@ raster digest. A forced GNU-ton publication kept all 112 bundle members
 and reduced peak worker RSS from 5,656 MiB to 4,478 MiB. Other builds ran
 at the same time as that publication.
 
-**Remaining:** reduce the peak while packing lockstep layer pages. The page
-lock covers the allocation of known page batches. A whole-worker budget
-still needs to cover preparation and frames across independent runs.
+**Lockstep layer pages (2026-12-01, renderer `8227c28`).** The generator
+keeps one packed page at a time and uses the same trim and placement for
+each layer. In two runs per version with 71 frames, median peak RSS fell
+from 1,002 MiB to 642 MiB. All four PNGs and the placement records matched.
+The full worker peak fell from 4,478 MiB to 3,889 MiB in one run per
+version. All 112 bundle members matched. The new bundle recipe records
+the new generator source.
+
+**Remaining:** add a memory budget for preparation and frame processing
+across independent runs. The page lock covers the allocation of known
+page batches.
 
 ## G5 — make preview and build reuse describe their inputs
 

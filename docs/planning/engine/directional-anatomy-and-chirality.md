@@ -216,6 +216,17 @@ The live takes used Vulkan software rendering at the medium profile.
 Within the five stepped views, foot motion reached 14.53 world units in
 one tick. The five-view contact review stays open.
 
+**Smash combat, 2026-12-01.** Fresh paired and unpaired Goblin products
+from one source have the same body box, feet point and all 133 original
+row clocks. In source coordinates, the turnaround is the only pose
+envelope that changes. Five aerials and the grab ran in each facing.
+All 576 samples match in move, pose, bodies, strike volumes and contacts.
+In each facing, the live Smash route caught an opponent and used the
+forward, back, up and down throws. The paired and unpaired takes have
+the same throw frames and the same body and strike state within 0.000004
+world units over 480 samples. The back throws use aim on the attack
+press. The takes used Vulkan software rendering at the medium profile.
+
 Use the existing `_goblin_moves.py`, `_goblin_direction.py`, `_goblin_look.py`,
 `goblin_side.py` and `_goblin_enemy_motion.py` as the owners. Keep all looks,
 including the parameterized eye anatomy. Work in one family, not a second
@@ -319,6 +330,6 @@ cancelling either operation.
 
 ## Next check
 
-Review ground contact between the five turn views. Extend the weapon check
-to aerials, grabs and throws. Keep the trial separate from the installed
-products until the acceptance gates pass.
+Review ground contact between the five turn views. Extend the live check
+to wall poses, blink and layered playback. Keep the trial separate from
+the installed products until the acceptance gates pass.

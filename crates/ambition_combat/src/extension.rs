@@ -846,12 +846,13 @@ fn lower_body_holds(
         proposals.push(Seize { captor, victim, hold_offset: ae::Vec2::from(hold_offset), hold_point, hold_s });
     }
     crate::capture::sort_by_capture_priority(&mut proposals, |seize| (seize.captor, seize.victim), &identities);
-    let mut admitted: Vec<Entity> = Vec::new();
+    // Each hold this drain granted, captor to victim.
+    let mut admitted: std::collections::BTreeMap<Entity, Entity> = std::collections::BTreeMap::new();
     for seize in proposals {
         if !occupancy.admit(seize.captor, seize.victim) {
             continue;
         }
-        admitted.push(seize.captor);
+        admitted.insert(seize.captor, seize.victim);
         crate::capture::systems::begin_capture(
             &mut commands,
             seize.captor,
@@ -864,12 +865,16 @@ fn lower_body_holds(
         );
     }
 
+    // The holds a release or a throw in this drain ended (REL5): a later verb
+    // for one is a no-op, though its relation is still committed.
+    let mut ended: std::collections::BTreeSet<Entity> = std::collections::BTreeSet::new();
     for s in submitted {
         let captor = s.scope;
         // A hold this drain admitted is held for the verbs after it, though
         // its relation is not inserted yet.
         let held = crate::capture::captive_of(captor, &captives)
-            .or_else(|| admitted.contains(&captor).then_some(Entity::PLACEHOLDER));
+            .or_else(|| admitted.get(&captor).copied())
+            .filter(|_| !ended.contains(&captor));
         match s.value {
             BodyHold::Seize { .. } => {}
             BodyHold::Carry { hold_at, hold_offset } => {
@@ -901,6 +906,7 @@ fn lower_body_holds(
             }
             BodyHold::Throw { damage, knockback, growth, launch_dir } => {
                 if held.is_some() {
+                    ended.insert(captor);
                     throws.write(crate::capture::CaptureThrowRequested {
                         captor,
                         damage,
@@ -912,13 +918,19 @@ fn lower_body_holds(
                 }
             }
             BodyHold::Release => {
-                if let Some(victim) = crate::capture::captive_of(captor, &captives) {
+                let Some(victim) = held else { continue };
+                ended.insert(captor);
+                if crate::capture::captive_of(captor, &captives) == Some(victim) {
                     crate::capture::systems::release_capture(
                         &mut commands,
                         victim,
                         target_state.p1().get_mut(victim).ok().as_deref_mut(),
                         holds.get_mut(victim).ok().as_deref_mut(),
                     );
+                } else {
+                    // Granted by this drain: its relation and control claim
+                    // are queued, so the release waits for them.
+                    crate::capture::systems::release_capture_when_applied(&mut commands, captor, victim);
                 }
             }
         }

@@ -495,7 +495,16 @@ No shipped duplicate-throw content or gameplay run is claimed.
 ended, and a later request for an ended hold finds no captive. A temporary
 unit probe (not kept) sent two throws of one hold in one update: 18 damage
 before, 9 after. The combat crate's 908 tests and 36 capture app tests pass.
-Grant-then-release below is still open.
+
+*Grant then release, landed 2026-12-01.* `lower_body_holds` keeps each grant
+of its drain as a captor-to-victim pair, and the holds a `Release` or a
+`Throw` ended. A verb for an ended hold is a no-op. A release of a hold the
+same drain granted is queued after the grant
+(`release_capture_when_applied`). It then reads the inserted relation and
+claim, so it removes both. A temporary probe through the extension host
+(not kept) ran `Seize` then `Release` in one invocation. The old adapter
+left the victim held and claimed; the new one leaves neither, and `Seize`
+alone still holds and claims.
 
 **Grant then release.** The same adapter admits all seize proposals before
 its verb pass. It records only the captors, using `Entity::PLACEHOLDER` to

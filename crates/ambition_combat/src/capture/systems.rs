@@ -3140,6 +3140,28 @@ pub fn release_capture(
 /// one end is in `members`, the other stays. A hold does not reach between
 /// rooms, and capture carries no custody edge, so the crossing's own
 /// accepted cut ends it through [`release_capture`], the one release.
+/// Release `victim` from `captor` once this system's earlier commands have
+/// applied (REL5): a hold granted by the same pass is a queued relation and a
+/// queued control claim, which a release that reads the current world misses.
+/// It does nothing if the victim is not then held by that captor.
+pub fn release_capture_when_applied(commands: &mut Commands, captor: Entity, victim: Entity) {
+    commands.queue(move |world: &mut World| {
+        if world.get::<CapturedBy>(victim).is_none_or(|held| held.captor != captor) {
+            return;
+        }
+        let mut state = bevy::ecs::system::SystemState::<(
+            Commands,
+            Query<&mut ambition_platformer2d_core::BodyGroundState>,
+            Query<&mut ambition_characters::control::ControlHolds>,
+        )>::new(world);
+        let (mut commands, mut grounds, mut holds) = state.get_mut(world).expect("release readers are installed");
+        let mut ground = grounds.get_mut(victim).ok();
+        let mut held = holds.get_mut(victim).ok();
+        release_capture(&mut commands, victim, ground.as_deref_mut(), held.as_deref_mut());
+        state.apply(world);
+    });
+}
+
 pub fn release_separated_captures(world: &mut World, members: &std::collections::BTreeSet<Entity>) {
     let split: Vec<Entity> = world
         .query::<(Entity, &CapturedBy)>()

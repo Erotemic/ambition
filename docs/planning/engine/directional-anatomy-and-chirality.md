@@ -254,6 +254,28 @@ within 0.000002 units in the body frame. One cancellation into `jab`
 moves a foot by 2.76 units, up from 1.26. Check that transition with the
 next revision of the turn samples.
 
+**Turn spacing, 2026-12-01, renderer `25f82fb`.** The 300 ms row uses 12
+samples and sets both feet down before its last view. The 220 ms live
+clock visits every sample at 60 Hz. `TurnClock` keeps the last gait when
+speed passes through zero, so a moment in idle can finish the gait blend.
+Across 324 live records, body, action and strike state match. The largest
+world-frame foot step fell from 10.02 to 7.43 units for the Goblin and from
+10.34 to 7.04 for the Raider. The step into `jab` fell from 2.76 to 1.26.
+One reversal continues an active blend and moves a foot by 1.69 units.
+
+All 14 targets built again. The 574 pairs have 8,324 part frames and
+pass all 24 turn endpoint checks. The Goblin keeps its 1,880 non-turn
+frames byte for byte. It uses 164 fewer draw records and 57,344 more
+packed texels. A Forest Spear build in an isolated store passed the Rust
+metadata and deep checks for its 22 files and reused the same bundle on
+the next run. Its recipe records the paired source and motion hashes.
+
+**Wall and blink, 2026-12-01.** The medium Vulkan software captures
+draw `wall_jump` and its mirror for 17 ticks each. Wall land still uses
+the idle fallback on both sides. Across both blink directions, all 110
+records match the prior trial in bodies, strikes, row and frame. The
+Goblin still has no `idle_look_up` row for a layered head turn.
+
 **Smash combat, 2026-12-01.** Fresh paired and unpaired Goblin products
 from one source have the same body box, feet point and all 133 original
 row clocks. In source coordinates, the turnaround is the only pose
@@ -368,7 +390,7 @@ cancelling either operation.
 
 ## Next check
 
-Review the skipped swing sample, ground contact at the gait handoff and the
-foot change when a move cancels the turn.
-Extend the live check to wall poses, blink and layered playback. Keep the
-trial separate from the installed products until the acceptance gates pass.
+Check the planted foot's world-space motion during a moving turn. Give
+wall land and the layered head turn an authored row and check both facings.
+Keep the trial separate from the installed products until the acceptance
+gates pass.

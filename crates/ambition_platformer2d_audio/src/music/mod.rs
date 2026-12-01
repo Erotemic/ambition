@@ -2,4 +2,4 @@
 mod intent;
 #[cfg(test)]
 mod tests;
-pub use intent::{compute_music_intent, release_narrative_music_on_room_change};
+pub use intent::{compute_music_intent, release_narrative_music_with_its_source};

@@ -104,6 +104,29 @@ narrative, room/day phase, provider default. The comment in
 `NarrativeMusicRequest` that puts narrative above radio is stale. Correct
 it with the implementation; do not change radio policy to fit the comment.
 
+**Landed 2026-12-01.** `NarrativeMusicRequest` holds at most one request
+per live room ordinal, with the requester's `SimId`. `cmd_music` keys it by
+its conversation's `ConversationInstanceId` room and initiator, and an empty
+id clears only that room's request. Selection reads the heard room's own
+request. `release_narrative_music_with_its_source` replaces the cleanup on a
+heard-definition change: it ends a room's request when that room is no
+longer live or the requester left it. The context reset still clears all.
+The type's comment now matches the implemented rank (below the radio).
+
+A temporary probe in the audio crate's two-room fixture (a hall and a
+chapel, one local driver in each) ran this sequence: a request in the hall;
+a boss fight in the chapel; the fight withdrawn; an empty clear from the
+chapel; the requester walking to the chapel and back. With the change, the
+hall heard `narrative`, then the fight, then `narrative` again. The
+chapel's clear left it, and the requester leaving ended it. The same probe
+on the previous code lost the request for good when the fight took over.
+Not covered: the Yarn command through a live two-seat conversation, two
+instances of one definition, and room retirement in a native host.
+Checked: `ambition_platformer2d_audio` lib 38 passed;
+`ambition_conversation` lib 36 passed; `ambition_content` lib 554 passed /
+2 ignored; `app_it` filters `music narrative yarn dialogue
+rollback_coverage` 31 passed / 6 ignored.
+
 ### A retry entrance belongs to the canonical boss attempt
 
 [`reset_cut_rope_attempt_on_replay`](../../../game/ambition_content/src/bosses/cut_rope/mod.rs)

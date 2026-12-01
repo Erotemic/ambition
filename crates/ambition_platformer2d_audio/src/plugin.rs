@@ -139,7 +139,7 @@ impl Plugin for Platformer2dAudioPlugin {
             .add_systems(
                 Update,
                 (
-                    crate::music::release_narrative_music_on_room_change,
+                    crate::music::release_narrative_music_with_its_source,
                     crate::music::compute_music_intent,
                 )
                     .chain()

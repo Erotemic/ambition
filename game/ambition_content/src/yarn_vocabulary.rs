@@ -424,13 +424,21 @@ pub fn cmd_play_sfx(In(id_str): In<String>, mut sfx: ambition_sfx::SfxWriter) {
     });
 }
 
-/// `<<music "track_id">>` requests room-scoped presentation music. An empty id
-/// clears the request. Fight scoring stays authored separately from `<<challenge>>`.
+/// `<<music "track_id">>` requests presentation music for the live room the
+/// conversation opened in, on behalf of the body that started it. An empty id
+/// clears that room's request. Fight scoring stays authored separately from
+/// `<<challenge>>`.
 pub fn cmd_music(
     In(track): In<String>,
+    conversation: ambition_conversation::RunnerConversation,
     mut music: ResMut<ambition_conversation::NarrativeMusicRequest>,
 ) {
-    music.request(&track);
+    let instance = conversation.live().map(|live| &live.instance);
+    music.request(
+        instance.and_then(|instance| instance.room()),
+        instance.and_then(|instance| instance.initiator()).cloned(),
+        &track,
+    );
 }
 
 /// `<<spawn_fireworks>>` — spawn a short test sequence of reusable explosion

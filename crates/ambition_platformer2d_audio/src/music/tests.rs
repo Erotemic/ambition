@@ -518,7 +518,7 @@ fn a_remote_primary_body_cannot_clear_the_local_rooms_narrative_request() {
     let (mut app, remote, rooms) = fixture(false);
     app.add_systems(
         Update,
-        super::release_narrative_music_on_room_change.before(compute_music_intent),
+        super::release_narrative_music_with_its_source.before(compute_music_intent),
     );
     app.world_mut()
         .entity_mut(remote)
@@ -527,7 +527,7 @@ fn a_remote_primary_body_cannot_clear_the_local_rooms_narrative_request() {
         .spawn((DrivingParticipant(PlayerSlot(0)), InRoomInstance(rooms[1])));
     app.world_mut()
         .resource_mut::<ambition_conversation::NarrativeMusicRequest>()
-        .request("narrative");
+        .request(Some(rooms[1].ordinal()), None, "narrative");
     app.update();
     assert_eq!(winner(&app).choice, MusicChoice::Track("narrative".into()));
     app.world_mut()

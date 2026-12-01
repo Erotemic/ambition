@@ -134,7 +134,8 @@ adds four consumer corrections under A6, A7 and PVS-2. First compose the
 actual root and rig quality binders with a delayed replacement; retain the
 selected drawable and withdraw part answers only when their valid producer
 retires. (First step landed 2026-12-01: a replacement tier
-still loading keeps the selected rig.) Then complete parallax-family replacement for several live rooms
+still loading keeps the selected rig.) Then complete parallax-family replacement for several live rooms (first
+step landed 2026-12-01: layer handles name their quality request)
 and dependency-aware readiness before authorization. Native acceptance must
 use actual selected image identities, held-item readers and the existing
 load work item. Preserve unchanged-input reuse, requested/resolved fallback,

@@ -18,7 +18,7 @@ performance test.
 | Boundary | Remaining work | Owner |
 | --- | --- | --- |
 | Character table to selected rig | First step landed 2026-12-01: a cache miss for a still-rigged character keeps the owner. A pending new tier had replaced the table row while the root retained its old tier; the rig lookup then missed and could remove the old drawable. | [A6: retain the selected rig](#retain-the-selected-rig-while-a-replacement-tier-loads) |
-| Live rooms to parallax images | The shared renderer supports several rooms, but runtime family replacement requires one room. Warm theme/layer keys do not identify the quality request they answer. | [A6: converge each live room](#each-live-room-must-converge-its-parallax-representation) |
+| Live rooms to parallax images | First step landed 2026-12-01: layer handles name their request, and the host reload runs with several rooms. The shared renderer had supported several rooms while runtime family replacement required one, and warm theme/layer keys had not identified the quality request they answered. | [A6: converge each live room](#each-live-room-must-converge-its-parallax-representation) |
 | Selected images to a retained readiness answer | Equal character counts can describe different image dependencies. Pending and completed art work can keep a previous manifest before commit. | [A7: selected dependencies](readiness-driven-room-transitions.md#readiness-follows-the-selected-presentation-dependencies) |
 | Rig producer to held-item and gear answers | A root's placed part answers can outlive the separate producer. Existing readers can consume the old position and handles. | [PVS-2: withdraw retired answers](runtime-rigged-sprite-animation.md#withdraw-part-answers-when-their-producer-retires) |
 
@@ -576,6 +576,45 @@ ration, copy the whole roster, or rebuild every body's rig each frame.
 This plan makes no frame-time improvement claim.
 
 #### Each live room must converge its parallax representation
+
+*First step landed 2026-12-01.*
+- `ParallaxLayerSet` keeps, beside each handle, the background request it
+  was loaded for: the tier's asset suffix and the scaled-variant preference.
+  `ensure_theme_loaded` loads a layer again for a new request, and
+  `has_drawn_layers` counts only handles for the current request. A layer
+  the new request does not draw drops its stale handle, so Potato's flat
+  backdrop no longer leaves the Full stack owned by the set.
+- The shared renderer's per-live-room `ensure_active_room_parallax_theme`
+  already asks this for every live room each frame, so each room now reloads
+  its theme for a new request.
+- `reload_visual_quality_assets_on_scale_change` takes `LiveRoomSpecs`
+  instead of `SoleLiveRoomSpec`. The `Single` had skipped the whole reload
+  of the other families while two rooms were live. It names the first live
+  room's metadata for the rebuild, and the renderer loads the rest.
+
+A temporary unit probe (not kept), with the packaged fixture catalog:
+- the hub's High layers did not count as resident for Low or Potato;
+- a Potato ensure added the flat layer and dropped the four stack layers
+  (5 handles to 1);
+- a second Potato ensure added nothing.
+
+No control run: the replaced check was key presence alone.
+
+Still open:
+- Keeping the old backdrop drawn until the replacement is ready.
+- The native two-room switch with selected image identities, and release
+  after the last owner.
+
+Checked 2026-12-01: `ambition_sprite_sheet` lib 162 passed / 2 ignored;
+`ambition_render` lib 553 passed / 1 failed (the inherited
+`an_oversized_frame_draws_its_parts_under_composition_demand` red named
+above) / 1 ignored; `ambition_app` filters `parallax quality theme backdrop
+two_players` 77 passed / 1 ignored. A medium-budget `capture_scene` of
+`central_hub_complex` draws the hub backdrop from `parallax_layers_0_5x/`;
+the first image census holds 10 parallax images both with this change and
+with the previous set (control capture), so keying handles by request did
+not add a startup reload. `capture_scene` cannot change quality mid-run, so
+the live-change reload is covered by the unit lane only.
 
 **Source audit, 2026-11-29 (`c903d99e8c2e`; native acceptance still open).**
 Two players viewing two live rooms already have room-owned parallax panels;

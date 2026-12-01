@@ -216,11 +216,22 @@ pub(crate) fn reload_visual_quality_assets_on_scale_change(sprite_content: bevy:
     asset_config: Res<GameAssetConfig>,
     catalogs: PresentationCatalogs,
     asset_server: Res<AssetServer>,
-    room_set: ambition_platformer2d::world::rooms::SoleLiveRoomSpec,
+    // Any number of live rooms (A6): a `Single` here skipped the whole
+    // reload while two rooms were live. The rebuild names one room's theme;
+    // each live room's parallax converges through the shared renderer
+    // (`ensure_active_room_parallax_theme`), which loads a theme again for a
+    // new background request.
+    rooms: Option<ambition_platformer2d::world::rooms::LiveRoomSpecs>,
     mut atlas_layouts: ResMut<Assets<TextureAtlasLayout>>,
     mut game_assets: Option<ResMut<game_assets::GameAssets>>,
     mut last_scales: Local<Option<(TextureResolutionScale, TextureResolutionScale)>>,
 ) {
+    let Some(metadata) = rooms
+        .as_ref()
+        .and_then(|rooms| rooms.live_rooms().next().map(|(_, definition)| rooms.rooms().spec(definition).metadata.clone()))
+    else {
+        return;
+    };
     let scales = (
         quality.budget.sprites.resolution_scale,
         quality.budget.backgrounds.resolution_scale,
@@ -244,7 +255,7 @@ pub(crate) fn reload_visual_quality_assets_on_scale_change(sprite_content: bevy:
         &catalogs.assets,
         &asset_server,
         &mut atlas_layouts,
-        &room_set.spec().metadata,
+        &metadata,
         Some(&quality.budget),
         // The props are in `characters`, which is kept below.
         &Default::default(),

@@ -308,3 +308,7 @@ cancelling either operation.
 Check foot contact where the walk and run enter and leave the turn. Extend
 the weapon check to aerials, grabs and throws. Keep the trial separate from
 the installed products until the acceptance gates pass.
+
+At the walk and run samples above, the grounded far-foot pivot moves by
+36 and 44 sheet pixels at turn entry, after alignment at the feet anchor.
+Use the gait sample at the transition to check this placement.

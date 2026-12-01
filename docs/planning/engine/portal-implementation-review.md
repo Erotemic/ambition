@@ -580,6 +580,19 @@ been computed from the already-moved camera, so it was always zero. Not
 covered: a rewind more than 600 ticks back is treated as a new world
 (receipts cleared, nothing given back).
 
+**Landed 2026-11-30 (scaled crossing, anchor release).** A temporary
+headless-camera probe (not kept) walked through `portal_scale_lab`'s
+halving door A. At the crossing, the body's screen position stayed
+continuous (one 11 px walking step), and the zoom halved with it. When the
+anchor cleared, the body jumped 76 px on screen. Under the anchor, the
+ordinary camera had eased to a different place: the view's size changed
+with the body, so the clamp allows other centres. Now the release seeds the
+ordinary follow (`live_target_world`) and the clamp padding with the camera
+the anchor last showed. The first free frame then moves 23 px, the
+ordinary ease's own step toward its framing, and later steps shrink. A
+translation pair whose ordinary camera agrees with the anchor sees no
+change.
+
 Extend the selected presented sample with chart/material facts and a crossing
 cursor. Body material, visibility eye/facing/extent, side, camera and window
 must use that sample. Fold only its newly consumed admitted maps, each from

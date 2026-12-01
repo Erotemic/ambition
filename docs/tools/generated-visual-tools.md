@@ -80,6 +80,10 @@ A variant selects a current registered target or a current config. The config
 uses the ordinary authoring API; it does not carry a copy of a retired renderer.
 Reference revisions are optional provenance. They do not select executable code.
 
+A target can declare named review looks in `CANONICAL_LOOKS`. Use `source.look`
+to select one in a maintained recipe. Run `./scripts/regen/lineages.sh pirate_admiral`
+to draw the human and wallaroo looks through the same target.
+
 The initial catalog covers retained current-source variants and a normalized
 early Alice config. It does not cover every old major design yet. The
 [character generations plan](../planning/game/character-generations.md) owns

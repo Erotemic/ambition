@@ -140,11 +140,10 @@ effects to its portrait too. Remaining portrait work is per-character art.
   per figure (`port_wren`: 1,045 solves to 31). The SVG keeps every view;
   composite turns, physical asymmetry and a caller that names no rows keep
   what they had.
-- **Resolve anatomy before family motion:** ratites derive skeleton/IK rest
-  positions from SVG joints while their shared clips use copied rest measures.
-  [G2](sprite-generation-and-iteration.md#g2--derive-motion-from-resolved-family-geometry)
-  joins those existing owners and removes the copied geometry. Authored stride,
-  attacks and other motion tuning stay with the family.
+- **Resolve anatomy before family motion** (landed 2026-11-29,
+  [G2](sprite-generation-and-iteration.md#g2--derive-motion-from-resolved-family-geometry)).
+  Ratite clips use the rest geometry from the same SVG joints as the limb
+  solver. The family sets stride, attacks, and other motion values.
 - **Describe the target recipe and reuse inputs:** Studio's generic spec
   preview omits townsfolk gear and other target policy, and its spec-only pose
   cache cannot detect an overlay-only edit.

@@ -561,6 +561,25 @@ it: the camera folded once (300→1700); without the drop it folded twice
 (3100). A crossing the new branch does not repeat is still presented until
 the general rollback correction (PV2) lands.
 
+**Landed 2026-11-30 (rewind receipts).** The camera continuity and the pose
+warps keep receipts of the transfers they took (`TransferReceipts`).
+`SteppedTicks` (the first and last tick each render frame stepped; host
+bookkeeping, not rollback state) says where a resimulation began. A taken
+transfer from that tick on is either restated by the new branch (its new
+message is dropped) or abandoned. An abandoned transfer is given back: the
+camera, its eased target and the foreground carry go back through the
+inverse map, and its anchor is dropped. A held one is just dropped.
+Measured before the change: under a 4-tick sync test in `portal_lab`, one
+crossing reached a presentation reader on three frames, and each reading
+folded the camera again. A temporary rig probe (not kept) crossed a wall
+pair (300→1700). A restated crossing kept 1700; without the receipts it
+folded to 3100. An abandoned crossing returned the camera to 300 and the
+carry to zero; without the receipts it stayed at 3100. The same change
+restores the foreground carry. Since the camera fold (`6c730bba7c`), it had
+been computed from the already-moved camera, so it was always zero. Not
+covered: a rewind more than 600 ticks back is treated as a new world
+(receipts cleared, nothing given back).
+
 Extend the selected presented sample with chart/material facts and a crossing
 cursor. Body material, visibility eye/facing/extent, side, camera and window
 must use that sample. Fold only its newly consumed admitted maps, each from

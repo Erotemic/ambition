@@ -172,9 +172,9 @@ witnesses; no new global relation service or product reordering is selected.
 
 The [mount/control review](engine/control-authority-and-ai-policy.md#mount-and-possession-authority-review)
 adds REL7's competing-revival grant and foreign possession maintenance during
-room replay. One accepted saddle decision must own every rider constraint;
-replay ownership must be known before hidden endpoints are treated as lost.
-It refines the existing licence limit at effective character publication,
+room replay; both landed 2026-12-01 (one accepted saddle decision owns every
+rider constraint, and a replay leaves possessions with hidden endpoints
+alone). It also refines the existing licence limit at effective character publication,
 preserving compatible regrant. Keep native boarding, mounted launch, one-end
 dismount, two-seat handoff and REL3 transfer receipts. These are bounded
 source/model findings at current owners, not a new relation framework or

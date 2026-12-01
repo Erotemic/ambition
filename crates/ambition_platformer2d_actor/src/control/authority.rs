@@ -17,12 +17,18 @@ pub fn project_driving_participant(
     mut states: ResMut<PossessionState>,
     alive: Query<()>,
     held: Query<(Entity, &DrivingParticipant)>,
+    replay: Option<Res<ambition_platformer2d_shared_tangle::lifecycle::RoomReplay>>,
+    hidden: crate::control::possession::HiddenByRoomReplay,
 ) {
     let seat_of = |entity: Entity| held.get(entity).map(|(_, seat)| seat.0).ok();
     for (slot, state) in states.iter_mut() {
         let Some(home) = state.home else {
             continue;
         };
+        // Another room's possession is not this replay's to project.
+        if crate::control::possession::foreign_to_room_replay(replay.as_deref(), &hidden, state) {
+            continue;
+        }
         match state.possessed.filter(|target| alive.get(*target).is_ok()) {
             Some(target) => {
                 if seat_of(home) == Some(slot) {

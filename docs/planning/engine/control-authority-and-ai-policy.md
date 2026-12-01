@@ -16,7 +16,7 @@ not claim a new native gameplay, replay or performance run.
 | Boundary | Assessment | Owner |
 | --- | --- | --- |
 | Competing rider revivals | Two reset associations can pass an empty-saddle read; the losing rider still receives a motion hold | [REL7](relationship-endpoints-and-transitions.md#rel7--rearm-only-the-accepted-saddle-grant) makes all rearm effects follow one accepted grant |
-| Possession during another room's replay | Hidden live endpoints appear removed; restoring the foreign resource row leaves its target claim missing | [Scoped possession maintenance](#keep-foreign-possession-intact-during-room-replay) covers both record and component writes |
+| Possession during another room's replay | Landed 2026-12-01: a row with a hidden endpoint is foreign to the replay and left alone. Hidden live endpoints had appeared removed, and restoring the foreign resource row had left its target claim missing | [Scoped possession maintenance](#keep-foreign-possession-intact-during-room-replay) covers both record and component writes |
 | Effective mount licence changes | The existing REL2 limit has a native authoring path through prepared character grants | [Revalidation](relationship-endpoints-and-transitions.md#revalidate-the-effective-role-and-licence-at-publication) must use settled inputs and explicit continuation policy |
 | Mounted motion and release | Weak-hit absorption, retained tumbling launch and one accepted dismount have native fixture assertions | [Movement receipt](unified-movement-kernel.md#mounted-launch-and-release-already-retain-the-native-result) stays completed |
 
@@ -121,6 +121,33 @@ or new control identity is needed. The replay finding below concerns foreign
 component writes during another room's simulation, not transfer membership.
 
 ## Keep foreign possession intact during room replay
+
+**Landed 2026-12-01.** `possession.rs` defines `HiddenByRoomReplay`, a
+query that deliberately sees `Disabled` bodies, and
+`foreign_to_room_replay`. Under `RoomReplay`, a possession row whose home
+or target is hidden belongs to another live room. Both
+`release_possession_if_target_lost` and `project_driving_participant` skip
+it: no claim drop, no neutral control, no driver or record write. Outside a
+room replay nothing is foreign. A row whose endpoint is really gone (no
+entity at all) still takes the removed-endpoint branch, and the replayed
+room's own rows still acquire, release and lose endpoints. Custody
+projection needed no change: it reads only visible bodies, so it writes
+nothing to hidden ones.
+
+A temporary probe (not kept) used the hosted fixture with the rooms apart.
+Alice's seat possessed an actor of her hub room, with the trigger's writes
+applied directly (record, `ActorControl`, `ControlClaims`), and Bob's
+inputs arrived 3 frames late (8 rewinds over 60 frames). It read the row,
+the target's driver and its possession claim after every update. Before
+the fix, the first rewind left (row, driver) intact and the claim gone,
+and it stayed gone for the other 57 frames, the review's case. After the
+fix, all three were intact at every frame. Not run: native acquisition
+through the trigger, collecting an item through the possessed actor, and a
+replayed local release or target deletion. Actor 595 pass, as do 131
+possession, host-rewind, two-player, carried-item, driving and mount app
+tests.
+
+The finding that opened the case follows.
 
 **Source finding at `c903d99e8c2e`, 2026-11-29.** Room A can replay while room
 B has an active possession. Choose B's possession before the historical tick

@@ -378,16 +378,48 @@ fn release_possession(
     }
 }
 
+/// The bodies a room replay hid: they belong to another live room, which the
+/// replay does not run (`RoomReplay`).
+pub type HiddenByRoomReplay<'w, 's> = Query<
+    'w,
+    's,
+    (),
+    (
+        With<bevy::ecs::entity_disabling::Disabled>,
+        bevy::ecs::query::Allow<bevy::ecs::entity_disabling::Disabled>,
+    ),
+>;
+
+/// A possession another live room owns, during a replay of a different room:
+/// its home or target is hidden, not removed, so the replay may neither end
+/// it nor move its driver. Outside a room replay nothing is foreign.
+pub fn foreign_to_room_replay(
+    replay: Option<&ambition_platformer2d_shared_tangle::lifecycle::RoomReplay>,
+    hidden: &HiddenByRoomReplay,
+    record: &Possession,
+) -> bool {
+    replay.is_some()
+        && [record.possessed, record.home]
+            .into_iter()
+            .flatten()
+            .any(|body| hidden.get(body).is_ok())
+}
+
 /// Release a possession when either body is removed.
 pub fn release_possession_if_target_lost(
     mut states: ResMut<PossessionState>,
     still_present: Query<()>,
+    replay: Option<Res<ambition_platformer2d_shared_tangle::lifecycle::RoomReplay>>,
+    hidden: HiddenByRoomReplay,
     mut commands: Commands,
 ) {
     for (_, record) in states.iter_mut() {
         let Some(target) = record.possessed else {
             continue;
         };
+        if foreign_to_room_replay(replay.as_deref(), &hidden, record) {
+            continue;
+        }
         if still_present.get(target).is_ok()
             && record
                 .home

@@ -243,7 +243,9 @@ held-step and mount rearm witnesses remain open.
 
 ### Capture owns displacement during the held-body step
 
-**REL6, planned; source review 2026-11-29 at `c903d99e8c2e`.**
+**REL6 landed 2026-12-01** ([receipt](relationship-endpoints-and-transitions.md#rel6--project-capture-motion-ownership-without-changing-hit-policy)): capture claims `PoseHold::Capture`, and the current hit cuts release it before any held step meets a staged launch. The review below is kept for its constraints.
+
+**Source review 2026-11-29 at `c903d99e8c2e`.**
 [Capture's native lifecycle](relationship-endpoints-and-transitions.md#capture-admission-motion-and-release-review)
 already owns the captive's final pose through
 [`BodyPoseAdmission::constrain`](../../../crates/ambition_combat/src/capture/systems.rs).

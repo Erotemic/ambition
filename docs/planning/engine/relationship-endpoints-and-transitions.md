@@ -2,7 +2,8 @@
 
 **State:** REL1/REL2 LANDED 2026-11-23; REL3's native transfer roads LANDED
 2026-11-24, with hosted history scoping in ISL-3a on 2026-11-25. REL4 remains
-PLANNED. The 2026-11-29 capture review adds REL5/REL6 and refines AC3. The
+PLANNED. The 2026-11-29 capture review adds REL5/REL6 (both landed
+2026-12-01) and refines AC3. The
 later mount review adds REL7 and refines REL2's existing licence limit at
 engine source `c903d99e8c2e3be689d4225fe466911cf995afa7`, with planning through
 `457e45c83a77`. Findings are from source/test-source inspection and small
@@ -55,7 +56,7 @@ universal identity type or new per-frame world walk.
 | Possession in a foreign replay | Native loss cleanup mistakes hidden endpoints for removed ones and commands can still edit them | [Control authority](control-authority-and-ai-policy.md#keep-foreign-possession-intact-during-room-replay) owns scoped record/component transitions |
 | Transfer | [`apply_world_replacement`](../../../crates/ambition_platformer2d_publication/src/transaction.rs) and native direct crossing include attachments and settle split relations | REL3's old forward-simulation defects are corrected; hosted split-capture proof is narrower work |
 | Capture grant and terminal verbs | `lower_body_holds` retains new captors without their actual captive; [`apply_capture_throws`](../../../crates/ambition_combat/src/capture/systems.rs) rereads a relation whose removal is deferred | REL5 needs one effective relation state during the operation cut |
-| Capture motion | `begin_capture` claims control; [`PoseHold`](../../../crates/ambition_platformer2d_core/src/movement/facts.rs) has no capture owner | REL6 must prevent buffered maneuver spending while preserving native hit-release policy |
+| Capture motion | Landed 2026-12-01: `begin_capture` claims `PoseHold::Capture` beside its control hold, and `release_capture` releases it | A held captive spends no buffered maneuver; hit release keeps its launch travel |
 | Held-item continuation | [`restore_custody_to_checkpoint`](../../../crates/ambition_platformer2d_items/src/pickup/mod.rs) and [`CustodyHandoff`](../../../crates/ambition_platformer2d_publication/src/custody_handoffs.rs) | REL4 still owns retained exit placement and scoped endpoint succession; capture does not replace it |
 
 ### Two transfer witnesses expose the same missing operation
@@ -94,7 +95,7 @@ The 2026-11-29 pass finds four source/model failures in three bounded packets:
 | --- | --- | --- |
 | [AC3](native-action-completion.md#ac3--replace-a-hit-reaction-only-with-an-admitted-capture) | Hit-grab lowering erases reactions before complete capture admission, including losers of one-captor matching | The winning capture and its first admitted pose may replace only their permitted accepted reaction |
 | [REL5](#rel5--settle-capture-endings-once-at-their-native-cut) | Two throws can consume the same deferred relation; a new grant followed by release is invisible to the release branch | The actual admitted endpoints and the accepted end must be effective within the cut |
-| [REL6](#rel6--project-capture-motion-ownership-without-changing-hit-policy) | Capture blocks current control but leaves the buffered-maneuver path enabled | The body step must know that capture owns displacement, with explicit launch disposition |
+| [REL6](#rel6--project-capture-motion-ownership-without-changing-hit-policy) | Landed 2026-12-01. Capture had blocked current control but left the buffered-maneuver path enabled | The body step must know that capture owns displacement, with explicit launch disposition |
 
 Preserve completed structure: `CapturedBy` is one stored pair with a derived
 inverse, `SmashHoldState` owns fighter policy, `MapEntities` remaps the captor,
@@ -562,6 +563,41 @@ or lost endpoint must fail before damage/credit. These source-model cases are
 not yet native acceptance receipts.
 
 ## REL6 — project capture motion ownership without changing hit policy
+
+*Landed 2026-12-01.* `PoseHold::Capture` (bit 16) joins the pose
+vocabulary. `begin_capture`, the one grant for a fighter's grab and a
+module's seize, claims it. `release_capture`, the one release that every
+accepted end goes through (throw, escape, interruption, endpoint loss,
+separated transfer, pose refusal, REL5's queued release), releases only that
+bit. Both integrators already read the marker, so the body step zeroes the
+captive's stick and movement verbs. The kernel then skips `apply_dodge`
+without being taught about `CapturedBy`. Buffers are not erased.
+
+The launch disposition needed no new seam, because of where the cuts fall.
+An actor's hit is staged in `CombatSet::Resolve` and
+`release_interrupted_captures` ends the hold in `CombatSet::Settle` on the
+same tick, so the next `WorldPrep` integration sees a free body. A home
+body's hit is staged at `PlayerSimulationSet::Outcome`, after its step, and
+released at `Settle` too. So no body step runs while a captive both holds a
+staged launch and keeps the capture hold. The mount's rule that a
+non-tumbling launch is absorbed is therefore never reached by a capture. A
+future hit cut placed before integration with the release still at `Settle`
+would reach it; the kernel would then need the retain/absorb disposition the
+movement owner describes.
+
+A temporary probe (not kept) ran a real smash match with two pirate
+admirals. It granted an airborne capture through `begin_capture`, refilled
+the air dodge and left `buffer_burst` at 0.2. Without the hold, the first
+held tick spent the dodge and consumed the buffer. With it the dodge stayed
+unspent and the buffer ran down 0.183, 0.167, 0.150 while held. A weak
+(150) and a strong (900) ownerless strike sent through `HitEvent` each
+released the hold on the tick they landed. The full launch, (118, −92) and
+(709, −554), was the body's velocity on the next tick. The rest of the
+native acceptance (an independent pose claim, re-grant, landing after
+release, pose refusal, rewind across grant, hold and end, and the home-body
+path) was not run. Combat 908, core 986, actor 595 and mount 22 pass, as do
+258 capture, grab, smash, hold, mount and ride app tests. That app run's
+tree also held AC3's first step.
 
 Capture claims control but does not currently claim the shared external-pose
 fact. A still-live buffered air dodge can spend the budget that acquisition

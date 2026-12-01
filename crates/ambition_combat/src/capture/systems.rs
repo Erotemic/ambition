@@ -400,6 +400,11 @@ pub fn begin_capture(
         victim,
         ambition_characters::control::ControlHold::Relationship,
     );
+    // And the captive's displacement is the hold's (REL6): the body step
+    // spends no movement verb or budget while it is held, so a buffered dodge
+    // cannot spend the budget refilled just below. Buffers are kept and
+    // expire on their own clock.
+    ae::claim_pose_hold(commands, victim, ae::PoseHold::Capture);
     if let Some((abilities, mut jump, mut dodge, model)) = budget {
         jump.air_jumps_available = abilities.abilities.air_jump_count(model.air_jumps());
         dodge.air_dodge_spent = false;
@@ -3110,6 +3115,9 @@ pub fn release_capture(
         holds,
         ambition_characters::control::ControlHold::Relationship,
     );
+    // Only capture's pose claim: a ride or a transit holding the same body
+    // keeps its own.
+    ae::release_pose_hold(commands, victim, ae::PoseHold::Capture);
     // ⭐ GRAVITY NEEDS NO RESTORE. The hold never wrote the captive's scale:
     // the frame resolver gives a body with `CapturedBy` no pull, so removing
     // the relation above is what gives gravity back, at the body's own

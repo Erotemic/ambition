@@ -51,6 +51,9 @@ pub enum PoseHold {
     Transit = 1 << 2,
     /// The body is on an authored path of its own (a plant in its pot).
     Path = 1 << 3,
+    /// A captor holds the body (a grab, a seize): from the accepted capture
+    /// to its one release.
+    Capture = 1 << 4,
 }
 
 impl PoseOwnedExternally {

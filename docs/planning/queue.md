@@ -163,8 +163,8 @@ The [capture review](engine/relationship-endpoints-and-transitions.md#capture-ad
 adds AC3 and REL5/REL6 at existing owners. Preserve reactions until the winning
 capture and initial pose are admitted; consume a hold once before terminal
 consequences; let same-cut release see a newly admitted pair and settle its
-claims; project capture's motion ownership without importing mount weak-hit
-absorption. Existing endpoint matching, anchors, transfer and replay scoping
+claims. REL5 and REL6 (capture's motion ownership, without importing mount
+weak-hit absorption) landed 2026-12-01; AC3 remains. Existing endpoint matching, anchors, transfer and replay scoping
 remain landed. These source/model findings require native adapter and body-step
 witnesses; no new global relation service or product reordering is selected.
 
@@ -353,9 +353,8 @@ G1–G6 work.
    state; settle only capture's own claims. Prove exact damage/launch and no
    leaked hold, preserving native pummel/throw/carry order.
    [REL6](engine/unified-movement-kernel.md#capture-owns-displacement-during-the-held-body-step)
-   gives the body step capture's pose ownership. Prove no buffered maneuver
-   spend while held, clocks/buffers preserved, and correct weak/strong hit
-   release under the actual launch cuts. Keep the specific hosted split-hold
+   landed 2026-12-01: capture claims `PoseHold::Capture`, and weak and strong
+   hit release keep their travel at the actual cuts. Keep the specific hosted split-hold
    witness under ISL-3a; native REL3 is done.
    [REL7](engine/relationship-endpoints-and-transitions.md#rel7--rearm-only-the-accepted-saddle-grant)
    makes revival rearm's saddle and rider grants one accepted operation.

@@ -12811,7 +12811,7 @@
         // Nicholas Tezla, an inventor who lives in peace in the Science
         // dimension: a sympathetic Tesla parody (renderer
         // `data/townsfolk/science_nikobolt.chargen.yaml`, drawn with the
-        // hand-made overlay `data/overlays/nikobolt_tesseract.overlay.svg`).
+        // hand-made overlay `data/overlays/nikobolt_tezla.overlay.svg`).
         // Others took his inventions; he is not a villain. His home is not
         // built yet.
         "npc_science_nikobolt": (
@@ -12834,7 +12834,7 @@
         ),
         // Coulomba Tezla, Nicholas's wife: a white pigeon (renderer
         // `data/townsfolk/science_coulomba.chargen.yaml`, drawn with the
-        // hand-made overlay `data/overlays/coulomba_tesseract.overlay.svg`).
+        // hand-made overlay `data/overlays/coulomba_tezla.overlay.svg`).
         "npc_science_coulomba": (
             display_name: "Coulomba Tezla",
             cast: (importance: Secondary, roles: {"story": ["collaborator"]}),

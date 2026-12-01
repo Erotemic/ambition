@@ -190,8 +190,8 @@ current targets and configs. The first catalog covers retained versions and a
 normalized early Alice example. The inspector distinguishes maintained variants
 from archive references. `--archive-reference` retains optional archive replay
 for research. This is not complete coverage of important historical looks yet.
-Moon Steel now uses current SVG parts and an editable idle rig. Its named
-review still uses the crop of the archived Shadow Duelist image.
+Moon Steel and Iron Lotus use current SVG parts and editable idle rigs.
+Their named review stills keep the crop of each archived image.
 
 Next, compare the archive's major looks, select the important gaps, and port
 their appearance data to this same source catalog. The source of a maintained

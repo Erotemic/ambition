@@ -264,6 +264,8 @@ pub fn cross_on_errands(
     mut occurrences: Option<bevy::prelude::ResMut<ambition_platformer2d_shared_tangle::lifecycle::AuthoredOccurrences>>,
     portals: Option<Res<ambition_platformer2d_world::rooms::GatePortalRegistry>>,
     phases: Option<Res<ambition_platformer2d_world::rooms::GatePortalPhases>>,
+    // The rooms each crossing touched, for a host that rewinds rooms alone.
+    mut cuts: Option<bevy::prelude::ResMut<ambition_platformer2d_shared_tangle::lifecycle::DirectCrossingCuts>>,
 ) {
     let no_phases = ambition_platformer2d_world::rooms::GatePortalPhases::default();
     let phases = phases.as_deref().unwrap_or(&no_phases);
@@ -308,6 +310,9 @@ pub fn cross_on_errands(
                 let feet = ae::Vec2::new(crossing.arrival.x, crossing.arrival.y + size.y * 0.5);
                 if occurrences.admit_crossing(sim_id.clone(), &crossing.into_id, feet) {
                     commands.entity(body).despawn();
+                    if let Some(cuts) = cuts.as_deref_mut() {
+                        cuts.0.insert(body_room);
+                    }
                 }
                 continue;
             }
@@ -319,6 +324,9 @@ pub fn cross_on_errands(
         }
         let held = cohort.held_by(&moving);
         super::crossing::carry_held_items(&mut commands, &held, into, &crossing.into_id, crossing.arrival, occurrences.as_deref_mut());
+        if let Some(cuts) = cuts.as_deref_mut() {
+            cuts.0.extend([body_room, into]);
+        }
         let moved_by = crossing.arrival - cluster.kinematics.pos;
         let mut clusters = cluster.as_clusters_mut();
         ae::movement::transit_body(&mut model, &mut clusters, crossing.arrival, ae::movement::TransitVelocity::Zero);

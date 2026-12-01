@@ -377,6 +377,13 @@ fn follow_the_live_cut(
     next: u64,
 ) {
     track_the_lifecycle_operation(world, inputs);
+    // A direct crossing (an NPC's own, XR4) is published at once: the rooms
+    // it moved a body between lose their history from before it.
+    if let Some(mut cuts) = world.get_resource_mut::<ambition_platformer2d_shared_tangle::lifecycle::DirectCrossingCuts>() {
+        for room in std::mem::take(&mut cuts.0) {
+            inputs.saved.remove(&room);
+        }
+    }
     for (seat, room) in rooms {
         match inputs.member_since.get(seat) {
             Some((at, _, _)) if at == room => {}

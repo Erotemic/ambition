@@ -25,7 +25,7 @@ input, room construction, asset readiness or a new global travel queue.
 | A room-resident NPC carries an item through a live exit | First step landed 2026-12-01: a live crossing takes its members' held items and writes their `Placed` row. The crossing had read residency custody, which omits this native held-item relation | [XR1](#xr1--derive-the-cohort-from-native-custody), [A7](item-custody-and-accounting.md#autonomous-travel-with-a-held-occurrence), [REL3](relationship-endpoints-and-transitions.md#rel3--prepare-a-transfer-cohort-and-native-relation-dispositions) |
 | A direction resolves and enters a destination | First step landed 2026-12-01: direction reads gate passability and the dialed route, and waits on several live instances. Closed gates, an already dialed route and ambiguous live instances had different meanings on the direct and participant roads | [XR2](#xr2--resolve-and-admit-the-actual-destination), [navigation](platformer-navigation-and-reachability.md#autonomous-crossing-admission) |
 | A body leaves for a dormant room | First step landed 2026-12-01: an unsupported group (held item, ride, limbs) is refused with a reason and stays whole. A root booking had not settled every member of the actual carried group | [XR3](#xr3--settle-dormant-departure-before-retirement), [custody](item-custody-and-accounting.md#autonomous-travel-with-a-held-occurrence), [construction](construction-and-reconstitution.md#autonomous-transfer-and-dormant-admission) |
-| An autonomous transfer joins independently rewinding rooms | No recorded transfer tells the host to retire the affected pre-crossing histories | [XR4](#xr4--publish-the-room-history-cut), [ISL-3](island-rollback-and-compact-peer-input.md#autonomous-travel-must-publish-through-the-same-history-cut) |
+| An autonomous transfer joins independently rewinding rooms | First step landed 2026-12-01: direct crossings publish `DirectCrossingCuts`, which the host retires. No recorded transfer had told the host to retire the affected pre-crossing histories | [XR4](#xr4--publish-the-room-history-cut), [ISL-3](island-rollback-and-compact-peer-input.md#autonomous-travel-must-publish-through-the-same-history-cut) |
 
 These are source-derived findings. The existing dog, mount and participant
 crossing fixtures remain evidence for the paths they execute. They are not
@@ -359,6 +359,43 @@ holding has restored custody and a later native release. Neither policy
 may be implied merely by a root-only Placed assertion.
 
 ## XR4 — Publish the room-history cut
+
+*First step landed 2026-12-01 (conservative cut).* The two direct crossing
+systems now publish the rooms they touch into `DirectCrossingCuts`
+(shared lifecycle; installed only by the hosted room-rollback host):
+- A live crossing publishes its source and destination.
+- A dormant departure publishes its source.
+
+The host drains the cuts at its next live cut (`follow_the_live_cut`,
+beside the lifecycle operation's footprint) and retires those rooms' saved
+histories, as ISL-3a does. A late input for such a room then drives its seat
+from the next tick, the declared disposition. Both crossing systems are
+also gated off during a `RoomReplay`. There the destination is hidden and
+would read as dormant, so the body waits for the next live tick. Room C's
+history is untouched.
+
+A temporary native probe (not kept) booted a hosted host in the hub with
+`RewindsGuestRooms`. Alice went next door and her seat was made a guest
+seat. `actor.leave_through npc_door` sent the dog from the hub into her room
+(arrival at tick 207). A guest input dated three ticks before the arrival,
+differing from the used one, then reached the host.
+- With the change switched off, her room rewound to before the arrival and
+  the dog was gone from the world: no body of it in any room.
+- With it on, the room was not rewound (one `not_rewound`) and the dog stayed
+  in her room.
+
+The source-replay arm and an item carried through the same case were not
+driven.
+
+Still open:
+- Binding the accepted travel operation's identity before mutation.
+- Withdrawing an undecided departure on a source correction.
+- Keeping the destination's history across an import.
+
+Run with this change (2026-12-01): `ambition_platformer2d_actor` lib 595,
+`ambition_hosted_world` lib 10, `ambition_platformer2d_shared_tangle` lib
+367. The app filters `guests_room hosted dog errand two_players island
+rider depart` gave 133 passed and 5 ignored. Not run: the full app suite.
 
 The direct systems run in GameplayGated after body/item custody. Neither
 records a PendingLifecycleCommit nor an equivalent accepted history cut.

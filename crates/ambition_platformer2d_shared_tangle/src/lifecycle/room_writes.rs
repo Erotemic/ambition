@@ -215,6 +215,20 @@ impl RoomReplay {
     }
 }
 
+/// The live rooms a direct crossing moved a body between on a live tick
+/// (XR4): an NPC sent through a zone or crossing on an errand, with no
+/// participant operation to carry its footprint. A pre-crossing history of
+/// either room cannot reproduce the crossing: a restore of the destination
+/// takes the arrival away, a replay of the source brings the body back.
+///
+/// Installed only by a host that rewinds rooms one at a time. The host takes
+/// it at its next live cut, before the next late-input restore, and retires
+/// those rooms' saved histories, as it does a lifecycle operation's footprint
+/// (ISL-3a). Not rollback state; the crossings that write it do not run
+/// during a room replay.
+#[derive(Resource, Clone, Debug, Default, PartialEq, Eq)]
+pub struct DirectCrossingCuts(pub std::collections::BTreeSet<LiveRoomInstance>);
+
 type Refusal = fn(&World) -> bool;
 
 /// The states in which no room may replay alone: each is one contest or one

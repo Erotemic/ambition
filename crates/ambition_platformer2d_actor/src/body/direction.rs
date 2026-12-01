@@ -1563,6 +1563,8 @@ pub fn leave_through_zones(
     portals: Option<bevy::prelude::Res<ambition_platformer2d_world::rooms::GatePortalRegistry>>,
     phases: Option<bevy::prelude::Res<ambition_platformer2d_world::rooms::GatePortalPhases>>,
     network: Option<bevy::prelude::Res<ambition_platformer2d_world::rooms::GateNetworkState>>,
+    // The rooms each crossing touched, for a host that rewinds rooms alone.
+    mut cuts: Option<bevy::prelude::ResMut<ambition_platformer2d_shared_tangle::lifecycle::DirectCrossingCuts>>,
 ) {
     use ae::AabbExt;
     let Some(specs) = specs else {
@@ -1631,6 +1633,9 @@ pub fn leave_through_zones(
                 }
                 let held = cohort.held_by(&moving);
                 super::crossing::carry_held_items(&mut commands, &held, *into, &into_id, transition.arrival, occurrences.as_deref_mut());
+                if let Some(cuts) = cuts.as_deref_mut() {
+                    cuts.0.extend([body_room, *into]);
+                }
                 let moved_by = transition.arrival - cluster.kinematics.pos;
                 let mut clusters = cluster.as_clusters_mut();
                 ae::movement::transit_body(&mut model, &mut clusters, transition.arrival, ae::movement::TransitVelocity::Zero);
@@ -1657,6 +1662,9 @@ pub fn leave_through_zones(
                     if let Some(occurrences) = occurrences.as_deref_mut() {
                         let _ = occurrences.admit_crossing(sim_id.clone(), &into_id, feet);
                     }
+                }
+                if let Some(cuts) = cuts.as_deref_mut() {
+                    cuts.0.insert(body_room);
                 }
                 super::crossing::settle_crossing(&mut commands, body, None, &moving);
                 for gone in moving {

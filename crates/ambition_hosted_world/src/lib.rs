@@ -292,7 +292,9 @@ impl Plugin for HostedWorldPlugin {
                 use ambition_platformer2d_shared_tangle::schedule::SimScheduleExt as _;
                 app.add_visibility_filter::<RoomOf>();
                 app.world_mut().spawn((HostTick::default(), Replicated));
-                app.init_resource::<room_rollback::GuestInputs>().init_resource::<room_rollback::RoomRollbackStats>();
+                app.init_resource::<room_rollback::GuestInputs>()
+                    .init_resource::<room_rollback::RoomRollbackStats>()
+                    .init_resource::<ambition_platformer2d_shared_tangle::lifecycle::DirectCrossingCuts>();
                 ambition_platformer2d_runtime::external_effects::quarantine_room_encounter_releases(app);
                 room_rollback::register_presentation_replay_channels(app);
                 let sim = app.sim_schedule();

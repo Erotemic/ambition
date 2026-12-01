@@ -218,6 +218,9 @@ dormant group before retirement. (First step landed 2026-12-01: an unsupported d
 group is refused with a reason and stays whole.) The first customer takes an item in A,
 crosses to B, survives A's retirement/re-entry and releases it; the hosted
 case corrects B from a tick before arrival while unrelated C keeps replay.
+(First step landed 2026-12-01: a direct crossing publishes its rooms and
+the host retires their pre-crossing histories, so B's correction no longer
+undoes an NPC's arrival.)
 Keep REL3, IR1–IR4, lone-dog dormant and participant ISL-3a receipts.
 These are source-derived follow-through at A7, navigation, construction and
 the host, with native acceptance owed. Live-to-live travel needs no new

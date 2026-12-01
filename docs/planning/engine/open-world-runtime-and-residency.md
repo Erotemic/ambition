@@ -26,11 +26,12 @@ consumption commits its checked transition with the item/wallet exchange.
 and [IR1–IR4 continuity](item-recipes-and-live-continuity.md) have completed
 receipts; do not restart their extraction, exchange or storage migrations.
 
-Two reconstruction handoffs remain:
+Both reconstruction handoffs landed (item continuity 2026-11-30, OW5
+2026-12-01); their native acceptance remains:
 
 | Boundary | Current gap | Existing owner |
 | --- | --- | --- |
-| Live local timer to dormant return deadline | The first session-clock deadline stays fixed while a room hold or slowdown changes the live remainder. Reconstruction can restore an object early. | [OW5 time transfer](#transfer-live-return-time-at-room-retirement) |
+| Live local timer to dormant return deadline | Landed 2026-12-01: an accepted retirement moves each recorded deadline to the session clock plus the live remainder. The first session-clock deadline had stayed fixed while a room hold or slowdown changed the live remainder, so reconstruction could restore an object early. | [OW5 time transfer](#transfer-live-return-time-at-room-retirement) |
 | Retained child to rebuilt creator | Ordinary construction restores current retained recipes, but the new creator's counter floor reads checkpoint recipes only. A later throw can reuse a retained child's identity. | [Item creator continuation](item-recipes-and-live-continuity.md#reseed-a-rebuilt-creator-from-the-admitted-item-horizon) |
 
 At admitted retirement, carry the current local remainder into the dormant
@@ -211,6 +212,30 @@ no stock to refill, because a shop sells without a count), then scheduled
 persistent characters.
 
 #### Transfer live return time at room retirement
+
+**Landed 2026-12-01.** `ambition_world_returns::transfer_live_returns` runs
+in the publication commit after its refusal checks and before the outgoing
+bodies are despawned. For each retiring body with a `RespawnTimer` whose
+record exists, it writes `GameplayElapsed + timer` through the new
+`WorldTimeSchedule::reschedule_from`. That call keeps the record's owners
+and logs the replaced value as a write of the body's room. A join that
+retires nothing has no outgoing bodies and transfers nothing. No per-tick
+write was added.
+
+A temporary probe (not kept) extended `breakable_respawn_across_rooms`. It
+broke the 3 s platform, added one second to its live timer to stand for the
+room's slower pace, crossed to the hub and came back 0.167 s later. Before
+the fix the record stayed at 3.517 and the platform returned with 2.767 s
+left. After the fix the record was 4.517 and 3.767 s were left. The
+no-drift control kept 3.517 and 2.767 in both runs. Not built: the native
+acceptance below (actual hold and slowdown paces, a room that stays live, a
+return already due, a rewind across the replacement), and a publication that
+retires and rebuilds the same occurrence in one commit. That candidate still
+reads the deadline from before the transfer. The world-returns, publication,
+breakables and items crate tests pass, as do 181 respawn, regrowth, rewind,
+breakable, two-room, checkpoint and crossing app tests (rl_sim).
+
+The audit that opened the case follows.
 
 **Open OW5 case, source rechecked at `c903d99e8c2e`, 2026-11-29.**
 The current first-departure record assumes that the live timer and the

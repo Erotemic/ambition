@@ -128,6 +128,26 @@ impl WorldTimeSchedule {
         }
     }
 
+    /// Move an existing record of `feature` in room `room` to `due`, keeping
+    /// its owners: the occurrence's live authority ends and its remaining
+    /// interval becomes the dormant deadline. No record, no write.
+    pub fn reschedule_from(
+        &mut self,
+        written: Option<ambition_platformer2d_shared_tangle::lifecycle::RoomWrite>,
+        room: &str,
+        feature: &str,
+        due: f32,
+    ) {
+        let key = (room.to_string(), feature.to_string());
+        let Some(replaced) = self.due.get(&key).filter(|record| record.at != due).cloned() else {
+            return;
+        };
+        if let Some(record) = Arc::make_mut(&mut self.due).get_mut(&key) {
+            record.at = due;
+        }
+        self.log(written, key, Some(replaced));
+    }
+
     fn log(
         &mut self,
         written: Option<ambition_platformer2d_shared_tangle::lifecycle::RoomWrite>,
@@ -302,6 +322,44 @@ pub fn remaining_in(
         .map(|(key, due)| (key.clone(), due.at - now.0))
         .filter(|(_, remaining)| *remaining > 0.0)
         .collect()
+}
+
+/// OW5: the live authority of each occurrence in `retiring` ends with its
+/// room, so its remaining interval becomes its dormant deadline:
+/// `session_elapsed + live_remaining`.
+///
+/// A live timer runs at its room's pace and the session clock at the shared
+/// one, so the deadline recorded at the first departure can disagree with the
+/// timer by the time the room retires. The record keeps its owners: the body
+/// that leaves last does not take over another participant's break. Only a
+/// record that exists moves (an occurrence with no reconstruction recipe has
+/// none), and the move is logged as a write of its room, as the mirrors' are.
+/// The publication calls this at its accepted cut, before the room's bodies
+/// go; a refused publication never reaches it.
+pub fn transfer_live_returns(
+    In(retiring): In<Vec<Entity>>,
+    elapsed: ambition_platformer2d_shared_tangle::lifecycle::SessionWorldRef<GameplayElapsed>,
+    rooms: ambition_platformer2d_world::rooms::LiveRoomSpecs,
+    timers: Query<(&ambition_combat::components::FeatureId, &RespawnTimer), With<FeatureSimEntity>>,
+    mut schedule: SessionWorldMut<WorldTimeSchedule>,
+    tick: Option<Res<ambition_time::SimTick>>,
+) {
+    for entity in retiring {
+        let Ok((feature, timer)) = timers.get(entity) else {
+            continue;
+        };
+        let Some(definition) = rooms.definition_of(entity) else {
+            continue;
+        };
+        let room = &rooms.rooms().spec(definition).id;
+        if !schedule.holds(room, feature.as_str()) {
+            continue;
+        }
+        let written = rooms.live().of(entity).zip(tick.as_deref()).map(|(room, tick)| {
+            ambition_platformer2d_shared_tangle::lifecycle::RoomWrite { room, tick: tick.0 }
+        });
+        schedule.reschedule_from(written, room, feature.as_str(), elapsed.0 + timer.0);
+    }
 }
 
 /// The participants whose bodies are in the live room of `entity`, in seat

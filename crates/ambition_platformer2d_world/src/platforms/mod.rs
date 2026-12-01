@@ -1216,6 +1216,18 @@ pub struct MechanismLift {
     pub platform: String,
 }
 
+/// Saved with its occurrence: a lift recreated by a room restore must still
+/// name its row, or its next retirement leaves the platform behind.
+impl ae::snapshot::SnapshotState for MechanismLift {
+    fn encode(&self, out: &mut Vec<u8>) {
+        ae::snapshot::put_str(out, &self.platform);
+    }
+
+    fn decode(reader: &mut ae::snapshot::Reader<'_>) -> Option<Self> {
+        Some(Self { platform: reader.str()?.to_owned() })
+    }
+}
+
 /// A lift's occurrence that leaves takes its row out of its own live room's
 /// platform set, and out of no other room's: the same identity can name a
 /// row in another live copy of the room.

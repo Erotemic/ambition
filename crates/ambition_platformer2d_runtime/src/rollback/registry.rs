@@ -444,7 +444,10 @@ use crate::content_identity::SnapshotSchemaFingerprint;
 // its set pieces (`room.set_pieces`) and the `present_when` answers it last
 // acted on (`room.presence`); a knocked-out body keeps its flight
 // (`body.launched`). A `CameraPan` beat encodes its `zoom`.
-pub const GGRS_ROLLBACK_SCHEMA_VERSION: u32 = 561;
+// 561 -> 562: a scripted lift's occurrence (`entity.mechanism_lift`) saves
+// the platform row it names, so a restore that recreates the entity can
+// retire its lift again.
+pub const GGRS_ROLLBACK_SCHEMA_VERSION: u32 = 562;
 
 pub use ambition_platformer2d_core::rollback_kind::RollbackEntryKind;
 

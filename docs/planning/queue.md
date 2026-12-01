@@ -122,9 +122,10 @@ or a retained value does not by itself complete the consumer contract.
 The product order above is unchanged.
 
 The [simulation clock and replay review](engine/simulation-authority-and-determinism.md#simulation-clock-and-replay-review)
-adds bounded work at existing owners: ACT2's dilated reaction producer,
-IN1's admitted local-history cut and scoped recording, and the lift's native
-continuation after destructive restore. Keep the completed input/action and
+adds bounded work at existing owners. ACT2's dilated reaction producer
+landed 2026-12-01, as did the lift's saved native key for continuation
+after destructive restore; IN1's admitted local-history cut and scoped
+recording remain. Keep the completed input/action and
 GGRS mechanism receipts. These corrections use the current 60 Hz host;
 they do not select the alternate-rate campaign.
 
@@ -444,8 +445,8 @@ G1–G6 work.
    [committed ranged facts](engine/body-action-execution.md#a-committed-emission-retains-its-admission-basis).
    `RangedUse` survives a move's endpoint; the earlier missing-payload and
    wrong-source findings are closed. Keep live aim and current modifiers.
-   ACT2's shared action interval and recorded CPU/human-seat hitlag witness
-   are landed. Preserve live sustain separately from cadence/flow, room
+   ACT2's shared action interval, recorded CPU/human-seat hitlag witness and
+   dilated reaction producer (2026-12-01) are landed. Preserve live sustain separately from cadence/flow, room
    freeze policy and distinct expiry/input clocks. ACT3 floor choreography
    remains a later Smash customer.
    **Next: [ACT1 contextual resolution](engine/body-action-execution.md#act1-follow-through--resolve-the-request-before-spending).**

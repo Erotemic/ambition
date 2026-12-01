@@ -339,6 +339,7 @@
     "ambition_platformer2d_shared_tangle::temporary_control::ControlClaims",
     "ambition_platformer2d_shared_tangle::time::SimDt",
     "ambition_platformer2d_world::MechanismDoor",
+    "ambition_platformer2d_world::MechanismLift",
     "ambition_platformer2d_world::collision::MovingPlatformSet",
     "ambition_platformer2d_world::rooms::LiveRoomDefinition",
     "ambition_projectiles::FiredByMoveInstance",

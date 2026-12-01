@@ -93,7 +93,17 @@ population change without introducing a second construction transaction.
 
 ## Native continuation after destructive restore
 
-**Planned, source `c903d99e8c2e`, reviewed 2026-11-29:** a recreated object
+**Lift row landed 2026-12-01.** `MechanismLift` now implements
+`SnapshotState` (its `platform` key), and the world registration adds
+`rollback_component_canonical` (`entity.mechanism_lift`) beside its
+enrollment, as `MechanismDoor` declares. The construction-only waiver in
+`rollback_coverage` is removed. The rollback schema is 562, with the codec
+shape and wire-format baselines re-recorded. The native acceptance below
+(two lifts through `create_mechanism`, retire, room replay restore, retire
+again, a repeated restore) was not run. World 198 pass, as do 69 app tests,
+`rollback_coverage` among them.
+
+**Source `c903d99e8c2e`, reviewed 2026-11-29:** a recreated object
 must retain the native state needed by its next operation. The first customer
 is a scripted lift after a native room rewind. The
 [W2 GGRS receipt](reusable-authored-world-composition.md#w2--bind-a-mechanism-with-different-domain-parts)

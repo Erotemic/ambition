@@ -47,6 +47,19 @@ impl ItemReleaseWorld<'_, '_> {
         ae::movement::prepare_body_materialization(desired, kin.pos, admission, [])?.commit(&mut result, None);
         Ok(PreparedItemRelease { body: result })
     }
+
+    /// Admit an orphan at rest where its stored body names (REL4): the holder
+    /// is gone, so the item's own room and its own place are the context.
+    /// The geometry is the current one, never a release prepared earlier.
+    pub fn prepare_orphan_release(&self, item: Entity, stored: &BodyKinematics)
+        -> Result<PreparedItemRelease, ae::frame::thread::Refusal> {
+        let desired = BodyKinematics { vel: Vec2::ZERO, ..*stored };
+        let room = self.rooms.of(item);
+        let admission = self.geometry.as_deref().and_then(|geometry| geometry.motion_for(item, room));
+        let mut result = desired;
+        ae::movement::prepare_body_materialization(desired, desired.pos, admission, [])?.commit(&mut result, None);
+        Ok(PreparedItemRelease { body: result })
+    }
 }
 
 

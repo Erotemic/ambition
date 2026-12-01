@@ -394,10 +394,29 @@ probe (not kept) placed `guard` holding `axe` in live rooms A and B:
   the published room, then nothing (gone, no successor); B's hand was
   untouched every time.
 
-**Still open in this packet:** admitting the orphan's placement at exit
-against current geometry, with an item-owned pending placement on refusal;
-and the checkpoint's bare-`SimId` custodian lookup (`by_identity` in
-`restore_custody_to_checkpoint`), both below.
+**Landed 2026-12-01: orphan admission.** `return_released_items` no longer
+commits an orphan's stored body unadmitted. `ItemReleaseWorld::prepare_orphan_release`
+admits it at rest against the item's own room and current geometry, with
+the stored place as the reference, because the holder is gone. A refusal
+leaves the item in custody of the absent holder, so the release asks again
+at the next tick's boundary. That pending state reuses `ItemCustody`
+rather than adding a variant. It is the one remaining relation to an
+absent holder, and a dedicated pending placement is the next step if a
+refusal is ever observed.
+
+**Still open in this packet: the checkpoint's bare-`SimId` custodian
+lookup.** `restore_custody_to_checkpoint` maps every live body by `SimId`
+(`by_identity`) and every live item by occurrence `SimId`. The pinned
+`CustodyBaseline` names custodians by bare `SimId`, both from the
+checkpoint's capture and from a spared room's kept rows (`living_on` in
+`resume_at_checkpoint_on_reset`). With one authored room live twice (OW1's
+`Open` succession), a row cannot say which instance's body it means. Fixing
+the lookup alone would guess. The row needs a durable address that resolves
+within the restore's admitted population: the rebuilt room and the spared
+rooms, which that function already computes. A live-room ordinal is
+ephemeral and is not that address. This is a change to the custody
+baseline's shape, rollback registration and save form, and it needs its
+own design pass.
 
 Prepare with the destination holder pose/material and destination geometry.
 The current [`ItemReleaseWorld::prepare_release`](../../../crates/ambition_held_items/src/release.rs)

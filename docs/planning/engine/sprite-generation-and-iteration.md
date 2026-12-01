@@ -387,9 +387,17 @@ reductions. A trial cache kept up to 2 MiB of compressed source pixels
 and reduced rasters for the build. It checked the exact pixels and reused
 3,905 reductions. Across three runs per version, median CPU time went
 from 30.78 to 29.76 s and median peak RSS from 196.63 to 193.36 MiB.
-All five output files matched. This probe used one resize filter. Check
-full procedural and SVG builds with the filter and sampling phase in the
-cache key before using this in publication.
+All five output files matched.
+
+**Part reduction reuse (2026-12-01, renderer `670aee4`).** The recording keeps
+up to 2 MiB of source and result pixels. The lookup includes resize filter,
+factor and phase, and the draw still owns the pivot. The cache is released
+before part sharing and replay. One full paired Goblin build took 417 s
+instead of 457 s and peaked at 855 MiB instead of 878 MiB. Across three
+runs per version, Alice V2's median worker time went from 79.92 to 76.91 s
+and its median peak RSS from 839 to 859 MiB. The 52 bundle members match
+byte for byte. Both targets passed native metadata and deep checks. Their
+recipes record the revised implementation and reuse the result on repeat.
 
 ## G5 — make preview and build reuse describe their inputs
 

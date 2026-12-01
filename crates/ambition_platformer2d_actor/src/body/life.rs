@@ -71,7 +71,7 @@ use ambition_platformer2d_world::rooms::{LiveRoomSpecs, RoomSpec};
 use bevy::ecs::change_detection::DetectChanges as _;
 use bevy::prelude::{Commands, Component, Entity, Local, Query, Res, ResMut, Resource, Without, World};
 
-use super::visit::{Visit, VisitOutcome};
+use super::visit::{Visit, VisitOutcome, VisitOwner};
 
 /// The planning contract's types, so a reader of a [`Life`] or a game
 /// publishing a [`LifeBook`] needs no second crate. The executor names no
@@ -523,7 +523,14 @@ pub fn live_lives(
     rooms: LiveRooms,
     #[cfg(feature = "dialogue")] conversation: Option<Res<ambition_conversation::ActiveConversation>>,
     characters: Query<(Entity, &CharacterForm)>,
-    mut bodies: Query<(Entity, &mut Life, &CharacterForm, &ae::BodyKinematics, Option<&Visit>)>,
+    mut bodies: Query<(
+        Entity,
+        &mut Life,
+        &CharacterForm,
+        &ae::BodyKinematics,
+        Option<&Visit>,
+        bevy::prelude::Has<super::errand::Errand>,
+    )>,
     mut vfx: ambition_vfx::vfx::VfxWriter,
     mut ledger: ResMut<LifeLedger>,
     tick: Option<Res<ambition_time::SimTick>>,
@@ -576,7 +583,7 @@ pub fn live_lives(
         bodies.iter().map(|(body, _, worn, ..)| (worn.id().to_string(), body)).collect();
     order.sort();
     for (character, body) in order {
-        let Ok((_, mut life, _, kinematics, visit)) = bodies.get_mut(body) else { continue };
+        let Ok((_, mut life, _, kinematics, visit, errand)) = bodies.get_mut(body) else { continue };
         let look = Look {
             body,
             room: rooms.of(body),
@@ -598,6 +605,12 @@ pub fn live_lives(
             catch_up(&mut commands, &mut life, &book, &mut facts, &look, &specs, clock.day, hour);
             life.returning = false;
             life.planned_in = Some((clock.day, hour));
+        }
+        // A scene directs the body (`yield_to_direction` stopped its plan):
+        // it waits, and neither writes nor removes the scene's work. It plans
+        // again, through its interruption, once `actor.release` ends it.
+        if directed(visit, errand) {
+            continue;
         }
         // A conversation holds the body (`interrupt_talked_to_lives` stopped
         // its plan): it waits.
@@ -704,7 +717,7 @@ pub fn interrupt_talked_to_lives(
         // The claim is the life's own field: other bodies read it from there on
         // their next look.
         life.claim = None;
-        if visit.is_some() {
+        if visit.is_some_and(|visit| matches!(visit.owner, VisitOwner::Life { .. })) {
             commands.entity(held).remove::<Visit>();
         }
         stop(&mut life, LifeStop::Interrupted(CONVERSATION.into()));
@@ -875,7 +888,7 @@ fn plan_an_hour_away(
 fn replan(commands: &mut Commands, life: &mut Life, book: &LifeBook, facts: &mut RoomFacts, look: &Look, hour: i64) {
     // What the last plan held and where it walked are not this plan's.
     facts.release(look.body, look.room, life);
-    if look.visit.is_some() {
+    if look.visit.is_some_and(|visit| matches!(visit.owner, VisitOwner::Life { .. })) {
         commands.entity(look.body).remove::<Visit>();
     }
     facts_to_plan_by(life, facts, look, hour, None);
@@ -893,6 +906,27 @@ fn replan(commands: &mut Commands, life: &mut Life, book: &LifeBook, facts: &mut
         Err(Refusal::NoPlan(_)) => stop(life, LifeStop::NoPlan),
         Err(Refusal::OverBudget) => stop(life, LifeStop::OverBudget),
     }
+}
+
+/// The reason a scene's direction gives a life it took the body from.
+pub const DIRECTION: &str = "direction";
+
+/// A scene's work holds the body: a walk sent by direction, or an errand
+/// (only direction sends one).
+fn directed(visit: Option<&Visit>, errand: bool) -> bool {
+    errand || visit.is_some_and(|visit| visit.owner == VisitOwner::Direction)
+}
+
+/// Direction takes the body over: the life lets go of its claim and stops
+/// its plan, which it makes again from what it then sees when the direction
+/// ends. The life's own walk is replaced by the direction's, not removed
+/// here.
+pub(crate) fn yield_to_direction(life: &mut Life) {
+    if life.steps.is_empty() && life.claim.is_none() {
+        return;
+    }
+    life.claim = None;
+    stop(life, LifeStop::Interrupted(DIRECTION.into()));
 }
 
 fn stop(life: &mut Life, why: LifeStop) {
@@ -951,7 +985,7 @@ fn carry_out(
                     finish_step(life, book);
                     continue;
                 }
-                commands.entity(body).insert(Visit::to(place));
+                commands.entity(body).insert(Visit::owned(place, VisitOwner::Life { revision: life.revision }));
                 life.doing = Doing::GoingTo(place);
                 return Carried::Waits;
             }
@@ -998,9 +1032,12 @@ fn carry_out(
                 finish_step(life, book);
             }
             Doing::GoingTo(place) => {
-                // The visit is inserted by command: until it lands, or for
-                // another place, it says nothing about this step.
-                match look.visit.filter(|visit| visit.place == place).map(|visit| visit.outcome) {
+                // The visit is inserted by command: until it lands, for
+                // another place, or sent by another owner (a scene's walk to
+                // the same place is not this step), it says nothing about this
+                // step.
+                let mine = VisitOwner::Life { revision: life.revision };
+                match look.visit.filter(|visit| visit.place == place && visit.owner == mine).map(|visit| visit.outcome) {
                     Some(VisitOutcome::Arrived) => {
                         commands.entity(body).remove::<Visit>();
                         finish_step(life, book);

@@ -25,7 +25,7 @@ they do not need one universal sequencer or another physics path.
 | --- | --- | --- |
 | A script walks a ridden mount | First step landed 2026-12-01: a walk ends when no body rides its mount. A true dismount had removed the target association but left the mount's command active | [TR1](#tr1--retire-the-accepted-scripted-walk), [movement](unified-movement-kernel.md#scripted-walk-ownership-after-a-ride-ends) |
 | A conversation holds a navigating body | First step landed 2026-12-01: a held or walked body's follower is withheld, not charged. The follower had spent its attempt budget before the control gate discarded its output | [TR2](#tr2--charge-a-route-only-when-it-can-execute), [navigation](platformer-navigation-and-reachability.md#execution-admission-for-a-retained-route) |
-| A scene directs an NPC with a daily plan | Both producers write one Visit; the daily plan recognizes and removes work by destination equality | [TR3](#tr3--give-a-visit-one-admitted-owner), [NPC execution](radiant-npc-planning.md#live-task-ownership-under-authored-direction) |
+| A scene directs an NPC with a daily plan | First step landed 2026-12-01: a Visit names its owner, and direction takes over from the life. Both producers had written one Visit; the daily plan recognizes and removes work by destination equality | [TR3](#tr3--give-a-visit-one-admitted-owner), [NPC execution](radiant-npc-planning.md#live-task-ownership-under-authored-direction) |
 | A scene waits for travel or departure | Native failure becomes a false arrival condition; a successful live-room departure does not make the body gone | [TR4](#tr4--finish-story-work-from-native-results), [SS8](story-sequences.md#travel-results-for-required-scene-work) |
 
 TR1–TR3 are new source-derived composition findings. TR4 makes SS8's
@@ -302,6 +302,46 @@ Follower state remains small rollback state; reusable geometry remains
 derived. No frame-time improvement is claimed without measurement.
 
 ## TR3 — Give a Visit one admitted owner
+
+*First step landed 2026-12-01.* `Visit` now carries a `VisitOwner`:
+`Life { revision }`, `Direction` or `Unowned` (tests and tools). The
+admission is a declared takeover. `direction::send` (walk_to, leave_through,
+form_up) and `fetch` call `life::yield_to_direction`, which drops the
+life's claim and stops its plan with `LifeStop::Interrupted("direction")`.
+The send then inserts a `Direction` visit. While the body carries a
+`Direction` visit or an `Errand`, `live_lives` skips it: the life neither
+writes nor removes the scene's work. Once `actor.release` removes them, the
+existing interrupt path replans from current facts.
+
+Life reads only its own result. `carry_out` matches `GoingTo` on place and
+`Life { revision }`. `replan` and the conversation interrupt remove only a
+Life-owned visit. On the scene side, `actor.arrived`, `actor.group_arrived`
+and `actor.depart` count `Visit::arrived_for_direction`, so a life's own
+arrival answers no scene. `actor.release` keeps its body-wide meaning. The
+owner is part of the rollback probe of the `actor.visit` clone row.
+
+A temporary native probe (not kept) used the lab at 10:03. Nikobolt was on
+his life's `go_to workbench` step, and `actor.walk_to` sent him to the same
+workbench under a distinct request. With the fix the life stopped as
+`Interrupted("direction")`. The scene's visit arrived about 129 ticks later
+and survived past the 11:00 replan, and Coulomba still did her experiment.
+`actor.release` replanned the life (revision 2 → 3). With the change
+switched off, the life still held `GoingTo` at the workbench. It consumed
+the scene's arrival as its own step on the arrival tick, removed the visit
+and went on to `claim_bench`.
+
+Still open:
+- Joining and refusal are not offered; direction always takes over.
+- A scene that never releases keeps the life stopped. No shipped scene
+  directs a body with a life today.
+- `Posed` and `Leaving` without a visit do not suspend a life.
+- Result delivery to a requesting script by operation (TR4/SS8), and a
+  rewind across admission and settlement.
+
+Run with this change (2026-12-01): `ambition_platformer2d_actor` lib 595.
+The app filters `scientist life nikobolt dog visit errand raid_brute told
+conversation depart formation` gave 99 passed and 5 ignored. Not run: the
+full app suite.
 
 [Visit](../../../crates/ambition_platformer2d_actor/src/body/visit.rs)
 contains only place and outcome. Two real producers share it:

@@ -24,6 +24,23 @@ use super::navigation::NavigationAdvice;
 pub struct Visit {
     pub place: ae::Vec2,
     pub outcome: VisitOutcome,
+    /// Who sent the body. Only that owner reads the outcome as its own
+    /// result or takes the visit away: two requests to one place are still
+    /// two requests.
+    pub owner: VisitOwner,
+}
+
+/// The authority a [`Visit`] was admitted for.
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+pub enum VisitOwner {
+    /// No owner settles it (a test, a tool).
+    #[default]
+    Unowned,
+    /// A life's `go_to` step, in the plan of this revision.
+    Life { revision: u32 },
+    /// A scene's or script's direction (`actor.walk_to` and its kin). It
+    /// takes the body over from its life until `actor.release` ends it.
+    Direction,
 }
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -39,7 +56,17 @@ pub enum VisitOutcome {
 
 impl Visit {
     pub fn to(place: ae::Vec2) -> Self {
-        Self { place, outcome: VisitOutcome::Pending }
+        Self::owned(place, VisitOwner::Unowned)
+    }
+
+    pub fn owned(place: ae::Vec2, owner: VisitOwner) -> Self {
+        Self { place, outcome: VisitOutcome::Pending, owner }
+    }
+
+    /// The body stands where a scene sent it. A life's own walk arriving is
+    /// that life's result and answers no scene.
+    pub fn arrived_for_direction(&self) -> bool {
+        self.outcome == VisitOutcome::Arrived && !matches!(self.owner, VisitOwner::Life { .. })
     }
 
     /// One number for the visit, for the rollback probe: a restore that
@@ -51,8 +78,13 @@ impl Visit {
             VisitOutcome::NoRoute => 2,
             VisitOutcome::ExecutionFailed => 3,
         };
+        let owner = match self.owner {
+            VisitOwner::Unowned => 0,
+            VisitOwner::Life { revision } => 1 | (u64::from(revision) << 2),
+            VisitOwner::Direction => 2,
+        };
         let place = (u64::from(self.place.x.to_bits()) << 32) | u64::from(self.place.y.to_bits());
-        ae::navigation::mix(place ^ outcome)
+        ae::navigation::mix(place ^ outcome ^ ae::navigation::mix(owner << 2))
     }
 }
 

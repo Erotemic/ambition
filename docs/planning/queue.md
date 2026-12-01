@@ -188,7 +188,8 @@ preserving GNU-ton's retained finale association (first step landed
 only for admitted execution; a conversation hold is not a failed attempt
 (first step landed 2026-12-01: a held body's follower is withheld, not charged).
 Admit a shared Visit under one owner so Life cannot remove or consume a
-replacement direction by coordinate equality. Then finish SS8's existing
+replacement direction by coordinate equality. (First step landed 2026-12-01: a Visit names
+its owner and direction takes the body over from its life.) Then finish SS8's existing
 result follow-up: required scenes receive their operation's native failure,
 arrival or departure, rather than polling a current Visit or body absence.
 The first witnesses use native dismount, the dog's held direct visit, a

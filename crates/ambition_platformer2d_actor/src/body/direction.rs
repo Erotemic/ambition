@@ -86,7 +86,7 @@ use bevy::prelude::{App, Commands, Component, Entity, Query, World};
 
 use super::brain_command::BrainCommand;
 use super::errand::Errand;
-use super::visit::{Visit, VisitOutcome};
+use super::visit::{Visit, VisitOutcome, VisitOwner};
 
 /// A body sent out through a loading zone: when it reaches the zone it goes
 /// through. Rollback state, beside its [`Visit`].
@@ -665,7 +665,13 @@ fn send(
         let mut entity = world.entity_mut(body);
         bind_direction(&mut entity);
         entity.remove::<Errand>();
-        entity.insert(Visit::to(point));
+        // A takeover: the body's life stops its plan and leaves this walk
+        // alone (`life::yield_to_direction`), even where the life was going
+        // to the same place.
+        if let Some(mut life) = entity.get_mut::<super::life::Life>() {
+            super::life::yield_to_direction(&mut life);
+        }
+        entity.insert(Visit::owned(point, VisitOwner::Direction));
         if leaving {
             entity.insert(Leaving { zone: place.to_owned() });
         } else {
@@ -702,6 +708,9 @@ fn fetch(world: &mut World, args: &[AuthoredArg], context: &ambition_platformer2
     };
     let mut entity = world.entity_mut(*body);
     bind_direction(&mut entity);
+    if let Some(mut life) = entity.get_mut::<super::life::Life>() {
+        super::life::yield_to_direction(&mut life);
+    }
     entity.remove::<(Visit, Leaving, Posed)>();
     entity.insert(Errand::fetch(SimId::placement(item)));
     world.write_message(BrainCommand::use_preset(LiveBodyId::new(id.clone(), *room), preset.to_owned()));
@@ -717,7 +726,7 @@ fn depart(world: &mut World, args: &[AuthoredArg], context: &ambition_platformer
         Err(why) => return CommandOutcome::refused(why),
     };
     let body = cast[0].0;
-    if world.get::<Visit>(body).is_none_or(|visit| visit.outcome != VisitOutcome::Arrived)
+    if world.get::<Visit>(body).is_none_or(|visit| !visit.arrived_for_direction())
         || world.get::<ambition_combat::held_items::HeldItem>(body).is_some()
     {
         return CommandOutcome::refused("the body must reach its last mark and release its hand");
@@ -1316,7 +1325,7 @@ fn arrived(world: &World, args: &[AuthoredArg]) -> ConditionOutcome {
         Some(Who::Body(id, room)) => {
             let observed = match bound_body(world, id, room) {
                 Ok((_, false)) => "it has fallen",
-                Ok((body, true)) if world.get::<Visit>(body).is_some_and(|visit| visit.outcome == VisitOutcome::Arrived) => {
+                Ok((body, true)) if world.get::<Visit>(body).is_some_and(Visit::arrived_for_direction) => {
                     return ConditionOutcome::Satisfied;
                 }
                 Ok(_) => "it is not there yet",
@@ -1335,14 +1344,14 @@ fn arrived_in(world: &World, character: &str, room: Option<LiveRoomInstance>) ->
     else {
         return ConditionOutcome::Unanswerable("no body has a character in this composition".into());
     };
-    let visits: Vec<Option<VisitOutcome>> = bodies
+    let visits: Vec<bool> = bodies
         .iter(world)
         .filter(|(worn, _, health, at)| {
             worn.0.as_str() == character && alive(*health) && room.is_none_or(|room| at.is_some_and(|at| at.0 == room))
         })
-        .map(|(_, visit, _, _)| visit.map(|v| v.outcome))
+        .map(|(_, visit, _, _)| visit.is_some_and(Visit::arrived_for_direction))
         .collect();
-    let waiting = visits.iter().filter(|v| **v != Some(VisitOutcome::Arrived)).count();
+    let waiting = visits.iter().filter(|arrived| !**arrived).count();
     if !visits.is_empty() && waiting == 0 {
         ConditionOutcome::Satisfied
     } else {

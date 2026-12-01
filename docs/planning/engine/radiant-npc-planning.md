@@ -419,6 +419,10 @@ A source review of the slices above found lifecycle gaps. Fixed:
 ## Live task ownership under authored direction
 
 **Source review 2026-11-29 at `fd607443742c`; no native run.**
+*First step landed 2026-12-01: `Visit` names its owner (`Life { revision }`
+or `Direction`). Direction stops the life (`Interrupted("direction")`) and the
+life leaves a directed body alone until `actor.release`. A native lab probe
+showed the old equal-place consumption and its absence; see TR3.*
 [TR3](scripted-travel-and-navigation-execution.md#tr3--give-a-visit-one-admitted-owner)
 follows two existing producers into Visit. The record holds only place and
 outcome. `direction::send` replaces it and selects a navigation preset.

@@ -9,6 +9,8 @@ whose P5c (keep the baked oracle) this plan replaces.
 
 ## Current follow-through (2026-11-29)
 
+See the [remaining publication and runtime work](../../../tools/ambition_sprite2d_renderer/docs/planning/authoring-architecture-speed-and-lineage.md#publication-and-runtime) for new work.
+
 The completed output boundary stays in force: part-drawn characters publish
 page-less, with the existing painted and cost-rule fallbacks. Review of renderer
 `0905e4d3` found two publication issues, since resolved, owned by

@@ -1,12 +1,12 @@
 # Articulated body rigs and runtime part animation
 
-**State:** BUILT baseline, with PLANNED execution specialization below.
+**State:** runtime parts and the main execution-specialization stages are built.
 Rigged sprites (the visual half) are on in the shipped game. Body rigs (the
 gameplay half: hurt parts and attachments) are built and off by default.
-The planned visual work compiles stable clip/track relations, retains prepared
-bindings, shares samples at the same presentation cut, and separates source
-raster from finishing invalidation. Hardware measurements and gameplay rig
-rollout retain their separate gates.
+The visual path compiles clip and track relations, retains prepared bindings,
+shares samples at the same presentation cut, and separates source raster from
+finishing invalidation. Hardware measurements and gameplay rig rollout retain
+their separate gates.
 The 2026-11-22 static follow-up also binds native animation roles to named
 source rows before visual specialization. That relation includes any
 mechanical sample; loaded pixels never select gameplay geometry.
@@ -927,19 +927,11 @@ group opacity and other whole-body consumers keep exact demanded composition.
 
 ## Open work
 
-| Item | Work | Acceptance |
-| --- | --- | --- |
-| Hardware GPU run | Run `scripts/measure/rig_packet8_gpu_bench.py` on a machine with a hardware GPU | `report.md` returned; the decision below continues |
-| Root batch split | Retained receipt: the direct part road gives the root `NO_BAKED_IMAGE`; portal presentation uses the current drawable family. A new hardware study must measure current batching | Preserve drawable ownership and optional exact group composition |
-| Instance buffer | Only if sprite count is too expensive on hardware, replace the slot realization with an instance buffer. Keep `RiggedSpriteAsset`, `BodyRigDefinition` and semantic animation unchanged | Measured gain on hardware |
-| Sheet residency | Retained receipt: parts-only realizations never request baked pages; hybrids request only their baked-row pages. Measure the selected current realization | Preserve omitted baked-page demand; report part, required baked and composed-target bytes separately |
-| Body rig rollout | `BodyRigAdmission` is off. Turning it on changes shipped hurt geometry and the content fingerprint | Maintainer go-ahead; app suite green with it on |
-| More rigid parts | Pirate dynamic limb/neck geometry is one overlay per frame. Convert more of it to reusable parts only if useful | Saving above the 38% floor |
-| Semantic landmarks (Q41) | ✅ The query, the pet, the player fireball, the three track families with an authored gesture hand, and the hand muzzle with the held-item place, for a match seat too (2026-10-05). See "Semantic landmarks (Q41)" | ✅ A pet hand meets the authored contact point (`a_pet_hand_meets_the_contact_point.rs`: 1.4 world units; 15.2 on the box mark). Open: no consumer reads sprite bounds |
-| Physicalized pose | Only with a real mechanic: cosmetic ragdoll after a KO fact, or deterministic constrained ragdoll as canonical rollback state | Separate focused packet |
-
-Not measured: load and materialization time, and per-pane pixels of each view
-headless (`capture_scene` can show them).
+See the [remaining publication and runtime work](../../../tools/ambition_sprite2d_renderer/docs/planning/authoring-architecture-speed-and-lineage.md#publication-and-runtime). The runtime
+contract and completed stages stay here. Rigged sprite publication selects
+part pages and any needed baked rows. A part-only root has `NO_BAKED_IMAGE`.
+The landmark query is used by the pet, fireball and held-item muzzle.
+A future bounds consumer needs its own witness.
 
 ## Non-goals
 

@@ -159,7 +159,7 @@ Classify accepted results as:
 The first two are the normal porting bar. The third is exceptional because this
 campaign is not a redesign campaign.
 
-## Execution sequence
+## Original migration sequence
 
 ### P0 — profiling and boundaries
 
@@ -309,13 +309,10 @@ scene file and whose frames are assembled from those parts. Landed:
 
 ### Open
 
-Still open: per-target Inkscape review by Jon (the acceptance gate for
-retiring any PIL generator); auto-discovered part grouping is `geomNNN`-named
-(cooperative scopes give semantic names — convert paint passes opportunistically
-for better grouping); bone-toolkit characters and multipart bosses run through
-the universal path but their raster-composited layers (rotate/paste) are
-capture gaps reported by coverage; assembler renormalization makes the
-conservative verifier under-report matches.
+Use the [remaining authoring work](../../../tools/ambition_sprite2d_renderer/docs/planning/authoring-architecture-speed-and-lineage.md#authoring-and-iteration) to select a conversion.
+The acceptance requirements above apply to that target. The capture report
+distinguishes unnamed geometry, raster-composited layers and assembler changes
+from verified matches.
 
 ### Discovery correctness
 

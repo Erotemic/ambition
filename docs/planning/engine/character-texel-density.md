@@ -62,7 +62,6 @@ These are open issues, not yet decided:
 
 ## When it resumes
 
-1. Read `collision_scale` from the manifest instead of authoring it.
-2. Settle one world height per body.
-3. Decide the tiers and mipmaps.
-4. Then republish the cast, one target at a time.
+Use the [remaining publication and runtime work](../../../tools/ambition_sprite2d_renderer/docs/planning/authoring-architecture-speed-and-lineage.md#publication-and-runtime) for the conditions
+to resume the cast rollout. The limits above define the cost evidence
+for that decision.

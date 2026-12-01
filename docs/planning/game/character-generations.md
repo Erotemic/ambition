@@ -1,11 +1,9 @@
 # Character generations as skins
 
-**Status:** design and visual-era census correction. The 2026-10-25 first pass
-recorded Git-linked variations and browsable candidate looks, but the current
-era index is **not a reliable count of distinct visual designs**. Q170 was
-ruled on 2026-11-06: curate shippable looks only *after* auditing the index.
-Remaining implementation/design choices are listed below; this is not an open
-maintainer gate.
+**Status:** Q170 is decided. The design history separates audited visual
+eras from candidate Git revisions. Eight lineages have 25 reviewed eras
+and 41 milestones. The maintained catalog has 66 current-source looks.
+See the [remaining lineage and shipping work](../../../tools/ambition_sprite2d_renderer/docs/planning/authoring-architecture-speed-and-lineage.md#lineage-and-shipping).
 
 Jon, 2026-10-24: "I want to eventually have the game be able to switch between
 different generations of a character as different skins." Jon, 2026-10-06:
@@ -200,43 +198,6 @@ input. See [the workflow](../../tools/generated-visual-tools.md#maintained-chara
 
 ## Remaining implementation work (not gated on Q170)
 
-1. **Audit the visual-era index first.** Generate a per-lineage contact sheet
-   of representative *whole-character appearances*, compare candidate eras,
-   and classify each as a genuine distinct look or an incremental revision.
-   Coalesce adjacent same-look entries, retaining each commit/variation and
-   attribution; review cross-commit redesign boundaries, not just timestamps.
-   Make corrected lineage and era counts reproducible, with a report of merged
-   entries and visually justified distinct appearances. Do not auto-delete
-   history based only on a numeric image-difference threshold.
-   Eight lineages have 25 reviewed visual eras and 41 recorded milestones.
-   Mockingbird, Ninja Heavy, and Ninja Shadow Duelist add seven eras and
-   keep all 13 of their milestones. The Inspector shows the reviewed eras
-   and the revisions. The census counts target-owned runtime files in the
-   selected publication by quality tier. See the
-   [review commands](../../../tools/ambition_sprite2d_renderer/design_history/README.md#use).
-2. **Curate the shipping subset.** Make a small explicit list of visually
-   distinct eras selected for the game; keep all other verified looks in the
-   art inspector/design history. This is a content decision, not a request to
-   publish every era or meet a per-character quota.
-3. Add `generation` metadata to curated catalog rows, validate that each
-   refers to a corrected real era, and preserve the no-mechanics rule.
-4. Port selected looks into maintained current sources and publish them through
-   normal target discovery and the normal sprite publisher. Keep archive
-   revisions as provenance only. Publish curated looks, not every Git commit.
-5. Complete phase-mapped skin drawing and body-box scaling, with a headless
-   test that a skin changes no simulation state. Inspect missing-row fallbacks.
-6. Show corrected visual eras and curated published generations distinctly in
-   the art inspector; validate the package-size budget on real output.
-
-## Remaining product/design choices
-
-1. Where does the player choose a shipped skin: Smash select only, an Ambition
-   wardrobe, or both? Is it unlocked by progression?
-2. Does a `_vN` target with its own kit remain a separate character rather
-   than a skin? The player robot versions are already separate characters by
-   design (`player_robot_lineage.rs`). Do not merge their mechanics by default.
-3. On Android, ship all four asset tiers or only those applicable to the
-   device/package profile?
-4. If an older look lacks modern animation rows (e.g., Paul Diracula v2 has
-   no air attacks), is a fallback acceptable for the selected skin, or must
-   that look be supplemented before shipping?
+The [remaining lineage and shipping work](../../../tools/ambition_sprite2d_renderer/docs/planning/authoring-architecture-speed-and-lineage.md#lineage-and-shipping) is the checklist for the audit,
+normalization, package budget, and selected skins. This page keeps Q170 and
+the skin contract.

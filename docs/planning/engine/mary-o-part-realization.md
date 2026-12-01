@@ -1,9 +1,9 @@
 # Mary-O drawn entirely from parts
 
-**State:** MOSTLY LANDED; packaging and target-GPU checks remain. Parent:
-[`runtime-rigged-sprite-animation.md`](runtime-rigged-sprite-animation.md).
-Jon accepted the recommendations below (D1–D6) on 2026-10-02. Mary-O goes first;
-every rig-document character follows the same road.
+**State:** offline part realization is implemented. Target hardware and
+packaged coverage are in the [remaining publication and runtime work](../../../tools/ambition_sprite2d_renderer/docs/planning/authoring-architecture-speed-and-lineage.md#publication-and-runtime). The
+[runtime plan](runtime-rigged-sprite-animation.md) keeps the engine protocol.
+Jon accepted D1–D6 on 2026-10-02.
 
 ## Current state and remaining work
 
@@ -34,21 +34,8 @@ track IDs and authored tween policy. Pick parts or baked realization by a
 measured cost rule (`part_flipbook.realization_by_cost`), not by the desire to
 use parts everywhere. No baked payload is required for headless simulation.
 
-**Unfinished validation:** a suitable hardware-GPU view of rotated and
-interpolated parts, their effects and room transitions; the current offline
-parity gate alone is not that check. Re-test at the target tier before
-retiring baked assets from distribution.
-
-**Unresolved compatibility observations from the original parity run:**
-
-- The published `feet_pixel` and `feet_anchor_norm` disagreed by 8–26 px on
-  director, officer and medic. The parity harness was fixed to place by the
-  anchor, but the *metadata disagreement* was not fixed. Check current sheets
-  and readers before choosing whether to normalize the asset data.
-- The baked render path showed half-pixel blur and 2–8 px clipping on some
-  Mary-O frames that parts drew correctly. These are only a remaining product
-  concern if a shipped character still uses the baked fallback. Verify the
-  customer before selecting baked-path overscan/placement work.
+The [remaining publication and runtime work](../../../tools/ambition_sprite2d_renderer/docs/planning/authoring-architecture-speed-and-lineage.md#publication-and-runtime) includes
+the device gate and the original anchor and baked-path observations to recheck.
 
 ## Goal and acceptance
 

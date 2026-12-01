@@ -6,12 +6,13 @@ presentation; gameplay collision for a persistent corpse or prop belongs to
 region mechanics. See [ADR 0038](../../adr/0038-persistent-objects-and-optional-physics.md)
 and [architecture reassessment](architecture-reassessment-and-composable-multiplayer.md).
 
-## Current implementation and remaining work
+## Current implementation and contracts
 
 This status is a consolidation of the October 5–26 implementation notes, **not
 fresh verification against HEAD**. Recheck the relevant code and published art
-before making changes. Completed implementation diaries and detailed benchmark
-runs remain available in Git history.
+before making changes. See the
+[remaining sprite work](../../../tools/ambition_sprite2d_renderer/docs/planning/authoring-architecture-speed-and-lineage.md#publication-and-runtime)
+for the current checks. Git history keeps the earlier benchmarks.
 
 **Shipped baseline:** semantic parts normally render directly as world sprites,
 following the root's transform, mirror, visibility and tint. The body requests
@@ -40,10 +41,10 @@ changing the agreed blending policy.
 
 **Measured throughput (historical, 100 actors):** direct parts 9.65 ms per
 frame versus composited 56.3 ms in `examples/rigged_sprite_bench.rs --render`.
-These are not current hardware performance claims. Whole-page compositor
-redraws remain a possible cost even though demand is sparse.
+The hardware results are historical. Current atlas passes use dirty regions.
+See [runtime part animation](runtime-rigged-sprite-animation.md#pvs-3--separate-source-raster-and-finishing-invalidation).
 
-### Open: held-item pose and strike agreement
+### Held-item pose and strike agreement
 
 `rendering/posed_hand.rs` reads the active posed hand from `PartSetDraws` for
 both in-hand and over-hand visual roads. The item follows the animated hand;
@@ -54,13 +55,11 @@ this for inspection. Authored hand tracks include `near_hand`, `front_hand`,
 at `ITEM_REST_ANGLE` (24 degrees above body facing); the artist turns the
 hand part to swing it, rather than the game inventing another swing angle.
 
-- Publish/review `item_swing_up`, `item_swing_down` and `item_swing_back`
-  instead of silently using their fallback row.
-- Align the **simulation hit volume** of a swung item with the posed hand;
-  visual attachment alone does not make its gameplay geometry correct.
-- Preserve mirrored-hand selection and the gun-sword's posed aiming direction.
+The held-item strike volume belongs to the simulation. A visual hand
+frame must not set that volume. Keep mirrored-hand selection and
+the gun-sword's posed aiming direction.
 
-### Open: part-group geometry and barrier lifecycle
+### Part-group geometry and barrier lifecycle
 
 `PartSetRequest` / `PartSetDraws` in
 `crates/ambition_render/src/rendering/actors/rigged/part_set.rs` expose ordered
@@ -70,32 +69,16 @@ and one reader's departure preserves the others. Mary-O's cosmic barrier is
 the first effect consumer. **This fixes destructive single-consumer ownership,
 not general geometry or lifetime semantics.**
 
-- The barrier shader supports at most **four parts from one atlas page with
-  unrotated/unscaled geometry**. Unsupported geometry now refuses drawing,
-  rather than silently truncating. The remaining implementation should render
-  a complete correct group or provide an intentional visible fallback, not
-  misrepresent a fifth part, a second page or a transformed part.
-- A reusable part-group result should resolve all requested tracks in current
-  body-pose space, support multi-page/rotated/scaled coverage and offer a
-  deliberate draw-list/mask/contour form. Keep Mary-O-specific color, timing
-  and pixel effects outside `ambition_render`.
-- Make barrier presentation body-owned: despawn, recharacterization, rewind,
-  visibility, room and `RenderLayers` changes must follow the body. Publish
-  geometry before the portal-candidate boundary. Avoid a global orphan scan.
-- Verify two consumers surviving independent create/teardown and cover form
-  change, quality-tier change, hybrid baked row, rewind and despawn. Existing
-  tests prove independent readers and safe refusal, **not** that full lifecycle.
-- **Acceptance:** at least five parts over two atlas pages, a 30-degree turn,
-  mirrored/scaled part, second live room, portal transit, recharacterization
-  and owner despawn. Exercise the actual material/mesh, not only bounds math;
-  keep headless builds valid.
-- **Promotion trigger:** build a general GPU mask/contour cache only after a
-  second real part-group effect needs it or published art exceeds the current
-  barrier limits. Measure CPU, GPU passes, draw calls, cached bytes and quality
-  tiers first. A correct named-reader API is required independently of that
-  optimization trigger.
+The barrier shader accepts four parts from one atlas page with
+unrotated, unscaled geometry. It refuses unsupported geometry.
+A complete part-group answer uses the current body-pose space
+and resolves every requested track. The effect owner supplies its
+color and timing. The body's form, visibility, room, and lifetime
+govern the answer. Publish geometry before portal candidate selection.
+See the current acceptance cases in the
+[consolidated plan](../../../tools/ambition_sprite2d_renderer/docs/planning/authoring-architecture-speed-and-lineage.md#publication-and-runtime).
 
-### Open: pose authority, attachments and future physics
+### Pose authority, attachments and future physics
 
 The selected [body anchor binding](body-anchor-bindings.md) work supplies the
 shared point operation for current mounts and captures: align independently
@@ -112,40 +95,20 @@ Pirate sheets still compute independent rotations for several parts: nine of
 about 26 tracks aligned with rig joints in the earlier measurement. In
 particular, face and hat cannot both use the head joint's one angle.
 
-- Converge the pirate painter/body rig without moving authored gameplay
-  attachments. Add accessory joints where parts need independent turns, then
-  gate with `scripts/measure/measure_track_joints.py`.
-- Publish each flipbook track's owning `track_joints` binding in authoring;
-  the current `PosedParts::bind` inference is not a permanent source of truth.
-- Build an optional physics/joint pose provider on a suitable existing body
-  (Mary-O is a candidate). It should feed the **same** `PartPose` and renderer,
-  without requiring every death to use articulated rigid bodies or changing
-  the custom player movement authority.
+An authored `track_joints` binding gives each track its joint owner.
+An accessory can have a separate joint when it needs an independent
+turn. A physical pose provider can use the same `PartPose` interface.
+Gameplay movement retains its current authority.
 
-### Open: effects, composition, quality and presentation verification
+### Effects, composition, quality and presentation verification
 
-- Hit flash still requires temporary group composition to mix a white
-  silhouette; a part material could eventually remove that need. Color shift
-  without a production inserter remains composition-only. Audit remaining
-  readers before changing their route.
-- Atlas composition still redraws every body in a changed page. Improve only
-  with a measured real customer; see the local semantic-part caching plan.
-- A page allocated mid-play can leave its first body temporarily without a
-  composed image. Validate a composed reader across that creation frame.
-- A `PartPose` extending beyond its composed cell is drawn directly and loses
-  composed readers (flash and portal pieces). If ragdoll/posed content needs
-  those effects, select a cell from the current pose reach or an authored
-  envelope. This is already selected as
-  [RIG-IMPOSTOR-CONTAINMENT](../tracks.md#rig-impostor-containment--a-part-drawn-body-is-drawn-whole-or-refused);
-  do not spin it into a duplicate campaign.
-- The part-visual `Ultra` realization still needs deliberate vector-source
-  resolution/quality policy; do not upscale lower-tier rasters when SVG truth
-  exists. Measure caching, package size, startup, memory and display quality.
-- Recheck portal/transit clipping and far-side panes with actual part-drawn
-  bodies, including posed or transformed parts. Normal direct rendering does
-  not by itself prove part-aware portal correctness.
-- The composition-switch study found second-sampling differences on thin
-  lines. Maintain parity tests at game scale, not only geometry-unit tests.
+Hit flash uses whole-body composition for its white silhouette.
+Color shift remains a composition consumer. Keep their group opacity.
+A pose outside its composed cell can still draw directly.
+Effects that need a composed image then require the
+[containment contract](../tracks.md#rig-impostor-containment--a-part-drawn-body-is-drawn-whole-or-refused).
+The device checks, quality conditions and triggers for new effect work
+are in the [consolidated plan](../../../tools/ambition_sprite2d_renderer/docs/planning/authoring-architecture-speed-and-lineage.md#publication-and-runtime).
 
 ## Enduring design and acceptance contract
 

@@ -21,3 +21,5 @@ The renderer's publication-store, artifact, and source-snapshot tests guard
 failed requests, changed bases, required pages, member hashes, source changes,
 and parent dependencies. Do not restore custom runtime installers, reused
 render staging, or raw sprite directory scans as publication evidence.
+
+See the [remaining publication and runtime work](../../../tools/ambition_sprite2d_renderer/docs/planning/authoring-architecture-speed-and-lineage.md#publication-and-runtime) for follow-up on current costs and device validation.

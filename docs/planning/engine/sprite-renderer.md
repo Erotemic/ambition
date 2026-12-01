@@ -54,7 +54,8 @@ bespoke targets into a common pose model or rig.
 - **Dependencies stay at the edges.** The core uses only Pillow and the
   standard library (`test_core_minimal_deps`). PySide6 and rich live in the
   GUI and CLI only.
-- **The manifest is RON via stdlib.** No YAML in the write path.
+- **Native metadata uses RON.** YAML preview companions can describe the same
+  frames for authoring tools.
 - **The pixel-parity harness is the safety net.** It is a per-target render
   hash. Drift is not a hard failure. Jon blesses or rejects before/after diffs
   in `tmp/sprite-drift/`. `--strict` fails CI.
@@ -127,33 +128,8 @@ effects to its portrait too. Remaining portrait work is per-character art.
 
 ## Open
 
-- **Source ownership:** SA1 above is selected
-  bounded work after the 2026-11-21 source review. They preserve plural
-  families, immutable publication, part-first output, and the held
-  cast-wide texel-density rollout. A target-result preview uses family
-  composition, including clip history when an effect requires it; a raw
-  rig preview identifies its narrower scope.
-- **Select work before family preparation** (landed 2026-11-29,
-  [G1](sprite-generation-and-iteration.md#g1--select-work-before-family-preparation)):
-  a townsfolk resident's rigs hold only the clips its published rows draw, in
-  the views they are drawn from, from one motion library and one drawing pass
-  per figure (`port_wren`: 1,045 solves to 31). The SVG keeps every view;
-  composite turns, physical asymmetry and a caller that names no rows keep
-  what they had.
-- **Resolve anatomy before family motion** (landed 2026-11-29,
-  [G2](sprite-generation-and-iteration.md#g2--derive-motion-from-resolved-family-geometry)).
-  Ratite clips use the rest geometry from the same SVG joints as the limb
-  solver. The family sets stride, attacks, and other motion values.
-- **Describe the target recipe and reuse inputs:** Studio's generic spec
-  preview omits townsfolk gear and other target policy, and its spec-only pose
-  cache cannot detect an overlay-only edit.
-  [G5](sprite-generation-and-iteration.md#g5--make-preview-and-build-reuse-describe-their-inputs)
-  (landed 2026-11-29) keys the cache by its derivation inputs and rigs a
-  named-target preview through the publisher's `townsfolk.write_resident`;
-  the spec-only scope stays labelled.
-- **Melee hitbox-agreement tooling** (a melee animation and its hitbox visibly
-  agree) needs a spec from Jon: overlay-to-verify, or hitbox follows the
-  authored part.
+See the [remaining sprite work](../../../tools/ambition_sprite2d_renderer/docs/planning/authoring-architecture-speed-and-lineage.md#remaining-work) for the order, required checks, and conditions
+for hardware and product work. This page keeps the renderer contract.
 
 ## Pointers
 

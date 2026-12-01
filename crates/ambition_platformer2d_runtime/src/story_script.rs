@@ -266,26 +266,52 @@ fn lower_cutscenes(world: &mut World) {
         let dispatch = begin_action_request::<PlayCutscenePort>(world, submitted.state_scope, &submitted.entry, &submitted.value);
         if !dispatch.execute { continue; }
         let id = submitted.value.id;
+        let mut detail = String::new();
         let asks_full = dispatch.reply.is_some() && world.get::<CutsceneAsks>(submitted.state_scope)
             .is_some_and(|asks| asks.rows.len() >= MAX_CUTSCENE_ASKS);
-        let checked = (|| -> Result<u32, &'static str> {
+        let checked = (|| -> Result<(u32, Option<ambition_cutscene::CutsceneScript>), &'static str> {
             // No library or queue: this profile plays no cutscenes.
             if !world.contains_resource::<ambition_cutscene::CutsceneTriggerQueue>() {
                 return Err("unknown_cutscene");
             }
-            let script = world.get_resource::<ambition_cutscene::CutsceneLibrary>()
-                .and_then(|library| library.get(&id)).ok_or("unknown_cutscene")?;
+            // A composed scene is checked as the library's scripts are: read,
+            // and every line prepared, before it is queued.
+            let composed = match submitted.value.scene.as_deref() {
+                Some(text) => {
+                    let scene = ambition_cutscene::CutsceneScript::composed(&id, text).map_err(|why| {
+                        detail = why;
+                        "scene_refused"
+                    })?;
+                    let refused = crate::cutscene::script_line_refusals(
+                        &scene,
+                        world.get_resource::<ambition_platformer2d_shared_tangle::authored_logic::CommandCatalog>(),
+                        world.get_resource::<ambition_platformer2d_shared_tangle::authored_logic::ConditionCatalog>(),
+                    );
+                    if !refused.is_empty() {
+                        detail = refused.join("; ");
+                        return Err("scene_refused");
+                    }
+                    Some(scene)
+                }
+                None => None,
+            };
+            let library = world.get_resource::<ambition_cutscene::CutsceneLibrary>();
+            let script = composed.as_ref().or_else(|| library.and_then(|library| library.get(&id))).ok_or("unknown_cutscene")?;
             let room = caller_room(world, submitted.scope).ok_or("no_room")?;
             if script.seen_flag.as_deref().is_some_and(|seen| world.get_resource::<ambition_persistence::save::AmbitionGameSave>()
                 .is_some_and(|save| save.data().flag(seen))) {
                 return Err("cutscene_already_seen");
             }
             if asks_full { return Err("cutscene_ask_queue_full"); }
-            Ok(room.ordinal())
+            Ok((room.ordinal(), composed))
         })();
         match checked {
-            Ok(room) => {
-                world.resource_mut::<ambition_cutscene::CutsceneTriggerQueue>().request_in(id.clone(), room);
+            Ok((room, composed)) => {
+                let mut queue = world.resource_mut::<ambition_cutscene::CutsceneTriggerQueue>();
+                match composed {
+                    Some(scene) => queue.request_scene_in(scene, room),
+                    None => queue.request_in(id.clone(), room),
+                }
                 if let Some(reply) = dispatch.reply.as_ref() {
                     world.entity_mut(submitted.state_scope).entry::<CutsceneAsks>().or_default().into_mut().rows
                         .push(CutsceneAsk {id, room, ticket: reply.ticket.clone(), began: false});
@@ -294,9 +320,9 @@ fn lower_cutscenes(world: &mut World) {
             }
             Err(code) => {
                 if dispatch.reply.is_none() {
-                    warn!("cutscene {id:?} from {} refused: {code}", submitted.entry);
+                    warn!("cutscene {id:?} from {} refused: {code} {detail}", submitted.entry);
                 }
-                publish_action_result(world, dispatch.reply.as_ref(), ActionStage::Rejected, true, code, "", Vec::new());
+                publish_action_result(world, dispatch.reply.as_ref(), ActionStage::Rejected, true, code, &detail, Vec::new());
             }
         }
     }

@@ -19,7 +19,8 @@ bevy = { version = "0.19.1", default-features = false }
 # The `cutscene_library` schema (`content_schema`), for a composition that
 # compiles content packs.
 ambition_content_pack = { path = "../ambition_content_pack", optional = true }
-ron = { workspace = true, optional = true }
+# A composed scene's text (`CutsceneScript::composed`).
+ron = { workspace = true }
 
 [features]
-content_pack = ["dep:ambition_content_pack", "dep:ron"]
+content_pack = ["dep:ambition_content_pack"]

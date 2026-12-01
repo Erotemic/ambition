@@ -17,8 +17,12 @@ pub struct StoryBeganPort;
 /// the line against `CommandCatalog`. A bad line or absent room is refused
 /// and logged. The command owner applies the effect through its usual path.
 pub struct StoryCommandPort;
-/// Queue a known cutscene in the invocation's room. Playback owns the queue,
-/// skip policy and cursor. With a reply, the request is answered `queued`,
+/// Queue a cutscene in the invocation's room: a known one by its id, or one
+/// the script composed (`scene`, RON text with `beats` and optional `roles`
+/// and `seen_flag`). A composed scene is read and its lines are prepared when
+/// it is asked for; one that does not read or names a line the catalogs
+/// refuse is refused (`scene_refused`). Playback owns the queue, skip policy
+/// and cursor. With a reply, the request is answered `queued`,
 /// then `started` when playback begins, then terminal `cutscene_ended` when it
 /// ends (played out or skipped); an unknown id, a caller with no live room or
 /// a cutscene already seen is refused.
@@ -54,6 +58,7 @@ pub struct StoryCommand {
 pub struct PlayCutscene {
     pub id: String,
     pub reply: Option<ambition_extension_sdk::action::ReplyTo>,
+    pub scene: Option<String>,
 }
 
 #[derive(Clone, Debug, PartialEq)]
@@ -112,10 +117,12 @@ ambition_extension_sdk::port_record! {
 }
 ambition_extension_sdk::port_record! {
     PlayCutscene {
-        /// A script id from the cutscene library. It plays in this room.
+        /// A script id from the cutscene library, or the id of the composed `scene`. It plays in this room.
         id: String,
         /// Optional correlated replies from cutscene playback.
         reply: Option<ambition_extension_sdk::action::ReplyTo> = None,
+        /// A scene the script composed: RON text with `beats` and optional `roles` and `seen_flag`.
+        scene: Option<String> = None,
     }
 }
 
@@ -154,7 +161,7 @@ story_port!(
     "ambition.story.play_cutscene",
     Request,
     PlayCutscene,
-    2,
+    3,
     fn action(value: &Self::Value) -> Option<ambition_extension_sdk::action::ActionSubmission<'_>> {
         Some(ambition_extension_sdk::action::ActionSubmission::encoded::<Self>(
             value, "story.play_cutscene", value.reply.as_ref()?))

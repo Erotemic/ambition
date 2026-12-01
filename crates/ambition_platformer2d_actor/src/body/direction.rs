@@ -119,6 +119,11 @@ const ROOM_ANCHOR: ParamSpec = ParamSpec {
     kind: ParamKind::Individual,
     summary: "a bound role in the live room to check",
 };
+const NODE: ParamSpec = ParamSpec {
+    name: "node",
+    kind: ParamKind::Name,
+    summary: "the dialogue node the conversation enters",
+};
 const PLACE: ParamSpec = ParamSpec {
     name: "place",
     kind: ParamKind::Name,
@@ -316,6 +321,14 @@ pub(crate) fn publish_actor_vocabulary(app: &mut App) {
             params: &[CHARACTER, PLACE],
         },
         throw_at,
+    );
+    app.publish_command(
+        CommandDescriptor {
+            id: CommandId::new("actor", "talk_to"),
+            summary: "the nearest player in the room talks to this body, entering a dialogue node",
+            params: &[CHARACTER, NODE],
+        },
+        talk_to,
     );
     app.publish_command(
         CommandDescriptor {
@@ -775,6 +788,23 @@ fn face(world: &mut World, args: &[AuthoredArg], context: &ambition_platformer2d
         kinematics.facing = facing;
     }
     CommandOutcome::Done
+}
+
+fn talk_to(world: &mut World, args: &[AuthoredArg], context: &ambition_platformer2d_shared_tangle::authored_logic::CommandContext) -> CommandOutcome {
+    let (Some(talker), Some(node)) = (Who::of(&args[0]), args[1].as_name()) else {
+        return CommandOutcome::refused("`actor.talk_to` takes a character and a node");
+    };
+    let cast = match cast_of(world, talker, context.room) {
+        Ok(cast) => cast,
+        Err(why) => return CommandOutcome::refused(why),
+    };
+    let [(body, ..)] = cast.as_slice() else {
+        return CommandOutcome::refused(format!("{} bodies are {talker} in the asking room; name one with a role", cast.len()));
+    };
+    match super::interact::talk_to(world, *body, node) {
+        Ok(()) => CommandOutcome::Done,
+        Err(why) => CommandOutcome::refused(why),
+    }
 }
 
 fn pose(world: &mut World, args: &[AuthoredArg], context: &ambition_platformer2d_shared_tangle::authored_logic::CommandContext) -> CommandOutcome {

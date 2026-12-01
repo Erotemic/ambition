@@ -437,7 +437,10 @@ use crate::content_identity::SnapshotSchemaFingerprint;
 // retired room's ends no longer carry.
 // 558 -> 559: a held portal pair's request receipt (portal R5).
 // `HeldPortalPairs`' cursor encodes whether each slot's latest ask was taken.
-pub const GGRS_ROLLBACK_SCHEMA_VERSION: u32 = 559;
+// 559 -> 560: composed cutscenes and decisions (Monty show). A cutscene beat
+// encodes `Sound` and `Branch`; a queued cutscene trigger encodes the scene a
+// script composed, if it carries one.
+pub const GGRS_ROLLBACK_SCHEMA_VERSION: u32 = 560;
 
 pub use ambition_platformer2d_core::rollback_kind::RollbackEntryKind;
 

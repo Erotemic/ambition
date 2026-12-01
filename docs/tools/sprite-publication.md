@@ -135,6 +135,15 @@ workers, to a maximum of six. `--force` rebuilds selected targets.
 `AMBITION_ART_PROFILE_DIR` records worker line profiles. `LINE_PROFILE=1` selects
 a profile directory when the shell launcher is used.
 
+On Linux with a systemd user manager, set `AMBITION_ART_MEMORY_LIMIT_MIB`
+to give independent sprite publications one memory limit. For example,
+run `AMBITION_ART_MEMORY_LIMIT_MIB=6144 ./scripts/regen/sprites.sh --jobs 2`.
+Use the same value in each run that must share the limit. The scope counts
+discovery, source snapshots, frame rendering, and child tools. It ends when
+its last process exits. A run stops before discovery if joining would leave
+a group with its own limit. The kernel can stop a process if the scope runs
+out of memory.
+
 ## Accepted files
 
 The default store is

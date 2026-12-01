@@ -526,12 +526,12 @@ pub(crate) fn apply_actor_hit(
             // the fact the match freeze reads. Beside the reaction because THAT
             // is where the hitlag exists: publishing beside the resolution
             // instead reported zero for every hit.
-            writers.receptions.connect(actor_entity, event, resolution, combat.hitstop_timer, interrupted_move);
+            writers.receptions.connect(actor_entity, event, resolution, reaction.hitlag, interrupted_move);
             #[cfg(feature = "causal")]
             if let Some(reactions) = writers.reactions.as_mut() {
                 reactions.write(ambition_damage::BodyReactionApplied {
                     body: actor_entity,
-                    reaction,
+                    reaction: reaction.outcome,
                 });
             }
             #[cfg(not(feature = "causal"))]

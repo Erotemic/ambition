@@ -4,9 +4,9 @@
 2026-11-29, against planning base `f1c7a542`.
 CR1's first publication slice, strike origin, typed reaction data and ACT1's
 move-interruption result are done. Finalization and CR2 remain open. The
-current review adds two bounded CR1 cases: preserve authored zero during
+current review added two bounded CR1 cases: preserve authored zero during
 outgoing melee scaling, and publish the reaction earned by this hit rather
-than a retained body timer. This was a source and fixture read, with a
+than a retained body timer. Both landed 2026-12-01. This was a source and fixture read, with a
 separate branch model; no native simulation or performance test ran.
 **Selection:** [ARCHITECTURE-COMPOSITION](../queue.md#architecture-composition--link-owned-facts-and-preserve-causal-boundaries).
 **Contracts:** [combat model](combat-model.md),
@@ -255,6 +255,22 @@ work, not a fifth duration status or a prerequisite for the completed
 migration. REL5/REL6 separately own terminal consumption and held-step motion.
 
 ### Publish the reaction earned by this hit
+
+**Landed 2026-12-01.** `apply_body_hit_reaction` now returns
+`HitReactionResult { hitlag, outcome }`: `hitlag` is the duration this hit
+earned (zero for a gust), separate from the retained
+`BodyCombat::hitstop_timer`. The actor and home receivers pass
+`reaction.hitlag` to `BodyHitReporter::connect` and no longer read the timer
+back; ACT1's interrupted occurrence and the hold consumer are unchanged. A
+temporary probe (not kept) drove one body's `BodyCombat` through a strike, a
+gust and a weaker strike. They earned 0.101, 0 and 0.036 s while the
+retained timer stayed 0.101 s, which the old readback would have published
+for all three. The native producer-to-consumer witness described below
+(real move-owned hits through the hold consumer, a disabled-freeze room, the
+staged home receiver) was not built. Combat 908, damage 58, actor 595 and
+28 hit-reception app tests pass.
+
+The audit that opened the case follows.
 
 **Open CR1 case, source rechecked 2026-11-29.**
 [`apply_body_hit_reaction`](../../../crates/ambition_combat/src/hit_reaction.rs)

@@ -19,7 +19,7 @@ performance acceptance remain open.
 | Boundary | Current gap | Existing owner |
 | --- | --- | --- |
 | Authored damage to outgoing melee policy | Landed 2026-12-01: the outgoing scale keeps an authored zero, as staling does. It had floored scaled melee damage at one, including authored zero. | [Authored-zero scaling](combat-reception-and-injury.md#preserve-authored-zero-through-outgoing-melee-scaling) |
-| Body reaction to resolved hit | Actor and home receivers publish the body's remaining hitstop timer as this hit's earned duration. A windbox can retain old hitstop while earning none. | [Earned-reaction result](combat-reception-and-injury.md#publish-the-reaction-earned-by-this-hit) |
+| Body reaction to resolved hit | Landed 2026-12-01: the reaction returns the hitlag this hit earned, which both receivers publish. They had published the body's remaining hitstop timer, so a windbox could report old hitstop while earning none. | [Earned-reaction result](combat-reception-and-injury.md#publish-the-reaction-earned-by-this-hit) |
 | Projectile contact to landing aftermath | Returning body contact emits no landing area; returning feature contact can emit one while surviving. A reached world expiry can also create another area for the same landing. | [Projectile landing decision](projectile-contact-protocol.md#complete-the-landing-decision-across-recipients) |
 | Current control membership to capability projection | The room restriction writer visits only driven bodies. A surviving released body keeps the writer's old capability term. | [Situational capability withdrawal](actor-effects-and-modifier-composition.md#withdraw-a-situational-capability-when-control-leaves-its-body) |
 

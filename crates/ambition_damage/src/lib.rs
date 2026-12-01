@@ -702,8 +702,8 @@ pub(crate) fn handle_player_damage_events(
                         strike_weight,
                         pose_held,
                     );
-                    death_writers.receptions.connect(player_entity, &damage, resolution, combat.hitstop_timer, interrupted_move);
-                    publish_reaction(death_writers, player_entity, reaction);
+                    death_writers.receptions.connect(player_entity, &damage, resolution, reaction.hitlag, interrupted_move);
+                    publish_reaction(death_writers, player_entity, reaction.outcome);
                     false
                 }
             }
@@ -796,8 +796,8 @@ pub(crate) fn handle_player_damage_events(
                     strike_weight,
                     pose_held,
                 );
-                death_writers.receptions.connect(player_entity, &damage, resolution, combat.hitstop_timer, interrupted_move);
-                publish_reaction(death_writers, player_entity, reaction);
+                death_writers.receptions.connect(player_entity, &damage, resolution, reaction.hitlag, interrupted_move);
+                publish_reaction(death_writers, player_entity, reaction.outcome);
                 false
             }
         },
@@ -926,7 +926,7 @@ pub(crate) use ambition_combat::hit_reaction::hit_response_tuning;
 #[cfg(feature = "causal")]
 pub use ambition_combat::hit_reaction::BodyReaction;
 pub(crate) use ambition_combat::hit_reaction::VictimStance;
-pub(crate) use ambition_combat::hit_reaction::{apply_body_hit_reaction, BodyReactionOutcome};
+pub(crate) use ambition_combat::hit_reaction::{apply_body_hit_reaction, BodyReactionOutcome, HitReactionResult};
 
 /// Announce a player-side launch, if anybody is listening.
 ///
@@ -987,7 +987,7 @@ pub(crate) fn apply_player_knockback(
     strike_weight: Option<ambition_combat::strike_weight::StrikeWeightRules>,
     // See `handle_player_damage_events`.
     pose_held: bool,
-) -> BodyReactionOutcome {
+) -> HitReactionResult {
     let boss_hit = heavy_attacker;
     let knockback = damage.knockback.as_ref();
     let impact_pos = knockback

@@ -45,6 +45,17 @@ pub type BodyReactionOutcome = BodyReaction;
 #[cfg(not(feature = "causal"))]
 pub type BodyReactionOutcome = ();
 
+/// What one accepted hit's reaction earned, as gameplay data (CR1): the
+/// hitlag THIS hit earned, whatever the body's timer still holds of an
+/// earlier hit, beside the instrumented [`BodyReactionOutcome`].
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub struct HitReactionResult {
+    /// Seconds of hitlag this hit earned: zero for a gust, and this hit's own
+    /// duration under a longer retained timer, which `max` keeps on the body.
+    pub hitlag: f32,
+    pub outcome: BodyReactionOutcome,
+}
+
 /// Does armor take this hit's authority (its launch and its status)? The
 /// percent is paid either way; this is the reaction's question, shared with
 /// [`reaction_interrupts`] so the two cannot disagree.
@@ -146,7 +157,7 @@ pub fn apply_body_hit_reaction(
     // is not holding an edge.
     ledge: Option<(&mut ae::MotionModel, &mut ae::BodyLedgeState)>,
     feel: FeelTuning,
-) -> BodyReactionOutcome {
+) -> HitReactionResult {
     // ═══ THE FACTS OF BEING HIT ═══════════════════════════════════════════
     //
     // Everything in this block is true of an ACCEPTED hit whatever it launches,
@@ -247,8 +258,10 @@ pub fn apply_body_hit_reaction(
     // windbox stops stopping the world as a CONSEQUENCE of owing no beat,
     // rather than by a second rule taught to the freeze about wind. There is
     // one fact here, not two, and `is_a_connect` never had to learn about it.
+    let mut earned = 0.0;
     if !gust {
         let hitlag = ae::hit_response::hitlag_duration(damage, &response) * properties.hitlag_scale;
+        earned = hitlag;
         if hitlag > 0.0 {
             if hitlag > combat.hitstop_timer {
                 combat.hitlag_sdi_scale = Some(properties.sdi_scale);
@@ -320,11 +333,14 @@ pub fn apply_body_hit_reaction(
                     combat.crumple_collapse_owed = true;
                 }
                 #[cfg(feature = "causal")]
-                return BodyReaction { velocity: *vel, di_input_local, hitstun: 0.0, had_knockback: knockback.is_some() };
+                return HitReactionResult {
+                    hitlag: earned,
+                    outcome: BodyReaction { velocity: *vel, di_input_local, hitstun: 0.0, had_knockback: knockback.is_some() },
+                };
                 #[cfg(not(feature = "causal"))]
                 {
                     let _ = (di_input_local, body_pos, body_facing, gravity_dir);
-                    return;
+                    return HitReactionResult { hitlag: earned, outcome: () };
                 }
             }
             HitStatusKind::Bury | HitStatusKind::Crumple => {}
@@ -336,7 +352,7 @@ pub fn apply_body_hit_reaction(
             hold_for(combat, status);
         }
         #[cfg(feature = "causal")]
-        return BodyReaction {
+        return HitReactionResult { hitlag: earned, outcome: BodyReaction {
             velocity: *vel,
             di_input_local,
             // ⛔ NONE, and that is the paragraph above in one number: this path
@@ -348,7 +364,7 @@ pub fn apply_body_hit_reaction(
             // hit authored none: a reader looking for a launch needs to tell
             // "absorbed" from "never existed".
             had_knockback: knockback.is_some(),
-        };
+        } };
         #[cfg(not(feature = "causal"))]
         {
             let _ = (
@@ -359,7 +375,7 @@ pub fn apply_body_hit_reaction(
                 stance,
                 flight,
             );
-            return;
+            return HitReactionResult { hitlag: earned, outcome: () };
         }
     };
     // ⭐⭐ THE FLINCH REFUND, AND ITS PLACE IS THE RULE. Everything above is what
@@ -550,15 +566,19 @@ pub fn apply_body_hit_reaction(
     flight.carried_hold = combat.hitstun_timer;
 
     #[cfg(feature = "causal")]
-    return BodyReaction {
-        velocity: launch,
-        di_input_local,
-        hitstun: combat.hitstun_timer,
-        had_knockback: true,
+    return HitReactionResult {
+        hitlag: earned,
+        outcome: BodyReaction {
+            velocity: launch,
+            di_input_local,
+            hitstun: combat.hitstun_timer,
+            had_knockback: true,
+        },
     };
     #[cfg(not(feature = "causal"))]
     {
         let _ = di_input_local;
+        HitReactionResult { hitlag: earned, outcome: () }
     }
 }
 

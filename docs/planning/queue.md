@@ -140,9 +140,9 @@ current retirement receipts and headless simulation. These source/model
 findings do not select a new asset framework or a performance campaign.
 
 The [combat outcome and capability lifetime review](engine/combat-model.md#combat-outcomes-and-capability-lifetime-review)
-adds the next bounded native cases at existing owners: CR1 must preserve
-authored zero through outgoing melee scaling and publish this hit's earned
-reaction; projectile flight must select one landing aftermath across target
+adds bounded native cases at existing owners. CR1's two (authored zero
+through outgoing melee scaling, this hit's earned reaction) landed
+2026-12-01; projectile flight must select one landing aftermath across target
 families; the room capability source must withdraw its term after control
 leaves a surviving body. Preserve completed origin/status/interruption work,
 retained-target sweeps and typed effect intervals. These source/model findings
@@ -431,12 +431,9 @@ G1–G6 work.
    typed [reaction data](engine/combat-reception-and-injury.md#bind-a-hits-reaction-to-its-accepted-reception)
    and ACT1 interrupted-move occurrence are implemented. Do not restart those
    slices or restore the four removed reaction forwarding modules.
-   First close the concrete [earned-reaction result](engine/combat-reception-and-injury.md#publish-the-reaction-earned-by-this-hit)
+   The [earned-reaction result](engine/combat-reception-and-injury.md#publish-the-reaction-earned-by-this-hit)
    and [authored-zero scaling](engine/combat-reception-and-injury.md#preserve-authored-zero-through-outgoing-melee-scaling)
-   cases through the real receivers. A windbox must not report an earlier
-   hit's remaining timer or acquire HP damage from the outgoing multiplier.
-   Preserve native receiver timing, active-hold policy and positive-damage
-   scaling. Independently, [projectile flight](engine/projectile-contact-protocol.md#complete-the-landing-decision-across-recipients)
+   cases landed 2026-12-01. Independently, [projectile flight](engine/projectile-contact-protocol.md#complete-the-landing-decision-across-recipients)
    must make one landing decision for a supported return-plus-splash attack;
    preserve the completed return lifetime, direct-before-area order and
    per-leg contact memory. After CR1,

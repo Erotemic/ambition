@@ -17,7 +17,7 @@ use crate::world::rooms::RoomSpec;
 use super::room_transition_assets::{
     build_loaded_room_asset_manifest, build_room_asset_manifest, inspect_demanded_characters,
     inspect_room_asset_manifest, realized_character_count, room_character_tokens,
-    room_encounter_characters,
+    room_encounter_characters, selects_the_same_images,
     RoomAssetManifest, RoomResidencyOwners, RoomTransitionAssetContext,
 };
 
@@ -34,6 +34,11 @@ struct FirstRoomArtJob {
     /// Sheets realize one per frame after the first build and each brings pages
     /// the manifest has not seen; rebuilt when this count moves.
     realized_at_build: usize,
+    /// The quality the manifest's images were demanded under. A change before
+    /// the session's activation is authorized demands the room again (A7).
+    selected_under: crate::render::quality::ResolvedVisualQuality,
+    /// The answer was a failure, which a reselection does not reopen.
+    failed: bool,
     updates: u32,
     /// Updates spent waiting only on GPU uploads, for the completion line.
     waited_on_gpu_updates: u32,
@@ -66,6 +71,7 @@ pub(crate) fn prepare_first_room_art_system(sprite_content: bevy::prelude::Res<c
     content_staging: Option<Res<RoomContentStagingRegistry>>,
     #[cfg(feature = "audio")] backend: Option<Res<crate::audio::AudioBackendState>>,
     mut jobs: ResMut<FirstRoomArtJobs>,
+    loads: Option<Res<crate::load::LoadCoordinator>>,
     mut context: RoomTransitionAssetContext,
     mut commands: MessageWriter<LoadCommand>,
 ) {
@@ -80,6 +86,35 @@ pub(crate) fn prepare_first_room_art_system(sprite_content: bevy::prelude::Res<c
         .collect();
     jobs.by_load.retain(|load_id, _| live.contains(load_id));
     jobs.answered.retain(|load_id| live.contains(load_id));
+    // A job whose images were demanded under another quality is demanded again,
+    // answered or not, until the session's activation is authorized: a settled
+    // answer proves only the images it named.
+    let reselected: Vec<LoadId> = match context.quality.as_deref() {
+        Some(quality) => sessions
+            .published()
+            .filter_map(|(transaction, _)| {
+                let load_id = &transaction.barrier.load_id;
+                let job = jobs.by_load.get(load_id)?;
+                let authorized = loads.as_deref().is_some_and(|loads| {
+                    loads.commit_authorized(load_id, &transaction.barrier.barrier_id)
+                });
+                (!job.failed && !authorized && !selects_the_same_images(&job.selected_under, quality))
+                    .then(|| load_id.clone())
+            })
+            .collect(),
+        None => Vec::new(),
+    };
+    // The entry music the old job holds is the same for any quality; it moves
+    // to the rebuilt job instead of being dropped and loaded again.
+    #[cfg(feature = "audio")]
+    let mut carried_music = BTreeMap::new();
+    for load_id in reselected {
+        if let Some(_job) = jobs.by_load.remove(&load_id) {
+            #[cfg(feature = "audio")]
+            carried_music.insert(load_id.clone(), _job.music);
+        }
+        jobs.answered.remove(&load_id);
+    }
     // Nothing to prepare: return before the `&mut` borrows below. Each one marks
     // its resource changed, and a changed `GameAssets` makes the parallax
     // refresh despawn and respawn every layer on the next frame.
@@ -207,16 +242,18 @@ pub(crate) fn prepare_first_room_art_system(sprite_content: bevy::prelude::Res<c
                     .entry(load_id.clone())
                     .or_insert(FirstRoomArtJob {
                         #[cfg(feature = "audio")]
-                        music: backend.as_ref().map_or_else(Vec::new, |_| {
+                        music: carried_music.remove(&load_id).unwrap_or_else(|| backend.as_ref().map_or_else(Vec::new, |_| {
                             super::music_preparation::room_music_sources(
                                 &prepared.music, room, &prepared.bosses.0, None, None,
                             ).opening.into_iter().map(|path| asset_server.load(path)).collect()
-                        }),
+                        })),
                         room: Arc::new(room.clone()),
                         staged_actor_names,
                         demanded_characters,
                         manifest,
                         realized_at_build,
+                        selected_under: quality.clone(),
+                        failed: false,
                         updates: 0,
                         waited_on_gpu_updates: 0,
                     })
@@ -300,7 +337,9 @@ pub(crate) fn prepare_first_room_art_system(sprite_content: bevy::prelude::Res<c
                 )),
             }
         };
-        let done = state.is_complete() || matches!(state, LoadWorkState::Failed(_));
+        let failed = matches!(state, LoadWorkState::Failed(_));
+        job.failed = failed;
+        let done = state.is_complete() || failed;
         commands.write(LoadCommand::SetWorkState {
             load_id: load_id.clone(),
             work_id,

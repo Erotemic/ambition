@@ -139,6 +139,24 @@ when this path replaces them. Preserve fresh entrance on retry and exact
 old-attempt release. A global stop or playback watchdog does not fix this
 source lifetime.
 
+**Landed 2026-12-01: the retry claim is gone.** A request witness in the
+headless cut-rope sim logged every `EncounterMusicRequest` candidate
+across the first attempt, an admitted replay and the retry. The canonical
+`boss_encounter:placement:hall.cut_the_rope` claim (attempt 1) is withdrawn
+when the replay rebuilds the behemoth. It is claimed again at the rebuilt
+Intro with a new `began` tick (1 → 404), so the retry's entrance is fresh
+without help. The `cut_rope_boss` claim taken on that replay was keyed to
+the replaced room instance, so here it lived two frames before the
+outside-its-room cleanup released it. With the claim switched off, the
+canonical candidates were identical. The claim, `CUT_ROPE_MUSIC_OWNER`,
+`release_cut_rope_music_outside_its_room` with its run condition, the
+music half of `reset_cut_rope_boss_attempt`, and the three tests of that
+mechanism are deleted. `reset_cut_rope_attempt_on_replay` now runs only for
+a "try again" re-fight's placements. Checked: `ambition_content` lib 554 passed / 2 ignored;
+`app_it` filters `cut_rope behemoth boss_replay boss_lifecycle music
+two_players` 112 passed / 3 ignored. The narrative
+request's origin (the dialogue half above) remains open.
+
 ### Acceptance at the source boundary
 
 Use the actual Yarn command context with two local seats. Preempt the
@@ -209,6 +227,23 @@ For each new miss, stall after paused submission but before transport-origin
 and resume admission. Account for the first canceled group before repeating
 at the next selected boundary.
 
+**Landed 2026-12-01 (Recording output, not device playback).** A temporary
+two-miss extension of the test above reproduced the defect. The first miss
+replanned the exit from 4.0 to 8.0. The second stall landed after the
+replanned group's paused submission and before its admission, and the
+executor went terminal with `Failed(MissedStart)`. From then on it submitted
+nothing (6 voices total) and kept playing `song`, while the director planned
+exits at 12.0 and 16.0. A missed boundary now cancels and accounts for its
+own group, records `MissedStart` as the last terminal, and spends no retry.
+The executor keeps the expired `start_after` and refuses to submit that same
+boundary again, so the next submission is the director's later plan. With
+the change, the second miss resubmitted at 12.0 (one group, 6 → 8 voices),
+switched to `later` at that boundary, and stayed at 8 through 24 stable
+updates. Absent admission, source mismatch, timeout and unexpected stop
+still go through the bounded retry. The probe was removed. A native capture
+that stalls before admission is still owed. Checked: `ambition_audio --features kira` lib
+133 passed / 5 ignored; `app_it` filter `music` 7 passed / 3 ignored.
+
 ## MUS7 — play the authored form of the selected boss music
 
 ### Bind Inugami to the existing intro and body loop
@@ -236,6 +271,30 @@ across the short remaining Intro scene phase. Define cold late-entry
 policy without starting a superseded intro or waiting to start combat.
 Keep all later fight phases on the same body occurrence. This needs a
 content binding and accepted products, not new scheduling machinery.
+
+**Landed 2026-12-01.** `music_cues.ron` now declares `iron_toccata_fight`,
+linked to the published `iron_toccata` GroupedLayers products (layers
+`band`, `keys`, `lead`; states `intro` → `song`). A `boss_bindings` row maps
+the Inugami's Intro to `intro` and every later phase to `song`. The Intro row
+keeps the default `CompleteSection`, and a cold entry after the Intro selects
+the body. The encounter data no longer names a simple track per phase;
+`music_intro_from: 7.26` still withholds the occurrence. The radio keeps the
+whole track `iron_toccata`.
+
+A temporary visible-host probe (Recording output, throne room, Wolfenstein
+killed by a real hit) read the accepted generation `1019ae95…`: both
+sections resolve to their three grouped files. The room track played until
+7.38 s into the Inugami's Intro. The intro was then admitted once (8.54 s)
+and kept running through Phase1 (from 10.99 s). The body entered once at
+21.34 s, the intro's 12.63 s later, and played without an intro restart for
+the rest of a 60 s window. A headless sim probe showed the boss occurrence
+holding attempt 1 through Phase1 and Phase2. Not measured: cold
+preparation (withheld entrance media), the radio control, and a device
+capture. Checked: `ambition_content` lib 554 passed / 2
+ignored; `app_it` filters `inugami music boss cue radio` 103 passed / 1
+failed / 8 ignored. The failure is inherited and unrelated:
+`every_boss_of_the_shipped_rooms_has_a_copy_in_the_hall` names a shipped
+`new_car` boss with no Hall of Bosses copy (map data).
 
 ### Keep GNU-ton's appended intro ring through the chosen release
 
@@ -281,6 +340,37 @@ Independent release tails extracted from folded loops, pickups and bridge
 overlays remain separate deferred capabilities. A higher-priority
 interruption must cancel or shorten the captured old release under the
 existing capacity policy.
+
+**Landed 2026-12-01 (Recording output and preparation, not device
+playback).** The cue now links its published `MasteredFull` products. In the
+visible host it prepares an intro with musical end 16.36 s, file end
+21.82 s and an `Appended` tail, a `Folded` fight loop and an outro; the
+copied Inline paths and beat counts are gone. `MusicPlaybackRequest` carries
+`release_seconds` beside its entrance `fade_seconds`, and the outgoing group
+retires on the release in both the scheduled native call and the
+switch-over envelope. `schedule_continuation` sets the release only for an
+outgoing section whose retained material is an appended tail, bounded by the
+product's file end (`file_duration - musical end`, about 5.45 s here). Every
+other request keeps release equal to its entrance, and no default fade
+changed.
+
+A group retiring on such a release yields its slot. When both slots are
+taken and a new request needs one, the tail is canceled, accounted, and the
+new group is admitted.
+
+A temporary director probe gave the fixture's intro a 4 s musical end, a
+6 s file and an appended tail. The song entered at full level at the
+boundary, the intro retired from the song's origin over 2.0 s, and it was
+gone exactly at the end of its file (6.25 s on the host clock). The control
+without the tail retired the intro in the same frame. A different cue
+published mid-release was admitted 0.5 s later. With the yield disabled it
+waited until the tail ended (1.125 s later).
+
+Not measured: a fixture whose old post-body signal can be told apart in
+PCM, a host stall at this boundary, and GNU-ton through a device capture.
+Checked: `ambition_audio --features kira` lib 133 passed / 5 ignored;
+`ambition_content` lib 554 passed / 2 ignored; `app_it` filters `music
+gnu_ton final_boss radio` 73 passed / 5 ignored.
 
 ### Acceptance for authored form
 

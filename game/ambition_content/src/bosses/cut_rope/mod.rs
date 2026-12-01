@@ -11,9 +11,6 @@ use bevy::prelude::*;
 use ambition_platformer2d_core::replay_messages::ReplayMessageReader;
 use bevy::sprite::Anchor;
 
-/// This boss's claim on the encounter layer's priority music tier.
-pub const CUT_ROPE_MUSIC_OWNER: &str = "cut_rope_boss";
-
 use ambition_boss_encounter::BossConfig;
 use ambition_boss_encounter::{BossClusterQueryData, BossClusterRef, BossRef};
 use ambition_boss_encounter::{BossEncounterRegistry, ReleaseOnDeath};
@@ -194,26 +191,20 @@ pub fn emit_cut_rope_room_replay_after_the_conversation_ends(
 /// replay road: `sandbox_reset::admit_room_replay` names the controlled body
 /// and emits `RoomReplayAdmitted`, and canonical construction rebuilds the
 /// room. This helper only clears the persisted "cleared" record (so the
-/// rebuilt boss is not marked defeated) and restores the intro music from the
-/// read-only profile catalog. The victory NPC hides again as a result of that
-/// same record, because its spawn gate reads the placement state (see
-/// `victory.rs`).
+/// rebuilt boss is not marked defeated). The victory NPC hides again as a
+/// result of that same record, because its spawn gate reads the placement
+/// state (see `victory.rs`).
+///
+/// The music needs nothing here: the rebuilt behemoth's canonical encounter
+/// attempt publishes its intro again (`ambition_boss_encounter::publish_boss_music`),
+/// and that claim ends with the attempt.
 ///
 /// "Cleared" is keyed by placement (the boss's `config.id`), so the caller
 /// passes the cut-rope boss placement ids in the room.
 pub fn reset_cut_rope_boss_attempt(
-    registry: &BossEncounterRegistry,
     save: Option<&mut ambition_persistence::save::AmbitionGameSave>,
-    music_request: Option<&mut ambition_encounter::EncounterMusicRequest>,
-    // The live room replayed: the intro is claimed in its music only.
-    room: Option<ambition_platformer2d::platformer::lifecycle::LiveRoomInstance>,
     placement_ids: &[String],
-    // The tick, which dates the intro's music claim.
-    now: u64,
 ) {
-    let intro_track = registry
-        .profile(CUT_ROPE_BOSS_ID)
-        .map(|profile| profile.encounter.music_intro.clone());
     if let Some(save) = save {
         let data = save.data_mut();
         for placement_id in placement_ids {
@@ -230,64 +221,10 @@ pub fn reset_cut_rope_boss_attempt(
         // Do not add a separate "victory NPC seen" flag: the save record already
         // answers that question, and a second authority can disagree with it.
     }
-    if let Some(music) = music_request {
-        match intro_track.filter(|track| !track.is_empty()) {
-            Some(track) => music.claim_priority(room, CUT_ROPE_MUSIC_OWNER, track, now),
-            None => music.release_priority(room, CUT_ROPE_MUSIC_OWNER),
-        }
-    }
 }
 
-/// Run condition of [`release_cut_rope_music_outside_its_room`]: a cut-rope
-/// claim stands somewhere, so there may be one to release.
-pub fn cut_rope_music_is_claimed(
-    music: Option<
-        ambition_platformer2d::platformer::lifecycle::SessionWorldRef<
-            ambition_encounter::EncounterMusicRequest,
-        >,
-    >,
-) -> bool {
-    music.is_some_and(|music| music.holds_claims_of_kind(CUT_ROPE_MUSIC_OWNER))
-}
-
-/// Release the cut-rope boss's music claim in each room that is not its arena.
-///
-/// `reset_cut_rope_boss_attempt` claims `CUT_ROPE_MUSIC_OWNER` for the intro
-/// track on an admitted room replay, which is what a death is. Its only
-/// release is inside that same one-shot. Without this system, a player who
-/// dies here and walks out keeps the Smirking Behemoth's intro, and
-/// `EncounterMusicRequest::desired_track` ranks that tier above room music.
-///
-/// A claim released only by the system that took it is released only while
-/// that system runs, and a one-shot stops running. The generic boss system
-/// follows the same rule: it has no run condition, so it reaches its "no boss
-/// is fighting" arm every frame. This one runs while a cut-rope claim stands
-/// ([`cut_rope_music_is_claimed`]), which is every frame it has one to release.
-///
-/// It releases only its own claim (`release_priority` is owner-checked), so a
-/// conversation, a demo death cue or the generic boss owner keep theirs.
-pub fn release_cut_rope_music_outside_its_room(
-    // Every live room: the claim stays in each live room that is the boss's.
-    rooms: ambition_platformer2d::world::rooms::LiveRoomSpecs,
-    music: Option<
-        ambition_platformer2d::platformer::lifecycle::SessionWorldMut<
-            ambition_encounter::EncounterMusicRequest,
-        >,
-    >,
-) {
-    let Some(mut music) = music else {
-        return;
-    };
-    music.release_priority_where(CUT_ROPE_MUSIC_OWNER, |_, room| {
-        rooms
-            .definition_named(room)
-            .is_none_or(|definition| rooms.rooms().spec(definition).id != CUT_ROPE_ROOM_ID)
-    });
-}
-
-/// On an admitted replay of the cut-rope room, reset the fight's per-attempt
-/// content: the intro music, and, when the player asked for it ("try again"),
-/// the re-fight.
+/// On an admitted replay of the cut-rope room that the player asked for ("try
+/// again"), reset the re-fight's saved placements.
 ///
 /// ⭐ THE RE-FIGHT IS A SECOND ROAD WITH ITS OWN OWNER, NOT AN EXCEPTION TO THE
 /// REPLAY RULE. A replay retracts a boss defeat only when the defeat fell
@@ -308,18 +245,13 @@ pub fn reset_cut_rope_attempt_on_replay(
     // for a replay that never happens.
     mut replays: ambition_combat::events::AdmittedReplays,
     rooms: ambition_platformer2d::world::rooms::LiveRoomSpecs,
-    registry: Res<BossEncounterRegistry>,
     mut save: Option<ResMut<ambition_persistence::save::AmbitionGameSave>>,
-    mut music: Option<
-        ambition_platformer2d::platformer::lifecycle::SessionWorldMut<
-            ambition_encounter::EncounterMusicRequest,
-        >,
-    >,
     bosses: Query<(Entity, &BossConfig)>,
-    sim_tick: Option<Res<ambition_time::SimTick>>,
 ) {
-    let now = sim_tick.as_ref().map_or(0, |tick| tick.0);
     for replay in replays.read() {
+        if !replay.refight {
+            continue;
+        }
         let replayed = replay.subject.as_ref().and_then(|subject| subject.room);
         let Some(definition) = rooms.definition_named(replayed) else {
             continue;
@@ -328,27 +260,14 @@ pub fn reset_cut_rope_attempt_on_replay(
             continue;
         }
         let replayed = replayed.or_else(|| rooms.live().sole());
-        let placements: Vec<String> = if replay.refight {
-            bosses
-                .iter()
-                .filter(|(entity, config)| {
-                    is_cut_rope_boss(&config.behavior.id) && rooms.live().of(*entity) == replayed
-                })
-                .map(|(_, config)| config.id.clone())
-                .collect()
-        } else {
-            Vec::new()
-        };
-        reset_cut_rope_boss_attempt(
-            &registry,
-            save.as_deref_mut(),
-            // `Single<&mut T>` derefs to `Mut<T>`; peel the extra
-            // change-detection layer to `&mut T`.
-            music.as_deref_mut().map(|m| &mut **m),
-            replayed,
-            &placements,
-            now,
-        );
+        let placements: Vec<String> = bosses
+            .iter()
+            .filter(|(entity, config)| {
+                is_cut_rope_boss(&config.behavior.id) && rooms.live().of(*entity) == replayed
+            })
+            .map(|(_, config)| config.id.clone())
+            .collect();
+        reset_cut_rope_boss_attempt(save.as_deref_mut(), &placements);
     }
 }
 
@@ -440,55 +359,6 @@ mod tests {
             flip_y: false,
             draw: Default::default(),
         }
-    }
-
-    /// The boss's music claim is released when the player leaves its room.
-    ///
-    /// `reset_cut_rope_attempt_on_replay` claims `CUT_ROPE_MUSIC_OWNER` for the
-    /// intro, and a death is a room replay. `desired_track` ranks that tier above
-    /// room music, so a claim that outlived the room would win everywhere.
-    ///
-    /// The premise is asserted first: the claim must survive while the player is
-    /// in the room, or an unconditional release would pass while silencing the
-    /// fight.
-    #[test]
-    fn the_boss_music_claim_does_not_follow_the_player_out_of_the_room() {
-        let mut music = ambition_encounter::EncounterMusicRequest::default();
-        music.claim_priority(None, CUT_ROPE_MUSIC_OWNER, "smirking_behemoth_intro", 0);
-        assert_eq!(
-            music.desired_track(None),
-            Some("smirking_behemoth_intro"),
-            "premise: the claim is what makes the boss track win"
-        );
-
-        // Elsewhere: the call the system makes when the active room is not this
-        // boss's.
-        //
-        // This test pins the claim lifetime (a released claim stops winning, and
-        // the release is owner-scoped). The room predicate of
-        // `release_cut_rope_music_outside_its_room` has its witness in the app:
-        // `the_cut_rope_music_claim_is_released_when_no_live_room_is_its_room`.
-        music.release_priority(None, CUT_ROPE_MUSIC_OWNER);
-        assert_eq!(
-            music.desired_track(None),
-            None,
-            "the boss's music claim outlived its room, so it beats room music \
-             everywhere the player goes"
-        );
-    }
-
-    /// It releases only its own claim. `release_priority` is owner-checked, so a
-    /// conversation cue or another boss holding the tier is untouched.
-    #[test]
-    fn releasing_the_cut_rope_claim_does_not_silence_another_owner() {
-        let mut music = ambition_encounter::EncounterMusicRequest::default();
-        music.claim_priority(None, "some_other_fight", "another_track", 0);
-        music.release_priority(None, CUT_ROPE_MUSIC_OWNER);
-        assert_eq!(
-            music.desired_track(None),
-            Some("another_track"),
-            "leaving the cut-rope room cancelled a claim it does not own"
-        );
     }
 
     #[test]

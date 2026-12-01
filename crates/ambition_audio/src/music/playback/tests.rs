@@ -75,6 +75,7 @@ impl Output {
             phase_policy: MusicPhasePolicy::default(),
             looped,
             fade_seconds: 0.0,
+            release_seconds: 0.0,
             voices: (0..layers)
                 .map(|slot| MusicVoiceSource {
                     expected_shape: None,
@@ -233,6 +234,7 @@ fn mix_changes_reach_both_groups_without_resetting_their_transition_envelopes() 
     let mut output = Output::default();
     let mut first = output.request("first", 1, true);
     first.fade_seconds = 1.0;
+    first.release_seconds = 1.0;
     playback.request(first);
     playback.advance(&mut output, 0.0, 1.0);
     playback.advance(&mut output, 0.1, 1.0);
@@ -245,6 +247,7 @@ fn mix_changes_reach_both_groups_without_resetting_their_transition_envelopes() 
         .clone();
     let mut second = output.request("second", 1, true);
     second.fade_seconds = 1.0;
+    second.release_seconds = 1.0;
     playback.request(second);
     playback.advance(&mut output, 0.6, 1.0);
     playback.advance(&mut output, 0.7, 1.0);

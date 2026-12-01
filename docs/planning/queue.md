@@ -136,7 +136,8 @@ selected drawable and withdraw part answers only when their valid producer
 retires. (First step landed 2026-12-01: a replacement tier
 still loading keeps the selected rig.) Then complete parallax-family replacement for several live rooms (first
 step landed 2026-12-01: layer handles name their quality request)
-and dependency-aware readiness before authorization. Native acceptance must
+and dependency-aware readiness before authorization (first step landed
+2026-12-01: a quality change reopens a pending transition's art work). Native acceptance must
 use actual selected image identities, held-item readers and the existing
 load work item. Preserve unchanged-input reuse, requested/resolved fallback,
 current retirement receipts and headless simulation. These source/model
@@ -232,7 +233,9 @@ The [gameplay music review](engine/music-gameplay-review.md), also at
 `fd607443742c`, adds bounded MUS5–MUS7 follow-through: source-owned narrative
 and retry requests, rescheduling after repeated missed admissions, and the
 existing Inugami/GNU-ton score forms at the prepared playback boundary.
-Start with actual request/attempt witnesses, preserving radio precedence,
+(MUS5's cut-rope half landed 2026-12-01: the retry entrance is the canonical
+attempt's own claim; MUS6 landed the same day: a missed boundary spends no
+retry and the next allowed exit is taken; so did MUS7's Inugami binding and GNU-ton's retained intro ring.) Start with actual request/attempt witnesses, preserving radio precedence,
 `2fb366d1e`, native captures and all completed MUS1–MUS4/MA1 work. MUS8 is a
 further authored state-selection capability. These are source findings;
 native output acceptance remains owed. This audit does not reorder the

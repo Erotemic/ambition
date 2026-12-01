@@ -124,6 +124,8 @@ impl MusicPlaybackCommands<'_> {
         assets: &LoadedMusicCueAssets,
         state: &PreparedMusicState,
         fade_seconds: f32,
+        // The replaced group's retirement when it differs from the entrance.
+        release_seconds: Option<f32>,
         use_id: super::playback::MusicPlaybackUse,
         start_after: Option<super::playback::MusicStartAfter>,
     ) {
@@ -170,6 +172,7 @@ impl MusicPlaybackCommands<'_> {
             voices,
             looped: section.looped,
             fade_seconds,
+            release_seconds: release_seconds.unwrap_or(fade_seconds),
         });
     }
 
@@ -204,6 +207,7 @@ impl MusicPlaybackCommands<'_> {
             }],
             looped: !one_shot,
             fade_seconds,
+            release_seconds: fade_seconds,
         });
     }
 }

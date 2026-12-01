@@ -320,6 +320,34 @@
             ],
         ),
         (
+            // The Inugami's fight: The Iron Toccata
+            // (scores/active/iron_toccata.music.yaml). Its intro, the organ
+            // toccata of bars 1-8, plays one time from the moment the head
+            // tears off; then the body, bars 9-76, loops through every later
+            // phase, so a phase change starts nothing again. The intro reaches
+            // its own end across the rest of the rise (the Intro row's
+            // default `CompleteSection`). Three grouped layers before the
+            // master; the radio keeps the whole mastered track `iron_toccata`.
+            id: "iron_toccata_fight",
+            media: Published(
+                description: "content://ambition_shared/audio/music/generated/iron_toccata/iron_toccata.adaptive_manifest.json",
+                products: GroupedLayers,
+            ),
+            relative_volume: 1.0,
+            layers: [
+                // Rhythm guitars, bass and drums.
+                (id: "band", slot: 0),
+                // Organ and harpsichord.
+                (id: "keys", slot: 1),
+                // The lead and its twin.
+                (id: "lead", slot: 2),
+            ],
+            states: [
+                (id: "intro", section_id: "intro", next_state: Some("song"), gains: [(layer_id: "band", gain: 1.0), (layer_id: "keys", gain: 1.0), (layer_id: "lead", gain: 1.0)]),
+                (id: "song", section_id: "song", gains: [(layer_id: "band", gain: 1.0), (layer_id: "keys", gain: 1.0), (layer_id: "lead", gain: 1.0)]),
+            ],
+        ),
+        (
             // GNU-ton's fight: Standing on Shoulders v2
             // (scores/active/standing_on_shoulders_v2_adaptive.music.yaml, made
             // from the radio's standing_on_shoulders_v2 by
@@ -333,17 +361,13 @@
             // when he falls. One mastered `full` layer per section, so the
             // renderer owns loudness, as for the radio's version.
             id: "standing_on_shoulders_v2_adaptive",
-            media: Inline(
-                asset_root: "audio/music/generated/standing_on_shoulders_v2_adaptive",
-                bpm: 88.0,
-                beats_per_bar: 4.0,
-                sections: [
-                    // The intro's file runs on past its 24 beats with its ring,
-                    // which sounds as the director fades it out under the loop.
-                    (id: "intro", duration_beats: 24.0, looped: false, sources: [(layer_id: "full", path: "playback/intro/intro.full.ogg")]),
-                    (id: "fight", duration_beats: 292.0, looped: true, sources: [(layer_id: "full", path: "playback/fight/fight.full.ogg")]),
-                    (id: "outro", duration_beats: 20.0, looped: false, sources: [(layer_id: "full", path: "playback/outro/outro.full.ogg")]),
-                ],
+            // The intro's published file runs on past its 24 beats with its
+            // ring (an appended tail): the fight enters at full level on the
+            // intro's musical end, and the ring fades out under it over the
+            // rest of the intro's file.
+            media: Published(
+                description: "content://ambition_shared/audio/music/generated/standing_on_shoulders_v2_adaptive/standing_on_shoulders_v2_adaptive.adaptive_manifest.json",
+                products: MasteredFull,
             ),
             relative_volume: 1.0,
             layers: [(id: "full", slot: 0)],
@@ -519,6 +543,22 @@
                 (phase: "Phase2", state: "decree"),
                 (phase: "Stagger", state: "decree"),
                 (phase: "Enrage", state: "decree"),
+            ],
+        ),
+        (
+            // The Inugami: nothing until its head tears off (`music_intro_from`
+            // in its encounter data), then the intro one time and the body
+            // loop for the rest of the fight. A cold entry after the Intro
+            // starts the body, never a superseded intro.
+            boss_id: "wolfenstein_inugami",
+            cue_id: "iron_toccata_fight",
+            phase_states: [
+                (phase: "Intro", state: "intro"),
+                (phase: "Phase1", state: "song"),
+                (phase: "Transition", state: "song"),
+                (phase: "Phase2", state: "song"),
+                (phase: "Stagger", state: "song"),
+                (phase: "Enrage", state: "song"),
             ],
         ),
         (

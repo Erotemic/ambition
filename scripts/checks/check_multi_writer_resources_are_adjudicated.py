@@ -671,6 +671,11 @@ BASELINE: dict[str, tuple[str, ...]] = {
         "game/ambition_app/src/app/shell_host.rs",
         "game/ambition_app_tools/src/bin/preview_vanity_card.rs",
     ),
+    "DirectCrossingCuts": (
+        "crates/ambition_hosted_world/src/room_rollback.rs",
+        "crates/ambition_platformer2d_actor/src/body/direction.rs",
+        "crates/ambition_platformer2d_actor/src/body/errand.rs",
+    ),
     "ShellRouteCatalog": (
         "crates/ambition_game_shell/src/experience.rs",
         "crates/ambition_platformer2d/src/app.rs",
@@ -3744,6 +3749,14 @@ ADJUDICATED: dict[str, str] = {
         "App` builder function invoked once, in a fixed order chosen by "
         "whichever binary composes that App, before `.run()` and before any "
         "reader exists. Measured by CalculexAmbition, 2026-09-18."
+    ),
+    "DirectCrossingCuts": (
+        "CORRECT -- XR4 (2026-12-01). The two direct crossing systems only "
+        "insert the rooms a crossing touched (a set union, order-free); the "
+        "hosted room-rollback host only drains the set at its live cut and "
+        "retires those rooms' histories. The writers add, the reader takes: "
+        "no two of them decide a value, and the crossings do not run during "
+        "a room replay."
     ),
     "ShellRouteCatalog": (
         "A KEYED REGISTRY WHERE EVERY CALLER REGISTERS A DIFFERENT ROUTE ID, "

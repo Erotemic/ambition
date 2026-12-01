@@ -76,9 +76,12 @@ python3 scripts/asset_inspector.py build
 
 The source catalog is
 `tools/ambition_sprite2d_renderer/ambition_sprite2d_renderer/data/lineage_variants.yaml`.
-A variant selects a current registered target or a current config. The config
-uses the ordinary authoring API; it does not carry a copy of a retired renderer.
-Reference revisions are optional provenance. They do not select executable code.
+A variant selects a current registered target or a current config. For a
+target, use `source.name`. Set `source.module` if the target name differs
+from the filename or package name under `targets/characters/`. For a
+config, set `source.path` relative to the renderer package. Studio and
+maintained review use the same loader for a named module. A reference
+revision records the source of comparison art.
 
 A target can declare named review looks in `CANONICAL_LOOKS`. Use `source.look`
 to select one in a maintained recipe. Run `./scripts/regen/lineages.sh pirate_admiral`

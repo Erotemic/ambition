@@ -3305,6 +3305,11 @@ pub fn apply_capture_throws(
     // needs `rage_per_damage` and `rage_max_scale` too, and projecting one
     // field out here is how the percent curve came to be wired into the
     // resolver and not into throws in the first place.
+    // The holds this pass has already ended (REL5). `release_capture` only
+    // queues the relation's removal, so a second throw of one hold in the same
+    // invocation still reads the committed `CapturedBy`, and it damaged and
+    // launched the captive again. A hold is taken once.
+    let mut ended = std::collections::BTreeSet::new();
     for request in requests.read() {
         let rules = room_rules.of(request.captor).unwrap_or_default();
         let percent_scale = rules.victim_percent_knockback_scale;
@@ -3321,13 +3326,14 @@ pub fn apply_capture_throws(
             mut dodge,
         )) = captives
             .iter_mut()
-            .find(|(_, held, ..)| held.captor == request.captor)
+            .find(|(captive, held, ..)| held.captor == request.captor && !ended.contains(captive))
         else {
             continue;
         };
         let Ok((captor_kin, captor_health, playback, queue)) = captors.get_mut(request.captor) else {
             continue;
         };
+        ended.insert(victim);
         let captor_kin = *captor_kin;
         let captor_damage_taken = captor_health.map(|h| h.damage_taken()).unwrap_or(0);
 

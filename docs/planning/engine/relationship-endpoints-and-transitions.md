@@ -491,6 +491,12 @@ staling cause damage-6 and two launch reactions; authored staling can change
 that arithmetic. A final assertion that the relation is absent misses this.
 No shipped duplicate-throw content or gameplay run is claimed.
 
+*Landed 2026-12-01.* `apply_capture_throws` keeps the holds its pass has
+ended, and a later request for an ended hold finds no captive. A temporary
+unit probe (not kept) sent two throws of one hold in one update: 18 damage
+before, 9 after. The combat crate's 908 tests and 36 capture app tests pass.
+Grant-then-release below is still open.
+
 **Grant then release.** The same adapter admits all seize proposals before
 its verb pass. It records only the captors, using `Entity::PLACEHOLDER` to
 make carry/pummel/throw recognize a fresh grant. `Release` instead queries

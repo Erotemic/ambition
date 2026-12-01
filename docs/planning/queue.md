@@ -153,8 +153,8 @@ The [world-object lifecycle and consumption review](engine/open-world-runtime-an
 adds two reconstruction cases. [OW5](engine/open-world-runtime-and-residency.md#transfer-live-return-time-at-room-retirement)
 must transfer a live local return interval into its dormant session deadline
 at admitted retirement. [Item continuity](engine/item-recipes-and-live-continuity.md#reseed-a-rebuilt-creator-from-the-admitted-item-horizon)
-must raise a rebuilt creator's mint counter from the same admitted recipes
-used by construction, preserving reservations and replay. Keep the completed
+landed 2026-11-30: a rebuilt creator's mint counter starts past the
+retained recipes construction uses; its crossed-road acceptance remains. Keep the completed
 breakable owner, shared exchange, loaded consumption, IR1–IR4 and CW2 pressure
 receipts. These cases require native composition witnesses; they add no
 per-tick dormant-map work and do not reorder the product queue.

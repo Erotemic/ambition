@@ -20,6 +20,8 @@
 //!   with two cameras side by side, as a split screen does. `--tiny` draws
 //!   into a target ten times smaller that shows the same actors, to separate
 //!   the rasterizer from the rest of the frame.
+//!   `--moving N` animates up to N actors and counts the source and finish work
+//!   of the impostor pages. All other actors keep their first frame.
 //!
 //! ⚠ The frame time of `--render` includes the rasterizer of this machine. On
 //! a software adapter (llvmpipe) that is CPU work that a GPU does not do, so
@@ -41,6 +43,7 @@ use bevy::prelude::*;
 use bevy::sprite::Anchor;
 
 use ambition_persistence::settings::TextureResolutionScale;
+use ambition_render::asset_census::{ImageStagePlugin, report_image_census};
 use ambition_render::rendering::actors::rigged::{
     add_rigged_impostor_material_plugin, bind_rigged_presentations, rigged_presentation_drive,
     RiggedImpostorAtlas, give_back_the_cell_of_a_removed_presentation,
@@ -91,6 +94,47 @@ struct Row {
     p95_us: f64,
     /// `(extracted sprites, sprite batches)`, with `--render`.
     render: Option<(usize, usize)>,
+    page_work: Option<PageWork>,
+}
+
+#[derive(Default, Debug)]
+struct PageWork {
+    source_passes: u64,
+    source_parts: u64,
+    source_texels: u64,
+    finish_passes: u64,
+    finish_texels: u64,
+    target_bytes: u64,
+}
+
+impl PageWork {
+    fn record(&mut self, world: &World) {
+        use bevy::camera::visibility::VisibleEntities;
+        use std::any::TypeId;
+
+        let atlases = world.resource::<RiggedImpostorAtlas>();
+        self.target_bytes = 0;
+        for page in atlases.0.iter().flatten() {
+            let [source, finish] = page.cameras.as_slice() else { continue };
+            for (entity, source_pass) in [(*source, true), (*finish, false)] {
+                let Some(camera) = world.get::<Camera>(entity) else { continue };
+                let Some(size) = camera.physical_target_size() else { continue };
+                let texels = u64::from(size.x) * u64::from(size.y);
+                self.target_bytes += 4 * texels;
+                if camera.is_active {
+                    if source_pass {
+                        self.source_passes += 1;
+                        self.source_texels += texels;
+                        self.source_parts += world.get::<VisibleEntities>(entity)
+                            .map_or(0, |visible| visible.len(TypeId::of::<Sprite>())) as u64;
+                    } else {
+                        self.finish_passes += 1;
+                        self.finish_texels += texels;
+                    }
+                }
+            }
+        }
+    }
 }
 
 fn main() {
@@ -100,7 +144,7 @@ fn main() {
     let mut counts = vec![1usize, 10, 50, 100];
     let mut views: Option<usize> = None;
     let mut tiny = false;
-    let mut held = false;
+    let mut moving = None;
     let mut it = std::env::args().skip(1);
     while let Some(arg) = it.next() {
         match arg.as_str() {
@@ -108,7 +152,8 @@ fn main() {
             "--frames" => frames = it.next().expect("--frames N").parse().expect("--frames N"),
             "--render" => views = Some(views.unwrap_or(1)),
             "--tiny" => tiny = true,
-            "--held" => held = true,
+            "--held" => moving = Some(0),
+            "--moving" => moving = Some(it.next().expect("--moving N").parse().expect("--moving N")),
             "--views" => views = Some(it.next().expect("--views 1|2").parse().expect("--views 1|2")),
             "--actors" => {
                 counts = it
@@ -127,13 +172,13 @@ fn main() {
     let flipbook = RiggedSpriteAsset::baked(&content, &target)
         .unwrap_or_else(|| panic!("`{target}` publishes no part flipbook: run scripts/regen/sprites.sh"));
     println!(
-        "[rigged_sprite_bench] target={target} max_draws={} parts={} frames={frames} views={views:?} tiny={tiny} held={held}",
+        "[rigged_sprite_bench] target={target} max_draws={} parts={} frames={frames} views={views:?} tiny={tiny} moving={moving:?}",
         flipbook.max_draws(),
         flipbook.parts.len()
     );
     for &actors in &counts {
-        let baked = run(&snapshot, &content, &target, actors, false, frames, views, tiny, held);
-        let rigged = run(&snapshot, &content, &target, actors, true, frames, views, tiny, held);
+        let baked = run(&snapshot, &content, &target, actors, false, frames, views, tiny, moving);
+        let rigged = run(&snapshot, &content, &target, actors, true, frames, views, tiny, moving);
         for row in [&baked, &rigged] {
             let render = row.render.map_or(String::new(), |(extracted, batches)| {
                 format!(" extracted_sprites={extracted} sprite_batches={batches}")
@@ -147,6 +192,9 @@ fn main() {
                 row.median_us,
                 row.p95_us,
             );
+        }
+        if let Some(work) = &rigged.page_work {
+            println!("[rigged_sprite_bench] actors={actors} frames={frames} {work:?}");
         }
         println!(
             "[rigged_sprite_bench] actors={actors} rigged_minus_baked_us median={:.1}",
@@ -187,7 +235,10 @@ fn sheet(
                 })
                 .collect();
             let part_pages = flipbook.as_ref().map_or(Vec::new(), |flipbook| {
-                flipbook.pages.iter().map(|page| ambition_sprite_sheet::game_assets::load_sheet_image(Some(content), server, "character-parts", format!("sprites/{page}"))).collect()
+                flipbook.pages.iter().map(|page| {
+                    let path = if page.contains("://") { page.clone() } else { format!("sprites/{page}") };
+                    ambition_sprite_sheet::game_assets::load_sheet_image(Some(content), server, "character-parts", path)
+                }).collect()
             });
             (pages[0].texture.clone(), pages[0].layout.clone(), pages, part_pages)
         }
@@ -208,7 +259,7 @@ fn sheet(
 
 /// The stand-in for the game's animator system: the same animator calls, and
 /// the atlas index written on the root sprite.
-fn animate(mut roots: Query<(&mut CharacterAnimator, &mut Sprite)>, mut tick: Local<u64>) {
+fn animate(mut roots: Query<(&mut CharacterAnimator, &mut Sprite), Without<HeldFrame>>, mut tick: Local<u64>) {
     *tick += 1;
     for (index, (mut animator, mut sprite)) in roots.iter_mut().enumerate() {
         // Each actor changes pose on its own tick, so the poses are mixed.
@@ -220,6 +271,9 @@ fn animate(mut roots: Query<(&mut CharacterAnimator, &mut Sprite)>, mut tick: Lo
         }
     }
 }
+
+#[derive(Component)]
+struct HeldFrame;
 
 /// Bevy's renderer with no window, and `views` cameras that draw into one
 /// offscreen image, side by side.
@@ -239,6 +293,8 @@ fn add_renderer(app: &mut App, views: usize, tiny: bool) {
             // No window and no display: `update` is called by hand.
             // No `WinitPlugin` to disable: this crate builds bevy without winit.
     );
+    app.add_plugins(ImageStagePlugin)
+        .add_systems(Last, report_image_census);
     add_rigged_impostor_material_plugin(app);
     // This crate's Bevy features include no pipelined rendering, so the render
     // world runs inside `update` and the frame time includes it.
@@ -279,7 +335,7 @@ fn add_renderer(app: &mut App, views: usize, tiny: bool) {
     }
 }
 
-fn run(snapshot: &LibrarySnapshot, content: &SpriteContent, target: &str, actors: usize, rigged: bool, frames: usize, views: Option<usize>, tiny: bool, held: bool) -> Row {
+fn run(snapshot: &LibrarySnapshot, content: &SpriteContent, target: &str, actors: usize, rigged: bool, frames: usize, views: Option<usize>, tiny: bool, moving: Option<usize>) -> Row {
     let mut app = App::new();
     selected_library::install(&mut app, snapshot, content);
     if let Some(views) = views {
@@ -288,7 +344,7 @@ fn run(snapshot: &LibrarySnapshot, content: &SpriteContent, target: &str, actors
     app.add_observer(give_back_the_cell_of_a_removed_presentation);
     app.init_resource::<RiggedImpostorAtlas>()
         .insert_resource(RiggedSpriteAdmission { admit: rigged });
-    if held {
+    if moving == Some(0) {
         app.add_systems(Update, (bind_rigged_presentations, rigged_presentation_drive()).chain());
     } else {
         app.add_systems(Update, (animate, bind_rigged_presentations, rigged_presentation_drive()).chain());
@@ -327,7 +383,7 @@ fn run(snapshot: &LibrarySnapshot, content: &SpriteContent, target: &str, actors
         let cell = Vec2::new((cell % COLUMNS) as f32, (cell / COLUMNS) as f32);
         let centre = Vec2::new(COLUMNS.min(actors) as f32 - 1.0, rows as f32 - 1.0) * 0.5;
         let at = (cell - centre) * SPACING;
-        app.world_mut().spawn((
+        let mut root = app.world_mut().spawn((
             sprite,
             anchor,
             animator,
@@ -335,6 +391,9 @@ fn run(snapshot: &LibrarySnapshot, content: &SpriteContent, target: &str, actors
             Visibility::Inherited,
             BoundSpriteQuality::of_tier(TextureResolutionScale::Full),
         ));
+        if moving.is_some_and(|count| index >= count) {
+            root.insert(HeldFrame);
+        }
     }
     // Warm up: bind, and let every pose come round once.
     for _ in 0..(POSE_FRAMES as usize * POSES.len()) {
@@ -344,6 +403,7 @@ fn run(snapshot: &LibrarySnapshot, content: &SpriteContent, target: &str, actors
         print_adapter_once(&app);
     }
     let mut samples: Vec<f64> = Vec::with_capacity(frames);
+    let mut page_work = (rigged && views.is_some() && moving.is_some()).then(PageWork::default);
     for _ in 0..frames {
         let start = Instant::now();
         app.update();
@@ -351,6 +411,9 @@ fn run(snapshot: &LibrarySnapshot, content: &SpriteContent, target: &str, actors
             wait_for_gpu(&app);
         }
         samples.push(start.elapsed().as_secs_f64() * 1.0e6);
+        if let Some(work) = &mut page_work {
+            work.record(app.world());
+        }
     }
     samples.sort_by(|a, b| a.partial_cmp(b).unwrap());
     let render = views.map(|_| {
@@ -375,6 +438,7 @@ fn run(snapshot: &LibrarySnapshot, content: &SpriteContent, target: &str, actors
         median_us: samples[samples.len() / 2],
         p95_us: samples[samples.len() * 95 / 100],
         render,
+        page_work,
     }
 }
 

@@ -170,10 +170,37 @@ on the next free tick. The sheet, asset and simulation-view checks passed
 paths passed the published-draw check at the feet and center anchors.
 The half, quarter and potato part tiers each drew the same 168 samples
 on both paths. The four turn endpoints at each tier match the idle
-reference to one color channel step. Direct and composed alpha differ
+reference within one color channel step on the direct path and two on
+the composed path. Direct and composed alpha differ
 by at most 2 at half and 6 at quarter. At potato, up to eight pixels per
 frame differ by more than 20 alpha levels. These captures used Vulkan
 software rendering.
+
+**Live takes, 2026-12-01.** The takes used the medium profile and Vulkan
+software rendering. The intro freight fight drew the paired Raider in both
+facings. The observed rows include `run~mirrored` and `running_cut~mirrored`,
+with live strikes. A separate action take compared the Raider's home
+attack in paired and unpaired builds from one source. In each facing,
+all 54 captured ticks matched in move, pose and combat geometry within
+0.0002 world pixels. The strike was active from exercise tick 21 through
+tick 27. The products have all 44 original row clocks, the same collision
+box and all 33 strike polygons. The inferred `hit_mid` box differs by one
+sheet pixel, and `turnaround` has new art bounds.
+
+The paired Smash Goblin reached its jab and forward tilt in each facing.
+The dash exercise reached forward tilt with both library selections. The
+full paired Raider has 755,520 packed texels, up from 637,056 in the installed
+bundle. Its maximum draw count is 33, up from 32. The paired Smash Goblin
+has 2,519,552 packed texels and draws at most 36 parts in one frame. These
+are product counts. Device costs and gait entry and exit alignment stay open.
+
+**Reversal during a turn, 2026-12-01.** In the live walk and run takes,
+the second change of direction used to restart the row at frame 0. The
+shared turn clock now selects the corresponding view in the opposite row.
+The Goblin moved from frame 1 to frame 3 in both takes. The five pairs of
+turn frames pass the raster comparison at the feet anchor. The attack and
+jump interrupted the turn. All 84 body snapshots matched across versions.
+The simulation-view suite passed 182 tests with three ignored.
 
 Use the existing `_goblin_moves.py`, `_goblin_direction.py`, `_goblin_look.py`,
 `goblin_side.py` and `_goblin_enemy_motion.py` as the owners. Keep all looks,
@@ -278,7 +305,10 @@ cancelling either operation.
 
 ## Next check
 
-Use the paired Raider in the intro fight and the paired fighter in Smash.
-Record the gait phase before a turn, after a reversal and after a move cuts
-the turn. Check the weapon against the canonical attack geometry. Keep the
-trial separate from the installed products until the acceptance gates pass.
+Check foot contact where the walk and run enter and leave the turn. Extend
+the weapon check to aerials, grabs and throws. Keep the trial separate from
+the installed products until the acceptance gates pass.
+
+At the walk and run samples above, the grounded far-foot pivot moves by
+36 and 44 sheet pixels at turn entry, after alignment at the feet anchor.
+Use the gait sample at the transition to check this placement.

@@ -834,6 +834,21 @@ image from that revision. The 59 native tests passed. An offscreen Vulkan
 test changed the color of a held Sandbag frame while the source camera
 stayed idle. All 34 sampled posed frames were visible through composition.
 
+**Page work, 2026-12-01.** `rigged_sprite_bench --moving N` counts active
+source and finish cameras and the work each camera requests. A Vulkan
+software run with 24 Mary-O Cosmic actors measured 120 frames after warmup.
+The pages kept 93.7 MiB of target textures in each run.
+
+| Moving actors | Source passes | Source parts | Source texels | Finish passes | Finish texels |
+| ---: | ---: | ---: | ---: | ---: | ---: |
+| 0 | 0 | 0 | 0 | 0 | 0 |
+| 1 | 12 | 252 | 63,700,992 | 12 | 63,700,992 |
+| 24 | 234 | 15,918 | 987,365,376 | 234 | 987,365,376 |
+
+One moving actor requested 21 parts per active source pass, including
+held actors on its page. These are pass and texel counts. Device timings
+remain open.
+
 First retain existing whole-page rendering and split its dirty states. Source
 pixels depend on the sampled draws, source image/realization revisions, ownership,
 cell placement and source compositing settings. Finished pixels depend on that

@@ -346,9 +346,17 @@ each raster after the measurements. All five files in the paired Raider
 trial matched. Worker peak RSS fell from 741 MiB to 582 MiB in these runs.
 Other jobs ran at the same time. Compare wall time in an isolated run.
 
-**Remaining:** reduce the peak while packing lockstep layer pages. The page lock covers
-the allocation of known page batches. A whole-worker budget still needs to
-account for pose preparation and frame working sets across independent runs.
+**Giant layer raster (2026-12-01, renderer `5cff032`).** The layers of the
+current frame share one raster of the giant. The next frame releases it.
+Across three 171-frame runs per version, median peak RSS fell from 457 MiB
+to 116 MiB. Each run painted the giant once per frame and had the same
+raster digest. A forced GNU-ton publication kept all 112 bundle members
+and reduced peak worker RSS from 5,656 MiB to 4,478 MiB. Other builds ran
+at the same time as that publication.
+
+**Remaining:** reduce the peak while packing lockstep layer pages. The page
+lock covers the allocation of known page batches. A whole-worker budget
+still needs to cover preparation and frames across independent runs.
 
 ## G5 — make preview and build reuse describe their inputs
 
@@ -415,6 +423,11 @@ a source file reads `added-input`. Checked with the production recorder and
 present → changed and present → absent are stale; an absent parent directory
 is covered. Pointed Polygon records each optional `specs/<clip>.spec.json` it looked
 for; Busy Beaver records none, and its recorded inputs are unchanged.
+
+**Actor source path (2026-12-01, renderer `fd83e22`).** An actor sidecar
+records its config path from the repository root. The worker still records
+the input path and digest in the bundle recipe. Two forced Cave Dagger
+builds in separate worker snapshots produced the same 22-member bundle key.
 
 ## G6 — reuse the existing incremental atlas operation
 

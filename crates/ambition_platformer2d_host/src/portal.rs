@@ -610,6 +610,75 @@ mod host_adapter {
         }
     }
 
+    /// The crossings one presentation reader has taken, so a rewind neither
+    /// gives it a crossing twice nor leaves it holding one the new branch
+    /// never made.
+    ///
+    /// A rewind clears the transfer messages and its resimulation writes them
+    /// again: under a sync test that rolls back four ticks, one crossing was
+    /// read on three frames. The frame's [`SteppedTicks`] say where the
+    /// resimulation began. A taken crossing from that tick on is restated (the
+    /// new branch made it again, and its new message is dropped) or abandoned
+    /// (no message restates it, and the reader gives it back). An ordinary
+    /// frame begins after every taken tick and changes nothing. Without
+    /// `SteppedTicks` a reader takes every message, as before.
+    ///
+    /// [`SteppedTicks`]: ambition_platformer2d_runtime::SteppedTicks
+    #[derive(Default)]
+    pub struct TransferReceipts {
+        taken: Vec<ambition_portal2d::PortalBodyTransited>,
+    }
+
+    impl TransferReceipts {
+        /// Taken crossings further back than this are forgotten: no rewind
+        /// that a reader can correct goes further (s × 60 Hz).
+        const HORIZON_TICKS: u64 = 600;
+
+        fn same(a: &ambition_portal2d::PortalBodyTransited, b: &ambition_portal2d::PortalBodyTransited) -> bool {
+            a.body == b.body
+                && a.tick == b.tick
+                && a.transfer.entry_channel == b.transfer.entry_channel
+                && a.transfer.exit_channel == b.transfer.exit_channel
+        }
+
+        /// This frame's crossings that are new to the reader, in order, and
+        /// those it had taken that the new branch abandoned, in order.
+        pub fn reconcile(
+            &mut self,
+            fresh: Vec<ambition_portal2d::PortalBodyTransited>,
+            stepped: Option<ambition_platformer2d_runtime::SteppedTicks>,
+        ) -> (Vec<ambition_portal2d::PortalBodyTransited>, Vec<ambition_portal2d::PortalBodyTransited>) {
+            let mut new = fresh;
+            let mut abandoned = Vec::new();
+            let first = stepped.and_then(|stepped| stepped.first);
+            if let Some(first) = first {
+                let last_taken = self.taken.iter().map(|taken| taken.tick).max();
+                if last_taken.is_some_and(|last| first.saturating_add(Self::HORIZON_TICKS) < last) {
+                    // Further back than any correctable rewind (a session
+                    // that began again): what was taken is of another world.
+                    self.taken.clear();
+                }
+                let mut kept = Vec::with_capacity(self.taken.len());
+                for taken in self.taken.drain(..) {
+                    if taken.tick < first {
+                        kept.push(taken);
+                    } else if let Some(index) = new.iter().position(|ev| Self::same(ev, &taken)) {
+                        new.remove(index);
+                        kept.push(taken);
+                    } else {
+                        abandoned.push(taken);
+                    }
+                }
+                self.taken = kept;
+            }
+            self.taken.extend(new.iter().cloned());
+            if let Some(last) = stepped.and_then(|stepped| stepped.last) {
+                self.taken.retain(|taken| taken.tick.saturating_add(Self::HORIZON_TICKS) >= last);
+            }
+            (new, abandoned)
+        }
+    }
+
     /// Each body a portal pair carried this tick did not travel there: say so
     /// to the frame-clock smoothing, which takes a short hop (a thin-wall door
     /// moves a body 16 px) for a step and draws the body the whole hop ahead.
@@ -630,13 +699,17 @@ mod host_adapter {
         warps: Option<ResMut<ambition_sim_view::DeclaredPoseWarps>>,
         crossed: Query<&ambition_platformer2d_core::CrossedTravel>,
         mut legs: Local<Vec<ambition_sim_view::CrossingLeg>>,
+        stepped: Option<Res<ambition_platformer2d_runtime::SteppedTicks>>,
+        // A crossing a rewind restates was declared when it was made.
+        mut receipts: Local<TransferReceipts>,
     ) {
         let Some(mut warps) = warps else {
             transited.clear();
             return;
         };
         let now = now.map_or(0, |now| now.get());
-        for transit in transited.read() {
+        let (fresh, _) = receipts.reconcile(transited.read().cloned().collect(), stepped.as_deref().copied());
+        for transit in &fresh {
             if transit.tick < now {
                 warps.declare_before(transit.body);
                 continue;
@@ -717,17 +790,33 @@ mod host_adapter {
         tuning: Option<Res<ambition_portal2d::PortalTuning>>,
         mut parallax_carry: Option<ResMut<ambition_portal2d_presentation::PortalParallaxCarry>>,
         presented: Query<&ambition_sim_view::PresentedPose>,
-        // Transfers whose crossing the drawn body has not reached yet.
-        mut held: Local<Vec<ambition_portal2d::PortalBodyTransited>>,
+        (mut held, stepped, mut receipts): (
+            // Transfers whose crossing the drawn body has not reached yet.
+            Local<Vec<ambition_portal2d::PortalBodyTransited>>,
+            Option<Res<ambition_platformer2d_runtime::SteppedTicks>>,
+            // The transfers taken, folded or held (see `TransferReceipts`).
+            Local<TransferReceipts>,
+        ),
     ) {
         let convention = tuning
             .as_deref()
             .map(|tuning| tuning.convention.map_convention())
             .unwrap_or_default();
-        let fresh: Vec<ambition_portal2d::PortalBodyTransited> = transited.read().cloned().collect();
+        let (fresh, mut abandoned) =
+            receipts.reconcile(transited.read().cloned().collect(), stepped.as_deref().copied());
+        // An abandoned transfer still held was never folded: it is dropped.
+        // Those folded are unfolded below, for the views that took them.
+        abandoned.retain(|gone| match held.iter().position(|kept| kept.body == gone.body && kept.tick == gone.tick) {
+            Some(index) => {
+                held.remove(index);
+                false
+            }
+            None => true,
+        });
         // A rewind re-emits the ticks it resimulates: a body's message at or
         // before a held tick says that tick was simulated again, so the held
         // copy is of the abandoned branch and is dropped, not folded twice.
+        // (A host without `SteppedTicks`; with it, the receipts drop it.)
         held.retain(|kept| !fresh.iter().any(|ev| ev.body == kept.body && ev.tick <= kept.tick));
         let mut crossings: Vec<ambition_portal2d::PortalBodyTransited> =
             held.drain(..).chain(fresh).collect();
@@ -803,6 +892,31 @@ mod host_adapter {
             };
 
             let mut camera_world = previous_host_camera_world;
+            // A transfer of the abandoned branch is given back, the last
+            // first: the camera, its eased target and the foreground go back
+            // through its map, and the anchor it began is dropped.
+            for ev in abandoned.iter().rev().filter(|ev| ev.body == followed) {
+                let Ok(back) = ev.transfer.map.inverse() else {
+                    continue;
+                };
+                let Ok(returned) = back.point(camera_world) else {
+                    continue;
+                };
+                camera_ease.previous_goal_world = None;
+                if camera_ease.target_initialized {
+                    if let Ok(target) = back.point(camera_ease.live_target_world) {
+                        camera_ease.live_target_world = target;
+                    }
+                }
+                state.clear();
+                if let Some(carry) = parallax_carry.as_deref_mut() {
+                    let rendered = |world: Vec2| {
+                        ambition_platformer2d_core::config::world_size_to_bevy(world_frame.size, world, 0.0).truncate()
+                    };
+                    carry.carry(Some(view), rendered(camera_world), rendered(returned));
+                }
+                camera_world = returned;
+            }
             for ev in crossings.iter().filter(|ev| ev.body == followed) {
                 let exit_channel = ev.transfer.exit_channel;
                 let enter_channel = ev.transfer.entry_channel;
@@ -976,15 +1090,16 @@ mod host_adapter {
                     }
                 }
                 state.start_screen_anchor(desired_camera_world, body_screen_offset_world, roll);
-                camera_world = desired_camera_world;
                 // The camera moves through the pair on this frame; the
-                // foreground does not jump with it.
+                // foreground does not jump with it. Carried from the camera
+                // before this transfer, so before it is moved on.
                 if let Some(carry) = parallax_carry.as_deref_mut() {
                     let rendered = |world: Vec2| {
                         ambition_platformer2d_core::config::world_size_to_bevy(world_frame.size, world, 0.0).truncate()
                     };
                     carry.carry(Some(view), rendered(camera_world), rendered(desired_camera_world));
                 }
+                camera_world = desired_camera_world;
                 if config.debug_log {
                     bevy::log::info!(
                         target: "ambition_platformer2d::portal::camera",

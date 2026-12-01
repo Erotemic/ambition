@@ -2301,6 +2301,10 @@ const RESOURCE_WAIVED: &[(&str, &str)] = &[
         "the marker saying THIS PASS IS A REPLAY — its own doc calls it a          \"host-owned marker for a historical replay pass\", raised after loading          historical state and cleared when the host finishes the request batch.          It is the machinery doing the rewinding, so a rewind that restored it          would be restoring the thing doing the restoring. Same argument as          `PendingSeatInputs` and `RollbackExecutionStats`; it sits in a different          module only because the SCHEDULE vocabulary owns the marker while the          driver owns the writers",
     ),
     (
+        "ambition_time::SteppedTicks",
+        "the ticks this render frame stepped, cleared in `First`: host bookkeeping          ABOUT the simulation, read only by presentation (portal transfer receipts)          to tell a rewind's restated messages from new ones. A rewind that restored          it would erase the rewind it records. Same category as          `SimulationReplayState`",
+    ),
+    (
         "ambition_platformer2d_shared_tangle::lifecycle::session::ActiveSessionScope",
         "the SESSION scope and its deterministic allocator — and unlike its          sibling `ActiveRoundScope`, which WAS a real desync, its sole writer          (`translate_shell_session_lifecycle`) is registered in literal `Update`.          A rewind cannot re-run it, so the allocator cannot mint differently on a          resimulated timeline. ⚠ this waiver goes stale the moment that system          moves into `app.sim_schedule()` — and the round scope is the proof that          such a move happens: somebody moved the score system into the sim and          the scope it wrote did not follow",
     ),

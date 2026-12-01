@@ -125,6 +125,35 @@ pub fn advance_sim_tick(mut tick: ResMut<SimTick>) {
     tick.0 = tick.0.wrapping_add(1);
 }
 
+/// The ticks the simulation stepped in this render frame: the first and the
+/// last. A frame whose first step is at or before a tick a presentation
+/// reader already took is a rewind: from that tick on, the frame's messages
+/// restate what the new branch repeats, and what they leave out was abandoned.
+///
+/// Host bookkeeping about the simulation, NOT rollback state: restoring it
+/// would erase the very rewind it records. Cleared at the head of each frame
+/// ([`clear_stepped_ticks`]); a frame that steps nothing leaves it empty.
+#[derive(Resource, Default, Clone, Copy, Debug, PartialEq, Eq)]
+pub struct SteppedTicks {
+    pub first: Option<u64>,
+    pub last: Option<u64>,
+}
+
+/// Note the step [`SimTick`] now names, after [`advance_sim_tick`].
+pub fn record_stepped_tick(tick: Res<SimTick>, stepped: Option<ResMut<SteppedTicks>>) {
+    let Some(mut stepped) = stepped else {
+        return;
+    };
+    let tick = tick.get();
+    stepped.first = Some(stepped.first.map_or(tick, |first| first.min(tick)));
+    stepped.last = Some(tick);
+}
+
+/// Start a render frame's [`SteppedTicks`] empty.
+pub fn clear_stepped_ticks(mut stepped: ResMut<SteppedTicks>) {
+    *stepped = SteppedTicks::default();
+}
+
 /// ADR 0011 — per-entity proper-time scale. `1.0` means
 /// [`WorldTime::entity_dt`] returns sim dt unchanged.
 ///

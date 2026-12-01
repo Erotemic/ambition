@@ -35,6 +35,10 @@ impl Plugin for PlayerSchedulePlugin {
         app.add_systems(sim, crate::obstructions::apply_one_way_rule
             .in_set(ambition_platformer2d_shared_tangle::schedule::SimClockHead)
             .after(crate::sim_clock::world_time::SimDtMirrored));
+        // Which ticks each render frame stepped, for presentation readers
+        // that must tell a rewind's restated messages from new ones.
+        app.init_resource::<ambition_time::SteppedTicks>();
+        app.add_systems(First, ambition_time::clear_stepped_ticks);
         // The time of day the clock head turns (still without a `DayCycle`).
         app.init_resource::<ambition_time::DayClock>();
         app.register_required_components_with::<ambition_platformer2d_shared_tangle::markers::PlayerEntity, ambition_platformer2d_core::CenteredAabb>(
@@ -55,6 +59,7 @@ impl Plugin for PlayerSchedulePlugin {
                 // to the tick this names. Unconditional: a suspended world
                 // still advances its timeline, it just moves zero sim seconds.
                 ambition_time::advance_sim_tick,
+                ambition_time::record_stepped_tick,
                 ambition_time::time_control::apply_suspended_time_scale_system
                     .run_if(gameplay_suspended),
                 ambition_time::refresh_world_time,

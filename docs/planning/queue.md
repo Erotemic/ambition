@@ -2507,7 +2507,9 @@ and does not block the rest of PV2);
 [R7](engine/portal-implementation-review.md#r7--admit-all-desired-windows-before-reusing-rigs)
 landed 2026-11-30 (one ranking for live and new window demand). The
 remainders above are acceptance runs and small cuts; PV2's camera across an
-unequal (scaling) pair and its rollback rebase are the larger open work.
+unequal (scaling) pair is the larger open work. Rewind receipts landed
+2026-11-30: a resimulated crossing is not folded twice, and an abandoned one
+is given back ([R6](engine/portal-implementation-review.md#r6--present-one-selected-chart-sample)).
 
 **Acceptance:** accepted state, duration, restrictions, geometry and retained
 history agree at each read cut. A response credits actual physical relief;

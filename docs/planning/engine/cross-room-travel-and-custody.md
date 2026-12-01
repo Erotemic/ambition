@@ -23,7 +23,7 @@ input, room construction, asset readiness or a new global travel queue.
 | Boundary | Current source finding | Existing owner |
 | --- | --- | --- |
 | A room-resident NPC carries an item through a live exit | First step landed 2026-12-01: a live crossing takes its members' held items and writes their `Placed` row. The crossing had read residency custody, which omits this native held-item relation | [XR1](#xr1--derive-the-cohort-from-native-custody), [A7](item-custody-and-accounting.md#autonomous-travel-with-a-held-occurrence), [REL3](relationship-endpoints-and-transitions.md#rel3--prepare-a-transfer-cohort-and-native-relation-dispositions) |
-| A direction resolves and enters a destination | Closed gates, an already dialed route and ambiguous live instances have different meanings on the direct and participant roads | [XR2](#xr2--resolve-and-admit-the-actual-destination), [navigation](platformer-navigation-and-reachability.md#autonomous-crossing-admission) |
+| A direction resolves and enters a destination | First step landed 2026-12-01: direction reads gate passability and the dialed route, and waits on several live instances. Closed gates, an already dialed route and ambiguous live instances had different meanings on the direct and participant roads | [XR2](#xr2--resolve-and-admit-the-actual-destination), [navigation](platformer-navigation-and-reachability.md#autonomous-crossing-admission) |
 | A body leaves for a dormant room | A root booking does not settle every member of the actual carried group | [XR3](#xr3--settle-dormant-departure-before-retirement), [custody](item-custody-and-accounting.md#autonomous-travel-with-a-held-occurrence), [construction](construction-and-reconstitution.md#autonomous-transfer-and-dormant-admission) |
 | An autonomous transfer joins independently rewinding rooms | No recorded transfer tells the host to retire the affected pre-crossing histories | [XR4](#xr4--publish-the-room-history-cut), [ISL-3](island-rollback-and-compact-peer-input.md#autonomous-travel-must-publish-through-the-same-history-cut) |
 
@@ -169,6 +169,37 @@ never travels is the control. Do not require a new permanent global relation
 graph or update a second hand pose on every frame.
 
 ## XR2 — Resolve and admit the actual destination
+
+*First step landed 2026-12-01 (route and passability on the direction
+road).* `leave_through_zones` now reads the same facts as a player's
+crossing of the zone:
+- A shut gate portal (`GatePortalRegistry::lets_through`) keeps the body
+  waiting in its zone.
+- A dialed ring route (`GateNetworkState::route_from`, then
+  `transition_into`) is taken before the static edge, as `route_zone` does.
+- A destination definition with several live instances is no longer the
+  dormant branch: the body waits in the zone, whole, and nothing despawns.
+  Only zero live instances is dormant.
+- A zone with neither a route nor an edge still leaves the scene, as
+  authored exits use it.
+
+A temporary native probe (not kept) made the hub's basement door a gate
+portal with its switch off and sent the dog through it with
+`actor.leave_through`. With the check, the dog waited in the zone for 91
+ticks and crossed 40 ticks after the switch was set. With the check switched
+off it crossed the shut portal at tick 13. The ring-route and
+several-instances arms were not driven natively.
+
+Still open:
+- Arrival admission for the actual body (refusal or bounded placement).
+- The errand's scoped item resolution.
+- Rechecking gate, destination and body facts at an accepted cut.
+- Returning a refused crossing to the travel owner (TR4).
+
+Run with this change (2026-12-01): `ambition_platformer2d_actor` lib 595.
+The app filters `dog carried crosses rider depart errand two_players
+raid_brute gate portal_npc leave` gave 235 passed and 12 ignored. Not run:
+the full app suite.
 
 ### Current route distinctions
 

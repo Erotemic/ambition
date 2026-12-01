@@ -211,7 +211,9 @@ compose the native held-item edge and disposition with a live transfer and
 its accepted history cut. (First step landed 2026-12-01: a live-to-live
 direct crossing takes its members' held items and writes their `Placed`
 row; the history cut is XR4.) Require current gate/link, exact destination and
-whole-body arrival admission at that cut. Then enforce the supported
+whole-body arrival admission at that cut (first step landed 2026-12-01:
+direction reads gate passability and the dialed route, and waits on
+several live instances; arrival admission open). Then enforce the supported
 dormant group before retirement. The first customer takes an item in A,
 crosses to B, survives A's retirement/re-entry and releases it; the hosted
 case corrects B from a tick before arrival while unrelated C keeps replay.

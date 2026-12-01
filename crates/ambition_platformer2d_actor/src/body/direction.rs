@@ -1538,11 +1538,18 @@ pub fn leave_through_zones(
         &mut ae::movement::MotionModel,
     )>,
     mut occurrences: Option<bevy::prelude::ResMut<ambition_platformer2d_shared_tangle::lifecycle::AuthoredOccurrences>>,
+    // What a player's crossing of the same zone reads (XR2): a shut gate
+    // portal lets nobody through, and a dialed ring leads where it is dialed.
+    portals: Option<bevy::prelude::Res<ambition_platformer2d_world::rooms::GatePortalRegistry>>,
+    phases: Option<bevy::prelude::Res<ambition_platformer2d_world::rooms::GatePortalPhases>>,
+    network: Option<bevy::prelude::Res<ambition_platformer2d_world::rooms::GateNetworkState>>,
 ) {
     use ae::AabbExt;
     let Some(specs) = specs else {
         return;
     };
+    let no_phases = ambition_platformer2d_world::rooms::GatePortalPhases::default();
+    let phases = phases.as_deref().unwrap_or(&no_phases);
     let mut edges: Option<Vec<(Entity, Entity)>> = None;
     for (body, leaving, visit, sim_id, config, origin, mut cluster, mut model) in &mut bodies {
         let Some(body_room) = specs.live().of(body) else {
@@ -1563,10 +1570,20 @@ pub fn leave_through_zones(
         if visit.outcome != VisitOutcome::Arrived && !cluster.kinematics.aabb().strict_intersects(near) {
             continue;
         }
+        // A shut portal: the body waits in its zone until it opens.
+        if portals.as_deref().is_some_and(|portals| !portals.lets_through(phases, &leaving.zone)) {
+            continue;
+        }
         let edges = edges.get_or_insert_with(|| cohort.edges());
         let moving = ambition_platformer2d_shared_tangle::lifecycle::custody_closure([body], edges);
         let durable = ambition_platformer2d_construction::whereabouts::keeps_durable_whereabouts(&specs, config, origin);
-        let Some(transition) = rooms.transition_through(from, &leaving.zone) else {
+        // The selected ring route first, as the player's crossing reads it;
+        // only a zone with no route and no edge leaves the scene.
+        let routed = match network.as_deref().and_then(|network| network.route_from(&leaving.zone)) {
+            Some(link) => rooms.transition_into(from, &leaving.zone, &link.far_room, &link.far),
+            None => rooms.transition_through(from, &leaving.zone),
+        };
+        let Some(transition) = routed else {
             super::crossing::settle_crossing(&mut commands, body, None, &moving);
             for gone in moving {
                 commands.entity(gone).despawn();
@@ -1601,7 +1618,11 @@ pub fn leave_through_zones(
                     }
                 }
             }
-            _ => {
+            // Several live instances of the destination: no one of them is
+            // the destination, and this is not a dormant room. The body waits
+            // in the zone, whole, until one instance remains.
+            [_, _, ..] => {}
+            [] => {
                 if durable {
                     if let Some(occurrences) = occurrences.as_deref_mut() {
                         let _ = occurrences.admit_crossing(sim_id.clone(), &into_id, feet);

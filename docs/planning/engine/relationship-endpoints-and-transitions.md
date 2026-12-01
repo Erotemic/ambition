@@ -637,6 +637,19 @@ scope refusal, final reservation admission and one-end dismount. This is a
 bounded rearm correction. It does not reopen REL2's shared eligibility or
 REL3's transfer and attachment placement.
 
+*Landed 2026-12-01.* `enforce_mount_rider_link` first picks one revival
+winner per empty saddle: the board-law-admitted candidate with the least
+`SimId` (then `Entity`). It does not use query order. Any other candidate
+of that saddle is refused as a taken saddle, under the existing refused-rearm
+policy (its `RidingOn` and lease end). The rearm itself reads the same
+`BoardCase` through one helper.
+
+A temporary unit probe (not kept) revived two licensed riders onto one
+empty saddle. Before the fix, the saddle went to the first, yet both
+received `Mounted` and the ride's pose hold. After it, only the winner did.
+With `z_rider` visited before `a_rider`, `a_rider` took the saddle and
+`z_rider` was refused. Mount 22, actor 595 and 44 mount app tests pass.
+
 ### Native proof and cost
 
 Build two licensed autonomous riders and one mount through native construction.

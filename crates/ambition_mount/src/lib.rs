@@ -1934,6 +1934,45 @@ pub fn enforce_mount_rider_link(
         );
     }
 
+    // Why the board law refuses a revival rearm, if it does.
+    let refusal_of = |rider: Entity, riding: &RidingOn, health: &ambition_characters::actor::BodyHealth| {
+        let mount_row = mounts.get(riding.mount).ok();
+        BoardCase {
+            rider,
+            mount: riding.mount,
+            licence: licences.get(rider).ok(),
+            riding: Some(riding),
+            rider_health: Some(health),
+            mountable: mount_row.and_then(|(_, _, mountable, _)| mountable),
+            slot: mount_row.map(|(_, _, _, slot)| slot),
+            reserved: reservations.get(riding.mount).ok(),
+            mount_health: mount_row.and_then(|(_, health, _, _)| health),
+            one_scope: scopes.share(rider, riding.mount),
+        }
+        .refusal()
+    };
+    // ⭐ ONE REVIVAL PER EMPTY SADDLE, BY A STATED PRIORITY (REL7). Revivals
+    // that end on one step can both read a saddle empty; each grant took the
+    // ride's constraints, and only the first seat assignment won. The admitted
+    // candidate with the least `SimId` takes the saddle; the others are
+    // refused as a taken saddle is, whatever order the query visits them in.
+    let mut revival_winner: HashMap<Entity, (Option<&ambition_platformer2d_shared_tangle::sim_id::SimId>, Entity)> = HashMap::new();
+    for (rider, riding, _, _, was_mounted, _, _, health, _, _) in riders.iter() {
+        let empty = saddle.get(&riding.mount).copied().flatten().is_none();
+        if was_mounted.is_some() || !health.alive() || !empty || !mount_alive.get(&riding.mount).copied().unwrap_or(false) {
+            continue;
+        }
+        if refusal_of(rider, riding, health).is_some() {
+            continue;
+        }
+        let key = (sim_ids.get(rider).ok(), rider);
+        revival_winner
+            .entry(riding.mount)
+            .and_modify(|best| if (key.0, key.1) < (best.0, best.1) { *best = key })
+            .or_insert(key);
+    }
+    let revival_winner: HashMap<Entity, Entity> = revival_winner.into_iter().map(|(mount, (_, rider))| (mount, rider)).collect();
+
     for (
         rider_entity,
         riding,
@@ -2077,26 +2116,21 @@ pub fn enforce_mount_rider_link(
                 // two may be in different rooms now, or the mount may be held
                 // for another: somebody else's ride is not undone by a
                 // revival, and the record re-arms nothing any more.
-                let mount_row = mounts.get(riding.mount).ok();
-                let case = BoardCase {
-                    rider: rider_entity,
-                    mount: riding.mount,
-                    licence: licences.get(rider_entity).ok(),
-                    riding: Some(riding),
-                    rider_health: Some(&*rider_health),
-                    mountable: mount_row.and_then(|(_, _, mountable, _)| mountable),
-                    slot: mount_row.map(|(_, _, _, slot)| slot),
-                    reserved: reservations.get(riding.mount).ok(),
-                    mount_health: mount_row.and_then(|(_, health, _, _)| health),
-                    one_scope: scopes.share(rider_entity, riding.mount),
-                };
-                if let Some(refusal) = case.refusal() {
+                if let Some(refusal) = refusal_of(rider_entity, riding, &rider_health) {
                     bevy::log::debug!(target: "ambition::mount", "rearm refused: rider={rider_entity:?} mount={:?} {refusal:?}", riding.mount);
                     commands.entity(rider_entity).remove::<(RidingOn, RideLease)>();
                     continue;
                 }
+                // An empty saddle goes to this pass's revival winner only.
                 let seat = saddle.get(&riding.mount).copied().flatten();
+                let lost = seat.is_none() && revival_winner.get(&riding.mount).is_some_and(|winner| *winner != rider_entity);
+                if lost || seat.is_some_and(|holder| holder != rider_entity) {
+                    bevy::log::debug!(target: "ambition::mount", "rearm refused: rider={rider_entity:?} mount={:?} SaddleTaken this pass", riding.mount);
+                    commands.entity(rider_entity).remove::<(RidingOn, RideLease)>();
+                    continue;
+                }
                 if seat.is_none() {
+                    saddle.insert(riding.mount, Some(rider_entity));
                     let mount = riding.mount;
                     commands.queue(move |world: &mut bevy::prelude::World| {
                         if let Some(mut slot) = world.get_mut::<MountSlot>(mount) {

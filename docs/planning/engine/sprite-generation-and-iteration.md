@@ -91,6 +91,14 @@ decreases from 13.6 s to 11.5 s, and median peak memory decreases from
 leave the sheet's review rigs in place. See the
 [authoring architecture plan](../../../tools/ambition_sprite2d_renderer/docs/planning/authoring-architecture-speed-and-lineage.md).
 
+**Fia transformation inputs (2026-12-01, renderer `2432c2d`).** The
+sheet draws the previous form in two selected cells and uses the
+destination pose. This removes ten rigs and 114 clip-view entries from
+each build. Across one local preparation per form, median time drops
+from 25.7 s to 15.1 s and peak process memory drops from 93 MiB to 86 MiB.
+The three bundles drop 39 duplicate review files. All 123 retained files
+match, and each bundle passes deep verification and reuse.
+
 ## G2 — derive motion from resolved family geometry
 
 **Landed 2026-11-29.** The ratite builder reads each bird's rest geometry

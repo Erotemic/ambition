@@ -46,6 +46,7 @@ pub fn settle_crossing(commands: &mut Commands, root: Entity, moved_by: Option<a
     commands.queue(move |world: &mut World| {
         if let Some(moved_by) = moved_by {
             ambition_mount::arrive_attachments(world, root, moved_by, &moving);
+            ambition_held_items::arrive_carried_items(world, &moving);
         }
         ambition_mount::end_separated_rides(world, &moving);
         ambition_combat::capture::systems::release_separated_captures(world, &moving);

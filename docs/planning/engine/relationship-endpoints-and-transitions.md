@@ -355,6 +355,36 @@ a refusal preserves the prior fallback and custody. Returning to the original
 room would be a different authored policy with a dormant-placement customer,
 not an implicit consequence of retaining an old coordinate.
 
+**Landed 2026-12-01: the placement, by one rule.** The stored body stays the
+one representation of the fallback, and it changes position only, so the
+stored material keeps its `HeldMaterialBasis` pair. It is written at each
+binding or accepted transfer and nowhere else:
+- **Acquisition:** unchanged; the stored body is where the item was taken,
+  which keeps same-room return-where-taken.
+- **Accepted arrival:** `ambition_held_items::arrive_carried_items` sets
+  every carried item of the moving bodies to its holder's arrival position.
+  Both arrival roads call it beside `arrive_attachments`: the publication's
+  `apply_staged_arrival` and the direct crossing's `settle_crossing`.
+- **Checkpoint rebuild:** `restore_custody_to_checkpoint` builds a missing
+  carried occurrence at its holder's place. That replaces a minted item's
+  `Vec2::ZERO` and an authored item's record position, which could be in
+  another room. The restore's own crossing then names the arrival.
+
+So the checkpoint does not capture a separate coordinate: the fallback is
+derived from the restored holder at the binding the restore performs. A
+temporary app probe (not kept) carried `blink_run`'s pickup to
+`portal_bridge` and orphaned it. Before the change it landed at
+`blink_run`'s (140, 124) in `portal_bridge`; after it, at the holder's
+arrival (1108, 438). In
+`a_confirmed_restore_materializes_banked_custody_before_the_new_baseline`, a
+rebuilt mint's stored body was the holder's (273, 328), not zero, and that
+test's sync-test run stayed deterministic.
+
+**Still open in this packet:** admitting the orphan's placement at exit
+against current geometry, with an item-owned pending placement on refusal;
+the handoff scope defect; and the checkpoint's bare-`SimId` custodian lookup
+(`by_identity` in `restore_custody_to_checkpoint`), all below.
+
 Prepare with the destination holder pose/material and destination geometry.
 The current [`ItemReleaseWorld::prepare_release`](../../../crates/ambition_held_items/src/release.rs)
 reads the holder's current room, so calling it before movement would still

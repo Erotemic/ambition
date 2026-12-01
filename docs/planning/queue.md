@@ -2180,9 +2180,11 @@ match items have identity and no provenance.
    from them. Its crossed-road acceptance (possess, throw, release, unload,
    rebuild, throw again) is not yet run.
 2. [REL4](engine/relationship-endpoints-and-transitions.md#rel4--retain-exit-context-and-authorize-endpoint-succession)
-   remains a separate exit-context and endpoint-succession follow-up. Missing
-   held-item reconstruction must not replace the orphan fallback with zero;
-   accepted transfer must give it explicit destination meaning. Keep same-room
+   remains a separate exit-context and endpoint-succession follow-up. Its
+   placement landed 2026-12-01: an accepted arrival and a checkpoint rebuild
+   set a carried item's fallback to its holder's place, never zero. Open:
+   orphan-exit admission, the handoff scope and the checkpoint's bare-ID
+   custodian lookup. Keep same-room
    return-where-taken behavior, bind-time material and actual release admission.
    Scope resolution to the selected population and preserve A10's receipt
    ownership and refusal behavior. No per-tick hand-pose mirror is needed.

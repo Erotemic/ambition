@@ -733,6 +733,35 @@ impl<'a> SolidsByRoom<'a> {
     }
 }
 
+/// An accepted arrival names where the items its bodies carry come back
+/// (REL4).
+///
+/// A carried item's stored body is where it is put down if its holder is gone
+/// ([`return_released_items`]); the hand draws it, and nothing else reads that
+/// body while it is held. A crossing that moves the holder into another room's
+/// chart left it in the chart it was taken in, so an orphan landed at the old
+/// room's coordinates in the new room. At the arrival the stored position
+/// becomes the holder's arrival position, which the transfer admitted for the
+/// holder. Only the position: the stored material stays paired with its
+/// [`HeldMaterialBasis`], so a release still applies the holder's scale change
+/// once.
+pub fn arrive_carried_items(world: &mut World, holders: &std::collections::BTreeSet<Entity>) {
+    let arrived: std::collections::BTreeMap<Entity, Vec2> = holders
+        .iter()
+        .filter_map(|holder| world.get::<BodyKinematics>(*holder).map(|body| (*holder, body.pos)))
+        .collect();
+    if arrived.is_empty() {
+        return;
+    }
+    let mut carried = world.query_filtered::<(&ItemCustody, &mut BodyKinematics), With<GroundItem>>();
+    for (custody, mut body) in carried.iter_mut(world) {
+        let ItemCustody::Held { holder } = *custody else { continue };
+        if let Some(at) = arrived.get(&holder).filter(|at| body.pos != **at) {
+            body.pos = *at;
+        }
+    }
+}
+
 /// Return an item to world custody when its holder no longer holds that item spec.
 ///
 /// This runs before pickup command application so it reads settled hand state and cannot

@@ -343,12 +343,8 @@ pub fn restore_custody_to_checkpoint(
             Some(description) => match held_spec_by_id(&description.held_item) {
                 Some(spec) => Some((
                     description.origin.clone(),
-                    // NO POSITION IS REMEMBERED AND NONE IS NEEDED. The
-                    // hand supplies where the object is, and `ground_item_physics`
-                    // refuses to step anything not `InWorld`, so this value is
-                    // not read while it is carried. It is the honest answer for
-                    // the instant before custody applies, exactly as the
-                    // authored arm's authored position is.
+                    // No position is remembered: the hand it goes back into
+                    // names it, below.
                     Vec2::ZERO,
                     // The extent its mint chose (IR1), never a universal one.
                     description.half_extent,
@@ -385,9 +381,8 @@ pub fn restore_custody_to_checkpoint(
                     ambition_platformer2d_construction::ActorConstructionParams::GroundItem { spec, held },
                 )) => Some((
                     request.origin.clone(),
-                    // Where the record puts it. Never read while the object is
-                    // in a hand, and the honest answer for the instant before
-                    // custody is applied.
+                    // Where the record puts it, in the record's room: the hand
+                    // it goes back into names it instead, below.
                     spec.pos,
                     spec.half_extent,
                     format!("Ground item: {}", spec.name),
@@ -421,6 +416,13 @@ pub fn restore_custody_to_checkpoint(
         let Ok((_, _, mut repertoire)) = bodies.get_mut(holder) else {
             continue;
         };
+        // Where it is put down if its holder is gone (REL4): the hand draws a
+        // carried object, and its stored body is read only by an orphan's
+        // release. Putting it back into this hand binds it here, so it takes
+        // the hand's place, in the hand's room; a crossing that then moves the
+        // holder names the arrival (`arrive_carried_items`). A zero, or the
+        // record's place in some other room, put an orphan down there.
+        let pos = item_bodies.get(holder).map_or(pos, |body| body.pos);
         // the occurrence's OWN `SimId` and provenance, which is what makes
         // this the same occurrence coming back rather than a copy wearing its
         // name. A fresh identity here would be a silent duplication the moment

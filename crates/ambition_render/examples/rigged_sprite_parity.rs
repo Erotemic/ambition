@@ -19,6 +19,7 @@
 //! cargo run -p ambition_render --example rigged_sprite_parity -- \
 //!     --target mary_o_v2 --scale 1 --out target/rig_parity
 //! ```
+//! `--part-tier` selects part textures. The reference sheet stays at full resolution.
 
 use std::path::PathBuf;
 use std::sync::{Arc, Mutex};
@@ -72,6 +73,7 @@ fn main() {
     let mut flips = vec![false];
     let mut phase: f32 = 0.0;
     let mut centre_anchored = false;
+    let mut part_tier = TextureResolutionScale::Full;
     let mut it = std::env::args().skip(1);
     while let Some(arg) = it.next() {
         match arg.as_str() {
@@ -80,6 +82,13 @@ fn main() {
             "--scale" => scale = it.next().expect("--scale S").parse().expect("--scale S"),
             "--both-facings" => flips = vec![false, true],
             "--phase" => phase = it.next().expect("--phase T").parse().expect("--phase T"),
+            "--part-tier" => part_tier = match it.next().as_deref() {
+                Some("full") => TextureResolutionScale::Full,
+                Some("half") => TextureResolutionScale::Half,
+                Some("quarter") => TextureResolutionScale::Quarter,
+                Some("potato") => TextureResolutionScale::Potato,
+                _ => panic!("--part-tier requires full, half, quarter or potato"),
+            },
             // Build the root as a player with a sheet-authored quad is built:
             // `Anchor::CENTER`, its translation the quad's centre
             // (`character_render_basis`). Without it the root is built as an
@@ -102,8 +111,8 @@ fn main() {
     for target in &targets {
         let dir = out.join(target);
         std::fs::create_dir_all(&dir).expect("create the output directory");
-        let baked = capture_all(&snapshot, &content, target, false, scale, &flips, phase, centre_anchored);
-        let parts = capture_all(&snapshot, &content, target, true, scale, &flips, phase, centre_anchored);
+        let baked = capture_all(&snapshot, &content, target, None, scale, &flips, phase, centre_anchored);
+        let parts = capture_all(&snapshot, &content, target, Some(part_tier), scale, &flips, phase, centre_anchored);
         assert_eq!(baked.len(), parts.len(), "`{target}`: the two runs pinned different frames");
         for ((pin, size, (feet, root_x, frame_tl, cell), baked), (_pin, _size, _feet, parts)) in baked.into_iter().zip(parts) {
             let stem = format!("{}_{}{}", pin.row, pin.frame, if pin.flip { "_flip" } else { "" });
@@ -153,7 +162,7 @@ fn capture_all(
     snapshot: &LibrarySnapshot,
     content: &SpriteContent,
     target: &str,
-    rigged: bool,
+    part_tier: Option<TextureResolutionScale>,
     scale: f32,
     flips: &[bool],
     phase: f32,
@@ -167,7 +176,7 @@ fn capture_all(
     let captured = Captured::default();
     app.add_observer(give_back_the_cell_of_a_removed_presentation);
     app.init_resource::<RiggedImpostorAtlas>()
-        .insert_resource(RiggedSpriteAdmission { admit: rigged })
+        .insert_resource(RiggedSpriteAdmission { admit: part_tier.is_some() })
         .insert_resource(Pin::default())
         .insert_resource(captured.clone())
         .add_systems(Update, (pin, bind_rigged_presentations, rigged_presentation_drive()).chain());
@@ -188,7 +197,7 @@ fn capture_all(
         });
         let server = world.resource::<AssetServer>().clone();
         let mut layouts = world.resource_mut::<Assets<TextureAtlasLayout>>();
-        sheet(content, target, rigged, reference, &server, &mut layouts)
+        sheet(content, target, part_tier, reference, &server, &mut layouts)
     };
     wait_for_pages(&mut app, &asset);
     let mut assets = GameAssets::default();
@@ -239,7 +248,7 @@ fn capture_all(
         animator,
         Transform::from_xyz(at.x, at.y, 0.0),
         Visibility::Inherited,
-        BoundSpriteQuality::of_tier(TextureResolutionScale::Full),
+        BoundSpriteQuality::of_tier(asset.resolved_tier),
     ));
     let rows: Vec<(String, usize, f32)> = ambition_sprite_sheet::character::sheets::record_for_sheet_key(content, target)
         .expect("a baked sheet record")
@@ -381,7 +390,7 @@ fn reference_page(target: &str) -> Option<PathBuf> {
 fn sheet(
     content: &SpriteContent,
     target: &str,
-    rigged: bool,
+    part_tier: Option<TextureResolutionScale>,
     reference: Option<Handle<Image>>,
     server: &AssetServer,
     layouts: &mut Assets<TextureAtlasLayout>,
@@ -397,7 +406,12 @@ fn sheet(
         }
         None => try_load_spec_for_character_id(content, target).expect("a baked sheet: run scripts/regen/sprites.sh"),
     };
-    let flipbook = rigged.then(|| RiggedSpriteAsset::baked(content, target).expect("a published flipbook"));
+    let flipbook = part_tier.map(|tier| {
+        RiggedSpriteAsset::baked(content, target).expect("a published flipbook")
+            .for_tier(content, tier).expect("a published table for the requested part tier")
+            .expect("part tier matches the full flipbook")
+    });
+    let tier = part_tier.unwrap_or(TextureResolutionScale::Full);
     let pages: Vec<CharacterSpritePage> = (0..spec.page_count().max(1))
         .map(|page| {
             let reference = (page == 0).then(|| reference.clone()).flatten();
@@ -423,8 +437,8 @@ fn sheet(
         layout: pages[0].layout.clone(),
         spec,
         pages,
-        requested_tier: TextureResolutionScale::Full,
-        resolved_tier: TextureResolutionScale::Full,
+        requested_tier: tier,
+        resolved_tier: tier,
         rigged: flipbook.map(|flipbook| RiggedSpritePages {
             flipbook: Arc::new(flipbook),
             pages: part_pages,

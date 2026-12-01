@@ -454,7 +454,7 @@ OPTIONS:
     --player-holds NAMES[@TICK]
                         the player holds the controls NAMES from sim tick TICK
                         [default: 60]: up, down, left, right, walk, jump,
-                        attack, special, shield, blink, dash, confirm, projectile
+                        attack, grab, special, shield, blink, dash, confirm, projectile
                         (the fire button, held to charge), joined with `+`,
                         or `none`.
                         A button the hold before did not have down is pressed
@@ -1037,6 +1037,7 @@ struct HeldControls {
     jump: bool,
     confirm: bool,
     attack: bool,
+    grab: bool,
     special: bool,
     shield: bool,
     projectile: bool,
@@ -1060,6 +1061,7 @@ impl HeldControls {
                 "jump" => held.jump = true,
                 "confirm" => held.confirm = true,
                 "attack" => held.attack = true,
+                "grab" => held.grab = true,
                 "special" => held.special = true,
                 "shield" => held.shield = true,
                 "projectile" => held.projectile = true,
@@ -1068,7 +1070,7 @@ impl HeldControls {
                 other => {
                     return Err(format!(
                         "--player-holds does not know '{other}'. Known: up, down, left, right, walk, \
-                         jump, attack, special, shield, projectile, blink, dash, confirm, none"
+                         jump, attack, grab, special, shield, projectile, blink, dash, confirm, none"
                     ))
                 }
             }
@@ -1096,6 +1098,7 @@ impl HeldControls {
             confirm_pressed: pressed(self.confirm, |held| held.confirm),
             attack_held: self.attack,
             attack_pressed: pressed(self.attack, |held| held.attack),
+            grab_pressed: pressed(self.grab, |held| held.grab),
             special_held: self.special,
             special_pressed: pressed(self.special, |held| held.special),
             shield_held: self.shield,
@@ -1138,6 +1141,21 @@ fn hold_player_controls(
     if now == from {
         eprintln!("capture_scene: the player holds {held:?} from tick {from}");
     }
+}
+
+fn install_capture_controls(app: &mut App) {
+    if app.world().resource::<SceneCaptureConfig>().player_holds.is_empty() {
+        return;
+    }
+    let sim = app.sim_schedule();
+    app.add_systems(
+        sim,
+        hold_player_controls
+            .in_set(ambition_platformer2d::sim::Platformer2dSimulationPhase::PlayerInput)
+            .after(ambition_platformer2d::runtime::input::publish_latched_slot_controls)
+            .after(ambition_platformer2d::actors::control::publish_seat_controls_when_nobody_else_does)
+            .before(ambition_platformer2d::runtime::input::mirror_primary_slot_to_control_frame),
+    );
 }
 
 /// The ticks after a `--player-climbs` placement for which the body is put
@@ -1682,16 +1700,7 @@ fn install_room_capture(app: &mut App) {
     if !app.world().resource::<SceneCaptureConfig>().gate_dials.is_empty() {
         app.add_systems(sim, dial_gates.before(ambition_platformer2d::session::rooms::gate_network::run_gate_network));
     }
-    if !app.world().resource::<SceneCaptureConfig>().player_holds.is_empty() {
-        app.add_systems(
-            sim,
-            hold_player_controls
-                .in_set(ambition_platformer2d::sim::Platformer2dSimulationPhase::PlayerInput)
-                .after(ambition_platformer2d::runtime::input::publish_latched_slot_controls)
-                .after(ambition_platformer2d::actors::control::publish_seat_controls_when_nobody_else_does)
-                .before(ambition_platformer2d::runtime::input::mirror_primary_slot_to_control_frame),
-        );
-    }
+    install_capture_controls(app);
     if app.world().resource::<SceneCaptureConfig>().device.is_some() {
         app.init_resource::<ambition_platformer2d::input::SeatActiveDevices>();
         app.add_systems(Update, force_device);
@@ -2673,7 +2682,7 @@ impl SceneCaptureConfig {
                 purse: None,
                 player_climbs: false,
                 seam: None,
-                player_holds: Vec::new(),
+                player_holds,
                 fractures: Vec::new(),
                 portal_shots: Vec::new(),
                 portal_placements: Vec::new(),
@@ -3059,6 +3068,7 @@ fn install_route_capture(app: &mut App, route_id: String) {
         let sim_schedule = app.sim_schedule();
         app.add_systems(sim_schedule, fire_shots);
     }
+    install_capture_controls(app);
     app.add_systems(Startup, setup_route_capture_target);
     app.add_systems(
         Update,

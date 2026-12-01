@@ -57,35 +57,45 @@ fn local_rooms(
         .collect()
 }
 
-pub fn release_narrative_music_on_room_change(
+/// End each room's narrative music when its source is gone: its live room
+/// retired, or the body that asked for it left that room. A fight elsewhere,
+/// or a change of the room the music is heard in, does not end it; the request
+/// is heard again when its room is.
+pub fn release_narrative_music_with_its_source(
     rooms: Option<ambition_platformer2d_world::rooms::LiveRoomSpecs>,
-    primary: ambition_platformer2d_shared_tangle::body::PrimaryLiveRoom,
-    participants: Query<(Entity, &DrivingParticipant)>,
-    locals: Query<&InputParticipant>,
-    encounter_music: Option<SessionWorldRef<EncounterMusicRequest>>,
-    mut last: Local<Option<ambition_platformer2d_world::rooms::LiveRoomDefinition>>,
+    bodies: Query<(Entity, &SimId)>,
     narrative: Option<ResMut<ambition_conversation::NarrativeMusicRequest>>,
 ) {
-    let Some(rooms) = rooms else { return };
-    let listening = local_rooms(&rooms, &participants, &locals);
-    let primary = primary
-        .get()
-        .filter(|room| listening.contains(room) || locals.is_empty());
-    let heard = the_room_the_music_plays_for(primary, listening, |room| {
-        encounter_music
-            .as_ref()
-            .map_or(0, |source| source.priority_of(room))
-    });
-    let Some(definition) = rooms.definition_named(heard) else {
+    let (Some(rooms), Some(mut narrative)) = (rooms, narrative) else {
         return;
     };
-    if last
-        .replace(definition)
-        .is_some_and(|previous| previous != definition)
-    {
-        if let Some(mut narrative) = narrative {
-            narrative.clear();
-        }
+    if narrative.is_empty() {
+        return;
+    }
+    let live: BTreeSet<u32> = rooms
+        .live_rooms()
+        .map(|(room, _)| room.ordinal())
+        .collect();
+    let ended: Vec<Option<u32>> = narrative
+        .requests()
+        .filter(|(room, music)| {
+            let Some(room) = room else {
+                return false;
+            };
+            !live.contains(room)
+                || music.requester.as_ref().is_some_and(|requester| {
+                    bodies
+                        .iter()
+                        .find(|(_, id)| *id == requester)
+                        .and_then(|(body, _)| rooms.live().of(body))
+                        .map(LiveRoomInstance::ordinal)
+                        != Some(*room)
+                })
+        })
+        .map(|(room, _)| room)
+        .collect();
+    if !ended.is_empty() {
+        narrative.release(ended);
     }
 }
 
@@ -540,7 +550,7 @@ pub fn compute_music_intent(
             if let Some((choice, generation)) = facts
                 .narrative
                 .as_deref()
-                .and_then(|n| n.track())
+                .and_then(|n| n.track_in(room.map(LiveRoomInstance::ordinal)))
                 .and_then(|id| track_choice(id, library, &intent.authority))
             {
                 candidates.push((

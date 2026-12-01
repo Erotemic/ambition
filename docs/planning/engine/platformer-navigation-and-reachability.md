@@ -472,7 +472,33 @@ repair a flight occupancy map that omitted a native solid family.
   room now leaves no route. A triangle closes its inside and keeps the air
   beside its slanted face open (128 px clearance).
 Both were probes, deleted after.
-- Still open: `chain_walks` still accepts `filled` as support. Removing it
+- Landed 2026-12-01, the third row: `chain_walks` no longer reads `filled`.
+  A still flat with solid under it is ground, as before. A flat with none
+  is ground when no other still line lies above it within half a body's
+  height, or when at least a body's width of it is clear of those lines
+  (`STACK_SHARE`). The Hanoi disk tops are 8 px apart, so only the clear
+  tops and wide lips qualify. `nav_graph_census` over the same 403 rooms
+  and 806 builds, before and after:
+
+  | | before | after |
+  | --- | --- | --- |
+  | surfaces | 6529 | 6603 |
+  | rollouts | 124 387 | 125 720 (+1.1%) |
+  | steps | 7.20 M | 7.28 M |
+  | build time, debug | 159.6 s | 162.7 s |
+
+  The Hanoi room's walker went 2 → 8 surfaces (140 ms) and its dog 2 → 5
+  (118 ms), against 66 surfaces and 8.0 s for the unbounded rule. A
+  temporary probe in `chain_walks` (deleted after) compared the old rule
+  flat by flat. The new rule drops no flat that the fill admitted, and it
+  admits 53 bare flats across 25 rooms. Three walker builds
+  (`frontier_rustler_head`, `pirate_sky_lookout`, `pirate_wreckers_reef`)
+  lost one surface and one member of their reachable group. Their added
+  flats join two surfaces at one height. The largest build-time changes
+  were `evil_gallows_hill`/dog (90 → 526 ms) and
+  `orbital_station_habitation`/dog (44 → 412 ms). Graph build times vary
+  between runs, so read single rows loosely.
+- Previously open, now closed above: `chain_walks` accepted `filled` as support. Removing it
   needs the bounded demand policy that replaces it, so filled hills keep
   their flats. Measured 2026-11-29 over the 406 shipped rooms (a probe in
   `chain_walks` during `nav_graph_census`, deleted after):

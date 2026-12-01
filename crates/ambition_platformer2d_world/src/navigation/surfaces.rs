@@ -6,12 +6,14 @@
 //! height are one surface. A wall, a low ceiling, painted earth or a hazard
 //! takes its stretch out.
 //!
-//! A chain's flat is ground when it has earth under it (painted earth or a
-//! solid outline just below its middle, or a filled ground line) and none
-//! over it: a ceiling's underside is no floor, and a bare authored line (a
-//! Hanoi disk's top, a hidden plank) stays a line, as it was before painted
-//! ground was planned on (64 stacked disk tops as surfaces took the Hanoi
-//! room's graph from 23 ms to 4.9 s). The parts of a chain between its flats
+//! A chain's flat is ground when it has no earth over it (a ceiling's
+//! underside is no floor) and either earth under it (painted earth or a
+//! solid outline just below its middle) or a body's width of it clear of
+//! the other still flats for half a body's height ([`chain_walks`]). The
+//! presentation fill of a chain is not read: a bare authored floor is ground,
+//! and a stack of lines no body stands between is not (the Hanoi room's 64
+//! disk tops, which as surfaces took its dog graph from 43 ms to 8 s). The
+//! parts of a chain between its flats
 //! are its slope pieces ([`chain_walks`]), which a slope leg walks from one
 //! surface to the next.
 //!
@@ -105,7 +107,7 @@ pub struct GroundMap {
 impl GroundMap {
     pub fn build(world: &World, frame: NavFrame, physical_size: Vec2) -> Option<Self> {
         let half = frame.body_half(physical_size)?;
-        let walks = chain_walks(world, frame);
+        let walks = chain_walks(world, frame, half * 2.0);
         let surfaces = standing_with_flats(world, frame, half * 2.0, walks.flats);
         let surfaces = split_at_touchdowns(surfaces, &walks.pieces, frame, half.x);
         Some(Self { frame, half, surfaces, slope_pieces: walks.pieces, slope_lines: walks.lines })
@@ -294,14 +296,63 @@ const FLAT_TOLERANCE: f32 = 0.5;
 /// How far over and under a flat the probes for open air and ground look.
 const OVER_PROBE: f32 = 2.0;
 
+/// The share of a body's height within which another still line above a bare
+/// flat makes the two one stack ([`chain_walks`]), not a floor and a ledge
+/// over it: a hill's flat under a platform is still ground.
+const STACK_SHARE: f32 = 0.5;
+
 /// The flats and slope pieces of the room's still chains. A chain that
 /// moves or turns is no ground to plan on, as a block that moves is not.
-pub(crate) fn chain_walks(world: &World, frame: NavFrame) -> ChainWalks {
+///
+/// A flat with solid under it is ground. A flat with none is ground where a
+/// body of `body` size (along, tall) can stand on it clear of the other still
+/// flats: no flat lies above it within [`STACK_SHARE`] of a body's height,
+/// or at least a body's width of it is clear of those. That is a navigation rule over native lines, not the chain's
+/// presentation fill. It keeps a filled hill's flats and a bare authored
+/// floor, and it leaves out a stack of lines no body stands between: the
+/// Hanoi room's 64 disk tops are 8 px apart, and only each peg's top disk
+/// is clear.
+pub(crate) fn chain_walks(world: &World, frame: NavFrame, body: Vec2) -> ChainWalks {
     let solids: Vec<&Vec<Vec2>> = solid_polygons(world).collect();
     let solid_at = |p: Vec2, q: Vec2, offset: f32| {
         let middle = (p + q) * 0.5;
         let probe = frame.point(frame.along(middle), frame.below(middle) + offset);
         solids.iter().any(|polygon| inside(polygon, probe))
+    };
+    // Every still level segment, as (lo, hi, below): what can cover a flat.
+    let levels: Vec<(f32, f32, f32)> = world
+        .chains
+        .iter()
+        .filter(|chain| chain.points.len() >= 2 && !chain.moves() && chain.carrier.is_none())
+        .flat_map(|chain| {
+            let points = &chain.points;
+            let segments = if chain.closed { points.len() } else { points.len() - 1 };
+            (0..segments).map(move |i| (points[i], points[(i + 1) % points.len()]))
+        })
+        .filter(|(p, q)| (frame.below(*q) - frame.below(*p)).abs() < FLAT_TOLERANCE)
+        .map(|(p, q)| {
+            let (a, b) = (frame.along(p), frame.along(q));
+            (a.min(b), a.max(b), frame.below(p))
+        })
+        .collect();
+    let clear_to_stand = |p: Vec2, q: Vec2| {
+        let (a, b) = (frame.along(p), frame.along(q));
+        let (lo, hi, at) = (a.min(b), a.max(b), frame.below(p));
+        let mut covers: Vec<(f32, f32)> = levels
+            .iter()
+            .filter(|(_, _, above)| *above < at - FLAT_TOLERANCE && *above >= at - body.y * STACK_SHARE)
+            .map(|(l, h, _)| (l.max(lo), h.min(hi)))
+            .filter(|(l, h)| h > l)
+            .collect();
+        covers.sort_by(|x, y| x.0.total_cmp(&y.0));
+        let (mut covered, mut reach) = (0.0_f32, lo);
+        for (l, h) in covers {
+            covered += (h - l.max(reach)).max(0.0);
+            reach = reach.max(h);
+        }
+        // Uncovered, any width a native body stands on; partly covered, a
+        // body's width of it clear.
+        covered <= FLAT_TOLERANCE || hi - lo - covered >= body.x
     };
     let mut walks = ChainWalks { flats: Vec::new(), pieces: Vec::new(), lines: Vec::new() };
     for chain in world.chains.iter() {
@@ -316,7 +367,7 @@ pub(crate) fn chain_walks(world: &World, frame: NavFrame) -> ChainWalks {
             (frame.below(q) - frame.below(p)).abs() < FLAT_TOLERANCE
                 && (frame.along(q) - frame.along(p)).abs() >= FLAT_TOLERANCE
                 && !solid_at(p, q, -OVER_PROBE)
-                && (chain.filled || solid_at(p, q, OVER_PROBE))
+                && (solid_at(p, q, OVER_PROBE) || clear_to_stand(p, q))
         };
         // A closed chain is walked from a segment that is no flat, so no run
         // is cut in two by where the list starts.
@@ -480,7 +531,7 @@ const ROOM_SIDE_INSET: f32 = 8.0;
 /// The order is by height, then along the side axis, so it is the same for the
 /// same room.
 pub fn standing_surfaces(world: &World, frame: NavFrame, body_size: Vec2) -> Vec<StandSurface> {
-    standing_with_flats(world, frame, body_size, chain_walks(world, frame).flats)
+    standing_with_flats(world, frame, body_size, chain_walks(world, frame, body_size).flats)
 }
 
 fn standing_with_flats(

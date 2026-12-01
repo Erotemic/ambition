@@ -620,7 +620,7 @@ The `00bf92c22142` [static geometry follow-up](engine/platformer-navigation-and-
 keeps native support/occupancy separate from finite navigation preparation.
 Remove presentation-fill authority and shape-bound approximations at the
 demonstrated consumers. (Standing and flight read native shape since 2026-11-29;
-presentation fill as support remains.) Preserve ordinary box paths, bounded edge preparation
+chain flats stopped reading presentation fill 2026-12-01.) Preserve ordinary box paths, bounded edge preparation
 and the distinction between unsupported coverage and an exhausted admitted
 route. Existing E4 receipts remain closed.
 

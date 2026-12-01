@@ -220,8 +220,8 @@ pub fn seated(anim: CharacterAnim, riding: bool) -> CharacterAnim {
 /// [`StopClock`] is for the stop.
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub struct TurnClock {
-    /// Seconds since the drawn facing last flipped while the body stood,
-    /// walked or ran, and `f32::INFINITY` before any.
+    /// Position on the turn clock, in seconds. A cleared clock has
+    /// `f32::INFINITY`.
     pub secs: f32,
 }
 
@@ -243,15 +243,21 @@ impl TurnClock {
             Some((before_anim, before_facing))
                 if before_facing != facing && turns_on_the_ground(before_anim) =>
             {
-                Self { secs: 0.0 }
+                // Start at the same view in the other direction. Keep a
+                // frame boundary in the preceding frame of the reverse row.
+                let secs = if self.turning(before_anim, free) {
+                    (TURN_SECS - self.secs).next_down()
+                } else {
+                    0.0
+                };
+                Self { secs }
             }
             Some(_) => Self { secs: self.secs + dt },
             None => Self::default(),
         }
     }
 
-    /// The body is in its turn: the first [`TURN_SECS`] after the flip, on
-    /// the ground, under no move.
+    /// The turn clock is below [`TURN_SECS`] and the body is free on the ground.
     pub fn turning(self, anim: CharacterAnim, free: bool) -> bool {
         free && turns_on_the_ground(anim) && self.secs < TURN_SECS
     }
@@ -318,10 +324,8 @@ pub struct BodyPoseView {
     /// body without a `BodyBaseSize`.
     pub base_size: ambition_platformer2d_core::Vec2,
     pub facing: f32,
-    /// Seconds since the drawn facing last flipped while the body stood,
-    /// walked or ran, and `f32::INFINITY` before any. A picture fact only:
-    /// the facing flips at once, and the `turnaround` row is drawn over the
-    /// first [`TURN_SECS`] of it.
+    /// Position on the presentation turn clock, in seconds. The facing
+    /// changes at once. The clock sets the phase of the `turnaround` row.
     pub turn_secs: f32,
     /// How far up this body looks, 0 to 1: it rises over [`LOOK_UP_SECS`]
     /// while the body stands and holds the stick up, and falls as fast when
@@ -1653,6 +1657,19 @@ mod pose_view_tests {
         let airborne = turn.next(Some((walk, -1.0)), CharacterAnim::Fall, -1.0, true, dt);
         let landed = airborne.next(Some((CharacterAnim::Fall, -1.0)), walk, -1.0, true, dt);
         assert!(landed.clip(walk, true).is_none());
+    }
+
+    #[test]
+    fn a_ground_turn_reversal_keeps_the_view() {
+        let run = CharacterAnim::Run;
+        let turn = TurnClock::default().next(Some((run, 1.0)), run, -1.0, true, 0.0);
+        let progress = TURN_SECS * 0.3;
+        let turn = turn.next(Some((run, -1.0)), run, -1.0, true, progress);
+        let reversed = turn.next(Some((run, -1.0)), run, 1.0, true, 0.0);
+        assert!(reversed.turning(run, true));
+        assert_eq!(reversed.secs, (TURN_SECS - progress).next_down());
+        let settled = reversed.next(Some((run, 1.0)), run, 1.0, true, progress + 1.0 / 60.0);
+        assert!(settled.clip(run, true).is_none());
     }
 
     /// A run slows through a few walking frames before it stands, and its stop

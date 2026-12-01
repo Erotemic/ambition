@@ -367,10 +367,13 @@ check reads the current use and limit of each cgroup v2 ancestor. With
 two processes in a 160 MiB group, the first held a 96 MiB page. The
 check refused the second 96 MiB page while the first page was live
 and admitted it after the first process exited.
+Two independent forced Cave Dagger publications in one 1,500 MiB
+group peaked at 1,032 MiB together. Both produced the same 22-member
+bundle key. The kernel recorded no memory-limit events.
 
 **Remaining:** add a memory budget for preparation and frame processing
-across independent runs. The page lock covers the allocation of known
-page batches.
+across independent runs that have no shared group. The page lock covers
+the allocation of known page batches.
 
 ## G5 — make preview and build reuse describe their inputs
 

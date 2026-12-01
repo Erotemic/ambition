@@ -80,8 +80,16 @@ the SVG and the rigs. Preparation solves 149 clip views instead of 605. Across
 three runs, median time is 4.09 s instead of 9.42 s and median peak RSS is
 70.8 MiB instead of 81.6 MiB. Sheet, actor, parts and portrait outputs match
 with the same tween policy. The combat turn test checks contact geometry
-through this build path. Portrait and review preparation still has all views
-of each clip.
+through this build path.
+
+**Portrait selection (2026-12-01).** The Alice v2 portrait and the chargen
+idle still use the same rig builder with exact clip names by view. Alice's
+portrait preparation solves 6 clip views in 3 rigs. Before this cut it
+solved 605 in 5 rigs. In three cold runs the median portrait render time
+decreases from 13.6 s to 11.5 s, and median peak memory decreases from
+419 MiB to 400 MiB. The portrait files match. Temporary portrait rigs
+leave the sheet's review rigs in place. See the
+[authoring architecture plan](../../../tools/ambition_sprite2d_renderer/docs/planning/authoring-architecture-speed-and-lineage.md).
 
 ## G2 — derive motion from resolved family geometry
 

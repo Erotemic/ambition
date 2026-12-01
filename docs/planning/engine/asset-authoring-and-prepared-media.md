@@ -170,24 +170,14 @@ clip to form a later streak. A pose alone is not always a complete picture.
 The preview request can select a clip/time and its required history; the GUI
 must not implement a second effect renderer.
 
-### First implementation and deletion
+### Source edit acceptance
 
-1. Give one existing motion-bound character a target-aware CLI/frontend
-   open/inspect/save route. A save writes its authored motion; preparation
-   derives its rig. Preserve its current art, timing, and parts output.
-2. Give the robot's two already-preserved source blocks an explicit source
-   home and resolve them through its family preparer. Delete that builder's
-   copy-old-fields/merge-back route once the new owner supplies those facts.
-   Keep its procedural clip program; this step does not convert it to JSON.
-3. Use a scientist rig as the stale-derivation witness: inspecting it does
-   not overwrite it, and explicit preparation observes a clip-builder edit.
-   An edit to generated motion changes the owning program or creates an
-   explicit authored override. Sampling a procedural clip into pose keys is
-   lossy source promotion, not an invertible save.
-4. Remove editor writes to disposable projections for the migrated routes.
-   Retain ordinary standalone editable rig documents. Migrate PCA's merge
-   rule only with a target edit that names generated channels and authored
-   overrides. Do not move the entire corpus at once.
+Pointed Polygon and PCA use owned motion sources. The Robot v3 builder
+reads geometry and constraints from its optional authored blocks and
+does not copy them back from its generated rigs. The checked-in Robot v3
+rigs have no authored blocks to move. Scientist preparation detects stale
+builder inputs without writing during inspection. Use the
+[remaining authoring work](../../../tools/ambition_sprite2d_renderer/docs/planning/authoring-architecture-speed-and-lineage.md#authoring-and-iteration) for the next source-edit customer.
 
 **Acceptance:** edit a contact pose through a frontend or the headless owner,
 rebuild the target from its SVG, and show the edit in the prepared preview and

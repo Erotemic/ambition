@@ -367,7 +367,8 @@ links to.
 - [`engine/presentation-order-and-25d-rendering.md`](engine/presentation-order-and-25d-rendering.md)
   Cart interior slots and whole-appearance order; shared samples with
   optional Bevy 3D cards/meshes beside current 2D views.
-- [`engine/sprite-renderer.md`](engine/sprite-renderer.md)
+- [`engine/sprite-renderer.md`](engine/sprite-renderer.md) — renderer contract and
+  [remaining sprite work](../../tools/ambition_sprite2d_renderer/docs/planning/authoring-architecture-speed-and-lineage.md#remaining-work).
 - [`engine/external-art-library-migration.md`](engine/external-art-library-migration.md)
   — shared content libraries and explicit game selection.
 - [`engine/character-texel-density.md`](engine/character-texel-density.md) —

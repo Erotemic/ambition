@@ -485,15 +485,9 @@ These are opportunities, not migration work.
 - ▢ **Player-facing authored-art repairs.** Treat morph-ball, shrine/glider and
   similar fixes as product work unless a reproduced defect demonstrates a
   reusable renderer or authoring-system problem.
-- ▢ **Character visual-era audit and curated skins (Q170 ruled).** The current
-  design-history era index overcounts actual looks by conflating Git revisions
-  with visual redesigns. Audit rendered holistic appearances per lineage,
-  coalesce minor revisions without deleting provenance, and report corrected
-  candidate eras; only then curate which distinct designs deserve shipped
-  `WornSkin` catalog/publish entries. Promote the index audit before skin
-  publication; selection UI, unlocks and Android tier policy remain
-  owner-plan choices. Owner:
-  [`game/character-generations.md`](game/character-generations.md).
+- ▢ **Character visual-era audit and curated skins (Q170 ruled).** See the
+  [remaining lineage and shipping work](../../tools/ambition_sprite2d_renderer/docs/planning/authoring-architecture-speed-and-lineage.md#lineage-and-shipping)
+  and [generation design](game/character-generations.md).
 
 ## Trigger-based work
 
@@ -575,12 +569,8 @@ before promotion.
   reject indefinite CPU non-engagement. Preserve rider-without-a-move and
   dash/charge travel reach as separate possible residuals. Owner:
   [`engine/combat-model.md`](engine/combat-model.md#authored-attack-reach-and-matchup-behavior-q168-2026-11-06).
-- ▢ **Landmark clip loop authoring and shark saddle.** Package landmark time
-  matches looping/one-shot animation, but authored rig loop rows disagree with
-  animator policy; publish one loop bit per row. The shark saddle additionally
-  waits for a published pose/rig attachment. Owners:
-  [`engine/mary-o-part-realization.md`](engine/mary-o-part-realization.md)
-  and [`engine/runtime-rigged-sprite-animation.md`](engine/runtime-rigged-sprite-animation.md).
+- ▢ **Landmark clip loop authoring and shark saddle.** See the
+  [remaining runtime sprite work](../../tools/ambition_sprite2d_renderer/docs/planning/authoring-architecture-speed-and-lineage.md#publication-and-runtime).
 - **Portal spatial contracts (selected via PORTAL-SIMILARITY).** Keep the
   implemented canonical material, unequal apertures and independent/chained
   limbs. Next complete occurrence-scoped topology edits, event-time root

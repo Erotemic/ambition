@@ -186,6 +186,17 @@ impact is still unmeasured; aligning the phase needs its own fixture. (A
 loose item spawned with no room stamp while two rooms are live is in no room
 and finds no portal: stamp it, as real spawns are.)
 
+**Run 2026-11-30 (pace-½ impact, phase-aligned).** The same temporary probe
+(not kept) warmed the lab for `30 / pace` frames, so the exit stood at the
+same phase at both paces (x 1616 and 1618). It threw a room-stamped coconut
+from `10 × pace` px before the entry, so it crossed on the first step at both
+paces, during the frame the exit moved (4 and 2 shared px). At pace 1 it
+struck the player at 840.32, and at pace ½ at 840.08: its own 600 plus the
+exit's native 240. The shared, unconverted drift would give 720. An earlier
+variant crossed one frame later at pace ½, while the exit stood still at its
+turnaround, and read 600.45, which is also correct for a still exit. R2's
+impact consumer is measured.
+
 ## R3 — expose accepted history before its first reader
 
 **Owner:** P2/M1 and the existing held-item contact adapter.

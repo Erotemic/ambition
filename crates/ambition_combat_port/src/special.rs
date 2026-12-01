@@ -317,8 +317,9 @@ impl Port for SleepAreaPort {
 ///   stays. It is judged by every rule a grab is (both bodies on the ground,
 ///   neither already holding or held, the damage relation, one captor and
 ///   one captive a tick, a mutual grab is a parry) except the reach: the
-///   strike already found the body. A seize those rules refuse leaves the
-///   hit as it was. A shield that turns the strike aside turns the seize
+///   strike already found the body. The reaction is dropped when the hold is
+///   granted, not when the seize is asked: a seize those rules refuse, or one
+///   that loses the body to another grab, leaves the hit as it was. A shield that turns the strike aside turns the seize
 ///   aside with it: a blocked strike lands nothing, so nothing is struck.
 ///   A credit that names no body is refused.
 /// * **Owner** — `ambition_combat::extension::reaction`, through the

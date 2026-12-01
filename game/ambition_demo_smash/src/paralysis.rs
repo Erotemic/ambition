@@ -214,10 +214,11 @@ mod tests {
         }
     }
 
-    /// A hit-grab asks the capture relation for the struck body by name, held
-    /// where the move says, and drops the hit's launch and stun, because the
-    /// hold replaces them. A body struck in the air keeps its hit and is not
-    /// asked for. On both roads.
+    /// A hit-grab asks the capture relation for each struck body by name, held
+    /// where the move says, as an attempt that may replace the hit's reaction.
+    /// Asking changes neither body: only a granted hold replaces a reaction
+    /// (`acquire_captures`), and the grab's own rules refuse the body in the
+    /// air there. On both roads.
     #[test]
     fn a_hit_grab_asks_for_the_body_it_struck() {
         use ambition_platformer2d::combat::capture::CaptureAttemptRequested;
@@ -258,11 +259,16 @@ mod tests {
             app.update();
             let messages = app.world().resource::<Messages<CaptureAttemptRequested>>();
             let asked: Vec<_> = messages.get_cursor().read(messages).map(|a| (a.captor, a.target, a.hold_offset)).collect();
-            assert_eq!(asked, vec![(striker, Some(standing), ae::Vec2::new(13.0, 3.0))], "{road:?}");
-            let seized = *app.world().get::<BodyCombat>(standing).unwrap();
-            assert!(seized.hitstun_timer == 0.0, "{road:?}: the seized body kept its stun");
-            assert!(app.world().get::<ae::BodyFlightState>(standing).unwrap().pending_launch_state().is_empty(), "{road:?}");
-            assert_eq!(app.world().get::<BodyCombat>(flying).unwrap().hitstun_timer, 0.4, "{road:?}: the body in the air lost its hit");
+            assert_eq!(
+                asked,
+                vec![(striker, Some(standing), ae::Vec2::new(13.0, 3.0)), (striker, Some(flying), ae::Vec2::new(13.0, 3.0))],
+                "{road:?}"
+            );
+            assert!(messages.get_cursor().read(messages).all(|a| a.replaces_reaction), "{road:?}");
+            for struck in [standing, flying] {
+                assert_eq!(app.world().get::<BodyCombat>(struck).unwrap().hitstun_timer, 0.4, "{road:?}: asking took the hit's stun");
+                assert!(!app.world().get::<ae::BodyFlightState>(struck).unwrap().pending_launch_state().is_empty(), "{road:?}: asking took the hit's launch");
+            }
         }
     }
 

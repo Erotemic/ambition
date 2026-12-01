@@ -1,6 +1,7 @@
 # Native action completion and cancellation
 
-**State:** AC1 and AC2 LANDED (receipts below); AC3 PLANNED. Capture review
+**State:** AC1 and AC2 LANDED (receipts below); AC3's first step LANDED
+2026-12-01, the rest PLANNED. Capture review
 2026-11-29 at engine source `c903d99e8c2e3be689d4225fe466911cf995afa7`,
 with documentation through `a1798abb6afa`. This pass inspected source and
 existing test source, with small branch models. It ran no native gameplay,
@@ -142,6 +143,40 @@ same-authority receiver case with object calls is not added: the fixture's
 full mailbox exercises the same admission path.
 
 ## AC3 — replace a hit reaction only with an admitted capture
+
+*First step landed 2026-12-01.* `lower_struck_seizes` no longer changes the
+struck body or repeats the grab's eligibility checks. It writes a named
+`CaptureAttemptRequested` with the new `replaces_reaction: true`. In
+`acquire_captures`, such an attempt is not refused for the victim's
+knocked state. The captor's still is: a hit beats a grab. Only an admitted
+pair's grant queues `replace_reaction_with_hold`, which drops the staged
+launch, pins the body and ends its hitstun and recoil, after
+`begin_capture`'s commands. A refused or losing proposal leaves its
+victim's reaction, budgets and move untouched.
+
+A temporary probe (not kept) in the capture unit harness sent two hit-grab
+proposals from one captor to two struck, grounded victims. One was held
+with its reaction cleared; the other kept its launch (120, −200) and 0.4 s
+hitstun. With the captor itself in hitstun neither was held, and both kept
+their hits. The old lowering cleared every proposal's reaction before
+acquisition: the smash demo's `a_hit_grab_asks_for_the_body_it_struck`
+asserted that for a body no acquisition ever saw.
+
+Still open:
+- The waiver is per attempt, not per hit. A victim struck by another,
+  unrelated hit on the same tick still loses that reaction to a granted
+  hit-grab, as it did before. Narrowing it needs the accepted-reaction
+  context in step 1 (with CR1's finalization).
+- The grant does not yet wait for the initial pose's admission (step 3).
+- The home-body receiver's next-tick drain is not correlated with the
+  grant.
+- The native fixtures below were not built.
+
+Combat 908 and smash demo 310 pass (its hit-grab test now asserts that
+asking changes neither body), as do the smash module and combat-port tests
+and 18 Goblin, hit-grab, seize and hit-property app tests. REL6 and this
+step together passed 258 capture, grab, smash, hold, mount and ride app
+tests.
 
 ### Failure and customer
 

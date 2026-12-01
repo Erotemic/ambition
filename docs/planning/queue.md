@@ -164,7 +164,8 @@ adds AC3 and REL5/REL6 at existing owners. Preserve reactions until the winning
 capture and initial pose are admitted; consume a hold once before terminal
 consequences; let same-cut release see a newly admitted pair and settle its
 claims. REL5 and REL6 (capture's motion ownership, without importing mount
-weak-hit absorption) landed 2026-12-01; AC3 remains. Existing endpoint matching, anchors, transfer and replay scoping
+weak-hit absorption) landed 2026-12-01; AC3's first step (only a granted
+hold clears a hit's reaction) landed the same day. Existing endpoint matching, anchors, transfer and replay scoping
 remain landed. These source/model findings require native adapter and body-step
 witnesses; no new global relation service or product reordering is selected.
 
@@ -415,7 +416,9 @@ G1–G6 work.
    preserve the exact recorded coverage in the owner.
    [AC3](engine/native-action-completion.md#ac3--replace-a-hit-reaction-only-with-an-admitted-capture)
    replaces the hit-grab adapter's speculative reaction clear with conditional
-   native acquisition. Carry the permitted accepted-reaction context; preserve
+   native acquisition. Its first step landed 2026-12-01: only a granted hold
+   clears the reaction, so losing and refused victims keep their hits. Still
+   to do: carry the permitted accepted-reaction context; preserve
    losing/refused victims and first-pose refusal, ordinary grab priority and
    native participant/receiver timing. Prove the Goblin multi-victim case,
    ignored or unrelated reaction, successful capture and replay. A moved clear

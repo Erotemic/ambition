@@ -236,6 +236,12 @@ pub struct CaptureAttemptRequested {
     /// catch a different body. A named body is caught without the reach test
     /// and under every other rule a grab is judged by.
     pub target: Option<Entity>,
+    /// The grab replaces the reaction of the hit that asked for it (a
+    /// hit-grab, `ambition.combat.seize_struck`). That reaction does not
+    /// refuse the victim, and only a granted hold clears it: a refused or
+    /// losing proposal leaves the hit's launch, hitstun and recoil as they
+    /// were (AC3). The captor's own reaction still refuses: a hit beats a grab.
+    pub replaces_reaction: bool,
 }
 
 /// Two bodies grabbed each other on one tick, and neither grab holds.

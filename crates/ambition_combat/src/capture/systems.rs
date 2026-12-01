@@ -193,7 +193,7 @@ pub fn acquire_captures(
             let Ok(victim_body) = participants.get(victim.entity) else {
                 continue;
             };
-            if !victim_body.ground.on_ground || knocked(victim.entity) {
+            if !victim_body.ground.on_ground || (knocked(victim.entity) && !attempt.replaces_reaction) {
                 continue;
             }
             // A body holding somebody is not caught either: its captive would
@@ -320,6 +320,12 @@ pub fn acquire_captures(
             playbacks.get_mut(victim).ok(),
             budgets.get_mut(victim).ok(),
         );
+        // The hold replaces the hit's reaction, for the granted pair only
+        // and with the grant's commands, so no other proposal's victim loses
+        // its launch or stun (AC3).
+        if attempt.replaces_reaction {
+            commands.entity(victim).queue_silenced(replace_reaction_with_hold);
+        }
         // ⭐ A GRAB THAT CATCHES IS A USE THAT CONNECTED, marked on the same
         // flag the hitbox road and the throw mark theirs. Nothing else sets
         // it for a grab: the capture box is a sustain effect, not a strike
@@ -334,6 +340,22 @@ pub fn acquire_captures(
                 pb.landed_hit = true;
             }
         }
+    }
+}
+
+/// A granted hit-grab's hold replaces the hit's reaction, as a burial does:
+/// its staged launch is dropped, the body stops where it stands, and its
+/// hitstun and recoil end.
+fn replace_reaction_with_hold(mut body: EntityWorldMut) {
+    if let Some(mut flight) = body.get_mut::<ae::BodyFlightState>() {
+        flight.take_launch();
+    }
+    if let Some(mut kin) = body.get_mut::<ae::BodyKinematics>() {
+        ae::movement::pin_body_in_place(&mut kin);
+    }
+    if let Some(mut combat) = body.get_mut::<ambition_characters::actor::BodyCombat>() {
+        combat.hitstun_timer = 0.0;
+        combat.recoil_lock_timer = 0.0;
     }
 }
 
@@ -766,6 +788,7 @@ mod tests {
             hold_offset: ae::Vec2::new(18.0, 0.0),
             move_instance: None,
             target: None,
+            replaces_reaction: false,
         }
     }
 
@@ -3582,6 +3605,7 @@ pub fn translate_authored_capture_effects(
                         hold_offset: ambition_platformer2d_core::Vec2::new(p.hold_offset.0, p.hold_offset.1),
                         move_instance: message.move_instance,
                         target: None,
+                        replaces_reaction: false,
                     }),
                     Err(err) => {
                         warn!("smash capture attempt params did not hydrate: {err}");

@@ -801,9 +801,14 @@ pub fn return_released_items(
         };
         let Ok((kin, held, support, brandished)) = holders.get(holder) else {
             // The holder is gone, so nothing can say where its hand was: the
-            // object comes back where its body was stored when it was taken.
-            PreparedItemRelease { body: BodyKinematics { vel: Vec2::ZERO, ..*body } }
-                .put_down(&mut commands, entity, &mut custody);
+            // object comes back where its stored body names, the place of its
+            // last binding or arrival (`arrive_carried_items`), admitted in
+            // the item's room now. A refusal leaves it pending in custody of
+            // the absent holder, and the next tick asks again.
+            match release_world.prepare_orphan_release(entity, body) {
+                Ok(prepared) => prepared.put_down(&mut commands, entity, &mut custody),
+                Err(refusal) => warn_once!(?refusal, "an orphaned item's placement was refused; it waits"),
+            }
             continue;
         };
         // Still the object in that hand — nothing to do. Compared by SPEC ID

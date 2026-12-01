@@ -188,6 +188,11 @@ table reads as before. The fixture test
 merge, the whole box of a split shield, a recorded absence, and the half box
 the projection reads without the record.
 
+The draw-budget retry can join rasters before atlas optimization. For
+tracks that a sheet recipe supplies in `geometry_tracks`, the publisher
+keeps the first recording's points and bounds when the retry joins their
+artwork. The full part table carries this geometry. [Authoring evidence](../../../tools/ambition_sprite2d_renderer/docs/planning/authoring-architecture-speed-and-lineage.md#22-local-artwork-and-stable-attachment-frames)
+
 On real tables: Craig records 16 KB of a 277 KB flipbook (merged heads and
 split feet); its `interact` head point in frames 0 and 7, missing before,
 is the recorded one, and its other frames are unchanged. The goblin records
@@ -221,6 +226,13 @@ sources, the same page texels, and against the rig's true in-between
 34,189 part texels, no measurable change against the true in-between.
 Goblin: 462 → 465 sources, 2,124,800 → 2,126,400 part texels. Busy
 Beaver: byte-identical.
+
+**Pose tracks, 2026-12-01.** Part schema 6 lets a sheet name tracks
+that tween across raster changes. The prepared tween target uses the
+track's pose. The draw keeps its source raster until the next key.
+Chargen uses the rule for its foot tracks. The draw counts, atlas
+texels, and keyframe art match for Fukuzawa and Port Wren.
+[Authoring evidence](../../../tools/ambition_sprite2d_renderer/docs/planning/authoring-architecture-speed-and-lineage.md#22-local-artwork-and-stable-attachment-frames)
 
 ## G4 — reuse evaluated and validated frame results
 

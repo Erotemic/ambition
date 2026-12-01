@@ -127,6 +127,12 @@ No production generator opts in yet. The v2 goblin turn therefore still
 has its known mismatch with mirrored idle. This slice is infrastructure,
 not a fix for that mismatch.
 
+**Chargen adoption, 2026-12-01.** The 11 one-sided resident recipes use
+`FacingRows` to select the same tween policy for both sides. All 19
+new tween rows pass the midpoint check. The keyframes, atlas pixels,
+and draw order match the previous publication.
+[Authoring evidence](../../../tools/ambition_sprite2d_renderer/docs/planning/authoring-architecture-speed-and-lineage.md#24-multiview-and-secondary-motion)
+
 ## B. Goblin migration (next delivery)
 
 **Shared layout, 2026-11-30, renderer `03bfd65`.** The shoulder fit, limb

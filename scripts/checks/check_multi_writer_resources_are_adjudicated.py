@@ -4174,7 +4174,6 @@ SESSION_WORLD_BASELINE: dict[str, tuple[str, ...]] = {
         "crates/ambition_boss_encounter/src/music.rs",
         "crates/ambition_encounter_features/src/music.rs",
         "crates/ambition_platformer2d_session/src/reset/mod.rs",
-        "game/ambition_content/src/bosses/cut_rope/mod.rs",
         # The theme of the cosmic form: a claim of the priority tier, as her
         # death and her flag make (2026-10-11).
         "game/ambition_demo_mary_o/src/cosmic.rs",
@@ -4336,7 +4335,9 @@ SESSION_WORLD_ADJUDICATED: dict[str, str] = {
         "`rollback_coverage.rs`."
     ),
     "EncounterMusicRequest": (
-        "CORRECT — NINE WRITERS (the audio context reset left on 2026-11-28: "
+        "CORRECT — EIGHT WRITERS (the cut-rope retry claim left on 2026-12-01: "
+        "the canonical boss attempt owns that entrance; the audio context reset "
+        "left on 2026-11-28: "
         "it clears the radio, narrative and sfx requests and no longer touches "
         "this component; the boss and arena writers moved into each crate's "
         "`music.rs`), A TWO-TIER PROTOCOL, AND THE PRIORITY TIER IS "

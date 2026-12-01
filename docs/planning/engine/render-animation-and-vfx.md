@@ -35,6 +35,9 @@ consumer. Fix the cart in the current renderer first. Mechanical `DepthPlane`,
 room visibility, appearance order and mesh thickness retain separate meaning.
 Gameplay remains 2D and independent of either installed renderer.
 
+Proposed 2026-11-30, not scheduled: [generic ignition presentation](ignition-presentation.md),
+a body-following fire effect selectable from data or Rhai, presentation only.
+
 ## Authority contract
 
 ### Simulation says what happened

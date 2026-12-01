@@ -212,8 +212,8 @@ the landmark digest covers its tables (`baked_landmarks`, keyed by
 **Landed 2026-11-29.** Every recorded route resolves its tween rows before the flipbook is built
 (`part_flipbook.resolve_tween_rows`: given rows, else the policy's
 `tween_rows`, else the locomotion loops): `build_sheet(tween_rows=...)`, the
-generator route (`sheet.generator_tween_rows`, which now honours the policy's
-rows too) and Sandbag. `publish_rig_flipbook` refuses a recorded flipbook
+generator route (which uses the policy's rows) and Sandbag.
+`publish_rig_flipbook` refuses a recorded flipbook
 whose tweens differ from the publication's; `write_part_first` no longer
 assigns them.
 
@@ -233,6 +233,18 @@ track's pose. The draw keeps its source raster until the next key.
 Chargen uses the rule for its foot tracks. The draw counts, atlas
 texels, and keyframe art match for Fukuzawa and Port Wren.
 [Authoring evidence](../../../tools/ambition_sprite2d_renderer/docs/planning/authoring-architecture-speed-and-lineage.md#22-local-artwork-and-stable-attachment-frames)
+
+**Paired clip policy, 2026-12-01.** The generator and Chargen use the
+same facing-row plan. It gives each side the same clip clock and
+selects the tween rows before recording. The alternate rig supplies
+the other side's artwork.
+
+**Transform phase, 2026-12-01.** Part schema 7 supports `SmoothPose`.
+Chargen selects it for its tweened locomotion loops. The publisher
+and native reader ease the transform between keys. They use linear
+time for tint and opacity and keep the source raster until the next
+key. The prepared asset uses the same bounds for the transform path.
+[Authoring evidence](../../../tools/ambition_sprite2d_renderer/docs/planning/authoring-architecture-speed-and-lineage.md#24-multiview-and-secondary-motion)
 
 ## G4 — reuse evaluated and validated frame results
 

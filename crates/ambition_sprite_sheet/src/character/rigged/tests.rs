@@ -1373,6 +1373,29 @@ fn a_bad_part_hierarchy_is_refused_by_the_metadata_compiler_and_reader() {
 }
 
 #[test]
+fn smooth_pose_uses_eased_joint_motion_and_linear_opacity() {
+    let invalid = HIERARCHY.replace("tween: Linear", "tween: SmoothPose")
+        .replace(
+            "rotation: 1.57079632679, scale: (1.0, 1.0), track: 1)",
+            "rotation: 1.57079632679, scale: (1.0, 1.0), track: 1, opacity: 0.2)",
+        );
+    assert!(matches!(RiggedSpriteAsset::from_published_ron(&invalid), Err(RiggedSpriteError::Tween(_))));
+    assert!(ambition_sprite_part_format::compile_metadata("chain_parts.ron", invalid.as_bytes()).is_err());
+
+    let text = invalid.replace("schema_version: 5", "schema_version: 7");
+    let (_, bytes) = ambition_sprite_part_format::compile_metadata("chain_parts.ron", text.as_bytes()).unwrap().unwrap();
+    let asset = RiggedSpriteAsset::from_published_bytes(&bytes).unwrap();
+    assert_eq!(asset, RiggedSpriteAsset::from_published_ron(&text).unwrap());
+    let mut draws = Vec::new();
+    asset.tween_into("idle", 0, 0.25, &mut draws).unwrap();
+    let angle = std::f32::consts::FRAC_PI_2 * 0.15625;
+    assert!((draws[1].rotation - angle).abs() < 1e-4);
+    assert!((draws[1].opacity() - 0.8).abs() < 1e-4);
+    assert!(draws[0].at.distance(Vec2::new(20.0 * angle.cos(), -20.0 + 20.0 * angle.sin())) < 1e-4);
+    assert_eq!(draws[0].part, 0);
+}
+
+#[test]
 fn a_pose_track_tweens_across_a_raster_change() {
     let graph = r#"track_parents: {"hand": "elbow", "elbow": "root", "watch": "root"}"#;
     let old = RiggedSpriteAsset::from_published_ron(&HIERARCHY.replace(graph, "track_parents: {}")).unwrap();

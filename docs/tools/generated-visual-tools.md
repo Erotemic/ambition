@@ -87,6 +87,25 @@ A target can declare named review looks in `CANONICAL_LOOKS`. Use `source.look`
 to select one in a maintained recipe. Run `./scripts/regen/lineages.sh pirate_admiral`
 to draw the human and wallaroo looks through the same target.
 
+For one pose, use `pirate_admiral.render_frame` with the row and
+frame index. Pass `look="human"` to select the human costume.
+Run this from the sprite renderer directory with Pillow available.
+
+```bash
+python - <<'PY'
+from ambition_sprite2d_renderer.targets.characters import pirate_admiral
+
+frame = pirate_admiral.render_frame("walk", 4, look="human")
+frame.save("/tmp/admiral-walk.png")
+PY
+python equivalence_harness.py compare --ref /path/to/reference.png \
+  --cand /tmp/admiral-walk.png --label admiral-walk
+```
+
+The comparison keeps the PNG canvas coordinates. It writes the pixel
+report and a side-by-side image under `tmp/sprite-drift/admiral-walk/`
+at the repository root.
+
 The initial catalog covers retained current-source variants and a normalized
 early Alice config. It does not cover every old major design yet. The
 [character generations plan](../planning/game/character-generations.md) owns

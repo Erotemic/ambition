@@ -102,6 +102,11 @@ opt-in interface on `CharacterGenerator`:
   annotates the same row records that the existing RON writer reads. The
   frame-source query uses the same dispatch. Alternate rows share the
   source row's locomotion interpolation policy.
+- Chargen locomotion uses the same cubic transform phase on both
+  facings. In 39 measured rows, 20 linear samples exceed the
+  held-frame margin. All 936 samples pass with the published cubic
+  phase. See the
+  [authoring architecture plan](../../../tools/ambition_sprite2d_renderer/docs/planning/authoring-architecture-speed-and-lineage.md#24-multiview-and-secondary-motion).
 - The alternate row is not a mechanical pose. `body_metrics.animations`
   remains keyed by canonical animation names. No additional hit event or
   mechanical action is produced.
@@ -126,6 +131,12 @@ paths. Do not change Scout's existing output without a parity test.
 No production generator opts in yet. The v2 goblin turn therefore still
 has its known mismatch with mirrored idle. This slice is infrastructure,
 not a fix for that mismatch.
+
+**Chargen adoption, 2026-12-01.** The 11 one-sided resident recipes use
+`FacingRows` to select the same tween policy for both sides. All 19
+new tween rows pass the midpoint check. The keyframes, atlas pixels,
+and draw order match the previous publication.
+[Authoring evidence](../../../tools/ambition_sprite2d_renderer/docs/planning/authoring-architecture-speed-and-lineage.md#24-multiview-and-secondary-motion)
 
 ## B. Goblin migration (next delivery)
 

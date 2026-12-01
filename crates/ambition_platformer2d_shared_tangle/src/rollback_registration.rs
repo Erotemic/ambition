@@ -21,6 +21,8 @@ where
         "a body whose own movement meets none of its room's solids",
         |_| 1,
     );
+    // A knocked-out body's flight: a rewind across the hit flies it again.
+    registrar.rollback_component_clone_probed::<crate::body::Launched>(OWNER, "body.launched", |launched| launched.probe());
     registrar.rollback_component_canonical::<crate::lifecycle::ObjectScopeOwner>(OWNER, "objects.scope_owner");
     registrar.rollback_component_canonical::<crate::lifecycle::ObjectOccurrence>(OWNER, "objects.occurrence");
     registrar.rollback_component_canonical::<crate::lifecycle::ObjectOccurrenceSequence>(OWNER, "objects.occurrence_sequence");

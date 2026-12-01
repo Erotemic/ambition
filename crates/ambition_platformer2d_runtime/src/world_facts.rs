@@ -186,6 +186,37 @@ pub fn set_flag(world: &mut World, args: &[AuthoredArg], context: &ambition_plat
     CommandOutcome::Queued
 }
 
+const CUE: ParamSpec = ParamSpec {
+    name: "cue",
+    kind: ParamKind::Name,
+    summary: "the sound cue id, as the sound bank spells it",
+};
+
+/// `world.sound(cue)`: play a sound cue in the asking room.
+pub fn sound_descriptor() -> CommandDescriptor {
+    CommandDescriptor {
+        id: CommandId::new(DOMAIN, "sound"),
+        summary: "play the named sound cue in the asking room",
+        params: &[CUE],
+    }
+}
+
+/// `world.sound`: the command form of a cutscene's `Sound` beat, so a room
+/// story, a Yarn line or a scene's `Command` beat can sound a cue without
+/// holding the room. Only the listeners of the asking room hear it. A
+/// composition with no sound channel plays nothing; the line is not wrong.
+pub fn sound(world: &mut World, args: &[AuthoredArg], context: &ambition_platformer2d_shared_tangle::authored_logic::CommandContext) -> CommandOutcome {
+    let Some(cue) = args[0].as_name() else {
+        return CommandOutcome::refused("`cue` must be a name");
+    };
+    let mut state: bevy::ecs::system::SystemState<Option<ambition_sfx::SfxWriter>> = bevy::ecs::system::SystemState::new(world);
+    if let Ok(Some(mut sfx)) = state.get_mut(world) {
+        sfx.in_space(context.room.map(|room| ambition_sfx::SfxSpace(room.ordinal())))
+            .write(ambition_sfx::SfxMessage::Play { id: ambition_sfx::SfxId::new(cue), emitter: ambition_sfx::SfxEmitter::Global });
+    }
+    CommandOutcome::Done
+}
+
 /// Publishes the world-fact domain's conditions and commands.
 ///
 /// a whole plugin for two registration lines, and that is the point rather
@@ -209,5 +240,6 @@ impl bevy::prelude::Plugin for WorldFactConditionsPlugin {
         app.publish_condition(crate::world_values::value_is_descriptor(), crate::world_values::value_is);
         app.publish_condition(crate::world_values::count_at_least_descriptor(), crate::world_values::count_at_least);
         app.publish_command(set_flag_descriptor(), set_flag);
+        app.publish_command(sound_descriptor(), sound);
     }
 }

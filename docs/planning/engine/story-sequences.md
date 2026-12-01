@@ -224,6 +224,37 @@ own binding/admission point (SS7). None needs a new scripting language.
   last words, out to the lane, back in; the workshop is built again, a new
   body, lying where he fell.
 
+## What landed (2026-11-30): staged scenes
+
+The game show of Hylbert's ballroom (`docs/planning/game/monty-show-exhibition.md`)
+is staged by a Rhai room story, `game/ambition_content/rhai/monty_show.rhai`.
+Each piece it needed is general, so a later scene uses the same ones:
+
+- **Composed scenes.** A script asks `play_cutscene` with `scene: "<RON>"`:
+  the beats of a scene it built at run time (`CutsceneScript::composed`).
+  Each line is prepared against the catalogs, and a refused one refuses the
+  scene (`scene_refused`). A queued scene goes over the wire with its beats.
+- **Beats.** `Sound { cue, at }` plays a cue (a skip plays nothing).
+  `Branch { condition, then, otherwise }` decides when it is reached.
+  `CameraPan` takes `zoom: Some(z)`: the view is z times the player's own
+  until a release.
+- **Commands.**
+  - `set_piece.slide <prop> <dx> <dy> <seconds>`, `set_piece.blink <prop>
+    <period> <seconds>` and `set_piece.show <prop> <truth>` move, flash or
+    hide every prop of that name in the room (`RoomSetPieces`, rollback
+    state on the room root). A prop sheet with `front: true` draws in front
+    of the cast, so a panel hides what stands behind it.
+  - `actor.talk_to <character> <node>` opens a conversation between the
+    nearest driven body and the character.
+  - `actor.launch <character> <vx> <vy> <seconds>` throws a body through
+    the solids, spinning, and takes it out of the world with a twinkle when
+    the flight ends.
+  - `world.sound <cue>` plays a cue in the room without holding it.
+- **Live presence.** A placement's `present_when` is answered again when its
+  flag changes while the room is live (`RoomPresence`): the body arrives or
+  leaves then. A `BossSpawn` takes `wakes_when <condition>`: it sleeps
+  until the condition holds.
+
 ## Remaining work: bound calls and gameplay completion
 
 ### SS7 — bind roles once for an authored invocation

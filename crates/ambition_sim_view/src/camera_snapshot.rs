@@ -431,6 +431,11 @@ pub fn resolve_follow_camera_snapshot(
     if let Some(zoom) = intent.zoom {
         target_scale = zoom;
     }
+    // A scene that frames a part of the stage asks for its zoom, as a script
+    // does; it eases there at the view's zoom rate.
+    if let Some(zoom) = input.cutscene.filter(|_| intent.honor_director).and_then(|camera| camera.zoom) {
+        target_scale = zoom;
+    }
     // The footprint the view is held in: the clamp's box, when it has one.
     let hold_bounds = if input.overview_camera {
         None
@@ -4396,6 +4401,7 @@ mod resolved_snapshot_lifetime_tests {
                         ambition_cutscene::CutsceneBeat::CameraPan {
                             target: [1400.0, 2000.0],
                             seconds: 0.5,
+                            zoom: None,
                         },
                         ambition_cutscene::CutsceneBeat::Wait { seconds: 5.0 },
                     ],

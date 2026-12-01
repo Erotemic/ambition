@@ -28,6 +28,30 @@ pub struct PrimaryBody;
 #[derive(Component, Clone, Copy, Debug, Default, PartialEq, Eq)]
 pub struct PassesSolids;
 
+/// A body knocked clean out of the scene (`actor.launch`): it flies, spins
+/// and passes the room's solids, and leaves the world with a twinkle when its
+/// flight ends. The renderer spins it by `spin` turns a second.
+#[derive(Component, Clone, Copy, Debug, Default, PartialEq)]
+pub struct Launched {
+    /// Seconds of flight left.
+    pub left: f32,
+    /// Seconds flown.
+    pub flown: f32,
+    /// Turns a second; the sign is the way it spins.
+    pub spin: f32,
+}
+
+impl Launched {
+    /// One number for the rollback probe.
+    pub fn probe(&self) -> u64 {
+        let mut bytes = Vec::new();
+        for value in [self.left, self.flown, self.spin] {
+            bytes.extend_from_slice(&value.to_bits().to_le_bytes());
+        }
+        ambition_platformer2d_core::snapshot::checksum_bytes(&bytes)
+    }
+}
+
 /// Emitted the frame a mount dies and its rider dismounts (the
 /// `(dead-mount, still-mounted)` dissolution the mount coupling enforces).
 /// Carries both entities so a consumer can react to either side.

@@ -57,8 +57,15 @@ pub enum CutsceneBeat {
     /// pixels, as bodies are placed) over `seconds`, eased, and hold it there
     /// through the beats that follow until a [`Self::CameraRelease`] or the
     /// end of the cutscene. A pan after a pan goes from the first target.
-    /// Zero seconds is a cut.
-    CameraPan { target: [f32; 2], seconds: f32 },
+    /// Zero seconds is a cut. With `zoom`, the view is that many times the
+    /// player's own (below 1 is closer), until a pan without one or a
+    /// release; the view eases to it at its own zoom rate.
+    CameraPan {
+        target: [f32; 2],
+        seconds: f32,
+        #[serde(default, skip_serializing_if = "Option::is_none")]
+        zoom: Option<f32>,
+    },
     /// Give the camera back to the view's own follow over `seconds`, eased.
     /// The end of a cutscene gives it back at once.
     CameraRelease { seconds: f32 },
@@ -118,6 +125,26 @@ pub enum CutsceneBeat {
     CameraTrack { roles: Vec<String>, seconds: f32 },
     /// Include these beats only if the flag is unset when playback starts.
     BeforeFact { flag: String, beats: Vec<CutsceneBeat> },
+    /// Play the sound cue `cue`: everywhere, or at `at` (a point in the
+    /// room, in the room's own pixels). Instant. A skip plays nothing.
+    Sound {
+        cue: String,
+        #[serde(default)]
+        at: Option<[f32; 2]>,
+    },
+    /// Decide here. When the scene reaches this beat, the beats of `then`
+    /// play next if the prepared condition line holds, else those of
+    /// `otherwise`. It is decided when it is reached, not when the scene
+    /// starts ([`Self::BeforeFact`]), so a scene can follow what happened
+    /// in it: a choice made in a conversation it opened, an arrival, a
+    /// fall. It takes one tick and shows nothing.
+    Branch {
+        condition: String,
+        #[serde(default)]
+        then: Vec<CutsceneBeat>,
+        #[serde(default)]
+        otherwise: Vec<CutsceneBeat>,
+    },
 }
 
 /// Everything a cutscene is SHOWING right now, derived from where it is.
@@ -153,6 +180,8 @@ pub struct CutsceneCamera {
     pub from: Option<[f32; 2]>,
     pub to: Option<[f32; 2]>,
     pub progress: f32,
+    /// The view's zoom the scene asks for, `None` for the view's own.
+    pub zoom: Option<f32>,
 }
 
 impl CutsceneCamera {
@@ -230,7 +259,9 @@ impl CutsceneRuntime {
             | CutsceneBeat::WaitFor { .. }
             | CutsceneBeat::WaitUntil { .. }
             | CutsceneBeat::AllowDamage { .. }
-            | CutsceneBeat::BeforeFact { .. } => CutscenePresentation {
+            | CutsceneBeat::BeforeFact { .. }
+            | CutsceneBeat::Sound { .. }
+            | CutsceneBeat::Branch { .. } => CutscenePresentation {
                 fade_alpha: standing,
                 ..Default::default()
             },
@@ -251,16 +282,23 @@ impl CutsceneRuntime {
             })
         };
         let from = standing(self.beat_index).flatten();
+        // The zoom of the camera beat that stands: the current one, else the
+        // last before it.
+        let zoom = self.script.beats.get(..=self.beat_index).unwrap_or_default().iter().rev().find_map(|beat| match beat {
+            CutsceneBeat::CameraPan { zoom, .. } => Some(*zoom),
+            CutsceneBeat::CameraTrack { .. } | CutsceneBeat::CameraRelease { .. } => Some(None),
+            _ => None,
+        }).flatten();
         let progress = |seconds: f32| if seconds > 0.0 { (self.elapsed / seconds).clamp(0.0, 1.0) } else { 1.0 };
         let camera = match self.script.beats.get(self.beat_index)? {
-            CutsceneBeat::CameraPan { target, seconds } => {
-                CutsceneCamera { from, to: Some(*target), progress: progress(*seconds) }
+            CutsceneBeat::CameraPan { target, seconds, .. } => {
+                CutsceneCamera { from, to: Some(*target), progress: progress(*seconds), zoom }
             }
             CutsceneBeat::CameraTrack { roles, seconds } => {
-                CutsceneCamera { from, to: target_of(roles), progress: progress(*seconds) }
+                CutsceneCamera { from, to: target_of(roles), progress: progress(*seconds), zoom }
             }
-            CutsceneBeat::CameraRelease { seconds } => CutsceneCamera { from, to: None, progress: progress(*seconds) },
-            _ => CutsceneCamera { from, to: from, progress: 1.0 },
+            CutsceneBeat::CameraRelease { seconds } => CutsceneCamera { from, to: None, progress: progress(*seconds), zoom },
+            _ => CutsceneCamera { from, to: from, progress: 1.0, zoom },
         };
         (camera.from.is_some() || camera.to.is_some()).then_some(camera)
     }
@@ -295,8 +333,13 @@ pub fn authored_beats(beats: &[CutsceneBeat]) -> Vec<&CutsceneBeat> {
     fn add<'a>(beats: &'a [CutsceneBeat], result: &mut Vec<&'a CutsceneBeat>) {
         for beat in beats {
             result.push(beat);
-            if let CutsceneBeat::BeforeFact { beats, .. } = beat {
-                add(beats, result);
+            match beat {
+                CutsceneBeat::BeforeFact { beats, .. } => add(beats, result),
+                CutsceneBeat::Branch { then, otherwise, .. } => {
+                    add(then, result);
+                    add(otherwise, result);
+                }
+                _ => {}
             }
         }
     }
@@ -319,6 +362,8 @@ impl CutsceneBeat {
         match self {
             Self::WaitFor { condition, seconds_at_most } => Some((condition, Some(*seconds_at_most))),
             Self::WaitUntil { condition } => Some((condition, None)),
+            // Answered on the tick the scene reaches it, as a wait's is.
+            Self::Branch { condition, .. } => Some((condition, Some(0.0))),
             _ => None,
         }
     }
@@ -330,6 +375,7 @@ impl CutsceneBeat {
             Self::SetFlag { id, on } => Some(CutsceneEvent::FlagWritten { id: id.clone(), on: *on }),
             Self::Fall { character } => Some(CutsceneEvent::CharacterFell { character: character.clone() }),
             Self::Command { line } => Some(CutsceneEvent::CommandAsked { line: line.clone() }),
+            Self::Sound { cue, at } => Some(CutsceneEvent::SoundAsked { cue: cue.clone(), at: *at }),
             _ => None,
         }
     }
@@ -398,7 +444,95 @@ impl CutsceneScript {
         self.seen_flag = Some(flag.into());
         self
     }
+
+    /// A scene composed at run time (a script's `play_cutscene` with a
+    /// `scene`): its RON text, read as a script with the id `id`. The text
+    /// gives `beats` and may give `roles` and `seen_flag`; any `id` it gives
+    /// is replaced. It is refused if it does not read, if it has no beats,
+    /// if a beat is malformed ([`beat_problem`]), or if it gives
+    /// `starts_when` (a composed scene starts when it is asked for).
+    pub fn composed(id: &str, ron_text: &str) -> Result<Self, String> {
+        #[derive(Deserialize)]
+        #[serde(deny_unknown_fields)]
+        struct Composed {
+            #[serde(default)]
+            id: Option<String>,
+            beats: Vec<CutsceneBeat>,
+            #[serde(default)]
+            seen_flag: Option<String>,
+            #[serde(default)]
+            starts_when: Option<String>,
+            #[serde(default)]
+            roles: Vec<(String, RoleCast)>,
+        }
+        let read: Composed = ron::from_str(ron_text).map_err(|e| format!("the scene does not read: {e}"))?;
+        let _ = read.id;
+        if read.starts_when.is_some() {
+            return Err("a composed scene starts when it is asked for; it takes no starts_when".into());
+        }
+        if read.beats.is_empty() {
+            return Err("the scene has no beats".into());
+        }
+        if let Some((index, problem)) = authored_beats(&read.beats)
+            .into_iter()
+            .enumerate()
+            .find_map(|(index, beat)| beat_problem(beat).map(|problem| (index, problem)))
+        {
+            return Err(format!("beat {index}: {problem}"));
+        }
+        Ok(Self { id: id.to_owned(), beats: read.beats, seen_flag: read.seen_flag, starts_when: None, roles: read.roles })
+    }
 }
+
+/// What is wrong with one beat that its type allows, if anything.
+pub fn beat_problem(beat: &CutsceneBeat) -> Option<String> {
+    let duration = |seconds: f32| {
+        (!seconds.is_finite() || seconds < 0.0)
+            .then(|| format!("the duration {seconds} is negative or not finite"))
+    };
+    match beat {
+        CutsceneBeat::Wait { seconds }
+        | CutsceneBeat::Banner { seconds, .. }
+        | CutsceneBeat::CameraRelease { seconds } => duration(*seconds),
+        CutsceneBeat::CameraPan { seconds, zoom, .. } => duration(*seconds).or_else(|| {
+            zoom.filter(|zoom| !(zoom.is_finite() && *zoom > 0.0))
+                .map(|zoom| format!("the zoom {zoom} is not finite and above zero"))
+        }),
+        CutsceneBeat::WaitFor { condition, seconds_at_most } => duration(*seconds_at_most)
+            .or_else(|| condition.trim().is_empty().then(|| "the condition line is empty".to_string())),
+        CutsceneBeat::WaitUntil { condition } => condition.trim().is_empty().then(|| "the condition line is empty".to_string()),
+        CutsceneBeat::AllowDamage { role, minimum_health } =>
+            (role.trim().is_empty() || minimum_health.is_some_and(|health| health < 1))
+                .then(|| "the damage permission needs a role and a positive health floor".to_string()),
+        CutsceneBeat::CameraTrack { roles, seconds } => duration(*seconds)
+            .or_else(|| roles.is_empty().then(|| "the camera has no subject".to_string())),
+        CutsceneBeat::BeforeFact { flag, beats } => (flag.trim().is_empty() || beats.is_empty())
+            .then(|| "the guarded section needs a flag and beats".to_string()),
+        CutsceneBeat::Command { line } => line.trim().is_empty().then(|| "the command line is empty".to_string()),
+        CutsceneBeat::Sound { cue, at } => (cue.trim().is_empty() || at.is_some_and(|at| at.iter().any(|v| !v.is_finite())))
+            .then(|| "the sound needs a cue and a finite point".to_string()),
+        CutsceneBeat::Branch { condition, .. } =>
+            condition.trim().is_empty().then(|| "the branch's condition line is empty".to_string()),
+        CutsceneBeat::Fade {
+            from_alpha,
+            to_alpha,
+            seconds,
+        } => duration(*seconds).or_else(|| {
+            [from_alpha, to_alpha]
+                .iter()
+                .any(|alpha| !(0.0..=1.0).contains(*alpha))
+                .then(|| format!("the alphas {from_alpha} -> {to_alpha} are not in 0..=1"))
+        }),
+        CutsceneBeat::SetFlag { id, .. } => {
+            id.trim().is_empty().then(|| "the flag id is empty".to_string())
+        }
+        CutsceneBeat::Fall { character } => {
+            character.trim().is_empty().then(|| "the character id is empty".to_string())
+        }
+        CutsceneBeat::Dialogue { .. } => None,
+    }
+}
+
 
 /// Live cutscene playback. Drains beats in order; `tick` advances the
 /// timer for auto-advancing beats and surfaces side-effects for the
@@ -407,8 +541,9 @@ impl CutsceneScript {
 pub struct CutsceneRuntime {
     pub settings: CutsceneSettings,
     /// Shared, not owned: the rollback log of a room's cutscene
-    /// ([`CutscenesInRooms`]) keeps a state for each tick it changes, and the
-    /// script does not change while it plays.
+    /// ([`CutscenesInRooms`]) keeps a state for each tick it changes. A
+    /// `Branch` beat replaces itself with the beats it chose, so it copies
+    /// the script once (`Arc::make_mut`) and the log keeps both.
     pub script: std::sync::Arc<CutsceneScript>,
     pub beat_index: usize,
     /// Seconds elapsed within the current beat.
@@ -506,8 +641,15 @@ impl CutsceneRuntime {
             CutsceneBeat::SetFlag { .. }
             | CutsceneBeat::Fall { .. }
             | CutsceneBeat::Command { .. }
+            | CutsceneBeat::Sound { .. }
             | CutsceneBeat::AllowDamage { .. }
             | CutsceneBeat::BeforeFact { .. } => true,
+            CutsceneBeat::Branch { condition, .. } => {
+                if self.take_branch(holds(&condition)) {
+                    out.push(CutsceneEvent::Completed);
+                }
+                return out;
+            }
             CutsceneBeat::WaitUntil { condition } => holds(condition),
             CutsceneBeat::WaitFor { condition, seconds_at_most } => {
                 self.elapsed += dt;
@@ -534,9 +676,23 @@ impl CutsceneRuntime {
     fn tick_skipped(&mut self, dt: f32, holds: impl Fn(&str) -> bool) -> Vec<CutsceneEvent> {
         let answered_beat = self.beat_index;
         let mut out = Vec::new();
+        // The answer was asked for the beat that stood here at tick start;
+        // a branch it decides puts other beats in that place.
+        let mut answered = false;
         while let Some(beat) = self.script.beats.get(self.beat_index).cloned() {
+            if let CutsceneBeat::Branch { condition, .. } = &beat {
+                if self.beat_index != answered_beat || answered {
+                    return out;
+                }
+                answered = true;
+                if self.take_branch(holds(condition)) {
+                    out.push(CutsceneEvent::Completed);
+                    return out;
+                }
+                continue;
+            }
             if let Some((condition, timeout)) = beat.condition() {
-                if self.beat_index != answered_beat {
+                if self.beat_index != answered_beat || answered {
                     return out;
                 }
                 self.elapsed += dt;
@@ -544,7 +700,10 @@ impl CutsceneRuntime {
                     return out;
                 }
             } else {
-                out.extend(beat.consequence());
+                // A skip shows nothing, so it plays no sound.
+                if !matches!(beat, CutsceneBeat::Sound { .. }) {
+                    out.extend(beat.consequence());
+                }
                 out.push(CutsceneEvent::BeatEntered { index: self.beat_index, beat });
             }
             self.beat_index += 1;
@@ -553,6 +712,20 @@ impl CutsceneRuntime {
         self.finished = true;
         out.push(CutsceneEvent::Completed);
         out
+    }
+
+    /// Replace the branch at the cursor with the beats it chose. True when
+    /// that ends the scene (it chose no beats and was the last).
+    fn take_branch(&mut self, holds: bool) -> bool {
+        let script = std::sync::Arc::make_mut(&mut self.script);
+        let CutsceneBeat::Branch { then, otherwise, .. } = script.beats.remove(self.beat_index) else {
+            unreachable!("take_branch is called at a branch");
+        };
+        let chosen = if holds { then } else { otherwise };
+        script.beats.splice(self.beat_index..self.beat_index, chosen);
+        self.elapsed = 0.0;
+        self.finished = self.beat_index >= script.beats.len();
+        self.finished
     }
 }
 
@@ -566,6 +739,8 @@ pub enum CutsceneEvent {
     /// A `Command` beat: run the prepared command line, in the cutscene's
     /// room.
     CommandAsked { line: String },
+    /// A `Sound` beat: play the cue, everywhere or at a point of the room.
+    SoundAsked { cue: String, at: Option<[f32; 2]> },
     Completed,
 }
 
@@ -947,21 +1122,30 @@ pub struct CutsceneTriggerQueue(pub Vec<CutsceneTrigger>);
 
 /// A queued cutscene: its id, and the live room it plays for (by ordinal;
 /// `None` for the whole world).
-#[derive(Clone, Debug, PartialEq, Eq)]
+#[derive(Clone, Debug, PartialEq)]
 pub struct CutsceneTrigger {
     pub id: String,
     pub room: Option<u32>,
+    /// A scene composed at run time, which plays in place of the library's
+    /// script `id`. It goes with the trigger, so a rewind keeps it.
+    pub scene: Option<std::sync::Arc<CutsceneScript>>,
 }
 
 impl CutsceneTriggerQueue {
     /// Queue a cutscene of the whole world.
     pub fn request(&mut self, id: impl Into<String>) {
-        self.push(CutsceneTrigger { id: id.into(), room: None });
+        self.push(CutsceneTrigger { id: id.into(), room: None, scene: None });
     }
 
     /// Queue a cutscene that plays for the live room with ordinal `room`.
     pub fn request_in(&mut self, id: impl Into<String>, room: u32) {
-        self.push(CutsceneTrigger { id: id.into(), room: Some(room) });
+        self.push(CutsceneTrigger { id: id.into(), room: Some(room), scene: None });
+    }
+
+    /// Queue a composed scene ([`CutsceneScript::composed`]) that plays for
+    /// the live room with ordinal `room`.
+    pub fn request_scene_in(&mut self, scene: CutsceneScript, room: u32) {
+        self.push(CutsceneTrigger { id: scene.id.clone(), room: Some(room), scene: Some(std::sync::Arc::new(scene)) });
     }
 
     /// A trigger already waiting is not queued twice: two producers on one
@@ -1231,6 +1415,48 @@ mod tests {
         assert!(runtime.finished);
     }
 
+    /// A branch is decided on the tick the scene reaches it, from the answer
+    /// for that tick, and the beats it chose play in its place: played, and
+    /// skipped. A skip plays no sound.
+    #[test]
+    fn a_branch_decides_when_it_is_reached() {
+        let scene = || CutsceneRuntime::new(CutsceneScript::composed("reveal", r#"(beats: [
+            Command(line: "open"),
+            Branch(condition: "won", then: [Sound(cue: "fanfare"), Command(line: "wake")],
+                otherwise: [Sound(cue: "trombone", at: Some((10.0, 20.0))), Command(line: "console")]),
+            Command(line: "after"),
+        ])"#).expect("the composed scene reads"));
+        let asked = |events: &[CutsceneEvent]| -> Vec<String> {
+            events.iter().filter_map(|event| match event {
+                CutsceneEvent::CommandAsked { line } => Some(line.clone()),
+                CutsceneEvent::SoundAsked { cue, .. } => Some(format!("sound {cue}")),
+                _ => None,
+            }).collect()
+        };
+        for won in [true, false] {
+            let mut runtime = scene();
+            let mut heard = Vec::new();
+            while !runtime.finished {
+                heard.extend(asked(&runtime.tick_asking(0.1, false, |condition| condition == "won" && won)));
+            }
+            let expected: &[&str] = if won { &["open", "sound fanfare", "wake", "after"] } else { &["open", "sound trombone", "console", "after"] };
+            assert_eq!(heard, expected, "won = {won}");
+
+            let mut runtime = scene();
+            runtime.begin_skip();
+            let mut heard = Vec::new();
+            for _ in 0..4 {
+                heard.extend(asked(&runtime.tick_asking(0.1, false, |condition| condition == "won" && won)));
+            }
+            assert!(runtime.finished);
+            let expected: &[&str] = if won { &["open", "wake", "after"] } else { &["open", "console", "after"] };
+            assert_eq!(heard, expected, "skipped, won = {won}");
+        }
+        assert!(CutsceneScript::composed("x", "(beats: [])").is_err(), "a scene with no beats is refused");
+        assert!(CutsceneScript::composed("x", r#"(beats: [Wait(seconds: 1.0)], starts_when: Some("a"))"#).is_err());
+        assert!(CutsceneScript::composed("x", r#"(beats: [Branch(condition: " ")])"#).is_err());
+    }
+
     #[test]
     fn auto_advances_predicate_distinguishes_dialogue_from_others() {
         // Dialogue waits for player input.
@@ -1256,6 +1482,7 @@ mod tests {
         assert!(CutsceneBeat::CameraPan {
             target: [0.0, 0.0],
             seconds: 1.0,
+            zoom: None,
         }
         .auto_advances());
         assert!(CutsceneBeat::SetFlag {
@@ -1296,6 +1523,8 @@ mod snapshot {
     const ALLOW_DAMAGE: u32 = 11;
     const CAMERA_TRACK: u32 = 12;
     const BEFORE_FACT: u32 = 13;
+    const SOUND: u32 = 14;
+    const BRANCH: u32 = 15;
 
     impl SnapshotState for CutsceneBeat {
         fn encode(&self, out: &mut Vec<u8>) {
@@ -1310,11 +1539,15 @@ mod snapshot {
                     put_str(out, text);
                     put_str(out, speaker_character_id);
                 }
-                Self::CameraPan { target, seconds } => {
+                Self::CameraPan { target, seconds, zoom } => {
                     put_u32(out, CAMERA_PAN);
                     put_f32(out, target[0]);
                     put_f32(out, target[1]);
                     put_f32(out, *seconds);
+                    put_bool(out, zoom.is_some());
+                    if let Some(zoom) = zoom {
+                        put_f32(out, *zoom);
+                    }
                 }
                 Self::Fade {
                     from_alpha,
@@ -1377,6 +1610,23 @@ mod snapshot {
                     put_u32(out, CAMERA_RELEASE);
                     put_f32(out, *seconds);
                 }
+                Self::Sound { cue, at } => {
+                    put_u32(out, SOUND);
+                    put_str(out, cue);
+                    put_bool(out, at.is_some());
+                    if let Some([x, y]) = at {
+                        put_f32(out, *x);
+                        put_f32(out, *y);
+                    }
+                }
+                Self::Branch { condition, then, otherwise } => {
+                    put_u32(out, BRANCH);
+                    put_str(out, condition);
+                    for beats in [then, otherwise] {
+                        put_u32(out, beats.len() as u32);
+                        for beat in beats { beat.encode(out); }
+                    }
+                }
             }
         }
 
@@ -1393,6 +1643,7 @@ mod snapshot {
                 CAMERA_PAN => Self::CameraPan {
                     target: [reader.f32()?, reader.f32()?],
                     seconds: reader.f32()?,
+                    zoom: if reader.bool()? { Some(reader.f32()?) } else { None },
                 },
                 FADE => Self::Fade {
                     from_alpha: reader.f32()?,
@@ -1432,6 +1683,15 @@ mod snapshot {
                 },
                 CAMERA_RELEASE => Self::CameraRelease {
                     seconds: reader.f32()?,
+                },
+                SOUND => Self::Sound {
+                    cue: reader.str()?.to_owned(),
+                    at: if reader.bool()? { Some([reader.f32()?, reader.f32()?]) } else { None },
+                },
+                BRANCH => Self::Branch {
+                    condition: reader.str()?.to_owned(),
+                    then: (0..reader.u32()?).map(|_| Self::decode(reader)).collect::<Option<_>>()?,
+                    otherwise: (0..reader.u32()?).map(|_| Self::decode(reader)).collect::<Option<_>>()?,
                 },
                 // Refuse unknown tags rather than decoding a different beat.
                 _ => return None,
@@ -1515,6 +1775,10 @@ mod snapshot {
                     }
                     None => put_bool(out, false),
                 }
+                put_bool(out, trigger.scene.is_some());
+                if let Some(scene) = &trigger.scene {
+                    scene.encode(out);
+                }
             }
         }
 
@@ -1524,7 +1788,8 @@ mod snapshot {
             for _ in 0..count {
                 let id = reader.str()?.to_owned();
                 let room = if reader.bool()? { Some(reader.u32()?) } else { None };
-                triggers.push(CutsceneTrigger { id, room });
+                let scene = if reader.bool()? { Some(std::sync::Arc::new(CutsceneScript::decode(reader)?)) } else { None };
+                triggers.push(CutsceneTrigger { id, room, scene });
             }
             Some(Self(triggers))
         }
@@ -1719,6 +1984,22 @@ mod snapshot {
             ActiveCutscene::decode(&mut reader).expect("a snapshot this crate wrote decodes")
         }
 
+        /// A queued composed scene is rollback state: a rewind across its
+        /// request keeps the scene, not only its id.
+        #[test]
+        fn a_queued_composed_scene_survives_the_wire() {
+            let mut before = CutsceneTriggerQueue::default();
+            before.request_in("library_scene", 2);
+            before.request_scene_in(CutsceneScript::composed("composed", r#"(beats: [
+                Sound(cue: "drumroll"),
+                Branch(condition: "flag", then: [Wait(seconds: 1.0)], otherwise: [Sound(cue: "goat", at: Some((1.0, 2.0)))]),
+            ])"#).unwrap(), 3);
+            let mut bytes = Vec::new();
+            before.encode(&mut bytes);
+            let after = CutsceneTriggerQueue::decode(&mut Reader::new(&bytes)).expect("a snapshot this crate wrote decodes");
+            assert_eq!(after, before);
+        }
+
         /// The trigger's live rooms are rollback state; none, one and two
         /// rooms round-trip.
         #[test]
@@ -1865,6 +2146,7 @@ mod snapshot {
                     CutsceneBeat::CameraPan {
                         target: [120.0, 340.0],
                         seconds: 2.0,
+                        zoom: None,
                     },
                 ],
             );
@@ -1921,6 +2203,7 @@ mod snapshot {
                     CutsceneBeat::CameraPan {
                         target: [10.0, 20.0],
                         seconds: 1.0,
+                        zoom: None,
                     },
                 ],
             );
@@ -1948,9 +2231,9 @@ mod snapshot {
             let script = CutsceneScript::new(
                 "look_over_there",
                 vec![
-                    CutsceneBeat::CameraPan { target: [100.0, 50.0], seconds: 1.0 },
+                    CutsceneBeat::CameraPan { target: [100.0, 50.0], seconds: 1.0, zoom: None },
                     CutsceneBeat::Dialogue { speaker_character_id: "npc_creator".into(), speaker: "Creator".into(), text: "There.".into() },
-                    CutsceneBeat::CameraPan { target: [300.0, 50.0], seconds: 0.0 },
+                    CutsceneBeat::CameraPan { target: [300.0, 50.0], seconds: 0.0, zoom: None },
                     CutsceneBeat::CameraRelease { seconds: 1.0 },
                 ],
             );
@@ -1991,6 +2274,7 @@ mod snapshot {
                     CutsceneBeat::CameraPan {
                         target: [12.0, -3.5],
                         seconds: 1.25,
+                        zoom: None,
                     },
                     CutsceneBeat::Fade {
                         from_alpha: 0.0,

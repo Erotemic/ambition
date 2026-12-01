@@ -67,6 +67,21 @@ impl Plugin for SessionRoomVisualsPlugin {
                 .run_if(resource_exists::<ambition_platformer2d_world::rooms::GatePortalRegistry>)
                 .run_if(resource_exists::<ambition_platformer2d_world::rooms::GatePortalPhases>),
         );
+        // A knocked-out body spins as it flies.
+        app.add_systems(
+            Update,
+            crate::rendering::launched::spin_launched_visuals
+                .after(crate::rendering::sync_visuals)
+                .run_if(any_with_component::<ambition_platformer2d_shared_tangle::body::Launched>),
+        );
+        // A scene's set pieces: a stage panel raised, a bulb blinking.
+        app.add_systems(
+            Update,
+            crate::rendering::set_pieces::pose_set_pieces
+                .after(crate::rendering::present_live_room_visuals)
+                .run_if(any_with_component::<ambition_platformer2d_world::rooms::RoomSetPieces>)
+                .run_if(crate::rendering::session_presentation_is_ready),
+        );
         app.add_systems(
             Update,
             (

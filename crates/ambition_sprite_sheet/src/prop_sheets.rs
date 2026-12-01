@@ -67,6 +67,10 @@ pub struct AuthoredPropSheet {
     /// in front of the blocks and behind the cast.
     #[serde(default)]
     pub backdrop: bool,
+    /// Draw the prop in front of the cast, as a body's enclosure is drawn:
+    /// a stage panel or a curtain that hides what stands behind it.
+    #[serde(default)]
+    pub front: bool,
     /// Width in room units of one horizontal repeat. The prop box sets the height.
     #[serde(default)]
     pub repeat_width: Option<f32>,
@@ -106,6 +110,8 @@ pub struct PropSheetSource {
     pub packed: bool,
     /// Drawn behind the room's blocks ([`AuthoredPropSheet::backdrop`]).
     pub backdrop: bool,
+    /// Drawn in front of the cast ([`AuthoredPropSheet::front`]).
+    pub front: bool,
     /// Horizontal period in room units ([`AuthoredPropSheet::repeat_width`]).
     pub repeat_width: Option<f32>,
     /// Material settings for pieces cut from the intact pose.
@@ -137,6 +143,11 @@ impl PropSheets {
     /// True when the sheet of this kind is drawn behind the room's blocks.
     pub fn is_backdrop(&self, kind: &str) -> bool {
         self.0.iter().any(|(known, source)| known == kind && source.backdrop)
+    }
+
+    /// True when the sheet of this kind is drawn in front of the cast.
+    pub fn is_front(&self, kind: &str) -> bool {
+        self.0.iter().any(|(known, source)| known == kind && source.front)
     }
 
     /// The width of one repeat of this kind's art in room units.
@@ -189,6 +200,7 @@ fn sprite_folder_row(world_provider: &str, kind: &str, row: &AuthoredPropSheet) 
         tuning: row.tuning(),
         packed: row.packed,
         backdrop: row.backdrop,
+        front: row.front,
         repeat_width: row.repeat_width,
         fracture: row.fracture,
     }
@@ -368,7 +380,7 @@ mod tests {
 
     #[test]
     fn a_row_the_loader_cannot_draw_is_named_by_its_kind_and_field() {
-        let row = |scale| AuthoredPropSheet { scale, frame_sample_inset: 0, sheet: None, packed: false, backdrop: false, repeat_width: None, fracture: None };
+        let row = |scale| AuthoredPropSheet { scale, frame_sample_inset: 0, sheet: None, packed: false, backdrop: false, front: false, repeat_width: None, fracture: None };
         let good = PropSheetRows::from([("coconut_palm".to_string(), row(1.4))]);
         assert!(problems(&good).is_empty(), "{:?}", problems(&good));
         let bad = PropSheetRows::from([
@@ -421,6 +433,7 @@ fn a_prop_kind_has_one_sheet() {
         tuning: crate::character::SheetTuning::new(1.0, 0),
         packed: false,
         backdrop: false,
+        front: false,
         repeat_width: None, fracture: None,
     };
     let mut sheets = PropSheets::default();

@@ -102,6 +102,7 @@ links to.
 - [`game/collision-guided-environmental-composition.md`](game/collision-guided-environmental-composition.md) — making platforms read as branches, ledges and masonry: art beyond clean collision (the spectral-wing pilot).
 - [`game/bosses.md`](game/bosses.md) — boss design language and specific bosses.
 - [`game/monty-car-boss.md`](game/monty-car-boss.md) — Monty Hall prize encounter, A NEW CAR.
+- [`game/monty-show-exhibition.md`](game/monty-show-exhibition.md) — the Monty show staged in Rhai: composed scenes, set pieces, live presence.
 - [`game/boss-cinematics-gnu2-and-motion.md`](game/boss-cinematics-gnu2-and-motion.md) — roster-wide cinematic intros, real GNU2 portal finale and measured GNU mount/part-motion repair.
 - [`game/chargen-species-knobs-and-2d-overlays.md`](game/chargen-species-knobs-and-2d-overlays.md) — species parameters and per-view overlay art.
 - [`game/character-generations.md`](game/character-generations.md) — audit

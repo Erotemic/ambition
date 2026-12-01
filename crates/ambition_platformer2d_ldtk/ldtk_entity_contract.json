@@ -761,6 +761,16 @@
           "on_invalid": "refused",
           "sample": "world.flag_set monty_prize_1",
           "note": "the boss is in its room only while this is true, answered from the save when the room is prepared, as an NpcSpawn's is (RoomSpec::boss_presence). Absent is always."
+        },
+        {
+          "name": "wakes_when",
+          "presence": "optional",
+          "patterns": [
+            "^(not )?world\\.flag_set [^ ]+$"
+          ],
+          "on_invalid": "refused",
+          "sample": "world.flag_set monty_won",
+          "note": "the boss sleeps until this is true, read from the save each tick (RoomSpec::boss_wakes): its reveal plays out first. Absent wakes it with its room."
         }
       ]
     },

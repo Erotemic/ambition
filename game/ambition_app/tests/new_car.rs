@@ -13,12 +13,17 @@ use ambition_platformer2d::extension::ExtensionFaults;
 use ambition_platformer2d::platformer::markers::PrimaryPlayerOnly;
 use bevy::prelude::Entity;
 
-const SHOWROOM: &str = "math_hotel_door_1";
+/// The game show's stage: the car is fought where it was won.
+const SHOWROOM: &str = "math_hotel_ballroom";
+const HOST: &str = "npc_math_monty";
 
+/// A show won behind door 1: its panel up, the car behind it, and the
+/// reveal over (`monty_car_go`), so the car wakes.
 fn enter() -> (Platformer2dSimHarness, Entity, Entity) {
     let mut save = ambition_platformer2d::session::AmbitionGameSaveData::default();
     save.set_flag("monty_open_1", true);
     save.set_flag("monty_prize_1", true);
+    save.set_flag("monty_car_go", true);
     let mut sim = Platformer2dSimHarness::new_with_options(
         crate::common::fixed_60hz_room_options(SHOWROOM).with_save(save),
     )
@@ -103,12 +108,17 @@ fn the_car_charges_jumps_through_its_portals_and_springs() {
         }
     }
     assert!(woke, "the car wakes when the contestant walks in");
-    // The reveal: the name card, its honks, its drive in.
+    // The reveal: the name card, its honks, its drive out at the contestant,
+    // which runs the host down (`monty_show.rhai`).
     for _ in 0..200 {
         sim.step(AgentAction::default());
         mend(&mut sim, player);
         faults(&sim);
     }
+    let host_here = |sim: &mut Platformer2dSimHarness| {
+        let world = sim.world_mut();
+        world.query::<&ambition_platformer2d::characters::actor::CharacterForm>().iter(world).any(|worn| worn.0.to_string() == HOST)
+    };
     let ground_y = sim.world().get::<BodyKinematics>(boss).unwrap().pos.y;
 
     let test_drive = watch(&mut sim, boss, player, 60 * 10, ground_y);
@@ -116,6 +126,7 @@ fn the_car_charges_jumps_through_its_portals_and_springs() {
     assert!(test_drive.max_x - test_drive.min_x > 900.0, "it charges across the showroom: {test_drive:?}");
     assert!(test_drive.rise < 12.0, "it charges on the floor: {test_drive:?}");
     assert_eq!(test_drive.transits, 0, "no portals in the test drive: {test_drive:?}");
+    assert!(!host_here(&mut sim), "the car ran the host down");
 
     set_health(&mut sim, boss, 14);
     let stunt = watch(&mut sim, boss, player, 60 * 16, ground_y);

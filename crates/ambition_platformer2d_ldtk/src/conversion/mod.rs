@@ -214,6 +214,7 @@ impl LdtkProject {
         let mut mount_links: Vec<(String, String)> = Vec::new();
         let mut boss_successions: Vec<(String, String)> = Vec::new();
         let mut boss_presence: Vec<(String, ambition_platformer2d_world::placements::PresenceCondition)> = Vec::new();
+        let mut boss_wakes: Vec<(String, ambition_platformer2d_world::placements::PresenceCondition)> = Vec::new();
         let mut chains: Vec<ae::SurfaceChain> = Vec::new();
         let mut loop_attachments: Vec<LoopAttachment> = Vec::new();
         let mut placements: Vec<ambition_platformer2d_world::placements::PlacementRecord> =
@@ -318,6 +319,7 @@ impl LdtkProject {
                         mount_links.extend(emission.mount_links);
                         boss_successions.extend(emission.boss_successions);
                         boss_presence.extend(emission.boss_presence);
+                        boss_wakes.extend(emission.boss_wakes);
                         chains.extend(emission.chains);
                         loop_attachments.extend(emission.loop_attachments);
                         placements.extend(emission.placements);
@@ -518,6 +520,7 @@ impl LdtkProject {
             mount_links,
             boss_successions,
             boss_presence,
+            boss_wakes,
             placements,
             encounter_triggers,
             lock_walls,
@@ -613,6 +616,8 @@ pub struct RoomEmission {
     /// Boss presence: `(boss_id, condition)` from a `BossSpawn` with a
     /// `present_when`.
     pub boss_presence: Vec<(String, ambition_platformer2d_world::placements::PresenceCondition)>,
+    /// Each boss's `wakes_when` condition, by placement id.
+    pub boss_wakes: Vec<(String, ambition_platformer2d_world::placements::PresenceCondition)>,
     /// Rideable surface chains (momentum-locomotion geometry). `SurfaceChain`
     /// emits one; generated-geometry converters (for example `SurfaceLoop`) can
     /// emit many. Folded into `World::chains`. Collision applies only to

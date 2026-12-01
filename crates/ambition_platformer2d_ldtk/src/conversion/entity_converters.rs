@@ -1069,6 +1069,12 @@ pub(super) fn convert_boss_spawn(ctx: &LdtkEntityCtx<'_>) -> Result<RoomEmission
             .map_err(|error| format!("BossSpawn `present_when`: {error}"))?;
         emission.boss_presence.push((id.clone(), condition));
     }
+    // A boss that sleeps until a world flag says so: its reveal plays first.
+    if let Some(text) = field_text(entity, "wakes_when") {
+        let condition = ambition_platformer2d_world::placements::PresenceCondition::parse(&text)
+            .map_err(|error| format!("BossSpawn `wakes_when`: {error}"))?;
+        emission.boss_wakes.push((id.clone(), condition));
+    }
     if let Some(mount_id) = field_entity_ref(entity, "mounted_on") {
         emission.mount_links.push((id, mount_id));
     }

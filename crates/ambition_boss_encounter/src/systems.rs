@@ -332,10 +332,17 @@ pub fn update_boss_encounters(
                 .is_none_or(|predecessor| {
                     crate::placement_is_cleared(save.data(), predecessor) || calling.contains(predecessor)
                 });
+            // A boss with a `wakes_when` sleeps until its flag condition
+            // holds, then wakes wherever the player stands: its reveal is
+            // the cue, so the spec's wake radius does not apply.
+            let woken = match rooms.spec_of(boss_entity).and_then(|room| room.boss_wake_of(&runtime_id)) {
+                Some(condition) => condition.holds(&|flag| save.data().flag(flag)),
+                None => spec.wake_radius.is_none_or(near),
+            };
             if alive
                 && matches!(phase.phase, crate::BossEncounterPhase::Dormant)
                 && predecessor_fallen
-                && spec.wake_radius.is_none_or(near)
+                && woken
             {
                 phase_events.extend(phase.wake());
             }

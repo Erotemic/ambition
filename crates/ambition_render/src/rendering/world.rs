@@ -479,8 +479,10 @@ pub fn spawn_room_prop(
 ) {
     // Built world draws in front, so a body inside it is hidden; scenery sits
     // behind the cast, in the room's order.
-    let z = if prop.draw.occludes_bodies() {
-        WORLD_Z_PLAYER + super::BODY_DEPTH_BAND
+    // A front prop draws in the room's order too, so a valance listed after
+    // a panel hides the top of it.
+    let z = if prop.draw.occludes_bodies() || prop_sheets.is_some_and(|sheets| sheets.is_front(&prop.kind)) {
+        WORLD_Z_PLAYER + super::BODY_DEPTH_BAND + SCENERY_Z_STEP * index as f32
     } else if prop_sheets.is_some_and(|sheets| sheets.is_backdrop(&prop.kind)) {
         (BACKDROP_Z_BACK + SCENERY_Z_STEP * index as f32).min(BACKDROP_Z_FRONT)
     } else {

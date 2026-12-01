@@ -233,12 +233,15 @@ Davy Hylbert: Sorry, we're full tonight.
 
 title: hotel_monty_carlo
 ---
-// The game show of the ballroom (`make_specs.py` `hotel_ballroom`). A round
-// is one talk: the show's number hides the car, the player picks, Monty
-// opens a goat door that is not the pick, the player stays or switches, and
-// all three doors open. The flags are what the closets and the prize case
-// show; the round itself is in the `$monty_*` variables. The tally is
-// tonight's (it is not saved).
+// The game show of the ballroom (`make_specs.py` `hotel_ballroom`). Yarn
+// asks; the stage shows. A round: the show's number hides the car, the
+// player picks, and the talk ends. The room story (`rhai/monty_show.rhai`)
+// stages each answer: it raises the host's goat door, then gives the show
+// back here to ask "switch or stay" (`__switch`), then raises the final
+// door on a goat or on A NEW CAR. The flags say what the round is
+// (`monty_car_is_N`, `monty_pick_N`, `monty_host_N`, `monty_final_N`) and
+// what the stage shows (`monty_open_N`, `monty_goat_N`, `monty_car_N`,
+// `monty_prize_N`). The tally is tonight's (it is not saved).
 <<declare $monty_show = 0>>
 <<declare $monty_car = 0>>
 <<declare $monty_pick = 0>>
@@ -283,21 +286,34 @@ title: hotel_monty_carlo__deal
 <<if $monty_car < 1>>
     <<set $monty_car to 1>>
 <<endif>>
-// A new show: the curtains shut, the stage is empty, the case is locked.
+// A new show: the open doors come down and the case is locked. The stage
+// (`monty_show.rhai`) takes away what stood behind each door when its
+// panel is down.
+<<command "world.set_flag" "monty_car_go" false>>
+<<command "world.set_flag" "monty_won" false>>
 <<command "world.set_flag" "monty_open_1" false>>
 <<command "world.set_flag" "monty_open_2" false>>
 <<command "world.set_flag" "monty_open_3" false>>
-<<command "world.set_flag" "monty_goat_1" false>>
-<<command "world.set_flag" "monty_goat_2" false>>
-<<command "world.set_flag" "monty_goat_3" false>>
-<<command "world.set_flag" "monty_car_1" false>>
-<<command "world.set_flag" "monty_car_2" false>>
-<<command "world.set_flag" "monty_car_3" false>>
-<<command "world.set_flag" "monty_won" false>>
-<<command "world.set_flag" "monty_prize_1" false>>
-<<command "world.set_flag" "monty_prize_2" false>>
-<<command "world.set_flag" "monty_prize_3" false>>
-Monty Carlo: [shout]Show number {$monty_show}![/shout] The car is hidden. The goats are briefed. The curtains are shut.
+<<command "world.set_flag" "monty_pick_1" false>>
+<<command "world.set_flag" "monty_pick_2" false>>
+<<command "world.set_flag" "monty_pick_3" false>>
+<<command "world.set_flag" "monty_host_1" false>>
+<<command "world.set_flag" "monty_host_2" false>>
+<<command "world.set_flag" "monty_host_3" false>>
+<<command "world.set_flag" "monty_final_1" false>>
+<<command "world.set_flag" "monty_final_2" false>>
+<<command "world.set_flag" "monty_final_3" false>>
+<<command "world.set_flag" "monty_car_is_1" false>>
+<<command "world.set_flag" "monty_car_is_2" false>>
+<<command "world.set_flag" "monty_car_is_3" false>>
+<<if $monty_car == 1>>
+    <<command "world.set_flag" "monty_car_is_1" true>>
+<<elseif $monty_car == 2>>
+    <<command "world.set_flag" "monty_car_is_2" true>>
+<<else>>
+    <<command "world.set_flag" "monty_car_is_3" true>>
+<<endif>>
+Monty Carlo: [shout]Show number {$monty_show}![/shout] The car is hidden. The goats are briefed. The doors are shut.
 Monty Carlo: Pick a door!
 -> Door number 1.
     <<set $monty_pick to 1>>
@@ -325,17 +341,27 @@ Monty Carlo: Pick a door!
     <<endif>>
 <<endif>>
 <<set $monty_other to 6 - $monty_pick - $monty_goat>>
-<<if $monty_goat == 1>>
-    <<command "world.set_flag" "monty_open_1" true>>
-    <<command "world.set_flag" "monty_goat_1" true>>
-<<elseif $monty_goat == 2>>
-    <<command "world.set_flag" "monty_open_2" true>>
-    <<command "world.set_flag" "monty_goat_2" true>>
+<<if $monty_pick == 1>>
+    <<command "world.set_flag" "monty_pick_1" true>>
+<<elseif $monty_pick == 2>>
+    <<command "world.set_flag" "monty_pick_2" true>>
 <<else>>
-    <<command "world.set_flag" "monty_open_3" true>>
-    <<command "world.set_flag" "monty_goat_3" true>>
+    <<command "world.set_flag" "monty_pick_3" true>>
+<<endif>>
+<<if $monty_goat == 1>>
+    <<command "world.set_flag" "monty_host_1" true>>
+<<elseif $monty_goat == 2>>
+    <<command "world.set_flag" "monty_host_2" true>>
+<<else>>
+    <<command "world.set_flag" "monty_host_3" true>>
 <<endif>>
 Monty Carlo: Door number {$monty_pick}! Now I, who know where the car is, open a door you did not pick. Door number {$monty_goat}...
+// The stage opens it (`monty_show.rhai`) and gives the show back to
+// `__switch`.
+===
+
+title: hotel_monty_carlo__switch
+---
 Monty Carlo: [shout]A GOAT![/shout] She is very pleased to meet you.
 Monty Carlo: Two doors left. Yours, number {$monty_pick}, and number {$monty_other}. Do you want to switch?
 -> Switch to door number {$monty_other}.
@@ -346,66 +372,34 @@ Monty Carlo: Two doors left. Yours, number {$monty_pick}, and number {$monty_oth
     <<set $monty_final to $monty_pick>>
     <<set $monty_switched to false>>
     <<set $monty_rounds_stayed to $monty_rounds_stayed + 1>>
-<<jump hotel_monty_carlo__reveal>>
-===
-
-title: hotel_monty_carlo__reveal
----
-// Every curtain opens: the car behind its door, a goat behind each other.
-<<command "world.set_flag" "monty_open_1" true>>
-<<command "world.set_flag" "monty_open_2" true>>
-<<command "world.set_flag" "monty_open_3" true>>
-<<if $monty_car == 1>>
-    <<command "world.set_flag" "monty_car_1" true>>
-    <<command "world.set_flag" "monty_goat_2" true>>
-    <<command "world.set_flag" "monty_goat_3" true>>
-<<elseif $monty_car == 2>>
-    <<command "world.set_flag" "monty_goat_1" true>>
-    <<command "world.set_flag" "monty_car_2" true>>
-    <<command "world.set_flag" "monty_goat_3" true>>
-<<else>>
-    <<command "world.set_flag" "monty_goat_1" true>>
-    <<command "world.set_flag" "monty_goat_2" true>>
-    <<command "world.set_flag" "monty_car_3" true>>
-<<endif>>
-Monty Carlo: Behind door number {$monty_final}...
 <<if $monty_final == $monty_car>>
-    <<command "world.set_flag" "monty_won" true>>
-    // The car behind the winner's door is the prize, and it is awake: it
-    // waits in its showroom in place of the parked car (A NEW CAR!).
-    <<if $monty_car == 1>>
-        <<command "world.set_flag" "monty_car_1" false>>
-        <<command "world.set_flag" "monty_prize_1" true>>
-    <<elseif $monty_car == 2>>
-        <<command "world.set_flag" "monty_car_2" false>>
-        <<command "world.set_flag" "monty_prize_2" true>>
-    <<else>>
-        <<command "world.set_flag" "monty_car_3" false>>
-        <<command "world.set_flag" "monty_prize_3" true>>
-    <<endif>>
-    // Bank the won round here, in front of the doors: a contestant the car
-    // kills comes back to the stage with the curtains open and the car in
-    // its showroom, and can go in again. A death goes back to the last
-    // checkpoint's flags, so without this it shuts the curtains and takes
-    // the car away.
-    <<checkpoint>>
     <<if $monty_switched>>
         <<set $monty_wins_switched to $monty_wins_switched + 1>>
-        Monty Carlo: [shout]A CAR![/shout] You switched, and the mathematics thanks you!
     <<else>>
         <<set $monty_wins_stayed to $monty_wins_stayed + 1>>
-        Monty Carlo: [shout]A CAR![/shout] You stayed, and you won! It happens one time in three. Tonight it happened to you.
-    <<endif>>
-    Monty Carlo: The prize case is open! And the car is YOURS. Go through door number {$monty_car} and see what you won!
-<<else>>
-    Monty Carlo: A goat. Lovely animal. And the car was behind door number {$monty_car}.
-    <<if $monty_switched>>
-        Monty Carlo: You switched and lost. That happens one time in three: when your first pick was the car. Switch again next time. The odds do not remember.
-    <<else>>
-        Monty Carlo: You stayed. Two times in three, staying finds a goat. The goat does not mind.
     <<endif>>
 <<endif>>
-Monty Carlo: All three doors are open. Go and look! Then come back for the next show.
+<<if $monty_final == 1>>
+    <<command "world.set_flag" "monty_final_1" true>>
+<<elseif $monty_final == 2>>
+    <<command "world.set_flag" "monty_final_2" true>>
+<<else>>
+    <<command "world.set_flag" "monty_final_3" true>>
+<<endif>>
+Monty Carlo: Behind door number {$monty_final}...
+// The stage raises it (`monty_show.rhai`): A NEW CAR, or a goat and
+// `__lost`.
+===
+
+title: hotel_monty_carlo__lost
+---
+Monty Carlo: A goat. Lovely animal. And the car was behind door number {$monty_car}.
+<<if $monty_switched>>
+    Monty Carlo: You switched and lost. That happens one time in three: when your first pick was the car. Switch again next time. The odds do not remember.
+<<else>>
+    Monty Carlo: You stayed. Two times in three, staying finds a goat. The goat does not mind.
+<<endif>>
+Monty Carlo: Come back for the next show!
 ===
 
 title: hotel_paradox_barber
@@ -568,10 +562,10 @@ Snakes on a Cartesian Plane: Ssss. We've come through the gate from Mary-O's lan
     Snakes on a Cartesian Plane: Up the y-axis, for a bit. Then we'll see. It's always "then we'll see" on a plane. That's the whole appeal.
 ===
 
-// What stands behind an opened door (`math_hotel_door_1..3`).
+// What stands behind an opened door of the stage (`make_specs.py` `hotel_ballroom`).
 title: hotel_show_goat
 ---
-The goat looks up from the closet carpet, chews twice, and looks at you as if you had picked her door on purpose.
+The goat looks up from the showroom carpet, chews twice, and looks at you as if you had picked her door on purpose.
 -> ‹leave her›
 ===
 

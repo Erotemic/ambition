@@ -138,7 +138,7 @@ pub fn drain_cutscene_triggers(
             queue.0.push(trigger);
             continue;
         }
-        let Some(script) = library.get(&trigger.id) else {
+        let Some(script) = trigger.scene.as_deref().or_else(|| library.get(&trigger.id)) else {
             continue;
         };
         if let Some(seen) = script.seen_flag.as_ref() {
@@ -424,10 +424,9 @@ pub fn tick_active_cutscene(
     #[cfg(feature = "dialogue")]
     dialogue_settings: ambition_platformer2d_world::governing_rules::RulesOf<ambition_dialog::DialogSettings>,
     #[cfg(feature = "dialogue")]
-    (voice_catalog, mut dialogue_sfx): (
-        Option<Res<ambition_sfx::voice::DialogueVoiceCatalog>>,
-        Option<ambition_sfx::SfxWriter>,
-    ),
+    voice_catalog: Option<Res<ambition_sfx::voice::DialogueVoiceCatalog>>,
+    // A `Sound` beat's cue, and a speaking line's blips.
+    mut sound: Option<ambition_sfx::SfxWriter>,
     positions: Query<(Entity, &ambition_platformer2d_shared_tangle::sim_id::SimId, &ambition_platformer2d_core::BodyKinematics)>,
     time: Res<ambition_time::WorldTime>,
     controls: Res<ambition_characters::control::SlotControls>,
@@ -571,7 +570,7 @@ pub fn tick_active_cutscene(
             } else if let ambition_dialog::LineAdvance::Automatic { delay_seconds } = policy.line_advance {
                 dismiss = runtime.elapsed >= duration + delay_seconds;
             }
-            if let Some(sfx) = dialogue_sfx.as_mut().filter(|_| {
+            if let Some(sfx) = sound.as_mut().filter(|_| {
                 policy.speech_blips && !skip && !dismiss && reveal_to.is_none() && beat_dt > 0.0
             }) {
                 let count = text.chars().count();
@@ -628,6 +627,16 @@ pub fn tick_active_cutscene(
                 CutsceneEvent::FlagWritten { id, on } => flags.push((id, on)),
                 CutsceneEvent::CharacterFell { character } => fall(&character, &mut flags),
                 CutsceneEvent::CommandAsked { line } => command(&line),
+                CutsceneEvent::SoundAsked { cue, at } => {
+                    if let Some(sfx) = sound.as_mut() {
+                        let emitter = match at {
+                            Some([x, y]) => ambition_sfx::SfxEmitter::point(bevy::math::Vec2::new(x, y)),
+                            None => ambition_sfx::SfxEmitter::Global,
+                        };
+                        sfx.in_space(room.map(ambition_sfx::SfxSpace))
+                            .write(ambition_sfx::SfxMessage::Play { id: ambition_sfx::SfxId::new(&cue), emitter });
+                    }
+                }
                 CutsceneEvent::Completed => {
                     completed = true;
                 }
@@ -808,60 +817,76 @@ pub fn check_cutscene_lines(
 ) {
     let mut found = Vec::new();
     for script in library.scripts.values() {
-        if let Some(line) = &script.starts_when {
-            let problem = if script.seen_flag.is_none() {
-                Some("it starts on a condition and has no seen flag, so it would play on every tick the condition holds".to_owned())
-            } else {
-                match conditions.as_deref() {
-                    Some(catalog) => catalog.prepare_line(line).err().map(|e| e.to_string()),
-                    None => Some(format!("`{line}`: this composition publishes no conditions")),
-                }
-            };
-            if let Some(problem) = problem {
-                let line = format!("cutscene `{}` starts_when: {problem}", script.id);
-                error!("{line}");
-                found.push(line);
-            }
-        }
-        let undeclared = |line: &str| {
-            line.split_whitespace()
-                .filter_map(|word| word.strip_prefix('@'))
-                .find(|role| !script.roles.iter().any(|(declared, _)| declared == role))
-                .map(|role| format!("`{line}` names the role `@{role}`, which the script does not declare"))
-        };
-        for (index, beat) in ambition_cutscene::authored_beats(&script.beats).into_iter().enumerate() {
-            let named = match beat {
-                ambition_cutscene::CutsceneBeat::Command { line } => undeclared(line),
-                ambition_cutscene::CutsceneBeat::WaitFor { condition, .. }
-                | ambition_cutscene::CutsceneBeat::WaitUntil { condition } => undeclared(condition),
-                _ => None,
-            };
-            if let Some(problem) = named {
-                let line = format!("cutscene `{}` beat {index}: {problem}", script.id);
-                error!("{line}");
-                found.push(line);
-                continue;
-            }
-            let problem = match beat {
-                ambition_cutscene::CutsceneBeat::Command { line } => match commands.as_deref() {
-                    Some(catalog) => catalog.prepare_line(line).err().map(|e| e.to_string()),
-                    None => Some(format!("`{line}`: this composition publishes no commands")),
-                },
-                ambition_cutscene::CutsceneBeat::WaitFor { condition, .. }
-                | ambition_cutscene::CutsceneBeat::WaitUntil { condition } => match conditions.as_deref() {
-                    Some(catalog) => catalog.prepare_line(condition).err().map(|e| e.to_string()),
-                    None => Some(format!("`{condition}`: this composition publishes no conditions")),
-                },
-                _ => None,
-            };
-            if let Some(problem) = problem {
-                let line = format!("cutscene `{}` beat {index}: {problem}", script.id);
-                error!("{line}");
-                found.push(line);
-            }
+        for line in script_line_refusals(script, commands.as_deref(), conditions.as_deref()) {
+            error!("{line}");
+            found.push(line);
         }
     }
     refusals.0 = found;
+}
+
+/// The refusals of one script's lines: a `starts_when` with no seen flag or
+/// that names no published condition, a role its calls name that it does not
+/// declare, and each `Command`, `WaitFor`, `WaitUntil` or `Branch` line the
+/// installed catalogs refuse. Each names the script and the beat.
+pub fn script_line_refusals(
+    script: &ambition_cutscene::CutsceneScript,
+    commands: Option<&ambition_platformer2d_shared_tangle::authored_logic::CommandCatalog>,
+    conditions: Option<&ambition_platformer2d_shared_tangle::authored_logic::ConditionCatalog>,
+) -> Vec<String> {
+    let mut found = Vec::new();
+    if let Some(line) = &script.starts_when {
+        let problem = if script.seen_flag.is_none() {
+            Some("it starts on a condition and has no seen flag, so it would play on every tick the condition holds".to_owned())
+        } else {
+            match conditions {
+                Some(catalog) => catalog.prepare_line(line).err().map(|e| e.to_string()),
+                None => Some(format!("`{line}`: this composition publishes no conditions")),
+            }
+        };
+        if let Some(problem) = problem {
+            let line = format!("cutscene `{}` starts_when: {problem}", script.id);
+            found.push(line);
+        }
+    }
+    let undeclared = |line: &str| {
+        line.split_whitespace()
+            .filter_map(|word| word.strip_prefix('@'))
+            .find(|role| !script.roles.iter().any(|(declared, _)| declared == role))
+            .map(|role| format!("`{line}` names the role `@{role}`, which the script does not declare"))
+    };
+    for (index, beat) in ambition_cutscene::authored_beats(&script.beats).into_iter().enumerate() {
+        let named = match beat {
+            ambition_cutscene::CutsceneBeat::Command { line } => undeclared(line),
+            ambition_cutscene::CutsceneBeat::WaitFor { condition, .. }
+            | ambition_cutscene::CutsceneBeat::WaitUntil { condition }
+            | ambition_cutscene::CutsceneBeat::Branch { condition, .. } => undeclared(condition),
+            _ => None,
+        };
+        if let Some(problem) = named {
+            let line = format!("cutscene `{}` beat {index}: {problem}", script.id);
+            found.push(line);
+            continue;
+        }
+        let problem = match beat {
+            ambition_cutscene::CutsceneBeat::Command { line } => match commands {
+                Some(catalog) => catalog.prepare_line(line).err().map(|e| e.to_string()),
+                None => Some(format!("`{line}`: this composition publishes no commands")),
+            },
+            ambition_cutscene::CutsceneBeat::WaitFor { condition, .. }
+            | ambition_cutscene::CutsceneBeat::WaitUntil { condition }
+            | ambition_cutscene::CutsceneBeat::Branch { condition, .. } => match conditions {
+                Some(catalog) => catalog.prepare_line(condition).err().map(|e| e.to_string()),
+                None => Some(format!("`{condition}`: this composition publishes no conditions")),
+            },
+            _ => None,
+        };
+        if let Some(problem) = problem {
+            let line = format!("cutscene `{}` beat {index}: {problem}", script.id);
+            found.push(line);
+        }
+    }
+    found
 }
 
 /// Log this tick's change to each room's cutscene in its room.

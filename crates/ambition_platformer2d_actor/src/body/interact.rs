@@ -521,3 +521,74 @@ pub fn interact_ecs_actors_and_switches(
 // Each builds a conversation authority.
 #[cfg(all(test, feature = "dialogue"))]
 mod tests;
+
+/// `actor.talk_to`: the driven body nearest `talker`, in its live room,
+/// talks to it, entering the dialogue node `node`. It is the talk an
+/// Interact press opens, with the node given (a scene that hands the show to
+/// a conversation, or a conversation that goes on after a scene). The
+/// conversation is the player's: the box takes that seat's input, and in
+/// one room with one seat the game enters the dialogue mode.
+pub(crate) fn talk_to(world: &mut World, talker: Entity, node: &str) -> Result<(), String> {
+    #[cfg(not(feature = "dialogue"))]
+    {
+        let _ = (world, talker, node);
+        Err("this composition has no dialogue".into())
+    }
+    #[cfg(feature = "dialogue")]
+    {
+        use bevy::ecs::system::SystemState;
+        use ambition_characters::control::DrivingParticipant;
+        let mut state: SystemState<(
+            DialogueDispatch,
+            Query<(Entity, &CenteredAabb, &DrivingParticipant)>,
+            Query<(&ActorIdentity, &CenteredAabb, Option<&ActorInteraction>)>,
+            Option<ResMut<NextState<ambition_platformer2d_shared_tangle::schedule::GameMode>>>,
+        )> = SystemState::new(world);
+        let Ok((mut dialogue, drivers, identities, next_mode)) = state.get_mut(world) else {
+            return Err("the talk's world cannot be read".into());
+        };
+        let Ok((identity, talker_box, interaction)) = identities.get(talker) else {
+            return Err("the talker has no identity".into());
+        };
+        if drivers.contains(talker) {
+            return Err("a seat drives the talker; talk to a body no seat drives".into());
+        }
+        let room = dialogue.rooms.of(talker);
+        let mut seats: Vec<_> = drivers.iter().map(|(_, _, driver)| driver.0).collect();
+        seats.sort_unstable();
+        seats.dedup();
+        let Some(initiator) = drivers
+            .iter()
+            .filter(|(body, ..)| dialogue.rooms.of(*body) == room)
+            .min_by(|a, b| {
+                let far = |aabb: &CenteredAabb| aabb.center.distance_squared(talker_box.center);
+                far(a.1).total_cmp(&far(b.1)).then_with(|| a.2 .0.cmp(&b.2 .0))
+            })
+            .map(|(body, ..)| body)
+        else {
+            return Err("no seat drives a body in the talker's room".into());
+        };
+        let Some(speaker_id) = dialogue.speaker_id(initiator, None, None) else {
+            return Err("the driven body speaks as no character".into());
+        };
+        let listener_id = interaction
+            .and_then(|interaction| interaction.interactable.character_id())
+            .unwrap_or(&identity.id)
+            .to_owned();
+        let input_owner = input_owner_of(dialogue.driving_slot(initiator));
+        if !dialogue.open_between(initiator, talker, node, &identity.name, &speaker_id, &listener_id, input_owner) {
+            return Err(format!("`{node}` opens no conversation between these two now"));
+        }
+        if dialogue.rooms.count() <= 1 && seats.len() <= 1 {
+            if let Some(mut next_mode) = next_mode {
+                ambition_platformer2d_shared_tangle::world_log::note_game_mode_request(
+                    ambition_platformer2d_shared_tangle::schedule::GameMode::Dialogue,
+                    "authored_talk",
+                );
+                next_mode.set(ambition_platformer2d_shared_tangle::schedule::GameMode::Dialogue);
+            }
+        }
+        state.apply(world);
+        Ok(())
+    }
+}

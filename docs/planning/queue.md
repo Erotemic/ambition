@@ -234,7 +234,8 @@ The [gameplay music review](engine/music-gameplay-review.md), also at
 and retry requests, rescheduling after repeated missed admissions, and the
 existing Inugami/GNU-ton score forms at the prepared playback boundary.
 (MUS5's cut-rope half landed 2026-12-01: the retry entrance is the canonical
-attempt's own claim.) Start with actual request/attempt witnesses, preserving radio precedence,
+attempt's own claim; MUS6 landed the same day: a missed boundary spends no
+retry and the next allowed exit is taken.) Start with actual request/attempt witnesses, preserving radio precedence,
 `2fb366d1e`, native captures and all completed MUS1–MUS4/MA1 work. MUS8 is a
 further authored state-selection capability. These are source findings;
 native output acceptance remains owed. This audit does not reorder the

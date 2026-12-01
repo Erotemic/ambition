@@ -227,6 +227,23 @@ For each new miss, stall after paused submission but before transport-origin
 and resume admission. Account for the first canceled group before repeating
 at the next selected boundary.
 
+**Landed 2026-12-01 (Recording output, not device playback).** A temporary
+two-miss extension of the test above reproduced the defect. The first miss
+replanned the exit from 4.0 to 8.0. The second stall landed after the
+replanned group's paused submission and before its admission, and the
+executor went terminal with `Failed(MissedStart)`. From then on it submitted
+nothing (6 voices total) and kept playing `song`, while the director planned
+exits at 12.0 and 16.0. A missed boundary now cancels and accounts for its
+own group, records `MissedStart` as the last terminal, and spends no retry.
+The executor keeps the expired `start_after` and refuses to submit that same
+boundary again, so the next submission is the director's later plan. With
+the change, the second miss resubmitted at 12.0 (one group, 6 → 8 voices),
+switched to `later` at that boundary, and stayed at 8 through 24 stable
+updates. Absent admission, source mismatch, timeout and unexpected stop
+still go through the bounded retry. The probe was removed. A native capture
+that stalls before admission is still owed. Checked: `ambition_audio --features kira` lib
+133 passed / 5 ignored; `app_it` filter `music` 7 passed / 3 ignored.
+
 ## MUS7 — play the authored form of the selected boss music
 
 ### Bind Inugami to the existing intro and body loop

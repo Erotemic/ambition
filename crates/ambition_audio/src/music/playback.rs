@@ -263,6 +263,9 @@ pub struct MusicPlayback {
     next_entry: u64,
     pub revision: u64,
     retries: u8,
+    /// The boundary whose admission came too late. It is not submitted again;
+    /// the director plans a later one under the same use.
+    expired: Option<MusicStartAfter>,
     outcome: MusicRequestOutcome,
     pub last_terminal: Option<(MusicPlaybackOccurrence, MusicTerminalReason)>,
 }
@@ -575,9 +578,14 @@ impl MusicPlayback {
                             origin < current + output.start_lead_seconds()
                         })
                     {
+                        // The boundary expired, not the use: a host stall before
+                        // admission is no backend fault, so it spends no retry.
+                        // The canceled group is accounted below, and the director
+                        // chooses the next allowed boundary.
                         group.phase = MusicGroupPhase::Canceled;
                         group.terminal = Some(MusicTerminalReason::MissedStart);
-                        self.failed(group.occurrence, MusicTerminalReason::MissedStart);
+                        self.last_terminal = Some((group.occurrence, MusicTerminalReason::MissedStart));
+                        self.expired = group.request.start_after;
                     } else {
                         group.transport_origin = origin.or_else(|| {
                             transport_now.map(|time| time + output.start_lead_seconds())
@@ -804,6 +812,7 @@ impl MusicPlayback {
         };
         if !output.ready_to_start()
             || self.outcome.is_terminal()
+            || (request.start_after.is_some() && request.start_after == self.expired)
             || self.groups().any(|group| {
                 group.request.can_continue(request)
                     && matches!(

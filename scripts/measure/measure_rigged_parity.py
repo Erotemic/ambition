@@ -224,7 +224,7 @@ def main() -> int:
         # its baked frame as the same picture (0 wrong pixels), both softer
         # than the crisp oracle (a blob of 8, 2026-10-03).
         like_baked = result["vs_baked_wrong"] <= PARITY_BOUND and result["vs_baked_blob"] <= BLOB_BOUND
-        if not in_between and not inside and name in warped_rows[target]:
+        if not in_between and not inside and result["drawn_row"] in warped_rows[target]:
             warped[target].append(f"{name}#{frame}{'~flip' if flip else ''}")
         elif not in_between and not inside:
             if like_baked:
@@ -310,6 +310,15 @@ def _score(row, phase):
     parts = _unpremultiplied(Image.open(row["parts"]).convert("RGBA"))
     if baked.getchannel("A").getbbox() is None or parts.getchannel("A").getbbox() is None:
         return {"empty": True}
+    feet_frame = _feet_in_frame(row, parts.size, flipbook.frame_size)
+    mirror = _SHEETS[target][2].get(name) if flip else None
+    if mirror is not None:
+        # The alternate row already faces left. Its frame starts on the
+        # opposite side of the root, with its own reflected feet anchor.
+        name = mirror
+        flip = False
+        feet = (2.0 * root_x - feet[0], feet[1])
+        feet_frame = (flipbook.frame_size[0] - feet_frame[0], feet_frame[1])
     # The oracle for the GAME's part draw is the PUBLISHED draws drawn the
     # baked road's way (PIL), unclipped. The offline gate already proves those
     # draws are the baked frame inside the frame. At a phase, the oracle is the
@@ -318,7 +327,6 @@ def _score(row, phase):
     draws = tween_draws(flipbook, name, frame, phase)
     # The frame's top left is where the game put it (the anchor's feet at
     # `feet`); the flipbook draws from its own feet within the frame.
-    feet_frame = _feet_in_frame(row, parts.size, flipbook.frame_size)
     at = (feet[0] - feet_frame[0] + flipbook.feet[0], feet[1] - feet_frame[1] + flipbook.feet[1])
     if RUNTIME_LINEAR:
         oracle = _runtime_oracle(flipbook, draws, parts.size, at, flip, root_x, flipbook.opacity_of(name, frame))
@@ -338,6 +346,7 @@ def _score(row, phase):
     # the runtime's `a_tweened_clip_draws_between_its_frames`.
     return {
         "empty": False,
+        "drawn_row": name,
         "digest": hash(parts.tobytes()),
         "wrong": parity(oracle, parts),
         "blob": largest_wrong_blob(oracle, parts),
@@ -441,7 +450,9 @@ def _sheet(target):
     # not always its `feet_pixel` (director, officer and medic disagree by 8 to
     # 26 px, 2026-10-03). The harness root is built at the anchor, so the
     # oracle is placed by it too.
-    return {row["animation"]: row for row in _sheet_rows(sheet)}, pages
+    rows = {row["animation"]: row for row in _sheet_rows(sheet)}
+    mirrors = {row["mirror_of"]: name for name, row in rows.items() if row.get("mirror_of")}
+    return rows, pages, mirrors
 
 
 def _feet_in_frame(row, image_size, frame_size):
@@ -466,7 +477,7 @@ def _feet_in_frame(row, image_size, frame_size):
 
 
 def _published_frame(sheet, feet_frame, flipbook, name, index, size, feet, flip, root_x):
-    rows, pages = sheet
+    rows, pages, _ = sheet
     rect = rows[name]["rects"][index]
     # A paged sheet names each frame's page `fpage`.
     atlas = pages[int(rect.get("fpage", rows[name].get("page", 0)))]

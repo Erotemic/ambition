@@ -387,9 +387,9 @@ render transforms.
 
 ## Planned — compile visual relations and select work by stage
 
-**Status: PARTIAL (2026-11-29 source reconciliation, `c903d99e8c2e`).** PVS-1's
-original list is done; the shared local sample and full-RGBA direct equality
-have also landed. PVS-2's remaining specialization and PVS-3 stay open.
+**Status: PARTIAL (2026-12-01).** PVS-1 retains the compiled visual program.
+PVS-2 shares held frames and retains bound reader selections. PVS-3 keeps
+whole-page source and finish revisions. Cell refresh and measurement stay open.
 This page owns the animation/presentation specialization
 below. The shared contract is
 [execution specialization and work selection](execution-specialization-and-work-selection.md).
@@ -410,7 +410,7 @@ below. Current source separates those results from the remaining work:
 | --- | --- |
 | `RiggedSpriteAsset::{row_draws_the_body_whole,legs_under,face_as,layer_over,head_turned_as}` | PVS-1 retains whole-clip facts, per-track roles and first-match correspondence indexes. Do not reopen clip scans or track-name classification as current per-sample work. |
 | `baked_sheet_rons::prepare_sheet_table`, `BoundParts::binds` | Admitted rigs and compatible mechanical bindings are retained. `GameAssets` changes refresh the tier/sheet lookup without clearing the binding cache; quality tiers share the program. Preserve the Nov24 receipt. |
-| `sample_rigged_presentations`, `RiggedLocalSample`, `part_set::answer` | RV1/PVS-2 already extracts one local interpretation for 2D and card-view drawing and actual sample bounds. Held-frame specialization and bound reader selections remain open; `part_set::answer` still rebuilds name-based answers and placed parts. |
+| `sample_rigged_presentations`, `RiggedLocalSample`, `part_set` | The 2D and card paths share one local sample. Held frames use the admitted draw range. Readers keep their track selection and place its draws at the current world transform. |
 | `drop_presentation`, `PartSetDraws` | The bind system clears answers when a producer retires. Requests stay with the root (PVS-2 below). |
 | `drive_rigged_presentations` | PVS-3 separates the source and finishing passes for each page. Cell-level refresh and its measurements remain open. |
 
@@ -815,6 +815,14 @@ In three headless Pirate Admiral runs, the median update time for 100 held
 actors went from 0.463 ms to 0.442 ms. For 400 it went from 1.876 ms to
 1.705 ms. Both versions produced 36 visible parts per actor. The runs used
 the dev profile and did not measure GPU time.
+
+#### Bind reader tracks when the request changes
+
+**Complete 2026-12-01, `cf85cac6a`.** Each reader keeps the track indices
+for its request and admitted rig. A held frame keeps the same local draw
+selection as its world position changes. The reader clears the selection
+when the source is unavailable. The actor rendering check with the card
+feature passed 105 tests.
 
 ### PVS-3 — separate source raster and finishing invalidation
 

@@ -1067,6 +1067,30 @@ fn a_mirror_row_is_drawn_instead_of_flipping_its_original() {
     assert!(plain.face(true), "a sheet without mirror rows keeps flipping");
 }
 
+#[test]
+fn preparing_a_sheet_refuses_invalid_facing_pairs() {
+    let prepare = |rows: &str| {
+        spec_from_manifest_text("paired", &format!(
+            r#"[(target: "paired", image: "paired.png", label_width: 0, frame_width: 32, frame_height: 32,
+                 rows: [(animation: "idle", row_index: 0, frame_count: 2, duration_ms: 80, duration_secs: 0.08), {rows}])]"#
+        ))
+    };
+    let left = r#"(animation: "idle~left", row_index: 1, frame_count: 2, duration_ms: 80,
+        duration_secs: 0.08, mirror_of: Some("idle"))"#;
+    assert!(prepare(left).unwrap().has_mirror_rows());
+    for (rows, reason) in [
+        (left.replace("Some(\"idle\")", "Some(\"missing\")"), "missing row"),
+        (left.replace("Some(\"idle\")", "Some(\"idle~left\")"), "canonical row"),
+        (left.replace("frame_count: 2", "frame_count: 1"), "same frame count and duration"),
+        (left.replace("duration_ms: 80", "duration_ms: 81"), "same frame count and duration"),
+        (format!("{left}, {}", left.replace("idle~left", "idle~other")), "More than one mirror"),
+        (format!("{left}, {}", left.replace("Some(\"idle\")", "Some(\"idle~left\")").replace("animation: \"idle~left\"", "animation: \"chained\"")), "canonical row"),
+    ] {
+        let error = prepare(&rows).err().expect("invalid mirror pair");
+        assert!(error.contains("paired") && error.contains(reason), "{error}");
+    }
+}
+
 /// `fitted_render_size` is the renderer's rule for a baked sheet that
 /// publishes an idle body, whatever tuning the catalog gives the sheet; a
 /// sheet with no record has no answer.

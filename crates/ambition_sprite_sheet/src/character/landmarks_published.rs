@@ -14,16 +14,9 @@ use serde::{Deserialize, Serialize};
 /// The flipbook tracks that publish each landmark slot, in slot order. The
 /// order is `ambition_characters::actor::Landmark::ALL`.
 ///
-/// A rig family names its limbs in one of three ways, and they mean one
-/// thing. Measured on the published flipbooks (2026-10-05, mirror rows not
-/// counted): in every frame that draws both hands, the `near_`, `front_` or
-/// `right_` hand is drawn after the `far_`, `back_` or `left_` one (11195,
-/// 1075 and 554 frames, no exception), so it is the hand nearer the viewer.
-/// The art faces right, so a character's own right hand is the near one. A
-/// test holds the draw order for the embedded tables (`baked_landmarks`).
-///
-/// ⚠ Nearer the viewer is not the hand that reaches: see
-/// `ambition_characters::actor::GestureHand`.
+/// The hand slots use the convention of the canonical view. A track named
+/// `right_hand` or `left_hand` identifies the hand across views. The paint
+/// order can change during a pose or when the body turns.
 pub const LANDMARK_TRACKS: [&[&str]; 6] = [
     &["near_hand", "front_hand", "right_hand"],
     &["far_hand", "back_hand", "left_hand"],

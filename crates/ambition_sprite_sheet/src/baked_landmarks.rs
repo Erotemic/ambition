@@ -251,41 +251,6 @@ mod tests {
         assert_eq!(landmark_tracks(Landmark::FootFar), ["far_foot", "back_foot"]);
     }
 
-    /// The three rig families name one thing: the near hand is the hand drawn
-    /// nearer the viewer, in every frame of every flipbook that draws both.
-    /// A family whose names meant the other thing fails here.
-    #[test]
-    fn the_near_hand_of_every_family_is_drawn_after_the_far_hand() {
-    let content = &crate::test_support::shared_sprites();
-        let mut frames = 0;
-        for target in baked_landmark_targets(&content) {
-            let flipbook = RiggedSpriteAsset::baked(&content, target).expect("a landmark table has a flipbook");
-            let drawn = |draws: &[crate::character::rigged::PartDraw], landmark: Landmark| {
-                draws.iter().position(|draw| {
-                    draw.track.is_some_and(|track| {
-                        landmark_tracks(landmark).contains(&flipbook.tracks()[usize::from(track)].as_str())
-                    })
-                })
-            };
-            let rows: Vec<&str> = flipbook.clip_names().collect();
-            for row in rows {
-                let count = flipbook.clip(row).expect("a named clip").frame_count();
-                for index in 0..count {
-                    let draws = flipbook.frame(row, index).expect("a frame of the clip");
-                    if let (Some(near), Some(far)) = (drawn(draws, Landmark::HandNear), drawn(draws, Landmark::HandFar)) {
-                        assert!(near > far, "{target}/{row}/{index}: the near hand is drawn under the far hand");
-                        frames += 1;
-                    }
-                }
-            }
-        }
-        if landmarks(&content).is_empty() {
-            eprintln!("no published part flipbook on this checkout: no draw order to compare");
-        } else {
-            assert!(frames > 1000, "only {frames} frames draw both hands");
-        }
-    }
-
     /// The frame the visual animator shows for pose `anim` of `target`,
     /// `lengths` clip lengths after the pose starts, and the frame this
     /// target's landmark table gives for the same row at the same time.

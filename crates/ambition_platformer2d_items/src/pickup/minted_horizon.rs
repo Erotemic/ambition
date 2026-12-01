@@ -320,29 +320,45 @@ pub fn capture_minted_item_baseline(
 /// restored world they never stand ahead of the counter restored with them: the
 /// raise does nothing except after a load, the one place a counter starts
 /// behind them.
+///
+/// A creator materialized again (its counter is new) also starts past the
+/// mints the session retains of it ([`RetainedMintRecipes`], the horizon room
+/// construction rebuilds them from). A possessed authored body that threw a
+/// bag item after the last checkpoint, then was retired with its room and
+/// rebuilt, counted from zero and gave its next throw the surviving child's
+/// identity. The retained recipes are read as they stood at the end of the
+/// previous tick (they are written late in the tick), the value a restore
+/// brings back; only a new counter reads them, so a live or restored one keeps
+/// its own authority.
 pub fn start_counters_past_remembered_mints(
     baselines: Query<bevy::prelude::Ref<MintedItemBaseline>>,
+    retained: Query<&RetainedMintRecipes>,
     mut spawners: Query<(&SimId, bevy::prelude::Mut<ambition_platformer2d_shared_tangle::sim_id::SimIdCounter>)>,
 ) {
     let remembered_changed = baselines.iter().any(|baseline| baseline.is_changed());
-    if !remembered_changed && !spawners.iter().any(|(_, counter)| counter.is_added()) {
+    let materialized = spawners.iter().any(|(_, counter)| counter.is_added());
+    if !remembered_changed && !materialized {
         return;
     }
-    let mut next: BTreeMap<&SimId, u64> = BTreeMap::new();
-    let dynamic = baselines
-        .iter()
-        .flat_map(|baseline| baseline.into_inner().minted.rows.values().map(|description| &description.origin));
-    for origin in dynamic {
-        if let SpawnOrigin::Dynamic { parent, sequence } = origin {
-            let after = next.entry(parent).or_default();
-            *after = (*after).max(sequence.saturating_add(1));
+    fn raise<'a>(next: &mut BTreeMap<&'a SimId, u64>, origins: impl Iterator<Item = &'a SpawnOrigin>) {
+        for origin in origins {
+            if let SpawnOrigin::Dynamic { parent, sequence } = origin {
+                let after = next.entry(parent).or_default();
+                *after = (*after).max(sequence.saturating_add(1));
+            }
         }
     }
+    let mut next: BTreeMap<&SimId, u64> = BTreeMap::new();
+    raise(&mut next, baselines.iter().flat_map(|baseline| baseline.into_inner().minted.rows.values().map(|description| &description.origin)));
+    let mut kept: BTreeMap<&SimId, u64> = BTreeMap::new();
+    if materialized {
+        raise(&mut kept, retained.iter().flat_map(|recipes| recipes.0.minted.rows.values().map(|description| &description.origin)));
+    }
     for (id, mut counter) in &mut spawners {
-        if let Some(&after) = next.get(id) {
-            if counter.0 < after {
-                counter.0 = after;
-            }
+        let remembered = next.get(id).copied().unwrap_or(0);
+        let after = if counter.is_added() { remembered.max(kept.get(id).copied().unwrap_or(0)) } else { remembered };
+        if counter.0 < after {
+            counter.0 = after;
         }
     }
 }

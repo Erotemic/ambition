@@ -2174,11 +2174,11 @@ match items have identity and no provenance.
 1. [IR1–IR4](engine/item-recipes-and-live-continuity.md) are complete. Keep
    canonical geometry, the native retained recipe owner, shared allocations
    and checksums, capture at accepted cuts, and selected output frequency.
-   The new [creator-sequence handoff](engine/item-recipes-and-live-continuity.md#reseed-a-rebuilt-creator-from-the-admitted-item-horizon)
-   must floor a new reconstructed root from that operation's admitted item
-   horizon. A current retained child must not share its identity with the
-   creator's next throw. Preserve constructor reservations and replay; never
-   floor an already-live or rewound body from arbitrary later descendants.
+   The [creator-sequence handoff](engine/item-recipes-and-live-continuity.md#reseed-a-rebuilt-creator-from-the-admitted-item-horizon)
+   landed 2026-11-30: a new counter starts past the mints the session
+   retains of its creator, and a live or restored counter is never raised
+   from them. Its crossed-road acceptance (possess, throw, release, unload,
+   rebuild, throw again) is not yet run.
 2. [REL4](engine/relationship-endpoints-and-transitions.md#rel4--retain-exit-context-and-authorize-endpoint-succession)
    remains a separate exit-context and endpoint-succession follow-up. Missing
    held-item reconstruction must not replace the orphan fallback with zero;

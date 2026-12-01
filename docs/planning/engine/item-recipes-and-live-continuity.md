@@ -1,11 +1,10 @@
 # Item recipes and live continuity
 
 **State:** IR1–IR4 done (2026-11-24), rechecked at source `c903d99e8c2e`,
-2026-11-29, against planning base `402c48b0`. Preserve those receipts. One
-bounded follow-up remains below: a rebuilt creator must not reuse the
-sequence of an item retained after its last checkpoint. This pass read
-source and existing fixtures and ran a separate branch model. It ran no
-native simulation, replay or performance test.
+2026-11-29, against planning base `402c48b0`. Preserve those receipts. The
+one bounded follow-up below, that a rebuilt creator must not reuse the
+sequence of an item retained after its last checkpoint, landed 2026-11-30;
+its crossed-road acceptance has not been run.
 
 **Owners:** [A7 item custody](item-custody-and-accounting.md),
 [construction](construction-and-reconstitution.md), and
@@ -344,7 +343,7 @@ required. Other save families keep their own output demands.
 
 ## Reseed a rebuilt creator from the admitted item horizon
 
-**Open follow-up, source rechecked 2026-11-29.** A physical item can remain
+**Follow-up, source rechecked 2026-11-29 (seed landed 2026-11-30, below).** A physical item can remain
 reconstructible while the creator of its identity loses its sequence state.
 The item recipe is sufficient; the rebuilt creator's next mint is not.
 
@@ -411,6 +410,22 @@ A second item kind helps detect a recipe overwrite. Keep a checkpoint that
 already remembers the child, an unchanged live creator, another parent,
 constructor-reserved sequences and rewind-before-first-mint as controls.
 No new performance result or native acceptance is claimed here.
+
+**Landed 2026-11-30.** `start_counters_past_remembered_mints` still raises
+every counter from the checkpoint baseline when that changes. A new counter
+(a creator materialized again) now also starts past the mints
+`RetainedMintRecipes` keeps of it, read from the typed
+`SpawnOrigin::Dynamic` parent and sequence. Those are the recipes room
+construction rebuilds the surviving child from. The seed runs before the
+held-item set, and the retained recipes are written late in the tick
+(`DurableHorizonSet::DomainMirror`). So it reads the previous tick's value,
+which is what a restore brings back. A live or restored counter is never
+raised from them. A temporary unit probe (not kept): a retained child
+`creator/0`; a rebuilt creator's new counter started at 1, and an existing
+counter set to 0 stayed 0. The app tests that cover thrown and carried
+items, checkpoint restore, possession and sync-test rollback passed (67,
+2026-12-01). The crossed-road acceptance below (possess, throw, release,
+unload, rebuild, throw again) is not yet run.
 
 ## Delivery and limits
 

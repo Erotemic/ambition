@@ -118,7 +118,8 @@ use ambition_platformer2d_shared_tangle::camera_layers::RIGGED_IMPOSTOR_LAYER;
 use crate::rendering::camera::coverage::{GameplayCoverage, GameplayOutputs, PlayPlane};
 use crate::rendering::{impostor_compositing, ART_COMPOSITING};
 use ambition_sprite_sheet::character::rigged::{
-    BodyWarp, ComposedBodyDemand, FrameInSprite, PartDraw, PartPose, PartPresentation, PerformedBodyWarp, PosedParts, Swing,
+    BodyWarp, ComposedBodyDemand, FrameInSprite, PartDraw, PartPose, PartPresentation, PerformedBodyWarp, PosedParts,
+    SharedPartFrame, Swing,
     RiggedSpriteAdmission, RiggedSpriteAsset, RiggedSpritePages, BLINK_WARP_S,
 };
 use ambition_sprite_sheet::character::{CharacterAnimator, CharacterColorShift};
@@ -555,7 +556,8 @@ pub struct RiggedLocalSample {
     pub frame_opacity: f32,
     /// Tint and opacity applied to the body in the scene.
     pub body_color: LinearRgba,
-    pub draws: Vec<PartDraw>,
+    draws: Vec<PartDraw>,
+    stepped: Option<SharedPartFrame>,
     /// Where the frame's parts stand in the body's own frame: the feet of
     /// the frame's quad (its size, anchor, crouch squash and mirror row),
     /// one unit a sheet pixel, mirrored with the root. A renderer carries it
@@ -585,7 +587,9 @@ pub struct BakedFrame {
 impl RiggedLocalSample {
     /// The parts to draw, when the sample has parts.
     pub fn parts(&self) -> Option<&[PartDraw]> {
-        (self.state == LocalSampleState::Parts).then_some(self.draws.as_slice())
+        (self.state == LocalSampleState::Parts).then(|| {
+            self.stepped.as_ref().map_or(self.draws.as_slice(), SharedPartFrame::draws)
+        })
     }
 
     /// The body color for loose parts when a composed frame is unavailable.
@@ -1401,6 +1405,7 @@ pub fn sample_rigged_presentations(
 ) {
     for (&RiggedPresentationOf(root), mut presentation, mut sample) in &mut owners {
         let sample = &mut *sample;
+        let previous_step = sample.stepped.take();
         sample.state = LocalSampleState::Unavailable;
         sample.draws.clear();
         sample.row = None;
@@ -1423,93 +1428,37 @@ pub fn sample_rigged_presentations(
         }
         sample.body_color = root_sprite.map_or(LinearRgba::WHITE, |sprite| sprite.color.to_linear());
         let flipbook = presentation.pages.flipbook.clone();
-        // `None` for a baked clip of a hybrid: `check_rows` at attach makes
-        // sure that every other row has draws. A tweened clip draws the frame
-        // `frame_phase` of the way to the next (the flipbook's published rule).
-        let mut drawn = std::mem::take(&mut presentation.drawn);
-        let row = animator.drawn_row().and_then(|row| animator.spec.row_name(row));
-        let mut posed_draws = std::mem::take(&mut presentation.posed_draws);
-        // POSE-CONTINUITY: a change of row between two carriage poses slides
-        // from the pose last drawn (blended or not, so an interrupted blend
-        // goes on from where it is) over `CLIP_BLEND_SECONDS`. A turn to face
-        // the other way is not a change of row here (the authored row, before
-        // facing), and a strike or an impact does not blend.
+        let drawn_row = animator.drawn_row();
+        let row = drawn_row.and_then(|row| animator.spec.row_name(row));
         let authored_row = animator.authored_slot();
-        // The policy is the beat's, whether the sheet draws it from a pose or
-        // from a named row (`CharacterAnimator::transition_beat`).
-        let beat = animator.transition_beat();
-        let blends = beat.is_some_and(|beat| beat.blends_in());
-        if !blends {
-            presentation.blend_left = 0.0;
-        } else if presentation.last_row.is_some_and(|last| last != authored_row) && !presentation.last_draws.is_empty() {
-            let RiggedPresentation { blend_from, last_draws, .. } = &mut *presentation;
-            blend_from.clone_from(last_draws);
-            presentation.blend_left = CLIP_BLEND_SECONDS;
-        }
-        // The follow-through: set off by coming into a pose that swings (a
-        // landing, a brake, a blow), carried on through the carriage poses
-        // after it, and dropped at once by a strike or any clip.
-        let row_changed = presentation.last_row.is_some_and(|last| last != authored_row);
-        let carriage = beat.is_some_and(|beat| beat.blends_in() || beat.follow_through().is_some());
-        if !carriage {
-            presentation.swing = None;
-        } else if let Some(follow) = beat.and_then(|beat| beat.follow_through()).filter(|_| row_changed) {
-            presentation.swing = Some((follow, 0.0));
-        }
-        // The sheet faces +x; a body drawing its mirror rows faces -x.
-        let forward = if animator.drawn_row() == Some(authored_row) { 1.0 } else { -1.0 };
-        let swing = presentation.swing.and_then(|(follow, seconds)| swing_at(follow, seconds, forward));
-        let blend_t = 1.0 - presentation.blend_left / CLIP_BLEND_SECONDS;
-        let blend_t = blend_t * blend_t * (3.0 - 2.0 * blend_t);
-        let blend_from = std::mem::take(&mut presentation.blend_from);
-        let draws = frame_draws(
-            &flipbook,
-            animator,
-            pose,
-            presentation.posed.as_deref(),
-            (presentation.blend_left > 0.0).then_some((blend_from.as_slice(), blend_t)),
-            swing,
-            &mut drawn,
-            &mut posed_draws,
-        ).map(|(draws, check_extent)| {
-            sample.check_composite_extent = check_extent;
-            draws
-        });
-        presentation.blend_from = blend_from;
-        // The blend and the follow-through are modifiers of the pose, so they
-        // run on the clock its animator runs on (`animate_player`): paused,
-        // they wait, and a slowed body's swing settles slowly.
-        let dt = presentation_time
-            .as_ref()
-            .map_or(0.0, |time| time.entity_dt(ambition_time::ProperTimeScale::dilated(scale.0, scale.1)));
-        presentation.blend_left = (presentation.blend_left - dt).max(0.0);
-        presentation.swing = presentation
-            .swing
-            .map(|(follow, seconds)| (follow, seconds + dt))
-            .filter(|(_, seconds)| *seconds < FOLLOW_THROUGH_SECONDS);
-        presentation.last_row = Some(authored_row);
-        presentation.last_draws.clear();
-        if let Some(draws) = draws {
-            presentation.last_draws.extend_from_slice(draws);
-        }
-        // A root that draws some of its tracks draws those only, on either
-        // road and into its cell.
-        sample.row = animator.drawn_row();
+        sample.row = drawn_row;
         sample.frame = animator.frame;
         sample.frame_opacity = row.map_or(1.0, |row| flipbook.frame_opacity(row, animator.frame));
-        match (draws, mask) {
-            (Some(draws), Some(mask)) => {
-                sample.draws = mask.keep(&flipbook, draws);
-                sample.state = LocalSampleState::Parts;
+
+        let stepped = if pose.is_none() && mask.is_none() && animator.legs_row().is_none()
+            && animator.head_turn.is_none() && animator.expression.is_none() && animator.layer.is_none()
+            && presentation.blend_left == 0.0 && presentation.swing.is_none()
+            && presentation.last_row.is_none_or(|last| last == authored_row)
+        {
+            row.and_then(|row| flipbook.shared_stepped_frame(row, animator.frame, animator.frame_phase()))
+        } else {
+            None
+        };
+        if let Some(stepped) = stepped {
+            if !previous_step.is_some_and(|previous| previous.same_frame(&stepped)) {
+                presentation.last_draws.clear();
+                presentation.last_draws.extend_from_slice(stepped.draws());
             }
-            (Some(draws), None) => {
-                sample.draws.extend_from_slice(draws);
-                sample.state = LocalSampleState::Parts;
-            }
-            (None, _) => sample.state = LocalSampleState::Baked,
+            presentation.last_row = Some(authored_row);
+            sample.stepped = Some(stepped);
+            sample.state = LocalSampleState::Parts;
+            sample.check_composite_extent = flipbook.has_part_hierarchy();
+        } else {
+            let dt = presentation_time.as_ref().map_or(0.0,
+                |time| time.entity_dt(ambition_time::ProperTimeScale::dilated(scale.0, scale.1)));
+            sample_dynamic_parts(&mut presentation, sample, &flipbook, animator, pose, mask, authored_row, dt);
         }
-        // The frame's quad as the animator drew it on the root, before the
-        // driver replaces the root's image.
+        // Read the quad as the animator drew it, before the driver changes the root image.
         if let (LocalSampleState::Parts, Some(basis), Some(root_sprite), Some(root_anchor)) =
             (sample.state, animator.render_basis, root_sprite, root_anchor)
         {
@@ -1529,9 +1478,97 @@ pub fn sample_rigged_presentations(
         if sample.state == LocalSampleState::Baked {
             sample.baked = baked_frame(animator, root_sprite, root_anchor, layouts.as_deref());
         }
-        presentation.drawn = drawn;
-        presentation.posed_draws = posed_draws;
     }
+}
+
+/// Apply the pose operators in their published order.
+#[allow(clippy::too_many_arguments)]
+fn sample_dynamic_parts(
+    presentation: &mut RiggedPresentation,
+    sample: &mut RiggedLocalSample,
+    flipbook: &RiggedSpriteAsset,
+    animator: &CharacterAnimator,
+    pose: Option<&PartPose>,
+    mask: Option<&RiggedTrackMask>,
+    authored_row: usize,
+    dt: f32,
+) {
+    let mut drawn = std::mem::take(&mut presentation.drawn);
+    let mut posed_draws = std::mem::take(&mut presentation.posed_draws);
+    // POSE-CONTINUITY: a change of row between two carriage poses slides
+    // from the pose last drawn (blended or not, so an interrupted blend
+    // goes on from where it is) over `CLIP_BLEND_SECONDS`. A turn to face
+    // the other way is not a change of row here (the authored row, before
+    // facing), and a strike or an impact does not blend.
+    // The policy is the beat's, whether the sheet draws it from a pose or
+    // from a named row (`CharacterAnimator::transition_beat`).
+    let beat = animator.transition_beat();
+    let blends = beat.is_some_and(|beat| beat.blends_in());
+    if !blends {
+        presentation.blend_left = 0.0;
+    } else if presentation.last_row.is_some_and(|last| last != authored_row) && !presentation.last_draws.is_empty() {
+        let RiggedPresentation { blend_from, last_draws, .. } = &mut *presentation;
+        blend_from.clone_from(last_draws);
+        presentation.blend_left = CLIP_BLEND_SECONDS;
+    }
+    // The follow-through: set off by coming into a pose that swings (a
+    // landing, a brake, a blow), carried on through the carriage poses
+    // after it, and dropped at once by a strike or any clip.
+    let row_changed = presentation.last_row.is_some_and(|last| last != authored_row);
+    let carriage = beat.is_some_and(|beat| beat.blends_in() || beat.follow_through().is_some());
+    if !carriage {
+        presentation.swing = None;
+    } else if let Some(follow) = beat.and_then(|beat| beat.follow_through()).filter(|_| row_changed) {
+        presentation.swing = Some((follow, 0.0));
+    }
+    // The sheet faces +x; a body drawing its mirror rows faces -x.
+    let forward = if animator.drawn_row() == Some(authored_row) { 1.0 } else { -1.0 };
+    let swing = presentation.swing.and_then(|(follow, seconds)| swing_at(follow, seconds, forward));
+    let blend_t = 1.0 - presentation.blend_left / CLIP_BLEND_SECONDS;
+    let blend_t = blend_t * blend_t * (3.0 - 2.0 * blend_t);
+    let blend_from = std::mem::take(&mut presentation.blend_from);
+    let draws = frame_draws(
+        flipbook,
+        animator,
+        pose,
+        presentation.posed.as_deref(),
+        (presentation.blend_left > 0.0).then_some((blend_from.as_slice(), blend_t)),
+        swing,
+        &mut drawn,
+        &mut posed_draws,
+    ).map(|(draws, check_extent)| {
+        sample.check_composite_extent = check_extent;
+        draws
+    });
+    presentation.blend_from = blend_from;
+    // The blend and the follow-through are modifiers of the pose, so they
+    // run on the clock its animator runs on (`animate_player`): paused,
+    // they wait, and a slowed body's swing settles slowly.
+    presentation.blend_left = (presentation.blend_left - dt).max(0.0);
+    presentation.swing = presentation
+        .swing
+        .map(|(follow, seconds)| (follow, seconds + dt))
+        .filter(|(_, seconds)| *seconds < FOLLOW_THROUGH_SECONDS);
+    presentation.last_row = Some(authored_row);
+    presentation.last_draws.clear();
+    if let Some(draws) = draws {
+        presentation.last_draws.extend_from_slice(draws);
+    }
+    // A root that draws some of its tracks draws those only, on either
+    // road and into its cell.
+    match (draws, mask) {
+        (Some(draws), Some(mask)) => {
+            sample.draws = mask.keep(flipbook, draws);
+            sample.state = LocalSampleState::Parts;
+        }
+        (Some(draws), None) => {
+            sample.draws.extend_from_slice(draws);
+            sample.state = LocalSampleState::Parts;
+        }
+        (None, _) => sample.state = LocalSampleState::Baked,
+    }
+    presentation.drawn = drawn;
+    presentation.posed_draws = posed_draws;
 }
 
 /// The baked frame the animator chose: its page's region for this frame, at

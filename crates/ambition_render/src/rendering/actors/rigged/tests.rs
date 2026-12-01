@@ -2496,6 +2496,40 @@ fn an_unchanged_impostor_waits_for_gpu_readiness_before_it_rests() {
     assert!(atlas(&app).generation > new_revision);
 }
 
+#[test]
+fn a_held_pose_shares_its_frame_while_an_active_layer_is_sampled() {
+    let sprite_content = ambition_sprite_sheet::test_support::shared_sprites();
+    let sheet = raider(&sprite_content, true);
+    let feet = Vec2::new(sheet.spec.feet_anchor_x, sheet.spec.feet_anchor_y);
+    let (mut app, root) = app_direct(&sprite_content, sheet, Anchor(feet));
+    settle(&mut app);
+    let owner = owner(&app, root);
+    let sample = app.world().get::<RiggedLocalSample>(owner).unwrap();
+    let stepped = sample.stepped.clone().expect("the held pose uses the part table");
+    assert_eq!(sample.parts().unwrap(), stepped.draws());
+
+    let tint = LinearRgba::new(0.25, 0.5, 0.75, 1.0);
+    app.world_mut().get_mut::<Sprite>(root).unwrap().color = tint.into();
+    app.world_mut().get_mut::<Transform>(root).unwrap().translation.x += 20.0;
+    app.update();
+    let sample = app.world().get::<RiggedLocalSample>(owner).unwrap();
+    assert!(stepped.same_frame(sample.stepped.as_ref().unwrap()));
+    assert_eq!(sample.body_color, tint);
+
+    app.world_mut().get_mut::<CharacterAnimator>(root).unwrap().layer =
+        Some(("idle".to_owned(), 1, false));
+    app.update();
+    let sample = app.world().get::<RiggedLocalSample>(owner).unwrap();
+    assert!(sample.stepped.is_none());
+    assert!(sample.parts().unwrap().len() > stepped.draws().len());
+
+    app.world_mut().get_mut::<CharacterAnimator>(root).unwrap().layer = None;
+    app.update();
+    let sample = app.world().get::<RiggedLocalSample>(owner).unwrap();
+    assert!(stepped.same_frame(sample.stepped.as_ref().unwrap()));
+    assert_eq!(sample.parts().unwrap(), stepped.draws());
+}
+
 /// RV1: the 2D driver draws the body's local sample and interprets nothing
 /// itself. Every sampled draw shows in a slot, in draw order. A system between
 /// the sampler and the driver that takes the last draw out of the sample takes
@@ -2504,6 +2538,9 @@ fn an_unchanged_impostor_waits_for_gpu_readiness_before_it_rests() {
 fn the_slots_draw_the_local_sample_and_nothing_else() {
     fn drop_the_last_draw(mut samples: Query<&mut RiggedLocalSample>) {
         for mut sample in &mut samples {
+            if let Some(frame) = sample.stepped.take() {
+                sample.draws.extend_from_slice(frame.draws());
+            }
             sample.draws.pop();
         }
     }
@@ -2519,7 +2556,7 @@ fn the_slots_draw_the_local_sample_and_nothing_else() {
         let owner = owner(&app, root);
         let sample = app.world().get::<RiggedLocalSample>(owner).unwrap();
         assert_eq!(sample.state, LocalSampleState::Parts);
-        let sampled = sample.draws.len();
+        let sampled = sample.parts().unwrap_or_default().len();
         let drawn = slots(&app, owner).iter().filter(|(_, visible)| *visible).count();
         (sampled, drawn)
     };
@@ -2541,6 +2578,9 @@ fn the_cards_and_the_slots_draw_one_sample() {
     use crate::rendering::card_view::{card_part_local, realize_card_bodies, CardBody, CardMeshes};
     fn drop_the_last_draw(mut samples: Query<&mut RiggedLocalSample>) {
         for mut sample in &mut samples {
+            if let Some(frame) = sample.stepped.take() {
+                sample.draws.extend_from_slice(frame.draws());
+            }
             sample.draws.pop();
         }
     }
@@ -2563,7 +2603,7 @@ fn the_cards_and_the_slots_draw_one_sample() {
         let world = app.world_mut();
         let sample = world.get::<RiggedLocalSample>(owner).unwrap();
         assert_eq!(sample.state, LocalSampleState::Parts);
-        let draws = sample.draws.clone();
+        let draws = sample.parts().unwrap_or_default().to_vec();
         assert!(sample.feet.is_some(), "a sample with parts has its feet");
         let slots_shown = slots(&app, owner).iter().filter(|(_, visible)| *visible).count();
         let world = app.world_mut();
@@ -2633,7 +2673,7 @@ fn a_baked_frame_is_one_card_at_the_root() {
         let visible = body.parts.iter().filter(|card| *world.get::<Visibility>(**card).unwrap() != Visibility::Hidden).count();
         (visible, place)
     };
-    let sampled = app.world().get::<RiggedLocalSample>(owner).unwrap().draws.len();
+    let sampled = app.world().get::<RiggedLocalSample>(owner).unwrap().parts().unwrap_or_default().len();
     assert!(sampled > 1);
     assert_eq!(shown(&mut app).0, sampled, "a part clip: one card per draw");
 
@@ -2665,7 +2705,7 @@ fn a_baked_frame_is_one_card_at_the_root() {
 
     app.world_mut().get_mut::<CharacterAnimator>(root).unwrap().request(CharacterAnim::Idle);
     app.update();
-    let sampled = app.world().get::<RiggedLocalSample>(owner).unwrap().draws.len();
+    let sampled = app.world().get::<RiggedLocalSample>(owner).unwrap().parts().unwrap_or_default().len();
     assert_eq!(shown(&mut app).0, sampled, "back to parts");
 }
 
@@ -2729,7 +2769,7 @@ fn a_rigged_body_flashes_its_parts_only_without_a_whole_frame() {
         app.update();
     }
     assert!(app.world().get::<RiggedPresentation>(owner).unwrap().impostor.is_none());
-    let sampled = app.world().get::<RiggedLocalSample>(owner).unwrap().draws.len();
+    let sampled = app.world().get::<RiggedLocalSample>(owner).unwrap().parts().unwrap_or_default().len();
     let shown = cards(&mut app);
     assert_eq!(shown.len(), 2 * sampled, "part by part, a silhouette over each card");
     assert!((shown[1].base_color.alpha() - cue.intensity).abs() <= 0.5 / 255.0);

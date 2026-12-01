@@ -182,6 +182,24 @@ pub struct RiggedSpriteAsset {
     wound_tracks: Vec<u16>,
 }
 
+/// A range of immutable draws in a flipbook's shared draw table.
+#[derive(Debug, Clone)]
+pub struct SharedPartFrame {
+    draws: Arc<[PartDraw]>,
+    span: (u32, u32),
+}
+
+impl SharedPartFrame {
+    pub fn draws(&self) -> &[PartDraw] {
+        let (start, len) = self.span;
+        &self.draws[start as usize..(start + len) as usize]
+    }
+
+    pub fn same_frame(&self, other: &Self) -> bool {
+        self.span == other.span && Arc::ptr_eq(&self.draws, &other.draws)
+    }
+}
+
 /// Is a track of this name a WOUND: a picture drawn over the body that shows
 /// as much as the body is hurt (eyes that go bloodshot)? By the words of its
 /// name (`eyes_wounded`), as [`is_head_track`]. See
@@ -845,6 +863,16 @@ impl RiggedSpriteAsset {
     pub fn frame(&self, row: &str, index: usize) -> Option<&[PartDraw]> {
         let (start, len) = self.frame_span(row, index)?;
         Some(&self.draws[start as usize..(start + len) as usize])
+    }
+
+    /// The published frame when playback and wounds leave its draws unchanged.
+    pub fn shared_stepped_frame(&self, row: &str, index: usize, phase: f32) -> Option<SharedPartFrame> {
+        let clip = self.clips.get(row)?;
+        if self.wound_tracks.is_empty() && (clip.tween == ClipTween::Step || phase <= 0.0) {
+            let span = clip.frames[index.min(clip.frames.len() - 1)];
+            return Some(SharedPartFrame { draws: self.draws.clone(), span });
+        }
+        None
     }
 
     /// Where frame `index` of `row` lies in `draws`: (start, length).

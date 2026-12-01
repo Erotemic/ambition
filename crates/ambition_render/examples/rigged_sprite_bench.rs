@@ -100,6 +100,7 @@ fn main() {
     let mut counts = vec![1usize, 10, 50, 100];
     let mut views: Option<usize> = None;
     let mut tiny = false;
+    let mut held = false;
     let mut it = std::env::args().skip(1);
     while let Some(arg) = it.next() {
         match arg.as_str() {
@@ -107,6 +108,7 @@ fn main() {
             "--frames" => frames = it.next().expect("--frames N").parse().expect("--frames N"),
             "--render" => views = Some(views.unwrap_or(1)),
             "--tiny" => tiny = true,
+            "--held" => held = true,
             "--views" => views = Some(it.next().expect("--views 1|2").parse().expect("--views 1|2")),
             "--actors" => {
                 counts = it
@@ -125,13 +127,13 @@ fn main() {
     let flipbook = RiggedSpriteAsset::baked(&content, &target)
         .unwrap_or_else(|| panic!("`{target}` publishes no part flipbook: run scripts/regen/sprites.sh"));
     println!(
-        "[rigged_sprite_bench] target={target} max_draws={} parts={} frames={frames} views={views:?} tiny={tiny}",
+        "[rigged_sprite_bench] target={target} max_draws={} parts={} frames={frames} views={views:?} tiny={tiny} held={held}",
         flipbook.max_draws(),
         flipbook.parts.len()
     );
     for &actors in &counts {
-        let baked = run(&snapshot, &content, &target, actors, false, frames, views, tiny);
-        let rigged = run(&snapshot, &content, &target, actors, true, frames, views, tiny);
+        let baked = run(&snapshot, &content, &target, actors, false, frames, views, tiny, held);
+        let rigged = run(&snapshot, &content, &target, actors, true, frames, views, tiny, held);
         for row in [&baked, &rigged] {
             let render = row.render.map_or(String::new(), |(extracted, batches)| {
                 format!(" extracted_sprites={extracted} sprite_batches={batches}")
@@ -277,7 +279,7 @@ fn add_renderer(app: &mut App, views: usize, tiny: bool) {
     }
 }
 
-fn run(snapshot: &LibrarySnapshot, content: &SpriteContent, target: &str, actors: usize, rigged: bool, frames: usize, views: Option<usize>, tiny: bool) -> Row {
+fn run(snapshot: &LibrarySnapshot, content: &SpriteContent, target: &str, actors: usize, rigged: bool, frames: usize, views: Option<usize>, tiny: bool, held: bool) -> Row {
     let mut app = App::new();
     selected_library::install(&mut app, snapshot, content);
     if let Some(views) = views {
@@ -285,11 +287,12 @@ fn run(snapshot: &LibrarySnapshot, content: &SpriteContent, target: &str, actors
     }
     app.add_observer(give_back_the_cell_of_a_removed_presentation);
     app.init_resource::<RiggedImpostorAtlas>()
-        .insert_resource(RiggedSpriteAdmission { admit: rigged })
-        .add_systems(
-            Update,
-            (animate, bind_rigged_presentations, rigged_presentation_drive()).chain(),
-        );
+        .insert_resource(RiggedSpriteAdmission { admit: rigged });
+    if held {
+        app.add_systems(Update, (bind_rigged_presentations, rigged_presentation_drive()).chain());
+    } else {
+        app.add_systems(Update, (animate, bind_rigged_presentations, rigged_presentation_drive()).chain());
+    }
     let asset = if views.is_some() {
         let world = app.world_mut();
         let server = world.resource::<AssetServer>().clone();

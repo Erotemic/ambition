@@ -632,7 +632,9 @@ pub fn apply_feature_hit_events(
             .attacker
             .is_some_and(|attacker| controlled_attackers.contains(attacker));
         if attacker_is_controlled && matches!(event.source, HitSource::Melee) {
-            event.damage = (((event.damage as f32) * outgoing_melee_scale).round() as i32).max(1);
+            // A real hit keeps at least one; an authored zero (a windbox) stays
+            // a push, as the hitbox's staling keeps it (CR1).
+            event.damage = ambition_combat::hitbox::scale_authored_damage(event.damage, outgoing_melee_scale);
         }
         // PogoBounce hits target only the breakable whose AABB
         // approximately matches the orb volume the engine reported.

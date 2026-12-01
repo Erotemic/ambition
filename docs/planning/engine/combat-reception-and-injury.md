@@ -307,7 +307,20 @@ the publication mismatch; no native witness ran in this audit.
 
 ### Preserve authored zero through outgoing melee scaling
 
-**Open CR1 case, source rechecked 2026-11-29.**
+**Landed 2026-12-01.** The outgoing melee scale uses
+`ambition_combat::hitbox::scale_authored_damage`, the rule hitbox staling
+already used: a real hit keeps at least one, and an authored zero stays
+zero. A temporary probe (not kept) copied
+`player_melee_damage_scales_with_the_outgoing_slider` with the authored
+amount as a parameter. Before the fix, a controlled attacker's zero dealt 1
+at scales 0.25, 1 and 4. After it, zero dealt 0 at each scale, two dealt
+1, 2 and 5 (capped by the victim's health), and an unmarked attacker's zero
+dealt 0 in both runs. Combat 908, actor 595 and 36 damage app tests pass.
+The real-hitbox gust run that the bounded proof below describes was not
+made. The attacker query is now `controlled_attackers`, not the
+`PlayerEntity` marker described below.
+
+**Was an open CR1 case, source rechecked 2026-11-29.**
 [`apply_feature_hit_events`](../../../crates/ambition_platformer2d_actor/src/body/damage/mod.rs)
 scales `Melee` from an attacker carrying `PlayerEntity` with
 `round(damage * outgoing_scale).max(1)`. At even the neutral scale, this turns

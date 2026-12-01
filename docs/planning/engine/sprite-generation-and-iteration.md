@@ -441,10 +441,6 @@ This is current input validation, not a cross-version content migration.
 Wizard and overlay-only Nikobolt edits are the first proof. Unchanged inputs
 reuse the existing result; changed derivation inputs invalidate it. Remove
 duplicate recipe assembly and spec-only cache authority from target preview.
-A later Fia customer can replace the generic
-[`custom_head`](../../../tools/ambition_sprite2d_renderer/ambition_sprite2d_renderer/chargen/custom_head.py)
-overlay-name dispatch with an explicit family art contribution. Keep her
-artist and shared motion; do not add another plugin registry.
 
 **Landed 2026-11-29.** Studio's posed rigs are keyed by what they
 are made from (`studio.spec_key`): the completed spec, the bytes of its
@@ -458,8 +454,15 @@ section beside its spec, and Studio rigs it through the publisher's own
 `townsfolk.write_resident` (gear, grip, padding and the published rows), so
 Wizard's preview wears the hat and carries the calculator its sheet does;
 the key then also names the game section and the recipe code. Without a
-game section Studio stays the labelled spec-only playground. Fia's
-`custom_head` dispatch waits for its customer, as above.
+game section Studio uses the spec only.
+
+**Fia art selection, 2026-12-01, renderer `6362f2e`.** The target
+selects the head for each look through `chargen.extras.using`. This is
+the art scope that selects gear for Alice and residents. The sheet,
+idle still, and transformation use those choices. All 162 publication
+files match and the three bundles pass deep verification and reuse.
+The maintained stills retain their image hashes and reference commits.
+Exact target poses in Studio remain open for Fia and Alice.
 
 ### Optional inputs include absence
 
@@ -520,9 +523,9 @@ native schema and runtime meaning; the character-authoring submodule owns
 chosen art, family sources and authored values. The stale submodule name does
 not justify a rename campaign.
 
-Within the sprite lane, the cuts above have landed. What waits for a
-customer: Fia's art contribution (G5), and the named-target route for Fia and
-Alice as their hooks are needed.
+The named-target Studio route remains open for Fia and Alice. Use their
+existing family sheet recipes. Check the selected pose against the
+published source and check that a change to a source input updates it.
 
 Parallel work must coordinate edits to
 `sheet_build`/`part_flipbook` and to the publication evidence format.

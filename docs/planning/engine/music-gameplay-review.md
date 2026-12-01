@@ -272,6 +272,30 @@ policy without starting a superseded intro or waiting to start combat.
 Keep all later fight phases on the same body occurrence. This needs a
 content binding and accepted products, not new scheduling machinery.
 
+**Landed 2026-12-01.** `music_cues.ron` now declares `iron_toccata_fight`,
+linked to the published `iron_toccata` GroupedLayers products (layers
+`band`, `keys`, `lead`; states `intro` → `song`). A `boss_bindings` row maps
+the Inugami's Intro to `intro` and every later phase to `song`. The Intro row
+keeps the default `CompleteSection`, and a cold entry after the Intro selects
+the body. The encounter data no longer names a simple track per phase;
+`music_intro_from: 7.26` still withholds the occurrence. The radio keeps the
+whole track `iron_toccata`.
+
+A temporary visible-host probe (Recording output, throne room, Wolfenstein
+killed by a real hit) read the accepted generation `1019ae95…`: both
+sections resolve to their three grouped files. The room track played until
+7.38 s into the Inugami's Intro. The intro was then admitted once (8.54 s)
+and kept running through Phase1 (from 10.99 s). The body entered once at
+21.34 s, the intro's 12.63 s later, and played without an intro restart for
+the rest of a 60 s window. A headless sim probe showed the boss occurrence
+holding attempt 1 through Phase1 and Phase2. Not measured: cold
+preparation (withheld entrance media), the radio control, and a device
+capture. Checked: `ambition_content` lib 554 passed / 2
+ignored; `app_it` filters `inugami music boss cue radio` 103 passed / 1
+failed / 8 ignored. The failure is inherited and unrelated:
+`every_boss_of_the_shipped_rooms_has_a_copy_in_the_hall` names a shipped
+`new_car` boss with no Hall of Bosses copy (map data).
+
 ### Keep GNU-ton's appended intro ring through the chosen release
 
 The `standing_on_shoulders_v2_adaptive` cue serves GNU-ton and the current

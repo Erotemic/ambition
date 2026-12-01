@@ -8,10 +8,14 @@
 // Music: silence while it waits in his body. As the seam round his neck pops,
 // the theremin of his own march (a sting: `boss.inugami.unsewn_sting`, played
 // by the conductor) cues that something is wrong with the head; when the head
-// tears off, `iron_toccata` comes in under the rest of the rise and plays the
+// tears off, The Iron Toccata comes in under the rest of the rise and plays the
 // whole fight (Jon, 2026-10-22: "I did like the theramin to cue the player
 // into something being up with the head, but we should also probably start
-// iron toccata a bit sooner", then "When it tears off").
+// iron toccata a bit sooner", then "When it tears off"). The fight plays the
+// adaptive cue `iron_toccata_fight`, bound to its phases in
+// `assets/audio/music_cues.ron` (`boss_bindings`): the intro one time, then
+// the body loop through every phase. No simple track per phase; the radio
+// keeps the whole track `iron_toccata`.
 (
     id: "wolfenstein_inugami",
     // His name, as the wolf's (Jon, 2026-10-24).
@@ -28,13 +32,13 @@
     // wall breaks when its second phase starts, and it hunts you to the final
     // hall through the gap.
     transition_seconds: 2.4,
-    music_intro: "iron_toccata",
+    music_intro: "",
     // His head tears off this long after the Inugami wakes, which is when he
     // dies: `ambition_content_modules::wolfenstein::HEAD_OFF_AT` (7.26 s).
     music_intro_from: 7.26,
-    music_phase1: "iron_toccata",
-    music_phase2: "iron_toccata",
-    music_enrage: "iron_toccata",
+    music_phase1: "",
+    music_phase2: "",
+    music_enrage: "",
     // Its killing blow ends the whole fight: time hangs while it falls
     // (`ambition_boss_encounter::finish`).
     slow_motion_finish: true,

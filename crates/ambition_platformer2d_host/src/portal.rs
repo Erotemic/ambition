@@ -1174,7 +1174,22 @@ mod host_adapter {
                         state.roll_radians = roll;
                     }
                 }
-                _ => state.clear_effect(),
+                _ => {
+                    // The ordinary follow resumes from the camera the anchor
+                    // last showed, not from where it eased to underneath. A
+                    // scaling pair always parts the two: the view's size
+                    // changed with the body, so the clamp allows another
+                    // place (a halving door popped the body 76 px on screen
+                    // when it cleared the aperture). The padding keeps that
+                    // place legal until the ordinary bounds take it.
+                    if let Some(shown) = state.target_camera_world.filter(|_| state.active_weight() > 0.0) {
+                        if camera_ease.target_initialized {
+                            camera_ease.live_target_world = shown;
+                        }
+                        state.clamp_padding_center_world = Some(shown);
+                    }
+                    state.clear_effect();
+                }
             }
             // The camera this frame's transfers left, in the chart it ends in.
             state.last_host_camera_world = Some(camera_world);

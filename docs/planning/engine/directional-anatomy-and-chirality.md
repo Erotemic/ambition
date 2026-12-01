@@ -102,11 +102,10 @@ opt-in interface on `CharacterGenerator`:
   annotates the same row records that the existing RON writer reads. The
   frame-source query uses the same dispatch. Alternate rows share the
   source row's locomotion interpolation policy.
-- The Chargen phase probe compares both facings at quarter-frame
-  intervals. The 39 measured rows have 20 samples outside the
-  held-frame margin with linear interpolation. Applying the authored
-  cubic phase to the transforms brings all 936 samples within that
-  margin. See the
+- Chargen locomotion uses the same cubic transform phase on both
+  facings. In 39 measured rows, 20 linear samples exceed the
+  held-frame margin. All 936 samples pass with the published cubic
+  phase. See the
   [authoring architecture plan](../../../tools/ambition_sprite2d_renderer/docs/planning/authoring-architecture-speed-and-lineage.md#24-multiview-and-secondary-motion).
 - The alternate row is not a mechanical pose. `body_metrics.animations`
   remains keyed by canonical animation names. No additional hit event or

@@ -239,6 +239,13 @@ same facing-row plan. It gives each side the same clip clock and
 selects the tween rows before recording. The alternate rig supplies
 the other side's artwork.
 
+**Transform phase, 2026-12-01.** Part schema 7 supports `SmoothPose`.
+Chargen selects it for its tweened locomotion loops. The publisher
+and native reader ease the transform between keys. They use linear
+time for tint and opacity and keep the source raster until the next
+key. The prepared asset uses the same bounds for the transform path.
+[Authoring evidence](../../../tools/ambition_sprite2d_renderer/docs/planning/authoring-architecture-speed-and-lineage.md#24-multiview-and-secondary-motion)
+
 ## G4 — reuse evaluated and validated frame results
 
 **Landed 2026-11-29.** `build_rig_flipbook(accepted=...)` hands each frame

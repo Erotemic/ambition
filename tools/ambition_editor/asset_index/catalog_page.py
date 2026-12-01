@@ -88,9 +88,10 @@ def _lineage_item_count(ids, records, fallback):
         for track in row.get("tracks", []):
             for item in track.get("variations", []):
                 add(item, item.get("target") or track.get("track"))
-        for item in row.get("eras", []):
-            ids = item.get("ids") or []
-            add(item, item.get("target") or (ids[0] if len(ids) == 1 else ""))
+        for era in row.get("eras", []):
+            for item in (era, *era.get("revisions", [])):
+                ids = item.get("ids") or []
+                add(item, item.get("target") or (ids[0] if len(ids) == 1 else ""))
     return len(looks)
 
 

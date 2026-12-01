@@ -112,10 +112,11 @@ fn a_flipbook_that_names_what_it_does_not_have_is_refused() {
         RiggedSpriteAsset::from_published_ron(&bad_page),
         Err(RiggedSpriteError::MissingPage { part: 1, page: 3 })
     ));
-    let future = FIXTURE.replace("schema_version: 1", "schema_version: 6");
+    let unknown = PART_FLIPBOOK_SCHEMA_VERSION + 1;
+    let future = FIXTURE.replace("schema_version: 1", &format!("schema_version: {unknown}"));
     assert!(matches!(
         RiggedSpriteAsset::from_published_ron(&future),
-        Err(RiggedSpriteError::Schema { found: 6 })
+        Err(RiggedSpriteError::Schema { found }) if found == unknown
     ));
 }
 
@@ -1369,4 +1370,35 @@ fn a_bad_part_hierarchy_is_refused_by_the_metadata_compiler_and_reader() {
     let (_, bytes) = ambition_sprite_part_format::compile_metadata("chain_parts.ron", HIERARCHY.as_bytes()).unwrap().unwrap();
     assert_eq!(RiggedSpriteAsset::from_published_bytes(&bytes).unwrap(),
         RiggedSpriteAsset::from_published_ron(HIERARCHY).unwrap());
+}
+
+#[test]
+fn a_pose_track_tweens_across_a_raster_change() {
+    let graph = r#"track_parents: {"hand": "elbow", "elbow": "root", "watch": "root"}"#;
+    let old = RiggedSpriteAsset::from_published_ron(&HIERARCHY.replace(graph, "track_parents: {}")).unwrap();
+    let source = HIERARCHY.replace(graph, r#"pose_tracks: ["hand"]"#);
+    let text = source.replace("schema_version: 5", "schema_version: 6");
+    let asset = RiggedSpriteAsset::from_published_ron(&text).unwrap();
+    let mut held = Vec::new();
+    let mut moving = Vec::new();
+    old.tween_into("idle", 0, 0.5, &mut held).unwrap();
+    asset.tween_into("idle", 0, 0.5, &mut moving).unwrap();
+    assert_eq!(held[0].at, Vec2::new(20.0, -20.0));
+    assert_eq!(moving[0].at, Vec2::new(10.0, -10.0));
+    assert!((moving[0].rotation - std::f32::consts::FRAC_PI_4).abs() < 1e-4);
+    assert_eq!(moving[0].part, held[0].part);
+    assert_eq!(&moving[1..], &held[1..]);
+    let (_, bytes) = ambition_sprite_part_format::compile_metadata("chain_parts.ron", text.as_bytes()).unwrap().unwrap();
+    assert_eq!(RiggedSpriteAsset::from_published_bytes(&bytes).unwrap(), asset);
+    let reflected = text.replace(
+        "rotation: 1.57079632679, scale: (1.0, 1.0), track: 0)",
+        "rotation: 1.57079632679, scale: (-1.0, 1.0), track: 0)",
+    );
+    let reflected = RiggedSpriteAsset::from_published_ron(&reflected).unwrap();
+    reflected.tween_into("idle", 0, 0.5, &mut moving).unwrap();
+    assert_eq!(moving[0], held[0]);
+    for invalid in [source, text.replace(r#"pose_tracks: ["hand"]"#, r#"pose_tracks: ["absent"]"#)] {
+        assert!(RiggedSpriteAsset::from_published_ron(&invalid).is_err());
+        assert!(ambition_sprite_part_format::compile_metadata("chain_parts.ron", invalid.as_bytes()).is_err());
+    }
 }

@@ -392,15 +392,14 @@ fn shorter_turn(from: f32, to: f32) -> f32 {
 }
 
 /// The draw of the next frame that `draw` tweens to: the draw of its track,
-/// when that draw is the same part or the same picture redrawn
-/// ([`same_picture_redrawn`]), and is not drawn mirrored where this one is
-/// not. `None` for a draw that holds still.
+/// when it has the same picture or the source gives the track a stable
+/// pose. A draw holds if the scale changes sign.
 ///
 /// A part shared with its own mirror (`scale` -1 on an axis) that flips from
 /// one frame to the next is another picture: lerped, its scale passed through
 /// zero and the limb folded flat half way (33 walk and run clips, measured
 /// by the renderer's in-between oracle on 2026-11-19).
-fn tween_target_index(parts: &[RigPart], draw: &PartDraw, following: &[PartDraw]) -> Option<usize> {
+fn tween_target_index(parts: &[RigPart], draw: &PartDraw, following: &[PartDraw], pose_tracks: &BTreeSet<u16>) -> Option<usize> {
     let track = draw.track?;
     following
         .iter()
@@ -408,7 +407,7 @@ fn tween_target_index(parts: &[RigPart], draw: &PartDraw, following: &[PartDraw]
         .filter(|index| {
             let next = &following[*index];
             let unflipped = (draw.scale * next.scale).cmpgt(Vec2::ZERO).all();
-            unflipped && (next.part == draw.part || same_picture_redrawn(parts, draw, next))
+            unflipped && (next.part == draw.part || pose_tracks.contains(&track) || same_picture_redrawn(parts, draw, next))
         })
 }
 
@@ -608,6 +607,7 @@ impl RiggedSpriteAsset {
         }
         published.validate_landmarks().map_err(RiggedSpriteError::Landmarks)?;
         let hierarchy = Arc::new(Hierarchy::new(published.hierarchy_order().map_err(RiggedSpriteError::Hierarchy)?, published.tracks.len()));
+        let pose_tracks = published.pose_track_ids().map_err(RiggedSpriteError::Hierarchy)?;
         let parts = published
             .parts
             .iter()
@@ -715,7 +715,8 @@ impl RiggedSpriteAsset {
                 let (next, next_len) = clip.frames[(index + 1) % clip.frames.len()];
                 let following = &draws[next as usize..(next + next_len) as usize];
                 for at in start as usize..(start + len) as usize {
-                    tween_targets[at] = tween_target_index(&parts, &draws[at], following).and_then(|index| std::num::NonZeroU32::new(next + index as u32 + 1));
+                    tween_targets[at] = tween_target_index(&parts, &draws[at], following, &pose_tracks)
+                        .and_then(|index| std::num::NonZeroU32::new(next + index as u32 + 1));
                 }
             }
         }
@@ -916,7 +917,8 @@ impl RiggedSpriteAsset {
     /// own size away), moves linearly to
     /// it, turning the shorter way, and keeps its own part until the frame
     /// changes; any other draw holds still. A moving draw's opacity moves
-    /// linearly too. An authored hierarchy instead moves the pivots and
+    /// linearly too. A pose track can move with a different raster at the
+    /// next key. An authored hierarchy instead moves the pivots and
     /// angles in parent coordinates, even when a track changes its raster.
     /// Raster selection and opacity still follow the rules above.
     /// The frame's opacity is the current frame's ([`Self::frame_opacity`]).

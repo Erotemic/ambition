@@ -1,6 +1,6 @@
 //! The published sprite-part wire format. Build tools and the live reader use these types.
 
-use std::collections::BTreeMap;
+use std::collections::{BTreeMap, BTreeSet};
 
 use serde::{Deserialize, Serialize};
 
@@ -82,6 +82,9 @@ pub struct Published {
     /// the measured cost (`part_flipbook.realization_by_cost`). Absent: parts.
     #[serde(default)]
     pub realize: Realize,
+    /// Schema 6. Allow clips to tween these tracks when the raster changes.
+    #[serde(default)]
+    pub pose_tracks: Vec<String>,
 }
 
 /// A track's place and bounds in one frame ([`Published::track_geometry`]).
@@ -123,6 +126,13 @@ pub struct PublishedDraw {
     pub tint: Option<(f32, f32, f32)>,
 }
 
+impl PublishedDraw {
+    fn valid_pose(&self) -> bool {
+        [self.at.0, self.at.1, self.rotation, self.scale.0, self.scale.1]
+            .iter().all(|value| value.is_finite()) && self.scale.0 != 0.0 && self.scale.1 != 0.0
+    }
+}
+
 fn full_resolution() -> f32 {
     1.0
 }
@@ -132,10 +142,45 @@ fn opaque() -> f32 {
 }
 
 impl Published {
+    /// Get the track IDs for which motion is independent of the raster.
+    pub fn pose_track_ids(&self) -> Result<BTreeSet<u16>, String> {
+        let mut ids = BTreeSet::new();
+        if self.pose_tracks.is_empty() {
+            return Ok(ids);
+        }
+        if self.schema_version < 6 {
+            return Err("pose_tracks requires part schema 6".into());
+        }
+        for name in &self.pose_tracks {
+            let mut matches = self.tracks.iter().enumerate().filter(|(_, track)| *track == name);
+            let id = matches.next().and_then(|(id, _)| u16::try_from(id).ok())
+                .filter(|id| *id != u16::MAX)
+                .ok_or_else(|| format!("unknown pose track `{name}`"))?;
+            if matches.next().is_some() || !ids.insert(id) {
+                return Err(format!("duplicate pose track `{name}`"));
+            }
+        }
+        for (row, clip) in &self.clips {
+            for (index, frame) in clip.frames.iter().enumerate() {
+                let mut seen = BTreeSet::new();
+                for draw in frame {
+                    if let Some(id) = draw.track.filter(|id| ids.contains(id)) {
+                        if !seen.insert(id) {
+                            return Err(format!("`{row}` frame {index} draws pose track {id} twice"));
+                        }
+                        if !draw.valid_pose() {
+                            return Err(format!("`{row}` frame {index} has an invalid pose transform"));
+                        }
+                    }
+                }
+            }
+        }
+        Ok(ids)
+    }
+
     /// Check the parent graph and return its tracks in parent-first order.
     /// The frame draw order is independent of this order.
     pub fn hierarchy_order(&self) -> Result<Vec<(u16, Option<u16>)>, String> {
-        use std::collections::BTreeSet;
         if self.track_parents.is_empty() {
             return Ok(Vec::new());
         }
@@ -182,9 +227,7 @@ impl Published {
                         if !present.insert(track) {
                             return Err(format!("`{row}` frame {index} draws hierarchy track {track} twice"));
                         }
-                        if !draw.at.0.is_finite() || !draw.at.1.is_finite()
-                            || !draw.rotation.is_finite() || !draw.scale.0.is_finite()
-                            || !draw.scale.1.is_finite() || draw.scale.0 == 0.0 || draw.scale.1 == 0.0 {
+                        if !draw.valid_pose() {
                             return Err(format!("`{row}` frame {index} has an invalid hierarchy transform"));
                         }
                     }

@@ -227,6 +227,13 @@ sources, the same page texels, and against the rig's true in-between
 Goblin: 462 → 465 sources, 2,124,800 → 2,126,400 part texels. Busy
 Beaver: byte-identical.
 
+**Pose tracks, 2026-12-01.** Part schema 6 lets a sheet name tracks
+that tween across raster changes. The prepared tween target uses the
+track's pose. The draw keeps its source raster until the next key.
+Chargen uses the rule for its foot tracks. The draw counts, atlas
+texels, and keyframe art match for Fukuzawa and Port Wren.
+[Authoring evidence](../../../tools/ambition_sprite2d_renderer/docs/planning/authoring-architecture-speed-and-lineage.md#22-local-artwork-and-stable-attachment-frames)
+
 ## G4 — reuse evaluated and validated frame results
 
 **Landed 2026-11-29.** `build_rig_flipbook(accepted=...)` hands each frame

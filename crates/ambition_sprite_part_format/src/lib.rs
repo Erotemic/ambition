@@ -2,7 +2,7 @@
 
 pub mod parts;
 
-pub const SCHEMA_VERSION: u32 = 5;
+pub const SCHEMA_VERSION: u32 = 6;
 
 pub const SCHEMA_SOURCE: &str = include_str!("parts.rs");
 
@@ -22,6 +22,7 @@ pub fn compile_metadata(logical: &str, source: &[u8]) -> Result<Option<(String, 
     }
     table.validate_landmarks().map_err(|error| format!("{logical}: {error}"))?;
     table.hierarchy_order().map_err(|error| format!("{logical}: {error}"))?;
+    table.pose_track_ids().map_err(|error| format!("{logical}: {error}"))?;
     let bytes = bincode::serialize(&table).map_err(|error| format!("{logical}: {error}"))?;
     Ok(Some((path, bytes)))
 }

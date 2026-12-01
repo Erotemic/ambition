@@ -38,11 +38,15 @@ pub const ITEM_REST_ANGLE: f32 = 24.0;
 /// not say which track a part is of.
 const NEAR_READER: &str = "held_item:near_hand";
 const FAR_READER: &str = "held_item:far_hand";
+const RIGHT_READER: &str = "held_item:right_hand";
+const LEFT_READER: &str = "held_item:left_hand";
 
-/// The tracks that are a hand, as the landmark tables name them
-/// (`ambition_sprite_sheet::character::landmarks_published::LANDMARK_TRACKS`).
-const NEAR_TRACKS: [&str; 3] = ["near_hand", "front_hand", "right_hand"];
-const FAR_TRACKS: [&str; 3] = ["far_hand", "back_hand", "left_hand"];
+const HAND_READERS: [(&str, &[&str]); 4] = [
+    (NEAR_READER, &["near_hand", "front_hand"]),
+    (FAR_READER, &["far_hand", "back_hand"]),
+    (RIGHT_READER, &["right_hand"]),
+    (LEFT_READER, &["left_hand"]),
+];
 
 /// The hand of the frame a body draws.
 #[derive(Debug, Clone, Copy, PartialEq)]
@@ -69,9 +73,14 @@ impl PosedHand {
 /// The hand `hand` of the frame `draws` is of, else the other hand. `None`
 /// when the body is not drawn from parts this frame, or draws no hand in it.
 pub fn posed_hand(draws: &PartSetDraws, hand: GestureHand) -> Option<PosedHand> {
+    posed_hand_facing(draws, hand, false)
+}
+
+fn posed_hand_facing(draws: &PartSetDraws, hand: GestureHand, mirror_row: bool) -> Option<PosedHand> {
+    let (right_view, left_view) = if mirror_row { (FAR_READER, NEAR_READER) } else { (NEAR_READER, FAR_READER) };
     let readers = match hand {
-        GestureHand::Near => [NEAR_READER, FAR_READER],
-        GestureHand::Far => [FAR_READER, NEAR_READER],
+        GestureHand::Near => [RIGHT_READER, right_view, LEFT_READER, left_view],
+        GestureHand::Far => [LEFT_READER, left_view, RIGHT_READER, right_view],
     };
     // The last draw of a track is the one on top.
     let part = readers.into_iter().find_map(|reader| draws.parts(reader).last())?;
@@ -151,18 +160,11 @@ impl PosedHands<'_, '_> {
 
     /// The hand `holder` holds an item in, in the frame it draws now.
     ///
-    /// A sheet that is drawn from both sides answers a turn with its mirror
-    /// row: the body seen from its other side. The item stays in the hand
-    /// that holds it, and from the other side that hand is the other one
-    /// (near for far), as the blade of the player robot is.
+    /// A left or right hand keeps its identity in both views. A sheet
+    /// with camera-depth names supplies its opposite track in a mirror row.
     pub fn of(&self, holder: &ItemHolder) -> Option<PosedHand> {
         let (draws, animator) = self.draws.get(self.root(holder)).ok()?;
-        let hand = match (animator.is_some_and(|animator| animator.draws_mirror_row()), holder.hand) {
-            (false, hand) => hand,
-            (true, GestureHand::Near) => GestureHand::Far,
-            (true, GestureHand::Far) => GestureHand::Near,
-        };
-        posed_hand(draws, hand)
+        posed_hand_facing(draws, holder.hand, animator.is_some_and(|animator| animator.draws_mirror_row()))
     }
 }
 
@@ -204,13 +206,15 @@ pub fn ask_holders_for_their_hands(
         if asked.get(root).is_ok_and(|(_, request)| request.tracks_of(NEAR_READER).is_some()) {
             continue;
         }
-        ask_for_parts(&mut commands, root, NEAR_READER, &NEAR_TRACKS);
-        ask_for_parts(&mut commands, root, FAR_READER, &FAR_TRACKS);
+        for (reader, tracks) in HAND_READERS {
+            ask_for_parts(&mut commands, root, reader, tracks);
+        }
     }
     for (root, request) in &asked {
         if request.tracks_of(NEAR_READER).is_some() && !wanted.contains(&root) {
-            forget_parts(&mut commands, root, NEAR_READER);
-            forget_parts(&mut commands, root, FAR_READER);
+            for (reader, _) in HAND_READERS {
+                forget_parts(&mut commands, root, reader);
+            }
         }
     }
 }
@@ -331,6 +335,19 @@ mod tests {
         let near_only = PartSetDraws::from_parts(Transform::IDENTITY, NEAR_READER, vec![part(Vec2::new(1.0, 0.0), 0.0)]);
         assert_eq!(posed_hand(&near_only, GestureHand::Far).map(|hand| hand.at), Some(Vec2::new(1.0, 0.0)));
         assert!(posed_hand(&PartSetDraws::default(), GestureHand::Near).is_none());
+    }
+
+    #[test]
+    fn an_anatomical_hand_stays_bound_when_the_view_changes() {
+        let draws = PartSetDraws::from_parts(
+            Transform::IDENTITY,
+            RIGHT_READER,
+            vec![part(Vec2::new(6.0, 2.0), 0.0)],
+        );
+        for mirror_row in [false, true] {
+            let hand = posed_hand_facing(&draws, GestureHand::Near, mirror_row).unwrap();
+            assert_eq!(hand.at, Vec2::new(6.0, 2.0));
+        }
     }
 
     /// ⭐ THE ROOT OF A FEATURE IS ITS RIGGED VISUAL, NOT ITS STAND-IN. In a

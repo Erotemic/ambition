@@ -195,6 +195,41 @@ pub struct ColumnTile {
 }
 
 impl SheetRecord {
+    /// The alternate row for each canonical row. Both rows have one clock.
+    pub(crate) fn mirror_slots(&self) -> Result<Vec<Option<usize>>, String> {
+        if self.rows.iter().all(|row| row.mirror_of.is_none()) {
+            return Ok(Vec::new());
+        }
+        let mut names = HashMap::with_capacity(self.rows.len());
+        for (index, row) in self.rows.iter().enumerate() {
+            if names.insert(row.animation.as_str(), index).is_some() {
+                return Err(format!("Duplicate row name `{}`", row.animation));
+            }
+        }
+        let mut slots = vec![None; self.rows.len()];
+        for (index, row) in self.rows.iter().enumerate() {
+            let Some(original) = row.mirror_of.as_deref() else {
+                continue;
+            };
+            let Some(&original_slot) = names.get(original) else {
+                return Err(format!("Mirror row `{}` names missing row `{original}`", row.animation));
+            };
+            let base = &self.rows[original_slot];
+            if base.mirror_of.is_some() {
+                return Err(format!("Mirror row `{}` must name a canonical row, got `{original}`", row.animation));
+            }
+            if base.frame_count != row.frame_count || base.duration_ms != row.duration_ms
+                || base.duration_secs != row.duration_secs
+            {
+                return Err(format!("Mirror row `{}` and `{original}` must have the same frame count and duration", row.animation));
+            }
+            if slots[original_slot].replace(index).is_some() {
+                return Err(format!("More than one mirror row names `{original}`"));
+            }
+        }
+        Ok(slots)
+    }
+
     /// The body rectangle for the pose `anim`, in frame pixels: the box of the
     /// row that draws it, read in this sheet's row order
     /// ([`BodyMetrics::pose_body_bbox_in`]). `None` with no body metrics.
@@ -840,6 +875,10 @@ impl BakedIndex {
     /// The authored `target` is not changed, so the record keeps both its
     /// lookup key and the rig adapter that drew it.
     fn insert(&mut self, key: String, mut record: SheetRecord) {
+        if let Err(error) = record.mirror_slots() {
+            self.failed.push((key, error));
+            return;
+        }
         if let Some(prior) = self.sheets.get(&key) {
             self.failed.push((key.clone(), format!("Two records claim `{key}`: {} and {}", prior.image, record.image)));
             {

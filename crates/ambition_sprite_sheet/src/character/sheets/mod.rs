@@ -701,24 +701,7 @@ pub(crate) fn spec_from_record(record: &SheetRecord, tuning: &SheetTuning) -> Ch
     // Page image filenames: the explicit `images` list when the sheet was
     // split, else the single `image` as the sole page-0 entry. Resolved
     // against the page-0 image's directory at load time.
-    // A mirror row pairs with its original only frame-for-frame; a malformed
-    // pairing is ignored, so that character falls back to flipping.
-    let mut mirror_slots = Vec::new();
-    for (idx, row) in record.rows.iter().enumerate() {
-        let Some(original) = row.mirror_of.as_deref() else {
-            continue;
-        };
-        let Some(orig) = record.rows.iter().position(|r| r.animation == original) else {
-            continue;
-        };
-        if record.rows[orig].frame_count != row.frame_count {
-            continue;
-        }
-        if mirror_slots.is_empty() {
-            mirror_slots = vec![None; record.rows.len()];
-        }
-        mirror_slots[orig] = Some(idx);
-    }
+    let mirror_slots = record.mirror_slots().expect("sheet records have valid mirror pairs");
     let page_images = if record.images.is_empty() {
         vec![record.image.clone()]
     } else {

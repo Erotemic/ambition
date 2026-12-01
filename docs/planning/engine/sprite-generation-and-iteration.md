@@ -381,6 +381,16 @@ stopped during preparation and kept the prior selection. The bundle recipe
 records the budget coordinator with its orchestration sources.
 See [sprite publication](../../tools/sprite-publication.md#build-and-publish).
 
+**Part reduction probe (2026-12-01, renderer `3bdd9cc`).** In a
+158-frame Goblin build, separate frame records requested 4,086 part
+reductions. A trial cache kept up to 2 MiB of compressed source pixels
+and reduced rasters for the build. It checked the exact pixels and reused
+3,905 reductions. Across three runs per version, median CPU time went
+from 30.78 to 29.76 s and median peak RSS from 196.63 to 193.36 MiB.
+All five output files matched. This probe used one resize filter. Check
+full procedural and SVG builds with the filter and sampling phase in the
+cache key before using this in publication.
+
 ## G5 — make preview and build reuse describe their inputs
 
 ### One interpretation of a named target

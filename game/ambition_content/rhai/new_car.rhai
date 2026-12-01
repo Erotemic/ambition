@@ -21,6 +21,7 @@ fn pop_vy_() { -720.0 }       // the spring jump
 fn half_end_() { 60.0 }       // half the length of a portal end
 fn damage_() { 3 }
 fn portal_slot_() { 0 }
+fn linger_() { 4.0 }          // the pair stays open after the car, for anyone
 
 fn declare() {
     #{
@@ -56,6 +57,8 @@ fn declare() {
                 #{ tag: 26, name: "struck", kind: "bool" },
                 // When the reveal's brake began (its seconds on `intro`).
                 #{ tag: 27, name: "brake_at", kind: "f32" },
+                // Seconds the pair stays open after the car is out of it.
+                #{ tag: 28, name: "linger", kind: "f32" },
             ] },
         ],
         entries: [#{
@@ -183,7 +186,8 @@ fn perform() {
                                     color: [1.0, 0.72, 0.35, 1.0], kind: "spark" }),
                 request("camera_shake", #{ amplitude_px: 12.0 }),
             ];
-            if car.portal { car.portal = false; }
+            car.portal = false;
+            car.linger = 0.0;
         }
         let before = car.dead_t;
         car.dead_t += dt;
@@ -291,6 +295,7 @@ fn perform() {
             requests.push(request("burst", #{ at: boss.position, count: 22, speed: 260.0,
                                               color: [1.0, 0.85, 0.3, 1.0], kind: "spark" }));
             car.portal = false;
+            car.linger = 0.0;
         }
         car.between = true;
         vx = approach(vx, 0.0, brake_() * dt);
@@ -523,13 +528,22 @@ fn perform() {
         if car.mode == "drive" && car.t > 0.05 && car.passed { car.mode = "air"; }
     }
 
-    // ---- The portals: open from the tell until it is wholly out. ----
+    // ---- The portals: open from the tell until it is wholly out, and for a
+    // while after, so the contestant can go through them too. ----
     if car.portal {
         let out = car.passed && (x - car.exit_x) * car.dir > half + 24.0;
         let late = beat.key != "car_portal_jump" && !car.passed;
         if out || late {
             car.portal = false;
-        } else {
+            car.linger = if out { linger_() } else { 0.0 };
+        }
+    }
+    if !car.portal && car.linger > 0.0 {
+        car.linger -= dt;
+        requests.push(portal_pair(car, floor));
+    }
+    if car.portal {
+        {
             requests.push(portal_pair(car, floor));
             car.glow_t -= dt;
             car.pulse_t -= dt;

@@ -445,6 +445,15 @@ const SCENERY_Z_BACK: f32 = WORLD_Z_DUMMY + 0.55;
 pub(super) const SCENERY_Z_FRONT: f32 = WORLD_Z_DUMMY + 0.95;
 /// The z step between pieces of scenery listed one after the other.
 pub(super) const SCENERY_Z_STEP: f32 = 1.0 / 4096.0;
+/// A prop over the backdrop plane's bodies (`PropOver::BackdropBodies`):
+/// above every body of `DepthPlane::BEHIND` (its layer and its ties) and
+/// under the playable plane's.
+const OVER_BACKDROP_BODIES_Z: f32 = super::primitives::feature_z(ambition_platformer2d_shared_tangle::feature_kind::FeatureVisualKind::Actor)
+    - super::primitives::DEPTH_PLANE_Z_STEP
+    + super::primitives::OCCURRENCE_SPAN
+    + 0.02;
+const OVER_BACKDROP_BODIES_Z_FRONT: f32 = OVER_BACKDROP_BODIES_Z + 0.1;
+const _: () = assert!(OVER_BACKDROP_BODIES_Z_FRONT < super::primitives::feature_z(ambition_platformer2d_shared_tangle::feature_kind::FeatureVisualKind::Actor));
 /// Where a backdrop prop (a wall of the room, `AuthoredPropSheet::backdrop`)
 /// draws: behind the room's blocks and its back motes (`WORLD_Z_BLOCK - 1`
 /// and further), and the water backdrop (`WATER_BACKDROP_Z`), in front of
@@ -479,10 +488,14 @@ pub fn spawn_room_prop(
 ) {
     // Built world draws in front, so a body inside it is hidden; scenery sits
     // behind the cast, in the room's order.
-    // A front prop draws in the room's order too, so a valance listed after
-    // a panel hides the top of it.
-    let z = if prop.draw.occludes_bodies() || prop_sheets.is_some_and(|sheets| sheets.is_front(&prop.kind)) {
+    // A prop over bodies draws in the room's order too, so a header listed
+    // after a panel hides the top of it.
+    use ambition_sprite_sheet::prop_sheets::PropOver;
+    let over = prop_sheets.map_or(PropOver::Nothing, |sheets| sheets.over(&prop.kind));
+    let z = if prop.draw.occludes_bodies() || over == PropOver::Cast {
         WORLD_Z_PLAYER + super::BODY_DEPTH_BAND + SCENERY_Z_STEP * index as f32
+    } else if over == PropOver::BackdropBodies {
+        (OVER_BACKDROP_BODIES_Z + SCENERY_Z_STEP * index as f32).min(OVER_BACKDROP_BODIES_Z_FRONT)
     } else if prop_sheets.is_some_and(|sheets| sheets.is_backdrop(&prop.kind)) {
         (BACKDROP_Z_BACK + SCENERY_Z_STEP * index as f32).min(BACKDROP_Z_FRONT)
     } else {

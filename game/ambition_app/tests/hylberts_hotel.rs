@@ -366,6 +366,13 @@ fn play(app: &mut bevy::prelude::App, pick: u8, switch: bool) -> Round {
     }
     assert!(dialog_active(app), "Interact beside Monty did not open his talk");
     choose(app, "Let's play!");
+    press_through(app);
+    // The stage fades out, makes itself ready, fades in, and he deals.
+    until(app, 60 * 10, "the stage was made ready and the host dealt", |app| dialog_active(app));
+    assert!(
+        (1..=3).all(|n| !flag(app, &format!("monty_open_{n}"))) && !flag(app, "monty_won"),
+        "a new show starts with every door down and the case locked"
+    );
     choose(app, &format!("Door number {pick}."));
     press_through(app);
     // The stage opens a goat door; then he asks.
@@ -485,7 +492,7 @@ fn a_winner_finds_the_car_and_takes_the_prize() {
             .map_or(0, |wallet| wallet.balance)
     };
     let before = balance(&mut app);
-    go_to(&mut app, ae::Vec2::new(1498.0, 825.0), "the prize case");
+    go_to(&mut app, ae::Vec2::new(198.0, 713.0), "the prize case");
     tap(&mut app, KeyCode::KeyF);
     for _ in 0..30 {
         app.update();

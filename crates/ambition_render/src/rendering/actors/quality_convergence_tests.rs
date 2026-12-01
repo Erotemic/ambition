@@ -603,7 +603,7 @@ fn a_declared_prop_waits_for_its_sheet_then_binds_on_the_same_entity() {
         target: "robot".into(),
         tuning: ambition_sprite_sheet::character::SheetTuning::new(1.0, 1),
         packed: false,
-        backdrop: false, front: false,
+        backdrop: false, over: ambition_sprite_sheet::prop_sheets::PropOver::Nothing,
         repeat_width: None, fracture: None,
     });
     let room = ae::World::new("prop_probe", ae::Vec2::new(640.0, 480.0), ae::Vec2::ZERO, vec![]);
@@ -670,7 +670,7 @@ fn adjacent_props_share_a_horizontal_repeat_at_each_quality() {
         target: "hylbert_wallpaper_panel".into(),
         tuning,
         packed: false,
-        backdrop: true, front: false,
+        backdrop: true, over: ambition_sprite_sheet::prop_sheets::PropOver::Nothing,
         repeat_width: Some(100.0),
         fracture: None,
     });

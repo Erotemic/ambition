@@ -234,8 +234,9 @@ Davy Hylbert: Sorry, we're full tonight.
 title: hotel_monty_carlo
 ---
 // The game show of the ballroom (`make_specs.py` `hotel_ballroom`). Yarn
-// asks; the stage shows. A round: the show's number hides the car, the
-// player picks, and the talk ends. The room story (`rhai/monty_show.rhai`)
+// asks; the stage shows. A round: "Let's play!" sets `monty_new_show`, and
+// the stage fades out, makes itself ready and opens `__deal`. The show's
+// number hides the car, the player picks, and the talk ends. The room story (`rhai/monty_show.rhai`)
 // stages each answer: it raises the host's goat door, then gives the show
 // back here to ask "switch or stay" (`__switch`), then raises the final
 // door on a goat or on A NEW CAR. The flags say what the round is
@@ -255,7 +256,10 @@ title: hotel_monty_carlo
 <<declare $monty_wins_stayed = 0>>
 Monty Carlo: Welcome, welcome, WELCOME to the ballroom! Three doors! One car! Two goats! And one lucky robot!
 -> Let's play!
-    <<jump hotel_monty_carlo__deal>>
+    // The stage takes it from here (`monty_show.rhai`): the lights go
+    // down, the stage is made ready, and the show opens on `__deal`.
+    Monty Carlo: [shout]Places, everyone![/shout] Lights! Doors! Goats!
+    <<command "world.set_flag" "monty_new_show" true>>
 -> How does it work?
     Monty Carlo: You pick a door. I, who know everything, open another one and show you a goat. Then I ask: do you want to switch?
     Monty Carlo: And you say yes. Because switching wins two times in three. Everybody says yes. Eventually.
@@ -286,14 +290,9 @@ title: hotel_monty_carlo__deal
 <<if $monty_car < 1>>
     <<set $monty_car to 1>>
 <<endif>>
-// A new show: the open doors come down and the case is locked. The stage
-// (`monty_show.rhai`) takes away what stood behind each door when its
-// panel is down.
-<<command "world.set_flag" "monty_car_go" false>>
-<<command "world.set_flag" "monty_won" false>>
-<<command "world.set_flag" "monty_open_1" false>>
-<<command "world.set_flag" "monty_open_2" false>>
-<<command "world.set_flag" "monty_open_3" false>>
+// A new deal. The stage made itself ready before this node opened
+// (`monty_show.rhai`): the doors are down, nothing is behind them, and the
+// case is locked.
 <<command "world.set_flag" "monty_pick_1" false>>
 <<command "world.set_flag" "monty_pick_2" false>>
 <<command "world.set_flag" "monty_pick_3" false>>

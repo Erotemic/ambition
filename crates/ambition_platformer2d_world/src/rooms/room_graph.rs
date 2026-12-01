@@ -62,6 +62,11 @@ pub struct RoomSpec {
     /// before the fight (the car of a game show waits for its reveal).
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub boss_wakes: Vec<(String, crate::placements::PresenceCondition)>,
+    /// Each boss (by placement id) that arrives behind the playable plane
+    /// when its `present_when` comes true while the room is live
+    /// (`PlacementRecord::arrives_in`).
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub bosses_arriving_behind: Vec<String>,
     /// Authored placement records consumed by the lowering registry.
     pub placements: Vec<crate::placements::PlacementRecord>,
     /// Authored encounter trigger volumes in this room (at most one today).
@@ -103,6 +108,7 @@ impl RoomSpec {
             boss_successions: Vec::new(),
             boss_presence: Vec::new(),
             boss_wakes: Vec::new(),
+            bosses_arriving_behind: Vec::new(),
             placements: Vec::new(),
             encounter_triggers: Vec::new(),
             lock_walls: Vec::new(),

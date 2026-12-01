@@ -32,12 +32,17 @@ composes a scene for each stage of the show, and hears each scene end.
 
 ## The show
 
-1. Talk to Monty. Yarn deals the round (the car door from the show number),
-   asks for a pick, and sets `monty_pick_N` and `monty_host_G`. The
-   conversation ends.
+1. Talk to Monty and say "Let's play!". Yarn sets `monty_new_show`. The
+   room story fades the screen to black, makes the stage ready (panels down,
+   nothing behind them, the case locked), fades back in and opens `__deal`.
+   Yarn deals the round (the car door from the show number), asks for a
+   pick, and sets `monty_pick_N` and `monty_host_G`. The conversation ends.
 2. The room story sees the pick. Its scene pans to door G, plays a drum roll,
    raises panel G on a goat, plays the bleat and the crowd, pans back, and
-   gives the show back to Monty (`actor.talk_to`, the switch node).
+   gives the show back to Monty (`actor.talk_to`, the switch node). The goat
+   arrives behind the panel (`arrives_in: Behind`) and steps forward when
+   the panel is up (`actor.plane`). Panels, headers and bulbs are drawn over
+   the backdrop bodies and under the player and the host.
 3. Yarn asks "switch or stay" and sets `monty_final_N`. The conversation ends.
 4. The room story's reveal scene: a long drum roll, a pan to door N, panel N
    goes up.
@@ -46,15 +51,17 @@ composes a scene for each stage of the show, and hears each scene end.
    - Car: the lights flash, the fanfare and the crowd play. The scene ends
      and the car wakes (`monty_car_go`): its boss card says A NEW CAR!, it
      drives out of its alcove at the contestant and hits Monty
-     (`actor.launch`, `world.sound show.ko_twinkle`). Monty flies off. The
-     fight starts on the stage.
+     (`actor.launch`, `world.sound show.ko_twinkle`). Monty flies straight up
+     and out through the ceiling. The fight starts on the stage. Its portal
+     pairs stay open for four seconds after the car is out, and the
+     contestant can use them.
 5. No checkpoint: the flags hold the show. A retry or a return comes back
    to the stage with the panels up and the car awake. A new show brings the
    open panels down; the stage then takes away what stood behind them.
 
 ## The stage
 
-The ballroom becomes one 1600 x 912 stage at zoom 2.0. The three closets are
+The ballroom becomes one 1440 x 800 stage, seen at zoom 1.6. The three closets are
 removed. Three numbered panels hang over three alcoves under a header
 valance. Stage bulbs line the header. Each alcove has a goat placement and a
 car placement, each `present_when` its flag.

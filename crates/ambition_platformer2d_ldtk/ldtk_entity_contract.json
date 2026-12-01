@@ -431,7 +431,18 @@
           ],
           "on_invalid": "refused",
           "sample": "world.flag_set monty_goat_1",
-          "note": "the NPC is in its room only while this is true, answered from the save when the room is prepared (a body is not added or taken away while the room stands). Absent is always."
+          "note": "the NPC is in its room only while this is true. It is answered when the room is prepared, and again whenever the flag changes while the room is live: the body arrives or leaves then (RoomPresence). Absent is always."
+        },
+        {
+          "name": "arrives_in",
+          "presence": "optional",
+          "values": [
+            "Playable",
+            "Behind"
+          ],
+          "on_invalid": "refused",
+          "sample": "Behind",
+          "note": "the depth plane the body arrives in when its present_when comes true while the room is live (PlacementRecord::arrives_in). Behind: behind the playable plane, under a prop over the backdrop bodies, until a scene brings it forward (actor.plane). Absent or blank is Playable. A body built with its room is built Playable."
         }
       ]
     },
@@ -770,7 +781,18 @@
           ],
           "on_invalid": "refused",
           "sample": "world.flag_set monty_won",
-          "note": "the boss sleeps until this is true, read from the save each tick (RoomSpec::boss_wakes): its reveal plays out first. Absent wakes it with its room."
+          "note": "the boss sleeps until this is true, read from the save each tick (RoomSpec::boss_wakes): its reveal plays out first. It replaces the encounter's wake radius. Absent wakes it with its room."
+        },
+        {
+          "name": "arrives_in",
+          "presence": "optional",
+          "values": [
+            "Playable",
+            "Behind"
+          ],
+          "on_invalid": "refused",
+          "sample": "Behind",
+          "note": "the depth plane the boss arrives in when its present_when comes true while the room is live (RoomSpec::bosses_arriving_behind). Behind: behind the playable plane until a scene brings it forward (actor.plane). Absent or blank is Playable."
         }
       ]
     },

@@ -36,6 +36,7 @@ fn spec_with(meta: RoomMetadata, id: &str) -> RoomSpec {
         boss_successions: Vec::new(),
         boss_presence: Vec::new(),
         boss_wakes: Vec::new(),
+        bosses_arriving_behind: Vec::new(),
         placements: Vec::new(),
         encounter_triggers: Vec::new(),
         lock_walls: Vec::new(),

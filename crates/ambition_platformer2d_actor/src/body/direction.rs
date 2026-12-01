@@ -139,6 +139,11 @@ const NODE: ParamSpec = ParamSpec {
     kind: ParamKind::Name,
     summary: "the dialogue node the conversation enters",
 };
+const PLANE: ParamSpec = ParamSpec {
+    name: "plane",
+    kind: ParamKind::Name,
+    summary: "`playable`, where the fight is, or `behind`, the backdrop plane behind it",
+};
 const PLACE: ParamSpec = ParamSpec {
     name: "place",
     kind: ParamKind::Name,
@@ -344,6 +349,14 @@ pub(crate) fn publish_actor_vocabulary(app: &mut App) {
             params: &[CHARACTER, LAUNCH_VX, LAUNCH_VY, FLIGHT],
         },
         launch,
+    );
+    app.publish_command(
+        CommandDescriptor {
+            id: CommandId::new("actor", "plane"),
+            summary: "move a body into the playable plane or the backdrop plane behind it (a prize steps out of its alcove)",
+            params: &[CHARACTER, PLANE],
+        },
+        plane,
     );
     app.publish_command(
         CommandDescriptor {
@@ -871,6 +884,30 @@ pub fn fly_launched_bodies(
         });
         commands.entity(body).despawn();
     }
+}
+
+fn plane(world: &mut World, args: &[AuthoredArg], context: &ambition_platformer2d_shared_tangle::authored_logic::CommandContext) -> CommandOutcome {
+    let (Some(who), Some(plane)) = (Who::of(&args[0]), args[1].as_name()) else {
+        return CommandOutcome::refused("`actor.plane` takes a character and a plane");
+    };
+    let plane = match plane {
+        "playable" => ae::DepthPlane::PLAYABLE,
+        "behind" => ae::DepthPlane::BEHIND,
+        other => return CommandOutcome::refused(format!("`actor.plane` takes `playable` or `behind`, not `{other}`")),
+    };
+    let cast = match cast_of(world, who, context.room) {
+        Ok(cast) => cast,
+        Err(why) => return CommandOutcome::refused(why),
+    };
+    for (body, ..) in cast {
+        // The playable plane is the absence of the component.
+        if plane.is_playable() {
+            world.entity_mut(body).remove::<ae::DepthPlane>();
+        } else {
+            world.entity_mut(body).insert(plane);
+        }
+    }
+    CommandOutcome::Done
 }
 
 fn talk_to(world: &mut World, args: &[AuthoredArg], context: &ambition_platformer2d_shared_tangle::authored_logic::CommandContext) -> CommandOutcome {

@@ -242,18 +242,25 @@ Each piece it needed is general, so a later scene uses the same ones:
   - `set_piece.slide <prop> <dx> <dy> <seconds>`, `set_piece.blink <prop>
     <period> <seconds>` and `set_piece.show <prop> <truth>` move, flash or
     hide every prop of that name in the room (`RoomSetPieces`, rollback
-    state on the room root). A prop sheet with `front: true` draws in front
-    of the cast, so a panel hides what stands behind it.
+    state on the room root). A prop sheet's `over` says which bodies it is
+    drawn over: `Nothing` (scenery), `BackdropBodies` (over the backdrop
+    plane, under the playable cast: a stage door in front of its prize and
+    behind the player) or `Cast` (a curtain in front of everyone).
   - `actor.talk_to <character> <node>` opens a conversation between the
     nearest driven body and the character.
   - `actor.launch <character> <vx> <vy> <seconds>` throws a body through
     the solids, spinning, and takes it out of the world with a twinkle when
     the flight ends.
+  - `actor.plane <character> <playable|behind>` moves a body between the
+    playable plane and the backdrop plane behind it (`DepthPlane`).
   - `world.sound <cue>` plays a cue in the room without holding it.
 - **Live presence.** A placement's `present_when` is answered again when its
   flag changes while the room is live (`RoomPresence`): the body arrives or
-  leaves then. A `BossSpawn` takes `wakes_when <condition>`: it sleeps
-  until the condition holds.
+  leaves then. With `arrives_in: Behind` a body that arrives that way comes
+  in behind the playable plane, under a prop over the backdrop bodies, until
+  a scene brings it forward with `actor.plane`. A `BossSpawn` takes
+  `wakes_when <condition>`: it sleeps until the condition holds, which
+  replaces its wake radius.
 
 ## Remaining work: bound calls and gameplay completion
 

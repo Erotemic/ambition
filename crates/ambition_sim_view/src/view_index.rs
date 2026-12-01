@@ -329,7 +329,7 @@ pub fn rebuild_feature_view_index(
         Option<&ambition_characters::actor::BodyHealth>,
         Option<&DeathBeat>,
         Option<&BossPhase>,
-
+        Option<&ae::DepthPlane>,
     )>,
     // Any body's kinematics: a limb's host, for where its bond meets it.
     hosts: Query<&ae::BodyKinematics, Without<ambition_characters::actor::Limb>>,
@@ -667,7 +667,7 @@ pub fn rebuild_feature_view_index(
             },
         );
     }
-    for (entity, id, feature, attack_state, combat, health, death_anim, phase) in &bosses {
+    for (entity, id, feature, attack_state, combat, health, death_anim, phase, plane) in &bosses {
         let boss = feature.as_boss_ref();
         // pos / size still come from `BossRuntime` until the boss body migrates
         // to `CenteredAabb` (ecs-cleanup-plan #9).
@@ -689,7 +689,8 @@ pub fn rebuild_feature_view_index(
                 grab_reach: None,
             line_anchor: None,
             limb_host: None,
-            depth_plane: Default::default(),
+            // A boss that waits behind a stage door is in the backdrop plane.
+            depth_plane: plane.copied().unwrap_or_default(),
                 // Hit-flash reads the shared combat mirror; telegraph /
                 // active windows read `BossAttackState` (the move-derived
                 // source of truth, already a component).
@@ -1136,6 +1137,7 @@ pub fn rebuild_nameplate_index(
             bevy::prelude::Has<ambition_characters::control::DrivingParticipant>,
             Option<(&ambition_boss_encounter::BossConfig, &ambition_boss_encounter::BossEncounter)>,
             Option<&ambition_characters::actor::CharacterForm>,
+            Option<&ae::DepthPlane>,
         ),
         With<FeatureSimEntity>,
     >,
@@ -1158,7 +1160,12 @@ pub fn rebuild_nameplate_index(
     // policy wants the second.
 
     index.begin_rebuild();
-    for (entity, feature_id, identity, aabb, _combat, health, boss_phase, driven, boss, worn) in &actors {
+    for (entity, feature_id, identity, aabb, _combat, health, boss_phase, driven, boss, worn, plane) in &actors {
+        // A body behind the playable plane is scenery: no plate. A prize
+        // that waits behind a stage door would show its name through it.
+        if plane.is_some_and(|plane| !plane.is_playable()) {
+            continue;
+        }
         // Label policy belongs to the body's active character generation.
         if let (Some(worn), Some(cast)) = (worn, cast.get()) {
             if cast.get(worn.id()).is_some_and(|character| !character.nameplate) {

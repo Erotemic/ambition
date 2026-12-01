@@ -534,6 +534,8 @@ pub(super) fn convert_npc_spawn(ctx: &LdtkEntityCtx<'_>) -> Result<RoomEmission,
         .map(|text| ambition_platformer2d_world::placements::PresenceCondition::parse(&text))
         .transpose()
         .map_err(|error| format!("NpcSpawn `present_when`: {error}"))?;
+    // A prize behind a stage door arrives behind the playable plane.
+    record.arrives_in = spawn_plane(entity, "arrives_in", "NpcSpawn", &record.name)?;
     Ok(RoomEmission::placement(record))
 }
 
@@ -793,6 +795,21 @@ fn portal_compiled_out(ctx: &LdtkEntityCtx<'_>) -> Result<RoomEmission, String> 
     ))
 }
 
+/// The depth plane a `field` of `entity` names: absent, blank or
+/// `Playable` is the playable plane.
+fn spawn_plane(
+    entity: &LdtkEntityInstance,
+    field: &str,
+    kind: &str,
+    name: &str,
+) -> Result<ambition_platformer2d_world::rooms::SpawnPlane, String> {
+    match field_string(entity, field).as_deref().map(str::trim) {
+        None | Some("") | Some("Playable") => Ok(ambition_platformer2d_world::rooms::SpawnPlane::Playable),
+        Some("Behind") => Ok(ambition_platformer2d_world::rooms::SpawnPlane::Behind),
+        Some(other) => Err(format!("{kind} `{name}` authors {field} `{other}`, which is not one of Playable / Behind")),
+    }
+}
+
 fn authored_id(entity: &LdtkEntityInstance) -> String {
     field_string(entity, "id")
         .map(|value| value.trim().to_string())
@@ -934,17 +951,7 @@ pub(super) fn convert_enemy_spawn(ctx: &LdtkEntityCtx<'_>) -> Result<RoomEmissio
     }
     // The depth plane is placement context too: one character can be scenery
     // behind one fight and a body you talk to in another room.
-    if let Some(plane) = field_string(entity, "depth_plane") {
-        match plane.trim() {
-            "" | "Playable" => {}
-            "Behind" => payload.plane = ambition_platformer2d_world::rooms::SpawnPlane::Behind,
-            other => {
-                return Err(format!(
-                    "EnemySpawn `{name}` authors depth_plane `{other}`, which is not one of Playable / Behind"
-                ))
-            }
-        }
-    }
+    payload.plane = spawn_plane(entity, "depth_plane", "EnemySpawn", &name)?;
     // Respawn policy for this placement, when it has one (ADR 0022). A migrated
     // character has no archetype row to inherit from, and the same creature can
     // be permanent in a story room and repopulating in a corridor.
@@ -1074,6 +1081,10 @@ pub(super) fn convert_boss_spawn(ctx: &LdtkEntityCtx<'_>) -> Result<RoomEmission
         let condition = ambition_platformer2d_world::placements::PresenceCondition::parse(&text)
             .map_err(|error| format!("BossSpawn `wakes_when`: {error}"))?;
         emission.boss_wakes.push((id.clone(), condition));
+    }
+    // A boss that arrives during a scene, behind the playable plane.
+    if spawn_plane(entity, "arrives_in", "BossSpawn", &id)? == ambition_platformer2d_world::rooms::SpawnPlane::Behind {
+        emission.bosses_arriving_behind.push(id.clone());
     }
     if let Some(mount_id) = field_entity_ref(entity, "mounted_on") {
         emission.mount_links.push((id, mount_id));

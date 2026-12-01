@@ -105,8 +105,24 @@ pub fn answer_live_presence(world: &mut World) {
         if arriving_records.is_empty() && arriving_bosses.is_empty() {
             continue;
         }
+        // An arrival authored `arrives_in: Behind` comes in behind the
+        // playable plane: a prize behind a stage door, which its scene
+        // brings forward when the door is up.
+        let behind: Vec<String> = arriving_records
+            .iter()
+            .filter(|record| record.arrives_in == ambition_platformer2d_world::rooms::SpawnPlane::Behind)
+            .map(|record| record.id.0.clone())
+            .chain(arriving_bosses.iter().filter(|boss| spec.bosses_arriving_behind.contains(boss)).cloned())
+            .collect();
         if let Err(why) = build(world, root, &spec, arriving_records, &arriving_bosses) {
             error!("room `{}`: a placement whose `present_when` came true could not be built: {why}", spec.id);
+        }
+        for id in behind {
+            for body in bodies_of(world, room, &id) {
+                if world.get::<ambition_platformer2d_core::body_clusters::BodyKinematics>(body).is_some() {
+                    world.entity_mut(body).insert(ambition_platformer2d_core::DepthPlane::BEHIND);
+                }
+            }
         }
     }
 }

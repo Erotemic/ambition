@@ -39,6 +39,14 @@ pub struct PlacementRecord {
     /// `RoomFeatureConstructionPlan::prepare`).
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub present_when: Option<PresenceCondition>,
+    /// The depth plane a body arrives in when its `present_when` comes true
+    /// while the room is live. `Behind`: behind the playable plane, drawn
+    /// under a prop over the backdrop bodies and out of combat's reach,
+    /// until a scene brings it forward (`actor.plane`): a prize behind a
+    /// stage door. A body built with its room is built in the playable
+    /// plane.
+    #[serde(default, skip_serializing_if = "crate::rooms::SpawnPlane::is_default")]
+    pub arrives_in: crate::rooms::SpawnPlane,
 }
 
 impl PlacementRecord {
@@ -50,6 +58,7 @@ impl PlacementRecord {
             schema,
             aabb,
             present_when: None,
+            arrives_in: crate::rooms::SpawnPlane::Playable,
         }
     }
 

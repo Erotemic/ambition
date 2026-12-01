@@ -784,7 +784,7 @@ type Roots<'w, 's> = Query<
         Option<&'static FrameInSprite>,
         Option<&'static PerformedBodyWarp>,
         // A reader's ask for the draws of some tracks, and its answer.
-        Option<(&'static PartSetRequest, &'static mut PartSetDraws)>,
+        Option<(Ref<'static, PartSetRequest>, &'static mut PartSetDraws)>,
         // The tracks the root draws, when not all of them (`limb_twin`).
         Option<&'static RiggedTrackMask>,
     ),
@@ -1817,7 +1817,7 @@ fn drive_rigged_presentations(
             // scene placement.
             let place = feet_in_world();
             if let Some((request, answer)) = asked.as_mut() {
-                part_set::answer(request, answer, &presentation, draws, place);
+                part_set::answer(request, answer, owner, &presentation, sample, place);
             }
             drive_direct_presentation(
                 &mut presentation,
@@ -1892,7 +1892,7 @@ fn drive_rigged_presentations(
             atlas.cell_size(),
         );
         if let Some((request, answer)) = asked.as_mut() {
-            part_set::answer(request, answer, &presentation, draws, feet_in_world());
+            part_set::answer(request, answer, owner, &presentation, sample, feet_in_world());
         }
         if root_sprite.image != atlas.image {
             root_sprite.image = atlas.image.clone();

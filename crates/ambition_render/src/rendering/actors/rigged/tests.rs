@@ -2117,6 +2117,7 @@ fn the_driver_answers_each_reader_with_its_own_tracks() {
     };
     assert!(tracks.len() >= 2, "the premise: the raider has two tracks");
     let (a, b) = (tracks[0].clone(), tracks[1].clone());
+    let replacement = b.clone();
     app.world_mut()
         .run_system_once(move |mut commands: Commands| {
             ask_for_parts(&mut commands, root, "a", &[a.as_str()]);
@@ -2136,6 +2137,20 @@ fn the_driver_answers_each_reader_with_its_own_tracks() {
         let draws = app.world().get::<PartSetDraws>(root).unwrap();
         assert_ne!(draws.parts("a"), draws.parts("b"), "two tracks are two sets of draws");
     }
+
+    let before = app.world().get::<PartSetDraws>(root).unwrap().clone();
+    app.world_mut().get_mut::<Transform>(root).unwrap().translation.x += 11.0;
+    app.update();
+    let moved = app.world().get::<PartSetDraws>(root).unwrap();
+    assert_eq!(moved.parts("both"), before.parts("both"));
+    assert_eq!(moved.place.translation.x, before.place.translation.x + 11.0);
+
+    app.world_mut().run_system_once(move |mut commands: Commands| {
+        ask_for_parts(&mut commands, root, "a", &[&replacement]);
+    }).unwrap();
+    app.update();
+    let rebound = app.world().get::<PartSetDraws>(root).unwrap();
+    assert_eq!(rebound.parts("a"), rebound.parts("b"));
 
     app.world_mut().run_system_once(move |mut commands: Commands| forget_parts(&mut commands, root, "a")).unwrap();
     settle(&mut app);

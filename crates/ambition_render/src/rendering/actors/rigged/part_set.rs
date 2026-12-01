@@ -20,9 +20,9 @@ use std::collections::BTreeMap;
 
 use bevy::prelude::*;
 
-use ambition_sprite_sheet::character::rigged::PartDraw;
+use ambition_sprite_sheet::character::rigged::{RiggedSpriteAsset, SharedPartFrame};
 
-use super::RiggedPresentation;
+use super::{RiggedLocalSample, RiggedPresentation};
 
 /// The asks of the readers of a rigged root: for each reader, by its name,
 /// the draws of these tracks, each frame.
@@ -83,7 +83,7 @@ pub fn forget_parts(commands: &mut Commands, root: Entity, reader: impl Into<Str
 ///
 /// Empty on a frame the body is not drawn from parts (a baked row of a
 /// hybrid, a sheet with no flipbook, a tier that is still loading).
-#[derive(Component, Debug, Clone, Default, PartialEq)]
+#[derive(Component, Debug, Clone, Default)]
 pub struct PartSetDraws {
     /// The body's feet in the world. Under it one unit is one sheet pixel and
     /// +y is up; it carries the body's size, its mirror and its turn. It is
@@ -91,6 +91,33 @@ pub struct PartSetDraws {
     pub place: Transform,
     /// The draws of the tracks of each reader, in paint order.
     answers: BTreeMap<String, Vec<PlacedPart>>,
+    binding: Option<ReaderBinding>,
+}
+
+#[derive(Debug, Clone)]
+struct ReaderBinding {
+    owner: Entity,
+    tracks: BTreeMap<String, Vec<u16>>,
+    frame: Option<SharedPartFrame>,
+}
+
+impl ReaderBinding {
+    fn new(owner: Entity, request: &PartSetRequest, flipbook: &RiggedSpriteAsset) -> Self {
+        let tracks = request.asks.iter().map(|(reader, names)| {
+            let ids = flipbook.tracks().iter().enumerate()
+                .filter(|(_, name)| names.contains(name))
+                .filter_map(|(index, _)| u16::try_from(index).ok())
+                .collect();
+            (reader.clone(), ids)
+        }).collect();
+        Self { owner, tracks, frame: None }
+    }
+}
+
+impl PartialEq for PartSetDraws {
+    fn eq(&self, other: &Self) -> bool {
+        self.place == other.place && self.answers == other.answers
+    }
 }
 
 impl PartSetDraws {
@@ -106,6 +133,7 @@ impl PartSetDraws {
         Self {
             place,
             answers: BTreeMap::from([(reader.to_owned(), parts)]),
+            binding: None,
         }
     }
 }
@@ -131,54 +159,66 @@ pub struct PlacedPart {
 /// Write the answer for one root: for each reader, the draws of `draws` on
 /// its tracks. One pass over the draws for all readers.
 pub(super) fn answer(
-    request: &PartSetRequest,
+    request: &Ref<PartSetRequest>,
     answer: &mut Mut<PartSetDraws>,
+    owner: Entity,
     presentation: &RiggedPresentation,
-    draws: &[PartDraw],
+    sample: &RiggedLocalSample,
     place: Transform,
 ) {
+    let Some(draws) = sample.parts() else {
+        clear(answer);
+        return;
+    };
     let flipbook = &presentation.pages.flipbook;
+    if request.is_changed() || answer.binding.as_ref().is_none_or(|binding| binding.owner != owner) {
+        answer.bypass_change_detection().binding = Some(ReaderBinding::new(owner, request, flipbook));
+    }
+    if answer.place != place {
+        answer.place = place;
+    }
+    let binding = answer.binding.as_ref().expect("readers are bound");
+    if let (Some(last), Some(frame)) = (&binding.frame, &sample.stepped) {
+        if last.same_frame(frame) {
+            return;
+        }
+    }
     let mut answers: BTreeMap<String, Vec<PlacedPart>> =
-        request.asks.keys().map(|reader| (reader.clone(), Vec::new())).collect();
+        binding.tracks.keys().map(|reader| (reader.clone(), Vec::new())).collect();
     for (index, draw) in draws.iter().enumerate() {
-        let Some(name) = draw.track.and_then(|track| flipbook.tracks().get(usize::from(track))) else {
+        let Some(track) = draw.track else {
             continue;
         };
-        let readers: Vec<&String> =
-            request.asks.iter().filter(|(_, tracks)| tracks.contains(name)).map(|(reader, _)| reader).collect();
-        if readers.is_empty() {
+        let mut readers = binding.tracks.iter().filter(|(_, ids)| ids.contains(&track)).peekable();
+        if readers.peek().is_none() {
             continue;
         }
-        let part = flipbook.parts[usize::from(draw.part)];
-        let Some(image) = presentation.pages.pages.get(usize::from(part.page)) else {
+        let Some(part) = presentation.part_image(draw) else {
             continue;
         };
         let placed = PlacedPart {
             paint_index: index,
-            image: image.clone(),
-            rect: Rect::new(
-                part.rect.min.x as f32,
-                part.rect.min.y as f32,
-                part.rect.max.x as f32,
-                part.rect.max.y as f32,
-            ),
+            image: part.page.clone(),
+            rect: part.rect,
             size: part.size,
-            anchor: part.anchor(),
-            // As a slot is placed (`write_slots`).
+            anchor: part.anchor,
             local: super::slot_local(draw, index),
         };
-        for reader in readers {
+        for (reader, _) in readers {
             answers.get_mut(reader).expect("each reader has its list").push(placed.clone());
         }
     }
-    let next = PartSetDraws { place, answers };
-    if **answer != next {
-        **answer = next;
+    if answer.answers != answers {
+        answer.answers = answers;
     }
+    answer.bypass_change_detection().binding.as_mut().expect("readers are bound").frame = sample.stepped.clone();
 }
 
 /// Nothing of the body is drawn from parts this frame.
 pub(super) fn clear(answer: &mut Mut<PartSetDraws>) {
+    if let Some(binding) = &mut answer.bypass_change_detection().binding {
+        binding.frame = None;
+    }
     if answer.answers.values().any(|parts| !parts.is_empty()) {
         for parts in answer.answers.values_mut() {
             parts.clear();

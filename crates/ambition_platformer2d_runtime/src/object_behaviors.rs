@@ -347,17 +347,26 @@ fn attach(world: &mut World) {
     }
 }
 
-/// The batch size from which indexing the bindings beats scanning them (K3).
-const CALLS_WORTH_AN_INDEX: usize = 16;
+/// Whether indexing a batch's binding rows beats scanning them for each call
+/// (K3, measured 2026-11-30 in release with rows cloned into the index as
+/// `call` does, and keys of a small id and a binding name). The scan won every
+/// batch up to 256 calls: 0.18 µs against 1.34 for 16 calls on 16 rows,
+/// 2.5 against 31 for 16 calls on 256 rows, and 46 against 54 for 256 calls on
+/// 256 rows. On 16 rows it won at every size, up to 2048 calls. The index won
+/// from about 512 calls on 64 or more rows: 26 against 29 µs on 64 rows, and
+/// 57 against 83 on 256.
+fn worth_an_index(calls: usize, rows: usize) -> bool {
+    calls >= 512 && rows >= 64
+}
 
 fn call(world: &mut World) {
     let requests = world.resource_mut::<ExtensionOutbox>().drain::<CallObjectPort>(&ACTOR_THINK);
     if requests.is_empty() { return; }
-    // The bindings as of this batch. Measured (K3): a scan of the captured
-    // rows is cheaper than indexing them until a batch has about 16 calls.
+    // The bindings as of this batch, scanned unless the batch is large enough
+    // to pay for an index (`worth_an_index`).
     let mut query = world.query::<(Entity, &ObjectScopeOwner, &BehaviorInstance)>();
     let rows: Vec<_> = query.iter(world).map(|(entity, owner, instance)| ((owner.0, instance.key.clone()), entity)).collect();
-    let indexed = (requests.len() >= CALLS_WORTH_AN_INDEX)
+    let indexed = worth_an_index(requests.len(), rows.len())
         .then(|| ambition_binding::cardinality::FrozenLookup::from_rows(rows.iter().cloned()));
     let binding_of = |key: &(ObjectRef, String)| match &indexed {
         Some(index) => index.get(key).map(|entity| *entity),

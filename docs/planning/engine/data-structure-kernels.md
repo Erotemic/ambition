@@ -364,11 +364,11 @@ demand. This plan adds no policy/source checker or test framework.
 
    The implementation selected:
    - contact partitions build the grid above 256 candidate pieces
-     (`PIECES_WORTH_A_GRID`); the assumed q ≈ n relation does not hold for
-     sparse subscribers, as the follow-up below establishes;
+     (`PIECES_WORTH_A_GRID`, replaced by `worth_a_grid` in the follow-up
+     below); the assumed q ≈ n relation does not hold for sparse subscribers;
    - the behavior call batch returns on a tick with no calls, and scans below
-     16 calls (`CALLS_WORTH_AN_INDEX`); the selected threshold conflicts with
-     the recorded 16-call cost and needs the same follow-up;
+     16 calls (`CALLS_WORTH_AN_INDEX`, replaced by `worth_an_index` in the
+     follow-up below);
    - `Layered` keeps its lazy grid across queries. Its query-only lifetime
      differs from a partition rebuilt for one batch.
 
@@ -448,3 +448,43 @@ representative batches, including the interval where the receipt and selector
 differ. Report a negative or negligible result if that is what the consumer
 shows. A scan/index choice remains useful even when the cost does not justify
 further indexing work.
+
+### K3 follow-up landed (2026-11-30)
+
+Both selectors now read the batch they serve. They were measured with
+temporary release probes (not kept). Each run times the whole operation:
+setup, every query, and the exact filter or unique read.
+
+- **Contact partitions** (`worth_a_grid`) count candidate pieces `n` and
+  recipient queries `q` from the samples already captured: one query per
+  piece of each subscribed, unrefused recipient. The grid is built when
+  `q >= 128` and `n·q >= 65 536`. On uniform boxes, grid against scan:
+
+  | n | q | grid | scan |
+  | --- | --- | --- | --- |
+  | 1000 | 1 | 347 µs | 0.6 µs |
+  | 1000 | 64 | 356 µs | 176 µs |
+  | 1000 | 128 | 372 µs | 386 µs |
+  | 256 | 256 | 142 µs | 156 µs |
+  | 4096 | 64 | 1229 µs | 793 µs |
+  | 4096 | 128 | 1337 µs | 1628 µs |
+
+  The rule picks the cheaper side in all twelve cases measured. The old
+  rule, more than 256 pieces, built the grid for the first row: one
+  subscriber among a thousand bodies. Results are unchanged: the grid's
+  candidates are filtered exactly, then sorted and deduplicated.
+- **Behavior calls** (`worth_an_index`) index when a batch has at least
+  512 calls on at least 64 rows. With rows cloned into the index as the
+  consumer does, the scan won every batch up to 256 calls:
+
+  | Calls | Rows | Index | Scan |
+  | --- | --- | --- | --- |
+  | 16 | 16 | 1.34 µs | 0.18 µs |
+  | 16 | 256 | 31 µs | 2.5 µs |
+  | 256 | 256 | 54 µs | 46 µs |
+
+  On 16 rows the scan won at every size, up to 2048 calls. The index won
+  from about 512 calls on 64 or more rows: 26 against 29 µs on 64 rows, and
+  57 against 83 on 256. The earlier 16-call threshold, and the earlier
+  receipt's crossover near 64, do not hold for this consumer. In practice
+  it is a negative result: shipped batches scan.

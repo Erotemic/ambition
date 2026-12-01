@@ -131,6 +131,7 @@ fn tick_peaceful(
         guard: Default::default(),
         sim_time: 0.0,
         dt,
+        execution_withheld: false,
         // The snapshot's `max_run_speed` MUST be the body's actual physical capability (what
         // the integrator scales `locomotion` by), so the brain's `locomotion_for(patrol_speed)`
         // normalization round-trips to the intended patrol speed.

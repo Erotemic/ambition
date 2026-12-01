@@ -24,7 +24,7 @@ they do not need one universal sequencer or another physics path.
 | Boundary | Source finding | Existing owner |
 | --- | --- | --- |
 | A script walks a ridden mount | First step landed 2026-12-01: a walk ends when no body rides its mount. A true dismount had removed the target association but left the mount's command active | [TR1](#tr1--retire-the-accepted-scripted-walk), [movement](unified-movement-kernel.md#scripted-walk-ownership-after-a-ride-ends) |
-| A conversation holds a navigating body | The follower spends its attempt budget before the control gate discards its output | [TR2](#tr2--charge-a-route-only-when-it-can-execute), [navigation](platformer-navigation-and-reachability.md#execution-admission-for-a-retained-route) |
+| A conversation holds a navigating body | First step landed 2026-12-01: a held or walked body's follower is withheld, not charged. The follower had spent its attempt budget before the control gate discarded its output | [TR2](#tr2--charge-a-route-only-when-it-can-execute), [navigation](platformer-navigation-and-reachability.md#execution-admission-for-a-retained-route) |
 | A scene directs an NPC with a daily plan | Both producers write one Visit; the daily plan recognizes and removes work by destination equality | [TR3](#tr3--give-a-visit-one-admitted-owner), [NPC execution](radiant-npc-planning.md#live-task-ownership-under-authored-direction) |
 | A scene waits for travel or departure | Native failure becomes a false arrival condition; a successful live-room departure does not make the body gone | [TR4](#tr4--finish-story-work-from-native-results), [SS8](story-sequences.md#travel-results-for-required-scene-work) |
 
@@ -212,6 +212,41 @@ links the control and reload paths. This extends TR1; it is not a new task
 framework or a change to the global queue.
 
 ## TR2 — Charge a route only when it can execute
+
+*First step landed 2026-12-01.* `tick_actor_brains` sets the snapshot's
+`execution_withheld` for a body that carries `ControlHolds` (the gate blanks
+its frame) or `CommandedMove` (a script's walk overwrites it). The brain
+still thinks. Its follower calls `RouteFollower::withhold` instead of
+`step`: no input, no time charged and no miss. A leg in progress is dropped
+without a miss, so on release the body takes a route from where it then
+stands. It does not resume a remembered run-up or jump. `advise_navigation`
+gives a held or walked body the empty brain request that dormant and driven
+bodies already get. The task owner's Visit/Errand answer is unchanged.
+
+A temporary native probe (not kept) composed the direct basement-dog visit
+with a `ControlHold::Conversation`. The hold was inserted after the dog took
+its leg and lasted 1500 ticks. In two of the four runs the dog was also
+shoved 24 px at tick 300. The visit ended `ExecutionFailed` after about
+1390 held ticks with the fix switched off, with or without the shove. With
+the fix on, it stayed Pending through the hold and ended Arrived 135–140
+ticks after release. The hold asked one route question per tick, the same
+rate as an unheld pending visit. There was one ground preparation. A motion
+measure appeared only in the shoved runs, with the fix on or off, so it
+follows the displacement, not the hold.
+
+Still open:
+- Rewind across hold and release.
+- A route that really pushes against an obstruction during the same
+  scenario. Only that should spend retries.
+- An owner's cancellation and a script walk replacing a route, as explicit
+  policies. Today both are treated as withheld.
+- The player autopilot's own `RouteFollower`. It was not changed.
+
+Run with this change (2026-12-01): `ambition_platformer2d_core` lib 986,
+`ambition_characters` lib 570, `ambition_platformer2d_actor` lib 595,
+`ambition_conversation` lib 36. The app filters `dog visit errand
+conversation companion scientist navigat roam talk` gave 50 passed and 3
+ignored. Not run: the full app suite.
 
 ### Native failure path
 

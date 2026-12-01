@@ -224,7 +224,14 @@ pub fn advise_navigation(
             // body with durable whereabouts.
             Option<&ambition_combat::actor_tuning::ActorConfig>,
             Option<&ambition_platformer2d_shared_tangle::construction::SpawnOrigin>,
-            (bevy::prelude::Has<super::dormancy::Dormant>, bevy::prelude::Has<ambition_characters::control::DrivingParticipant>),
+            (
+                bevy::prelude::Has<super::dormancy::Dormant>,
+                bevy::prelude::Has<ambition_characters::control::DrivingParticipant>,
+                // Held or walked by another controller: its brain's follower
+                // takes no leg this tick (`RouteFollower::withhold`).
+                bevy::prelude::Has<ambition_characters::control::ControlHolds>,
+                bevy::prelude::Has<ambition_characters::control::CommandedMove>,
+            ),
         ),
     >,
     // Where an errand item lies when it lies in no live room.
@@ -248,7 +255,7 @@ pub fn advise_navigation(
     cache.in_use.clear();
     cache.graphs.begin_demand();
     cache.by_body.clear();
-    for (entity, brain, model, abilities, kinematics, ground, base_size, frame, target, errand, visit, config, origin, (dormant, driven)) in &bodies {
+    for (entity, brain, model, abilities, kinematics, ground, base_size, frame, target, errand, visit, config, origin, (dormant, driven, held, commanded)) in &bodies {
         let dt = time.sim_dt() * freeze.scale_of(entity);
         if dt <= 0.0 {
             continue;
@@ -265,8 +272,9 @@ pub fn advise_navigation(
         if !ground.contact_initialized {
             continue;
         }
-        if dormant || driven {
-            // A task owner can still need an answer while the brain cannot decide.
+        if dormant || driven || held || commanded {
+            // A task owner can still need an answer while the brain cannot decide
+            // or its decision is not executed.
             request = Default::default();
         }
         let pending_errand = errand.filter(|errand| errand.outcome == super::errand::ErrandOutcome::Pending);

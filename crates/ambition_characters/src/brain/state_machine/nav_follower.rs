@@ -37,6 +37,9 @@ pub trait DriveFollower {
 
 impl DriveFollower for NavFollower {
     fn drive(&mut self, snapshot: &BrainSnapshot, pace: impl Fn(bool) -> f32, out: &mut ActorControlFrame) -> Followed {
+        if snapshot.execution_withheld {
+            return self.withhold().followed;
+        }
         let advice = &snapshot.navigation;
         let frame = snapshot.acceleration_frame();
         let side = frame.to_world(ae::Vec2::X);

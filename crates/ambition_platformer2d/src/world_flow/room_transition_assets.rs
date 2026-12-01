@@ -929,6 +929,10 @@ pub(crate) struct ContributedRoomAssets {
     demanded_characters: Vec<String>,
     /// How many of `demanded_characters` were realized when `manifest` was built.
     realized_at_build: usize,
+    /// The quality the manifest's images were demanded under. Its answer covers
+    /// only that selection: a change before authorization demands again and
+    /// reopens the same work item (A7).
+    selected_under: Option<ResolvedVisualQuality>,
     /// What the readiness gate is still waiting on, as the last poll found it:
     /// the read-only projection a loading screen names when it appears
     /// (`room_transition_presentation`).
@@ -969,6 +973,15 @@ pub(crate) fn a_transition_is_active(transitions: Res<RoomTransitionLoadState>) 
     transitions.active.is_some()
 }
 
+/// Whether two qualities select the same images: the sprite and background
+/// tiers and which parallax layers draw. Other budget fields change how the
+/// images are drawn, not which ones the room must load.
+fn selects_the_same_images(a: &ResolvedVisualQuality, b: &ResolvedVisualQuality) -> bool {
+    a.budget.sprites == b.budget.sprites
+        && a.budget.backgrounds == b.budget.backgrounds
+        && a.budget.parallax == b.budget.parallax
+}
+
 pub(crate) fn contribute_room_transition_assets_system(sprite_content: bevy::prelude::Res<crate::sprite_sheet::SpriteContent>,
     room_set: SessionWorldRef<RoomSet>,
     mut transitions: ResMut<RoomTransitionLoadState>,
@@ -982,12 +995,38 @@ pub(crate) fn contribute_room_transition_assets_system(sprite_content: bevy::pre
         contributed.manifest = None;
         contributed.room = None;
         contributed.demanded_characters.clear();
+        contributed.selected_under = None;
         return;
     };
-    if contributed.sequence == Some(active.sequence) || active.asset_readiness_complete {
+    let reselected = contributed.sequence == Some(active.sequence)
+        && active.phase == RoomTransitionLoadPhase::AwaitingReadiness
+        && match (&contributed.selected_under, context.quality.as_deref()) {
+            (Some(before), Some(now)) => !selects_the_same_images(before, now),
+            _ => false,
+        }
+        // A failed answer stays failed; only a pending or settled one reopens.
+        && loads
+            .snapshot(&active.barrier.load_id, &active.barrier.barrier_id)
+            .is_some_and(|snapshot| {
+                matches!(
+                    snapshot.readiness,
+                    crate::load::BarrierReadiness::Preparing | crate::load::BarrierReadiness::Ready
+                )
+            });
+    if !reselected
+        && (contributed.sequence == Some(active.sequence) || active.asset_readiness_complete)
+    {
         return;
     }
+    // A completed answer proved the old selection's images; the cover may still
+    // be pending, so the new selection must be demanded and proved before
+    // authorization. Same transaction, same work item: no construction restart.
+    if reselected {
+        active.asset_readiness_complete = false;
+        active.asset_ready_at = None;
+    }
     contributed.sequence = Some(active.sequence);
+    contributed.selected_under = context.quality.as_deref().cloned();
     contributed.manifest = None;
 
     let worn: Vec<String> = context
@@ -1071,7 +1110,9 @@ pub(crate) fn contribute_room_transition_assets_system(sprite_content: bevy::pre
     );
     active.asset_manifest_duration = Some(manifest_started.elapsed());
     let now = context.real_time.as_deref().map(|time| time.elapsed());
-    if let Some(cache) = context.prefetch.as_deref_mut() {
+    // The prefetch was promoted or missed at the opening build; a reselection
+    // is not a second promotion.
+    if let Some(cache) = context.prefetch.as_deref_mut().filter(|_| !reselected) {
         let assets_promoted = cache.classify_promotion(
             &PrefetchIdentity::new(
                 active.content_epoch,

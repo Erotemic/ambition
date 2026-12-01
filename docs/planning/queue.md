@@ -136,7 +136,8 @@ selected drawable and withdraw part answers only when their valid producer
 retires. (First step landed 2026-12-01: a replacement tier
 still loading keeps the selected rig.) Then complete parallax-family replacement for several live rooms (first
 step landed 2026-12-01: layer handles name their quality request)
-and dependency-aware readiness before authorization. Native acceptance must
+and dependency-aware readiness before authorization (first step landed
+2026-12-01: a quality change reopens a pending transition's art work). Native acceptance must
 use actual selected image identities, held-item readers and the existing
 load work item. Preserve unchanged-input reuse, requested/resolved fallback,
 current retirement receipts and headless simulation. These source/model

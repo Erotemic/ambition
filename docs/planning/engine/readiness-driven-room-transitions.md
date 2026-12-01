@@ -22,7 +22,7 @@ This document is deliberately separate from the semantic-part rendering roadmap.
 
 ## Readiness follows the selected presentation dependencies
 
-**Open, reviewed at `c903d99e8c2e`, 2026-11-29.** A cached readiness answer
+**Open (first step landed 2026-12-01, below), reviewed at `c903d99e8c2e`, 2026-11-29.** A cached readiness answer
 must identify the representation whose dependencies it proves. A count of
 realized characters cannot identify those dependencies. This is A7
 follow-through under [asset preparation](asset-preparation-and-residency.md#a7--explicit-readiness-semantics),
@@ -89,6 +89,33 @@ refresh occurs after a contributor has retained its answer. Stable inputs
 must reuse the manifest, and an unrelated asset completion must not rebuild
 every room's dependencies. Keep first-draw work with `PresentationSettling`;
 image preparation alone does not prove that every presentation entity drew.
+
+**First step landed 2026-12-01: the transition contributor.**
+`ContributedRoomAssets` keeps the `ResolvedVisualQuality` its manifest was
+demanded under. While the transaction is still `AwaitingReadiness`, a change
+to the sprite, background or parallax budget re-runs the demand and the
+manifest for the same sequence and work item. This happens whether the art is
+still pending or already complete with the cover pending. A failed barrier is
+not reopened, and the prefetch promotion is not classified a second time.
+The host's quality reload (`reload_visual_quality_assets_on_scale_change`)
+now runs before `PropSheetDemandSet`, so the re-demand reads the replaced
+entity, boss and parallax handles. Count stays the progress refresh.
+
+Measured with a temporary probe on the hub → Hall transition. The cover was
+held unpresented and the art settled first (729/729). The probe then switched
+High → Potato. The rebuilt manifest named 723 images, of which only 50 were
+in the first set; the character pages moved to `runtime/potato/sprites_potato/`
+and the backdrop went from 5 parallax layers to the flat one. Readiness
+reopened at 50/723 and settled once on the next poll (Potato pages are small
+in headless). After the cover was released the transition committed. Control
+with the reselection switched off: the work item never reopened, so the
+reveal stood on the High answer. Checked: `ambition_platformer2d` lib 47 passed; `app_it`
+filters `transition readiness quality loading first_room cover` 81 passed /
+10 ignored.
+
+Remaining: the first-room job (`first_room_art.rs`) still refreshes on count
+alone and keeps answered jobs; the native acceptance fixture above (a delayed
+replacement entity page) is still to be written.
 
 ## Discovery results and the implemented shape (2026-10-05)
 

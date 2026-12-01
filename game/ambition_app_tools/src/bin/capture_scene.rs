@@ -457,6 +457,8 @@ OPTIONS:
                         attack, grab, special, shield, blink, dash, confirm, projectile
                         (the fire button, held to charge), joined with `+`,
                         or `none`.
+                        Use aim_left, aim_right, aim_up or aim_down with
+                        attack to set the direction of the attack press.
                         A button the hold before did not have down is pressed
                         on TICK and held after it. Repeat for a sequence; the
                         last hold that started applies
@@ -1034,6 +1036,7 @@ fn put_on_gear(
 #[derive(Clone, Copy, Debug, Default, PartialEq)]
 struct HeldControls {
     axis: Vec2,
+    attack_aim: Vec2,
     jump: bool,
     confirm: bool,
     attack: bool,
@@ -1057,6 +1060,10 @@ impl HeldControls {
                 "down" => held.axis.y = 1.0,
                 "left" => held.axis.x = -1.0,
                 "right" => held.axis.x = 1.0,
+                "aim_up" => held.attack_aim.y = -1.0,
+                "aim_down" => held.attack_aim.y = 1.0,
+                "aim_left" => held.attack_aim.x = -1.0,
+                "aim_right" => held.attack_aim.x = 1.0,
                 "walk" => walk = true,
                 "jump" => held.jump = true,
                 "confirm" => held.confirm = true,
@@ -1070,7 +1077,8 @@ impl HeldControls {
                 other => {
                     return Err(format!(
                         "--player-holds does not know '{other}'. Known: up, down, left, right, walk, \
-                         jump, attack, grab, special, shield, projectile, blink, dash, confirm, none"
+                         jump, attack, aim_up, aim_down, aim_left, aim_right, grab, special, \
+                         shield, projectile, blink, dash, confirm, none"
                     ))
                 }
             }
@@ -1087,6 +1095,8 @@ impl HeldControls {
     /// hold before did not have down is PRESSED on that tick, and held after.
     fn frame(self, before: Option<Self>) -> ae::ControlFrame {
         let pressed = |now: bool, was: fn(Self) -> bool| now && before.is_some_and(|before| !was(before));
+        let attack_pressed = pressed(self.attack, |held| held.attack);
+        let attack_aim = if attack_pressed { self.attack_aim } else { Vec2::ZERO };
         ae::ControlFrame {
             axis_x: self.axis.x,
             axis_y: self.axis.y,
@@ -1097,7 +1107,10 @@ impl HeldControls {
             jump_pressed: pressed(self.jump, |held| held.jump),
             confirm_pressed: pressed(self.confirm, |held| held.confirm),
             attack_held: self.attack,
-            attack_pressed: pressed(self.attack, |held| held.attack),
+            attack_pressed,
+            attack_from_aim_stick: attack_aim != Vec2::ZERO,
+            attack_aim_x: attack_aim.x,
+            attack_aim_y: attack_aim.y,
             grab_pressed: pressed(self.grab, |held| held.grab),
             special_held: self.special,
             special_pressed: pressed(self.special, |held| held.special),

@@ -408,6 +408,22 @@ pub(crate) fn publish_actor_vocabulary(app: &mut App) {
     );
     app.publish_condition(
         ConditionDescriptor {
+            id: ConditionId::new("actor", "walk_ended"),
+            summary: "every live body of the character has an answer for the walk a scene sent it on: it arrived, no route gets there, or its tries ran out; and one lives",
+            params: &[CHARACTER],
+        },
+        walk_ended,
+    );
+    app.publish_condition(
+        ConditionDescriptor {
+            id: ConditionId::new("actor", "walk_failed"),
+            summary: "a live body of the character did not get where a scene sent it: no route gets there, or its tries ran out",
+            params: &[CHARACTER],
+        },
+        walk_failed,
+    );
+    app.publish_condition(
+        ConditionDescriptor {
             id: ConditionId::new("actor", "count_is"),
             summary: "exactly this many bodies of the character are live",
             params: &[CHARACTER_KIND, COUNT],
@@ -1328,7 +1344,12 @@ fn arrived(world: &World, args: &[AuthoredArg]) -> ConditionOutcome {
                 Ok((body, true)) if world.get::<Visit>(body).is_some_and(Visit::arrived_for_direction) => {
                     return ConditionOutcome::Satisfied;
                 }
-                Ok(_) => "it is not there yet",
+                // A walk that ended without arriving is not still on its way.
+                Ok((body, true)) => match directed_outcome(world.get::<Visit>(body)) {
+                    Some(VisitOutcome::NoRoute) => "its walk ended: no route gets there",
+                    Some(VisitOutcome::ExecutionFailed) => "its walk ended: its tries ran out",
+                    _ => "it is not there yet",
+                },
                 Err(refusal) => return refusal,
             };
             return ConditionOutcome::NotSatisfied(WhyNot::new("actor.arrived", id.to_string(), observed.to_owned()));
@@ -1344,22 +1365,95 @@ fn arrived_in(world: &World, character: &str, room: Option<LiveRoomInstance>) ->
     else {
         return ConditionOutcome::Unanswerable("no body has a character in this composition".into());
     };
-    let visits: Vec<bool> = bodies
+    let visits: Vec<(bool, bool)> = bodies
         .iter(world)
         .filter(|(worn, _, health, at)| {
             worn.0.as_str() == character && alive(*health) && room.is_none_or(|room| at.is_some_and(|at| at.0 == room))
         })
-        .map(|(_, visit, _, _)| visit.is_some_and(Visit::arrived_for_direction))
+        .map(|(_, visit, _, _)| {
+            (visit.is_some_and(Visit::arrived_for_direction), directed_outcome(visit).is_some_and(failed))
+        })
         .collect();
-    let waiting = visits.iter().filter(|arrived| !**arrived).count();
+    let waiting = visits.iter().filter(|(arrived, _)| !*arrived).count();
+    // A walk that ended without arriving is not still on its way.
+    let ended = visits.iter().filter(|(_, failed)| *failed).count();
     if !visits.is_empty() && waiting == 0 {
         ConditionOutcome::Satisfied
     } else {
         ConditionOutcome::NotSatisfied(WhyNot::new(
             "actor.arrived",
             character,
-            if visits.is_empty() { "no body of it lives".to_owned() } else { format!("{waiting} of {} not there yet", visits.len()) },
+            if visits.is_empty() {
+                "no body of it lives".to_owned()
+            } else if ended > 0 {
+                format!("{waiting} of {} not there yet, {ended} of them by a walk that failed", visits.len())
+            } else {
+                format!("{waiting} of {} not there yet", visits.len())
+            },
         ))
+    }
+}
+
+/// What became of the walk a scene sent `visit`'s body on. `None` for a body
+/// no scene sent: a life's own walk answers no scene.
+fn directed_outcome(visit: Option<&Visit>) -> Option<VisitOutcome> {
+    visit.filter(|visit| !matches!(visit.owner, VisitOwner::Life { .. })).map(|visit| visit.outcome)
+}
+
+fn failed(outcome: VisitOutcome) -> bool {
+    matches!(outcome, VisitOutcome::NoRoute | VisitOutcome::ExecutionFailed)
+}
+
+/// The directed walk of each live body `who` names (see [`directed_outcome`]).
+/// A bound body that fell has no live body; one that retired is refused.
+fn directed_walks(world: &World, who: &Who) -> Result<Vec<Option<VisitOutcome>>, ConditionOutcome> {
+    match who {
+        Who::Body(id, room) => match bound_body(world, id, *room)? {
+            (_, false) => Ok(Vec::new()),
+            (body, true) => Ok(vec![directed_outcome(world.get::<Visit>(body))]),
+        },
+        Who::Character(character) => {
+            let Some(mut bodies) = world.try_query::<(&CharacterForm, Option<&Visit>, Option<&ambition_characters::actor::BodyHealth>)>()
+            else {
+                return Err(ConditionOutcome::Unanswerable("no body has a character in this composition".into()));
+            };
+            Ok(bodies
+                .iter(world)
+                .filter(|(worn, _, health)| worn.0.as_str() == *character && alive(*health))
+                .map(|(_, visit, _)| directed_outcome(visit))
+                .collect())
+        }
+    }
+}
+
+fn walk_ended(world: &World, args: &[AuthoredArg]) -> ConditionOutcome {
+    let Some(who) = Who::of(&args[0]) else {
+        return ConditionOutcome::Unanswerable("`actor.walk_ended` takes a character".into());
+    };
+    let walks = match directed_walks(world, &who) {
+        Ok(walks) => walks,
+        Err(refusal) => return refusal,
+    };
+    let walking = walks.iter().filter(|walk| !walk.is_some_and(|outcome| outcome != VisitOutcome::Pending)).count();
+    if !walks.is_empty() && walking == 0 {
+        ConditionOutcome::Satisfied
+    } else {
+        ConditionOutcome::NotSatisfied(WhyNot::new(
+            "actor.walk_ended",
+            who.to_string(),
+            if walks.is_empty() { "no body of it lives".to_owned() } else { format!("{walking} of {} still on the way or never sent", walks.len()) },
+        ))
+    }
+}
+
+fn walk_failed(world: &World, args: &[AuthoredArg]) -> ConditionOutcome {
+    let Some(who) = Who::of(&args[0]) else {
+        return ConditionOutcome::Unanswerable("`actor.walk_failed` takes a character".into());
+    };
+    match directed_walks(world, &who) {
+        Err(refusal) => refusal,
+        Ok(walks) if walks.iter().flatten().any(|outcome| failed(*outcome)) => ConditionOutcome::Satisfied,
+        Ok(_) => ConditionOutcome::NotSatisfied(WhyNot::new("actor.walk_failed", who.to_string(), "no walk a scene sent it on has failed".to_owned())),
     }
 }
 

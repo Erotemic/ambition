@@ -101,6 +101,32 @@ Nothing else waits on it.
   decide what leaving does to the fight.
 * **(c) A door again**, as before the relayout: leaving needs an Up press.
 
+## Q191 — When a workshop walk cannot reach its mark, what does the scene do?
+
+The intro's brute scene (`cutscenes/intro.ron`) sends Dennis to his impact
+mark and the brute to his throw and departure marks. It then waits with
+`WaitUntil(actor.arrived …)`. If the navigation answers NoRoute, or the walk
+runs out of tries, that wait never ends, in normal or skipped play. The
+scene, the raid and the case are stuck. Since 2026-12-01 the engine can tell
+the two apart (TR4): `actor.walk_ended` ends the wait either way, and a
+`Branch` on `actor.walk_failed` picks the arm. Every shipped run reaches its
+marks today, so nothing is red. Not blocking: the waits stay as they are
+until this is ruled. Owner: TR4 in
+[scripted travel](engine/scripted-travel-and-navigation-execution.md#tr4--finish-story-work-from-native-results).
+
+* **(a) Put the body on its mark.** The failed walk's body is placed at the
+  mark and the scene goes on as if it had walked. The story always
+  completes, with a visible jump where the walk failed.
+* **(b) Retry once, then (a).** One more `actor.walk_to` to the same mark,
+  then the placement.
+* **(c) Abort the scene.** The scene ends unseen and the raid plays on
+  without it. The case and Dennis' wound depend on the scene, so the
+  intro's later facts would need their own fallback.
+
+What changes: (a) and (b) need an `actor.place`-style command (none is
+published today) and one `Branch` per required walk. (c) needs an abort
+beat and the intro's follow-on facts to tolerate an unseen scene.
+
 `Q168` and `Q170` were decided on 2026-11-06 and are recorded in
 [`maintainer-decisions.md`](maintainer-decisions.md). Their remaining
 engineering and content work is indexed in [`tracks.md`](tracks.md), not held

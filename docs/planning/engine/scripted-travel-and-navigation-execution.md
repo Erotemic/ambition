@@ -26,7 +26,7 @@ they do not need one universal sequencer or another physics path.
 | A script walks a ridden mount | First step landed 2026-12-01: a walk ends when no body rides its mount. A true dismount had removed the target association but left the mount's command active | [TR1](#tr1--retire-the-accepted-scripted-walk), [movement](unified-movement-kernel.md#scripted-walk-ownership-after-a-ride-ends) |
 | A conversation holds a navigating body | First step landed 2026-12-01: a held or walked body's follower is withheld, not charged. The follower had spent its attempt budget before the control gate discarded its output | [TR2](#tr2--charge-a-route-only-when-it-can-execute), [navigation](platformer-navigation-and-reachability.md#execution-admission-for-a-retained-route) |
 | A scene directs an NPC with a daily plan | First step landed 2026-12-01: a Visit names its owner, and direction takes over from the life. Both producers had written one Visit; the daily plan recognizes and removes work by destination equality | [TR3](#tr3--give-a-visit-one-admitted-owner), [NPC execution](radiant-npc-planning.md#live-task-ownership-under-authored-direction) |
-| A scene waits for travel or departure | Native failure becomes a false arrival condition; a successful live-room departure does not make the body gone | [TR4](#tr4--finish-story-work-from-native-results), [SS8](story-sequences.md#travel-results-for-required-scene-work) |
+| A scene waits for travel or departure | First step landed 2026-12-01: `actor.walk_ended`/`actor.walk_failed` let a scene branch on a failed walk; the departure half is open. Native failure had become a false arrival condition; a successful live-room departure does not make the body gone | [TR4](#tr4--finish-story-work-from-native-results), [SS8](story-sequences.md#travel-results-for-required-scene-work) |
 
 TR1–TR3 are new source-derived composition findings. TR4 makes SS8's
 existing recovery/result obligation concrete. None is a claim that a new
@@ -398,6 +398,39 @@ across admission and settlement. Existing independent scientists and
 conversation interruption remain controls.
 
 ## TR4 — Finish story work from native results
+
+*First step landed 2026-12-01 (walk failure only).* Two conditions read the
+walk a scene sent a body on, never a life's own: `actor.walk_ended <who>`
+(every live body's walk arrived, has no route, or ran out of tries) and
+`actor.walk_failed <who>` (one of them failed). A required wait can now end
+on either result and a `Branch` picks the arm. Both are composed from
+existing beats, with no new result transport. `actor.arrived` keeps its
+meaning. When it is false because the walk failed, its reason now says so
+instead of "not there yet".
+
+A temporary native probe (not kept) used the basement dog in the hub,
+without its jump. A `Direction` visit went to a ledge only the jump reaches,
+and a scene ran `WaitUntil(actor.walk_ended)` then `Branch(actor.walk_failed)`.
+The visit ended NoRoute within 3 ticks and the scene took the failure arm.
+With the presentation skipped every tick it took the same arm. The same dog
+with its jump arrived after 973 ticks and the scene took the arrival arm.
+In the failed runs `actor.arrived` stayed false: a `WaitUntil` on it would
+not have ended.
+
+Still open:
+- The workshop's own policy for a failed required walk, filed as
+  [Q191](../awaiting-maintainer-decision.md#q191--when-a-workshop-walk-cannot-reach-its-mark-what-does-the-scene-do).
+  `intro.ron` still waits on `actor.arrived`.
+- An earlier request's identity: a later equal-point walk replaces the
+  visit and can answer a wait still standing from the earlier one. Scenes
+  wait in order, so a single scene does not hit this.
+- A rewind across the result.
+- The departure half (the final boss's live-destination crossing).
+
+Run with this change (2026-12-01): `ambition_platformer2d_actor` lib 595,
+`ambition_platformer2d_runtime` lib 285. The app filters `cutscene
+raid_brute dog_sent scene told boss_stage scientist` gave 38 passed and 2
+ignored. Not run: the full app suite.
 
 ### A terminal failure is not still pending
 

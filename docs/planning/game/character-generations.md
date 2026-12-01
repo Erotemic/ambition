@@ -206,9 +206,11 @@ input. See [the workflow](../../tools/generated-visual-tools.md#maintained-chara
    Make corrected lineage and era counts reproducible, with a report of merged
    entries and visually justified distinct appearances. Do not auto-delete
    history based only on a numeric image-difference threshold.
-   Alice, Noether, the player robot, Oiler, and Stochastic Parrot have
-   18 reviewed visual eras and 28 recorded milestones. The Inspector
-   shows the reviewed eras and the revisions. See the
+   Eight lineages have 25 reviewed visual eras and 41 recorded milestones.
+   Mockingbird, Ninja Heavy, and Ninja Shadow Duelist add seven eras and
+   keep all 13 of their milestones. The Inspector shows the reviewed eras
+   and the revisions. The census counts target-owned runtime files in the
+   selected publication by quality tier. See the
    [review commands](../../../tools/ambition_sprite2d_renderer/design_history/README.md#use).
 2. **Curate the shipping subset.** Make a small explicit list of visually
    distinct eras selected for the game; keep all other verified looks in the

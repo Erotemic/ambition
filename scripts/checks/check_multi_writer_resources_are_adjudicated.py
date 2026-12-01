@@ -672,11 +672,11 @@ BASELINE: dict[str, tuple[str, ...]] = {
         "game/ambition_app_tools/src/bin/preview_vanity_card.rs",
     ),
     "ShellRouteCatalog": (
+        "crates/ambition_game_shell/src/experience.rs",
         "crates/ambition_platformer2d/src/app.rs",
         "crates/ambition_platformer2d_provider/src/composition.rs",
         "game/ambition_app/src/app/shell_host.rs",
         "game/ambition_app_tools/src/bin/preview_vanity_card.rs",
-        "game/ambition_content/src/reload.rs",
     ),
     "ShellRouteHolds": (
         "crates/ambition_game_shell/src/plugin.rs",
@@ -3773,7 +3773,13 @@ ADJUDICATED: dict[str, str] = {
         "`launcher.preparing`. It registers no route, removes none, and "
         "touches no other field, so the keyed-registry verdict stands; the "
         "label it writes is the one the provider's build wrote from the same "
-        "file, and a route request reads it when it mints its preparation."
+        "file, and a route request reads it when it mints its preparation. "
+        "ADDENDUM 2026-12-01: that write moved into the shell's own helper "
+        "`restate_launcher_words` (`crates/ambition_game_shell/src/experience.rs`, "
+        "7999c5ef7), which every pack's reload now calls (Ambition, Versus, "
+        "Smash, Sanic, Mary-O) with ITS OWN experience id. It still calls only "
+        "`restate_preparation_label` for that id, so each caller writes a "
+        "disjoint key and the keyed-registry verdict stands."
     ),
     "ShellRouteHolds": (
         "A KEYED LEDGER (route, hold id) WHERE EVERY WRITER OWNS A DISTINCT "
@@ -4143,6 +4149,7 @@ SESSION_WORLD_BASELINE: dict[str, tuple[str, ...]] = {
         "crates/ambition_breakables/src/returns.rs",
         "crates/ambition_platformer2d_items/src/regrowth.rs",
         "crates/ambition_platformer2d_runtime/src/world_schedule.rs",
+        "crates/ambition_world_returns/src/lib.rs",
         "crates/ambition_world_returns/src/lifecycle.rs",
     ),
     "AbandonedCheckpointOperation": (
@@ -4248,6 +4255,13 @@ SESSION_WORLD_ADJUDICATED: dict[str, str] = {
         "`record_from`/`forget_from` replaced from a live room after the saved "
         "tick, newest first: the undo of those writers, not a new source of "
         "deadlines."
+        " ⭐ 2026-12-01 (OW5): the fifth file is the ledger's own "
+        "`transfer_live_returns` (`ambition_world_returns/src/lib.rs`), which the "
+        "publication commit runs at an accepted room retirement. It moves an "
+        "EXISTING record's deadline to the session clock plus the live timer "
+        "it is about to lose, keeping the owners and logging the write for its "
+        "room. It never creates a record: the hand-off of one occurrence's "
+        "live authority to its dormant deadline, not a second source."
     ),
     "OccurrenceBaseline": (
         "CORRECT -- ONE WRITER PER LIFECYCLE EVENT, ON THE SESSION ROOT SINCE C03 "

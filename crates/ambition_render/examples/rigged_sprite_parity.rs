@@ -28,6 +28,7 @@ use bevy::render::gpu_readback::{Readback, ReadbackComplete};
 use bevy::sprite::Anchor;
 
 use ambition_persistence::settings::TextureResolutionScale;
+use ambition_render::asset_census::{ImageStagePlugin, report_image_census};
 use ambition_render::rendering::actors::draw_held_frame;
 use ambition_render::rendering::actors::rigged::{
     add_rigged_impostor_material_plugin, bind_rigged_presentations, rigged_presentation_drive, impostor_cell_class,
@@ -328,6 +329,8 @@ fn renderer(snapshot: &LibrarySnapshot, content: &SpriteContent, size: UVec2) ->
             // No `WinitPlugin` to disable: this crate builds bevy without winit.
     );
     add_rigged_impostor_material_plugin(&mut app);
+    app.add_plugins(ImageStagePlugin)
+        .add_systems(Last, report_image_census);
     app.finish();
     app.cleanup();
     let image = {

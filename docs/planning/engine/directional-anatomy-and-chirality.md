@@ -135,6 +135,15 @@ hand use named roles in the layout. Base Goblin, raider and brute matched all
 234 sampled frame rasters. The probe made 514 chest projections instead of
 1,186.
 
+**Paired turn trial, 2026-11-30, renderer `4fef8fa`.** The other profile
+keeps the weapon and support joints in their canonical pose. It puts the
+limbs on the opposite camera planes. The leftward turn uses the same five
+views in reverse order. Both rows use the published feet anchor from the
+idle reference. All four endpoints in the Raider part table match the
+corresponding idle image after alignment. The trial kept 44 row pairs,
+their clocks, and the attack windows. Production still uses the original
+rows. Complete the corpus and runtime checks before enabling the pairs.
+
 Use the existing `_goblin_moves.py`, `_goblin_direction.py`, `_goblin_look.py`,
 `goblin_side.py` and `_goblin_enemy_motion.py` as the owners. Keep all looks,
 including the parameterized eye anatomy. Work in one family, not a second

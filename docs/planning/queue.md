@@ -642,7 +642,7 @@ every dormant recipe.
 
 The [data-structure kernels](engine/data-structure-kernels.md#delivery-and-deletion-criteria)
 retain the completed K1 `RangeGrid` and K2 strict unique lookup.
-**Next: [K3 setup from actual readers](engine/data-structure-kernels.md#k3-follow-up--select-setup-from-actual-readers).**
+**[K3 setup from actual readers](engine/data-structure-kernels.md#k3-follow-up--select-setup-from-actual-readers) landed 2026-11-30:** contact partitions choose the grid by pieces and queries, and behavior calls index only at 512+ calls on 64+ rows (the scan won every smaller batch measured). The text below is the selection's record.
 Contact candidate pieces `n` and subscribed receiver-piece queries `q` are
 independent; the current material-count threshold assumes they grow together.
 Select setup from the actual captured demand and lifetime, keeping every

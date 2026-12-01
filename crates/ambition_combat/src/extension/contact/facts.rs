@@ -116,33 +116,42 @@ struct PhysicalPiece {
 struct Envelope { sample: usize, bounds: ae::Aabb }
 
 type PartitionKey = (Option<SessionScopeId>, Option<LiveRoomInstance>);
-/// A partition's material pieces and, for a large one, the range grid over
-/// their bounds: no overlay, since a partition is built once and only read.
+/// A partition's material pieces and, when its queries pay for one, the
+/// range grid over their bounds: no overlay, since a partition is built once
+/// and only read.
 struct ContactPartition {
     material: Vec<Envelope>,
     grid: Option<ae::spatial::RangeGrid>,
     refused: Vec<usize>,
 }
 
-/// The material count above which a partition's grid pays for its build.
-/// Measured (K3): a partition is built every tick and asked once per
-/// recipient, and its recipients are its own samples, so the work is about
-/// pieces². Built and asked, the grid beats the direct scan only near 256 x
-/// 256 (141 µs against 151 µs); below that the scan is cheaper, by 7-25x at
-/// tens of pieces.
-const PIECES_WORTH_A_GRID: usize = 256;
+/// Whether a partition's grid pays for its build: by its candidate pieces
+/// `n` and the pieces its recipients ask about `q`, which are different
+/// populations (one subscriber among a thousand ordinary bodies asks once).
+/// Measured (K3, release, uniform boxes in a 3000x2000 room, 48x64 regions;
+/// build, queries and the exact filter, against the direct scan): the grid
+/// costs 347 µs against the scan's 0.6 µs for one query on 1000 pieces,
+/// 356 against 176 at 64 queries, 372 against 386 at 128; on 256 pieces
+/// 142 against 156 at 256 queries; on 4096 pieces 1229 against 793 at 64
+/// and 1337 against 1628 at 128. It pays when the queries are many and
+/// meet many pieces.
+fn worth_a_grid(pieces: usize, queries: usize) -> bool {
+    queries >= 128 && pieces.saturating_mul(queries) >= 65_536
+}
 
 fn contact_partitions(samples: &[Sample]) -> BTreeMap<PartitionKey, ContactPartition> {
-    let mut partitions = BTreeMap::<PartitionKey, (Vec<Envelope>, Vec<usize>)>::new();
+    let mut partitions = BTreeMap::<PartitionKey, (Vec<Envelope>, Vec<usize>, usize)>::new();
     for (index, sample) in samples.iter().enumerate() {
-        let (material, refused) = partitions.entry((sample.session, sample.room)).or_default();
+        let (material, refused, queries) = partitions.entry((sample.session, sample.room)).or_default();
         if sample.refusal.is_some() { refused.push(index); }
+        // A recipient asks once for each of its pieces (see `near`).
+        else if !sample.keys.is_empty() { *queries += sample.pieces.len(); }
         for piece in &sample.pieces {
             material.push(Envelope {sample: index, bounds: piece.volume.bounds()});
         }
     }
-    partitions.into_iter().map(|(key, (material, refused))| {
-        let grid = (material.len() > PIECES_WORTH_A_GRID)
+    partitions.into_iter().map(|(key, (material, refused, queries))| {
+        let grid = worth_a_grid(material.len(), queries)
             .then(|| ae::spatial::RangeGrid::build(material.iter().map(|envelope| envelope.bounds)));
         (key, ContactPartition {material, grid, refused})
     }).collect()

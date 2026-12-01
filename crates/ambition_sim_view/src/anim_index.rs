@@ -169,6 +169,8 @@ pub struct ClipCandidate {
     /// jumps or falls). `None`: the row is the whole body. See
     /// `WindowTag::UpperBody`.
     pub legs: Option<ambition_sprite_sheet::character::CharacterAnim>,
+    /// A whole-body turn keeps this gait clock for the return to locomotion.
+    pub gait: Option<ambition_sprite_sheet::character::CharacterAnim>,
     /// Which occurrence of its event the row pictures, when the event can
     /// repeat on the same row: a hit's picture names the body's count of
     /// registered strikes (`BodyCombat::struck_occurrence`), so a second hit
@@ -193,7 +195,7 @@ pub struct ClipCandidate {
 impl ClipCandidate {
     fn new<'a>(rows: impl IntoIterator<Item = &'a str>) -> Option<Self> {
         let rows: Vec<String> = rows.into_iter().map(str::to_string).collect();
-        (!rows.is_empty()).then_some(Self { rows, time: None, legs: None, occurrence: None, yields_at_end: false, beat: None })
+        (!rows.is_empty()).then_some(Self { rows, time: None, legs: None, gait: None, occurrence: None, yields_at_end: false, beat: None })
     }
 }
 
@@ -285,6 +287,11 @@ impl ClipRequest {
     /// The same request with its first candidate on `time`.
     pub fn timed(mut self, time: ClipTime) -> Self {
         self.head_mut().time = Some(time);
+        self
+    }
+
+    pub(super) fn with_gait(mut self, gait: Option<ambition_sprite_sheet::character::CharacterAnim>) -> Self {
+        self.head_mut().gait = gait;
         self
     }
 

@@ -121,11 +121,29 @@ pub fn snapshot(world: &World) -> serde_json::Value {
                 "parent": entity.get::<ChildOf>().map(|v| format!("{:?}", v.parent())),
                 "rigged_body": entity.get::<engine::render::rendering::actors::rigged::RiggedPresentationOf>().map(|v| format!("{:?}", v.0)),
                 "rigged_frame": entity.get::<engine::render::rendering::actors::rigged::RiggedPresentation>().and_then(|p| {
+                    use engine::characters::actor::Landmark;
+                    use engine::render::rendering::actors::rigged::RiggedLocalSample;
+                    use engine::sprite_sheet::baked_landmarks::landmark_tracks;
                     let root = entity.get::<engine::render::rendering::actors::rigged::RiggedPresentationOf>()?.0;
                     let animator = world.get::<CharacterAnimator>(root)?;
                     let row = animator.drawn_row().and_then(|slot| animator.spec.row_name(slot))?;
+                    let foot_pivots: Option<Vec<_>> = entity.get::<RiggedLocalSample>().and_then(|sample| {
+                        let place = sample.feet?;
+                        let tracks = p.pages.flipbook.tracks();
+                        Some(sample.parts()?.iter().filter_map(|draw| {
+                            let track = tracks.get(usize::from(draw.track?))?.as_str();
+                            let is_foot = matches!(track, "right_foot" | "left_foot")
+                                || [Landmark::FootNear, Landmark::FootFar].into_iter()
+                                    .any(|foot| landmark_tracks(foot).contains(&track));
+                            is_foot.then(|| {
+                                let at = place.transform_point(Vec3::new(draw.at.x, -draw.at.y, 0.0));
+                                json!({"track": track, "at_in_body": [at.x, at.y]})
+                            })
+                        }).collect())
+                    });
                     Some(json!({"impostor":format!("{:?}",p.impostor),"row":row,"frame":animator.frame,
                         "opacity":p.pages.flipbook.frame_opacity(row,animator.frame),
+                        "foot_pivots":foot_pivots,
                         "shown":p.atlas_draw_stamp().map(|(at, generation)| format!("{at:?} {generation}"))}))
                 }),
                 "target": entity.get::<bevy::camera::RenderTarget>().map(|v| format!("{v:?}")),

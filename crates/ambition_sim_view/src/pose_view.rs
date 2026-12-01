@@ -266,7 +266,9 @@ impl TurnClock {
     /// row is drawn in the NEW facing, so it ends on the side view.
     pub fn clip(self, anim: CharacterAnim, free: bool) -> Option<crate::ClipRequest> {
         self.turning(anim, free)
-            .then(|| crate::ClipRequest::only(TURNAROUND_CLIP).timed(crate::ClipTime::Phase(self.secs / TURN_SECS)))
+            .then(|| crate::ClipRequest::only(TURNAROUND_CLIP)
+                .timed(crate::ClipTime::Phase(self.secs / TURN_SECS))
+                .with_gait(strides(anim).then_some(anim)))
     }
 }
 

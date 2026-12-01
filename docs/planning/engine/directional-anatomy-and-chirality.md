@@ -202,6 +202,20 @@ turn frames pass the raster comparison at the feet anchor. The attack and
 jump interrupted the turn. All 84 body snapshots matched across versions.
 The simulation-view suite passed 182 tests with three ignored.
 
+**Gait handoff, 2026-12-01, renderer `9c4e357`.** The paired turn keeps the gait clock and
+uses the left and right limb tracks across views. The blend uses the
+current view's feet anchor. A live take for each of the Goblin and Raider
+exercised walk and run in both directions. Across all 16 entries and exits,
+neither foot pivot moved by more than 0.000002 world units in body
+coordinates on the row change. The Goblin reversal take kept all 84 body
+snapshots. The two trial builds kept all 2,550 frame rasters, draw counts
+and packed texel counts. The native handoff test also checks that the walk
+resumes at the correct frame and fraction.
+
+The live takes used Vulkan software rendering at the medium profile.
+Within the five stepped views, foot motion reached 14.53 world units in
+one tick. The five-view contact review stays open.
+
 Use the existing `_goblin_moves.py`, `_goblin_direction.py`, `_goblin_look.py`,
 `goblin_side.py` and `_goblin_enemy_motion.py` as the owners. Keep all looks,
 including the parameterized eye anatomy. Work in one family, not a second
@@ -305,10 +319,6 @@ cancelling either operation.
 
 ## Next check
 
-Check foot contact where the walk and run enter and leave the turn. Extend
-the weapon check to aerials, grabs and throws. Keep the trial separate from
-the installed products until the acceptance gates pass.
-
-At the walk and run samples above, the grounded far-foot pivot moves by
-36 and 44 sheet pixels at turn entry, after alignment at the feet anchor.
-Use the gait sample at the transition to check this placement.
+Review ground contact between the five turn views. Extend the weapon check
+to aerials, grabs and throws. Keep the trial separate from the installed
+products until the acceptance gates pass.

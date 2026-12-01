@@ -1157,6 +1157,71 @@ fn a_change_between_carriage_poses_blends_and_a_strike_does_not() {
 }
 
 #[test]
+fn a_paired_clip_keeps_the_foot_pivots_and_walk_clock_at_the_handoffs() {
+    use ambition_sprite_sheet::character::CharacterAnim::Walk;
+
+    let sprites = ambition_sprite_sheet::test_support::shared_sprites();
+    let flipbook = RiggedSpriteAsset::baked(&sprites, "player_robot_v3").unwrap();
+    let sheet = sheet_with(&sprites, "player_robot_v3", Some(flipbook.clone()));
+    let (mut app, root) = app_anchored(&sprites, true, sheet, Anchor(Vec2::new(0.2, -0.4)));
+    let frame_duration;
+    {
+        let mut animator = app.world_mut().get_mut::<CharacterAnimator>(root).unwrap();
+        animator.request(Walk);
+        animator.frame = 1;
+        let walk = animator.spec.row_for_anim(Walk).unwrap();
+        let count = animator.spec.frame_count_at(walk);
+        assert!(count > 2);
+        frame_duration = animator.spec.duration_secs_at(walk) / count as f32;
+    }
+    settle(&mut app);
+    let owner = owner(&app, root);
+    let feet = |app: &App| {
+        let sample = app.world().get::<RiggedLocalSample>(owner).unwrap();
+        let placed = sample.feet.unwrap();
+        let pivots: std::collections::BTreeMap<_, _> = sample.parts().unwrap().iter().filter_map(|draw| {
+            let name = flipbook.tracks().get(usize::from(draw.track?))?;
+            name.ends_with("_foot").then(|| {
+                let at = placed.transform_point(Vec3::new(draw.at.x, -draw.at.y, 0.0));
+                (name.as_str(), at.truncate())
+            })
+        }).collect();
+        assert_eq!(pivots.len(), 2);
+        (placed.translation, pivots)
+    };
+    let (walk_basis, before) = feet(&app);
+    {
+        let mut animator = app.world_mut().get_mut::<CharacterAnimator>(root).unwrap();
+        animator.request_clip(["idle"], Walk);
+        assert!(animator.showing_clip().is_some());
+        assert!(!animator.face(true));
+        animator.note_clip_beat(Some(Walk));
+        animator.under_clip(None, Some(Walk));
+        assert!(animator.legs_row().is_none());
+        animator.tick(frame_duration * 1.5);
+    }
+    app.update();
+    let (turn_basis, turn) = feet(&app);
+    assert!((turn_basis.x - walk_basis.x).abs() > 1.0);
+    for (track, at) in &before {
+        assert!(close(turn[track], *at), "{track}: {at:?} to {:?}", turn[track]);
+    }
+
+    {
+        let mut animator = app.world_mut().get_mut::<CharacterAnimator>(root).unwrap();
+        animator.request(Walk);
+        assert!(!animator.face(true));
+        assert_eq!(animator.frame, 2);
+        assert!((animator.frame_phase() - 0.5).abs() < 0.0001);
+    }
+    app.update();
+    let (_, after) = feet(&app);
+    for (track, at) in &turn {
+        assert!(close(after[track], *at), "{track}: {at:?} to {:?}", after[track]);
+    }
+}
+
+#[test]
 fn a_blend_from_a_wide_pose_draws_outside_the_atlas() {
     use ambition_sprite_sheet::character::CharacterAnim;
 

@@ -110,8 +110,10 @@ pub(crate) fn apply_character_frame(
     // sheet drew: an alias, or a lower candidate a missing upper row fell to,
     // keeps its own clock, legs and occurrence.
     let owner = clip.and_then(|request| request.owner(animator.spec.row_name(animator.authored_slot())?));
+    let gait = owner.and_then(|owner| owner.gait)
+        .filter(|_| animator.showing_clip().is_some_and(|slot| animator.spec.mirror_slot(slot).is_some()));
     animator.note_clip_occurrence(owner.and_then(|owner| owner.occurrence));
-    animator.note_clip_beat(owner.and_then(|owner| owner.beat));
+    animator.note_clip_beat(gait.or_else(|| owner.and_then(|owner| owner.beat)));
     let time = owner.and_then(|owner| owner.time);
     match time {
         Some(ambition_sim_view::ClipTime::Seconds { elapsed, looping }) => animator.slave_clip_to_seconds(elapsed, looping),
@@ -123,7 +125,7 @@ pub(crate) fn apply_character_frame(
         None => animator.slave_clip_to(None),
     }
     // A move whose row is the upper body only: the legs keep their own pose.
-    animator.under_clip(owner.and_then(|owner| owner.legs));
+    animator.under_clip(owner.and_then(|owner| owner.legs), gait);
     // The art mirror and physical material parity are separate transforms.
     let flip = ambition_sprite_sheet::art_is_mirrored(
         animator.spec.authored_faces_left(),

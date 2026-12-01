@@ -4,19 +4,26 @@
 //! from both endpoints and compose them in parent-first order. Keep the draw
 //! order and the selected raster. The texture scale does not scale a joint.
 
-use super::{draw_overhang, shorter_turn, tween_pose, PartDraw, RigPart};
+use std::collections::BTreeMap;
+use std::num::NonZeroU16;
+
+use ambition_sprite_part_format::parts::{HierarchyLayout, parent_first};
 use bevy::math::Vec2;
+
+use super::{draw_overhang, shorter_turn, tween_pose, PartDraw, RigPart};
 
 #[derive(Debug, Clone, Default, PartialEq)]
 pub(super) struct Hierarchy {
     order: Vec<(u16, Option<u16>)>,
     track_count: usize,
+    has_pose_parents: bool,
 }
 
 #[derive(Clone, Copy)]
 struct Motion {
     index: usize,
     parent: Option<usize>,
+    pose_parent: Option<NonZeroU16>,
     at: Vec2,
     end: Vec2,
     rotation: f32,
@@ -39,13 +46,20 @@ fn local(draw: &PartDraw, parent: Option<&PartDraw>) -> (Vec2, f32) {
     }
 }
 
+fn shared_pose_parent(from: Option<&PartDraw>, to: Option<&PartDraw>) -> Option<NonZeroU16> {
+    match (from, to) {
+        (Some(a), Some(b)) if a.pose_parent != b.pose_parent => None,
+        _ => from.or(to).and_then(|draw| draw.pose_parent),
+    }
+}
+
 impl Hierarchy {
-    pub(super) fn new(order: Vec<(u16, Option<u16>)>, track_count: usize) -> Self {
-        Self { order, track_count }
+    pub(super) fn new(layout: HierarchyLayout, track_count: usize) -> Self {
+        Self { order: layout.order, track_count, has_pose_parents: layout.has_pose_parents }
     }
 
     pub(super) fn is_empty(&self) -> bool {
-        self.order.is_empty()
+        self.order.is_empty() && !self.has_pose_parents
     }
 
     /// The output is in the source frame's order for a tween, and in the
@@ -64,8 +78,43 @@ impl Hierarchy {
                 }
             }
         }
-        let mut motions = Vec::with_capacity(self.order.len());
-        for &(track, parent) in &self.order {
+        let mut pose_order = Vec::new();
+        if self.has_pose_parents {
+            let mut parents: BTreeMap<_, _> = self.order.iter().copied().collect();
+            let mut changing = Vec::new();
+            for &[a, b, _] in &indices {
+                let child = if destination { b.map(|i| &to[i]) } else { a.map(|i| &from[i]) };
+                if let Some(track) = child.and_then(|draw| draw.track) {
+                    let x = a.map(|i| &from[i]);
+                    let y = b.map(|i| &to[i]);
+                    if x.is_some_and(|d| d.pose_parent.is_some()) || y.is_some_and(|d| d.pose_parent.is_some()) {
+                        let parent = shared_pose_parent(x, y).map(|id| id.get() - 1)
+                            .filter(|id| usize::from(*id) < self.track_count && *id != track);
+                        if let Some(parent) = parent {
+                            parents.entry(parent).or_insert(None);
+                        }
+                        parents.insert(track, parent);
+                        changing.push(track);
+                    }
+                }
+            }
+            // Independent layer poses can bring incompatible bindings together.
+            // Use the world transforms for these bindings.
+            if !changing.is_empty() {
+                pose_order = parent_first(parents).unwrap_or_else(|_| {
+                    let mut fixed = self.order.clone();
+                    for track in changing {
+                        if !fixed.iter().any(|(id, _)| *id == track) {
+                            fixed.push((track, None));
+                        }
+                    }
+                    fixed
+                });
+            }
+        }
+        let order = if pose_order.is_empty() { &self.order } else { &pose_order };
+        let mut motions = Vec::with_capacity(order.len());
+        for &(track, parent) in order {
             let track = usize::from(track);
             let [a, b, _] = indices[track];
             let Some(index) = (if destination { b } else { a }) else {
@@ -88,10 +137,16 @@ impl Hierarchy {
                 }
                 _ => None,
             };
+            let pose_parent = if self.has_pose_parents && parent.is_some() {
+                shared_pose_parent(a.map(|i| &from[i]), b.map(|i| &to[i]))
+            } else {
+                None
+            };
             indices[track][2] = Some(motions.len());
             motions.push(Motion {
                 index,
                 parent: parent.and_then(|p| p[2]),
+                pose_parent,
                 at,
                 end,
                 rotation,
@@ -118,6 +173,7 @@ impl Hierarchy {
             let draw = &mut out[motion.index];
             draw.at = at;
             draw.rotation = rotation;
+            draw.pose_parent = motion.pose_parent;
             if let Some(scale) = motion.reflected_scale {
                 draw.scale = scale;
             }

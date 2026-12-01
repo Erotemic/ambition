@@ -126,6 +126,36 @@ pub struct PublishedDraw {
     /// Absent for a draw as painted.
     #[serde(default)]
     pub tint: Option<(f32, f32, f32)>,
+    /// Schema 8. The parent track for this pose. Omit it at a free placement.
+    /// Use `track_parents` for a binding that stays the same.
+    #[serde(default)]
+    pub parent: Option<u16>,
+}
+
+pub struct HierarchyLayout {
+    pub order: Vec<(u16, Option<u16>)>,
+    pub has_pose_parents: bool,
+}
+
+/// Get the order for transform evaluation. All parent IDs must come before
+/// their children. Paint order stays independent.
+pub fn parent_first(mut pending: BTreeMap<u16, Option<u16>>) -> Result<Vec<(u16, Option<u16>)>, String> {
+    let mut order = Vec::with_capacity(pending.len());
+    while !pending.is_empty() {
+        let ready: Vec<_> = pending.iter().filter_map(|(&track, &parent)| {
+            if parent.is_none_or(|p| !pending.contains_key(&p)) {
+                Some((track, parent))
+            } else { None }
+        }).collect();
+        if ready.is_empty() {
+            return Err("cycle in the part hierarchy".into());
+        }
+        for entry in ready {
+            pending.remove(&entry.0);
+            order.push(entry);
+        }
+    }
+    Ok(order)
 }
 
 impl PublishedDraw {
@@ -191,11 +221,25 @@ impl Published {
         Ok(ids)
     }
 
-    /// Check the parent graph and return its tracks in parent-first order.
-    /// The frame draw order is independent of this order.
-    pub fn hierarchy_order(&self) -> Result<Vec<(u16, Option<u16>)>, String> {
-        if self.track_parents.is_empty() {
-            return Ok(Vec::new());
+    /// Check the bindings in each frame and get the constant parent order.
+    pub fn validate_hierarchy(&self) -> Result<HierarchyLayout, String> {
+        let mut pose_tracks = BTreeSet::new();
+        for draw in self.clips.values().flat_map(|clip| clip.frames.iter().flatten()) {
+            let Some(parent) = draw.parent else { continue };
+            if self.schema_version < 8 {
+                return Err("a draw parent requires part schema 8".into());
+            }
+            let track = draw.track.ok_or("a draw parent requires a child track")?;
+            for id in [track, parent] {
+                if id == u16::MAX || usize::from(id) >= self.tracks.len() {
+                    return Err(format!("unknown hierarchy track {id}"));
+                }
+                pose_tracks.insert(id);
+            }
+        }
+        let has_pose_parents = !pose_tracks.is_empty();
+        if self.track_parents.is_empty() && !has_pose_parents {
+            return Ok(HierarchyLayout { order: Vec::new(), has_pose_parents });
         }
         if self.schema_version < 5 {
             return Err("track_parents requires part schema 5".into());
@@ -216,28 +260,19 @@ impl Published {
             parents.entry(parent).or_insert(None);
             parents.insert(child, Some(parent));
         }
-        let mut pending = parents.clone();
-        let mut order = Vec::with_capacity(pending.len());
-        while !pending.is_empty() {
-            let ready: Vec<_> = pending.iter().filter_map(|(&track, &parent)| {
-                if parent.is_none_or(|p| !pending.contains_key(&p)) {
-                    Some((track, parent))
-                } else { None }
-            }).collect();
-            if ready.is_empty() {
-                return Err("cycle in track_parents".into());
-            }
-            for entry in ready {
-                pending.remove(&entry.0);
-                order.push(entry);
-            }
-        }
+        let order = parent_first(parents.clone())?;
         for (row, clip) in &self.clips {
             for (index, frame) in clip.frames.iter().enumerate() {
-                let mut present = BTreeSet::new();
+                let mut present = BTreeMap::new();
+                let mut has_binding = false;
                 for draw in frame {
-                    if let Some(track) = draw.track.filter(|track| parents.contains_key(track)) {
-                        if !present.insert(track) {
+                    if let Some(track) = draw.track.filter(|track| parents.contains_key(track) || pose_tracks.contains(track)) {
+                        let fixed = parents.get(&track).copied().flatten();
+                        if draw.parent.is_some() && fixed.is_some() {
+                            return Err(format!("track {track} has a pose parent and a fixed parent"));
+                        }
+                        has_binding |= draw.parent.is_some();
+                        if present.insert(track, draw.parent.or(fixed)).is_some() {
                             return Err(format!("`{row}` frame {index} draws hierarchy track {track} twice"));
                         }
                         if !draw.valid_pose() {
@@ -245,16 +280,19 @@ impl Published {
                         }
                     }
                 }
-                for &track in &present {
-                    if let Some(parent) = parents[&track] {
-                        if !present.contains(&parent) {
+                for (&track, &parent) in &present {
+                    if let Some(parent) = parent {
+                        if !present.contains_key(&parent) {
                             return Err(format!("`{row}` frame {index} draws track {track} without parent {parent}"));
                         }
                     }
                 }
+                if has_binding {
+                    parent_first(present).map_err(|error| format!("`{row}` frame {index}: {error}"))?;
+                }
             }
         }
-        Ok(order)
+        Ok(HierarchyLayout { order, has_pose_parents })
     }
 
     /// Check that every named point has one finite position in its clip

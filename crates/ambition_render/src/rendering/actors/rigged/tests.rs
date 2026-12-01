@@ -2389,7 +2389,7 @@ fn a_limb_drawn_apart_and_the_body_under_and_over_it_draw_each_part_once_in_orde
     let flipbook = RiggedSpriteAsset::baked(&sprite_content, "pirate_raider").expect("a published flipbook").with_tracks(
         ["body", "limb:hand_left:upper", "limb:hand_left:fist", "epaulette", "head"].map(str::to_owned).to_vec(),
     );
-    let draw = |track: Option<u16>| PartDraw { at: Vec2::ZERO, scale: Vec2::ONE, rotation: 0.0, part: 0, track, color: [255; 4] };
+    let draw = |track: Option<u16>| PartDraw { at: Vec2::ZERO, scale: Vec2::ONE, rotation: 0.0, part: 0, track, pose_parent: None, color: [255; 4] };
     let draws: Vec<PartDraw> = [Some(0), Some(1), Some(2), Some(3), Some(4), None].map(draw).to_vec();
     let tracks = |mask: RiggedTrackMask| mask.keep(&flipbook, &draws).iter().map(|d| d.track).collect::<Vec<_>>();
     let limbs = vec!["hand_left".to_owned()];

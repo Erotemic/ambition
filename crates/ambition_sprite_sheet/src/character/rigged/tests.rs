@@ -1282,6 +1282,7 @@ fn a_clip_blend_slides_the_new_poses_parts_from_where_the_old_pose_drew_them() {
         rotation,
         part,
         track: Some(track),
+        pose_parent: None,
         color: [255; 4],
     };
     let before = [draw(0, 1, 0.0, 0.0), draw(1, 2, 10.0, 3.0)];
@@ -1370,6 +1371,42 @@ fn a_bad_part_hierarchy_is_refused_by_the_metadata_compiler_and_reader() {
     let (_, bytes) = ambition_sprite_part_format::compile_metadata("chain_parts.ron", HIERARCHY.as_bytes()).unwrap().unwrap();
     assert_eq!(RiggedSpriteAsset::from_published_bytes(&bytes).unwrap(),
         RiggedSpriteAsset::from_published_ron(HIERARCHY).unwrap());
+}
+
+#[test]
+fn an_equipment_track_keeps_its_identity_when_its_mount_changes() {
+    let source = HIERARCHY.replace(r#""hand": "elbow", "#, "")
+        .replace("track: 0)", "track: 0, parent: 2)");
+    let text = source.replace("schema_version: 5", "schema_version: 8");
+    let asset = RiggedSpriteAsset::from_published_ron(&text).unwrap();
+    let mut draws = Vec::new();
+    asset.tween_into("idle", 0, 0.5, &mut draws).unwrap();
+    assert!((draws[0].at.distance(draws[2].at) - 10.0).abs() < 1e-4);
+    assert_eq!(draws[0].pose_parent.map(|id| id.get() - 1), Some(2));
+
+    let changed = text.replace(
+        "rotation: 1.57079632679, scale: (1.0, 1.0), track: 0, parent: 2",
+        "rotation: 1.57079632679, scale: (1.0, 1.0), track: 0",
+    );
+    let changed = RiggedSpriteAsset::from_published_ron(&changed).unwrap();
+    changed.tween_into("idle", 0, 0.5, &mut draws).unwrap();
+    assert_eq!(draws[0].at, Vec2::new(10.0, -10.0));
+    assert_eq!(draws[0].part, 0);
+    assert_eq!(draws[0].pose_parent, None);
+
+    let mut to = changed.frame("idle", 1).unwrap().to_vec();
+    changed.blend_from(changed.frame("idle", 0).unwrap(), 0.5, &mut to);
+    assert_eq!(to[0].at, draws[0].at);
+    assert_eq!(to[0].track, draws[0].track);
+    assert_eq!(to[0].part, 1);
+
+    let (_, bytes) = ambition_sprite_part_format::compile_metadata("chain_parts.ron", text.as_bytes()).unwrap().unwrap();
+    assert_eq!(asset, RiggedSpriteAsset::from_published_bytes(&bytes).unwrap());
+    for invalid in [source, text.replace("parent: 2", "parent: 3"),
+        text.replace(r#""elbow": "root""#, r#""elbow": "hand""#)] {
+        assert!(matches!(RiggedSpriteAsset::from_published_ron(&invalid), Err(RiggedSpriteError::Hierarchy(_))));
+        assert!(ambition_sprite_part_format::compile_metadata("chain_parts.ron", invalid.as_bytes()).is_err());
+    }
 }
 
 #[test]

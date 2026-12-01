@@ -193,6 +193,14 @@ def published_status(key, family, selected, store, hashes, selection) -> tuple[s
     expected = evidence(family, selected, hashes, parents, params.get("scope"))
     if previous["key"] == expected["key"]:
         return "current", None
+    if family == "sfx":
+        # The bank is one unit, but each recipe is one product in it: a
+        # recipe the accepted bank never read is a missing cue, which
+        # `--only-missing` must build, not a stale bank it may keep.
+        recipes = f"tools/ambition_sfx_renderer/sounds/{params['config']['collection']}/"
+        seen = {row["path"] for row in previous["inputs"]}
+        if any(row["path"].startswith(recipes) and row["path"] not in seen for row in expected["inputs"]):
+            return "missing", "direct"
     if params != expected["parameters"]:
         return "stale", "direct"
     own = set()

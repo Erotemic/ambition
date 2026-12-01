@@ -262,6 +262,9 @@ Across 324 live records, body, action and strike state match. The largest
 world-frame foot step fell from 10.02 to 7.43 units for the Goblin and from
 10.34 to 7.04 for the Raider. The step into `jab` fell from 2.76 to 1.26.
 One reversal continues an active blend and moves a foot by 1.69 units.
+The medium Vulkan software capture gives the same foot positions on the
+direct and composed paths through the Raider's run reversal. In 14 turn
+images, the mean color error in the actor's crop stays below one level.
 
 All 14 targets built again. The 574 pairs have 8,324 part frames and
 pass all 24 turn endpoint checks. The Goblin keeps its 1,880 non-turn

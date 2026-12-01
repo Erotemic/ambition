@@ -145,9 +145,9 @@ def attach(repo: Path, out: Path, assets: dict[str, Any], rows: dict[str, dict],
             record = view.lineage_view(name, lineages[name], store=git_dir, cache=cache, blamer=blamer,
                                        current=current, ledger=ledger, include_attribution=authorship, catalog=join.rows)
             for era in record["eras"]:
-                src = era.get("still")
-                if src:
-                    era["still"], era["preview"] = copy_still(Path(src))
+                for item in (era, *era.get("revisions", [])):
+                    if src := item.get("still"):
+                        item["still"], item["preview"] = copy_still(Path(src))
             # Every variation the survey drew (`variations.yaml`), by track.
             tracks = []
             for track, row in ((surveyed.get(name) or {}).get("tracks") or {}).items():

@@ -83,6 +83,8 @@ pub struct PartDraw {
     /// The draw's identity across frames (an index into the flipbook's
     /// tracks): what a tween pairs. `None` in an untracked flipbook.
     pub track: Option<u16>,
+    /// Parent track plus one for a binding that can change with the pose.
+    pub pose_parent: Option<std::num::NonZeroU16>,
     /// The draw's colour, 8 bits a channel: a multiply on the part's stored
     /// (sRGB) values in r, g, b (one raster drawn darker or in another hue
     /// costs nothing: a back limb is its front limb shaded) and its own opacity
@@ -604,7 +606,7 @@ impl RiggedSpriteAsset {
         }
         published.validate_landmarks().map_err(RiggedSpriteError::Landmarks)?;
         published.validate_tweens().map_err(RiggedSpriteError::Tween)?;
-        let hierarchy = Arc::new(Hierarchy::new(published.hierarchy_order().map_err(RiggedSpriteError::Hierarchy)?, published.tracks.len()));
+        let hierarchy = Arc::new(Hierarchy::new(published.validate_hierarchy().map_err(RiggedSpriteError::Hierarchy)?, published.tracks.len()));
         let pose_tracks = published.pose_track_ids().map_err(RiggedSpriteError::Hierarchy)?;
         let parts = published
             .parts
@@ -670,6 +672,7 @@ impl RiggedSpriteAsset {
                         rotation: draw.rotation,
                         part: draw.part,
                         track: draw.track,
+                        pose_parent: draw.parent.and_then(|id| std::num::NonZeroU16::new(id + 1)),
                         color: PartDraw::pack_color(
                             draw.tint.map_or(Vec3::ONE, |(r, g, b)| Vec3::new(r, g, b)),
                             draw.opacity,

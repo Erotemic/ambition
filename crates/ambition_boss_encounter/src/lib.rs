@@ -221,6 +221,15 @@ impl bevy::prelude::Plugin for BossEncounterSimulationPlugin {
                 .in_set(ambition_platformer2d_shared_tangle::schedule::Platformer2dSimulationPhase::Progression)
                 .in_set(boss_capability),
         );
+        // TR1: a scripted mount walk ends with its ride, before the control
+        // gate reads the walk.
+        app.add_systems(
+            sim,
+            crate::conduct::retire_mount_walks_without_a_rider
+                .run_if(bevy::prelude::any_with_component::<crate::conduct::ScriptedMountWalk>)
+                .in_set(ambition_platformer2d_shared_tangle::schedule::Platformer2dSimulationPhase::PlayerInput)
+                .before(ambition_platformer2d_shared_tangle::schedule::PlayerInputSet::ControlGate),
+        );
         app.add_systems(sim, publish_boss_music
             .in_set(ProgressionSet::BossHazards)
             .after(ambition_encounter::EncounterLifecycleSet));

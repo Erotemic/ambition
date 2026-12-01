@@ -635,6 +635,34 @@ pub fn drain_mount_walks(
 /// How near its mark a walked mount stops (world units).
 const MOUNT_WALK_ARRIVED: f32 = 6.0;
 
+/// The mount's walk was asked for by its rider's script
+/// (`ambition.boss.mount_walk`): it lasts while some body rides that mount.
+/// The authority is the ride ASSOCIATION (`RidingOn`), not an active saddle:
+/// a defeated rider keeps `RidingOn` for its finale and still conducts the
+/// walk, while a true dismount removes it (TR1).
+#[derive(Component, Clone, Copy, Debug, Default, PartialEq, Eq)]
+pub struct ScriptedMountWalk;
+
+/// End each scripted mount walk whose ride association ended: no body's
+/// `RidingOn` names the mount any more. Before the control gate, so a walk
+/// whose rider got off moves the mount no further, and a later rider steers
+/// it. Bodies a room replay hides are not visited, so another room's walk is
+/// left alone.
+pub fn retire_mount_walks_without_a_rider(
+    walked: Query<Entity, With<ScriptedMountWalk>>,
+    riders: Query<&ambition_mount::RidingOn>,
+    mut commands: Commands,
+) {
+    for mount in &walked {
+        if riders.iter().any(|riding| riding.mount == mount) {
+            continue;
+        }
+        commands
+            .entity(mount)
+            .remove::<(ambition_characters::control::CommandedMove, ScriptedMountWalk)>();
+    }
+}
+
 /// Lower `ambition.boss.mount_walk`: walk the mount the boss rides to its mark
 /// (`CommandedMove`), or stop it. Its rider does not steer it while it walks
 /// (`ambition_mount::steer_mount_from_rider`).
@@ -657,7 +685,7 @@ pub fn walk_mounts(
         };
         if walk.speed <= 0.0 {
             if walking.is_some() {
-                commands.entity(mount).remove::<ambition_characters::control::CommandedMove>();
+                commands.entity(mount).remove::<(ambition_characters::control::CommandedMove, ScriptedMountWalk)>();
             }
             continue;
         }
@@ -669,7 +697,7 @@ pub fn walk_mounts(
         // The mark is on the floor under it: a walk to the same x is the same
         // walk, and is not written again.
         if walking.is_none_or(|w| w.target.x != wanted.target.x || w.speed != wanted.speed) {
-            commands.entity(mount).insert(wanted);
+            commands.entity(mount).insert((wanted, ScriptedMountWalk));
         }
     }
 }

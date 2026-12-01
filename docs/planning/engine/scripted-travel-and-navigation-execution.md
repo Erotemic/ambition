@@ -23,7 +23,7 @@ they do not need one universal sequencer or another physics path.
 
 | Boundary | Source finding | Existing owner |
 | --- | --- | --- |
-| A script walks a ridden mount | A true dismount removes the target association but leaves the mount's command active | [TR1](#tr1--retire-the-accepted-scripted-walk), [movement](unified-movement-kernel.md#scripted-walk-ownership-after-a-ride-ends) |
+| A script walks a ridden mount | First step landed 2026-12-01: a walk ends when no body rides its mount. A true dismount had removed the target association but left the mount's command active | [TR1](#tr1--retire-the-accepted-scripted-walk), [movement](unified-movement-kernel.md#scripted-walk-ownership-after-a-ride-ends) |
 | A conversation holds a navigating body | The follower spends its attempt budget before the control gate discards its output | [TR2](#tr2--charge-a-route-only-when-it-can-execute), [navigation](platformer-navigation-and-reachability.md#execution-admission-for-a-retained-route) |
 | A scene directs an NPC with a daily plan | Both producers write one Visit; the daily plan recognizes and removes work by destination equality | [TR3](#tr3--give-a-visit-one-admitted-owner), [NPC execution](radiant-npc-planning.md#live-task-ownership-under-authored-direction) |
 | A scene waits for travel or departure | Native failure becomes a false arrival condition; a successful live-room departure does not make the body gone | [TR4](#tr4--finish-story-work-from-native-results), [SS8](story-sequences.md#travel-results-for-required-scene-work) |
@@ -74,6 +74,40 @@ native regression test has failed.
 These are current source and recorded receipts, not new executions.
 
 ## TR1 — Retire the accepted scripted walk
+
+*First step landed 2026-12-01.* `walk_mounts` now inserts a unit
+`ScriptedMountWalk` beside the mount's `CommandedMove`, and its stop
+removes both. `retire_mount_walks_without_a_rider` (in `PlayerInput`,
+before `PlayerInputSet::ControlGate`) removes both from any walked mount
+that no `RidingOn` names any more. The authority is therefore the ride
+association: a true dismount (`dissolve_ride` removes `RidingOn`) ends the
+walk before the next control gate, and GNU-ton's defeat, which keeps
+`RidingOn`, still conducts it. The relation owner deletes no commands, and
+bodies hidden by a room replay are not visited. The marker is a rollback
+clone row (`boss.scripted_mount_walk`).
+
+A temporary unit probe (not kept) gave a mount the walk and its marker and
+a rider holding `RidingOn`. Without the retirement system, removing
+`RidingOn` left the walk in place. With it, the walk ended, and with
+`RidingOn` kept it continued.
+
+Still open:
+- The issuer and operation identity of the accepted walk, so that an old
+  stop keeps a newer equal walk.
+- The `ambition.boss.drive` held velocity, with its retirement at reload.
+- The walk/drive selection policy and same-batch start/stop.
+- The native GNU-ton dismount fixture and its rewind.
+
+Run with this change (2026-12-01): `ambition_boss_encounter` lib 237/237,
+`ambition_mount` lib 22/22. The app filters `gnu rollback_coverage mount
+ride new_car boss_conduct finale` gave 123 passed and 4 failed. The four
+were new_car's car charge, two GNU-ton fixtures and the Eureka tether. A
+peer's uncommitted rewrite of `new_car.rhai`, `direction.rs` and the shared
+body file was changing in the same checkout during the run. A rerun of the
+four passed the GNU-ton and tether tests. The car failed again, on its
+portal-transit assertion, at a different line from the first run. The car
+drives by `boss_drive` and starts no mount walk, so the retirement system
+does not run there. Not run: the full app suite.
 
 ### Native failure path
 

@@ -23,6 +23,9 @@ where
         |facing| facing.0.to_bits() as u64,
     );
     registrar.rollback_component_clone::<crate::BossConfig>(OWNER, "boss.config");
+    // A mount's walk that its rider's script asked for: the walk's
+    // `CommandedMove` rewinds, and so must the mark that ends it with the ride.
+    registrar.rollback_component_clone::<crate::conduct::ScriptedMountWalk>(OWNER, "boss.scripted_mount_walk");
     // The box a limb carries for its conductor names the box's entity.
     registrar
         .rollback_component_cursor::<crate::conduct::LimbStrikeBox>(OWNER, "boss.limb_strike_box")

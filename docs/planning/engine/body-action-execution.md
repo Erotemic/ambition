@@ -796,7 +796,24 @@ floor episode.
 
 ### Include gameplay dilation in the reaction budget
 
-**Open, source review at `c903d99e8c2e`, 2026-11-29.** The pre-decay action
+**Landed 2026-12-01.** `advance_body_reactions` now queries optional
+`ClockDilation` and resolves `ProperTimeScale::dilated` once per body, at
+its room pace. The same interval feeds `released_action_share` and
+`decay_reaction_timers`; hitstop keeps its unscaled expiry, and the
+consumers keep their own multiplication. A temporary probe (not kept) ran
+the producer at 60 Hz with 0.008 s of paralysis. Under dilation 0.35 the
+old producer left paralysis at 0 with a share of 0.520. The new one leaves
+0.002167 with a share of 0, the review's two columns. The identity-clock
+control and a pure 0.008 s hitstop under dilation 0.35 both stayed at a
+share of 0.520 with the hold spent. Not run: the native acceptance below
+(the real `TimeScalePort` lowerer with an accepted Paralyze hit, both body
+roads, a room pace change and a rewind). Actor 595 and combat 908 pass, as do
+69 dilation, time-scale, paralysis, hitstop, hitlag, reaction-clock,
+relativity, rollback-coverage and lift app tests.
+
+The review that opened the case follows.
+
+**Source review at `c903d99e8c2e`, 2026-11-29.** The pre-decay action
 share and the consumers above are landed. Their remaining mismatch is in
 `ambition_platformer2d_actor/src/body/reactions.rs`:
 `advance_body_reactions` queries only `ProperTimeScale` and computes

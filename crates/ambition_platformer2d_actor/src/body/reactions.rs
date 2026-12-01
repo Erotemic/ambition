@@ -2,11 +2,14 @@
 
 use ambition_characters::actor::{BodyActionStep, BodyCombat};
 use ambition_platformer2d_core::BodyKinematics;
-use ambition_time::{ProperTimeScale, WorldTime};
+use ambition_time::{ClockDilation, ProperTimeScale, WorldTime};
 use bevy::prelude::*;
 
 /// Advance each body's recovery before control acceptance and body execution.
 /// Hitstop uses the unscaled step so a freeze cannot stop its own expiry.
+/// Recovery runs on the clock the body's actions run on: its proper time,
+/// slowed by any gameplay [`ClockDilation`], at its room's pace. The move,
+/// pose and travel consumers use that same clock.
 ///
 /// It also resolves the step's action share ([`BodyActionStep`]) from the
 /// timers as they stand BEFORE they decay, which is the only cut that still
@@ -19,6 +22,7 @@ pub fn advance_body_reactions(
             bevy::prelude::Entity,
             &mut BodyCombat,
             Option<&ProperTimeScale>,
+            Option<&ClockDilation>,
             Option<&mut BodyActionStep>,
         ),
         With<BodyKinematics>,
@@ -27,8 +31,8 @@ pub fn advance_body_reactions(
     freeze: ambition_platformer2d_shared_tangle::lifecycle::RoomFreeze,
 ) {
     let room_scale = freeze.for_bodies();
-    for (entity, mut combat, scale, step) in &mut bodies {
-        let proper_dt = time.entity_dt(ProperTimeScale::or_default(scale)) * room_scale(entity);
+    for (entity, mut combat, scale, dilation, step) in &mut bodies {
+        let proper_dt = time.entity_dt(ProperTimeScale::dilated(scale, dilation)) * room_scale(entity);
         let resolved = BodyActionStep { released: combat.released_action_share(proper_dt, time.wall_dt()) };
         match step {
             Some(mut step) => {

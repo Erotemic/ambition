@@ -886,6 +886,12 @@ In two pairs of software Vulkan runs with all 24 actors moving, the
 median frame time was 39.8 and 43.2 ms with full pages and 20.2 and
 23.9 ms with regions. The build differed only in viewport selection.
 
+**Pending source, 2026-12-01.** The render schedule keeps the last
+complete output when the source revision or finish pipeline is still
+pending. It confirms the revisions after submission. The Vulkan readback
+held the previous pixels until the requested source pass could draw.
+The next finish cleared the selected cell and kept its neighbours.
+
 First retain existing whole-page rendering and split its dirty states. Source
 pixels depend on the sampled draws, source image/realization revisions, ownership,
 cell placement and source compositing settings. Finished pixels depend on that

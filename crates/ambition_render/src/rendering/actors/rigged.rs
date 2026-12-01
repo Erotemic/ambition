@@ -2120,7 +2120,7 @@ fn drive_rigged_presentations(
                         stamp.set_if_neq(readiness::SourceDraw((active && !images_pending).then_some(atlas.generation)));
                     }
                     if let Some(mut stamp) = finish_stamp {
-                        stamp.set_if_neq(readiness::FinishDraw((active && !images_pending).then_some(readiness::FinishRevision {
+                        stamp.set_if_neq(readiness::FinishDraw(active.then_some(readiness::FinishRevision {
                             source: atlas.cameras[0],
                             source_revision: atlas.generation,
                             revision: atlas.finish_revision,

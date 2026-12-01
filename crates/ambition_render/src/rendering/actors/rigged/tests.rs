@@ -2779,6 +2779,25 @@ fn a_cell_refresh_preserves_its_neighbours_and_matches_a_whole_page() {
         assert_eq!(partial, whole, "source edit {edit}");
         previous = whole;
     }
+
+    let mut settings = atlas.cells.clone();
+    settings.set(changed, 0.0);
+    app.world_mut().resource_mut::<Assets<ImpostorUnpremultiply>>()
+        .get_mut(atlas.material.as_ref().unwrap()).unwrap().cells = settings;
+    app.world_mut().get_mut::<Camera>(atlas.cameras[0]).unwrap().is_active = false;
+    let new_revision = readiness::FinishRevision { source: atlas.cameras[0], source_revision: 1, revision: 1 };
+    app.world_mut().entity_mut(atlas.cameras[1]).insert(readiness::FinishDraw(Some(new_revision)));
+    pass(&mut app, &atlas, Some(dirty_cell), true);
+    assert_eq!(read(&mut app, &atlas), previous, "keep the last finish while the source waits");
+    assert!(!atlas.pass_ready.is_finish_ready(1));
+
+    app.world_mut().entity_mut(atlas.cameras[0]).insert(readiness::SourceDraw(Some(1)));
+    pass(&mut app, &atlas, Some(dirty_cell), false);
+    let finished = read(&mut app, &atlas);
+    assert!(atlas.pass_ready.is_ready(1) && atlas.pass_ready.is_finish_ready(1));
+    assert_ne!(finished, previous);
+    assert_neighbours(&finished);
+    assert_clear_cell(&finished);
 }
 
 #[test]

@@ -23,7 +23,7 @@ which boundary, so that the planner can be replaced (by a utility scorer, a
 scripted fallback, or later an LLM-backed policy) without touching the actor
 and world crates?
 
-**First customer:** Nikobolt and Coulomba Tesseract, who share the Eureka coil
+**First customer:** Nicholas and Coulomba Tezla, who share the Eureka coil
 lab (`game/ambition_map_assets/ambition_content/generators/eureka/eureka_coil_lab.ron`; both are
 placed there today with `brain_override: "stand_still"` and their own
 dialogue, `eureka_nikobolt` and `eureka_coulomba`).
@@ -97,7 +97,7 @@ Rules the boundary keeps:
    explanation available, and how much of each depends on Bevy internals.
    Record the result here and choose. The executor contract above stands
    whichever wins.
-2. **One NPC, one room, a schedule.** Nikobolt follows an authored day in the
+2. **One NPC, one room, a schedule.** Nicholas follows an authored day in the
    coil lab through the executor and the existing navigation brain. Witness
    (app_it): at each phase boundary he goes to the authored place and does
    the task; a control NPC with no domain stands still; the same run under a
@@ -147,7 +147,7 @@ keeping, and the RON domain keeps it in the format the rest of the content
 uses. The executor contract is unchanged.
 
 The benchmark domain is `crates/ambition_htn/tests/data/eureka_scientists_day.ron`:
-one domain, each scientist's hours as their own facts, so Nikobolt (8-12-18)
+one domain, each scientist's hours as their own facts, so Nicholas (8-12-18)
 and Coulomba (10-13-20) keep different days. Witnesses
 (`tests/scientists_day.rs`): each follows their own hours; a taken bench is a
 different plan whose explanation names the method set aside and its failed
@@ -177,7 +177,7 @@ sync test (a visit given from inside the timeline resimulated to the same
 world) was cut 2026-11-10 to save 141 s of suite time: a visit under a sync
 test is witnessed by slice 3's bench hand-over.
 
-## Slice 2 (2026-11-10): Nikobolt lives his day
+## Slice 2 (2026-11-10): Nicholas lives his day
 
 The executor is `body::life` (engine; the actor crate). A game publishes a
 `LifeBook` (domains, a life per character id, and how long each verb holds a
@@ -209,7 +209,7 @@ No. 27", at the bench) and `lunch` ("LUNCH. NAPKINS: 18", by the crate);
 home is out of `lab_door`.
 
 Witnesses (`game/ambition_app/tests/nikobolt_lives_his_day.rs`): from 11:30
-Nikobolt walks to the bench and does an experiment there (his facts count
+Nicholas walks to the bench and does an experiment there (his facts count
 it and the bench is released); at noon a new plan sends him to the crate,
 where he eats; Coulomba, with no life, does not move (the control). His
 morning under a sync test (202 s) was cut 2026-11-10: slice 3's bench
@@ -241,9 +241,9 @@ Bodies are looked at in the order of their character ids, so of two claims
 on one tick the first is a fact of the cast, not of query order.
 
 Witnesses (`game/ambition_app/tests/two_scientists_share_one_bench.rs`), from
-10:05: no tick has two holders or two users of the bench; Nikobolt arrives
+10:05: no tick has two holders or two users of the bench; Nicholas arrives
 second, finds it taken (10:09) and plans `read_notes` instead; Coulomba's
-experiment ends at 10:23 and Nikobolt's, at the bench he took when it was
+experiment ends at 10:23 and Nicholas's, at the bench he took when it was
 free, at 10:39. Under a sync test the bench passes from one holder to the
 other with the session healthy. Slice 2's witness now runs at 9:30, before
 Coulomba is in, with Dmitri (no life) as its control.
@@ -270,7 +270,7 @@ waits for the next hour, so a domain that ignores the fact does not plan
 every tick; an interrupt always replans.
 
 Witnesses (`game/ambition_app/tests/a_scientists_plan_is_interrupted.rs`):
-talked to on his way to the bench, Nikobolt stops, stands while they talk,
+talked to on his way to the bench, Nicholas stops, stands while they talk,
 then plans again (because of the conversation) and does the experiment at
 the bench; stood on the east gantry with no movement, his visit is refused
 and he plans to read notes (because `NoRoute("workbench")`, with
@@ -326,7 +326,7 @@ A catch-up plans at most a week of hours.
 
 Witness (`game/ambition_app/tests/a_scientist_away_is_where_the_schedule_says.rs`):
 the player leaves the lab at 9:30 (the lab is not live: nobody in it is
-simulated) and comes back at 19:30. Read against the schedule: Nikobolt
+simulated) and comes back at 19:30. Read against the schedule: Nicholas
 (8-12-18) has gone home (he stands at the lab door, x 64 against the door's
 64), has eaten, and did an experiment in each working hour (7: 10, 11, 13-17);
 Coulomba (10-13-20) is at the bench (x 1072) at work, has eaten, and did 8
@@ -353,7 +353,7 @@ cycle's start hour with the saved facts, so a life planned in at 9:30 met an
 9.5, the session from it is within half an hour of it, and the control
 session is at its start hour; with the restore disabled it read 8.02.
 
-Witness (same file): Nikobolt's experiment at 9:30 is in the save; a session
+Witness (same file): Nicholas's experiment at 9:30 is in the save; a session
 started from that save builds him with it (1 experiment); a session started
 without it builds him with none (the control).
 
@@ -362,11 +362,11 @@ without it builds him with none (the control).
 The lives are pack content (`data/npc_lives.ron`), so a content reload
 publishes an edited book with no Rust build. Witness
 (`game/ambition_app/tests/a_life_edit_reaches_the_running_game.rs`, the
-shipped visible composition in the coil lab): as shipped, Nikobolt's plan at
+shipped visible composition in the coil lab): as shipped, Nicholas's plan at
 eleven is "a working day"; an edit moving his lunch to eleven, compiled into
 a candidate pack in memory and published by `request_reload`, makes his plan
 at eleven "lunch". The reload prepares the session again, so the lab and
-Nikobolt are built anew from the edited pack (measured: another entity).
+Nicholas are built anew from the edited pack (measured: another entity).
 
 A life row now separates `authored` facts (the hours, read from the book
 each time the body plans and never kept as its own) from `facts` (what it
@@ -430,7 +430,7 @@ Life continues to own `Doing::GoingTo(place)`; `carry_out` recognizes
 the result by equal coordinates, while `replan` removes any current
 Visit. Conversation interruption can remove that record too.
 
-A supported script can direct Nikobolt or Coulomba while a daily go_to
+A supported script can direct Nicholas or Coulomba while a daily go_to
 step stands. A different destination can lose its Visit at the old plan's
 next replan. An equal destination can have its new result consumed as
 the old step's completion. The scientists and direction commands are

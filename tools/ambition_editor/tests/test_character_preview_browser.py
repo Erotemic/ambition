@@ -16,7 +16,9 @@ from asset_index import catalog_page, page as inspector_page
 def test_lineage_count_deduplicates_ancestors_and_split_origins(tmp_path):
     key = 'game:child'
     catalog = {'inventory': {'identities': {key: {'key': key, 'catalog': {}, 'units': [], 'coverage': [], 'lineages': ['child']}}},
-               'lineages': {'child': {'continues': 'parent', 'eras': [{'commit': '123456789abc0000', 'ids': ['same']}]},
+               'lineages': {'child': {'continues': 'parent', 'eras': [
+                                {'commit': '123456789abc0000', 'ids': ['same'],
+                                 'revisions': [{'commit': '9876543210ab', 'ids': ['same']}]}]},
                             'parent': {'split_from': ['origin'], 'tracks': [{'track': 'same', 'variations': [{'commit': '123456789abc9999'}]}]},
                             'origin': {'eras': [{'commit': 'abcdefabcdef', 'ids': ['old']}]}}}
     catalog_page.write(tmp_path, catalog)
@@ -24,7 +26,7 @@ def test_lineage_count_deduplicates_ancestors_and_split_origins(tmp_path):
     chunk = (tmp_path / catalog_page.CHUNKS / (core['chunks']['characters'] + '.js')).read_text()
     roster = json.loads(chunk.split(',', 1)[1].removesuffix(');\n'))
     assert core['character_history_counts'] is True
-    assert roster['identities'][key]['history_count'] == 2
+    assert roster['identities'][key]['history_count'] == 3
 
 
 def test_roster_preview_working_set(tmp_path):

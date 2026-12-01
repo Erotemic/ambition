@@ -154,7 +154,26 @@ customer exists, with the same contract and hidden-state tests.
     - an input that does not decode: 7.5k;
     - a minimally valid input to a real entry: 21.8k;
     - `amb_alloc` alone: 1.6k.
-- Open: the sentry's own guest work.
+- **The guest's allocator (2026-11-30).** Measured with temporary
+  instrumentation in the wasm backend, averaged over 20 000 calls: a sentry call
+  was 43 379 fuel and 18.2 µs in the guest, plus a 7.3 µs restore. Rust's
+  default wasm allocator kept free lists that the restore erased after every
+  call. `export_modules!` now installs `CallArena`
+  (`ambition_extension_sdk::call_arena`):
+  - an allocation moves a pointer;
+  - freeing the most recent block moves it back;
+  - the most recent block grows or shrinks in place;
+  - the restore takes the arena back.
+
+  The sentry call is now 20 407 fuel. The bake-off's reused-instance call went
+  from 25.5–25.9 µs to 21.3–21.7 µs (three runs each, the module file
+  rebuilt for both), and stayed byte-equal over its 2000 ticks. A plain bump
+  with no in-place reuse was 17 013 fuel. The in-place reuse costs about
+  3.4k fuel, and keeps a `Vec` grown by pushes from leaving its old buffers
+  in the call's memory. A call that needs more memory than the image still
+  grows it, and the host drops that instance, as before.
+- Open: the sentry's own guest work (now under half of a call's fuel; the
+  rest is glue and the restore).
 
 ### M1 results: the native shared-library arm (2026-11-28, release, agent machine)
 

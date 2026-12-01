@@ -272,6 +272,10 @@ macro_rules! export_modules {
     (list: $list:path) => {
         #[cfg(target_arch = "wasm32")]
         mod __ambition_extension_exports {
+            /// Nothing a call allocates outlives it (see `call_arena`).
+            #[global_allocator]
+            static CALL_ARENA: $crate::call_arena::CallArena = $crate::call_arena::CallArena::new();
+
             /// The table `amb_prepare` built, in the starting image of a host
             /// that reuses instances; empty in a new instance.
             static PREPARED: ::std::sync::OnceLock<
@@ -320,6 +324,10 @@ macro_rules! export_modules {
     ($modules:path) => {
         #[cfg(target_arch = "wasm32")]
         mod __ambition_extension_exports {
+            /// Nothing a call allocates outlives it (see `call_arena`).
+            #[global_allocator]
+            static CALL_ARENA: $crate::call_arena::CallArena = $crate::call_arena::CallArena::new();
+
             /// The table `amb_prepare` built, in the starting image of a host
             /// that reuses instances; empty in a new instance.
             static PREPARED: ::std::sync::OnceLock<

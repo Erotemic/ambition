@@ -584,6 +584,17 @@ pub fn fight(
             .world()
             .get_resource::<bevy::prelude::Messages<ambition_platformer2d::combat::death_rules::ActorDiedMessage>>()
             .map_or(0, |died| died.iter_current_update_messages().filter(|death| death.victim == player).count());
+        // A room whose way out is a passage a body walks into (the Noodly
+        // sanctum's) lets a chase carry the player out of the fight: walk back
+        // in, as a player would.
+        if the_players_room_id(walker.world(), player) != room {
+            walk_through(walker, &room).map_err(|why| format!("back into the fight in `{room}`: {why}"))?;
+            solids = gate_solid_names(walker, player);
+            graph = the_players_graph(walker, player, None)?;
+            leg = None;
+            goal = None;
+            continue;
+        }
         let now = gate_solid_names(walker, player);
         if now != solids {
             solids = now;

@@ -72,6 +72,35 @@ reader that assumes a positive basis (windows, parallax, HUD anchoring);
 (b) adds a transition to the continuity state and keeps the basis positive;
 (c) does both and adds the setting.
 
+## Q190 — Does the Noodly sanctum shut its way out while the monster is fought?
+
+The temple's 2026-11-29 relayout (map `8fe4bc4`) replaced the sanctum's door,
+which needs an Up press, with an edge passage at the room's west wall, which a
+body enters by walking. The sanctum has no `LockWall`, unlike the scullery and
+the reliquary, whose fights shut the room (`fight()` in
+`generators/noodly_temple/make_specs.py`). A player chasing the Flying
+Spaghetti Monster west now walks out into the nave mid-fight; the temple
+walkthrough test did exactly that (2026-12-01), and its fight helper now walks
+back in. Even so,
+`the_noodly_temple::a_player_walks_in_takes_the_four_keys_and_beats_the_monster`
+stays red: its player dies three times and leaves the monster at 46 of 48.
+Swapping only the map data, with today's code, separated the causes:
+- the world from before the relayout (`8fe4bc4^`) passes;
+- the world from the relayout itself (`8fe4bc4`) fails;
+- the current world with only the sanctum's old west wall and door put back
+  passes.
+
+So the open passage, not the room's new world offset, loses the fight. The
+test stays red until this is ruled; (a) or (c) would make it pass again.
+Nothing else waits on it.
+
+* **(a) Shut it, as the other temple fights do.** A `LockWall` and an
+  `EncounterTrigger` east of the passage; the fight starts once the player is
+  in the hall, and the wall stands until the monster is beaten.
+* **(b) Leave it open.** Walking out is a retreat; the encounter's own rules
+  decide what leaving does to the fight.
+* **(c) A door again**, as before the relayout: leaving needs an Up press.
+
 `Q168` and `Q170` were decided on 2026-11-06 and are recorded in
 [`maintainer-decisions.md`](maintainer-decisions.md). Their remaining
 engineering and content work is indexed in [`tracks.md`](tracks.md), not held

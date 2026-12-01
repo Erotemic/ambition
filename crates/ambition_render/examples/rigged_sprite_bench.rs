@@ -22,6 +22,8 @@
 //!   the rasterizer from the rest of the frame.
 //!   `--moving N` animates up to N actors and counts the source and finish work
 //!   of the impostor pages. All other actors keep their first frame.
+//!   `--recolor N` changes the hue of N actors every ten frames. With no
+//!   `--moving` option, all actors keep their first frame.
 //!
 //! ⚠ The frame time of `--render` includes the rasterizer of this machine. On
 //! a software adapter (llvmpipe) that is CPU work that a GPU does not do, so
@@ -46,13 +48,13 @@ use ambition_persistence::settings::TextureResolutionScale;
 use ambition_render::asset_census::{ImageStagePlugin, report_image_census};
 use ambition_render::rendering::actors::rigged::{
     add_rigged_impostor_material_plugin, bind_rigged_presentations, rigged_presentation_drive,
-    RiggedImpostorAtlas, give_back_the_cell_of_a_removed_presentation,
+    RiggedDriveSet, RiggedImpostorAtlas, give_back_the_cell_of_a_removed_presentation,
 };
 use ambition_render::rendering::actors::BoundSpriteQuality;
 use ambition_sprite_sheet::character::rigged::{RiggedSpriteAdmission, RiggedSpriteAsset, RiggedSpritePages};
 use ambition_sprite_sheet::character::{
     build_character_presentation_with_render_size, try_load_spec_for_character_id, CharacterAnim,
-    CharacterAnimator, CharacterSpriteAsset, CharacterSpritePage,
+    CharacterAnimator, CharacterColorShift, CharacterSpriteAsset, CharacterSpritePage,
 };
 use ambition_sprite_sheet::game_assets::GameAssets;
 
@@ -129,7 +131,8 @@ impl PageWork {
                             .map_or(0, |visible| visible.len(TypeId::of::<Sprite>())) as u64;
                     } else {
                         self.finish_passes += 1;
-                        self.finish_texels += texels;
+                        let viewport = camera.physical_viewport_size().unwrap_or(size);
+                        self.finish_texels += u64::from(viewport.x) * u64::from(viewport.y);
                     }
                 }
             }
@@ -145,6 +148,7 @@ fn main() {
     let mut views: Option<usize> = None;
     let mut tiny = false;
     let mut moving = None;
+    let mut recolored = 0;
     let mut it = std::env::args().skip(1);
     while let Some(arg) = it.next() {
         match arg.as_str() {
@@ -154,6 +158,7 @@ fn main() {
             "--tiny" => tiny = true,
             "--held" => moving = Some(0),
             "--moving" => moving = Some(it.next().expect("--moving N").parse().expect("--moving N")),
+            "--recolor" => recolored = it.next().expect("--recolor N").parse().expect("--recolor N"),
             "--views" => views = Some(it.next().expect("--views 1|2").parse().expect("--views 1|2")),
             "--actors" => {
                 counts = it
@@ -169,16 +174,19 @@ fn main() {
             }
         }
     }
+    if recolored > 0 && moving.is_none() {
+        moving = Some(0);
+    }
     let flipbook = RiggedSpriteAsset::baked(&content, &target)
         .unwrap_or_else(|| panic!("`{target}` publishes no part flipbook: run scripts/regen/sprites.sh"));
     println!(
-        "[rigged_sprite_bench] target={target} max_draws={} parts={} frames={frames} views={views:?} tiny={tiny} moving={moving:?}",
+        "[rigged_sprite_bench] target={target} max_draws={} parts={} frames={frames} views={views:?} tiny={tiny} moving={moving:?} recolor={recolored}",
         flipbook.max_draws(),
         flipbook.parts.len()
     );
     for &actors in &counts {
-        let baked = run(&snapshot, &content, &target, actors, false, frames, views, tiny, moving);
-        let rigged = run(&snapshot, &content, &target, actors, true, frames, views, tiny, moving);
+        let baked = run(&snapshot, &content, &target, actors, false, frames, views, tiny, moving, recolored);
+        let rigged = run(&snapshot, &content, &target, actors, true, frames, views, tiny, moving, recolored);
         for row in [&baked, &rigged] {
             let render = row.render.map_or(String::new(), |(extracted, batches)| {
                 format!(" extracted_sprites={extracted} sprite_batches={batches}")
@@ -275,6 +283,15 @@ fn animate(mut roots: Query<(&mut CharacterAnimator, &mut Sprite), Without<HeldF
 #[derive(Component)]
 struct HeldFrame;
 
+fn recolor(mut actors: Query<&mut CharacterColorShift>, mut tick: Local<u64>) {
+    *tick += 1;
+    if *tick % 10 == 0 {
+        for mut shift in &mut actors {
+            shift.hue_degrees = if shift.hue_degrees == 30.0 { 90.0 } else { 30.0 };
+        }
+    }
+}
+
 /// Bevy's renderer with no window, and `views` cameras that draw into one
 /// offscreen image, side by side.
 fn add_renderer(app: &mut App, views: usize, tiny: bool) {
@@ -335,7 +352,7 @@ fn add_renderer(app: &mut App, views: usize, tiny: bool) {
     }
 }
 
-fn run(snapshot: &LibrarySnapshot, content: &SpriteContent, target: &str, actors: usize, rigged: bool, frames: usize, views: Option<usize>, tiny: bool, moving: Option<usize>) -> Row {
+fn run(snapshot: &LibrarySnapshot, content: &SpriteContent, target: &str, actors: usize, rigged: bool, frames: usize, views: Option<usize>, tiny: bool, moving: Option<usize>, recolored: usize) -> Row {
     let mut app = App::new();
     selected_library::install(&mut app, snapshot, content);
     if let Some(views) = views {
@@ -348,6 +365,9 @@ fn run(snapshot: &LibrarySnapshot, content: &SpriteContent, target: &str, actors
         app.add_systems(Update, (bind_rigged_presentations, rigged_presentation_drive()).chain());
     } else {
         app.add_systems(Update, (animate, bind_rigged_presentations, rigged_presentation_drive()).chain());
+    }
+    if recolored > 0 {
+        app.add_systems(Update, recolor.before(RiggedDriveSet));
     }
     let asset = if views.is_some() {
         let world = app.world_mut();
@@ -393,6 +413,9 @@ fn run(snapshot: &LibrarySnapshot, content: &SpriteContent, target: &str, actors
         ));
         if moving.is_some_and(|count| index >= count) {
             root.insert(HeldFrame);
+        }
+        if index < recolored {
+            root.insert(CharacterColorShift::NONE);
         }
     }
     // Warm up: bind, and let every pose come round once.

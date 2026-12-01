@@ -324,6 +324,8 @@ pub struct ImpostorAtlas {
     allocation_changed: bool,
     images_pending: bool,
     pass_ready: readiness::PassReady,
+    finish_revision: u64,
+    finish_region: Option<URect>,
 }
 
 impl ImpostorAtlas {
@@ -445,6 +447,23 @@ impl ImpostorCellOpacity {
             gamma: u32::from(impostor_compositing() == ART_COMPOSITING),
             cell_px,
         }
+    }
+
+    fn changed_region(&self, next: &Self, held_warp_changed: bool) -> Option<URect> {
+        let mut region: Option<URect> = None;
+        for index in 0..(self.side * self.side) as usize {
+            let warp = next.warp[index];
+            if self.opacity[index / 4][index % 4] != next.opacity[index / 4][index % 4]
+                || self.shift[index] != next.shift[index]
+                || self.warp[index] != warp
+                || (held_warp_changed && warp.x == 1.0 && warp.y >= 0.98)
+            {
+                let cell = UVec2::new(index as u32 % self.side, index as u32 / self.side);
+                let cell = URect { min: cell, max: cell + UVec2::ONE };
+                region = Some(region.map_or(cell, |region| region.union(cell)));
+            }
+        }
+        region
     }
 
     /// Take the body in `cell` apart by `warp`, `progress` (0..1) of the way
@@ -1111,6 +1130,38 @@ fn impostor_camera(target: &Handle<Image>, order: isize, at: Vec2, space: bevy::
     )
 }
 
+fn set_finish_region(camera: &mut Camera, transform: &mut Transform, atlas: &ImpostorAtlas, region: Option<URect>) {
+    use bevy::camera::{CameraOutputMode, Viewport};
+
+    let cell = atlas.cell_size() as u32;
+    let viewport = region
+        .filter(|region| !cfg!(target_arch = "wasm32") && region.size() != UVec2::splat(atlas.side))
+        .map(|region| Viewport {
+            physical_position: region.min * cell,
+            physical_size: region.size() * cell,
+            ..default()
+        });
+    let same = |viewport: &Viewport| (viewport.physical_position, viewport.physical_size);
+    if camera.viewport.as_ref().map(same) == viewport.as_ref().map(same) {
+        return;
+    }
+    let centre = viewport.as_ref().map_or(Vec2::splat(atlas.side as f32 * atlas.cell_size() * 0.5), |viewport| {
+        viewport.physical_position.as_vec2() + viewport.physical_size.as_vec2() * 0.5
+    });
+    let at = impostor_grid_origin(atlas.class, atlas.page) + IMPOSTOR_QUAD_OFFSET + Vec2::new(centre.x, -centre.y);
+    transform.translation = at.extend(transform.translation.z);
+    // The quad replaces each pixel in the viewport. Load the output to keep
+    // the pixels outside it across render passes.
+    let partial = viewport.is_some();
+    camera.clear_color = if partial { ClearColorConfig::None } else { ClearColorConfig::Custom(Color::NONE) };
+    camera.output_mode = if partial {
+        CameraOutputMode::Write { blend_state: None, clear_color: ClearColorConfig::None }
+    } else {
+        CameraOutputMode::default()
+    };
+    camera.viewport = viewport;
+}
+
 /// Build page `page` of the class-`class` atlas `cells` per side: its two
 /// targets, its layout, its cameras and its un-premultiplying quad.
 fn build_atlas(commands: &mut Commands, assets: &mut ImpostorAssets, class: usize, page: usize, cells: u32) -> ImpostorAtlas {
@@ -1172,6 +1223,7 @@ fn build_atlas(commands: &mut Commands, assets: &mut ImpostorAssets, class: usiz
                 commands
                     .spawn((
                         Name::new("rigged impostor unpremultiply camera"),
+                        readiness::FinishDraw::default(),
                         // One opaque quad, nothing to blend: linear light, so the
                         // material writes plain linear colour.
                         impostor_camera(&straight, IMPOSTOR_CAMERA_ORDER + 1, quad, bevy::camera::CompositingSpace::Linear),
@@ -1199,6 +1251,8 @@ fn build_atlas(commands: &mut Commands, assets: &mut ImpostorAssets, class: usiz
         allocation_changed: false,
         images_pending: false,
         pass_ready,
+        finish_revision: 0,
+        finish_region: None,
     }
 }
 
@@ -1646,7 +1700,10 @@ fn drive_rigged_presentations(
         (Entity, &RiggedPresentationOf, &mut RiggedPresentation, &mut Visibility, &mut Transform, &RiggedLocalSample),
         Without<RiggedPartSlot>,
     >,
-    mut cameras: Query<(&mut Camera, Option<&mut readiness::SourceDraw>), With<RiggedImpostorCamera>>,
+    mut cameras: Query<
+        (&mut Camera, &mut Transform, Option<&mut readiness::SourceDraw>, Option<&mut readiness::FinishDraw>),
+        (With<RiggedImpostorCamera>, Without<RiggedPresentation>, Without<RiggedPartSlot>, Without<CharacterAnimator>),
+    >,
     mut roots: Roots,
     mut slots: Slots,
     mut too_large: Local<HashSet<String>>,
@@ -1984,7 +2041,16 @@ fn drive_rigged_presentations(
     for (class, (pages, cells)) in atlases.0.iter_mut().zip(cells).enumerate() {
         for (page, (atlas, cells)) in pages.iter_mut().zip(cells).enumerate() {
             let drawing = drawing[class][page];
+            if gpu.is_none() || atlas.pass_ready.is_finish_ready(atlas.finish_revision) {
+                atlas.finish_region = None;
+            }
             let finish_changed = atlas.cells != cells;
+            if (finish_changed || held_warp_changed) && drawing {
+                if let Some(region) = atlas.cells.changed_region(&cells, held_warp_changed) {
+                    atlas.finish_region = Some(atlas.finish_region.map_or(region, |pending| pending.union(region)));
+                    atlas.finish_revision += 1;
+                }
+            }
             if finish_changed {
                 if let Some(mut material) = atlas
                     .material
@@ -1997,6 +2063,7 @@ fn drive_rigged_presentations(
             }
             let images_pending = pending_images[class][page];
             let source_changed = source_changed[class][page] || atlas.allocation_changed
+                || changed_images.contains(&atlas.image.id()) || changed_images.contains(&atlas.premultiplied.id())
                 || (images_pending && !atlas.images_pending);
             atlas.images_pending = images_pending;
             if drawing && source_changed {
@@ -2005,17 +2072,25 @@ fn drive_rigged_presentations(
             }
             let pending_gpu = gpu.is_some() && (images_pending || !atlas.pass_ready.is_ready(atlas.generation));
             let source = drawing && (source_changed || pending_gpu);
-            let animate_held = drawing && held_warp_changed
-                && atlas.cells.warp.iter().any(|warp| warp.x == 1.0 && warp.y >= 0.98);
-            let finish = source || drawing && (finish_changed || animate_held);
+            let finish = source || drawing && atlas.finish_region.is_some();
             for (pass, entity) in atlas.cameras.iter().enumerate() {
                 let active = if pass == 0 { source } else { finish };
-                if let Ok((mut camera, stamp)) = cameras.get_mut(*entity) {
+                if let Ok((mut camera, mut transform, source_stamp, finish_stamp)) = cameras.get_mut(*entity) {
                     if camera.is_active != active {
                         camera.is_active = active;
                     }
-                    if let Some(mut stamp) = stamp {
+                    if let Some(mut stamp) = source_stamp {
                         stamp.set_if_neq(readiness::SourceDraw((source && !images_pending).then_some(atlas.generation)));
+                    }
+                    if let Some(mut stamp) = finish_stamp {
+                        stamp.set_if_neq(readiness::FinishDraw((finish && !images_pending).then_some(readiness::FinishRevision {
+                            source: atlas.cameras[0],
+                            source_revision: atlas.generation,
+                            revision: atlas.finish_revision,
+                        })));
+                        if finish {
+                            set_finish_region(&mut camera, &mut transform, atlas, if source { None } else { atlas.finish_region });
+                        }
                     }
                 }
             }

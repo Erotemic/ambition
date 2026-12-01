@@ -2553,6 +2553,9 @@ fn an_unchanged_impostor_waits_for_gpu_readiness_before_it_rests() {
     assert_eq!(active(&app), [false, true]);
     assert_eq!(atlas(&app).generation, revision);
     app.update();
+    assert_eq!(active(&app), [false, true], "retry the finish while the GPU has not drawn it");
+    pass_ready.acknowledge_finish(atlas(&app).finish_revision);
+    app.update();
     assert_eq!(active(&app), [false, false]);
 
     let source = app.world().get::<RiggedPresentation>(owner(&app,root)).unwrap().pages.pages[0].id();
@@ -2574,6 +2577,104 @@ fn an_unchanged_impostor_waits_for_gpu_readiness_before_it_rests() {
     app.update();
     assert_eq!(active(&app), [true, true]);
     assert!(atlas(&app).generation > new_revision);
+}
+
+#[test]
+#[ignore = "requires a GPU or a software graphics adapter"]
+fn a_cell_finish_preserves_its_neighbours_and_matches_a_whole_page() {
+    use bevy::ecs::system::RunSystemOnce;
+    use bevy::render::gpu_readback::{Readback, ReadbackComplete};
+
+    #[derive(Resource, Default)]
+    struct Pixels(Vec<u8>);
+
+    fn read(app: &mut App, atlas: &ImpostorAtlas) -> Vec<u8> {
+        for _ in 0..8 { app.update(); }
+        let request = app.world_mut().spawn(Readback::texture(atlas.image.clone()))
+            .observe(|read: On<ReadbackComplete>, mut pixels: ResMut<Pixels>| {
+                pixels.0.clone_from(&read.data);
+            }).id();
+        for _ in 0..30 {
+            app.update();
+            let bytes = std::mem::take(&mut app.world_mut().resource_mut::<Pixels>().0);
+            if !bytes.is_empty() {
+                app.world_mut().despawn(request);
+                return bytes;
+            }
+        }
+        panic!("the atlas readback did not complete");
+    }
+
+    fn finish(app: &mut App, atlas: &ImpostorAtlas, region: Option<URect>) {
+        let world = app.world_mut();
+        let mut cameras = world.query::<(&mut Camera, &mut Transform)>();
+        let (mut camera, mut transform) = cameras.get_mut(world, atlas.cameras[1]).unwrap();
+        camera.is_active = true;
+        set_finish_region(&mut camera, &mut transform, atlas, region);
+    }
+
+    let mut app = App::new();
+    app.add_plugins(DefaultPlugins.set(bevy::window::WindowPlugin {
+        primary_window: None,
+        exit_condition: bevy::window::ExitCondition::DontExit,
+        ..default()
+    }));
+    add_rigged_impostor_material_plugin(&mut app);
+    app.init_resource::<RiggedImpostorAtlas>().init_resource::<Pixels>();
+    app.finish();
+    app.cleanup();
+    let atlas = app.world_mut().run_system_once(|mut commands: Commands, mut assets: ImpostorAssets| {
+        build_atlas(&mut commands, &mut assets, 0, 0, 2)
+    }).unwrap();
+    app.world_mut().resource_mut::<Assets<Image>>().get_mut(&atlas.image).unwrap()
+        .texture_descriptor.usage |= TextureUsages::COPY_SRC;
+    app.world_mut().get_mut::<Camera>(atlas.cameras[0]).unwrap().is_active = true;
+    let cell = atlas.cell_size() as usize;
+    for (index, color) in [(0, Color::srgb(0.8, 0.2, 0.1)), (3, Color::srgba(0.4, 0.2, 0.9, 0.7))] {
+        let at = atlas.cell_feet(index, Vec2::splat(cell as f32 * 0.5));
+        app.world_mut().spawn((
+            Sprite::from_color(color, Vec2::new(48.0, 76.0)),
+            Transform::from_translation(at.extend(0.0)),
+            RenderLayers::layer(RIGGED_IMPOSTOR_LAYER),
+        ));
+    }
+    finish(&mut app, &atlas, None);
+    let before = read(&mut app, &atlas);
+    let width = cell * 2;
+    assert_eq!(before.len(), width * width * 4);
+    let centre = |coordinate: usize| (coordinate * width + coordinate) * 4 + 3;
+    assert!(before[centre(cell / 2)] > 0 && before[centre(cell * 3 / 2)] > 0);
+    app.world_mut().get_mut::<Camera>(atlas.cameras[0]).unwrap().is_active = false;
+
+    let dirty_cell = URect { min: UVec2::ONE, max: UVec2::splat(2) };
+    let mut settings = atlas.cells.clone();
+    for edit in 0..3 {
+        match edit {
+            0 => settings.shift[3] = Vec4::new(0.38, 0.85, 0.6, 0.0),
+            1 => settings.set_warp(3, BodyWarp::TeleportOut, 0.65, cell as f32 * 0.5, 168.0),
+            _ => {
+                settings.warp[3] = Vec4::ZERO;
+                settings.set(3, 0.0);
+            }
+        }
+        app.world_mut().resource_mut::<Assets<ImpostorUnpremultiply>>()
+            .get_mut(atlas.material.as_ref().unwrap()).unwrap().cells = settings.clone();
+        finish(&mut app, &atlas, Some(dirty_cell));
+        let partial = read(&mut app, &atlas);
+        assert_ne!(partial, before);
+        for y in 0..width {
+            let start = y * width * 4;
+            let end = start + if y < cell { width * 4 } else { cell * 4 };
+            assert_eq!(partial[start..end], before[start..end], "held row {y}, edit {edit}");
+        }
+        if edit == 2 {
+            assert!(partial.chunks_exact(width * 4).skip(cell)
+                .all(|row| row[cell * 4..].iter().all(|byte| *byte == 0)));
+        }
+        finish(&mut app, &atlas, None);
+        let whole = read(&mut app, &atlas);
+        assert_eq!(partial, whole, "finish edit {edit}");
+    }
 }
 
 #[test]

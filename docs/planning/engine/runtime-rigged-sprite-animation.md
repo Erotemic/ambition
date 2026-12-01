@@ -389,7 +389,7 @@ render transforms.
 
 **Status: PARTIAL (2026-12-01).** PVS-1 retains the compiled visual program.
 PVS-2 shares held frames and retains bound reader selections. PVS-3 keeps
-whole-page source and finish revisions. Cell refresh and measurement stay open.
+the source revision and the region that needs a finish pass.
 This page owns the animation/presentation specialization
 below. The shared contract is
 [execution specialization and work selection](execution-specialization-and-work-selection.md).
@@ -412,7 +412,7 @@ below. Current source separates those results from the remaining work:
 | `baked_sheet_rons::prepare_sheet_table`, `BoundParts::binds` | Admitted rigs and compatible mechanical bindings are retained. `GameAssets` changes refresh the tier/sheet lookup without clearing the binding cache; quality tiers share the program. Preserve the Nov24 receipt. |
 | `sample_rigged_presentations`, `RiggedLocalSample`, `part_set` | The 2D and card paths share one local sample. Held frames use the admitted draw range. Readers keep their track selection and place its draws at the current world transform. |
 | `drop_presentation`, `PartSetDraws` | The bind system clears answers when a producer retires. Requests stay with the root (PVS-2 below). |
-| `drive_rigged_presentations` | PVS-3 separates the source and finishing passes for each page. Cell-level refresh and its measurements remain open. |
+| `drive_rigged_presentations` | PVS-3 separates the source and finish passes. The finish pass can refresh a region. Source cell refresh stays open. |
 
 Owners are `ambition_sprite_sheet/src/character/rigged*`,
 `ambition_sprite_sheet/src/baked_sheet_rons.rs`, and
@@ -848,6 +848,18 @@ The pages kept 93.7 MiB of target textures in each run.
 One moving actor requested 21 parts per active source pass, including
 held actors on its page. These are pass and texel counts. Device timings
 remain open.
+
+**Cell finish, 2026-12-01.** A finish-only change sets the finish camera's
+viewport to the rectangle of affected cells. The output pass loads the rest
+of the page. The request stays active until the renderer draws it. A source
+update uses the full page in this step. Web builds use the full page.
+
+An offscreen Vulkan readback matched the full page byte for byte for a
+hue change, a teleport warp, and a change to zero opacity. The held cells
+kept their pixels. With 24 held Mary-O Cosmic actors, `--recolor 1` used
+zero source passes and 12 finish passes across 120 frames. The finish
+passes covered 3,981,312 texels. The same 12 full-page passes would cover
+63,700,992 texels. These runs used Vulkan software rendering.
 
 First retain existing whole-page rendering and split its dirty states. Source
 pixels depend on the sampled draws, source image/realization revisions, ownership,

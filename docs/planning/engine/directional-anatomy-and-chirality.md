@@ -279,6 +279,37 @@ the idle fallback on both sides. Across both blink directions, all 110
 records match the prior trial in bodies, strikes, row and frame. The
 Goblin still has no `idle_look_up` row for a layered head turn.
 
+**Wall contact and head look, 2026-12-01, renderer `3bdd9cc`.** The three
+Goblin skins share a wall landing and hold. The free hand braces the body
+and the weapon stays in the right hand. The contact pose at the end of the
+landing is the first pose of the hold. A climb uses its own row because the
+body faces the wall. Six Goblin targets publish a look row from their own
+idle pose. The row measures a 22 degree upward pitch in either facing. The
+existing head layer applies that pitch over the walk.
+
+The six paired products match all 7,516 earlier images byte for byte.
+They retain their body measurements and row clocks. The 132 new frames
+add 7,232 packed texels, 10 rasters and 3,498 draw records in total.
+All 24 turn endpoints still match their idle views. An isolated Forest
+Spear publication passed the native metadata and deep checks and reused
+its 22-file bundle. The recipe records the motion and paired source hashes.
+
+The medium Vulkan software captures visit all five landing samples and
+all six climb samples in both facings. The landing and slide agree at the
+foot pivots. All 34 wall-jump samples match the prior row and foot pivots.
+The player body and strike records match across 342 landing, climb and look
+samples. During 16 walk ticks in each facing, two head draws turn through
+22 degrees. The rest of the draw transforms and the foot pivots agree
+with the same walk while the head stays level. On the rightward walk, the
+composed and direct paths agree at the foot pivots and animation frames.
+The mean error in each color channel stays below 0.5 in the body crop.
+
+**Moving turn contact, 2026-12-01.** In the Goblin walk and run captures,
+the smaller of the two foot-pivot steps reaches 4.53 world units in one
+tick of the same turn row. The body moves 4.5 units in that tick. On the
+matching Raider route, the smaller step reaches 4.5 units. The authored
+support stays in the turn frame and moves with the body in the world.
+
 **Smash combat, 2026-12-01.** Fresh paired and unpaired Goblin products
 from one source have the same body box, feet point and all 133 original
 row clocks. In source coordinates, the turnaround is the only pose
@@ -393,7 +424,6 @@ cancelling either operation.
 
 ## Next check
 
-Check the planted foot's world-space motion during a moving turn. Give
-wall land and the layered head turn an authored row and check both facings.
-Keep the trial separate from the installed products until the acceptance
-gates pass.
+Reduce the support foot's world-space travel during a moving turn. Check
+held items, portals and local gravity with the paired clips. Keep the trial
+separate from the installed products until the acceptance gates pass.

@@ -657,6 +657,8 @@ pub struct RiggedPresentation {
     /// facing) and draws of the last frame drawn. See [`CLIP_BLEND_SECONDS`].
     pub blend_from: Vec<PartDraw>,
     pub blend_left: f32,
+    gait_blend_basis: Option<Transform>,
+    last_carried_gait: bool,
     pub last_row: Option<usize>,
     pub last_draws: Vec<PartDraw>,
     /// POSE-CONTINUITY's follow-through: what the pose the body came into
@@ -1256,6 +1258,8 @@ fn spawn_presentation(
         shown: None,
         blend_from: Vec::new(),
         blend_left: 0.0,
+        gait_blend_basis: None,
+        last_carried_gait: false,
         last_row: None,
         last_draws: Vec::new(),
         swing: None,
@@ -1412,7 +1416,7 @@ pub fn sample_rigged_presentations(
         sample.frame = 0;
         sample.frame_opacity = 1.0;
         sample.body_color = LinearRgba::WHITE;
-        sample.feet = None;
+        let previous_feet = sample.feet.take();
         sample.baked = None;
         sample.check_composite_extent = false;
         let Ok((animator, pose, mask, root_sprite, root_anchor, scale)) = roots.get(root) else {
@@ -1423,6 +1427,8 @@ pub fn sample_rigged_presentations(
             // again is drawn as it is.
             presentation.last_row = None;
             presentation.blend_left = 0.0;
+            presentation.gait_blend_basis = None;
+            presentation.last_carried_gait = false;
             presentation.swing = None;
             continue;
         }
@@ -1435,6 +1441,16 @@ pub fn sample_rigged_presentations(
         sample.frame = animator.frame;
         sample.frame_opacity = row.map_or(1.0, |row| flipbook.frame_opacity(row, animator.frame));
 
+        // Use the animator's quad before the driver changes the root image.
+        let place_feet = || {
+            let (basis, root_sprite, root_anchor) = (animator.render_basis?, root_sprite?, root_anchor?);
+            let frame_size = flipbook.frame_size.as_vec2();
+            let margin = impostor_margin(&flipbook);
+            let cell = frame_size.max_element() + 2.0 * margin;
+            let (size, anchor) = body_quad(animator, basis, root_sprite, root_anchor, frame_size, margin, cell);
+            Some(feet_in_root(&flipbook, size, anchor, cell, margin, sprite_mirror(root_sprite)))
+        };
+
         let stepped = if pose.is_none() && mask.is_none() && animator.legs_row().is_none()
             && animator.head_turn.is_none() && animator.expression.is_none() && animator.layer.is_none()
             && presentation.blend_left == 0.0 && presentation.swing.is_none()
@@ -1444,6 +1460,7 @@ pub fn sample_rigged_presentations(
         } else {
             None
         };
+        let mut feet = None;
         if let Some(stepped) = stepped {
             if !previous_step.is_some_and(|previous| previous.same_frame(&stepped)) {
                 presentation.last_draws.clear();
@@ -1456,24 +1473,19 @@ pub fn sample_rigged_presentations(
         } else {
             let dt = presentation_time.as_ref().map_or(0.0,
                 |time| time.entity_dt(ambition_time::ProperTimeScale::dilated(scale.0, scale.1)));
-            sample_dynamic_parts(&mut presentation, sample, &flipbook, animator, pose, mask, authored_row, dt);
+            if previous_feet.is_some() && (animator.carries_gait()
+                || presentation.last_carried_gait || presentation.gait_blend_basis.is_some())
+            {
+                feet = place_feet();
+            }
+            sample_dynamic_parts(
+                &mut presentation, sample, &flipbook, animator, pose, mask, authored_row,
+                previous_feet.zip(feet), dt,
+            );
         }
-        // Read the quad as the animator drew it, before the driver changes the root image.
-        if let (LocalSampleState::Parts, Some(basis), Some(root_sprite), Some(root_anchor)) =
-            (sample.state, animator.render_basis, root_sprite, root_anchor)
-        {
-            let frame_size = flipbook.frame_size.as_vec2();
-            let margin = impostor_margin(&flipbook);
-            let cell = frame_size.max_element() + 2.0 * margin;
-            let (size, anchor) = body_quad(animator, basis, root_sprite, root_anchor, frame_size, margin, cell);
-            sample.feet = Some(feet_in_root(
-                &flipbook,
-                size,
-                anchor,
-                cell,
-                margin,
-                sprite_mirror(root_sprite),
-            ));
+        presentation.last_carried_gait = animator.carries_gait();
+        if sample.state == LocalSampleState::Parts {
+            sample.feet = feet.or_else(place_feet);
         }
         if sample.state == LocalSampleState::Baked {
             sample.baked = baked_frame(animator, root_sprite, root_anchor, layouts.as_deref());
@@ -1491,6 +1503,7 @@ fn sample_dynamic_parts(
     pose: Option<&PartPose>,
     mask: Option<&RiggedTrackMask>,
     authored_row: usize,
+    bases: Option<(Transform, Transform)>,
     dt: f32,
 ) {
     let mut drawn = std::mem::take(&mut presentation.drawn);
@@ -1507,6 +1520,11 @@ fn sample_dynamic_parts(
     if !blends {
         presentation.blend_left = 0.0;
     } else if presentation.last_row.is_some_and(|last| last != authored_row) && !presentation.last_draws.is_empty() {
+        presentation.gait_blend_basis = if animator.carries_gait() || presentation.last_carried_gait {
+            bases.map(|(previous, _)| previous)
+        } else {
+            None
+        };
         let RiggedPresentation { blend_from, last_draws, .. } = &mut *presentation;
         blend_from.clone_from(last_draws);
         presentation.blend_left = CLIP_BLEND_SECONDS;
@@ -1524,6 +1542,23 @@ fn sample_dynamic_parts(
     // The sheet faces +x; a body drawing its mirror rows faces -x.
     let forward = if animator.drawn_row() == Some(authored_row) { 1.0 } else { -1.0 };
     let swing = presentation.swing.and_then(|(follow, seconds)| swing_at(follow, seconds, forward));
+    if let Some(from) = presentation.gait_blend_basis.filter(|_| presentation.blend_left > 0.0) {
+        if let Some((_, to)) = bases.filter(|(_, to)|
+            from.scale == to.scale && to.scale.x != 0.0 && to.scale.y != 0.0)
+        {
+            // Paired art uses a different anchor for each facing.
+            // Express the old pivots at the new anchor before the blend.
+            let offset = ((from.translation - to.translation) / to.scale).truncate();
+            if offset != Vec2::ZERO {
+                for draw in &mut presentation.blend_from {
+                    draw.at += Vec2::new(offset.x, -offset.y);
+                }
+            }
+            presentation.gait_blend_basis = Some(to);
+        } else {
+            presentation.blend_left = 0.0;
+        }
+    }
     let blend_t = 1.0 - presentation.blend_left / CLIP_BLEND_SECONDS;
     let blend_t = blend_t * blend_t * (3.0 - 2.0 * blend_t);
     let blend_from = std::mem::take(&mut presentation.blend_from);
@@ -1545,6 +1580,9 @@ fn sample_dynamic_parts(
     // run on the clock its animator runs on (`animate_player`): paused,
     // they wait, and a slowed body's swing settles slowly.
     presentation.blend_left = (presentation.blend_left - dt).max(0.0);
+    if presentation.blend_left == 0.0 {
+        presentation.gait_blend_basis = None;
+    }
     presentation.swing = presentation
         .swing
         .map(|(follow, seconds)| (follow, seconds + dt))

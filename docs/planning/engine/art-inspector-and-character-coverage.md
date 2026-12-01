@@ -37,6 +37,9 @@ evidence states, and limits.
 - Sparse metadata is authored for chargen, the crypto crew, and training
   equipment. Unknown and conflicting metadata remain visible. Name similarity
   is a navigation suggestion and cannot establish identity.
+- The seven Elemental targets use the same actor records in discovery and
+  sheet publication. Their sheet inputs and portrait framing match the
+  previous build path. Renderer `174f2e1`.
 - `capture_scene --art-snapshot` exports read-only body and presentation facts.
   The inspector can compare loaded manifest selection with local products.
   Simulation state remains authoritative.

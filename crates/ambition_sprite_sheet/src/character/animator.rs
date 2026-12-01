@@ -85,9 +85,9 @@ pub struct CharacterAnimator {
     /// again: a column that tiles fills its box
     /// (`CharacterSheetSpec::column_slices`), not the trimmed rect of a frame.
     pub keeps_its_quad: bool,
-    /// The legs under a clip that is the picture of the upper body only
-    /// ([`Self::under_clip`]): their pose, and their own cursor.
+    /// The cursor for the legs or gait under a clip.
     legs: Option<LegsCursor>,
+    gait_carried: bool,
     /// The pose the body left for a clip, and its cursor then. Legs that go
     /// on in that pose under the clip start from it: a walk does not start
     /// again when a swing does.
@@ -159,6 +159,7 @@ impl CharacterAnimator {
             sample_x: None,
             keeps_its_quad: false,
             legs: None,
+            gait_carried: false,
             left: None,
             faced: None,
             turn_left: 0.0,
@@ -640,21 +641,16 @@ impl CharacterAnimator {
         });
     }
 
-    /// Say that the clip drawn now is the picture of the body above the hips,
-    /// and that its legs are in the pose `legs` (a walk, a run, a jump, a
-    /// fall); `None`: the clip is the whole body. Call each frame, after the
-    /// frame's request.
-    ///
-    /// The legs have their own cursor on their row's clock. It goes on from
-    /// the pose the body left for the clip when that is the same pose, and
-    /// the pose goes on from it when the clip ends ([`Self::request`]). A
-    /// sheet with no row for the pose, and a frame with no clip, have no
-    /// legs apart from the row.
-    pub fn under_clip(&mut self, legs: Option<CharacterAnim>) {
-        let legs = legs
+    /// Call after the clip request. `legs` supplies the lower body of an
+    /// upper-body clip. A whole-body clip can keep a `gait` cursor for its
+    /// return to locomotion. Both use the clock of the pose they keep.
+    pub fn under_clip(&mut self, legs: Option<CharacterAnim>, gait: Option<CharacterAnim>) {
+        let gait = gait.filter(|_| legs.is_none());
+        let legs = legs.or(gait)
             .filter(|_| self.clip_slot.is_some())
             .map(|anim| self.spec.resolve_anim(anim))
             .filter(|anim| self.spec.row_for_anim(*anim).is_some());
+        self.gait_carried = gait.is_some() && legs.is_some();
         let Some(anim) = legs else {
             self.legs = None;
             return;
@@ -681,12 +677,20 @@ impl CharacterAnimator {
     /// the character shows its other side), the frame, and how far it has
     /// run toward the next (`0..1`). `None`: the clip's row is the whole body.
     pub fn legs_row(&self) -> Option<(usize, usize, f32)> {
+        if self.gait_carried {
+            return None;
+        }
         self.clip_slot?;
         let legs = self.legs?;
         let slot = self.mirror_of(self.spec.row_for_anim(legs.anim)?);
         let row = self.spec.row_at(slot);
         let t = if row.duration_secs > 0.0 { (legs.elapsed / row.duration_secs).clamp(0.0, 1.0) } else { 0.0 };
         Some((slot, legs.frame.min(row.frame_count.saturating_sub(1)), t))
+    }
+
+    /// The current whole-body clip maintains the gait cursor.
+    pub fn carries_gait(&self) -> bool {
+        self.clip_slot.is_some() && self.gait_carried
     }
 
     fn advance_legs(&mut self, dt: f32) {

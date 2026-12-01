@@ -216,6 +216,31 @@ The live takes used Vulkan software rendering at the medium profile.
 Within the five stepped views, foot motion reached 14.53 world units in
 one tick. The five-view contact review stays open.
 
+**Turn steps, 2026-12-01, renderer `78c23b6`.** The paired turn samples
+15 poses from its five view keys. The row still takes 300 ms before the
+live turn clock scales it to 220 ms. Joint angles follow the physical hands
+through the change of camera plane. One foot moves at a time about the
+measured idle axis. The pelvis can lower to keep both knees in reach.
+Six configured looks kept both leg lengths over 199 samples each. Across
+the frontal change of camera plane, both wrist positions agree within
+0.000011 design units.
+
+The production path matches all 234 reference rasters. The Raider trial
+matches all four earlier turn endpoints. It matches 644 of the 650 other
+paired frames byte for byte. The other six pass the replay tolerance.
+Packed texels increased from 755,520 to 793,920. The Goblin and paired
+publication test suites passed 121 tests.
+
+In the Raider's live walk and run, all 120 body records match. The
+largest foot movement in one tick fell from 14.31 to 11.31 units in the
+body frame and from 18.81 to 10.34 units in the world frame. Row entry and
+exit agree within 0.000001 world units in the body frame. These takes used
+the medium profile and Vulkan software rendering. The 60 Hz game clock
+skipped one sample near the middle of the swing. Foot motion in world
+coordinates at the gait handoff still needs review.
+The direct and composed paths use the same poses and foot positions in
+26 live samples. The compositor drew all 14 turn samples in that take.
+
 **Smash combat, 2026-12-01.** Fresh paired and unpaired Goblin products
 from one source have the same body box, feet point and all 133 original
 row clocks. In source coordinates, the turnaround is the only pose
@@ -330,6 +355,6 @@ cancelling either operation.
 
 ## Next check
 
-Review ground contact between the five turn views. Extend the live check
-to wall poses, blink and layered playback. Keep the trial separate from
-the installed products until the acceptance gates pass.
+Review the skipped swing sample and ground contact during the gait handoff.
+Extend the live check to wall poses, blink and layered playback. Keep the
+trial separate from the installed products until the acceptance gates pass.

@@ -17,7 +17,7 @@ performance test.
 
 | Boundary | Remaining work | Owner |
 | --- | --- | --- |
-| Character table to selected rig | A pending new tier replaces the table row while the root retains its old tier. The rig lookup then misses and can remove the old drawable. | [A6: retain the selected rig](#retain-the-selected-rig-while-a-replacement-tier-loads) |
+| Character table to selected rig | First step landed 2026-12-01: a cache miss for a still-rigged character keeps the owner. A pending new tier had replaced the table row while the root retained its old tier; the rig lookup then missed and could remove the old drawable. | [A6: retain the selected rig](#retain-the-selected-rig-while-a-replacement-tier-loads) |
 | Live rooms to parallax images | The shared renderer supports several rooms, but runtime family replacement requires one room. Warm theme/layer keys do not identify the quality request they answer. | [A6: converge each live room](#each-live-room-must-converge-its-parallax-representation) |
 | Selected images to a retained readiness answer | Equal character counts can describe different image dependencies. Pending and completed art work can keep a previous manifest before commit. | [A7: selected dependencies](readiness-driven-room-transitions.md#readiness-follows-the-selected-presentation-dependencies) |
 | Rig producer to held-item and gear answers | A root's placed part answers can outlive the separate producer. Existing readers can consume the old position and handles. | [PVS-2: withdraw retired answers](runtime-rigged-sprite-animation.md#withdraw-part-answers-when-their-producer-retires) |
@@ -462,6 +462,38 @@ acceptance; this review did not rerun it. Scaled loader support alone does
 not close live prop replacement.
 
 #### Retain the selected rig while a replacement tier loads
+
+*First step landed 2026-12-01.* `bind_rigged_presentations` no longer reads
+a miss in its latest-table cache as a retirement. When the root's bound tier
+has no row, the root's current owner is the same character, and that
+character still has rigged pages at some tier, the binder keeps the owner.
+That case is a replacement tier still loading. The root binder moves the
+bound stamp when the replacement is admitted, and the existing
+pending/ready branch then swaps once. Baked-only art, another character and
+a retired root still drop the parts.
+
+A temporary unit probe (not kept) followed
+`a_tier_change_keeps_the_old_parts_until_the_new_pages_are_ready` without
+hand-moving `BoundSpriteQuality`. It published the raider's quarter tier
+with pending pages and left the root bound at Full. With the check switched
+off, the first update removed the old owner and left no presentation. With
+it on, the old owner and its visible parts stayed through five pending
+updates, and setting the stamp after the pages arrived swapped once to the
+quarter owner.
+
+Still open:
+- The native acceptance with a real parts-only realization in the installed
+  root/rig order, and GPU preparation separated from image loading.
+- A superseding request with a late completion.
+
+Run with this change (2026-12-01): `ambition_render` lib 553 passed, 1
+failed, 1 ignored. The failure is inherited:
+`an_oversized_frame_draws_its_parts_under_composition_demand` panics at its
+first line, because `RiggedSpriteAsset::baked("falls_cascade")` finds no
+published part rig. `falls_cascade` now appears only as a prop sheet after
+the art-publication merges of 2026-12-01, and the binder is not reached.
+The app filters `quality rigged mary_o parts tier wear` gave 29 passed and 2
+ignored. Not run: the full app suite.
 
 **Open, reviewed at `c903d99e8c2e`, 2026-11-29.** A character table can
 contain the requested replacement before a body is ready to draw it. The

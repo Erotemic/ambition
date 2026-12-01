@@ -139,6 +139,24 @@ when this path replaces them. Preserve fresh entrance on retry and exact
 old-attempt release. A global stop or playback watchdog does not fix this
 source lifetime.
 
+**Landed 2026-12-01: the retry claim is gone.** A request witness in the
+headless cut-rope sim logged every `EncounterMusicRequest` candidate
+across the first attempt, an admitted replay and the retry. The canonical
+`boss_encounter:placement:hall.cut_the_rope` claim (attempt 1) is withdrawn
+when the replay rebuilds the behemoth. It is claimed again at the rebuilt
+Intro with a new `began` tick (1 → 404), so the retry's entrance is fresh
+without help. The `cut_rope_boss` claim taken on that replay was keyed to
+the replaced room instance, so here it lived two frames before the
+outside-its-room cleanup released it. With the claim switched off, the
+canonical candidates were identical. The claim, `CUT_ROPE_MUSIC_OWNER`,
+`release_cut_rope_music_outside_its_room` with its run condition, the
+music half of `reset_cut_rope_boss_attempt`, and the three tests of that
+mechanism are deleted. `reset_cut_rope_attempt_on_replay` now runs only for
+a "try again" re-fight's placements. Checked: `ambition_content` lib 554 passed / 2 ignored;
+`app_it` filters `cut_rope behemoth boss_replay boss_lifecycle music
+two_players` 112 passed / 3 ignored. The narrative
+request's origin (the dialogue half above) remains open.
+
 ### Acceptance at the source boundary
 
 Use the actual Yarn command context with two local seats. Preempt the

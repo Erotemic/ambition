@@ -233,7 +233,8 @@ The [gameplay music review](engine/music-gameplay-review.md), also at
 `fd607443742c`, adds bounded MUS5–MUS7 follow-through: source-owned narrative
 and retry requests, rescheduling after repeated missed admissions, and the
 existing Inugami/GNU-ton score forms at the prepared playback boundary.
-Start with actual request/attempt witnesses, preserving radio precedence,
+(MUS5's cut-rope half landed 2026-12-01: the retry entrance is the canonical
+attempt's own claim.) Start with actual request/attempt witnesses, preserving radio precedence,
 `2fb366d1e`, native captures and all completed MUS1–MUS4/MA1 work. MUS8 is a
 further authored state-selection capability. These are source findings;
 native output acceptance remains owed. This audit does not reorder the

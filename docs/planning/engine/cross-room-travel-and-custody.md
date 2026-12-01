@@ -24,7 +24,7 @@ input, room construction, asset readiness or a new global travel queue.
 | --- | --- | --- |
 | A room-resident NPC carries an item through a live exit | First step landed 2026-12-01: a live crossing takes its members' held items and writes their `Placed` row. The crossing had read residency custody, which omits this native held-item relation | [XR1](#xr1--derive-the-cohort-from-native-custody), [A7](item-custody-and-accounting.md#autonomous-travel-with-a-held-occurrence), [REL3](relationship-endpoints-and-transitions.md#rel3--prepare-a-transfer-cohort-and-native-relation-dispositions) |
 | A direction resolves and enters a destination | First step landed 2026-12-01: direction reads gate passability and the dialed route, and waits on several live instances. Closed gates, an already dialed route and ambiguous live instances had different meanings on the direct and participant roads | [XR2](#xr2--resolve-and-admit-the-actual-destination), [navigation](platformer-navigation-and-reachability.md#autonomous-crossing-admission) |
-| A body leaves for a dormant room | A root booking does not settle every member of the actual carried group | [XR3](#xr3--settle-dormant-departure-before-retirement), [custody](item-custody-and-accounting.md#autonomous-travel-with-a-held-occurrence), [construction](construction-and-reconstitution.md#autonomous-transfer-and-dormant-admission) |
+| A body leaves for a dormant room | First step landed 2026-12-01: an unsupported group (held item, ride, limbs) is refused with a reason and stays whole. A root booking had not settled every member of the actual carried group | [XR3](#xr3--settle-dormant-departure-before-retirement), [custody](item-custody-and-accounting.md#autonomous-travel-with-a-held-occurrence), [construction](construction-and-reconstitution.md#autonomous-transfer-and-dormant-admission) |
 | An autonomous transfer joins independently rewinding rooms | No recorded transfer tells the host to retire the affected pre-crossing histories | [XR4](#xr4--publish-the-room-history-cut), [ISL-3](island-rollback-and-compact-peer-input.md#autonomous-travel-must-publish-through-the-same-history-cut) |
 
 These are source-derived findings. The existing dog, mount and participant
@@ -288,6 +288,35 @@ a blocked destination; prove refusal leaves the source whole. These checks
 do not require general dynamic-world route search or new navigation graphs.
 
 ## XR3 — Settle dormant departure before retirement
+
+*First step landed 2026-12-01 (refuse what cannot be rebuilt).* The two
+dormant roads now read the whole native group, including held items
+(`CrossingCohort::held_by`), before they retire anything:
+- The errand crossing refuses a group of more than the lone body, or a full
+  hand. The errand ends `Refused(CannotLeaveWhole)`; before, it waited
+  silently on the group, and a held item was not asked about.
+- `leave_through_zones` refuses the same for a durable body. Its `Leaving`
+  records `refused: Some(LeaveRefusal::CannotLeaveWhole)` (in the rollback
+  probe) and the body stays, whole, instead of being booked and despawned
+  with its group. A non-durable body's group still leaves the scene; that
+  terminal policy is unchanged and still owes persistent goods a
+  disposition.
+- The empty-handed lone dog still leaves and is rebuilt.
+
+A temporary native probe (not kept) had the dog fetch the Blink in the hub
+with only the hub live, then sent it with `actor.leave_through npc_door`
+to the dormant `basement_npcs`. With the change the dog reached the zone at
+tick 709 and stayed, still holding the Blink, with the refusal recorded.
+With the check switched off it was despawned on that tick, and the Blink
+fell back into the hub `InWorld`. The errand arm was not driven natively.
+
+Still open:
+- A held-item or mount disposition the dormant constructor can rebuild.
+- A condition or reply that tells a scene about the refusal (TR4).
+
+Run with this change (2026-12-01): `ambition_platformer2d_actor` lib 595.
+The app filters `dog errand rider depart leave raid_brute carried
+boss_stage` gave 110 passed and 6 ignored. Not run: the full app suite.
 
 The existing dormant dog receipt covers a durable lone body. It does not
 establish an item, rider, mount or limb reconstruction protocol.

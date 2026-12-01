@@ -45,6 +45,7 @@ impl Errand {
             ErrandOutcome::Refused(ErrandRefusal::Gone) => 3,
             ErrandOutcome::Refused(ErrandRefusal::HandFull) => 4,
             ErrandOutcome::Refused(ErrandRefusal::ExecutionFailed) => 5,
+            ErrandOutcome::Refused(ErrandRefusal::CannotLeaveWhole) => 6,
         };
         ae::navigation::mix(named ^ outcome)
     }
@@ -73,6 +74,11 @@ pub enum ErrandRefusal {
     Gone,
     /// The body holds something already. A body holds one thing.
     HandFull,
+    /// The way to the item leads through a room nobody holds, and something
+    /// goes with the body that building that room again would not put back:
+    /// an item in its hand, a mount it rides, its limbs. The body stays,
+    /// whole (XR3).
+    CannotLeaveWhole,
 }
 
 /// Where the errand item of a body lies, as the advisor sees it: in the body's
@@ -229,7 +235,8 @@ pub(crate) fn errand_crossing<'a>(
 /// it is despawned. The room builds it there when it is live again (the
 /// outlook reinstates it), and the errand ends with the body. A body that
 /// holds or wears something does not leave: what it carries has no road to a
-/// room that is not live.
+/// room that is not live. Its errand ends refused
+/// ([`ErrandRefusal::CannotLeaveWhole`]) and the body stays, whole.
 ///
 /// ⛔ A gate portal that is shut for the player is shut for the errand too
 /// (`GatePortalRegistry::lets_through`): the body waits in the zone until the
@@ -247,7 +254,7 @@ pub fn cross_on_errands(
     cohort: super::crossing::CrossingCohort,
     mut bodies: Query<(
         Entity,
-        &Errand,
+        &mut Errand,
         &SimId,
         &ambition_combat::actor_tuning::ActorConfig,
         Option<&ambition_platformer2d_shared_tangle::construction::SpawnOrigin>,
@@ -264,7 +271,7 @@ pub fn cross_on_errands(
         return;
     };
     let mut edges: Option<Vec<(Entity, Entity)>> = None;
-    for (body, errand, sim_id, config, origin, mut cluster, mut model) in &mut bodies {
+    for (body, mut errand, sim_id, config, origin, mut cluster, mut model) in &mut bodies {
         if errand.outcome != ErrandOutcome::Pending || !matches!(advice.of(body).errand, ErrandSight::Door(_)) {
             continue;
         }
@@ -273,7 +280,7 @@ pub fn cross_on_errands(
         };
         let durable = ambition_platformer2d_construction::whereabouts::keeps_durable_whereabouts(&specs, config, origin);
         let Ok(crossing) =
-            errand_crossing(errand, body_room, durable, &specs, occurrences.as_deref(), items.iter())
+            errand_crossing(&errand, body_room, durable, &specs, occurrences.as_deref(), items.iter())
         else {
             continue;
         };
@@ -292,7 +299,9 @@ pub fn cross_on_errands(
                 let Some(occurrences) = occurrences.as_deref_mut() else {
                     continue;
                 };
-                if moving.len() != 1 {
+                // The held item is not an edge of `moving` (XR1): asked apart.
+                if moving.len() != 1 || !cohort.held_by(&moving).is_empty() {
+                    errand.outcome = ErrandOutcome::Refused(ErrandRefusal::CannotLeaveWhole);
                     continue;
                 }
                 let size = cluster.kinematics.size();

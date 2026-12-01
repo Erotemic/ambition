@@ -170,7 +170,7 @@ fn a_rider_sent_through_a_door_takes_its_mount_and_stands_where_it_arrived() {
     let at = pos(&sim, rider);
     sim.world_mut().entity_mut(rider).insert((
         ambition_platformer2d::actors::body::visit::Visit::to(at),
-        Leaving { zone: door.clone() },
+        Leaving::through(door.clone()),
     ));
 
     let mut crossed = false;

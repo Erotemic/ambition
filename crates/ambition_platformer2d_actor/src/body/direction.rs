@@ -93,13 +93,33 @@ use super::visit::{Visit, VisitOutcome, VisitOwner};
 #[derive(Component, Clone, Debug, PartialEq, Eq)]
 pub struct Leaving {
     pub zone: String,
+    /// The crossing was refused; the body stays where it is, whole (XR3).
+    pub refused: Option<LeaveRefusal>,
+}
+
+/// Why a body sent out through a zone stays.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum LeaveRefusal {
+    /// The zone leads to a room nobody holds, and something goes with the
+    /// body that building that room again would not put back: an item in
+    /// its hand, a mount it rides, its limbs. Only the body itself is
+    /// rebuilt there.
+    CannotLeaveWhole,
 }
 
 impl Leaving {
+    pub fn through(zone: impl Into<String>) -> Self {
+        Self { zone: zone.into(), refused: None }
+    }
+
     /// One number for the rollback probe.
     pub fn probe(&self) -> u64 {
         let named = ae::snapshot::checksum_bytes(self.zone.as_bytes());
-        ae::navigation::mix(named)
+        let refused = match self.refused {
+            None => 0,
+            Some(LeaveRefusal::CannotLeaveWhole) => 1,
+        };
+        ae::navigation::mix(named ^ refused)
     }
 }
 
@@ -689,7 +709,7 @@ fn send(
         }
         entity.insert(Visit::owned(point, VisitOwner::Direction));
         if leaving {
-            entity.insert(Leaving { zone: place.to_owned() });
+            entity.insert(Leaving::through(place));
         } else {
             entity.remove::<Leaving>();
         }
@@ -1529,7 +1549,7 @@ pub fn leave_through_zones(
     cohort: super::crossing::CrossingCohort,
     mut bodies: Query<(
         Entity,
-        &Leaving,
+        &mut Leaving,
         &Visit,
         &SimId,
         &ambition_combat::actor_tuning::ActorConfig,
@@ -1551,7 +1571,10 @@ pub fn leave_through_zones(
     let no_phases = ambition_platformer2d_world::rooms::GatePortalPhases::default();
     let phases = phases.as_deref().unwrap_or(&no_phases);
     let mut edges: Option<Vec<(Entity, Entity)>> = None;
-    for (body, leaving, visit, sim_id, config, origin, mut cluster, mut model) in &mut bodies {
+    for (body, mut leaving, visit, sim_id, config, origin, mut cluster, mut model) in &mut bodies {
+        if leaving.refused.is_some() {
+            continue;
+        }
         let Some(body_room) = specs.live().of(body) else {
             continue;
         };
@@ -1622,6 +1645,13 @@ pub fn leave_through_zones(
             // the destination, and this is not a dormant room. The body waits
             // in the zone, whole, until one instance remains.
             [_, _, ..] => {}
+            // A durable body is rebuilt in the room it went to from its row.
+            // Its row says nothing of what goes with it, so it goes only
+            // alone and with an empty hand; otherwise it stays, whole, and
+            // says why.
+            [] if durable && (moving.len() != 1 || !cohort.held_by(&moving).is_empty()) => {
+                leaving.refused = Some(LeaveRefusal::CannotLeaveWhole);
+            }
             [] => {
                 if durable {
                     if let Some(occurrences) = occurrences.as_deref_mut() {

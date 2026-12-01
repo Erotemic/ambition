@@ -12,16 +12,17 @@ label from another campaign.
 
 **Source reviewed at `c903d99e8c2e`, 2026-11-29.** The native combat owners
 already retain attack origin, typed reaction intent, recipient geometry and
-move interruption. Four remaining adapter/lifetime cases need completion.
-This pass used source and small branch models. Native gameplay, replay and
-performance acceptance remain open.
+move interruption. The four adapter/lifetime cases it found all landed on
+2026-12-01, each checked by a temporary probe and the focused suites. The
+native gameplay, replay and performance acceptance each case describes
+remains open.
 
 | Boundary | Current gap | Existing owner |
 | --- | --- | --- |
 | Authored damage to outgoing melee policy | Landed 2026-12-01: the outgoing scale keeps an authored zero, as staling does. It had floored scaled melee damage at one, including authored zero. | [Authored-zero scaling](combat-reception-and-injury.md#preserve-authored-zero-through-outgoing-melee-scaling) |
 | Body reaction to resolved hit | Landed 2026-12-01: the reaction returns the hitlag this hit earned, which both receivers publish. They had published the body's remaining hitstop timer, so a windbox could report old hitstop while earning none. | [Earned-reaction result](combat-reception-and-injury.md#publish-the-reaction-earned-by-this-hit) |
 | Projectile contact to landing aftermath | Landed 2026-12-01: a feature contact emits a landing area only when it ends the shot, as body contact does. A returning feature contact had emitted one while surviving, and a reached world expiry could add a second for the same landing. | [Projectile landing decision](projectile-contact-protocol.md#complete-the-landing-decision-across-recipients) |
-| Current control membership to capability projection | The room restriction writer visits only driven bodies. A surviving released body keeps the writer's old capability term. | [Situational capability withdrawal](actor-effects-and-modifier-composition.md#withdraw-a-situational-capability-when-control-leaves-its-body) |
+| Current control membership to capability projection | Landed 2026-12-01: the room restriction writer visits every contributor and clears its term from an undriven body. It had visited only driven bodies, so a surviving released body kept the old term. | [Situational capability withdrawal](actor-effects-and-modifier-composition.md#withdraw-a-situational-capability-when-control-leaves-its-body) |
 
 ### Preserve the operation's meaning through its adapters
 

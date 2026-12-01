@@ -15,15 +15,21 @@ pub const ROOM_WITHHELD_VERBS: &str = "room.withheld_verbs";
 
 /// Each player's body takes its room's ceiling. A player only: the room's
 /// own cast is authored for it.
+///
+/// Every contributor is visited, not only driven bodies: a body that stops
+/// being driven (a possession released) survives with the term this source
+/// wrote, and only this source can withdraw it. An undriven body reads no
+/// room policy; it costs one key lookup.
 pub fn withhold_the_rooms_verbs(
     rooms: ambition_platformer2d_world::rooms::LiveRoomSpecs,
-    mut bodies: Query<(Entity, &mut AbilityContributions), With<ambition_characters::control::DrivingParticipant>>,
+    mut bodies: Query<(Entity, &mut AbilityContributions, Has<ambition_characters::control::DrivingParticipant>)>,
 ) {
-    for (body, mut contributions) in &mut bodies {
+    for (body, mut contributions, driven) in &mut bodies {
         // The LDtk owner refuses a list that names no verb, so `Err` is a
         // room built some other way; it withholds nothing.
-        let wanted = rooms
-            .spec_of(body)
+        let wanted = driven
+            .then(|| rooms.spec_of(body))
+            .flatten()
             .and_then(|spec| spec.metadata.withheld_verbs.as_deref())
             .and_then(|withheld| AbilitySet::all_but_listed(withheld).ok())
             .map(AbilityContribution::AccessCeiling);

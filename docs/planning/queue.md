@@ -143,8 +143,8 @@ The [combat outcome and capability lifetime review](engine/combat-model.md#comba
 adds bounded native cases at existing owners. CR1's two (authored zero
 through outgoing melee scaling, this hit's earned reaction) landed
 2026-12-01, as did projectile flight's one landing aftermath across target
-families; the room capability source must withdraw its term after control
-leaves a surviving body. Preserve completed origin/status/interruption work,
+families and the room capability source's withdrawal after control leaves a
+surviving body. Preserve completed origin/status/interruption work,
 retained-target sweeps and typed effect intervals. These source/model findings
 need native composition witnesses, with unchanged paths and replay controls
 at their current owners. The product order above is unchanged.
@@ -250,11 +250,8 @@ G1–G6 work.
    and numeric 6c holds several terms under one source interval. Keep these
    receipts. Complete the stated remaining capability multiplicity, shared
    application protocol and supported retirement/restore acceptance.
-   The concrete next [situational withdrawal](engine/actor-effects-and-modifier-composition.md#withdraw-a-situational-capability-when-control-leaves-its-body)
-   case needs no new store: on possession release, withdraw only the old
-   body's `room.withheld_verbs` at the next capability projection cut.
-   Prove restoration of its authored verb, retention of another source's
-   ceiling, and a second controlled body's unchanged restriction.
+   The [situational withdrawal](engine/actor-effects-and-modifier-composition.md#withdraw-a-situational-capability-when-control-leaves-its-body)
+   case landed 2026-12-01; its native possession acceptance was not built.
 3. [Linking L1/L2](engine/capability-linking-and-prepared-facets.md#bounded-implementation-slices)
    removes the repeated equipped-repertoire interpretation, then binds a
    mixed mechanical candidate. L3's pure cutscene consumer is an independent

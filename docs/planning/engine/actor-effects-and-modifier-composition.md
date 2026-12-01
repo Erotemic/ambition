@@ -6,7 +6,8 @@ interval and 6c's numeric application slice are implemented. Current hold/pose
 claims and their projections remain snapshot-resident pairs. The broader
 shared application protocol, capability multiplicity and portable detach
 remain open. The [situational capability follow-up](#withdraw-a-situational-capability-when-control-leaves-its-body)
-adds one concrete own-key retirement gap; its native acceptance is pending.
+closed its one own-key retirement gap on 2026-12-01; its native possession
+acceptance is pending.
 [The queue](../queue.md) selects execution order.
 
 **Scope:** source-owned contributions, their application lifetime, and their
@@ -540,6 +541,21 @@ Open from 6c:
   storage. The four ownership protocols are not yet one.
 
 #### Withdraw a situational capability when control leaves its body
+
+**Landed 2026-12-01.** `withhold_the_rooms_verbs` now visits every body with
+`AbilityContributions` and reads `Has<DrivingParticipant>`: a driven body
+takes its room's ceiling as before, and an undriven one has
+`room.withheld_verbs` cleared if it carries it. The equality guard is kept,
+and an undriven body reads no room policy. This is the portal adapter's
+pattern. A temporary probe (not kept) booted `intro_hobford_lane` with
+unlock-all off, then removed `DrivingParticipant` from the player. Before
+the fix the term stayed and `dash` stayed withheld for every following tick.
+After it, the term was gone and `dash` returned on the first tick. The native
+acceptance below (a production possession and release, a second controlled
+body, an independent ceiling, re-possession and replay) was not built.
+Abilities 62 and 70 level-one, possession, ability and kit app tests pass.
+
+The review that opened the case follows.
 
 **Open, source review at `c903d99e8c2e`, 2026-11-29.** A derived source must
 withdraw its own term when its predicate becomes false. Filtering the source

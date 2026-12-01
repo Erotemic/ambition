@@ -371,9 +371,25 @@ Two independent forced Cave Dagger publications in one 1,500 MiB
 group peaked at 1,032 MiB together. Both produced the same 22-member
 bundle key. The kernel recorded no memory-limit events.
 
-**Remaining:** add a memory budget for preparation and frame processing
-across independent runs that have no shared group. The page lock covers
-the allocation of known page batches.
+**Shared publication budget (2026-12-01, renderer `e0b1282`).** With
+`AMBITION_ART_MEMORY_LIMIT_MIB`, Linux starts or joins one scope before
+discovery. The scope covers preparation and frame processing across runs.
+Two independent Cave Dagger publications shared a 1,500 MiB limit and
+peaked at 1,014 MiB together. Both produced the same 22-member bundle as
+the run without a cap. All three passed the deep check. A 128 MiB trial
+stopped during preparation and kept the prior selection. The bundle recipe
+records the budget coordinator with its orchestration sources.
+See [sprite publication](../../tools/sprite-publication.md#build-and-publish).
+
+**Part reduction probe (2026-12-01, renderer `3bdd9cc`).** In a
+158-frame Goblin build, separate frame records requested 4,086 part
+reductions. A trial cache kept up to 2 MiB of compressed source pixels
+and reduced rasters for the build. It checked the exact pixels and reused
+3,905 reductions. Across three runs per version, median CPU time went
+from 30.78 to 29.76 s and median peak RSS from 196.63 to 193.36 MiB.
+All five output files matched. This probe used one resize filter. Check
+full procedural and SVG builds with the filter and sampling phase in the
+cache key before using this in publication.
 
 ## G5 — make preview and build reuse describe their inputs
 

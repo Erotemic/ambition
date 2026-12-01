@@ -223,11 +223,13 @@ pub struct TurnClock {
     /// Position on the turn clock, in seconds. A cleared clock has
     /// `f32::INFINITY`.
     pub secs: f32,
+    /// The last stride of this turn, including a moment at zero speed.
+    gait: Option<CharacterAnim>,
 }
 
 impl Default for TurnClock {
     fn default() -> Self {
-        Self { secs: f32::INFINITY }
+        Self { secs: f32::INFINITY, gait: None }
     }
 }
 
@@ -239,22 +241,23 @@ impl TurnClock {
         if !free || !turns_on_the_ground(anim) {
             return Self::default();
         }
-        match before {
+        let (secs, previous_gait) = match before {
             Some((before_anim, before_facing))
                 if before_facing != facing && turns_on_the_ground(before_anim) =>
             {
                 // Start at the same view in the other direction. Keep a
                 // frame boundary in the preceding frame of the reverse row.
-                let secs = if self.turning(before_anim, free) {
-                    (TURN_SECS - self.secs).next_down()
+                if self.turning(before_anim, free) {
+                    ((TURN_SECS - self.secs).next_down(), self.gait)
                 } else {
-                    0.0
-                };
-                Self { secs }
+                    (0.0, strides(before_anim).then_some(before_anim))
+                }
             }
-            Some(_) => Self { secs: self.secs + dt },
-            None => Self::default(),
-        }
+            Some(_) => (self.secs + dt, self.gait),
+            None => return Self::default(),
+        };
+        let gait = strides(anim).then_some(anim).or(previous_gait).filter(|_| secs < TURN_SECS);
+        Self { secs, gait }
     }
 
     /// The turn clock is below [`TURN_SECS`] and the body is free on the ground.
@@ -268,7 +271,7 @@ impl TurnClock {
         self.turning(anim, free)
             .then(|| crate::ClipRequest::only(TURNAROUND_CLIP)
                 .timed(crate::ClipTime::Phase(self.secs / TURN_SECS))
-                .with_gait(strides(anim).then_some(anim)))
+                .with_gait(self.gait))
     }
 }
 
@@ -1672,6 +1675,24 @@ mod pose_view_tests {
         assert_eq!(reversed.secs, (TURN_SECS - progress).next_down());
         let settled = reversed.next(Some((run, 1.0)), run, 1.0, true, progress + 1.0 / 60.0);
         assert!(settled.clip(run, true).is_none());
+    }
+
+    #[test]
+    fn a_ground_turn_keeps_its_gait_when_speed_passes_through_zero() {
+        use CharacterAnim::{Idle, Run, Sprint, Walk};
+
+        let dt = 1.0 / 60.0;
+        let turn = TurnClock::default().next(Some((Sprint, 1.0)), Walk, -1.0, true, dt);
+        assert_eq!(turn.clip(Walk, true).unwrap().head().gait, Some(Walk));
+        let stopped = turn.next(Some((Walk, -1.0)), Idle, -1.0, true, dt);
+        assert_eq!(stopped.clip(Idle, true).unwrap().head().gait, Some(Walk));
+        let moving = stopped.next(Some((Idle, -1.0)), Run, -1.0, true, dt);
+        assert_eq!(moving.clip(Run, true).unwrap().head().gait, Some(Run));
+
+        let turn = TurnClock::default().next(Some((Sprint, 1.0)), Idle, -1.0, true, dt);
+        assert_eq!(turn.clip(Idle, true).unwrap().head().gait, Some(Sprint));
+        let from_rest = TurnClock::default().next(Some((Idle, 1.0)), Idle, -1.0, true, dt);
+        assert_eq!(from_rest.clip(Idle, true).unwrap().head().gait, None);
     }
 
     /// A run slows through a few walking frames before it stands, and its stop

@@ -216,6 +216,100 @@ The live takes used Vulkan software rendering at the medium profile.
 Within the five stepped views, foot motion reached 14.53 world units in
 one tick. The five-view contact review stays open.
 
+**Turn steps, 2026-12-01, renderer `78c23b6`.** The paired turn samples
+15 poses from its five view keys. The row still takes 300 ms before the
+live turn clock scales it to 220 ms. Joint angles follow the physical hands
+through the change of camera plane. One foot moves at a time about the
+measured idle axis. The pelvis can lower to keep both knees in reach.
+Six configured looks kept both leg lengths over 199 samples each. Across
+the frontal change of camera plane, both wrist positions agree within
+0.000011 design units.
+
+The production path matches all 234 reference rasters. The Raider trial
+matches all four earlier turn endpoints. It matches 644 of the 650 other
+paired frames byte for byte. The other six pass the replay tolerance.
+Packed texels increased from 755,520 to 793,920. The Goblin and paired
+publication test suites passed 121 tests.
+
+In the Raider's live walk and run, all 120 body records match. The
+largest foot movement in one tick fell from 14.31 to 11.31 units in the
+body frame and from 18.81 to 10.34 units in the world frame. Row entry and
+exit agree within 0.000001 world units in the body frame. These takes used
+the medium profile and Vulkan software rendering. The 60 Hz game clock
+skipped one sample near the middle of the swing. Foot motion in world
+coordinates at the gait handoff still needs review.
+The direct and composed paths use the same poses and foot positions in
+26 live samples. The compositor drew all 14 turn samples in that take.
+
+All 14 configured targets built at this renderer revision. The 574 row
+pairs contain 8,360 part frames. The six targets with turns passed all 24
+endpoint comparisons against the idle poses. The Goblin's packed texels
+increased from 2,519,552 to 2,546,432. Its other 1,880 paired frames pass
+the replay tolerance, and 1,870 match byte for byte.
+
+The Goblin's 204 live records match the earlier trial in bodies, action
+and strike state. During walk and run, its largest world-frame foot step
+fell from 19.03 to 10.02 units. At a reversal, the foot positions agree
+within 0.000002 units in the body frame. One cancellation into `jab`
+moves a foot by 2.76 units, up from 1.26. Check that transition with the
+next revision of the turn samples.
+
+**Turn spacing, 2026-12-01, renderer `25f82fb`.** The 300 ms row uses 12
+samples and sets both feet down before its last view. The 220 ms live
+clock visits every sample at 60 Hz. `TurnClock` keeps the last gait when
+speed passes through zero, so a moment in idle can finish the gait blend.
+Across 324 live records, body, action and strike state match. The largest
+world-frame foot step fell from 10.02 to 7.43 units for the Goblin and from
+10.34 to 7.04 for the Raider. The step into `jab` fell from 2.76 to 1.26.
+One reversal continues an active blend and moves a foot by 1.69 units.
+The medium Vulkan software capture gives the same foot positions on the
+direct and composed paths through the Raider's run reversal. In 14 turn
+images, the mean color error in the actor's crop stays below one level.
+
+All 14 targets built again. The 574 pairs have 8,324 part frames and
+pass all 24 turn endpoint checks. The Goblin keeps its 1,880 non-turn
+frames byte for byte. It uses 164 fewer draw records and 57,344 more
+packed texels. A Forest Spear build in an isolated store passed the Rust
+metadata and deep checks for its 22 files and reused the same bundle on
+the next run. Its recipe records the paired source and motion hashes.
+
+**Wall and blink, 2026-12-01.** The medium Vulkan software captures
+draw `wall_jump` and its mirror for 17 ticks each. Wall land still uses
+the idle fallback on both sides. Across both blink directions, all 110
+records match the prior trial in bodies, strikes, row and frame. The
+Goblin still has no `idle_look_up` row for a layered head turn.
+
+**Wall contact and head look, 2026-12-01, renderer `3bdd9cc`.** The three
+Goblin skins share a wall landing and hold. The free hand braces the body
+and the weapon stays in the right hand. The contact pose at the end of the
+landing is the first pose of the hold. A climb uses its own row because the
+body faces the wall. Six Goblin targets publish a look row from their own
+idle pose. The row measures a 22 degree upward pitch in either facing. The
+existing head layer applies that pitch over the walk.
+
+The six paired products match all 7,516 earlier images byte for byte.
+They retain their body measurements and row clocks. The 132 new frames
+add 7,232 packed texels, 10 rasters and 3,498 draw records in total.
+All 24 turn endpoints still match their idle views. An isolated Forest
+Spear publication passed the native metadata and deep checks and reused
+its 22-file bundle. The recipe records the motion and paired source hashes.
+
+The medium Vulkan software captures visit all five landing samples and
+all six climb samples in both facings. The landing and slide agree at the
+foot pivots. All 34 wall-jump samples match the prior row and foot pivots.
+The player body and strike records match across 342 landing, climb and look
+samples. During 16 walk ticks in each facing, two head draws turn through
+22 degrees. The rest of the draw transforms and the foot pivots agree
+with the same walk while the head stays level. On the rightward walk, the
+composed and direct paths agree at the foot pivots and animation frames.
+The mean error in each color channel stays below 0.5 in the body crop.
+
+**Moving turn contact, 2026-12-01.** In the Goblin walk and run captures,
+the smaller of the two foot-pivot steps reaches 4.53 world units in one
+tick of the same turn row. The body moves 4.5 units in that tick. On the
+matching Raider route, the smaller step reaches 4.5 units. The authored
+support stays in the turn frame and moves with the body in the world.
+
 **Smash combat, 2026-12-01.** Fresh paired and unpaired Goblin products
 from one source have the same body box, feet point and all 133 original
 row clocks. In source coordinates, the turnaround is the only pose
@@ -330,6 +424,6 @@ cancelling either operation.
 
 ## Next check
 
-Review ground contact between the five turn views. Extend the live check
-to wall poses, blink and layered playback. Keep the trial separate from
-the installed products until the acceptance gates pass.
+Reduce the support foot's world-space travel during a moving turn. Check
+held items, portals and local gravity with the paired clips. Keep the trial
+separate from the installed products until the acceptance gates pass.

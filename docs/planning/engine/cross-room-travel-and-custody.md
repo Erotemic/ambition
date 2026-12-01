@@ -22,7 +22,7 @@ input, room construction, asset readiness or a new global travel queue.
 
 | Boundary | Current source finding | Existing owner |
 | --- | --- | --- |
-| A room-resident NPC carries an item through a live exit | The crossing reads residency custody, which omits this native held-item relation | [XR1](#xr1--derive-the-cohort-from-native-custody), [A7](item-custody-and-accounting.md#autonomous-travel-with-a-held-occurrence), [REL3](relationship-endpoints-and-transitions.md#rel3--prepare-a-transfer-cohort-and-native-relation-dispositions) |
+| A room-resident NPC carries an item through a live exit | First step landed 2026-12-01: a live crossing takes its members' held items and writes their `Placed` row. The crossing had read residency custody, which omits this native held-item relation | [XR1](#xr1--derive-the-cohort-from-native-custody), [A7](item-custody-and-accounting.md#autonomous-travel-with-a-held-occurrence), [REL3](relationship-endpoints-and-transitions.md#rel3--prepare-a-transfer-cohort-and-native-relation-dispositions) |
 | A direction resolves and enters a destination | Closed gates, an already dialed route and ambiguous live instances have different meanings on the direct and participant roads | [XR2](#xr2--resolve-and-admit-the-actual-destination), [navigation](platformer-navigation-and-reachability.md#autonomous-crossing-admission) |
 | A body leaves for a dormant room | A root booking does not settle every member of the actual carried group | [XR3](#xr3--settle-dormant-departure-before-retirement), [custody](item-custody-and-accounting.md#autonomous-travel-with-a-held-occurrence), [construction](construction-and-reconstitution.md#autonomous-transfer-and-dormant-admission) |
 | An autonomous transfer joins independently rewinding rooms | No recorded transfer tells the host to retire the affected pre-crossing histories | [XR4](#xr4--publish-the-room-history-cut), [ISL-3](island-rollback-and-compact-peer-input.md#autonomous-travel-must-publish-through-the-same-history-cut) |
@@ -64,6 +64,44 @@ native reproductions of the new combinations below.
   not turn a teleport into a swept contact path. Preserve that authority.
 
 ## XR1 — Derive the cohort from native custody
+
+*First step landed 2026-12-01 (live-to-live crossings).* `CrossingCohort`
+now reads native `ItemCustody::Held` as well (`held_by`). On the two direct
+live-to-live roads, `leave_through_zones` and the errand crossing,
+`crossing::carry_held_items` gives each item a member holds the
+destination's `InRoomInstance`. It then writes the item's whereabouts as
+`Placed` in the destination at the holder's arrival
+(`AuthoredOccurrences::admit_crossing`, the road a walking body already
+takes). It writes only for an authored item or one the ledger remembers.
+Custody and terminal rows are refused there. `arrive_carried_items` places
+the item at its holder as before. Residency is unchanged: no `InCustodyOf`
+is added to an NPC-held item, and the dormant roads do not read
+`held_by`, so XR3 keeps its scope.
+
+A temporary native probe (not kept) extended the next-door Blink fixture.
+The dog fetched the Blink in `basement_npcs`, then `actor.leave_through
+return_door` sent it to the live hub. Alice left `basement_npcs`, which
+retired, and walked back, which rebuilt it. Then the dog let go in the hub.
+Before the change: after the crossing the Blink was still stamped
+`basement_npcs` with its row `Placed{basement_npcs}`. The room's retirement
+despawned it while the dog kept the `blink` hand spec, and re-entry built a
+Blink lying in `basement_npcs`. After it: the Blink crossed with the dog,
+its row became `Placed{central_hub_complex}`, and it survived the
+retirement. Re-entry built no second Blink (5 roots admitted, not 6), and
+released in the hub it was the one Blink, lying there. A second probe ran
+the fetch and the crossing under a sync test (check distance 4) and stayed
+healthy.
+
+Still open:
+- A row's `at` is the holder's arrival until the item's next resting
+  capture.
+- Retained exit context and destination fallback (REL4).
+- The dormant group (XR3) and the hosted history cut (XR4).
+
+Run with this change (2026-12-01): `ambition_platformer2d_actor` lib 595,
+`ambition_held_items` lib 61. The app filters `dog carried crosses rider
+custody depart errand two_players raid_brute` gave 139 passed and 4
+ignored. Not run: the full app suite.
 
 ### Source path
 

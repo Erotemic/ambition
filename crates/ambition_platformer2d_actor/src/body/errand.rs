@@ -308,6 +308,8 @@ pub fn cross_on_errands(
                 .entity(*member)
                 .insert(ambition_platformer2d_shared_tangle::lifecycle::InRoomInstance(into));
         }
+        let held = cohort.held_by(&moving);
+        super::crossing::carry_held_items(&mut commands, &held, into, &crossing.into_id, crossing.arrival, occurrences.as_deref_mut());
         let moved_by = crossing.arrival - cluster.kinematics.pos;
         let mut clusters = cluster.as_clusters_mut();
         ae::movement::transit_body(&mut model, &mut clusters, crossing.arrival, ae::movement::TransitVelocity::Zero);

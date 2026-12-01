@@ -2539,6 +2539,7 @@
                 tactics: (notice_s: 0.16, waits_its_turn: true, lurk_px: 80.0),
             )),
             max_health: Some(8),
+            contact_damage: Some((strength: 0.9, amount: 1)),
             tags: ["enemy", "goblin", "heavy"],
         barks: (
             on_hit: ["Rrrgh!", "Little thing hits back!", "Brute not done!"],
@@ -2574,6 +2575,7 @@
             )),
             max_health: Some(10),
             death_traits: Some((beaten_at: Some(1))),
+            contact_damage: Some((strength: 0.9, amount: 1)),
             tags: ["intro", "raid", "enemy", "goblin", "heavy"],
         barks: (
             on_hit: ["Rrrgh!", "Brute not done!", "Little tin thing!"],
@@ -2604,6 +2606,7 @@
                 tactics: (notice_s: 0.16, waits_its_turn: true, lurk_px: 80.0),
             )),
             max_health: Some(8),
+            contact_damage: Some((strength: 0.9, amount: 1)),
             tags: ["enemy", "goblin", "heavy"],
         barks: (
             on_hit: ["Hrrk!", "Bruiser felt that. A little.", "Do it again. Bruiser dares."],
@@ -4287,6 +4290,7 @@
                 tactics: (notice_s: 0.12, waits_its_turn: true, flinch_back_s: 0.12, lurk_px: 82.0),
             )),
             max_health: Some(7),
+            contact_damage: Some((strength: 0.6, amount: 1)),
             tags: ["enemy", "goblin", "forest", "spear"],
             barks: (
                 hall: ["Point goes in the other fellow. That's the whole drill.", "Longest stick in the woods, this."],
@@ -4305,6 +4309,7 @@
             locomotion: Some((run_speed: 220.0, move_style: Walk)),
             named_autonomous_profile: Some("goblin_raid_swordsman"),
             max_health: Some(5),
+            contact_damage: Some((strength: 0.6, amount: 1)),
             tags: ["intro", "raid", "enemy", "goblin"],
         barks: (
             on_hit: ["Ow! Nobody said it was awake!", "Paid in advance, lads!", "Watch it!", "That's coming out of your share!"],
@@ -4678,6 +4683,7 @@
             composition: None,
             default_brain: "melee_brute_striker",
             default_action_set: "striker_swipe",
+            contact_damage: Some((strength: 0.6, amount: 1)),
             tags: ["enemy"],
         barks: (
             on_hit: ["Yeeaaargh!", "This flesh already hurts!", "STOP HITTING THE GHOUL."],
@@ -4765,6 +4771,7 @@
                 attack_range: 50.0,
             )),
             max_health: Some(2),
+            contact_damage: Some((strength: 0.6, amount: 1)),
             tags: ["enemy", "robot"],
             cues: (tell: Some("enemy.exploding_mite.tell"), swing: Some("enemy.exploding_mite.swing")),
         barks: (
@@ -4863,6 +4870,7 @@
             composition: None,
             default_brain: "melee_brute_brute",
             default_action_set: "brute_lunge",
+            contact_damage: Some((strength: 0.9, amount: 1)),
             tags: ["enemy", "heavy"],
         barks: (
             on_hit: ["The hands work regardless.", "Pain sanctified.", "Blessed and battered."],
@@ -4879,6 +4887,7 @@
             composition: None,
             default_brain: "skirmisher_ranger",
             default_action_set: "ranger_arrow",
+            contact_damage: Some((strength: 0.6, amount: 1)),
             tags: ["enemy", "ranged"],
         barks: (
             on_hit: ["That definitely didn't hurt.", "I'm fine, and I'm totally not retaliating.", "You're doing great. Keep going. (Lies.)"],
@@ -4941,6 +4950,7 @@
             composition: None,
             default_brain: "melee_brute_striker",
             default_action_set: "striker_swipe",
+            contact_damage: Some((strength: 0.9, amount: 1)),
             tags: ["enemy", "large"],
         barks: (
             on_hit: ["CLACK.", "STRIKE.", "LANCE THROUGH."],
@@ -5149,6 +5159,7 @@
             composition: None,
             default_brain: "wanderer_puppy_slug",
             default_action_set: "peaceful_slither",
+            contact_damage: Some((strength: 0.6, amount: 1)),
             tags: ["enemy", "wanderer"],
         barks: (
             idle: ["blorb...", "schlorp.", "...weh?", "mrrp?"],
@@ -5194,6 +5205,7 @@
                 tactics: (notice_s: 0.45, lurk_px: 80.0, waits_its_turn: true, flinch_back_s: 0.2),
             )),
             max_health: Some(4),
+            contact_damage: Some((strength: 0.9, amount: 1)),
             tags: ["enemy", "large"],
             cues: (notice: Some("enemy.raptor.notice"), tell: Some("enemy.raptor.tell"), swing: Some("enemy.raptor.swing"), hit: Some("enemy.raptor.hit")),
         barks: (
@@ -5282,6 +5294,7 @@
             composition: None,
             default_brain: "melee_brute_striker",
             default_action_set: "striker_swipe",
+            contact_damage: Some((strength: 0.6, amount: 1)),
             tags: ["enemy"],
         barks: (
             on_hit: ["This is fine! We're still friends!", "Friendship status: updating.", "Amicable disagreement!"],
@@ -6405,6 +6418,7 @@
                 tactics: (notice_s: 0.4),
             )),
             max_health: Some(8),
+            contact_damage: Some((strength: 0.6, amount: 1)),
             tags: ["enemy", "void", "humanoid", "polygonal", "sword_fighter"],
             cues: (notice: Some("enemy.searchlight_crawler.notice"), hit: Some("enemy.synthetic_friend.glitch_hit")),
             authoring_description: "The Pointed Polygon with the facets emptied out: the sword archetype's rig and frames drawn as a void sheet, a reference pose that lost its reference. An original enemy for the void biome, not a copy of any Smash combatant.",
@@ -6445,6 +6459,7 @@
                 tactics: (notice_s: 0.35),
             )),
             max_health: Some(9),
+            contact_damage: Some((strength: 0.6, amount: 1)),
             tags: ["enemy", "void", "humanoid", "polygonal", "brawler"],
             cues: (notice: Some("enemy.searchlight_crawler.notice"), hit: Some("enemy.synthetic_friend.glitch_hit")),
             authoring_description: "The Pugnacious Polygon with the facets emptied out: the brawler archetype's rig and frames drawn as a void sheet. An original enemy for the void biome, not a copy of any Smash combatant.",
@@ -6487,6 +6502,7 @@
                 tactics: (notice_s: 0.45),
             )),
             max_health: Some(7),
+            contact_damage: Some((strength: 0.6, amount: 1)),
             tags: ["enemy", "void", "bestial", "polygonal", "projectile_fighter"],
             cues: (notice: Some("enemy.searchlight_crawler.notice"), hit: Some("enemy.synthetic_friend.glitch_hit")),
             authoring_description: "The Projectile Polygon with the facets emptied out: the beast biped's rig, tail and head cannon drawn as a void sheet. An original enemy for the void biome, not a copy of any Smash combatant.",
@@ -7060,6 +7076,7 @@
                 tactics: (notice_s: 0.3, flinch_back_s: 0.5),
             )),
             max_health: Some(1),
+            contact_damage: Some((strength: 0.6, amount: 1)),
             tags: ["enemy", "bird", "minion"],
             cues: (notice: Some("enemy.kiwi.notice"), tell: Some("enemy.kiwi.tell"), swing: Some("enemy.kiwi.swing"), hit: Some("enemy.bird.hit")),
         barks: (
@@ -7093,6 +7110,7 @@
                 tactics: (notice_s: 0.4, flinch_back_s: 0.3),
             )),
             max_health: Some(3),
+            contact_damage: Some((strength: 0.6, amount: 1)),
             tags: ["enemy", "bird", "minion"],
             cues: (notice: Some("enemy.emu.notice"), tell: Some("enemy.ostrich.tell"), swing: Some("enemy.ostrich.swing")),
         barks: (
@@ -7127,6 +7145,7 @@
                 tactics: (notice_s: 0.4, footsies: Some((hold_px: 120.0, wait_s: 1.0)), flinch_back_s: 0.3),
             )),
             max_health: Some(4),
+            contact_damage: Some((strength: 0.6, amount: 1)),
             tags: ["enemy", "bird", "minion"],
             cues: (notice: Some("enemy.ostrich.notice"), tell: Some("enemy.ostrich.tell"), swing: Some("enemy.ostrich.swing")),
         barks: (
@@ -7159,6 +7178,7 @@
                 tactics: (notice_s: 0.4, footsies: Some((hold_px: 120.0, wait_s: 1.1)), flinch_back_s: 0.3),
             )),
             max_health: Some(4),
+            contact_damage: Some((strength: 0.6, amount: 1)),
             tags: ["enemy", "bird", "minion"],
             cues: (notice: Some("enemy.ostrich.notice"), tell: Some("enemy.ostrich.tell"), swing: Some("enemy.ostrich.swing")),
         barks: (
@@ -7192,6 +7212,7 @@
                 tactics: (notice_s: 0.5, footsies: Some((hold_px: 100.0, wait_s: 1.2))),
             )),
             max_health: Some(5),
+            contact_damage: Some((strength: 0.6, amount: 1)),
             tags: ["enemy", "bird", "minion"],
             cues: (notice: Some("enemy.cassowary.notice"), tell: Some("enemy.cassowary.tell"), swing: Some("enemy.cassowary.swing"), hit: Some("enemy.cassowary.hit")),
         barks: (
@@ -7225,6 +7246,7 @@
                 tactics: (notice_s: 0.6, footsies: Some((hold_px: 140.0, wait_s: 1.8))),
             )),
             max_health: Some(5),
+            contact_damage: Some((strength: 0.6, amount: 1)),
             tags: ["enemy", "bird", "minion"],
             cues: (notice: Some("enemy.shoebill.notice"), tell: Some("enemy.shoebill.tell"), swing: Some("enemy.shoebill.swing"), hit: Some("enemy.shoebill.hit")),
         barks: (
@@ -7258,6 +7280,7 @@
                 tactics: (dive_tell_s: 0.25),
             )),
             max_health: Some(1),
+            contact_damage: Some((strength: 0.6, amount: 1)),
             tags: ["enemy", "bird", "minion", "swallow"],
             cues: (tell: Some("enemy.swallow.tell"), swing: Some("enemy.flyer.attack_dive")),
         barks: (
@@ -7295,6 +7318,7 @@
                 tactics: (dive_tell_s: 0.25),
             )),
             max_health: Some(2),
+            contact_damage: Some((strength: 0.6, amount: 1)),
             tags: ["enemy", "bird", "minion", "swallow"],
             cues: (tell: Some("enemy.swallow.tell"), swing: Some("enemy.flyer.attack_dive")),
         barks: (
@@ -7402,6 +7426,7 @@
                 tactics: (notice_s: 0.4),
             )),
             max_health: Some(2),
+            contact_damage: Some((strength: 0.6, amount: 1)),
             tags: ["enemy", "fruit"],
             cues: (notice: Some("enemy.bad_apple.notice"), tell: Some("enemy.bad_apple.tell"), swing: Some("enemy.bad_apple.swing"), hit: Some("enemy.bad_apple.hit")),
         barks: (
@@ -7500,6 +7525,7 @@
                 tactics: (notice_s: 0.5),
             )),
             max_health: Some(5),
+            contact_damage: Some((strength: 0.6, amount: 1)),
             tags: ["enemy", "spectral", "undead", "math", "hylberts_hotel"],
             cues: (notice: Some("enemy.decomposing_specter.notice"), tell: Some("enemy.decomposing_specter.tell"), swing: Some("enemy.decomposing_specter.swing"), hit: Some("enemy.decomposing_specter.hit")),
         barks: (
@@ -7524,6 +7550,7 @@
                 patrol_effort: 0.32, chase_effort: 0.7, attack_cooldown_s: 0.95,
                 shares_sightings: false, tactics: (notice_s: 0.42, waits_its_turn: true))),
             max_health: Some(4),
+            contact_damage: Some((strength: 0.9, amount: 1)),
             tags: ["enemy", "undead", "barrow", "construct"],
             fallback_dialogue: ["Something knocks twice from inside the toaster."],
         ),
@@ -7542,6 +7569,7 @@
                 retreat_after_swing_s: 0.30, shares_sightings: false,
                 tactics: (notice_s: 0.45, waits_its_turn: true))),
             max_health: Some(5),
+            contact_damage: Some((strength: 0.6, amount: 1)),
             tags: ["enemy", "undead", "barrow", "construct"],
             fallback_dialogue: ["The dust bag lets out a long sigh."],
         ),
@@ -7559,6 +7587,7 @@
                 patrol_effort: 0.35, chase_effort: 0.72, attack_cooldown_s: 0.9,
                 shares_sightings: false, tactics: (notice_s: 0.4, waits_its_turn: true))),
             max_health: Some(4),
+            contact_damage: Some((strength: 0.6, amount: 1)),
             tags: ["enemy", "undead", "barrow", "construct"],
             fallback_dialogue: ["The dial clicks from off to pulse."],
         ),
@@ -7576,6 +7605,7 @@
                 retreat_after_swing_s: 0.25, shares_sightings: false,
                 tactics: (notice_s: 0.42, waits_its_turn: true))),
             max_health: Some(3),
+            contact_damage: Some((strength: 0.6, amount: 1)),
             tags: ["enemy", "undead", "barrow", "construct"],
             fallback_dialogue: ["The motor starts to whine."],
         ),
@@ -7593,6 +7623,7 @@
                 retreat_after_swing_s: 0.35, shares_sightings: false,
                 tactics: (notice_s: 0.45, waits_its_turn: true))),
             max_health: Some(4),
+            contact_damage: Some((strength: 0.6, amount: 1)),
             tags: ["enemy", "undead", "barrow", "construct"],
             fallback_dialogue: ["The handwheel turns by itself."],
         ),
@@ -7610,6 +7641,7 @@
                 retreat_after_swing_s: 0.45, shares_sightings: false,
                 tactics: (notice_s: 0.45, waits_its_turn: true))),
             max_health: Some(3),
+            contact_damage: Some((strength: 0.6, amount: 1)),
             tags: ["enemy", "undead", "barrow", "construct"],
             fallback_dialogue: ["The pull chain jingles by itself."],
         ),
@@ -7627,6 +7659,7 @@
                 retreat_after_swing_s: 0.45, shares_sightings: false,
                 tactics: (notice_s: 0.45, waits_its_turn: true))),
             max_health: Some(3),
+            contact_damage: Some((strength: 0.6, amount: 1)),
             tags: ["enemy", "undead", "barrow", "construct"],
             fallback_dialogue: ["Something is glowing beneath the shade."],
         ),
@@ -7644,6 +7677,7 @@
                 patrol_effort: 0.28, chase_effort: 0.62, attack_cooldown_s: 1.25,
                 shares_sightings: false, tactics: (notice_s: 0.5, waits_its_turn: true))),
             max_health: Some(7),
+            contact_damage: Some((strength: 0.6, amount: 1)),
             tags: ["enemy", "undead", "barrow", "construct"],
             fallback_dialogue: ["The drum rattles inside the cabinet."],
         ),
@@ -7661,6 +7695,7 @@
                 patrol_effort: 0.28, chase_effort: 0.62, attack_cooldown_s: 1.25,
                 shares_sightings: false, tactics: (notice_s: 0.5, waits_its_turn: true))),
             max_health: Some(9),
+            contact_damage: Some((strength: 0.6, amount: 1)),
             tags: ["enemy", "undead", "barrow", "construct"],
             fallback_dialogue: ["Cold air leaks around the door."],
         ),
@@ -7678,6 +7713,7 @@
                 patrol_effort: 0.28, chase_effort: 0.62, attack_cooldown_s: 1.25,
                 shares_sightings: false, tactics: (notice_s: 0.5, waits_its_turn: true))),
             max_health: Some(4),
+            contact_damage: Some((strength: 0.6, amount: 1)),
             tags: ["enemy", "undead", "barrow", "construct"],
             fallback_dialogue: ["The display flickers."],
         ),
@@ -7708,6 +7744,7 @@
                 tactics: (notice_s: 0.55, waits_its_turn: true),
             )),
             max_health: Some(6),
+            contact_damage: Some((strength: 0.6, amount: 1)),
             tags: ["enemy", "undead", "hobford", "barrow", "armored"],
             cues: (notice: Some("enemy.skeleton.alert"), tell: Some("enemy.decomposing_specter.tell"), swing: Some("enemy.skeleton.attack"), hit: Some("enemy.skeleton.hit")),
             barks: (
@@ -7743,6 +7780,7 @@
                 tactics: (notice_s: 0.4),
             )),
             max_health: Some(14),
+            contact_damage: Some((strength: 0.6, amount: 1)),
             tags: ["enemy", "undead", "hobford", "barrow"],
             cues: (notice: Some("enemy.decomposing_specter.notice"), tell: Some("enemy.decomposing_specter.tell"), swing: Some("enemy.decomposing_specter.swing"), hit: Some("enemy.decomposing_specter.hit")),
         barks: (
@@ -7776,6 +7814,7 @@
                 tactics: (notice_s: 0.5, waits_its_turn: true),
             )),
             max_health: Some(2),
+            contact_damage: Some((strength: 0.6, amount: 1)),
             tags: ["enemy", "undead", "zombie", "hobford", "barrow", "minion"],
             cues: (notice: Some("enemy.zombie.notice"), tell: Some("enemy.zombie.tell"), swing: Some("enemy.zombie.swing"), hit: Some("enemy.zombie.hit")),
             barks: (
@@ -7867,6 +7906,7 @@
                 ranged_volley: Some((windup_s: 0.39, firing_s: 0.2, recovery_s: 0.6)),
             )),
             max_health: Some(4),
+            contact_damage: Some((strength: 0.6, amount: 1)),
             tags: ["enemy", "spectral", "math", "hylberts_hotel"],
         barks: (
             on_hit: ["Bad hand!", "The house always... ow."],
@@ -7896,6 +7936,7 @@
                 tactics: (dive_tell_s: 0.45),
             )),
             max_health: Some(2),
+            contact_damage: Some((strength: 0.6, amount: 1)),
             tags: ["enemy", "fruit"],
             cues: (tell: Some("enemy.gravity_apple.tell"), swing: Some("enemy.gravity_apple.swing"), hit: Some("enemy.gravity_apple.hit")),
         barks: (
@@ -7928,6 +7969,7 @@
                 tactics: (notice_s: 0.3, waits_its_turn: true, footsies: Some((hold_px: 70.0, wait_s: 0.6)), flinch_back_s: 0.3),
             )),
             max_health: Some(1),
+            contact_damage: Some((strength: 0.6, amount: 1)),
             tags: ["enemy", "dinosaur"],
             cues: (notice: Some("enemy.compsognathus.notice"), tell: Some("enemy.compsognathus.tell"), swing: Some("enemy.compsognathus.swing")),
         barks: (
@@ -7965,6 +8007,7 @@
                 tactics: (notice_s: 0.4),
             )),
             max_health: Some(4),
+            contact_damage: Some((strength: 0.6, amount: 1)),
             tags: ["enemy", "dinosaur"],
             cues: (notice: Some("enemy.dilophosaurus.notice"), tell: Some("enemy.dilophosaurus.tell"), swing: Some("enemy.dilophosaurus.swing")),
         barks: (
@@ -8071,6 +8114,7 @@
                 tactics: (notice_s: 0.35, waits_its_turn: true, footsies: Some((hold_px: 64.0, wait_s: 0.5)), flinch_back_s: 0.3),
             )),
             max_health: Some(1),
+            contact_damage: Some((strength: 0.6, amount: 1)),
             tags: ["enemy", "art"],
         barks: (
             on_hit: ["Scrrtch!", "You smudged me!"],
@@ -8103,6 +8147,7 @@
                 ranged_volley: Some((windup_s: 0.55, firing_s: 0.2, recovery_s: 1.1)),
             )),
             max_health: Some(3),
+            contact_damage: Some((strength: 0.6, amount: 1)),
             tags: ["enemy", "art", "ink"],
         barks: (
             on_hit: ["Splt!", "Blot!"],
@@ -8133,6 +8178,7 @@
             )),
             max_health: Some(8),
             mass: Some(3.5),
+            contact_damage: Some((strength: 0.6, amount: 1)),
             tags: ["enemy", "neural", "cognitive_bias", "diver"],
             barks: (
                 on_hit: ["I paid for that!", "*the chain rattles*"],
@@ -8163,6 +8209,7 @@
                 tactics: (dive_tell_s: 0.45, notice_s: 0.5),
             )),
             max_health: Some(3),
+            contact_damage: Some((strength: 0.6, amount: 1)),
             tags: ["enemy", "neural", "thought"],
         barks: (
             on_hit: ["*it scatters, and gathers again*", "What if you fall?"],
@@ -8193,6 +8240,7 @@
                 ranged_volley: Some((windup_s: 0.6, firing_s: 0.15, recovery_s: 1.2)),
             )),
             max_health: Some(2),
+            contact_damage: Some((strength: 0.6, amount: 1)),
             tags: ["enemy", "neural", "machine"],
         barks: (
             on_hit: ["*its eye blinks*", "*whirr*"],
@@ -8220,6 +8268,7 @@
                 tactics: (dive_tell_s: 0.60, notice_s: 0.5),
             )),
             max_health: Some(5),
+            contact_damage: Some((strength: 0.6, amount: 1)),
             tags: ["enemy", "neural", "cognitive_bias"],
             barks: (
                 on_hit: ["How dare you!", "*the halo rattles*"],
@@ -8249,6 +8298,7 @@
                 tactics: (notice_s: 0.45),
             )),
             max_health: Some(5),
+            contact_damage: Some((strength: 0.6, amount: 1)),
             tags: ["enemy", "neural", "cognitive_bias", "machine"],
             barks: (hall: ["SORTING..."], idle: ["SORTING…"], provoked: ["I know your type."], on_hit: ["MISFILED!"]),
         ),
@@ -8273,6 +8323,7 @@
             )),
             max_health: Some(8),
             mass: Some(4.0),
+            contact_damage: Some((strength: 0.9, amount: 1)),
             tags: ["enemy", "neural", "cognitive_bias", "heavy"],
             barks: (hall: ["My first answer stands."], idle: ["My first answer stands."], provoked: ["I said right here."]),
         ),
@@ -8296,6 +8347,7 @@
                 tactics: (notice_s: 0.35),
             )),
             max_health: Some(5),
+            contact_damage: Some((strength: 0.6, amount: 1)),
             tags: ["enemy", "neural", "machine"],
             barks: (hall: ["Command received."]),
         ),
@@ -8319,6 +8371,7 @@
                 tactics: (notice_s: 0.4),
             )),
             max_health: Some(5),
+            contact_damage: Some((strength: 0.6, amount: 1)),
             tags: ["enemy", "neural", "electric"],
             barks: (hall: ["I have another idea!"]),
         ),
@@ -8337,6 +8390,7 @@
             locomotion: Some((run_speed: 90.0, move_style: Float, baseline_free_flight: Some(true))),
             autonomous_profile: Some((template: Wanderer)),
             max_health: Some(1),
+            contact_damage: Some((strength: 0.6, amount: 1)),
             tags: ["art", "paper"],
         barks: (
             on_hit: ["Crease!", "I will never lie flat again."],
@@ -8370,6 +8424,7 @@
             )),
             max_health: Some(8),
             mass: Some(3.0),
+            contact_damage: Some((strength: 0.6, amount: 1)),
             tags: ["enemy", "art", "knight"],
         barks: (
             on_hit: ["A blot on my honour!", "Hm. Smudged."],
@@ -8439,6 +8494,7 @@
                 tactics: (notice_s: 0.45),
             )),
             max_health: Some(3),
+            contact_damage: Some((strength: 0.6, amount: 1)),
             tags: ["enemy", "art", "stacks", "book"],
         barks: (
             on_hit: ["Ow! My spectacles!", "You creased my page!"],
@@ -8471,6 +8527,7 @@
                 tactics: (dive_tell_s: 0.3, notice_s: 0.4),
             )),
             max_health: Some(2),
+            contact_damage: Some((strength: 0.6, amount: 1)),
             tags: ["enemy", "art", "stacks", "fish"],
         barks: (
             on_hit: ["That was not a clue!", "Blub! Misdirection!"],
@@ -8504,6 +8561,7 @@
                 tactics: (notice_s: 0.5, footsies: Some((hold_px: 140.0, wait_s: 0.6))),
             )),
             max_health: Some(2),
+            contact_damage: Some((strength: 0.6, amount: 1)),
             tags: ["enemy", "art", "stacks", "paper"],
         barks: (
             on_hit: ["Crrrinkle!", "Mind the folds!"],
@@ -8639,6 +8697,7 @@
                 tactics: (dive_tell_s: 0.3, notice_s: 0.35),
             )),
             max_health: Some(2),
+            contact_damage: Some((strength: 0.6, amount: 1)),
             tags: ["enemy", "art", "music"],
         barks: (
             on_hit: ["Ow! Flat!", "That was SHARP."],
@@ -8672,6 +8731,7 @@
                 ranged_volley: Some((windup_s: 0.6, firing_s: 0.25, recovery_s: 1.2)),
             )),
             max_health: Some(3),
+            contact_damage: Some((strength: 0.6, amount: 1)),
             tags: ["enemy", "art", "music", "ghost"],
         barks: (
             on_hit: ["*KRZZT*", "Check one. Check. Ow."],
@@ -8778,6 +8838,7 @@
                 tactics: (notice_s: 0.3, footsies: Some((hold_px: 80.0, wait_s: 0.4)), flinch_back_s: 0.3),
             )),
             max_health: Some(3),
+            contact_damage: Some((strength: 0.6, amount: 1)),
             tags: ["enemy", "art", "brass", "thread"],
         barks: (
             on_hit: ["*twang*", "You dropped a stitch!"],
@@ -8810,6 +8871,7 @@
                 ranged_volley: Some((windup_s: 0.6, firing_s: 0.2, recovery_s: 1.2)),
             )),
             max_health: Some(3),
+            contact_damage: Some((strength: 0.6, amount: 1)),
             tags: ["enemy", "art", "fire"],
         barks: (
             on_hit: ["Fssst!", "My glaze!"],
@@ -8846,6 +8908,7 @@
                 tactics: (dive_tell_s: 0.35, notice_s: 0.4),
             )),
             max_health: Some(2),
+            contact_damage: Some((strength: 0.6, amount: 1)),
             tags: ["enemy", "history", "crescent", "insect"],
         barks: (
             on_hit: ["Bzzt! There are fewer of us now. Slightly.", "You hit one of us. There are a billion of us."],
@@ -8917,6 +8980,7 @@
             )),
             max_health: Some(5),
             mass: Some(3.0),
+            contact_damage: Some((strength: 0.6, amount: 1)),
             tags: ["enemy", "history", "crescent", "epic"],
         barks: (
             on_hit: ["Ow. Half of me felt that.", "My better half stings!"],
@@ -8949,6 +9013,7 @@
                 tactics: (notice_s: 0.45, waits_its_turn: true, flinch_back_s: 0.25),
             )),
             max_health: Some(4),
+            contact_damage: Some((strength: 0.6, amount: 1)),
             tags: ["enemy", "automaton", "bug", "scorpion"],
             barks: (
                 on_hit: ["*the cursor flickers*"],
@@ -8982,6 +9047,7 @@
                 tactics: (notice_s: 0.7),
             )),
             max_health: Some(4),
+            contact_damage: Some((strength: 0.6, amount: 1)),
             tags: ["enemy", "history", "nile", "undead"],
         barks: (
             on_hit: ["Mmmf! My wrappings!", "That was my good linen."],
@@ -9017,6 +9083,7 @@
                 tactics: (notice_s: 0.35, waits_its_turn: true, footsies: Some((hold_px: 110.0, wait_s: 0.45)), flinch_back_s: 0.3),
             )),
             max_health: Some(2),
+            contact_damage: Some((strength: 0.6, amount: 1)),
             tags: ["enemy", "history", "nile", "beetle"],
         barks: (
             on_hit: ["Click! Mind the ball!", "Not the ball!"],
@@ -9048,6 +9115,7 @@
             )),
             max_health: Some(12),
             mass: Some(5.0),
+            contact_damage: Some((strength: 0.6, amount: 1)),
             tags: ["enemy", "unfinished", "machine", "prototype"],
             barks: (
                 on_hit: ["I'll add a shield.", "We can fix that in the next release."],
@@ -9079,6 +9147,7 @@
             )),
             max_health: Some(6),
             mass: Some(2.5),
+            contact_damage: Some((strength: 0.6, amount: 1)),
             tags: ["enemy", "automaton", "machine", "clockwork"],
             barks: (
                 on_hit: ["*the gears skip*", "You're early."],
@@ -9112,6 +9181,7 @@
                 tactics: (notice_s: 0.4, waits_its_turn: true, flinch_back_s: 0.3),
             )),
             max_health: Some(2),
+            contact_damage: Some((strength: 0.6, amount: 1)),
             tags: ["enemy", "unfinished", "bug"],
         barks: (
             on_hit: ["*bzzt*", "Works on my machine!"],
@@ -9144,6 +9214,7 @@
                 tactics: (notice_s: 0.4, waits_its_turn: true, flinch_back_s: 0.3),
             )),
             max_health: Some(4),
+            contact_damage: Some((strength: 0.6, amount: 1)),
             tags: ["enemy", "automaton", "bug", "centipede"],
             barks: (
                 on_hit: ["Invalid address.", "*a segment slips out of place*"],
@@ -9174,6 +9245,7 @@
                 tactics: (dive_tell_s: 0.5, notice_s: 0.4),
             )),
             max_health: Some(2),
+            contact_damage: Some((strength: 0.6, amount: 1)),
             tags: ["enemy", "automaton", "cellular_automaton"],
         barks: (
             on_hit: ["*two cells blink out*", "*it skips a generation*"],
@@ -9206,6 +9278,7 @@
                 tactics: (notice_s: 0.4, waits_its_turn: true, flinch_back_s: 0.25),
             )),
             max_health: Some(4),
+            contact_damage: Some((strength: 0.6, amount: 1)),
             tags: ["enemy", "automaton", "bug", "mantis"],
             barks: (
                 on_hit: ["*clack*"],
@@ -9234,6 +9307,7 @@
                 tactics: (dive_tell_s: 0.50, notice_s: 0.45),
             )),
             max_health: Some(2),
+            contact_damage: Some((strength: 0.6, amount: 1)),
             tags: ["enemy", "automaton", "bug", "dragonfly"],
             barks: (
                 on_hit: ["Request timed out.", "*a wing packet drops*"],
@@ -9264,6 +9338,7 @@
                 tactics: (notice_s: 0.45),
             )),
             max_health: Some(3),
+            contact_damage: Some((strength: 0.6, amount: 1)),
             tags: ["enemy", "automaton", "bug", "beetle", "volatile"],
             cues: (tell: Some("enemy.exploding_mite.tell")),
             barks: (
@@ -9294,6 +9369,7 @@
                 tactics: (dive_tell_s: 0.48, notice_s: 0.5),
             )),
             max_health: Some(4),
+            contact_damage: Some((strength: 0.6, amount: 1)),
             tags: ["enemy", "automaton", "cellular_automaton", "highlife"],
             barks: (
                 on_hit: ["*the cells brighten*", "Twelve generations, please."],
@@ -9324,6 +9400,7 @@
                 tactics: (dive_tell_s: 0.48, notice_s: 0.35),
             )),
             max_health: Some(1),
+            contact_damage: Some((strength: 0.6, amount: 1)),
             tags: ["enemy", "automaton", "cellular_automaton", "highlife", "offspring"],
             barks: (
                 on_hit: ["*a cell winks out*"],
@@ -9355,6 +9432,7 @@
                 tactics: (notice_s: 0.45, waits_its_turn: true, flinch_back_s: 0.3),
             )),
             max_health: Some(5),
+            contact_damage: Some((strength: 0.6, amount: 1)),
             tags: ["enemy", "automaton", "bug", "pill_bug"],
             barks: (
                 on_hit: ["*a plate flickers*"],
@@ -9384,6 +9462,7 @@
                 tactics: (dive_tell_s: 0.50, notice_s: 0.45),
             )),
             max_health: Some(3),
+            contact_damage: Some((strength: 0.6, amount: 1)),
             tags: ["enemy", "science", "molecule", "radical"],
             barks: (
                 on_hit: ["Oh!", "*the dot flickers*"],
@@ -9418,6 +9497,7 @@
                 ranged_volley: Some((windup_s: 0.5, firing_s: 0.2, recovery_s: 1.1)),
             )),
             max_health: Some(2),
+            contact_damage: Some((strength: 0.6, amount: 1)),
             tags: ["enemy", "history", "nile", "snake"],
         barks: (
             on_hit: ["Hssst!", "Mind the hood!"],
@@ -9624,6 +9704,7 @@
                 tactics: (dive_tell_s: 0.35, notice_s: 0.4),
             )),
             max_health: Some(2),
+            contact_damage: Some((strength: 0.6, amount: 1)),
             tags: ["enemy", "history", "silk", "moth"],
         barks: (
             on_hit: ["*a puff of pale dust*", "*flutter!*"],
@@ -9690,6 +9771,7 @@
                 tactics: (dive_tell_s: 0.4, notice_s: 0.4),
             )),
             max_health: Some(2),
+            contact_damage: Some((strength: 0.6, amount: 1)),
             tags: ["enemy", "history", "steppe", "bird"],
         barks: (
             on_hit: ["KREEE!", "Feathers! Those were attached!"],
@@ -9724,6 +9806,7 @@
                 tactics: (notice_s: 0.3, waits_its_turn: true, footsies: Some((hold_px: 110.0, wait_s: 0.45)), flinch_back_s: 0.3),
             )),
             max_health: Some(2),
+            contact_damage: Some((strength: 0.6, amount: 1)),
             tags: ["enemy", "history", "steppe", "beast"],
         barks: (
             on_hit: ["Yip!", "Grrr. Noted."],
@@ -9755,6 +9838,7 @@
                 tactics: (dive_tell_s: 0.5, notice_s: 0.4),
             )),
             max_health: Some(2),
+            contact_damage: Some((strength: 0.6, amount: 1)),
             tags: ["enemy", "history", "monsoon", "gold"],
         barks: (
             on_hit: ["Pssssss!", "I just lost ten percent!"],
@@ -9789,6 +9873,7 @@
                 tactics: (notice_s: 0.35, waits_its_turn: true, footsies: Some((hold_px: 60.0, wait_s: 0.5)), flinch_back_s: 0.3),
             )),
             max_health: Some(2),
+            contact_damage: Some((strength: 0.6, amount: 1)),
             tags: ["enemy", "history", "monsoon", "sea"],
         barks: (
             on_hit: ["Not the reef!", "Clack! Clack!"],
@@ -9822,6 +9907,7 @@
                 ranged_volley: Some((windup_s: 0.6, firing_s: 0.25, recovery_s: 1.2)),
             )),
             max_health: Some(3),
+            contact_damage: Some((strength: 0.6, amount: 1)),
             tags: ["enemy", "history", "monsoon", "weather"],
         barks: (
             on_hit: ["Hey! I was raining there!", "*a sulky rumble*"],
@@ -9855,6 +9941,7 @@
                 tactics: (dive_tell_s: 0.35, notice_s: 0.4),
             )),
             max_health: Some(2),
+            contact_damage: Some((strength: 0.6, amount: 1)),
             tags: ["enemy", "history", "sail", "ghost"],
         barks: (
             on_hit: ["Ow! Me gums!", "That went right through me. Most things do."],
@@ -9992,6 +10079,7 @@
                 tactics: (dive_tell_s: 0.3, notice_s: 0.35),
             )),
             max_health: Some(1),
+            contact_damage: Some((strength: 0.6, amount: 1)),
             tags: ["enemy", "history", "industrial", "soot"],
         barks: (
             on_hit: ["*pff!*", "*it scatters, and gathers again*"],
@@ -10065,6 +10153,7 @@
                 tactics: (notice_s: 0.3, waits_its_turn: true, footsies: Some((hold_px: 110.0, wait_s: 0.45)), flinch_back_s: 0.3),
             )),
             max_health: Some(2),
+            contact_damage: Some((strength: 0.6, amount: 1)),
             tags: ["enemy", "history", "cradle", "beast"],
         barks: (
             on_hit: ["Hee hee! Ow. Hee.", "That is not funny. It is a LITTLE funny."],
@@ -10097,6 +10186,7 @@
                 tactics: (notice_s: 0.4, footsies: Some((hold_px: 120.0, wait_s: 0.6)), flinch_back_s: 0.3),
             )),
             max_health: Some(3),
+            contact_damage: Some((strength: 0.6, amount: 1)),
             tags: ["enemy", "history", "sulawesi", "beast"],
         barks: (
             on_hit: ["SQUEEE!", "*an offended grunt*"],
@@ -10165,6 +10255,7 @@
                 tactics: (notice_s: 0.8, footsies: Some((hold_px: 130.0, wait_s: 0.9))),
             )),
             max_health: Some(3),
+            contact_damage: Some((strength: 0.6, amount: 1)),
             tags: ["enemy", "history", "angkor", "beast"],
         barks: (
             on_hit: ["*HSSSS*", "*the hood flares wider*"],
@@ -10196,6 +10287,7 @@
                 tactics: (notice_s: 0.5, footsies: Some((hold_px: 120.0, wait_s: 0.6)), flinch_back_s: 0.3),
             )),
             max_health: Some(4),
+            contact_damage: Some((strength: 0.6, amount: 1)),
             tags: ["enemy", "history", "srivijaya", "beast"],
         barks: (
             on_hit: ["*an outraged hiss*", "*the tail lashes*"],
@@ -10228,6 +10320,7 @@
             )),
             max_health: Some(6),
             mass: Some(5.0),
+            contact_damage: Some((strength: 0.6, amount: 1)),
             tags: ["enemy", "history", "jomon", "silla", "beast"],
         barks: (
             on_hit: ["*a huff and a growl*", "*it stands taller*"],
@@ -10260,6 +10353,7 @@
                 tactics: (notice_s: 0.3, waits_its_turn: true, footsies: Some((hold_px: 110.0, wait_s: 0.4)), flinch_back_s: 0.3),
             )),
             max_health: Some(2),
+            contact_damage: Some((strength: 0.6, amount: 1)),
             tags: ["enemy", "history", "jomon", "beast"],
         barks: (
             on_hit: ["*SKREE!*", "*it bares its teeth and backs off*"],
@@ -10292,6 +10386,7 @@
                 tactics: (notice_s: 0.5, footsies: Some((hold_px: 150.0, wait_s: 0.7)), flinch_back_s: 0.3),
             )),
             max_health: Some(3),
+            contact_damage: Some((strength: 0.6, amount: 1)),
             tags: ["enemy", "history", "taiwan", "beast"],
         barks: (
             on_hit: ["*a hiss through very long teeth*", "*its tail lashes*"],
@@ -10323,6 +10418,7 @@
                 tactics: (notice_s: 0.6, footsies: Some((hold_px: 120.0, wait_s: 0.6)), flinch_back_s: 0.3),
             )),
             max_health: Some(2),
+            contact_damage: Some((strength: 0.6, amount: 1)),
             tags: ["enemy", "history", "heian", "beast"],
         barks: (
             on_hit: ["*it plays dead. Then it does not.*", "*a huffy little yip*"],
@@ -10355,6 +10451,7 @@
             )),
             max_health: Some(5),
             mass: Some(5.0),
+            contact_damage: Some((strength: 0.6, amount: 1)),
             tags: ["enemy", "history", "bengal", "beast"],
         barks: (
             on_hit: ["*a long, offended hiss*", "*clack*"],
@@ -10387,6 +10484,7 @@
                 tactics: (notice_s: 0.3, waits_its_turn: true, footsies: Some((hold_px: 110.0, wait_s: 0.4)), flinch_back_s: 0.3),
             )),
             max_health: Some(2),
+            contact_damage: Some((strength: 0.6, amount: 1)),
             tags: ["enemy", "history", "bengal", "beast"],
         barks: (
             on_hit: ["*SKREE!*", "*it bares its teeth and backs off*"],
@@ -10419,6 +10517,7 @@
             )),
             max_health: Some(5),
             mass: Some(5.0),
+            contact_damage: Some((strength: 0.6, amount: 1)),
             tags: ["enemy", "history", "amazonia", "beast"],
         barks: (
             on_hit: ["*a deep, wet hiss*", "*the water churns*"],
@@ -10450,6 +10549,7 @@
                 tactics: (notice_s: 0.8, footsies: Some((hold_px: 130.0, wait_s: 0.8)), flinch_back_s: 0.3),
             )),
             max_health: Some(3),
+            contact_damage: Some((strength: 0.6, amount: 1)),
             tags: ["enemy", "history", "amazonia", "brazil", "beast"],
         barks: (
             on_hit: ["*a small, offended whistle*", "*it sits down, then thinks better of it*"],
@@ -10482,6 +10582,7 @@
             )),
             max_health: Some(5),
             mass: Some(5.0),
+            contact_damage: Some((strength: 0.6, amount: 1)),
             tags: ["enemy", "history", "ndongo", "angola", "beast"],
         barks: (
             on_hit: ["*a hard snort*", "*it shakes its great horns*"],
@@ -10511,6 +10612,7 @@
                 tactics: (dive_tell_s: 0.4, notice_s: 0.4),
             )),
             max_health: Some(2),
+            contact_damage: Some((strength: 0.6, amount: 1)),
             tags: ["enemy", "history", "kongo", "bird"],
         barks: (
             on_hit: ["SQUAWK! Rude!", "*it shrieks a perfect copy of your voice*"],
@@ -10575,6 +10677,7 @@
             )),
             max_health: Some(6),
             mass: Some(6.0),
+            contact_damage: Some((strength: 0.6, amount: 1)),
             tags: ["enemy", "history", "aotearoa", "bird", "beast"],
         barks: (
             on_hit: ["*a deep, booming grunt*", "*its neck whips back*"],
@@ -10604,6 +10707,7 @@
                 tactics: (dive_tell_s: 0.5, notice_s: 0.4),
             )),
             max_health: Some(4),
+            contact_damage: Some((strength: 0.6, amount: 1)),
             tags: ["enemy", "history", "aotearoa", "bird"],
         barks: (
             on_hit: ["*a furious scream*", "*feathers fly*"],
@@ -10633,6 +10737,7 @@
                 tactics: (dive_tell_s: 0.5, notice_s: 0.5),
             )),
             max_health: Some(2),
+            contact_damage: Some((strength: 0.6, amount: 1)),
             tags: ["enemy", "history", "budj_bim", "fish"],
         barks: (
             on_hit: ["*a slippery thrash*", "*it twists out of reach*"],
@@ -10664,6 +10769,7 @@
                 tactics: (notice_s: 0.6, footsies: Some((hold_px: 100.0, wait_s: 0.8)), flinch_back_s: 0.3),
             )),
             max_health: Some(3),
+            contact_damage: Some((strength: 0.6, amount: 1)),
             tags: ["enemy", "history", "budj_bim", "bird"],
         barks: (
             on_hit: ["*an outraged honk*", "*it beats its wings at you*"],
@@ -10692,6 +10798,7 @@
                 tactics: (dive_tell_s: 0.45, notice_s: 0.4),
             )),
             max_health: Some(2),
+            contact_damage: Some((strength: 0.6, amount: 1)),
             tags: ["enemy", "history", "marianas", "bat"],
         barks: (
             on_hit: ["*an angry chitter*", "*it wraps its wings round itself*"],
@@ -10874,6 +10981,7 @@
             )),
             max_health: Some(8),
             mass: Some(6.0),
+            contact_damage: Some((strength: 0.6, amount: 1)),
             tags: ["enemy", "history", "ice_age", "bear"],
         barks: (
             on_hit: ["GRAWR!", "I was having a nap. For the winter."],
@@ -10944,6 +11052,7 @@
             )),
             max_health: Some(6),
             mass: Some(4.0),
+            contact_damage: Some((strength: 0.6, amount: 1)),
             tags: ["enemy", "history", "south_asia", "cat"],
         barks: (
             on_hit: ["RRRAOWR!", "*a flat-eared snarl*"],
@@ -11014,6 +11123,7 @@
                 ranged_volley: Some((windup_s: 0.7, firing_s: 0.25, recovery_s: 1.3)),
             )),
             max_health: Some(4),
+            contact_damage: Some((strength: 0.6, amount: 1)),
             tags: ["enemy", "history", "east_asia", "bronze"],
         barks: (
             on_hit: ["*CLANG*", "*verdigris flakes off it*"],
@@ -11052,6 +11162,7 @@
             )),
             max_health: Some(6),
             mass: Some(4.0),
+            contact_damage: Some((strength: 0.6, amount: 1)),
             tags: ["enemy", "history", "beringia", "cat"],
         barks: (
             on_hit: ["RRRAWR!", "Mind the teeth. They break, you know."],
@@ -11088,6 +11199,7 @@
             )),
             max_health: Some(4),
             mass: Some(2.5),
+            contact_damage: Some((strength: 0.6, amount: 1)),
             tags: ["enemy", "history", "first_maize", "cat"],
         barks: (
             on_hit: ["Hrrff!", "Not the spots!"],
@@ -11123,6 +11235,7 @@
                 ranged_volley: Some((windup_s: 0.6, firing_s: 0.2, recovery_s: 1.2)),
             )),
             max_health: Some(3),
+            contact_damage: Some((strength: 0.6, amount: 1)),
             tags: ["enemy", "history", "first_maize", "llama"],
         barks: (
             on_hit: ["*an offended hum*", "Rude."],
@@ -11229,6 +11342,7 @@
             )),
             max_health: Some(4),
             mass: Some(2.0),
+            contact_damage: Some((strength: 0.6, amount: 1)),
             tags: ["enemy", "history", "highlands", "bird"],
         barks: (
             on_hit: ["*BOOM*", "*it ruffles every feather at once*"],
@@ -11267,6 +11381,7 @@
                 ranged_volley: Some((windup_s: 0.5, firing_s: 0.2, recovery_s: 1.1)),
             )),
             max_health: Some(3),
+            contact_damage: Some((strength: 0.6, amount: 1)),
             tags: ["enemy", "history", "olmec_heartland", "monkey"],
         barks: (
             on_hit: ["HOO! Hoo. Ow.", "Rude. I was howling."],
@@ -11303,6 +11418,7 @@
             )),
             max_health: Some(4),
             mass: Some(2.0),
+            contact_damage: Some((strength: 0.6, amount: 1)),
             tags: ["enemy", "history", "maya_city", "lizard"],
         barks: (
             on_hit: ["HSSSS!", "*it bobs its head at you, very offended*"],
@@ -11375,6 +11491,7 @@
                 tactics: (dive_tell_s: 0.4, notice_s: 0.4),
             )),
             max_health: Some(2),
+            contact_damage: Some((strength: 0.6, amount: 1)),
             tags: ["enemy", "history", "wayfinders", "bird"],
         barks: (
             on_hit: ["KRRAK!", "The pouch! It took twenty minutes to puff that up!"],
@@ -11409,6 +11526,7 @@
                 tactics: (notice_s: 0.25, waits_its_turn: true, footsies: Some((hold_px: 70.0, wait_s: 0.35)), flinch_back_s: 0.25),
             )),
             max_health: Some(1),
+            contact_damage: Some((strength: 0.6, amount: 1)),
             tags: ["enemy", "history", "rapa_nui", "rodent"],
         barks: (
             on_hit: ["Squeak!", "*it is gone, and back, and gone*"],
@@ -11510,6 +11628,7 @@
                 tactics: (dive_tell_s: 0.5, notice_s: 0.5),
             )),
             max_health: Some(3),
+            contact_damage: Some((strength: 0.6, amount: 1)),
             tags: ["enemy", "history", "andean_highlands", "bird"],
         barks: (
             on_hit: ["*a hiss: condors have no voice to scream with*", "*it wobbles, and finds the wind again*"],
@@ -12107,6 +12226,7 @@
                 shares_sightings: false, tactics: (notice_s: 0.62))),
             max_health: Some(12),
             poise: Some(2),
+            contact_damage: Some((strength: 0.9, amount: 1)),
             tags: ["fantasy", "animal", "goat", "enemy"],
             fallback_dialogue: ["The goat stamps and takes a step back."],
         ),
@@ -13409,6 +13529,7 @@
                 tactics: (dive_tell_s: 0.55, notice_s: 0.4),
             )),
             max_health: Some(2),
+            contact_damage: Some((strength: 0.6, amount: 1)),
             tags: ["enemy", "magical", "spirit", "flame"],
             barks: (
                 idle: ["This way!", "*a blue flame dances*"],
@@ -17323,6 +17444,7 @@
                 tactics: (notice_s: 0.45),
             )),
             max_health: Some(5),
+            contact_damage: Some((strength: 0.6, amount: 1)),
             tags: ["enemy", "western", "mechanical", "outlaw"],
             barks: (hall: ["Exact change."], idle: ["Exact change."], provoked: ["Payout time."]),
         ),
@@ -17347,6 +17469,7 @@
             )),
             max_health: Some(9),
             mass: Some(5.0),
+            contact_damage: Some((strength: 0.9, amount: 1)),
             tags: ["enemy", "western", "mechanical", "outlaw", "heavy"],
             barks: (hall: ["Anybody got change?"]),
         ),
@@ -17444,6 +17567,7 @@
             )),
             max_health: Some(8),
             mass: Some(3.0),
+            contact_damage: Some((strength: 0.6, amount: 1)),
             tags: ["enemy", "business", "shark"],
             barks: (
                 on_hit: ["That's going on your account.", "Administrative fee!"],
@@ -17475,6 +17599,7 @@
             )),
             max_health: Some(9),
             mass: Some(4.0),
+            contact_damage: Some((strength: 0.6, amount: 1)),
             tags: ["enemy", "business", "plant"],
             barks: (
                 on_hit: ["Unrealized losses!", "That was principal!"],
@@ -17577,6 +17702,7 @@
             )),
             max_health: Some(7),
             mass: Some(3.0),
+            contact_damage: Some((strength: 0.6, amount: 1)),
             tags: ["enemy", "business", "machine"],
             barks: (
                 on_hit: ["That doesn't count.", "We're measuring something else now."],
@@ -18000,6 +18126,7 @@
                 tactics: (notice_s: 0.5, waits_its_turn: true),
             )),
             max_health: Some(3),
+            contact_damage: Some((strength: 0.6, amount: 1)),
             tags: ["enemy", "animal", "quadruped", "fantasy", "mountain"],
             barks: (hall: ["*a sharp snort*"], idle: ["*it scrapes a hoof against the stone*"], provoked: ["*a sharp snort*"], on_hit: ["Maa!"]),
         ),
@@ -18174,6 +18301,7 @@
                 tactics: (notice_s: 0.4, waits_its_turn: true, footsies: Some((hold_px: 65.0, wait_s: 0.75))),
             )),
             max_health: Some(4),
+            contact_damage: Some((strength: 0.6, amount: 1)),
             tags: ["enemy", "fantasy", "monster", "cockatrice", "beast"],
             barks: (hall: ["*it clacks its beak*"], idle: ["*a low hiss*"], provoked: ["*it clacks its beak*"], on_hit: ["*a sharp squawk*"]),
         ),
@@ -18201,6 +18329,7 @@
                 tactics: (notice_s: 0.42, waits_its_turn: true, footsies: Some((hold_px: 54.0, wait_s: 0.65))),
             )),
             max_health: Some(3),
+            contact_damage: Some((strength: 0.6, amount: 1)),
             tags: ["enemy", "fantasy", "barrow", "undead", "skeleton"],
             barks: (hall: ["*bones rattle*"], idle: ["*rattle*"], provoked: ["*bones scrape together*"], on_hit: ["*clack*"]),
         ),
@@ -18226,6 +18355,7 @@
                 ranged_volley: Some((windup_s: 0.6, firing_s: 0.18, recovery_s: 1.0)),
             )),
             max_health: Some(3),
+            contact_damage: Some((strength: 0.6, amount: 1)),
             tags: ["enemy", "fantasy", "barrow", "undead", "skeleton", "archer"],
             barks: (hall: ["*arrow nock clicks*"], idle: ["*rattle*", "*arrow nock clicks*"], provoked: ["*bone bow creaks*"], on_hit: ["*clack*"]),
         ),
@@ -18254,6 +18384,7 @@
                 tactics: (notice_s: 0.5, waits_its_turn: true),
             )),
             max_health: Some(6),
+            contact_damage: Some((strength: 0.9, amount: 1)),
             tags: ["enemy", "fantasy", "monster", "goblinoid", "heavy", "woodland"],
             barks: (hall: ["*a low growl*"], idle: ["*a low growl*"], provoked: ["*it hefts its club*"], on_hit: ["Grrrah!"]),
         ),
@@ -18276,6 +18407,7 @@
                 tactics: (dive_tell_s: 0.40, notice_s: 0.45),
             )),
             max_health: Some(4),
+            contact_damage: Some((strength: 0.6, amount: 1)),
             tags: ["enemy", "fantasy", "elemental", "air", "wind"],
             barks: (
                 hall: ["*a cold draft passes by*"],
@@ -18303,6 +18435,7 @@
                 tactics: (dive_tell_s: 0.35, notice_s: 0.40),
             )),
             max_health: Some(4),
+            contact_damage: Some((strength: 0.6, amount: 1)),
             tags: ["enemy", "fantasy", "elemental", "fire", "flame"],
             barks: (
                 hall: ["*embers drift*"],
@@ -18330,6 +18463,7 @@
                 tactics: (dive_tell_s: 0.48, notice_s: 0.45),
             )),
             max_health: Some(5),
+            contact_damage: Some((strength: 0.6, amount: 1)),
             tags: ["enemy", "fantasy", "elemental", "water", "wave"],
             barks: (
                 hall: ["*a quiet splash*"],
@@ -18363,6 +18497,7 @@
                 tactics: (notice_s: 0.45, waits_its_turn: true, footsies: Some((hold_px: 80.0, wait_s: 0.45)), flinch_back_s: 0.25),
             )),
             max_health: Some(3),
+            contact_damage: Some((strength: 0.6, amount: 1)),
             tags: ["enemy", "fantasy", "monster", "spider", "arachnid"],
             cast: (importance: Background, roles: {"encounter": ["mob"]}),
             barks: (
@@ -18395,6 +18530,7 @@
                 tactics: (notice_s: 0.4, waits_its_turn: true, footsies: Some((hold_px: 65.0, wait_s: 0.35)), flinch_back_s: 0.25),
             )),
             max_health: Some(2),
+            contact_damage: Some((strength: 0.6, amount: 1)),
             tags: ["enemy", "fantasy", "monster", "rat", "rodent", "quadruped"],
             cast: (importance: Background, roles: {"encounter": ["mob"]}),
             barks: (
@@ -18427,6 +18563,7 @@
                 tactics: (notice_s: 0.45, waits_its_turn: true, footsies: Some((hold_px: 80.0, wait_s: 0.45)), flinch_back_s: 0.25),
             )),
             max_health: Some(5),
+            contact_damage: Some((strength: 0.6, amount: 1)),
             tags: ["enemy", "fantasy", "monster", "rat", "rodent", "quadruped", "plague"],
             cast: (importance: Background, roles: {"encounter": ["mob"]}),
             barks: (
@@ -18458,6 +18595,7 @@
                 ranged_volley: Some((windup_s: 0.56, firing_s: 0.18, recovery_s: 0.9)),
             )),
             max_health: Some(2),
+            contact_damage: Some((strength: 0.6, amount: 1)),
             tags: ["enemy", "fantasy", "monster", "imp", "winged"],
             cast: (importance: Background, roles: {"encounter": ["mob"]}),
             barks: (
@@ -18489,6 +18627,7 @@
                 ranged_volley: Some((windup_s: 0.76, firing_s: 0.65, recovery_s: 1.35)),
             )),
             max_health: Some(6),
+            contact_damage: Some((strength: 0.6, amount: 1)),
             tags: ["enemy", "fantasy", "monster", "imp", "winged"],
             cast: (importance: Background, roles: {"encounter": ["mob"]}),
             barks: (
@@ -18519,6 +18658,7 @@
                 ranged_volley: Some((windup_s: 0.72, firing_s: 0.18, recovery_s: 1.10)),
             )),
             max_health: Some(9),
+            contact_damage: Some((strength: 0.6, amount: 1)),
             tags: ["enemy", "fantasy", "monster", "manticore", "quadruped", "winged"],
             cast: (importance: Background, roles: {"encounter": ["mob"]}),
             barks: (
@@ -18551,6 +18691,7 @@
             )),
             max_health: Some(12),
             mass: Some(6.0),
+            contact_damage: Some((strength: 0.6, amount: 1)),
             tags: ["enemy", "fantasy", "monster", "treant", "plant", "wood", "multileg", "rooted"],
             cast: (importance: Background, roles: {"encounter": ["mob"]}),
             barks: (
@@ -18583,6 +18724,7 @@
             )),
             max_health: Some(7),
             mass: Some(4.5),
+            contact_damage: Some((strength: 0.6, amount: 1)),
             tags: ["enemy", "fantasy", "monster", "gargoyle", "stone", "winged"],
             cast: (importance: Background, roles: {"encounter": ["mob"]}),
             barks: (
@@ -18614,6 +18756,7 @@
             )),
             max_health: Some(8),
             mass: Some(6.0),
+            contact_damage: Some((strength: 0.6, amount: 1)),
             tags: ["enemy", "fantasy", "elemental", "earth", "rock"],
             barks: (
                 hall: ["*small pebbles fall*"],
@@ -18643,6 +18786,7 @@
             )),
             default_action_set: "lightning_elemental_arc",
             max_health: Some(4),
+            contact_damage: Some((strength: 0.6, amount: 1)),
             tags: ["enemy", "fantasy", "elemental", "lightning", "electric"],
             barks: (hall: ["*a faint crackle*"]),
         ),
@@ -18672,6 +18816,7 @@
             )),
             max_health: Some(6),
             mass: Some(5.5),
+            contact_damage: Some((strength: 0.6, amount: 1)),
             tags: ["enemy", "science", "elemental", "chemical_element", "mercury", "liquid_metal", "no_hands"],
             barks: (hall: ["Mind the little droplets."]),
         ),
@@ -18701,6 +18846,7 @@
             )),
             max_health: Some(5),
             mass: Some(3.0),
+            contact_damage: Some((strength: 0.6, amount: 1)),
             tags: ["enemy", "science", "elemental", "chemical_element", "bromine", "halogen", "liquid", "no_hands"],
             barks: (hall: ["Best keep your distance."]),
         ),
@@ -18729,6 +18875,7 @@
             )),
             max_health: Some(8),
             mass: Some(6.0),
+            contact_damage: Some((strength: 0.6, amount: 1)),
             tags: ["enemy", "science", "elemental", "chemical_element", "bismuth", "crystal"],
             barks: (hall: ["Mind that corner."]),
         ),
@@ -18757,6 +18904,7 @@
             )),
             max_health: Some(5),
             mass: Some(3.4),
+            contact_damage: Some((strength: 0.6, amount: 1)),
             tags: ["enemy", "business", "elemental", "chemical_element", "bismuth", "crystal"],
             barks: (hall: ["Structured growth."]),
         ),
@@ -18781,6 +18929,7 @@
                 tactics: (dive_tell_s: 0.64, notice_s: 0.55),
             )),
             max_health: Some(5),
+            contact_damage: Some((strength: 0.6, amount: 1)),
             tags: ["enemy", "science", "elemental", "chemical_element", "argon", "noble_gas"],
             barks: (
                 idle: ["Pure, safe argon!", "Please remain calm."],
@@ -18815,6 +18964,7 @@
             )),
             max_health: Some(10),
             mass: Some(8.0),
+            contact_damage: Some((strength: 0.9, amount: 1)),
             tags: ["enemy", "science", "elemental", "chemical_element", "uranium", "radioactive", "heavy"],
             barks: (hall: ["Ask the lead."]),
         ),
@@ -18839,6 +18989,7 @@
                 tactics: (dive_tell_s: 0.20, notice_s: 0.25),
             )),
             max_health: Some(3),
+            contact_damage: Some((strength: 0.6, amount: 1)),
             tags: ["enemy", "art", "elemental", "surprise", "paper"],
             barks: (
                 hall: ["Surprise!"],
@@ -18872,6 +19023,7 @@
             )),
             max_health: Some(4),
             mass: Some(1.4),
+            contact_damage: Some((strength: 0.6, amount: 1)),
             tags: ["enemy", "science", "elemental", "chemical_element", "sodium", "alkali_metal"],
             barks: (hall: ["No water, thank you."]),
         ),
@@ -18975,6 +19127,7 @@
                 ranged_volley: Some((windup_s: 0.68, firing_s: 0.18, recovery_s: 0.90)),
             )),
             max_health: Some(5),
+            contact_damage: Some((strength: 0.6, amount: 1)),
             tags: ["enemy", "math", "elemental", "truth", "logic", "proof"],
             barks: (
                 hall: ["Trivial."],
@@ -19004,6 +19157,7 @@
                 tactics: (dive_tell_s: 0.62, notice_s: 0.40),
             )),
             max_health: Some(5),
+            contact_damage: Some((strength: 0.6, amount: 1)),
             tags: ["enemy", "art", "elemental", "danger", "warning", "pictogram"],
             barks: (
                 hall: ["Caution."],
@@ -19038,6 +19192,7 @@
             )),
             max_health: Some(9),
             mass: Some(7.0),
+            contact_damage: Some((strength: 0.9, amount: 1)),
             tags: ["enemy", "science", "elemental", "chemical_element", "lead", "heavy_metal", "heavy"],
             barks: (hall: ["I'll be along in a minute."]),
         ),

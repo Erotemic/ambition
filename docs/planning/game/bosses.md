@@ -647,9 +647,9 @@ the wreck shows `TOTALED!` and Monty adds it to tonight's tally.
 | intro | the reveal | the name card; the car revs, honks and drives in from the closet's far end | |
 | 1 (100–66%) | the test drive | charges from wall to wall; donuts | the plain lines: jump over it, hit it while it brakes and turns |
 | beat | the upgrade | horn fanfare, flash | the portals come |
-| 2 (66–30%) | the stunt drive | drives into a portal in the wall ahead and jumps out of a portal that opens in the air at the side | stay low or jump, as the height of the exit portal tells; hit it in the air and when it spins out |
+| 2 (66–30%) | the stunt drive | drives into a portal in the wall ahead and jumps out of a portal that opens in the air at the side, or up out of one in the floor under the contestant | stay low or jump, as the height of the exit portal tells; hit it in the air and when it spins out |
 | beat | the springs | its wheels sprout coil springs (a bounce, a boing) | |
-| enrage (<30%) | the suspension | charges that spring up off the floor near the contestant; portal jumps that spring again when they land | a squat and a coil glow tell each spring: on a spring, stay low and run under it |
+| enrage (<30%) | the suspension | charges that spring up off the floor near the contestant; portal jumps that spring again when they land; a dive out of a portal over the contestant into one in the floor, and out of the far wall | a squat and a coil glow tell each spring: on a spring, stay low and run under it |
 | defeat | totaled | | the wreck, `TOTALED!`, the explosion |
 
 ### The moves (each a `Special` that `game/ambition_content/rhai/new_car.rhai` performs)
@@ -660,6 +660,8 @@ the wreck shows `TOTALED!` and Monty adds it to tonight's tally.
 | `car_donut` | donuts on the spot: a ring of tyre smoke that hurts | the front wheels turn in, the rear tyres smoke | stand clear of the ring | it is dizzy after (`recover`) |
 | `car_portal_jump` (phase 2 on) | it drives into a portal in the wall ahead; the other end opens in the air at the side, and it comes out in an arc. A high end: it flies over the middle. A low end: it comes in flat across the floor | the exit portal opens first, at the height that tells the dodge; a rising whoosh | high: stay low; low: jump | in the air (its guard is down), and the spin-out when it lands |
 | `car_spring_charge` (enrage) | a charge that springs up off the floor before it reaches you | a squat on the springs and a yellow coil glow, with a coil sound, 0.5 s before | stay low and run under it; a jump meets it | the hard landing and spin-out after |
+| `car_leap` (phase 2 on) | it drives into a portal in the wall; the other end is in the floor under you, and it comes up out of it nose first | the floor end opens first, under where you are, and a column is marked over it | leave the column | in the air, and the spin-out when it lands |
+| `car_dive` (enrage) | it drives into a portal in the wall; the other end is high over you, and it comes down out of it nose first. A portal opens in the floor under it to catch it; its other end is in the far wall, and the car comes out of it on the floor, level, going the way it went in | the ceiling end opens first, over where you are, and a column is marked under it | leave the column; the catch in the floor is a way out too | the brake, the landing and the spin-out after it comes out |
 
 ### Where and how
 

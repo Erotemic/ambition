@@ -249,8 +249,10 @@ Each piece it needed is general, so a later scene uses the same ones:
   - `actor.talk_to <character> <node>` opens a conversation between the
     nearest driven body and the character.
   - `actor.launch <character> <vx> <vy> <seconds>` throws a body through
-    the solids, spinning, and takes it out of the world with a twinkle when
-    the flight ends.
+    the solids, spinning, as a platform fighter's launch (the spark blast,
+    the plume of smoke, a screen shake). When the flight ends or the body is
+    out of its room, it leaves the world in the knockout blast
+    (`KnockoutBeatRequested`).
   - `actor.plane <character> <playable|behind>` moves a body between the
     playable plane and the backdrop plane behind it (`DepthPlane`).
   - `world.sound <cue>` plays a cue in the room without holding it.

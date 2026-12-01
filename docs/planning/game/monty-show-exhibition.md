@@ -51,10 +51,20 @@ composes a scene for each stage of the show, and hears each scene end.
    - Car: the lights flash, the fanfare and the crowd play. The scene ends
      and the car wakes (`monty_car_go`): its boss card says A NEW CAR!, it
      drives out of its alcove at the contestant and hits Monty
-     (`actor.launch`, `world.sound show.ko_twinkle`). Monty flies straight up
-     and out through the ceiling. The fight starts on the stage. Its portal
-     pairs stay open for four seconds after the car is out, and the
-     contestant can use them.
+     (`actor.launch`, `world.sound hit.impact.kill`). Monty flies straight
+     up with a platform fighter's launch: the spark blast, a plume of smoke,
+     and the knockout blast where he goes out of the room. The fight starts
+     on the stage. The car hurts to touch while it is awake
+     (`body_damage: 1`). It never drives into a wall: where a drive, a slide
+     or a jump would reach one, a portal pair opens there and it comes out of
+     the other wall. A charge brakes once it is past the contestant and comes
+     back while its strike lasts. Each pair stays open for four seconds after
+     the car is out, and the contestant can use it. From phase 2 a wall
+     portal also leads up and down: the leap comes up out of the floor under
+     the contestant, and the enraged dive comes down out of the ceiling over
+     them, into a portal that opens in the floor to catch it, and out of the
+     far wall, level (`car_leap`, `car_dive`; `bosses.md`). When the car is
+     totaled, the lights flash and the crowd cheers.
 5. No checkpoint: the flags hold the show. A retry or a return comes back
    to the stage with the panels up and the car awake. A new show brings the
    open panels down; the stage then takes away what stood behind them.
@@ -73,7 +83,12 @@ panel slide, a goat bleat, a crowd cheer and a crowd "aww".
 `boss.new_car.horn_fanfare` exists. Landed as `show.drumroll`,
 `show.reveal_crash`, `show.sad_trombone`, `show.panel_slide`,
 `show.goat_bleat`, `show.crowd_cheer`, `show.crowd_aww` and
-`show.ko_twinkle`.
+`show.ko_twinkle`. The car's `land`, `crash` and `total` were made deep
+(2026-12-01: they read as a tink): a slam, a sub tone, a rumble and
+falling parts, no bells; the total ends on its horn dying. Each portal move
+has its own tell: the jump's honk, the leap's engine under the floor with a
+rising whistle (`boss.new_car.leap_tell`), the dive's falling whistle
+(`boss.new_car.dive_tell`).
 
 ## Status
 

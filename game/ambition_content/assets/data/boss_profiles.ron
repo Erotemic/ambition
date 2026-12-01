@@ -1705,13 +1705,17 @@
             Special("car_donut"),
             Special("car_portal_jump"),
             Special("car_spring_charge"),
+            Special("car_leap"),
+            Special("car_dive"),
         ],
         attack_cooldown: 0.0,
         attack_windup: 0.0,
         attack_active: 0.0,
         attack_damage: 3,
-        // Its script holds the boxes that hurt: a parked car does not.
-        body_damage: 0,
+        // An awake car hurts to touch, even parked (the contact path skips a
+        // sleeping boss and its intro). Its script holds the harder boxes of
+        // a car at speed.
+        body_damage: 1,
         attack_pattern: Scripted(
             // Each strike is long enough for the drive across the showroom
             // and its brake; the rest is the turn round: the window.
@@ -1738,10 +1742,11 @@
                     telegraph: Some((pose: None, cue: Some("boss.new_car.rev")))),
                 Strike(profile: Special("car_charge"), duration: 2.6),
                 Rest(duration: 1.1),
-                Telegraph(profile: Special("car_portal_jump"), duration: 1.05,
-                    telegraph: Some((pose: None, cue: Some("boss.new_car.horn")))),
-                Strike(profile: Special("car_portal_jump"), duration: 3.4),
-                Rest(duration: 1.2),
+                // Into the wall and up out of the floor where you are.
+                Telegraph(profile: Special("car_leap"), duration: 1.05,
+                    telegraph: Some((pose: None, cue: Some("boss.new_car.leap_tell")))),
+                Strike(profile: Special("car_leap"), duration: 2.3),
+                Rest(duration: 1.3),
                 Telegraph(profile: Special("car_donut"), duration: 0.7,
                     telegraph: Some((pose: None, cue: Some("boss.new_car.skid")))),
                 Strike(profile: Special("car_donut"), duration: 1.7),
@@ -1752,6 +1757,12 @@
                     telegraph: Some((pose: None, cue: Some("boss.new_car.spring_coil")))),
                 Strike(profile: Special("car_spring_charge"), duration: 2.8),
                 Rest(duration: 1.0),
+                // Into the wall, down out of the ceiling onto you, into a
+                // portal in the floor and out of the far wall.
+                Telegraph(profile: Special("car_dive"), duration: 1.0,
+                    telegraph: Some((pose: None, cue: Some("boss.new_car.dive_tell")))),
+                Strike(profile: Special("car_dive"), duration: 2.3),
+                Rest(duration: 1.2),
                 Telegraph(profile: Special("car_portal_jump"), duration: 0.95,
                     telegraph: Some((pose: None, cue: Some("boss.new_car.horn")))),
                 Strike(profile: Special("car_portal_jump"), duration: 3.6),
@@ -1760,9 +1771,9 @@
                     telegraph: Some((pose: None, cue: Some("boss.new_car.rev")))),
                 Strike(profile: Special("car_charge"), duration: 2.6),
                 Rest(duration: 0.9),
-                Telegraph(profile: Special("car_spring_charge"), duration: 0.8,
-                    telegraph: Some((pose: None, cue: Some("boss.new_car.spring_coil")))),
-                Strike(profile: Special("car_spring_charge"), duration: 2.8),
+                Telegraph(profile: Special("car_leap"), duration: 0.9,
+                    telegraph: Some((pose: None, cue: Some("boss.new_car.leap_tell")))),
+                Strike(profile: Special("car_leap"), duration: 2.3),
                 Rest(duration: 1.0),
             ]),
         ),

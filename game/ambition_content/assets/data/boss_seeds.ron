@@ -88,6 +88,8 @@
             "noodly_dive",   // the FSM: tracks you from above, falls, and lies stranded on the floor
             "mockingbird_snap", // the Mockingbird: a lunging bite at whoever rides a shark into its reach
             "gallus_dynamite", // Marshal Gallus: three lit sticks lobbed to land round where you stand
+            "car_leap", // A NEW CAR!: into a portal in the wall, up out of one in the floor under you
+            "car_dive", // A NEW CAR!, enraged: into the wall, down out of a portal over you into one in the floor, out of the far wall
             "sl_sweep", // the Supreme Leader: the sceptre wound back and swung through everything in front of him
             "barrow_brand",
             "barrow_sentence",

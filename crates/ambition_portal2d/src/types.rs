@@ -127,8 +127,15 @@ impl PlacedPortal {
     /// Place it at a new pose, as its owner does (not its host): the tick
     /// starts there, so eviction sees a new plane and transit no motion.
     /// Invalid input retains the live pose and its recorded motion.
+    ///
+    /// The face it rode is forgotten (`Unattributed`), and the face it now
+    /// sits on is found again. A host kept from the old place re-derives the
+    /// old pose each tick (`refresh_hosted_portal_frames`), so a held end its
+    /// owner moved went back to where it first opened on any tick its owner
+    /// did not ask again (a hitstop), with a body in it.
     pub fn place_at(&mut self, pos: Vec2, normal: Vec2) -> Result<(), ae::frame::NumericFault> {
         let normal = placement_normal(pos, normal)?;
+        self.host = PortalHost::Unattributed;
         self.pos = pos;
         self.normal = normal;
         self.step = ae::frame::ApertureStep::fixed(self.pos,self.normal);

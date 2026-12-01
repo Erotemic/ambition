@@ -345,7 +345,7 @@ pub(crate) fn publish_actor_vocabulary(app: &mut App) {
     app.publish_command(
         CommandDescriptor {
             id: CommandId::new("actor", "launch"),
-            summary: "knock a body clean out: it flies and spins through the room's solids, then leaves with a twinkle",
+            summary: "knock a body clean out: it flies and spins through the room's solids, then leaves the scene in a knockout blast",
             params: &[CHARACTER, LAUNCH_VX, LAUNCH_VY, FLIGHT],
         },
         launch,
@@ -871,41 +871,70 @@ fn launch(world: &mut World, args: &[AuthoredArg], context: &ambition_platformer
         if let Some(mut flight) = world.get_mut::<ae::body_clusters::BodyFlightState>(body) {
             flight.stage_launch(speed, false, Default::default());
         }
+        // The flight a fighter flies after a hard hit: the hitstun keeps it
+        // in the launched-bodies view (the plume of smoke behind it), and the
+        // control lock is the beat of the launch blast at its start.
         if let Some(mut combat) = world.get_mut::<ambition_characters::actor::BodyCombat>(body) {
             combat.hitstun_timer = combat.hitstun_timer.max(seconds);
+            combat.recoil_lock_timer = combat.recoil_lock_timer.max(LAUNCH_BLAST_SECONDS.min(seconds));
         }
         let spin = vx.signum() * LAUNCH_SPIN_PER_KPX * speed.length() / 1000.0;
         world.entity_mut(body).insert((
             ambition_platformer2d_shared_tangle::body::PassesSolids,
             ambition_platformer2d_shared_tangle::body::Launched { left: seconds, flown: 0.0, spin },
         ));
+        let room = world
+            .get::<ambition_platformer2d_shared_tangle::lifecycle::InRoomInstance>(body)
+            .map(|stamp| stamp.0)
+            .or(context.room);
+        world.write_message(ambition_platformer2d_shared_tangle::camera_ease::CameraShakeRequest {
+            amplitude_px: LAUNCH_SHAKE_PX,
+            room,
+        });
     }
     CommandOutcome::Done
 }
 
-/// A launched body's flight: when it ends, the body leaves the world with a
-/// twinkle where it was.
+/// The seconds of the launch blast at the start of a flight (the spark flare
+/// of a hard hit in a platform fighter).
+const LAUNCH_BLAST_SECONDS: f32 = 0.3;
+
+/// How hard the screen shakes when a body is knocked out of the scene.
+const LAUNCH_SHAKE_PX: f32 = 12.0;
+
+/// A launched body's flight: when its time is up or it is out of its room,
+/// it leaves the world in a knockout blast, as a fighter does when it crosses
+/// the blast line (`KnockoutBeatRequested`, drawn from the edge of the screen
+/// it went out of).
 pub fn fly_launched_bodies(
     mut commands: Commands,
     time: bevy::prelude::Res<ambition_time::WorldTime>,
     freeze: ambition_platformer2d_shared_tangle::lifecycle::RoomFreeze,
     rooms: ambition_platformer2d_shared_tangle::lifecycle::LiveRooms,
+    specs: Option<ambition_platformer2d_world::rooms::LiveRoomSpecs>,
     mut bodies: Query<(Entity, &mut ambition_platformer2d_shared_tangle::body::Launched, &ae::BodyKinematics)>,
-    mut vfx: ambition_vfx::vfx::VfxWriter,
+    mut knockouts: bevy::prelude::MessageWriter<ambition_vfx::vfx::KnockoutBeatRequested>,
 ) {
     for (body, mut launched, kinematics) in &mut bodies {
         let dt = time.sim_dt() * freeze.scale_of(body);
         launched.flown += dt;
         launched.left -= dt;
-        if launched.left > 0.0 {
+        let room = rooms.of(body);
+        let out_of_room = specs.as_ref().and_then(|specs| {
+            let definition = specs.definition_in(specs.live().of(body)?)?;
+            let size = specs.rooms().spec(definition).world.size;
+            let aabb = kinematics.aabb();
+            Some(aabb.max.x < 0.0 || aabb.max.y < 0.0 || aabb.min.x > size.x || aabb.min.y > size.y)
+        });
+        if launched.left > 0.0 && out_of_room != Some(true) {
             continue;
         }
-        vfx.for_room(rooms.of(body)).write(ambition_vfx::vfx::VfxMessage::Burst {
+        knockouts.write(ambition_vfx::vfx::KnockoutBeatRequested {
             pos: kinematics.pos,
-            count: 18,
-            speed: 180.0,
-            color: [1.0, 0.95, 0.55, 1.0],
-            kind: ambition_vfx::vfx::ParticleKind::Spark,
+            // Out of the scene for good: the bigger blast.
+            eliminated: true,
+            launch: kinematics.vel,
+            room,
         });
         commands.entity(body).despawn();
     }

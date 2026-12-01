@@ -29,8 +29,9 @@ pub struct PrimaryBody;
 pub struct PassesSolids;
 
 /// A body knocked clean out of the scene (`actor.launch`): it flies, spins
-/// and passes the room's solids, and leaves the world with a twinkle when its
-/// flight ends. The renderer spins it by `spin` turns a second.
+/// and passes the room's solids, and leaves the world in a knockout blast
+/// when its flight ends or it is out of its room. The renderer spins it by
+/// `spin` turns a second.
 #[derive(Component, Clone, Copy, Debug, Default, PartialEq)]
 pub struct Launched {
     /// Seconds of flight left.

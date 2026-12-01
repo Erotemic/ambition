@@ -54,6 +54,8 @@ fn declare() {
                 #{ tag: 5, name: "asked", kind: "f32" },
                 // The car ran the host down.
                 #{ tag: 6, name: "hit", kind: "bool" },
+                // The house cheered the wreck of the car.
+                #{ tag: 7, name: "cheered", kind: "bool" },
             ] },
         ],
         entries: [
@@ -156,14 +158,27 @@ fn stage() {
             let car = cars[0];
             let gap = host.position[0] - car.position[0];
             if abs(gap) <= car.size[0] * 0.5 + global::HIT_REACH {
-                // Straight up and out through the ceiling.
+                // Straight up and out through the ceiling: a smash hit, the
+                // plume behind him and the knockout blast where he goes out.
                 this.command("actor.launch npc_math_monty 0 -2600 1.1");
-                this.command("world.sound show.ko_twinkle");
+                this.command("world.sound hit.impact.kill");
                 state.hit = true;
             }
         }
     }
-    if !("monty_car_go" in flags) { state.hit = false; }
+    // ---- The car is totaled: the lights flash and the house cheers. ----
+    if "monty_car_go" in flags && !state.cheered {
+        let wrecks = room.bodies.filter(|body| (body.id.contains("new_car") || body.form.contains("new_car")) && !body.alive);
+        if !wrecks.is_empty() {
+            for n in 1..=3 { this.command(`set_piece.blink show_lights_${n} 0.1 4.0`); }
+            this.command("world.sound show.crowd_cheer");
+            state.cheered = true;
+        }
+    }
+    if !("monty_car_go" in flags) {
+        state.hit = false;
+        state.cheered = false;
+    }
 
     if room.busy {
         this.state.stage = state;

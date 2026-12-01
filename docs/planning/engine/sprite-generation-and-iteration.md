@@ -340,6 +340,12 @@ instead of 37.4 s, with the same result. Only five historical manifests
 needed full verification. The selected bundle, history order, and lineage
 records use the same formats.
 
+**Procedural part-first scan (2026-12-01, renderer `0b2ac92`).** The final
+part replay supplies the sheet crop and geometry measurements. It releases
+each raster after the measurements. All five files in the paired Raider
+trial matched. Worker peak RSS fell from 741 MiB to 582 MiB in these runs.
+Other jobs ran at the same time. Compare wall time in an isolated run.
+
 **Remaining:** reduce the peak while packing lockstep layer pages. The page lock covers
 the allocation of known page batches. A whole-worker budget still needs to
 account for pose preparation and frame working sets across independent runs.

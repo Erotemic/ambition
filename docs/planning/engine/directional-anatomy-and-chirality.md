@@ -31,10 +31,10 @@ Do not create a second goblin skeleton for platformer enemies.
 | Owner | Source fact |
 | --- | --- |
 | `ambition_sprite_sheet::SheetRow::mirror_of` | Associates an alternate row with its original row. It is a visual variant, not a new action. |
-| `crates/ambition_sprite_sheet/src/character/sheets/mod.rs` | Builds `mirror_slots`; rejects a pair with a different frame count by not using it. |
+| `crates/ambition_sprite_sheet/src/character/sheets/mod.rs` | Builds `mirror_slots` after it checks the original row, alternate row and frame clock. A malformed pair prevents sheet admission. |
 | `character/animator.rs` in the same crate | `face()` selects the alternate row instead of requesting a sprite flip. `drawn_row()` selects its art; `authored_slot()` remains the original. `current_render()` reflects the feet anchor. |
 | `crates/ambition_render/src/rendering/actors/rigged.rs` | Uses the selected row to obtain part draws. Blend decisions use the authored row. Existing tests cover reflected feet-anchor parity between baked and part paths. |
-| `crates/ambition_render/src/rendering/posed_hand.rs` | Held-item presentation reads near/far hand tracks; `PosedHands::of` (the holder lookup) swaps the hand selection for a mirror row. The track aliases also include `right_hand` and `left_hand`. These aliases are not a proof of anatomical identity. |
+| `crates/ambition_render/src/rendering/posed_hand.rs` | Held-item presentation uses `right_hand` and `left_hand` when the rig supplies them. Older rigs use the view-local near/far or front/back tracks and the selected row. |
 | Renderer `targets/characters/player_robot_v3.py` | Publishes the other side of Scout through paired rows, including the antenna and weapon. |
 | Renderer `chargen/sheets.py` | Selects the original or other-side rig document, then reflects the result through `rigdoc`. Composed turns use both sets of documents. |
 | Renderer `targets/characters/oiler.py`, `_house_dog.py` | Other existing paired-row authors. |
@@ -144,6 +144,21 @@ corresponding idle image after alignment. The trial kept 44 row pairs,
 their clocks, and the attack windows. Production still uses the original
 rows. Complete the corpus and runtime checks before enabling the pairs.
 
+**Corpus and native trial, 2026-12-01.** Fourteen configured Goblin targets
+completed trial publication in isolated stores. These builds used successive
+revisions of the trial. The latest projection keeps the weapon wrist, support
+wrist and earring on their physical sides (renderer `1fef617`). The 234
+canonical sample frames still match. A Raider fixture with the latest tracks
+passed the published-draw comparison for 168 frames each on the direct and
+composed Vulkan paths in software. The three reduced-density products keep
+the row pairs, their clocks and their part name order.
+
+The runtime and publisher validate explicit row pairs (`f87b627f5`, renderer
+`5d7feae`). The runtime rejects broken relations and keeps the canonical
+action clock. Eight posed-hand tests passed. The sprite sheet suite passed
+158 tests with two ignored. Actual gameplay transitions, full reduced-density
+readbacks, a visual review and device costs remain required for rollout.
+
 Use the existing `_goblin_moves.py`, `_goblin_direction.py`, `_goblin_look.py`,
 `goblin_side.py` and `_goblin_enemy_motion.py` as the owners. Keep all looks,
 including the parameterized eye anatomy. Work in one family, not a second
@@ -245,12 +260,9 @@ body. That is a separate design case. First prove ordinary facing changes
 and the existing material transform compose without duplicating or
 cancelling either operation.
 
-## Handoff
+## Next check
 
-Finish B before further directional goblin art passes. The next agent must
-reconcile this plan and the authoring submodule with current HEAD. Run
-focused Python publication and goblin tests, then the existing Rust
-alternate-facing and posed-hand tests when assets and Cargo are available.
-The initial overlay has only exercised the authoring path with an isolated
-non-SVG fixture; no production goblin publication, Rust build, or in-game
-verification is claimed.
+Use the paired Raider in the intro fight and the paired fighter in Smash.
+Record the gait phase before a turn, after a reversal and after a move cuts
+the turn. Check the weapon against the canonical attack geometry. Keep the
+trial separate from the installed products until the acceptance gates pass.

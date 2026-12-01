@@ -362,6 +362,12 @@ The full worker peak fell from 4,478 MiB to 3,889 MiB in one run per
 version. All 112 bundle members matched. The new bundle recipe records
 the new generator source.
 
+**Linux memory limits (2026-12-01, renderer `ee3bc9a`).** The page
+check reads the current use and limit of each cgroup v2 ancestor. With
+two processes in a 160 MiB group, the first held a 96 MiB page. The
+check refused the second 96 MiB page while the first page was live
+and admitted it after the first process exited.
+
 **Remaining:** add a memory budget for preparation and frame processing
 across independent runs. The page lock covers the allocation of known
 page batches.

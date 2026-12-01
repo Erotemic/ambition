@@ -89,11 +89,8 @@ pub fn attach_rigged_sprite_pages(sprite_content: bevy::prelude::Res<ambition_sp
 ///
 /// # Panics
 ///
-/// When the tier's table is not the full table's (another part count): both
-/// are generated from one publish, so that is a stale tier. Also when the
-/// flipbook does not state each row of the sheet as a part clip or a baked
-/// clip: the sheet and the flipbook are published together, so that is a
-/// stale or broken publish.
+/// If the flipbook does not specify a realization for each sheet row or
+/// specifies a row that the sheet does not have.
 pub fn rigged_pages_for(sprite_content: &ambition_sprite_sheet::SpriteContent, asset: &CharacterSpriteAsset, asset_server: &AssetServer) -> Option<RiggedSpritePages> {
     let sheet_page = asset_server.get_path(asset.texture.id())?.to_string();
     let directory = sheet_page.rsplit_once('/').map_or("", |(directory, _)| directory);
@@ -151,7 +148,8 @@ pub fn rigged_pages_in(sprite_content: &ambition_sprite_sheet::SpriteContent,
         // between the two reads a tier table of the publish before. That is
         // not a broken publish: the sheet is drawn baked, as a tier with no
         // flipbook is, and the next start reads the two tables of one publish.
-        Err(error @ ambition_sprite_sheet::character::rigged::RiggedSpriteError::TierMismatch { .. }) => {
+        Err(error @ (ambition_sprite_sheet::character::rigged::RiggedSpriteError::TierMismatch { .. }
+            | ambition_sprite_sheet::character::rigged::RiggedSpriteError::TierPartMismatch { .. })) => {
             bevy::log::warn!(
                 target: "ambition_platformer2d::sprites",
                 "the part flipbook of `{target}` {error}; a publish is in progress, so this sheet is drawn baked for this run"

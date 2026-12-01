@@ -89,7 +89,7 @@ pub type TrackGeometry = ((f32, f32), (f32, f32, f32, f32));
 
 #[derive(Deserialize, Serialize)]
 pub struct PublishedPart {
-    #[allow(dead_code, reason = "a diagnostic label in the published file; the runtime keys parts by index")]
+    /// Label at this part index. A quality tier keeps the label at the same index.
     pub name: String,
     pub page: u16,
     pub rect: (u32, u32, u32, u32),

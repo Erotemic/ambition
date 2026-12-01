@@ -159,6 +159,13 @@ action clock. Eight posed-hand tests passed. The sprite sheet suite passed
 158 tests with two ignored. Actual gameplay transitions, full reduced-density
 readbacks, a visual review and device costs remain required for rollout.
 
+**Part tiers and turn interruptions, 2026-12-01.** A quality tier checks
+part labels in draw-index order. If a stale tier changes the order, the
+loader uses its existing fallback. The shared turn clock clears when a
+move, pinned pose or airborne pose takes over. The old turn cannot resume
+on the next free tick. The sheet, asset and simulation-view checks passed
+416 tests with six ignored.
+
 Use the existing `_goblin_moves.py`, `_goblin_direction.py`, `_goblin_look.py`,
 `goblin_side.py` and `_goblin_enemy_motion.py` as the owners. Keep all looks,
 including the parameterized eye anatomy. Work in one family, not a second

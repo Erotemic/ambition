@@ -33,8 +33,8 @@
 //! anti-aliased outlines, measured and accepted, not chased.
 //!
 //! ⭐ ONE ATLAS FOR EVERY BODY OF A SIZE ([`RiggedImpostorAtlas`]). Each
-//! composited body is a cell of a shared target, and one camera draws every
-//! cell of a page in one pass. There is one atlas per cell size
+//! composited body is a cell of a shared target. One camera draws the changed
+//! region of a page in one pass. There is one atlas per cell size
 //! ([`IMPOSTOR_CELL_CLASSES`]): a body takes the smallest cell its frame fits.
 //! When every cell of a class is taken, the class opens one more PAGE, one
 //! growth step larger than the last; a page never regrows, so a body already
@@ -318,10 +318,12 @@ pub struct ImpostorAtlas {
     /// Its cameras and its quad: what retiring the page despawns.
     entities: Vec<Entity>,
     taken: Vec<bool>,
-    /// Revision of the source draws and cell allocations. A source pass
-    /// clears the page and draws all its cells.
+    /// Revision of the source draws and cell allocations.
     pub generation: u64,
-    allocation_changed: bool,
+    /// Source changes that do not yet have a revision.
+    source_changes: Option<URect>,
+    /// Source region that waits for the renderer to draw its revision.
+    source_region: Option<URect>,
     images_pending: bool,
     pass_ready: readiness::PassReady,
     finish_revision: u64,
@@ -332,7 +334,7 @@ impl ImpostorAtlas {
     fn take(&mut self) -> Option<u32> {
         let free = self.taken.iter().position(|taken| !taken)?;
         self.taken[free] = true;
-        self.allocation_changed = true;
+        include_region(&mut self.source_changes, cell_region(free as u32, self.side));
         Some(free as u32)
     }
 
@@ -348,10 +350,20 @@ impl ImpostorAtlas {
 
     fn give(&mut self, cell: u32) {
         if let Some(taken) = self.taken.get_mut(cell as usize) {
-            self.allocation_changed |= *taken;
-            *taken = false;
+            if std::mem::take(taken) {
+                include_region(&mut self.source_changes, cell_region(cell, self.side));
+            }
         }
     }
+}
+
+fn cell_region(index: u32, side: u32) -> URect {
+    let min = UVec2::new(index % side, index / side);
+    URect { min, max: min + UVec2::ONE }
+}
+
+fn include_region(region: &mut Option<URect>, next: URect) {
+    *region = Some(region.map_or(next, |region| region.union(next)));
 }
 
 /// Where a body in cell `cell` of page `page` of the class-`class` atlas,
@@ -458,9 +470,7 @@ impl ImpostorCellOpacity {
                 || self.warp[index] != warp
                 || (held_warp_changed && warp.x == 1.0 && warp.y >= 0.98)
             {
-                let cell = UVec2::new(index as u32 % self.side, index as u32 / self.side);
-                let cell = URect { min: cell, max: cell + UVec2::ONE };
-                region = Some(region.map_or(cell, |region| region.union(cell)));
+                include_region(&mut region, cell_region(index as u32, self.side));
             }
         }
         region
@@ -1130,7 +1140,7 @@ fn impostor_camera(target: &Handle<Image>, order: isize, at: Vec2, space: bevy::
     )
 }
 
-fn set_finish_region(camera: &mut Camera, transform: &mut Transform, atlas: &ImpostorAtlas, region: Option<URect>) {
+fn set_page_region(camera: &mut Camera, transform: &mut Transform, atlas: &ImpostorAtlas, region: Option<URect>, finish: bool) {
     use bevy::camera::{CameraOutputMode, Viewport};
 
     let cell = atlas.cell_size() as u32;
@@ -1148,12 +1158,14 @@ fn set_finish_region(camera: &mut Camera, transform: &mut Transform, atlas: &Imp
     let centre = viewport.as_ref().map_or(Vec2::splat(atlas.side as f32 * atlas.cell_size() * 0.5), |viewport| {
         viewport.physical_position.as_vec2() + viewport.physical_size.as_vec2() * 0.5
     });
-    let at = impostor_grid_origin(atlas.class, atlas.page) + IMPOSTOR_QUAD_OFFSET + Vec2::new(centre.x, -centre.y);
+    let origin = impostor_grid_origin(atlas.class, atlas.page);
+    let origin = if finish { origin + IMPOSTOR_QUAD_OFFSET } else { origin };
+    let at = origin + Vec2::new(centre.x, -centre.y);
     transform.translation = at.extend(transform.translation.z);
-    // The quad replaces each pixel in the viewport. Load the output to keep
-    // the pixels outside it across render passes.
+    // Clear the source scratch texture so the viewport starts transparent.
+    // Load the output to keep the pixels outside the viewport.
     let partial = viewport.is_some();
-    camera.clear_color = if partial { ClearColorConfig::None } else { ClearColorConfig::Custom(Color::NONE) };
+    camera.clear_color = if partial && finish { ClearColorConfig::None } else { ClearColorConfig::Custom(Color::NONE) };
     camera.output_mode = if partial {
         CameraOutputMode::Write { blend_state: None, clear_color: ClearColorConfig::None }
     } else {
@@ -1248,7 +1260,8 @@ fn build_atlas(commands: &mut Commands, assets: &mut ImpostorAssets, class: usiz
         entities,
         taken: vec![false; (cells * cells) as usize],
         generation: 0,
-        allocation_changed: false,
+        source_changes: None,
+        source_region: None,
         images_pending: false,
         pass_ready,
         finish_revision: 0,
@@ -1834,7 +1847,6 @@ fn drive_rigged_presentations(
     // rasterizer against 9.6 ms baked (2026-10-03).
     let mut drawing: [Vec<bool>; IMPOSTOR_CELL_CLASSES.len()] =
         std::array::from_fn(|class| vec![false; atlases.0[class].len()]);
-    let mut source_changed = drawing.clone();
     let mut pending_images = drawing.clone();
     let changed_images: HashSet<_> = if let Some(events) = image_events.as_deref() {
         image_cursor.read(events).filter_map(|event| match event {
@@ -1889,6 +1901,13 @@ fn drive_rigged_presentations(
         let (Some(draws), Some(basis), Some(mut root_anchor)) = (draws, animator.render_basis, root_anchor) else {
             // The baked frame draws the body, and is its whole image.
             draw_baked_frame(&mut root_sprite, animator);
+            if let Some(impostor) = presentation.impostor {
+                if presentation.shown.take().is_some() {
+                    if let Some(atlas) = atlases.0[impostor.class].get_mut(impostor.page) {
+                        include_region(&mut atlas.source_changes, cell_region(impostor.cell, atlas.side));
+                    }
+                }
+            }
             if let Some((_, answer)) = asked.as_mut() {
                 part_set::clear(answer);
             }
@@ -1932,7 +1951,7 @@ fn drive_rigged_presentations(
             continue;
         };
         drawing[class][page] = true;
-        source_changed[class][page] |= presentation.pages.pages.iter().any(|image| changed_images.contains(&image.id()));
+        let source_image_changed = presentation.pages.pages.iter().any(|image| changed_images.contains(&image.id()));
         pending_images[class][page] |= gpu.is_some() && gpu_images.as_deref().is_none_or(|ready|
             presentation.pages.pages.iter().any(|image| !ready.is_prepared(image.id().untyped())));
         // The body's warp and how far through it this frame is.
@@ -1963,9 +1982,6 @@ fn drive_rigged_presentations(
         let place = atlas.cell_feet(impostor.cell, impostor.feet).extend(0.0);
         owner_transform.set_if_neq(Transform::from_translation(place));
         let slots_changed = presentation.update_draws(draws, PartDrawTarget::Atlas { place, generation: atlas.generation });
-        if slots_changed {
-            source_changed[class][page] = true;
-        }
         // Stamped with the page's generation after the render decision.
         drawn_into.push((owner, class, page));
         // ⛔ NOT GATED ON THE ROOT'S VISIBILITY. A root hidden by the portal
@@ -2036,6 +2052,10 @@ fn drive_rigged_presentations(
         if slots_changed {
             write_slots(&presentation, draws, &mut slots, |draw| part_color(draw, LinearRgba::WHITE));
         }
+        if slots_changed || source_image_changed {
+            let atlas = &mut atlases.0[class][page];
+            include_region(&mut atlas.source_changes, cell_region(impostor.cell, atlas.side));
+        }
     }
     let mut materials = materials.map(|materials| materials.into_inner());
     for (class, (pages, cells)) in atlases.0.iter_mut().zip(cells).enumerate() {
@@ -2062,35 +2082,52 @@ fn drive_rigged_presentations(
                 atlas.cells = cells;
             }
             let images_pending = pending_images[class][page];
-            let source_changed = source_changed[class][page] || atlas.allocation_changed
+            let whole_page = URect { min: UVec2::ZERO, max: UVec2::splat(atlas.side) };
+            let needs_full_source = atlas.generation == 0
                 || changed_images.contains(&atlas.image.id()) || changed_images.contains(&atlas.premultiplied.id())
                 || (images_pending && !atlas.images_pending);
             atlas.images_pending = images_pending;
-            if drawing && source_changed {
-                atlas.generation += 1;
-                atlas.allocation_changed = false;
+            if needs_full_source {
+                atlas.source_changes = Some(whole_page);
             }
-            let pending_gpu = gpu.is_some() && (images_pending || !atlas.pass_ready.is_ready(atlas.generation));
-            let source = drawing && (source_changed || pending_gpu);
-            let finish = source || drawing && atlas.finish_region.is_some();
+            if gpu.is_none() || atlas.pass_ready.is_ready(atlas.generation) {
+                atlas.source_region = None;
+            }
+            if drawing {
+                if let Some(region) = atlas.source_changes.take() {
+                    atlas.generation += 1;
+                    include_region(&mut atlas.source_region, region);
+                }
+            }
+            let mut source_region = None;
+            let mut finish_region = None;
+            if drawing {
+                let pending_gpu = gpu.is_some() && (images_pending || !atlas.pass_ready.is_ready(atlas.generation));
+                source_region = atlas.source_region.or(pending_gpu.then_some(whole_page));
+                finish_region = atlas.finish_region;
+                if let Some(region) = source_region {
+                    include_region(&mut finish_region, region);
+                }
+            }
             for (pass, entity) in atlas.cameras.iter().enumerate() {
-                let active = if pass == 0 { source } else { finish };
+                let region = if pass == 0 { source_region } else { finish_region };
+                let active = region.is_some();
                 if let Ok((mut camera, mut transform, source_stamp, finish_stamp)) = cameras.get_mut(*entity) {
                     if camera.is_active != active {
                         camera.is_active = active;
                     }
                     if let Some(mut stamp) = source_stamp {
-                        stamp.set_if_neq(readiness::SourceDraw((source && !images_pending).then_some(atlas.generation)));
+                        stamp.set_if_neq(readiness::SourceDraw((active && !images_pending).then_some(atlas.generation)));
                     }
                     if let Some(mut stamp) = finish_stamp {
-                        stamp.set_if_neq(readiness::FinishDraw((finish && !images_pending).then_some(readiness::FinishRevision {
+                        stamp.set_if_neq(readiness::FinishDraw((active && !images_pending).then_some(readiness::FinishRevision {
                             source: atlas.cameras[0],
                             source_revision: atlas.generation,
                             revision: atlas.finish_revision,
                         })));
-                        if finish {
-                            set_finish_region(&mut camera, &mut transform, atlas, if source { None } else { atlas.finish_region });
-                        }
+                    }
+                    if active {
+                        set_page_region(&mut camera, &mut transform, atlas, region, pass != 0);
                     }
                 }
             }
@@ -2102,9 +2139,8 @@ fn drive_rigged_presentations(
         };
         if let Ok((_, _, mut presentation, _, _, _)) = owners.get_mut(owner) {
             if let Some(ShownParts { target: PartDrawTarget::Atlas { generation: stamped, .. }, .. }) = presentation.shown.as_mut() {
-                // A page that did not render keeps its generation, and so does
-                // every cell that was current; a page that rendered redrew
-                // every body drawn into it this frame.
+                // The page keeps the draws of cells outside the viewport.
+                // Their slots stay current as the page revision changes.
                 *stamped = generation;
             }
         }

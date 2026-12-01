@@ -469,7 +469,7 @@ older phase used imperative wording.
 | 1 — single semantic pose authority | Measured, partially converged | Pirate joints/accessory identity and authored `track_joints`; confirm no independent second pose truth |
 | 2 — direct semantic-part world rendering | Shipped default | Preserve anchor, mirror, ordering, quality and parity checks as regression coverage |
 | 3 — inherited simple effects | Partly handled by demand-driven composition | Classify flash, HSV, star power, opacity, visibility and tint; migrate only when parity/customer supports it |
-| 4 — local visual-layer cache | Planned | Dirty semantic-part/cell invalidation, shared cache keys, bounded atlas targets, no per-character compositor cameras and no duplicate pose authority |
+| 4 — local visual-layer cache | [Source and finish regions](runtime-rigged-sprite-animation.md#pvs-3--separate-source-raster-and-finishing-invalidation) draw into shared pages | Measure the device costs of the cell rectangles and full-page passes |
 | 5 — portals and one-image readers | Composition on demand shipped | Prove geometry/transit behavior and classify each residual reader as parts, inherited presentation or required group composition |
 | 6 — remove mandatory impostors | Shipped for normal world presentation | Do not remove optional group composition required by fades/portals; avoid default compositor regression |
 | 7 — ragdoll proof | Pose-provider interface shipped, physics provider open | Bounded animation-to-physics provider proof using the same semantic part IDs/renderer; full gameplay ragdolls and rollback policy deferred |

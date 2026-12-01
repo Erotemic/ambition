@@ -124,15 +124,16 @@ impl PageWork {
                 let texels = u64::from(size.x) * u64::from(size.y);
                 self.target_bytes += 4 * texels;
                 if camera.is_active {
+                    let viewport = camera.physical_viewport_size().unwrap_or(size);
+                    let viewport_texels = u64::from(viewport.x) * u64::from(viewport.y);
                     if source_pass {
                         self.source_passes += 1;
-                        self.source_texels += texels;
+                        self.source_texels += viewport_texels;
                         self.source_parts += world.get::<VisibleEntities>(entity)
                             .map_or(0, |visible| visible.len(TypeId::of::<Sprite>())) as u64;
                     } else {
                         self.finish_passes += 1;
-                        let viewport = camera.physical_viewport_size().unwrap_or(size);
-                        self.finish_texels += u64::from(viewport.x) * u64::from(viewport.y);
+                        self.finish_texels += viewport_texels;
                     }
                 }
             }

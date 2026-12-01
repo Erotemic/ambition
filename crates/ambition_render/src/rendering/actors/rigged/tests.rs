@@ -653,6 +653,59 @@ fn each_body_has_its_own_cell() {
     assert_eq!(cell(&app, third), a, "the freed cell was not reused");
 }
 
+#[test]
+fn a_changed_and_reused_cell_marks_its_source_region() {
+    let sprites = ambition_sprite_sheet::test_support::shared_sprites();
+    let (mut app, first) = app(&sprites, true);
+    let asset = raider(&sprites, true);
+    let feet = Vec2::new(asset.spec.feet_anchor_x, asset.spec.feet_anchor_y);
+    let spawn = |app: &mut App| {
+        let (sprite, anchor, animator) = build_character_presentation_with_render_size(&asset, RENDER, Anchor(feet));
+        app.world_mut().spawn((sprite, anchor, animator, Transform::default(), Visibility::Inherited)).id()
+    };
+    let second = spawn(&mut app);
+    let third = spawn(&mut app);
+    settle(&mut app);
+    app.update();
+    let place = |app: &App, root| {
+        app.world().get::<RiggedPresentation>(owner(app, root)).unwrap().impostor.unwrap()
+    };
+    let mut roots = [first, second, third];
+    roots.sort_by_key(|root| {
+        let cell = place(&app, *root);
+        (cell.page, cell.cell)
+    });
+    let [_, changed, held] = roots;
+    let changed_cell = place(&app, changed);
+    let held_cell = place(&app, held);
+    assert_eq!((changed_cell.class, changed_cell.page), (held_cell.class, held_cell.page));
+    let atlas = app.world().resource::<RiggedImpostorAtlas>().page(&changed_cell).unwrap();
+    let camera = atlas.cameras[0];
+    let cell_size = atlas.cell_size() as u32;
+    let region = cell_region(changed_cell.cell, atlas.side);
+    let source_active = |app: &App| app.world().get::<Camera>(camera).unwrap().is_active;
+    let assert_dirty = |app: &App| {
+        let camera = app.world().get::<Camera>(camera).unwrap();
+        assert!(camera.is_active);
+        let viewport = camera.viewport.as_ref().unwrap();
+        assert_eq!(viewport.physical_position, region.min * cell_size);
+        assert_eq!(viewport.physical_size, UVec2::splat(cell_size));
+    };
+    assert!(!source_active(&app));
+    app.world_mut().get_mut::<CharacterAnimator>(changed).unwrap().frame = 1;
+    app.update();
+    assert_dirty(&app);
+    app.update();
+    assert!(!source_active(&app));
+    app.world_mut().despawn(changed);
+    app.update();
+    assert_dirty(&app);
+    let reused = spawn(&mut app);
+    app.update();
+    assert_eq!(place(&app, reused).cell, changed_cell.cell);
+    assert_dirty(&app);
+}
+
 /// More bodies drawn from parts alone than a page of their class holds: each
 /// draws its own cell, the class opens pages one growth step larger each time
 /// (1, then 2, then 4 cells a side), and no page is rebuilt for a later body —
@@ -805,12 +858,8 @@ fn a_hybrid_body_crosses_between_part_and_baked_clips_in_place() {
     assert_eq!(*app.world().get::<Transform>(root).unwrap(), placed);
 }
 
-/// ⛔ A page render clears the WHOLE page. A body drawn baked meanwhile (a
-/// hybrid on its baked clip: its parts hidden) loses its cell's pixels when
-/// another body's change renders the page, so on its return to the very same
-/// part frame its cell is stale and must be redrawn — not judged unchanged by
-/// its own last draws (GPT review, 2026-10-03: the body vanished until
-/// something else dirtied the page).
+/// A baked frame hides the parts of a hybrid body. The source pass clears
+/// its cell. The same part frame must draw again when it returns.
 #[test]
 fn a_cell_cleared_while_its_body_drew_baked_is_redrawn_when_it_returns() {
 
@@ -849,7 +898,7 @@ fn a_cell_cleared_while_its_body_drew_baked_is_redrawn_when_it_returns() {
     app.update();
     assert_eq!(generation(&app), settled, "nothing changed: the page does not render");
 
-    // A goes baked; B changes, so the page renders (and clears) without A.
+    // A goes baked. The source pass clears A's cell and draws B's new frame.
     app.world_mut().get_mut::<CharacterAnimator>(a).unwrap().request(CharacterAnim::Slash);
     pin_clip(&mut app, b, "idle", 1);
     app.update();
@@ -2581,9 +2630,10 @@ fn an_unchanged_impostor_waits_for_gpu_readiness_before_it_rests() {
 
 #[test]
 #[ignore = "requires a GPU or a software graphics adapter"]
-fn a_cell_finish_preserves_its_neighbours_and_matches_a_whole_page() {
+fn a_cell_refresh_preserves_its_neighbours_and_matches_a_whole_page() {
     use bevy::ecs::system::RunSystemOnce;
     use bevy::render::gpu_readback::{Readback, ReadbackComplete};
+    use bevy::render::render_resource::{Extent3d, TextureDimension};
 
     #[derive(Resource, Default)]
     struct Pixels(Vec<u8>);
@@ -2605,12 +2655,12 @@ fn a_cell_finish_preserves_its_neighbours_and_matches_a_whole_page() {
         panic!("the atlas readback did not complete");
     }
 
-    fn finish(app: &mut App, atlas: &ImpostorAtlas, region: Option<URect>) {
+    fn pass(app: &mut App, atlas: &ImpostorAtlas, region: Option<URect>, finish: bool) {
         let world = app.world_mut();
         let mut cameras = world.query::<(&mut Camera, &mut Transform)>();
-        let (mut camera, mut transform) = cameras.get_mut(world, atlas.cameras[1]).unwrap();
+        let (mut camera, mut transform) = cameras.get_mut(world, atlas.cameras[usize::from(finish)]).unwrap();
         camera.is_active = true;
-        set_finish_region(&mut camera, &mut transform, atlas, region);
+        set_page_region(&mut camera, &mut transform, atlas, region, finish);
     }
 
     let mut app = App::new();
@@ -2624,56 +2674,110 @@ fn a_cell_finish_preserves_its_neighbours_and_matches_a_whole_page() {
     app.finish();
     app.cleanup();
     let atlas = app.world_mut().run_system_once(|mut commands: Commands, mut assets: ImpostorAssets| {
-        build_atlas(&mut commands, &mut assets, 0, 0, 2)
+        build_atlas(&mut commands, &mut assets, 0, 0, 4)
     }).unwrap();
     app.world_mut().resource_mut::<Assets<Image>>().get_mut(&atlas.image).unwrap()
         .texture_descriptor.usage |= TextureUsages::COPY_SRC;
     app.world_mut().get_mut::<Camera>(atlas.cameras[0]).unwrap().is_active = true;
     let cell = atlas.cell_size() as usize;
-    for (index, color) in [(0, Color::srgb(0.8, 0.2, 0.1)), (3, Color::srgba(0.4, 0.2, 0.9, 0.7))] {
+    let changed = atlas.side + 1;
+    let spawn = |app: &mut App, index, color| {
         let at = atlas.cell_feet(index, Vec2::splat(cell as f32 * 0.5));
         app.world_mut().spawn((
             Sprite::from_color(color, Vec2::new(48.0, 76.0)),
             Transform::from_translation(at.extend(0.0)),
             RenderLayers::layer(RIGGED_IMPOSTOR_LAYER),
-        ));
-    }
-    finish(&mut app, &atlas, None);
+        )).id()
+    };
+    spawn(&mut app, 0, Color::srgb(0.8, 0.2, 0.1));
+    let part = spawn(&mut app, changed, Color::srgba(0.4, 0.2, 0.9, 0.7));
+    pass(&mut app, &atlas, None, true);
     let before = read(&mut app, &atlas);
-    let width = cell * 2;
+    let width = cell * atlas.side as usize;
     assert_eq!(before.len(), width * width * 4);
     let centre = |coordinate: usize| (coordinate * width + coordinate) * 4 + 3;
     assert!(before[centre(cell / 2)] > 0 && before[centre(cell * 3 / 2)] > 0);
     app.world_mut().get_mut::<Camera>(atlas.cameras[0]).unwrap().is_active = false;
 
-    let dirty_cell = URect { min: UVec2::ONE, max: UVec2::splat(2) };
+    let dirty_cell = cell_region(changed, atlas.side);
+    let dirty_region = URect { min: UVec2::ONE, max: UVec2::new(4, 3) };
+    let assert_neighbours = |partial: &[u8]| {
+        for y in 0..width {
+            let start = y * width * 4;
+            let row = start..start + width * 4;
+            if (cell..2 * cell).contains(&y) {
+                assert_eq!(partial[start..start + cell * 4], before[start..start + cell * 4]);
+                assert_eq!(partial[start + 2 * cell * 4..row.end], before[start + 2 * cell * 4..row.end]);
+            } else {
+                assert_eq!(partial[row.clone()], before[row], "held row {y}");
+            }
+        }
+    };
+    let assert_clear_cell = |partial: &[u8]| {
+        assert!(partial.chunks_exact(width * 4).skip(cell).take(cell)
+            .all(|row| row[cell * 4..2 * cell * 4].iter().all(|byte| *byte == 0)));
+    };
     let mut settings = atlas.cells.clone();
     for edit in 0..3 {
         match edit {
-            0 => settings.shift[3] = Vec4::new(0.38, 0.85, 0.6, 0.0),
-            1 => settings.set_warp(3, BodyWarp::TeleportOut, 0.65, cell as f32 * 0.5, 168.0),
+            0 => settings.shift[changed as usize] = Vec4::new(0.38, 0.85, 0.6, 0.0),
+            1 => settings.set_warp(changed, BodyWarp::TeleportOut, 0.65, cell as f32 * 0.5, 168.0),
             _ => {
-                settings.warp[3] = Vec4::ZERO;
-                settings.set(3, 0.0);
+                settings.warp[changed as usize] = Vec4::ZERO;
+                settings.set(changed, 0.0);
             }
         }
         app.world_mut().resource_mut::<Assets<ImpostorUnpremultiply>>()
             .get_mut(atlas.material.as_ref().unwrap()).unwrap().cells = settings.clone();
-        finish(&mut app, &atlas, Some(dirty_cell));
+        pass(&mut app, &atlas, Some(dirty_cell), true);
         let partial = read(&mut app, &atlas);
         assert_ne!(partial, before);
-        for y in 0..width {
-            let start = y * width * 4;
-            let end = start + if y < cell { width * 4 } else { cell * 4 };
-            assert_eq!(partial[start..end], before[start..end], "held row {y}, edit {edit}");
-        }
+        assert_neighbours(&partial);
         if edit == 2 {
-            assert!(partial.chunks_exact(width * 4).skip(cell)
-                .all(|row| row[cell * 4..].iter().all(|byte| *byte == 0)));
+            assert_clear_cell(&partial);
         }
-        finish(&mut app, &atlas, None);
+        pass(&mut app, &atlas, None, true);
         let whole = read(&mut app, &atlas);
         assert_eq!(partial, whole, "finish edit {edit}");
+    }
+
+    app.world_mut().resource_mut::<Assets<ImpostorUnpremultiply>>()
+        .get_mut(atlas.material.as_ref().unwrap()).unwrap().cells = atlas.cells.clone();
+    let tile = |rgba: &[u8; 4]| Image::new_fill(
+        Extent3d::default(), TextureDimension::D2, rgba, TextureFormat::Rgba8UnormSrgb, default()
+    );
+    let replacement = app.world_mut().resource_mut::<Assets<Image>>().add(tile(&[32, 160, 64, 192]));
+    let mut previous = before.clone();
+    for edit in 0..4 {
+        match edit {
+            0 => {
+                let mut transform = app.world_mut().get_mut::<Transform>(part).unwrap();
+                transform.translation += Vec3::new(48.25, -31.125, 0.0);
+                transform.rotate_z(0.34);
+            }
+            1 => { app.world_mut().despawn(part); }
+            2 => {
+                let owner = spawn(&mut app, changed, Color::WHITE);
+                app.world_mut().get_mut::<Sprite>(owner).unwrap().image = replacement.clone();
+            }
+            _ => {
+                *app.world_mut().resource_mut::<Assets<Image>>().get_mut(&replacement).unwrap() =
+                    tile(&[180, 64, 120, 135]);
+            }
+        }
+        pass(&mut app, &atlas, Some(dirty_region), false);
+        pass(&mut app, &atlas, Some(dirty_region), true);
+        let partial = read(&mut app, &atlas);
+        assert_ne!(&partial, &previous);
+        assert_neighbours(&partial);
+        if edit == 1 {
+            assert_clear_cell(&partial);
+        }
+        pass(&mut app, &atlas, None, false);
+        pass(&mut app, &atlas, None, true);
+        let whole = read(&mut app, &atlas);
+        assert_eq!(partial, whole, "source edit {edit}");
+        previous = whole;
     }
 }
 

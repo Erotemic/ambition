@@ -8,15 +8,17 @@
 //! one more room), then west back to the lobby and out to the street.
 //!
 //! In the ballroom, Monty Carlo's game show (Jon, 2026-10-30: "finish the
-//! monty hall game"): the player plays rounds by talking to him, and walks
-//! into the closets and to the prize case to see what the rounds did.
+//! monty hall game"): the player plays rounds by talking to him. The stage
+//! shows each answer (`rhai/monty_show.rhai`): a door's panel goes up on a
+//! goat or on A NEW CAR, which wakes, runs the host down and is fought on
+//! the stage (Jon, 2026-11-30).
 
 use ambition_platformer2d::engine_core as ae;
 use bevy::prelude::KeyCode;
 
 use crate::common::walk::{Keys, Press, Walker};
 use crate::alices_reading_reaches_bob::{dialog_active, flag, npc, tap};
-use crate::the_pirate_port::{a_session_in, go, go_to, live_room, talk};
+use crate::the_pirate_port::{a_session_in, clear_the_foes, go, go_to, live_room, talk};
 
 const STREET: &str = "math_town_street";
 const LOBBY: &str = "math_hotel_lobby";
@@ -236,7 +238,7 @@ fn standing_walls(app: &mut bevy::prelude::App) -> std::collections::BTreeSet<St
         .collect()
 }
 
-/// What stands behind a closet's curtain: the goat and the car are actors
+/// What stands behind the open doors: the goat and the parked car are actors
 /// placed `present_when` the round's flag, so this names the ones built.
 fn the_prizes_here(app: &mut bevy::prelude::App) -> std::collections::BTreeSet<String> {
     let world = app.world_mut();
@@ -315,7 +317,40 @@ struct Round {
     won: bool,
 }
 
-/// Walk to Monty, play a round: pick door `pick`, then switch or stay.
+/// Run frames until `done` holds; at most `frames`.
+fn until(app: &mut bevy::prelude::App, frames: u32, what: &str, done: impl Fn(&mut bevy::prelude::App) -> bool) {
+    for _ in 0..frames {
+        if done(app) {
+            return;
+        }
+        app.update();
+    }
+    assert!(done(app), "{what} (after {frames} frames)");
+}
+
+/// Press through the talk until it closes.
+fn press_through(app: &mut bevy::prelude::App) {
+    for _ in 0..40 {
+        if !dialog_active(app) {
+            break;
+        }
+        tap(app, KeyCode::Space);
+    }
+    assert!(!dialog_active(app), "the talk did not end");
+}
+
+fn host_here(app: &mut bevy::prelude::App) -> bool {
+    let world = app.world_mut();
+    world
+        .query::<&ambition_platformer2d::characters::actor::CharacterForm>()
+        .iter(world)
+        .any(|worn| worn.0.to_string() == MONTY)
+}
+
+/// Walk to Monty, play a round: pick door `pick`, then switch or stay. Each
+/// answer is staged (`monty_show.rhai`) between the talks: the host's goat
+/// door goes up, then he asks; the final door goes up, then a lost round
+/// ends with his talk, and a won one with the car, awake, running him down.
 fn play(app: &mut bevy::prelude::App, pick: u8, switch: bool) -> Round {
     let at = {
         let body = npc(app, MONTY);
@@ -332,7 +367,9 @@ fn play(app: &mut bevy::prelude::App, pick: u8, switch: bool) -> Round {
     assert!(dialog_active(app), "Interact beside Monty did not open his talk");
     choose(app, "Let's play!");
     choose(app, &format!("Door number {pick}."));
-    // He has opened a goat door, and asks.
+    press_through(app);
+    // The stage opens a goat door; then he asks.
+    until(app, 60 * 20, "the host's door went up and he asked again", |app| dialog_active(app));
     let offered = the_choices(app);
     let goat = the_door_flagged(app, "monty_open_{}");
     assert!(flag(app, &format!("monty_goat_{goat}")), "door {goat} was opened on a goat");
@@ -343,28 +380,45 @@ fn play(app: &mut bevy::prelude::App, pick: u8, switch: bool) -> Round {
         "Monty offers the other shut door, or the pick"
     );
     choose(app, &offered[if switch { 0 } else { 1 }]);
-    for _ in 0..40 {
-        if !dialog_active(app) {
-            break;
-        }
-        tap(app, KeyCode::Space);
+    press_through(app);
+    // The final door goes up: A NEW CAR (it wakes), or a goat, the car's
+    // door, and his last word.
+    until(app, 60 * 30, "the final door went up", |app| flag(app, "monty_car_go") || dialog_active(app));
+    let won = flag(app, "monty_won");
+    if won {
+        until(app, 60 * 8, "the car ran the host down", |app| !host_here(app));
+    } else {
+        press_through(app);
     }
-    assert!(!dialog_active(app), "the round did not end");
     for _ in 0..30 {
         app.update();
     }
-    assert!((1..=3).all(|n| flag(app, &format!("monty_open_{n}"))), "the show ends with every door open");
-    // A won car is the prize (`monty_prize_N`): it waits awake in place of
-    // the parked car (`monty_car_N`).
-    let won = flag(app, "monty_won");
+    let open = (1..=3).filter(|n| flag(app, &format!("monty_open_{n}"))).count();
+    assert_eq!(open, if won { 2 } else { 3 }, "a lost show opens every door; a won one the host's and the car's");
+    // A won car is the prize (`monty_prize_N`), awake; a lost one is parked
+    // (`monty_car_N`).
     let car = the_door_flagged(app, if won { "monty_prize_{}" } else { "monty_car_{}" });
     assert!((1..=3).all(|n| !flag(app, &format!("monty_car_{n}")) || !won), "a won car is not also parked");
     assert_eq!(
         (1..=3).filter(|n| flag(app, &format!("monty_goat_{n}"))).count(),
-        2,
-        "a goat behind each other door"
+        if won { 1 } else { 2 },
+        "a goat behind each open door but the car's"
     );
     Round { pick, goat, car, switched: switch, won }
+}
+
+/// After a won show the car is fought on the stage, and the host is gone.
+/// Take the car away, call the fight over, and come back in: the host is on
+/// stage again, for the next show.
+fn the_show_goes_on(app: &mut bevy::prelude::App) {
+    clear_the_foes(app);
+    app.world_mut()
+        .resource_mut::<ambition_platformer2d::persistence::save::AmbitionGameSave>()
+        .data_mut()
+        .set_flag("monty_car_go", false);
+    go(app, LOBBY, Some("math_hotel_ballroom_door"));
+    go(app, BALLROOM, Some("math_hotel_lobby_ballroom"));
+    assert!(host_here(app), "the host is on stage again");
 }
 
 /// ⭐ THE SHOW IS HONEST. Each round Monty opens a door that is neither the
@@ -388,36 +442,41 @@ fn monty_opens_a_goat_and_switching_wins_when_the_first_pick_was_wrong() {
             "{round:?}: the prize case is open exactly after a win"
         );
         cars.insert(round.car);
+        if round.won {
+            the_show_goes_on(&mut app);
+        }
     }
     assert_eq!(cars.len(), 3, "in six shows the car was behind only {cars:?}");
 }
 
-/// The closets show nothing of a show before it ends: a shut curtain, no
-/// goat and no car. After a win, the chosen closet has the car, awake (the
-/// boss A NEW CAR!, not the parked prize), and the prize case gives its
-/// money; a closet of a goat has a goat.
+/// Before a show the stage is shut: no goat, no car. A won show ends on
+/// the car, awake on the stage (the boss A NEW CAR!, not the parked prize),
+/// a goat behind the host's door, and the prize case open: its chest gives
+/// its money.
 #[test]
 fn a_winner_finds_the_car_and_takes_the_prize() {
     let mut app = a_session_in(LOBBY);
     go(&mut app, BALLROOM, Some("math_hotel_lobby_ballroom"));
-    go(&mut app, "math_hotel_door_1", Some("math_hotel_ballroom_door_1"));
-    let walls = standing_walls(&mut app);
     let prizes = the_prizes_here(&mut app);
-    assert!(
-        walls.contains("math_hotel_door_1_curtain") && prizes.is_empty(),
-        "before a show the closet is a shut curtain, with nothing behind it: {walls:?}, {prizes:?}"
-    );
-    go(&mut app, BALLROOM, Some("math_hotel_door_1_door"));
+    let bosses = the_bosses_here(&mut app);
+    assert!(prizes.is_empty() && bosses.is_empty(), "before a show nothing stands behind the doors: {prizes:?}, {bosses:?}");
 
     // Switch until a round is won (2 times in 3; the shows go round in thirds).
     let round = (0..4)
         .map(|_| play(&mut app, 1, true))
         .find(|round| round.won)
         .expect("switching won no show in four");
-    let car = round.car;
-    let goat = (1..=3).find(|n| *n != car).unwrap();
+    let bosses = the_bosses_here(&mut app);
+    let prizes = the_prizes_here(&mut app);
+    assert!(
+        bosses == ["new_car".to_string()] && prizes == ["npc_math_goat".to_string()].into(),
+        "after a win, the car behind door {} and a goat behind door {}: {bosses:?}, {prizes:?}",
+        round.car,
+        round.goat
+    );
 
     // The prize: the chest in the open case.
+    clear_the_foes(&mut app);
     let balance = |app: &mut bevy::prelude::App| {
         let world = app.world_mut();
         world
@@ -426,23 +485,10 @@ fn a_winner_finds_the_car_and_takes_the_prize() {
             .map_or(0, |wallet| wallet.balance)
     };
     let before = balance(&mut app);
-    go_to(&mut app, ae::Vec2::new(1048.0, 490.0), "the prize case");
+    go_to(&mut app, ae::Vec2::new(1498.0, 825.0), "the prize case");
     tap(&mut app, KeyCode::KeyF);
     for _ in 0..30 {
         app.update();
     }
     assert_eq!(balance(&mut app) - before, 200, "the chest in the prize case gave its money");
-
-    go(&mut app, &format!("math_hotel_door_{car}"), Some(&format!("math_hotel_ballroom_door_{car}")));
-    let walls = standing_walls(&mut app);
-    let prizes = the_prizes_here(&mut app);
-    let bosses = the_bosses_here(&mut app);
-    assert!(
-        !walls.contains(&format!("math_hotel_door_{car}_curtain")) && prizes.is_empty() && bosses == ["new_car".to_string()],
-        "behind door {car} is the car, awake: {walls:?}, {prizes:?}, {bosses:?}"
-    );
-    go(&mut app, BALLROOM, Some(&format!("math_hotel_door_{car}_door")));
-    go(&mut app, &format!("math_hotel_door_{goat}"), Some(&format!("math_hotel_ballroom_door_{goat}")));
-    let prizes = the_prizes_here(&mut app);
-    assert!(prizes == ["npc_math_goat".to_string()].into(), "behind door {goat} is a goat: {prizes:?}");
 }

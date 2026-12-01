@@ -2041,6 +2041,7 @@ pub fn reinstatable_authored_requests(
         mount_links: _,
         boss_successions: _,
         boss_presence: _,
+        boss_wakes: _,
         encounter_triggers: _,
         lock_walls: _,
         switch_commands: _,

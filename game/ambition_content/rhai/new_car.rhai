@@ -54,6 +54,8 @@ fn declare() {
                 #{ tag: 24, name: "glow_t", kind: "f32" },
                 #{ tag: 25, name: "pulse_t", kind: "f32" },
                 #{ tag: 26, name: "struck", kind: "bool" },
+                // When the reveal's brake began (its seconds on `intro`).
+                #{ tag: 27, name: "brake_at", kind: "f32" },
             ] },
         ],
         entries: [#{
@@ -232,7 +234,9 @@ fn perform() {
         return;
     }
 
-    // ---- The reveal: it wakes, honks, revs and drives in. ----
+    // ---- The reveal: it wakes, honks, revs and bursts out at the
+    // contestant, through whatever stands between (a game show's host, who
+    // did not expect it); it brakes when it is close or its time is up. ----
     let intro = boss.invulnerable && !boss.between_phases && car.intro >= 0.0 && car.intro < 3.2;
     if intro {
         let i0 = car.intro;
@@ -245,31 +249,39 @@ fn perform() {
         }
         if i0 < 0.7 && i >= 0.7 { requests.push(sound("boss.new_car.rev", boss.position)); }
         if i0 < 1.6 && i >= 1.6 { requests.push(sound("boss.new_car.roar", boss.position)); }
-        if i0 < 2.5 && i >= 2.5 { requests.push(sound("boss.new_car.screech", boss.position)); }
+        let close = (target_x - x) * car.dir < half * 0.5;
+        let mode = "park";
         if i < 0.7 {
             requests.push(row("notice", "", i, false));
             vx = 0.0;
         } else if i < 1.6 {
             requests.push(row("windup", suffix, i - 0.7, false));
             vx = 0.0;
-        } else if i < 2.5 {
+        } else if i < 2.75 && !close && car.mode != "intro_brake" {
             requests.push(row("boss_drive", suffix, i - 1.6, true));
-            vx = approach(vx, car.dir * 700.0, accel_() * dt);
+            vx = approach(vx, car.dir * 1000.0, accel_() * dt);
+            mode = "intro_drive";
         } else {
-            requests.push(row("brake", suffix, i - 2.5, false));
+            if car.mode != "intro_brake" {
+                requests.push(sound("boss.new_car.screech", boss.position));
+                car.brake_at = i;
+            }
+            requests.push(row("brake", suffix, i - car.brake_at, false));
             vx = approach(vx, 0.0, brake_() * dt);
+            mode = "intro_brake";
         }
         vy = if grounded { (ride - feet) / max(dt, 0.001) } else { min(vy + g_() * dt, 1200.0) };
         car.vel = [vx, vy];
         requests.push(request("boss_drive", #{ velocity: car.vel }));
         requests.push(request("boss_guard", #{ guarded: true }));
-        car.mode = "park";
+        car.mode = mode;
         this.state.beat = beat;
         this.state.drive = car;
         this.requests = requests;
         return;
     }
     if car.intro < 3.2 { car.intro = 3.2; }
+    if car.mode == "intro_drive" || car.mode == "intro_brake" { car.mode = "park"; }
 
     // ---- The beats between phases: a fanfare; the springs come. ----
     if boss.between_phases {

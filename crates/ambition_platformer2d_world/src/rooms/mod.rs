@@ -15,6 +15,7 @@ mod loading_zone;
 mod metadata;
 mod room_graph;
 mod rollback;
+pub mod set_pieces;
 mod spawn;
 mod specs;
 
@@ -25,6 +26,7 @@ pub use gate_network::*;
 pub use gate_portal::*;
 pub use ambition_platformer2d_shared_tangle::lifecycle::LiveRoomInstance;
 pub use rollback::register_rollback_state;
+pub use set_pieces::{RoomSetPieces, SetPiece};
 pub use loading_zone::*;
 pub use metadata::*;
 pub use room_graph::*;

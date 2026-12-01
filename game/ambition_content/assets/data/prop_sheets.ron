@@ -1193,6 +1193,18 @@
     // The curtain of a closet, and the prize case (looks of lock walls).
     "math_closet_curtain": (),
     "math_prize_case": (),
+    // The game show's stage (`make_specs.py` `hotel_ballroom`): its back wall
+    // and alcoves; each alcove's roller panel, which a scene raises behind
+    // its header; and the bulbs a win flashes. Panels, headers and bulbs draw
+    // in front of the cast, so a goat or a car behind a panel is hidden.
+    "math_show_stage": (),
+    "math_show_panel_1": (front: true),
+    "math_show_panel_2": (front: true),
+    "math_show_panel_3": (front: true),
+    "math_show_header_1": (front: true),
+    "math_show_header_2": (front: true),
+    "math_show_header_3": (front: true),
+    "math_show_lights": (front: true),
     // The Crooked Lantern, the inn at the end of the Searchlight Moor (Evil).
     "moor_inn_front": (),
     "inn_room": (),

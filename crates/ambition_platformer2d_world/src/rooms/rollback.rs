@@ -47,6 +47,9 @@ where
         "flat-map positions projected from the admitted gate catalog and world files",
     );
     registrar.require_rollback::<super::RoomSet>(OWNER, "root:room_set");
+    // What scenes did to a live room's props: a panel raised, a bulb
+    // blinking. On the room root, so the room rewinds it alone.
+    registrar.rollback_component_clone_probed::<super::RoomSetPieces>(OWNER, "room.set_pieces", |pieces| pieces.probe());
     // A scripted lift's occurrence: GGRS must reproduce the ENTITY, as it does
     // a shrine's, so a rewind across its creation or retirement brings back
     // the object a caller names. Its one field is written at construction.

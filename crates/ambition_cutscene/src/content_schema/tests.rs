@@ -1,6 +1,7 @@
 //! Probes for the `cutscene_library` schema, through the real compiler.
 
 use super::*;
+use crate::CutsceneBeat;
 use ambition_content_pack::{
     compile, AssetsUnchecked, ContentPackDraft, ContentPackManifest, ModuleNamespace, PackId,
     PackVersion, SchemaRegistry, SourceDeclaration,

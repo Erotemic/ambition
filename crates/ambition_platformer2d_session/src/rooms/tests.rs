@@ -602,6 +602,7 @@ fn spec_with(meta: RoomMetadata, id: &str) -> RoomSpec {
         mount_links: Vec::new(),
         boss_successions: Vec::new(),
         boss_presence: Vec::new(),
+        boss_wakes: Vec::new(),
         placements: Vec::new(),
         encounter_triggers: Vec::new(),
         lock_walls: Vec::new(),

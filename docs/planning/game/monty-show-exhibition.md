@@ -23,7 +23,7 @@ Each engine piece goes to its domain owner. No piece names Monty.
 | C2 `actor.talk_to` | `ambition_platformer2d_actor` (interaction) | A scene or a script gives the show to a conversation at a named node. Yarn asks the questions; the script stages the answers. |
 | C3 set pieces | room props (render + rollback state on the room root) | A named prop slides, blinks or shows, from a command. Door panels, curtains, lights, signs. |
 | C4 live presence | room construction | A boss whose `present_when` turns true while its room is live arrives then, with its authored identity. |
-| C5 `wakes_when` | `ambition_boss_encounter` | A boss sleeps until a condition holds, so a scene can finish before the fight. |
+| C5 `wakes_when` | `ambition_boss_encounter` | A boss sleeps until a condition holds, so a scene can finish before the fight. The condition replaces its wake radius. |
 | C6 `actor.launch` | `ambition_platformer2d_actor` | A smash-style knockout: the body tumbles, passes through solids and leaves the room. |
 
 The program rule stays: no universal sequencer, no coroutine runtime, no new
@@ -33,7 +33,7 @@ composes a scene for each stage of the show, and hears each scene end.
 ## The show
 
 1. Talk to Monty. Yarn deals the round (the car door from the show number),
-   asks for a pick, and sets `monty_pick_N` and `monty_host_opens_G`. The
+   asks for a pick, and sets `monty_pick_N` and `monty_host_G`. The
    conversation ends.
 2. The room story sees the pick. Its scene pans to door G, plays a drum roll,
    raises panel G on a goat, plays the bleat and the crowd, pans back, and
@@ -43,11 +43,14 @@ composes a scene for each stage of the show, and hears each scene end.
    goes up.
    - Goat: bleat, sad trombone, the crowd's "aww". The car door opens too,
      and Monty says the consolation line.
-   - Car: the lights flash, the fanfare plays, the banner says A NEW CAR. The
-     car wakes, drives out of its alcove and hits Monty. Monty flies off. The
+   - Car: the lights flash, the fanfare and the crowd play. The scene ends
+     and the car wakes (`monty_car_go`): its boss card says A NEW CAR!, it
+     drives out of its alcove at the contestant and hits Monty
+     (`actor.launch`, `world.sound show.ko_twinkle`). Monty flies off. The
      fight starts on the stage.
-5. A checkpoint after the car wakes. A retry comes back to the stage with
-   the panels up and the car awake.
+5. No checkpoint: the flags hold the show. A retry or a return comes back
+   to the stage with the panels up and the car awake. A new show brings the
+   open panels down; the stage then takes away what stood behind them.
 
 ## The stage
 
@@ -60,9 +63,17 @@ car placement, each `present_when` its flag.
 
 `tools/ambition_sfx_renderer/sounds/active/`: a drum roll, a sad trombone, a
 panel slide, a goat bleat, a crowd cheer and a crowd "aww".
-`boss.new_car.horn_fanfare` exists.
+`boss.new_car.horn_fanfare` exists. Landed as `show.drumroll`,
+`show.reveal_crash`, `show.sad_trombone`, `show.panel_slide`,
+`show.goat_bleat`, `show.crowd_cheer`, `show.crowd_aww` and
+`show.ko_twinkle`.
 
 ## Status
 
-- C1, C2 and `actor.talk_to`: landed.
-- C3 to C6 and the content: open, in that order.
+- C1 to C6, `world.sound` and the `CameraPan` zoom: landed.
+- The content: the stage (`make_specs.py` `hotel_ballroom`, the
+  `math_ballroom_props.py` art), the Yarn rounds and
+  `rhai/monty_show.rhai`: landed (2026-11-30).
+- Known limit: a car beaten once stays beaten. Its encounter is cleared,
+  and a cleared boss is built defeated (`PersistedFates`), so a later win
+  behind the same door has no fight.

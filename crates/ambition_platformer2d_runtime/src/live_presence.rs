@@ -1,0 +1,201 @@
+//! A placement whose `present_when` changes while its room is live arrives
+//! or leaves then.
+//!
+//! A room answers each `present_when` (an `NpcSpawn`'s, a `BossSpawn`'s)
+//! when its plan is prepared. Before, a body was not added or taken away
+//! while the room stood, so a game show kept its prizes in other rooms. Now
+//! each live room keeps the answers it last acted on ([`RoomPresence`], on
+//! its root). When a flag's answer changes, each placement that reads it is
+//! built then, with its authored identity, through the runtime construction
+//! commit; or it leaves the world. Only a change acts: a body that falls or
+//! is knocked out while its flag holds is not built again.
+
+use std::collections::BTreeMap;
+
+use bevy::prelude::*;
+
+use ambition_platformer2d_shared_tangle::lifecycle::{InRoomInstance, LiveRoomInstance, RoomInstanceRoot};
+use ambition_platformer2d_shared_tangle::sim_id::SimId;
+use ambition_platformer2d_world::placements::PresenceCondition;
+
+/// The `present_when` flags a live room reads, each with the answer the
+/// room last acted on. On the room root; rollback state, so a rewind of the
+/// room across an arrival takes back the answer with the body.
+#[derive(Component, Clone, Debug, Default, PartialEq, Eq)]
+pub struct RoomPresence(pub BTreeMap<String, bool>);
+
+impl RoomPresence {
+    pub fn probe(&self) -> u64 {
+        let mut bytes = Vec::new();
+        for (flag, set) in &self.0 {
+            ambition_platformer2d_core::snapshot::put_str(&mut bytes, flag);
+            bytes.push(u8::from(*set));
+        }
+        ambition_platformer2d_core::snapshot::checksum_bytes(&bytes)
+    }
+}
+
+/// One live room's work this tick.
+struct Change {
+    root: Entity,
+    room: LiveRoomInstance,
+    spec: ambition_platformer2d_world::rooms::RoomSpec,
+    answers: BTreeMap<String, bool>,
+    /// Flags whose answer changed.
+    changed: Vec<String>,
+}
+
+/// Answer each live room's `present_when` flags; build or retire the
+/// placements whose flag changed.
+pub fn answer_live_presence(world: &mut World) {
+    let changes = {
+        let mut state: bevy::ecs::system::SystemState<(
+            ambition_platformer2d_world::rooms::LiveRoomSpecs,
+            Query<(Entity, &LiveRoomInstance, Option<&RoomPresence>), With<RoomInstanceRoot>>,
+            Option<Res<ambition_persistence::save::AmbitionGameSave>>,
+        )> = bevy::ecs::system::SystemState::new(world);
+        let Ok((specs, roots, save)) = state.get(world) else {
+            return;
+        };
+        let flag = |flag: &str| save.as_ref().is_some_and(|save| save.data().flag(flag));
+        let mut changes = Vec::new();
+        for (root, room, memo) in &roots {
+            let Some(definition) = specs.definition_in(*room) else { continue };
+            let spec = specs.rooms().spec(definition);
+            let answers: BTreeMap<String, bool> = conditions(spec).map(|condition| (condition.flag.clone(), flag(&condition.flag))).collect();
+            if answers.is_empty() {
+                continue;
+            }
+            let changed: Vec<String> = match memo {
+                None => Vec::new(),
+                Some(memo) => answers.iter().filter(|(flag, set)| memo.0.get(*flag) != Some(set)).map(|(flag, _)| flag.clone()).collect(),
+            };
+            if memo.is_some() && changed.is_empty() {
+                continue;
+            }
+            changes.push(Change { root, room: *room, spec: spec.clone(), answers, changed });
+        }
+        changes
+    };
+    for change in changes {
+        let Change { root, room, spec, answers, changed } = change;
+        world.entity_mut(root).insert(RoomPresence(answers.clone()));
+        if changed.is_empty() {
+            continue;
+        }
+        let present = |condition: &PresenceCondition| answers.get(&condition.flag).copied().unwrap_or(false) != condition.negated;
+        let read_changed = |condition: &PresenceCondition| changed.contains(&condition.flag);
+        // Each placement and boss that reads a changed flag: here now, or not.
+        let mut arriving_records = Vec::new();
+        let mut arriving_bosses = Vec::new();
+        let mut leaving = Vec::new();
+        for record in &spec.placements {
+            let Some(condition) = record.present_when.as_ref().filter(|condition| read_changed(condition)) else { continue };
+            if present(condition) { arriving_records.push(record.clone()) } else { leaving.push(record.id.0.clone()) }
+        }
+        for (boss, condition) in &spec.boss_presence {
+            if !read_changed(condition) {
+                continue;
+            }
+            if present(condition) { arriving_bosses.push(boss.clone()) } else { leaving.push(boss.clone()) }
+        }
+        retire(world, room, &leaving);
+        arriving_records.retain(|record| !is_live(world, room, &record.id.0));
+        arriving_bosses.retain(|boss| !is_live(world, room, boss));
+        if arriving_records.is_empty() && arriving_bosses.is_empty() {
+            continue;
+        }
+        if let Err(why) = build(world, root, &spec, arriving_records, &arriving_bosses) {
+            error!("room `{}`: a placement whose `present_when` came true could not be built: {why}", spec.id);
+        }
+    }
+}
+
+fn conditions(spec: &ambition_platformer2d_world::rooms::RoomSpec) -> impl Iterator<Item = &PresenceCondition> {
+    spec.placements
+        .iter()
+        .filter_map(|record| record.present_when.as_ref())
+        .chain(spec.boss_presence.iter().map(|(_, condition)| condition))
+}
+
+/// The bodies of placement `id` in `room`: its root and every body minted
+/// from it.
+fn bodies_of(world: &mut World, room: LiveRoomInstance, id: &str) -> Vec<Entity> {
+    let placement = SimId::placement(id);
+    let descendant = format!("{}/", placement.as_str());
+    let mut bodies = world.query::<(Entity, &SimId, &InRoomInstance)>();
+    bodies
+        .iter(world)
+        .filter(|(_, sim, at)| at.0 == room && (**sim == placement || sim.as_str().starts_with(&descendant)))
+        .map(|(entity, ..)| entity)
+        .collect()
+}
+
+fn is_live(world: &mut World, room: LiveRoomInstance, id: &str) -> bool {
+    !bodies_of(world, room, id).is_empty()
+}
+
+fn retire(world: &mut World, room: LiveRoomInstance, ids: &[String]) {
+    for id in ids {
+        for body in bodies_of(world, room, id) {
+            world.despawn(body);
+        }
+    }
+}
+
+/// Build the arriving placements and bosses in the room of `root`, as the
+/// room's plan builds them, through one runtime commit.
+fn build(
+    world: &mut World,
+    root: Entity,
+    spec: &ambition_platformer2d_world::rooms::RoomSpec,
+    records: Vec<ambition_platformer2d_world::placements::PlacementRecord>,
+    bosses: &[String],
+) -> Result<(), String> {
+    let paths = ambition_platformer2d_world::rooms::kinematic_path_lookup(&spec.kinematic_paths);
+    let cast = world
+        .get_resource::<ambition_characters::session_cast::ActiveSessionCast>()
+        .and_then(|cast| cast.cast())
+        .cloned();
+    let mut rows = Vec::new();
+    if !records.is_empty() {
+        let registry = world
+            .get_resource::<ambition_platformer2d_construction::placements::PlacementLoweringRegistry>()
+            .ok_or("the placement capability is not installed")?;
+        let plan = registry.plan_room(&spec.id, &paths, &records).map_err(|error| error.to_string())?;
+        rows.extend(ambition_platformer2d_construction::placement_requests(&plan, spec, &paths, cast.as_ref()));
+    }
+    if !bosses.is_empty() {
+        let mut only = spec.clone();
+        only.enemy_spawns.clear();
+        only.boss_spawns.retain(|boss| bosses.contains(&boss.id));
+        rows.extend(ambition_platformer2d_construction::authored_actor_requests(&only, &paths, cast.as_ref()));
+    }
+    if rows.is_empty() {
+        return Ok(());
+    }
+    let context = ambition_platformer2d_construction::runtime::RuntimeConstruction::prepare(world, root, 1)?;
+    let states: BTreeMap<SimId, &()> = BTreeMap::new();
+    context.commit(world, rows, &BTreeMap::new(), &states, |_, _| {})?;
+    Ok(())
+}
+
+/// Live presence: placements arrive and leave as their flags change.
+pub struct LivePresencePlugin;
+
+impl Plugin for LivePresencePlugin {
+    fn build(&self, app: &mut App) {
+        install(app);
+    }
+}
+
+fn install(app: &mut App) {
+    use ambition_platformer2d_shared_tangle::schedule::{GameplaySimulationRoot, Platformer2dSimulationPhase, SimScheduleExt as _};
+    let sim = app.sim_schedule();
+    app.add_systems(
+        sim,
+        answer_live_presence
+            .in_set(GameplaySimulationRoot)
+            .after(Platformer2dSimulationPhase::CoreSimulation),
+    );
+}

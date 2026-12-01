@@ -352,6 +352,13 @@ impl bevy::prelude::Plugin for BodySimulationPlugin {
                 .after(ambition_platformer2d_shared_tangle::schedule::ItemPickupSet::CoreHeldItems)
                 .after(ambition_platformer2d_shared_tangle::lifecycle::BodyCustodySettled),
         );
+        // A body knocked out by a scene flies, then leaves the world.
+        app.add_systems(
+            sim,
+            crate::body::direction::fly_launched_bodies
+                .run_if(any_with_component::<ambition_platformer2d_shared_tangle::body::Launched>)
+                .in_set(ambition_platformer2d_shared_tangle::schedule::GameplayGated),
+        );
         // A life plans and carries its plan out after its visit is settled,
         // so a step that arrived this tick is done this tick.
         app.init_resource::<crate::body::life::LifeBook>();

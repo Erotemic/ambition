@@ -667,6 +667,11 @@ impl PluginGroup for PlatformerEnginePlugins {
             // The second consumer: a room's `while_live` line, asked for on each
             // tick while the room is live.
             .add(ambition_platformer2d_world::authored_room_commands::AuthoredRoomCommandPlugin)
+            // A placement whose `present_when` changes while its room is
+            // live arrives or leaves then.
+            .add(crate::live_presence::LivePresencePlugin)
+            // The props a scene slides, blinks or hides (a stage panel).
+            .add(ambition_platformer2d_world::rooms::set_pieces::SetPiecePlugin)
             .add(crate::world_facts::WorldFactConditionsPlugin)
             // The inventory domain's provider, added for the same reason and in
             // the same way. it is the THIRD provider and it cost one line of
@@ -829,6 +834,7 @@ const ROOM_DOOR_CAMERA_SNAP_TIME: f32 = 0.08;
 mod gated_lock_wall_tests;
 
 pub mod world_facts;
+pub mod live_presence;
 
 #[cfg(test)]
 #[path = "tests/projectile/mod.rs"]

@@ -57,8 +57,15 @@ pub enum CutsceneBeat {
     /// pixels, as bodies are placed) over `seconds`, eased, and hold it there
     /// through the beats that follow until a [`Self::CameraRelease`] or the
     /// end of the cutscene. A pan after a pan goes from the first target.
-    /// Zero seconds is a cut.
-    CameraPan { target: [f32; 2], seconds: f32 },
+    /// Zero seconds is a cut. With `zoom`, the view is that many times the
+    /// player's own (below 1 is closer), until a pan without one or a
+    /// release; the view eases to it at its own zoom rate.
+    CameraPan {
+        target: [f32; 2],
+        seconds: f32,
+        #[serde(default, skip_serializing_if = "Option::is_none")]
+        zoom: Option<f32>,
+    },
     /// Give the camera back to the view's own follow over `seconds`, eased.
     /// The end of a cutscene gives it back at once.
     CameraRelease { seconds: f32 },
@@ -173,6 +180,8 @@ pub struct CutsceneCamera {
     pub from: Option<[f32; 2]>,
     pub to: Option<[f32; 2]>,
     pub progress: f32,
+    /// The view's zoom the scene asks for, `None` for the view's own.
+    pub zoom: Option<f32>,
 }
 
 impl CutsceneCamera {
@@ -273,16 +282,23 @@ impl CutsceneRuntime {
             })
         };
         let from = standing(self.beat_index).flatten();
+        // The zoom of the camera beat that stands: the current one, else the
+        // last before it.
+        let zoom = self.script.beats.get(..=self.beat_index).unwrap_or_default().iter().rev().find_map(|beat| match beat {
+            CutsceneBeat::CameraPan { zoom, .. } => Some(*zoom),
+            CutsceneBeat::CameraTrack { .. } | CutsceneBeat::CameraRelease { .. } => Some(None),
+            _ => None,
+        }).flatten();
         let progress = |seconds: f32| if seconds > 0.0 { (self.elapsed / seconds).clamp(0.0, 1.0) } else { 1.0 };
         let camera = match self.script.beats.get(self.beat_index)? {
-            CutsceneBeat::CameraPan { target, seconds } => {
-                CutsceneCamera { from, to: Some(*target), progress: progress(*seconds) }
+            CutsceneBeat::CameraPan { target, seconds, .. } => {
+                CutsceneCamera { from, to: Some(*target), progress: progress(*seconds), zoom }
             }
             CutsceneBeat::CameraTrack { roles, seconds } => {
-                CutsceneCamera { from, to: target_of(roles), progress: progress(*seconds) }
+                CutsceneCamera { from, to: target_of(roles), progress: progress(*seconds), zoom }
             }
-            CutsceneBeat::CameraRelease { seconds } => CutsceneCamera { from, to: None, progress: progress(*seconds) },
-            _ => CutsceneCamera { from, to: from, progress: 1.0 },
+            CutsceneBeat::CameraRelease { seconds } => CutsceneCamera { from, to: None, progress: progress(*seconds), zoom },
+            _ => CutsceneCamera { from, to: from, progress: 1.0, zoom },
         };
         (camera.from.is_some() || camera.to.is_some()).then_some(camera)
     }
@@ -477,8 +493,11 @@ pub fn beat_problem(beat: &CutsceneBeat) -> Option<String> {
     match beat {
         CutsceneBeat::Wait { seconds }
         | CutsceneBeat::Banner { seconds, .. }
-        | CutsceneBeat::CameraPan { seconds, .. }
         | CutsceneBeat::CameraRelease { seconds } => duration(*seconds),
+        CutsceneBeat::CameraPan { seconds, zoom, .. } => duration(*seconds).or_else(|| {
+            zoom.filter(|zoom| !(zoom.is_finite() && *zoom > 0.0))
+                .map(|zoom| format!("the zoom {zoom} is not finite and above zero"))
+        }),
         CutsceneBeat::WaitFor { condition, seconds_at_most } => duration(*seconds_at_most)
             .or_else(|| condition.trim().is_empty().then(|| "the condition line is empty".to_string())),
         CutsceneBeat::WaitUntil { condition } => condition.trim().is_empty().then(|| "the condition line is empty".to_string()),
@@ -1463,6 +1482,7 @@ mod tests {
         assert!(CutsceneBeat::CameraPan {
             target: [0.0, 0.0],
             seconds: 1.0,
+            zoom: None,
         }
         .auto_advances());
         assert!(CutsceneBeat::SetFlag {
@@ -1519,11 +1539,15 @@ mod snapshot {
                     put_str(out, text);
                     put_str(out, speaker_character_id);
                 }
-                Self::CameraPan { target, seconds } => {
+                Self::CameraPan { target, seconds, zoom } => {
                     put_u32(out, CAMERA_PAN);
                     put_f32(out, target[0]);
                     put_f32(out, target[1]);
                     put_f32(out, *seconds);
+                    put_bool(out, zoom.is_some());
+                    if let Some(zoom) = zoom {
+                        put_f32(out, *zoom);
+                    }
                 }
                 Self::Fade {
                     from_alpha,
@@ -1619,6 +1643,7 @@ mod snapshot {
                 CAMERA_PAN => Self::CameraPan {
                     target: [reader.f32()?, reader.f32()?],
                     seconds: reader.f32()?,
+                    zoom: if reader.bool()? { Some(reader.f32()?) } else { None },
                 },
                 FADE => Self::Fade {
                     from_alpha: reader.f32()?,
@@ -2121,6 +2146,7 @@ mod snapshot {
                     CutsceneBeat::CameraPan {
                         target: [120.0, 340.0],
                         seconds: 2.0,
+                        zoom: None,
                     },
                 ],
             );
@@ -2177,6 +2203,7 @@ mod snapshot {
                     CutsceneBeat::CameraPan {
                         target: [10.0, 20.0],
                         seconds: 1.0,
+                        zoom: None,
                     },
                 ],
             );
@@ -2204,9 +2231,9 @@ mod snapshot {
             let script = CutsceneScript::new(
                 "look_over_there",
                 vec![
-                    CutsceneBeat::CameraPan { target: [100.0, 50.0], seconds: 1.0 },
+                    CutsceneBeat::CameraPan { target: [100.0, 50.0], seconds: 1.0, zoom: None },
                     CutsceneBeat::Dialogue { speaker_character_id: "npc_creator".into(), speaker: "Creator".into(), text: "There.".into() },
-                    CutsceneBeat::CameraPan { target: [300.0, 50.0], seconds: 0.0 },
+                    CutsceneBeat::CameraPan { target: [300.0, 50.0], seconds: 0.0, zoom: None },
                     CutsceneBeat::CameraRelease { seconds: 1.0 },
                 ],
             );
@@ -2247,6 +2274,7 @@ mod snapshot {
                     CutsceneBeat::CameraPan {
                         target: [12.0, -3.5],
                         seconds: 1.25,
+                        zoom: None,
                     },
                     CutsceneBeat::Fade {
                         from_alpha: 0.0,

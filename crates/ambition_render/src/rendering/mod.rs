@@ -127,6 +127,8 @@ pub mod tether;
 pub mod limb_trail;
 pub mod gate_portal_audio;
 pub mod gate_portal_visuals;
+pub mod set_pieces;
+pub mod launched;
 pub mod passage_visuals;
 pub mod gravity_visuals;
 pub mod ground_shadows;

@@ -119,6 +119,21 @@ const ROOM_ANCHOR: ParamSpec = ParamSpec {
     kind: ParamKind::Individual,
     summary: "a bound role in the live room to check",
 };
+const LAUNCH_VX: ParamSpec = ParamSpec {
+    name: "vx",
+    kind: ParamKind::Number,
+    summary: "the speed to the right, in room pixels a second (negative is left)",
+};
+const LAUNCH_VY: ParamSpec = ParamSpec {
+    name: "vy",
+    kind: ParamKind::Number,
+    summary: "the speed down, in room pixels a second (negative is up)",
+};
+const FLIGHT: ParamSpec = ParamSpec {
+    name: "seconds",
+    kind: ParamKind::Number,
+    summary: "how long it flies before it leaves the world",
+};
 const NODE: ParamSpec = ParamSpec {
     name: "node",
     kind: ParamKind::Name,
@@ -321,6 +336,14 @@ pub(crate) fn publish_actor_vocabulary(app: &mut App) {
             params: &[CHARACTER, PLACE],
         },
         throw_at,
+    );
+    app.publish_command(
+        CommandDescriptor {
+            id: CommandId::new("actor", "launch"),
+            summary: "knock a body clean out: it flies and spins through the room's solids, then leaves with a twinkle",
+            params: &[CHARACTER, LAUNCH_VX, LAUNCH_VY, FLIGHT],
+        },
+        launch,
     );
     app.publish_command(
         CommandDescriptor {
@@ -788,6 +811,66 @@ fn face(world: &mut World, args: &[AuthoredArg], context: &ambition_platformer2d
         kinematics.facing = facing;
     }
     CommandOutcome::Done
+}
+
+/// How many turns a second a launched body spins, at 1000 px/s.
+const LAUNCH_SPIN_PER_KPX: f32 = 2.2;
+
+fn launch(world: &mut World, args: &[AuthoredArg], context: &ambition_platformer2d_shared_tangle::authored_logic::CommandContext) -> CommandOutcome {
+    let number = |arg: &AuthoredArg| arg.as_number().map(|n| n as f32).filter(|n| n.is_finite());
+    let (Some(who), Some(vx), Some(vy), Some(seconds)) = (Who::of(&args[0]), number(&args[1]), number(&args[2]), number(&args[3])) else {
+        return CommandOutcome::refused("`actor.launch` takes a character, two finite speeds and finite seconds");
+    };
+    if seconds <= 0.0 {
+        return CommandOutcome::refused("`actor.launch` needs a flight above zero seconds");
+    }
+    let cast = match cast_of(world, who, context.room) {
+        Ok(cast) => cast,
+        Err(why) => return CommandOutcome::refused(why),
+    };
+    for (body, ..) in cast {
+        let speed = ae::Vec2::new(vx, vy);
+        if let Some(mut flight) = world.get_mut::<ae::body_clusters::BodyFlightState>(body) {
+            flight.stage_launch(speed, false, Default::default());
+        }
+        if let Some(mut combat) = world.get_mut::<ambition_characters::actor::BodyCombat>(body) {
+            combat.hitstun_timer = combat.hitstun_timer.max(seconds);
+        }
+        let spin = vx.signum() * LAUNCH_SPIN_PER_KPX * speed.length() / 1000.0;
+        world.entity_mut(body).insert((
+            ambition_platformer2d_shared_tangle::body::PassesSolids,
+            ambition_platformer2d_shared_tangle::body::Launched { left: seconds, flown: 0.0, spin },
+        ));
+    }
+    CommandOutcome::Done
+}
+
+/// A launched body's flight: when it ends, the body leaves the world with a
+/// twinkle where it was.
+pub fn fly_launched_bodies(
+    mut commands: Commands,
+    time: bevy::prelude::Res<ambition_time::WorldTime>,
+    freeze: ambition_platformer2d_shared_tangle::lifecycle::RoomFreeze,
+    rooms: ambition_platformer2d_shared_tangle::lifecycle::LiveRooms,
+    mut bodies: Query<(Entity, &mut ambition_platformer2d_shared_tangle::body::Launched, &ae::BodyKinematics)>,
+    mut vfx: ambition_vfx::vfx::VfxWriter,
+) {
+    for (body, mut launched, kinematics) in &mut bodies {
+        let dt = time.sim_dt() * freeze.scale_of(body);
+        launched.flown += dt;
+        launched.left -= dt;
+        if launched.left > 0.0 {
+            continue;
+        }
+        vfx.for_room(rooms.of(body)).write(ambition_vfx::vfx::VfxMessage::Burst {
+            pos: kinematics.pos,
+            count: 18,
+            speed: 180.0,
+            color: [1.0, 0.95, 0.55, 1.0],
+            kind: ambition_vfx::vfx::ParticleKind::Spark,
+        });
+        commands.entity(body).despawn();
+    }
 }
 
 fn talk_to(world: &mut World, args: &[AuthoredArg], context: &ambition_platformer2d_shared_tangle::authored_logic::CommandContext) -> CommandOutcome {

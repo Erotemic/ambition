@@ -57,6 +57,11 @@ pub struct RoomSpec {
     /// the car of a game show is in the closet only when it was won.
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub boss_presence: Vec<(String, crate::placements::PresenceCondition)>,
+    /// Each boss (by placement id) that sleeps until a world flag condition
+    /// holds, and then wakes wherever the player is: a scene plays out
+    /// before the fight (the car of a game show waits for its reveal).
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub boss_wakes: Vec<(String, crate::placements::PresenceCondition)>,
     /// Authored placement records consumed by the lowering registry.
     pub placements: Vec<crate::placements::PlacementRecord>,
     /// Authored encounter trigger volumes in this room (at most one today).
@@ -97,12 +102,19 @@ impl RoomSpec {
             mount_links: Vec::new(),
             boss_successions: Vec::new(),
             boss_presence: Vec::new(),
+            boss_wakes: Vec::new(),
             placements: Vec::new(),
             encounter_triggers: Vec::new(),
             lock_walls: Vec::new(),
             switch_commands: Vec::new(),
             cutscene_triggers: Vec::new(),
         }
+    }
+
+    /// The condition the boss `id` sleeps until, if it has one
+    /// ([`Self::boss_wakes`]). It replaces the boss's wake radius.
+    pub fn boss_wake_of(&self, id: &str) -> Option<&crate::placements::PresenceCondition> {
+        self.boss_wakes.iter().find(|(boss, _)| boss == id).map(|(_, condition)| condition)
     }
 
     /// The boss placement that `successor` wakes after

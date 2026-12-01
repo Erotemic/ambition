@@ -13555,18 +13555,18 @@
             ),
             hall_dialogue_id: Some("hall_npc_math_monty"),
         ),
-        // What stands behind Monty's doors (`math_hotel_door_1..3`): the
-        // closets' prop pictures drawn to move
+        // What stands behind Monty's doors on the ballroom stage
+        // (`math_hotel_ballroom`), drawn to move
         // (`targets/characters/math_show_prizes.py`). Each is placed with
-        // `present_when` the round's flag, so it is in its closet only when
-        // the host has opened that door on it.
+        // `present_when` the round's flag, so it is behind its door only
+        // when the show has opened that door on it.
         "npc_math_goat": (
             display_name: "Goat",
             manifest: "sprites/math_show_goat_spritesheet.ron",
             tier: MainHall,
             body_kind: Wide,
             // 44 high, hooves to horn tips: a big nanny goat (about 1.1 m)
-            // beside a person's 68. The closet prop's 80 stood her taller
+            // beside a person's 68. The old closet prop's 80 stood her taller
             // than the townsfolk.
             standing_height: Some(44.0),
             composition: None,
@@ -13597,7 +13597,7 @@
             default_action_set: "peaceful",
             max_health: Some(10),
             tags: ["vehicle", "car", "prize", "math_town", "peaceful"],
-            fallback_dialogue: ["The car gleams under the closet's one bulb."],
+            fallback_dialogue: ["The car gleams under the stage lights."],
             barks: (
                 on_hit: ["*clunk*", "*the bow trembles*"],
                 idle: ["*tick, tick: the engine cooling*"],
@@ -13606,8 +13606,9 @@
             hall_dialogue_id: Some("hall_npc_math_car"),
         ),
         // A NEW CAR! (`docs/planning/game/bosses.md`): the same convertible as
-        // the prize, awake. The boss of the game show's closets: a contestant
-        // who wins goes in to see the prize, and it drives at them. 80 high
+        // the prize, awake. The boss of the game show's stage: when a
+        // contestant wins, it drives out of its door at them, through the
+        // host, and is fought on the stage. 80 high
         // and about 290 long, so a jump clears it.
         "npc_new_car": (
             display_name: "A NEW CAR!",

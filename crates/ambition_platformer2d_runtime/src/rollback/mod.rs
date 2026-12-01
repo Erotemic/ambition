@@ -211,6 +211,13 @@ pub fn register_engine_rollback_state(registrar: &mut impl RollbackRegistrar) {
         // is stamped at spawn and may outlive the firing body; probe it by value.
         // A level's request to leave its room, on the mode owner: whether it
         // has asked, where to, and for how long decide what the sim records.
+        // The `present_when` answers a live room last acted on: a rewind
+        // across an arrival takes back the answer with the body.
+        .rollback_component_clone_probed::<crate::live_presence::RoomPresence>(
+            ENGINE,
+            "room.presence",
+            crate::live_presence::RoomPresence::probe,
+        )
         .rollback_component_clone_probed::<crate::room_departure::Departure>(
             ENGINE,
             "session.room_departure",

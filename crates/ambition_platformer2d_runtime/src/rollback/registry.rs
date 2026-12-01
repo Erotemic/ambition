@@ -440,7 +440,11 @@ use crate::content_identity::SnapshotSchemaFingerprint;
 // 559 -> 560: composed cutscenes and decisions (Monty show). A cutscene beat
 // encodes `Sound` and `Branch`; a queued cutscene trigger encodes the scene a
 // script composed, if it carries one.
-pub const GGRS_ROLLBACK_SCHEMA_VERSION: u32 = 560;
+// 560 -> 561: the stage of a scene (Monty show). A live room's root keeps
+// its set pieces (`room.set_pieces`) and the `present_when` answers it last
+// acted on (`room.presence`); a knocked-out body keeps its flight
+// (`body.launched`). A `CameraPan` beat encodes its `zoom`.
+pub const GGRS_ROLLBACK_SCHEMA_VERSION: u32 = 561;
 
 pub use ambition_platformer2d_core::rollback_kind::RollbackEntryKind;
 

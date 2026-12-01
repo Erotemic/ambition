@@ -24,8 +24,10 @@ pub enum ClipTween {
     /// Each frame whole until the next.
     #[default]
     Step,
-    /// Each track moves from its place in one frame to its place in the next
+    /// Interpolate the transform, opacity, and tint linearly.
     Linear,
+    /// Use cubic easing for the transform and linear interpolation for opacity and tint.
+    SmoothPose,
 }
 
 /// The road a published character is drawn by. The flipbook is published
@@ -142,6 +144,17 @@ fn opaque() -> f32 {
 }
 
 impl Published {
+    /// Check that the schema supports each clip's tween mode.
+    pub fn validate_tweens(&self) -> Result<(), String> {
+        if self.schema_version >= 7 {
+            return Ok(());
+        }
+        if let Some((row, _)) = self.clips.iter().find(|(_, clip)| clip.tween == ClipTween::SmoothPose) {
+            return Err(format!("clip `{row}` uses SmoothPose, which requires part schema 7"));
+        }
+        Ok(())
+    }
+
     /// Get the track IDs for which motion is independent of the raster.
     pub fn pose_track_ids(&self) -> Result<BTreeSet<u16>, String> {
         let mut ids = BTreeSet::new();

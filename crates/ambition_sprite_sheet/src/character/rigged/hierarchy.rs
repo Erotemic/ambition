@@ -4,7 +4,7 @@
 //! from both endpoints and compose them in parent-first order. Keep the draw
 //! order and the selected raster. The texture scale does not scale a joint.
 
-use super::{draw_overhang, shorter_turn, tween_draw, PartDraw, RigPart};
+use super::{draw_overhang, shorter_turn, tween_pose, PartDraw, RigPart};
 use bevy::math::Vec2;
 
 #[derive(Debug, Clone, Default, PartialEq)]
@@ -136,9 +136,9 @@ impl Hierarchy {
 
     /// Bound the arc between keyframes. For p(t)=q(t)+R(a(t))*v(t),
     /// |p''| <= |q''| + a'^2 max(|v0|,|v1|) + 2 |a'| |v1-v0|.
-    /// The angles are linear, also after composition. Apply the same bound
-    /// to each corner of the selected raster. A chord of length h in time
-    /// is within acceleration*h*h/8 of the curve.
+    /// The angles are linear in transform phase, also after composition.
+    /// Apply the bound to each corner of the selected raster. A chord
+    /// over a phase interval h is within acceleration*h*h/8 of the curve.
     pub(super) fn overhang(
         &self,
         parts: &[RigPart],
@@ -184,7 +184,7 @@ impl Hierarchy {
             let t = step as f32 / segments as f32;
             for (i, (draw, target)) in from.iter().zip(targets).enumerate() {
                 out[i] = target.map_or(*draw, |index| {
-                    tween_draw(draw, &all[index.get() as usize - 1], t)
+                    tween_pose(draw, &all[index.get() as usize - 1], t)
                 });
             }
             Self::apply_motions(&motions, t, &mut out);

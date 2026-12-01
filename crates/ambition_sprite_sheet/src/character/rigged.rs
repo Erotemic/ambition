@@ -348,18 +348,13 @@ fn art_overhang(parts: &[RigPart], draws: &[PartDraw], frame_size: Vec2, feet_pi
         .fold(0.0, f32::max)
 }
 
-/// `draw` moved `t` (0..1) of the way to `target`, the draw of its track in
-/// the next frame: its place and scale linearly, its angle the shorter way,
-/// its colour and opacity linearly. The one rule a tween draws by
-/// ([`RiggedSpriteAsset::tween_into`]) and its envelope is measured by
-/// ([`tween_overhang`]).
-fn tween_draw(draw: &PartDraw, target: &PartDraw, t: f32) -> PartDraw {
-    let opacity = draw.opacity() + (target.opacity() - draw.opacity()) * t;
+/// Interpolate the transform along the shorter turn.
+/// The bounds use this same path in transform phase.
+fn tween_pose(draw: &PartDraw, target: &PartDraw, t: f32) -> PartDraw {
     PartDraw {
         at: draw.at.lerp(target.at, t),
         scale: draw.scale.lerp(target.scale, t),
         rotation: draw.rotation + shorter_turn(draw.rotation, target.rotation) * t,
-        color: PartDraw::pack_color(draw.tint().lerp(target.tint(), t), opacity),
         ..*draw
     }
 }
@@ -485,7 +480,7 @@ fn tween_overhang(
                 let slack = error / (segments as f32 * segments as f32);
                 let mut reach = endpoints;
                 for step in 1..segments {
-                    let between = tween_draw(draw, target, step as f32 / segments as f32);
+                    let between = tween_pose(draw, target, step as f32 / segments as f32);
                     reach = reach.max(draw_overhang(part, &between, frame_size, feet_pixel));
                 }
                 overhang = overhang.max(reach + slack);
@@ -501,6 +496,7 @@ pub enum RiggedSpriteError {
     Parse(String),
     Landmarks(String),
     Hierarchy(String),
+    Tween(String),
     Schema { found: u32 },
     MissingPage { part: usize, page: u16 },
     MissingPart { clip: String, frame: usize, part: u16 },
@@ -537,6 +533,7 @@ impl std::fmt::Display for RiggedSpriteError {
         match self {
             Self::Landmarks(error) => write!(f, "invalid landmarks: {error}"),
             Self::Hierarchy(error) => write!(f, "invalid part hierarchy: {error}"),
+            Self::Tween(error) => write!(f, "invalid clip tween: {error}"),
             Self::Parse(error) => write!(f, "does not parse: {error}"),
             Self::Schema { found } => write!(
                 f,
@@ -606,6 +603,7 @@ impl RiggedSpriteAsset {
             });
         }
         published.validate_landmarks().map_err(RiggedSpriteError::Landmarks)?;
+        published.validate_tweens().map_err(RiggedSpriteError::Tween)?;
         let hierarchy = Arc::new(Hierarchy::new(published.hierarchy_order().map_err(RiggedSpriteError::Hierarchy)?, published.tracks.len()));
         let pose_tracks = published.pose_track_ids().map_err(RiggedSpriteError::Hierarchy)?;
         let parts = published
@@ -914,10 +912,10 @@ impl RiggedSpriteAsset {
     /// track is in the next frame (the first after the last: a tweened clip
     /// loops) WITH THE SAME PART, or with the same picture redrawn (a part
     /// within a pixel of its size, at its angle and scale, no further than its
-    /// own size away), moves linearly to
-    /// it, turning the shorter way, and keeps its own part until the frame
-    /// changes; any other draw holds still. A moving draw's opacity moves
-    /// linearly too. A pose track can move with a different raster at the
+    /// own size away), interpolates its transform and keeps its own raster
+    /// until the frame changes. Other draws hold their transform. A clip
+    /// can ease the transform phase with SmoothPose. Opacity and tint use
+    /// the linear phase. A pose track can move with a different raster at the
     /// next key. An authored hierarchy instead moves the pivots and
     /// angles in parent coordinates, even when a track changes its raster.
     /// Raster selection and opacity still follow the rules above.
@@ -933,14 +931,18 @@ impl RiggedSpriteAsset {
             return Some(());
         }
         let t = t.min(1.0);
+        let pose_t = if clip.tween == ClipTween::SmoothPose { t * t * (3.0 - 2.0 * t) } else { t };
         for (draw, target) in out.iter_mut().zip(&self.tween_targets[start as usize..(start + len) as usize]) {
             if let Some(target) = target {
-                *draw = tween_draw(draw, &self.draws[target.get() as usize - 1], t);
+                let target = &self.draws[target.get() as usize - 1];
+                let opacity = draw.opacity() + (target.opacity() - draw.opacity()) * t;
+                let color = PartDraw::pack_color(draw.tint().lerp(target.tint(), t), opacity);
+                *draw = PartDraw { color, ..tween_pose(draw, target, pose_t) };
             }
         }
         if !self.hierarchy.is_empty() {
             let (next, count) = clip.frames[(index + 1) % clip.frames.len()];
-            self.hierarchy.tween(current, &self.draws[next as usize..(next + count) as usize], t, out);
+            self.hierarchy.tween(current, &self.draws[next as usize..(next + count) as usize], pose_t, out);
         }
         Some(())
     }

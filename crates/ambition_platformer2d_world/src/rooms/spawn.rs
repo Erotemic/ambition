@@ -79,6 +79,19 @@ fn door_arrival(zone: ae::Aabb) -> ae::Vec2 {
 /// Find clear space near a body in its reference frame.
 /// The collision world and occupied boxes must describe the same room.
 /// Search adjacent positions first, then nearby rings. Refuse when no point fits.
+/// Where a body of `size` stands at a transition's `arrival`, or `None` when
+/// it does not fit there whole.
+///
+/// An arrival is the centre of the standard body ([`PLAYER_HALF_H`]): a door's
+/// puts its feet just over the floor. A body of another height keeps those
+/// feet. There is no search: an arrival that does not fit is refused, not
+/// repaired, so the crossing can keep the body whole where it was.
+pub fn admit_arrival(world: &ae::World, arrival: ae::Vec2, size: ae::Vec2) -> Option<ae::Vec2> {
+    let half = size * 0.5;
+    let at = ae::Vec2::new(arrival.x, arrival.y + PLAYER_HALF_H - half.y);
+    body_clear(world, at, half, None).then_some(at)
+}
+
 pub fn spawn_near_body(
     world: &ae::World,
     reference: ae::Aabb,

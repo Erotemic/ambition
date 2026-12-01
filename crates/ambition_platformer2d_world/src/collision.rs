@@ -260,6 +260,11 @@ impl CollisionWorld<'_, '_> {
         }
     }
 
+    /// Whether `body` meets none of a room's solids (`PassesSolids`).
+    pub fn passes_solids(&self, body: bevy_ecs::entity::Entity) -> bool {
+        self.passes.contains(body)
+    }
+
     /// [`RoomCollision::solids`] of the sole live room.
     pub fn solids(&self) -> Option<Cow<'_, ae::World>> {
         self.room(None)?.solids()

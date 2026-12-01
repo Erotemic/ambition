@@ -190,8 +190,43 @@ ticks and crossed 40 ticks after the switch was set. With the check switched
 off it crossed the shut portal at tick 13. The ring-route and
 several-instances arms were not driven natively.
 
+*Second step landed 2026-12-01 (arrival admission for the moving body).*
+`rooms::admit_arrival` places the actual body at a transition's arrival.
+The arrival is the standard body's centre (`PLAYER_HALF_H`), so another body
+keeps those feet. It returns a point only if the body fits whole in the
+destination walls, and it does no search.
+
+Both live crossing roads read the destination's live collision view as the
+body meets it (`CollisionWorld::room(..).solids_for(body)`; direction falls
+back to the authored world). Their outcomes:
+- A body that fits transits to that point, and its ledger feet follow.
+- A body that does not fit stays whole in its source room:
+  `LeaveRefusal::NoRoomToArrive` on the direction road,
+  `ErrandRefusal::NoRoomToArrive` on the errand road.
+- A body that passes solids (`CollisionWorld::passes_solids`) keeps the
+  nominal arrival.
+
+A temporary probe used the REL3 arena fixture with a pirate NPC (catalog
+size 36.8×67.7), sent through the arena's door into Alice's live room.
+- **Clear:** it crossed with its feet at the nominal 445 and settled onto
+  the floor at 448.
+- **Clear, previous code:** it arrived centred on the arrival with its feet
+  at 455.85, about 8 px into the floor, and was pushed out over the
+  following ticks.
+- **Solid block over the arrival in the destination's live geometry:** it
+  was refused with `NoRoomToArrive` and stayed in the arena.
+- **Same block, admission switched off:** it crossed into the block.
+
+Run with this change: `ambition_platformer2d_actor` lib 595 passed;
+`ambition_platformer2d_world` lib 198 passed; the same app filters 234
+passed and 12 ignored (one fewer than above: the deleted cut-rope music claim
+test matched `two_players`).
+
 Still open:
-- Arrival admission for the actual body (refusal or bounded placement).
+- Arrival for the rest of the cohort: the mount is seated beneath the rider
+  after the move (`ambition_mount::arrive_attachments`), and that footprint
+  is not admitted yet. This is the GNU-ton approach case above.
+- The dormant branch's feet.
 - The errand's scoped item resolution.
 - Rechecking gate, destination and body facts at an accepted cut.
 - Returning a refused crossing to the travel owner (TR4).

@@ -46,6 +46,7 @@ impl Errand {
             ErrandOutcome::Refused(ErrandRefusal::HandFull) => 4,
             ErrandOutcome::Refused(ErrandRefusal::ExecutionFailed) => 5,
             ErrandOutcome::Refused(ErrandRefusal::CannotLeaveWhole) => 6,
+            ErrandOutcome::Refused(ErrandRefusal::NoRoomToArrive) => 7,
         };
         ae::navigation::mix(named ^ outcome)
     }
@@ -79,6 +80,9 @@ pub enum ErrandRefusal {
     /// an item in its hand, a mount it rides, its limbs. The body stays,
     /// whole (XR3).
     CannotLeaveWhole,
+    /// The body does not fit where the door puts it in the room it leads to
+    /// (XR2). It stays, whole, rather than arrive inside a wall.
+    NoRoomToArrive,
 }
 
 /// Where the errand item of a body lies, as the advisor sees it: in the body's
@@ -266,6 +270,8 @@ pub fn cross_on_errands(
     phases: Option<Res<ambition_platformer2d_world::rooms::GatePortalPhases>>,
     // The rooms each crossing touched, for a host that rewinds rooms alone.
     mut cuts: Option<bevy::prelude::ResMut<ambition_platformer2d_shared_tangle::lifecycle::DirectCrossingCuts>>,
+    // The destination's walls as this body meets them, for its arrival.
+    collision: ambition_platformer2d_world::collision::CollisionWorld,
 ) {
     let no_phases = ambition_platformer2d_world::rooms::GatePortalPhases::default();
     let phases = phases.as_deref().unwrap_or(&no_phases);
@@ -317,23 +323,40 @@ pub fn cross_on_errands(
                 continue;
             }
         };
+        // The body arrives only where it fits whole (XR2).
+        let size = cluster.kinematics.size();
+        let stamp = ambition_platformer2d_shared_tangle::lifecycle::InRoomInstance(into);
+        let target = specs.definition_in(into).map(|definition| &specs.rooms().spec(definition).world);
+        let walls = collision.room(Some(&stamp)).and_then(|room| room.solids_for(body));
+        let admitted = if collision.passes_solids(body) {
+            Some(crossing.arrival)
+        } else {
+            walls
+                .as_deref()
+                .or(target)
+                .and_then(|walls| ambition_platformer2d_world::rooms::admit_arrival(walls, crossing.arrival, size))
+        };
+        let Some(arrival) = admitted else {
+            errand.outcome = ErrandOutcome::Refused(ErrandRefusal::NoRoomToArrive);
+            continue;
+        };
         for member in &moving {
             commands
                 .entity(*member)
                 .insert(ambition_platformer2d_shared_tangle::lifecycle::InRoomInstance(into));
         }
         let held = cohort.held_by(&moving);
-        super::crossing::carry_held_items(&mut commands, &held, into, &crossing.into_id, crossing.arrival, occurrences.as_deref_mut());
+        super::crossing::carry_held_items(&mut commands, &held, into, &crossing.into_id, arrival, occurrences.as_deref_mut());
         if let Some(cuts) = cuts.as_deref_mut() {
             cuts.0.extend([body_room, into]);
         }
-        let moved_by = crossing.arrival - cluster.kinematics.pos;
+        let moved_by = arrival - cluster.kinematics.pos;
         let mut clusters = cluster.as_clusters_mut();
-        ae::movement::transit_body(&mut model, &mut clusters, crossing.arrival, ae::movement::TransitVelocity::Zero);
+        ae::movement::transit_body(&mut model, &mut clusters, arrival, ae::movement::TransitVelocity::Zero);
         super::crossing::settle_crossing(&mut commands, body, Some(moved_by), &moving);
         if let Some(occurrences) = occurrences.as_deref_mut() {
             if durable {
-                let feet = ae::Vec2::new(crossing.arrival.x, crossing.arrival.y + clusters.kinematics.size().y * 0.5);
+                let feet = ae::Vec2::new(arrival.x, arrival.y + clusters.kinematics.size().y * 0.5);
                 let admitted = occurrences.admit_crossing(sim_id.clone(), &crossing.into_id, feet);
                 // A body that walks is in no custody, and a body with a
                 // terminal row is not alive to walk.

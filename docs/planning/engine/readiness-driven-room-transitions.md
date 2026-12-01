@@ -113,9 +113,26 @@ reveal stood on the High answer. Checked: `ambition_platformer2d` lib 47 passed;
 filters `transition readiness quality loading first_room cover` 81 passed /
 10 ignored.
 
-Remaining: the first-room job (`first_room_art.rs`) still refreshes on count
-alone and keeps answered jobs; the native acceptance fixture above (a delayed
-replacement entity page) is still to be written.
+**Second step landed 2026-12-01: the first-room job.** Each
+`FirstRoomArtJob` keeps the quality it was demanded under. While the session
+is published and its activation is not yet authorized, a reselection drops
+the job, whether answered or still running, and demands the room again under
+the new quality. The job's entry music handles move to the rebuilt job. A
+failed answer is not reopened. `LoadCoordinator::commit_authorized` is the
+read the job uses. The shell router authorizes only after
+`AmbitionLoadSet::Commands`, so a reopened `Running` state is applied before
+the router can read the barrier again. Probe: the gameplay route was held
+with a `ShellRouteHolds` hold, so the first room settled (111/111) without
+activating. Switching High → Potato rebuilt the job: 103 images, of which 5
+were Potato pages. It settled once, and the session activated when the hold
+was released. The control (reselection off) never rebuilt. The boot's entity
+and parallax handles do not move here, because the host quality reload needs
+a live session. Checked: `ambition_load` 14 passed; `ambition_platformer2d` lib 47
+passed; `app_it` filters `first_room boot launcher activation quality
+transition` 66 passed / 2 ignored.
+
+Remaining: the native acceptance fixture above (a delayed replacement entity
+page under a live transition) is still to be written.
 
 ## Discovery results and the implemented shape (2026-10-05)
 

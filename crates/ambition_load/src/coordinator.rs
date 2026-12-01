@@ -236,6 +236,15 @@ impl LoadCoordinator {
         Ok(())
     }
 
+    /// Whether the barrier's single activation was already authorized. A
+    /// contributor may reopen a settled answer only before this.
+    pub fn commit_authorized(&self, load_id: &LoadId, barrier_id: &LoadBarrierId) -> bool {
+        self.plans
+            .get(load_id)
+            .and_then(|plan| plan.barriers.get(barrier_id))
+            .is_some_and(|barrier| barrier.commit_authorized)
+    }
+
     pub fn snapshot(
         &self,
         load_id: &LoadId,

@@ -976,7 +976,7 @@ pub(crate) fn a_transition_is_active(transitions: Res<RoomTransitionLoadState>) 
 /// Whether two qualities select the same images: the sprite and background
 /// tiers and which parallax layers draw. Other budget fields change how the
 /// images are drawn, not which ones the room must load.
-fn selects_the_same_images(a: &ResolvedVisualQuality, b: &ResolvedVisualQuality) -> bool {
+pub(crate) fn selects_the_same_images(a: &ResolvedVisualQuality, b: &ResolvedVisualQuality) -> bool {
     a.budget.sprites == b.budget.sprites
         && a.budget.backgrounds == b.budget.backgrounds
         && a.budget.parallax == b.budget.parallax

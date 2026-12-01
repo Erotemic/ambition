@@ -17,8 +17,8 @@ performance test.
 
 | Boundary | Remaining work | Owner |
 | --- | --- | --- |
-| Character table to selected rig | A pending new tier replaces the table row while the root retains its old tier. The rig lookup then misses and can remove the old drawable. | [A6: retain the selected rig](#retain-the-selected-rig-while-a-replacement-tier-loads) |
-| Live rooms to parallax images | The shared renderer supports several rooms, but runtime family replacement requires one room. Warm theme/layer keys do not identify the quality request they answer. | [A6: converge each live room](#each-live-room-must-converge-its-parallax-representation) |
+| Character table to selected rig | First step landed 2026-12-01: a cache miss for a still-rigged character keeps the owner. A pending new tier had replaced the table row while the root retained its old tier; the rig lookup then missed and could remove the old drawable. | [A6: retain the selected rig](#retain-the-selected-rig-while-a-replacement-tier-loads) |
+| Live rooms to parallax images | First step landed 2026-12-01: layer handles name their request, and the host reload runs with several rooms. The shared renderer had supported several rooms while runtime family replacement required one, and warm theme/layer keys had not identified the quality request they answered. | [A6: converge each live room](#each-live-room-must-converge-its-parallax-representation) |
 | Selected images to a retained readiness answer | Equal character counts can describe different image dependencies. Pending and completed art work can keep a previous manifest before commit. | [A7: selected dependencies](readiness-driven-room-transitions.md#readiness-follows-the-selected-presentation-dependencies) |
 | Rig producer to held-item and gear answers | A root's placed part answers can outlive the separate producer. Existing readers can consume the old position and handles. | [PVS-2: withdraw retired answers](runtime-rigged-sprite-animation.md#withdraw-part-answers-when-their-producer-retires) |
 
@@ -463,6 +463,42 @@ not close live prop replacement.
 
 #### Retain the selected rig while a replacement tier loads
 
+*First step landed 2026-12-01.* `bind_rigged_presentations` no longer reads
+a miss in its latest-table cache as a retirement. When the root's bound tier
+has no row, the root's current owner is the same character, and that
+character still has rigged pages at some tier, the binder keeps the owner.
+That case is a replacement tier still loading. The root binder moves the
+bound stamp when the replacement is admitted, and the existing
+pending/ready branch then swaps once. Baked-only art, another character and
+a retired root still drop the parts.
+
+A temporary unit probe (not kept) followed
+`a_tier_change_keeps_the_old_parts_until_the_new_pages_are_ready` without
+hand-moving `BoundSpriteQuality`. It published the raider's quarter tier
+with pending pages and left the root bound at Full. With the check switched
+off, the first update removed the old owner and left no presentation. With
+it on, the old owner and its visible parts stayed through five pending
+updates, and setting the stamp after the pages arrived swapped once to the
+quarter owner.
+
+Still open:
+- The native acceptance with a real parts-only realization in the installed
+  root/rig order, and GPU preparation separated from image loading.
+- A superseding request with a late completion.
+
+Run with this change (2026-12-01): `ambition_render` lib 553 passed, 1
+failed, 1 ignored. The failure is inherited:
+`an_oversized_frame_draws_its_parts_under_composition_demand` panics at its
+first line, because `RiggedSpriteAsset::baked("falls_cascade")` finds no
+published part rig: this machine's local publication store holds the
+2026-11-19 `falls_cascade` bundle (`322d0dfae0df`), which has no part
+table. It is not a code or origin change, and the binder is not reached. A
+`./scripts/regen/sprites.sh --target falls_cascade --force` is the likely
+repair. It was not run: the sprite-renderer checkout is behind its pin, and
+a publish must not overlap readers of the store.
+The app filters `quality rigged mary_o parts tier wear` gave 29 passed and 2
+ignored. Not run: the full app suite.
+
 **Open, reviewed at `c903d99e8c2e`, 2026-11-29.** A character table can
 contain the requested replacement before a body is ready to draw it. The
 root and rig binders must retain the same selected realization during that
@@ -540,6 +576,45 @@ ration, copy the whole roster, or rebuild every body's rig each frame.
 This plan makes no frame-time improvement claim.
 
 #### Each live room must converge its parallax representation
+
+*First step landed 2026-12-01.*
+- `ParallaxLayerSet` keeps, beside each handle, the background request it
+  was loaded for: the tier's asset suffix and the scaled-variant preference.
+  `ensure_theme_loaded` loads a layer again for a new request, and
+  `has_drawn_layers` counts only handles for the current request. A layer
+  the new request does not draw drops its stale handle, so Potato's flat
+  backdrop no longer leaves the Full stack owned by the set.
+- The shared renderer's per-live-room `ensure_active_room_parallax_theme`
+  already asks this for every live room each frame, so each room now reloads
+  its theme for a new request.
+- `reload_visual_quality_assets_on_scale_change` takes `LiveRoomSpecs`
+  instead of `SoleLiveRoomSpec`. The `Single` had skipped the whole reload
+  of the other families while two rooms were live. It names the first live
+  room's metadata for the rebuild, and the renderer loads the rest.
+
+A temporary unit probe (not kept), with the packaged fixture catalog:
+- the hub's High layers did not count as resident for Low or Potato;
+- a Potato ensure added the flat layer and dropped the four stack layers
+  (5 handles to 1);
+- a second Potato ensure added nothing.
+
+No control run: the replaced check was key presence alone.
+
+Still open:
+- Keeping the old backdrop drawn until the replacement is ready.
+- The native two-room switch with selected image identities, and release
+  after the last owner.
+
+Checked 2026-12-01: `ambition_sprite_sheet` lib 162 passed / 2 ignored;
+`ambition_render` lib 553 passed / 1 failed (the inherited
+`an_oversized_frame_draws_its_parts_under_composition_demand` red named
+above) / 1 ignored; `ambition_app` filters `parallax quality theme backdrop
+two_players` 77 passed / 1 ignored. A medium-budget `capture_scene` of
+`central_hub_complex` draws the hub backdrop from `parallax_layers_0_5x/`;
+the first image census holds 10 parallax images both with this change and
+with the previous set (control capture), so keying handles by request did
+not add a startup reload. `capture_scene` cannot change quality mid-run, so
+the live-change reload is covered by the unit lane only.
 
 **Source audit, 2026-11-29 (`c903d99e8c2e`; native acceptance still open).**
 Two players viewing two live rooms already have room-owned parallax panels;

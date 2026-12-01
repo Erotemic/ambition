@@ -388,14 +388,28 @@ impl ParallaxLayerAsset {
 }
 
 /// Map from generated background/parallax layer keys to loaded image handles.
+///
+/// Each handle keeps the quality request it was loaded for (A6). A theme's
+/// handles answer only that request: a later request (another background
+/// tier, or scaled variants preferred or not) loads the layer again, even
+/// where it resolves to the same file.
 #[derive(Default, Clone)]
 pub struct ParallaxLayerSet {
-    handles: HashMap<(ParallaxTheme, ParallaxLayerAsset), Handle<Image>>,
+    handles: HashMap<(ParallaxTheme, ParallaxLayerAsset), (Handle<Image>, BackgroundRequest)>,
+}
+
+/// The background quality request a layer handle answers: the tier's asset
+/// suffix and whether scaled variants are preferred. `None` is the
+/// no-budget request.
+type BackgroundRequest = Option<(Option<&'static str>, bool)>;
+
+fn background_request(quality: Option<&VisualQualityBudget>) -> BackgroundRequest {
+    quality.map(|q| (q.backgrounds.resolution_scale.asset_id_suffix(), q.backgrounds.prefer_scaled_variants))
 }
 
 impl ParallaxLayerSet {
     pub fn get(&self, theme: ParallaxTheme, layer: ParallaxLayerAsset) -> Option<&Handle<Image>> {
-        self.handles.get(&(theme, layer))
+        self.handles.get(&(theme, layer)).map(|(handle, _)| handle)
     }
 
     /// Ensure the generated parallax stack for `theme` has been requested from
@@ -410,10 +424,15 @@ impl ParallaxLayerSet {
         quality: Option<&VisualQualityBudget>,
     ) -> usize {
         let mut added = 0usize;
+        let request = background_request(quality);
+        // A layer this request does not draw keeps no handle of an earlier
+        // request: Potato draws the flat backdrop alone, and the Full stack
+        // would otherwise stay owned here.
+        self.handles.retain(|(of, layer), (_, answered)| *of != theme || *answered == request || layer.drawn_by(quality));
         // Only what the tier draws: a tier with no parallax decoded each layer
         // of the stack and drew none of them.
         for &layer in ParallaxLayerAsset::ALL.iter().filter(|layer| layer.drawn_by(quality)) {
-            if self.handles.contains_key(&(theme, layer)) {
+            if self.handles.get(&(theme, layer)).is_some_and(|(_, answered)| *answered == request) {
                 continue;
             }
             let id = parallax_layer_asset_id(theme, layer);
@@ -431,19 +450,21 @@ impl ParallaxLayerSet {
             };
             self.handles.insert(
                 (theme, layer),
-                load_sheet_image(None, asset_server, "parallax", path),
+                (load_sheet_image(None, asset_server, "parallax", path), request),
             );
             added += 1;
         }
         added
     }
 
-    /// Whether a layer of `theme` that a tier with `quality` draws is resident.
+    /// Whether a layer of `theme` that a tier with `quality` draws is resident
+    /// for that request. A handle loaded for another request does not count.
     pub fn has_drawn_layers(&self, theme: ParallaxTheme, quality: Option<&VisualQualityBudget>) -> bool {
+        let request = background_request(quality);
         ParallaxLayerAsset::ALL
             .iter()
             .filter(|layer| layer.drawn_by(quality))
-            .any(|layer| self.handles.contains_key(&(theme, *layer)))
+            .any(|layer| self.handles.get(&(theme, *layer)).is_some_and(|(_, answered)| *answered == request))
     }
 
     /// Drop every layer handle whose theme `keep` rejects; returns how many

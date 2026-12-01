@@ -1034,6 +1034,18 @@ pub fn bind_rigged_presentations(sprite_content: bevy::prelude::Res<ambition_spr
             continue;
         }
         let target = animator.spec.base_sheet_key();
+        // ⛔ A MISS IN THE LATEST TABLE IS NOT A RETIREMENT (A6). While a
+        // replacement tier of the same character loads, the table holds only
+        // its row, and the root still draws at the tier it is bound to (its
+        // binder moves the bound stamp when the replacement is ready). The
+        // character still has rigged pages, so its parts stay; baked-only
+        // art, another character or a retired root still drop them.
+        if wanted.is_none()
+            && current.is_some_and(|current| current.target == target)
+            && sheets_by_tier.values().any(|sheets| sheets.contains_key(target))
+        {
+            continue;
+        }
         let ready = wanted.is_some_and(|wanted| {
             pages_ready(asset_server.as_deref(), impostors.images.as_deref().unwrap(), wanted)
         });

@@ -490,8 +490,12 @@ Run with this change (2026-12-01): `ambition_render` lib 553 passed, 1
 failed, 1 ignored. The failure is inherited:
 `an_oversized_frame_draws_its_parts_under_composition_demand` panics at its
 first line, because `RiggedSpriteAsset::baked("falls_cascade")` finds no
-published part rig. `falls_cascade` now appears only as a prop sheet after
-the art-publication merges of 2026-12-01, and the binder is not reached.
+published part rig: this machine's local publication store holds the
+2026-11-19 `falls_cascade` bundle (`322d0dfae0df`), which has no part
+table. It is not a code or origin change, and the binder is not reached. A
+`./scripts/regen/sprites.sh --target falls_cascade --force` is the likely
+repair. It was not run: the sprite-renderer checkout is behind its pin, and
+a publish must not overlap readers of the store.
 The app filters `quality rigged mary_o parts tier wear` gave 29 passed and 2
 ignored. Not run: the full app suite.
 

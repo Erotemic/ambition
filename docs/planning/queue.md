@@ -2182,9 +2182,10 @@ match items have identity and no provenance.
 2. [REL4](engine/relationship-endpoints-and-transitions.md#rel4--retain-exit-context-and-authorize-endpoint-succession)
    remains a separate exit-context and endpoint-succession follow-up. Its
    placement landed 2026-12-01: an accepted arrival and a checkpoint rebuild
-   set a carried item's fallback to its holder's place, never zero. Open:
-   orphan-exit admission, the handoff scope and the checkpoint's bare-ID
-   custodian lookup. Keep same-room
+   set a carried item's fallback to its holder's place, never zero. The
+   handoff drain resolves the exact holder or a successor in the published
+   room (2026-12-01). Open: orphan-exit admission and the checkpoint's
+   bare-ID custodian lookup. Keep same-room
    return-where-taken behavior, bind-time material and actual release admission.
    Scope resolution to the selected population and preserve A10's receipt
    ownership and refusal behavior. No per-tick hand-pose mirror is needed.

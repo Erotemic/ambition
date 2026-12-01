@@ -1853,7 +1853,7 @@ pub fn finalize_room_publication(world: &mut World, publication: PublicationHand
     // can declare a custody supersession too. An undrained ledger is strictly
     // worse than the Model B window it replaces — a permanently stale hand
     // rather than a duplicate that closes itself inside the frame.
-    let stripped = super::custody_handoffs::apply_custody_handoffs(world, publication);
+    let stripped = super::custody_handoffs::apply_custody_handoffs(world, publication, target);
     ambition_platformer2d_shared_tangle::world_log::world_event(format_args!(
         "room-loaded {room_id} ({admitted} roots admitted, \
          {} declared departures retired, {} left to their custodian, \

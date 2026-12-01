@@ -380,10 +380,24 @@ arrival (1108, 438). In
 rebuilt mint's stored body was the holder's (273, 328), not zero, and that
 test's sync-test run stayed deterministic.
 
+**Landed 2026-12-01: the handoff scope.** A `CustodyHandoff` keeps the exact
+`holder` beside the custodian's `SimId`. `apply_custody_handoffs` strips the
+recorded holder while it stands. Otherwise it strips the single body with
+that id in the room root this publication published into (its `target`): a
+reconstruction there is the succession the publication authorizes. A body
+with the same id in another live room is never resolved. A temporary unit
+probe (not kept) placed `guard` holding `axe` in live rooms A and B:
+- **The old drain**, keyed on a global `SimId → Entity` map, stripped B's
+  hand when A's holder was standing and when A's holder was gone with no
+  successor. It was right only for a rebuilt successor.
+- **The new drain** stripped A (standing), then the rebuilt successor in
+  the published room, then nothing (gone, no successor); B's hand was
+  untouched every time.
+
 **Still open in this packet:** admitting the orphan's placement at exit
 against current geometry, with an item-owned pending placement on refusal;
-the handoff scope defect; and the checkpoint's bare-`SimId` custodian lookup
-(`by_identity` in `restore_custody_to_checkpoint`), all below.
+and the checkpoint's bare-`SimId` custodian lookup (`by_identity` in
+`restore_custody_to_checkpoint`), both below.
 
 Prepare with the destination holder pose/material and destination geometry.
 The current [`ItemReleaseWorld::prepare_release`](../../../crates/ambition_held_items/src/release.rs)

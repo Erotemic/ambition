@@ -26,16 +26,21 @@ use ambition_held_items::GroundItem;
 /// predecessor is still standing, which is the whole of why publication can now
 /// despawn it (Model A) instead of leaving it for the custodian (Model B).
 ///
-/// ⚠ THE CUSTODIAN IS RECORDED BY `SimId`, NOT BY `Entity`. A death
-/// reconstruction can rebuild the body between the declaration and the drain,
-/// and an `Entity` recorded across that is a dangling answer of the kind this
-/// campaign spent the day removing.
+/// The custodian is recorded both ways (REL4). The exact `holder` is the
+/// hand while it stands. A reconstruction can rebuild the body between the
+/// declaration and the drain; then its `custodian` identity names the
+/// successor, but only in the room this publication built
+/// ([`apply_custody_handoffs`]). The `SimId` alone named a body in any live
+/// room: two live instances of one room hold bodies with the same id, and a
+/// same-spec hand in the other one was stripped.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct CustodyHandoff {
     /// The occurrence publication despawned.
     pub occurrence: ambition_platformer2d_shared_tangle::sim_id::SimId,
     /// Whose hand it was in.
     pub custodian: ambition_platformer2d_shared_tangle::sim_id::SimId,
+    /// The body whose hand it was in, when the handoff was declared.
+    pub holder: Entity,
     /// Which item, so the drain strips the right hand.
     pub spec_id: String,
 }
@@ -106,6 +111,7 @@ pub fn record_custody_handoff(
     handoffs.0.push(CustodyHandoff {
         occurrence: occurrence.clone(),
         custodian,
+        holder: custodian_entity,
         spec_id,
     });
     receipt.insert(handoffs);
@@ -117,9 +123,15 @@ pub fn record_custody_handoff(
 /// ⭐ THE SAME SPEC-ID COMPARISON `restore_custody_to_checkpoint` MAKES, and for
 /// the same reason: an equip-swap can leave the body holding something else, and
 /// stripping that hand would take away an item this publication has no claim on.
+///
+/// The hand is the recorded holder while it stands. Otherwise it is the one
+/// body with the custodian's id in `published`, the room root this publication
+/// built: its reconstruction is the succession the publication authorizes. A
+/// body with that id in any other live room is never a successor.
 pub fn apply_custody_handoffs(
     world: &mut World,
     publication: crate::PublicationHandle,
+    published: Option<Entity>,
 ) -> usize {
     let Ok(mut receipt) = world.get_entity_mut(publication.entity()) else {
         return 0;
@@ -131,24 +143,34 @@ pub fn apply_custody_handoffs(
     if handoffs.is_empty() {
         return 0;
     }
-    let mut bodies: std::collections::BTreeMap<
-        ambition_platformer2d_shared_tangle::sim_id::SimId,
-        Entity,
-    > = std::collections::BTreeMap::new();
-    let mut query = world.query::<(
-        Entity,
-        &ambition_platformer2d_shared_tangle::sim_id::SimId,
-        &ActionSet,
-    )>();
-    for (entity, sim_id, _) in query.iter(world) {
-        bodies.insert(sim_id.clone(), entity);
+    use ambition_platformer2d_shared_tangle::lifecycle::{LiveBodyId, LiveRoomInstance};
+    use ambition_platformer2d_shared_tangle::sim_id::SimId;
+    let published = published.and_then(|root| world.get::<LiveRoomInstance>(root).copied());
+    // Each id's bodies in the published room; more than one is no successor.
+    let mut successors = std::collections::BTreeMap::<SimId, Vec<Entity>>::new();
+    if published.is_some() {
+        let mut query = world.query_filtered::<Entity, With<ActionSet>>();
+        let bodies: Vec<Entity> = query.iter(world).collect();
+        for entity in bodies {
+            if let Some(id) = LiveBodyId::of_entity(world, entity).filter(|id| id.room == published) {
+                successors.entry(id.sim_id).or_default().push(entity);
+            }
+        }
     }
     let mut stripped = 0;
     for handoff in handoffs {
-        let Some(holder) = bodies.get(&handoff.custodian).copied() else {
-            // The hand is gone with its body; the occurrence it held is already
-            // despawned.
-            continue;
+        let standing = world.get::<SimId>(handoff.holder) == Some(&handoff.custodian)
+            && world.get::<ActionSet>(handoff.holder).is_some();
+        let holder = if standing {
+            handoff.holder
+        } else {
+            match successors.get(&handoff.custodian).map(Vec::as_slice) {
+                Some([successor]) => *successor,
+                // The hand is gone with its body, and this publication built no
+                // single body in its place: nothing holds the despawned
+                // occurrence.
+                _ => continue,
+            }
         };
         let holds_it = world
             .get::<HeldItem>(holder)
@@ -265,7 +287,7 @@ mod custody_handoff_tests {
 
         // Q publishes: its predecessor is gone and its hand is reconciled.
         world.entity_mut(q_item).despawn();
-        assert_eq!(apply_custody_handoffs(&mut world, q), 1);
+        assert_eq!(apply_custody_handoffs(&mut world, q, None), 1);
         assert!(
             world.get::<HeldItem>(q_holder).is_none(),
             "Q's holder kept a `HeldItem` naming the entity Q despawned"
@@ -300,7 +322,7 @@ mod custody_handoff_tests {
         ));
 
         world.entity_mut(p_item).despawn();
-        assert_eq!(apply_custody_handoffs(&mut world, p), 1);
+        assert_eq!(apply_custody_handoffs(&mut world, p, None), 1);
         assert!(world.get::<HeldItem>(p_holder).is_none());
         // Q is still pending: its handoff and its hand are both intact.
         assert!(

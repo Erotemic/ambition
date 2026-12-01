@@ -105,7 +105,13 @@ pub(crate) struct MusicPlaybackRequest {
     pub phase_policy: MusicPhasePolicy,
     pub voices: Vec<MusicVoiceSource>,
     pub looped: bool,
+    /// The incoming group's entrance.
     pub fade_seconds: f32,
+    /// The retirement of the group this one replaces. It equals the entrance
+    /// except where the old material outlasts the boundary: a continuation out
+    /// of a section with an appended tail lets that tail sound under the new
+    /// section at full level.
+    pub release_seconds: f32,
 }
 
 impl MusicPlaybackRequest {
@@ -208,6 +214,9 @@ pub struct MusicPlaybackGroup {
     submitted_at: f64,
     envelope: Envelope,
     terminal: Option<MusicTerminalReason>,
+    /// Retiring over material that outlasts its boundary (an appended tail),
+    /// which yields its slot to a new request instead of delaying it.
+    tail_release: bool,
 }
 
 impl MusicPlaybackGroup {
@@ -613,7 +622,7 @@ impl MusicPlayback {
                                     output.retire_group(
                                         previous.occurrence,
                                         Some(origin),
-                                        group.request.fade_seconds,
+                                        group.request.release_seconds,
                                     );
                                 }
                             }
@@ -669,6 +678,8 @@ impl MusicPlayback {
                         previous.retiring_for = None;
                         previous.phase = MusicGroupPhase::Retiring;
                         previous.terminal = Some(MusicTerminalReason::Replaced);
+                        previous.tail_release =
+                            group.request.release_seconds > group.request.fade_seconds;
                         previous.envelope = Envelope {
                             from: previous.envelope.value(envelope_now),
                             to: 0.0,
@@ -677,13 +688,13 @@ impl MusicPlayback {
                             } else {
                                 envelope_now
                             },
-                            seconds: group.request.fade_seconds,
+                            seconds: group.request.release_seconds,
                         };
                         if output.native_envelopes() && !scheduled {
                             output.retire_group(
                                 previous.occurrence,
                                 None,
-                                group.request.fade_seconds,
+                                group.request.release_seconds,
                             );
                         }
                     }
@@ -824,6 +835,13 @@ impl MusicPlayback {
             return;
         }
         let Some(slot) = self.groups.iter().position(Option::is_none) else {
+            // A released tail is the old section's leftover sound: it gives
+            // way to the new request, which is admitted once it is accounted.
+            for group in self.groups.iter_mut().flatten() {
+                if group.phase == MusicGroupPhase::Retiring && group.tail_release {
+                    group.phase = MusicGroupPhase::Canceled;
+                }
+            }
             return;
         };
         if !request
@@ -872,6 +890,7 @@ impl MusicPlayback {
                 seconds: request.fade_seconds,
             },
             terminal: None,
+            tail_release: false,
         });
     }
 }

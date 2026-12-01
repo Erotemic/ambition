@@ -341,6 +341,37 @@ overlays remain separate deferred capabilities. A higher-priority
 interruption must cancel or shorten the captured old release under the
 existing capacity policy.
 
+**Landed 2026-12-01 (Recording output and preparation, not device
+playback).** The cue now links its published `MasteredFull` products. In the
+visible host it prepares an intro with musical end 16.36 s, file end
+21.82 s and an `Appended` tail, a `Folded` fight loop and an outro; the
+copied Inline paths and beat counts are gone. `MusicPlaybackRequest` carries
+`release_seconds` beside its entrance `fade_seconds`, and the outgoing group
+retires on the release in both the scheduled native call and the
+switch-over envelope. `schedule_continuation` sets the release only for an
+outgoing section whose retained material is an appended tail, bounded by the
+product's file end (`file_duration - musical end`, about 5.45 s here). Every
+other request keeps release equal to its entrance, and no default fade
+changed.
+
+A group retiring on such a release yields its slot. When both slots are
+taken and a new request needs one, the tail is canceled, accounted, and the
+new group is admitted.
+
+A temporary director probe gave the fixture's intro a 4 s musical end, a
+6 s file and an appended tail. The song entered at full level at the
+boundary, the intro retired from the song's origin over 2.0 s, and it was
+gone exactly at the end of its file (6.25 s on the host clock). The control
+without the tail retired the intro in the same frame. A different cue
+published mid-release was admitted 0.5 s later. With the yield disabled it
+waited until the tail ended (1.125 s later).
+
+Not measured: a fixture whose old post-body signal can be told apart in
+PCM, a host stall at this boundary, and GNU-ton through a device capture.
+Checked: `ambition_audio --features kira` lib 133 passed / 5 ignored;
+`ambition_content` lib 554 passed / 2 ignored; `app_it` filters `music
+gnu_ton final_boss radio` 73 passed / 5 ignored.
+
 ### Acceptance for authored form
 
 Inspect the accepted product generation before claiming either cue works.

@@ -367,6 +367,7 @@ pub(super) fn drive_adaptive_cue_state(
                 assets,
                 target_state,
                 fade,
+                None,
                 director.playback_use,
                 Some(super::super::playback::MusicStartAfter {
                     occurrence,
@@ -465,6 +466,17 @@ fn schedule_continuation(
         occurrence: current.occurrence,
         seconds: end,
     };
+    // An appended tail (a ring after the musical end) is finite material in
+    // the outgoing file: it retires over what remains of that file, while the
+    // continuation enters at its own (authored) entrance.
+    let release = section
+        .retained_material
+        .as_ref()
+        .filter(|material| {
+            material.tail == crate::music_media::MusicTailConstruction::Appended
+        })
+        .and(section.file_duration_seconds)
+        .map(|file| (file - end).max(0.0) as f32);
     if channels.scheduled_state(current.entry, &target.id) {
         channels.set_section_gains(
             current.entry,
@@ -498,6 +510,7 @@ fn schedule_continuation(
         assets,
         target,
         cue.playback.continuation_crossfade_seconds,
+        release,
         super::super::playback::MusicPlaybackUse::After(current.occurrence),
         Some(start),
     );
@@ -533,6 +546,7 @@ fn start_adaptive_state(
         assets,
         target_state,
         crossfade_seconds,
+        None,
         director.playback_use,
         None,
     );

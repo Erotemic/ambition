@@ -470,7 +470,14 @@ the art scope that selects gear for Alice and residents. The sheet,
 idle still, and transformation use those choices. All 162 publication
 files match and the three bundles pass deep verification and reuse.
 The maintained stills retain their image hashes and reference commits.
-Exact target poses in Studio remain open for Fia and Alice.
+
+**Named poses, 2026-12-01, renderer `02ba46c`.** Studio uses the Fia
+and Alice sheet renderers with the editable spec and the selected row.
+The frame endpoint keeps native sheet coordinates. All 24 sampled
+frames match their full-sheet frames. A change to the previous form's
+overlay updates the Fia transformation preview. All 153 files across
+the four native bundles match. The bundles pass deep verification and
+reuse.
 
 ### Optional inputs include absence
 
@@ -531,9 +538,9 @@ native schema and runtime meaning; the character-authoring submodule owns
 chosen art, family sources and authored values. The stale submodule name does
 not justify a rename campaign.
 
-The named-target Studio route remains open for Fia and Alice. Use their
-existing family sheet recipes. Check the selected pose against the
-published source and check that a change to a source input updates it.
+Studio can preview a selected Fia or Alice pose from its family sheet
+recipe. A single-frame request uses the native sheet coordinates. See
+[G5](#g5--make-preview-and-build-reuse-describe-their-inputs).
 
 Parallel work must coordinate edits to
 `sheet_build`/`part_flipbook` and to the publication evidence format.

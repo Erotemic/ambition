@@ -241,6 +241,19 @@ coordinates at the gait handoff still needs review.
 The direct and composed paths use the same poses and foot positions in
 26 live samples. The compositor drew all 14 turn samples in that take.
 
+All 14 configured targets built at this renderer revision. The 574 row
+pairs contain 8,360 part frames. The six targets with turns passed all 24
+endpoint comparisons against the idle poses. The Goblin's packed texels
+increased from 2,519,552 to 2,546,432. Its other 1,880 paired frames pass
+the replay tolerance, and 1,870 match byte for byte.
+
+The Goblin's 204 live records match the earlier trial in bodies, action
+and strike state. During walk and run, its largest world-frame foot step
+fell from 19.03 to 10.02 units. At a reversal, the foot positions agree
+within 0.000002 units in the body frame. One cancellation into `jab`
+moves a foot by 2.76 units, up from 1.26. Check that transition with the
+next revision of the turn samples.
+
 **Smash combat, 2026-12-01.** Fresh paired and unpaired Goblin products
 from one source have the same body box, feet point and all 133 original
 row clocks. In source coordinates, the turnaround is the only pose
@@ -355,6 +368,7 @@ cancelling either operation.
 
 ## Next check
 
-Review the skipped swing sample and ground contact during the gait handoff.
+Review the skipped swing sample, ground contact at the gait handoff and the
+foot change when a move cancels the turn.
 Extend the live check to wall poses, blink and layered playback. Keep the
 trial separate from the installed products until the acceptance gates pass.

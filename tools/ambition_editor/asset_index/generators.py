@@ -17,6 +17,7 @@ The evidence, strongest first:
 from __future__ import annotations
 
 import json
+import shlex
 import subprocess
 from dataclasses import dataclass, field
 from pathlib import Path
@@ -57,6 +58,21 @@ FIXED = {
         "command": "./scripts/regen/sprites.sh  # ambition_ldtk_tools asset editor-art / generate-editor-icons",
     },
 }
+
+
+def regen_command(gid: str | None, generator: dict[str, Any] | None = None) -> str | None:
+    """The command that remakes the assets of generator `gid` even when they
+    are current: one sprite target alone; the scenery producer for a theme,
+    skin or sky part (it has no selector of its own); else the generator's
+    own command. `None` when no generator is known."""
+    if not gid:
+        return None
+    family, _, name = gid.partition(":")
+    if family == "target" and name:
+        return f"./scripts/regen/sprites.sh --target {shlex.quote(name)} --force"
+    if family in ("theme", "skin", "sky"):
+        return "./scripts/regen/backgrounds.sh --force"
+    return (generator or {}).get("command")
 
 
 @dataclass

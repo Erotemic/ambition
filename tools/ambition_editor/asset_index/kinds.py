@@ -5,8 +5,11 @@ so any engine game is indexed the same way. A provider that cannot read its
 sources gives its kind a notice; the other kinds still index. Every item has
 one shape, which the page shows the same way:
 
-    {id, kind, name, display, state, reasons, fix, sources, files, media,
-     uses, reviews, tags, related, details}
+    {id, kind, name, display, state, reasons, fix, regen, sources, files,
+     media, uses, reviews, tags, related, details}
+
+`fix` makes what is missing or stale. `regen` remakes this one item even when
+it is current (`--force`), or the smallest set its producer can remake.
 
 `state` is `present`, `missing` (declared or authored, but the game cannot
 load it), `excluded` (a policy leaves it out), `unregistered` (a file no game
@@ -45,7 +48,7 @@ def _rel(repo: Path, path: Path) -> str:
 
 def _item(kind: str, name: str, **fields) -> dict:
     item = {"id": f"{kind}:{name}", "kind": kind, "name": name, "display": name, "state": "unknown",
-            "reasons": [], "fix": None, "sources": [], "files": [], "media": None, "uses": [],
+            "reasons": [], "fix": None, "regen": None, "sources": [], "files": [], "media": None, "uses": [],
             "reviews": None, "tags": [], "related": [], "details": {}}
     item.update(fields)
     return item
@@ -314,6 +317,8 @@ def _track(ctx, tid, display, logical: str, folder, scores: Path, tool: Path, *,
             item["media"].update(rendered_at=target["rendered_at"], render_hash=target["render_hash"])
     if registered and score.is_file() and folder not in ctx["denied"] and ctx["fix"] == "./scripts/regen/music.sh":
         item["fix"] = f"{ctx['fix']} --cue {shlex.quote(folder)}"
+    if score.is_file() and folder not in ctx["denied"] and ctx["fix"] == "./scripts/regen/music.sh":
+        item["regen"] = f"{ctx['fix']} --force --cue {shlex.quote(folder)}"
     return item
 
 
@@ -399,6 +404,8 @@ def sfx(ctx: dict) -> list[dict]:
         entry, source = entries.get(name), sources.get(name)
         if source:
             item["sources"].append(_rel(repo, source))
+            if ctx["fix"] == "./scripts/regen/sfx.sh":
+                item["regen"] = f"{ctx['fix']} --force --cue {shlex.quote(name)}"
             try:
                 item["details"].update(ctx["sidecars"].read(_sfx_source, source))
             except (OSError, yaml.YAMLError, ValueError) as error:
@@ -459,6 +466,8 @@ def fonts(ctx: dict) -> list[dict]:
             item = _item("font", name, display=name.rsplit(".", 1)[0], tags=[family.get("license_name") or "unknown license"],
                          details={"family": family.get("name"), "license": family.get("license_name"), "homepage": family.get("homepage"), "url": family.get("url")})
             item["sources"].append(_rel(repo, ctx["library_dir"] / config["policy"]))
+            # The font producer fetches every face of the policy at once.
+            item["regen"] = "python3 scripts/regen/generate_library_content.py fonts --force"
             if path:
                 item["state"] = "present"
                 item["aliases"] = [logical]

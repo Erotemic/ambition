@@ -12,6 +12,7 @@
 # ./scripts/regen/sfx.sh --only-missing     # keep existing published products
 # ./scripts/regen/sfx.sh              # render (incremental) + repack (default)
 # ./scripts/regen/sfx.sh --force      # force re-render every cue, then repack
+# ./scripts/regen/sfx.sh --force --cue boss.new_car.hit  # force re-render these cues (id,id), then repack
 # ./scripts/regen/sfx.sh --loose      # keep the bank if it is only possibly stale
 # ./scripts/regen/sfx.sh --only-possibly-stale # rebuild the bank on shared-only changes
 # ./scripts/regen/sfx.sh --plan|--check [--json] # preview or check bank freshness
@@ -55,11 +56,17 @@ sfx_collection="$(ambition_library_producer sfx collection)"
 force=0
 skip_render=0
 jobs=6
+cues=""
 while [ "$#" -gt 0 ]; do
     case "$1" in
         --jobs)
             jobs="${2:-}"
             shift ;;
+        --cue)
+            [ "$#" -ge 2 ] || { echo "--cue needs a cue list" >&2; exit 2; }
+            cues="${cues:+$cues,}$2"
+            shift ;;
+        --cue=*) cues="${cues:+$cues,}${1#--cue=}" ;;
         --force) force=1 ;;
         --skip-render) skip_render=1 ;;
         -h|--help) print_help; exit 0 ;;
@@ -77,12 +84,27 @@ ambition_require_python_module \
 if [ "$skip_render" -eq 0 ]; then
     echo "==> fetch public samples"
     (cd "$renderer_dir" && "$renderer_py" -m ambition_sfx_renderer fetch-samples)
-    echo "==> render-all sfx cues (jobs=$jobs$([ "$force" -eq 1 ] && echo ', force'))"
-    render_args=(render-all --group "$sfx_collection" --jobs "$jobs")
-    if [ "$force" -eq 1 ]; then
-        render_args+=(--force)
+    if [ -n "$cues" ]; then
+        # Only the named cues; the bank is still packed from every render.
+        IFS=',' read -r -a cue_ids <<< "$cues"
+        for cue in "${cue_ids[@]}"; do
+            [ -f "$renderer_dir/sounds/$sfx_collection/$cue.sfx.yaml" ] \
+                || { echo "no SFX cue $cue in sounds/$sfx_collection" >&2; exit 2; }
+            echo "==> render sfx cue $cue$([ "$force" -eq 1 ] && echo ' (force)')"
+            render_args=(render "sounds/$sfx_collection/$cue.sfx.yaml")
+            if [ "$force" -eq 1 ]; then
+                render_args+=(--force)
+            fi
+            (cd "$renderer_dir" && "$renderer_py" -m ambition_sfx_renderer "${render_args[@]}")
+        done
+    else
+        echo "==> render-all sfx cues (jobs=$jobs$([ "$force" -eq 1 ] && echo ', force'))"
+        render_args=(render-all --group "$sfx_collection" --jobs "$jobs")
+        if [ "$force" -eq 1 ]; then
+            render_args+=(--force)
+        fi
+        (cd "$renderer_dir" && "$renderer_py" -m ambition_sfx_renderer "${render_args[@]}")
     fi
-    (cd "$renderer_dir" && "$renderer_py" -m ambition_sfx_renderer "${render_args[@]}")
 fi
 
 echo "==> pack -> $AMBITION_ASSETS_ROOT/audio/sfx.bank"

@@ -286,6 +286,7 @@ def _catalog(repo: Path, out: Path, products, assets, ev, uses, placements, foun
             "name": asset.name,
             "display": actor.get("art_label") or asset.name,
             "generator": asset.generator,
+            "regen": generators.regen_command(asset.generator, ev.generators.get(asset.generator)),
             "confidence": asset.confidence,
             "weakest": data.get("weakest"),
             "cover": asset.cover,

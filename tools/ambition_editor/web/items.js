@@ -502,6 +502,8 @@
       <h1>${esc(item.display)} ${chip(item.state)}</h1><p><code>${esc(item.id)}</code> ${item.tags.map(t => `<span class="chip">${esc(t)}</span>`).join(" ")}</p>
       ${item.reasons.map(r => `<p class="stamp stale">${esc(r)}</p>`).join("")}
       ${item.fix ? `<p>${item.kind === "music" ? "Regenerate" : "Make it"} <code>${esc(item.fix)}</code> <button class="copy" data-copy="${esc(item.fix)}" type="button">Copy</button></p>` : ""}
+      ${item.regen ? `<p>Force regenerate <code>${esc(item.regen)}</code> <button class="copy" data-copy="${esc(item.regen)}" type="button">Copy</button></p>`
+        : `<p class="controls">No command is known that regenerates this ${esc(item.kind)}${item.kind === "world" ? ": a world is authored, or made by its map generator" : ""}.</p>`}
       ${media(item)}
       ${item.kind === "music" ? musicReviews(item) : ""}
       ${scoreBox(item)}

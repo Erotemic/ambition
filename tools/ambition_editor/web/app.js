@@ -777,15 +777,19 @@
     main.forEach((p) => { const m = p.made_by; if (m) madeBy.set(m.callable, m); });
     let html = `<section class="box"><h2>Generator</h2>`;
     if (!g) {
-      html += `<p>${chip(a.confidence)} ${a.confidence === "reference" ? "Authored or imported art: no generator makes it." : "No generator is known for this asset. That is a finding: see the files below."}</p></section>`;
+      html += `<p>${chip(a.confidence)} ${a.confidence === "reference" ? "Authored or imported art: no generator makes it, so there is no command to regenerate it." : "No generator is known for this asset, so no command regenerates it. That is a finding: see the files below."}</p></section>`;
       return html;
     }
+    // An asset page names the command that remakes this asset even when it is
+    // current; a generator page (no asset id) names the generator's own.
+    const own = a.id ? a.regen : null;
     html += `<dl class="kv"><dt>generator</dt><dd>${genLink(a.generator)} ${chip(a.confidence)}</dd>
       <dt>family</dt><dd>${esc(g.family || "")}${g.kind ? ` · ${esc(g.kind)}` : ""}${g.category ? ` · ${esc(g.category)}` : ""}</dd>
       ${g.source ? `<dt>source</dt><dd>${source(g.source)}</dd>` : ""}
       ${g.module_source && g.module_source !== g.source ? `<dt>module</dt><dd>${source(g.module_source)}</dd>` : g.module ? `<dt>module</dt><dd><code>${esc(g.module)}</code></dd>` : ""}
       ${[...madeBy.values()].length ? `<dt>drawn by</dt><dd>${[...madeBy.values()].map((m) => `<div><code>${esc(m.callable)}</code> ${source(m.source, m.line)}</div>`).join("")}</dd>` : ""}
-      ${g.command ? `<dt>regenerate</dt><dd><code>${esc(g.command)}</code> <button class="copy" data-copy="${esc(g.command)}" type="button">copy</button></dd>` : ""}
+      ${a.id ? `<dt>regenerate this</dt><dd>${own ? `<code>${esc(own)}</code> <button class="copy" data-copy="${esc(own)}" type="button">copy</button>` : '<span class="controls">No command is known for this generator.</span>'}</dd>` : ""}
+      ${g.command && g.command !== own ? `<dt>${a.id ? "whole generator" : "regenerate"}</dt><dd><code>${esc(g.command)}</code> <button class="copy" data-copy="${esc(g.command)}" type="button">copy</button></dd>` : ""}
       ${g.basis ? `<dt>record</dt><dd>${esc(g.basis)}${g.written_at ? ` · ${esc(g.written_at)}` : ""}${g.renderer && g.renderer.commit ? ` · renderer <code>${esc(g.renderer.commit.slice(0, 10))}</code>${g.renderer.dirty ? " (uncommitted changes)" : ""}` : ""}</dd>` : ""}
       ${g.note ? `<dt>note</dt><dd>${esc(g.note)}</dd>` : ""}
       ${g.inputs && g.inputs.length ? `<dt>inputs</dt><dd><details><summary>${g.inputs.length} files the render read</summary>${g.inputs.map((p) => `<div>${source(p)}</div>`).join("")}</details></dd>` : ""}

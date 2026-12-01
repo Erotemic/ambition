@@ -210,6 +210,12 @@ def published_status(key, family, selected, store, hashes, selection) -> tuple[s
     old_inputs = {row["path"]: row["sha256"] for row in previous["inputs"]}
     new_inputs = {row["path"]: row["sha256"] for row in expected["inputs"]}
     changed = {path for path in old_inputs.keys() | new_inputs.keys() if old_inputs.get(path) != new_inputs.get(path)}
+    if family == "sfx":
+        # A cue's recipe is the bank's own input: an edited one is a stale
+        # cue, not a bank made possibly stale by shared code (which `--loose`
+        # keeps). The renderer's code and the pack stay shared.
+        own.update(path for path in changed
+                   if path.startswith(f"tools/ambition_sfx_renderer/sounds/{params['config']['collection']}/"))
     if family == "backgrounds":
         own.update(path for path in changed if path.startswith("tools/ambition_background_renderer/") or (
             path.startswith("tools/ambition_sprite2d_renderer/ambition_sprite2d_renderer/")

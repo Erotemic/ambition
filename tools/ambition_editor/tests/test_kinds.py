@@ -79,6 +79,8 @@ instruments:
 
 def test_each_kind_reports_what_exists_what_is_missing_and_where_it_is_used(tmp_path):
     pack = game(tmp_path)
+    (tmp_path / "scripts/regen").mkdir(parents=True)
+    (tmp_path / "scripts/regen/sfx.sh").touch()
     out = tmp_path / "out"
     result = kinds.collect(tmp_path, out, HashCache(out / "hashes.json"), pack=pack, log=lambda _m: None)
     items = result["items"]
@@ -93,6 +95,9 @@ def test_each_kind_reports_what_exists_what_is_missing_and_where_it_is_used(tmp_
     assert items["sfx:ui.click"]["state"] == "present"
     assert (out / items["sfx:ui.click"]["media"]["href"]).read_bytes() == b"OggS click"
     assert items["sfx:ui.unpacked"]["state"] == "missing"
+    # Every item with a source names the command that remakes it alone, current or not.
+    assert items["sfx:ui.click"]["regen"] == "./scripts/regen/sfx.sh --force --cue ui.click"
+    assert items["font:Mono.ttf"]["regen"].endswith("fonts --force")
     assert items["font:Mono.ttf"]["state"] == "present" and items["font:Missing.ttf"]["state"] == "missing"
     assert items["world:hub"]["details"]["rooms"][0]["music_track"] == "theme"
     assert items["music:theme"]["related"] == ["world:hub"]
@@ -147,6 +152,7 @@ def test_the_game_mix_and_the_newest_music_preview_keep_their_own_render_dates(t
     theme = items["music:theme"]
     assert theme["state"] == "present"
     assert theme["fix"] == "./scripts/regen/music.sh --cue theme"
+    assert theme["regen"] == "./scripts/regen/music.sh --force --cue theme"
     assert theme["media"]["rendered_at"] == 100
     assert theme["media"]["render_hash"] == "before"
     assert [(t["roles"], t["rendered_at"]) for t in theme["review_targets"]] == [

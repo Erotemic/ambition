@@ -175,6 +175,24 @@ by at most 2 at half and 6 at quarter. At potato, up to eight pixels per
 frame differ by more than 20 alpha levels. These captures used Vulkan
 software rendering.
 
+**Live takes, 2026-12-01.** The takes used the medium profile and Vulkan
+software rendering. The intro freight fight drew the paired Raider in both
+facings. The observed rows include `run~mirrored` and `running_cut~mirrored`,
+with live strikes. A separate action take compared the Raider's home
+attack in paired and unpaired builds from one source. In each facing,
+all 54 captured ticks matched in move, pose and combat geometry within
+0.0002 world pixels. The strike was active from exercise tick 21 through
+tick 27. The products have all 44 original row clocks, the same collision
+box and all 33 strike polygons. The inferred `hit_mid` box differs by one
+sheet pixel, and `turnaround` has new art bounds.
+
+The paired Smash Goblin reached its jab and forward tilt in each facing.
+The dash exercise reached forward tilt with both library selections. The
+full paired Raider has 755,520 packed texels, up from 637,056 in the installed
+bundle. Its maximum draw count is 33, up from 32. The paired Smash Goblin
+has 2,519,552 packed texels and draws at most 36 parts in one frame. These
+are product counts. Device costs and interrupted gait reversals stay open.
+
 Use the existing `_goblin_moves.py`, `_goblin_direction.py`, `_goblin_look.py`,
 `goblin_side.py` and `_goblin_enemy_motion.py` as the owners. Keep all looks,
 including the parameterized eye anatomy. Work in one family, not a second
@@ -278,7 +296,6 @@ cancelling either operation.
 
 ## Next check
 
-Use the paired Raider in the intro fight and the paired fighter in Smash.
 Record the gait phase before a turn, after a reversal and after a move cuts
-the turn. Check the weapon against the canonical attack geometry. Keep the
+the turn. Extend the weapons check to aerials, grabs and throws. Keep the
 trial separate from the installed products until the acceptance gates pass.

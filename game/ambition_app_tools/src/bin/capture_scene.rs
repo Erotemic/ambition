@@ -51,6 +51,7 @@ use bevy::render::render_resource::{TextureFormat, TextureUsages};
 #[derive(Resource, Clone, Debug)]
 struct SceneCaptureConfig {
     art_snapshot: bool,
+    library: Option<String>,
     measure_from: Option<u64>,
     /// Read back private RGBA camera targets on this tick.
     dump_targets_at: Option<u64>,
@@ -369,6 +370,7 @@ USAGE:
 
 OPTIONS:
     --art-snapshot      write OUT.art.json with live identities and sprite selection
+    --library PATH     select a content library manifest before the game loads its defaults
     --project PATH      run a project (project.ron or its directory): its modules and pack
     --warmup N          frames to settle before the first shot [default: 60]
     --frames N          take N shots, numbered <stem>.NNNN.png [default: 1]
@@ -686,6 +688,11 @@ fn build_capture_app(config: &SceneCaptureConfig) -> App {
         // what `--direct` and every `--start-room` alias mean).
         config.route.is_some(),
         |app| {
+            if let Some(path) = &config.library {
+                ambition_platformer2d::content::libraries::install(
+                    app.world_mut(), std::path::Path::new("."), std::slice::from_ref(path), None,
+                ).expect("select the capture library");
+            }
             // The engine's log, which every windowless host disables.
             //
             // `build_visible_app` drops `LogPlugin` for `NoWindow` and
@@ -1910,6 +1917,7 @@ impl SceneCaptureConfig {
         // One shot every frame by default.
         let mut frames: usize = 1;
         let mut art_snapshot = false;
+        let mut library = None;
         let mut dump_targets_at = None;
         let mut stride: u32 = 1;
         let mut fit_room = false;
@@ -2011,6 +2019,10 @@ impl SceneCaptureConfig {
                     2
                 }
                 "--art-snapshot" => { art_snapshot = true; 1 }
+                "--library" => {
+                    library = Some(args.get(i + 1).ok_or("--library requires a manifest path")?.clone());
+                    2
+                }
                 "--look-depth" => {
                     let numbers: Vec<f32> = args
                         .get(i + 1)
@@ -2629,6 +2641,7 @@ impl SceneCaptureConfig {
             let size = size.unwrap_or(UVec2::new(1280, 720));
             return Ok(Self {
                 art_snapshot,
+                library,
                 measure_from,
                 dump_targets_at,
                 room_id: String::new(),
@@ -2728,6 +2741,7 @@ impl SceneCaptureConfig {
             .unwrap_or(UVec2::new(1280, 720));
         Ok(Self {
             art_snapshot,
+            library,
             measure_from,
             dump_targets_at,
             room_id,

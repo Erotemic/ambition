@@ -81,6 +81,8 @@ OPTIONS:
                      seen with the item in the hand of the pose
     --face-left      the fighter faces left at the press: the mirror row of a
                      sheet that has one
+    --library PATH   select a content library manifest before the game loads
+                     its default libraries
     --home           the fighter's buttons play what they play in its HOME game
                      A fighter on this stage wears the verbs of a platform
                      fighter (its `smash_fighter` facet). With this flag seat
@@ -293,6 +295,7 @@ fn main() {
                     | "--home"
                     | "--hold"
                     | "--face-left"
+                    | "--library"
                     | "--repress"
             )
         })
@@ -446,7 +449,13 @@ fn main() {
     let mut app = ambition_app::app::build_visible_app_with(
         ambition_app::app::VisibleRenderMode::OffscreenGpu,
         true,
-        |_app| {},
+        |app| {
+            if let Some(path) = arg("--library") {
+                ambition_platformer2d::content::libraries::install(
+                    app.world_mut(), std::path::Path::new("."), &[path], None,
+                ).expect("select the capture library");
+            }
+        },
     );
     if let Some(layers) = layers {
         app.insert_resource(RequestedOverlayLayers(layers));

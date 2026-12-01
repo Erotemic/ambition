@@ -106,7 +106,7 @@ opt-in interface on `CharacterGenerator`:
   facings. In 39 measured rows, 20 linear samples exceed the
   held-frame margin. All 936 samples pass with the published cubic
   phase. See the
-  [authoring architecture plan](../../../tools/ambition_sprite2d_renderer/docs/planning/authoring-architecture-speed-and-lineage.md#24-multiview-and-secondary-motion).
+  [authoring measurements](../../../dev/ambition_dev_measurements/summaries/2026-12-01-sprite-authoring-architecture.md#facing-and-transform-interpolation).
 - The alternate row is not a mechanical pose. `body_metrics.animations`
   remains keyed by canonical animation names. No additional hit event or
   mechanical action is produced.
@@ -136,7 +136,7 @@ not a fix for that mismatch.
 `FacingRows` to select the same tween policy for both sides. All 19
 new tween rows pass the midpoint check. The keyframes, atlas pixels,
 and draw order match the previous publication.
-[Authoring evidence](../../../tools/ambition_sprite2d_renderer/docs/planning/authoring-architecture-speed-and-lineage.md#24-multiview-and-secondary-motion)
+[Authoring evidence](../../../dev/ambition_dev_measurements/summaries/2026-12-01-sprite-authoring-architecture.md#facing-and-transform-interpolation)
 
 ## B. Goblin migration (next delivery)
 

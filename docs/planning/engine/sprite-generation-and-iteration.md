@@ -73,7 +73,7 @@ solved 605 in 5 rigs. In three cold runs the median portrait render time
 decreases from 13.6 s to 11.5 s, and median peak memory decreases from
 419 MiB to 400 MiB. The portrait files match. Temporary portrait rigs
 leave the sheet's review rigs in place. See the
-[authoring architecture plan](../../../tools/ambition_sprite2d_renderer/docs/planning/authoring-architecture-speed-and-lineage.md).
+[authoring measurements](../../../dev/ambition_dev_measurements/summaries/2026-12-01-sprite-authoring-architecture.md#preview-and-preparation).
 
 **Fia transformation inputs (2026-12-01, renderer `2432c2d`).** The
 sheet draws the previous form in two selected cells and uses the
@@ -175,7 +175,7 @@ the projection reads without the record.
 The draw-budget retry can join rasters before atlas optimization. For
 tracks that a sheet recipe supplies in `geometry_tracks`, the publisher
 keeps the first recording's points and bounds when the retry joins their
-artwork. The full part table carries this geometry. [Authoring evidence](../../../tools/ambition_sprite2d_renderer/docs/planning/authoring-architecture-speed-and-lineage.md#22-local-artwork-and-stable-attachment-frames)
+artwork. The full part table carries this geometry. [Authoring evidence](../../../dev/ambition_dev_measurements/summaries/2026-12-01-sprite-authoring-architecture.md#geometry-and-part-publication)
 
 On real tables: Craig records 16 KB of a 277 KB flipbook (merged heads and
 split feet); its `interact` head point in frames 0 and 7, missing before,
@@ -216,7 +216,7 @@ that tween across raster changes. The prepared tween target uses the
 track's pose. The draw keeps its source raster until the next key.
 Chargen uses the rule for its foot tracks. The draw counts, atlas
 texels, and keyframe art match for Fukuzawa and Port Wren.
-[Authoring evidence](../../../tools/ambition_sprite2d_renderer/docs/planning/authoring-architecture-speed-and-lineage.md#22-local-artwork-and-stable-attachment-frames)
+[Authoring evidence](../../../dev/ambition_dev_measurements/summaries/2026-12-01-sprite-authoring-architecture.md#motion-and-attachment-correctness)
 
 **Paired clip policy, 2026-12-01.** The generator and Chargen use the
 same facing-row plan. It gives each side the same clip clock and
@@ -228,7 +228,7 @@ Chargen selects it for its tweened locomotion loops. The publisher
 and native reader ease the transform between keys. They use linear
 time for tint and opacity and keep the source raster until the next
 key. The prepared asset uses the same bounds for the transform path.
-[Authoring evidence](../../../tools/ambition_sprite2d_renderer/docs/planning/authoring-architecture-speed-and-lineage.md#24-multiview-and-secondary-motion)
+[Authoring evidence](../../../dev/ambition_dev_measurements/summaries/2026-12-01-sprite-authoring-architecture.md#facing-and-transform-interpolation)
 
 ## G4 — reuse evaluated and validated frame results
 

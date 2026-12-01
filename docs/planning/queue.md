@@ -142,7 +142,7 @@ findings do not select a new asset framework or a performance campaign.
 The [combat outcome and capability lifetime review](engine/combat-model.md#combat-outcomes-and-capability-lifetime-review)
 adds bounded native cases at existing owners. CR1's two (authored zero
 through outgoing melee scaling, this hit's earned reaction) landed
-2026-12-01; projectile flight must select one landing aftermath across target
+2026-12-01, as did projectile flight's one landing aftermath across target
 families; the room capability source must withdraw its term after control
 leaves a surviving body. Preserve completed origin/status/interruption work,
 retained-target sweeps and typed effect intervals. These source/model findings
@@ -433,10 +433,8 @@ G1–G6 work.
    slices or restore the four removed reaction forwarding modules.
    The [earned-reaction result](engine/combat-reception-and-injury.md#publish-the-reaction-earned-by-this-hit)
    and [authored-zero scaling](engine/combat-reception-and-injury.md#preserve-authored-zero-through-outgoing-melee-scaling)
-   cases landed 2026-12-01. Independently, [projectile flight](engine/projectile-contact-protocol.md#complete-the-landing-decision-across-recipients)
-   must make one landing decision for a supported return-plus-splash attack;
-   preserve the completed return lifetime, direct-before-area order and
-   per-leg contact memory. After CR1,
+   cases landed 2026-12-01, as did [projectile flight's](engine/projectile-contact-protocol.md#complete-the-landing-decision-across-recipients)
+   one landing decision for a return-plus-splash attack. After CR1,
    [CR2](engine/combat-reception-and-injury.md#cr2--route-limb-injury-without-an-hp-mailbox)
    replaces GNU's missing-HP transfer with one optional surface-to-recipient
    relation. Keep one injury per opening, explicit injury cap, distinct clash

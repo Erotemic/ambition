@@ -1588,26 +1588,6 @@ pub fn step_projectiles(
                     let at = contact.contact.hit.point;
                     outcome_fx.write(said_by(burst.request(shot_room, at), bolt_source.as_ref()));
                 }
-                if let Some(half) = splash_half_in(contact.contact.hit.source_map, game.splash_half_extent) {
-                    emit_landing_splash(
-                        proj_entity,
-                        allegiance.as_ref(),
-                        // ⛔ THE SELECTED CONTACT, NOT THE TICK ENDPOINT — same
-                        // defect as the body road above, same reason it is
-                        // gameplay rather than presentation. This branch has the
-                        // contact's own time in hand, so there is nothing to
-                        // reconstruct.
-                        contact.contact.hit.point,
-                        game.damage.max(1),
-                        half,
-                        owner_entity,
-                        shot_room,
-                        fired_by_move,
-                        &mut blasts,
-                        &mut sfx,
-                        &mut vfx,
-                    );
-                }
                 // CM8: no attacker-side hit sound here — the struck feature's own
                 // victim consumer (the boss reaction, or the breakable's Impact /
                 // shatter) owns the cue, so a projectile plink is consistent with
@@ -1634,7 +1614,27 @@ pub fn step_projectiles(
                 already_hit.hit.insert(contact.target);
                 #[cfg(feature="portal")]
                 {hit_this_tick=true;}
+                // A landing area belongs to a landing: only a terminal contact
+                // emits one here. A returning shot that survives this contact
+                // emits none, as on the body road; if it then reaches a world
+                // expiry this step, that branch emits the one landing area.
                 if !game.returns(*acceleration) {
+                    if let Some(half) = splash_half_in(contact.contact.hit.source_map, game.splash_half_extent) {
+                        emit_landing_splash(
+                            proj_entity,
+                            allegiance.as_ref(),
+                            // The selected contact, not the tick endpoint.
+                            contact.contact.hit.point,
+                            game.damage.max(1),
+                            half,
+                            owner_entity,
+                            shot_room,
+                            fired_by_move,
+                            &mut blasts,
+                            &mut sfx,
+                            &mut vfx,
+                        );
+                    }
                     ambition_combat::projectile_outcomes::retire(&mut commands, proj_entity, ambition_combat::projectile_outcomes::ProjectileOutcomeKind::FeatureContact, Some(kin.pos));
                     continue 'projectiles;
                 }

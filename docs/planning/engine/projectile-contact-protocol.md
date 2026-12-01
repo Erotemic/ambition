@@ -340,6 +340,32 @@ sources, not from both candidate selection and damage application.
 
 ### Complete the landing decision across recipients
 
+**Landed 2026-12-01.** The feature branch of `step_projectiles` now emits its
+landing area only for a terminal contact, as the body branch does: a
+returning shot that survives a feature contact emits none, and a reached
+world expiry in the same step emits the one area at its physical witness.
+The duplicated recipient-local splash decision is gone; no response registry
+or extra scan was added. A temporary probe (not kept) on the actor crate's
+`arena_projectile_app` fired a shot with `splash_half_extent: 40` at a crate,
+with and without `boomerang_return_s: Some(1.0)`, against a non-solid crate
+and a solid one whose block carries the crate's placement id. Counted as
+(direct feature requests, landing strikes, live shots):
+
+| Crate | Returns | Before | After |
+| --- | --- | --- | --- |
+| Non-solid | no | (1, 1, 0) | (1, 1, 0) |
+| Non-solid | yes | (1, 1, 1) | (1, 0, 1) |
+| Solid | no | (1, 1, 0) | (1, 1, 0) |
+| Solid | yes | (1, 2, 0) | (1, 1, 0) |
+
+The native acceptance below (the supported spawn road through the publisher
+and strike materialization, a body recipient, overlap on one leg, the bounce,
+absorption and return-leg controls) was not built; this was the stepper with
+captured messages. Projectile combat 32, actor 595 and 68 projectile,
+splash, boomerang and breakable app tests pass.
+
+The audit that opened the case follows.
+
 The return-lifetime receipt above is complete; its landing aftermath is not.
 At source `c903d99e8c2e`, `step_projectiles` in
 `ambition_projectile_combat/src/systems.rs` emits a body-contact splash only
@@ -425,7 +451,7 @@ receiver's state in its declared phase.
 
 | Item | Work | Trigger |
 | --- | --- | --- |
-| One landing decision | Complete receiver-neutral aftermath for supported return-plus-splash attacks; a feature contact must not emit a landing area while the shot survives or duplicate a reached world landing | The crossed authoring case and native acceptance above |
+| One landing decision | Landed 2026-12-01 at the stepper (see above). Remaining: the native acceptance through the spawn road and strike materialization | The crossed authoring case above |
 | Motion-history limits | Preserve admitted retained-target sweeps; investigate incomplete producer history or changing authored hurt material only with a discriminating case. The moving body crossing a stationary shot already has a native receipt | The [collision plan](collision-and-ccd.md) and [moving-frame portal plan](portals-are-moving-frames.md) own the remaining geometric work |
 | A5 destructible lifecycle acceptance | `ambition_breakables` now contains construction, consumption, simulation, return/respawn and volume publication. Reconcile the remaining transition/replay/save acceptance against that owner before requesting extraction again. A5 does not turn every world object into a breakable or merge falling chests/switches under a generic feature enum | Next review: hit/stand/consume through persistent-world reconstruction, with the [actor monolith frontier](actor-monolith-work-frontier.md) |
 

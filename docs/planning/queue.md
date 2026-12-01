@@ -208,7 +208,9 @@ application. Preserve one body integration and the retained finale association.
 The [cross-room review](engine/cross-room-travel-and-custody.md), at the same
 source, follows that accepted travel through its next boundary. First
 compose the native held-item edge and disposition with a live transfer and
-its accepted history cut. Require current gate/link, exact destination and
+its accepted history cut. (First step landed 2026-12-01: a live-to-live
+direct crossing takes its members' held items and writes their `Placed`
+row; the history cut is XR4.) Require current gate/link, exact destination and
 whole-body arrival admission at that cut. Then enforce the supported
 dormant group before retirement. The first customer takes an item in A,
 crosses to B, survives A's retirement/re-entry and releases it; the hosted

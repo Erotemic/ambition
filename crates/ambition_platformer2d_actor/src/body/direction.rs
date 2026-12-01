@@ -1560,6 +1560,8 @@ pub fn leave_through_zones(
                         .insert(ambition_platformer2d_shared_tangle::lifecycle::InRoomInstance(*into))
                         .remove::<(Leaving, Visit)>();
                 }
+                let held = cohort.held_by(&moving);
+                super::crossing::carry_held_items(&mut commands, &held, *into, &into_id, transition.arrival, occurrences.as_deref_mut());
                 let moved_by = transition.arrival - cluster.kinematics.pos;
                 let mut clusters = cluster.as_clusters_mut();
                 ae::movement::transit_body(&mut model, &mut clusters, transition.arrival, ae::movement::TransitVelocity::Zero);

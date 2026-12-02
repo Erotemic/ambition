@@ -394,6 +394,34 @@ The existing Void-region and Void Keep painters are not changed.
 Publish the twelve new single-slot sources, not the recipe names. Keep
 `parallax_theme` unchanged for the room's existing terrain and dressing.
 
+### Godwin and Fascist Dimension scenery
+
+The legacy `evil_forest`, `castle_godwin`, `castle_godwin_lab`, and
+`castle_godwin_throne` painters remain unchanged. Castle Godwin is a local
+command, not the capital. The civic district recipes are generic scenery,
+not new authored locations. The ash sky omits the castle and searchlights;
+select `godwin_fortress_landmark` as the far backplate for a local overlook.
+The landmark should not be used in rooms with repeating `sky_scroll`.
+Institutional walls, colonnades and grilles are decorative; interactive doors,
+ladders, and furniture remain independent props.
+
+| Recipe | Far scenery | Near scenery |
+| --- | --- | --- |
+| `godwin_open_moor` | `godwin_dead_ridges` | `none` |
+| `godwin_reed_moor` | `godwin_dead_ridges` | `godwin_moor_reeds` |
+| `godwin_castle_overlook` | `godwin_fortress_landmark` | `godwin_moor_reeds` |
+| `godwin_lower_hamlet` | `godwin_hamlet_roofs` | `none` |
+| `godwin_allotment_country` | `godwin_hamlet_roofs` | `godwin_allotment_fences` |
+| `fascist_civic_district` | `fascist_civic_blocks` | `none` |
+| `fascist_civic_gallery` | `fascist_civic_blocks` | `fascist_civic_arcades` |
+| `fascist_empty_hall` | `none` | `none` |
+| `fascist_column_hall` | `fascist_hall_colonnade` | `none` |
+| `fascist_records_hall` | `fascist_records_grilles` | `none` |
+| `fascist_service_hall` | `fascist_hall_colonnade` | `fascist_service_storage` |
+| `fascist_storage_room` | `none` | `fascist_service_storage` |
+
+Publish the twelve source cards, not the recipe IDs.
+
 ### Coastal scenery
 
 The legacy `cove` and `water` backdrops are unchanged. Select one of these

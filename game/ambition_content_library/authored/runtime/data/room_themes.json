@@ -1222,6 +1222,126 @@
         "foreground_atmosphere": "none",
         "foreground": "none"
       }
+    },
+    "godwin_open_moor": {
+      "base": "evil_forest",
+      "layers": {
+        "sky": "godwin_ash_sky",
+        "far_backplate": "godwin_dead_ridges",
+        "near_background": "none",
+        "foreground_atmosphere": "none",
+        "foreground": "none"
+      }
+    },
+    "godwin_reed_moor": {
+      "base": "evil_forest",
+      "layers": {
+        "sky": "godwin_ash_sky",
+        "far_backplate": "godwin_dead_ridges",
+        "near_background": "godwin_moor_reeds",
+        "foreground_atmosphere": "none",
+        "foreground": "none"
+      }
+    },
+    "godwin_castle_overlook": {
+      "base": "evil_forest",
+      "layers": {
+        "sky": "godwin_ash_sky",
+        "far_backplate": "godwin_fortress_landmark",
+        "near_background": "godwin_moor_reeds",
+        "foreground_atmosphere": "none",
+        "foreground": "none"
+      }
+    },
+    "godwin_lower_hamlet": {
+      "base": "evil_forest",
+      "layers": {
+        "sky": "godwin_ash_sky",
+        "far_backplate": "godwin_hamlet_roofs",
+        "near_background": "none",
+        "foreground_atmosphere": "none",
+        "foreground": "none"
+      }
+    },
+    "godwin_allotment_country": {
+      "base": "evil_forest",
+      "layers": {
+        "sky": "godwin_ash_sky",
+        "far_backplate": "godwin_hamlet_roofs",
+        "near_background": "godwin_allotment_fences",
+        "foreground_atmosphere": "none",
+        "foreground": "none"
+      }
+    },
+    "fascist_civic_district": {
+      "base": "evil_forest",
+      "layers": {
+        "sky": "godwin_ash_sky",
+        "far_backplate": "fascist_civic_blocks",
+        "near_background": "none",
+        "foreground_atmosphere": "none",
+        "foreground": "none"
+      }
+    },
+    "fascist_civic_gallery": {
+      "base": "evil_forest",
+      "layers": {
+        "sky": "godwin_ash_sky",
+        "far_backplate": "fascist_civic_blocks",
+        "near_background": "fascist_civic_arcades",
+        "foreground_atmosphere": "none",
+        "foreground": "none"
+      }
+    },
+    "fascist_empty_hall": {
+      "base": "castle_godwin",
+      "layers": {
+        "sky": "fascist_stone_wall",
+        "far_backplate": "none",
+        "near_background": "none",
+        "foreground_atmosphere": "none",
+        "foreground": "none"
+      }
+    },
+    "fascist_column_hall": {
+      "base": "castle_godwin",
+      "layers": {
+        "sky": "fascist_stone_wall",
+        "far_backplate": "fascist_hall_colonnade",
+        "near_background": "none",
+        "foreground_atmosphere": "none",
+        "foreground": "none"
+      }
+    },
+    "fascist_records_hall": {
+      "base": "castle_godwin",
+      "layers": {
+        "sky": "fascist_stone_wall",
+        "far_backplate": "fascist_records_grilles",
+        "near_background": "none",
+        "foreground_atmosphere": "none",
+        "foreground": "none"
+      }
+    },
+    "fascist_service_hall": {
+      "base": "castle_godwin",
+      "layers": {
+        "sky": "fascist_stone_wall",
+        "far_backplate": "fascist_hall_colonnade",
+        "near_background": "fascist_service_storage",
+        "foreground_atmosphere": "none",
+        "foreground": "none"
+      }
+    },
+    "fascist_storage_room": {
+      "base": "castle_godwin",
+      "layers": {
+        "sky": "fascist_stone_wall",
+        "far_backplate": "none",
+        "near_background": "fascist_service_storage",
+        "foreground_atmosphere": "none",
+        "foreground": "none"
+      }
     }
   },
   "alternates": {

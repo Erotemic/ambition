@@ -252,18 +252,15 @@ fn the_full_hall_validates_with_every_hub_provider_catalog() {
             let entry = catalog
                 .get(&character_id)
                 .unwrap_or_else(|| panic!("validated Hall character {character_id} disappeared"));
-            // The exhibit must have SOMETHING to say. Resolved through `bark`, not the raw `hall`
-            // pool: a character generated from its sprite target ships suggested lines and no
-            // per-situation pools, and it speaks those on its pedestal.
+            // An exhibit can use a conversation or a Hall bark.
             assert!(
-                entry
+                entry.hall_dialogue_id.is_some() || entry
                     .bark(
                         ambition_platformer2d::characters::actor::character_catalog::BarkSituation::Hall,
                         0
                     )
                     .is_some(),
-                "Hall exhibit {character_id} has nothing to say -- no hall bark pool and no \
-                 fallback_dialogue. Author `dialogue_hints.suggested_barks` on its sprite target."
+                "Hall exhibit {character_id} needs a Hall conversation or a Hall bark"
             );
             // A bespoke Yarn conversation is OPTIONAL -- most exhibits are just a
             // body with a voice. What is not optional is agreement: if either

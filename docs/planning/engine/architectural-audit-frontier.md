@@ -267,12 +267,11 @@ keep current mutable admission at commit. Forecast uses the selected identity,
 frame data and capture geometry. Remove its duplicate selection branches.
 
 [CLIP3](../demos/smash-expressive-fighter-poses.md#clip3--preserve-source-motion-under-ruleset-retiming)
-has a narrower consumer defect: live strike creation maps selected seconds
-to source clip phase, while coverage forecasting passes seconds to a sampler
-that now expects phase. Share the selected move/sample boundary or a narrow
-phase value. Preserve entry-window sampling and the separate authored-empty
-geometry contract. Hash now supplies the concrete live/forecast cells: 3/5/6
-versus 2/3/4. Select per-volume geometry authority before interpreting Empty;
+had a narrower consumer defect: live strike creation mapped selected seconds
+to source clip phase, while coverage forecasting passed seconds to a sampler
+that expects phase. Both now pass a `ClipPhase` (2026-12-01). Preserve entry-window sampling and the separate authored-empty
+geometry contract. Hash's live/forecast cells were 3/5/6 versus 2/3/4; both
+are 3/5/6 since then. Select per-volume geometry authority before interpreting Empty;
 its authored pin catches must remain while the launcher uses native geometry.
 The old Performer 50 ms live-empty example is stale. A production-path witness
 must compare the actual selected move and sampled frame, not only call a helper

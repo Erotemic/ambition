@@ -287,8 +287,11 @@ G1–G6 work.
    CLIP3's source-time map landed 2026-11-29. Its
    [forecast consumer](demos/smash-expressive-fighter-poses.md#landed-2026-12-01-the-forecast-samples-the-same-phase)
    samples the same source phase as the live strike since 2026-12-01
-   (`ClipPhase`). Its native proof remains: Hash supplies the concrete
-   live/forecast cells, 3/5/6 versus 2/3/4 before the change.
+   (`ClipPhase`). Measured 2026-12-02 in a Smash round with Alice as the
+   CPU seat: live and forecast sample Hash's openings at the same phases
+   (cells 3/5/6; the old argument gave 2/3/4). The geometry half waits for a
+   published Alice sheet with Hash's per-frame track: this checkout's
+   `alice_v2` row has none and resolves its coarse shape at every phase.
    Keep window-entry sampling and explicit geometry authority.)
    The [family-selection refinement](engine/capability-linking-and-prepared-facets.md#select-attack-families-before-materializing-moves)
    preserves an untouched family's authored/scaled moves and retains the

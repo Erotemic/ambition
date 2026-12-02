@@ -16,6 +16,28 @@ mod ornament;
 /// Map viewport in percent of the menu page.
 pub(crate) const MAP_FRAME: MenuRect = MenuRect::new(14.0, 29.0, 72.0, 53.0);
 const ROOM_LABEL_SIZE: f32 = 2.0;
+
+/// The layer of each kind of plane on the chart. The cube draws a layer
+/// 0.72 thousandths of a unit per whole layer above the page, and a page that
+/// turns away keeps 0.28 of that. Two planes that overlap must be at least
+/// 0.05 apart, or the depth buffer cannot keep them in order and they flicker
+/// while the cube turns. So each kind of plane has one layer, not one layer
+/// for each room or mark: rooms do not overlap other rooms of their kind, and
+/// marks of one kind overlap only marks of the same colour.
+mod tier {
+    pub const CANVAS: f32 = 0.10;
+    pub const GRID: f32 = 0.16;
+    pub const PASSAGE: f32 = 0.22;
+    /// Outline, fill and detail of a room or group.
+    pub const TILE: [f32; 3] = [0.28, 0.34, 0.40];
+    /// The same for a landmark, the selected tile and the room you are in,
+    /// which draw over their neighbours.
+    pub const RAISED_TILE: [f32; 3] = [0.46, 0.52, 0.58];
+    pub const DOOR: f32 = 0.66;
+    pub const MARK_INK: f32 = 0.72;
+    pub const RESIDENT: f32 = 0.78;
+    pub const SHRINE: f32 = 0.84;
+}
 type MapModel = MenuPageModel<MenuPage, MenuPageAction>;
 
 /// Build the default map page for both menu renderers.
@@ -62,17 +84,9 @@ pub fn build_map_page(view: Option<&MapBrowserView>) -> MenuPageModel<MenuPage, 
     let marks = landmarks(view);
     draw_footer(&mut model, view, &palette, &marks);
     draw_entries(&mut model, view, &palette, &marks);
-    let stride = 0.25 / marks.len().max(1) as f32;
     let chart = chart_bounds();
-    for (index, mark) in marks.iter().enumerate() {
-        draw_symbol(
-            &mut model,
-            &palette,
-            *mark,
-            0.72 + stride * index as f32,
-            stride / 3.0,
-            Some(chart),
-        );
+    for mark in &marks {
+        draw_symbol(&mut model, &palette, *mark, Some(chart));
     }
     model
 }
@@ -87,7 +101,7 @@ fn draw_passages(model: &mut MapModel, view: &MapBrowserView, palette: &MapLook)
         for leg in route.windows(2) {
             let rect = Rect::from_corners(leg[0], leg[1]);
             let trace = Rect::from_corners(rect.min - Vec2::splat(0.16), rect.max + Vec2::splat(0.16));
-            layer_rect(model, trace.intersect(chart), colour(palette.brass), None, 0.08);
+            layer_rect(model, trace.intersect(chart), colour(palette.brass), None, tier::PASSAGE);
         }
     }
 }
@@ -99,7 +113,7 @@ fn draw_chart(model: &mut MapModel, palette: &MapLook) {
         f,
         colour(palette.frame),
         Some(MenuPageAction::Map(MapAction::Canvas)),
-        0.01,
+        tier::CANVAS,
     );
     for column in 1..12 {
         let x = f.x + f.w * column as f32 / 12.0;
@@ -107,7 +121,7 @@ fn draw_chart(model: &mut MapModel, palette: &MapLook) {
             MenuRect::new(x - 0.075, f.y, 0.15, f.h),
             colour(palette.grid),
             None,
-            0.025,
+            tier::GRID,
         );
     }
     for row in 1..6 {
@@ -116,7 +130,7 @@ fn draw_chart(model: &mut MapModel, palette: &MapLook) {
             MenuRect::new(f.x, y - 0.095, f.w, 0.19),
             colour(palette.grid),
             None,
-            0.03,
+            tier::GRID,
         );
     }
 }
@@ -149,7 +163,6 @@ fn draw_entries(
             label: Some(i) == largest,
         }));
     }
-    let stride = 0.58 / tiles.len().max(1) as f32;
     for (index, tile) in tiles.iter().enumerate() {
         let entry = tile.entry;
         let landmark = entry.kind == MapEntryKind::Landmark;
@@ -167,7 +180,11 @@ fn draw_entries(
         } else {
             palette.stroke
         };
-        let layer = 0.1 + stride * index as f32;
+        let [edge, body, detail] = if landmark || entry.selected || entry.here {
+            tier::RAISED_TILE
+        } else {
+            tier::TILE
+        };
         let action = (!view.room_detail).then_some(MenuPageAction::Map(MapAction::Open(entry.id)));
         let tile_bounds = if landmark {
             Rect::from_center_size(tile.bounds.center(), tile.bounds.size().max(Vec2::new(3.25, 4.05)))
@@ -184,11 +201,11 @@ fn draw_entries(
                 Vec2::new(0.14, 0.21)
             },
         );
-        layer_rect(model, tile_rect, colour(outline), action, layer);
-        layer_rect(model, inner, colour(fill), None, layer + stride * 0.33);
+        layer_rect(model, tile_rect, colour(outline), action, edge);
+        layer_rect(model, inner, colour(fill), None, body);
 
         if landmark && inner.width() >= 2.0 && inner.height() >= 2.0 {
-            draw_gate(model, inner, palette, layer + stride * 0.66);
+            draw_gate(model, inner, palette, detail);
         } else if group && inner.width() >= 5.0 && inner.height() >= 3.0 {
             let accent = Rect::from_corners(inner.min, Vec2::new(inner.max.x, inner.min.y + 0.48));
             let accent_color = if entry.selected || entry.here {
@@ -201,11 +218,11 @@ fn draw_entries(
                 accent,
                 colour(accent_color),
                 None,
-                layer + stride * 0.66,
+                detail,
             );
         }
         if view.room_detail {
-            ornament::room_engraving(model, palette, inner, fill, layer + stride * 0.66);
+            ornament::room_engraving(model, palette, inner, fill, detail);
         }
         let font = if group {
             let chars = map_label(&entry.title).chars().count().max(1) as f32;
@@ -364,14 +381,7 @@ fn landmarks(view: &MapBrowserView) -> Vec<Landmark> {
         .collect()
 }
 
-fn draw_symbol(
-    model: &mut MapModel,
-    palette: &MapLook,
-    mark: Landmark,
-    layer: f32,
-    step: f32,
-    clip: Option<Rect>,
-) {
+fn draw_symbol(model: &mut MapModel, palette: &MapLook, mark: Landmark, clip: Option<Rect>) {
     let bounds = mark.bounds();
     let accent = colour(mark.symbol.color(palette));
     let ink = colour(palette.frame);
@@ -388,32 +398,33 @@ fn draw_symbol(
         Symbol::Door => {
             let opening = inset(bounds, Vec2::new(0.23, 0.33));
             for rail in outline_strips(bounds, opening) {
-                draw(rail, accent, layer);
+                draw(rail, accent, tier::DOOR);
             }
         }
         Symbol::Resident => {
             draw(
                 Rect::from_center_size(bounds.center(), bounds.size() * 1.22),
                 ink,
-                layer,
+                tier::MARK_INK,
             );
-            draw(bounds, accent, layer + step);
+            draw(bounds, accent, tier::RESIDENT);
         }
         Symbol::Shrine => {
             draw(
                 Rect::from_center_size(bounds.center(), bounds.size() * 0.78),
                 ink,
-                layer,
+                tier::MARK_INK,
             );
+            // The two bars are one colour, so they share a layer.
             draw(
                 Rect::from_center_size(bounds.center(), bounds.size() * Vec2::new(1.0, 0.36)),
                 accent,
-                layer + step,
+                tier::SHRINE,
             );
             draw(
                 Rect::from_center_size(bounds.center(), bounds.size() * Vec2::new(0.36, 1.0)),
                 accent,
-                layer + 2.0 * step,
+                tier::SHRINE,
             );
         }
     }
@@ -486,8 +497,6 @@ fn draw_footer(model: &mut MapModel, view: &MapBrowserView, palette: &MapLook, m
                 symbol,
                 centre: Vec2::new(x - 4.0, y),
             },
-            0.74,
-            0.008,
             None,
         );
         model.text(
@@ -502,12 +511,12 @@ fn draw_footer(model: &mut MapModel, view: &MapBrowserView, palette: &MapLook, m
     }
     if unvisited {
         let sample = MenuRect::new(x - 4.6, y - 0.7, 1.2, 1.4);
-        model.layered_panel(sample, colour(palette.stroke), None, 0.74);
+        model.layered_panel(sample, colour(palette.stroke), None, tier::TILE[0]);
         model.layered_panel(
             sample.inset(0.15),
             colour(palette.room_unvisited),
             None,
-            0.75,
+            tier::TILE[1],
         );
         model.text(
             x + 1.0,

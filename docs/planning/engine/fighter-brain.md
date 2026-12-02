@@ -290,10 +290,23 @@ general shape; check new code against it.
   course: the kernel endorses `excluded_middle` 2 and 4 times, and the
   test passes. `excluded_middle`'s own lift data is the same either way
   (one `Set` impulse, (0, −1020) at 0.18 s), so the commit changes the match
-  through George's other choices, not his route. Open: whether those
-  searches are correct refusals from below the stage or a lens defect. The
-  fact needs the body's `y` to say. If they are correct, the test's premise
-  ("offstage, so it must press its route") is too coarse.
+  through George's other choices, not his route.
+
+  The decision fact now carries `pos_y` and `vel_y`. A temporary print in
+  `RecoveryLens::best_route` (not kept) showed two kinds of failed search:
+  - **Seat 1 beside the stage.** The lens holds the platform (x 80–560,
+    top 300). Seat 1 falls at 310 px/s from (581, 247), moving right at 215,
+    with no air jump left. The drift+jump+burst search neither lands nor
+    resets within its 120 steps. The burst sets (0, −1020) after a 0.18 s
+    windup that carries the body further right. Whether George may drift
+    during `excluded_middle` decides whether that refusal is right.
+  - **Above the room.** At (308, −27) and (294, −2), falling at 304–310, the
+    lens holds no terrain at all (`blocks []`), so no route can ever be
+    found there. The body is inside the 240 px rise margin, not past the
+    death line. A perception range that drops the stage is the likelier
+    defect; the view's terrain filter was not read.
+  The test's premise ("offstage, so it must press its route") holds only if
+  the refusals beside the stage are wrong.
 - **"Off the stage" is beside the room or below it, never above it.**
   `StageView::offstage` ignores the room's top: a body launched high over
   the platform is being juggled with its floor still under it. `classify`

@@ -243,7 +243,7 @@ fn the_armor_choice_of_his_hall_conversation_puts_the_armor_on_him() {
 
 #[test]
 fn the_bull_and_train_robber_offer_their_forms_in_the_frontier() {
-    use crate::alices_reading_reaches_bob::npc;
+    use crate::alices_reading_reaches_bob::{dialog_active, npc};
     use ambition_platformer2d::actors::body::transform_beat::TransformBeat;
 
     for (room, character, other_form, open, close) in [
@@ -257,6 +257,7 @@ fn the_bull_and_train_robber_offer_their_forms_in_the_frontier() {
             let worn = app.world().get::<CharacterForm>(body).expect("the body stays").id();
             assert_eq!(worn, form);
             assert!(app.world().get::<TransformBeat>(body).is_some());
+            assert!(!dialog_active(&app), "the conversation stays open after {choice}");
         }
     }
 }
@@ -324,8 +325,6 @@ fn choose_form_in_conversation(app: &mut bevy::prelude::App, body: Entity, choic
     for _ in 0..8 {
         app.update();
     }
-
-    assert!(!dialog_active(app), "the conversation stays open after {choice}");
 }
 
 /// FORM-REBIND: the Hall's sheep worn as its cloud takes the cloud's intrinsic

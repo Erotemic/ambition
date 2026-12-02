@@ -122,6 +122,38 @@ fn a_look_with_a_transform_row_plays_it_when_the_body_changes_into_it() {
     assert!(sim.world().get::<TransformBeat>(body).is_none(), "a sheet with no `transform` row asked for a beat");
 }
 
+#[test]
+fn the_bull_and_train_robber_play_both_directions_of_their_transform() {
+    use ambition_platformer2d::actors::body::transform_beat::TransformBeat;
+    use ambition_platformer2d::sprite_sheet::character::CharacterAnim;
+
+    let mut sim = fixed_60hz_room_sim("hall_of_characters");
+    sim.step_n(base(), 10);
+
+    for (character, other_form) in [
+        ("mechanical_bull", "mechanical_bull_minotaur"),
+        ("train_robber", "train_robber_robot"),
+    ] {
+        let bodies = wearers(&mut sim, character);
+        assert_eq!(bodies.len(), 1, "the Hall seats {character} once");
+        let body = bodies[0];
+        assert!(wearers(&mut sim, other_form).is_empty());
+
+        for form in [other_form, character] {
+            ask(&mut sim, body, form);
+            sim.step_n(base(), 4);
+            assert_eq!(wearers(&mut sim, form), vec![body]);
+            let beat = sim.world().get::<TransformBeat>(body)
+                .unwrap_or_else(|| panic!("no transform animation plays on arrival in {form}"));
+            assert_eq!(beat.policy.anim, CharacterAnim::Transform);
+            assert!(beat.remaining > 0.0);
+            let frames = (beat.policy.duration * 60.0).ceil() as u32 + 4;
+            sim.step_n(base(), frames);
+            assert!(sim.world().get::<TransformBeat>(body).is_none());
+        }
+    }
+}
+
 /// The host witness: the shipped presentation app in the Hall, and real key
 /// presses. Interact opens his conversation, the arrow keys go to the choice
 /// "Put the armor on.", and Enter takes it.

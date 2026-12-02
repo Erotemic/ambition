@@ -19321,6 +19321,18 @@
             cast: (importance: Background),
             tags: ["western"],
         ),
+        "mechanical_bull_minotaur": (
+            display_name: "Mechanical Bull (Minotaur Form)",
+            manifest: "sprites/mechanical_bull_minotaur_spritesheet.ron",
+            tier: Basement,
+            body_kind: Standard,
+            standing_height: Some(144.0),
+            default_brain: "stand_still",
+            default_action_set: "peaceful",
+            cast: (importance: Background),
+            tags: ["western"],
+            form_of: Some("mechanical_bull"),
+        ),
         "train_robber": (
             display_name: "Train Robber",
             manifest: "sprites/train_robber_spritesheet.ron",

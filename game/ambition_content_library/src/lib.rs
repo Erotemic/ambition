@@ -17,7 +17,8 @@ mod tests {
         let mut native_only = 0;
         for (embedded, served) in EMBEDDED.files.iter().zip(SERVED.files) {
             assert_eq!(embedded.path, served.path);
-            assert_eq!(embedded.package_path, served.package_path);
+            assert_eq!(embedded.address, served.address);
+            assert_eq!(embedded.png_digest, served.png_digest);
             if let Some(bytes) = served.bytes {
                 assert!(
                     std::ptr::eq(embedded.bytes.unwrap(), bytes),

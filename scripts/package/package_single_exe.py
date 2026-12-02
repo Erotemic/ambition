@@ -195,9 +195,11 @@ def collect_assets(assets: str) -> dict[str, Path]:
     # script: the bundle holds each file of the two roots, declared or not.
     try:
         source_files = package_asset_guard.collect_source_files(REPO, ASSET_PROFILE)
+        keep = select_assets({rel: item.source for rel, item in source_files.items()}, assets)
+        packaged = package_asset_guard.package_sources({rel: source_files[rel] for rel in keep})
     except package_asset_guard.AssetContractError as error:
         fail(1, f"the asset tree cannot be packaged:\n{error}")
-    return select_assets({rel: item.source for rel, item in source_files.items()}, assets)
+    return {rel: item.source for rel, item in sorted(packaged.items())}
 
 
 def write_single_exe(program: Path, files: dict[str, Path], out: Path) -> dict[str, tuple[int, int]]:

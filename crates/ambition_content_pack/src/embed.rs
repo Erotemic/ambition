@@ -187,7 +187,8 @@ struct LibrarySource {
 
 struct FileSource {
     logical: String,
-    package_path: String,
+    address: String,
+    png_digest: Option<String>,
     payload: Option<PathBuf>,
     metadata: bool,
 }
@@ -236,11 +237,12 @@ impl LibrarySource {
         let prefix = format!("content://{}/", library.manifest.id);
         let mut files = Vec::new();
         for (logical, file) in library.files().unwrap_or_else(|error| panic!("{error}")) {
-            let package_path = file
+            let address = file
                 .asset_path()
                 .strip_prefix(&prefix)
                 .expect("a file belongs to its library")
                 .to_owned();
+            let png_digest = file.png_payload_digest().map(str::to_owned);
             let LibraryFileData::Native(physical) = file.data else {
                 unreachable!()
             };
@@ -255,13 +257,15 @@ impl LibrarySource {
                     std::fs::write(&payload, bytes).expect("compiled metadata output");
                     files.push(FileSource {
                         logical,
-                        package_path,
+                        address,
+                        png_digest: None,
                         payload: None,
                         metadata,
                     });
                     files.push(FileSource {
                         logical: name.clone(),
-                        package_path: name,
+                        address: name,
+                        png_digest: None,
                         payload: Some(payload),
                         metadata,
                     });
@@ -272,7 +276,8 @@ impl LibrarySource {
                 (metadata || library.manifest.embedded.contains(&logical)).then_some(physical);
             files.push(FileSource {
                 logical,
-                package_path,
+                address,
+                png_digest,
                 payload,
                 metadata,
             });
@@ -297,10 +302,11 @@ impl LibrarySource {
                 .map_or_else(|| "None".to_owned(), |expr| format!("Some({expr})"));
             let FileSource {
                 logical,
-                package_path,
+                address,
+                png_digest,
                 ..
             } = file;
-            code.push_str(&format!("{asset_manager}::content_library::EmbeddedLibraryFile {{ path: {logical:?}, package_path: {package_path:?}, bytes: {bytes} }},\n"));
+            code.push_str(&format!("{asset_manager}::content_library::EmbeddedLibraryFile {{ path: {logical:?}, address: {address:?}, png_digest: {png_digest:?}, bytes: {bytes} }},\n"));
         }
         code.push_str("] }");
     }

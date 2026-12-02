@@ -45,7 +45,7 @@ def test_a_selected_game_packages_its_own_source_declarations(tmp_path, monkeypa
     assert set(contract.entries) == {"own.png"}
 
 
-@pytest.mark.parametrize("profile", ["android", "steamdeck"])
+@pytest.mark.parametrize("profile", ["android", "steamdeck", "web"])
 def test_a_package_uses_the_selected_bundle_and_excludes_old_loose_pages(tmp_path, monkeypatch, profile):
     monkeypatch.delenv("AMBITION_ART_STORE", raising=False)
     (tmp_path / guard.CONTENT_ASSET_ROOT).mkdir(parents=True)
@@ -63,18 +63,24 @@ def test_a_package_uses_the_selected_bundle_and_excludes_old_loose_pages(tmp_pat
     sheet.write_text('(image: "body.png")')
     store = Store(assets.parent / "art_publication")
     key = store.accept("target:body", {"sprites/body.png": (source, "runtime", "full")}, None)
+    second = store.accept("target:alternate", {"sprites/alternate.png": (source, "runtime", "full")}, None)
     sheet_key = store.accept("target:sheet", {"sprites/body_spritesheet.ron": (sheet, "runtime", "full")}, None)
-    store.publish({"target:body": key, "target:sheet": sheet_key}, None)
+    store.publish({"target:body": key, "target:alternate": second, "target:sheet": sheet_key}, None)
     selected = store.selected()["files"]
+    png = selected["sprites/body.png"]
+    packaged = f'__libraries/shared/__art/objects/{png["sha256"]}.png'
     inputs = guard.PackInputs(set(), {}, [manifest], [
-        guard.LibraryPackageFile("shared", logical, f'content://shared/__art/{row["path"]}', store.root / row["path"])
+        guard.LibraryPackageFile("shared", logical, f'content://shared/__art/{row["path"]}', store.root / row["path"],
+                                 packaged if logical.endswith(".png") else None)
         for logical, row in selected.items()
     ])
-    packaged = "__libraries/shared/__art/" + selected["sprites/body.png"]["path"]
-    inputs.assets[packaged] = {"probe:music_cue/selected"}
+    inputs.assets["__libraries/shared/__art/" + png["path"]] = {"probe:publication_address"}
+    inputs.assets["__libraries/shared/sprites/alternate.png"] = {"probe:logical_name"}
     monkeypatch.setattr(guard, "read_pack_inputs", lambda *_: inputs)
     contract, files = guard.build_contract(tmp_path, profile, strict_pack_assets=True)
-    assert set(files) == {guard.normalize_package_path(file.address) for file in inputs.library_files}
+    assert set(files) == {packaged, "__libraries/shared/__art/" + selected["sprites/body_spritesheet.ron"]["path"]}
+    assert {guard.PACK_ASSET_ORIGIN + name for name in ("probe:publication_address", "probe:logical_name")} <= contract.entries[packaged].origins
+    assert sum(origin.startswith("source:") for origin in contract.entries[packaged].origins) == 2
     assert files[packaged].source.read_bytes() == b"accepted pixels"
     out = tmp_path / "package"
     guard.materialize_composed_tree(files, out, mode="copy")
@@ -82,6 +88,13 @@ def test_a_package_uses_the_selected_bundle_and_excludes_old_loose_pages(tmp_pat
     assert (out / packaged).read_bytes() == b"accepted pixels"
     assert not (out / "__libraries/shared/sprites/body.png").exists()
     assert not (out / "__libraries/shared/sprites/body.9.png").exists()
+    assert not (out / "__libraries/shared/__art" / png["path"]).exists()
+
+    damaged = store.paths()["sprites/alternate.png"]
+    damaged.unlink()
+    damaged.write_bytes(b"different bytes")
+    with pytest.raises(guard.AssetContractError, match="differs from its published digest"):
+        guard.build_contract(tmp_path, profile, strict_pack_assets=True)
 
 
 def test_published_music_products_resolve_from_the_manifest_directory(tmp_path, monkeypatch):

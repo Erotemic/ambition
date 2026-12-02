@@ -158,8 +158,8 @@ mod compiled_metadata_tests {
         let (path, bytes) = ambition_sprite_part_format::compile_metadata(logical, PARTS.as_bytes()).unwrap().unwrap();
         let path = kept(path);
         let files = Box::leak(vec![
-            EmbeddedLibraryFile { path: logical, package_path: logical, bytes: None },
-            EmbeddedLibraryFile { path, package_path: path, bytes: Some(Box::leak(bytes.into_boxed_slice())) },
+            EmbeddedLibraryFile { path: logical, address: logical, png_digest: None, bytes: None },
+            EmbeddedLibraryFile { path, address: path, png_digest: None, bytes: Some(Box::leak(bytes.into_boxed_slice())) },
         ].into_boxed_slice());
         let embedded = Box::leak(Box::new(EmbeddedLibrary {
             manifest: r#"{"schema":"ambition.content_library.v1","id":"fixture","version":"1","asset_roots":{"generated":"runtime"}}"#,

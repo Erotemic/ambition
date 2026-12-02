@@ -311,7 +311,7 @@ impl Platformer2dAssetCatalog {
     pub fn should_attempt_resolved_load(&self, resolved: &ResolvedAsset, path: &str) -> bool {
         if path.starts_with("content://") && !resolved.missing_policy.is_required() {
             let Some(file) = self.library_files.get(path) else { return false; };
-            let package_path = crate::content_library::package_path(file.asset_path());
+            let package_path = file.package_path();
             return match self.profile {
                 AssetProfile::NoAssets | AssetProfile::Headless => false,
                 AssetProfile::DesktopDevLoose | AssetProfile::DesktopInstalled
@@ -413,8 +413,7 @@ impl Platformer2dAssetCatalog {
                 crate::content_library::LibraryFileData::Native(path) => return Some(path.clone()),
                 crate::content_library::LibraryFileData::Embedded(Some(_)) => return None,
                 // An embedded index can refer to bytes in the installed tree.
-                crate::content_library::LibraryFileData::Embedded(None) =>
-                    crate::content_library::package_path(file.asset_path()),
+                crate::content_library::LibraryFileData::Embedded(None) => file.package_path(),
             },
             None => std::borrow::Cow::Borrowed(rel),
         };
@@ -560,8 +559,8 @@ mod authored_path_tests {
             manifest: r#"{"schema":"ambition.content_library.v1","id":"own","version":"1","asset_roots":{"generated":"runtime"}}"#,
             catalog: r#"{"entries":{}}"#,
             files: &[
-                EmbeddedLibraryFile { path: "sprites/body.png", package_path: "sprites/body.png", bytes: Some(b"embedded") },
-                EmbeddedLibraryFile { path: "sprites/served.png", package_path: "sprites/served.png", bytes: None },
+                EmbeddedLibraryFile { path: "sprites/body.png", address: "sprites/body.png", png_digest: None, bytes: Some(b"embedded") },
+                EmbeddedLibraryFile { path: "sprites/served.png", address: "sprites/served.png", png_digest: None, bytes: None },
             ],
         };
         let mut libraries = ContentLibraries::default();

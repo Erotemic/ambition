@@ -174,6 +174,7 @@ class SourceFile:
     sha256: str | None
     size: int
     logical_path: str | None = None
+    installed_path: str | None = None
 
 
 @dataclasses.dataclass(frozen=True)
@@ -182,6 +183,7 @@ class LibraryPackageFile:
     logical: str
     address: str
     source: Path
+    package_path: str | None = None
 
 
 @dataclasses.dataclass
@@ -397,17 +399,18 @@ def collect_sources_and_inputs(
     root = pack_root or repo / CONTENT_ASSET_ROOT
     by_path: dict[str, SourceFile] = {}
 
-    def add(logical: str, path: Path, owner: str, alias: str | None = None) -> None:
+    def add(logical: str, path: Path, owner: str, alias: str | None = None,
+            installed: str | None = None) -> None:
         if matches_any(alias or logical, excludes):
             return
         if logical in by_path:
             raise AssetContractError(f"Two owners of {logical!r}: {by_path[logical].source} and {path}")
         if not path.is_file():
             raise AssetContractError(f"Selected asset is not a regular file: {path}")
-        by_path[logical] = SourceFile(
-            logical, path, owner, sha256_path(path) if policy == "release" else None,
-            path.stat().st_size, alias,
-        )
+        digest = sha256_path(path) if policy == "release" else None
+        if installed is not None and digest is not None and PurePosixPath(installed).stem != digest:
+            raise AssetContractError(f"Selected PNG differs from its published digest: {path}")
+        by_path[logical] = SourceFile(logical, path, owner, digest, path.stat().st_size, alias, installed)
 
     for logical, path in iter_regular_files(root, excludes=excludes):
         add(logical, path, source_relative_path(repo, root))
@@ -430,11 +433,33 @@ def collect_sources_and_inputs(
             logical = normalize_package_path(f"content://{file.library}/{file.logical}")
             if address is None or logical is None:
                 raise AssetContractError(f"Invalid selected library member: {file}")
-            add(address, file.source, source_relative_path(repo, library.path.parent), logical)
+            installed = file.package_path if file.package_path != address else None
+            if installed is not None and not (
+                file.logical.endswith(".png")
+                and re.fullmatch(rf"__libraries/{re.escape(file.library)}/__art/objects/[0-9a-f]{{64}}\.png", installed)
+            ):
+                raise AssetContractError(f"Invalid installed path for selected library member: {file}")
+            add(address, file.source, source_relative_path(repo, library.path.parent), logical, installed)
     except (ValueError, OSError) as error:
         raise AssetContractError(str(error)) from error
     assert_no_case_collisions(by_path, label="selected content")
     return by_path, inputs
+
+
+def package_sources(sources: dict[str, SourceFile]) -> dict[str, SourceFile]:
+    """Store each published PNG payload once, after logical selection."""
+    packaged: dict[str, SourceFile] = {}
+    for path, item in sources.items():
+        installed = item.installed_path or path
+        previous = packaged.get(installed)
+        if previous is None:
+            packaged[installed] = item
+        elif (item.installed_path is None or previous.installed_path is None
+              or item.size != previous.size
+              or (item.sha256 or sha256_path(item.source)) != (previous.sha256 or sha256_path(previous.source))):
+            raise AssetContractError(f"Different sources for {installed}: {previous.source} and {item.source}")
+    assert_no_case_collisions(packaged, label="installed asset tree")
+    return packaged
 
 
 def resolve_declarations(declarations: dict[str, set[str]], files: dict[str, SourceFile]) -> dict[str, set[str]]:
@@ -539,7 +564,7 @@ def read_pack_inputs(repo: Path, source_files: dict[str, SourceFile]) -> PackInp
         if kind == "file":
             row = json.loads(rest)
             inputs.library_files.append(LibraryPackageFile(
-                row["library"], row["logical"], row["address"], Path(row["source"]),
+                row["library"], row["logical"], row["address"], Path(row["source"]), row["package_path"],
             ))
             continue
         raw, *required_by = rest.split("\t")
@@ -754,14 +779,23 @@ def build_contract(
         for entry in missing_source:
             del entries[entry.path]
 
-    assert_no_case_collisions(entries, label="asset contract")
+    packaged_files = package_sources(source_files)
+    installed_entries: dict[str, ContractEntry] = {}
+    for rel, entry in entries.items():
+        item = source_files[rel]
+        installed = item.installed_path or rel
+        if installed in installed_entries:
+            installed_entries[installed].origins.update(entry.origins)
+        else:
+            entry.path = installed
+            installed_entries[installed] = entry
     contract = AssetContract(
         profile=profile,
-        entries=entries,
+        entries=installed_entries,
         source_roots=tuple(sorted({item.root_name for item in source_files.values()})),
         policy=policy,
     )
-    return contract, source_files
+    return contract, packaged_files
 
 
 def write_json_atomic(path: Path, data: dict[str, object]) -> None:

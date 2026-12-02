@@ -217,6 +217,7 @@ impl PreparedContentPack {
                         "library": file.library,
                         "logical": file.logical,
                         "address": file.asset_path(),
+                        "package_path": file.package_path(),
                         "source": source,
                     });
                     let _ = writeln!(out, "file\t{row}");

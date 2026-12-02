@@ -10,15 +10,18 @@ use ambition_asset_manager::{
 };
 use futures_lite::io::AsyncReadExt;
 
+const FULL_DIGEST: &str = "0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef";
+
 static LIBRARY: EmbeddedLibrary = EmbeddedLibrary {
     manifest: r#"{"schema":"ambition.content_library.v1","id":"fixture","version":"1","asset_roots":{"generated":"runtime"}}"#,
     catalog: r#"{"entries":{}}"#,
     files: &[
-        EmbeddedLibraryFile { path: "sprites/body.png", package_path: "__art/bundles/full/runtime/full/sprites/body.png", bytes: None },
-        EmbeddedLibraryFile { path: "sprites_0_5x/body.png", package_path: "__art/bundles/half/runtime/half/sprites/body.png", bytes: None },
-        EmbeddedLibraryFile { path: "sprites_0_25x/body.png", package_path: "sprites_0_25x/body.png", bytes: None },
-        EmbeddedLibraryFile { path: "sprites/absent.png", package_path: "sprites/absent.png", bytes: None },
-        EmbeddedLibraryFile { path: "sprites/embedded.png", package_path: "sprites/embedded.png", bytes: Some(b"embedded pixels") },
+        EmbeddedLibraryFile { path: "sprites/body.png", address: "__art/bundles/full/runtime/full/sprites/body.png", png_digest: Some(FULL_DIGEST), bytes: None },
+        EmbeddedLibraryFile { path: "sprites/alternate.png", address: "__art/bundles/other/runtime/full/sprites/alternate.png", png_digest: Some(FULL_DIGEST), bytes: None },
+        EmbeddedLibraryFile { path: "sprites_0_5x/body.png", address: "__art/bundles/half/runtime/half/sprites/body.png", png_digest: None, bytes: None },
+        EmbeddedLibraryFile { path: "sprites_0_25x/body.png", address: "sprites_0_25x/body.png", png_digest: None, bytes: None },
+        EmbeddedLibraryFile { path: "sprites/absent.png", address: "sprites/absent.png", png_digest: None, bytes: None },
+        EmbeddedLibraryFile { path: "sprites/embedded.png", address: "sprites/embedded.png", png_digest: None, bytes: Some(b"embedded pixels") },
     ],
 };
 
@@ -30,8 +33,8 @@ fn installed_library_images_load_without_the_source_checkout() {
     }
     let install = tempfile::tempdir().unwrap();
     let elsewhere = tempfile::tempdir().unwrap();
-    for (path, bytes) in [("__art/bundles/full/runtime/full/sprites/body.png", b"full pixels".as_slice()),
-                          ("__art/bundles/half/runtime/half/sprites/body.png", b"half pixels".as_slice())] {
+    for (path, bytes) in [(format!("__art/objects/{FULL_DIGEST}.png"), b"full pixels".as_slice()),
+                          ("__art/bundles/half/runtime/half/sprites/body.png".to_owned(), b"half pixels".as_slice())] {
         let file = install.path().join("assets/__libraries/fixture").join(path);
         std::fs::create_dir_all(file.parent().unwrap()).unwrap();
         std::fs::write(file, bytes).unwrap();
@@ -73,6 +76,8 @@ fn check_installed_library() {
     let glyph_path = android.try_image_path_for_load("sprites/body.png")
         .expect("an unqualified control image resolves through the selected library");
     assert_eq!(glyph_path, "content://fixture/__art/bundles/full/runtime/full/sprites/body.png");
+    let alternate = android.try_image_path_for_load("sprites/alternate.png").unwrap();
+    assert_eq!(alternate, "content://fixture/__art/bundles/other/runtime/full/sprites/alternate.png");
     let state = LibraryAssets::default();
     state.replace(snapshot);
     let mut source = library_asset_source("assets", state, true);
@@ -91,5 +96,10 @@ fn check_installed_library() {
         let mut admitted = Vec::new();
         file.read_to_end(&mut admitted).await.unwrap();
         assert_eq!(admitted, bytes);
+        let mut file = reader.read(std::path::Path::new(alternate.strip_prefix("content://").unwrap()))
+            .await.unwrap();
+        let mut aliased = Vec::new();
+        file.read_to_end(&mut aliased).await.unwrap();
+        assert_eq!(aliased, bytes);
     });
 }

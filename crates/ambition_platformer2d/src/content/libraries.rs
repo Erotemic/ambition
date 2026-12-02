@@ -155,7 +155,8 @@ mod tests {
         manifest: DECLARATION,
         catalog: r#"{"entries":{}}"#,
         files: &[EmbeddedLibraryFile {
-            path: "blob.dat", package_path: "blob.dat",
+            path: "blob.dat", address: "blob.dat",
+            png_digest: None,
             bytes: None,
         }],
     }];

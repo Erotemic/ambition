@@ -23,6 +23,7 @@ repeating them after each edit displaces implementation and playtesting.
 | generated assets or a regen script | the regen script, then the guard it feeds | another session may regenerate the same tree |
 | Python tooling or a guard in `scripts/` | `python3 -m pytest scripts/tests/ -q` | everything Rust |
 | LDtk tooling | `tools/ambition_ldtk_tools/.venv/bin/python -m pytest tests -q` (from that directory) | anything that consumes what it emits |
+| Sprite renderer | `./run_tests.sh --tool-tests --only-job "sprite renderer tests"` | Run the tests for the changed targets. This job checks bounds, part attachment, atlas packing, and publication. |
 | a runner or workspace-wide change | a focused runner or policy check, then `./run_tests.sh` when the integration scope warrants it | feature-gated tests, the consumer fixtures, the wasm link |
 | ONE job in a lane failed and you fixed it | `./run_tests.sh <lane> --only-job "<substring of the job name>"` | every sibling job in that lane |
 | features, the SDK surface, or the web path, before a release | `./run_tests.sh --run-everything-you-probably-dont-need-this` | `#[ignore]`d tests and acceptance cycles; add `--heavy` |

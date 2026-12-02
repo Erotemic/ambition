@@ -81,6 +81,7 @@
 
   const dateValue = value => Number.isFinite(Date.parse(value)) ? Date.parse(value) : null;
   const dateLabel = value => dateValue(value) === null ? 'Unknown' : new Date(value).toISOString().slice(0, 10);
+  const addedLabel = actor => (actor.added_at_evidence === 'epoch-snapshot' ? 'On or before ' : '') + dateLabel(actor.added_at);
   const generationLabel = actor => dateLabel(actor.generated_at) + (actor.generated_at_evidence === 'file-mtime' ? ' (file date)' : '');
   const byName = (a, b) => a.display.localeCompare(b.display) || a.key.localeCompare(b.key);
   function compare(a, b, groupDates) {
@@ -104,7 +105,7 @@
           ${history ? badge(history + ' lineage items') : ''}
           ${needsArt(actor) ? badge('Needs generation', true) : ''}${gaps.length ? badge('Check ' + gaps.join(', '), true) : ''}
           ${window.AssetReviews.chip(window.AssetReviews.latest(actor.key))}</div>
-        ${filters.sort ? `<div class="sub">${filters.sort.startsWith('added') ? 'Added to game: ' + dateLabel(actor.added_at) : 'Art generated: ' + generationLabel(actor)}</div>` : ''}
+        ${filters.sort ? `<div class="sub">${filters.sort.startsWith('added') ? 'Added to game: ' + addedLabel(actor) : 'Art generated: ' + generationLabel(actor)}</div>` : ''}
         <span class="character-lineage-label">${esc(lineages.length ? lineages.join(' · ') : 'Lineage unknown')}</span>
       </div></a>`;
   }
@@ -177,7 +178,7 @@
         <button id="clear-character-filters" type="button">Clear filters</button>
       </div><p id="character-count">${filters.view ? `${shown.length} of ${actors.length} entries` : `${groups.length} of ${I.character_groups.length} characters · ${actors.length} entries`}</p>
       ${I.profile.state !== 'available' ? '<p class="empty">The prepared game catalog is unavailable. Rebuild the inspector with its content inspection binary.</p>' : ''}
-      ${filters.sort ? '<p class="sub">Added dates use the first catalog entry in available Git history. Generation dates use render receipts, or published image file dates when receipts are absent. Copying or restoring files can change file dates. Unknown dates sort last. Groups use their main character’s added date and the latest art date across their forms and parts.</p>' : ''}
+      ${filters.sort ? '<p class="sub">Added dates use the first catalog entry in the active or archived Git history. A date from an import gives the latest possible addition date. Generation dates use render receipts, or published image file dates when receipts are absent. Copying or restoring files can change file dates. Unknown dates sort last. Groups use their main character’s added date and the latest art date across their forms and parts.</p>' : ''}
       ${shown.length ? `<div class="grid characters-grid">${filters.view ? shown.map(card).join('') : groups.map(grouped).join('')}</div>` : '<p class="empty">No characters match these filters.</p>'}`;
   }
 
@@ -262,7 +263,7 @@
       <p class="controls"><a href="#character-lineage" data-jump="character-lineage">Character lineage</a><a href="#asset-reviews" data-jump="asset-reviews">Reviews</a><a href="#character-coverage" data-jump="character-coverage">Animation coverage</a><a href="#character-sounds" data-jump="character-sounds">Sounds</a><a href="#character-products" data-jump="character-products">Art and generation</a></p>
       <div id="character-reference">${selected ? ui.referenceBox(selected) : ''}</div>
       ${sameArt.length ? `<p>Entries using the same art: ${sameArt.map(other => characterLink(other.key)).join(' · ')}</p>` : ''}
-      <dl class="kv"><dt>Added to game</dt><dd>${esc(dateLabel(actor.added_at))}</dd><dt>Art generated</dt><dd>${esc(generationLabel(actor))}</dd></dl>
+      <dl class="kv"><dt>Added to game</dt><dd>${esc(addedLabel(actor))}${actor.added_at_commit ? ` · <code title="${esc(actor.added_at_commit)}">${esc(actor.added_at_commit.slice(0, 9))}</code>` : ''}</dd><dt>Art generated</dt><dd>${esc(generationLabel(actor))}</dd></dl>
       <section class="box"><h2>Forms, parts, and derivations</h2>${relations(actor)}</section>
       ${lineage(actor)}
       ${window.AssetReviews.section(actor.key, {kind: 'character', parts: animations(actor), partLabel: 'Animation'})}

@@ -755,7 +755,12 @@
       const fallback = skin.fallback_rows?.length ? `<small> · Uses a fallback for ${skin.fallback_rows.map(esc).join(', ')}</small>` : '';
       return `<li>${label}${fallback}</li>`;
     }).join('');
+    const origin = l.art_origin;
+    const originLabel = origin ? `<p><b>First sprite commit</b> · ${origin.date ? `${esc(origin.date.slice(0, 10))} · ` : ''}
+      <code title="${esc(origin.sha || origin.commit)}">${esc(origin.commit.slice(0, 9))}</code>
+      ${origin.pin?.models?.length ? ` · <span title="${esc(origin.pin.note || origin.pin.basis)}">${esc(origin.pin.label)}</span>` : ''}</p>` : '';
     return `<section class="box visual-lineage" data-lineage="${esc(l.lineage || '')}"><h2>Character lineage: ${esc(l.name)}</h2>
+      ${originLabel}
       ${gameSkins ? `<h3>Game skins</h3><ul>${gameSkins}</ul>` : ''}
       ${(l.maintained || []).length ? `<h3>Maintained variants (${l.maintained.length})</h3><p class="controls">Drawn with current authoring sources. Archive revisions are comparison references.</p><div class="thumbs lineage-previews">${l.maintained.map(maintainedLineageFig).join('')}</div><h3>Archive references</h3>` : ''}
       ${l.summary ? `<p>${esc(l.summary)}</p>` : ''}<p class="controls">Recorded looks, oldest first. Open an image to inspect the original.</p>

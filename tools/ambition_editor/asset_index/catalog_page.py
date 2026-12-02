@@ -189,7 +189,7 @@ def write(out: Path, catalog: dict, *, prune=False):
             unit.get("runtime_defects") or any(status["state"] in ("missing", "partial", "stale")
                                                for status in [unit["status"], *unit["status"].get("tiers", {}).values()])
             for unit in actor_units)
-        character_rows[key] = dict(_select(actor, "id key provider display units relations lineages preview added_at generated_at generated_at_evidence"),
+        character_rows[key] = dict(_select(actor, "id key provider display units relations lineages preview added_at added_at_commit added_at_evidence generated_at generated_at_evidence"),
                                    catalog=_select(actor["catalog"], "tags manifest cast"),
                                    cover=cover, inventory_cover=inventory_cover, art_families=list(dict.fromkeys(families)),
                                    needs_art=needs_art,

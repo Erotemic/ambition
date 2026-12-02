@@ -6414,3 +6414,268 @@ title: hall_chlorine_elemental
 ---
 Chlorine Elemental: *A green cloud gathers around it.*
 ===
+
+title: hall_oni_blue
+---
+Blue Oni: One horn is plenty. Two would only make doorways worse.
+===
+
+title: hall_oni_green
+---
+Green Oni: My left horn caught a falling beam. I kept the beam, too.
+===
+
+title: hall_oni_gatekeeper
+---
+Oni Gatekeeper: A gate stands longer when its keeper knows everyone who passes.
+===
+
+title: hall_orc
+---
+Orc: A hardwood club is easy to mend. Good steel is hard to find.
+===
+
+title: hall_ogre
+---
+Ogre: I carved this club from a branch that was already down.
+===
+
+title: hall_cyclops
+---
+Cyclops: You only need one eye to see a storm coming.
+===
+
+title: hall_cyclops_brute
+---
+Cyclops (Brute Family): I lash the stones to my club before I cross the pass.
+===
+
+title: hall_troll
+---
+Troll: The rain reaches me under the bridge only when the river rises.
+===
+
+title: hall_troll_brute
+---
+Troll (Brute Family): Mind that loose plank. I am waiting for the river to bring me a better one.
+===
+
+title: hall_drake
+---
+Drake: *it scrapes a long claw across the rock*
+===
+
+title: hall_dragon
+---
+Dragon: *smoke curls from its nostrils as it folds its wings*
+===
+
+title: hall_wyvern
+---
+Wyvern: *it rests on its wing wrists, tail held clear of the ground*
+===
+
+title: hall_hydra
+---
+Hydra: *one head hisses, and the other four turn to see why*
+===
+
+title: hall_sphinx
+---
+Sphinx: I ask one question of each traveler. I remember every answer.
+===
+
+title: hall_lich
+---
+Lich: The crown has outlasted two kingdoms. The robe needed more work.
+===
+
+title: hall_sheet_ghost
+---
+Sheet Ghost: *a corner of the sheet rises in greeting*
+===
+
+title: hall_sheet_ghost_horse
+---
+Sheet Ghost Horse: *the sheet ripples with a quiet whinny*
+===
+
+title: hall_kobold
+---
+Kobold: The path to our burrow turns where the ground stays dry.
+===
+
+title: hall_kobold_spearman
+---
+Kobold Spearman: The bands below the spearhead keep the stone from slipping.
+===
+
+title: hall_kobold_winged
+---
+Winged Kobold: I fold my wings before I enter the burrow. The corners are narrow.
+===
+
+title: hall_kobold_miner
+---
+Kobold Miner: The deep seam gives us copper. The shallow one gives us trouble.
+===
+
+title: hall_kobold_merchant
+---
+Kobold Merchant: I trade salt by weight and stories by the evening.
+===
+
+title: hall_kobold_shaman
+---
+Kobold Shaman: The cave gives a different echo just before the rain.
+===
+
+title: hall_kobold_inventor
+---
+Kobold Inventor: I made a bell that rings when the tunnel floods. Now I need a drier bell.
+===
+
+title: hall_dwarf_guard
+---
+Dwarf Guard: I check the hinges at dawn. A gate is only as sound as its hinge pins.
+===
+
+title: hall_dwarf_innkeeper
+---
+Dwarf Innkeeper: Leave wet boots by the hearth. I have stew enough for everyone.
+===
+
+title: hall_dwarf_miner
+---
+Dwarf Miner: Watch the lamp. A small flame can tell you when the air has changed.
+===
+
+title: hall_dwarf_smith
+---
+Dwarf Smith: Tell me what the tool must do. Then I can choose its steel.
+===
+
+title: hall_dwarf_wayfarer
+---
+Dwarf Wayfarer: I carry a little thread from each place I mend this coat.
+===
+
+title: hall_npc_frog
+---
+Frog: I took the river path. The puddles are the best part.
+===
+
+title: hall_npc_toad
+---
+Toad: The dry bank has a good spot for an afternoon nap.
+===
+
+title: hall_dodo
+---
+Dodo: *it noses a fallen seed out of the leaf litter*
+===
+
+title: hall_elephant
+---
+Elephant: *it sweeps its trunk off the ground and fans its ears*
+===
+
+title: hall_rabbit
+---
+Rabbit: *its ears turn toward a faint sound*
+===
+
+title: hall_jackalope
+---
+Jackalope: *it dips its antlers before slipping beneath a branch*
+===
+
+title: hall_wild_frog
+---
+Wild Frog: *it gives one clear croak from the edge of the water*
+===
+
+title: hall_wild_toad
+---
+Wild Toad: *it settles low and blinks*
+===
+
+title: hall_warthog
+---
+Warthog: *it drops to its knees to graze*
+===
+
+title: hall_wild_boar
+---
+Wild Boar: *its snout pushes through the leaf litter*
+===
+
+title: hall_npc_exercise_reader
+---
+The Reader: One more set. Then one more page.
+===
+
+title: hall_npc_wizard_of_odds
+---
+The Wizard of Odds: A die can lose its corners and still leave you with a question about fairness.
+===
+
+title: hall_npc_goblin_cave_dagger
+---
+Goblin Cave Dagger: Leave your torch low. I know this cave by the shape of its shadows.
+===
+
+title: hall_npc_ranged_skirmisher
+---
+Goblin Desert Skirmisher: The wind changes as the dunes cool. That is when I practice.
+===
+
+title: hall_npc_goblin_frost_sword
+---
+Goblin Frost Sword: I wrap the hilt in wool. Bare metal bites through a glove in the high pass.
+===
+
+title: hall_npc_goblin_shaman_staff
+---
+Goblin Shaman: These beads mark the people who taught me. The staff can carry more.
+===
+
+title: hall_npc_lofi_radio_host
+---
+Mx. Drift, Radio Host: I leave a little room between records. You can hear the studio settle.
+===
+
+title: hall_npc_dinosaur_liberator_frontbot
+---
+Sauria Freebird: We rehearse in a garage full of fossils. Everything rattles on the low notes.
+===
+
+title: hall_npc_watershed_advocate
+---
+Solace Reed: I walk upstream before each meeting. The stream tells me where the work is.
+===
+
+title: hall_npc_iron_resolve_marshal
+---
+Marshal Downbeat: A good drummer can bring a whole parade through a narrow gate.
+===
+
+title: hall_npc_glasswood_warden
+---
+Old-Light Warden: When a branch goes dark, I check its roots before I change the lamps.
+===
+
+title: hall_npc_moonlit_canal_keeper
+---
+Canal Keeper Noct: At night I judge the water by the sound it makes against the lock.
+===
+
+title: hall_npc_robot_guardian
+---
+Robot Guardian: My post is here. Give me a route and a signal, and I will guard that too.
+===
+
+title: hall_npc_robot_runner
+---
+Robot Runner: I can carry a message over the platforms before the bridge comes down.
+===

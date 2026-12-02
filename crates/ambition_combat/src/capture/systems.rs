@@ -91,20 +91,6 @@ pub fn acquire_captures(
     // The captive's in-flight move, so capture can END it. See the note at
     // the insertion below for why this is not optional.
     mut playbacks: Query<&mut crate::moveset::MovePlayback>,
-    // ⭐ THE CAPTIVE'S AIR RECOVERY, restored BY THE CATCH.
-    //
-    // Being grabbed re-seats a body: the hold suspends its gravity and pins it
-    // to the captor, and what it is released into is a fresh airtime. The genre
-    // gives the double jump and the air dodge back for that, and the CAUSE is
-    // the capture — not the throw, and not "a throw is a hit so the hit rule
-    // covers it". A captive that escapes a hold instead of being thrown was
-    // grabbed just the same and gets the same recovery.
-    mut budgets: Query<(
-        &ae::BodyAbilities,
-        &mut ae::BodyJumpState,
-        &mut ae::BodyDodgeState,
-        &ae::MotionModel,
-    )>,
     // The rules of each captor's own live room.
     tuning: crate::rules::CombatTuningOf,
     // A hit beats a grab: a body a hit is moving neither grabs nor is
@@ -318,15 +304,11 @@ pub fn acquire_captures(
             None,
             hold_seconds,
             playbacks.get_mut(victim).ok(),
-            budgets.get_mut(victim).ok(),
+            // The hold replaces the hit's reaction, for the granted pair only,
+            // once its first pose is admitted, so no other proposal's victim,
+            // and no hold its pose refuses, loses its launch or stun (AC3).
+            attempt.replaces_reaction,
         );
-        // The hold replaces the hit's reaction, for the granted pair only,
-        // once its first pose is admitted ([`finalize_new_capture_pose`], the
-        // same tick), so no other proposal's victim, and no hold its pose
-        // refuses, loses its launch or stun (AC3).
-        if attempt.replaces_reaction {
-            commands.entity(victim).insert(ReplacesReactionWhenPosed);
-        }
         // ⭐ A GRAB THAT CATCHES IS A USE THAT CONNECTED, marked on the same
         // flag the hitbox road and the throw mark theirs. Nothing else sets
         // it for a grab: the capture box is a sustain effect, not a strike
@@ -344,23 +326,57 @@ pub fn acquire_captures(
     }
 }
 
-/// A hit-grab granted this tick whose hold replaces the hit's reaction once
-/// its first pose is admitted. It lives from [`acquire_captures`] to
-/// [`finalize_new_capture_pose`] in one tick and never crosses one: finalize
-/// removes it whether or not the pose was admitted.
+/// A capture granted this tick whose consequences wait for its first admitted
+/// pose ([`finalize_new_capture_pose`], later in the same tick). A hold that
+/// pose refuses is released and never caught the body, so it neither restores
+/// the captive's air recovery nor replaces a hit's reaction (AC3).
+///
+/// It does not cross a tick: finalize removes every one, admitted or not, and
+/// a release removes it with the relation.
 #[derive(Component, Clone, Copy, Debug)]
-pub struct ReplacesReactionWhenPosed;
+pub struct CaughtThisTick {
+    /// A hit-grab: the hold replaces the reaction of the hit that caught.
+    pub replaces_reaction: bool,
+}
 
-/// A granted hit-grab's hold replaces the hit's reaction, as a burial does:
-/// its staged launch is dropped and its hitstun and recoil end. Its velocity
-/// is the hold's already: the admitted pose wrote its captor's.
-fn replace_reaction_with_hold(mut body: EntityWorldMut) {
-    if let Some(mut flight) = body.get_mut::<ae::BodyFlightState>() {
-        flight.take_launch();
-    }
-    if let Some(mut combat) = body.get_mut::<ambition_characters::actor::BodyCombat>() {
-        combat.hitstun_timer = 0.0;
-        combat.recoil_lock_timer = 0.0;
+/// What a catch does to its captive once the hold is admitted.
+///
+/// ⭐ THE CAPTIVE'S AIR RECOVERY IS RESTORED BY THE CATCH. Being grabbed
+/// re-seats a body: the hold suspends its gravity and pins it to the captor,
+/// and what it is released into is a fresh airtime. The genre gives the double
+/// jump and the air dodge back for that, and the CAUSE is the capture: not the
+/// throw, and not "a throw is a hit so the hit rule covers it". A captive that
+/// escapes a hold instead of being thrown was grabbed just the same and gets
+/// the same recovery. The body step spends no movement verb or budget while it
+/// is held (REL6), so a buffered dodge cannot spend it before the release.
+///
+/// A granted hit-grab's hold also replaces the hit's reaction, as a burial
+/// does: its staged launch is dropped and its hitstun and recoil end. Its
+/// velocity is the hold's already: the admitted pose wrote its captor's.
+fn settle_admitted_catch(replaces_reaction: bool) -> impl FnOnce(EntityWorldMut) {
+    move |mut body: EntityWorldMut| {
+        let air_jumps = body
+            .get::<ae::BodyAbilities>()
+            .zip(body.get::<ae::MotionModel>())
+            .map(|(abilities, model)| abilities.abilities.air_jump_count(model.air_jumps()));
+        if let Some(air_jumps) = air_jumps {
+            if let Some(mut jump) = body.get_mut::<ae::BodyJumpState>() {
+                jump.air_jumps_available = air_jumps;
+            }
+            if let Some(mut dodge) = body.get_mut::<ae::BodyDodgeState>() {
+                dodge.air_dodge_spent = false;
+            }
+        }
+        if !replaces_reaction {
+            return;
+        }
+        if let Some(mut flight) = body.get_mut::<ae::BodyFlightState>() {
+            flight.take_launch();
+        }
+        if let Some(mut combat) = body.get_mut::<ambition_characters::actor::BodyCombat>() {
+            combat.hitstun_timer = 0.0;
+            combat.recoil_lock_timer = 0.0;
+        }
     }
 }
 
@@ -397,12 +413,7 @@ pub fn begin_capture(
     hold_point: Option<crate::capture::HoldPoint>,
     hold_seconds: f32,
     playback: Option<Mut<crate::moveset::MovePlayback>>,
-    budget: Option<(
-        &ae::BodyAbilities,
-        Mut<ae::BodyJumpState>,
-        Mut<ae::BodyDodgeState>,
-        &ae::MotionModel,
-    )>,
+    replaces_reaction: bool,
 ) {
     //  THE CAPTIVE'S MOVE ENDS HERE, AND ITS VOLUMES WITH IT.
     //
@@ -428,14 +439,12 @@ pub fn begin_capture(
         ambition_characters::control::ControlHold::Relationship,
     );
     // And the captive's displacement is the hold's (REL6): the body step
-    // spends no movement verb or budget while it is held, so a buffered dodge
-    // cannot spend the budget refilled just below. Buffers are kept and
-    // expire on their own clock.
+    // spends no movement verb or budget while it is held. Buffers are kept
+    // and expire on their own clock.
     ae::claim_pose_hold(commands, victim, ae::PoseHold::Capture);
-    if let Some((abilities, mut jump, mut dodge, model)) = budget {
-        jump.air_jumps_available = abilities.abilities.air_jump_count(model.air_jumps());
-        dodge.air_dodge_spent = false;
-    }
+    // The catch's air recovery and any reaction it replaces wait for the
+    // hold's first admitted pose ([`CaughtThisTick`]).
+    commands.entity(victim).insert(CaughtThisTick { replaces_reaction });
     commands.entity(victim).insert(CapturedBy {
         captor,
         hold_offset_local,
@@ -907,9 +916,13 @@ mod tests {
     /// refreshes the air budget" look like a rule, which is how an ordinary
     /// edge-guard hit came to hand back a double jump it has no business
     /// touching.
+    ///
+    /// The restore waits for the hold's first admitted pose, in the same tick
+    /// (AC3), so the catch is acquisition and that pose together.
     #[test]
     fn being_caught_restores_the_captives_double_jump_and_air_dodge() {
         let mut app = capture_app();
+        app.add_systems(Update, finalize_new_capture_pose.after(acquire_captures));
         let captor = grounded_body(&mut app, "captor", ae::Vec2::ZERO);
         let victim = grounded_body(&mut app, "victim", ae::Vec2::new(16.0, 0.0));
         // Opposed sides, or friendly fire refuses the grab.
@@ -972,6 +985,7 @@ mod tests {
             "the catch did not give the captive its air dodge back"
         );
     }
+
 
     /// BOTH ENDS OF A HOLD ARE DRAWN, AND BOTH ARE RELEASED.
     ///
@@ -3020,19 +3034,19 @@ pub fn finalize_new_capture_pose(
         Option<&mut crate::components::CenteredAabb>,
         Option<&mut ae::SweepSample>,
     )>,
-    replacing: Query<Entity, With<ReplacesReactionWhenPosed>>,
+    caught: Query<(Entity, &CaughtThisTick)>,
 ) {
     let mut commands = commands;
     let admitted = pose_captives(poses, &mut commands, holds, captors, captives);
-    // A granted hit-grab replaces its hit's reaction only now, with its
-    // first pose admitted (AC3). A refused pose released the hold, and a
-    // captor gone or with no pose this tick has not placed it: the hit's
-    // launch, hitstun and recoil stand.
-    for victim in &replacing {
+    // A catch settles only now, with its first pose admitted (AC3). A refused
+    // pose released the hold, and a captor gone or with no pose this tick has
+    // not placed it: the captive's budgets, and a hit's launch, hitstun and
+    // recoil, stand.
+    for (victim, catch) in &caught {
         let mut entity = commands.entity(victim);
-        entity.remove::<ReplacesReactionWhenPosed>();
+        entity.remove::<CaughtThisTick>();
         if admitted.contains(&victim) {
-            entity.queue_silenced(replace_reaction_with_hold);
+            entity.queue_silenced(settle_admitted_catch(catch.replaces_reaction));
         }
     }
 }
@@ -3152,7 +3166,7 @@ pub fn release_capture(
     ground: Option<&mut ambition_platformer2d_core::BodyGroundState>,
     holds: Option<&mut ambition_characters::control::ControlHolds>,
 ) {
-    commands.entity(victim).try_remove::<CapturedBy>();
+    commands.entity(victim).try_remove::<(CapturedBy, CaughtThisTick)>();
     //  ONLY the hold this relationship claimed. The body may be held by a
     // ruleset's KO freeze at the same time — the throw that ends the grab does
     // not end the fight's hold on the fighter it just threw.

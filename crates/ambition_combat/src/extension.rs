@@ -742,12 +742,6 @@ fn lower_body_holds(
     combat: Query<&ambition_characters::actor::BodyCombat>,
     identities: Query<&ambition_platformer2d_shared_tangle::sim_id::SimId>,
     mut playbacks: Query<&mut crate::moveset::MovePlayback>,
-    mut budgets: Query<(
-        &ae::BodyAbilities,
-        &mut ae::BodyJumpState,
-        &mut ae::BodyDodgeState,
-        &ae::MotionModel,
-    )>,
 
     mut holds: Query<&mut ambition_characters::control::ControlHolds>,
     mut carries: MessageWriter<crate::capture::CaptureCarryRequested>,
@@ -861,7 +855,7 @@ fn lower_body_holds(
             seize.hold_point,
             seize.hold_s,
             playbacks.get_mut(seize.victim).ok(),
-            budgets.get_mut(seize.victim).ok(),
+            false,
         );
     }
 

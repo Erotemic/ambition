@@ -324,6 +324,7 @@ fn drop_the_barrier_of_a_body_that_is_gone(
 #[cfg(test)]
 mod tests {
     use super::*;
+    use ambition_platformer2d::platformer::lifecycle::{InRoomInstance, LiveRoomInstance};
     use ambition_platformer2d::persistence::settings::{VisualQualityBudget, VisualQualityProfile};
     use ambition_platformer2d::render::rendering::actors::rigged::PlacedPart;
     use bevy::ecs::system::RunSystemOnce;
@@ -347,7 +348,8 @@ mod tests {
         let first_page = world.resource_mut::<Assets<Image>>().add(Image::default());
         let other_page = world.resource_mut::<Assets<Image>>().add(Image::default());
         let cosmic = CharacterForm::new(crate::cosmic::COSMIC_CHARACTER_ID);
-        let body = world.spawn((PlayerVisual, cosmic.clone(), RenderLayers::layer(3))).id();
+        let room = LiveRoomInstance::ACTIVATION;
+        let body = world.spawn((PlayerVisual, cosmic.clone(), InRoomInstance(room), RenderLayers::layer(3))).id();
         world.run_system_once(move |mut commands: Commands| {
             ask_for_parts(&mut commands, body, "trail", &["hand"]);
         }).unwrap();
@@ -361,10 +363,11 @@ mod tests {
                 local: Transform::IDENTITY,
             }])
         };
-        world.entity_mut(body).insert(draws(first_page, Transform::IDENTITY));
+        world.entity_mut(body).insert(draws(first_page.clone(), Transform::IDENTITY));
         app.update();
         let barrier = app.world().get::<HasCosmicBarrier>(body).unwrap().0;
         let world = app.world_mut();
+        let first_placement = *world.get::<Transform>(barrier).unwrap();
         assert_eq!(world.get::<RenderLayers>(barrier), Some(&RenderLayers::layer(3)));
         world.entity_mut(body).insert((
             RenderLayers::layer(7),
@@ -377,6 +380,18 @@ mod tests {
         assert_eq!(world.resource::<Assets<MaryOCosmicBarrierMaterial>>().get(&draw.material).unwrap().page, other_page);
         assert!(world.resource::<Assets<Mesh>>().get(&draw.mesh).is_some());
 
+        world.entity_mut(body).insert((
+            RenderLayers::layer(3),
+            draws(first_page.clone(), Transform::IDENTITY),
+        ));
+        app.update();
+        let world = app.world_mut();
+        assert_eq!(world.get::<Transform>(barrier), Some(&first_placement));
+        assert_eq!(world.get::<RenderLayers>(barrier), Some(&RenderLayers::layer(3)));
+        let draw = world.get::<PreparedPlanarMesh<MaryOCosmicBarrierMaterial>>(barrier).unwrap();
+        assert_eq!(world.resource::<Assets<MaryOCosmicBarrierMaterial>>().get(&draw.material).unwrap().page, first_page);
+
+        world.entity_mut(body).insert(RenderLayers::layer(7));
         world.despawn(barrier);
         app.update();
         let replacement = app.world().get::<HasCosmicBarrier>(body).unwrap().0;
@@ -400,12 +415,18 @@ mod tests {
         app.update();
         assert!(app.world().get_entity(active).is_err());
 
-        app.world_mut().entity_mut(body).insert((cosmic, draws(other_page, Transform::IDENTITY)));
+        app.world_mut().entity_mut(body).insert((cosmic.clone(), draws(other_page, Transform::IDENTITY)));
+        let other_body = app.world_mut().spawn((
+            PlayerVisual, cosmic, InRoomInstance(room.next()), RenderLayers::layer(11),
+            draws(first_page, Transform::from_xyz(110.0, 25.0, 2.0)),
+        )).id();
         app.update();
         let active = app.world().get::<HasCosmicBarrier>(body).unwrap().0;
+        let other_barrier = app.world().get::<HasCosmicBarrier>(other_body).unwrap().0;
         app.world_mut().despawn(body);
         app.update();
         assert!(app.world().get_entity(active).is_err());
+        assert_eq!(app.world().get::<RenderLayers>(other_barrier), Some(&RenderLayers::layer(11)));
     }
 
     /// The quad holds each part of her body and the reach of the barrier

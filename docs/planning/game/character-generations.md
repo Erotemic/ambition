@@ -1,7 +1,7 @@
 # Character generations as skins
 
 **Status:** Q170 is decided. The design history separates audited visual
-eras from candidate Git revisions. Nine lineages have 27 reviewed eras.
+eras from candidate Git revisions. Ten lineages have 29 reviewed eras.
 The Hall of Characters offers the first Stochastic Parrot look as a skin.
 See the [remaining lineage and shipping work](../../../tools/ambition_sprite2d_renderer/docs/planning/authoring-architecture-speed-and-lineage.md#lineage-and-shipping).
 

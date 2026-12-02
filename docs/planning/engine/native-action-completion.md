@@ -208,10 +208,20 @@ Still open:
   (`cancel_move_playback`), so a hold its first pose refuses has already
   interrupted that move. Not measured; the same deferral would need the
   playback's teardown to wait for the admitted pose.
-- The waiver is per attempt, not per hit. A victim struck by another,
-  unrelated hit on the same tick still loses that reaction to a granted
-  hit-grab, as it did before. Narrowing it needs the accepted-reaction
-  context in step 1 (with CR1's finalization).
+- The waiver is now per hit (2026-12-02). `acquire_captures` reads this
+  tick's `ResolvedBodyHit`s and waives a struck victim's knocked state for a
+  hit-grab only when no accepted hit on it came from anyone but the captor.
+  A hazard (no attacker) counts as someone else. A damage-only connect from
+  a third body refuses too: the channel does not say whether it staged a
+  reaction, so the grab does not guess. No hit at all still waives, which
+  keeps the home body's next-tick receiver working. The combat schedule
+  runs acquisition on every tick a hit resolved as well as every tick an
+  attempt waits, so its hit cursor never carries an earlier tick's hits.
+  A temporary probe (not kept) in the capture unit harness sent a
+  hit-grab at a victim in hitstun. With no hit, or the captor's own hit, it
+  was held. With a third body's hit or a hazard's, it was refused. The
+  plain-grab control (`replaces_reaction: false`) was refused in all four
+  cases.
 - The home-body receiver's next-tick drain is not correlated with the
   grant.
 - The native fixtures below were not built.

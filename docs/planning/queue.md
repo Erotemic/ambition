@@ -444,7 +444,9 @@ G1–G6 work.
    native acquisition. Its first step landed 2026-12-01: only a granted hold
    clears the reaction, so losing and refused victims keep their hits. Since
    2026-12-02 the catch's air-recovery refill also waits for the first
-   admitted pose. Still to do: carry the permitted accepted-reaction context; preserve
+   admitted pose, and the knocked-state waiver is per hit: an accepted hit
+   on the victim from anyone but the captor that tick refuses the hit-grab.
+   Still to do: carry the permitted accepted-reaction context; preserve
    losing/refused victims and first-pose refusal, ordinary grab priority and
    native participant/receiver timing. Prove the Goblin multi-victim case,
    ignored or unrelated reaction, successful capture and replay. A moved clear
@@ -475,12 +477,13 @@ G1–G6 work.
    freeze policy and distinct expiry/input clocks. ACT3 floor choreography
    remains a later Smash customer.
    **Next: [ACT1 contextual resolution](engine/body-action-execution.md#act1-follow-through--resolve-the-request-before-spending).**
-   `MoveAdmission::offer` shares affordability, but forecast reconstructs
-   request selection: running grab uses the standing move, grab fallback
-   retains the primary's frame data, and selected-move deduplication can
-   hide a later legal binding. Extract one non-spending contextual resolver
-   at combat's owner for both trigger and forecast, including supported
-   chain continuation. Keep requested binding/cancel identity distinct from
+   `MoveRequest::select` and `continuation` (2026-12-02) are the one
+   request selector the trigger and the attack/grab forecast share,
+   including running stance, smash fallback and string continuation; the
+   running grab, grab fallback and blocked-first merge are fixed, and the
+   forecast reads a held item. Still open: out-of-shield gates in the
+   forecast, and one non-spending resolver that also carries
+   affordability. Keep requested binding/cancel identity distinct from
    selected prepared move/source; resolve legality before coalescing equal
    executions. Delete the parallel forecast branches. Acceptance rechecks
    mutable facts and alone owns teardown, spending and start effects.

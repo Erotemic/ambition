@@ -767,6 +767,7 @@ pub fn tick_actor_brains(
                             body.resources.as_deref(),
                             action_set.and_then(|actions| actions.ranged.as_ref()),
                         ),
+                        admission_reads.held_melee(this_actor_entity),
                     );
                     snapshot.side_contact_normal = snapshot.side_contact_normal
                         .or_else(|| decision_facts.side_contacts.get(&this_actor_entity).copied());
@@ -2085,6 +2086,7 @@ pub(super) fn attack_kit_of(
     // press is not offered and an authored `when_refused` variant is offered
     // as itself. `None` asks nothing, which every bare fixture does.
     admission: Option<ambition_combat::moveset::MoveAdmission<'_>>,
+    held: ambition_combat::moveset::HeldMelee,
 ) -> Vec<ambition_characters::brain::attack_kit::AttackCandidate> {
     use ambition_characters::brain::{Brain, StateMachineCfg};
     if !matches!(
@@ -2109,11 +2111,7 @@ pub(super) fn attack_kit_of(
     // Reserve from the authored contract so each due-decision kit normally
     // grows once rather than repeatedly reallocating while resolving presses.
     let mut kit: Vec<AttackCandidate> = Vec::with_capacity(moveset.0.moves.len().min(16));
-    for (verb, verb_name) in [
-        (AttackVerb::Basic, ambition_combat::moveset::ATTACK_VERB),
-        (AttackVerb::Smash, ambition_combat::moveset::SMASH_VERB),
-        (AttackVerb::Special, ambition_combat::moveset::SPECIAL_VERB),
-    ] {
+    for verb in [AttackVerb::Basic, AttackVerb::Smash, AttackVerb::Special] {
         for direction in [
             AttackDir::Neutral,
             AttackDir::Forward,
@@ -2133,40 +2131,26 @@ pub(super) fn attack_kit_of(
             // so redirecting it here took a running fighter's specials away and
             // reddened two acceptance tests. Copying a production rule means
             // copying WHERE THE ROAD APPLIES IT.
-            let running_now =
-                running && grounded && matches!(verb, AttackVerb::Basic | AttackVerb::Smash);
-            let resolve_verb = if running_now {
-                ambition_combat::moveset::ATTACK_VERB
-            } else {
-                verb_name
+            // The trigger's own selection and string continuation
+            // (`MoveRequest`), so the kit offers the move the press starts,
+            // a held weapon's swing included.
+            let request = ambition_combat::moveset::MoveRequest {
+                verb: match verb {
+                    AttackVerb::Smash => ambition_combat::moveset::RequestedVerb::Smash,
+                    AttackVerb::Special => ambition_combat::moveset::RequestedVerb::Special,
+                    _ => ambition_combat::moveset::RequestedVerb::Attack,
+                },
+                direction,
+                grounded,
+                running,
+                held,
             };
-            let Some(pressed) =
-                moveset
-                    .0
-                    .move_for_attack(resolve_verb, direction, grounded, running_now)
-            else {
+            let selected = request.select(&moveset.0);
+            let continued = playback
+                .and_then(|pb| request.continuation(&moveset.0, pb, selected.spec, false));
+            let Some(pressed) = continued.or(selected.spec) else {
                 continue;
             };
-            // ⭐ THE CHAIN (ACT1): a basic press inside a window that names a
-            // successor starts that successor (jab into jab2), as
-            // `trigger_moveset_moves` starts it, by the same rule: a press
-            // aimed where the string branches takes the branch; an undirected
-            // press, or one that asks again for the playing move, takes the
-            // next part. A smash press is never a string step.
-            let pressed = match playback {
-                Some(pb) if verb == AttackVerb::Basic => {
-                    let branch = (direction != AttackDir::Neutral)
-                        .then(|| ambition_combat::moveset::chain_successor(&moveset.0, pb, Some(direction)))
-                        .flatten();
-                    let again = (direction == AttackDir::Neutral || pressed.id == pb.spec.id)
-                        .then(|| ambition_combat::moveset::chain_successor(&moveset.0, pb, None))
-                        .flatten();
-                    branch.or(again).unwrap_or(pressed)
-                }
-                _ => pressed,
-            };
-            // The move this press would START: the pressed one, its authored
-            // variant, or none, by the trigger's own admission.
             let (spec, refused) = match admission {
                 Some(admission) => match admission.offer(pressed, &moveset.0) {
                     Some(offered) => (offered, false),
@@ -2181,7 +2165,7 @@ pub(super) fn attack_kit_of(
             // window about the selected fallback offered a window that only
             // permits the request as blocked, and one that only permits the
             // fallback as open to a request execution refuses.
-            let legality = match legality_of(playback, verb_name, running_now, &pressed.id) {
+            let legality = match legality_of(playback, selected.cancel_names, &pressed.id) {
                 ambition_characters::brain::attack_kit::ActionLegality::Now if refused => {
                     ambition_characters::brain::attack_kit::ActionLegality::Refused
                 }
@@ -2254,13 +2238,17 @@ pub(super) fn melee_reach_of(
     moveset: Option<&ambition_combat::moveset::ActorMoveset>,
     grounded: bool,
     running: bool,
+    held: ambition_combat::moveset::HeldMelee,
 ) -> Option<f32> {
-    let spec = moveset?.0.move_for_attack(
-        ambition_combat::moveset::ATTACK_VERB,
-        ambition_characters::actor::attack_gesture::AttackDir::Forward,
+    let spec = ambition_combat::moveset::MoveRequest {
+        verb: ambition_combat::moveset::RequestedVerb::Attack,
+        direction: ambition_characters::actor::attack_gesture::AttackDir::Forward,
         grounded,
         running,
-    )?;
+        held,
+    }
+    .select(&moveset?.0)
+    .spec?;
     // A charge carries its strike forward: the run it makes over the strike
     // (a set speed held from the end of its startup) is reach too, so it
     // starts its charge from as far as it will run.
@@ -2411,8 +2399,7 @@ fn resolve_owners_ranged_action(
 /// question nothing enforces.
 fn legality_of(
     playback: Option<&ambition_combat::moveset::MovePlayback>,
-    verb_name: &str,
-    running_attack: bool,
+    cancel_names: &[&str],
     move_id: &str,
 ) -> ambition_characters::brain::attack_kit::ActionLegality {
     use ambition_characters::brain::attack_kit::ActionLegality;
@@ -2420,23 +2407,10 @@ fn legality_of(
         // Nothing owns the body: every candidate is startable.
         return ActionLegality::Now;
     };
-    // ⛔⛤ **THE NAMES, NOT A PAIR — AND THIS FUNCTION'S OWN DOC ASKED FOR IT
-    // WHILE THE CODE DID NOT DO IT.** It said *"the name list must match
-    // `trigger_moveset_moves` exactly"*, and it passed `[verb, move_id]` while
-    // the trigger passes `cancel_names_for(base, running) + move_id` — which for
-    // an attack is `["attack", "any_attack", <id>]`.
-    //
-    // ⇒ A window authored `into: ["any_attack"]` — the CLASS every shipped
-    // cancel uses, because an author writes "cancel into an attack" rather than
-    // naming twenty-six move ids — was INVISIBLE HERE. The trigger would have
-    // accepted the press; the brain was told `BlockedByPlayback` and waited out
-    // the recovery, so a permitting window and a CPU that never takes it.
-    //
-    // ⚠ `cancel_names_for` is the vocabulary's own answer to "which names does
-    // this candidate answer to", and asking it is what makes this the same
-    // question rather than a second one that happens to agree.
-    let mut names: Vec<&str> =
-        ambition_entity_catalog::cancel_names_for(verb_name, running_attack).to_vec();
+    // The request's own cancel names (`RequestedMove::cancel_names`) plus the
+    // move id, as the trigger asks: a window authored `into: ["any_attack"]`
+    // names the class, not twenty-six ids.
+    let mut names: Vec<&str> = cancel_names.to_vec();
     names.push(move_id);
     if pb.spec.cancel_permits(pb.t, pb.contact(), &names) {
         ActionLegality::Now
@@ -2481,7 +2455,15 @@ fn capture_candidate(
     use ambition_entity_catalog::smash_capture::{CAPTURE_ATTEMPT, CaptureAttemptParams};
 
     // The press resolves as `trigger_moveset_moves` resolves it.
-    let spec = moveset.0.move_for_flat_verb(ambition_entity_catalog::GRAB_VERB, grounded, running)?;
+    let request = ambition_combat::moveset::MoveRequest {
+        verb: ambition_combat::moveset::RequestedVerb::Grab,
+        direction: AttackDir::Neutral,
+        grounded,
+        running,
+        held: ambition_combat::moveset::HeldMelee::Unarmed,
+    }
+    .select(&moveset.0);
+    let spec = request.spec?;
     // ⭐ THE GRAB IS STILL THE GATE — a body with no `GRAB_VERB` move offers no
     // capture candidate — but the REACH, the COVERAGE and the unblockability
     // are `MoveSpec::frame_data`'s now. They were derived here, which meant
@@ -2509,7 +2491,7 @@ fn capture_candidate(
         // ⚠ A GRAB IS NOT A RUNNING ATTACK HERE: `cancel_names_for` reduces
         // `grab_dash` to `grab` on its own. The window is asked about the
         // REQUESTED grab, as the trigger asks it, before the fallback.
-        legality: match legality_of(playback, ambition_entity_catalog::GRAB_VERB, false, &spec.id) {
+        legality: match legality_of(playback, request.cancel_names, &spec.id) {
             ambition_characters::brain::attack_kit::ActionLegality::Now
                 if admission.is_some() && offered.is_none() =>
             {
@@ -2603,6 +2585,8 @@ fn build_enemy_brain_snapshot(
     authored_tuning: Option<&ae::AuthoredMovementTuning>,
     // What the body can pay for a move start now. See `attack_kit_of`.
     admission: Option<ambition_combat::moveset::MoveAdmission<'_>>,
+    // What its held item does to an attack press. See `attack_kit_of`.
+    held: ambition_combat::moveset::HeldMelee,
 ) -> ambition_characters::brain::BrainSnapshot {
     let swing = ambition_combat::moveset::melee_swing_of(playback, moveset);
     // THE MOVEMENT LAW THIS BODY MOVES BY, resolved as the integrator
@@ -2656,10 +2640,11 @@ fn build_enemy_brain_snapshot(
             ranged,
             worn,
             admission,
+            held,
         ),
         // The reach of the attack press, from the same moveset and the same
         // posture as the kit above. See `melee_reach_of`.
-        melee_reach: melee_reach_of(moveset, body.ground.on_ground, motion_facts.running),
+        melee_reach: melee_reach_of(moveset, body.ground.on_ground, motion_facts.running, held),
         running: motion_facts.running,
         // WHICH BODY THIS IS, so a published decision fact can name its
         // subject. The brain cannot know — a snapshot is body state and identity

@@ -3066,9 +3066,17 @@ pub struct MoveAdmissionReads<'w, 's> {
         &'static ambition_projectiles::ProjectileOwner,
         With<ambition_projectiles::WeaponShot>,
     >,
+    // What a held item does to the body's attack requests, which the
+    // forecast selects by the trigger's own rule (`MoveRequest`).
+    held: Query<'w, 's, &'static crate::held_items::HeldItem>,
 }
 
 impl MoveAdmissionReads<'_, '_> {
+    /// What `body`'s held item does to its attack requests.
+    pub fn held_melee(&self, body: Entity) -> HeldMelee {
+        HeldMelee::of(self.held.get(body).ok())
+    }
+
     /// The admission `body` would be accepted with now. The guard, recovery
     /// charges, meters and ranged action come from the caller, which holds
     /// them; `None` for a body with no combat state.
@@ -3280,6 +3288,141 @@ pub fn chain_successor<'m>(
         .cancel_successors(playback.t, playback.contact(), press)
         .find(|id| *id != playback.spec.id.as_str())
         .and_then(|id| moveset.move_by_id(id))
+}
+
+/// The verb a request names, before the moveset turns it into a move.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum RequestedVerb {
+    Attack,
+    Smash,
+    Special,
+    Grab,
+}
+
+/// What a held item does to an attack request: a weapon answers with its own
+/// swing, and an item with no melee answers on its own road.
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+pub enum HeldMelee {
+    #[default]
+    Unarmed,
+    Weapon,
+    NoMelee,
+}
+
+impl HeldMelee {
+    pub fn of(held: Option<&crate::held_items::HeldItem>) -> Self {
+        match held {
+            None => Self::Unarmed,
+            Some(held) if held.spec.melee.is_some() => Self::Weapon,
+            Some(_) => Self::NoMelee,
+        }
+    }
+}
+
+/// One attack, special or grab request, with the body facts its selection
+/// reads. The trigger builds it from the resolved press and the attack
+/// forecast builds it for each binding it offers, so both select by
+/// [`MoveRequest::select`] and continue a string by
+/// [`MoveRequest::continuation`]. Neither spends or mutates anything.
+#[derive(Clone, Copy, Debug)]
+pub struct MoveRequest {
+    pub verb: RequestedVerb,
+    pub direction: AttackDir,
+    /// The posture the press asked from.
+    pub grounded: bool,
+    /// The body is running, or this tick's run ended in the attack.
+    pub running: bool,
+    pub held: HeldMelee,
+}
+
+/// A request's selected move and the names its cancel check asks for. The
+/// names belong to the request (a running attack answers to the attack
+/// family, a smash that fell back to a tilt still asks as a smash), not to
+/// the move it selected. `spec` is `None` when the moveset authors nothing
+/// for it; a playing string can still continue from the names.
+#[derive(Clone, Copy, Debug)]
+pub struct RequestedMove<'m> {
+    pub spec: Option<&'m MoveSpec>,
+    pub cancel_names: &'static [&'static str],
+    pub running_attack: bool,
+}
+
+impl MoveRequest {
+    pub fn select<'m>(&self, moveset: &'m MovesetContract) -> RequestedMove<'m> {
+        let grounded = self.grounded;
+        match self.verb {
+            // The running grab is `grab_dash`, which every capture kit derives
+            // from the fighter's standing grab.
+            RequestedVerb::Grab => RequestedMove {
+                spec: moveset.move_for_flat_verb(GRAB_VERB, grounded, self.running),
+                cancel_names: &[GRAB_VERB],
+                running_attack: false,
+            },
+            RequestedVerb::Special => RequestedMove {
+                spec: moveset.move_for_directional_verb(SPECIAL_VERB, self.direction, grounded),
+                cancel_names: ambition_entity_catalog::cancel_names_for(SPECIAL_VERB, false),
+                running_attack: false,
+            },
+            RequestedVerb::Attack | RequestedVerb::Smash => {
+                let base = if self.verb == RequestedVerb::Smash { SMASH_VERB } else { ATTACK_VERB };
+                // A run pre-empts the smash gesture (the flick that enters a
+                // run is the flick a smash reads), but only when the fighter
+                // authors a running attack.
+                let running_attack = self.running
+                    && grounded
+                    && moveset
+                        .move_for_verb_in_stance(&ambition_entity_catalog::dash_stance_verb(ATTACK_VERB), grounded)
+                        .is_some();
+                let spec = match self.held {
+                    HeldMelee::NoMelee => None,
+                    HeldMelee::Weapon => moveset.move_for_directional_verb(ATTACK_VERB, self.direction, grounded),
+                    HeldMelee::Unarmed => moveset
+                        .move_for_attack(
+                            if running_attack { ATTACK_VERB } else { base },
+                            self.direction,
+                            grounded,
+                            running_attack,
+                        )
+                        .or_else(|| {
+                            (base == SMASH_VERB)
+                                .then(|| moveset.move_for_directional_verb(ATTACK_VERB, self.direction, grounded))
+                                .flatten()
+                        }),
+                };
+                RequestedMove {
+                    spec,
+                    cancel_names: ambition_entity_catalog::cancel_names_for(base, running_attack),
+                    running_attack,
+                }
+            }
+        }
+    }
+
+    /// The playing move's successor this request starts instead of `selected`.
+    /// An aimed basic press takes the move a window authored for that
+    /// direction names (`Cancelable::press`): a string that goes level, up or
+    /// down by the stick. An undirected press, a held string (`held_string`),
+    /// or a press that resolves to the very move playing takes the next part:
+    /// asking for the move that plays is "again", so a swing chains with the
+    /// stick held as a jab chains with it at rest. A smash flick is a smash,
+    /// never a branch.
+    pub fn continuation<'m>(
+        &self,
+        moveset: &'m MovesetContract,
+        playback: &MovePlayback,
+        selected: Option<&MoveSpec>,
+        held_string: bool,
+    ) -> Option<&'m MoveSpec> {
+        let attack = matches!(self.verb, RequestedVerb::Attack | RequestedVerb::Smash);
+        let branch = (self.verb == RequestedVerb::Attack && self.direction != AttackDir::Neutral)
+            .then(|| chain_successor(moveset, playback, Some(self.direction)))
+            .flatten();
+        let again = held_string
+            || (attack
+                && (self.direction == AttackDir::Neutral
+                    || selected.is_some_and(|spec| spec.id == playback.spec.id)));
+        branch.or_else(|| again.then(|| chain_successor(moveset, playback, None)).flatten())
+    }
 }
 
 pub fn trigger_moveset_moves(
@@ -3678,6 +3821,9 @@ pub fn trigger_moveset_moves(
         // accepted playback. `Forward` for a move no directional gesture
         // started — see `MovePlayback::attack_intent`.
         let mut attack_intent = AttackIntent::Forward;
+        // The attack arm's request, when a press made it: a playing string
+        // continues from it by the forecast's own rule.
+        let mut attack_request: Option<MoveRequest> = None;
         // ⭐⭐ PROPOSED HERE, COMMITTED WHERE THE MOVE STARTS. The double-jump
         // cancel used to write `kin.vel` in the middle of resolution, before
         // `cancel_permits` had been asked — so a buffered aerial thrown during a
@@ -3715,14 +3861,15 @@ pub fn trigger_moveset_moves(
             // attack reads — ⛔ `running`, NEVER `BodyMotionFacts::dashing`,
             // which `smash_fighter_kit()` leaves permanently false and which made
             // the dash attack unreachable in the game it was built for.
-            (
-                moveset
-                    .0
-                    .move_for_flat_verb(GRAB_VERB, grounded, running)
-                    .cloned(),
-                &[GRAB_VERB][..],
-                ProposedVerb::Grab,
-            )
+            let grab = MoveRequest {
+                verb: RequestedVerb::Grab,
+                direction: AttackDir::Neutral,
+                grounded,
+                running,
+                held: HeldMelee::Unarmed,
+            }
+            .select(&moveset.0);
+            (grab.spec.cloned(), grab.cancel_names, ProposedVerb::Grab)
         } else if special_intent.is_some_and(|intent| {
             rises_out_of_shield(&gate, intent.direction, ae::OutOfShieldAction::UpSpecial)
                 || is_the_guard_special(&moveset.0, action_set, intent.direction, grounded)
@@ -3735,21 +3882,18 @@ pub fn trigger_moveset_moves(
             // out of shield, and still picks the AIR variant if that is where the
             // player asked from.
             let intent = special_intent.expect("the arm above matched on it");
-            let special = (
-                moveset
-                    .0
-                    .move_for_directional_verb(
-                        SPECIAL_VERB,
-                        intent.direction,
-                        matches!(
-                            intent.posture,
-                            ambition_characters::actor::attack_gesture::AttackPosture::Grounded
-                        ),
-                    )
-                    .cloned(),
-                ambition_entity_catalog::cancel_names_for(SPECIAL_VERB, false),
-                ProposedVerb::Special,
-            );
+            let selected = MoveRequest {
+                verb: RequestedVerb::Special,
+                direction: intent.direction,
+                grounded: matches!(
+                    intent.posture,
+                    ambition_characters::actor::attack_gesture::AttackPosture::Grounded
+                ),
+                running,
+                held: HeldMelee::Unarmed,
+            }
+            .select(&moveset.0);
+            let special = (selected.spec.cloned(), selected.cancel_names, ProposedVerb::Special);
             // ⭐⭐ B-REVERSE AND WAVEBOUNCE, AS TWO SETTINGS OF ONE RULE. A
             // special started with a BACK press turns the fighter around, and —
             // if the ruleset asks for the stronger version — reverses its drift
@@ -3877,66 +4021,23 @@ pub fn trigger_moveset_moves(
             let attack_from_run = frame.melee_pressed
                 && movement_events_this_tick(steps.get(entity).ok(), step_tick.as_deref().map(|tick| tick.0))
                     .is_some_and(|events| events.attack_from_run);
-            let running_attack = (running || attack_from_run)
-                && gesture_grounded
-                && moveset
-                    .0
-                    .move_for_verb_in_stance(
-                        &ambition_entity_catalog::dash_stance_verb(ATTACK_VERB),
-                        gesture_grounded,
-                    )
-                    .is_some();
-            let spec = if let Some(held) = held {
-                // The fold made the weapon's attack family the body's whole
-                // melee vocabulary; an item with no melee answers elsewhere.
-                held.spec
-                    .melee
-                    .is_some()
-                    .then(|| {
-                        moveset
-                            .0
-                            .move_for_directional_verb(ATTACK_VERB, dir, gesture_grounded)
-                            .cloned()
-                    })
-                    .flatten()
-            } else {
-                moveset
-                    .0
-                    // the DASH ATTACK. A running body's press is its own
-                    // move in this genre, and it was resolving as whatever the
-                    // stick happened to name — the forward tilt, or the jab.
-                    // The base is forced to ATTACK when the run owns the press,
-                    // so a `smash_dash` nobody authors is never asked for and
-                    // the runtime's verb vocabulary stays the one list.
-                    .move_for_attack(
-                        if running_attack {
-                            ATTACK_VERB
-                        } else {
-                            base_verb
-                        },
-                        dir,
-                        gesture_grounded,
-                        running_attack,
-                    )
-                    .or_else(|| {
-                        if base_verb == SMASH_VERB {
-                            moveset
-                                .0
-                                .move_for_directional_verb(ATTACK_VERB, dir, gesture_grounded)
-                        } else {
-                            None
-                        }
-                    })
-                    .cloned()
+            // A held weapon answers with its own swing (no smash or running
+            // variant: those are the wearer's); an item with no melee answers
+            // on its own road, so nothing runs here.
+            let held_melee = HeldMelee::of(held);
+            let request = MoveRequest {
+                verb: if base_verb == SMASH_VERB { RequestedVerb::Smash } else { RequestedVerb::Attack },
+                direction: dir,
+                grounded: gesture_grounded,
+                running: running || attack_from_run,
+                held: held_melee,
             };
-            // a running attack answers to the ATTACK family whatever gesture
-            // asked for it — the cancel namespace follows the move that ran.
-            //
-            // ⭐ THE LIST LIVES WITH THE VOCABULARY. `cancel_names_for` is beside
-            // `cancel_class_names` in the catalog, so the exporter that shows a
-            // cancel GRAPH resolves it with the same names this road matches on
-            // — two lists that must agree are one list plus a bug.
-            let verb_names = ambition_entity_catalog::cancel_names_for(base_verb, running_attack);
+            // A pogo press alone is no press a string continues from.
+            attack_request = gesture.pressed.is_some().then_some(request);
+            let selected = request.select(&moveset.0);
+            let running_attack = selected.running_attack;
+            let spec = selected.spec.cloned();
+            let verb_names = selected.cancel_names;
             // THIS USE IS A SMASH. Recorded here and nowhere else: the same
             // resolution that chose the smash verb is what makes the use
             // chargeable, so a move borrowed by another verb — or a running
@@ -4077,39 +4178,16 @@ pub fn trigger_moveset_moves(
             // ⛔⛔ A HELD SMASH IS A CHARGE, and the two must never be the same
             // gesture: excluded by strength here, not by asking which move is
             // playing.
-            let neutral_repress = proposer == ProposedVerb::Attack
-                && gesture.pressed.map(|intent| intent.direction) == Some(AttackDir::Neutral);
             let held_string = spec.is_none()
                 && gesture.held.is_some_and(|intent| {
                     intent.direction == AttackDir::Neutral
                         && intent.strength != AttackStrength::Smash
                 });
-            // A THIRD FOLLOW-UP: A PRESS THAT ASKS FOR THE MOVE THAT PLAYS.
-            // A directed press is a move-into-move when it asks for another
-            // move. When it resolves to the very move on the body (the
-            // forward attack, pressed again in the forward attack), it asks
-            // for no other move: it is "again", and "again" in a string is
-            // its next part. So a swing that a body can walk through chains
-            // with the stick held, as a jab chains with the stick at rest.
-            let same_repress = proposer == ProposedVerb::Attack
-                && gesture.pressed.is_some()
-                && spec.as_ref().is_some_and(|spec| spec.id == pb.spec.id);
-            // A FOURTH: A PRESS AIMED WHERE THE STRING BRANCHES. A window
-            // authored for a direction (`Cancelable::press`) names the step a
-            // press aimed that way takes, ahead of the tilt it would play: a
-            // string that goes level, up or down by the stick. A directed
-            // press the playing window has no branch for is the
-            // move-into-move it always was. ⛔ A smash flick is a smash, never
-            // a branch, as a held smash is never a string.
-            let branch_dir = (proposer == ProposedVerb::Attack)
-                .then_some(gesture.pressed)
-                .flatten()
-                .filter(|intent| intent.direction != AttackDir::Neutral && intent.strength != AttackStrength::Smash)
-                .map(|intent| intent.direction);
-            let named = |press: Option<AttackDir>| chain_successor(&moveset.0, &pb, press).cloned();
-            let successor = branch_dir
-                .and_then(|dir| named(Some(dir)))
-                .or_else(|| (neutral_repress || held_string || same_repress).then(|| named(None)).flatten());
+            let successor = match attack_request {
+                Some(request) => request.continuation(&moveset.0, &pb, spec.as_ref(), held_string),
+                None => held_string.then(|| chain_successor(&moveset.0, &pb, None)).flatten(),
+            }
+            .cloned();
             let Some(spec) = successor.or(spec) else {
                 continue;
             };

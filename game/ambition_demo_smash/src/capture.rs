@@ -44,6 +44,7 @@ use ambition_platformer2d::engine_core as ae;
         app.add_message::<ambition_platformer2d::characters::brain::ActorActionMessage>();
         app.add_message::<ambition_platformer2d::combat::capture::CaptureAttemptRequested>();
         app.add_message::<ambition_platformer2d::combat::capture::GrabsParried>();
+        app.add_message::<ambition_platformer2d::combat::hitbox::ResolvedBodyHit>();
         app.add_message::<ambition_platformer2d::combat::capture::CapturePummelRequested>();
         app.add_message::<ambition_platformer2d::combat::capture::CaptureThrowRequested>();
         // The carry message: a system that writes four messages fails parameter

@@ -96,8 +96,19 @@ pub fn acquire_captures(
     // A hit beats a grab: a body a hit is moving neither grabs nor is
     // grabbed (`CapturesAcquired`).
     combat: Query<&ambition_characters::actor::BodyCombat>,
+    // This tick's accepted hits. A hit-grab's grant replaces its victim's
+    // reaction, so it is refused when anyone but the captor also connected:
+    // that reaction is not the grab's to clear.
+    mut accepted_hits: ReplayMessageReader<crate::hitbox::ResolvedBodyHit>,
 ) {
     let knocked = |body: Entity| combat.get(body).is_ok_and(|c| c.is_knocked());
+    let mut struck_by: Vec<(Entity, Option<Entity>)> =
+        accepted_hits.read().map(|hit| (hit.victim, hit.attacker)).collect();
+    struck_by.sort_unstable();
+    struck_by.dedup();
+    let struck_by_another = |victim: Entity, captor: Entity| {
+        struck_by.iter().any(|&(struck, attacker)| struck == victim && attacker != Some(captor))
+    };
     //  the WHOLE resolved row, not just the friendly-fire flag: a hold's
     // deadline is a declared rule too, and it is decided at acquisition.
     // ⛔⛔ RESOLVED FIRST, GRANTED SECOND, because `Commands` are DEFERRED and
@@ -179,7 +190,10 @@ pub fn acquire_captures(
             let Ok(victim_body) = participants.get(victim.entity) else {
                 continue;
             };
-            if !victim_body.ground.on_ground || (knocked(victim.entity) && !attempt.replaces_reaction) {
+            if !victim_body.ground.on_ground {
+                continue;
+            }
+            if knocked(victim.entity) && (!attempt.replaces_reaction || struck_by_another(victim.entity, attempt.captor)) {
                 continue;
             }
             // A body holding somebody is not caught either: its captive would
@@ -791,6 +805,7 @@ mod tests {
         let mut app = App::new();
         app.add_message::<CaptureAttemptRequested>();
         app.add_message::<GrabsParried>();
+        app.add_message::<crate::hitbox::ResolvedBodyHit>();
         app.add_systems(Update, (acquire_captures, rebound_from_parried_grabs).chain());
         app
     }
@@ -919,6 +934,7 @@ mod tests {
     ///
     /// The restore waits for the hold's first admitted pose, in the same tick
     /// (AC3), so the catch is acquisition and that pose together.
+
     #[test]
     fn being_caught_restores_the_captives_double_jump_and_air_dodge() {
         let mut app = capture_app();

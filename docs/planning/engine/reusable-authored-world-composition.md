@@ -498,9 +498,14 @@ Run with this change: world lib 198, encounter_features 61, world_port 5
 and runtime 285 passed; app filters `mechanism switch door script` 143
 passed and 2 ignored.
 
-Still open: the portal-carried part, NPC-versus-item and
-rollback-across-the-refusal cases of the proof (the witness runs under
-sync-test rollback, but no rewind was aimed at a refusal tick).
+Rollback through the refusal and the later acceptance is covered: the
+witness runs under a GGRS sync test with check distance 4, which rolls back
+and resimulates every frame and compares checksums, and `MechanismDoor` is
+rollback state (`entity.mechanism_door`). So each refusal and acceptance
+tick was decided again from restored state and agreed.
+
+Still open: the portal-carried part and NPC-versus-ground-item cases of
+the proof.
 
 **Current path.** [`toggle_door_from_switch`](../../../crates/ambition_encounter_features/src/systems.rs)
 finds the room's door and calls `MechanismDoor::toggle`. The

@@ -106,6 +106,73 @@ fn the_starting_characters_sheet_is_decoded_before_the_route_activates() {
     );
 }
 
+#[test]
+#[ignore = "uses a wgpu adapter and holds image uploads"]
+fn a_held_first_room_reopens_its_art_work_when_its_entity_page_changes() {
+    use ambition_platformer2d::asset_manager::image_stages::AppGpuPreparedImages;
+    use ambition_platformer2d::asset_manager::platformer_assets::Platformer2dAssetCatalog;
+    use ambition_platformer2d::game_shell::{ShellHoldId, ShellRouteHolds, ShellRouter};
+    use ambition_platformer2d::load::{LoadCoordinator, LoadBarrierRef};
+    use ambition_platformer2d::persistence::settings::{UserSettings, VisualQualityBudget, VisualQualityProfile};
+    use ambition_platformer2d::sprite_sheet::game_assets::{EntitySprite, GameAssets, load_entity_sprites};
+    use std::sync::atomic::Ordering;
+
+    let app = crate::shell_host_rendered::rendered_app_with(VisibleRenderMode::OffscreenGpu);
+    let mut app = crate::local_play_modes::gpu_capture(app, "first-room-replacement.png", UVec2::new(960, 540));
+    let upload = crate::local_play_modes::gameplay_upload_hold(&mut app);
+    app.world_mut().resource_mut::<UserSettings>().video.quality.profile = VisualQualityProfile::Ultra;
+    crate::shell_host_rendered::settle(&mut app);
+    let route = ambition_content::provider::AMBITION_GAMEPLAY_ROUTE.into();
+    let screen = ShellHoldId::new("fixture:first-room-replacement");
+    app.world_mut().resource_mut::<ShellRouteHolds>().hold(route, screen);
+    app.world_mut().write_message(ShellCommand::GoTo(ambition_content::provider::AMBITION_GAMEPLAY_ROUTE.into()));
+
+    let pending = |app: &App| app.world().resource::<ShellRouter>().pending.as_ref().map(|pending| pending.barrier.clone());
+    let ready = |app: &App, barrier: &LoadBarrierRef| {
+        app.world().resource::<LoadCoordinator>().snapshot(&barrier.load_id, &barrier.barrier_id).unwrap().ready()
+    };
+    let start = std::time::Instant::now();
+    let barrier = loop {
+        app.update();
+        if let Some(barrier) = pending(&app).filter(|barrier| ready(&app, barrier)) { break barrier; }
+        assert!(start.elapsed() < crate::common::ACTIVATION_CEILING, "the held room never prepared its art");
+    };
+    let chest = |app: &App| app.world().resource::<GameAssets>().entities.get(EntitySprite::ChestClosed).unwrap().clone();
+    let prepared = |app: &App, image: &Handle<Image>| app.world().resource::<AppGpuPreparedImages>().is_prepared(image.id().untyped());
+    let original = chest(&app);
+    assert!(prepared(&app, &original));
+
+    upload.store(true, Ordering::Relaxed);
+    // Publish a replacement through the same table the entity renderer reads.
+    let replacement = load_entity_sprites(
+        app.world().resource::<Platformer2dAssetCatalog>(),
+        app.world().resource::<AssetServer>(),
+        Some(&VisualQualityBudget::for_profile(VisualQualityProfile::Medium)),
+    );
+    app.world_mut().resource_mut::<GameAssets>().entities = replacement;
+    let new = chest(&app);
+    assert_ne!(new, original);
+    assert!(new.path().unwrap().path().to_string_lossy().contains("sprites_0_5x"));
+    assert!(!prepared(&app, &new));
+
+    let route = ambition_content::provider::AMBITION_GAMEPLAY_ROUTE.into();
+    let screen = ShellHoldId::new("fixture:first-room-replacement");
+    app.world_mut().resource_mut::<ShellRouteHolds>().release(&route, &screen);
+    app.update();
+    assert_eq!(pending(&app), Some(barrier.clone()));
+    assert!(!ready(&app, &barrier), "the route kept its old answer after the entity page changed");
+    assert!(prepared(&app, &original));
+
+    for _ in 0..10 {
+        app.update();
+        assert_eq!(pending(&app), Some(barrier.clone()));
+        assert!(!prepared(&app, &new));
+    }
+    upload.store(false, Ordering::Relaxed);
+    crate::common::step_until_route_is_active(&mut app, ambition_content::provider::AMBITION_GAMEPLAY_ROUTE);
+    assert!(prepared(&app, &new));
+}
+
 #[cfg(feature = "audio")]
 #[test]
 fn a_dormant_wolfenstein_has_his_entrance_decoded_before_he_claims_music() {

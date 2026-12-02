@@ -16,7 +16,7 @@ use std::time::Duration;
 
 use bevy::prelude::*;
 
-use crate::load::{LoadCommand, LoadCoordinator, LoadEvent};
+use crate::load::{AmbitionLoadSet, LoadCommand, LoadCoordinator, LoadEvent};
 use crate::load_presentation::{
     LoadExperienceSpec, LoadPresentationCommand, LoadPresentationEvent, LoadPresentations,
     LoadPresentationOwnerId, LoadPresentationSet, ReadyTransitionPolicy,
@@ -36,8 +36,10 @@ use super::room_transition_assets::{
     prefetch_neighbor_room_preparation_system, ContributedRoomAssets, RoomPreparationPrefetchState,
 };
 use crate::runtime::room_transition::{
-    RoomTransitionLoadPhase, RoomTransitionLoadState, RoomTransitionPresentationAvailable,
+    authorize_ready_room_transition_system, begin_room_transition_load_system, RoomTransitionLoadPhase,
+    RoomTransitionLoadState, RoomTransitionPresentationAvailable,
 };
+use ambition_platformer2d_shared_tangle::schedule::SimScheduleExt as _;
 
 const ROOM_TRANSITION_EXPERIENCE: &str = "ambition.room-transition";
 
@@ -48,6 +50,10 @@ const ROOM_TRANSITION_EXPERIENCE: &str = "ambition.room-transition";
 /// rather than an attribute nobody can check.
 #[derive(bevy::prelude::SystemSet, Clone, Copy, Debug, PartialEq, Eq, Hash)]
 pub struct RoomTransitionCoverSet;
+
+/// Check the selected room images before load authorization.
+#[derive(SystemSet, Clone, Copy, Debug, PartialEq, Eq, Hash)]
+pub struct RoomArtReadinessSet;
 
 /// Visible-host policy for adaptive room-transition presentation.
 ///
@@ -254,6 +260,24 @@ fn experience(config: &RoomTransitionPresentationConfig) -> LoadExperienceSpec {
 /// install it through `add_presentation_plugins` and use the exact same room
 /// transaction state as simulation.
 pub(crate) fn install_room_transition_presentation(app: &mut App) {
+    let room_art = (
+        contribute_room_transition_assets_system
+            .run_if(super::room_transition_assets::a_transition_is_active_or_contributed),
+        poll_room_transition_asset_readiness_system.run_if(super::room_transition_assets::a_transition_is_active),
+    ).chain()
+        .in_set(RoomArtReadinessSet)
+        .after(begin_room_transition_load_system)
+        .before(authorize_ready_room_transition_system)
+        .before(LoadPresentationSet::Observe);
+    // A frame-clock host observes feature views after its room commit set.
+    // The contributor requests the destination props directly in that host.
+    if app.sim_is(Update) {
+        app.add_systems(Update, room_art);
+    } else {
+        app.add_systems(Update, room_art.after(crate::game_assets::PropSheetDemandSet));
+    }
+    app.configure_sets(Update, RoomArtReadinessSet
+        .after(ambition_platformer2d_assets::character_sprites::rigged::attach_rigged_sprite_pages));
     // Visible hosts resolve the same asset work for startup and room changes.
     app.init_resource::<crate::runtime::room_transition::RoomTransitionAssetContributor>()
         // And the same answer for a shell route's FIRST room, before it
@@ -279,17 +303,10 @@ pub(crate) fn install_room_transition_presentation(app: &mut App) {
         .init_resource::<RoomPreparationPrefetchState>()
         .add_systems(
             Update,
-            (
-                super::first_room_art::prepare_first_room_art_system.run_if(super::first_room_art::first_room_art_is_owed),
-                contribute_room_transition_assets_system
-                    .run_if(super::room_transition_assets::a_transition_is_active_or_contributed),
-                poll_room_transition_asset_readiness_system.run_if(super::room_transition_assets::a_transition_is_active),
-            )
-                .chain()
-                // A room's manifest waits for the prop sheets it shows, so
-                // they are demanded first.
-                .after(crate::game_assets::PropSheetDemandSet)
-                .before(LoadPresentationSet::Observe),
+            super::first_room_art::prepare_first_room_art_system
+                .run_if(super::first_room_art::first_room_art_is_owed)
+                .in_set(RoomArtReadinessSet)
+                .in_set(AmbitionLoadSet::Contributors),
         )
         .add_systems(
             Update,

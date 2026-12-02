@@ -7,7 +7,7 @@ use super::*;
 use ambition_sprite_sheet::prop_sheets::PropSheetsAppExt;
 use ambition_asset_manager::AssetProfile;
 use ambition_platformer2d_shared_tangle::feature_kind::FeatureVisualKind;
-use ambition_sprite_sheet::game_assets::ParallaxLayerAsset;
+use ambition_sprite_sheet::game_assets::{ParallaxLayerAsset, ParallaxTheme};
 
 use ambition_sprite_sheet::game_assets::default_asset_profile;
 use ambition_sprite_sheet::game_assets::entity_sprite_asset_id;
@@ -384,7 +384,7 @@ fn prop_sheets_follow_room_and_live_feature_demand() {
             crate::world_flow::build_loaded_room_asset_manifest(&incoming, &[], &assets, None)
         },
     ).unwrap();
-    assert!(!manifest.is_empty(), "the incoming room has a pickup image to wait for");
+    assert!(manifest.len() > 0, "the incoming room has a pickup image to wait for");
 
     app.world_mut().resource_mut::<DynamicFeatureViews>().0.push(DynamicFeatureFact {
         id: "created".into(), label: "created".into(), family: "Breakable",

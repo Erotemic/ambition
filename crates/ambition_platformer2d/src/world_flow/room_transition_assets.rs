@@ -74,6 +74,7 @@ impl Eq for RoomAssetImage {}
 pub struct RoomAssetManifest {
     pub(crate) room_id: String,
     pub(crate) dependencies: Vec<RoomAssetDependency>,
+    source_images: Vec<Option<AssetId<Image>>>,
     /// Labels of presentation the room semantically REQUIRES and that has no
     /// handle to wait on — a spec naming a page its realization does not hold.
     ///
@@ -97,10 +98,6 @@ pub struct RoomAssetManifest {
 }
 
 impl RoomAssetManifest {
-    pub(crate) fn is_empty(&self) -> bool {
-        self.dependencies.is_empty() && self.unresolved.is_empty()
-    }
-
     pub(crate) fn len(&self) -> usize {
         self.dependencies.len() + self.unresolved.len()
     }
@@ -118,6 +115,7 @@ impl RoomAssetManifest {
 #[derive(Debug, Default)]
 struct RoomManifestDraft {
     by_label: BTreeMap<String, Handle<Image>>,
+    source_images: Vec<Option<AssetId<Image>>>,
     /// Sorted and deduplicated so a manifest stays deterministic — the prefetch
     /// cache compares whole manifests for equality.
     unresolved: BTreeSet<String>,
@@ -260,87 +258,64 @@ impl RoomAssetReadiness {
     }
 }
 
-fn add_image_handle(
-    draft: &mut RoomManifestDraft,
-    label: impl Into<String>,
+type RoomImageVisitor<'a> =
+    dyn FnMut(std::fmt::Arguments<'_>, Option<&Handle<Image>>) + 'a;
+
+fn visit_image(
+    visit: &mut RoomImageVisitor<'_>,
+    label: std::fmt::Arguments<'_>,
     handle: &Handle<Image>,
 ) {
-    // A default handle is a placeholder, not a load request. Sparse packed
-    // character sheets intentionally leave unused page slots defaulted so the
-    // animator can keep indexing `pages[frame_page]` without decoding pages it
-    // never samples. Putting that placeholder into an activation manifest makes
-    // the barrier wait forever: AssetServer quite correctly reports that no
-    // such load exists and nothing can ever advance it.
-    if handle == &Handle::default() {
-        return;
+    if handle != &Handle::default() && handle != &crate::sprite_sheet::character::NO_BAKED_IMAGE {
+        visit(label, Some(handle));
     }
-    // Nor is the page a part-drawn realization holds in place of a baked one:
-    // no load ever starts for it.
-    if handle == &crate::sprite_sheet::character::NO_BAKED_IMAGE {
-        return;
-    }
-    draft.by_label.insert(label.into(), handle.clone());
 }
 
-fn add_character_asset(draft: &mut RoomManifestDraft, label: &str, asset: &CharacterSpriteAsset) {
-    // A realization drawn from its part pages alone loaded no baked page: the
-    // reveal waits on what it draws from.
-    if asset.parts_only() {
-        for (index, page) in asset.presentation_images().into_iter().enumerate() {
-            add_image_handle(draft, format!("{label}:parts:{index}"), page);
-        }
-        return;
-    }
-    if asset.pages.is_empty() {
-        add_image_handle(draft, format!("{label}:page:0"), &asset.texture);
-        return;
-    }
-
-    // The realized draw path names the baked pages needed by this character.
-    // Part-only rows in a mixed rig do not require their baked pages.
-    for index in asset.required_baked_pages() {
-        // Logging and continuing omitted the character from the barrier entirely, so the
-        // barrier could report Ready and reveal the room with missing presentation.
-        let page = asset.pages.get(index as usize);
-        let texture = page.map(|page| &page.texture);
-        match texture {
-            Some(texture) if texture != &Handle::default() => {
-                add_image_handle(draft, format!("{label}:page:{index}"), texture);
-            }
-            _ => {
-                let reason = if page.is_some() {
-                    "its realization holds no image for that page"
-                } else {
-                    "its realization has fewer page slots than that"
-                };
-                bevy::log::error!(
-                    target: "crate::room_transition",
-                    "character asset '{label}' draws from page {index}, but {reason} ({} slot(s))",
-                    asset.pages.len(),
-                );
-                draft
-                    .unresolved
-                    .insert(format!("{label}:page:{index} (required, unrealized)"));
+fn visit_character_asset(
+    visit: &mut RoomImageVisitor<'_>,
+    label: std::fmt::Arguments<'_>,
+    asset: &CharacterSpriteAsset,
+) {
+    if !asset.parts_only() {
+        if asset.pages.is_empty() {
+            visit_image(visit, format_args!("{label}:page:0"), &asset.texture);
+        } else {
+            for index in asset.required_baked_pages() {
+                match asset.pages.get(index as usize).map(|page| &page.texture) {
+                    Some(texture) if texture != &Handle::default() => {
+                        visit_image(visit, format_args!("{label}:page:{index}"), texture);
+                    }
+                    _ => visit(format_args!("{label}:page:{index} (required, unrealized)"), None),
+                }
             }
         }
     }
-    // A mixed rig also draws from part pages. These must be ready before reveal.
     if let Some(rigged) = &asset.rigged {
         for (index, page) in rigged.pages.iter().enumerate() {
-            add_image_handle(draft, format!("{label}:parts:{index}"), page);
+            visit_image(visit, format_args!("{label}:parts:{index}"), page);
         }
     }
 }
 
-fn add_boss_asset(draft: &mut RoomManifestDraft, label: &str, asset: &BossSpriteAsset) {
+fn visit_boss_asset(
+    visit: &mut RoomImageVisitor<'_>,
+    label: std::fmt::Arguments<'_>,
+    asset: &BossSpriteAsset,
+) {
     for (index, page) in asset.pages.iter().enumerate() {
-        add_image_handle(draft, format!("{label}:page:{index}"), &page.texture);
+        visit_image(visit, format_args!("{label}:page:{index}"), &page.texture);
     }
 }
 
-fn add_named_character(draft: &mut RoomManifestDraft, assets: &GameAssets, character_id: &str) {
-    if let Some(asset) = assets.characters.sheet(character_id) {
-        add_character_asset(draft, &format!("character:{character_id}"), asset);
+impl RoomManifestDraft {
+    fn record(&mut self, label: std::fmt::Arguments<'_>, image: Option<&Handle<Image>>) {
+        self.source_images.push(image.map(Handle::id));
+        if let Some(image) = image {
+            self.by_label.insert(label.to_string(), image.clone());
+        } else {
+            bevy::log::error!(target: "crate::room_transition", "missing room art: {label}");
+            self.unresolved.insert(label.to_string());
+        }
     }
 }
 
@@ -428,14 +403,6 @@ pub fn inspect_demanded_characters(
             CharacterSheetState::Unknown => {}
         }
     }
-}
-
-/// How many of `tokens` the table holds a realized sheet for.
-pub fn realized_character_count(tokens: &[String], assets: &GameAssets) -> usize {
-    tokens
-        .iter()
-        .filter(|token| assets.characters.sheet(token).is_some())
-        .count()
 }
 
 /// Name every character this room stages and hand the list to the ENGINE to
@@ -580,11 +547,11 @@ pub(crate) fn residency_claims<'a>(
     claims
 }
 
-fn add_room_specific_sprites(
+fn visit_room_sprites(
     room: &RoomSpec,
-    staged_actor_names: &[String],
+    characters: &[String],
     assets: &GameAssets,
-    draft: &mut RoomManifestDraft,
+    visit: &mut RoomImageVisitor<'_>,
     boss_catalog: Option<&crate::boss_encounter::BossCatalog>,
 ) {
     // The static entity sheet set is small, shared by most rooms, and loaded as
@@ -593,13 +560,13 @@ fn add_room_specific_sprites(
     // renderer's state-aware sprite-selection policy here.
     for &sprite in EntitySprite::ALL {
         if let Some(handle) = assets.entities.get(sprite) {
-            add_image_handle(draft, format!("entity:{sprite:?}"), handle);
+            visit_image(visit, format_args!("entity:{sprite:?}"), handle);
         }
     }
 
     for kind in crate::game_assets::room_prop_kinds(room).collect::<BTreeSet<_>>() {
         if let Some(asset) = assets.characters.prop_asset_for_kind(kind) {
-            add_character_asset(draft, &format!("prop:{kind}"), asset);
+            visit_character_asset(visit, format_args!("prop:{kind}"), asset);
         }
     }
 
@@ -611,12 +578,14 @@ fn add_room_specific_sprites(
     // cast member's sheet joins the barrier too.
     for target in assets.fx.targets() {
         if let Some(asset) = assets.fx.get(target) {
-            add_character_asset(draft, &format!("fx:{target}"), asset);
+            visit_character_asset(visit, format_args!("fx:{target}"), asset);
         }
     }
 
-    for character in room_character_tokens(room, staged_actor_names) {
-        add_named_character(draft, assets, &character);
+    for character in characters {
+        if let Some(asset) = assets.characters.sheet(character) {
+            visit_character_asset(visit, format_args!("character:{character}"), asset);
+        }
     }
 
     // No fallback-sheet row: §4.10 deleted the borrowed goblin sheet, so there is
@@ -625,14 +594,14 @@ fn add_room_specific_sprites(
 
     if !room.boss_spawns.is_empty() {
         if let Some(asset) = assets.boss.as_ref() {
-            add_boss_asset(draft, "boss:fallback", asset);
+            visit_boss_asset(visit, format_args!("boss:fallback"), asset);
         }
         let boss_keys = boss_catalog
             .map(|catalog| crate::game_assets::boss_sheet_keys_for_room(room, catalog))
             .unwrap_or_default();
         for key in boss_keys {
             if let Some(asset) = assets.boss_sprites.get(&key) {
-                add_boss_asset(draft, &format!("boss:{key}"), asset);
+                visit_boss_asset(visit, format_args!("boss:{key}"), asset);
             }
         }
     }
@@ -661,7 +630,7 @@ pub(crate) fn build_room_asset_manifest(sprite_content: &crate::sprite_sheet::Sp
     boss_catalog: Option<&crate::boss_encounter::BossCatalog>,
     worn: &[String],
     retire_all_but: Option<&RoomResidencyOwners>,
-) -> RoomAssetManifest {
+) -> (RoomAssetManifest, Vec<String>) {
     props.prepare(room, sprite_content, assets, catalog, asset_server, layouts, &quality.budget);
     ensure_parallax_layers_for_room(&sprite_content,
         assets,
@@ -721,7 +690,8 @@ pub(crate) fn build_room_asset_manifest(sprite_content: &crate::sprite_sheet::Sp
         worn,
         retire_all_but,
     );
-    build_loaded_room_asset_manifest(room, staged_actor_names, assets, boss_catalog)
+    let characters = room_character_tokens(room, staged_actor_names);
+    (describe_room_assets(room, &characters, assets, boss_catalog), characters)
 }
 
 /// Describe the handles already selected for an active room without mutating
@@ -735,18 +705,27 @@ pub fn build_loaded_room_asset_manifest(
     assets: &GameAssets,
     boss_catalog: Option<&crate::boss_encounter::BossCatalog>,
 ) -> RoomAssetManifest {
-    let mut draft = RoomManifestDraft::default();
-    add_room_specific_sprites(room, staged_actor_names, assets, &mut draft, boss_catalog);
+    let characters = room_character_tokens(room, staged_actor_names);
+    describe_room_assets(room, &characters, assets, boss_catalog)
+}
 
+fn visit_room_assets(
+    room: &RoomSpec,
+    characters: &[String],
+    assets: &GameAssets,
+    boss_catalog: Option<&crate::boss_encounter::BossCatalog>,
+    visit: &mut RoomImageVisitor<'_>,
+) {
+    visit_room_sprites(room, characters, assets, visit, boss_catalog);
     // A theme with a corrupted state draws both (`ensure_parallax_layers_for_room`
     // loads both): a corrupted or balanced room waits for the second too.
     let theme = ParallaxTheme::backdrop_of_room(&room.metadata);
     for theme in std::iter::once(theme).chain(assets.room_themes.alternate(theme)) {
         for &layer in ParallaxLayerAsset::ALL {
             if let Some(handle) = assets.parallax_layers.get(theme, layer) {
-                add_image_handle(
-                    &mut draft,
-                    format!("parallax:{}:{}", theme.key(), layer.key()),
+                visit_image(
+                    visit,
+                    format_args!("parallax:{}:{}", theme.key(), layer.key()),
                     handle,
                 );
             }
@@ -763,9 +742,9 @@ pub fn build_loaded_room_asset_manifest(
                     continue;
                 }
                 if let Some(handle) = assets.room_dressing.get(named, part) {
-                    add_image_handle(
-                        &mut draft,
-                        format!("room-dressing:{}:{}", named.key(), part.key()),
+                    visit_image(
+                        visit,
+                        format_args!("room-dressing:{}:{}", named.key(), part.key()),
                         handle,
                     );
                 }
@@ -775,10 +754,21 @@ pub fn build_loaded_room_asset_manifest(
     for skin in crate::sprite_sheet::game_assets::door_skins(room) {
         for part in [RoomDressingPart::Door, RoomDressingPart::DoorOpening] {
             if let Some(handle) = assets.room_dressing.get(skin, part) {
-                add_image_handle(&mut draft, format!("door-skin:{}:{}", skin.key(), part.key()), handle);
+                visit_image(visit, format_args!("door-skin:{}:{}", skin.key(), part.key()), handle);
             }
         }
     }
+
+}
+
+fn describe_room_assets(
+    room: &RoomSpec,
+    characters: &[String],
+    assets: &GameAssets,
+    boss_catalog: Option<&crate::boss_encounter::BossCatalog>,
+) -> RoomAssetManifest {
+    let mut draft = RoomManifestDraft::default();
+    visit_room_assets(room, characters, assets, boss_catalog, &mut |label, image| draft.record(label, image));
 
     // Multiple authored names can intentionally resolve to the same handle.
     // Keep one deterministic label per runtime asset id so progress totals are
@@ -796,7 +786,31 @@ pub fn build_loaded_room_asset_manifest(
     RoomAssetManifest {
         room_id: room.id.clone(),
         dependencies,
+        source_images: draft.source_images,
         unresolved: draft.unresolved.into_iter().collect(),
+    }
+}
+
+impl RoomAssetManifest {
+    /// Keep the proof if it still names the selected images in each slot.
+    /// Check image identities without making labels or taking new handles.
+    pub fn refresh_selection(
+        &mut self,
+        room: &RoomSpec,
+        characters: &[String],
+        assets: &GameAssets,
+        boss_catalog: Option<&crate::boss_encounter::BossCatalog>,
+    ) -> bool {
+        let mut expected = self.source_images.iter();
+        let mut matches = self.room_id == room.id;
+        visit_room_assets(room, characters, assets, boss_catalog, &mut |_, image| {
+            matches &= expected.next().copied() == Some(image.map(Handle::id));
+        });
+        if matches && expected.next().is_none() {
+            return false;
+        }
+        *self = describe_room_assets(room, characters, assets, boss_catalog);
+        true
     }
 }
 
@@ -947,15 +961,12 @@ impl RoomPreparationPrefetchState {
 #[derive(Resource, Default, Debug)]
 pub(crate) struct ContributedRoomAssets {
     sequence: Option<u64>,
-    manifest: Option<Arc<RoomAssetManifest>>,
-    /// The destination and its additional characters. The poll uses these to
-    /// add new pages to the manifest as character sheets load.
+    manifest: Option<RoomAssetManifest>,
+    /// The destination whose selected images the poll verifies.
     room: Option<Arc<RoomSpec>>,
-    additional_characters: Vec<String>,
     /// Every character token the transition demanded; see `inspect_demanded_characters`.
     demanded_characters: Vec<String>,
-    /// How many of `demanded_characters` were realized when `manifest` was built.
-    realized_at_build: usize,
+    failed: bool,
     /// The quality the manifest's images were demanded under. Its answer covers
     /// only that selection: a change before authorization demands again and
     /// reopens the same work item (A7).
@@ -1023,6 +1034,8 @@ pub(crate) fn contribute_room_transition_assets_system(sprite_content: bevy::pre
         contributed.room = None;
         contributed.demanded_characters.clear();
         contributed.selected_under = None;
+        contributed.failed = false;
+        contributed.pending.clear();
         return;
     };
     let reselected = contributed.sequence == Some(active.sequence)
@@ -1048,13 +1061,14 @@ pub(crate) fn contribute_room_transition_assets_system(sprite_content: bevy::pre
     // A completed answer proved the old selection's images; the cover may still
     // be pending, so the new selection must be demanded and proved before
     // authorization. Same transaction, same work item: no construction restart.
-    if reselected {
-        active.asset_readiness_complete = false;
-        active.asset_ready_at = None;
-    }
+    active.asset_readiness_complete = false;
+    active.asset_ready_at = None;
+    active.last_asset_progress = None;
     contributed.sequence = Some(active.sequence);
     contributed.selected_under = context.quality.as_deref().cloned();
     contributed.manifest = None;
+    contributed.failed = false;
+    contributed.pending.clear();
 
     let worn: Vec<String> = context
         .worn
@@ -1119,7 +1133,7 @@ pub(crate) fn contribute_room_transition_assets_system(sprite_content: bevy::pre
         claimed.iter().map(String::as_str),
         waves,
     );
-    let manifest = build_room_asset_manifest(&sprite_content,
+    let (manifest, demanded) = build_room_asset_manifest(&sprite_content,
         target_spec,
         &context.props,
         &additional_characters,
@@ -1151,75 +1165,9 @@ pub(crate) fn contribute_room_transition_assets_system(sprite_content: bevy::pre
         );
         active.prefetch_hit &= assets_promoted;
     }
-    let demanded = room_character_tokens(target_spec, &additional_characters);
-    let mut readiness = inspect_room_asset_manifest(
-        asset_server,
-        context.images.as_deref(),
-        RenderWorldPresent::from_option(context.render_world.as_deref()),
-        context.prepared_here.as_deref(),
-        &manifest,
-    );
-    inspect_demanded_characters(
-        &demanded,
-        assets,
-        Some(&*character_load_states),
-        &mut readiness,
-    );
-    // Empty means NOTHING to wait for — including no character still decoding.
-    let manifest_is_empty = manifest.is_empty() && readiness.total == 0;
-    active.observe_asset_progress(readiness.settled, readiness.total, now.unwrap_or_default());
-    contributed.realized_at_build = realized_character_count(&demanded, assets);
     contributed.room = Some(Arc::new(target_spec.clone()));
-    contributed.additional_characters = additional_characters;
     contributed.demanded_characters = demanded;
-    contributed.manifest = Some(Arc::new(manifest));
-
-    if !readiness.failed.is_empty() {
-        let detail = format!(
-            "room '{}' failed to load {} activation-critical asset(s): {}",
-            active.target_room_id(),
-            readiness.failed.len(),
-            readiness.failed.join(", "),
-        );
-        active.asset_readiness_complete = true;
-        set_room_transition_work_state(
-            &mut loads,
-            &mut load_events,
-            &active.barrier.load_id,
-            active.asset_work_id.clone(),
-            LoadWorkState::Failed(
-                LoadFailure::new(
-                    "The destination room's visuals could not be loaded.",
-                    detail.clone(),
-                )
-                .retryable(true),
-            ),
-        );
-        bevy::log::error!(target: "crate::room_transition", "{detail}");
-    } else if manifest_is_empty || readiness.is_ready() {
-        active.asset_readiness_complete = true;
-        active.asset_ready_at = now;
-        set_room_transition_work_state(
-            &mut loads,
-            &mut load_events,
-            &active.barrier.load_id,
-            active.asset_work_id.clone(),
-            LoadWorkState::Complete,
-        );
-    } else {
-        set_room_transition_work_state(
-            &mut loads,
-            &mut load_events,
-            &active.barrier.load_id,
-            active.asset_work_id.clone(),
-            LoadWorkState::Running {
-                progress: Some(UnitProgress::new(
-                    readiness.settled as f32,
-                    readiness.total.max(1) as f32,
-                )),
-            },
-        );
-    }
+    contributed.manifest = Some(manifest);
 }
 
 /// Poll the active transition's concrete room dependency set and publish real
@@ -1243,32 +1191,23 @@ pub(crate) fn poll_room_transition_asset_readiness_system(
     let Some(active) = transitions.active.as_mut() else {
         return;
     };
-    if active.phase != RoomTransitionLoadPhase::AwaitingReadiness || active.asset_readiness_complete
+    if active.phase != RoomTransitionLoadPhase::AwaitingReadiness
+        || contributed.sequence != Some(active.sequence)
+        || contributed.failed
     {
         return;
     }
-    if contributed.sequence != Some(active.sequence) {
-        return;
-    }
-    if contributed.manifest.is_none() {
-        return;
-    }
-    // Sheets realize one per frame AFTER the manifest was built, and each brings
-    // page handles the first build never saw. Rebuild the (non-mutating)
-    // description whenever the realized count moved, so the barrier waits on
-    // those pages too and not only on "is it realized yet".
-    if let (Some(assets), Some(room)) = (assets.as_deref(), contributed.room.clone()) {
-        let realized = realized_character_count(&contributed.demanded_characters, assets);
-        if realized != contributed.realized_at_build {
-            let manifest =
-                build_loaded_room_asset_manifest(&room, &contributed.additional_characters, assets, boss_catalog.as_deref());
-            contributed.manifest = Some(Arc::new(manifest));
-            contributed.realized_at_build = realized;
-        }
-    }
-    let Some(manifest) = contributed.manifest.as_ref() else {
+    let selection_may_change = assets.as_ref().is_some_and(|assets| assets.is_changed())
+        || boss_catalog.as_ref().is_some_and(|catalog| catalog.is_changed());
+    let ContributedRoomAssets { manifest, room, demanded_characters, .. } = &mut *contributed;
+    let (Some(manifest), Some(room), Some(assets)) = (manifest, room, assets.as_deref()) else {
         return;
     };
+    if selection_may_change && manifest.refresh_selection(room, demanded_characters, assets, boss_catalog.as_deref()) {
+        active.asset_readiness_complete = false;
+        active.asset_ready_at = None;
+        active.last_asset_progress = None;
+    }
     let mut readiness = inspect_room_asset_manifest(
         &asset_server,
         images.as_deref(),
@@ -1276,14 +1215,7 @@ pub(crate) fn poll_room_transition_asset_readiness_system(
         prepared_here.as_deref(),
         manifest,
     );
-    if let Some(assets) = assets.as_deref() {
-        inspect_demanded_characters(
-            &contributed.demanded_characters,
-            assets,
-            character_load_states.as_deref(),
-            &mut readiness,
-        );
-    }
+    inspect_demanded_characters(demanded_characters, assets, character_load_states.as_deref(), &mut readiness);
     if !readiness.failed.is_empty() {
         let detail = format!(
             "room '{}' failed to load {} activation-critical asset(s): {}",
@@ -1306,12 +1238,17 @@ pub(crate) fn poll_room_transition_asset_readiness_system(
         );
         active.observe_asset_progress(readiness.settled, readiness.total, time.elapsed());
         active.asset_readiness_complete = true;
+        contributed.failed = true;
         bevy::log::error!(target: "crate::room_transition", "{detail}");
         return;
     }
 
     if contributed.pending != readiness.pending {
         contributed.pending.clone_from(&readiness.pending);
+    }
+    if !readiness.is_ready() {
+        active.asset_readiness_complete = false;
+        active.asset_ready_at = None;
     }
     if active.observe_asset_progress(readiness.settled, readiness.total, time.elapsed()) {
         let state = if readiness.is_ready() {
@@ -1827,7 +1764,7 @@ pub(crate) fn prefetch_neighbor_room_preparation_system(
         // protected where the hitch happens: the per-frame upload budget
         // (`host::render_asset_budget`). Until 2026-10-04 it realized one
         // character (the start ration's worth) and left the rest for the door.
-        let mut manifest = build_room_asset_manifest(&sprite_content,
+        let (mut manifest, _) = build_room_asset_manifest(&sprite_content,
             room,
             &props,
             &staged_names,
@@ -1974,12 +1911,9 @@ mod tests {
         let real = images.add(Image::default());
 
         let mut draft = RoomManifestDraft::default();
-        add_image_handle(
-            &mut draft,
-            "character:packed:unused-page",
-            &Handle::<Image>::default(),
-        );
-        add_image_handle(&mut draft, "character:packed:used-page", &real);
+        let mut record = |label: std::fmt::Arguments<'_>, image: Option<&Handle<Image>>| draft.record(label, image);
+        visit_image(&mut record, format_args!("character:packed:unused-page"), &Handle::<Image>::default());
+        visit_image(&mut record, format_args!("character:packed:used-page"), &real);
 
         assert_eq!(draft.by_label.len(), 1);
         assert_eq!(
@@ -2127,7 +2061,7 @@ mod tests {
         assert!(images.contains(&&part));
 
         let mut draft = RoomManifestDraft::default();
-        add_character_asset(&mut draft, "character:hybrid", &asset);
+        visit_character_asset(&mut |label, image| draft.record(label, image), format_args!("character:hybrid"), &asset);
         assert!(draft.unresolved.is_empty());
         assert_eq!(draft.by_label.len(), 2);
         assert_eq!(draft.by_label["character:hybrid:page:1"], baked);
@@ -2137,7 +2071,7 @@ mod tests {
         let mut missing = asset.clone();
         missing.pages[1].texture = Handle::default();
         let mut broken = RoomManifestDraft::default();
-        add_character_asset(&mut broken, "character:hybrid", &missing);
+        visit_character_asset(&mut |label, image| broken.record(label, image), format_args!("character:hybrid"), &missing);
         assert_eq!(broken.unresolved.len(), 1);
     }
 

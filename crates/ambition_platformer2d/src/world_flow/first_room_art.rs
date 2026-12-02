@@ -3,7 +3,7 @@
 use std::collections::BTreeMap;
 use std::sync::Arc;
 
-use bevy::prelude::{MessageWriter, Res, ResMut, Resource};
+use bevy::prelude::{DetectChanges, MessageWriter, Res, ResMut, Resource};
 
 use crate::publication::construction::RoomContentStagingRegistry;
 use crate::asset_manager::image_stages::RenderWorldPresent;
@@ -15,8 +15,7 @@ use crate::provider::PreparedPlatformerSessions;
 use crate::world::rooms::RoomSpec;
 
 use super::room_transition_assets::{
-    build_loaded_room_asset_manifest, build_room_asset_manifest, inspect_demanded_characters,
-    inspect_room_asset_manifest, realized_character_count, room_character_tokens,
+    build_room_asset_manifest, inspect_demanded_characters, inspect_room_asset_manifest,
     room_encounter_characters, selects_the_same_images,
     RoomAssetManifest, RoomResidencyOwners, RoomTransitionAssetContext,
 };
@@ -26,14 +25,10 @@ struct FirstRoomArtJob {
     #[cfg(feature = "audio")]
     music: Vec<bevy::prelude::Handle<crate::audio::library::KiraAudioSource>>,
     room: Arc<RoomSpec>,
-    staged_actor_names: Vec<String>,
     /// The room's cast plus the starting character: what the reveal waits to
     /// see REALIZED, not only demanded.
     demanded_characters: Vec<String>,
     manifest: RoomAssetManifest,
-    /// Sheets realize one per frame after the first build and each brings pages
-    /// the manifest has not seen; rebuilt when this count moves.
-    realized_at_build: usize,
     /// The quality the manifest's images were demanded under. A change before
     /// the session's activation is authorized demands the room again (A7).
     selected_under: crate::render::quality::ResolvedVisualQuality,
@@ -115,49 +110,43 @@ pub(crate) fn prepare_first_room_art_system(sprite_content: bevy::prelude::Res<c
         }
         jobs.answered.remove(&load_id);
     }
-    // Nothing to prepare: return before the `&mut` borrows below. Each one marks
-    // its resource changed, and a changed `GameAssets` makes the parallax
-    // refresh despawn and respawn every layer on the next frame.
-    if sessions
-        .published()
-        .all(|(transaction, _)| jobs.answered.contains(&transaction.barrier.load_id))
-    {
-        return;
-    }
-
-    let (
-        Some(assets),
-        Some(catalog),
-        Some(asset_server),
-        Some(layouts),
-        Some(quality),
-        Some(states),
-    ) = (
-        context.assets.as_deref_mut(),
+    let (Some(catalog), Some(asset_server), Some(quality)) = (
         context.catalog.as_deref(),
         context.asset_server.as_deref(),
-        context.layouts.as_deref_mut(),
         context.quality.as_deref(),
-        context.character_load_states.as_deref_mut(),
-    )
-    else {
+    ) else {
         return;
     };
     let empty_registry = Default::default();
+    let selection_may_change = live.len() > 1
+        || context.assets.as_ref().is_some_and(|assets| assets.is_changed())
+        || context.boss_catalog.as_ref().is_some_and(|catalog| catalog.is_changed());
 
     for (transaction, prepared) in sessions.published() {
         // The cast THIS prepared session froze: its first room is built from
         // it, so its art is demanded from it (not from whatever the App holds).
         let registry = prepared.cast.cast().unwrap_or(&empty_registry);
         let load_id = transaction.barrier.load_id.clone();
-        if jobs.answered.contains(&load_id) {
+        if loads.as_deref().is_some_and(|loads| {
+            loads.commit_authorized(&load_id, &transaction.barrier.barrier_id)
+        }) {
             continue;
         }
+        let was_answered = jobs.answered.contains(&load_id);
         let work_id = LoadWorkId::new(PREPARE_FIRST_ROOM_ART_WORK_ID);
         let source = prepared.content.source();
         let job = match jobs.by_load.get_mut(&load_id) {
+            Some(job) if job.failed => continue,
             Some(job) => job,
+            None if was_answered => continue,
             None => {
+                let (Some(assets), Some(layouts), Some(states)) = (
+                    context.assets.as_deref_mut(),
+                    context.layouts.as_deref_mut(),
+                    context.character_load_states.as_deref_mut(),
+                ) else {
+                    continue;
+                };
                 let room = source.room_set().activation_spec();
                 let mut staged_actor_names: Vec<String> = match content_staging
                     .as_deref()
@@ -220,7 +209,7 @@ pub(crate) fn prepare_first_room_art_system(sprite_content: bevy::prelude::Res<c
                     claimed.iter().map(String::as_str),
                     waves,
                 );
-                let manifest = build_room_asset_manifest(&sprite_content,
+                let (manifest, demanded_characters) = build_room_asset_manifest(&sprite_content,
                     room,
                     &context.props,
                     &staged_actor_names,
@@ -236,8 +225,6 @@ pub(crate) fn prepare_first_room_art_system(sprite_content: bevy::prelude::Res<c
                     &worn,
                     Some(&owners),
                 );
-                let demanded_characters = room_character_tokens(room, &staged_actor_names);
-                let realized_at_build = realized_character_count(&demanded_characters, assets);
                 jobs.by_load
                     .entry(load_id.clone())
                     .or_insert(FirstRoomArtJob {
@@ -248,10 +235,8 @@ pub(crate) fn prepare_first_room_art_system(sprite_content: bevy::prelude::Res<c
                             ).opening.into_iter().map(|path| asset_server.load(path)).collect()
                         })),
                         room: Arc::new(room.clone()),
-                        staged_actor_names,
                         demanded_characters,
                         manifest,
-                        realized_at_build,
                         selected_under: quality.clone(),
                         failed: false,
                         updates: 0,
@@ -259,13 +244,10 @@ pub(crate) fn prepare_first_room_art_system(sprite_content: bevy::prelude::Res<c
                     })
             }
         };
-        job.updates = job.updates.saturating_add(1);
-        let realized = realized_character_count(&job.demanded_characters, assets);
-        if realized != job.realized_at_build {
-            job.manifest =
-                build_loaded_room_asset_manifest(&job.room, &job.staged_actor_names, assets, context.boss_catalog.as_deref());
-            job.realized_at_build = realized;
-        }
+        let Some(assets) = context.assets.as_deref() else { continue; };
+        let selection_changed = selection_may_change && job.manifest.refresh_selection(
+            &job.room, &job.demanded_characters, assets, context.boss_catalog.as_deref(),
+        );
         let mut readiness = inspect_room_asset_manifest(
             asset_server,
             context.images.as_deref(),
@@ -276,7 +258,7 @@ pub(crate) fn prepare_first_room_art_system(sprite_content: bevy::prelude::Res<c
         inspect_demanded_characters(
             &job.demanded_characters,
             assets,
-            Some(&*states),
+            context.character_load_states.as_deref(),
             &mut readiness,
         );
 
@@ -292,6 +274,10 @@ pub(crate) fn prepare_first_room_art_system(sprite_content: bevy::prelude::Res<c
                 _ => readiness.pending.push(label),
             }
         }
+        if was_answered && !selection_changed && readiness.is_ready() {
+            continue;
+        }
+        job.updates = job.updates.saturating_add(1);
         let state = if !readiness.failed.is_empty() {
             // The screen shows the title only. This line is where a phone
             // (`adb logcat`) says which asset it was.
@@ -348,6 +334,8 @@ pub(crate) fn prepare_first_room_art_system(sprite_content: bevy::prelude::Res<c
         if done {
             // Hold the entry music until the session adopts its playback handle.
             jobs.answered.insert(load_id);
+        } else if was_answered {
+            jobs.answered.remove(&load_id);
         }
     }
 }

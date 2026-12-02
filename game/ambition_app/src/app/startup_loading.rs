@@ -124,13 +124,8 @@ struct StartupAssetManifest {
     _music: Option<Handle<ambition_platformer2d::audio::library::KiraAudioSource>>,
     room: RoomAssetManifest,
     supporting: Vec<StartupAssetDependency>,
-    /// What the room manifest was built from, so it can be REBUILT as the
-    /// per-frame ration realizes sheets whose pages the first build never saw
-    /// — the same gap the room transition closed (`inspect_demanded_characters`).
     room_spec: Option<std::sync::Arc<ambition_platformer2d::world::rooms::RoomSpec>>,
-    staged_names: Vec<String>,
     demanded_characters: Vec<String>,
-    realized_at_build: usize,
 }
 
 #[derive(Clone, Debug, Default)]
@@ -652,8 +647,6 @@ fn build_startup_manifest(sprite_content: &ambition_platformer2d::sprite_sheet::
     }
     let room_manifest = build_loaded_room_asset_manifest(room, &staged_names, &inputs.game_assets, inputs.boss_catalog.as_deref());
     let demanded_characters = ambition_platformer2d::world_flow::room_character_tokens(room, &staged_names);
-    let realized_at_build =
-        ambition_platformer2d::world_flow::realized_character_count(&demanded_characters, &inputs.game_assets);
     let room_spec = Some(std::sync::Arc::new(room.clone()));
 
     let mut supporting = Vec::new();
@@ -713,9 +706,7 @@ fn build_startup_manifest(sprite_content: &ambition_platformer2d::sprite_sheet::
         room: room_manifest,
         supporting,
         room_spec,
-        staged_names,
         demanded_characters,
-        realized_at_build,
     })
 }
 
@@ -732,16 +723,8 @@ fn inspect_startup_manifest(
     boss_catalog: Option<&ambition_platformer2d::boss_encounter::BossCatalog>,
     manifest: &mut StartupAssetManifest,
 ) -> StartupReadinessSummary {
-    // Sheets realize one per frame after the first build; each brings pages
-    // the first manifest never saw. Rebuild the description when the count moved.
-    if let Some(room_spec) = manifest.room_spec.clone() {
-        let realized =
-            ambition_platformer2d::world_flow::realized_character_count(&manifest.demanded_characters, game_assets);
-        if realized != manifest.realized_at_build {
-            manifest.room =
-                build_loaded_room_asset_manifest(&room_spec, &manifest.staged_names, game_assets, boss_catalog);
-            manifest.realized_at_build = realized;
-        }
+    if let Some(room_spec) = manifest.room_spec.as_deref() {
+        manifest.room.refresh_selection(room_spec, &manifest.demanded_characters, game_assets, boss_catalog);
     }
     let mut room = inspect_room_asset_manifest(
         asset_server,

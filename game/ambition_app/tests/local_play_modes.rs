@@ -1150,6 +1150,101 @@ fn record_crossing(app: &mut App, slot: u8, target: &str) {
     })).admitted());
 }
 
+#[test]
+#[ignore = "uses a wgpu adapter and holds image uploads before room commit"]
+fn a_crossing_waits_for_the_replacement_page_of_its_selected_entity_art() {
+    use ambition_platformer2d::asset_manager::{image_stages::AppGpuPreparedImages, platformer_assets::Platformer2dAssetCatalog};
+    use ambition_platformer2d::persistence::settings::{UserSettings, VisualQualityBudget, VisualQualityProfile};
+    use ambition_platformer2d::runtime::room_transition::{RoomTransitionLoadPhase, RoomTransitionLoadState, authorize_ready_room_transition_system};
+    use ambition_platformer2d::sprite_sheet::game_assets::{EntitySprite, GameAssets, load_entity_sprites};
+    use ambition_platformer2d::world_flow::RoomTransitionCoverSet;
+    use std::sync::{Arc, atomic::{AtomicBool, Ordering}};
+    use std::time::{Duration, Instant};
+
+    for (art_was_ready, keep_quality) in [(false, false), (true, false), (true, true)] {
+        let mut host = gpu_app("room-transition-replacement.png");
+        let upload = gameplay_upload_hold(&mut host);
+        let cover = Arc::new(AtomicBool::new(true));
+        let held = cover.clone();
+        host.add_systems(Update, (move |mut transitions: ResMut<RoomTransitionLoadState>| {
+            if held.load(Ordering::Relaxed) {
+                if let Some(active) = transitions.active.as_mut() {
+                    active.cover_presented = false;
+                }
+            }
+        }).after(RoomTransitionCoverSet).before(authorize_ready_room_transition_system));
+        let request = |app: &mut App, profile| {
+            app.world_mut().resource_mut::<UserSettings>().video.quality.profile = profile;
+        };
+        request(&mut host, VisualQualityProfile::Ultra);
+        let (mut app, _) = session_in(host, 0, false);
+        let chest = |app: &App| app.world().resource::<GameAssets>().entities.get(EntitySprite::ChestClosed).unwrap().clone();
+        let prepared = |app: &App, image: &Handle<Image>| app.world().resource::<AppGpuPreparedImages>().is_prepared(image.id().untyped());
+        let original = chest(&app);
+        assert!(prepared(&app, &original));
+        if !art_was_ready {
+            upload.store(true, Ordering::Relaxed);
+        }
+        record_crossing(&mut app, 0, "eureka_gate_court");
+        let start = Instant::now();
+        let (sequence, barrier, epoch) = loop {
+            app.update();
+            let state = app.world().resource::<RoomTransitionLoadState>();
+            if let Some(active) = state.active.as_ref() {
+                assert_eq!(active.phase, RoomTransitionLoadPhase::AwaitingReadiness);
+                if active.last_asset_progress.is_some() && active.asset_readiness_complete == art_was_ready {
+                    break (active.sequence, active.barrier.clone(), active.content_epoch);
+                }
+            }
+            assert!(start.elapsed() < crate::common::ACTIVATION_CEILING, "the old art did not reach its starting state, ready={art_was_ready}");
+        };
+        upload.store(true, Ordering::Relaxed);
+        if keep_quality {
+            let sprites = load_entity_sprites(
+                app.world().resource::<Platformer2dAssetCatalog>(),
+                app.world().resource::<AssetServer>(),
+                Some(&VisualQualityBudget::for_profile(VisualQualityProfile::Medium)),
+            );
+            app.world_mut().resource_mut::<GameAssets>().entities = sprites;
+        } else {
+            request(&mut app, VisualQualityProfile::Medium);
+        }
+        app.insert_resource(bevy::time::TimeUpdateStrategy::ManualDuration(Duration::from_millis(100)));
+        cover.store(false, Ordering::Relaxed);
+        let start = Instant::now();
+        let replacement = loop {
+            app.update();
+            let state = app.world().resource::<RoomTransitionLoadState>();
+            let active = state.active.as_ref().expect("the same crossing still owns its barrier");
+            assert_eq!(active.sequence, sequence);
+            assert_eq!(active.barrier, barrier);
+            assert_eq!(active.content_epoch, epoch);
+            assert_eq!(active.phase, RoomTransitionLoadPhase::AwaitingReadiness);
+            assert!(!active.asset_readiness_complete, "old art authorized the crossing");
+            let replacement = chest(&app);
+            assert!(!prepared(&app, &replacement) || replacement == original);
+            if active.asset_stall_report.as_ref().is_some_and(|report| report.contains("entity:ChestClosed (gpu upload)")) {
+                assert_ne!(replacement, original);
+                assert!(replacement.path().unwrap().path().to_string_lossy().contains("sprites_0_5x"));
+                break replacement;
+            }
+            assert!(start.elapsed() < crate::common::ACTIVATION_CEILING, "the crossing never named the replacement page: {:?}", active.asset_stall_report);
+        };
+        app.insert_resource(bevy::time::TimeUpdateStrategy::ManualDuration(Duration::from_secs_f64(1.0 / 60.0)));
+        upload.store(false, Ordering::Relaxed);
+        let start = Instant::now();
+        loop {
+            app.update();
+            let state = app.world().resource::<RoomTransitionLoadState>();
+            if state.presentation(sequence).is_some_and(|active| active.phase == RoomTransitionLoadPhase::Committed) {
+                assert!(prepared(&app, &replacement));
+                break;
+            }
+            assert!(start.elapsed() < crate::common::ACTIVATION_CEILING, "the crossing did not commit after the page uploaded");
+        }
+    }
+}
+
 fn delayed_crossing(app: &mut App, slot: u8, target: &str) -> (u64, ambition_platformer2d::load::LoadBarrierRef) {
     use ambition_platformer2d::runtime::room_transition::RoomTransitionLoadState;
     use ambition_platformer2d::load::{LoadCommand, LoadCoordinator, LoadWorkSpec};

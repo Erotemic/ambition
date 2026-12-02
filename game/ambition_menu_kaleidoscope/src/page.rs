@@ -856,7 +856,7 @@ pub(super) fn rect_layout(rect: MenuRect) -> UiLayout {
         .pack()
 }
 
-pub(super) fn text_layout(x: f32, y: f32) -> UiLayout {
+fn text_layout(x: f32, y: f32) -> UiLayout {
     UiLayout::window()
         .x(Rl(x))
         .y(Rl(y))

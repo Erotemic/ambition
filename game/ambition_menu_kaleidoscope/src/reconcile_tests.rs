@@ -7,7 +7,7 @@
 
 use bevy::asset::AssetPlugin;
 use bevy::prelude::*;
-use bevy_lunex::prelude::Text3d;
+use bevy_lunex::prelude::{Rh, Rl, Text3d, Text3dDimensionOut, UiBase, UiLayout, UiStateTrait};
 
 use ambition_menu::{
     ActiveMenuPages, AmbitionMenuPage, MenuColor, MenuControlKind, MenuNode, MenuPageModel,
@@ -147,18 +147,35 @@ fn texts(app: &mut App) -> Vec<String> {
 }
 
 #[test]
-fn a_room_label_keeps_its_entity_when_a_marker_leaves_the_view() {
+fn a_moved_label_keeps_its_shaped_size_when_the_page_changes() {
     let mut map = MenuPageModel::<Page, Action>::new(Page::System, "Map", MenuColor::BLUE_PANEL);
     map.panel(MenuRect::new(10.0, 12.0, 3.0, 4.0), MenuColor::WHITE, None);
     map.text(20.0, 22.0, 2.0, "Station", MenuTextAlign::Center, MenuColor::WHITE);
     let mut app = test_app(map.clone());
     let label = node_entity(&mut app, 1);
+    app.add_systems(PostUpdate, bevy_lunex::system_text_3d_size_to_layout);
+    let mut shaped = Text3dDimensionOut::default();
+    shaped.dimension = Vec2::new(128.0, 32.0);
+    app.world_mut().entity_mut(label).insert(shaped);
+    app.update();
 
     map.nodes.clear();
-    map.text(30.0, 22.0, 2.0, "Station", MenuTextAlign::Center, MenuColor::WHITE);
-    publish(&mut app, map);
+    map.text(30.0, 24.0, 2.0, "Station", MenuTextAlign::Center, MenuColor::WHITE);
+    publish(&mut app, map.clone());
     assert_eq!(node_entity(&mut app, 0), label);
     assert_eq!(app.world().get::<Text3d>(label).unwrap().get_single(), Some("Station"));
+
+    let layout = app.world().get::<UiLayout>(label).unwrap();
+    let window = layout.get_window(UiBase::id()).unwrap();
+    assert_eq!(window.pos, Rl(Vec2::new(30.0, 24.0)).into());
+    assert_eq!(window.size, Rh(Vec2::new(8.0, 2.0)).into());
+
+    let MenuNode::Text { size, .. } = &mut map.nodes[0] else { unreachable!() };
+    *size = 3.0;
+    publish(&mut app, map);
+    let layout = app.world().get::<UiLayout>(label).unwrap();
+    let window = layout.get_window(UiBase::id()).unwrap();
+    assert_eq!(window.size, Rh(Vec2::new(12.0, 3.0)).into());
 }
 
 #[test]

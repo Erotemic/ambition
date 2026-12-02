@@ -16,7 +16,7 @@ use bevy::ecs::system::SystemParam;
 use super::page::{
     active_depth, control_disabled, control_focus_key, control_icon_tint, control_plane_depth,
     control_visual_state, icon_material, layered_panel_depth, plane_depth, rect_layout, solid_material, spawn_node,
-    text_depth, text_layout, text_styling, thumb_layout, ControlParts, PlaneDepth, RenderedNode, TextWidthLimit,
+    text_depth, text_styling, thumb_layout, ControlParts, PlaneDepth, RenderedNode, TextWidthLimit,
 };
 use super::*;
 
@@ -420,13 +420,24 @@ fn patch_text_placement(
 ) {
     let mut text = commands.entity(entity);
     if (old_x, old_y) != (x, y) {
-        text.insert((text_layout(x, y), TextWidthLimit::at(x)));
+        // Keep the width and height that Lunex calculated from the glyphs.
+        text.entry::<UiLayout>().and_modify(move |mut layout| {
+            if let Some(window) = layout.get_mut_window(UiBase::id()) {
+                window.set_pos(Rl(Vec2::new(x, y)));
+            }
+        });
+        if old_x != x {
+            text.insert(TextWidthLimit::at(x));
+        }
         if text_depth(old_y) != text_depth(y) {
             text.insert(plane_depth(text_depth(y), active));
         }
     }
     if old_size != size {
         text.insert(UiTextSize::from(Rh(size)));
+        // Tell Lunex to use the stored glyph dimensions with the new size.
+        text.entry::<Text3dDimensionOut>()
+            .and_modify(|mut shaped| shaped.set_changed());
     }
 }
 

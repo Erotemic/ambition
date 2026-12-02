@@ -1165,11 +1165,24 @@ pub fn build_world_view<'p>(
         .collect();
 
     let viewport_aabb = viewport.as_aabb();
+    // ⭐ A BODY OUTSIDE THE ROOM SEES THE STAGE IT MUST GET BACK TO, for the
+    // reason `StageView` is not clipped: a platform fighter's player sees the
+    // whole screen. Its terrain is the viewport's AND the room's. Measured
+    // 2026-12-01 (George mirror): from y -27, above the room, the viewport
+    // (half height 320) ended 7 px over the platform top, so the recovery
+    // lens searched an empty stage and no route could ever be found. A body
+    // inside the room keeps the viewport alone, so a large room's geometry
+    // is not folded into every view.
+    let room = stage.bounds;
+    let outside_the_room = !(room.min.x <= body.pos.x
+        && body.pos.x <= room.max.x
+        && room.min.y <= body.pos.y
+        && body.pos.y <= room.max.y);
     let terrain = world
         .blocks
         .iter()
         .filter_map(|b| perceived_solid_kind(b.kind).map(|kind| (b, kind)))
-        .filter(|(b, _)| b.aabb.strict_intersects(viewport_aabb))
+        .filter(|(b, _)| b.aabb.strict_intersects(viewport_aabb) || (outside_the_room && b.aabb.strict_intersects(room)))
         .map(|(b, kind)| PerceivedSolid {
             aabb: b.aabb,
             kind,

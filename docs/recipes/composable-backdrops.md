@@ -77,6 +77,36 @@ published for the three mountain recipes.
     --theme mountain_pass_rocky_heath
 ```
 
+### Frontier / Western outdoor scenery
+
+The six legacy `frontier` themes remain unchanged. Choose a new recipe by
+its `backdrop` field without changing terrain. The planet sky contains the
+existing ringed gas giant, without baked mesas; the separate open sky is
+suitable for long scrolling rooms where repeating celestial bodies would
+be distracting. Ground and its attached structures share a card. Trestles,
+landmarks, trains and interactive mining equipment remain placed props.
+
+| Recipe | Distant scenery | Near scenery |
+| --- | --- | --- |
+| `frontier_mesa_flats` | Mesas | Sagebrush flats |
+| `frontier_open_badlands` | Low badlands | None |
+| `frontier_sandstone_gulch` | Mesas | Canyon shelves |
+| `frontier_siding_outskirts` | Low badlands | Timber settlement |
+| `frontier_rail_country` | Mesas | Parallel railway corridor |
+| `frontier_mining_country` | Low badlands | Mining headframes and yards |
+| `frontier_empty_mesa` | Mesas | None |
+
+Publish the ten source cards with `scripts/regen/backgrounds.sh`:
+
+```sh
+./scripts/regen/backgrounds.sh --jobs 1 \
+    --theme frontier_planet_sky --theme frontier_open_sky \
+    --theme frontier_mesa_country --theme frontier_badland_ridges \
+    --theme frontier_sagebrush_flats --theme frontier_canyon_shelves \
+    --theme frontier_rail_corridor --theme frontier_siding_houses \
+    --theme frontier_mine_yards --theme frontier_scrub_edge
+```
+
 ### City and underground infrastructure
 
 These recipes preserve the complete legacy `hub`, `undertown` and `basement`

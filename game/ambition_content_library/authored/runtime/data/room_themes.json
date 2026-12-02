@@ -90,6 +90,76 @@
         "foreground": "none"
       }
     },
+    "frontier_mesa_flats": {
+      "base": "frontier",
+      "layers": {
+        "sky": "frontier_planet_sky",
+        "far_backplate": "frontier_mesa_country",
+        "near_background": "frontier_sagebrush_flats",
+        "foreground_atmosphere": "none",
+        "foreground": "frontier_scrub_edge"
+      }
+    },
+    "frontier_open_badlands": {
+      "base": "frontier",
+      "layers": {
+        "sky": "frontier_open_sky",
+        "far_backplate": "frontier_badland_ridges",
+        "near_background": "none",
+        "foreground_atmosphere": "none",
+        "foreground": "none"
+      }
+    },
+    "frontier_sandstone_gulch": {
+      "base": "frontier_siding",
+      "layers": {
+        "sky": "frontier_open_sky",
+        "far_backplate": "frontier_mesa_country",
+        "near_background": "frontier_canyon_shelves",
+        "foreground_atmosphere": "none",
+        "foreground": "none"
+      }
+    },
+    "frontier_siding_outskirts": {
+      "base": "frontier_siding",
+      "layers": {
+        "sky": "frontier_planet_sky",
+        "far_backplate": "frontier_badland_ridges",
+        "near_background": "frontier_siding_houses",
+        "foreground_atmosphere": "none",
+        "foreground": "none"
+      }
+    },
+    "frontier_rail_country": {
+      "base": "frontier_rails",
+      "layers": {
+        "sky": "frontier_open_sky",
+        "far_backplate": "frontier_mesa_country",
+        "near_background": "frontier_rail_corridor",
+        "foreground_atmosphere": "none",
+        "foreground": "frontier_scrub_edge"
+      }
+    },
+    "frontier_mining_country": {
+      "base": "frontier_works",
+      "layers": {
+        "sky": "frontier_open_sky",
+        "far_backplate": "frontier_badland_ridges",
+        "near_background": "frontier_mine_yards",
+        "foreground_atmosphere": "none",
+        "foreground": "none"
+      }
+    },
+    "frontier_empty_mesa": {
+      "base": "frontier",
+      "layers": {
+        "sky": "frontier_planet_sky",
+        "far_backplate": "frontier_mesa_country",
+        "near_background": "none",
+        "foreground_atmosphere": "none",
+        "foreground": "none"
+      }
+    },
     "undertown_collectors": {
       "base": "undertown",
       "layers": {

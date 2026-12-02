@@ -40,6 +40,77 @@ fn resident(app: &App) -> std::collections::BTreeMap<String, String> {
 }
 
 #[test]
+#[ignore = "requires a GPU or a software graphics adapter"]
+fn eureka_gate_keeps_drawable_pages_during_a_quality_change() {
+    use ambition_app::app::VisibleRenderMode;
+    use ambition_platformer2d::asset_manager::image_stages::AppGpuPreparedImages;
+    use ambition_platformer2d::game_shell::ShellCommand;
+    use ambition_platformer2d::persistence::settings::{TextureResolutionScale, UserSettings, VisualQualityProfile};
+    use ambition_platformer2d::render::rendering::{actors::BoundSpriteQuality, PropVisual};
+    use ambition_platformer2d::sprite_sheet::game_assets::GameAssets;
+
+    const KIND: &str = "triangle_gate_ring";
+    let app = crate::shell_host_rendered::rendered_app_in_room(VisibleRenderMode::OffscreenGpu, Some("eureka_gate_court"));
+    let mut app = crate::local_play_modes::gpu_capture(app, "eureka-gate-quality.png", UVec2::new(960, 540));
+    crate::shell_host_rendered::settle(&mut app);
+    app.world_mut().resource_mut::<UserSettings>().video.quality.profile = VisualQualityProfile::Ultra;
+    app.world_mut().write_message(ShellCommand::GoTo(ambition_content::provider::AMBITION_GAMEPLAY_ROUTE.into()));
+    crate::shell_host_rendered::settle(&mut app);
+
+    let mut rings = app.world_mut().query::<(Entity, &PropVisual)>();
+    let ring = rings.iter(app.world()).find(|(_, prop)| prop.kind == KIND).expect("the court ring").0;
+    let ready = |app: &App, image: AssetId<Image>| {
+        app.world().resource::<AppGpuPreparedImages>().is_prepared(image.untyped())
+    };
+    let binding = |app: &App| {
+        let world = app.world();
+        (world.get::<BoundSpriteQuality>(ring).expect("the ring has a sheet").scale,
+         world.get::<Sprite>(ring).expect("the ring has a sprite").image.id())
+    };
+    let pages = |app: &App| {
+        app.world().resource::<GameAssets>().characters.props[KIND]
+            .presentation_images().into_iter().map(Handle::id).collect::<Vec<_>>()
+    };
+    let rgba_bytes = |app: &App, ids: &[AssetId<Image>]| {
+        let images = app.world().resource::<Assets<Image>>();
+        ids.iter().map(|id| {
+            let image = images.get(*id).expect("the atlas page has a descriptor");
+            u64::from(image.width()) * u64::from(image.height()) * 4
+        }).sum::<u64>()
+    };
+    assert_eq!(binding(&app).0, TextureResolutionScale::Full);
+    let original = pages(&app);
+    assert!(original.iter().all(|&id| ready(&app, id)));
+    let full_bytes = rgba_bytes(&app, &original);
+
+    app.world_mut().resource_mut::<UserSettings>().video.quality.profile = VisualQualityProfile::Potato;
+    for _ in 0..240 {
+        app.update();
+        let (tier, image) = binding(&app);
+        assert!(ready(&app, image), "the ring selected an atlas page before upload");
+        if tier == TextureResolutionScale::Potato {
+            let replacement = pages(&app);
+            assert!(replacement.contains(&image));
+            assert!(replacement.iter().all(|&id| ready(&app, id)));
+            let potato_bytes = rgba_bytes(&app, &replacement);
+            assert!(potato_bytes < full_bytes);
+            eprintln!("Eureka gate ring atlas: {full_bytes} bytes at Ultra, {potato_bytes} at Potato");
+            for _ in 0..120 {
+                if original.iter().all(|&id| !ready(&app, id)) {
+                    return;
+                }
+                app.update();
+                assert_eq!(binding(&app).0, TextureResolutionScale::Potato);
+            }
+            panic!("the Full pages stayed resident after the ring switched to Potato");
+        }
+        assert_eq!(tier, TextureResolutionScale::Full);
+        assert!(original.contains(&image));
+    }
+    panic!("the court ring stayed Full after switching to Potato");
+}
+
+#[test]
 fn changing_the_quality_profile_never_changes_which_character_a_token_resolves_to() {
     let mut app = boot();
     for _ in 0..240 {

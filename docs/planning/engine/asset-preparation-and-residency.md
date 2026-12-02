@@ -449,17 +449,14 @@ A quality change must:
 6. avoid simulation changes.
 
 Include prop, FX, and character sheets in the same acceptance surface.
-**Progress reconciled 2026-11-29:**
-[`load_prop_sheet_for_target`](../../../crates/ambition_platformer2d_assets/src/character_sprites/assets.rs)
-now accepts quality, selects a reduced record and retains requested/resolved
-tiers. The earlier always-Full loader diagnosis is retired. The
-[prop demand owner](../../../crates/ambition_platformer2d/src/game_assets/sheets.rs)
-still accepts any resident non-fracture source in `prop_sheet_ready`, and
-the ordinary non-packed road passes a quality budget only for fracture art.
-Complete demand and binding convergence through the existing prop owner.
-Keep the original Eureka Gate Court Ultra-to-Potato gate-atlas case as native
-acceptance; this review did not rerun it. Scaled loader support alone does
-not close live prop replacement.
+
+The [prop demand owner](../../../crates/ambition_platformer2d/src/game_assets/sheets.rs)
+requests the active tier for ordinary sheets. It keeps the current sheet
+until the replacement pages load and the render world prepares them.
+The native test `eureka_gate_keeps_drawable_pages_during_a_quality_change`
+checks the ring after each update from Ultra to Potato, then checks that the
+Full pages retire. The ring atlas occupies 154 MiB at Ultra and 0.70 MiB at
+Potato in the selected publication.
 
 #### Retain the selected rig while a replacement tier loads
 

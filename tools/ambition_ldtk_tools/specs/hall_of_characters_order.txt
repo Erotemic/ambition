@@ -832,3 +832,70 @@ naga
 strandbeest
 strandbeest_dune
 strandbeest_windflower
+
+[Fantasy creatures]
+oni_blue
+oni_green
+oni_gatekeeper
+orc
+ogre
+cyclops
+cyclops_brute
+troll
+troll_brute
+drake
+dragon
+wyvern
+hydra
+sphinx
+lich
+sheet_ghost
+sheet_ghost_horse
+
+[Fantasy townsfolk]
+kobold
+kobold_spearman
+kobold_winged
+kobold_miner
+kobold_merchant
+kobold_shaman
+kobold_inventor
+dwarf_guard
+dwarf_innkeeper
+dwarf_miner
+dwarf_smith
+dwarf_wayfarer
+npc_frog
+npc_toad
+
+[Wildlife]
+dodo
+elephant
+rabbit
+jackalope
+wild_frog
+wild_toad
+warthog
+wild_boar
+
+[Math Town residents]
+npc_exercise_reader
+npc_wizard_of_odds
+
+[Goblin specialists]
+npc_goblin_cave_dagger
+npc_ranged_skirmisher
+npc_goblin_frost_sword
+npc_goblin_shaman_staff
+
+[Music faction leaders]
+npc_lofi_radio_host
+npc_dinosaur_liberator_frontbot
+npc_watershed_advocate
+npc_iron_resolve_marshal
+npc_glasswood_warden
+npc_moonlit_canal_keeper
+
+[Robot specialists]
+npc_robot_guardian
+npc_robot_runner

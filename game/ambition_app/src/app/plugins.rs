@@ -281,14 +281,17 @@ fn install_presentation_resources_and_subplugins(app: &mut App) {
     // construction (`is_unique() -> false` plus a marker), so saying it here costs the host
     // nothing.
     app.add_plugins(ambition_platformer2d::render::quality::VisualQualityPlugin);
+    ambition_platformer2d::game_assets::install_effect_sheet_convergence(app);
     app.add_systems(
         Update,
         (
             // Before demand and the transition contributor: a quality change
-            // replaces the entity, boss and parallax handles a pending
+            // replaces the entity and boss handles a pending
             // transition re-demands, and a re-demand that ran first would
             // prove the old ones (A7).
             reload_visual_quality_assets_on_scale_change
+                .after(ambition_platformer2d::render::quality::sync_resolved_visual_quality)
+                .before(ambition_platformer2d::world_flow::RoomArtReadinessSet)
                 .before(ambition_platformer2d::game_assets::PropSheetDemandSet),
             // Its own early return, as a condition: the handles move only with the assets.
             ambition_platformer2d::render::rendering::refresh_entity_sprite_handles_on_game_assets_change.run_if(
@@ -576,6 +579,7 @@ fn install_misc_visual_sync_systems(app: &mut App) {
         Update,
         ambition_platformer2d::render::rendering::sync_portal_capture_parallax_layers
             .after(ambition_platformer2d::portal_presentation::PortalPresentationSet)
+            .after(ambition_platformer2d::render::rendering::ParallaxPresentationSet)
             .run_if(ambition_platformer2d::platformer::lifecycle::session_world_exists),
     );
 

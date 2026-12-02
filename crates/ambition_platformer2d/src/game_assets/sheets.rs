@@ -5,6 +5,8 @@ use bevy::prelude::*;
 use ambition_asset_manager::image_stages::{AppGpuPreparedImages, RenderWorldPresent};
 use ambition_sprite_sheet::character::CharacterSpriteAsset;
 use ambition_sprite_sheet::prop_sheets::{PropSheetSource, PropSheets};
+#[cfg(feature = "ambition_render")]
+use std::collections::BTreeMap;
 use std::collections::HashMap;
 
 use ambition_sprite_sheet::boss as sprites;
@@ -14,9 +16,7 @@ use ambition_persistence::settings::VisualQualityBudget;
 use ambition_sprite_sheet::game_assets::GameAssetConfig;
 use ambition_sprite_sheet::game_assets::GameAssets;
 use ambition_sprite_sheet::game_assets::load_entity_sprites;
-use ambition_sprite_sheet::game_assets::ParallaxTheme;
-use ambition_sprite_sheet::game_assets::load_parallax_layers_for_theme;
-use ambition_sprite_sheet::game_assets::EntitySprite;
+use ambition_sprite_sheet::game_assets::{EntitySprite, EntitySpriteSet};
 
 /// The realization of the prop sheet `source`: from the shared sprite pack
 /// when it is `packed` and the pack has it, else from the record's page.
@@ -213,10 +213,7 @@ pub fn load_the_prop_sheets_in_reach(sprite_content: bevy::prelude::Res<ambition
             }
         };
         // Keep the current sheet until every replacement page is ready.
-        let ready = asset.presentation_images().into_iter().all(|image| {
-            asset_server.is_loaded_with_dependencies(image.id())
-                && (!draws || prepared.as_ref().is_some_and(|gpu| gpu.is_prepared(image.id().untyped())))
-        });
+        let ready = replacement_sheet_is_ready(asset, &asset_server, draws, prepared.as_deref());
         if ready {
             let asset = pending.remove(kind).expect("the pending prop sheet");
             assets.characters.props.insert(kind.to_owned(), asset);
@@ -286,30 +283,91 @@ pub fn reload_prop_sheets_of_targets(world: &mut World, targets: &std::collectio
     }
 }
 
-/// Make again each resident effect sheet of `targets`, at the tier it was made
-/// at, after a sheet generation is published: an effect drawn after it reads
-/// the frame rects of the new records.
+#[cfg(feature = "ambition_render")]
+#[derive(Resource, Default)]
+pub(super) struct PendingFxSheets(BTreeMap<&'static str, FxSheetReplacement>);
+
+#[cfg(feature = "ambition_render")]
+#[derive(Default)]
+struct FxSheetReplacement {
+    reload: bool,
+    asset: Option<CharacterSpriteAsset>,
+}
+
+/// Request the new edition of each resident effect sheet in `targets`.
+#[cfg(feature = "ambition_render")]
 pub fn reload_fx_sheets_of_targets(world: &mut World, targets: &std::collections::BTreeSet<String>) {
-    let Some(asset_server) = world.get_resource::<AssetServer>().cloned() else {
+    let Some(assets) = world.get_resource::<GameAssets>() else {
         return;
     };
-    if !world.contains_resource::<GameAssets>() || !world.contains_resource::<Assets<TextureAtlasLayout>>() {
+    let changed = assets.fx.targets().into_iter().filter(|target| targets.contains(*target));
+    let Some(mut pending) = world.get_resource_mut::<PendingFxSheets>() else {
+        return;
+    };
+    for target in changed {
+        pending.0.insert(target, FxSheetReplacement { reload: true, asset: None });
+    }
+}
+
+/// Select ready replacement pages for new effects. Playing effects keep their pages.
+#[cfg(feature = "ambition_render")]
+pub(super) fn converge_effect_sheets(
+    sprite_content: Res<ambition_sprite_sheet::SpriteContent>,
+    asset_server: Res<AssetServer>,
+    (render_world, prepared): (Option<Res<RenderWorldPresent>>, Option<Res<AppGpuPreparedImages>>),
+    (quality, settings): (
+        Option<Res<ambition_persistence::settings::ResolvedVisualQuality>>,
+        Option<Res<ambition_persistence::settings::UserSettings>>,
+    ),
+    assets: Option<ResMut<GameAssets>>,
+    mut layouts: ResMut<Assets<TextureAtlasLayout>>,
+    mut pending: ResMut<PendingFxSheets>,
+) {
+    let Some(mut assets) = assets else { return; };
+    if pending.0.is_empty() && !assets.is_changed()
+        && !quality.as_ref().is_some_and(|quality| quality.is_changed())
+        && !settings.as_ref().is_some_and(|settings| settings.is_changed())
+    {
         return;
     }
-    let sprite_content = world.resource::<ambition_sprite_sheet::SpriteContent>().clone();
-    world.resource_scope(|world, mut layouts: Mut<Assets<TextureAtlasLayout>>| {
-        let fx = &mut world.resource_mut::<GameAssets>().into_inner().fx;
-        let stale: Vec<(&'static str, ambition_persistence::settings::TextureResolutionScale)> = fx
-            .targets()
-            .into_iter()
-            .filter(|target| targets.contains(*target))
-            .filter_map(|target| fx.get(target).map(|asset| (target, asset.requested_tier)))
-            .collect();
-        for (target, tier) in stale {
-            fx.remove(target);
-            character_sprites::ensure_fx_sheet_loaded(&sprite_content, fx, target, &asset_server, &mut layouts, tier);
+    let quality = ambition_persistence::settings::ResolvedVisualQuality::current(quality.as_deref(), settings.as_deref());
+    let tier = character_sprites::character_sprite_tier(Some(&quality.budget));
+    let draws = RenderWorldPresent::from_option(render_world.as_deref()).is_present();
+    pending.0.retain(|target, replacement| assets.fx.get(target)
+        .is_some_and(|asset| replacement.reload || asset.requested_tier != tier));
+    for target in assets.fx.targets() {
+        if !pending.0.contains_key(target) && assets.fx.get(target).unwrap().requested_tier == tier {
+            continue;
         }
-    });
+        let replacement = pending.0.entry(target).or_default();
+        if replacement.asset.as_ref().is_none_or(|asset| asset.requested_tier != tier) {
+            replacement.asset = character_sprites::load_fx_sheet(&sprite_content, target, &asset_server, &mut layouts, tier);
+        }
+        let Some(asset) = &replacement.asset else {
+            if replacement.reload {
+                assets.fx.remove(target);
+            }
+            pending.0.remove(target);
+            continue;
+        };
+        if replacement_sheet_is_ready(asset, &asset_server, draws, prepared.as_deref()) {
+            let asset = replacement.asset.take().unwrap();
+            assets.fx.insert(target, asset);
+            pending.0.remove(target);
+        }
+    }
+}
+
+fn replacement_sheet_is_ready(
+    asset: &CharacterSpriteAsset,
+    server: &AssetServer,
+    draws: bool,
+    prepared: Option<&AppGpuPreparedImages>,
+) -> bool {
+    asset.presentation_images().into_iter().all(|image| {
+        server.is_loaded_with_dependencies(image.id())
+            && (!draws || prepared.is_some_and(|gpu| gpu.is_prepared(image.id().untyped())))
+    })
 }
 
 /// Load the sheets of `kinds` again into the loaded art, after a reload
@@ -432,10 +490,32 @@ pub fn load_game_assets(sprite_content: &ambition_sprite_sheet::SpriteContent,
         quality,
         &mut characters.props,
     );
-    let entities = load_entity_sprites(catalog, asset_server, quality);
     // The engine's own effect art. Not a character, not an LDtk prop, and not
     // content's job to declare — see `ambition_sprite_sheet::fx`.
-    let fx = character_sprites::load_fx_sheets(&sprite_content, asset_server, layouts, quality);
+    let fx = character_sprites::load_fx_sheets(sprite_content, asset_server, layouts, quality);
+    let (entities, boss) = load_static_sprite_assets(sprite_content, config, boss_catalog, catalog, asset_server, layouts, quality);
+    let mut assets = GameAssets { characters, fx, entities, boss, ..GameAssets::default() };
+    ambition_sprite_sheet::game_assets::ensure_parallax_layers_for_room(
+        sprite_content, &mut assets, catalog, asset_server, active_room_metadata, quality,
+    );
+    assets
+}
+
+/// Load entity sprites and the fallback boss sheet for the active quality.
+#[allow(clippy::too_many_arguments)]
+pub fn load_static_sprite_assets(
+    sprite_content: &ambition_sprite_sheet::SpriteContent,
+    config: &GameAssetConfig,
+    boss_catalog: &ambition_boss_encounter::BossCatalog,
+    catalog: &ambition_asset_manager::platformer_assets::Platformer2dAssetCatalog,
+    asset_server: &AssetServer,
+    layouts: &mut Assets<TextureAtlasLayout>,
+    quality: Option<&VisualQualityBudget>,
+) -> (EntitySpriteSet, Option<sprites::BossSpriteAsset>) {
+    if config.no_assets {
+        return (EntitySpriteSet::default(), None);
+    }
+    let entities = load_entity_sprites(catalog, asset_server, quality);
     let fallback_sheet_key = boss_catalog.fallback_sheet_key();
     let boss = fallback_sheet_key.and_then(|key| {
         sprites::load_boss_sprite_in(&sprite_content,
@@ -455,11 +535,6 @@ pub fn load_game_assets(sprite_content: &ambition_sprite_sheet::SpriteContent,
     // when it is prepared, and the reveal barrier waits on them there. The
     // fallback body above stays eager: it is one sheet and every boss may need
     // it.
-    let boss_sprites: HashMap<String, sprites::BossSpriteAsset> = HashMap::new();
-    let active_parallax_theme = ParallaxTheme::backdrop_of_room(active_room_metadata);
-    let parallax_layers =
-        load_parallax_layers_for_theme(catalog, asset_server, active_parallax_theme, quality);
-
     let missing = EntitySprite::ALL.len() - entities.len();
     if missing > 0 {
         eprintln!(
@@ -469,26 +544,7 @@ pub fn load_game_assets(sprite_content: &ambition_sprite_sheet::SpriteContent,
         );
     }
 
-    let mut assets = GameAssets {
-        room_themes: Default::default(),
-        characters,
-        entities,
-        fx,
-        boss,
-        boss_sprites,
-        parallax_layers,
-        room_dressing: Default::default(),
-    };
-    // The rest of the art of the start room's theme (the terrain skin, a
-    // corrupted state of the sky) comes by the road each later room takes.
-    ambition_sprite_sheet::game_assets::ensure_parallax_layers_for_room(&sprite_content,
-        &mut assets,
-        catalog,
-        asset_server,
-        active_room_metadata,
-        quality,
-    );
-    assets
+    (entities, boss)
 }
 
 #[cfg(test)]

@@ -41,8 +41,6 @@ impl Plugin for SessionRoomVisualsPlugin {
             app.add_plugins(crate::late_mesh_specialization::LateMeshSpecializationPlugin);
         }
         app.init_resource::<PhysicsSandboxSettings>();
-        // The loader's outcome, read by presentation: see `ParallaxThemeAttempts`.
-        app.init_resource::<crate::rendering::ParallaxThemeAttempts>();
         app.add_systems(
             Update,
             crate::rendering::present_live_room_visuals.in_set(SessionScopeSet::Presentation),
@@ -159,15 +157,10 @@ impl Plugin for SessionRoomVisualsPlugin {
                     ambition_portal2d_presentation::PlacedPortal,
                 >),
         );
-        // The layer-spawning composition owns active-room theme loading and the refresh that
-        // materializes newly available/quality-changed parallax assets.
         app.add_systems(
             Update,
-            (
-                crate::rendering::ensure_active_room_parallax_theme,
-                crate::rendering::refresh_parallax_layers_on_quality_change,
-            )
-                .chain()
+            crate::rendering::ensure_active_room_parallax_theme
+                .after(crate::quality::sync_resolved_visual_quality)
                 .run_if(ambition_platformer2d_shared_tangle::lifecycle::session_world_exists),
         );
         // The shadow of each body on the ground under it, at the place the body is drawn this
@@ -234,17 +227,15 @@ impl Plugin for SessionRoomVisualsPlugin {
                     .after(crate::rendering::ViewCameraSet),
             ),
         );
-        // Each live room's parallax, after the refresh has taken stale layers
-        // (the edge is also the flush that makes the despawn visible).
         app.add_systems(
             Update,
             crate::rendering::present_live_room_parallax
                 .in_set(SessionScopeSet::Presentation)
-                .after(crate::rendering::refresh_parallax_layers_on_quality_change),
+                .after(crate::rendering::ensure_active_room_parallax_theme),
         );
         // Each live view owns its own parallax layers because placement depends on that view's
         // camera and viewport. Chain mirror -> sync so spawned/re-keyed copies flush before sync,
-        // and run after refresh so quality-driven respawns have settled. No session-world guard is
+        // and run after backdrop selection. No session-world guard is
         // needed; these systems operate only on the view/layer entities that exist.
         app.add_systems(
             Update,
@@ -253,6 +244,7 @@ impl Plugin for SessionRoomVisualsPlugin {
                 crate::rendering::sync_parallax_layers,
             )
                 .chain()
+                .in_set(crate::rendering::ParallaxPresentationSet)
                 .after(crate::rendering::ViewCameraSet)
                 .after(crate::rendering::present_live_room_parallax),
         );
@@ -453,6 +445,21 @@ mod tests {
             .world_mut()
             .query_filtered::<(), With<crate::rendering::PresentedRoomParallax>>();
         query.iter(app.world()).count()
+    }
+
+    fn request_missing_backdrop(app: &mut App, quality: Option<&crate::quality::ResolvedVisualQuality>) {
+        use ambition_asset_manager::{AmbitionAssetCatalog, AssetProfile, platformer_assets::Platformer2dAssetCatalog};
+        use ambition_sprite_sheet::game_assets::{GameAssets, ParallaxTheme};
+
+        app.add_plugins(bevy::asset::AssetPlugin::default());
+        let catalog = Platformer2dAssetCatalog::new(
+            AmbitionAssetCatalog::new(Default::default()),
+            AssetProfile::BundledStatic,
+        );
+        let theme = ParallaxTheme::backdrop_of_room(&room_set_wanting_a_theme().activation_spec().metadata);
+        let mut assets = GameAssets::default();
+        assert_eq!(assets.parallax_layers.ensure_theme_loaded(&catalog, app.world().resource::<AssetServer>(), theme, quality.map(|q| &q.budget)), 0);
+        app.insert_resource(assets);
     }
 
     fn app_with_an_active_session() -> (App, SessionScopeId) {
@@ -686,12 +693,7 @@ mod tests {
     #[test]
     fn a_theme_the_loader_resolved_to_nothing_settles_instead_of_retrying() {
         let (mut app, _) = app_with_an_active_session();
-        let theme = ambition_sprite_sheet::game_assets::ParallaxTheme::backdrop_of_room(
-            &room_set_wanting_a_theme().activation_spec().metadata,
-        );
-        let mut attempts = crate::rendering::ParallaxThemeAttempts::default();
-        attempts.without_art.push(theme);
-        app.insert_resource(attempts);
+        request_missing_backdrop(&mut app, None);
 
         app.update();
         app.update();
@@ -807,16 +809,8 @@ mod tests {
         let (mut app, _) = app_with_an_active_session();
         let mut quality = crate::quality::ResolvedVisualQuality::default();
         quality.budget.parallax.enabled = false;
+        request_missing_backdrop(&mut app, Some(&quality));
         app.insert_resource(quality);
-        // The loader found no art for the room's own theme (also what a
-        // checkout without generated backgrounds gives). The themes of the
-        // library catalog do not name this room's theme, so staging them
-        // staged nothing for this room.
-        app.insert_resource(crate::rendering::ParallaxThemeAttempts {
-            without_art: vec![ambition_sprite_sheet::game_assets::ParallaxTheme::backdrop_of_room(
-                &room_set_wanting_a_theme().activation_spec().metadata,
-            )],
-        });
         app.update();
 
         assert!(room_visuals(&mut app) > 0, "the room is drawn");

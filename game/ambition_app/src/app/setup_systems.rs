@@ -195,20 +195,7 @@ pub(crate) fn setup_host_presentation_system(
     }
 }
 
-/// Rebuild the asset families that have no residency model of their own —
-/// entity sprites, boss sheets, parallax layers — for a confirmed quality change.
-///
-/// the CHARACTER sheet table is deliberately NOT rebuilt here. It has an
-/// owner: the engine's character runtime retires each stale realization back to
-/// `Declared` and re-demands it
-/// (`character_runtime::converge_character_residency_to_active_quality`), which
-/// is what makes a body already on screen converge instead of waiting for a room
-/// load. Replacing the table wholesale defeated exactly that — a fresh table has
-/// 140 declarations and zero residents, so there is nothing left to *notice* is
-/// stale and nothing re-demands anything.
-///
-/// and it took two other things with it that nobody ever put back: the per-`Prop.kind` sheets
-/// and the realizations a host published itself without declaring them.
+/// Load entity and boss sprites for a confirmed quality change.
 #[cfg(feature = "render")]
 pub(crate) fn reload_visual_quality_assets_on_scale_change(sprite_content: bevy::prelude::Res<ambition_platformer2d::sprite_sheet::SpriteContent>,
     quality: Res<ambition_platformer2d::render::quality::ResolvedVisualQuality>,
@@ -216,53 +203,26 @@ pub(crate) fn reload_visual_quality_assets_on_scale_change(sprite_content: bevy:
     asset_config: Res<GameAssetConfig>,
     catalogs: PresentationCatalogs,
     asset_server: Res<AssetServer>,
-    // Any number of live rooms (A6): a `Single` here skipped the whole
-    // reload while two rooms were live. The rebuild names one room's theme;
-    // each live room's parallax converges through the shared renderer
-    // (`ensure_active_room_parallax_theme`), which loads a theme again for a
-    // new background request.
-    rooms: Option<ambition_platformer2d::world::rooms::LiveRoomSpecs>,
     mut atlas_layouts: ResMut<Assets<TextureAtlasLayout>>,
     mut game_assets: Option<ResMut<game_assets::GameAssets>>,
-    mut last_scales: Local<Option<(TextureResolutionScale, TextureResolutionScale)>>,
+    mut last_scale: Local<Option<TextureResolutionScale>>,
 ) {
-    let Some(metadata) = rooms
-        .as_ref()
-        .and_then(|rooms| rooms.live_rooms().next().map(|(_, definition)| rooms.rooms().spec(definition).metadata.clone()))
-    else {
-        return;
-    };
-    let scales = (
-        quality.budget.sprites.resolution_scale,
-        quality.budget.backgrounds.resolution_scale,
-    );
-    if last_scales.is_none() {
-        *last_scales = Some(scales);
+    let scale = quality.budget.sprites.effective_scale();
+    if last_scale.replace(scale).is_none_or(|previous| previous == scale) {
         return;
     }
-    if *last_scales == Some(scales) {
-        return;
-    }
-    *last_scales = Some(scales);
     let Some(game_assets) = game_assets.as_deref_mut() else {
         return;
     };
-    let rebuilt = actor_game_assets::load_game_assets(&sprite_content,
+    let (entities, boss) = actor_game_assets::load_static_sprite_assets(&sprite_content,
         &asset_config,
-        &catalogs.characters,
-        &catalogs.sheets,
         &catalogs.bosses,
         &catalogs.assets,
         &asset_server,
         &mut atlas_layouts,
-        &metadata,
         Some(&quality.budget),
-        // The props are in `characters`, which is kept below.
-        &Default::default(),
     );
-    *game_assets = game_assets::GameAssets {
-        // Owned by the engine's quality transition; see above.
-        characters: std::mem::take(&mut game_assets.characters),
-        ..rebuilt
-    };
+    game_assets.entities = entities;
+    game_assets.boss = boss;
+    game_assets.boss_sprites.clear();
 }

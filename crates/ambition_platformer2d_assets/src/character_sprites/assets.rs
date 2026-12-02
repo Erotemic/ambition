@@ -712,23 +712,10 @@ pub fn build_prop_sprite_asset(sprite_content: &ambition_sprite_sheet::SpriteCon
 /// particle fallback for every effect, forever. An engine that draws an asset
 /// has to be able to ship it.
 ///
-/// Base resolution only, like [`load_prop_sheet_for_target`]: an effect is a
-/// short-lived overlay and no quality profile has asked to shrink one yet.
-/// Sheets whose manifest was not baked are skipped and reported — the caller
-/// keeps the particle fallback for anything they would have drawn.
+/// Load the core effect sheets at the requested quality tier.
 pub fn load_fx_sheets(sprite_content: &ambition_sprite_sheet::SpriteContent,
     asset_server: &AssetServer,
     layouts: &mut Assets<TextureAtlasLayout>,
-    // ⛔ THE BUDGET, SINCE 2026-09-02. Without it this function built its set
-    // `with_sprite_folder("sprites")` and every fx sheet decoded at authored
-    // resolution on every tier — `fx-sheet` measured 7.7 MP at Potato, High and
-    // Ultra alike. `render-animation-and-vfx.md` says purely visual work follows
-    // the active budget; that was true of particle counts and false of the art.
-    //
-    // ⚠ The omission was inherited, not chosen: `ensure_fx_sheet_loaded` passed
-    // `Full, Full` in the same shape as `load_prop_sheet_for_target`, whose
-    // `Full` is correct for a reason about ONE demo prop that does not transfer.
-    // Copying a call shape copies its arguments and not its justification.
     quality: Option<&VisualQualityBudget>,
 ) -> ambition_sprite_sheet::game_assets::FxSheetAssets {
     // One tier for everything, per Jon's 2026-09-02 ruling: the same
@@ -772,29 +759,32 @@ pub fn ensure_fx_sheet_loaded(sprite_content: &ambition_sprite_sheet::SpriteCont
     if set.contains(target) {
         return true;
     }
-    let Some((spec, resolved)) = ambition_sprite_sheet::fx::fx_sheet_spec(&sprite_content, target, sprite_texture_scale(tier)) else {
+    let Some(asset) = load_fx_sheet(sprite_content, target, asset_server, layouts, tier) else {
         return false;
     };
-    let Some(page0_path) = spec.page_images.first() else { return false; };
-    set.insert(
-        target,
-        load_sprite_pages(&sprite_content,
-            asset_server,
-            layouts,
-            "fx-sheet",
-            &page0_path,
-            &spec,
-            tier,
-            match resolved {
-                SpriteTextureResolutionScale::Full => TextureResolutionScale::Full,
-                SpriteTextureResolutionScale::Half => TextureResolutionScale::Half,
-                SpriteTextureResolutionScale::Quarter => TextureResolutionScale::Quarter,
-                SpriteTextureResolutionScale::Potato => TextureResolutionScale::Potato,
-            },
-            None,
-        ),
-    );
+    set.insert(target, asset);
     true
+}
+
+/// Request one effect sheet. The caller selects it when its pages are ready.
+pub fn load_fx_sheet(
+    sprite_content: &ambition_sprite_sheet::SpriteContent,
+    target: &str,
+    asset_server: &AssetServer,
+    layouts: &mut Assets<TextureAtlasLayout>,
+    tier: TextureResolutionScale,
+) -> Option<CharacterSpriteAsset> {
+    let (spec, resolved) = ambition_sprite_sheet::fx::fx_sheet_spec(sprite_content, target, sprite_texture_scale(tier))?;
+    Some(load_sprite_pages(
+        sprite_content, asset_server, layouts, "fx-sheet", spec.page_images.first()?, &spec, tier,
+        match resolved {
+            SpriteTextureResolutionScale::Full => TextureResolutionScale::Full,
+            SpriteTextureResolutionScale::Half => TextureResolutionScale::Half,
+            SpriteTextureResolutionScale::Quarter => TextureResolutionScale::Quarter,
+            SpriteTextureResolutionScale::Potato => TextureResolutionScale::Potato,
+        },
+        None,
+    ))
 }
 
 /// Demand the character-owned FX sheets a realized character's moveset names,

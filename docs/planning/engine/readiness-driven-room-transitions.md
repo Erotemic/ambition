@@ -22,117 +22,26 @@ This document is deliberately separate from the semantic-part rendering roadmap.
 
 ## Readiness follows the selected presentation dependencies
 
-**Open (first step landed 2026-12-01, below), reviewed at `c903d99e8c2e`, 2026-11-29.** A cached readiness answer
-must identify the representation whose dependencies it proves. A count of
-realized characters cannot identify those dependencies. This is A7
-follow-through under [asset preparation](asset-preparation-and-residency.md#a7--explicit-readiness-semantics),
-with source and a small cache-guard model as evidence. No native transition
-or visible failure was reproduced in this review.
+Landed 2026-12-02 in `0f369c7b9`. First-room and crossing preparation
+verify the selected image identities before authorization. A changed
+selection updates the manifest and the same load work item. Each pending
+reveal holds its pages and checks decode and App-local GPU preparation.
+A completed art answer can reopen while the cover or route still waits.
+Keep the load identity and mechanical content epoch.
 
-The [active transition contributor](../../../crates/ambition_platformer2d/src/world_flow/room_transition_assets.rs)
-retains a concrete manifest and `realized_at_build`. Its poll rebuilds the
-manifest only when the realized character count changes. Its opening
-contribution is keyed by the transition sequence, and completed art stops
-polling. The [first-room job](../../../crates/ambition_platformer2d/src/world_flow/first_room_art.rs)
-uses the same count-only refresh and retains answered jobs until activation
-or retirement.
+`a_held_first_room_reopens_its_art_work_when_its_entity_page_changes`
+reproduced the stale ready answer when the chest page changed at the
+same quality. It now releases the route hold in the update that selects
+the Half page and waits for that upload.
 
-The selected handles can change without changing that count. The current
-[one-room host quality road](../../../game/ambition_app/src/app/setup_systems.rs)
-replaces entity, boss and parallax families while retaining the character
-table. Its entity-sheet loader resolves the active sprite tier through the
-catalog; that gives a concrete replacement independent of the destination's
-backdrop. A pending manifest can still name the old handles. If the old
-dependencies satisfy image loading and this App's GPU-preparation predicate,
-and remain owned while a replacement page is delayed, the count-only poll
-can report the old manifest complete while the selected replacement is not
-ready. This counterexample does not depend on when unused images unload.
+`a_crossing_waits_for_the_replacement_page_of_its_selected_entity_art`
+holds GPU upload and checks for `entity:ChestClosed (gpu upload)` on the
+same barrier. It covers pending art, completed art under the cover, and a
+sheet replacement at the same quality. All three cases commit after upload.
 
-There is also a window after art completes but before the cover is whole.
-The [authorization owner](../../../crates/ambition_platformer2d_runtime/src/room_transition/loading.rs)
-can still be waiting for that cover. A completed art answer does not remain
-valid through a change to its requested presentation dependencies. Quality
-is not an input to the mechanical content epoch, and it must not become one
-merely to invalidate this visual answer.
-
-**Owner and removal.** Use the same contributor and load work item. Retain
-the selected dependency identity, and invalidate its answer when relevant
-representation inputs change before authorization. Refresh demand and the
-manifest at that boundary; count remains progress data. Remove count as the
-sole refresh key and unconditional reuse of answered art after such a change.
-The existing load coordinator can update pre-commit work; add no second
-readiness service or room transaction.
-
-A pinned representation is valid only if the eventual drawable consumes it
-and its handles remain owned through publication. Old `AssetId`s in a
-manifest do not provide that guarantee. The first correction should refresh
-the existing work when the requested selection changes, before authorization.
-Do not restart mechanical construction for a presentation-quality change.
-Keep this separate from A6's [selected rig retention](asset-preparation-and-residency.md#retain-the-selected-rig-while-a-replacement-tier-loads):
-one protects a current drawable; this one proves the resources a pending
-transition is about to use.
-
-**Native acceptance.** Prime the host's quality tracker, hold a real visible
-transition before commit, and prepare its old dependencies. Change quality
-through the existing authority, keep the realized-character count equal,
-and delay a newly required entity page whose reduced variant exists.
-The work item must name and wait for that page, then settle once. Exercise
-both pending-art and art-complete/cover-pending variants. Extend the first-room
-fixture through its actual contributor with an explicit replacement producer.
-Its count/answered cache needs the same contract, but a cold pre-activation
-boot does not itself satisfy the host helper's live-session requirements.
-
-Retain the ready-neighbor/no-loading-screen receipt, missing-page refusal,
-App-local GPU preparation and render-absent host. Prefetch promotion already
-compares full manifests; preserve that working equality check. The missing
-refresh occurs after a contributor has retained its answer. Stable inputs
-must reuse the manifest, and an unrelated asset completion must not rebuild
-every room's dependencies. Keep first-draw work with `PresentationSettling`;
-image preparation alone does not prove that every presentation entity drew.
-
-**First step landed 2026-12-01: the transition contributor.**
-`ContributedRoomAssets` keeps the `ResolvedVisualQuality` its manifest was
-demanded under. While the transaction is still `AwaitingReadiness`, a change
-to the sprite, background or parallax budget re-runs the demand and the
-manifest for the same sequence and work item. This happens whether the art is
-still pending or already complete with the cover pending. A failed barrier is
-not reopened, and the prefetch promotion is not classified a second time.
-The host's quality reload (`reload_visual_quality_assets_on_scale_change`)
-now runs before `PropSheetDemandSet`, so the re-demand reads the replaced
-entity, boss and parallax handles. Count stays the progress refresh.
-
-Measured with a temporary probe on the hub → Hall transition. The cover was
-held unpresented and the art settled first (729/729). The probe then switched
-High → Potato. The rebuilt manifest named 723 images, of which only 50 were
-in the first set; the character pages moved to `runtime/potato/sprites_potato/`
-and the backdrop went from 5 parallax layers to the flat one. Readiness
-reopened at 50/723 and settled once on the next poll (Potato pages are small
-in headless). After the cover was released the transition committed. Control
-with the reselection switched off: the work item never reopened, so the
-reveal stood on the High answer. Checked: `ambition_platformer2d` lib 47 passed; `app_it`
-filters `transition readiness quality loading first_room cover` 81 passed /
-10 ignored.
-
-**Second step landed 2026-12-01: the first-room job.** Each
-`FirstRoomArtJob` keeps the quality it was demanded under. While the session
-is published and its activation is not yet authorized, a reselection drops
-the job, whether answered or still running, and demands the room again under
-the new quality. The job's entry music handles move to the rebuilt job. A
-failed answer is not reopened. `LoadCoordinator::commit_authorized` is the
-read the job uses. The shell router authorizes only after
-`AmbitionLoadSet::Commands`, so a reopened `Running` state is applied before
-the router can read the barrier again. Probe: the gameplay route was held
-with a `ShellRouteHolds` hold, so the first room settled (111/111) without
-activating. Switching High → Potato rebuilt the job: 103 images, of which 5
-were Potato pages. It settled once, and the session activated when the hold
-was released. The control (reselection off) never rebuilt. The boot's entity
-and parallax handles do not move here, because the host quality reload needs
-a live session. Checked: `ambition_load` 14 passed; `ambition_platformer2d` lib 47
-passed; `app_it` filters `first_room boot launcher activation quality
-transition` 66 passed / 2 ignored.
-
-Remaining: the native acceptance fixture above (a delayed replacement entity
-page under a live transition) is still to be written.
+Reuse a manifest while its image identities are the same. Keep the exact
+manifest comparison for prefetch promotion. Leave first-draw checks with
+`PresentationSettling`.
 
 ## Discovery results and the implemented shape (2026-10-05)
 

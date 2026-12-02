@@ -416,6 +416,22 @@ fn gpu_app_sized(name: &str, size: UVec2) -> App {
     gpu_capture(crate::shell_host_rendered::rendered_app_with(ambition_app::app::VisibleRenderMode::OffscreenGpu), name, size)
 }
 
+pub(crate) fn gameplay_upload_hold(app: &mut App) -> std::sync::Arc<std::sync::atomic::AtomicBool> {
+    use bevy::render::render_asset::RenderAssetBytesPerFrame;
+    use std::sync::{Arc, atomic::{AtomicBool, Ordering}};
+
+    let hold = Arc::new(AtomicBool::new(false));
+    let requested = hold.clone();
+    app.add_systems(Last,
+        (move |mut budget: ResMut<RenderAssetBytesPerFrame>| {
+            if requested.load(Ordering::Relaxed) {
+                budget.max_bytes = Some(0);
+            }
+        }).after(ambition_app::host::render_asset_budget::pace_render_asset_uploads),
+    );
+    hold
+}
+
 /// Send a rendered host's frames to a `size` texture that `capture_current_frame`
 /// writes to `/tmp/<name>`.
 pub(crate) fn gpu_capture(mut app: App, name: &str, size: UVec2) -> App {
@@ -1134,6 +1150,101 @@ fn record_crossing(app: &mut App, slot: u8, target: &str) {
     })).admitted());
 }
 
+#[test]
+#[ignore = "uses a wgpu adapter and holds image uploads before room commit"]
+fn a_crossing_waits_for_the_replacement_page_of_its_selected_entity_art() {
+    use ambition_platformer2d::asset_manager::{image_stages::AppGpuPreparedImages, platformer_assets::Platformer2dAssetCatalog};
+    use ambition_platformer2d::persistence::settings::{UserSettings, VisualQualityBudget, VisualQualityProfile};
+    use ambition_platformer2d::runtime::room_transition::{RoomTransitionLoadPhase, RoomTransitionLoadState, authorize_ready_room_transition_system};
+    use ambition_platformer2d::sprite_sheet::game_assets::{EntitySprite, GameAssets, load_entity_sprites};
+    use ambition_platformer2d::world_flow::RoomTransitionCoverSet;
+    use std::sync::{Arc, atomic::{AtomicBool, Ordering}};
+    use std::time::{Duration, Instant};
+
+    for (art_was_ready, keep_quality) in [(false, false), (true, false), (true, true)] {
+        let mut host = gpu_app("room-transition-replacement.png");
+        let upload = gameplay_upload_hold(&mut host);
+        let cover = Arc::new(AtomicBool::new(true));
+        let held = cover.clone();
+        host.add_systems(Update, (move |mut transitions: ResMut<RoomTransitionLoadState>| {
+            if held.load(Ordering::Relaxed) {
+                if let Some(active) = transitions.active.as_mut() {
+                    active.cover_presented = false;
+                }
+            }
+        }).after(RoomTransitionCoverSet).before(authorize_ready_room_transition_system));
+        let request = |app: &mut App, profile| {
+            app.world_mut().resource_mut::<UserSettings>().video.quality.profile = profile;
+        };
+        request(&mut host, VisualQualityProfile::Ultra);
+        let (mut app, _) = session_in(host, 0, false);
+        let chest = |app: &App| app.world().resource::<GameAssets>().entities.get(EntitySprite::ChestClosed).unwrap().clone();
+        let prepared = |app: &App, image: &Handle<Image>| app.world().resource::<AppGpuPreparedImages>().is_prepared(image.id().untyped());
+        let original = chest(&app);
+        assert!(prepared(&app, &original));
+        if !art_was_ready {
+            upload.store(true, Ordering::Relaxed);
+        }
+        record_crossing(&mut app, 0, "eureka_gate_court");
+        let start = Instant::now();
+        let (sequence, barrier, epoch) = loop {
+            app.update();
+            let state = app.world().resource::<RoomTransitionLoadState>();
+            if let Some(active) = state.active.as_ref() {
+                assert_eq!(active.phase, RoomTransitionLoadPhase::AwaitingReadiness);
+                if active.last_asset_progress.is_some() && active.asset_readiness_complete == art_was_ready {
+                    break (active.sequence, active.barrier.clone(), active.content_epoch);
+                }
+            }
+            assert!(start.elapsed() < crate::common::ACTIVATION_CEILING, "the old art did not reach its starting state, ready={art_was_ready}");
+        };
+        upload.store(true, Ordering::Relaxed);
+        if keep_quality {
+            let sprites = load_entity_sprites(
+                app.world().resource::<Platformer2dAssetCatalog>(),
+                app.world().resource::<AssetServer>(),
+                Some(&VisualQualityBudget::for_profile(VisualQualityProfile::Medium)),
+            );
+            app.world_mut().resource_mut::<GameAssets>().entities = sprites;
+        } else {
+            request(&mut app, VisualQualityProfile::Medium);
+        }
+        app.insert_resource(bevy::time::TimeUpdateStrategy::ManualDuration(Duration::from_millis(100)));
+        cover.store(false, Ordering::Relaxed);
+        let start = Instant::now();
+        let replacement = loop {
+            app.update();
+            let state = app.world().resource::<RoomTransitionLoadState>();
+            let active = state.active.as_ref().expect("the same crossing still owns its barrier");
+            assert_eq!(active.sequence, sequence);
+            assert_eq!(active.barrier, barrier);
+            assert_eq!(active.content_epoch, epoch);
+            assert_eq!(active.phase, RoomTransitionLoadPhase::AwaitingReadiness);
+            assert!(!active.asset_readiness_complete, "old art authorized the crossing");
+            let replacement = chest(&app);
+            assert!(!prepared(&app, &replacement) || replacement == original);
+            if active.asset_stall_report.as_ref().is_some_and(|report| report.contains("entity:ChestClosed (gpu upload)")) {
+                assert_ne!(replacement, original);
+                assert!(replacement.path().unwrap().path().to_string_lossy().contains("sprites_0_5x"));
+                break replacement;
+            }
+            assert!(start.elapsed() < crate::common::ACTIVATION_CEILING, "the crossing never named the replacement page: {:?}", active.asset_stall_report);
+        };
+        app.insert_resource(bevy::time::TimeUpdateStrategy::ManualDuration(Duration::from_secs_f64(1.0 / 60.0)));
+        upload.store(false, Ordering::Relaxed);
+        let start = Instant::now();
+        loop {
+            app.update();
+            let state = app.world().resource::<RoomTransitionLoadState>();
+            if state.presentation(sequence).is_some_and(|active| active.phase == RoomTransitionLoadPhase::Committed) {
+                assert!(prepared(&app, &replacement));
+                break;
+            }
+            assert!(start.elapsed() < crate::common::ACTIVATION_CEILING, "the crossing did not commit after the page uploaded");
+        }
+    }
+}
+
 fn delayed_crossing(app: &mut App, slot: u8, target: &str) -> (u64, ambition_platformer2d::load::LoadBarrierRef) {
     use ambition_platformer2d::runtime::room_transition::RoomTransitionLoadState;
     use ambition_platformer2d::load::{LoadCommand, LoadCoordinator, LoadWorkSpec};
@@ -1368,6 +1479,152 @@ fn queued_crossing(host: App, first: u8, capture: bool) {
     }
     panic!("the covers did not retire after their target frames became presentable");
 
+}
+
+#[test]
+#[ignore = "needs a wgpu adapter to hold and observe GPU uploads"]
+fn two_live_rooms_keep_their_backdrops_until_replacements_upload() {
+    use ambition_content::presentation::room_look::RoomSkyMaterial;
+    use ambition_platformer2d::asset_manager::image_stages::AppGpuPreparedImages;
+    use ambition_platformer2d::persistence::settings::{UserSettings, VisualQualityProfile};
+    use ambition_platformer2d::platformer::lifecycle::{InRoomInstance, LiveRoomInstance};
+    use ambition_platformer2d::render::rendering::ParallaxLayerVisual;
+    use ambition_platformer2d::sim_view::{LocalViewId, PresentedForView, camera_snapshot::ResolvedCameraSnapshot};
+    use ambition_platformer2d::sprite_sheet::game_assets::{GameAssets, ParallaxLayerAsset, ParallaxTheme};
+    use std::{collections::{BTreeMap, BTreeSet}, sync::atomic::Ordering};
+
+    let mut host = gpu_app("two-room-parallax-quality.png");
+    let hold = gameplay_upload_hold(&mut host);
+    let request = |app: &mut App, profile| {
+        app.world_mut().resource_mut::<UserSettings>().video.quality.profile = profile;
+    };
+    request(&mut host, VisualQualityProfile::Ultra);
+    let (mut app, _) = split_session(host);
+    record_crossing(&mut app, 1, "tech_bros_basement");
+    let prepared = |app: &App, image: AssetId<Image>| {
+        app.world().resource::<AppGpuPreparedImages>().is_prepared(image.untyped())
+    };
+    let panels = |app: &mut App| {
+        let world = app.world_mut();
+        let mut panels = world.query_filtered::<(&Sprite, &InRoomInstance, &PresentedForView, &ViewVisibility), With<ParallaxLayerVisual>>();
+        let mut by_room = BTreeMap::<LiveRoomInstance, BTreeSet<AssetId<Image>>>::new();
+        for (sprite, room, view, visibility) in panels.iter(world) {
+            if !visibility.get() { continue; }
+            assert!(world.get::<LocalViewId>(view.0).is_some());
+            assert_eq!(world.get::<ResolvedCameraSnapshot>(view.0).and_then(ResolvedCameraSnapshot::frame).map(|frame| frame.room), Some(room.0));
+            by_room.entry(room.0).or_default().insert(sprite.image.id());
+        }
+        by_room
+    };
+    let corrupted_sky = |app: &mut App| {
+        let world = app.world_mut();
+        let mut query = world.query::<&bevy::sprite_render::MeshMaterial2d<RoomSkyMaterial>>();
+        let material = query.single(world).ok()?;
+        let sky = world.resource::<Assets<RoomSkyMaterial>>().get(&material.0)?;
+        Some([&sky.sky, &sky.far, &sky.near, &sky.atmosphere].map(Handle::id))
+    };
+    let drawing_views = |app: &mut App| {
+        let world = app.world_mut();
+        let mut query = world.query_filtered::<(&PresentedForView, &ViewVisibility), With<ParallaxLayerVisual>>();
+        query.iter(world).filter_map(|(view, visible)| visible.get().then_some(view.0)).collect::<BTreeSet<_>>()
+    };
+    let wait = |app: &mut App, reached: &mut dyn FnMut(&mut App) -> bool| {
+        let start = std::time::Instant::now();
+        loop {
+            app.update();
+            if reached(app) { return; }
+            assert!(start.elapsed() < crate::common::ACTIVATION_CEILING, "the two room backdrops did not settle");
+        }
+    };
+    wait(&mut app, &mut |app| {
+        let panels = panels(app);
+        app.world().resource::<ambition_platformer2d::runtime::room_transition::RoomTransitionLoadState>().presentations().next().is_none()
+            && panels.len() == 2 && panels.values().flatten().all(|&id| prepared(app, id))
+            && corrupted_sky(app).is_some_and(|pages| pages.into_iter().all(|id| prepared(app, id)))
+    });
+    let original = panels(&mut app);
+    assert!(original.values().all(|layers| layers.len() >= 3));
+
+    let candidate = |app: &App, layer| {
+        let assets = app.world().resource::<GameAssets>();
+        ["hub_clean", "basement"].map(|theme| assets.parallax_layers.get(ParallaxTheme::new(theme), layer).map(Handle::id))
+    };
+    let swap = |app: &mut App, supersede_flat: bool| {
+        let original = panels(app);
+        let old_corruption = corrupted_sky(app).unwrap();
+        hold.store(true, Ordering::Relaxed);
+        let mut abandoned = [None; 2];
+        if supersede_flat {
+            request(app, VisualQualityProfile::Potato);
+            wait(app, &mut |app| {
+                assert_eq!(panels(app), original, "a pending flat backdrop replaced live art");
+                assert_eq!(corrupted_sky(app), Some(old_corruption));
+                candidate(app, ParallaxLayerAsset::Flat).into_iter().all(|id| id.is_some_and(|id| app.world().resource::<Assets<Image>>().contains(id) && !prepared(app, id)))
+            });
+            abandoned = candidate(app, ParallaxLayerAsset::Flat);
+        }
+        request(app, VisualQualityProfile::Medium);
+        wait(app, &mut |app| {
+            assert_eq!(panels(app), original, "a pending Half backdrop replaced live art");
+            assert_eq!(corrupted_sky(app), Some(old_corruption));
+            candidate(app, ParallaxLayerAsset::Sky).into_iter().all(|id| id.is_some_and(|id| app.world().resource::<Assets<Image>>().contains(id) && !prepared(app, id)))
+        });
+        hold.store(false, Ordering::Relaxed);
+        wait(app, &mut |app| {
+            let current = panels(app);
+            assert!(current.keys().eq(original.keys()));
+            assert!(current.values().flatten().all(|&id| prepared(app, id)));
+            assert!(current.values().all(|images| images.len() >= 2), "a superseded flat backdrop was drawn");
+            current.iter().all(|(room, images)| images.is_disjoint(&original[room]))
+                && original.values().flatten().all(|&id| !prepared(app, id))
+                && corrupted_sky(app).is_some_and(|pages| pages.into_iter().all(|id| prepared(app, id) && !old_corruption.contains(&id)))
+                && old_corruption.into_iter().all(|id| !prepared(app, id))
+                && abandoned.into_iter().flatten().all(|id| !app.world().resource::<Assets<Image>>().contains(id))
+        });
+        for (layers, sky) in panels(app).values().zip(candidate(app, ParallaxLayerAsset::Sky)) {
+            let sky = sky.unwrap();
+            assert!(layers.contains(&sky), "the view draws its own room's Half sky");
+            let path = app.world().resource::<AssetServer>().get_path(sky).unwrap();
+            assert!(path.path().to_string_lossy().contains("parallax_layers_0_5x"));
+        }
+    };
+    swap(&mut app, false);
+    request(&mut app, VisualQualityProfile::Ultra);
+    wait(&mut app, &mut |app| {
+        let current = panels(app);
+        current.iter().map(|(room, layers)| (room, layers.len()))
+            .eq(original.iter().map(|(room, layers)| (room, layers.len())))
+    });
+    swap(&mut app, true);
+
+    request(&mut app, VisualQualityProfile::Potato);
+    wait(&mut app, &mut |app| {
+        let current = panels(app);
+        current.keys().eq(original.keys())
+            && current.values().all(|layers| layers.len() == 1 && layers.iter().all(|&id| prepared(app, id)))
+            && corrupted_sky(app).is_none()
+    });
+
+    record_crossing(&mut app, 1, crate::common::SANDBOX_HUB);
+    wait(&mut app, &mut |app| {
+        panels(app).len() == 1 && drawing_views(app).len() == 2
+            && app.world().resource::<ambition_platformer2d::runtime::room_transition::RoomTransitionLoadState>().presentations().next().is_none()
+    });
+    let shared_flat = panels(&mut app);
+    hold.store(true, Ordering::Relaxed);
+    request(&mut app, VisualQualityProfile::Medium);
+    wait(&mut app, &mut |app| {
+        assert_eq!(panels(app), shared_flat, "the two views still draw the shared flat backdrop");
+        assert_eq!(drawing_views(app).len(), 2);
+        candidate(app, ParallaxLayerAsset::Sky)[0].is_some_and(|id| app.world().resource::<Assets<Image>>().contains(id) && !prepared(app, id))
+    });
+    hold.store(false, Ordering::Relaxed);
+    wait(&mut app, &mut |app| {
+        let current = panels(app);
+        current.keys().eq(shared_flat.keys()) && drawing_views(app).len() == 2
+            && current.values().all(|layers| layers.len() >= 2 && layers.iter().all(|&id| prepared(app, id)))
+            && shared_flat.values().flatten().all(|&id| !prepared(app, id))
+    });
 }
 
 #[test]

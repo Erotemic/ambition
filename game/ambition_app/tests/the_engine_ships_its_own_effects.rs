@@ -121,3 +121,130 @@ fn a_characters_own_effect_sheet_follows_its_realization() {
         "realizing the fighter demanded `pca_vfx`, and its effect resolves to sheet art"
     );
 }
+
+#[test]
+#[ignore = "requires a GPU or a software graphics adapter"]
+fn live_effects_keep_their_pages_while_new_effects_follow_visual_quality() {
+    use ambition_platformer2d::asset_manager::image_stages::AppGpuPreparedImages;
+    use ambition_platformer2d::engine_core::BodyKinematics;
+    use ambition_platformer2d::game_shell::ShellCommand;
+    use ambition_platformer2d::persistence::settings::{TextureResolutionScale, UserSettings, VisualQualityProfile};
+    use ambition_platformer2d::render::rendering::PlayerVisual;
+    use ambition_platformer2d::sprite_sheet::{SpriteContent, baked_sheet_rons, fx::fx_sheet_spec};
+    use ambition_platformer2d::vfx::{FxPose, VfxInRoom, VfxMessage};
+    use bevy::time::TimeUpdateStrategy;
+    use std::{sync::atomic::Ordering, time::Duration};
+
+    const EFFECTS: [(&str, &str); 2] = [
+        ("classic_burst", "content://ambition_shared/sprites/generic_explosions"),
+        ("cell_birth", "content://ambition_shared/sprites/pca_vfx"),
+    ];
+    let app = crate::shell_host_rendered::rendered_app_with(VisibleRenderMode::OffscreenGpu);
+    let mut app = crate::local_play_modes::gpu_capture(app, "effect-quality.png", UVec2::new(960, 540));
+    let hold = crate::local_play_modes::gameplay_upload_hold(&mut app);
+    let request = |app: &mut App, profile| {
+        app.world_mut().resource_mut::<UserSettings>().video.quality.profile = profile;
+    };
+    request(&mut app, VisualQualityProfile::Ultra);
+    crate::shell_host_rendered::settle(&mut app);
+    app.world_mut().write_message(ShellCommand::GoTo(ambition_content::provider::AMBITION_GAMEPLAY_ROUTE.into()));
+    crate::common::step_until_route_is_active_and_settled(&mut app, ambition_content::provider::AMBITION_GAMEPLAY_ROUTE);
+    assert!(!app.world().resource::<GameAssets>().fx.contains(EFFECTS[1].1));
+    app.world_mut().resource_mut::<CharacterLoadDemand>().request("perfect_cellular_automaton");
+
+    let prepared = |app: &App, id: AssetId<Image>| {
+        app.world().resource::<AppGpuPreparedImages>().is_prepared(id.untyped())
+    };
+    let selections = |app: &App| EFFECTS.map(|(_, target)| {
+        let sheet = app.world().resource::<GameAssets>().fx.get(target)?;
+        Some((sheet.resolved_tier, sheet.texture.id()))
+    });
+    for _ in 0..180 {
+        app.update();
+        if selections(&app).into_iter().all(|page| page.is_some_and(|(_, id)| prepared(&app, id))) { break; }
+    }
+    let original = selections(&app).map(Option::unwrap);
+    assert!(original.iter().all(|&(tier, id)| tier != TextureResolutionScale::Potato && prepared(&app, id)));
+    let pos = app.world_mut().query_filtered::<&BodyKinematics, With<PlayerVisual>>()
+        .iter(app.world()).next().expect("the player is in view").pos;
+    app.insert_resource(TimeUpdateStrategy::ManualDuration(Duration::ZERO));
+    let spawn = |app: &mut App, selected: [(TextureResolutionScale, AssetId<Image>); 2]| -> [Entity; 2] {
+        for (name, _) in EFFECTS {
+            app.world_mut().write_message(VfxInRoom { room: None, vfx: VfxMessage::Effect {
+                pos, fx: FxId::new(name), scale: 1.0, pose: FxPose::UPRIGHT,
+            }});
+        }
+        app.update();
+        std::array::from_fn(|i| {
+            let name = EFFECTS[i].0;
+            let (_, image) = selected[i];
+            let world = app.world_mut();
+            let mut sprites = world.query::<(Entity, &Name, &Sprite, &ViewVisibility)>();
+            let label = format!("VFX effect: {name}");
+            sprites.iter(world).find_map(|(entity, name, sprite, visible)| {
+                (name.as_str() == label && sprite.image.id() == image && visible.get()).then_some(entity)
+            }).expect("the effect draws from the selected page")
+        })
+    };
+    let playing = spawn(&mut app, original);
+    let paths = EFFECTS.map(|(_, target)| {
+        let content = app.world().resource::<SpriteContent>();
+        let potato = ambition_platformer2d::sprite_sheet::character::TextureResolutionScale::Potato;
+        let (spec, resolved) = fx_sheet_spec(content, target, potato).unwrap();
+        assert_eq!(resolved, potato);
+        let path = spec.page_images.first().unwrap();
+        baked_sheet_rons::current(content).image_path(path).unwrap_or(path).to_owned()
+    });
+    hold.store(true, Ordering::Relaxed);
+    request(&mut app, VisualQualityProfile::Potato);
+    let mut decoded = false;
+    for _ in 0..180 {
+        app.update();
+        assert_eq!(selections(&app), original.map(Some));
+        let server = app.world().resource::<AssetServer>();
+        if paths.iter().all(|path| server.get_handle::<Image>(path.clone()).is_some_and(|handle| {
+            assert!(!prepared(&app, handle.id()));
+            server.is_loaded_with_dependencies(&handle)
+        })) {
+            decoded = true;
+            break;
+        }
+    }
+    assert!(decoded, "the selected effects did not request the Potato pages");
+    hold.store(false, Ordering::Relaxed);
+    let mut replaced = None;
+    for _ in 0..180 {
+        app.update();
+        let selected = selections(&app).map(Option::unwrap);
+        assert!(selected.iter().all(|&(_, image)| prepared(&app, image)));
+        if selected.iter().all(|&(tier, _)| tier == TextureResolutionScale::Potato) {
+            replaced = Some(selected);
+            break;
+        }
+    }
+    let replacement = replaced.expect("the Potato pages reached the effect renderer");
+    let selected_layouts = |app: &App| EFFECTS.map(|(_, target)| {
+        app.world().resource::<GameAssets>().fx.get(target).unwrap().layout.id()
+    });
+    let layouts = selected_layouts(&app);
+    ambition_platformer2d::game_assets::reload_fx_sheets_of_targets(
+        app.world_mut(), &EFFECTS.map(|(_, target)| target.to_owned()).into_iter().collect(),
+    );
+    app.update();
+    assert_eq!(selections(&app), replacement.map(Some));
+    assert!(selected_layouts(&app).into_iter().zip(layouts).all(|(a, b)| a != b));
+
+    let new = spawn(&mut app, replacement);
+    for ((old, (_, page)), new) in playing.into_iter().zip(original).zip(new) {
+        assert_ne!(old, new);
+        assert_eq!(app.world().get::<Sprite>(old).unwrap().image.id(), page);
+        assert!(prepared(&app, page));
+    }
+    app.insert_resource(TimeUpdateStrategy::ManualDuration(Duration::from_secs_f64(1.0 / 60.0)));
+    for _ in 0..180 {
+        app.update();
+        if playing.into_iter().all(|entity| app.world().get_entity(entity).is_err())
+            && original.iter().all(|&(_, page)| !prepared(&app, page)) { return; }
+    }
+    panic!("the old effect pages did not retire after the effects ended");
+}

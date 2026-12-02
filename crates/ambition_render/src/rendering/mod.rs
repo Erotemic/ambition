@@ -236,13 +236,9 @@ pub use nameplates::{
 pub use parallax::sync_portal_capture_parallax_layers;
 pub use parallax::{
     ensure_active_room_parallax_theme,
-    // The loader's outcome, which presentation reads to tell "not yet" from
-    // "never". See `ParallaxThemeAttempts`.
-    ParallaxThemeAttempts,
     mirror_parallax_layers_per_view,
+    ParallaxPresentationSet,
     present_live_room_parallax,
-    refresh_parallax_layers_on_quality_change,
-    spawn_parallax_layers,
     sync_parallax_layers,
     // The per-view copy's key back to the room's panel. Exported so a
     // consumer in a two-view session can tell a root from a copy.

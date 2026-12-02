@@ -74,10 +74,11 @@ impl Plugin for SpriteSheetReloadPlugin {
             if !manual { watch.look_in_the_background(); }
             world.insert_resource(watch);
         });
-        app.add_systems(Update, (
-            take_what_the_watch_found,
-            publish_the_staged_sheets.run_if(|watch: Option<Res<SpriteSheetWatch>>| watch.is_some_and(|watch| watch.is_staged())),
-        ).chain());
+        let publish = publish_the_staged_sheets
+            .run_if(|watch: Option<Res<SpriteSheetWatch>>| watch.is_some_and(|watch| watch.is_staged()));
+        #[cfg(feature = "ambition_render")]
+        let publish = publish.before(crate::world_flow::RoomArtReadinessSet);
+        app.add_systems(Update, (take_what_the_watch_found, publish).chain());
     }
 }
 
@@ -566,6 +567,7 @@ fn publish_the_staged_sheets(world: &mut World) {
         restate(world);
     }
     crate::game_assets::reload_prop_sheets_of_targets(world, &staged);
+    #[cfg(feature = "ambition_render")]
     crate::game_assets::reload_fx_sheets_of_targets(world, &staged);
     // Each resident realization is now of an older generation: the residency
     // convergence makes a worn one again in place (its body keeps drawing

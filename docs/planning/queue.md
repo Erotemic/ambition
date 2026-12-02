@@ -2370,6 +2370,12 @@ keeps level throws (`lift_side`, no `lift_speed`; a rise still outranks), and
   velocity (carry plus up to 900 px/s correction): about 1000 px/s, out the
   top or side at 4%. `AutolinkFollow` says the victim *"is free the instant
   the pulses stop"*, so the written velocity stays. Combat feel, not brain.
+  Re-measured 2026-12-02 after two recovery-lens fixes (an offstage body
+  perceives the room's solids; an armed search runs until its body lands or
+  leaves the world). With both off and both on, in one build, the report is
+  nearly unchanged: KOs 0–1–1 both ways, way-home starts 6–7–11 against 5–7–11,
+  and run 0 identical. They do not touch this item. The way-home count is
+  below the 13–16–17 of 2026-11-29 for reasons that predate them.
 
 **Remaining roads, remeasure before implementing:**
 

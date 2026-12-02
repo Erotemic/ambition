@@ -218,7 +218,8 @@ row; the history cut is XR4.) Require current gate/link, exact destination and
 whole-body arrival admission at that cut (first step landed 2026-12-01:
 direction reads gate passability and the dialed route, and waits on
 several live instances; the moving body's arrival, with a mount it rides,
-is admitted or refused the same day). Then enforce the supported
+is admitted or refused the same day, and since 2026-12-02 every other
+member, limbs and custody included, must fit at its kept offset). Then enforce the supported
 dormant group before retirement. (First step landed 2026-12-01: an unsupported dormant
 group is refused with a reason and stays whole.) The first customer takes an item in A,
 crosses to B, survives A's retirement/re-entry and releases it; the hosted

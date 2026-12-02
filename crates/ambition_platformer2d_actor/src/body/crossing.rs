@@ -77,8 +77,9 @@ impl CrossingCohort<'_, '_> {
     }
 }
 
-/// The ridden mounts a crossing seats at its arrival, read apart from the
-/// bodies the crossing road itself moves (`F` leaves those out).
+/// The ridden mounts a crossing seats at its arrival, and the other members
+/// it carries along, read apart from the bodies the crossing road itself
+/// moves (`F` leaves those out).
 #[derive(bevy::ecs::system::SystemParam)]
 pub struct SeatReads<'w, 's, F: bevy::ecs::query::QueryFilter + 'static> {
     mounts: Query<
@@ -87,6 +88,7 @@ pub struct SeatReads<'w, 's, F: bevy::ecs::query::QueryFilter + 'static> {
         (&'static ambition_mount::Mountable, &'static ae::BodyKinematics, bevy::prelude::Has<ae::Unmirrored>),
         F,
     >,
+    bodies: Query<'w, 's, &'static ae::BodyKinematics, F>,
 }
 
 /// Where `root`, crossing with `moving` into live room `into`, arrives, or
@@ -101,9 +103,11 @@ pub struct SeatReads<'w, 's, F: bevy::ecs::query::QueryFilter + 'static> {
 /// of those bodies must fit whole in the destination walls as it meets them
 /// (`authored` when the room has no collision view yet); a body that passes
 /// solids is not asked. A ridden mount whose seat cannot be read is not
-/// admitted. The mount's limbs and other attachments keep their offsets and
-/// are not asked. There is no search: a refused crossing keeps its cohort
-/// whole where it was.
+/// admitted. Every other member (a limb, a body in custody, the mount's own
+/// attachments) keeps its offset from its anchor, as
+/// [`ambition_mount::arrive_attachments`] settles it, and must fit there too.
+/// There is no search: a refused crossing keeps its cohort whole where it
+/// was.
 #[allow(clippy::too_many_arguments)]
 pub fn admit_crossing_arrival<F: bevy::ecs::query::QueryFilter>(
     cohort: &CrossingCohort,
@@ -126,17 +130,46 @@ pub fn admit_crossing_arrival<F: bevy::ecs::query::QueryFilter>(
     };
     let feet = ambition_platformer2d_world::rooms::arrival_feet(nominal);
     let size = rider.size();
-    let Some(mount) = cohort.rides.mount_of(root).filter(|mount| moving.contains(mount)) else {
-        let at = ae::Vec2::new(nominal.x, feet - size.y * 0.5);
-        return fits(root, at, size).then_some(at);
+    // Each placed member's displacement, from the root out along its anchors.
+    let mut placed: std::collections::BTreeMap<Entity, ae::Vec2> = std::collections::BTreeMap::new();
+    let at = match cohort.rides.mount_of(root).filter(|mount| moving.contains(mount)) {
+        None => {
+            let at = ae::Vec2::new(nominal.x, feet - size.y * 0.5);
+            if !fits(root, at, size) {
+                return None;
+            }
+            at
+        }
+        Some(mount) => {
+            let (mountable, mount_body, unmirrored) = seats.mounts.get(mount).ok()?;
+            let seated = ae::BodyKinematics { pos: nominal, ..*rider };
+            let beneath = ambition_mount::mount_root_beneath(mountable.seat, mount_body, unmirrored, &seated).ok()?;
+            let mount_size = mount_body.size();
+            let lift = ae::Vec2::new(0.0, feet - (beneath.y + mount_size.y * 0.5));
+            let at = nominal + lift;
+            if !(fits(mount, beneath + lift, mount_size) && fits(root, at, size)) {
+                return None;
+            }
+            placed.insert(mount, beneath + lift - mount_body.pos);
+            at
+        }
     };
-    let (mountable, mount_body, unmirrored) = seats.mounts.get(mount).ok()?;
-    let seated = ae::BodyKinematics { pos: nominal, ..*rider };
-    let beneath = ambition_mount::mount_root_beneath(mountable.seat, mount_body, unmirrored, &seated).ok()?;
-    let mount_size = mount_body.size();
-    let lift = ae::Vec2::new(0.0, feet - (beneath.y + mount_size.y * 0.5));
-    let at = nominal + lift;
-    (fits(mount, beneath + lift, mount_size) && fits(root, at, size)).then_some(at)
+    placed.insert(root, at - rider.pos);
+    let edges = cohort.edges();
+    while let Some((attachment, anchor)) = edges
+        .iter()
+        .copied()
+        .find(|(attachment, anchor)| moving.contains(attachment) && !placed.contains_key(attachment) && placed.contains_key(anchor))
+    {
+        let follows = placed[&anchor];
+        placed.insert(attachment, follows);
+        if let Ok(body) = seats.bodies.get(attachment) {
+            if !fits(attachment, body.pos + follows, body.size()) {
+                return None;
+            }
+        }
+    }
+    Some(at)
 }
 
 /// Where `body` alone (`size`), crossing into a room that is not live, lies

@@ -79,9 +79,11 @@ fn brain_preset_resolves_to_valid_variant_for_each_entry() {
 #[test]
 fn action_set_preset_resolves_for_each_entry() {
     // Pair test for action_set: every entry's default_action_set
-    // must produce a runtime ActionSet without panicking.
+    // must produce a runtime ActionSet without panicking. A skin (an entry
+    // with a `generation`) wears its character's kit and names none, as the
+    // validator says.
     let data = catalog();
-    for (id, entry) in &data.data().characters {
+    for (id, entry) in data.data().characters.iter().filter(|(_, entry)| entry.generation.is_none()) {
         let preset = data
             .data()
             .action_set_presets

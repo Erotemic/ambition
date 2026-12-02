@@ -17,6 +17,158 @@ fn boot() -> App {
     app
 }
 
+#[test]
+#[ignore = "requires a GPU or a software graphics adapter"]
+fn a_parts_only_player_waits_for_gpu_upload_and_skips_a_superseded_tier() {
+    use ambition_platformer2d::asset_manager::image_stages::AppGpuPreparedImages;
+    use ambition_platformer2d::game_shell::ShellCommand;
+    use ambition_platformer2d::persistence::settings::{TextureResolutionScale, UserSettings, VisualQualityProfile};
+    use ambition_platformer2d::render::rendering::{PlayerVisual, actors::{BoundSpriteQuality, PlayerSpriteCharacter}};
+    use ambition_platformer2d::render::rendering::actors::rigged::{RiggedPresentation, RiggedPresentedBy};
+    use ambition_platformer2d::sprite_sheet::{character::NO_BAKED_IMAGE, game_assets::GameAssets};
+    use bevy::render::render_asset::RenderAssetBytesPerFrame;
+    use std::sync::{Arc, atomic::{AtomicBool, Ordering}};
+
+    let app = crate::shell_host_rendered::rendered_app_with(ambition_app::app::VisibleRenderMode::OffscreenGpu);
+    let mut app = crate::local_play_modes::gpu_capture(app, "parts-only-player-quality.png", UVec2::new(960, 540));
+    let hold_upload = Arc::new(AtomicBool::new(false));
+    let requested_hold = hold_upload.clone();
+    app.add_systems(Last,
+        (move |mut budget: ResMut<RenderAssetBytesPerFrame>| {
+            if requested_hold.load(Ordering::Relaxed) {
+                budget.max_bytes = Some(0);
+            }
+        }).after(ambition_app::host::render_asset_budget::pace_render_asset_uploads),
+    );
+    crate::shell_host_rendered::settle(&mut app);
+    let request = |app: &mut App, profile| {
+        app.world_mut().resource_mut::<UserSettings>().video.quality.profile = profile;
+    };
+    request(&mut app, VisualQualityProfile::Potato);
+    app.world_mut().write_message(ShellCommand::GoTo(ambition_content::provider::AMBITION_GAMEPLAY_ROUTE.into()));
+    crate::shell_host_rendered::settle(&mut app);
+    let player = app.world_mut().query_filtered::<Entity, With<PlayerVisual>>()
+        .iter(app.world()).next().expect("the starting player");
+    let id = app.world().get::<PlayerSpriteCharacter>(player).unwrap().id.clone();
+    let bound = |app: &App| *app.world().get::<BoundSpriteQuality>(player).unwrap();
+    let prepared = |app: &App, page: AssetId<Image>| {
+        app.world().resource::<AppGpuPreparedImages>().is_prepared(page.untyped())
+    };
+    let current = |app: &App, tier| {
+        let world = app.world();
+        let sheet = world.resource::<GameAssets>().characters.sheet(&id).unwrap();
+        (sheet.resolved_tier == tier).then(|| {
+            assert!(sheet.parts_only());
+            assert_eq!(sheet.texture, NO_BAKED_IMAGE);
+            sheet.presentation_images().into_iter().cloned().collect::<Vec<_>>()
+        })
+    };
+    let visible = |app: &App| {
+        let world = app.world();
+        let owner = world.get::<RiggedPresentedBy>(player).expect("the player has a rig owner").owner();
+        let rig = world.get::<RiggedPresentation>(owner).unwrap();
+        if rig.impostor.is_some() {
+            let root = world.get::<Sprite>(player).unwrap();
+            assert_ne!(root.image, NO_BAKED_IMAGE);
+            assert!(world.get::<ViewVisibility>(player).unwrap().get());
+            assert!(prepared(app, root.image.id()));
+        } else {
+            let mut any = false;
+            for &slot in &rig.slots {
+                if world.get::<ViewVisibility>(slot).unwrap().get() {
+                    let page = &world.get::<Sprite>(slot).unwrap().image;
+                    assert!(rig.pages.pages.contains(page));
+                    assert!(prepared(app, page.id()), "a visible part uses an unprepared page");
+                    any = true;
+                }
+            }
+            assert!(any, "there are no visible parts for the player");
+        }
+        owner
+    };
+    let start = bound(&app);
+    assert_eq!(start.scale, TextureResolutionScale::Potato);
+    let old = visible(&app);
+    let original: Vec<_> = current(&app, start.scale).unwrap().iter().map(Handle::id).collect();
+
+    hold_upload.store(true, Ordering::Relaxed);
+    request(&mut app, VisualQualityProfile::Ultra);
+    let mut waiting_for_decode = false;
+    let mut superseded = None;
+    for _ in 0..240 {
+        app.update();
+        assert_eq!(bound(&app), start, "the root moved before Full uploaded");
+        assert_eq!(visible(&app), old);
+        if let Some(pages) = current(&app, TextureResolutionScale::Full) {
+            let server = app.world().resource::<AssetServer>();
+            let decoded = pages.iter().all(|page| server.is_loaded_with_dependencies(page));
+            assert!(pages.iter().all(|page| !prepared(&app, page.id())));
+            if decoded {
+                superseded = Some(pages);
+                break;
+            }
+            waiting_for_decode = true;
+        }
+    }
+    assert!(waiting_for_decode, "the trace missed the Full decode wait");
+    let superseded = superseded.expect("Full decoded while GPU upload was held");
+    for _ in 0..3 {
+        app.update();
+        assert_eq!(bound(&app), start);
+        assert_eq!(visible(&app), old);
+        assert!(superseded.iter().all(|page| !prepared(&app, page.id())));
+    }
+
+    request(&mut app, VisualQualityProfile::Medium);
+    let mut completed = false;
+    let mut saw_half = false;
+    for _ in 0..240 {
+        app.update();
+        let stamp = bound(&app);
+        let owner = visible(&app);
+        if !saw_half && current(&app, TextureResolutionScale::Half).is_some() {
+            assert_eq!(stamp, start, "the root moved before the upload hold ended");
+            saw_half = true;
+            hold_upload.store(false, Ordering::Relaxed);
+        }
+        if stamp.scale == TextureResolutionScale::Half {
+            assert_ne!(owner, old);
+            let pages = current(&app, stamp.scale).unwrap();
+            assert!(pages.iter().all(|page| prepared(&app, page.id())));
+            completed = true;
+            break;
+        }
+        assert_eq!(stamp, start, "the superseded Full sheet reached the player");
+        assert_eq!(owner, old);
+    }
+    assert!(completed, "the replacement Half sheet never reached the player");
+    let half = bound(&app);
+    let half_owner = visible(&app);
+    let superseded_ids: Vec<_> = superseded.iter().map(Handle::id).collect();
+    let mut retired_old = false;
+    for _ in 0..60 {
+        app.update();
+        assert_eq!(bound(&app), half);
+        assert_eq!(visible(&app), half_owner);
+        if original.iter().all(|&page| !prepared(&app, page))
+            && superseded_ids.iter().all(|&page| prepared(&app, page)) {
+            retired_old = true;
+            break;
+        }
+    }
+    assert!(retired_old, "the superseded pages did not complete or the old pages did not retire");
+    drop(superseded);
+    for _ in 0..60 {
+        app.update();
+        assert_eq!(bound(&app), half);
+        assert_eq!(visible(&app), half_owner);
+        if superseded_ids.iter().all(|&page| !prepared(&app, page)) {
+            return;
+        }
+    }
+    panic!("the superseded pages are still resident");
+}
+
 /// Every resident token and the full sheet PATH it resolves to.
 fn resident(app: &App) -> std::collections::BTreeMap<String, String> {
     let world = app.world();

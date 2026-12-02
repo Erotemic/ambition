@@ -66,8 +66,8 @@
 //!
 //! A sheet carries its part pages from the frame they are requested, still
 //! loading, as it carries its own pages. So a body changes to its parts only
-//! when every part page is ready ([`super::texture_is_ready`], the rule of the
-//! baked binder). Until then it keeps what it draws now: its baked sprite, or
+//! when every part page loads and the render world prepares it. Until then
+//! the body keeps its current image: its baked sprite, or
 //! the parts of the tier it had. Then it changes in one frame. A page that
 //! fails to load is never ready, and the body stays as it was. A re-wear to
 //! another character does not keep the old character's parts: they are
@@ -648,6 +648,7 @@ pub struct RiggedPresentation {
     /// The sheet target whose parts these are.
     pub target: String,
     pub pages: RiggedSpritePages,
+    binding: Option<BoundSpriteQuality>,
     /// Reusable part sprites, children of the owner, in draw order.
     pub slots: Vec<Entity>,
     /// Whether a view or a reader needs this owner's current pose.
@@ -984,8 +985,9 @@ pub fn bind_rigged_presentations(sprite_content: bevy::prelude::Res<ambition_spr
     admission: Option<Res<RiggedSpriteAdmission>>,
     assets: Option<Res<GameAssets>>,
     asset_server: Option<Res<AssetServer>>,
+    gpu: super::GpuImageReadiness,
     impostors: ImpostorAssets,
-    mut sheets_by_tier: Local<HashMap<TextureResolutionScale, HashMap<String, RiggedSpritePages>>>,
+    mut sheets: Local<HashMap<String, Vec<(BoundSpriteQuality, Option<RiggedSpritePages>)>>>,
     mut posed_by_target: Local<HashMap<String, BoundParts>>,
     mut roots: Query<(
         Entity,
@@ -1007,15 +1009,13 @@ pub fn bind_rigged_presentations(sprite_content: bevy::prelude::Res<ambition_spr
         return;
     }
     if assets.is_changed() {
-        for sheets in sheets_by_tier.values_mut() { sheets.clear(); }
+        sheets.clear();
         // The posed parts are NOT dropped here: a binding is kept with the
         // admitted rig and draw program it read, and is bound again only when
         // either differs (`BoundParts::binds`). Unrelated art loading keeps it.
         for sheet in assets.characters.ready_sheets() {
-            if let Some(pages) = &sheet.rigged {
-                // By the sheet's key: a generator's sheets share a `target`.
-                sheets_by_tier.entry(sheet.resolved_tier).or_default().insert(sheet.spec.base_sheet_key().to_owned(), pages.clone());
-            }
+            sheets.entry(sheet.spec.base_sheet_key().to_owned()).or_default()
+                .push((BoundSpriteQuality::of(sheet), sheet.rigged.clone()));
         }
     }
     // A root that went away took its owner with it (`RiggedPresentedBy`); a
@@ -1023,31 +1023,36 @@ pub fn bind_rigged_presentations(sprite_content: bevy::prelude::Res<ambition_spr
     for (root, animator, bound, mut sprite, presented, answer) in &mut roots {
         let owner = presented.map(RiggedPresentedBy::owner);
         let tier = bound.map_or(TextureResolutionScale::Full, |bound| bound.scale);
-        let wanted = sheets_by_tier.get(&tier).and_then(|sheets| sheets.get(animator.spec.base_sheet_key()));
+        let binding = bound.copied().filter(|stamp| stamp.realization != AssetId::default());
+        let target = animator.spec.base_sheet_key();
+        let choices = sheets.get(target).map_or(&[][..], Vec::as_slice);
+        let selected = choices.iter().find(|(stamp, pages)| match binding {
+            Some(binding) => *stamp == binding,
+            None => stamp.scale == tier && pages.is_some(),
+        });
+        let wanted = selected.and_then(|(_, pages)| pages.as_ref());
         let current = owner.and_then(|owner| presentations.get(owner).ok());
         let same = match (wanted, current) {
-            (Some(wanted), Some(current)) => Arc::ptr_eq(&wanted.flipbook, &current.pages.flipbook),
+            (Some(wanted), Some(current)) => current.binding == binding
+                && Arc::ptr_eq(&wanted.flipbook, &current.pages.flipbook)
+                && wanted.pages == current.pages.pages,
             (None, None) => true,
             _ => false,
         };
         if same {
             continue;
         }
-        let target = animator.spec.base_sheet_key();
-        // ⛔ A MISS IN THE LATEST TABLE IS NOT A RETIREMENT (A6). While a
-        // replacement tier of the same character loads, the table holds only
-        // its row, and the root still draws at the tier it is bound to (its
-        // binder moves the bound stamp when the replacement is ready). The
-        // character still has rigged pages, so its parts stay; baked-only
-        // art, another character or a retired root still drop them.
-        if wanted.is_none()
-            && current.is_some_and(|current| current.target == target)
-            && sheets_by_tier.values().any(|sheets| sheets.contains_key(target))
-        {
+        // Keep the selected rig while the root waits for a new realization.
+        let replacing = selected.is_none() && current.is_some_and(|current| current.target == target
+            && match binding {
+                Some(_) => current.binding == binding && !choices.is_empty(),
+                None => choices.iter().any(|(_, pages)| pages.is_some()),
+            });
+        if replacing {
             continue;
         }
         let ready = wanted.is_some_and(|wanted| {
-            pages_ready(asset_server.as_deref(), impostors.images.as_deref().unwrap(), wanted)
+            pages_ready(asset_server.as_deref(), impostors.images.as_deref().unwrap(), &gpu, wanted)
         });
         // Not until every part page is ready: parts with no pixels would make
         // the body vanish.
@@ -1076,7 +1081,7 @@ pub fn bind_rigged_presentations(sprite_content: bevy::prelude::Res<ambition_spr
                         posed
                     }
                 };
-                spawn_presentation(&mut commands, root, target, pages.clone(), posed);
+                spawn_presentation(&mut commands, root, target, binding, pages.clone(), posed);
             }
             // Back to the baked sheet: the root draws itself again.
             None => draw_baked_frame(&mut sprite, animator),
@@ -1127,10 +1132,13 @@ fn draw_baked_frame(sprite: &mut Mut<Sprite>, animator: &CharacterAnimator) {
 
 /// Every page of `pages` is ready to draw. Without an asset server (a
 /// composition with no asset IO) a page is ready when its image is present.
-fn pages_ready(asset_server: Option<&AssetServer>, images: &Assets<Image>, pages: &RiggedSpritePages) -> bool {
-    pages.pages.iter().all(|page| match asset_server {
-        Some(server) => super::texture_is_ready(server, images, page),
-        None => images.contains(page),
+fn pages_ready(asset_server: Option<&AssetServer>, images: &Assets<Image>, gpu: &super::GpuImageReadiness, pages: &RiggedSpritePages) -> bool {
+    pages.pages.iter().all(|page| {
+        let loaded = match asset_server {
+            Some(server) => super::texture_is_ready(server, images, page),
+            None => images.contains(page),
+        };
+        loaded && super::texture_is_prepared(gpu, page)
     })
 }
 
@@ -1308,6 +1316,7 @@ fn spawn_presentation(
     commands: &mut Commands,
     root: Entity,
     target: &str,
+    binding: Option<BoundSpriteQuality>,
     pages: RiggedSpritePages,
     posed: Option<Arc<PosedParts>>,
 ) -> Entity {
@@ -1322,6 +1331,7 @@ fn spawn_presentation(
     commands.entity(owner).insert(RiggedPresentation {
         target: target.to_owned(),
         pages,
+        binding,
         slots: Vec::new(),
         sampling: false,
         direct: false,

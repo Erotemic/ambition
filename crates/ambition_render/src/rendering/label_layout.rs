@@ -135,8 +135,8 @@ impl WorldLabel {
     }
 }
 
-/// Marks a world label that the room spawned once. The mirror below owns its
-/// per-view copies.
+/// Marks a world label that the room spawned once. Each view draws its own
+/// copy (the [`WorldLabel`] impl of [`super::per_view::FollowsEachView`]).
 ///
 /// It keeps the mirror away from nameplates. Actor and door plates also carry
 /// [`WorldLabel`], but `sync_actor_nameplates` builds them per view, with an
@@ -150,126 +150,30 @@ pub struct StaticWorldLabel;
 #[require(super::primitives::WorldText)]
 pub struct WorldLabelOutline;
 
-/// A mirrored copy of a static world label, naming its source label. When the
-/// room despawns the root, the copy goes with it.
-#[derive(Component, Clone, Copy, Debug)]
-pub struct MirroredWorldLabel {
-    pub root: Entity,
-}
-
-/// One drawn copy of every static world label per live view.
+/// Each view draws its own copy of a static label ([`super::per_view`]).
 ///
 /// One entity cannot hold two views' transforms. A sign is ranked against its
 /// view's focus, displaced by that view's other labels, and dimmed when that
 /// view's controlled body walks under it. No single value is right for two
-/// views.
+/// views. A nameplate is not a source: `sync_actor_nameplates` builds plates
+/// for each view itself.
 ///
-/// The lowest-id view claims the room-spawned label, so a one-view game keeps
-/// one entity per sign. Views past the first get copies.
-///
-/// The claim is keyed on `LocalViewId`, not query order, so it is the same on
-/// every frame and run.
-///
-/// When the root's view goes away, the root is re-keyed onto the new lowest
-/// view, not removed.
-pub fn mirror_static_world_labels_per_view(
-    mut commands: Commands,
-    active_session: Option<Res<ambition_platformer2d_shared_tangle::lifecycle::ActiveSessionScope>>,
-    views: Query<(Entity, &ambition_sim_view::LocalViewId), With<ambition_sim_view::LocalView>>,
-    roots: Query<
-        (
-            Entity,
-            &Text2d,
-            &TextFont,
-            &TextBounds,
-            &TextLayout,
-            &Anchor,
-            &WorldLabel,
-            Option<&ambition_sim_view::PresentedForView>,
-            Option<&ambition_platformer2d_shared_tangle::lifecycle::InRoomInstance>,
-        ),
-        (With<StaticWorldLabel>, Without<MirroredWorldLabel>),
-    >,
-    copies: Query<
-        (
-            Entity,
-            &MirroredWorldLabel,
-            &ambition_sim_view::PresentedForView,
-        ),
-        With<StaticWorldLabel>,
-    >,
-) {
-    use ambition_platformer2d_shared_tangle::lifecycle::SpawnSessionScopedExt as _;
+/// The copy takes the text and the marker, not the sign's control legend
+/// (`control_legend` writes each copy's text from its source) and not its
+/// `WorldLabelStyle` component (the room look inks each copy of its room).
+impl super::per_view::FollowsEachView for WorldLabel {
+    type Sources = With<StaticWorldLabel>;
 
-    let Some(session_scope) =
-        ambition_platformer2d_shared_tangle::lifecycle::SessionSpawnScope::for_optional_active_session(
-            active_session.as_deref(),
-        )
-    else {
-        return;
-    };
-
-    let mut ordered: Vec<(ambition_sim_view::LocalViewId, Entity)> =
-        views.iter().map(|(view, id)| (*id, view)).collect();
-    ordered.sort_by_key(|(id, _)| *id);
-    let Some((_, root_view)) = ordered.first().copied() else {
-        // No observation seam in this composition, so nothing to mirror.
-        // `ambition_sim_view::ViewsOnHand` treats no views as quiet too.
-        return;
-    };
-
-    // Retract before spawning, so a view that went away takes its whole set
-    // with it.
-    let live: std::collections::HashSet<Entity> = ordered.iter().map(|(_, view)| *view).collect();
-    let mut mirrored: std::collections::HashSet<(Entity, Entity)> =
-        std::collections::HashSet::new();
-    for (entity, copy, key) in &copies {
-        let root_is_gone = roots.get(copy.root).is_err();
-        // `key.0 == root_view` is the re-key case: the root already draws for
-        // that view, so the copy is a duplicate.
-        if root_is_gone || !live.contains(&key.0) || key.0 == root_view {
-            commands.entity(entity).despawn();
-            continue;
-        }
-        mirrored.insert((copy.root, key.0));
+    fn copies(builder: &mut bevy::ecs::entity::EntityClonerBuilder<'_, bevy::ecs::entity::OptIn>) {
+        // Not its `Name`: `entity.name` is registered for rollback, so it
+        // would enlist a whole view's presentation set in the sim sweep.
+        builder.allow::<(Text2d, TextFont, TextBounds, TextLayout, Anchor, TextColor, StaticWorldLabel, super::primitives::RoomVisual)>();
     }
 
-    for (root, text, font, bounds, layout, anchor, label, key, room) in &roots {
-        if key.map(|key| key.0) != Some(root_view) {
-            commands
-                .entity(root)
-                .insert(ambition_sim_view::PresentedForView(root_view));
-        }
-        for (_, view) in ordered.iter().skip(1) {
-            if mirrored.contains(&(root, *view)) {
-                continue;
-            }
-            let mut copied_label = label.clone();
-            // Own ease state: a new copy fades in instead of inheriting the root's
-            // opacity for a different view.
-            copied_label.rendered_opacity = 0.0;
-            commands.spawn_session_scoped(
-                session_scope.in_room(room.map(|room| room.0)),
-                (
-                    text.clone(),
-                    font.clone(),
-                    *bounds,
-                    *layout,
-                    *anchor,
-                    TextColor(label.style.text),
-                    // From the anchor, not the root's transform, which is already
-                    // displaced by its own view's placement.
-                    Transform::from_translation(label.anchor),
-                    copied_label,
-                    StaticWorldLabel,
-                    MirroredWorldLabel { root },
-                    ambition_sim_view::PresentedForView(*view),
-                    super::primitives::RoomVisual,
-                    // No `Name`: `entity.name` is registered for rollback, so it
-                    // would enlist a whole view's presentation set in the sim sweep.
-                ),
-            );
-        }
+    /// A new copy fades in: it does not take the opacity its source has in
+    /// another view.
+    fn for_another_view(&self) -> Self {
+        WorldLabel { rendered_opacity: 0.0, ..self.clone() }
     }
 }
 
@@ -903,6 +807,12 @@ impl Plugin for WorldLabelLayoutPlugin {
             return;
         }
         app.insert_resource(WorldLabelLayoutInstalled);
+        // The label mirror runs in this chain, after the views' sights are
+        // published, so the placement pass sees a new copy on its frame.
+        {
+            use super::per_view::FollowEachViewAppExt as _;
+            app.register_view_follower::<WorldLabel>();
+        }
         // A sign's control pictures press with their controls.
         app.add_plugins(crate::control_glyphs::GlyphPressPlugin);
         // `chain()` is required for its sync points. The mirror spawns copies and
@@ -913,7 +823,7 @@ impl Plugin for WorldLabelLayoutPlugin {
             Update,
             (
                 apply_world_label_fonts.run_if(a_label_font_may_be_off),
-                mirror_static_world_labels_per_view,
+                super::per_view::mirror_for_each_view::<WorldLabel>,
                 // After the mirror's flush, so a new copy gets its text on the
                 // frame it appears; before placement, which measures the text.
                 super::control_legend::write_control_legends,
@@ -925,6 +835,7 @@ impl Plugin for WorldLabelLayoutPlugin {
                 .chain()
                 .in_set(WorldLabelLayoutSet)
                 .after(ambition_sim_view::FrameViewSync)
+                .after(super::per_view::ViewSightSet)
                 .run_if(ambition_platformer2d_shared_tangle::lifecycle::session_world_exists),
         );
         // Which camera may draw what the pass placed. Registered here because
@@ -1539,6 +1450,25 @@ mod tests {
 
             let first = spawn_view(&mut world, 0, TARGET_BELOW);
             let second = spawn_view(&mut world, 1, TARGET_ABOVE);
+            // Both views frame the sign's room, as each view of a split of
+            // one room does.
+            let room = ambition_platformer2d_shared_tangle::lifecycle::LiveRoomInstance::ACTIVATION;
+            for view in [first, second] {
+                world.entity_mut(view).insert(ambition_sim_view::camera_snapshot::ResolvedCameraSnapshot(Some(
+                    ambition_sim_view::camera_snapshot::ResolvedCameraFrame {
+                        snapshot: Default::default(),
+                        follow_world: Default::default(),
+                        room,
+                    },
+                )));
+            }
+            world.init_resource::<crate::rendering::per_view::ViewSights>();
+            fn mirror(world: &mut World) {
+                world.run_system_once(crate::rendering::per_view::publish_view_sights).expect("the sights publish");
+                world
+                    .run_system_once(crate::rendering::per_view::mirror_for_each_view::<WorldLabel>)
+                    .expect("the mirror runs");
+            }
             // One authored sign, spawned like room load: no view, so it arrives
             // unkeyed and the mirror decides.
             let root = world
@@ -1556,7 +1486,6 @@ mod tests {
                     StaticWorldLabel,
                 ))
                 .id();
-            let room = ambition_platformer2d_shared_tangle::lifecycle::LiveRoomInstance::ACTIVATION;
             world.entity_mut(root).insert((
                 ambition_platformer2d_shared_tangle::lifecycle::InRoomInstance(room),
                 WorldLabelStyle::outlined_with_corners(Color::BLACK, Color::WHITE, 1.2),
@@ -1568,9 +1497,7 @@ mod tests {
                 found
             }
 
-            world
-                .run_system_once(mirror_static_world_labels_per_view)
-                .expect("the mirror runs");
+            mirror(&mut world);
             world.run_system_once(sync_world_label_outlines).unwrap();
             let edge = world.get::<Children>(root).unwrap()[0];
             assert_eq!(
@@ -1580,7 +1507,7 @@ mod tests {
                  cannot hold two views' transforms, which is the whole reason this \
                  mirror exists"
             );
-            let copy = world.query_filtered::<Entity, With<MirroredWorldLabel>>().single(&world).unwrap();
+            let copy = world.query_filtered::<Entity, With<crate::rendering::per_view::ViewCopy>>().single(&world).unwrap();
             assert_eq!(world.get::<ambition_platformer2d_shared_tangle::lifecycle::InRoomInstance>(copy).unwrap().0, room);
             let copied_edge = world.get::<Children>(copy).unwrap()[0];
             assert_eq!(world.get::<Children>(root).unwrap().len(), 8);
@@ -1595,9 +1522,7 @@ mod tests {
             assert_eq!(world.get::<Children>(root).unwrap()[0], edge);
 
             world.despawn(second);
-            world
-                .run_system_once(mirror_static_world_labels_per_view)
-                .expect("the mirror runs");
+            mirror(&mut world);
             assert!(world.get_entity(copied_edge).is_err());
             assert!(world.get_entity(edge).is_ok());
             assert_eq!(

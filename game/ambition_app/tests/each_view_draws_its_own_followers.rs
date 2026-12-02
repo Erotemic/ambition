@@ -1,7 +1,8 @@
 //! A split screen draws each drawing that is placed against a camera (the
 //! parallax panels, the motes in the air, a backdrop of live cells) once for
 //! each view, and places each against its own view's camera, by the code that
-//! draws it in one view (`ambition_render::rendering::per_view`).
+//! draws it in one view (`ambition_render::rendering::per_view`). The room's
+//! static signs are copied for each view by the same mirror.
 
 use bevy::prelude::*;
 
@@ -14,9 +15,14 @@ use ambition_platformer2d::sim_view::PresentedForView;
 /// have cameras far apart.
 const ROOM: &str = "automaton_life";
 
-/// The kinds this room must draw. A kind that is not drawn makes the check of
-/// the other kinds a check of nothing.
+/// The kinds placed against a camera that this room must draw. A kind that is
+/// not drawn makes the check of the other kinds a check of nothing.
 const KINDS: [&str; 3] = ["ParallaxLayerVisual", "AmbientMote", "CellBackdrop"];
+
+/// Every kind the census counts here: the room's static signs too. A sign is
+/// placed at its anchor in the world, not against a camera, so it is not in
+/// the check of which camera a drawing is near.
+const COUNTED: [&str; 4] = ["ParallaxLayerVisual", "AmbientMote", "CellBackdrop", "WorldLabel"];
 
 fn reports(app: &mut App) -> Vec<ViewFollowerReport> {
     view_follower_reports(app.world_mut())
@@ -82,7 +88,7 @@ fn a_split_draws_each_follower_for_each_view_against_its_own_camera() {
     }
 
     let one = reports(&mut app);
-    for kind in KINDS {
+    for kind in COUNTED {
         let report = report(&one, kind);
         assert!(report.sources > 0, "{ROOM} draws no {kind}, so this test checks nothing of it: {one:#?}");
         assert_eq!(report.copies, 0, "one view copies no {kind}");
@@ -104,7 +110,7 @@ fn a_split_draws_each_follower_for_each_view_against_its_own_camera() {
     assert!(apart > 900.0, "the two cameras are {apart} apart, too near to tell their drawings apart: {centers:?}");
 
     let two = reports(&mut app);
-    for kind in KINDS {
+    for kind in COUNTED {
         let report = report(&two, kind);
         assert_eq!(report.copies, report.sources, "each {kind} has one copy for the second view: {report:#?}");
         assert!(report.problems.is_empty(), "two views: {:#?}", report.problems);

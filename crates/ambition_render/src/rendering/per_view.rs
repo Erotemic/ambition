@@ -37,10 +37,12 @@
 //! `scripts/checks/check_main_camera_readers.py` keeps new camera reads out
 //! of drawing code.
 //!
-//! Not on this module yet: static world labels keep their own mirror
-//! (`label_layout::mirror_static_world_labels_per_view`), and the per-view
-//! darkness, daylight and boss stage read [`super::PresentedViewFrames`]
-//! once for each view.
+//! Static world labels follow each view too, with their mirror in the label
+//! pass's own chain ([`FollowEachViewAppExt::register_view_follower`]).
+//!
+//! Not on this module: the per-view darkness, daylight and boss stage. They
+//! are not copies of a room's drawing: each is one overlay for each view,
+//! made from that view's frame in [`super::PresentedViewFrames`].
 
 use bevy::ecs::entity::{EntityClonerBuilder, OptIn};
 use bevy::ecs::query::QueryFilter;
@@ -271,6 +273,13 @@ pub trait FollowsEachView: Component + Clone {
     /// [`ViewCopy`], its view key, the source's room and session, and starts
     /// hidden until its view places it.
     fn copies(builder: &mut EntityClonerBuilder<'_, OptIn>);
+
+    /// This component as a new view's copy starts with it. The default is
+    /// the source's value; a kind with state of its own view (a label's
+    /// fade) starts that state again.
+    fn for_another_view(&self) -> Self {
+        self.clone()
+    }
 }
 
 /// A view's copy of a source that [`FollowsEachView`].
@@ -291,7 +300,7 @@ pub fn mirror_for_each_view<M: FollowsEachView>(
     mut commands: Commands,
     active_session: Option<Res<ActiveSessionScope>>,
     sights: Res<ViewSights>,
-    sources: Query<(Entity, Option<&PresentedForView>, Option<&InRoomInstance>), (With<M>, Without<ViewCopy>, M::Sources)>,
+    sources: Query<(Entity, &M, Option<&PresentedForView>, Option<&InRoomInstance>), (Without<ViewCopy>, M::Sources)>,
     copies: Query<(Entity, &ViewCopy, &PresentedForView), With<M>>,
 ) {
     let Some(session_scope) = SessionSpawnScope::for_optional_active_session(active_session.as_deref()) else {
@@ -306,7 +315,7 @@ pub fn mirror_for_each_view<M: FollowsEachView>(
     for (copy, of, key) in &copies {
         let keep = sources
             .get(of.source)
-            .is_ok_and(|(_, _, stamp)| sights.drawers(stamp).iter().skip(1).any(|view| *view == key.0));
+            .is_ok_and(|(_, _, _, stamp)| sights.drawers(stamp).iter().skip(1).any(|view| *view == key.0));
         if keep {
             copied.insert((of.source, key.0));
         } else {
@@ -314,7 +323,7 @@ pub fn mirror_for_each_view<M: FollowsEachView>(
             commands.entity(copy).try_despawn();
         }
     }
-    for (source, key, stamp) in &sources {
+    for (source, kind, key, stamp) in &sources {
         let drawers = sights.drawers(stamp);
         let Some((&first, others)) = drawers.split_first() else {
             continue;
@@ -333,7 +342,12 @@ pub fn mirror_for_each_view<M: FollowsEachView>(
                 M::copies(builder);
             });
             // After the clone, so these win over what it brought.
-            commands.entity(copy).try_insert((ViewCopy { source }, PresentedForView(view), Visibility::Hidden));
+            commands.entity(copy).try_insert((
+                ViewCopy { source },
+                PresentedForView(view),
+                Visibility::Hidden,
+                kind.for_another_view(),
+            ));
         }
     }
 }
@@ -357,19 +371,35 @@ pub struct ViewFollowerReport {
 
 /// Add the mirror of `M` to the app, and register it for the split checks.
 pub trait FollowEachViewAppExt {
+    /// Register `M` and run its mirror in [`ViewCopySet`]. The feature orders
+    /// [`ViewCopySet`] after the system that spawns its sources, and the
+    /// systems that place them after [`ViewCopySet`].
     fn follow_each_view<M: FollowsEachView>(&mut self) -> &mut Self;
+
+    /// Register `M` for the split checks and publish the sights, but do not
+    /// schedule its mirror: a feature that runs [`mirror_for_each_view::<M>`]
+    /// in its own chain (the label pass) schedules it there, after
+    /// [`ViewSightSet`]. True when `M` was not registered before.
+    fn register_view_follower<M: FollowsEachView>(&mut self) -> bool;
 }
 
 impl FollowEachViewAppExt for App {
     fn follow_each_view<M: FollowsEachView>(&mut self) -> &mut Self {
+        if self.register_view_follower::<M>() {
+            self.add_systems(Update, mirror_for_each_view::<M>.in_set(ViewCopySet));
+        }
+        self
+    }
+
+    fn register_view_follower<M: FollowsEachView>(&mut self) -> bool {
         install_view_sights(self);
         let name = std::any::type_name::<M>();
         let mut followers = self.world_mut().get_resource_or_init::<ViewFollowers>();
         if followers.0.iter().any(|(known, _)| *known == name) {
-            return self;
+            return false;
         }
         followers.0.push((name, report_of::<M>));
-        self.add_systems(Update, mirror_for_each_view::<M>.in_set(ViewCopySet))
+        true
     }
 }
 

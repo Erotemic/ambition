@@ -298,10 +298,10 @@ pub(super) fn spawn_world_label(
             Name::new(format!("World label: {text}")),
             RoomVisual,
             label,
-            // Room load has no view in scope, so this label is spawned unkeyed and
-            // `mirror_static_world_labels_per_view` gives it to the lowest-id view
-            // and copies it to the rest. In a one-view game this is the only
-            // entity.
+            // Room load has no view in scope, so this label is spawned unkeyed
+            // and the per-view mirror (`per_view`) gives it to the lowest view
+            // that frames its room and copies it to the others. In a one-view
+            // game this is the only entity.
             super::label_layout::StaticWorldLabel,
         ),
     )

@@ -396,10 +396,12 @@ one way to do that, and the same code draws one view and a split:
   `per_view::nearest_view_framing`: the view that frames its room and is
   nearest the place.
 
-Built on it: parallax panels, ambient motes, cell-field backdrops. The other
-per-view families keep their own mechanisms for now: static world labels
-(`mirror_static_world_labels_per_view`), and the per-view darkness, daylight
-and boss stage, which read `PresentedViewFrames` once for each view.
+Built on it: parallax panels, ambient motes, cell-field backdrops and static
+world labels (whose mirror runs in the label pass's own chain, through
+`register_view_follower`; a copy fades in from 0). Not copies, so not on it:
+the per-view darkness, daylight and boss-stage veil, each one overlay for
+each view made from that view's frame (`PresentedViewFrames`), and the actor
+nameplates, which `sync_actor_nameplates` builds for each view.
 
 The checks: `view_follower_reports` (each source has one entity for each view
 that draws it, each copy has a source, and each drawn entity has a sight) runs

@@ -244,6 +244,7 @@ impl Plugin for SessionRoomVisualsPlugin {
                 crate::rendering::sync_parallax_layers,
             )
                 .chain()
+                .in_set(crate::rendering::ParallaxPresentationSet)
                 .after(crate::rendering::ViewCameraSet)
                 .after(crate::rendering::present_live_room_parallax),
         );

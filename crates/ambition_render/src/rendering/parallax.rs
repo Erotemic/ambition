@@ -24,6 +24,10 @@ use ambition_platformer2d_world::rooms::RoomMetadata;
 use ambition_portal2d_presentation::PortalViewRig;
 use ambition_sprite_sheet::game_assets::{GameAssets, ParallaxLayerAsset, ParallaxTheme, ParallaxThemeLayers};
 
+/// Select and place the backdrop before other cameras copy it.
+#[derive(SystemSet, Debug, Clone, Copy, PartialEq, Eq, Hash)]
+pub struct ParallaxPresentationSet;
+
 /// Camera-relative background panel.
 ///
 /// Layer parameters are fixed at spawn; [`Self::travel`] is derived each frame

@@ -237,6 +237,7 @@ pub use parallax::sync_portal_capture_parallax_layers;
 pub use parallax::{
     ensure_active_room_parallax_theme,
     mirror_parallax_layers_per_view,
+    ParallaxPresentationSet,
     present_live_room_parallax,
     sync_parallax_layers,
     // The per-view copy's key back to the room's panel. Exported so a

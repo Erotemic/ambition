@@ -70,7 +70,8 @@ use ambition_render::rendering::planar_mesh::{install_planar_mesh_2d, PreparedPl
 use ambition_render::rendering::terrain_skin::TerrainSkinMesh;
 use ambition_render::rendering::{
     apply_entity_art, present_live_room_parallax, present_live_room_visuals, sync_parallax_layers,
-    BlockVisual, EntityArt, LoadingZoneVisual, PresentedRoomParallax, RoomVisual, DOOR_SPRITE_ASPECT,
+    BlockVisual, EntityArt, LoadingZoneVisual, ParallaxPresentationSet, PresentedRoomParallax,
+    RoomVisual, DOOR_SPRITE_ASPECT,
 };
 use ambition_sprite_sheet::game_assets::{EntitySprite, ParallaxLayerAsset, ParallaxTheme};
 
@@ -938,10 +939,13 @@ pub fn install(app: &mut App) {
             .run_if(resource_exists::<Assets<ColorMaterial>>)
             .run_if(resource_exists::<Assets<RoomSkinMaterial>>),
     );
-    let flat_sky = show_two_state_backdrop.in_set(RoomLookSet).after(sync_parallax_layers);
-    #[cfg(feature = "portal_render")]
-    let flat_sky = flat_sky.before(ambition_render::rendering::sync_portal_capture_parallax_layers);
-    app.add_systems(Update, flat_sky);
+    app.add_systems(
+        Update,
+        show_two_state_backdrop
+            .in_set(RoomLookSet)
+            .in_set(ParallaxPresentationSet)
+            .after(sync_parallax_layers),
+    );
     app.add_systems(
         Update,
         sync_room_look_sky

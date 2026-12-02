@@ -578,7 +578,7 @@ fn install_misc_visual_sync_systems(app: &mut App) {
         Update,
         ambition_platformer2d::render::rendering::sync_portal_capture_parallax_layers
             .after(ambition_platformer2d::portal_presentation::PortalPresentationSet)
-            .after(ambition_platformer2d::render::rendering::sync_parallax_layers)
+            .after(ambition_platformer2d::render::rendering::ParallaxPresentationSet)
             .run_if(ambition_platformer2d::platformer::lifecycle::session_world_exists),
     );
 

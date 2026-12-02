@@ -77,11 +77,13 @@ Use this sequence. These are planned changes, not completed work.
    editor/reference products under their proper roots, and package the full
    selected game's reachable content, including gates and alternate forms.
    Do not use a first-room sample or a new filename exclusion list.
-4. **Measure shared part images across families.** Run a small atlas-sharing
-   trial before changing publication. Keep each binding's pivot, draw order,
-   and motion. Keep runtime load units bounded. Existing generation already
-   shares identical part images within a target and keeps motion in the full
-   tier; do not repeat that work.
+4. **Measure shared part images.** The
+   [two-form trial](../../../dev/ambition_dev_measurements/summaries/2026-12-02-western-sprites-and-authoring.md#shared-pages-for-the-two-forms)
+   found 7.21 MiB of Full savings for the two Train Robber forms together.
+   Compare entry and transformation with the current two tables before
+   changing publication. Measure package bytes and both the shared and
+   private pages. Keep each binding's pivot, draw order, and motion.
+   Keep runtime load units bounded.
 5. **Evaluate device quality and codecs after the lossless work.** Audio is
    already about one third of the APK, so visual changes alone have a limit.
    Lower presentation quality must not change physics or available actors.
@@ -457,6 +459,12 @@ The native test `eureka_gate_keeps_drawable_pages_during_a_quality_change`
 checks the ring and glyphs during both directions of an Ultra and Potato
 switch. The old pages retire. The selected ring atlas occupies 154 MiB at
 Ultra and 0.70 MiB at Potato.
+
+The [Eureka gate measurements](../../../dev/ambition_dev_measurements/summaries/2026-12-02-eureka-gate-atlas.md)
+compare the baked ring with a direct-part atlas in a live gate. They also
+record the size of an exact frame-region copy layout. Use the direct-part
+candidate for the hardware test. Measure copy and synchronization time and
+concurrent output count if a region copy path is considered.
 
 #### Retain the selected rig while a replacement tier loads
 

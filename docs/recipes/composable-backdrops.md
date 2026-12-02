@@ -325,6 +325,33 @@ static. No rooms or gameplay layouts are created by these recipes.
 The undercroft recipe reuses the existing `math_undercroft` sky; publish the
 thirteen new cards for the other layers. The two hotel palettes share geometry.
 
+### Magical Dimension / Starlight Kingdom and Starless Hollow
+
+The original `starlight`, `stardune`, and `starless` painters remain
+available. The new open skies omit repeating moon and sun discs and all
+fixed landmarks. Choose rounded hills, star-fruit orchards, distant town
+roofs, continuous stone arcades, rolling sand, oases, star-lamp roads or
+quiet violet caverns. The star-shaped mineral deposits are scenery, not
+interactive sleeping stars. Keep named castles, gardens, the well, shops,
+playable platforms and resident stars as placed props or room geometry.
+The existing Void-region and Void Keep painters are not changed.
+
+| Recipe | Distant scenery | Near scenery |
+| --- | --- | --- |
+| `starlight_open_garden` | Rounded hills | None |
+| `starlight_orchard_walk` | Rounded hills | Star-fruit trees |
+| `starlight_town_quarters` | Town roofs | None |
+| `starlight_moon_gallery` | Town roofs | Moon arcades |
+| `stardune_open_sands` | Rolling sand | None |
+| `stardune_oasis_road` | Rolling sand | Palm oases |
+| `stardune_lamp_road` | Rolling sand | Star lamps |
+| `starless_open_hollow` | None | None |
+| `starless_ribbed_hollow` | Cavern ribs | None |
+| `starless_sleeping_stars` | Cavern ribs | Star deposits |
+
+Publish the twelve new single-slot sources, not the recipe names. Keep
+`parallax_theme` unchanged for the room's existing terrain and dressing.
+
 ### Coastal scenery
 
 The legacy `cove` and `water` backdrops are unchanged. Select one of these

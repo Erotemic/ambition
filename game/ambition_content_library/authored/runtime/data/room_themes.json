@@ -430,6 +430,106 @@
         "foreground": "foundry_overhead_rail"
       }
     },
+    "starlight_open_garden": {
+      "base": "starlight",
+      "layers": {
+        "sky": "starlight_open_sky",
+        "far_backplate": "starlight_rolling_hills",
+        "near_background": "none",
+        "foreground_atmosphere": "none",
+        "foreground": "none"
+      }
+    },
+    "starlight_orchard_walk": {
+      "base": "starlight",
+      "layers": {
+        "sky": "starlight_open_sky",
+        "far_backplate": "starlight_rolling_hills",
+        "near_background": "starlight_star_orchard",
+        "foreground_atmosphere": "none",
+        "foreground": "none"
+      }
+    },
+    "starlight_town_quarters": {
+      "base": "starlight",
+      "layers": {
+        "sky": "starlight_open_sky",
+        "far_backplate": "starlight_rooftop_quarters",
+        "near_background": "none",
+        "foreground_atmosphere": "none",
+        "foreground": "none"
+      }
+    },
+    "starlight_moon_gallery": {
+      "base": "starlight",
+      "layers": {
+        "sky": "starlight_open_sky",
+        "far_backplate": "starlight_rooftop_quarters",
+        "near_background": "starlight_moon_arcades",
+        "foreground_atmosphere": "none",
+        "foreground": "none"
+      }
+    },
+    "stardune_open_sands": {
+      "base": "stardune",
+      "layers": {
+        "sky": "stardune_morning_sky",
+        "far_backplate": "stardune_rolling_sands",
+        "near_background": "none",
+        "foreground_atmosphere": "none",
+        "foreground": "none"
+      }
+    },
+    "stardune_oasis_road": {
+      "base": "stardune",
+      "layers": {
+        "sky": "stardune_morning_sky",
+        "far_backplate": "stardune_rolling_sands",
+        "near_background": "stardune_oasis_groves",
+        "foreground_atmosphere": "none",
+        "foreground": "none"
+      }
+    },
+    "stardune_lamp_road": {
+      "base": "stardune",
+      "layers": {
+        "sky": "stardune_morning_sky",
+        "far_backplate": "stardune_rolling_sands",
+        "near_background": "stardune_lantern_road",
+        "foreground_atmosphere": "none",
+        "foreground": "none"
+      }
+    },
+    "starless_open_hollow": {
+      "base": "starless",
+      "layers": {
+        "sky": "starless_quiet_wall",
+        "far_backplate": "none",
+        "near_background": "none",
+        "foreground_atmosphere": "none",
+        "foreground": "none"
+      }
+    },
+    "starless_ribbed_hollow": {
+      "base": "starless",
+      "layers": {
+        "sky": "starless_quiet_wall",
+        "far_backplate": "starless_cavern_ribs",
+        "near_background": "none",
+        "foreground_atmosphere": "none",
+        "foreground": "none"
+      }
+    },
+    "starless_sleeping_stars": {
+      "base": "starless",
+      "layers": {
+        "sky": "starless_quiet_wall",
+        "far_backplate": "starless_cavern_ribs",
+        "near_background": "starless_star_nests",
+        "foreground_atmosphere": "none",
+        "foreground": "none"
+      }
+    },
     "foundry_quiet_hall": {
       "base": "basement",
       "layers": {

@@ -78,6 +78,24 @@ title: frontier_barkeep
     <<stop>>
 <<endif>>
 ===
+title: frontier_mechanical_bull
+---
+<<present_speaker "mechanical_bull">>
+Mechanical Bull: Gus keeps my oil up here. The mules don't like the sound of the valves.
+-> Show me the minotaur.
+    <<transform "mechanical_bull_minotaur">>
+-> Show me the bull.
+    <<transform "mechanical_bull">>
+===
+title: frontier_train_robber
+---
+<<present_speaker "train_robber">>
+Train Robber: They closed the siding. Good thing I can get around without tracks.
+-> Show me the robot.
+    <<transform "train_robber_robot">>
+-> Show me the locomotive.
+    <<transform "train_robber">>
+===
 title: frontier_prospector
 ---
 <<present_speaker "npc_frontier_prospector">>

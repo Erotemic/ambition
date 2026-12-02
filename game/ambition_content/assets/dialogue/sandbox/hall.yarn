@@ -6303,6 +6303,10 @@ Horse: *It pricks up its ears.*
 title: hall_mechanical_bull
 ---
 Mechanical Bull: *A valve hisses under the saddle.*
+-> Show me the minotaur.
+    <<transform "mechanical_bull_minotaur">>
+-> Show me the bull.
+    <<transform "mechanical_bull">>
 ===
 
 title: hall_unicorn

@@ -1211,6 +1211,16 @@ def build_detached_tool_jobs(pytest_filter: str | None = None) -> list[Job]:
             "moveset inspection tool tests",
             [sys.executable, "-m", "pytest", "tools/ambition_moveset_inspector/tests", "-q", *PYTEST_TIMING_ARGS],
         ),
+        Job(
+            "sprite renderer tests",
+            [
+                tool_python(REPO / "tools" / "ambition_sprite2d_renderer", "AMBITION_SPRITE_PYTHON"),
+                "-m", "pytest", "-q", *PYTEST_TIMING_ARGS,
+                "tests/test_core_measure.py", "tests/test_part_hierarchy.py",
+                "tests/test_packer.py", "tests/test_products.py", "tests/test_publication_store.py",
+            ],
+            cwd=str(REPO / "tools" / "ambition_sprite2d_renderer"),
+        ),
         # The art inspector's indexer needs Pillow and PyYAML: the sprite
         # renderer's interpreter has both.
         Job(

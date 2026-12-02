@@ -1655,7 +1655,9 @@ fn trace_decision(
         // the kernel declined everything it was offered.
         .field("recovery_routes", format!("{proposed:?}"))
         .field("pos_x", me.pos.x)
+        .field("pos_y", me.pos.y)
         .field("vel_x", me.vel.x)
+        .field("vel_y", me.vel.y)
         .field("facing", me.facing)
         .field("on_ground", me.on_ground)
         .field("phase", format!("{:?}", me.phase))

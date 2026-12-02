@@ -70,9 +70,12 @@
     const source = unit.generator.source;
     const studioSpec = source?.split('ambition_sprite2d_renderer/ambition_sprite2d_renderer/')[1]?.replace(/^data\//, '');
     const studio = studioSpec?.endsWith('.chargen.yaml') ? `<a href="http://localhost:8765/#open=${enc(studioSpec)}&pose=death">Source Studio: death</a> (start <code>./scripts/chargen_studio.sh --open</code>)` : '';
+    const generation = unit.status.state === 'outside-collection'
+      ? `<p>${esc(unit.collection_exclusion)}</p><p>Render reference <code>${esc(unit.repair)}</code></p>`
+      : `<p>Publish <code>${esc(unit.repair)}</code></p>`;
     return `<h1>${esc(unit.id)}</h1><p>${chip(unit.kind)} ${chip(unit.game_use)} ${chip(unit.registration)} ${chip(unit.status.state)}</p>
       ${staleness(unit.status)}
-      <p>Publish: <code>${esc(unit.repair)}</code></p><p>${source ? repoLink(source) : 'Source path unknown'} ${studio}</p>
+      ${generation}<p>${source ? repoLink(source) : 'Source path unknown'} ${studio}</p>
       <p>${(unit.assets || []).map(a => `<a href="#asset/${enc(a)}">Published preview: ${esc(C.assets[a].name)}</a>`).join(' · ')}</p>
       <h2>Identities and relations</h2>${table(['Identity','Game label','Art manifest','Relations','Tags'], unit.identities.map(cid => { const a = I.identities[cid]; return [`<a href="#character/${enc(cid)}">${esc(cid)}</a>`,esc(a.display),esc(a.catalog.manifest),json(a.relations),esc((a.catalog.tags || []).join(' '))]; }))}
       <h2>Metadata</h2>${table(['Fact','Value','Evidence','Owner'], Object.entries(unit.facts).map(([name,f]) => [esc(name),esc(value(f)),esc(f.state + ' / ' + f.evidence),esc(f.source)]))}

@@ -46,6 +46,26 @@ def test_coverage_keeps_source_profile_and_runtime_fallback_separate(tmp_path):
     assert select(report,missing='death')
 
 
+def test_an_excluded_target_needs_art_only_if_game_content_references_it(tmp_path):
+    units = {
+        f"target:{name}": {
+            "id": f"target:{name}", "target": name, "root": "sprites", "kind": "actor",
+            "generator": {"id": name}, "required": [f"{name}_spritesheet.ron"],
+            "status": {"state": "missing", "tiers": {"half": {"state": "missing"}}},
+            "collection_exclusion": "Transformation study.",
+        }
+        for name in ("unused", "used")
+    }
+    prepared = {"state": "available", "assets": [
+        {"path": "sprites/used_spritesheet.ron", "required_by": ["game:character/subject"]},
+    ]}
+    report = assemble(tmp_path, {"units": units}, prepared, lineages={})
+
+    assert report["units"]["target:unused"]["status"]["state"] == "outside-collection"
+    assert "--reference" in report["units"]["target:unused"]["repair"]
+    assert [unit["id"] for unit in select(report, needs=True)] == ["target:used"]
+
+
 def test_semantic_source_support_uses_the_sheet_owners_alias_projection():
     from asset_index.inventory import supports
     semantics = {'hit':'Hit','hurt':'Hit','idle':'Idle'}

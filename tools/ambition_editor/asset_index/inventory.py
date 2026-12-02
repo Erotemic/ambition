@@ -225,6 +225,10 @@ def assemble(repo: Path, product_report: dict, prepared: dict, *, local_files=No
         identities[cid] = identity
     for uid, unit in units.items():
         unit["dependents"] = list({json.dumps(value, sort_keys=True): value for value in unit["dependents"]}.values())
+        if (unit.get("collection_exclusion") and unit["status"]["state"] == "missing"
+                and unit["game_use"] not in ("referenced", "available-look")):
+            unit["status"] = {"state": "outside-collection", "required": [], "tiers": {}}
+            unit["repair"] = f"./scripts/regen/sprites.sh --reference --target {unit['target']}"
         for item in (unit.get("receipt") or {}).get("outputs", []):
             claims[real(asset_root(repo) / unit["root"] / item["path"])].append(uid)
     local = []

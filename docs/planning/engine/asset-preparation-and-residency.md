@@ -84,6 +84,9 @@ Use this sequence.
    editor/reference products under their proper roots, and package the full
    selected game's reachable content, including gates and alternate forms.
    Do not use a first-room sample or a new filename exclusion list.
+   The GNUton comparison layers moved to review and saved 118.2 MiB in
+   matched Android staging. The retained sheets keep their exact bytes.
+   [GNUton comparison sheet measurements](../../../dev/ambition_dev_measurements/summaries/2026-12-02-gnu-ton-review-sheets.md)
 4. **Measure shared part images on hardware.** The
    [two-form trial](../../../dev/ambition_dev_measurements/summaries/2026-12-02-western-sprites-and-authoring.md#shared-pages-for-the-two-forms)
    found savings at Full of 7.21 MiB for the Train Robber forms and 2.81 MiB

@@ -376,6 +376,9 @@ links to.
   sheet pixels per world unit; the cast rollout is on hold.
 - [`engine/runtime-rigged-sprite-animation.md`](engine/runtime-rigged-sprite-animation.md)
   — rigged sprites, compiled visual relations and staged image invalidation.
+- [`engine/runtime-equipment-and-character-composition.md`](engine/runtime-equipment-and-character-composition.md)
+  — interchangeable held/worn art, fit, pose/contact, coverage, storage and
+  shared 2D/2.5D appearance (proposed).
 - [`engine/mary-o-part-realization.md`](engine/mary-o-part-realization.md) —
   Mary-O drawn entirely from parts: gaps, validation, interpolation, phases.
 - [`engine/semantic-part-rendering-and-ragdolls.md`](engine/semantic-part-rendering-and-ragdolls.md)

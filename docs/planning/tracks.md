@@ -253,6 +253,11 @@ there is no all-crates extraction program.
   interior placement for an entire appearance, then share sampled art between
   current 2D and optional Bevy 3D views. Mechanical depth remains independent.
   Owner: [`engine/presentation-order-and-25d-rendering.md`](engine/presentation-order-and-25d-rendering.md).
+- ▢ **Runtime equipment and character composition (proposed).** Prove a
+  held-item pose and a removable helmet, then fit articulated garments and
+  validate storage, residency and 2D/2.5D appearance. No new inventory or
+  cast-wide migration before the pilot gates. Owner:
+  [`engine/runtime-equipment-and-character-composition.md`](engine/runtime-equipment-and-character-composition.md).
 - ▢ **Inspection/diagnostics/workbench.** Build read-only discoverability from
   domain-contributed descriptors rather than a new simulation authority. Owner:
   [`engine/inspection-diagnostics-and-workbench.md`](engine/inspection-diagnostics-and-workbench.md). Completed effective-geometry/F1 coverage is recorded in [`GEOMETRY-OBSERVABILITY`](queue.md#geometry-observability--render-the-effective-geometry-behind-gameplay---done-2026-11-17), not as another independent backlog program.

@@ -482,8 +482,10 @@ These are opportunities, not migration work.
 - ▢ **Player-facing authored-art repairs.** Treat morph-ball, shrine/glider and
   similar fixes as product work unless a reproduced defect demonstrates a
   reusable renderer or authoring-system problem.
-- ▢ **Character visual-era audit and curated skins (Q170 ruled).** See the
-  [remaining lineage and shipping work](../../tools/ambition_sprite2d_renderer/docs/planning/authoring-architecture-speed-and-lineage.md#lineage-and-shipping)
+- **Character lineage maintenance (Q170 ruled).** Keep the recorded history
+  and maintained previews. Use Git history for questions as they arise.
+  Further audits and new skins are deferred. See the
+  [lineage plan](../../tools/ambition_sprite2d_renderer/docs/planning/authoring-architecture-speed-and-lineage.md#lineage-and-shipping)
   and [generation design](game/character-generations.md).
 
 ## Trigger-based work

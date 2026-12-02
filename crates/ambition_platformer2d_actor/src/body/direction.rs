@@ -105,6 +105,9 @@ pub enum LeaveRefusal {
     /// its hand, a mount it rides, its limbs. Only the body itself is
     /// rebuilt there.
     CannotLeaveWhole,
+    /// The body does not fit where the zone puts it in the room it leads to
+    /// (XR2): it stays, whole, rather than arrive inside a wall.
+    NoRoomToArrive,
 }
 
 impl Leaving {
@@ -118,6 +121,7 @@ impl Leaving {
         let refused = match self.refused {
             None => 0,
             Some(LeaveRefusal::CannotLeaveWhole) => 1,
+            Some(LeaveRefusal::NoRoomToArrive) => 2,
         };
         ae::navigation::mix(named ^ refused)
     }
@@ -1565,6 +1569,8 @@ pub fn leave_through_zones(
     network: Option<bevy::prelude::Res<ambition_platformer2d_world::rooms::GateNetworkState>>,
     // The rooms each crossing touched, for a host that rewinds rooms alone.
     mut cuts: Option<bevy::prelude::ResMut<ambition_platformer2d_shared_tangle::lifecycle::DirectCrossingCuts>>,
+    // The destination's walls as this body meets them, for its arrival.
+    collision: ambition_platformer2d_world::collision::CollisionWorld,
 ) {
     use ae::AabbExt;
     let Some(specs) = specs else {
@@ -1625,6 +1631,22 @@ pub fn leave_through_zones(
         let feet = ae::Vec2::new(transition.arrival.x, transition.arrival.y + size.y * 0.5);
         match live_into.as_slice() {
             [into] => {
+                // The body arrives only where it fits whole (XR2).
+                let stamp = ambition_platformer2d_shared_tangle::lifecycle::InRoomInstance(*into);
+                let walls = collision
+                    .room(Some(&stamp))
+                    .and_then(|room| room.solids_for(body))
+                    .unwrap_or(std::borrow::Cow::Borrowed(&rooms.rooms[transition.target_room].world));
+                let admitted = if collision.passes_solids(body) {
+                    Some(transition.arrival)
+                } else {
+                    ambition_platformer2d_world::rooms::admit_arrival(&walls, transition.arrival, size)
+                };
+                let Some(arrival) = admitted else {
+                    leaving.refused = Some(LeaveRefusal::NoRoomToArrive);
+                    continue;
+                };
+                let feet = ae::Vec2::new(arrival.x, arrival.y + size.y * 0.5);
                 for moving in &moving {
                     commands
                         .entity(*moving)
@@ -1632,13 +1654,13 @@ pub fn leave_through_zones(
                         .remove::<(Leaving, Visit)>();
                 }
                 let held = cohort.held_by(&moving);
-                super::crossing::carry_held_items(&mut commands, &held, *into, &into_id, transition.arrival, occurrences.as_deref_mut());
+                super::crossing::carry_held_items(&mut commands, &held, *into, &into_id, arrival, occurrences.as_deref_mut());
                 if let Some(cuts) = cuts.as_deref_mut() {
                     cuts.0.extend([body_room, *into]);
                 }
-                let moved_by = transition.arrival - cluster.kinematics.pos;
+                let moved_by = arrival - cluster.kinematics.pos;
                 let mut clusters = cluster.as_clusters_mut();
-                ae::movement::transit_body(&mut model, &mut clusters, transition.arrival, ae::movement::TransitVelocity::Zero);
+                ae::movement::transit_body(&mut model, &mut clusters, arrival, ae::movement::TransitVelocity::Zero);
                 super::crossing::settle_crossing(&mut commands, body, Some(moved_by), &moving);
                 if durable {
                     if let Some(occurrences) = occurrences.as_deref_mut() {

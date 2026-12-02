@@ -260,10 +260,23 @@ Run with this change: `ambition_platformer2d_actor` lib 595 passed; the app
 filters `dog errand leave depart rider dormant a_save_remembers` 92 passed
 and 6 ignored.
 
+*Scoped errand item resolution landed the same day.* `errand_crossing`
+took the first in-world item of the errand's identity, so ECS order chose
+between two live instances of the room that authors it. It now reads every
+such item. One in the body's own room is the in-room leg's (`Gone` for a
+crossing). Exactly one in another live room is the target. Two or more in
+other rooms are refused as `NoRoute`: the errand names neither, as a route
+through a definition that is live twice is refused. A temporary unit probe
+used the two-cellar fixture of
+`the_crossing_goes_into_the_live_room_the_item_lies_in` with the Blink in
+both cellars. It gave `NoRoute`, and with first-found selection restored it
+gave `Live(2)`, the cellar spawned second. Run with this change:
+`ambition_platformer2d_actor` lib 595 passed; the app filters `dog errand`
+15 passed and 1 ignored.
+
 Still open:
 - The mount's limbs and the other attachments keep their offsets from their
   anchor and are not asked whether they fit.
-- The errand's scoped item resolution.
 - Rechecking gate, destination and body facts at an accepted cut.
 - Returning a refused crossing to the travel owner (TR4).
 

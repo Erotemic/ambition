@@ -346,7 +346,25 @@ package per instrument, another build system, or a second gameplay host.
 Do not use weak forwarding in a way that silently drops a requested recorder
 from an active consumer.
 
-**Remaining:** remove `game` as an implicit prerequisite of the simulation
+*Landed 2026-12-01.* The tools manifest's `causal`, `profile` and
+`perf_probe` select `sim` and their app instrument. A visible command keeps
+its own `game`: `run_game.sh` names it for `smash_match_profile`, its one
+tools target, and the game binary's instruments are `ambition_app`'s own.
+The `causal` build had been failing to compile, with or without `game`:
+`trigger_moveset_moves` took three `causal`-only parameters past Bevy's
+limit. Two now form one tuple, and the third (the tick) was the step's
+`SimTick` the system already reads.
+- **Feature graphs, resolved with `cargo tree -e normal`:** `sim,causal`,
+  `sim,profile` and `sim,perf_probe` contain no `bevy_render`, `wgpu`,
+  `winit`, `bevy_winit` or `avian2d`. `sim,causal` adds only
+  `ambition_causal` to `sim`. The `game,profile` control contains all five.
+- **Causal walker:** `cargo run -p ambition_app_tools --features sim,causal
+  --bin rl_random_walker` ran 600 ticks and recorded 2401 causal facts over
+  1200 control frames, with no unstamped tick.
+- **Visible control:** `game,profile` was type-checked for
+  `smash_match_profile` and not run; build time and size were not measured.
+
+**Remaining (before 2026-12-01):** remove `game` as an implicit prerequisite of the simulation
 instruments. Check actual launch sites and any instrument that needs a
 visible adapter. Keep those requirements on that adapter or its explicit
 command selection. Existing `causal`, `profile` and `perf_probe` cfg paths

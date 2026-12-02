@@ -690,6 +690,11 @@
     const failed = item.render?.state === 'failed';
     return `<span class="controls" title="${esc(item.render?.failure || 'Run ./scripts/regen/lineages.sh to prepare recorded looks, then rebuild the inspector.')}">${failed ? 'Historical render failed' : 'Historical preview not cached'}</span>`;
   }
+  function legacyFrameLabel(item) {
+    if (item.render?.state !== 'legacy-frame') return '';
+    const note = item.render.failure || 'This cached image predates exact frame lookup. Prepare archive references to verify the frame.';
+    return `<span class="controls" title="${esc(note)}">Earlier preview · frame unverified</span>`;
+  }
   function curatedMilestones(lineage) {
     return (lineage.eras || []).flatMap(era => [era, ...(era.revisions || []).map(item => ({...item, eraLabel: era.label}))]);
   }
@@ -703,7 +708,9 @@
     for (const item of [...variations, ...milestones]) {
       const key = (item.sha || item.commit || '').slice(0, 12) + ':' + (item.target || item.ids?.join('+') || '');
       const previous = looks.get(key);
-      looks.set(key, {...previous, ...item, still: item.still || previous?.still, preview: item.preview || previous?.preview});
+      const inherit = previous?.still && !item.still && item.pick === previous.pick;
+      const image = inherit ? previous : item;
+      looks.set(key, {...previous, ...item, still: image?.still, preview: image?.preview, render: image?.render});
     }
     return [...looks.values()].sort((a, b) => (Date.parse(a.date) || 0) - (Date.parse(b.date) || 0));
   }
@@ -734,6 +741,8 @@
       } else if (!e.in_store) lines.push("not in the history store");
       if (e.drawn_by) lines.push(`drawn by: ${esc(e.drawn_by.join(", "))}`);
       if (now) lines.push(now === a?.id ? '<span class="chip c-info">this asset</span>' : `today: ${assetLink(now)}`);
+      const legacy = legacyFrameLabel(e);
+      if (legacy) lines.push(legacy);
       const still = e.still ? `<a href="${esc(e.still)}" target="_blank" rel="noopener">${img(e.preview || e.still, e.label)}</a>` : missingLineagePreview(e);
       return `<figure title="${esc(e.note || "")}"><div class="checker">${still}</div><figcaption>${lines.join("<br>")}</figcaption></figure>`;
     }).join("");
@@ -761,6 +770,8 @@
   // the holistic looks, and every variation behind a toggle.
   function variationFig(v) {
     const lines = [v.label ? `<b>${esc(v.label)}</b>` : '', `${esc((v.date || '').slice(0, 10))} · <code>${esc(v.commit.slice(0, 9))}</code>`, esc(v.target), v.by ? `<span title="${esc(v.attribution_note || 'Recorded session attribution; not proof of pixel authorship.')}">${esc(v.by)}${v.attribution_note?.startsWith('Recorded survey') ? ' · unverified' : ''}</span>` : ''].filter(Boolean);
+    const legacy = legacyFrameLabel(v);
+    if (legacy) lines.push(legacy);
     return `<figure title="${esc(v.review || v.note || v.subject || '')}"><div class="checker">${v.still ? `<a href="${esc(v.still)}" target="_blank" rel="noopener">${img(v.preview || v.still, v.label || v.subject || 'Historical look')}</a>` : missingLineagePreview(v)}</div><figcaption>${lines.join("<br>")}</figcaption></figure>`;
   }
   window.ArtLineage = {render: lineageBox, items: lineageItems};

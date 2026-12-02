@@ -6,6 +6,8 @@
 //! does. Both part runs use the game's presentation systems. The composed
 //! run requests each body as one image. Use `--baked` to include a sheet
 //! that publishes every requested clip as baked frames.
+//! Use `--clip NAME` to loop one row, and `--actor-width PX` to set the
+//! logical frame width in world units and keep its aspect ratio.
 //!
 //! Two modes:
 //!
@@ -50,7 +52,7 @@ use ambition_render::rendering::actors::rigged::{
     add_rigged_impostor_material_plugin, bind_rigged_presentations, rigged_presentation_drive,
     RiggedDriveSet, RiggedImpostorAtlas, give_back_the_cell_of_a_removed_presentation,
 };
-use ambition_render::rendering::actors::BoundSpriteQuality;
+use ambition_render::rendering::actors::{BoundSpriteQuality, draw_held_frame};
 use ambition_sprite_sheet::character::rigged::{ComposedBodyDemand, RiggedSpriteAdmission, RiggedSpriteAsset, RiggedSpritePages};
 use ambition_sprite_sheet::character::{
     build_character_presentation_with_render_size, try_load_spec_for_character_id, CharacterAnim,
@@ -156,6 +158,8 @@ fn main() {
     let mut recolored = 0;
     let mut include_baked = false;
     let mut warmup = POSE_FRAMES as usize * POSES.len();
+    let mut clip = None;
+    let mut width = None;
     let mut it = std::env::args().skip(1);
     while let Some(arg) = it.next() {
         match arg.as_str() {
@@ -163,6 +167,10 @@ fn main() {
             "--frames" => frames = it.next().expect("--frames N").parse().expect("--frames N"),
             "--render" => views = Some(views.unwrap_or(1)),
             "--baked" => include_baked = true,
+            "--clip" => clip = Some(it.next().expect("--clip NAME")),
+            "--actor-width" => {
+                width = Some(it.next().expect("--actor-width PX").parse::<f32>().expect("--actor-width PX"));
+            }
             "--warmup" => warmup = it.next().expect("--warmup N").parse().expect("--warmup N"),
             "--tiny" => tiny = true,
             "--held" => moving = Some(0),
@@ -189,8 +197,16 @@ fn main() {
     }
     let flipbook = RiggedSpriteAsset::baked(&content, &target)
         .unwrap_or_else(|| panic!("`{target}` publishes no part flipbook: run scripts/regen/sprites.sh"));
+    if let Some(name) = &clip {
+        let spec = try_load_spec_for_character_id(&content, &target).expect("a baked sheet");
+        assert!(spec.named_clip_seconds(name).is_some(), "`{target}` has no clip `{name}`");
+    }
+    let render_size = width.map_or(RENDER, |width| {
+        assert!(width.is_finite() && width > 0.0, "--actor-width must be positive and finite");
+        flipbook.frame_size.as_vec2() * (width / flipbook.frame_size.x as f32)
+    });
     println!(
-        "[rigged_sprite_bench] target={target} max_draws={} parts={} frames={frames} views={views:?} tiny={tiny} moving={moving:?} recolor={recolored}",
+        "[rigged_sprite_bench] target={target} max_draws={} parts={} frames={frames} views={views:?} tiny={tiny} moving={moving:?} recolor={recolored} clip={clip:?} render_size={render_size:?}",
         flipbook.max_draws(),
         flipbook.parts.len()
     );
@@ -203,7 +219,10 @@ fn main() {
     }
     for &actors in &counts {
         for &path in &paths {
-            let row = run(&snapshot, &content, &target, actors, path, frames, views, tiny, moving, recolored, warmup);
+            let row = run(
+                &snapshot, &content, &target, actors, path, frames, views, tiny, moving,
+                recolored, warmup, clip.as_deref(), render_size,
+            );
             let render = row.render.map_or(String::new(), |(extracted, batches)| {
                 format!(" extracted_sprites={extracted} sprite_batches={batches}")
             });
@@ -284,20 +303,28 @@ fn sheet(
     }
 }
 
-/// The stand-in for the game's animator system: the same animator calls, and
-/// the atlas index written on the root sprite.
-fn animate(mut roots: Query<(&mut CharacterAnimator, &mut Sprite), Without<HeldFrame>>, mut tick: Local<u64>) {
+/// Advance each actor and draw its current page with its frame geometry.
+fn animate(
+    clip: Res<LoopClip>,
+    mut roots: Query<(&mut CharacterAnimator, &mut Sprite, &mut Anchor), Without<HeldFrame>>,
+    mut tick: Local<u64>,
+) {
     *tick += 1;
-    for (index, (mut animator, mut sprite)) in roots.iter_mut().enumerate() {
-        // Each actor changes pose on its own tick, so the poses are mixed.
-        let phase = (*tick + index as u64 * 7) / POSE_FRAMES;
-        animator.request(POSES[phase as usize % POSES.len()]);
-        let atlas_index = animator.tick(DT);
-        if let Some(atlas) = sprite.texture_atlas.as_mut() {
-            atlas.index = atlas_index;
+    for (index, (mut animator, mut sprite, mut anchor)) in roots.iter_mut().enumerate() {
+        if let Some(name) = &clip.0 {
+            animator.request_loop([name.as_str()], CharacterAnim::Idle);
+        } else {
+            // Change each actor's pose on a different tick.
+            let phase = (*tick + index as u64 * 7) / POSE_FRAMES;
+            animator.request(POSES[phase as usize % POSES.len()]);
         }
+        animator.tick(DT);
+        draw_held_frame(&mut sprite, &mut animator, &mut anchor, false);
     }
 }
+
+#[derive(Resource)]
+struct LoopClip(Option<String>);
 
 #[derive(Component)]
 struct HeldFrame;
@@ -378,7 +405,21 @@ fn add_renderer(app: &mut App, views: usize, tiny: bool) {
     }
 }
 
-fn run(snapshot: &LibrarySnapshot, content: &SpriteContent, target: &str, actors: usize, path: &'static str, frames: usize, views: Option<usize>, tiny: bool, moving: Option<usize>, recolored: usize, warmup: usize) -> Row {
+fn run(
+    snapshot: &LibrarySnapshot,
+    content: &SpriteContent,
+    target: &str,
+    actors: usize,
+    path: &'static str,
+    frames: usize,
+    views: Option<usize>,
+    tiny: bool,
+    moving: Option<usize>,
+    recolored: usize,
+    warmup: usize,
+    clip: Option<&str>,
+    render_size: Vec2,
+) -> Row {
     let rigged = path != "baked";
     let mut app = App::new();
     selected_library::install(&mut app, snapshot, content);
@@ -387,7 +428,8 @@ fn run(snapshot: &LibrarySnapshot, content: &SpriteContent, target: &str, actors
     }
     app.add_observer(give_back_the_cell_of_a_removed_presentation);
     app.init_resource::<RiggedImpostorAtlas>()
-        .insert_resource(RiggedSpriteAdmission { admit: rigged });
+        .insert_resource(RiggedSpriteAdmission { admit: rigged })
+        .insert_resource(LoopClip(clip.map(str::to_owned)));
     if path == "composed" {
         app.init_resource::<ComposedBodyDemand>();
         app.add_systems(Update, request_composed_bodies.before(RiggedDriveSet));
@@ -442,7 +484,7 @@ fn run(snapshot: &LibrarySnapshot, content: &SpriteContent, target: &str, actors
     let feet = Vec2::new(asset.spec.feet_anchor_x, asset.spec.feet_anchor_y);
     let rows = actors.min(CELLS).div_ceil(COLUMNS);
     for index in 0..actors {
-        let (sprite, anchor, animator) = build_character_presentation_with_render_size(&asset, RENDER, Anchor(feet));
+        let (sprite, anchor, animator) = build_character_presentation_with_render_size(&asset, render_size, Anchor(feet));
         let cell = index % CELLS;
         let cell = Vec2::new((cell % COLUMNS) as f32, (cell / COLUMNS) as f32);
         let centre = Vec2::new(COLUMNS.min(actors) as f32 - 1.0, rows as f32 - 1.0) * 0.5;

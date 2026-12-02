@@ -51,6 +51,15 @@ This can render art. It leaves the selected publication unchanged.
 
 ## Build and publish
 
+To review a portrait edit, run the portrait command from the renderer directory.
+It writes the portrait PNG and RON to `generated/<target>/`.
+
+```bash
+(cd tools/ambition_sprite2d_renderer && uv run ambition-sprite2d-renderer portraits alice)
+```
+
+Use the publication command below to make the edit available to the game.
+
 Art never needs cargo:
 
 ```bash

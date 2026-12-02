@@ -45,12 +45,19 @@ fn walks_at(character: &str) -> (f32, bool) {
             },
             state: PatrolState::default(),
         });
-    // Up to speed, then the mean over a second.
+    // Up to speed, then the median speed over a second. A body on a short
+    // floor turns at its edge (Mary-O's hall floor is 160 px). The median of
+    // the speed on each tick ignores the few ticks of the turn; the distance
+    // from start to end does not.
     sim.step_n(base(), 60);
-    let from = sim.world().get::<BodyKinematics>(body).expect("a live body").pos.x;
-    sim.step_n(base(), 60);
-    let to = sim.world().get::<BodyKinematics>(body).expect("a live body").pos.x;
-    ((to - from).abs(), authors_its_feel)
+    let mut speeds: Vec<f32> = (0..60)
+        .map(|_| {
+            sim.step_n(base(), 1);
+            sim.world().get::<BodyKinematics>(body).expect("a live body").vel.x.abs()
+        })
+        .collect();
+    speeds.sort_by(f32::total_cmp);
+    (speeds[speeds.len() / 2], authors_its_feel)
 }
 
 #[test]

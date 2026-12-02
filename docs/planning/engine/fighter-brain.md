@@ -320,8 +320,10 @@ general shape; check new code against it.
     panicked in world preparation while another session merged into this
     checkout mid-run, and the Versus seat test passed when run again. The
     40th, `a_body_that_authors_its_feel_walks_at_the_speed_its_brain_asks_for`,
-    fails its premise that the hall's `mary_o` body authors its movement
-    feel. That is content, unrelated to perception.
+    failed its speed assertion, not its premise as first read. The hall
+    rework put Mary-O on a 160 px floor, so her patrol turned inside the
+    measured second. The test now measures the median per-tick speed
+    (46f0e2a34). It was unrelated to perception.
   The test's premise ("offstage, so it must press its route") holds only if
   the refusals beside the stage are wrong.
 - **"Off the stage" is beside the room or below it, never above it.**

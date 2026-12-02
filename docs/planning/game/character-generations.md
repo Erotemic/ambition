@@ -1,9 +1,10 @@
 # Character generations as skins
 
 **Status:** Q170 is decided. The design history separates audited visual
-eras from candidate Git revisions. Ten lineages have 29 reviewed eras.
+eras from candidate Git revisions. Continue to maintain existing records and
+previews. Further audits and new skins are deferred.
 The Hall of Characters offers the first Stochastic Parrot look as a skin.
-See the [remaining lineage and shipping work](../../../tools/ambition_sprite2d_renderer/docs/planning/authoring-architecture-speed-and-lineage.md#lineage-and-shipping).
+See [lineage maintenance and deferral](../../../tools/ambition_sprite2d_renderer/docs/planning/authoring-architecture-speed-and-lineage.md#lineage-and-shipping).
 
 Jon, 2026-10-24: "I want to eventually have the game be able to switch between
 different generations of a character as different skins." Jon, 2026-10-06:
@@ -197,13 +198,12 @@ for research. This is not complete coverage of important historical looks yet.
 Moon Steel and Iron Lotus use current SVG parts and editable idle rigs.
 Their named review stills keep the crop of each archived image.
 
-Next, compare the archive's major looks, select the important gaps, and port
-their appearance data to this same source catalog. The source of a maintained
-look must be runnable with the archive absent. Credit evidence is not a render
-input. See [the workflow](../../tools/generated-visual-tools.md#maintained-character-lineage-variants).
+Consult Git history when a selected character needs a lineage review. Keep its
+commit references and credits with the review. A maintained look must render
+with the archive absent. See
+[the workflow](../../tools/generated-visual-tools.md#maintained-character-lineage-variants).
 
-## Remaining implementation work (not gated on Q170)
+## Deferred implementation work
 
-The [remaining lineage and shipping work](../../../tools/ambition_sprite2d_renderer/docs/planning/authoring-architecture-speed-and-lineage.md#lineage-and-shipping) is the checklist for the audit,
-normalization, package budget, and selected skins. This page keeps Q170 and
-the skin contract.
+The [lineage plan](../../../tools/ambition_sprite2d_renderer/docs/planning/authoring-architecture-speed-and-lineage.md#lineage-and-shipping)
+keeps the checks for future audits and shipping selections.

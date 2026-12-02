@@ -219,6 +219,34 @@ are already published):
     --theme primeval_araucaria_woods --theme primeval_fern_edge
 ```
 
+### Art Dimension / pigment, gallery, paper and ink
+
+The seven legacy Art painters remain available. The new surface cards use
+its established magenta, cyan, yellow, violet, paper and marble palette.
+The gallery and studio are optional interiors; paintings are original
+small decorative studies, not interactive doors or named landmarks.
+The paper region uses ruled paper and graphite lines. Inkstone shelves,
+ink falls and receiving pools are painted together at the same depth.
+All sources are static; no authored levels or gameplay changes are included.
+
+| Recipe | Distant scenery | Near scenery |
+| --- | --- | --- |
+| `art_open_pigment_land` | Pigment mesas | None |
+| `art_pigment_grove` | Pigment mesas | Brushes and crayons |
+| `art_sculpture_garden` | Pigment mesas | Marble and bronze sculptures |
+| `art_painters_quarter` | Pigment town | Brushes and crayons |
+| `art_picture_gallery` | Framed paintings | None |
+| `art_working_studio` | None | Easels and studio tables |
+| `art_empty_gallery` | None | None |
+| `art_paper_escarpment` | Folded pages | None |
+| `art_sketch_studies` | Folded pages | Graphite construction studies |
+| `art_inkstone_chamber` | None | None |
+| `art_pigment_channels` | None | Inkstone ledges and pigment channels |
+
+Publish the thirteen single-slot sources, not the recipe names. Keep the
+existing `parallax_theme` for terrain, dressing and motes. Use placed props
+for individually identifiable artwork and interactive furnishings.
+
 ## Publishing and validation
 
 ```sh

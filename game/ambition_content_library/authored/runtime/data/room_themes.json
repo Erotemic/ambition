@@ -683,6 +683,116 @@
         "foreground": "cove_shore_grass"
       }
     },
+    "art_open_pigment_land": {
+      "base": "art",
+      "layers": {
+        "sky": "art_wash_sky",
+        "far_backplate": "art_pigment_mesas",
+        "near_background": "none",
+        "foreground_atmosphere": "none",
+        "foreground": "none"
+      }
+    },
+    "art_pigment_grove": {
+      "base": "art",
+      "layers": {
+        "sky": "art_wash_sky",
+        "far_backplate": "art_pigment_mesas",
+        "near_background": "art_brush_grove",
+        "foreground_atmosphere": "none",
+        "foreground": "none"
+      }
+    },
+    "art_sculpture_garden": {
+      "base": "art",
+      "layers": {
+        "sky": "art_wash_sky",
+        "far_backplate": "art_pigment_mesas",
+        "near_background": "art_sculpture_terraces",
+        "foreground_atmosphere": "none",
+        "foreground": "none"
+      }
+    },
+    "art_painters_quarter": {
+      "base": "art",
+      "layers": {
+        "sky": "art_wash_sky",
+        "far_backplate": "art_pigment_town",
+        "near_background": "art_brush_grove",
+        "foreground_atmosphere": "none",
+        "foreground": "none"
+      }
+    },
+    "art_picture_gallery": {
+      "base": "art",
+      "layers": {
+        "sky": "art_gallery_wall",
+        "far_backplate": "art_framed_works",
+        "near_background": "none",
+        "foreground_atmosphere": "none",
+        "foreground": "none"
+      }
+    },
+    "art_working_studio": {
+      "base": "art",
+      "layers": {
+        "sky": "art_gallery_wall",
+        "far_backplate": "none",
+        "near_background": "art_studio_easels",
+        "foreground_atmosphere": "none",
+        "foreground": "none"
+      }
+    },
+    "art_empty_gallery": {
+      "base": "art",
+      "layers": {
+        "sky": "art_gallery_wall",
+        "far_backplate": "none",
+        "near_background": "none",
+        "foreground_atmosphere": "none",
+        "foreground": "none"
+      }
+    },
+    "art_paper_escarpment": {
+      "base": "art_sketchbook",
+      "layers": {
+        "sky": "art_paper_sky",
+        "far_backplate": "art_folded_pages",
+        "near_background": "none",
+        "foreground_atmosphere": "none",
+        "foreground": "none"
+      }
+    },
+    "art_sketch_studies": {
+      "base": "art_sketchbook",
+      "layers": {
+        "sky": "art_paper_sky",
+        "far_backplate": "art_folded_pages",
+        "near_background": "art_graphite_studies",
+        "foreground_atmosphere": "none",
+        "foreground": "none"
+      }
+    },
+    "art_inkstone_chamber": {
+      "base": "art_inkfall",
+      "layers": {
+        "sky": "art_inkstone_wall",
+        "far_backplate": "none",
+        "near_background": "none",
+        "foreground_atmosphere": "none",
+        "foreground": "none"
+      }
+    },
+    "art_pigment_channels": {
+      "base": "art_inkfall",
+      "layers": {
+        "sky": "art_inkstone_wall",
+        "far_backplate": "none",
+        "near_background": "art_ink_channels",
+        "foreground_atmosphere": "none",
+        "foreground": "none"
+      }
+    },
     "cove_open_sea": {
       "base": "cove",
       "layers": {

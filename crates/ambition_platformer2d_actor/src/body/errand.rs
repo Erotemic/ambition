@@ -66,7 +66,8 @@ pub enum ErrandRefusal {
     /// The item lies where the body cannot get to it: in the body's room over
     /// no surface the body reaches with its own movement, or in a room no
     /// route of rooms leads into (another live instance of the body's own
-    /// room, or past a room that is live twice).
+    /// room, or past a room that is live twice), or in two other rooms at
+    /// once, so the errand names neither.
     NoRoute,
     /// The actor could not complete the route after its permitted retries.
     ExecutionFailed,
@@ -135,7 +136,9 @@ pub(crate) enum CrossInto {
 /// `Err(NoRoute)` when it lies in a live room no route of live rooms leads
 /// into: another live instance of the body's own room, a room past one that
 /// is not live (a body that no slot drives does not open a room, and it
-/// leaves the live rooms only for its item), or past one that is live twice.
+/// leaves the live rooms only for its item), or past one that is live twice;
+/// and when items of its identity lie in two other live rooms (two live
+/// instances of the room that authors it): the errand names neither.
 pub(crate) fn errand_crossing<'a>(
     errand: &Errand,
     body_room: ambition_platformer2d_shared_tangle::lifecycle::LiveRoomInstance,
@@ -155,22 +158,22 @@ pub(crate) fn errand_crossing<'a>(
             .collect()
     };
     let from = specs.definition_in(body_room).ok_or(Gone)?;
-    let live_item = items
+    // Every item of the errand's identity lying in the world, by room. An
+    // authored placement lies once in each live instance of its room.
+    let lying: Vec<Option<_>> = items
         .into_iter()
-        .find(|(_, id, custody)| **id == errand.fetch && custody.in_world())
-        .map(|(item, ..)| specs.live().of(item));
+        .filter(|(_, id, custody)| **id == errand.fetch && custody.in_world())
+        .map(|(item, ..)| specs.live().of(item))
+        .collect();
+    // One in the body's own room is the errand's there, not a crossing's.
+    if lying.contains(&Some(body_room)) {
+        return Err(Gone);
+    }
     // The definition the item lies in, and its live room when it is live.
-    let (to, item_room) = match live_item {
-        Some(item_room) => {
-            let item_room = item_room.ok_or(Gone)?;
-            if item_room == body_room {
-                return Err(Gone);
-            }
-            (specs.definition_in(item_room).ok_or(Gone)?, Some(item_room))
-        }
+    let (to, item_room) = match lying.as_slice() {
         // Not lying in a live room: where the ledger puts it, when that room
         // is not live.
-        None => {
+        [] => {
             if !may_leave {
                 return Err(Gone);
             }
@@ -185,6 +188,13 @@ pub(crate) fn errand_crossing<'a>(
             }
             (to, None)
         }
+        [item_room] => {
+            let item_room = item_room.ok_or(Gone)?;
+            (specs.definition_in(item_room).ok_or(Gone)?, Some(item_room))
+        }
+        // Lying in two other rooms: no rule says which one the errand
+        // names, and the first one found is not an answer.
+        _ => return Err(NoRoute),
     };
     // Another live instance of the body's own room: no door leads there.
     if to == from {
@@ -313,8 +323,15 @@ pub fn cross_on_errands(
                     errand.outcome = ErrandOutcome::Refused(ErrandRefusal::CannotLeaveWhole);
                     continue;
                 }
+                let rooms = specs.rooms();
+                let authored = rooms.definition_by_id(&crossing.into_id).map(|definition| &rooms.spec(definition).world);
                 let size = cluster.kinematics.size();
-                let feet = ae::Vec2::new(crossing.arrival.x, crossing.arrival.y + size.y * 0.5);
+                let Some(feet) =
+                    super::crossing::admit_dormant_arrival(&collision, authored, body, size, crossing.arrival)
+                else {
+                    errand.outcome = ErrandOutcome::Refused(ErrandRefusal::NoRoomToArrive);
+                    continue;
+                };
                 if occurrences.admit_crossing(sim_id.clone(), &crossing.into_id, feet) {
                     commands.entity(body).despawn();
                     if let Some(cuts) = cuts.as_deref_mut() {

@@ -244,11 +244,39 @@ passed, 1 failed and 12 ignored. The failure,
 waits for the refusal against a wall-clock ceiling: it failed twice while the
 box was loaded and passed alone on a quiet box.
 
+*Dormant feet landed the same day.* A durable body that crosses alone into
+a room that is not live is rebuilt there from its `Placed` row, on the
+row's feet. `crossing::admit_dormant_arrival` gives those feet as a live
+arrival's (`rooms::arrival_feet`), where both roads wrote the feet of a
+body centred on the arrival. The body must also fit whole there in the
+room's authored walls, its only walls while it is not live. Otherwise it
+stays whole: `LeaveRefusal::NoRoomToArrive` or
+`ErrandRefusal::NoRoomToArrive`. A temporary probe used the dog errand into
+a room nobody holds (`a_dog_sent_for_an_item_in_a_room_nobody_holds_leaves_for_it`).
+The dog is 64 high; its row now records its feet at 701, the arrival's,
+where the previous code recorded 710, 9 px into the floor. The refusal arm
+was not driven natively; it uses the fit check whose live arm was.
+Run with this change: `ambition_platformer2d_actor` lib 595 passed; the app
+filters `dog errand leave depart rider dormant a_save_remembers` 92 passed
+and 6 ignored.
+
+*Scoped errand item resolution landed the same day.* `errand_crossing`
+took the first in-world item of the errand's identity, so ECS order chose
+between two live instances of the room that authors it. It now reads every
+such item. One in the body's own room is the in-room leg's (`Gone` for a
+crossing). Exactly one in another live room is the target. Two or more in
+other rooms are refused as `NoRoute`: the errand names neither, as a route
+through a definition that is live twice is refused. A temporary unit probe
+used the two-cellar fixture of
+`the_crossing_goes_into_the_live_room_the_item_lies_in` with the Blink in
+both cellars. It gave `NoRoute`, and with first-found selection restored it
+gave `Live(2)`, the cellar spawned second. Run with this change:
+`ambition_platformer2d_actor` lib 595 passed; the app filters `dog errand`
+15 passed and 1 ignored.
+
 Still open:
 - The mount's limbs and the other attachments keep their offsets from their
   anchor and are not asked whether they fit.
-- The dormant branch's feet.
-- The errand's scoped item resolution.
 - Rechecking gate, destination and body facts at an accepted cut.
 - Returning a refused crossing to the travel owner (TR4).
 

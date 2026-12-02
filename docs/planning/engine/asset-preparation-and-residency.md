@@ -492,102 +492,28 @@ It checks old and new instances, same-tier reload, and old page retirement.
 The two sheets use 4,354,048 bytes at Full and 39,936 bytes at Potato after
 the Full instances end. These counts are texture payload bytes.
 
-#### Each live room must converge its parallax representation
+#### Each live room selects a drawable backdrop
 
-*First step landed 2026-12-01.*
-- `ParallaxLayerSet` keeps, beside each handle, the background request it
-  was loaded for: the tier's asset suffix and the scaled-variant preference.
-  `ensure_theme_loaded` loads a layer again for a new request, and
-  `has_drawn_layers` counts only handles for the current request. A layer
-  the new request does not draw drops its stale handle, so Potato's flat
-  backdrop no longer leaves the Full stack owned by the set.
-- The shared renderer's per-live-room `ensure_active_room_parallax_theme`
-  already asks this for every live room each frame, so each room now reloads
-  its theme for a new request.
-- `reload_visual_quality_assets_on_scale_change` takes `LiveRoomSpecs`
-  instead of `SoleLiveRoomSpec`. The `Single` had skipped the whole reload
-  of the other families while two rooms were live. It names the first live
-  room's metadata for the rebuild, and the renderer loads the rest.
+Landed 2026-12-02 in `163d0da4e`. Each live room retains its selected
+backdrop until the replacement pages are ready in the App render world. Its
+local views, portal copies, and authored sky states use that selection. The
+candidate cache holds one background quality and records empty results for
+that request. A new request releases old candidates. Selected backdrops and
+room reveals keep the pages they use until they end.
 
-A temporary unit probe (not kept), with the packaged fixture catalog:
-- the hub's High layers did not count as resident for Low or Potato;
-- a Potato ensure added the flat layer and dropped the four stack layers
-  (5 handles to 1);
-- a second Potato ensure added nothing.
+`two_live_rooms_keep_their_backdrops_until_replacements_upload` reproduced
+early selection before the fix. The fixed Vulkan run checks Full to Half,
+an abandoned Potato request, the flat backdrop, and a return to two views of
+one room. It checks selected image identities and the retirement of old
+pages. The packaged catalog fixture checks a Half request that shares Full
+images and releases unrelated Full themes.
 
-No control run: the replaced check was key presence alone.
+The published hub, corrupted hub and basement themes have 40,370,304 bytes
+of RGBA data at Full, 10,092,576 bytes at Half, and 12,288 bytes at Potato.
+These counts cover the image payload of the three themes.
 
-Still open:
-- Keeping the old backdrop drawn until the replacement is ready.
-- The native two-room switch with selected image identities, and release
-  after the last owner.
-
-Checked 2026-12-01: `ambition_sprite_sheet` lib 162 passed / 2 ignored;
-`ambition_render` lib 553 passed / 1 failed (the inherited
-`an_oversized_frame_draws_its_parts_under_composition_demand` red named
-above) / 1 ignored; `ambition_app` filters `parallax quality theme backdrop
-two_players` 77 passed / 1 ignored. A medium-budget `capture_scene` of
-`central_hub_complex` draws the hub backdrop from `parallax_layers_0_5x/`;
-the first image census holds 10 parallax images both with this change and
-with the previous set (control capture), so keying handles by request did
-not add a startup reload. `capture_scene` cannot change quality mid-run, so
-the live-change reload is covered by the unit lane only.
-
-**Source audit, 2026-11-29 (`c903d99e8c2e`; native acceptance still open).**
-Two players viewing two live rooms already have room-owned parallax panels;
-the quality-dependent image owner has not completed that migration. The
-host's `reload_visual_quality_assets_on_scale_change` replaces non-character
-`GameAssets` families, but requires `SoleLiveRoomSpec`. Its `Single` parameter
-prevents it from running while two room roots are live. The shared renderer
-does iterate every live room, but `ParallaxLayerSet` keys images by
-`(theme, layer)` alone. Both its warm-residency check and its insertion guard
-accept a previous tier's handle as satisfying the new request.
-
-Consequently a warm Full → Half change with two rooms live can rebuild their
-panels from the same Full images. A Full → Potato change can load the Flat
-images while the old Full stack stays strongly owned by the same theme's
-layer set. This is a source-derived counterexample, not a fresh texture-memory
-measurement. The existing one-room host reload is the working control.
-
-Own replacement at the parallax asset-family boundary used by every live
-room. Record which quality/source request a retained representation answers,
-separately from the actual fallback images it resolved. A cached theme is
-not sufficient evidence that the current request is satisfied. Keep the old
-drawable representation until the replacement meets the required readiness,
-publish the replacement, and release superseded handles according to the
-existing owners. Apply the same identity to an empty/no-art result if it is
-cached. Do not make this depend on picking one representative room or
-rebuilding all of `GameAssets`.
-
-Preserve the landed residency policy: `retire_departed_parallax_themes`
-already keeps **every** live room's themes, alternates and door skins plus
-one-hop neighbors, and runs only when the live room set or definitions
-change. The native `a_theme_the_player_walked_away_from_leaves_assets_image`
-guard asks whether images actually leave `Assets<Image>`, rather than merely
-checking map removal. Character residency also already distinguishes
-requested from resolved tier, retires unowned declared realizations, and
-re-demands worn forms/skins under the active quality authority. Extend these
-contracts; do not replace them with generic eviction or a new numeric budget.
-
-**Native acceptance:** initialize the host's scale tracker in a one-room
-visible composition, admit a second room of a different theme, warm both
-Full representations, and switch to Half while keeping the room set fixed.
-Assert each room's selected image paths/identities change,
-including both local views; a layer-count assertion alone is insufficient.
-Delay replacements and check the old backdrop remains usable. Exercise
-Full → Potato → Half, missing reduced variants, two views sharing a theme,
-and return to one live room. Verify obsolete image release after the last
-owner lets go and retain the current room/neighbor retirement and re-demand
-guards. An unchanged request must not mutate `GameAssets`, respawn all panels,
-or re-request images each frame. No rendering work belongs in a headless
-composition, and no quality swap may alter simulation.
-
-**Source owners:**
-[`setup_systems.rs`](../../../game/ambition_app/src/app/setup_systems.rs)
-(`reload_visual_quality_assets_on_scale_change`),
-[`ParallaxLayerSet`](../../../crates/ambition_sprite_sheet/src/game_assets/mod.rs),
-the [shared parallax renderer](../../../crates/ambition_render/src/rendering/parallax.rs),
-and [theme retirement](../../../crates/ambition_platformer2d/src/world_flow/parallax_residency.rs).
+Keep the room and neighbor retirement policy. A backdrop must use the
+room's selected pages until its replacement is ready.
 
 #### Adaptive quality
 

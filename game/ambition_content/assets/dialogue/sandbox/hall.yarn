@@ -2674,6 +2674,15 @@ The Car: *toot* (Someone has polished the bow.)
     The Car: *the keys are in it; the closet has no way out wide enough for a car*
 ===
 
+title: hall_train_robber
+---
+Train Robber: Want to see my other form?
+-> Show me the robot.
+    <<transform "train_robber_robot">>
+-> Show me the locomotive.
+    <<transform "train_robber">>
+===
+
 title: hall_npc_new_car
 ---
 A NEW CAR!: *HONK HONK* (Its headlamps follow you. Its bow is crooked.)
@@ -6219,4 +6228,179 @@ Tilda: I keep one clock seven seconds slow. It gives people time to finish their
 -> Do you run the cafe in the Works?
     Tilda: Yes. Busy Beaver orders tea and forgets it on the stairs. I keep it warm when I can.
 -> ‹go›
+===
+
+title: hall_segfault
+---
+Segfault: That wasn't my segment.
+===
+
+title: hall_dangling_pointer
+---
+Dangling Pointer: I used to point to something.
+===
+
+title: hall_packet_loss
+---
+Packet Loss: Did you get that?
+===
+
+title: hall_stack_overflow
+---
+Stack Overflow: To understand recursion, first understand recursion.
+===
+
+title: hall_logic_bomb
+---
+Logic Bomb: If and only if.
+===
+
+title: hall_deadlock
+---
+Deadlock: My left arm is waiting for my right arm.
+===
+
+title: hall_lampy_rider
+---
+Lampy Rider: Stay where I can see you.
+===
+
+title: hall_cactus_cat
+---
+Cactus Cat: *It flicks its prickly tail.*
+===
+
+title: hall_snake_eyes
+---
+Snake Eyes: *It sounds its rattle.*
+===
+
+title: hall_cow
+---
+Cow: *It chews its cud.*
+===
+
+title: hall_bull
+---
+Bull: *It paws the floor.*
+===
+
+title: hall_texas_longhorn
+---
+Texas Longhorn: *It tips its horns to one side.*
+===
+
+title: hall_blue_ox
+---
+Blue Ox: *It breathes out through its nose.*
+===
+
+title: hall_horse
+---
+Horse: *It pricks up its ears.*
+===
+
+title: hall_mechanical_bull
+---
+Mechanical Bull: *A valve hisses under the saddle.*
+===
+
+title: hall_unicorn
+---
+Unicorn: *It shakes out its mane.*
+===
+
+title: hall_kelpie
+---
+Kelpie: *Water drips from its mane.*
+===
+
+title: hall_hermit_crab
+---
+Hermit Crab: *It peers out of its shell.*
+===
+
+title: hall_mantis_shrimp
+---
+Mantis Shrimp: *It taps its claws together.*
+===
+
+title: hall_octopus
+---
+Octopus: *It curls the tips of its arms.*
+===
+
+title: hall_sea_anemone
+---
+Sea Anemone: *Its tentacles sway.*
+===
+
+title: hall_box_jellyfish
+---
+Box Jellyfish: *Its bell contracts.*
+===
+
+title: hall_siren
+---
+Siren: *She hums a low note.*
+===
+
+title: hall_card_shark
+---
+Card Shark: Care to cut the deck?
+===
+
+title: hall_sea_serpent
+---
+Sea Serpent: *It lifts its head above its coils.*
+===
+
+title: hall_kappa
+---
+Kappa: *It lowers its head carefully.*
+===
+
+title: hall_kitsune
+---
+Kitsune: *Its three tails curl behind it.*
+===
+
+title: hall_karasu_tengu
+---
+Karasu-tengu: *It folds its wings.*
+===
+
+title: hall_daitengu
+---
+Daitengu: *It watches from behind its wings.*
+===
+
+title: hall_oriotoko
+---
+Oriotoko: *It lifts its head.*
+===
+
+title: hall_naga
+---
+Naga: *It lifts its head from its coils.*
+===
+
+title: hall_strandbeest
+---
+Strandbeest: *Its wooden joints creak.*
+===
+
+title: hall_strandbeest_dune
+---
+Dune Strandbeest: *The cloth sails stretch.*
+===
+
+title: hall_strandbeest_windflower
+---
+Windflower Strandbeest: *The windwheel turns.*
+===
+
+title: hall_chlorine_elemental
+---
+Chlorine Elemental: *A green cloud gathers around it.*
 ===

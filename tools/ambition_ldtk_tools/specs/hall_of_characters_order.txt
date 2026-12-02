@@ -297,6 +297,7 @@ argon_elemental
 uranium_elemental
 sodium_elemental
 lead_elemental
+chlorine_elemental
 npc_mine_foreman
 npc_mine_hand
 npc_mine_geologist
@@ -321,6 +322,7 @@ npc_math_fibbs
 npc_math_monty
 npc_math_goat
 npc_math_car
+npc_new_car
 npc_math_zeno
 npc_math_kleinbottle
 npc_math_lucas
@@ -791,3 +793,42 @@ centaur
 centaur_ranger
 minotaur
 minotaur_ash
+
+[The Frontier's animals and machines]
+lampy_rider
+cactus_cat
+snake_eyes
+cow
+bull
+texas_longhorn
+blue_ox
+horse
+mechanical_bull
+train_robber
+
+[Woodland and water horses]
+unicorn
+kelpie
+
+[Aquatic characters]
+hermit_crab
+mantis_shrimp
+octopus
+sea_anemone
+box_jellyfish
+siren
+card_shark
+sea_serpent
+
+[Yokai and serpents]
+kappa
+kitsune
+karasu_tengu
+daitengu
+oriotoko
+naga
+
+[Wind-driven walkers]
+strandbeest
+strandbeest_dune
+strandbeest_windflower

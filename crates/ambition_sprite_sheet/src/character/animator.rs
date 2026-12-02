@@ -8,7 +8,7 @@
 
 use bevy::prelude::*;
 
-use super::anim::{non_looping, CharacterAnim};
+use super::anim::{non_looping, row_loops, CharacterAnim};
 use super::sheets::{trimmed_render, CharacterSheetSpec};
 use super::{CharacterSpriteAsset, CharacterSpritePage};
 
@@ -552,7 +552,10 @@ impl CharacterAnimator {
         // A row its rig authored as a loop (a dizzy, a sleep, the Admiral's
         // tumble) goes round on the sheet clock; an owner's phase or seconds
         // still drive it when given. Asked again every frame, so restate it.
-        self.clip_loops = self.spec.authored_loop(slot) == Some(true);
+        self.clip_loops = self
+            .spec
+            .authored_loop(slot)
+            .unwrap_or_else(|| row_loops(self.spec.row_name_at(slot).1));
         if self.clip_slot == Some(slot) {
             return;
         }
@@ -684,7 +687,12 @@ impl CharacterAnimator {
         let legs = self.legs?;
         let slot = self.mirror_of(self.spec.row_for_anim(legs.anim)?);
         let row = self.spec.row_at(slot);
-        let t = if row.duration_secs > 0.0 { (legs.elapsed / row.duration_secs).clamp(0.0, 1.0) } else { 0.0 };
+        let held = legs.frame + 1 >= row.frame_count && self.pose_plays_once(legs.anim);
+        let t = if row.duration_secs > 0.0 && !held {
+            (legs.elapsed / row.duration_secs).clamp(0.0, 1.0)
+        } else {
+            0.0
+        };
         Some((slot, legs.frame.min(row.frame_count.saturating_sub(1)), t))
     }
 
@@ -701,10 +709,11 @@ impl CharacterAnimator {
         if row.frame_count == 0 || row.duration_secs <= 0.0 {
             return;
         }
+        let once = self.pose_plays_once(legs.anim);
         legs.elapsed += dt.max(0.0);
         while legs.elapsed >= row.duration_secs {
             legs.elapsed -= row.duration_secs;
-            legs.frame = match (legs.frame + 1 >= row.frame_count, non_looping(legs.anim)) {
+            legs.frame = match (legs.frame + 1 >= row.frame_count, once) {
                 (true, true) => row.frame_count - 1,
                 (true, false) => 0,
                 (false, _) => legs.frame + 1,
@@ -717,6 +726,13 @@ impl CharacterAnimator {
     /// [`Self::tick`] last returned.
     pub fn atlas_index(&self) -> usize {
         self.spec.flat_index_at(self.drawn_slot(), self.frame)
+    }
+
+    fn pose_plays_once(&self, pose: CharacterAnim) -> bool {
+        self.spec
+            .row_for_anim(pose)
+            .and_then(|slot| self.spec.authored_loop(self.mirror_of(slot)))
+            .map_or_else(|| non_looping(pose), |loops| !loops)
     }
 
     /// How far the current frame has run toward the next, in `0..1`: the `t`
@@ -735,7 +751,7 @@ impl CharacterAnimator {
         };
         let once = match self.clip_slot {
             Some(_) => !self.clip_loops,
-            None => non_looping(self.current),
+            None => self.pose_plays_once(self.current),
         };
         if once && self.frame + 1 >= row.frame_count {
             return 0.0;
@@ -773,7 +789,7 @@ impl CharacterAnimator {
         while self.elapsed >= row.duration_secs {
             self.elapsed -= row.duration_secs;
             if self.frame + 1 >= row.frame_count {
-                if non_looping(self.current) {
+                if self.pose_plays_once(self.current) {
                     self.frame = row.frame_count - 1;
                     self.clip_held = true;
                     break;
@@ -788,8 +804,7 @@ impl CharacterAnimator {
 
     /// [`Self::advance`] for an authored clip, keyed by its resolved row slot.
     ///
-    /// An authored clip does not loop. The move's timeline owns its length, so
-    /// the drawing holds the last frame, as `non_looping` does for attack poses.
+    /// An external clock controls the frame when the move supplies one.
     /// A row asked for with [`Self::request_loop`] starts again.
     fn advance_slot(&mut self, slot: usize, dt: f32) {
         let row = self.spec.row_at(slot);

@@ -19,6 +19,11 @@ pub fn admitted_body_rig(content: &crate::SpriteContent, target: &str) -> Option
     crate::baked_sheet_rons::current(content).admitted_body_rig(target)?.ok().cloned()
 }
 
+pub(crate) fn authored_clip_loop(rig: &crate::baked_sheet_rons::AdmittedBodyRig, row: &str) -> Option<bool> {
+    let source = row.strip_suffix("~mirrored").unwrap_or(row);
+    rig.prepared.clip(source).map(|clip| clip.looping)
+}
+
 /// The published body rig of target `target`, as RON text.
 pub fn baked_body_rig<'a>(content: &'a crate::SpriteContent, target: &str) -> Option<&'a str> {
     crate::baked_sheet_rons::current(content).body_rig(target)

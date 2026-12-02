@@ -75,6 +75,11 @@ def attach(repo: Path, out: Path, assets: dict[str, Any], rows: dict[str, dict],
     lineages = yaml.safe_load((renderer / "design_history" / "lineages.yaml").read_text(encoding="utf-8"))["lineages"]
     join = characters.join(lineages, repo)
     current = set(targets)
+    clip_names: dict[str, set[str]] = {}
+    for record in rows.values():
+        layout = record.get("layout")
+        if layout and layout.get("key") and layout.get("rows"):
+            clip_names.setdefault(layout["key"], set()).update(clip["name"] for clip in layout["rows"])
     shipped: dict[str, list[dict]] = {}
     for row in join.rows.values():
         if row.generation is None:
@@ -87,12 +92,18 @@ def attach(repo: Path, out: Path, assets: dict[str, Any], rows: dict[str, dict],
             warnings.append(f"Skin {row.id} requires a reviewed era at {name}/{revision}.")
             continue
         target = characters.era_target(spec, era, current)
-        if target not in row.sheets or row.form_of != spec.get("character_id"):
+        base = join.rows.get(row.form_of)
+        if target not in row.sheets or base is None or base.id != spec.get("character_id"):
             warnings.append(f"Skin {row.id} must use the sheet and character of {name}/{revision}.")
             continue
-        shipped.setdefault(name, []).append({
+        skin: dict[str, Any] = {
             "id": row.id, "display": row.display_name, "target": target, "commit": revision,
-        })
+        }
+        base_clips = set().union(*(clip_names.get(sheet, ()) for sheet in base.sheets))
+        skin_clips = clip_names.get(target)
+        if base_clips and skin_clips:
+            skin["fallback_rows"] = sorted(clip for clip in base_clips - skin_clips if not clip.endswith("~mirrored"))
+        shipped.setdefault(name, []).append(skin)
 
     store = store_mod.default_store()
     has_store = bool(store_mod.git(store, "for-each-ref", "refs/active", check=False).strip()) if store.exists() else False

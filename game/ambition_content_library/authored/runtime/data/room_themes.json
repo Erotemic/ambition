@@ -10,6 +10,76 @@
         "foreground": "hub_platform_edge"
       }
     },
+    "hobford_meadowlands": {
+      "base": "hobford",
+      "layers": {
+        "sky": "hobford_fair_sky",
+        "far_backplate": "hobford_rolling_meadows",
+        "near_background": "hobford_hedgerows",
+        "foreground_atmosphere": "none",
+        "foreground": "hobford_wildflower_edge"
+      }
+    },
+    "hobford_hamlet_approach": {
+      "base": "hobford",
+      "layers": {
+        "sky": "hobford_fair_sky",
+        "far_backplate": "hobford_hamlet_roofs",
+        "near_background": "hobford_hedgerows",
+        "foreground_atmosphere": "none",
+        "foreground": "none"
+      }
+    },
+    "hobford_woodland_edge": {
+      "base": "hobford_woods",
+      "layers": {
+        "sky": "hobford_fair_sky",
+        "far_backplate": "hobford_rolling_meadows",
+        "near_background": "hobford_oak_edge",
+        "foreground_atmosphere": "none",
+        "foreground": "hobford_wildflower_edge"
+      }
+    },
+    "hobford_open_pasture": {
+      "base": "hobford_gateside",
+      "layers": {
+        "sky": "hobford_fair_sky",
+        "far_backplate": "hobford_rolling_meadows",
+        "near_background": "none",
+        "foreground_atmosphere": "none",
+        "foreground": "none"
+      }
+    },
+    "mountain_pass_wooded_slopes": {
+      "base": "mountain_pass",
+      "layers": {
+        "sky": "mountain_pass",
+        "far_backplate": "mountain_pass_snow_ridges",
+        "near_background": "mountain_pass_fir_shoulders",
+        "foreground_atmosphere": "none",
+        "foreground": "none"
+      }
+    },
+    "mountain_pass_high_heath": {
+      "base": "mountain_pass",
+      "layers": {
+        "sky": "mountain_pass",
+        "far_backplate": "mountain_pass_snow_ridges",
+        "near_background": "mountain_pass_rocky_heath",
+        "foreground_atmosphere": "none",
+        "foreground": "none"
+      }
+    },
+    "mountain_pass_open_ridge": {
+      "base": "mountain_pass",
+      "layers": {
+        "sky": "mountain_pass",
+        "far_backplate": "mountain_pass_snow_ridges",
+        "near_background": "none",
+        "foreground_atmosphere": "none",
+        "foreground": "none"
+      }
+    },
     "hub_service_district": {
       "base": "hub",
       "layers": {

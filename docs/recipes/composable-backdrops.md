@@ -47,6 +47,36 @@ entities with kinds `forest_torii_backdrop`, `forest_pagoda_backdrop`,
 or individual bamboo at selected locations. These aliases use existing prop
 sheets behind gameplay geometry; they do not repeat with the parallax panels.
 
+### Fantasy countryside and mountain pass
+
+The legacy `hobford`, `hobford_gateside`, `hobford_woods` and `mountain_pass`
+backdrops stay available. The new recipes share a fair-weather sky and open
+pastures, or the existing mountain sky with a new repeating snow ridge. Each
+card contains its own terrain and the objects on it. Place gates, mills and
+other landmarks separately. No foreground atmosphere is necessary.
+
+| Recipe | Distant scenery | Near scenery |
+| --- | --- | --- |
+| `hobford_meadowlands` | Rolling meadows | Stone walls and hedgerows |
+| `hobford_hamlet_approach` | Cottages and fields | Stone walls and hedgerows |
+| `hobford_woodland_edge` | Rolling meadows | Oak woodland edge |
+| `hobford_open_pasture` | Rolling meadows | None |
+| `mountain_pass_wooded_slopes` | Snowy ridges | Conifer slopes |
+| `mountain_pass_high_heath` | Snowy ridges | Exposed rock and heath |
+| `mountain_pass_open_ridge` | Snowy ridges | None |
+
+Publish the nine new source cards. Keep the existing `mountain_pass` sky
+published for the three mountain recipes.
+
+```sh
+./scripts/regen/backgrounds.sh --jobs 1 \
+    --theme hobford_fair_sky --theme hobford_rolling_meadows \
+    --theme hobford_hamlet_roofs --theme hobford_hedgerows \
+    --theme hobford_oak_edge --theme hobford_wildflower_edge \
+    --theme mountain_pass_snow_ridges --theme mountain_pass_fir_shoulders \
+    --theme mountain_pass_rocky_heath
+```
+
 ### City and underground infrastructure
 
 These recipes preserve the complete legacy `hub`, `undertown` and `basement`

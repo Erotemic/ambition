@@ -250,7 +250,35 @@ impl RecoveryLens {
 
     /// This lens's search, armed with one BURST's displacement.
     fn armed(&self, speed: f32, side: f32, after_s: f32) -> ae::movement::recovery::RecoveryProbe {
-        self.probe.with_policy(
+        // ⭐ AN ARMED SEARCH WATCHES UNTIL ITS BODY LANDS OR DIES. A burst
+        // lifts the body, so the plain search's two seconds can end with it
+        // still in the air over the stage, a negative that is neither a
+        // landing nor a reset. Measured 2026-12-01, George mirror:
+        // `excluded_middle` (1020 px/s after 0.18 s) under gravity 1150 and a
+        // 310 px/s fall cap is airborne for about 2.5 s beside the stage.
+        // The bound: the windup, the rise to the apex, and a fall from that
+        // apex through the world's whole height and both vertical margins at
+        // the body's own fall cap (plus the time to reach the cap). Past it
+        // the body has landed or left the world, and a search that does
+        // either sooner stops sooner, so only the arcs that outlived the
+        // plain search cost more.
+        let gravity = self.kit.movement.gravity;
+        let fall_cap = self.kit.movement.max_fall_speed;
+        let arc_s = if gravity > 0.0 && fall_cap > 0.0 && speed > 0.0 {
+            let rise_s = speed / gravity;
+            let apex = speed * speed / (2.0 * gravity);
+            let edges = &self.world.edges;
+            let drop = apex + self.world.size.y + edges.fall + edges.rise.unwrap_or(0.0);
+            after_s + rise_s + fall_cap / gravity + drop / fall_cap
+        } else {
+            0.0
+        };
+        let probe = if arc_s.is_finite() && arc_s > self.probe.steps as f32 * self.probe.dt {
+            ae::movement::recovery::RecoveryProbe::seconds(arc_s, self.probe.dt)
+        } else {
+            self.probe
+        };
+        probe.with_policy(
             ae::movement::recovery::RecoveryPolicy::drift_jump_and_burst(
                 ae::movement::recovery::RecoveryBurst {
                     // Body-local: `+y` is toward the feet, so a lift is negative,

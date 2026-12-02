@@ -1,4 +1,4 @@
-ggrs-rollback-schema-v559
+ggrs-rollback-schema-v562
 ability.bomb_fuse	component-clone	BombFuse	bevy_ggrs clone snapshot; value-probed for localization, not in the session checksum
 ability.cooldown	component-clone	AbilityCooldown	bevy_ggrs clone snapshot; value-probed for localization, not in the session checksum
 ability.gravity_grenade_fuse	component-clone	GravityGrenadeFuse	bevy_ggrs clone snapshot; value-probed for localization, not in the session checksum
@@ -115,6 +115,7 @@ body.guard_state	component-clone-custom-checksum	GuardState	bevy_ggrs clone snap
 body.health	component-canonical	BodyHealth	bevy_ggrs canonical codec snapshot + identical canonical checksum projection
 body.jump	component-canonical	BodyJumpState	bevy_ggrs canonical codec snapshot + identical canonical checksum projection
 body.kinematics	component-canonical	BodyKinematics	bevy_ggrs canonical codec snapshot + identical canonical checksum projection
+body.launched	component-clone	Launched	bevy_ggrs clone snapshot; value-probed for localization, not in the session checksum
 body.passes_solids	component-clone-custom-checksum	PassesSolids	bevy_ggrs clone snapshot + a body whose own movement meets none of its room's solids
 body.resources	component-canonical	ActorResources	bevy_ggrs canonical codec snapshot + identical canonical checksum projection
 body.restart_latch	component-canonical	BodyRestartLatch	bevy_ggrs canonical codec snapshot + identical canonical checksum projection
@@ -136,6 +137,7 @@ boss.encounter	component-clone-cursor	BossEncounter	bevy_ggrs clone snapshot + c
 boss.limb_strike_box	component-clone-cursor	LimbStrikeBox	bevy_ggrs clone snapshot + canonical mutable-cursor checksum projection
 boss.overrides	component-clone	BossOverrides	bevy_ggrs clone snapshot; not in the session checksum
 boss.phase	component-canonical	BossPhase	bevy_ggrs canonical codec snapshot + identical canonical checksum projection
+boss.scripted_mount_walk	component-clone	ScriptedMountWalk	bevy_ggrs clone snapshot; not in the session checksum
 capture.captured_by	component-clone	CapturedBy	bevy_ggrs clone snapshot; entity handle remapped, probed through the target's stable sim identity
 checkpoint.authored_pending	resource-clone-custom-checksum	PendingAuthoredCheckpoint	bevy_ggrs clone snapshot + the seat of an authored checkpoint asked and not yet committed
 combat.attack_allegiance	component-canonical	AttackAllegiance	bevy_ggrs canonical codec snapshot + identical canonical checksum projection
@@ -276,6 +278,7 @@ encounter.script	component-clone-custom-checksum	EncounterScript	bevy_ggrs clone
 encounter.track	component-clone	EncounterTrack	bevy_ggrs clone snapshot; not in the session checksum
 encounter.waves	component-clone-resolved	EncounterWaves	bevy_ggrs clone snapshot + canonical authored-reference checksum projection
 entity.mechanism_door	component-canonical	MechanismDoor	bevy_ggrs canonical codec snapshot + identical canonical checksum projection
+entity.mechanism_lift	component-canonical	MechanismLift	bevy_ggrs canonical codec snapshot + identical canonical checksum projection
 entity.name	component-clone	Name	bevy_ggrs clone snapshot; not in the session checksum
 entity.sim_id	component-canonical	SimId	bevy_ggrs canonical codec snapshot + identical canonical checksum projection
 entity.spawn_origin	component-canonical	SpawnOrigin	bevy_ggrs canonical codec snapshot + identical canonical checksum projection
@@ -600,6 +603,8 @@ resource.switch_activation_queue	component-clone-custom-checksum	SwitchActivatio
 resource.switch_presses_in_rooms	resource-clone-custom-checksum	SwitchPressesInRooms	bevy_ggrs clone snapshot + the switch writes rooms' presses made within the rewind horizon, with what each replaced, which a room rewind puts back (ISL-2d)
 resource.versus_match	resource-clone-custom-checksum	VersusMatch	bevy_ggrs clone snapshot + a checksum over the round, the phase and the per-team wins
 resource.world_time	resource-canonical	WorldTime	bevy_ggrs canonical codec snapshot + identical canonical checksum projection
+room.presence	component-clone	RoomPresence	bevy_ggrs clone snapshot; value-probed for localization, not in the session checksum
+room.set_pieces	component-clone	RoomSetPieces	bevy_ggrs clone snapshot; value-probed for localization, not in the session checksum
 root.encounter_music_request	component-clone-custom-checksum	EncounterMusicRequest	bevy_ggrs clone snapshot + each room's source, tier, attempt, start tick, and optional track, in key order
 root.geometry	component-clone	RoomGeometry	bevy_ggrs clone snapshot; not in the session checksum
 root.live_room_definition	component-canonical	LiveRoomDefinition	bevy_ggrs canonical codec snapshot + identical canonical checksum projection

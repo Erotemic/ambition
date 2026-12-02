@@ -1503,21 +1503,30 @@ binary).**
   skips generation rows: a generation is a skin its lineage's body wears
   (ed73edf0f), never spawned with a mind of its own.
 - Open: `npcs_fight_beside_you::an_npc_on_your_side_joins_your_fight_in_a_dangerous_room`.
-  Brandvold (a `Smash` brain, no authored `max_health`, so 3) rallies
-  against a resident raptor of the trailhead (not the one the test
-  places), walks into the pack and takes two hits (3 to 1 to 0) inside
-  about 60 ticks without swinging. His death settles the grudge
-  (`dissolve_settled_grudges`), targeting stands him down to Peaceful,
-  and the rally restores his `StandStill` mind. Measured with temporary
-  probes (removed). His foe is resident raptor 677, not the raptor the
-  test places (734): `rally_allies_to_the_fight` picks the nearest foe
-  that has already come to blows with his side, and the trailhead's own
-  four raptors were already fighting the player when the placed one was
-  not yet swinging. Not found: where 677 stood, and which change since
-  the test was written (2026-10-30) shortened his life or delayed his
-  first swing. No raptor placement in the trailhead changed after
-  2026-10-30; a05c703f3 (2026-11-26) reshaped rally's candidate
-  gathering and is the first bisect point.
+  Brandvold (a `Smash` brain; his body has 4 HP) rallies against the
+  trailhead's resident kiwi (`primeval_trailhead_kiwi_1`, entity 677 in
+  the probe), not the raptor the test places (734).
+  `rally_allies_to_the_fight` picks the nearest foe that has already come
+  to blows with his side, and the kiwi was fighting before the placed
+  raptor swung. The kiwi then takes him as its grudge. Measured with
+  temporary probes (removed):
+  - His forecast reach is 30.8 px (`attack`, unarmed, no dash attack).
+    His mind stays in `Approach` with 0.65 throttle toward the kiwi and
+    never presses attack.
+  - Each time he closes to about 28 px, the kiwi hits him first and
+    knocks him back to about 66 px; his 0.15 s reaction delay never
+    sees the kiwi inside reach. The hits drop him 4 to 0 within about
+    60 ticks; the grudge settles (`dissolve_settled_grudges`), he stands
+    down to Peaceful, and his `StandStill` mind returns.
+  - Last green: the whole-lane run of 2026-11-29 11:40. First red:
+    2026-12-02 09:55. Reverse-applying in the tree did not turn it
+    green for the four ACT1 commits (b60619dc5, 95797211f, 64c42b394,
+    4cb349010), nor for fe18f4d0c with 3c2062b99. a05c703f3 predates
+    the green run, so it is cleared too.
+  - Untried suspects in the window: 78b3c731d (hitlag publication; it
+    does not reverse-apply cleanly any more), the capture series
+    (0b276cb31, d1e495364, 53c278958, be1aa20be, 16e5ba990), and
+    e4da693e2. The trailhead's placements did not change in the window.
 
 **Full-lane reds of 2026-11-29 (found by a whole `app_it` run).**
 - Fixed: the rollback schema baseline still named v555 after the bumps to

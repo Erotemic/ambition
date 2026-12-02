@@ -145,6 +145,14 @@ WAIVERS = {
         "never in the sim schedule"
     ),
     "FrontHudCamera": "the HUD camera layer, same population as `MainCamera`",
+    "LiveCellField": (
+        "the picture of a live cell field on a `cells.<field>` prop or a backdrop. "
+        "Its one filter site is `show_cell_props` "
+        "(`ambition_content/src/presentation/cell_fields.rs`, `Update`, "
+        "`SessionScopeSet::Presentation`), which gives a prop its field once. "
+        "The field steps on `PresentationTime` in `step_cell_fields`, not on the sim "
+        "tick, and no sim system reads it"
+    ),
     "BossAnimator": "sprite-sheet animator state, rebuilt from the sim's pose view",
     "CharacterAnimator": "sprite-sheet animator state, rebuilt from the sim's pose view",
     "PlayerTrail": "the avatar's visual trail",

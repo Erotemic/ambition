@@ -1171,6 +1171,10 @@ const RESOURCE_WAIVED: &[(&str, &str)] = &[
         "a list of functions filled while the App is built and only read after: the restaters a sheet publication runs, in `publish_the_staged_sheets_between_sessions`, which runs in Update and only where no session is live. It holds no game state; rewinding it would change nothing",
     ),
     (
+        "ambition_platformer2d::game_assets::sheets::PendingFxSheets",
+        "presentation: the effect sheet pages waiting to load after a sheet reload or a visual quality change, read and written only in Update by `converge_effect_sheets`, which runs no simulation; a playing effect keeps its page. Rewinding it would re-request pages already swapped in",
+    ),
+    (
         "ambition_characters::action_scheme::NativeTechniqueRoutes",
         "the techniques a native plugin executes, declared while the App is built and only read after, by the technique link that admits a start or a reload. It holds no game state; rewinding it would change nothing",
     ),

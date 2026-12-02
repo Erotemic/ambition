@@ -921,8 +921,16 @@ A temporary counter (not kept) over the 400 decisions of `smash_it`'s
 - **First build by stage:** 244 by the airborne steering check, none more
   by the rollout, 73 more in Recovery and 2 more by the throw check.
 
-So most decisions in a match do need a lens; the remaining saving is reuse
-across decisions, below. Reuse perceived geometry for its valid lifetime;
+So most decisions in a match do need a lens; the remaining saving would be
+reuse across decisions, below.
+
+*Reuse measured the same day: not worth a cache.* A temporary timer (not
+kept), same match, debug build: a lens build averaged 16 µs (the stage
+lowers to one block), against a mean decision of 3.1 ms. The lowering is
+about 0.5% of a decision, so a cross-decision cache of the perceived world
+would buy little and need a validity key and a home in rollback-carried
+brain state. The decision's cost is elsewhere (its searches and rollouts).
+Measure those before caching anything. Reuse perceived geometry for its valid lifetime;
 replan active flight on changed goal, observed geometry, law/subject or
 stalled progress. Do not rebuild a world and search all efforts on every
 steering tick. Do not cache by fighter name.

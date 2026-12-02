@@ -8,7 +8,7 @@ import subprocess
 import sys
 from pathlib import Path
 
-from .paths import asset_root, publication_file, roots
+from .paths import asset_root, publication_file, replace_generated_file, roots
 
 
 def renderer_python(repo: Path, python: str | None) -> str:
@@ -185,9 +185,8 @@ def _content(repo: Path, profile: str, out: Path, binary: Path | None = None) ->
     after = {path: _stamp(path) for path in sorted(files | _pack_inputs(pack, report))}
     if all(after[path] == stamp for path, stamp in before.items()):
         out.mkdir(parents=True, exist_ok=True)
-        temp = cache.with_suffix(".partial")
-        temp.write_text(json.dumps({"signature": list(after.values()), "report": report}))
-        temp.replace(cache)
+        data = json.dumps({"signature": list(after.values()), "report": report}).encode()
+        replace_generated_file(cache, data)
     return report
 
 
@@ -227,5 +226,5 @@ def previews(prepared: dict, out: Path) -> dict:
         for record in records:
             report[record["key"]] = dict(saved[str(path)], path=str(path))
     out.mkdir(parents=True, exist_ok=True)
-    cache.write_text(json.dumps(saved))
+    replace_generated_file(cache, json.dumps(saved).encode())
     return report

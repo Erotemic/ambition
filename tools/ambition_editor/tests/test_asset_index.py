@@ -11,6 +11,7 @@ import subprocess
 import sys
 import threading
 import time
+from concurrent.futures import ThreadPoolExecutor
 from http.server import ThreadingHTTPServer
 from pathlib import Path
 from urllib.parse import unquote
@@ -84,6 +85,44 @@ def test_a_failed_export_still_watches_a_new_missing_source(tmp_path):
     inputs, fingerprint = content_watch(tmp_path, out, str(tmp_path))
     assert tmp_path / "data/missing.ron" in inputs
     assert fingerprint == "last-success"
+
+
+def test_parallel_inspections_can_refresh_the_same_content_cache(tmp_path, monkeypatch):
+    from asset_index import sources
+
+    pack = tmp_path / "pack"
+    pack.mkdir()
+    (pack / "pack.ron").write_text('(id: "fixture", sources: [])')
+    binary = tmp_path / "content-check"
+    binary.touch()
+    out = tmp_path / "inspector"
+    cache = sources.content_cache(out, pack)
+    report = {"schema": "ambition.art_content.v3", "fingerprint": "fixture"}
+    monkeypatch.setattr(sources, "roots", lambda repo: [])
+    monkeypatch.setattr(sources, "publication_file", lambda repo: None)
+
+    def export(command, **kwargs):
+        return subprocess.CompletedProcess(command, 0, stdout=json.dumps(report))
+
+    monkeypatch.setattr(sources.subprocess, "run", export)
+
+    ready = threading.Barrier(2)
+    replace = Path.replace
+
+    def replace_when_both_writers_are_ready(staged, path):
+        if path == cache:
+            ready.wait(timeout=5)
+        return replace(staged, path)
+
+    monkeypatch.setattr(Path, "replace", replace_when_both_writers_are_ready)
+    with ThreadPoolExecutor(max_workers=2) as pool:
+        builds = [pool.submit(sources.content, tmp_path, str(pack), out, binary) for _ in range(2)]
+        assert [build.result()["cache"] for build in builds] == ["refreshed", "refreshed"]
+
+    cached = sources.content(tmp_path, str(pack), out, binary)
+    assert cached["cache"] == "matching-inputs"
+    assert cached["fingerprint"] == "fixture"
+    assert list(out.iterdir()) == [cache]
 
 
 def test_served_index_refreshes_after_art_or_catalog_changes(tmp_path, monkeypatch):

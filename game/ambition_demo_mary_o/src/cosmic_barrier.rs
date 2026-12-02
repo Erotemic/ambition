@@ -230,7 +230,12 @@ fn raise_her_barrier(
         ),
         With<PlayerVisual>,
     >,
-    mut quads: Query<(&mut Transform, &mut Visibility, &PreparedPlanarMesh<MaryOCosmicBarrierMaterial>)>,
+    mut quads: Query<(
+        &mut Transform,
+        &mut Visibility,
+        &PreparedPlanarMesh<MaryOCosmicBarrierMaterial>,
+        Option<&RenderLayers>,
+    )>,
 ) {
     let in_budget = barrier_is_in_budget(quality);
     for (body, worn, draws, asks, has, layers) in &bodies {
@@ -249,6 +254,7 @@ fn raise_her_barrier(
             ask_for_parts(&mut commands, body, BARRIER_READER, &BODY_TRACKS);
         }
         let drawn = draws.and_then(|draws| barrier_of(draws, |page| images.get(page).map(|image| image.size_f32())));
+        let has = has.filter(|has| quads.contains(has.0));
         match (drawn, has) {
             (Some((uniform, page, place)), None) => {
                 let material = materials.add(MaryOCosmicBarrierMaterial { barrier: uniform, page });
@@ -266,11 +272,17 @@ fn raise_her_barrier(
                 commands.entity(body).try_insert(HasCosmicBarrier(spawned));
             }
             (Some((uniform, page, place)), Some(has)) => {
-                let Ok((mut transform, mut visibility, draw)) = quads.get_mut(has.0) else {
+                let Ok((mut transform, mut visibility, draw, current_layers)) = quads.get_mut(has.0) else {
                     continue;
                 };
                 if *transform != place {
                     *transform = place;
+                }
+                if current_layers != layers {
+                    match layers {
+                        Some(layers) => { commands.entity(has.0).try_insert(layers.clone()); }
+                        None => { commands.entity(has.0).try_remove::<RenderLayers>(); }
+                    }
                 }
                 visibility.set_if_neq(Visibility::Inherited);
                 let stale = materials.get(&draw.material).is_some_and(|now| now.barrier != uniform || now.page != page);
@@ -283,7 +295,7 @@ fn raise_her_barrier(
             }
             (None, Some(has)) => {
                 // A row that is not of parts: no barrier while it plays.
-                if let Ok((_, mut visibility, _)) = quads.get_mut(has.0) {
+                if let Ok((_, mut visibility, _, _)) = quads.get_mut(has.0) {
                     visibility.set_if_neq(Visibility::Hidden);
                 }
             }
@@ -312,13 +324,88 @@ fn drop_the_barrier_of_a_body_that_is_gone(
 #[cfg(test)]
 mod tests {
     use super::*;
+    use ambition_platformer2d::persistence::settings::{VisualQualityBudget, VisualQualityProfile};
     use ambition_platformer2d::render::rendering::actors::rigged::PlacedPart;
+    use bevy::ecs::system::RunSystemOnce;
 
     #[test]
     fn a_headless_app_installs_no_barrier() {
         let mut app = App::new();
         install(&mut app);
         assert!(!app.world().contains_resource::<CosmicBarrierInstalled>());
+    }
+
+    #[test]
+    fn the_barrier_follows_its_owner_and_releases_only_its_own_request() {
+        let mut app = App::new();
+        app.init_resource::<Assets<Mesh>>()
+            .init_resource::<Assets<Image>>()
+            .init_resource::<Assets<MaryOCosmicBarrierMaterial>>()
+            .init_resource::<PlanarUnitQuad>()
+            .add_systems(Update, (raise_her_barrier, drop_the_barrier_of_a_body_that_is_gone).chain());
+        let world = app.world_mut();
+        let first_page = world.resource_mut::<Assets<Image>>().add(Image::default());
+        let other_page = world.resource_mut::<Assets<Image>>().add(Image::default());
+        let cosmic = CharacterForm::new(crate::cosmic::COSMIC_CHARACTER_ID);
+        let body = world.spawn((PlayerVisual, cosmic.clone(), RenderLayers::layer(3))).id();
+        world.run_system_once(move |mut commands: Commands| {
+            ask_for_parts(&mut commands, body, "trail", &["hand"]);
+        }).unwrap();
+        let draws = |image: Handle<Image>, place: Transform| {
+            PartSetDraws::from_parts(place, BARRIER_READER, vec![PlacedPart {
+                paint_index: 0,
+                image,
+                rect: Rect::new(0.0, 0.0, 1.0, 1.0),
+                size: Vec2::ONE,
+                anchor: Vec2::ZERO,
+                local: Transform::IDENTITY,
+            }])
+        };
+        world.entity_mut(body).insert(draws(first_page, Transform::IDENTITY));
+        app.update();
+        let barrier = app.world().get::<HasCosmicBarrier>(body).unwrap().0;
+        let world = app.world_mut();
+        assert_eq!(world.get::<RenderLayers>(barrier), Some(&RenderLayers::layer(3)));
+        world.entity_mut(body).insert((
+            RenderLayers::layer(7),
+            draws(other_page.clone(), Transform::from_xyz(20.0, 5.0, 2.0)),
+        ));
+        app.update();
+        let world = app.world_mut();
+        assert_eq!(world.get::<RenderLayers>(barrier), Some(&RenderLayers::layer(7)));
+        let draw = world.get::<PreparedPlanarMesh<MaryOCosmicBarrierMaterial>>(barrier).unwrap();
+        assert_eq!(world.resource::<Assets<MaryOCosmicBarrierMaterial>>().get(&draw.material).unwrap().page, other_page);
+        assert!(world.resource::<Assets<Mesh>>().get(&draw.mesh).is_some());
+
+        world.despawn(barrier);
+        app.update();
+        let replacement = app.world().get::<HasCosmicBarrier>(body).unwrap().0;
+        assert_ne!(barrier, replacement);
+        assert_eq!(app.world().get::<RenderLayers>(replacement), Some(&RenderLayers::layer(7)));
+
+        let profile = VisualQualityProfile::Potato;
+        app.world_mut().insert_resource(ResolvedVisualQuality { profile, budget: VisualQualityBudget::for_profile(profile) });
+        app.update();
+        let world = app.world_mut();
+        assert!(world.get_entity(replacement).is_err());
+        let request = world.get::<PartSetRequest>(body).unwrap();
+        assert!(request.tracks_of("trail").is_some());
+        assert!(request.tracks_of(BARRIER_READER).is_none());
+
+        world.remove_resource::<ResolvedVisualQuality>();
+        world.entity_mut(body).insert(draws(other_page.clone(), Transform::IDENTITY));
+        app.update();
+        let active = app.world().get::<HasCosmicBarrier>(body).unwrap().0;
+        app.world_mut().entity_mut(body).insert(CharacterForm::new("mary_o"));
+        app.update();
+        assert!(app.world().get_entity(active).is_err());
+
+        app.world_mut().entity_mut(body).insert((cosmic, draws(other_page, Transform::IDENTITY)));
+        app.update();
+        let active = app.world().get::<HasCosmicBarrier>(body).unwrap().0;
+        app.world_mut().despawn(body);
+        app.update();
+        assert!(app.world().get_entity(active).is_err());
     }
 
     /// The quad holds each part of her body and the reach of the barrier
@@ -377,6 +464,8 @@ mod tests {
         assert!(!barrier(vec![plain(), part(&other, Transform::IDENTITY)]), "a second page");
         assert!(!barrier(vec![plain(), part(&page, Transform::from_rotation(Quat::from_rotation_z(0.3)))]), "a turn");
         assert!(!barrier(vec![plain(), part(&page, Transform::from_scale(Vec3::new(2.0, 1.0, 1.0)))]), "a scale");
+        assert!(!barrier(vec![plain(), part(&page, Transform::from_scale(Vec3::new(-1.0, 1.0, 1.0)))]), "a reflected part");
+        assert!(!barrier(vec![plain(), plain(), plain(), plain(), part(&other, Transform::IDENTITY)]), "five parts over two pages");
         // An answer for another reader is not the barrier's.
         let theirs = PartSetDraws::from_parts(Transform::IDENTITY, "trail", vec![plain()]);
         assert!(barrier_of(&theirs, |_| Some(Vec2::splat(64.0))).is_none(), "another reader's parts");

@@ -252,6 +252,12 @@ pub struct RingOverlay {
 #[require(crate::rendering::WorldSprite)]
 pub struct GateRingLitGlyph(pub RingOverlay);
 
+fn draw_ring_overlay(overlay: &RingOverlay, sprite: &mut Sprite, animator: &mut CharacterAnimator, anchor: &mut bevy::sprite::Anchor) {
+    animator.request_clip([overlay.row.as_str()], CharacterAnim::Idle);
+    animator.slave_clip_to(Some(overlay.at));
+    let _ = draw_animator_frame(sprite, animator, Some(anchor), 0.0, false, StanceSquash::NONE);
+}
+
 /// Draw each ring's overlays ([`GateRingOverlays`]): one child sprite per
 /// overlay, showing its frame of the ring's glyph sheet. An overlay whose row
 /// the sheet does not have is not drawn.
@@ -261,7 +267,7 @@ pub fn sync_ring_lit_glyphs(
     overlays: Option<Res<GateRingOverlays>>,
     assets: Option<Res<ambition_sprite_sheet::game_assets::GameAssets>>,
     rings: Query<(Entity, &PropVisual, Option<&Children>)>,
-    mut glyphs: Query<(&GateRingLitGlyph, &mut Sprite, &mut CharacterAnimator, &mut bevy::sprite::Anchor)>,
+    mut glyphs: Query<(&GateRingLitGlyph, &mut Sprite, &mut CharacterAnimator, &mut bevy::sprite::Anchor, Option<&super::actors::BoundSpriteQuality>)>,
 ) {
     let Some(assets) = assets.as_deref() else {
         return;
@@ -280,9 +286,10 @@ pub fn sync_ring_lit_glyphs(
             };
             let lit: Vec<&RingOverlay> =
                 wanted.iter().filter(|overlay| asset.spec.clip_slot([overlay.row.as_str()]).is_some()).collect();
+            let quality = super::actors::BoundSpriteQuality::of(asset);
             let mut shown: Vec<&RingOverlay> = Vec::new();
             for child in children.into_iter().flatten() {
-                let Ok((glyph, mut sprite, mut animator, mut anchor)) = glyphs.get_mut(*child) else {
+                let Ok((glyph, mut sprite, mut animator, mut anchor, bound)) = glyphs.get_mut(*child) else {
                     continue;
                 };
                 let Some(overlay) = lit.iter().find(|overlay| ***overlay == glyph.0) else {
@@ -290,13 +297,20 @@ pub fn sync_ring_lit_glyphs(
                     continue;
                 };
                 shown.push(overlay);
-                animator.request_clip([overlay.row.as_str()], CharacterAnim::Idle);
-                animator.slave_clip_to(Some(overlay.at));
-                let _ = draw_animator_frame(&mut sprite, &mut animator, Some(&mut anchor), 0.0, false, StanceSquash::NONE);
+                if bound != Some(&quality) {
+                    let (next_sprite, next_anchor, next_animator) =
+                        super::world::prop_sprite_bundle(prop.draw, prop.flip_y, asset, prop.size);
+                    *sprite = next_sprite;
+                    *anchor = next_anchor;
+                    *animator = next_animator;
+                    commands.entity(*child).try_insert(quality);
+                }
+                draw_ring_overlay(overlay, &mut sprite, &mut animator, &mut anchor);
             }
             for overlay in lit.iter().filter(|overlay| !shown.contains(overlay)) {
-                let (sprite, anchor, animator) =
+                let (mut sprite, mut anchor, mut animator) =
                     super::world::prop_sprite_bundle(prop.draw, prop.flip_y, asset, prop.size);
+                draw_ring_overlay(overlay, &mut sprite, &mut animator, &mut anchor);
                 let glyph = commands
                     .spawn((
                         sprite,
@@ -305,6 +319,7 @@ pub fn sync_ring_lit_glyphs(
                         // Over the ring, by less than the membrane's step.
                         Transform::from_xyz(0.0, 0.0, 0.002),
                         GateRingLitGlyph((*overlay).clone()),
+                        quality,
                         PortalSprite,
                         Name::new(format!("Gate lit {} {:.3}", overlay.row, overlay.at)),
                     ))
@@ -478,6 +493,51 @@ mod tests {
             .resource_mut::<Time>()
             .advance_by(std::time::Duration::from_millis(16));
         app.update();
+    }
+
+    #[test]
+    fn a_lit_glyph_rebinds_on_the_same_entity() {
+        use ambition_sprite_sheet::character::sheets::try_load_spec_for_target_scaled;
+        use ambition_sprite_sheet::character::CharacterSpritePage;
+        use ambition_sprite_sheet::game_assets::GameAssets;
+
+        let content = ambition_sprite_sheet::test_support::shared_sprites();
+        let (mut app, ring, _) = app_with_a_ring(&content);
+        app.init_resource::<Assets<Image>>()
+            .init_resource::<Assets<TextureAtlasLayout>>()
+            .init_resource::<GameAssets>()
+            .insert_resource(GateRingOverlays {
+                by_ring: [(ZONE.to_owned(), vec![RingOverlay { row: "lit".into(), at: 0.3 }])].into(),
+            })
+            .add_systems(Update, sync_ring_lit_glyphs);
+
+        let target = ring_glyphs_kind(RING_SHEET).unwrap();
+        let mut art = ring_asset(&content);
+        art.spec = try_load_spec_for_target(&content, &target, &SheetTuning::default()).unwrap();
+        let mut glyph = None;
+        for tier in [ambition_persistence::settings::TextureResolutionScale::Full,
+                     ambition_persistence::settings::TextureResolutionScale::Half] {
+            if tier == ambition_persistence::settings::TextureResolutionScale::Half {
+                art.spec = try_load_spec_for_target_scaled(
+                    &content, &target, &SheetTuning::default(), ambition_sprite_sheet::character::TextureResolutionScale::Half,
+                ).unwrap();
+            }
+            art.resolved_tier = tier;
+            art.texture = app.world().resource::<Assets<Image>>().reserve_handle();
+            art.layout = app.world().resource::<Assets<TextureAtlasLayout>>().reserve_handle();
+            art.pages = vec![CharacterSpritePage { texture: art.texture.clone(), layout: art.layout.clone() }];
+            app.world_mut().resource_mut::<GameAssets>().characters.props.insert(target.clone(), art.clone());
+            app.update();
+
+            let world = app.world();
+            let children = world.get::<Children>(ring).unwrap();
+            assert_eq!(children.len(), 1);
+            let entity = children[0];
+            assert_eq!(*glyph.get_or_insert(entity), entity);
+            assert_eq!(world.get::<Sprite>(entity).unwrap().image, art.texture);
+            let animator = world.get::<CharacterAnimator>(entity).unwrap();
+            assert_eq!(animator.drawn_row().and_then(|row| animator.spec.row_name(row)), Some("lit"));
+        }
     }
 
     fn drawn(app: &App, ring: Entity) -> (usize, Quat) {

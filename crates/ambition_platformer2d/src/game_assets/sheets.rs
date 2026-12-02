@@ -2,6 +2,8 @@
 //! Prop declarations come from the shared sprite-sheet registry.
 
 use bevy::prelude::*;
+use ambition_asset_manager::image_stages::{AppGpuPreparedImages, RenderWorldPresent};
+use ambition_sprite_sheet::character::CharacterSpriteAsset;
 use ambition_sprite_sheet::prop_sheets::{PropSheetSource, PropSheets};
 use std::collections::HashMap;
 
@@ -33,7 +35,7 @@ fn load_prop_sheet(sprite_content: &ambition_sprite_sheet::SpriteContent,
     let asset = packed.or_else(|| {
         character_sprites::load_prop_sheet_for_target(
             sprite_content, asset_server, layouts, &config.sprite_folder, &source.target,
-            &source.tuning, source.fracture.and(quality),
+            &source.tuning, quality,
         )
     })?;
     if source.fracture.is_some() && asset.spec.clip_slot(["fracture"]).is_none() {
@@ -103,8 +105,7 @@ impl RoomPropSheets<'_> {
 /// reference can serve a dynamic feature.
 /// A loaded one stays, as character
 /// sheets do. It does the work only when the rooms in reach, the loaded art or
-/// the rows changed, so a session that stays in one room pays one comparison
-/// a frame.
+/// the rows changed, or a replacement needs a readiness check.
 ///
 /// Before this, every row decoded at boot, the scenery of every district
 /// with it (MEASURED 2026-10-24: 63.7 MP at boot against the 40 MP budget,
@@ -118,6 +119,7 @@ pub fn load_the_prop_sheets_in_reach(sprite_content: bevy::prelude::Res<ambition
     config: Res<GameAssetConfig>,
     catalog: Res<ambition_asset_manager::platformer_assets::Platformer2dAssetCatalog>,
     asset_server: Res<AssetServer>,
+    (render_world, prepared): (Option<Res<RenderWorldPresent>>, Option<Res<AppGpuPreparedImages>>),
     (quality, settings): (
         Option<Res<ambition_persistence::settings::ResolvedVisualQuality>>,
         Option<Res<ambition_persistence::settings::UserSettings>>,
@@ -126,6 +128,7 @@ pub fn load_the_prop_sheets_in_reach(sprite_content: bevy::prelude::Res<ambition
     mut assets: ResMut<GameAssets>,
     dynamic: Option<Res<ambition_sim_view::DynamicFeatureViews>>,
     mut seen: Local<Option<(Vec<usize>, Vec<String>, Vec<String>, Option<String>)>>,
+    mut pending: Local<HashMap<String, CharacterSpriteAsset>>,
 ) {
     if config.no_assets {
         return;
@@ -149,7 +152,9 @@ pub fn load_the_prop_sheets_in_reach(sprite_content: bevy::prelude::Res<ambition
         }).collect();
     let signature = (reach, far, requested.iter().map(|kind| (*kind).to_owned()).collect(), provider.map(str::to_owned));
     if seen.as_ref() == Some(&signature)
+        && pending.is_empty()
         && !assets.is_changed()
+        && !sprite_content.is_changed()
         && !sheets.is_changed()
         && !rooms.set_is_changed()
         && !quality.as_ref().is_some_and(|quality| quality.is_changed())
@@ -170,24 +175,53 @@ pub fn load_the_prop_sheets_in_reach(sprite_content: bevy::prelude::Res<ambition
     let quality = ambition_persistence::settings::ResolvedVisualQuality::current(quality.as_deref(), settings.as_deref())
         .budget
         .clone();
-    let missing: Vec<(&str, &PropSheetSource)> = sheets
+    let tier = character_sprites::character_sprite_tier(Some(&quality));
+    let needed: Vec<_> = sheets
         .iter()
         .filter(|(kind, source)| {
             in_reach.contains(kind) || requested.contains(kind)
                 || (!placed.contains(kind)
                     && source.world_provider.as_deref().is_none_or(|owner| Some(owner) == provider))
         })
-        .filter(|(kind, source)| {
-            !prop_sheet_ready(assets.characters.props.get(*kind), source, Some(&quality))
-        })
+        .filter(|(kind, _)| assets.characters.props.get(*kind).is_none_or(|asset| asset.requested_tier != tier))
         .collect();
-    if missing.is_empty() {
-        return;
+    if sheets.is_changed() || sprite_content.is_changed() {
+        pending.clear();
     }
-    load_prop_sheets(
-        &sprite_content, missing.into_iter(), &config, &catalog, &asset_server,
-        &mut layouts, Some(&quality), &mut assets.characters.props,
-    );
+    pending.retain(|kind, asset| asset.requested_tier == tier && needed.iter().any(|(wanted, _)| *wanted == kind));
+    let draws = render_world.is_some_and(|world| world.is_present());
+    for (kind, source) in needed {
+        let asset = match pending.get(kind) {
+            Some(asset) => asset,
+            None => {
+                let Some(asset) = load_prop_sheet(
+                    &sprite_content, source, &config, Some(&catalog), &asset_server, &mut layouts, Some(&quality),
+                ) else {
+                    bevy::log::warn_once!(
+                        target: "ambition_platformer2d::character_sprites",
+                        "the prop sheet for `{kind}` does not load under the {} profile",
+                        catalog.profile().label(),
+                    );
+                    continue;
+                };
+                // The first load supplies handles for the room's reveal barrier.
+                if !assets.characters.props.contains_key(kind) {
+                    assets.characters.props.insert(kind.to_owned(), asset);
+                    continue;
+                }
+                pending.entry(kind.to_owned()).or_insert(asset)
+            }
+        };
+        // Keep the current sheet until every replacement page is ready.
+        let ready = asset.presentation_images().into_iter().all(|image| {
+            asset_server.is_loaded_with_dependencies(image.id())
+                && (!draws || prepared.as_ref().is_some_and(|gpu| gpu.is_prepared(image.id().untyped())))
+        });
+        if ready {
+            let asset = pending.remove(kind).expect("the pending prop sheet");
+            assets.characters.props.insert(kind.to_owned(), asset);
+        }
+    }
 }
 
 /// Restate one provider's rows (`previous` are the kinds it owned), load
@@ -333,17 +367,7 @@ fn reload_prop_sheets(world: &mut World, dropped: &[String], kinds: &[String]) {
     }
 }
 
-fn prop_sheet_ready(
-    asset: Option<&ambition_sprite_sheet::character::CharacterSpriteAsset>,
-    source: &PropSheetSource,
-    quality: Option<&VisualQualityBudget>,
-) -> bool {
-    asset.is_some_and(|asset| {
-        source.fracture.is_none() || asset.requested_tier == character_sprites::character_sprite_tier(quality)
-    })
-}
-
-/// Load requested sheets with missing or stale handles.
+/// Load missing sheets for room preparation and initial assets.
 fn load_prop_sheets<'a>(sprite_content: &ambition_sprite_sheet::SpriteContent,
     sheets: impl Iterator<Item = (&'a str, &'a PropSheetSource)>,
     config: &GameAssetConfig,
@@ -354,7 +378,7 @@ fn load_prop_sheets<'a>(sprite_content: &ambition_sprite_sheet::SpriteContent,
     props: &mut HashMap<String, ambition_sprite_sheet::character::CharacterSpriteAsset>,
 ) {
     for (kind, source) in sheets {
-        if prop_sheet_ready(props.get(kind), source, quality) {
+        if props.contains_key(kind) {
             continue;
         }
         let asset = load_prop_sheet(&sprite_content, source, config, Some(catalog), asset_server, layouts, quality);

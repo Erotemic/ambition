@@ -9,6 +9,8 @@ use ambition_sprite_sheet::character::{
 use super::*;
 use crate::rendering::actors::draw_held_frame;
 
+mod shared_atlas;
+
 const RENDER: Vec2 = Vec2::new(103.0, 114.0);
 
 #[test]
@@ -2628,31 +2630,48 @@ fn an_unchanged_impostor_waits_for_gpu_readiness_before_it_rests() {
     assert!(atlas(&app).generation > new_revision);
 }
 
+#[derive(Resource, Default)]
+struct AtlasPixels(Vec<u8>);
+
+fn read_atlas_pixels(app: &mut App, image: &Handle<Image>) -> Vec<u8> {
+    use bevy::render::gpu_readback::{Readback, ReadbackComplete};
+
+    let request = app.world_mut().spawn(Readback::texture(image.clone()))
+        .observe(|read: On<ReadbackComplete>, mut pixels: ResMut<AtlasPixels>| {
+            pixels.0.clone_from(&read.data);
+        }).id();
+    for _ in 0..30 {
+        app.update();
+        let bytes = std::mem::take(&mut app.world_mut().resource_mut::<AtlasPixels>().0);
+        if !bytes.is_empty() {
+            app.world_mut().despawn(request);
+            return bytes;
+        }
+    }
+    panic!("the atlas readback did not complete");
+}
+
+fn atlas_readback_app() -> App {
+    let mut app = App::new();
+    app.add_plugins(DefaultPlugins.set(bevy::window::WindowPlugin {
+        primary_window: None,
+        exit_condition: bevy::window::ExitCondition::DontExit,
+        ..default()
+    }));
+    add_rigged_impostor_material_plugin(&mut app);
+    app.init_resource::<RiggedImpostorAtlas>().init_resource::<AtlasPixels>();
+    app
+}
+
 #[test]
 #[ignore = "requires a GPU or a software graphics adapter"]
 fn a_cell_refresh_preserves_its_neighbours_and_matches_a_whole_page() {
     use bevy::ecs::system::RunSystemOnce;
-    use bevy::render::gpu_readback::{Readback, ReadbackComplete};
     use bevy::render::render_resource::{Extent3d, TextureDimension};
-
-    #[derive(Resource, Default)]
-    struct Pixels(Vec<u8>);
 
     fn read(app: &mut App, atlas: &ImpostorAtlas) -> Vec<u8> {
         for _ in 0..8 { app.update(); }
-        let request = app.world_mut().spawn(Readback::texture(atlas.image.clone()))
-            .observe(|read: On<ReadbackComplete>, mut pixels: ResMut<Pixels>| {
-                pixels.0.clone_from(&read.data);
-            }).id();
-        for _ in 0..30 {
-            app.update();
-            let bytes = std::mem::take(&mut app.world_mut().resource_mut::<Pixels>().0);
-            if !bytes.is_empty() {
-                app.world_mut().despawn(request);
-                return bytes;
-            }
-        }
-        panic!("the atlas readback did not complete");
+        read_atlas_pixels(app, &atlas.image)
     }
 
     fn pass(app: &mut App, atlas: &ImpostorAtlas, region: Option<URect>, finish: bool) {
@@ -2663,14 +2682,7 @@ fn a_cell_refresh_preserves_its_neighbours_and_matches_a_whole_page() {
         set_page_region(&mut camera, &mut transform, atlas, region, finish);
     }
 
-    let mut app = App::new();
-    app.add_plugins(DefaultPlugins.set(bevy::window::WindowPlugin {
-        primary_window: None,
-        exit_condition: bevy::window::ExitCondition::DontExit,
-        ..default()
-    }));
-    add_rigged_impostor_material_plugin(&mut app);
-    app.init_resource::<RiggedImpostorAtlas>().init_resource::<Pixels>();
+    let mut app = atlas_readback_app();
     app.finish();
     app.cleanup();
     let atlas = app.world_mut().run_system_once(|mut commands: Commands, mut assets: ImpostorAssets| {

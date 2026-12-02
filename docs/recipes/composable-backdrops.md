@@ -147,6 +147,44 @@ Publish the eighteen independent sources (not the recipe names):
 ```
 
 
+### Science / Eureka and laboratory facilities
+
+The legacy `eureka` and `eureka_heights` include the space elevator and its
+surroundings. These new campus cards deliberately omit the landmark tether,
+climber and station. The legacy `lab` and `alarm` retain their reactor art.
+The generic lab shell, emergency shell, instrument benches, optical benches,
+cooling banks and specimen chambers are interchangeable. The mineral gallery
+is a generic geological backdrop, not a new location in the story. Place
+working experiments, reactors, elevator parts and interactive specimens as
+props rather than baking them into a repeating card.
+
+| Recipe | Distant scenery | Near scenery |
+| --- | --- | --- |
+| `eureka_academic_district` | Institute buildings | None |
+| `eureka_instrument_campus` | Institute buildings | Antenna and instrument yards |
+| `eureka_glass_annex` | Institute buildings | Glazed research annexes |
+| `science_analytical_lab` | Laboratory shell (sky) | Instrument benches |
+| `science_optics_lab` | Laboratory shell (sky) | Optical benches |
+| `science_specimen_lab` | Laboratory shell (sky) | Specimen chambers |
+| `science_cooling_hall` | Cooling vessels | None |
+| `science_emergency_hall` | Cooling vessels | None |
+| `science_empty_lab` | Laboratory shell (sky) | None |
+| `science_mineral_gallery` | Mineral wall (sky) | Crystal outcrops |
+| `science_open_geology` | Mineral wall (sky) | None |
+
+Publish the thirteen new cards with `scripts/regen/backgrounds.sh`:
+
+```sh
+./scripts/regen/backgrounds.sh --jobs 1 \
+    --theme eureka_open_day --theme eureka_institute_district \
+    --theme eureka_instrument_yards --theme eureka_glass_laboratories \
+    --theme science_lab_wall --theme science_alarm_wall \
+    --theme science_cooling_banks --theme science_instrument_benches \
+    --theme science_optical_bays --theme science_element_chambers \
+    --theme science_overhead_services --theme science_mineral_wall \
+    --theme science_crystal_outcrops
+```
+
 ### Temperate and primeval vegetation
 
 The original `forest` and `primeval` themes remain available. The new forest

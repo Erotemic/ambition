@@ -170,6 +170,116 @@
         "foreground": "undertown_overhead_rail"
       }
     },
+    "eureka_academic_district": {
+      "base": "eureka",
+      "layers": {
+        "sky": "eureka_open_day",
+        "far_backplate": "eureka_institute_district",
+        "near_background": "none",
+        "foreground_atmosphere": "none",
+        "foreground": "none"
+      }
+    },
+    "eureka_instrument_campus": {
+      "base": "eureka",
+      "layers": {
+        "sky": "eureka_open_day",
+        "far_backplate": "eureka_institute_district",
+        "near_background": "eureka_instrument_yards",
+        "foreground_atmosphere": "none",
+        "foreground": "none"
+      }
+    },
+    "eureka_glass_annex": {
+      "base": "eureka",
+      "layers": {
+        "sky": "eureka_open_day",
+        "far_backplate": "eureka_institute_district",
+        "near_background": "eureka_glass_laboratories",
+        "foreground_atmosphere": "none",
+        "foreground": "none"
+      }
+    },
+    "science_analytical_lab": {
+      "base": "lab",
+      "layers": {
+        "sky": "science_lab_wall",
+        "far_backplate": "none",
+        "near_background": "science_instrument_benches",
+        "foreground_atmosphere": "none",
+        "foreground": "none"
+      }
+    },
+    "science_optics_lab": {
+      "base": "lab",
+      "layers": {
+        "sky": "science_lab_wall",
+        "far_backplate": "none",
+        "near_background": "science_optical_bays",
+        "foreground_atmosphere": "none",
+        "foreground": "none"
+      }
+    },
+    "science_specimen_lab": {
+      "base": "lab",
+      "layers": {
+        "sky": "science_lab_wall",
+        "far_backplate": "none",
+        "near_background": "science_element_chambers",
+        "foreground_atmosphere": "none",
+        "foreground": "none"
+      }
+    },
+    "science_cooling_hall": {
+      "base": "lab",
+      "layers": {
+        "sky": "science_lab_wall",
+        "far_backplate": "science_cooling_banks",
+        "near_background": "none",
+        "foreground_atmosphere": "none",
+        "foreground": "science_overhead_services"
+      }
+    },
+    "science_emergency_hall": {
+      "base": "alarm",
+      "layers": {
+        "sky": "science_alarm_wall",
+        "far_backplate": "science_cooling_banks",
+        "near_background": "none",
+        "foreground_atmosphere": "none",
+        "foreground": "science_overhead_services"
+      }
+    },
+    "science_empty_lab": {
+      "base": "lab",
+      "layers": {
+        "sky": "science_lab_wall",
+        "far_backplate": "none",
+        "near_background": "none",
+        "foreground_atmosphere": "none",
+        "foreground": "science_overhead_services"
+      }
+    },
+    "science_mineral_gallery": {
+      "base": "mine_lode",
+      "layers": {
+        "sky": "science_mineral_wall",
+        "far_backplate": "none",
+        "near_background": "science_crystal_outcrops",
+        "foreground_atmosphere": "none",
+        "foreground": "none"
+      }
+    },
+    "science_open_geology": {
+      "base": "mine_lode",
+      "layers": {
+        "sky": "science_mineral_wall",
+        "far_backplate": "none",
+        "near_background": "none",
+        "foreground_atmosphere": "none",
+        "foreground": "none"
+      }
+    },
     "undertown_utility_corridor": {
       "base": "undertown",
       "layers": {

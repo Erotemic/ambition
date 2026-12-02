@@ -72,11 +72,13 @@ Use this sequence.
    the newer asset selection. The installed reader test and APK audit pass.
    Device checks remain open.
    [December package measurements](../../../dev/ambition_dev_measurements/summaries/2026-12-02-shared-embedded-content.md)
-2. **Share identical image payloads.** The December 2 Android asset stage
-   has 18,844 PNG paths and 17,226 distinct byte contents. Identical copies
-   account for 67 MiB. The two Full GNUton boss sheet names account for 52
-   MiB. Preserve logical names and immutable library selections while the
-   publication store shares bytes.
+2. **Share identical image payloads.** Bundle members and installed entries
+   now share published PNG bytes by SHA-256. Logical names, bundle addresses,
+   and lineage stay intact. The December 2 comparison kept the same asset
+   selection and verified every asset. It saved 67.0 MiB in the asset tree and
+   68.7 MiB in the APK. One matching pair spans a game file and a library
+   member. Device checks remain open.
+   [PNG sharing measurements](../../../dev/ambition_dev_measurements/summaries/2026-12-02-published-png-sharing.md)
 3. **Check runtime products and dependency closure.** Whole-frame sheets use
    about 585 MiB. Identify their actual consumers before removing any. Keep
    editor/reference products under their proper roots, and package the full

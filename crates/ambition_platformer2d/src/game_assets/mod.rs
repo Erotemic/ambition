@@ -12,7 +12,7 @@ use bevy::prelude::*;
 /// Asset loading from the registered content catalogs.
 mod sheets;
 pub use sheets::{
-    boss_sheet_keys_for_room, ensure_boss_sheets_loaded, load_game_assets, load_room_presentation_assets,
+    boss_sheet_keys_for_room, ensure_boss_sheets_loaded, load_game_assets, load_static_sprite_assets,
     load_the_prop_sheets_in_reach, reload_prop_sheets_of_targets, restate_prop_sheet_rows,
     admit_prop_sheet_rows, commit_prop_sheet_rows, AdmittedPropSheetRows,
     PropSheetDemandSet,

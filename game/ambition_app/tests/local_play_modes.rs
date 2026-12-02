@@ -1387,6 +1387,152 @@ fn queued_crossing(host: App, first: u8, capture: bool) {
 }
 
 #[test]
+#[ignore = "needs a wgpu adapter to hold and observe GPU uploads"]
+fn two_live_rooms_keep_their_backdrops_until_replacements_upload() {
+    use ambition_content::presentation::room_look::RoomSkyMaterial;
+    use ambition_platformer2d::asset_manager::image_stages::AppGpuPreparedImages;
+    use ambition_platformer2d::persistence::settings::{UserSettings, VisualQualityProfile};
+    use ambition_platformer2d::platformer::lifecycle::{InRoomInstance, LiveRoomInstance};
+    use ambition_platformer2d::render::rendering::ParallaxLayerVisual;
+    use ambition_platformer2d::sim_view::{LocalViewId, PresentedForView, camera_snapshot::ResolvedCameraSnapshot};
+    use ambition_platformer2d::sprite_sheet::game_assets::{GameAssets, ParallaxLayerAsset, ParallaxTheme};
+    use std::{collections::{BTreeMap, BTreeSet}, sync::atomic::Ordering};
+
+    let mut host = gpu_app("two-room-parallax-quality.png");
+    let hold = gameplay_upload_hold(&mut host);
+    let request = |app: &mut App, profile| {
+        app.world_mut().resource_mut::<UserSettings>().video.quality.profile = profile;
+    };
+    request(&mut host, VisualQualityProfile::Ultra);
+    let (mut app, _) = split_session(host);
+    record_crossing(&mut app, 1, "tech_bros_basement");
+    let prepared = |app: &App, image: AssetId<Image>| {
+        app.world().resource::<AppGpuPreparedImages>().is_prepared(image.untyped())
+    };
+    let panels = |app: &mut App| {
+        let world = app.world_mut();
+        let mut panels = world.query_filtered::<(&Sprite, &InRoomInstance, &PresentedForView, &ViewVisibility), With<ParallaxLayerVisual>>();
+        let mut by_room = BTreeMap::<LiveRoomInstance, BTreeSet<AssetId<Image>>>::new();
+        for (sprite, room, view, visibility) in panels.iter(world) {
+            if !visibility.get() { continue; }
+            assert!(world.get::<LocalViewId>(view.0).is_some());
+            assert_eq!(world.get::<ResolvedCameraSnapshot>(view.0).and_then(ResolvedCameraSnapshot::frame).map(|frame| frame.room), Some(room.0));
+            by_room.entry(room.0).or_default().insert(sprite.image.id());
+        }
+        by_room
+    };
+    let corrupted_sky = |app: &mut App| {
+        let world = app.world_mut();
+        let mut query = world.query::<&bevy::sprite_render::MeshMaterial2d<RoomSkyMaterial>>();
+        let material = query.single(world).ok()?;
+        let sky = world.resource::<Assets<RoomSkyMaterial>>().get(&material.0)?;
+        Some([&sky.sky, &sky.far, &sky.near, &sky.atmosphere].map(Handle::id))
+    };
+    let drawing_views = |app: &mut App| {
+        let world = app.world_mut();
+        let mut query = world.query_filtered::<(&PresentedForView, &ViewVisibility), With<ParallaxLayerVisual>>();
+        query.iter(world).filter_map(|(view, visible)| visible.get().then_some(view.0)).collect::<BTreeSet<_>>()
+    };
+    let wait = |app: &mut App, reached: &mut dyn FnMut(&mut App) -> bool| {
+        let start = std::time::Instant::now();
+        loop {
+            app.update();
+            if reached(app) { return; }
+            assert!(start.elapsed() < crate::common::ACTIVATION_CEILING, "the two room backdrops did not settle");
+        }
+    };
+    wait(&mut app, &mut |app| {
+        let panels = panels(app);
+        app.world().resource::<ambition_platformer2d::runtime::room_transition::RoomTransitionLoadState>().presentations().next().is_none()
+            && panels.len() == 2 && panels.values().flatten().all(|&id| prepared(app, id))
+            && corrupted_sky(app).is_some_and(|pages| pages.into_iter().all(|id| prepared(app, id)))
+    });
+    let original = panels(&mut app);
+    assert!(original.values().all(|layers| layers.len() >= 3));
+
+    let candidate = |app: &App, layer| {
+        let assets = app.world().resource::<GameAssets>();
+        ["hub_clean", "basement"].map(|theme| assets.parallax_layers.get(ParallaxTheme::new(theme), layer).map(Handle::id))
+    };
+    let swap = |app: &mut App, supersede_flat: bool| {
+        let original = panels(app);
+        let old_corruption = corrupted_sky(app).unwrap();
+        hold.store(true, Ordering::Relaxed);
+        let mut abandoned = [None; 2];
+        if supersede_flat {
+            request(app, VisualQualityProfile::Potato);
+            wait(app, &mut |app| {
+                assert_eq!(panels(app), original, "a pending flat backdrop replaced live art");
+                assert_eq!(corrupted_sky(app), Some(old_corruption));
+                candidate(app, ParallaxLayerAsset::Flat).into_iter().all(|id| id.is_some_and(|id| app.world().resource::<Assets<Image>>().contains(id) && !prepared(app, id)))
+            });
+            abandoned = candidate(app, ParallaxLayerAsset::Flat);
+        }
+        request(app, VisualQualityProfile::Medium);
+        wait(app, &mut |app| {
+            assert_eq!(panels(app), original, "a pending Half backdrop replaced live art");
+            assert_eq!(corrupted_sky(app), Some(old_corruption));
+            candidate(app, ParallaxLayerAsset::Sky).into_iter().all(|id| id.is_some_and(|id| app.world().resource::<Assets<Image>>().contains(id) && !prepared(app, id)))
+        });
+        hold.store(false, Ordering::Relaxed);
+        wait(app, &mut |app| {
+            let current = panels(app);
+            assert!(current.keys().eq(original.keys()));
+            assert!(current.values().flatten().all(|&id| prepared(app, id)));
+            assert!(current.values().all(|images| images.len() >= 2), "a superseded flat backdrop was drawn");
+            current.iter().all(|(room, images)| images.is_disjoint(&original[room]))
+                && original.values().flatten().all(|&id| !prepared(app, id))
+                && corrupted_sky(app).is_some_and(|pages| pages.into_iter().all(|id| prepared(app, id) && !old_corruption.contains(&id)))
+                && old_corruption.into_iter().all(|id| !prepared(app, id))
+                && abandoned.into_iter().flatten().all(|id| !app.world().resource::<Assets<Image>>().contains(id))
+        });
+        for (layers, sky) in panels(app).values().zip(candidate(app, ParallaxLayerAsset::Sky)) {
+            let sky = sky.unwrap();
+            assert!(layers.contains(&sky), "the view draws its own room's Half sky");
+            let path = app.world().resource::<AssetServer>().get_path(sky).unwrap();
+            assert!(path.path().to_string_lossy().contains("parallax_layers_0_5x"));
+        }
+    };
+    swap(&mut app, false);
+    request(&mut app, VisualQualityProfile::Ultra);
+    wait(&mut app, &mut |app| {
+        let current = panels(app);
+        current.iter().map(|(room, layers)| (room, layers.len()))
+            .eq(original.iter().map(|(room, layers)| (room, layers.len())))
+    });
+    swap(&mut app, true);
+
+    request(&mut app, VisualQualityProfile::Potato);
+    wait(&mut app, &mut |app| {
+        let current = panels(app);
+        current.keys().eq(original.keys())
+            && current.values().all(|layers| layers.len() == 1 && layers.iter().all(|&id| prepared(app, id)))
+            && corrupted_sky(app).is_none()
+    });
+
+    record_crossing(&mut app, 1, crate::common::SANDBOX_HUB);
+    wait(&mut app, &mut |app| {
+        panels(app).len() == 1 && drawing_views(app).len() == 2
+            && app.world().resource::<ambition_platformer2d::runtime::room_transition::RoomTransitionLoadState>().presentations().next().is_none()
+    });
+    let shared_flat = panels(&mut app);
+    hold.store(true, Ordering::Relaxed);
+    request(&mut app, VisualQualityProfile::Medium);
+    wait(&mut app, &mut |app| {
+        assert_eq!(panels(app), shared_flat, "the two views still draw the shared flat backdrop");
+        assert_eq!(drawing_views(app).len(), 2);
+        candidate(app, ParallaxLayerAsset::Sky)[0].is_some_and(|id| app.world().resource::<Assets<Image>>().contains(id) && !prepared(app, id))
+    });
+    hold.store(false, Ordering::Relaxed);
+    wait(&mut app, &mut |app| {
+        let current = panels(app);
+        current.keys().eq(shared_flat.keys()) && drawing_views(app).len() == 2
+            && current.values().all(|layers| layers.len() >= 2 && layers.iter().all(|&id| prepared(app, id)))
+            && shared_flat.values().flatten().all(|&id| !prepared(app, id))
+    });
+}
+
+#[test]
 #[ignore = "needs a wgpu adapter; captures room loading with participants in separate live rooms"]
 fn separate_rooms_keep_the_other_participants_view_and_controls_while_loading() {
     for slot in [0, 1] {

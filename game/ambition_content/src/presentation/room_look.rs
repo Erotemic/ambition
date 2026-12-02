@@ -69,10 +69,10 @@ use ambition_render::rendering::label_layout::{
 use ambition_render::rendering::planar_mesh::{install_planar_mesh_2d, PreparedPlanarMesh};
 use ambition_render::rendering::terrain_skin::TerrainSkinMesh;
 use ambition_render::rendering::{
-    apply_entity_art, present_live_room_visuals, BlockVisual, EntityArt, LoadingZoneVisual, RoomVisual, DOOR_SPRITE_ASPECT,
+    apply_entity_art, present_live_room_parallax, present_live_room_visuals, sync_parallax_layers,
+    BlockVisual, EntityArt, LoadingZoneVisual, PresentedRoomParallax, RoomVisual, DOOR_SPRITE_ASPECT,
 };
-use ambition_sprite_sheet::game_assets::ParallaxTheme;
-use ambition_sprite_sheet::game_assets::EntitySprite;
+use ambition_sprite_sheet::game_assets::{EntitySprite, ParallaxLayerAsset, ParallaxTheme};
 
 use crate::room_look_state::RoomLookState;
 
@@ -403,25 +403,22 @@ fn show_two_state_skins(
 /// room shows the flat backdrop of the state the middle of the view is in, so
 /// the sky changes with the room on a tier with no shader too.
 fn show_two_state_backdrop(
-    quality: Option<Res<ResolvedVisualQuality>>,
-    assets: Option<Res<ambition_sprite_sheet::game_assets::GameAssets>>,
+    backdrops: Query<(&InRoomInstance, &PresentedRoomParallax)>,
     save: Option<Res<AmbitionGameSave>>,
     rooms: LiveRoomSpecs,
     spreads: Query<(&InRoomInstance, &RoomLookSpread)>,
     mut panels: Query<(&InRoomInstance, &Transform, &mut Sprite), With<ambition_render::rendering::ParallaxLayerVisual>>,
 ) {
-    use ambition_sprite_sheet::game_assets::ParallaxLayerAsset;
-    if draws_looks(quality.as_deref()) {
-        return;
-    }
-    let Some(assets) = assets else {
-        return;
-    };
-    let flat = |theme| assets.parallax_layers.get(theme, ParallaxLayerAsset::Flat);
-    let (Some(clean), Some(corrupted)) = (flat(ParallaxTheme::new("hub_clean")), flat(ParallaxTheme::new("hub_corrupt"))) else {
-        return;
-    };
+    let clean_theme = ParallaxTheme::new("hub_clean");
+    let corrupt_theme = ParallaxTheme::new("hub_corrupt");
     for (stamp, transform, mut sprite) in &mut panels {
+        let Some((_, backdrop)) = backdrops.iter().find(|(room, _)| *room == stamp) else {
+            continue;
+        };
+        let flat = |theme| backdrop.image(theme, ParallaxLayerAsset::Flat);
+        let (Some(clean), Some(corrupted)) = (flat(clean_theme), flat(corrupt_theme)) else {
+            continue;
+        };
         if sprite.image != *clean && sprite.image != *corrupted {
             continue;
         }
@@ -941,7 +938,18 @@ pub fn install(app: &mut App) {
             .run_if(resource_exists::<Assets<ColorMaterial>>)
             .run_if(resource_exists::<Assets<RoomSkinMaterial>>),
     );
-    app.add_systems(Update, show_two_state_backdrop.in_set(RoomLookSet));
+    let flat_sky = show_two_state_backdrop.in_set(RoomLookSet).after(sync_parallax_layers);
+    #[cfg(feature = "portal_render")]
+    let flat_sky = flat_sky.before(ambition_render::rendering::sync_portal_capture_parallax_layers);
+    app.add_systems(Update, flat_sky);
+    app.add_systems(
+        Update,
+        sync_room_look_sky
+            .in_set(RoomLookSet)
+            .after(present_live_room_parallax)
+            .after(present_room_look::<RoomStateMaterial>)
+            .run_if(resource_exists::<Assets<RoomSkyMaterial>>),
+    );
     install_look::<RoomStateMaterial>(app);
     install_look::<RoomBlueprintMaterial>(app);
     app.init_resource::<RoomLookDepth>()
@@ -1230,7 +1238,6 @@ fn present_room_look<M: RoomLook>(
     mut materials: ResMut<Assets<M>>,
     save: Option<Res<AmbitionGameSave>>,
     active_session: Option<Res<ActiveSessionScope>>,
-    mut sky: SkyLayers,
     mut fields: ResMut<FrontFields>,
     mut images: Option<ResMut<Assets<Image>>>,
     mut field_materials: Option<ResMut<Assets<RoomFrontFieldMaterial>>>,
@@ -1417,26 +1424,6 @@ fn present_room_look<M: RoomLook>(
                 None,
             );
         }
-        if M::SKY_IS_AUTHORED_LAYERS {
-            if let Some(material) = sky.corrupted_over_clean(room_size, front) {
-                let size = room_size + Vec2::splat(BACKDROP_PAD * 2.0);
-                commands.spawn_session_scoped(
-                    scope,
-                    (
-                        PreparedPlanarMesh { mesh: quad.clone(), material },
-                        Transform::from_translation(world_to_bevy(
-                            world,
-                            ae::Vec2::new(room_size.x * 0.5, room_size.y * 0.5),
-                            BACKDROP_Z,
-                        ))
-                        .with_scale(Vec3::new(size.x, size.y, 1.0)),
-                        Name::new("room look sky"),
-                        RoomVisual,
-                        PresentedRoomLook,
-                    ),
-                );
-            }
-        }
         commands.spawn_session_scoped(
             scope,
             (
@@ -1449,35 +1436,80 @@ fn present_room_look<M: RoomLook>(
     }
 }
 
-/// What a look needs to lay its authored corrupted sky over the clean one. A
-/// composition that does not render, or that has no art on disk, has none of
-/// it and draws no sky of its own: the room's parallax theme is its sky.
-#[derive(bevy::ecs::system::SystemParam)]
-struct SkyLayers<'w> {
-    assets: Option<Res<'w, ambition_sprite_sheet::game_assets::GameAssets>>,
-    materials: Option<ResMut<'w, Assets<RoomSkyMaterial>>>,
-    depth: Option<Res<'w, RoomLookDepth>>,
-}
-
-impl SkyLayers<'_> {
-    /// The material of the sky quad of a room of `room_size`: the four layers
-    /// of the corrupted theme. `None` when a layer is not to be had.
-    fn corrupted_over_clean(&mut self, room_size: Vec2, front: Vec4) -> Option<Handle<RoomSkyMaterial>> {
-        use ambition_sprite_sheet::game_assets::{ParallaxLayerAsset, ParallaxTheme};
-        let (assets, materials) = (self.assets.as_deref()?, self.materials.as_deref_mut()?);
-        // The room's theme names this one as its corrupted state, and the
-        // loader of the room's theme loads it and keeps it
-        // (`ParallaxTheme::corrupted`). This only reads it.
-        let layer = |asset| assets.parallax_layers.get(ParallaxTheme::new("hub_corrupt"), asset).cloned();
-        Some(materials.add(RoomSkyMaterial {
-            room: Vec4::new(room_size.x, room_size.y, 0.0, 0.0),
+/// Draw both sky states from the room's selected backdrop.
+fn sync_room_look_sky(
+    mut commands: Commands,
+    rooms: LiveRoomSpecs,
+    active_session: Option<Res<ActiveSessionScope>>,
+    backdrops: Query<(&InRoomInstance, &PresentedRoomParallax)>,
+    existing: Query<(Entity, &InRoomInstance, &PreparedPlanarMesh<RoomSkyMaterial>)>,
+    spreads: Query<(&InRoomInstance, &RoomLookSpread)>,
+    save: Option<Res<AmbitionGameSave>>,
+    quad: Option<Res<RoomLookQuad>>,
+    depth: Res<RoomLookDepth>,
+    mut materials: ResMut<Assets<RoomSkyMaterial>>,
+) {
+    let Some(session_scope) =
+        SessionSpawnScope::for_optional_active_session(active_session.as_deref())
+    else {
+        return;
+    };
+    let corrupt = ParallaxTheme::new("hub_corrupt");
+    for (room, definition) in rooms.live_rooms() {
+        let spec = rooms.rooms().spec(definition);
+        let selected = backdrops.iter()
+            .find(|(stamp, backdrop)| stamp.0 == room && backdrop.draws_room_shaders())
+            .map(|(_, backdrop)| backdrop)
+            .filter(|_| asks_for::<RoomStateMaterial>(spec));
+        let existing = existing.iter().find(|(_, stamp, _)| stamp.0 == room);
+        let [Some(sky), Some(far), Some(near), Some(atmosphere)] = [
+            ParallaxLayerAsset::Sky, ParallaxLayerAsset::FarBackplate,
+            ParallaxLayerAsset::NearBackground, ParallaxLayerAsset::ForegroundAtmosphere,
+        ].map(|layer| selected.and_then(|backdrop| backdrop.image(corrupt, layer))) else {
+            if let Some((entity, _, _)) = existing {
+                commands.entity(entity).try_despawn();
+            }
+            continue;
+        };
+        if let Some((_, _, existing)) = existing {
+            if materials.get(&existing.material).is_some_and(|material| {
+                &material.sky != sky || &material.far != far
+                    || &material.near != near || &material.atmosphere != atmosphere
+            }) {
+                if let Some(mut material) = materials.get_mut(&existing.material) {
+                    material.sky = sky.clone();
+                    material.far = far.clone();
+                    material.near = near.clone();
+                    material.atmosphere = atmosphere.clone();
+                }
+            }
+            continue;
+        }
+        let Some(quad) = quad.as_deref() else { continue; };
+        let world = &spec.world;
+        let room_size = Vec2::new(world.size.x, world.size.y);
+        let front = room_front(world, advance_of(&spreads, &InRoomInstance(room), spec, save.as_deref()));
+        let material = materials.add(RoomSkyMaterial {
+            room: room_size.extend(0.0).extend(0.0),
             front,
-            depth: self.depth.as_deref().copied().unwrap_or_default().uniform(),
-            sky: layer(ParallaxLayerAsset::Sky)?,
-            far: layer(ParallaxLayerAsset::FarBackplate)?,
-            near: layer(ParallaxLayerAsset::NearBackground)?,
-            atmosphere: layer(ParallaxLayerAsset::ForegroundAtmosphere)?,
-        }))
+            depth: depth.uniform(),
+            sky: sky.clone(),
+            far: far.clone(),
+            near: near.clone(),
+            atmosphere: atmosphere.clone(),
+        });
+        let size = room_size + Vec2::splat(BACKDROP_PAD * 2.0);
+        commands.spawn_session_scoped(
+            session_scope.in_room(Some(room)),
+            (
+                PreparedPlanarMesh { mesh: quad.0.clone(), material },
+                Transform::from_translation(world_to_bevy(
+                    world, ae::Vec2::new(room_size.x * 0.5, room_size.y * 0.5), BACKDROP_Z,
+                )).with_scale(Vec3::new(size.x, size.y, 1.0)),
+                Name::new("room look sky"),
+                RoomVisual,
+            ),
+        );
     }
 }
 

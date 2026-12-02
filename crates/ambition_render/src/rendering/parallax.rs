@@ -14,8 +14,7 @@ use std::collections::HashSet;
 
 use super::primitives::RoomVisual;
 use super::view_isolation::ProjectionRestingLayers;
-use ambition_persistence::settings::ParallaxBudget;
-#[cfg(feature = "portal_render")]
+use ambition_asset_manager::image_stages::{AppGpuPreparedImages, RenderWorldPresent};
 use ambition_platformer2d_shared_tangle::lifecycle::InRoomInstance;
 use ambition_platformer2d_shared_tangle::lifecycle::{
     ActiveSessionScope, SessionSpawnScope, SpawnSessionScopedExt,
@@ -23,7 +22,7 @@ use ambition_platformer2d_shared_tangle::lifecycle::{
 use ambition_platformer2d_world::rooms::RoomMetadata;
 #[cfg(feature = "portal_render")]
 use ambition_portal2d_presentation::PortalViewRig;
-use ambition_sprite_sheet::game_assets::{GameAssets, ParallaxLayerAsset, ParallaxTheme};
+use ambition_sprite_sheet::game_assets::{GameAssets, ParallaxLayerAsset, ParallaxTheme, ParallaxThemeLayers};
 
 /// Camera-relative background panel.
 ///
@@ -123,12 +122,36 @@ pub struct MirroredParallaxLayer {
     pub root: Entity,
 }
 
-/// Marks that one live room's parallax is settled: its layers are spawned, or
-/// the tier wants none, or its theme resolved to no art. It is stamped with
-/// its room and is a [`RoomVisual`], so it retires with the room; a refresh
-/// takes it, so the room is presented again.
-#[derive(Component, Clone, Copy, Debug, Default)]
-pub struct PresentedRoomParallax;
+/// The selected backdrop of one live room. The room owns these images until
+/// the replacement can draw in each view.
+#[derive(Component, Debug, PartialEq, Eq)]
+pub struct PresentedRoomParallax {
+    theme: ParallaxTheme,
+    layers: ParallaxThemeLayers,
+    alternate: Option<(ParallaxTheme, ParallaxThemeLayers)>,
+    flat: bool,
+    max_layers: usize,
+    room_shaders: bool,
+}
+
+impl PresentedRoomParallax {
+    pub fn image(&self, theme: ParallaxTheme, layer: ParallaxLayerAsset) -> Option<&Handle<Image>> {
+        if theme == self.theme {
+            self.layers.get(layer)
+        } else {
+            let (alternate, layers) = self.alternate.as_ref()?;
+            (*alternate == theme).then(|| layers.get(layer)).flatten()
+        }
+    }
+
+    pub fn draws_room_shaders(&self) -> bool {
+        !self.flat && self.room_shaders
+    }
+
+    fn images(&self) -> impl Iterator<Item = &Handle<Image>> {
+        self.layers.images().chain(self.alternate.iter().flat_map(|(_, layers)| layers.images()))
+    }
+}
 
 #[derive(Component, Clone, Copy, Debug, PartialEq, Eq, Hash)]
 pub struct PortalCaptureParallaxLayerVisual {
@@ -230,26 +253,18 @@ fn parallax_resting_layers() -> RenderLayers {
     )
 }
 
-pub fn spawn_parallax_layers(
+fn spawn_parallax_layers(
     commands: &mut Commands,
     session_scope: SessionSpawnScope,
     world: &ae::World,
     metadata: &RoomMetadata,
-    assets: Option<&GameAssets>,
-    quality: Option<&ParallaxBudget>,
+    backdrop: &PresentedRoomParallax,
 ) {
-    let Some(assets) = assets else {
-        return;
-    };
-    if assets.parallax_layers.is_empty() {
-        return;
-    }
-    let theme = ParallaxTheme::backdrop_of_room(metadata);
-    if quality.is_some_and(|q| !q.enabled) {
-        spawn_flat_backdrop(commands, session_scope, world, theme, assets);
+    let theme = backdrop.theme;
+    if backdrop.flat {
+        spawn_flat_backdrop(commands, session_scope, world, backdrop);
         return;
     }
-    let max_layers = quality.and_then(|q| q.max_layers).unwrap_or(usize::MAX);
     // A room whose sky scrolls draws each layer as a row of wrapping panels.
     let scroll = metadata.visual_profile.sky_scroll_px_s.map(|px_s| px_s as f32);
     let slots: &[Option<i8>] = if scroll.is_some() {
@@ -259,7 +274,7 @@ pub fn spawn_parallax_layers(
     };
     for (spec, slot) in RUNTIME_PARALLAX_LAYERS
         .iter()
-        .take(max_layers)
+        .take(backdrop.max_layers)
         .flat_map(|spec| slots.iter().map(move |slot| (spec, *slot)))
     {
         // A room says `foreground_treatment: none` when its play is at every
@@ -270,7 +285,7 @@ pub fn spawn_parallax_layers(
         {
             continue;
         }
-        let Some(image) = assets.parallax_layers.get(theme, spec.asset) else {
+        let Some(image) = backdrop.layers.get(spec.asset) else {
             continue;
         };
         // No size here: the extent depends on the drawing viewport, and no view is in
@@ -283,7 +298,7 @@ pub fn spawn_parallax_layers(
         // them.
         sprite.flip_x = match slot {
             Some(slot) => slot.rem_euclid(2) == 1,
-            None => room_mirrors_its_backdrop(&world.name, assets.room_themes.alternate(theme).is_some()),
+            None => room_mirrors_its_backdrop(&world.name, backdrop.alternate.is_some()),
         };
         let mut layer = commands.spawn_session_scoped(
             session_scope,
@@ -325,15 +340,15 @@ fn spawn_flat_backdrop(
     commands: &mut Commands,
     session_scope: SessionSpawnScope,
     world: &ae::World,
-    theme: ParallaxTheme,
-    assets: &GameAssets,
+    backdrop: &PresentedRoomParallax,
 ) {
-    let Some(image) = assets.parallax_layers.get(theme, ParallaxLayerAsset::Flat) else {
+    let theme = backdrop.theme;
+    let Some(image) = backdrop.layers.get(ParallaxLayerAsset::Flat) else {
         return;
     };
     let mut sprite = Sprite::from_image(image.clone());
     sprite.custom_size = None;
-    sprite.flip_x = room_mirrors_its_backdrop(&world.name, assets.room_themes.alternate(theme).is_some());
+    sprite.flip_x = room_mirrors_its_backdrop(&world.name, backdrop.alternate.is_some());
     // The panel of the sky, without its overhang and its slide: no parallax.
     let z = RUNTIME_PARALLAX_LAYERS[0].z;
     commands.spawn_session_scoped(
@@ -358,188 +373,102 @@ fn spawn_flat_backdrop(
     );
 }
 
-/// Take every panel and every room's parallax marker when the art or the
-/// quality changes, so [`present_live_room_parallax`] presents each live room
-/// again with the new art and budget.
-///
-/// The sweep takes a live room's roots and copies alike (every stamped
-/// [`ParallaxLayerVisual`] that is not a portal capture copy): a copy of a
-/// despawned root has no owner. A panel no room owns (one a host placed
-/// itself) is not the reconciler's, so it is not taken.
-pub fn refresh_parallax_layers_on_quality_change(
-    mut commands: Commands,
-    assets: Option<Res<GameAssets>>,
-    quality: Option<Res<crate::quality::ResolvedVisualQuality>>,
-    layers: Query<
-        Entity,
-        (
-            With<ParallaxLayerVisual>,
-            With<ambition_platformer2d_shared_tangle::lifecycle::InRoomInstance>,
-            Without<PortalCaptureParallaxLayerVisual>,
-        ),
-    >,
-    presented: Query<Entity, With<PresentedRoomParallax>>,
-) {
-    let Some(assets) = assets else {
-        return;
-    };
-    let assets_changed = assets.is_changed();
-    let quality_changed = quality.as_ref().is_some_and(|q| q.is_changed());
-    if !assets_changed && !quality_changed {
-        return;
-    }
-    for entity in layers.iter().chain(presented.iter()) {
-        commands.entity(entity).try_despawn();
-    }
-}
-
-/// Give each live room its parallax, stamped with that room (view half V4c).
-///
-/// One panel set showed the sole live room, so while two rooms were live it
-/// showed one room's backdrop in both rooms' views, or none. Now each live
-/// room has its own set in its own theme, and the mirror draws it only in the
-/// views that frame that room.
-///
-/// The room and its backdrop become available at different times: the theme
-/// may load later than the room ([`ensure_active_room_parallax_theme`]), and
-/// the room's static visuals do not wait for it. So a room whose theme is not
-/// here yet is asked again on the next frame. A room is settled, and gets a
-/// [`PresentedRoomParallax`] marker, when its layers are spawned, when the
-/// tier wants no parallax, or when its theme was tried and has no art.
-#[allow(clippy::too_many_arguments)]
+/// Select a complete backdrop for each live room after its images can draw.
 pub fn present_live_room_parallax(
     mut commands: Commands,
     rooms: ambition_platformer2d_world::rooms::LiveRoomSpecs,
-    presented: Query<
-        &ambition_platformer2d_shared_tangle::lifecycle::InRoomInstance,
-        With<PresentedRoomParallax>,
-    >,
+    presented: Query<(Entity, &InRoomInstance, &PresentedRoomParallax)>,
+    panels: Query<(Entity, &InRoomInstance), (With<BoundParallaxLayer>, Without<MirroredParallaxLayer>)>,
     assets: Option<Res<GameAssets>>,
     quality: Option<Res<crate::quality::ResolvedVisualQuality>>,
-    // What the theme loader tried and found empty: "not yet" is not "never".
-    attempts: Option<Res<ParallaxThemeAttempts>>,
+    render_world: Option<Res<RenderWorldPresent>>,
+    prepared: Option<Res<AppGpuPreparedImages>>,
     active_session: Option<Res<ActiveSessionScope>>,
 ) {
-    let Some(session_scope) =
-        SessionSpawnScope::for_optional_active_session(active_session.as_deref())
-    else {
+    let (Some(assets), Some(session_scope)) = (
+        assets,
+        SessionSpawnScope::for_optional_active_session(active_session.as_deref()),
+    ) else {
         return;
     };
     let budget = quality.as_deref().map(|q| &q.budget);
+    let renders = RenderWorldPresent::from_option(render_world.as_deref()).is_present();
+    let parallax = &assets.parallax_layers;
+
     for (room, definition) in rooms.live_rooms() {
-        if presented.iter().any(|stamp| stamp.0 == room) {
+        let spec = rooms.rooms().spec(definition);
+        let theme = ParallaxTheme::backdrop_of_room(&spec.metadata);
+        let Some(layers) = parallax.requested_layers(theme, budget) else {
+            continue;
+        };
+        let alternate = if let Some(alternate) = assets.room_themes.alternate(theme) {
+            let Some(layers) = parallax.requested_layers(alternate, budget) else {
+                continue;
+            };
+            Some((alternate, layers.clone()))
+        } else {
+            None
+        };
+        let replacement = PresentedRoomParallax {
+            theme,
+            layers: layers.clone(),
+            alternate,
+            flat: budget.is_some_and(|q| !q.parallax.enabled),
+            max_layers: budget.and_then(|q| q.parallax.max_layers).unwrap_or(usize::MAX),
+            room_shaders: budget.is_none_or(|q| q.shaders.draws_screen_shaders()),
+        };
+        let previous = presented.iter().find(|(_, stamp, _)| stamp.0 == room);
+        if previous.is_some_and(|(_, _, selected)| *selected == replacement) {
             continue;
         }
-        let spec = rooms.rooms().spec(definition);
-        // A tier with no parallax draws the flat backdrop, so each tier waits
-        // for what it draws.
-        let theme = ParallaxTheme::backdrop_of_room(&spec.metadata);
-        let loaded = assets
-            .as_deref()
-            .is_some_and(|assets| assets.parallax_layers.has_drawn_layers(theme, budget));
-        let nothing_is_coming = attempts
-            .as_deref()
-            .is_some_and(|attempts| attempts.attempted_without_art(theme));
-        if !loaded && !nothing_is_coming {
+        if renders && replacement.images().any(|image| {
+            !prepared.as_ref().is_some_and(|gpu| gpu.is_prepared(image.id().untyped()))
+        }) {
             continue;
         }
         let scope = session_scope.in_room(Some(room));
-        spawn_parallax_layers(
-            &mut commands,
-            scope,
-            &spec.world,
-            &spec.metadata,
-            assets.as_deref(),
-            quality.as_deref().map(|q| &q.budget.parallax),
-        );
-        commands.spawn_session_scoped(
-            scope,
-            (PresentedRoomParallax, RoomVisual, Name::new("presented room parallax")),
-        );
+        spawn_parallax_layers(&mut commands, scope, &spec.world, &spec.metadata, &replacement);
+        if let Some((entity, _, _)) = previous {
+            for (panel, _) in panels.iter().filter(|(_, stamp)| stamp.0 == room) {
+                commands.entity(panel).try_despawn();
+            }
+            commands.entity(entity).try_insert(replacement);
+        } else {
+            commands.spawn_session_scoped(
+                scope,
+                (replacement, RoomVisual, Name::new("presented room parallax")),
+            );
+        }
     }
 }
 
-/// The themes whose load produced no art.
-///
-/// Only this is remembered. Whether a theme is loaded is read from
-/// [`GameAssets`] each time, because the residency policy evicts themes: a
-/// memo of "already tried" outlived an eviction and kept a theme unloaded.
-///
-/// This is a resource so that presentation can read it:
-/// `sync_session_room_visuals` must tell "not arrived yet" from "resolved to
-/// nothing". This occurs in shipped profiles: `WebStatic` / `BundledStatic`
-/// load an optional image only with an embedded candidate, and the generated
-/// parallax manifest has none, so the load yields zero handles.
-#[derive(bevy::prelude::Resource, Default, Debug)]
-pub struct ParallaxThemeAttempts {
-    /// Attempted, and the asset profile produced no layer at all. `pub(crate)`
-    /// so `platformer_presentation` tests can stage "tried and found nothing"
-    /// without an asset server. Read it through `attempted_without_art`.
-    pub(crate) without_art: Vec<ParallaxTheme>,
-}
-
-impl ParallaxThemeAttempts {
-    /// Has this theme been tried and come back with nothing?
-    ///
-    /// Not "is it missing": a theme not yet attempted is also missing, and is
-    /// worth waiting for.
-    pub fn attempted_without_art(&self, theme: ParallaxTheme) -> bool {
-        self.without_art.contains(&theme)
-    }
-}
-
-/// Load each live room's parallax theme when it is not resident.
-///
-/// Loading mutates [`GameAssets`], which makes
-/// [`refresh_parallax_layers_on_quality_change`] take the layers and
-/// [`present_live_room_parallax`] present them again. A theme that produced no
-/// art is not retried, so it does not invalidate the layers every frame.
-pub fn ensure_active_room_parallax_theme(sprite_content: Res<ambition_sprite_sheet::SpriteContent>,
+/// Demand each live room's backdrop for the current quality.
+pub fn ensure_active_room_parallax_theme(
+    sprite_content: Res<ambition_sprite_sheet::SpriteContent>,
     assets: Option<ResMut<GameAssets>>,
     catalog: Option<Res<ambition_asset_manager::platformer_assets::Platformer2dAssetCatalog>>,
     asset_server: Option<Res<AssetServer>>,
     quality: Option<Res<crate::quality::ResolvedVisualQuality>>,
     rooms: Option<ambition_platformer2d_world::rooms::LiveRoomSpecs>,
-    attempts: Option<ResMut<ParallaxThemeAttempts>>,
 ) {
-    let (Some(mut assets), Some(catalog), Some(asset_server), Some(rooms), Some(mut attempts)) =
-        (assets, catalog, asset_server, rooms, attempts)
+    let (Some(mut assets), Some(catalog), Some(asset_server), Some(rooms)) =
+        (assets, catalog, asset_server, rooms)
     else {
         return;
     };
-    // A rebuilt `GameAssets` may use another profile, so ask again.
-    if assets.is_added() {
-        attempts.without_art.clear();
-    }
+    let budget = quality.as_deref().map(|q| &q.budget);
     for (_, definition) in rooms.live_rooms() {
-        let metadata = rooms.rooms().spec(definition).metadata.clone();
-        let theme = ParallaxTheme::backdrop_of_room(&metadata);
-        if attempts.without_art.contains(&theme) {
-            continue;
-        }
-        // Resident. Do not touch `GameAssets` mutably: a mutable deref marks it
-        // changed, and the refresh system would respawn every layer. The skin
-        // of the room's blocks comes by the same loader: a theme whose skin
-        // was not asked for is not resident.
-        let skin_asked = ParallaxTheme::named_by_room_metadata(&metadata)
+        let metadata = &rooms.rooms().spec(definition).metadata;
+        let theme = ParallaxTheme::backdrop_of_room(metadata);
+        let requested = |theme| assets.parallax_layers.requested_layers(theme, budget).is_some();
+        let skin_requested = ParallaxTheme::named_by_room_metadata(metadata)
             .is_none_or(|named| assets.room_dressing.attempted(named));
-        let budget = quality.as_deref().map(|q| &q.budget);
-        if skin_asked && assets.parallax_layers.has_drawn_layers(theme, budget) {
+        if skin_requested && requested(theme) && assets.room_themes.alternate(theme).is_none_or(requested) {
             continue;
         }
-        ambition_sprite_sheet::game_assets::ensure_parallax_layers_for_room(&sprite_content,
-            &mut assets,
-            &catalog,
-            &asset_server,
-            &metadata,
-            quality.as_deref().map(|q| &q.budget),
+        ambition_sprite_sheet::game_assets::ensure_parallax_layers_for_room(
+            &sprite_content, &mut assets, &catalog, &asset_server, metadata, budget,
         );
-        // Record the outcome, not the attempt. Only "nothing came" lets
-        // presentation stop waiting. A profile that refuses every candidate
-        // leaves zero handles, and no later frame adds one.
-        if !assets.parallax_layers.has_drawn_layers(theme, budget) {
-            attempts.without_art.push(theme);
-        }
     }
 }
 
@@ -2005,7 +1934,6 @@ mod theme_residency_tests {
             ).with_libraries(&ambition_sprite_sheet::test_support::shared_libraries()).unwrap(),
         );
         app.init_resource::<GameAssets>();
-        app.init_resource::<ParallaxThemeAttempts>();
         let mut active = ActiveSessionScope::default();
         let scope = active.begin();
         app.insert_resource(active);

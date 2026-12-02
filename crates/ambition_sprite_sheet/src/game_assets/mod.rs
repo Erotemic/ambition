@@ -5,6 +5,7 @@
 
 use bevy::prelude::*;
 use std::collections::HashMap;
+use std::sync::Arc;
 
 use ambition_asset_manager::AssetProfile;
 
@@ -387,29 +388,53 @@ impl ParallaxLayerAsset {
     }
 }
 
-/// Map from generated background/parallax layer keys to loaded image handles.
-///
-/// Each handle keeps the quality request it was loaded for (A6). A theme's
-/// handles answer only that request: a later request (another background
-/// tier, or scaled variants preferred or not) loads the layer again, even
-/// where it resolves to the same file.
-#[derive(Default, Clone)]
-pub struct ParallaxLayerSet {
-    handles: HashMap<(ParallaxTheme, ParallaxLayerAsset), (Handle<Image>, BackgroundRequest)>,
+/// The images requested together for one theme and quality.
+#[derive(Clone, Debug, Default, PartialEq, Eq)]
+pub struct ParallaxThemeLayers(Arc<HashMap<ParallaxLayerAsset, Handle<Image>>>);
+
+impl ParallaxThemeLayers {
+    pub fn get(&self, layer: ParallaxLayerAsset) -> Option<&Handle<Image>> {
+        self.0.get(&layer)
+    }
+
+    pub fn images(&self) -> impl Iterator<Item = &Handle<Image>> {
+        self.0.values()
+    }
 }
 
-/// The background quality request a layer handle answers: the tier's asset
-/// suffix and whether scaled variants are preferred. `None` is the
-/// no-budget request.
-type BackgroundRequest = Option<(Option<&'static str>, bool)>;
+/// Image sets for the current background quality. Empty sets record themes
+/// whose catalog has no art.
+#[derive(Default, Clone)]
+pub struct ParallaxLayerSet {
+    request: Option<BackgroundRequest>,
+    themes: HashMap<ParallaxTheme, ParallaxThemeLayers>,
+}
 
-fn background_request(quality: Option<&VisualQualityBudget>) -> BackgroundRequest {
-    quality.map(|q| (q.backgrounds.resolution_scale.asset_id_suffix(), q.backgrounds.prefer_scaled_variants))
+#[derive(Clone, Copy, PartialEq, Eq)]
+struct BackgroundRequest {
+    variant: Option<&'static str>,
+    prefer_scaled: bool,
+    flat: bool,
+}
+
+impl BackgroundRequest {
+    fn from_quality(quality: Option<&VisualQualityBudget>) -> Self {
+        Self {
+            variant: quality.and_then(|q| q.backgrounds.resolution_scale.asset_id_suffix()),
+            prefer_scaled: quality.is_some_and(|q| q.backgrounds.prefer_scaled_variants),
+            flat: quality.is_some_and(|q| !q.parallax.enabled),
+        }
+    }
 }
 
 impl ParallaxLayerSet {
     pub fn get(&self, theme: ParallaxTheme, layer: ParallaxLayerAsset) -> Option<&Handle<Image>> {
-        self.handles.get(&(theme, layer)).map(|(handle, _)| handle)
+        self.themes.get(&theme)?.get(layer)
+    }
+
+    /// Get the candidate only if it answers this request, including an empty set.
+    pub fn requested_layers(&self, theme: ParallaxTheme, quality: Option<&VisualQualityBudget>) -> Option<&ParallaxThemeLayers> {
+        self.themes.get(&theme).filter(|_| self.request == Some(BackgroundRequest::from_quality(quality)))
     }
 
     /// Ensure the generated parallax stack for `theme` has been requested from
@@ -423,48 +448,26 @@ impl ParallaxLayerSet {
         theme: ParallaxTheme,
         quality: Option<&VisualQualityBudget>,
     ) -> usize {
-        let mut added = 0usize;
-        let request = background_request(quality);
-        // A layer this request does not draw keeps no handle of an earlier
-        // request: Potato draws the flat backdrop alone, and the Full stack
-        // would otherwise stay owned here.
-        self.handles.retain(|(of, layer), (_, answered)| *of != theme || *answered == request || layer.drawn_by(quality));
-        // Only what the tier draws: a tier with no parallax decoded each layer
-        // of the stack and drew none of them.
+        if self.requested_layers(theme, quality).is_some() {
+            return 0;
+        }
+        let request = BackgroundRequest::from_quality(quality);
+        if self.request != Some(request) {
+            self.themes.clear();
+            self.request = Some(request);
+        }
+        let mut layers = HashMap::new();
         for &layer in ParallaxLayerAsset::ALL.iter().filter(|layer| layer.drawn_by(quality)) {
-            if self.handles.get(&(theme, layer)).is_some_and(|(_, answered)| *answered == request) {
-                continue;
-            }
             let id = parallax_layer_asset_id(theme, layer);
-            let Some(path) = quality
-                .and_then(|q| {
-                    catalog.try_quality_path_for_load(
-                        &id,
-                        q.backgrounds.resolution_scale.asset_id_suffix(),
-                        q.backgrounds.prefer_scaled_variants,
-                    )
-                })
-                .or_else(|| catalog.try_path_for_load(&id))
+            let Some(path) = catalog.try_quality_path_for_load(&id, request.variant, request.prefer_scaled)
             else {
                 continue;
             };
-            self.handles.insert(
-                (theme, layer),
-                (load_sheet_image(None, asset_server, "parallax", path), request),
-            );
-            added += 1;
+            layers.insert(layer, load_sheet_image(None, asset_server, "parallax", path));
         }
+        let added = layers.len();
+        self.themes.insert(theme, ParallaxThemeLayers(Arc::new(layers)));
         added
-    }
-
-    /// Whether a layer of `theme` that a tier with `quality` draws is resident
-    /// for that request. A handle loaded for another request does not count.
-    pub fn has_drawn_layers(&self, theme: ParallaxTheme, quality: Option<&VisualQualityBudget>) -> bool {
-        let request = background_request(quality);
-        ParallaxLayerAsset::ALL
-            .iter()
-            .filter(|layer| layer.drawn_by(quality))
-            .any(|layer| self.handles.get(&(theme, *layer)).is_some_and(|(_, answered)| *answered == request))
     }
 
     /// Drop every layer handle whose theme `keep` rejects; returns how many
@@ -482,23 +485,29 @@ impl ParallaxLayerSet {
     /// `ParallaxLayerVisual`) keeps the image alive. The caller must retire those
     /// visuals. The app-side guard checks that the image leaves `Assets<Image>`.
     pub fn retain_themes(&mut self, keep: impl Fn(ParallaxTheme) -> bool) -> usize {
-        let before = self.handles.len();
-        self.handles.retain(|(theme, _), _| keep(*theme));
-        before - self.handles.len()
+        let mut dropped = 0;
+        self.themes.retain(|theme, layers| {
+            let keep = keep(*theme);
+            if !keep {
+                dropped += layers.0.len();
+            }
+            keep
+        });
+        dropped
     }
 
     /// The resident themes in key order.
     pub fn resident_themes(&self) -> Vec<ParallaxTheme> {
-        self.handles.keys().map(|(theme, _)| *theme)
+        self.themes.iter().filter_map(|(theme, layers)| (!layers.0.is_empty()).then_some(*theme))
             .collect::<std::collections::BTreeSet<_>>().into_iter().collect()
     }
 
     pub fn len(&self) -> usize {
-        self.handles.len()
+        self.themes.values().map(|layers| layers.0.len()).sum()
     }
 
     pub fn is_empty(&self) -> bool {
-        self.handles.is_empty()
+        self.themes.values().all(|layers| layers.0.is_empty())
     }
 }
 
@@ -639,24 +648,6 @@ pub fn load_entity_sprites(
         );
     }
     EntitySpriteSet { handles }
-}
-
-pub fn load_parallax_layers_for_theme(
-    catalog: &ambition_asset_manager::platformer_assets::Platformer2dAssetCatalog,
-    asset_server: &AssetServer,
-    theme: ParallaxTheme,
-    quality: Option<&VisualQualityBudget>,
-) -> ParallaxLayerSet {
-    let mut set = ParallaxLayerSet::default();
-    let added = set.ensure_theme_loaded(catalog, asset_server, theme, quality);
-    if added > 0 {
-        eprintln!(
-            "[game_assets] loaded {added}/{} generated background/parallax layers for '{}' under assets/backgrounds/parallax_layers/ (other themes lazy-load on room transition)",
-            ParallaxLayerAsset::ALL.len(),
-            theme.key(),
-        );
-    }
-    set
 }
 
 /// Load the generated parallax stack for the room that is about to become
@@ -802,6 +793,28 @@ mod parallax_residency_tests {
         assert_eq!(set.len(), before);
         assert_eq!(set.retain_themes(|_| false), before, "and the inverse clears it");
         assert!(set.is_empty());
+    }
+
+    #[test]
+    fn a_half_request_can_share_full_images_without_retaining_other_full_themes() {
+        use ambition_persistence::settings::VisualQualityProfile;
+
+        let app = asset_app();
+        let catalog = packaged_catalog();
+        let server = app.world().resource::<AssetServer>();
+        let hub = ParallaxTheme::new("hub");
+        let cave = ParallaxTheme::new("cave");
+        let half = VisualQualityBudget::for_profile(VisualQualityProfile::Medium);
+        let mut set = ParallaxLayerSet::default();
+        set.ensure_theme_loaded(&catalog, server, hub, None);
+        set.ensure_theme_loaded(&catalog, server, cave, None);
+        let held_full = set.requested_layers(hub, None).unwrap().clone();
+        assert!(set.requested_layers(hub, Some(&half)).is_none());
+
+        set.ensure_theme_loaded(&catalog, server, hub, Some(&half));
+        assert_eq!(set.requested_layers(hub, Some(&half)), Some(&held_full));
+        assert_eq!(set.resident_themes(), vec![hub]);
+        assert_eq!(set.ensure_theme_loaded(&catalog, server, hub, Some(&half)), 0);
     }
 }
 

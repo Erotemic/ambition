@@ -16,9 +16,7 @@ use ambition_persistence::settings::VisualQualityBudget;
 use ambition_sprite_sheet::game_assets::GameAssetConfig;
 use ambition_sprite_sheet::game_assets::GameAssets;
 use ambition_sprite_sheet::game_assets::load_entity_sprites;
-use ambition_sprite_sheet::game_assets::ParallaxTheme;
-use ambition_sprite_sheet::game_assets::load_parallax_layers_for_theme;
-use ambition_sprite_sheet::game_assets::EntitySprite;
+use ambition_sprite_sheet::game_assets::{EntitySprite, EntitySpriteSet};
 
 /// The realization of the prop sheet `source`: from the shared sprite pack
 /// when it is `packed` and the pack has it, else from the record's page.
@@ -495,26 +493,27 @@ pub fn load_game_assets(sprite_content: &ambition_sprite_sheet::SpriteContent,
     // The engine's own effect art. Not a character, not an LDtk prop, and not
     // content's job to declare — see `ambition_sprite_sheet::fx`.
     let fx = character_sprites::load_fx_sheets(sprite_content, asset_server, layouts, quality);
-    GameAssets {
-        characters, fx,
-        ..load_room_presentation_assets(sprite_content, config, boss_catalog, catalog, asset_server, layouts, active_room_metadata, quality)
-    }
+    let (entities, boss) = load_static_sprite_assets(sprite_content, config, boss_catalog, catalog, asset_server, layouts, quality);
+    let mut assets = GameAssets { characters, fx, entities, boss, ..GameAssets::default() };
+    ambition_sprite_sheet::game_assets::ensure_parallax_layers_for_room(
+        sprite_content, &mut assets, catalog, asset_server, active_room_metadata, quality,
+    );
+    assets
 }
 
-/// Load the static entity, boss and room art for the active quality.
+/// Load entity sprites and the fallback boss sheet for the active quality.
 #[allow(clippy::too_many_arguments)]
-pub fn load_room_presentation_assets(
+pub fn load_static_sprite_assets(
     sprite_content: &ambition_sprite_sheet::SpriteContent,
     config: &GameAssetConfig,
     boss_catalog: &ambition_boss_encounter::BossCatalog,
     catalog: &ambition_asset_manager::platformer_assets::Platformer2dAssetCatalog,
     asset_server: &AssetServer,
     layouts: &mut Assets<TextureAtlasLayout>,
-    active_room_metadata: &RoomMetadata,
     quality: Option<&VisualQualityBudget>,
-) -> GameAssets {
+) -> (EntitySpriteSet, Option<sprites::BossSpriteAsset>) {
     if config.no_assets {
-        return GameAssets::default();
+        return (EntitySpriteSet::default(), None);
     }
     let entities = load_entity_sprites(catalog, asset_server, quality);
     let fallback_sheet_key = boss_catalog.fallback_sheet_key();
@@ -536,10 +535,6 @@ pub fn load_room_presentation_assets(
     // when it is prepared, and the reveal barrier waits on them there. The
     // fallback body above stays eager: it is one sheet and every boss may need
     // it.
-    let active_parallax_theme = ParallaxTheme::backdrop_of_room(active_room_metadata);
-    let parallax_layers =
-        load_parallax_layers_for_theme(catalog, asset_server, active_parallax_theme, quality);
-
     let missing = EntitySprite::ALL.len() - entities.len();
     if missing > 0 {
         eprintln!(
@@ -549,22 +544,7 @@ pub fn load_room_presentation_assets(
         );
     }
 
-    let mut assets = GameAssets {
-        entities,
-        boss,
-        parallax_layers,
-        ..GameAssets::default()
-    };
-    // The rest of the art of the start room's theme (the terrain skin, a
-    // corrupted state of the sky) comes by the road each later room takes.
-    ambition_sprite_sheet::game_assets::ensure_parallax_layers_for_room(&sprite_content,
-        &mut assets,
-        catalog,
-        asset_server,
-        active_room_metadata,
-        quality,
-    );
-    assets
+    (entities, boss)
 }
 
 #[cfg(test)]

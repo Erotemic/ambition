@@ -195,7 +195,7 @@ pub(crate) fn setup_host_presentation_system(
     }
 }
 
-/// Load the entity, boss and room art for a confirmed quality change.
+/// Load entity and boss sprites for a confirmed quality change.
 #[cfg(feature = "render")]
 pub(crate) fn reload_visual_quality_assets_on_scale_change(sprite_content: bevy::prelude::Res<ambition_platformer2d::sprite_sheet::SpriteContent>,
     quality: Res<ambition_platformer2d::render::quality::ResolvedVisualQuality>,
@@ -203,50 +203,26 @@ pub(crate) fn reload_visual_quality_assets_on_scale_change(sprite_content: bevy:
     asset_config: Res<GameAssetConfig>,
     catalogs: PresentationCatalogs,
     asset_server: Res<AssetServer>,
-    // Any number of live rooms (A6): a `Single` here skipped the whole
-    // reload while two rooms were live. The rebuild names one room's theme;
-    // each live room's parallax converges through the shared renderer
-    // (`ensure_active_room_parallax_theme`), which loads a theme again for a
-    // new background request.
-    rooms: Option<ambition_platformer2d::world::rooms::LiveRoomSpecs>,
     mut atlas_layouts: ResMut<Assets<TextureAtlasLayout>>,
     mut game_assets: Option<ResMut<game_assets::GameAssets>>,
-    mut last_scales: Local<Option<(TextureResolutionScale, TextureResolutionScale)>>,
+    mut last_scale: Local<Option<TextureResolutionScale>>,
 ) {
-    let Some(metadata) = rooms
-        .as_ref()
-        .and_then(|rooms| rooms.live_rooms().next().map(|(_, definition)| rooms.rooms().spec(definition).metadata.clone()))
-    else {
-        return;
-    };
-    let scales = (
-        quality.budget.sprites.resolution_scale,
-        quality.budget.backgrounds.resolution_scale,
-    );
-    if last_scales.is_none() {
-        *last_scales = Some(scales);
+    let scale = quality.budget.sprites.effective_scale();
+    if last_scale.replace(scale).is_none_or(|previous| previous == scale) {
         return;
     }
-    if *last_scales == Some(scales) {
-        return;
-    }
-    *last_scales = Some(scales);
     let Some(game_assets) = game_assets.as_deref_mut() else {
         return;
     };
-    let rebuilt = actor_game_assets::load_room_presentation_assets(&sprite_content,
+    let (entities, boss) = actor_game_assets::load_static_sprite_assets(&sprite_content,
         &asset_config,
         &catalogs.bosses,
         &catalogs.assets,
         &asset_server,
         &mut atlas_layouts,
-        &metadata,
         Some(&quality.budget),
     );
-    *game_assets = game_assets::GameAssets {
-        // Owned by the engine's quality transition; see above.
-        characters: std::mem::take(&mut game_assets.characters),
-        fx: std::mem::take(&mut game_assets.fx),
-        ..rebuilt
-    };
+    game_assets.entities = entities;
+    game_assets.boss = boss;
+    game_assets.boss_sprites.clear();
 }

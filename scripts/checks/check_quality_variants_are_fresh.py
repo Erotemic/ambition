@@ -53,8 +53,10 @@ def main() -> int:
         requested = None
         if args.target:
             from ambition_sprite2d_renderer.publication import names_in
+            from ambition_sprite2d_renderer.publication_policy import shared_part_owners
             names, _ = names_in(None, args.target)
-            requested = {'target:' + name for name in names}
+            owners = shared_part_owners()
+            requested = {'target:' + owners.get(name, name) for name in names}
             failures += [unit + ': no accepted publication' for unit in sorted(requested - selected['bundles'].keys())]
         if not selected["generation"]:
             failures.append("No accepted art publication. Run scripts/regen/sprites.sh.")

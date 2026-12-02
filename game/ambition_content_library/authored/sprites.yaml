@@ -22,6 +22,10 @@ collections:
       train_robber_transform: "Transformation study. The playable locomotive and robot sheets supply the change clips."
       robot_heavy: "A multi-variant rig (bastion, arsenal, ...); the bare name is not a character. Its variants ship as catalog entries once the publisher installs them (see `npc_robot_heavy` in character_catalog.ron)."
 
+# Form pairs that use the same textures. The first form owns the bundle.
+shared_part_pages:
+  train_robber: train_robber_robot
+
 # Sheets whose baked pages the game still reads, so a part-first publish
 # (`build_sheet(parts=True)`) paints them as before. Keyed by sheet name: the
 # file stem before `_spritesheet`. Boss art: the boss road

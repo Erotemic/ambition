@@ -158,7 +158,7 @@ def read_sidecars(assets: dict[str, Asset], products: dict[str, Product], cache:
             if "portrait_clips" in by_role:
                 asset.data["portraits"] = cache.read(sheets.read_portraits, by_role["portrait_clips"].file)
             if "parts_table" in by_role:
-                asset.data["parts"] = cache.read(sheets.read_parts, by_role["parts_table"].file)
+                asset.data["parts"] = cache.read(sheets.read_part_summary, by_role["parts_table"].file)
             if "body_rig" in by_role:
                 asset.data["body_rig"] = cache.read(sheets.read_body_rig, by_role["body_rig"].file)
         except Exception as ex:  # noqa: BLE001 - one bad sidecar is a diagnostic, not a failed build

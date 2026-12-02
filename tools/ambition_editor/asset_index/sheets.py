@@ -198,14 +198,14 @@ def read_portraits(path: Path) -> dict[str, Any]:
     return {"clips": clips, "default": _ron_field(text, "default_clip") or "default"}
 
 
-def read_parts(path: Path) -> dict[str, Any]:
+def read_part_summary(path: Path) -> dict[str, Any]:
     """The part atlas: how many parts, and the named tracks the clips draw."""
     text = path.read_text()
     m = re.search(r"\btracks: \[(.*?)\]", text, re.S)
     return {
         "parts": len(re.findall(r'\(name: "', text)),
         "tracks": re.findall(_STR, m.group(1)) if m else [],
-        "clips": len(re.findall(r'^\s*"[^"]+": \(\s*frame_duration_s', text, re.M)),
+        "clips": len(re.findall(r'"[^"]+":\s*\(\s*frame_duration_s\s*:', text)),
     }
 
 

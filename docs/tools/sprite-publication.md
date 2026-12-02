@@ -68,6 +68,10 @@ publishes once. A shell loop of one target per run builds them one at a time and
 publishes the whole set again for each one. `--missing-only` keeps every
 selected target, including stale and partial products. A targeted request does not build shared atlases or their other
 parents. A full collection request still builds the shared atlas products.
+The form pairs in `shared_part_pages` each have one bundle. Request either form
+to build the pair from the same source snapshot. Each form keeps its own sheet,
+draw table, and review images. At each tier, the publisher packs the exact
+common rasters together and keeps the other rasters on private pages.
 To derive a selection from a world, use
 `python3 scripts/asset_inspector.py preflight --world art --generate-missing`.
 The publisher checks required members, image data, sheet rows, portraits, part

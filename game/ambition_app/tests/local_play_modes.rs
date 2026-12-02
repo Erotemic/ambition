@@ -1264,14 +1264,25 @@ fn delayed_crossing(app: &mut App, slot: u8, target: &str) -> (u64, ambition_pla
     panic!("the accepted crossing opened no transaction");
 }
 
-pub(crate) fn split_session(mut host: App) -> (App, Vec<Entity>) {
-    use ambition_platformer2d::persistence::settings::{UserSettings, video::LocalViewLayout};
-    host.insert_resource(ambition_platformer2d::host::gameplay_presentation::HeadlessDisplaySurface(Vec2::new(1280.0, 720.0)));
-    let (mut app, pads) = session_in(host, 2, true);
-    app.world_mut().resource_mut::<UserSettings>().video.local_view_layout = LocalViewLayout::AlwaysSplit;
-    tap(&mut app, pads[1], GamepadButton::Start);
-    for _ in 0..6 { app.update(); }
+pub(crate) fn split_session(host: App) -> (App, Vec<Entity>) {
+    let (mut app, pads) = two_pad_session(host);
+    open_split(&mut app, &pads);
     (app, pads)
+}
+
+/// A session of `host` on a 1280 by 720 display, with two pads and joins
+/// accepted, and one player.
+pub(crate) fn two_pad_session(mut host: App) -> (App, Vec<Entity>) {
+    host.insert_resource(ambition_platformer2d::host::gameplay_presentation::HeadlessDisplaySurface(Vec2::new(1280.0, 720.0)));
+    session_in(host, 2, true)
+}
+
+/// The second pad joins, and the screen is always split.
+pub(crate) fn open_split(app: &mut App, pads: &[Entity]) {
+    use ambition_platformer2d::persistence::settings::{UserSettings, video::LocalViewLayout};
+    app.world_mut().resource_mut::<UserSettings>().video.local_view_layout = LocalViewLayout::AlwaysSplit;
+    tap(app, pads[1], GamepadButton::Start);
+    for _ in 0..6 { app.update(); }
 }
 
 fn transition_in_one_view(host: App, slot: u8) -> (App, Vec<Entity>, ambition_platformer2d::load::LoadBarrierRef) {

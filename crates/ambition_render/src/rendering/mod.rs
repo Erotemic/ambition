@@ -165,6 +165,12 @@ pub(crate) mod slash_visuals;
 mod emitted_trails;
 mod unauthored_volumes;
 pub mod view_isolation;
+/// Drawing placed against a view's camera, one entity for each view.
+pub mod per_view;
+pub use per_view::{
+    install_view_sights, mirror_for_each_view, view_follower_problems, view_follower_reports, FollowEachViewAppExt, FollowsEachView,
+    ViewCopy, ViewCopySet, ViewFollowerReport, ViewSight, ViewSightSet, ViewSights,
+};
 pub mod planar_mesh;
 mod wielded_item_visuals;
 mod supported_carry;
@@ -236,13 +242,9 @@ pub use nameplates::{
 pub use parallax::sync_portal_capture_parallax_layers;
 pub use parallax::{
     ensure_active_room_parallax_theme,
-    mirror_parallax_layers_per_view,
     ParallaxPresentationSet,
     present_live_room_parallax,
     sync_parallax_layers,
-    // The per-view copy's key back to the room's panel. Exported so a
-    // consumer in a two-view session can tell a root from a copy.
-    MirroredParallaxLayer,
     // The marker, so a consumer can ask whether a backdrop exists.
     // `fixtures/external_consumer` uses it.
     ParallaxLayerVisual,

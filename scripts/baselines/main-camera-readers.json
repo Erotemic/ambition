@@ -1,0 +1,212 @@
+{
+  "about": "The lines that read a main camera that scripts/checks/check_main_camera_readers.py finds, each with its class (2026-12-02). A drawing placed against a camera does not read one: it reads `ViewSights::sight_for` and follows each view (`ambition_render::rendering::per_view`). A new reader is not in this file: add it with the class that says why it reads cameras. A line the search no longer finds must be deleted.",
+  "classes": {
+    "the camera stage": "spawns, tags, switches, places, binds or isolates the main cameras, or publishes what they show (`ViewSights`, `PresentedViewFrames`, coverage). This is the code a drawing asks instead.",
+    "each camera for itself": "acts once for each main camera (its layers, its rectangle, its card-view twin, its screen pass), or for the one camera an output names. It holds in a split.",
+    "one size for off-screen pictures": "sizes a portal's off-screen texture once for all views, from the densest or the first camera with a viewport. A split makes it as dense as the densest view, not wrong.",
+    "one view by design": "the single-view helper `PresentedViewState` itself: it gives None when several cameras exist. No drawing reads it; a drawing of one place that one view places reads `per_view::nearest_view_framing`.",
+    "capture or tool": "a capture rig, a census, a probe or a tool binary: not a drawing of play."
+  },
+  "reads": [
+    {
+      "file": "crates/ambition_platformer2d_host/src/gameplay_presentation.rs",
+      "code": "With<MainCamera>,",
+      "class": "the camera stage"
+    },
+    {
+      "file": "crates/ambition_platformer2d_host/src/portal.rs",
+      "code": "With<ambition_platformer2d_shared_tangle::camera_layers::MainCamera>,",
+      "class": "the camera stage"
+    },
+    {
+      "file": "crates/ambition_portal2d_presentation/src/carry.rs",
+      "code": "fn screen_density(cameras: &Query<(&Camera, &Projection), With<ambition_platformer2d_shared_tangle::camera_layers::MainCamera>>) -> Option<(f32, UVec2)> {",
+      "class": "one size for off-screen pictures"
+    },
+    {
+      "file": "crates/ambition_portal2d_presentation/src/carry.rs",
+      "code": "main: Query<'w, 's, (&'static Camera, &'static Projection), With<ambition_platformer2d_shared_tangle::camera_layers::MainCamera>>,",
+      "class": "one size for off-screen pictures"
+    },
+    {
+      "file": "crates/ambition_portal2d_presentation/src/view_cones.rs",
+      "code": "With<ambition_platformer2d_shared_tangle::camera_layers::MainCamera>,",
+      "class": "one size for off-screen pictures"
+    },
+    {
+      "file": "crates/ambition_render/src/capture.rs",
+      "code": "With<MainCamera>,",
+      "class": "capture or tool"
+    },
+    {
+      "file": "crates/ambition_render/src/rendering/boss_finish.rs",
+      "code": "use super::{GameplayOutputCamera, PresentedViewFrames};",
+      "class": "each camera for itself"
+    },
+    {
+      "file": "crates/ambition_render/src/rendering/boss_finish.rs",
+      "code": "cameras: Query<(Entity, &Camera, &RenderTarget, Option<&PresentsView>), GameplayOutputCamera>,",
+      "class": "each camera for itself"
+    },
+    {
+      "file": "crates/ambition_render/src/rendering/camera.rs",
+      "code": "With<ambition_platformer2d_shared_tangle::camera_layers::MainCamera>,",
+      "class": "the camera stage"
+    },
+    {
+      "file": "crates/ambition_render/src/rendering/camera.rs",
+      "code": "With<ambition_platformer2d_shared_tangle::camera_layers::MainCamera>,",
+      "class": "the camera stage"
+    },
+    {
+      "file": "crates/ambition_render/src/rendering/camera/coverage.rs",
+      "code": "(With<MainCamera>, With<Camera2d>),",
+      "class": "the camera stage"
+    },
+    {
+      "file": "crates/ambition_render/src/rendering/card_view.rs",
+      "code": "planes: Query<&Camera, With<ambition_platformer2d_shared_tangle::camera_layers::MainCamera>>,",
+      "class": "each camera for itself"
+    },
+    {
+      "file": "crates/ambition_render/src/rendering/card_view/gameplay.rs",
+      "code": "(With<MainCamera>, With<Camera2d>, Without<CardViewCamera>),",
+      "class": "each camera for itself"
+    },
+    {
+      "file": "crates/ambition_render/src/rendering/card_view/labels.rs",
+      "code": "mut planes: Query<(&Camera, Option<&RenderLayers>, &mut VisibleEntities), With<MainCamera>>,",
+      "class": "each camera for itself"
+    },
+    {
+      "file": "crates/ambition_render/src/rendering/cast_bubble.rs",
+      "code": "main: Query<(&Camera, &Transform), (With<MainCamera>, Without<CastBubbleCamera>)>,",
+      "class": "each camera for itself"
+    },
+    {
+      "file": "crates/ambition_render/src/rendering/cast_bubble.rs",
+      "code": "main: &Query<(&Camera, &Transform), (With<MainCamera>, Without<CastBubbleCamera>)>,",
+      "class": "each camera for itself"
+    },
+    {
+      "file": "crates/ambition_render/src/rendering/mod.rs",
+      "code": "pub(crate) type GameplayOutputCamera = bevy::prelude::Or<(",
+      "class": "the camera stage"
+    },
+    {
+      "file": "crates/ambition_render/src/rendering/mod.rs",
+      "code": "bevy::prelude::With<ambition_platformer2d_shared_tangle::camera_layers::MainCamera>,",
+      "class": "the camera stage"
+    },
+    {
+      "file": "crates/ambition_render/src/rendering/mod.rs",
+      "code": "pub(crate) type GameplayOutputCamera =",
+      "class": "the camera stage"
+    },
+    {
+      "file": "crates/ambition_render/src/rendering/mod.rs",
+      "code": "bevy::prelude::With<ambition_platformer2d_shared_tangle::camera_layers::MainCamera>;",
+      "class": "the camera stage"
+    },
+    {
+      "file": "crates/ambition_render/src/rendering/per_view.rs",
+      "code": "cameras: Query<(&Transform, Option<&Projection>, Option<&PresentsView>), With<MainCamera>>,",
+      "class": "the camera stage"
+    },
+    {
+      "file": "crates/ambition_render/src/rendering/view_isolation.rs",
+      "code": "cameras: Query<(Entity, Option<&ambition_sim_view::PresentsView>), With<MainCamera>>,",
+      "class": "the camera stage"
+    },
+    {
+      "file": "crates/ambition_render/src/rendering/view_isolation.rs",
+      "code": "cameras: Query<(Entity, Option<&ambition_sim_view::PresentsView>), With<MainCamera>>,",
+      "class": "the camera stage"
+    },
+    {
+      "file": "crates/ambition_render/src/runtime_census.rs",
+      "code": "type GameplayCamera = Or<(With<MainCamera>, With<crate::rendering::card_view::CardViewCamera>)>;",
+      "class": "capture or tool"
+    },
+    {
+      "file": "crates/ambition_render/src/runtime_census.rs",
+      "code": "type GameplayCamera = With<MainCamera>;",
+      "class": "capture or tool"
+    },
+    {
+      "file": "crates/ambition_render/src/runtime_census.rs",
+      "code": "gameplay_cameras: Query<(), GameplayCamera>,",
+      "class": "capture or tool"
+    },
+    {
+      "file": "crates/ambition_render/src/runtime_census.rs",
+      "code": "gameplay_cameras: Query<(), GameplayCamera>,",
+      "class": "capture or tool"
+    },
+    {
+      "file": "crates/ambition_render/src/screen_pass/fields.rs",
+      "code": "use crate::rendering::GameplayOutputCamera;",
+      "class": "each camera for itself"
+    },
+    {
+      "file": "crates/ambition_render/src/screen_pass/fields.rs",
+      "code": "), GameplayOutputCamera>,",
+      "class": "each camera for itself"
+    },
+    {
+      "file": "crates/ambition_render/src/screen_pass/fields.rs",
+      "code": "plane_layers: Query<'w, 's, Option<&'static RenderLayers>, With<MainCamera>>,",
+      "class": "each camera for itself"
+    },
+    {
+      "file": "crates/ambition_sim_view/src/camera_snapshot.rs",
+      "code": "pub struct PresentedViewState<'w, 's> {",
+      "class": "one view by design"
+    },
+    {
+      "file": "crates/ambition_sim_view/src/camera_snapshot.rs",
+      "code": "bevy::prelude::With<ambition_platformer2d_shared_tangle::camera_layers::MainCamera>,",
+      "class": "one view by design"
+    },
+    {
+      "file": "crates/ambition_sim_view/src/camera_snapshot.rs",
+      "code": "impl PresentedViewState<'_, '_> {",
+      "class": "one view by design"
+    },
+    {
+      "file": "crates/ambition_sim_view/src/lib.rs",
+      "code": "pub use camera_snapshot::{local_view_facts, CameraViewState, PresentedViewState};",
+      "class": "one view by design"
+    },
+    {
+      "file": "game/ambition_app/src/dev/presentation_probe.rs",
+      "code": "), With<MainCamera>>();",
+      "class": "capture or tool"
+    },
+    {
+      "file": "game/ambition_app_tools/src/bin/capture_scene.rs",
+      "code": "mut main_cameras: Query<(Entity, &mut Camera), With<MainCamera>>,",
+      "class": "capture or tool"
+    },
+    {
+      "file": "game/ambition_app_tools/src/bin/capture_scene.rs",
+      "code": "cameras: Query<'w, 's, (&'static GlobalTransform, &'static Projection), With<MainCamera>>,",
+      "class": "capture or tool"
+    },
+    {
+      "file": "game/ambition_app_tools/src/bin/capture_scene.rs",
+      "code": "With<MainCamera>,",
+      "class": "capture or tool"
+    },
+    {
+      "file": "game/ambition_app_tools/src/bin/moveset_render.rs",
+      "code": "With<ambition_platformer2d::platformer::camera_layers::MainCamera>,",
+      "class": "capture or tool"
+    },
+    {
+      "file": "game/ambition_demo_twintrack/src/observatory.rs",
+      "code": "mut laboratory: Query<&mut Camera, (With<MainCamera>, Without<ObservatoryCamera>)>,",
+      "class": "the camera stage"
+    }
+  ]
+}

@@ -11,17 +11,17 @@
 //! - A backdrop row shows a field behind the rooms it names. The picture
 //!   repeats across the view (the field wraps, so it tiles with no seam)
 //!   and moves with the camera by its parallax, as a parallax layer does.
+//!   Each view that frames the room draws its own backdrop, placed against
+//!   its own camera ([`ambition_render::rendering::per_view`]). The copies
+//!   show the one picture of the field: a field steps once a frame for all
+//!   the views.
 //!
 //! Each field steps on the presentation clock ([`PresentationTime`]): pause
 //! and slow motion stop and slow it. The cells are drawn into one picture per
 //! field, again only in a frame with a new generation. Nothing in the
 //! simulation reads a cell, and a rewind does not take a field back.
 //!
-//! Limits:
-//!
-//! - A backdrop goes with the first main camera, as the room's motes do. In
-//!   a split view it is placed for that camera only.
-//! - A content reload does not restate the fields: a restart does.
+//! Limit: a content reload does not restate the fields: a restart does.
 
 use std::collections::BTreeMap;
 
@@ -35,12 +35,12 @@ use ambition_content_schemas::cell_fields::{
     lowered_cell_fields, parse_color, placed_pattern, CellBackdropRow, CellEdges, CellFieldRow, CellGrowth, CellSeed,
     CellShape, CELL_PROP_PREFIX,
 };
-use ambition_platformer2d_shared_tangle::camera_layers::MainCamera;
 use ambition_platformer2d_shared_tangle::lifecycle::{
     ActiveSessionScope, InRoomInstance, SessionScopeSet, SessionSpawnScope, SpawnSessionScopedExt,
 };
 use ambition_platformer2d_world::rooms::LiveRoomSpecs;
-use ambition_render::rendering::{PropVisual, RoomVisual};
+use ambition_render::rendering::{FollowEachViewAppExt as _, FollowsEachView, PropVisual, RoomVisual, ViewCopySet, ViewSights};
+use ambition_sim_view::PresentedForView;
 use ambition_sprite_sheet::prop_sheets::PropSheets;
 
 use crate::pack::SelectedContentPack;
@@ -48,8 +48,6 @@ use crate::pack::SelectedContentPack;
 /// At most this many generations in one frame: a long frame does not run a
 /// field ahead in a burst.
 const MAX_STEPS_PER_FRAME: u32 = 4;
-/// What a camera shows when it does not say.
-const DEFAULT_VISIBLE: Vec2 = Vec2::new(640.0, 360.0);
 /// The backdrop covers a little more than the view, so a frame where the
 /// camera moved before the backdrop shows no edge.
 const COVER: f32 = 1.1;
@@ -62,11 +60,12 @@ pub fn install(app: &mut App) {
             book_cell_fields,
             (show_cell_props, show_cell_backdrops),
             step_cell_fields,
-            place_cell_backdrops,
         )
             .chain()
             .in_set(SessionScopeSet::Presentation),
     );
+    app.follow_each_view::<CellBackdrop>().configure_sets(Update, ViewCopySet.after(show_cell_backdrops));
+    app.add_systems(Update, place_cell_backdrops.after(ViewCopySet));
 }
 
 /// The pack's fields, read into what the presenter runs.
@@ -407,6 +406,20 @@ pub struct CellBackdrop {
     cell: f32,
     parallax: f32,
     z: f32,
+    /// Pixels of the picture to a cell.
+    texels: u32,
+}
+
+/// Each view draws its own backdrop. A copy does not get the
+/// [`LiveCellField`]: it shows the source's picture, and only the source
+/// steps the field.
+impl FollowsEachView for CellBackdrop {
+    type Sources = ();
+    fn copies(builder: &mut bevy::ecs::entity::EntityClonerBuilder<'_, bevy::ecs::entity::OptIn>) {
+        // Not its `Name`: `entity.name` is registered for rollback, and the
+        // coverage contract would then sweep the per-view set.
+        builder.allow::<(Sprite, RoomVisual)>();
+    }
 }
 
 /// Put the backdrop fields behind each live room that a row names.
@@ -444,6 +457,7 @@ fn show_cell_backdrops(
             };
             let row = backdrop;
             let live = LiveCellField::new(recipe.clone(), recipe.look.texels, &mut images);
+            let texels = live.texels;
             let sprite = Sprite {
                 image: live.image.clone(),
                 color: Color::srgba(1.0, 1.0, 1.0, row.opacity),
@@ -456,7 +470,7 @@ fn show_cell_backdrops(
                     Transform::from_xyz(0.0, 0.0, row.z),
                     Visibility::Hidden,
                     live,
-                    CellBackdrop { row: index, cell: row.cell, parallax: row.parallax, z: row.z },
+                    CellBackdrop { row: index, cell: row.cell, parallax: row.parallax, z: row.z, texels },
                     RoomVisual,
                     Name::new(format!("Cell backdrop: {}", backdrop.field)),
                 ),
@@ -489,32 +503,32 @@ fn step_cell_fields(
     }
 }
 
-/// Lay each backdrop over the view of the first main camera, its picture
-/// moved by the camera times its parallax.
+/// Lay each backdrop over the view it is drawn for, its picture moved by
+/// that view's camera times its parallax. A backdrop with no sight is hidden.
 fn place_cell_backdrops(
-    cameras: Query<(&Transform, Option<&Projection>), (With<MainCamera>, Without<CellBackdrop>)>,
-    mut backdrops: Query<(&CellBackdrop, &LiveCellField, &mut Transform, &mut Sprite, &mut Visibility)>,
+    sights: Res<ViewSights>,
+    mut backdrops: Query<(
+        &CellBackdrop,
+        Option<&PresentedForView>,
+        Option<&InRoomInstance>,
+        &mut Transform,
+        &mut Sprite,
+        &mut Visibility,
+    )>,
 ) {
-    let Some((camera, projection)) = cameras.iter().next() else {
-        return;
-    };
-    let visible = match projection {
-        Some(Projection::Orthographic(orthographic)) => {
-            let area = orthographic.area.size();
-            // The area is 2 by 2 before the camera system has run one time.
-            if area.x > 2.0 && area.y > 2.0 { area } else { DEFAULT_VISIBLE }
-        }
-        _ => DEFAULT_VISIBLE,
-    };
-    let at = camera.translation.truncate();
-    let size = visible * COVER;
-    for (backdrop, live, mut transform, mut sprite, mut visibility) in &mut backdrops {
+    for (backdrop, key, stamp, mut transform, mut sprite, mut visibility) in &mut backdrops {
+        let Some(sight) = sights.sight_for(key, stamp) else {
+            visibility.set_if_neq(Visibility::Hidden);
+            continue;
+        };
+        let at = sight.center;
+        let size = sight.size * COVER;
         transform.translation = at.extend(backdrop.z);
         sprite.custom_size = Some(size);
         // A point `s` from the centre of the view is the point `s + f c` of
         // the layer (camera `c`, parallax `f`); a pixel of the picture is
         // `cell / texels` of the layer. The picture's rows go down.
-        let per_texel = backdrop.cell / live.texels as f32;
+        let per_texel = backdrop.cell / backdrop.texels as f32;
         let left_top = Vec2::new(-size.x * 0.5, size.y * 0.5) + at * backdrop.parallax;
         let min = Vec2::new(left_top.x, -left_top.y) / per_texel;
         sprite.rect = Some(Rect::from_corners(min, min + size / per_texel));

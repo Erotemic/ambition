@@ -22,7 +22,7 @@ fn drawn(app: &mut App) -> (usize, usize, usize, usize) {
     let parallax = world
         .query_filtered::<(), (
             With<ambition_platformer2d::render::rendering::ParallaxLayerVisual>,
-            Without<ambition_platformer2d::render::rendering::MirroredParallaxLayer>,
+            Without<ambition_platformer2d::render::rendering::ViewCopy>,
         )>()
         .iter(world)
         .count();

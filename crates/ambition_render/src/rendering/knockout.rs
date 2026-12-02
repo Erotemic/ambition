@@ -162,17 +162,20 @@ pub fn blast_base(pos: Vec2, centre: Vec2, visible: Vec2) -> Vec2 {
 /// once, and only for a confirmed timeline.
 pub fn emit_knockout_beat(
     mut knockouts: MessageReader<ambition_vfx::vfx::KnockoutBeatRequested>,
-    // The presented view only. The blast is world-space, so one knockout gets
-    // one blast however many views watch. `PresentedViewState` refuses to
-    // guess with several cameras; then the blast comes out of the death site.
-    presented: ambition_sim_view::PresentedViewState,
+    // The blast is world-space, so one knockout gets one blast however many
+    // views watch. It is placed against the view that frames the knockout's
+    // room and is nearest the death site; with no such view it comes out of
+    // the death site.
+    views: Query<
+        (&ambition_sim_view::CameraViewState, Option<&ambition_sim_view::camera_snapshot::ResolvedCameraSnapshot>),
+        With<ambition_sim_view::LocalView>,
+    >,
     mut vfx: VfxWriter,
     mut sfx: SfxWriter,
 ) {
-    let frame = presented
-        .get()
-        .map(|view| (view.center_world, view.visible_view));
     for knockout in knockouts.read() {
+        let frame = super::per_view::nearest_view_framing(&views, knockout.room, knockout.pos)
+            .map(|view| (view.center_world, view.visible_view));
         let beat = knockout_beat(knockout.eliminated, knockout.launch.length());
         let base = match frame {
             Some((centre, visible)) => blast_base(knockout.pos, centre, visible),

@@ -202,13 +202,15 @@ mod production_passes {
     /// tolerate that; a surviving root proves the mirror reached the write path.
     #[test]
     fn parallax_view_claim_survives_room_root_retirement() {
-        use crate::rendering::parallax::{
-            mirror_parallax_layers_per_view, ParallaxLayerVisual,
-        };
+        use crate::rendering::parallax::ParallaxLayerVisual;
+        use crate::rendering::per_view::{mirror_for_each_view, publish_view_sights, ViewSights};
         use ambition_sim_view::{LocalView, LocalViewId, PresentedForView};
+        use bevy::ecs::system::RunSystemOnce;
 
         let mut app = App::new();
         let view = app.world_mut().spawn((LocalView, LocalViewId(0))).id();
+        app.init_resource::<ViewSights>();
+        app.world_mut().run_system_once(publish_view_sights).expect("the sights read the one view");
 
         let layer = ParallaxLayerVisual {
             factor: Vec2::ONE,
@@ -226,7 +228,7 @@ mod production_passes {
             PresentedForView,
             _,
             _,
-        >(&mut app, Update, mirror_parallax_layers_per_view);
+        >(&mut app, Update, mirror_for_each_view::<ParallaxLayerVisual>);
 
         let claimed = {
             let world = app.world_mut();

@@ -13,7 +13,7 @@ use ambition_platformer2d_shared_tangle::camera_layers::MainCamera;
 use ambition_platformer2d_shared_tangle::lifecycle::SessionScopeSet;
 use ambition_platformer2d_shared_tangle::physics::PhysicsSandboxSettings;
 
-use crate::rendering::{PlayerVisualSchedulePlugin, PresentationVisualAnimationPlugin};
+use crate::rendering::{FollowEachViewAppExt as _, PlayerVisualSchedulePlugin, PresentationVisualAnimationPlugin};
 
 /// System set for this plugin's one-shot host-resident `Startup` work, so a game
 /// can order its own presentation setup against it.
@@ -217,14 +217,17 @@ impl Plugin for SessionRoomVisualsPlugin {
         // A boss's slow-motion finish: the picture drained but the boss, and
         // cinema bars (`ambition_boss_encounter::finish`).
         crate::rendering::boss_finish::install(app);
-        // The motes of each live room's air, and their motion.
+        // The motes of each live room's air, one field for each view, and
+        // their motion.
+        app.follow_each_view::<crate::rendering::ambient_motes::AmbientMote>()
+            .configure_sets(Update, crate::rendering::ViewCopySet.after(crate::rendering::ambient_motes::present_room_motes));
         app.add_systems(
             Update,
             (
                 crate::rendering::ambient_motes::present_room_motes.in_set(SessionScopeSet::Presentation),
                 crate::rendering::ambient_motes::drift_room_motes
                     .run_if(any_with_component::<crate::rendering::ambient_motes::AmbientMote>)
-                    .after(crate::rendering::ViewCameraSet),
+                    .after(crate::rendering::ViewCopySet),
             ),
         );
         app.add_systems(
@@ -233,19 +236,21 @@ impl Plugin for SessionRoomVisualsPlugin {
                 .in_set(SessionScopeSet::Presentation)
                 .after(crate::rendering::ensure_active_room_parallax_theme),
         );
-        // Each live view owns its own parallax layers because placement depends on that view's
-        // camera and viewport. Chain mirror -> sync so spawned/re-keyed copies flush before sync,
-        // and run after backdrop selection. No session-world guard is
-        // needed; these systems operate only on the view/layer entities that exist.
+        // Each view that frames a room draws its own parallax panels, because
+        // a panel is placed against its view's camera (`rendering::per_view`).
+        // The copies are made after the backdrop is selected, and the panels
+        // are placed after the copies, so a new copy is placed on the frame it
+        // appears. No session-world guard is needed; these systems operate
+        // only on the view/layer entities that exist.
+        app.follow_each_view::<crate::rendering::ParallaxLayerVisual>().configure_sets(
+            Update,
+            crate::rendering::ViewCopySet.after(crate::rendering::present_live_room_parallax),
+        );
         app.add_systems(
             Update,
-            (
-                crate::rendering::mirror_parallax_layers_per_view,
-                crate::rendering::sync_parallax_layers,
-            )
-                .chain()
+            crate::rendering::sync_parallax_layers
                 .in_set(crate::rendering::ParallaxPresentationSet)
-                .after(crate::rendering::ViewCameraSet)
+                .after(crate::rendering::ViewCopySet)
                 .after(crate::rendering::present_live_room_parallax),
         );
     }

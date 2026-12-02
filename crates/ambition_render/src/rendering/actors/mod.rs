@@ -363,7 +363,10 @@ pub fn sync_visuals(
     mut last_player_render_size: Local<Option<Option<BVec2>>>,
     // Entity `Transform::scale` and camera orthographic scale also multiply the
     // quad, and a transient in either looks like a sprite resize. Log them too.
-    camera_view: ambition_sim_view::PresentedViewState,
+    camera_views: Query<
+        (&ambition_sim_view::CameraViewState, Option<&ambition_sim_view::camera_snapshot::ResolvedCameraSnapshot>),
+        With<ambition_sim_view::LocalView>,
+    >,
     mut last_player_draw_scale: Local<Option<(BVec2, f32)>>,
 ) {
     for (entity, mut transform, mut sprite, baseline, animator, pose, presented, anchor) in &mut player_query {
@@ -530,8 +533,8 @@ pub fn sync_visuals(
         // orthographic scale draws every quad bigger, so a camera that eases
         // out looks like a sprite that shrinks.
         let entity_scale = BVec2::new(transform.scale.x, transform.scale.y);
-        let camera_scale = camera_view
-            .get()
+        // The view nearest the player: in a split, the player's own view.
+        let camera_scale = crate::rendering::per_view::nearest_view_framing(&camera_views, None, draw_pos)
             .map(|view| view.orthographic_scale)
             .unwrap_or(1.0);
         let moved = match *last_player_draw_scale {

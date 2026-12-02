@@ -101,9 +101,10 @@ block/fixture artwork remains.
 ## Motes, shadows and view limitations
 
 `rendering/ambient_motes.rs` uses theme-specific `MoteStyle` and a
-presentation clock. Motes are visual only. Their current field follows the
-first main camera, so it does not yet give each split view its own field.
-Lowest-quality parallax settings omit motes.
+presentation clock. Motes are visual only. Each view that frames the room
+draws its own motes in a field around its own camera, as each view draws its
+own parallax panels (`rendering/per_view.rs`). Lowest-quality parallax
+settings omit motes.
 
 `rendering/ground_shadows.rs` implements optional ground sprites, gated by
 `GroundShadowRooms`. No shipped game currently enables them. They follow

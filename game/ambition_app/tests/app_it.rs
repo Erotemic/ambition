@@ -199,6 +199,7 @@ mod a_room_is_built_from_its_generation;
 mod door_entry;
 mod door_with_the_touch_overlay;
 mod duel_arena;
+mod each_view_draws_its_own_followers;
 mod effect_quarantine;
 mod enemy_attacks_player;
 mod an_enemy_notices_then_telegraphs;

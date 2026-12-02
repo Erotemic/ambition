@@ -87,6 +87,40 @@ Publish the eighteen independent sources (not the recipe names):
 ```
 
 
+### Temperate and primeval vegetation
+
+The original `forest` and `primeval` themes remain available. The new forest
+recipes reuse the existing sky, distant woodland, bamboo and fern cards where
+appropriate. The Primeval recipes share a warm volcanic-ridge sky and distant
+woodland, but swap the near vegetation between tall tree ferns, low cycads,
+whorled conifers and open space. Vegetation is static authored scenery. Place
+individual dinosaurs, shrines and other landmarks separately; they are not
+part of these repeating cards. The warm sky uses a broad eroded ridge rather
+than a single repeated volcano.
+
+| Recipe | Near scenery |
+| --- | --- |
+| `forest_blossom_walk` | Flowering broadleaf crowns |
+| `forest_cedar_wood` | Conifer stands |
+| `forest_misty_bamboo` | Existing bamboo card under overcast sky |
+| `forest_misty_clearing` | None |
+| `primeval_fern_jungle` | Tall tree ferns |
+| `primeval_cycad_plains` | Low cycad stands |
+| `primeval_conifer_forest` | Whorled conifers |
+| `primeval_open_valley` | None |
+
+Publish only the ten new source cards (and ensure the existing forest sources
+are already published):
+
+```sh
+./scripts/regen/backgrounds.sh --jobs 1 \
+    --theme forest_overcast --theme forest_flowering_grove \
+    --theme forest_conifer_stands --theme forest_mossy_ferns \
+    --theme primeval_ash_sky --theme primeval_distant_woodland \
+    --theme primeval_tree_ferns --theme primeval_cycad_groves \
+    --theme primeval_araucaria_woods --theme primeval_fern_edge
+```
+
 ## Publishing and validation
 
 ```sh

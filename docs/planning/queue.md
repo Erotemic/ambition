@@ -169,7 +169,8 @@ capture and initial pose are admitted; consume a hold once before terminal
 consequences; let same-cut release see a newly admitted pair and settle its
 claims. REL5 and REL6 (capture's motion ownership, without importing mount
 weak-hit absorption) landed 2026-12-01; AC3's first step (only a granted
-hold clears a hit's reaction) landed the same day. Existing endpoint matching, anchors, transfer and replay scoping
+hold clears a hit's reaction) landed the same day, and its reaction now
+waits for the hold's first admitted pose. Existing endpoint matching, anchors, transfer and replay scoping
 remain landed. These source/model findings require native adapter and body-step
 witnesses; no new global relation service or product reordering is selected.
 

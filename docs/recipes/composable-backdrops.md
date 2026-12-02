@@ -47,6 +47,30 @@ entities with kinds `forest_torii_backdrop`, `forest_pagoda_backdrop`,
 or individual bamboo at selected locations. These aliases use existing prop
 sheets behind gameplay geometry; they do not repeat with the parallax panels.
 
+### Capital and Records & Processing
+
+The original `business` and `business_office` painters remain available,
+including the Corporate Ladder and landmark-bearing skyline. These single-slot
+cards omit unique landmarks, writing, playable ladders, and interactive props.
+
+| Recipe | Far scenery | Near scenery |
+| --- | --- | --- |
+| `capital_financial_district` | `capital_financial_towers` | `none` |
+| `capital_commercial_district` | `capital_commercial_roofs` | `none` |
+| `capital_plaza_gallery` | `capital_financial_towers` | `capital_plaza_arcades` |
+| `capital_college_quarter` | `capital_commercial_roofs` | `capital_college_fronts` |
+| `capital_airport_concourse` | `capital_financial_towers` | `capital_airport_terminals` |
+| `capital_open_sunset` | `none` | `none` |
+| `records_archive_hall` | `records_archive_banks` | `none` |
+| `records_dispatch_hall` | `records_archive_banks` | `records_pneumatic_network` |
+| `records_open_plan_floor` | `records_window_gallery` | `records_open_plan` |
+| `records_executive_floor` | `records_window_gallery` | `records_executive_suites` |
+| `records_empty_office` | `records_window_gallery` | `none` |
+| `records_plain_wall` | `none` | `none` |
+
+The airport, office and college variants are scenery options, not new rooms.
+Publish the twelve source cards rather than the recipe IDs.
+
 ### Fantasy countryside and mountain pass
 
 The legacy `hobford`, `hobford_gateside`, `hobford_woods` and `mountain_pass`

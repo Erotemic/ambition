@@ -110,6 +110,126 @@
         "foreground": "hub_platform_edge"
       }
     },
+    "capital_financial_district": {
+      "base": "business",
+      "layers": {
+        "sky": "capital_sunset",
+        "far_backplate": "capital_financial_towers",
+        "near_background": "none",
+        "foreground_atmosphere": "none",
+        "foreground": "none"
+      }
+    },
+    "capital_commercial_district": {
+      "base": "business",
+      "layers": {
+        "sky": "capital_sunset",
+        "far_backplate": "capital_commercial_roofs",
+        "near_background": "none",
+        "foreground_atmosphere": "none",
+        "foreground": "none"
+      }
+    },
+    "capital_plaza_gallery": {
+      "base": "business",
+      "layers": {
+        "sky": "capital_sunset",
+        "far_backplate": "capital_financial_towers",
+        "near_background": "capital_plaza_arcades",
+        "foreground_atmosphere": "none",
+        "foreground": "none"
+      }
+    },
+    "capital_college_quarter": {
+      "base": "business",
+      "layers": {
+        "sky": "capital_sunset",
+        "far_backplate": "capital_commercial_roofs",
+        "near_background": "capital_college_fronts",
+        "foreground_atmosphere": "none",
+        "foreground": "none"
+      }
+    },
+    "capital_airport_concourse": {
+      "base": "business",
+      "layers": {
+        "sky": "capital_sunset",
+        "far_backplate": "capital_financial_towers",
+        "near_background": "capital_airport_terminals",
+        "foreground_atmosphere": "none",
+        "foreground": "none"
+      }
+    },
+    "capital_open_sunset": {
+      "base": "business",
+      "layers": {
+        "sky": "capital_sunset",
+        "far_backplate": "none",
+        "near_background": "none",
+        "foreground_atmosphere": "none",
+        "foreground": "none"
+      }
+    },
+    "records_archive_hall": {
+      "base": "business_office",
+      "layers": {
+        "sky": "records_panel_wall",
+        "far_backplate": "records_archive_banks",
+        "near_background": "none",
+        "foreground_atmosphere": "none",
+        "foreground": "none"
+      }
+    },
+    "records_dispatch_hall": {
+      "base": "business_office",
+      "layers": {
+        "sky": "records_panel_wall",
+        "far_backplate": "records_archive_banks",
+        "near_background": "records_pneumatic_network",
+        "foreground_atmosphere": "none",
+        "foreground": "none"
+      }
+    },
+    "records_open_plan_floor": {
+      "base": "business_office",
+      "layers": {
+        "sky": "records_panel_wall",
+        "far_backplate": "records_window_gallery",
+        "near_background": "records_open_plan",
+        "foreground_atmosphere": "none",
+        "foreground": "none"
+      }
+    },
+    "records_executive_floor": {
+      "base": "business_office",
+      "layers": {
+        "sky": "records_panel_wall",
+        "far_backplate": "records_window_gallery",
+        "near_background": "records_executive_suites",
+        "foreground_atmosphere": "none",
+        "foreground": "none"
+      }
+    },
+    "records_empty_office": {
+      "base": "business_office",
+      "layers": {
+        "sky": "records_panel_wall",
+        "far_backplate": "records_window_gallery",
+        "near_background": "none",
+        "foreground_atmosphere": "none",
+        "foreground": "none"
+      }
+    },
+    "records_plain_wall": {
+      "base": "business_office",
+      "layers": {
+        "sky": "records_panel_wall",
+        "far_backplate": "none",
+        "near_background": "none",
+        "foreground_atmosphere": "none",
+        "foreground": "none"
+      }
+    },
     "hobford_meadowlands": {
       "base": "hobford",
       "layers": {

@@ -462,6 +462,30 @@ the kit does not use that resolver. Include that choice in the extraction
 of the covered request paths. Do not claim a complete offer while leaving
 another interpretation of the same supported request in the forecast.
 
+**The three table cases, corrected at the forecast (2026-12-02).** These
+are not yet the shared selector the implementation below asks for; they
+make the forecast agree with the trigger for the three cases above.
+- **Running grab:** `capture_candidate` takes the body's running state and
+  resolves the press with the trigger's own call,
+  `move_for_flat_verb(GRAB_VERB, grounded, running)`. The old
+  `move_for_directional_verb` has no running branch. A temporary probe
+  (not kept) built a kit with `grab` and `grab_dash`: standing, kit and
+  trigger both gave `grab`; running, both gave `grab_dash`.
+- **Grab fallback:** the candidate's id and frame data are the move
+  `MoveAdmission::offer` selects (the fallback when the grab is
+  unaffordable). The cancel window is still asked about the requested
+  grab, as the trigger asks it.
+- **Blocked press hides a permitted one:** `attack_kit_of` computes each
+  press's legality before merging presses that start the same move. A
+  later press that may start it now replaces an earlier blocked binding.
+
+The fallback and merge cases were not probed: they need an admission
+cost and a playing move's cancel window in one fixture. The trigger's
+named chain successors are still not read by the kit.
+Run with this change: actor lib 595, smash demo 310 and `smash_it` 63
+passed (6 ignored); app filters `grab brain fighter kit` 97 passed and 3
+ignored.
+
 **Implementation:**
 
 1. Extract the contextual selector beside combat's existing admission.

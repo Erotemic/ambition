@@ -2156,12 +2156,34 @@ pub(super) fn attack_kit_of(
                 },
                 None => (pressed, false),
             };
+            // ⛔ IN PRODUCTION ORDER (ACT1): the current action's cancel
+            // window is asked about the REQUESTED move and its verb names,
+            // as `trigger_moveset_moves` asks it, and only then are the
+            // affordances and the one-hop fallback applied. Asking the
+            // window about the selected fallback offered a window that only
+            // permits the request as blocked, and one that only permits the
+            // fallback as open to a request execution refuses.
+            let legality = match legality_of(playback, verb_name, running_now, &pressed.id) {
+                ambition_characters::brain::attack_kit::ActionLegality::Now if refused => {
+                    ambition_characters::brain::attack_kit::ActionLegality::Refused
+                }
+                legality => legality,
+            };
             // One entry per (move, press). A base-only moveset answers all five
             // directions with the same move, and the NEUTRAL press is the
             // honest binding for it — the others would claim a direction the
             // resolution ignores, and a scored duplicate is a thumb on the
             // scale for whichever move happens to answer more presses.
-            if kit.iter().any(|c| c.move_id == spec.id) {
+            // ⛔ Legality is per press, decided above, BEFORE presses that
+            // start the same move are merged: a press the playing move blocks
+            // must not hide a later one it permits (ACT1). The first press
+            // that may start the move now is its binding.
+            if let Some(seen) = kit.iter_mut().find(|c| c.move_id == spec.id) {
+                use ambition_characters::brain::attack_kit::ActionLegality;
+                if seen.legality != ActionLegality::Now && legality == ActionLegality::Now {
+                    seen.binding = AttackBinding { verb, direction };
+                    seen.legality = legality;
+                }
                 continue;
             }
             let mut frames = spec.frame_data();
@@ -2174,26 +2196,14 @@ pub(super) fn attack_kit_of(
                 move_id: spec.id.clone(),
                 frames,
                 binding: AttackBinding { verb, direction },
-                // ⛔ IN PRODUCTION ORDER (ACT1): the current action's cancel
-                // window is asked about the REQUESTED move and its verb names,
-                // as `trigger_moveset_moves` asks it, and only then are the
-                // affordances and the one-hop fallback applied. Asking the
-                // window about the selected fallback offered a window that only
-                // permits the request as blocked, and one that only permits the
-                // fallback as open to a request execution refuses.
-                legality: match legality_of(playback, verb_name, running_now, &pressed.id) {
-                    ambition_characters::brain::attack_kit::ActionLegality::Now if refused => {
-                        ambition_characters::brain::attack_kit::ActionLegality::Refused
-                    }
-                    legality => legality,
-                },
+                legality,
                 wear,
             });
         }
     }
     // AND THE GRAB, which the three loops above cannot reach: it answers its
     // own button, not a direction on one of theirs.
-    if let Some(mut grab) = capture_candidate(moveset, grounded, playback, admission) {
+    if let Some(mut grab) = capture_candidate(moveset, grounded, running, playback, admission) {
         // ⚠ A GRAB STALES LIKE EVERYTHING ELSE. It deals no damage, so the
         // `damage` half moves nothing in `power`; the `launch_growth` half is
         // what its THROW is priced on, and a thrown opponent is the reason a
@@ -2440,6 +2450,9 @@ fn legality_of(
 fn capture_candidate(
     moveset: &ambition_combat::moveset::ActorMoveset,
     grounded: bool,
+    // The body's real gait: a running body's grab press starts its running
+    // grab (`grab_dash`), as the trigger resolves it.
+    running: bool,
     playback: Option<&ambition_combat::moveset::MovePlayback>,
     // The trigger's admission: a grab the body could not start is offered
     // as refused, through the same owner every other candidate asks.
@@ -2449,11 +2462,8 @@ fn capture_candidate(
     use ambition_characters::brain::attack_kit::{AttackBinding, AttackCandidate, AttackVerb};
     use ambition_entity_catalog::smash_capture::{CAPTURE_ATTEMPT, CaptureAttemptParams};
 
-    let spec = moveset.0.move_for_directional_verb(
-        ambition_entity_catalog::GRAB_VERB,
-        AttackDir::Neutral,
-        grounded,
-    )?;
+    // The press resolves as `trigger_moveset_moves` resolves it.
+    let spec = moveset.0.move_for_flat_verb(ambition_entity_catalog::GRAB_VERB, grounded, running)?;
     // ⭐ THE GRAB IS STILL THE GATE — a body with no `GRAB_VERB` move offers no
     // capture candidate — but the REACH, the COVERAGE and the unblockability
     // are `MoveSpec::frame_data`'s now. They were derived here, which meant
@@ -2465,20 +2475,25 @@ fn capture_candidate(
         .filter_map(|window| window.sustain_effect.as_ref())
         .find(|effect| effect.key == CAPTURE_ATTEMPT)
         .and_then(|effect| effect.params.hydrate::<CaptureAttemptParams>().ok())?;
-    let frames = spec.frame_data();
+    // The move the press would START, which is what is scored: the grab, or
+    // the authored variant its admission falls back to (ACT1). Its id,
+    // timing and capture region are that move's.
+    let offered = admission.and_then(|admission| admission.offer(spec, &moveset.0));
+    let selected = offered.unwrap_or(spec);
+    let frames = selected.frame_data();
     Some(AttackCandidate {
-        move_id: spec.id.clone(),
+        move_id: selected.id.clone(),
         frames,
         binding: AttackBinding {
             verb: AttackVerb::Grab,
             direction: AttackDir::Neutral,
         },
         // ⚠ A GRAB IS NOT A RUNNING ATTACK HERE: `cancel_names_for` reduces
-        // `grab_dash` to `grab` on its own, and this candidate is the standing
-        // one. `false` is the honest answer rather than a value carried in.
+        // `grab_dash` to `grab` on its own. The window is asked about the
+        // REQUESTED grab, as the trigger asks it, before the fallback.
         legality: match legality_of(playback, ambition_entity_catalog::GRAB_VERB, false, &spec.id) {
             ambition_characters::brain::attack_kit::ActionLegality::Now
-                if admission.is_some_and(|admission| admission.offer(spec, &moveset.0).is_none()) =>
+                if admission.is_some() && offered.is_none() =>
             {
                 ambition_characters::brain::attack_kit::ActionLegality::Refused
             }

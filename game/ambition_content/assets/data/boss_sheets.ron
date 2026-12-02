@@ -408,6 +408,7 @@
         frame_sample_inset: 1,
         body_centered: false,
         authored_faces_left: false,
+        parts: Some("npc_clockwork_warden"),
     ),
     "mode_collapse_boss": (
         label_width: 100,
@@ -455,6 +456,7 @@
         frame_sample_inset: 1,
         body_centered: false,
         authored_faces_left: false,
+        parts: Some("npc_mode_collapse"),
     ),
     // rest->Rest, thrust->DashEcho, bite->FloorSlam, slash->SpikeHalo (the
     // fireball tell), hit, death. The SVG-rigged redesign

@@ -479,10 +479,28 @@ Run with this change: world lib 198, encounter_features 61, world_port 5
 and runtime 285 passed; app filters `mechanism switch door script` 143
 passed and 2 ignored.
 
-Still open: construction's closed-door declaration selecting the policy;
-the portal-carried part, NPC-versus-item and rollback-across-the-refusal
-cases of the proof (the witness runs under sync-test rollback, but no
-rewind was aimed at the refusal tick).
+*Construction follow-through landed the same day.* A `create_mechanism`
+door node has `close_if_clear` (default false, the previous behaviour).
+For a door that starts shut and sets it, `create_mechanism` refuses the
+whole batch while a body is in the door's space ("Door \"gate\" would shut
+over …"), and no part is made. The check runs after a deferred flush,
+immediately before `RuntimeConstruction::commit` (whose own first flush is
+then empty), so nothing runs between the decision and the batch's
+publication. The caller's room is the occupancy room. `occupant` no longer
+excludes its reference entity: a door has no body, and a caller standing
+for its room may itself be in the space.
+
+In the witness, a shut, clear-asking `gate` over the pirate is refused,
+with no door made; with him 200 px left of the player, the same request
+makes it. A temporary control (not kept) skipped the check, and the
+refusal assertion failed (created 5, refused 1, against 4 and 2).
+Run with this change: world lib 198, encounter_features 61, world_port 5
+and runtime 285 passed; app filters `mechanism switch door script` 143
+passed and 2 ignored.
+
+Still open: the portal-carried part, NPC-versus-item and
+rollback-across-the-refusal cases of the proof (the witness runs under
+sync-test rollback, but no rewind was aimed at a refusal tick).
 
 **Current path.** [`toggle_door_from_switch`](../../../crates/ambition_encounter_features/src/systems.rs)
 finds the room's door and calls `MechanismDoor::toggle`. The

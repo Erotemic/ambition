@@ -937,7 +937,7 @@ Port `ambition.world.create_mechanism@1`, request: `this.requests.push(request("
 |---|---|---|---|
 | `reply` | { request: integer (u32), selector: text } | required |  |
 | `lifts` | list of { key: text, at: [x, y], size: [x, y], rise: number, speed: number } | `[]` |  |
-| `doors` | list of { key: text, at: [x, y], size: [x, y], open: bool } | `[]` |  |
+| `doors` | list of { key: text, at: [x, y], size: [x, y], open: bool, close_if_clear: bool } | `[]` |  |
 | `switches` | list of { key: text, at: [x, y], size: [x, y], prompt: text, sends: one of: an object reference \| #{local: "node_key"}, close_if_clear: bool } | `[]` |  |
 
 ## `set_door`

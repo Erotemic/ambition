@@ -38,6 +38,7 @@ pub struct DoorNode {
     pub at: [f32; 2],
     pub size: [f32; 2],
     pub open: bool,
+    pub close_if_clear: bool,
 }
 ambition_extension_sdk::port_record! {
     DoorNode {
@@ -49,6 +50,9 @@ ambition_extension_sdk::port_record! {
         size: [f32; 2] = [16.0, 64.0],
         /// Whether it starts open. A shut door is a wall.
         open: bool = false,
+        /// For a door that starts shut: refuse the whole mechanism while a
+        /// body is in its space, rather than stand the wall over it.
+        close_if_clear: bool = false,
     }
 }
 #[derive(Clone, Debug, PartialEq)]

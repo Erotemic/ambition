@@ -102,7 +102,8 @@ pub fn set_door(world: &mut World, entity: Entity, open: bool, close: DoorClose)
     Some(if open { DoorOutcome::Opened } else { DoorOutcome::Shut })
 }
 
-/// A body of the live room `of` is in whose material is in `space`, strictly
+/// A body of the live room `of` is in (a door, or a caller standing for its
+/// room) whose material is in `space`, strictly
 /// (a body flush against it is clear). Rooms are read by one rule for `of`
 /// and the bodies (`LiveRooms::of`: a stamp, else the sole live room).
 ///
@@ -130,7 +131,7 @@ pub fn occupant(world: &mut World, of: Entity, space: ambition_platformer2d_core
     let room = live.of(of);
     bodies
         .iter()
-        .filter(|(entity, _, depth)| *entity != of && live.of(*entity) == room && depth.is_none_or(|depth| depth.is_playable()))
+        .filter(|(entity, _, depth)| live.of(*entity) == room && depth.is_none_or(|depth| depth.is_playable()))
         .find(|(entity, body, _)| {
             let cut = geometry
                 .as_deref()

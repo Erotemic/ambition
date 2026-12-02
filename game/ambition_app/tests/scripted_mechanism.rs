@@ -35,6 +35,7 @@ fn declare() {
             #{tag: 11, name: "careful_door", kind: "opt object"},
             #{tag: 12, name: "door_step", kind: "u32"},
             #{tag: 13, name: "door_code", kind: "text 64"},
+            #{tag: 14, name: "over_step", kind: "u32"},
         ]},
     ], entries: [
         #{key: "tick", phase: "actor_think", trigger: #{port: "story_tick", selector: "intro_wake_room"},
@@ -49,6 +50,18 @@ fn lift_and_call(request, x, floor, sends) {
       switches: [#{key: "call", at: [x - 90.0, floor - 16.0], sends: #{local: sends}}]}
 }
 fn tick() {
+    // W4: a mechanism whose door starts shut and asks for a clear space,
+    // 110 px right of the driven body (between the two doors made before).
+    for n in [2, 1] {
+        if this.trigger.flags.contains("door_over_" + n) && this.state.memory.over_step < n {
+            this.state.memory.over_step = n;
+            let p = this.trigger.bodies[0].position;
+            for body in this.trigger.bodies { if body.driven { p = body.position; } }
+            this.requests.push(request("create_mechanism", #{reply: #{request: 10 + n, selector: "mechanism_probe::yard/result"},
+                doors: [#{key: "gate", at: [p[0] + 110.0, p[1] - 8.0], size: [16.0, 64.0], close_if_clear: true}]}));
+            return;
+        }
+    }
     // W4: the script stands the careful door itself: step 1 opens it, every
     // later step asks to shut it (only when its space is clear).
     for n in [4, 3, 2, 1] {
@@ -453,5 +466,50 @@ fn a_scripted_mechanism_binds_each_switch_to_its_own_lift() {
     assert!(!door_box(&mut sim, &careful.0).1, "the script's shut left the door open");
     assert_eq!(ask(&mut sim, 4), "door_unchanged", "a second shut of a shut door");
     assert!(!door_box(&mut sim, &careful.0).1, "a second shut opened the door");
+
+    // W4: a mechanism whose door starts shut over a body, and asks for a
+    // clear space, is refused whole; with the space clear it is made.
+    let over = |sim: &mut Platformer2dSimHarness, step: u32| {
+        sim.world_mut()
+            .resource_mut::<ambition_platformer2d::session::AmbitionGameSave>()
+            .data_mut()
+            .set_flag(&format!("door_over_{step}"), true);
+        sim.rebase_rollback_history().unwrap();
+        sim.step_n(AgentAction::default(), 8);
+        let memory = sim
+            .world()
+            .get::<BodyRecords>(root)
+            .unwrap()
+            .get(&SchemaKey::new("mechanism_probe", "memory", 1))
+            .unwrap()
+            .clone();
+        let count = |n: usize| match memory.get(FieldRef(n)).ok() { Some(Value::U32(n)) => *n, _ => 0 };
+        let message = memory.get(FieldRef(3)).ok().and_then(|value| value.as_text()).unwrap_or_default().to_owned();
+        (count(1), count(2), message)
+    };
+    let gates = |sim: &mut Platformer2dSimHarness| {
+        let world = sim.world_mut();
+        let mut q = world.query::<&ambition_platformer2d::world::mechanism_doors::MechanismDoor>();
+        q.iter(world).count()
+    };
+    let player = {
+        let world = sim.world_mut();
+        world
+            .query_filtered::<&ae::BodyKinematics, ambition_platformer2d::platformer::markers::PrimaryPlayerOnly>()
+            .single(world)
+            .expect("one player body")
+            .pos
+    };
+    stand_pirate(&mut sim, Vec2::new(player.x + 110.0, player.y));
+    let doors_before = gates(&mut sim);
+    let (created_before, refused_before, _) = over(&mut sim, 0);
+    let (created, refused, message) = over(&mut sim, 1);
+    assert_eq!((created, refused), (created_before, refused_before + 1), "a door shut over the pirate was not refused");
+    assert!(message.contains("\"gate\""), "the refusal names the door: {message:?}");
+    assert_eq!(gates(&mut sim), doors_before, "a refused mechanism made a door");
+    stand_pirate(&mut sim, Vec2::new(player.x - 200.0, player.y));
+    let (created, _, _) = over(&mut sim, 2);
+    assert_eq!(created, created_before + 1, "with its space clear, the door's mechanism was not made");
+    assert_eq!(gates(&mut sim), doors_before + 1, "the clear mechanism made no door");
     let _ = std::fs::remove_dir_all(dir);
 }

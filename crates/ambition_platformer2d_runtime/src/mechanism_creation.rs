@@ -245,6 +245,20 @@ fn create_mechanism(world: &mut World, caller: Entity, request: &CreateMechanism
     // and doors had none.
     let made = request.lifts.len() + request.doors.len();
     let ids: Vec<_> = rows[made..].iter().chain(&rows[..made]).map(|row| row.sim_id.clone()).collect();
+    // A shut door that asks for a clear space (W4) is decided here, after the
+    // deferred flush `commit` would make first, so nothing runs between this
+    // and the batch's publication. A refusal refuses the whole mechanism.
+    world.flush();
+    for door in request.doors.iter().filter(|door| !door.open && door.close_if_clear) {
+        let half = ambition_platformer2d_core::Vec2::from(door.size) * 0.5;
+        let space = ambition_platformer2d_core::Aabb::new(door.at.into(), half);
+        if let Some(body) = ambition_platformer2d_world::mechanism_doors::occupant(world, caller, space) {
+            let who = world
+                .get::<ambition_platformer2d_shared_tangle::sim_id::SimId>(body)
+                .map_or_else(|| format!("{body}"), |id| id.as_str().to_owned());
+            return Err(format!("Door {:?} would shut over {who}, and asks for a clear space.", door.key));
+        }
+    }
     let receipt = context.commit(world, rows, &names, &BTreeMap::<_, &()>::new(), |_, _| {})?;
 
     // Committed: the lifts join the room's platform set. Nothing below refuses.

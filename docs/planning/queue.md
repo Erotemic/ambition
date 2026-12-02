@@ -100,8 +100,8 @@ their owners retain the receipts and measurement limits.
 choices (the forecast's sampling coordinate was corrected 2026-12-01).
 A required body action can name no selected executor; a held world post
 can report terminal success before destination admission. Mechanism doors
-gained close-if-clear 2026-12-02 (W4): a switch's toggle and a script's
-`set_door` request; construction's closed-door policy remains. These are source findings at existing
+gained close-if-clear 2026-12-02 (W4): a switch's toggle, a script's
+`set_door` request and a mechanism created with a shut door. These are source findings at existing
 native boundaries. The [architecture owner](engine/architecture.md#structural-direction-from-the-2026-11-21-review)
 and focused owners below retain the broader contracts. Script-facing action
 links and outcomes route through [I2/I3](#i2i3--finish-independent-content-authoring-and-safe-reload);

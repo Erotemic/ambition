@@ -86,6 +86,11 @@ CONCEPTS over claims about spellings.
   — prefabs/scenes/world layers versus Ambition's implemented content compiler,
   `PreparedContentPack` and transactional construction. Checked 2026-08-07.
 
+* [Modular character rendering, equipment, and cartoon animation](modular-character-rendering-and-equipment.md)
+  — Spine, composited game animation, retargeting, garment fitting and 2.5D
+  cartoon models compared with Ambition's part renderer, equipment state,
+  publication and storage constraints. Checked 2026-12-02.
+
 ### Game-feel references
 
 * [Smash Ultimate fighter reference: movement, evades, grabs, knockback](smash-ultimate-fighter-reference.md)

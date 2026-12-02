@@ -298,8 +298,18 @@ general shape; check new code against it.
     top 300). Seat 1 falls at 310 px/s from (581, 247), moving right at 215,
     with no air jump left. The drift+jump+burst search neither lands nor
     resets within its 120 steps. The burst sets (0, −1020) after a 0.18 s
-    windup that carries the body further right. Whether George may drift
-    during `excluded_middle` decides whether that refusal is right.
+    windup that carries the body further right. *Resolved 2026-12-02: the
+    horizon, not the drift.* The probe holds its steering throughout. Under
+    gravity 1150 and George's 310 px/s fall cap, the arc lasts about 2.5 s,
+    and the search watched 2 s. An armed search now runs until its body
+    lands or leaves the world: windup, rise to the apex, then a fall from it
+    through the world's height and both vertical margins at the fall cap
+    (`RecoveryLens::armed`). In the mirror, each failed route search was
+    re-run with a 6 s horizon to see whether the horizon had cut it short.
+    Without the bound, 21 of 75 failures regained at 6 s; with it, 0 of 17
+    did. The match took 65 s, against 64 s without. Run with it: combat lib
+    908, smash demo 310, `smash_it` 63 passed and 6 ignored, and the app
+    filters `brain fighter recovery smash_cpu ko_` 81 passed and 4 ignored.
   - **Above the room.** At (308, −27) and (294, −2), falling at 304–310, the
     lens holds no terrain at all (`blocks []`), so no route can ever be
     found there. The body is inside the 240 px rise margin, not past the

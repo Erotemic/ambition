@@ -520,9 +520,21 @@ A temporary probe (not kept) built a kit of `jab`, `ftilt` and `fsmash`.
 Standing and running, it offered `fsmash` for Smash/Forward. With
 `dash_attack` authored, a running body was offered only `dash_attack`.
 
-Not shared yet: the kit does not read a held item (it forecasts the body's
-own moveset), the trigger's `attack_from_run` movement event, the
-out-of-shield and guard-special gates, or pogo. Affordability is still
+*Held items, the same day.* `MoveAdmissionReads::held_melee` reads the
+body's `HeldItem` as a `HeldMelee`, and the snapshot passes it to
+`attack_kit_of` and `melee_reach_of`, which select through `MoveRequest`.
+A weapon's press is its own directional swing, with no smash or running
+variant, and an item with no melee answers no attack press. A temporary
+probe (not kept) on a kit of `jab`, `ftilt`, `fsmash` and `dash_attack`:
+unarmed, it offered `fsmash` standing and only `dash_attack` running;
+with a weapon, `jab` and `ftilt` both ways (reach 36, not the dash
+attack's 46); with a no-melee item, nothing and no reach. Before this, an
+armed body was offered the smash and the dash attack its press cannot
+start. Combat lib 908, actor lib 595, smash demo 310 and `smash_it` 63
+passed.
+
+Not shared yet: the trigger's `attack_from_run` movement event, the
+out-of-shield and guard-special gates, and pogo. Affordability is still
 offered per binding through `MoveAdmission::offer` (step 2).
 Run with this change: combat lib 908, actor lib 595 and smash demo 310
 passed.

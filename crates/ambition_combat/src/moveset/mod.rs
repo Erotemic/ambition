@@ -3066,9 +3066,17 @@ pub struct MoveAdmissionReads<'w, 's> {
         &'static ambition_projectiles::ProjectileOwner,
         With<ambition_projectiles::WeaponShot>,
     >,
+    // What a held item does to the body's attack requests, which the
+    // forecast selects by the trigger's own rule (`MoveRequest`).
+    held: Query<'w, 's, &'static crate::held_items::HeldItem>,
 }
 
 impl MoveAdmissionReads<'_, '_> {
+    /// What `body`'s held item does to its attack requests.
+    pub fn held_melee(&self, body: Entity) -> HeldMelee {
+        HeldMelee::of(self.held.get(body).ok())
+    }
+
     /// The admission `body` would be accepted with now. The guard, recovery
     /// charges, meters and ranged action come from the caller, which holds
     /// them; `None` for a body with no combat state.
@@ -3299,6 +3307,16 @@ pub enum HeldMelee {
     Unarmed,
     Weapon,
     NoMelee,
+}
+
+impl HeldMelee {
+    pub fn of(held: Option<&crate::held_items::HeldItem>) -> Self {
+        match held {
+            None => Self::Unarmed,
+            Some(held) if held.spec.melee.is_some() => Self::Weapon,
+            Some(_) => Self::NoMelee,
+        }
+    }
 }
 
 /// One attack, special or grab request, with the body facts its selection
@@ -4006,11 +4024,7 @@ pub fn trigger_moveset_moves(
             // A held weapon answers with its own swing (no smash or running
             // variant: those are the wearer's); an item with no melee answers
             // on its own road, so nothing runs here.
-            let held_melee = match held {
-                None => HeldMelee::Unarmed,
-                Some(held) if held.spec.melee.is_some() => HeldMelee::Weapon,
-                Some(_) => HeldMelee::NoMelee,
-            };
+            let held_melee = HeldMelee::of(held);
             let request = MoveRequest {
                 verb: if base_verb == SMASH_VERB { RequestedVerb::Smash } else { RequestedVerb::Attack },
                 direction: dir,

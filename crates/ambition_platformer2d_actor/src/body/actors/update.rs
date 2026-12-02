@@ -767,6 +767,7 @@ pub fn tick_actor_brains(
                             body.resources.as_deref(),
                             action_set.and_then(|actions| actions.ranged.as_ref()),
                         ),
+                        admission_reads.held_melee(this_actor_entity),
                     );
                     snapshot.side_contact_normal = snapshot.side_contact_normal
                         .or_else(|| decision_facts.side_contacts.get(&this_actor_entity).copied());
@@ -2085,6 +2086,7 @@ pub(super) fn attack_kit_of(
     // press is not offered and an authored `when_refused` variant is offered
     // as itself. `None` asks nothing, which every bare fixture does.
     admission: Option<ambition_combat::moveset::MoveAdmission<'_>>,
+    held: ambition_combat::moveset::HeldMelee,
 ) -> Vec<ambition_characters::brain::attack_kit::AttackCandidate> {
     use ambition_characters::brain::{Brain, StateMachineCfg};
     if !matches!(
@@ -2130,9 +2132,8 @@ pub(super) fn attack_kit_of(
             // reddened two acceptance tests. Copying a production rule means
             // copying WHERE THE ROAD APPLIES IT.
             // The trigger's own selection and string continuation
-            // (`MoveRequest`), so the kit offers the move the press starts.
-            // A held item's swing is not read here: the kit forecasts the
-            // body's own moveset.
+            // (`MoveRequest`), so the kit offers the move the press starts,
+            // a held weapon's swing included.
             let request = ambition_combat::moveset::MoveRequest {
                 verb: match verb {
                     AttackVerb::Smash => ambition_combat::moveset::RequestedVerb::Smash,
@@ -2142,7 +2143,7 @@ pub(super) fn attack_kit_of(
                 direction,
                 grounded,
                 running,
-                held: ambition_combat::moveset::HeldMelee::Unarmed,
+                held,
             };
             let selected = request.select(&moveset.0);
             let continued = playback
@@ -2237,13 +2238,17 @@ pub(super) fn melee_reach_of(
     moveset: Option<&ambition_combat::moveset::ActorMoveset>,
     grounded: bool,
     running: bool,
+    held: ambition_combat::moveset::HeldMelee,
 ) -> Option<f32> {
-    let spec = moveset?.0.move_for_attack(
-        ambition_combat::moveset::ATTACK_VERB,
-        ambition_characters::actor::attack_gesture::AttackDir::Forward,
+    let spec = ambition_combat::moveset::MoveRequest {
+        verb: ambition_combat::moveset::RequestedVerb::Attack,
+        direction: ambition_characters::actor::attack_gesture::AttackDir::Forward,
         grounded,
         running,
-    )?;
+        held,
+    }
+    .select(&moveset?.0)
+    .spec?;
     // A charge carries its strike forward: the run it makes over the strike
     // (a set speed held from the end of its startup) is reach too, so it
     // starts its charge from as far as it will run.
@@ -2580,6 +2585,8 @@ fn build_enemy_brain_snapshot(
     authored_tuning: Option<&ae::AuthoredMovementTuning>,
     // What the body can pay for a move start now. See `attack_kit_of`.
     admission: Option<ambition_combat::moveset::MoveAdmission<'_>>,
+    // What its held item does to an attack press. See `attack_kit_of`.
+    held: ambition_combat::moveset::HeldMelee,
 ) -> ambition_characters::brain::BrainSnapshot {
     let swing = ambition_combat::moveset::melee_swing_of(playback, moveset);
     // THE MOVEMENT LAW THIS BODY MOVES BY, resolved as the integrator
@@ -2633,10 +2640,11 @@ fn build_enemy_brain_snapshot(
             ranged,
             worn,
             admission,
+            held,
         ),
         // The reach of the attack press, from the same moveset and the same
         // posture as the kit above. See `melee_reach_of`.
-        melee_reach: melee_reach_of(moveset, body.ground.on_ground, motion_facts.running),
+        melee_reach: melee_reach_of(moveset, body.ground.on_ground, motion_facts.running, held),
         running: motion_facts.running,
         // WHICH BODY THIS IS, so a published decision fact can name its
         // subject. The brain cannot know — a snapshot is body state and identity

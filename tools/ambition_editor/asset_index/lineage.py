@@ -78,8 +78,10 @@ def attach(repo: Path, out: Path, assets: dict[str, Any], rows: dict[str, dict],
     clip_names: dict[str, set[str]] = {}
     for record in rows.values():
         layout = record.get("layout")
-        if layout and layout.get("key") and layout.get("rows"):
-            clip_names.setdefault(layout["key"], set()).update(clip["name"] for clip in layout["rows"])
+        generator = record.get("generator") or ""
+        if layout and generator.startswith("target:"):
+            target = generator.removeprefix("target:")
+            clip_names.setdefault(target, set()).update(clip["name"] for clip in layout.get("rows", ()))
     shipped: dict[str, list[dict]] = {}
     for row in join.rows.values():
         if row.generation is None:

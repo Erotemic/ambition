@@ -451,7 +451,10 @@ mod tests {
         use ambition_sprite_sheet::game_assets::{GameAssets, ParallaxTheme};
 
         app.add_plugins(bevy::asset::AssetPlugin::default());
-        let catalog = Platformer2dAssetCatalog::new(AmbitionAssetCatalog::new(Default::default(), AssetProfile::BundledStatic));
+        let catalog = Platformer2dAssetCatalog::new(
+            AmbitionAssetCatalog::new(Default::default()),
+            AssetProfile::BundledStatic,
+        );
         let theme = ParallaxTheme::backdrop_of_room(&room_set_wanting_a_theme().activation_spec().metadata);
         let mut assets = GameAssets::default();
         assert_eq!(assets.parallax_layers.ensure_theme_loaded(&catalog, app.world().resource::<AssetServer>(), theme, quality.map(|q| &q.budget)), 0);

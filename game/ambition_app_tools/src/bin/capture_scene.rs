@@ -95,6 +95,9 @@ struct SceneCaptureConfig {
     /// Press Interact on this sim tick (`--interact-at TICK`): a door or a
     /// switch the player stands at (`--player-at`).
     interact_at: Option<u64>,
+    /// Open the primary seat's menu on this page at this sim tick
+    /// (`--open-menu PAGE[@TICK]`); `--press` then turns it.
+    open_menu: Option<(ambition_app::menu::model::MenuPage, u64)>,
     /// World flags to record, each on its sim tick (`--flag NAME[@TICK]`), so
     /// a state the world gets from a flag (a room's look, a gate) can be
     /// photographed, and a change of it can be filmed.
@@ -392,6 +395,10 @@ OPTIONS:
                         press Interact on the tick --player-beside arrives
     --interact-at TICK  press Interact on sim tick TICK (a door or a switch
                         the player stands at, --player-at)
+    --open-menu PAGE[@TICK]
+                        open the player's menu on PAGE (items, map, quest or
+                        system) at sim tick TICK [default: 60], as Start does
+                        in play; `--press Left` / `Right` then turns the cube
     --body-warp out|in[@SECONDS]
                         take every part-drawn body apart by the teleport warp
                         of a blink, one time each SECONDS [default: 1.0], on
@@ -650,6 +657,37 @@ fn main() {
     }
 }
 
+/// `--open-menu`: open the primary seat's menu on its page once, on its tick,
+/// as the menu lifecycle does when Start is pressed in play. A capture's key
+/// presses reach a menu but not the play that opens it.
+fn open_the_menu(
+    config: Res<SceneCaptureConfig>,
+    tick: Res<ambition_platformer2d::time::SimTick>,
+    mut done: Local<bool>,
+    mut menus: Query<(
+        &ambition_platformer2d::inventory_ui::InventoryMenu,
+        &mut ambition_platformer2d::inventory_ui::InventoryUiState,
+        &mut ambition_platformer2d::menu::ActiveMenuPages<
+            ambition_app::menu::model::MenuPage,
+            ambition_app::menu::model::MenuPageAction,
+        >,
+    )>,
+) {
+    let Some((page, at)) = config.open_menu else { return };
+    if *done || tick.get() < at {
+        return;
+    }
+    for (menu, mut overlay, mut pages) in &mut menus {
+        if menu.owner != ambition_platformer2d::input::ParticipantId::PRIMARY {
+            continue;
+        }
+        overlay.visible = true;
+        pages.active = Some(page);
+        *done = true;
+        eprintln!("capture_scene: opened the menu on {page:?} at sim tick {}", tick.get());
+    }
+}
+
 fn install_capture_presentation(app: &mut App, config: &SceneCaptureConfig) {
     if config.tick_per_frame {
         app.insert_resource(bevy::time::TimeUpdateStrategy::ManualDuration(one_tick()));
@@ -665,6 +703,9 @@ fn install_capture_presentation(app: &mut App, config: &SceneCaptureConfig) {
     }
     app.init_resource::<PendingArtSnapshot>()
         .add_systems(Last, write_art_snapshot);
+    if config.open_menu.is_some() {
+        app.add_systems(Update, open_the_menu);
+    }
     app.add_systems(
         PostUpdate,
         target_dump::prepare_readback
@@ -1950,6 +1991,7 @@ impl SceneCaptureConfig {
         let mut player_beside: Option<(String, u64)> = None;
         let mut interact_on_arrival = false;
         let mut interact_at = None;
+        let mut open_menu = None;
         let mut flags: Vec<(String, u64)> = Vec::new();
         let mut save_flags: Vec<String> = Vec::new();
         let mut switches: Vec<(String, u64)> = Vec::new();
@@ -2118,6 +2160,23 @@ impl SceneCaptureConfig {
                 "--interact-on-arrival" => {
                     interact_on_arrival = true;
                     1
+                }
+                "--open-menu" => {
+                    let Some(value) = args.get(i + 1) else {
+                        return Err("--open-menu requires a page".to_string());
+                    };
+                    let (name, tick) = value.split_once('@').unwrap_or((value.as_str(), "60"));
+                    use ambition_app::menu::model::MenuPage;
+                    let page = match name.to_ascii_lowercase().as_str() {
+                        "items" => MenuPage::Items,
+                        "map" => MenuPage::Map,
+                        "quest" => MenuPage::Quest,
+                        "system" => MenuPage::System,
+                        other => return Err(format!("--open-menu knows items, map, quest or system, not '{other}'")),
+                    };
+                    let tick = tick.parse::<u64>().map_err(|_| format!("--open-menu wants PAGE@TICK, got '{value}'"))?;
+                    open_menu = Some((page, tick));
+                    2
                 }
                 "--interact-at" => {
                     let Some(value) = args.get(i + 1) else {
@@ -2682,6 +2741,7 @@ impl SceneCaptureConfig {
                 player_beside: None,
                 interact_on_arrival: false,
                 interact_at: None,
+                open_menu: None,
                 flags: Vec::new(),
                 save_flags: Vec::new(),
                 switches: Vec::new(),
@@ -2796,6 +2856,7 @@ impl SceneCaptureConfig {
             player_beside,
             interact_on_arrival,
             interact_at,
+            open_menu,
             flags,
             save_flags,
             switches,

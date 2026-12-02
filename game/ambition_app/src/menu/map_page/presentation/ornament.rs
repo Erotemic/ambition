@@ -135,7 +135,7 @@ fn diamond(model: &mut MapModel, centre: Vec2, color: MenuColor) {
             model,
             MenuRect::new(centre.x - w * 0.5, y, w, step),
             color,
-            0.095,
+            0.11,
         );
     }
 }

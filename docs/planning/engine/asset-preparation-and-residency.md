@@ -79,10 +79,11 @@ Use this sequence. These are planned changes, not completed work.
    Do not use a first-room sample or a new filename exclusion list.
 4. **Measure shared part images on hardware.** The
    [two-form trial](../../../dev/ambition_dev_measurements/summaries/2026-12-02-western-sprites-and-authoring.md#shared-pages-for-the-two-forms)
-   saved 7.21 MiB at Full for the Train Robber forms. The normal publisher
-   selects the same part files for both forms. Measure installed package
-   size, one-form entry and transform frame cost on hardware. Keep each
-   binding's pivot, draw order, and motion. Keep runtime load units bounded.
+   found savings at Full of 7.21 MiB for the Train Robber forms and 2.81 MiB
+   for the Mechanical Bull forms. Each pair now publishes one shared page
+   and a private page for each form. Measure installed package size, one-form
+   entry and transform frame cost on hardware. Keep each binding's pivot,
+   draw order, and motion. Keep runtime load units bounded.
 5. **Evaluate device quality and codecs after the lossless work.** Audio is
    already about one third of the APK, so visual changes alone have a limit.
    Lower presentation quality must not change physics or available actors.

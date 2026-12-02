@@ -1,4 +1,4 @@
-"""Read the renderer publication selected by a library manifest."""
+"""Read and stage renderer publications for a library."""
 from pathlib import Path
 import json
 import os
@@ -6,7 +6,7 @@ import sys
 
 REPO = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(REPO / "tools/ambition_sprite2d_renderer"))
-from ambition_sprite2d_renderer.publication_store import Store, MANAGED_ROOTS, relative
+from ambition_sprite2d_renderer.publication_store import Store, MANAGED_ROOTS, relative, write_json
 
 
 def store(manifest: Path) -> Store | None:
@@ -18,6 +18,31 @@ def store(manifest: Path) -> Store | None:
 def files(manifest: Path) -> dict[str, Path]:
     publication = store(manifest)
     return publication.paths() if publication else {}
+
+
+def fork_selection(manifest: Path, destination: Path) -> tuple[Store, Store, dict]:
+    """Give a trial library its own selection and reuse the selected bundles."""
+    manifest = manifest.resolve()
+    data = json.loads(manifest.read_text())
+    publication = relative(data["publication"])
+    original = Store(manifest.parent / publication)
+    selection = original.selected()
+
+    destination.mkdir(parents=True)
+    write_json(destination / "library.json", data)
+    for directory in ("authored", "generated/runtime", "generated/asset_provenance"):
+        source = manifest.parent / directory
+        if source.is_dir():
+            link = destination / directory
+            link.parent.mkdir(parents=True, exist_ok=True)
+            link.symlink_to(source, target_is_directory=True)
+    trial = Store(destination / publication)
+    bundles = trial.root / "bundles"
+    bundles.mkdir(parents=True)
+    for key in set(selection["bundles"].values()):
+        (bundles / key).symlink_to(original.root / "bundles" / key, target_is_directory=True)
+    write_json(trial.root / "published.json", selection)
+    return original, trial, selection
 
 
 def resolve(manifest: Path, logical: str) -> Path | None:

@@ -4,7 +4,6 @@
 from __future__ import annotations
 
 import argparse
-import json
 from pathlib import Path
 import shutil
 import sys
@@ -12,11 +11,12 @@ import tempfile
 
 from PIL import Image, ImageChops
 
-sys.path.insert(0, str(Path(__file__).resolve().parents[2] / "tools/ambition_sprite2d_renderer"))
+sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
+from lib.art_publication import fork_selection
 from ambition_sprite2d_renderer import quality
 from ambition_sprite2d_renderer.authoring.packer import FrameInput, pack_frames
 from ambition_sprite2d_renderer.authoring.part_flipbook import PartDraw, PartFlipbook, PartRaster
-from ambition_sprite2d_renderer.publication_store import Store, write_json
+from ambition_sprite2d_renderer.publication_store import write_json
 
 
 TARGET = "triangle_gate_ring"
@@ -130,28 +130,11 @@ def write_sprites(sheet_path: Path, sprites: Path, live: bool) -> PartFlipbook:
 
 
 def write_live_library(source: Path, sheet: Path, out: Path) -> PartFlipbook:
-    source = source.resolve()
-    metadata = json.loads((source / "library.json").read_text())
-    original = Store(source / metadata["publication"])
-    selected = original.selected()
+    original, store, selected = fork_selection(source / "library.json", out)
     unit = "target:triangle_gate"
     full_sheet = f"sprites/{TARGET}_spritesheet.ron"
     if (original.root / selected["files"][full_sheet]["path"]).resolve() != sheet.resolve():
         raise ValueError("The Full ring sheet must come from the selected library")
-
-    out.mkdir(parents=True)
-    write_json(out / "library.json", metadata)
-    for relative in ("authored", "generated/runtime", "generated/asset_provenance"):
-        if (source / relative).is_dir():
-            link = out / relative
-            link.parent.mkdir(parents=True, exist_ok=True)
-            link.symlink_to(source / relative, target_is_directory=True)
-    store = Store(out / metadata["publication"])
-    bundles = store.root / "bundles"
-    bundles.mkdir(parents=True)
-    for key in set(selected["bundles"].values()):
-        (bundles / key).symlink_to(original.root / "bundles" / key, target_is_directory=True)
-    write_json(store.root / "published.json", selected)
 
     source_key = selected["bundles"][unit]
     members = {

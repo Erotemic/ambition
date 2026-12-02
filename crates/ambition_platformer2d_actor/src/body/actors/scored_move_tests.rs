@@ -648,7 +648,7 @@ fn a_guard_ignoring_move_is_what_answers_a_raised_shield() {
             &ShadowTuning::default(),
             60.0,
             6,
-            None,
+            &ambition_combat::brain::fighter::recovery::PreparedLens::ready(None),
         )
         .expect("a profile with a rollout rolls out");
         assert_eq!(

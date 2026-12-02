@@ -618,9 +618,10 @@ fn decide(
 
     // THE RECOVERY LENS — the one real-kernel seam in the decision.
     //
-    // Built once per decision (never per rolled line, and never per tick): the
-    // world lowering allocates a block per perceived solid and does not change
-    // between the lines of one decision. `None` — no kit on the snapshot, or a
+    // Built at most once per decision, on the first question that needs it
+    // (`PreparedLens`), never per rolled line: the world lowering allocates a
+    // block per perceived solid and does not change between the lines of one
+    // decision. `None` — no kit on the snapshot, or a
     // view that names no stage — leaves L3 exactly as it was, which is what makes
     // this safe for every brain seat that is not a fighter on a stage.
     //
@@ -642,21 +643,24 @@ fn decide(
         .iter()
         .map(|c| c.frames.recovery_route)
         .collect();
-    let lens = snapshot
-        .abilities
-        .zip(snapshot.movement_tuning.as_ref())
-        .and_then(|(abilities, movement)| {
-            RecoveryLens::from_view(
-                &view,
-                BodyKit {
-                    abilities,
-                    movement: *movement,
-                    model: snapshot.motion_model,
-                },
-                &routes,
-                1.0 / cfg.tick_hz.max(1.0),
-            )
-        });
+    let prepared = super::recovery::PreparedLens::lazy(|| {
+        snapshot
+            .abilities
+            .zip(snapshot.movement_tuning.as_ref())
+            .and_then(|(abilities, movement)| {
+                RecoveryLens::from_view(
+                    &view,
+                    BodyKit {
+                        abilities,
+                        movement: *movement,
+                        model: snapshot.motion_model,
+                    },
+                    &routes,
+                    1.0 / cfg.tick_hz.max(1.0),
+                )
+            })
+    });
+    let lens = || prepared.get();
 
     // ⛔ A FLIGHT THE FLOOR BELOW WILL NOT CATCH IS STEERED HOME. `classify`
     // asks whether there is ground straight down, and a body carried across
@@ -671,7 +675,7 @@ fn decide(
     // few pixels and the body left through the top line (1 → 6 stocks lost
     // in 3 × 60 s). The way home is still pressed from `Recovery` alone.
     if situation != Situation::Recovery && !view.self_view.on_ground {
-        if let Some(lens) = lens.as_ref() {
+        if let Some(lens) = lens() {
             let flight = lens.best_route(super::recovery::RecoveryQuery {
                 pos: view.self_view.pos,
                 vel: view.self_view.vel,
@@ -699,7 +703,7 @@ fn decide(
         // How long this body is COMMITTED to whatever it decides: exactly until
         // it decides again.
         cfg.interval(),
-        lens.as_ref(),
+        &prepared,
     );
 
     // MOVEMENT: the best verb the rollout did not veto.
@@ -795,7 +799,7 @@ fn decide(
     // route is pressed, an already-regained state presses nothing, and a bounded
     // search miss falls back to the ordinary attack ranking.
     let endorsed_recovery = if situation == Situation::Recovery {
-        lens.as_ref().map(|lens| {
+        lens().map(|lens| {
             lens.best_route(super::recovery::RecoveryQuery {
                 pos: view.self_view.pos,
                 vel: view.self_view.vel,
@@ -823,9 +827,6 @@ fn decide(
     // found no way home even with `spring_launch` in hand. A throw into the
     // floor is not asked: its end would sit inside the solid it hits.
     let throws_itself_away = |binding: ambition_characters::brain::attack_kit::AttackBinding| {
-        let Some(lens) = lens.as_ref() else {
-            return false;
-        };
         let Some(candidate) = snapshot.attack_kit.iter().find(|c| c.binding == binding) else {
             return false;
         };
@@ -837,7 +838,7 @@ fn decide(
         };
         let route = candidate.frames.recovery_route;
         if route.offers_a_way_home() {
-            return !lens.route_survives(here, route);
+            return lens().is_some_and(|lens| !lens.route_survives(here, route));
         }
         let Some(((side_speed, down_speed), distance)) =
             ambition_characters::brain::fighter::options::thrown_motion(&candidate.frames)
@@ -847,6 +848,10 @@ fn decide(
         if down_speed > side_speed.abs() {
             return false;
         }
+        // The lens is built only for a throw it must judge.
+        let Some(lens) = lens() else {
+            return false;
+        };
         let basis = me.acceleration_frame();
         let facing = if me.facing < 0.0 { -1.0 } else { 1.0 };
         let thrown = basis.side * (side_speed * facing) + basis.down * down_speed;

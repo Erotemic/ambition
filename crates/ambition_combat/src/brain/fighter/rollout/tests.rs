@@ -391,7 +391,7 @@ fn zero_depth_or_zero_k_is_l2s_order_unchanged() {
                 &tuning,
                 60.0,
                 6,
-                None,
+                &crate::brain::fighter::recovery::PreparedLens::ready(None),
             ),
             None,
             "k={k} depth={depth} must degrade to L2, not to a zero-step rollout"
@@ -424,7 +424,7 @@ fn the_rollout_prefers_the_move_that_actually_connects() {
         &ShadowTuning::default(),
         60.0,
         6,
-        None,
+        &crate::brain::fighter::recovery::PreparedLens::ready(None),
     )
     .expect("rollouts are on and a hostile is in view");
     assert_eq!(refined.move_id.as_deref(), Some("lunge"));
@@ -469,7 +469,7 @@ fn the_worst_shipped_budget_is_cheap_enough_to_be_a_non_event() {
             &tuning,
             60.0,
             6,
-            None,
+            &crate::brain::fighter::recovery::PreparedLens::ready(None),
         );
         assert!(refined.is_some());
     }
@@ -510,7 +510,7 @@ fn l3_decides_identically_twice() {
         &tuning,
         60.0,
         6,
-        None,
+        &crate::brain::fighter::recovery::PreparedLens::ready(None),
     );
     let two = refine_by_rollout(
         Perceived::cheating(&view),
@@ -521,7 +521,7 @@ fn l3_decides_identically_twice() {
         &tuning,
         60.0,
         6,
-        None,
+        &crate::brain::fighter::recovery::PreparedLens::ready(None),
     );
     assert_eq!(one, two);
     // And the state trajectory itself is bit-identical, not merely the label.
@@ -669,7 +669,7 @@ fn the_movement_veto_survives_having_nothing_to_swing() {
         60,
         // No lens: this pins the SHADOW's own verdict, which is what a body whose
         // kit never reached the snapshot still gets.
-        None,
+        &crate::brain::fighter::recovery::PreparedLens::ready(None),
     );
     let refined = refined.expect("no attacks is not a reason to skip movement vetting");
     assert!(
@@ -930,7 +930,7 @@ fn the_same_falling_line_is_condemned_or_reprieved_by_the_bodys_own_kit() {
             &ShadowTuning::default(),
             60.0,
             60,
-            lens,
+            &crate::brain::fighter::recovery::PreparedLens::ready(lens.cloned()),
         )
         .expect("rollouts are on and a hostile is in view")
     };
@@ -999,7 +999,7 @@ fn an_unmodelled_verb_is_still_unjudged_with_a_lens_attached() {
         &ShadowTuning::default(),
         60.0,
         60,
-        Some(&lens),
+        &crate::brain::fighter::recovery::PreparedLens::ready(Some(lens.clone())),
     )
     .expect("rollouts are on and a hostile is in view");
     assert!(
@@ -1053,7 +1053,7 @@ fn a_decision_taken_through_the_lens_repeats_exactly() {
             &ShadowTuning::default(),
             60.0,
             60,
-            Some(&lens),
+            &crate::brain::fighter::recovery::PreparedLens::ready(Some(lens.clone())),
         )
     };
     assert_eq!(once(), once());
@@ -1163,7 +1163,7 @@ fn a_walk_off_the_lip_is_not_reprieved_by_the_platform_it_is_leaving() {
             &ShadowTuning::default(),
             60.0,
             60,
-            Some(&lens),
+            &crate::brain::fighter::recovery::PreparedLens::ready(Some(lens.clone())),
         )
         .expect("rollouts are on and a hostile is in view")
         .suicidal_movement
@@ -1241,7 +1241,7 @@ fn a_verb_the_shadow_cannot_model_is_reported_as_unjudged() {
         &ShadowTuning::default(),
         60.0,
         60,
-        None,
+        &crate::brain::fighter::recovery::PreparedLens::ready(None),
     )
     .expect("rollouts are on");
 

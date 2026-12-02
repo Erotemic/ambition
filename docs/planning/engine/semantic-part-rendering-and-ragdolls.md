@@ -74,7 +74,18 @@ unrotated, unscaled geometry. It refuses unsupported geometry.
 A complete part-group answer uses the current body-pose space
 and resolves every requested track. The effect owner supplies its
 color and timing. The body's form, visibility, room, and lifetime
-govern the answer. Publish geometry before portal candidate selection.
+govern the answer across experience routes. Publish geometry before portal
+candidate selection. To check the barrier with a rendered rewind, capture
+`portal_lab` at Medium with the arguments below. Compare the body reader and
+barrier in the art snapshots with check distances 0 and 4.
+
+```sh
+AMBITION_QUALITY_PROFILE=medium cargo run -p ambition_app_tools --features game --bin capture_scene -- \
+  portal_lab player /tmp/cosmic-rewind.png 960x540 --character mary_o_cosmic \
+  --warmup 10 --at-tick 60 --frames 8 --stride 6 --art-snapshot \
+  --player-at 300,824@61:0,260 --rewind-distance 4
+```
+
 See the current acceptance cases in the
 [consolidated plan](../../../tools/ambition_sprite2d_renderer/docs/planning/authoring-architecture-speed-and-lineage.md#publication-and-runtime).
 

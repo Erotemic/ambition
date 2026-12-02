@@ -138,7 +138,6 @@ pub fn install(app: &mut App) {
                 // After the rigged driver, as each overlay of a body is: the
                 // parts of this frame, not of the last.
                 .in_set(ActorOverlaySet)
-                .in_set(crate::MaryOPresentationSet)
                 .run_if(resource_exists::<PlanarUnitQuad>)
                 .run_if(resource_exists::<Assets<MaryOCosmicBarrierMaterial>>),
             // Never asleep: the quad is no child of her body, and a body torn
@@ -212,6 +211,7 @@ fn barrier_of(draws: &PartSetDraws, page_size: impl Fn(&Handle<Image>) -> Option
 
 /// Give her the barrier while she is in the form and the device has a budget
 /// for it, keep it on the parts of her body, and take it away after.
+/// The actor can use this form in rooms from any provider.
 #[allow(clippy::type_complexity)]
 fn raise_her_barrier(
     mut commands: Commands,

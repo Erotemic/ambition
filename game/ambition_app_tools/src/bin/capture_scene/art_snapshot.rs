@@ -13,6 +13,7 @@ pub fn snapshot(world: &World) -> serde_json::Value {
     use engine::render::rendering::actors::{BoundActorArt, BoundSpriteQuality, PlayerSpriteCharacter};
     use engine::render::rendering::card_view::CardViewCamera;
     use engine::render::rendering::cast_bubble::CastBubbleDisc;
+    use engine::render::rendering::actors::rigged::{PartSetDraws, PartSetRequest};
     let sole_room = sole_live_room_entity(world).and_then(|room| world.get::<LiveRoomInstance>(room)).copied();
     let carry_load = world.get_resource::<engine::portal_presentation::PortalCarryAtlas>().map(|atlas| json!({
         "families":atlas.load.families,"texture_bytes":atlas.load.texture_bytes,
@@ -50,11 +51,16 @@ pub fn snapshot(world: &World) -> serde_json::Value {
             visible_cast_bubbles += 1;
         }
         if entity.contains::<PlanarMeshSource>() {
+            let transform = entity.get::<Transform>();
             planar_mesh_sources.push(json!({
                 "entity": format!("{:?}", entity.id()),
                 "name": entity.get::<Name>().map(Name::as_str),
                 "visibility": entity.get::<Visibility>().map(|value| format!("{value:?}")),
                 "plane_bound": entity.contains::<Mesh2d>(),
+                "view_visible": entity.get::<ViewVisibility>().map(|value| value.get()),
+                "translation": transform.map(|value| value.translation.to_array()),
+                "rotation": transform.map(|value| value.rotation.to_array()),
+                "scale": transform.map(|value| value.scale.to_array()),
             }));
         }
         if let Some(portal) = entity.get::<engine::portal::PlacedPortal>() {
@@ -211,6 +217,19 @@ pub fn snapshot(world: &World) -> serde_json::Value {
             let body_pose = entity.get::<engine::sim_view::BodyPoseView>();
             let requested = body_pose.map(|pose| pose.anim).or_else(|| actor.map(|frame| frame.anim));
             let clip = body_pose.and_then(|pose| pose.clip.as_ref()).or_else(|| actor.and_then(|frame| frame.clip.as_ref()));
+            let part_reads = entity.get::<PartSetRequest>().map(|requests| {
+                let draws = entity.get::<PartSetDraws>();
+                requests.readers().map(|reader| {
+                    let parts = draws.map_or(&[][..], |draws| draws.parts(reader));
+                    json!({"reader": reader, "tracks": requests.tracks_of(reader),
+                        "parts": parts.iter().map(|part| {
+                            let page = world.get_resource::<Assets<Image>>().and_then(|images| images.get(&part.image));
+                            json!({"page_texels": page.map(|image| image.size().to_array()),
+                                "rect": [part.rect.min.to_array(), part.rect.max.to_array()],
+                                "rotation": part.local.rotation.to_array(), "scale": part.local.scale.to_array()})
+                        }).collect::<Vec<_>>()})
+                }).collect::<Vec<_>>()
+            });
             visuals.push(json!({"character_id": character, "target": animator.spec.target(),
                 "manifest_fingerprint": engine::sprite_sheet::inspection::fingerprint(&animator.spec),
                 "sheet_key": engine::sprite_sheet::inspection::sheet_key(&animator.spec),
@@ -225,6 +244,7 @@ pub fn snapshot(world: &World) -> serde_json::Value {
                 "quality_tier": quality.map(|q| format!("{:?}", q.scale)),
                 "realization": quality.map(|q| format!("{:?}", q.realization)),
                 "requested_clip": clip.map(|clip| format!("{clip:?}")),
+                "part_reads": part_reads,
             }));
         }
     }
@@ -248,9 +268,18 @@ pub fn snapshot(world: &World) -> serde_json::Value {
     }));
     let content = world.get_resource::<ambition_content::pack::SelectedContentPack>()
         .map(|pack| pack.0.fingerprint.hex());
+    let rewind = world.get_resource::<engine::rollback::RollbackExecutionStats>().map(|stats| {
+        let distance = match world.get_resource::<engine::rollback::RollbackSessionOwnership>() {
+            Some(engine::rollback::RollbackSessionOwnership::LocalSyncTest { settings, .. }) => Some(settings.check_distance),
+            _ => None,
+        };
+        json!({"check_distance": distance, "loads": stats.load_runs, "advances": stats.advance_runs,
+            "sessions_installed": stats.sessions_installed})
+    });
     json!({"schema": "ambition.art_runtime.v1", "tick": world.get_resource::<engine::time::SimTick>().map(|tick| tick.get()),
         "build": {"package": env!("CARGO_PKG_NAME"), "version": env!("CARGO_PKG_VERSION"), "revision": option_env!("AMBITION_BUILD_COMMIT")},
         "content_fingerprint": content,
+        "rollback": rewind,
         "sheet_generation": engine::sprite_sheet::baked_sheet_rons::current(&sprite_content).id(),
         "portal_carry_load":carry_load,
         "gameplay_outputs": gameplay_outputs, "visible_cast_bubbles": visible_cast_bubbles,

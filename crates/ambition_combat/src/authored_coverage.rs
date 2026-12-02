@@ -36,14 +36,15 @@ pub fn strike_region(authored: &ae::CombatVolume) -> ae::CombatVolume {
 
 /// The body-local region (facing `+x`, `+y` toward the feet) this move's
 /// Active volumes will occupy on this body, by the strike spawn's own rule:
-/// `resolve(clip, window_start_s)` answers the authored volume for a
-/// vfx-tagged volume (`None` when the sheet has no row for the clip), and the
+/// `resolve(clip, phase)` answers the authored volume for a
+/// vfx-tagged volume at the source clip phase of its window's entry, as the
+/// live strike samples it (`None` when the sheet has no row for the clip), and the
 /// RON shape stands for everything else. `None` when the move authors no
 /// Active volume — the same `None` `frame_data` gives, which the scorer reads
 /// as "no region", never as "cannot miss".
 pub fn authored_coverage_of(
     spec: &MoveSpec,
-    resolve: &dyn Fn(&str, f32) -> Option<ae::CombatVolume>,
+    resolve: &dyn Fn(&str, ambition_entity_catalog::ClipPhase) -> Option<ae::CombatVolume>,
 ) -> Option<MoveCoverage> {
     authored_coverage_over(spec, resolve, |_| true)
 }
@@ -53,7 +54,7 @@ pub fn authored_coverage_of(
 /// against the volumes the body spawns when that window opens.
 pub fn authored_coverage_over(
     spec: &MoveSpec,
-    resolve: &dyn Fn(&str, f32) -> Option<ae::CombatVolume>,
+    resolve: &dyn Fn(&str, ambition_entity_catalog::ClipPhase) -> Option<ae::CombatVolume>,
     keep: impl Fn(usize) -> bool,
 ) -> Option<MoveCoverage> {
     let clip = spec.clip.clip.as_str();
@@ -64,7 +65,7 @@ pub fn authored_coverage_over(
         .map(|(_, w)| w)
         .flat_map(|w| {
             w.volumes.iter().map(move |v| {
-                let authored = v.vfx.as_ref().and_then(|_| resolve(clip, w.start_s));
+                let authored = v.vfx.as_ref().and_then(|_| resolve(clip, spec.clip_phase_at(w.start_s)));
                 match authored {
                     Some(volume) => {
                         let b = strike_region(&volume).bounds();
@@ -90,7 +91,7 @@ pub fn authored_coverage_over(
 pub fn apply_authored_coverage(
     frames: &mut ambition_entity_catalog::MoveFrameData,
     spec: &MoveSpec,
-    resolve: &dyn Fn(&str, f32) -> Option<ae::CombatVolume>,
+    resolve: &dyn Fn(&str, ambition_entity_catalog::ClipPhase) -> Option<ae::CombatVolume>,
 ) {
     if let Some(coverage) = authored_coverage_of(spec, resolve) {
         frames.reach = coverage.max.0.max(0.0);
@@ -129,6 +130,7 @@ mod tests {
         let without = authored_coverage_of(&spec, &|_, _| None).expect("a region");
         assert_eq!((without.min, without.max), (ron.min, ron.max));
     }
+
 
     /// Reach follows the region's far side, as `frame_data` defines reach.
     #[test]

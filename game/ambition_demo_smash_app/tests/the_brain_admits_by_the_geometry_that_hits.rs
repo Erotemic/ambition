@@ -190,9 +190,9 @@ fn the_region_the_brain_is_handed_is_the_extent_the_body_strikes_with() {
     for body in &bodies {
         let character = body.character.as_deref();
         let (size, quad, art_floor) = (body.size, body.drawn_quad, body.art_floor);
-        let resolve = |clip: &str, start_s: f32| {
+        let resolve = |clip: &str, phase: ambition_platformer2d::entity_catalog::ClipPhase| {
             resolver
-                .resolve(&catalog, character, clip, size, quad, Some(start_s))
+                .resolve(&catalog, character, clip, size, quad, Some(phase))
                 .map(|volume| {
                     if art_floor > 0.0 {
                         volume.at_least(ae::Vec2::splat(art_floor * size.y))
@@ -213,7 +213,7 @@ fn the_region_the_brain_is_handed_is_the_extent_the_body_strikes_with() {
             let Some(expected) = authored_coverage_over(spec, &resolve, |index| index == first_index) else {
                 continue;
             };
-            let drawn = resolve(spec.clip.clip.as_str(), first.start_s).is_some();
+            let drawn = resolve(spec.clip.clip.as_str(), spec.clip_phase_at(first.start_s)).is_some();
             if drawn {
                 manifest_backed += 1;
             }

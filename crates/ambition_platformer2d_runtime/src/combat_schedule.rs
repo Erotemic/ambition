@@ -1378,7 +1378,7 @@ fn authored_volume_resolver_for(sprite_content: &ambition_sprite_sheet::SpriteCo
                 animation,
                 collision,
                 drawn_quad,
-                clip_phase,
+                clip_phase.map(ambition_entity_catalog::ClipPhase::get),
             )
         },
     )

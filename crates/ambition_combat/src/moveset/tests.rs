@@ -627,7 +627,7 @@ fn test_blade_resolver(
     animation: &str,
     collision: ae::Vec2,
     _drawn_quad: Option<ae::Vec2>,
-    _clip_phase: Option<f32>,
+    _clip_phase: Option<ambition_entity_catalog::ClipPhase>,
 ) -> Option<ae::CombatVolume> {
     (animation == "attack_side").then(|| {
         let hx = collision.x * 0.8;

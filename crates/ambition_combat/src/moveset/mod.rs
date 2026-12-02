@@ -1906,7 +1906,7 @@ pub fn advance_move_playback(
                                 clip,
                                 kin.canonical_size,
                                 drawn_quad,
-                                Some(pb.spec.phase_at(window.start_s)),
+                                Some(pb.spec.clip_phase_at(window.start_s)),
                             )
                         });
                         // The stage's floor on an art area: a limb drawn

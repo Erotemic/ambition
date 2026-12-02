@@ -285,11 +285,10 @@ G1–G6 work.
    family selection landed 2026-11-24, and the link context was bound
    2026-11-27: see the [L1 receipts](engine/capability-linking-and-prepared-facets.md#l1--one-owner-compiles-the-equipped-action-repertoire).
    CLIP3's source-time map landed 2026-11-29. Its
-   [remaining forecast consumer](demos/smash-expressive-fighter-poses.md#remaining-the-forecast-uses-the-old-coordinate)
-   still passes window seconds where live sheet-hit sampling passes source
-   phase. Correct that crossing and distinguish the coordinate in the
-   boundary; prove it with a per-frame track under the selected time map.
-   Hash supplies the concrete live/forecast cells: 3/5/6 versus 2/3/4.
+   [forecast consumer](demos/smash-expressive-fighter-poses.md#landed-2026-12-01-the-forecast-samples-the-same-phase)
+   samples the same source phase as the live strike since 2026-12-01
+   (`ClipPhase`). Its native proof remains: Hash supplies the concrete
+   live/forecast cells, 3/5/6 versus 2/3/4 before the change.
    Keep window-entry sampling and explicit geometry authority.)
    The [family-selection refinement](engine/capability-linking-and-prepared-facets.md#select-attack-families-before-materializing-moves)
    preserves an untouched family's authored/scaled moves and retains the
@@ -1051,10 +1050,9 @@ clocks (the landing and ceiling-tech art is bound, CLIP2). In parallel,
 retains the landed map from selected move time to the authored source beat.
 Repeated recoil restarts its row, Scout's landing plays its own row to its
 authored end, and a rigged sheet's named rows loop as the rig authored them
-(the Admiral's tumble), all 2026-11-29. Next: correct forecast's window-seconds
-argument to the phase-based sheet-hit sampler, then prove live/forecast
-agreement on a per-frame track and inspect the Admiral's retimed forward
-smash. Keep the selected sampling cut and published loop metadata.
+(the Admiral's tumble), all 2026-11-29. The forecast samples the sheet hit
+track at the same source phase as the live strike (`ClipPhase`, 2026-12-01).
+Next: inspect the Admiral's retimed forward smash. Keep the selected sampling cut and published loop metadata.
 Start with Scout's Ambition landing/recoil and the Admiral's reaction and
 retimed forward smash. ACT3 owns the later full tech/getup episode. Do not
 repeat completed rigs/blends or require a roster-wide art pass.

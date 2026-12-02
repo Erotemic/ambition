@@ -474,7 +474,23 @@ The late Full upload never binds. Both old and superseded pages retire.
 layouts at one tier, including a switch to baked art. Keep the root and
 part binders on one realization. Keep readiness App-local.
 
-The effect sheet path still needs a live quality handoff.
+#### Retain effect sheets until their replacements are ready
+
+Landed 2026-12-02 in `aac822bfd`. The effect sheet owner keeps the selected
+atlas during a quality change or a sheet reload. It publishes the replacement
+after decode and App-local GPU preparation. The host's room art reload leaves
+effect sheet selection to this owner. Playing effects keep their page handles
+until they end.
+
+`a83a06767` keeps the pages in a room's readiness manifest alive during
+reveal. A page swap can no longer leave the room waiting on a released image.
+Prefetch records the same identities without holding the textures.
+
+`live_effects_keep_their_pages_while_new_effects_follow_visual_quality`
+holds uploads for a core burst and a character-owned effect in the live app.
+It checks old and new instances, same-tier reload, and old page retirement.
+The two sheets use 4,354,048 bytes at Full and 39,936 bytes at Potato after
+the Full instances end. These counts are texture payload bytes.
 
 #### Each live room must converge its parallax representation
 

@@ -534,7 +534,18 @@ start. Combat lib 908, actor lib 595, smash demo 310 and `smash_it` 63
 passed.
 
 Not shared yet: the trigger's `attack_from_run` movement event, the
-out-of-shield and guard-special gates, and pogo. Affordability is still
+out-of-shield and guard-special gates, and pogo.
+
+*The out-of-shield gate is not a refusal (read 2026-12-02).* The trigger
+reads `OutOfShieldGate` from the guard's STATE, which stays up through drop
+lag after the brain stops holding shield. A non-up attack pressed in that lag
+is not refused: the press is buffered and starts once the guard is down. And
+with the shield button still held, an attack press is a shield grab. So
+marking those kit rows `Refused` while the guard is up would make the
+fighter skip every attack for a decision interval after it shields: a
+behaviour change, not a truer forecast. The truthful forecast needs a
+legality that says "startable when the guard drops" (or names the grab a
+held-shield press becomes). Until then the kit does not read the gate. Affordability is still
 offered per binding through `MoveAdmission::offer` (step 2).
 Run with this change: combat lib 908, actor lib 595 and smash demo 310
 passed.

@@ -320,11 +320,12 @@ pub fn acquire_captures(
             playbacks.get_mut(victim).ok(),
             budgets.get_mut(victim).ok(),
         );
-        // The hold replaces the hit's reaction, for the granted pair only
-        // and with the grant's commands, so no other proposal's victim loses
-        // its launch or stun (AC3).
+        // The hold replaces the hit's reaction, for the granted pair only,
+        // once its first pose is admitted ([`finalize_new_capture_pose`], the
+        // same tick), so no other proposal's victim, and no hold its pose
+        // refuses, loses its launch or stun (AC3).
         if attempt.replaces_reaction {
-            commands.entity(victim).queue_silenced(replace_reaction_with_hold);
+            commands.entity(victim).insert(ReplacesReactionWhenPosed);
         }
         // ⭐ A GRAB THAT CATCHES IS A USE THAT CONNECTED, marked on the same
         // flag the hitbox road and the throw mark theirs. Nothing else sets
@@ -343,15 +344,19 @@ pub fn acquire_captures(
     }
 }
 
+/// A hit-grab granted this tick whose hold replaces the hit's reaction once
+/// its first pose is admitted. It lives from [`acquire_captures`] to
+/// [`finalize_new_capture_pose`] in one tick and never crosses one: finalize
+/// removes it whether or not the pose was admitted.
+#[derive(Component, Clone, Copy, Debug)]
+pub struct ReplacesReactionWhenPosed;
+
 /// A granted hit-grab's hold replaces the hit's reaction, as a burial does:
-/// its staged launch is dropped, the body stops where it stands, and its
-/// hitstun and recoil end.
+/// its staged launch is dropped and its hitstun and recoil end. Its velocity
+/// is the hold's already: the admitted pose wrote its captor's.
 fn replace_reaction_with_hold(mut body: EntityWorldMut) {
     if let Some(mut flight) = body.get_mut::<ae::BodyFlightState>() {
         flight.take_launch();
-    }
-    if let Some(mut kin) = body.get_mut::<ae::BodyKinematics>() {
-        ae::movement::pin_body_in_place(&mut kin);
     }
     if let Some(mut combat) = body.get_mut::<ambition_characters::actor::BodyCombat>() {
         combat.hitstun_timer = 0.0;
@@ -771,6 +776,7 @@ mod tests {
             crate::rules::ResolvedCombatTuning::default().grab_hold_seconds(0),
         )
     }
+
 
     fn capture_app() -> App {
         let mut app = App::new();
@@ -2843,9 +2849,10 @@ type CaptorPoses<'w, 's> = Query<
     Without<CapturedBy>,
 >;
 
+/// Returns the captives whose pose was admitted.
 fn pose_captives(
     poses: ambition_platformer2d_shared_tangle::body::pose::BodyPoseAdmission,
-    mut commands: Commands,
+    commands: &mut Commands,
     mut holds: Query<&mut ambition_characters::control::ControlHolds>,
     //  `Without<CapturedBy>` is a SEMANTIC claim, not a borrow trick — though
     // Bevy asking for it is what made the claim explicit. A captive can never be
@@ -2863,7 +2870,8 @@ fn pose_captives(
         Option<&mut crate::components::CenteredAabb>,
         Option<&mut ae::SweepSample>,
     )>,
-) {
+) -> Vec<Entity> {
+    let mut admitted = Vec::new();
     for (entity, mut held, mut kin, mut ground, aabb, mut sweep) in &mut captives {
         let Ok((captor_kin, captor_frame, captor_pose, captor_feet, captor_ground, captor_rig)) = captors.get(held.captor) else {
             // The captor is gone. Releasing is the RELEASE path's job, not this
@@ -2897,7 +2905,7 @@ fn pose_captives(
             None => Ok(captor_kin.pos),
             Some(point) => {
                 let Some(bound) = captor_rig.and_then(|rig| point.in_rig(&rig.0)) else {
-                    release_capture(&mut commands, entity, Some(&mut ground), holds.get_mut(entity).ok().as_deref_mut());
+                    release_capture(commands, entity, Some(&mut ground), holds.get_mut(entity).ok().as_deref_mut());
                     continue;
                 };
                 if bound != point {
@@ -2925,7 +2933,7 @@ fn pose_captives(
         };
         let pos = kin.pos;
         if refused {
-            release_capture(&mut commands, entity, Some(&mut ground), holds.get_mut(entity).ok().as_deref_mut());
+            release_capture(commands, entity, Some(&mut ground), holds.get_mut(entity).ok().as_deref_mut());
             continue;
         }
         // Gravity is not written here: the frame resolver reads `CapturedBy`
@@ -2953,7 +2961,9 @@ fn pose_captives(
         if let Some(mut aabb) = aabb {
             aabb.center = pos;
         }
+        admitted.push(entity);
     }
+    admitted
 }
 
 /// A body ALREADY in somebody's hands, put back after it moved.
@@ -2983,7 +2993,8 @@ pub fn maintain_existing_capture_pose(
         Option<&mut ae::SweepSample>,
     )>,
 ) {
-    pose_captives(poses, commands, holds, captors, captives);
+    let mut commands = commands;
+    pose_captives(poses, &mut commands, holds, captors, captives);
 }
 
 /// A body caught THIS TICK, given its pose on the tick it was caught.
@@ -3009,8 +3020,21 @@ pub fn finalize_new_capture_pose(
         Option<&mut crate::components::CenteredAabb>,
         Option<&mut ae::SweepSample>,
     )>,
+    replacing: Query<Entity, With<ReplacesReactionWhenPosed>>,
 ) {
-    pose_captives(poses, commands, holds, captors, captives);
+    let mut commands = commands;
+    let admitted = pose_captives(poses, &mut commands, holds, captors, captives);
+    // A granted hit-grab replaces its hit's reaction only now, with its
+    // first pose admitted (AC3). A refused pose released the hold, and a
+    // captor gone or with no pose this tick has not placed it: the hit's
+    // launch, hitstun and recoil stand.
+    for victim in &replacing {
+        let mut entity = commands.entity(victim);
+        entity.remove::<ReplacesReactionWhenPosed>();
+        if admitted.contains(&victim) {
+            entity.queue_silenced(replace_reaction_with_hold);
+        }
+    }
 }
 
 /// A captor is restricted, not blanked.

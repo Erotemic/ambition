@@ -162,12 +162,34 @@ their hits. The old lowering cleared every proposal's reaction before
 acquisition: the smash demo's `a_hit_grab_asks_for_the_body_it_struck`
 asserted that for a body no acquisition ever saw.
 
+*Step 3's reaction half landed the same day.* The grant no longer clears
+the reaction at acquisition. A hit-grab grant marks its victim
+(`ReplacesReactionWhenPosed`, which lives inside the tick), and
+`finalize_new_capture_pose` replaces the reaction only for a captive whose
+first pose it admitted. A refused pose releases the hold, and the hit's
+launch, hitstun and recoil stand. So does a captor gone or unposed that
+tick. The marker is removed either way. The replacement no longer zeroes
+velocity: the admitted pose has just written the captor's.
+
+A temporary probe (not kept) in the capture unit harness ran acquisition and
+finalize on a struck victim: launch (120, −200), hitstun 0.4, recoil 0.3.
+- **Admitted pose:** held, and its launch, hitstun and recoil were cleared.
+- **Refused pose (captor velocity not finite):** released, with all three
+  kept.
+- **Same refusal, replacement at acquisition (the previous order):**
+  released, with all three lost.
+
+Run with this change: combat lib 908 passed, smash demo 310 passed, and the
+app filters `grab seize hit_grab capture hold smash_hit goblin` 77 passed
+and 6 ignored.
+
 Still open:
 - The waiver is per attempt, not per hit. A victim struck by another,
   unrelated hit on the same tick still loses that reaction to a granted
   hit-grab, as it did before. Narrowing it needs the accepted-reaction
   context in step 1 (with CR1's finalization).
-- The grant does not yet wait for the initial pose's admission (step 3).
+- The jump and dodge budgets `begin_capture` refills are still refilled at
+  acquisition, so a hold its first pose refuses keeps them (step 3).
 - The home-body receiver's next-tick drain is not correlated with the
   grant.
 - The native fixtures below were not built.

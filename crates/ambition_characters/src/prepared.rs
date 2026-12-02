@@ -1215,6 +1215,8 @@ pub struct PreparedCharacterDefinition {
     pub techniques: Vec<ambition_entity_catalog::action_scheme::ActionSpec>,
     pub provider: String,
     pub lineage: Option<Lineage>,
+    /// The body that can wear this published generation.
+    pub skin_of: Option<ambition_entity_catalog::CharacterId>,
     /// The sheet target this character wears: its definition's, else its
     /// catalog row's. Art, sizing and residency read this one answer.
     pub sheet: Option<String>,
@@ -2018,6 +2020,10 @@ fn finalize_character(
     // every actor road read this field, so the same character could run as
     // the player and not as an NPC.
     let catalog_row = catalog.and_then(|catalog| catalog.get(&id));
+    let skin_of = catalog_row.and_then(|row| {
+        row.generation.as_ref()?;
+        row.form_of.as_deref().map(ambition_entity_catalog::CharacterId::new)
+    });
     let techniques = techniques.unwrap_or_else(|| catalog_row.map_or_else(Vec::new, |row| row.techniques.clone()));
     let ranged_execution = ranged_execution
         .or_else(|| catalog_row?.ranged_execution)
@@ -2058,7 +2064,7 @@ fn finalize_character(
         //  the question is "does the catalog know this id" (AC6.3). It was
         // `playable_kit_source(&id)`, whose `Option<PlayableKitSource>` had one
         // variant and was therefore already only answering membership.
-        None if catalog.is_some_and(|catalog| catalog.knows(&id)) => {
+        None if catalog_row.is_some() && skin_of.is_none() => {
             let set = catalog
                 .and_then(|catalog| {
                     let row = catalog.get(&id)?;
@@ -2256,6 +2262,7 @@ fn finalize_character(
         techniques,
         provider,
         lineage,
+        skin_of,
         sheet,
         sheet_sizing,
         gesture_hand: catalog_row.map(|row| row.gesture_hand).unwrap_or_default(),

@@ -9,7 +9,8 @@ rides a joint: its transform, taken in that joint's frame, is the same in every
 frame of every clip (`docs/planning/engine/semantic-part-rendering-and-ragdolls.md`,
 "one semantic body decomposition").
 
-For each track, every joint is tried: in each frame the track draws, its pivot
+For a named binding, measure the joint from the published body rig. For a
+track without a binding, measure each joint. In each frame the track draws, its pivot
 and angle are carried into the joint's frame (the joint's world frame composed
 down its parent chain), and the spread of that local placement over the frames
 is the residual. The track rides the joint with the smallest residual; a
@@ -24,7 +25,6 @@ from __future__ import annotations
 
 import argparse
 import math
-import re
 import sys
 from collections import defaultdict
 from pathlib import Path
@@ -33,40 +33,14 @@ REPO = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(REPO / "tools" / "ambition_sprite2d_renderer"))
 
 from ambition_sprite2d_renderer.authoring.part_flipbook import PartFlipbook  # noqa: E402
-
-SPRITES = REPO / "game" / "ambition_content_library" / "generated" / "runtime" / "sprites"
-
-NUMBER = r"(-?[\d.]+(?:e-?\d+)?)"
-POSE = re.compile(
-    rf"\(translation: \({NUMBER}, {NUMBER}\), rotation: {NUMBER}, scale: \({NUMBER}, {NUMBER}\)\)"
-)
-
+from ambition_sprite2d_renderer.core.equivalence import parse_ron  # noqa: E402
+from ambition_sprite2d_renderer.publication import store_root  # noqa: E402
+from ambition_sprite2d_renderer.publication_store import Store  # noqa: E402
 
 def read_body_rig(path: Path):
-    """`(joints, clips)`: joints as `[(name, parent)]` in the rig's order, clips
-    as `{name: [[(x, y, rotation, sx, sy)] per joint] per frame}`, each pose
-    local to its parent (`authoring/body_rig.py`)."""
-    text = path.read_text()
-    joints = [
-        (name, parent or None)
-        for name, parent in re.findall(r'\(name: "([^"]+)", parent: (?:None|Some\("([^"]+)"\))\)', text.split("attachments:")[0])
-    ]
-    clips = {}
-    body = text.split("clips:", 1)[1]
-    for match in re.finditer(r'"([^"]+)": \(\s*looping: \w+,\s*frame_duration_s: [\d.]+,\s*frames: \[', body):
-        name, start = match.group(1), match.end()
-        depth, end = 1, start
-        while depth:
-            ch = body[end]
-            depth += {"[": 1, "]": -1}.get(ch, 0)
-            end += 1
-        frames = []
-        for frame in re.findall(r"\[([^\[\]]*)\]", body[start : end - 1]):
-            poses = [tuple(float(v) for v in pose) for pose in POSE.findall(frame)]
-            if poses:
-                frames.append(poses)
-        clips[name] = frames
-    return joints, clips
+    body = parse_ron(path.read_text())
+    joints = [(joint["name"], joint["parent"]) for joint in body["joints"]]
+    return joints, body["clips"], body.get("part_bindings", {})
 
 
 def world_frames(joints, poses):
@@ -78,7 +52,10 @@ def world_frames(joints, poses):
         if i in out:
             return out[i]
         name, parent = joints[i]
-        x, y, rotation, sx, sy = poses[i]
+        pose = poses[i]
+        x, y = pose["translation"]
+        rotation = pose["rotation"]
+        sx, sy = pose["scale"]
         if parent is None:
             out[i] = (x, y, rotation, sx, sy)
         else:
@@ -114,15 +91,15 @@ def spread(samples):
     return place, angle
 
 
-def measure(target: str, tolerance: float):
-    joints, clips = read_body_rig(SPRITES / f"{target}_body_rig.ron")
-    flipbook = PartFlipbook.from_published(SPRITES / f"{target}_parts.ron")
-    feet = flipbook.feet
+def measure(rig_path: Path, parts_path: Path, tolerance: float):
+    joints, clips, named = read_body_rig(rig_path)
+    flipbook = PartFlipbook.from_published(parts_path)
+    index = {name: i for i, (name, _) in enumerate(joints)}
     # track -> joint index -> samples
     samples = defaultdict(lambda: defaultdict(list))
     compared = 0
     for row, (_, frames) in flipbook.clips.items():
-        rig_frames = clips.get(row)
+        rig_frames = clips.get(row, {}).get("frames")
         if not rig_frames or len(rig_frames) != len(frames):
             continue
         for draws, poses in zip(frames, rig_frames):
@@ -133,44 +110,63 @@ def measure(target: str, tolerance: float):
             for draw in draws:
                 if draw.track is None:
                     continue
-                at = (draw.at[0], draw.at[1])
-                for j, joint in enumerate(world):
-                    samples[draw.track][j].append(local_in(joint, at, draw.rotation))
+                at = (draw.at[0] / flipbook.texel_scale, draw.at[1] / flipbook.texel_scale)
+                declared = named.get(draw.track)
+                candidates = (index[declared],) if declared is not None else range(len(world))
+                for j in candidates:
+                    samples[draw.track][j].append(local_in(world[j], at, draw.rotation))
     rides, loose = [], []
     for track, by_joint in samples.items():
-        scored = sorted((max(spread(s)[0], spread(s)[1] * 0.1), j, spread(s), len(s)) for j, s in by_joint.items())
-        score, j, (place, angle), count = scored[0]
-        row = (track, joints[j][0], place, angle, count)
+        scores = ((j, spread(s), len(s)) for j, s in by_joint.items())
+        j, (place, angle), count = min(scores, key=lambda score: max(score[1][0], score[1][1] * 0.1))
+        row = (track, joints[j][0], place, angle, count, track in named)
         (rides if place <= tolerance and angle <= tolerance * 4 else loose).append(row)
-    return compared, sorted(rides), sorted(loose, key=lambda r: -r[2])
+    return compared, sorted(rides), sorted(loose, key=lambda r: -r[2]), sorted(named.keys() - samples.keys())
 
 
 def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     parser.add_argument("--target", action="append", help="repeatable; default every target with both files")
     parser.add_argument("--tolerance", type=float, default=0.75, help="sheet pixels (and 4x as many degrees)")
+    parser.add_argument("--sprites", type=Path, help="measure a sprite build directory")
     args = parser.parse_args()
+    if args.sprites is None:
+        store = Store(store_root())
+        sprites = {
+            Path(logical).name: store.root / item["path"]
+            for logical, item in store.selected(verify_identity=False)["files"].items()
+            if logical.startswith("sprites/") and logical.count("/") == 1
+        }
+    else:
+        sprites = {path.name: path for path in args.sprites.glob("*.ron")}
     targets = args.target or sorted(
-        path.name[: -len("_body_rig.ron")]
-        for path in SPRITES.glob("*_body_rig.ron")
-        if (SPRITES / path.name.replace("_body_rig.ron", "_parts.ron")).exists()
+        name.removesuffix("_body_rig.ron")
+        for name in sprites
+        if name.endswith("_body_rig.ron") and name.replace("_body_rig.ron", "_parts.ron") in sprites
     )
     if not targets:
         print("no target publishes both a body rig and a part flipbook", file=sys.stderr)
         return 2
     total_rides = total_loose = 0
     for target in targets:
-        compared, rides, loose = measure(target, args.tolerance)
+        rig = sprites.get(f"{target}_body_rig.ron")
+        parts = sprites.get(f"{target}_parts.ron")
+        if rig is None or parts is None:
+            print(f"{target}: no body rig and part flipbook pair", file=sys.stderr)
+            return 2
+        compared, rides, loose, missing = measure(rig, parts, args.tolerance)
         if compared == 0:
             print(f"{target}: no clip has the same frames in both files; nothing compared", file=sys.stderr)
             return 2
         total_rides += len(rides)
         total_loose += len(loose)
         print(f"{target}: {compared} frames, {len(rides)} tracks ride a joint, {len(loose)} ride none")
-        for track, joint, place, angle, count in rides:
-            print(f"  ride   {track:<22} {joint:<16} {place:6.2f} px {angle:6.2f} deg  ({count} draws)")
-        for track, joint, place, angle, count in loose:
-            print(f"  loose  {track:<22} nearest {joint:<16} {place:6.2f} px {angle:6.2f} deg  ({count} draws)")
+        for track, joint, place, angle, count, named in rides:
+            print(f"  {'named' if named else 'ride':<6} {track:<22} {joint:<16} {place:6.2f} px {angle:6.2f} deg  ({count} draws)")
+        for track, joint, place, angle, count, named in loose:
+            print(f"  loose  {track:<22} {'named' if named else 'nearest'} {joint:<16} {place:6.2f} px {angle:6.2f} deg  ({count} draws)")
+        for track in missing:
+            print(f"  absent {track:<22} named binding has no draw in shared clips")
     print(f"total: {total_rides} tracks ride a joint, {total_loose} ride none, over {len(targets)} targets")
     return 0
 

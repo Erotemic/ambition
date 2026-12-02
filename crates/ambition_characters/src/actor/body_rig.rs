@@ -34,6 +34,7 @@ pub const HAND_FAR: &str = "hand_far";
 pub const HEAD: &str = "head";
 /// The point from which an eye effect leaves the face.
 pub const EYE: &str = "eye";
+pub const SADDLE: &str = "saddle";
 /// The tip of the leg in front.
 pub const FOOT_NEAR: &str = "foot_near";
 /// The tip of the leg behind.

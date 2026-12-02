@@ -384,10 +384,12 @@ impl CharacterCatalogRegistry {
                         .expect("fragment validation guarantees the brain preset")
                         .clone();
                 }
-                entry.default_action_set = action_names
-                    .get(&entry.default_action_set)
-                    .expect("fragment validation guarantees the action-set preset")
-                    .clone();
+                if entry.generation.is_none() {
+                    entry.default_action_set = action_names
+                        .get(&entry.default_action_set)
+                        .expect("fragment validation guarantees the action-set preset")
+                        .clone();
+                }
                 entry.axis_tuning_preset = entry
                     .axis_tuning_preset
                     .as_deref()

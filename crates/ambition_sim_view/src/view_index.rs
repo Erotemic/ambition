@@ -860,6 +860,8 @@ pub fn rebuild_actor_render_index(
     index.begin_rebuild();
     let registry = registry.get();
     for (entity, id, identity, combat, config, worn, skin, render_size, granted) in &actors {
+        let fitted_skin = skin.and_then(|skin| registry?.get(skin.id()))
+            .is_some_and(|look| look.skin_of.is_some());
         index.upsert(
             id.as_str(),
             live.of(entity),
@@ -869,7 +871,7 @@ pub fn rebuild_actor_render_index(
                 .map(ambition_characters::actor::WornSkin::id)
                 .or_else(|| worn.map(ambition_characters::actor::CharacterForm::id)),
             combat.training_dummy,
-            render_size.map(|s| s.0),
+            render_size.filter(|_| !fitted_skin).map(|s| s.0),
             config.tuning.dream_seed,
             crate::PoseGeometry::of(worn, granted, registry),
         );

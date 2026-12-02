@@ -37,6 +37,12 @@ Parrot: Awk! I had a cracker for breakfast. Wait. I had a cracker for breakfast.
     Parrot: Likeliest next word. Likeliest next word. Turn up the temperature and maybe I'll have marmalade! Or treason! Brawk!
 -> Did you really have a cracker?
     Parrot: Did you really have a cracker? Did you really have a... Oh. Now you've got me doing it.
+-> Show me your first look.
+    <<transform "stochastic_parrot_first_look">>
+    <<jump hall_stochastic_parrot>>
+-> Show me your current look.
+    <<transform "stochastic_parrot">>
+    <<jump hall_stochastic_parrot>>
 ===
 
 title: hall_architect

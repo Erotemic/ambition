@@ -133,7 +133,7 @@ pub mod content {
     pub mod libraries;
 
     pub struct EmbeddedPack {
-        libraries: Option<&'static [ambition_asset_manager::content_library::EmbeddedLibrary]>,
+        libraries: Option<&'static [&'static ambition_asset_manager::content_library::EmbeddedLibrary]>,
         texts: PackTexts,
         /// The schemas the game itself owns, which the pack compiles against
         /// with the engine's. See [`Self::with_schemas`].
@@ -413,7 +413,7 @@ pub mod content {
             }
         }
 
-        pub const fn with_libraries(mut self, libraries: Option<&'static [ambition_asset_manager::content_library::EmbeddedLibrary]>) -> Self {
+        pub const fn with_libraries(mut self, libraries: Option<&'static [&'static ambition_asset_manager::content_library::EmbeddedLibrary]>) -> Self {
             self.libraries = libraries;
             self
         }
@@ -2187,9 +2187,9 @@ macro_rules! content_pack {
             TEXTS
         }).with_libraries({
             #[cfg(feature = "static_content")]
-            const LIBRARIES: Option<&[$crate::asset_manager::content_library::EmbeddedLibrary]> = Some(include!(concat!(env!("OUT_DIR"), "/content_pack/", $root, "/libraries.rs")));
+            const LIBRARIES: Option<&[&$crate::asset_manager::content_library::EmbeddedLibrary]> = Some(include!(concat!(env!("OUT_DIR"), "/content_pack/", $root, "/libraries.rs")));
             #[cfg(not(feature = "static_content"))]
-            const LIBRARIES: Option<&[$crate::asset_manager::content_library::EmbeddedLibrary]> = None;
+            const LIBRARIES: Option<&[&$crate::asset_manager::content_library::EmbeddedLibrary]> = None;
             LIBRARIES
         })
     };

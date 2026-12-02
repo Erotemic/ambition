@@ -11,7 +11,7 @@ default = []
 # Embed the content pack's texts (`content_pack!`). Off by default, so a
 # development build reads them off disk and a tuning edit needs no Rust build.
 # Turn it on where there is no source tree to read (web, Android, a bundle).
-static_content = []
+static_content = ["dep:ambition_content_library"]
 # Embed metadata. The platform asset reader loads images and audio.
 served_content = ["static_content"]
 # The pack check binary (`mary_o_content_check`): the content CLI with this demo's
@@ -30,6 +30,7 @@ ambition_sprite_part_format = { path = "../../crates/ambition_sprite_part_format
 ambition_content_pack = { path = "../../crates/ambition_content_pack" }
 
 [dependencies]
+ambition_content_library = { path = "../ambition_content_library", features = ["static_content"], optional = true }
 # The pure move/entity value vocabulary and its authoring primitives.
 # ⭐ DIRECT, not through the engine facade: authoring a move is a value
 # computation, and I1's whole point is that it must not pull the graph.

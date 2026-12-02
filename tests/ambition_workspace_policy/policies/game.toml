@@ -95,10 +95,10 @@ scope = "game"
 kind = "dependency-allowlist"
 owners = ["ambition_platformer2d"]
 watch_paths = ["game/ambition_demo_sanic/Cargo.toml"]
-rationale = "Sanic demo depends on the umbrella plus its own content only; the pure MOVE VOCABULARY is not the engine and a move table must not reach it through a crate that links Bevy (fast-iteration I1); his contact rules are his own content, as modules (fast-iteration I2/I3). Build scripts use the pack compiler and the shared sprite schema; normal engine dependencies still use the facade."
+rationale = "Sanic uses the engine facade, the shared asset library, and its own content. Move vocabulary and contact rules stay in their own modules (fast-iteration I1/I2/I3). The build script uses the pack compiler and the shared sprite schema."
 source_doc = "docs/architecture/architecture-boundaries.md"
 severity = "error"
-allow = ["ambition_platformer2d", "ambition_entity_catalog", "ambition_demo_sanic_modules"]
+allow = ["ambition_platformer2d", "ambition_content_library", "ambition_entity_catalog", "ambition_demo_sanic_modules"]
 manifest = "game/ambition_demo_sanic/Cargo.toml"
 # `build.rs` embeds the pack `assets/pack.ron` lists (`ambition_content_pack::embed`).
 allow_build = ["ambition_content_pack", "ambition_sprite_part_format"]
@@ -109,10 +109,10 @@ scope = "game"
 kind = "dependency-allowlist"
 owners = ["ambition_platformer2d"]
 watch_paths = ["game/ambition_demo_pocket/Cargo.toml"]
-rationale = "Pocket proves a fourth provider depends only on the umbrella. Build scripts use the pack compiler and the shared sprite schema; normal engine dependencies still use the facade."
+rationale = "Pocket uses the engine facade and the shared asset library. The build script uses the pack compiler and the shared sprite schema."
 source_doc = "docs/planning/engine/architecture.md"
 severity = "error"
-allow = ["ambition_platformer2d"]
+allow = ["ambition_platformer2d", "ambition_content_library"]
 manifest = "game/ambition_demo_pocket/Cargo.toml"
 # `build.rs` embeds the pack `assets/pack.ron` lists (`ambition_content_pack::embed`).
 allow_build = ["ambition_content_pack", "ambition_sprite_part_format"]
@@ -123,10 +123,10 @@ scope = "game"
 kind = "dependency-allowlist"
 owners = ["ambition_platformer2d"]
 watch_paths = ["game/ambition_demo_mary_o/Cargo.toml"]
-rationale = "Mary-O demo depends on the umbrella plus its own content only; the pure MOVE VOCABULARY is not the engine and a move table must not reach it through a crate that links Bevy (fast-iteration I1); its enemy brains are its own content, as modules (fast-iteration I4). Build scripts use the pack compiler and the shared sprite schema; normal engine dependencies still use the facade."
+rationale = "Mary-O uses the engine facade, the shared asset library, and its own content. Move vocabulary and enemy brains stay in their own modules (fast-iteration I1/I4). The build script uses the pack compiler and the shared sprite schema."
 source_doc = "docs/architecture/architecture-boundaries.md"
 severity = "error"
-allow = ["ambition_platformer2d", "ambition_entity_catalog", "ambition_demo_mary_o_modules"]
+allow = ["ambition_platformer2d", "ambition_content_library", "ambition_entity_catalog", "ambition_demo_mary_o_modules"]
 manifest = "game/ambition_demo_mary_o/Cargo.toml"
 # `build.rs` embeds the pack `assets/pack.ron` lists (`ambition_content_pack::embed`).
 allow_build = ["ambition_content_pack", "ambition_sprite_part_format"]
@@ -151,12 +151,13 @@ scope = "game"
 kind = "dependency-allowlist"
 owners = ["ambition_app"]
 watch_paths = ["game/ambition_app/Cargo.toml"]
-rationale = "The app uses the engine facade and selects input and menu opinions in the host. It also selects the game providers, content, and simulation harness. Build scripts use the pack compiler and shared sprite schema."
+rationale = "The app uses the engine facade and selects input and menu opinions in the host. It also selects the game providers, shared asset library, content, and simulation harness. Build scripts use the pack compiler and shared sprite schema."
 source_doc = "docs/architecture/architecture-boundaries.md"
 severity = "error"
 allow = [
     "ambition_platformer2d",
     "ambition_content",
+    "ambition_content_library",
     "ambition_menu_kaleidoscope",
     "ambition_menu_opinions",
     "ambition_input_opinions",

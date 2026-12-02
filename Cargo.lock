@@ -188,6 +188,7 @@ name = "ambition_app"
 version = "0.1.0"
 dependencies = [
  "ambition_content",
+ "ambition_content_library",
  "ambition_content_pack",
  "ambition_content_schemas",
  "ambition_demo_mary_o",
@@ -443,6 +444,7 @@ dependencies = [
  "ambition_combat",
  "ambition_content",
  "ambition_content_cli",
+ "ambition_content_library",
  "ambition_content_modules",
  "ambition_content_pack",
  "ambition_content_schemas",
@@ -520,6 +522,15 @@ dependencies = [
  "ambition_platformer2d_world",
  "ambition_sprite_sheet",
  "serde_json",
+]
+
+[[package]]
+name = "ambition_content_library"
+version = "0.1.0"
+dependencies = [
+ "ambition_asset_manager",
+ "ambition_content_pack",
+ "ambition_sprite_part_format",
 ]
 
 [[package]]
@@ -610,6 +621,7 @@ dependencies = [
 name = "ambition_demo_mary_o"
 version = "0.1.0"
 dependencies = [
+ "ambition_content_library",
  "ambition_content_pack",
  "ambition_demo_mary_o",
  "ambition_demo_mary_o_modules",
@@ -648,6 +660,7 @@ dependencies = [
 name = "ambition_demo_pocket"
 version = "0.1.0"
 dependencies = [
+ "ambition_content_library",
  "ambition_content_pack",
  "ambition_platformer2d",
  "ambition_sprite_part_format",
@@ -658,6 +671,7 @@ dependencies = [
 name = "ambition_demo_sanic"
 version = "0.1.0"
 dependencies = [
+ "ambition_content_library",
  "ambition_content_pack",
  "ambition_demo_sanic",
  "ambition_demo_sanic_modules",
@@ -693,6 +707,7 @@ dependencies = [
 name = "ambition_demo_smash"
 version = "0.1.0"
 dependencies = [
+ "ambition_content_library",
  "ambition_content_pack",
  "ambition_demo_smash",
  "ambition_demo_smash_modules",
@@ -731,6 +746,7 @@ dependencies = [
 name = "ambition_demo_twintrack"
 version = "0.1.0"
 dependencies = [
+ "ambition_content_library",
  "ambition_content_pack",
  "ambition_platformer2d",
  "ambition_sprite_part_format",

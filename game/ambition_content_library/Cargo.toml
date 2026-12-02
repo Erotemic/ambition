@@ -1,0 +1,18 @@
+[package]
+name = "ambition_content_library"
+version = "0.1.0"
+edition.workspace = true
+license.workspace = true
+authors.workspace = true
+description = "Embedded assets shared by Ambition and its demo providers"
+publish = false
+
+[features]
+static_content = ["dep:ambition_asset_manager"]
+
+[dependencies]
+ambition_asset_manager = { path = "../../crates/ambition_asset_manager", optional = true }
+
+[build-dependencies]
+ambition_content_pack = { path = "../../crates/ambition_content_pack" }
+ambition_sprite_part_format = { path = "../../crates/ambition_sprite_part_format" }

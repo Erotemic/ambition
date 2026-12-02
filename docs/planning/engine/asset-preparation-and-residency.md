@@ -49,9 +49,8 @@ families behind a new global revision, cache or transaction service.
 **Progress to preserve:** character requested/resolved tiers and worn-form
 convergence, demand-owned retirement, per-live-room parallax ownership,
 App-local GPU readiness, expensive-stage pacing, prepared rig bindings and
-the shared local sample are implemented. The A6 and PVS sections below
-separate these receipts from the remaining work. Shared embedded package
-bytes remain a separate open change; this review adds no package measurement.
+the shared local sample are implemented. See the A6 and PVS sections below
+for the work that remains.
 
 ## Package size: order of work
 
@@ -60,14 +59,18 @@ contain 1,435 MiB of PNGs, 917 MiB of audio, and a native library compressed
 to 367 MiB. The extracted native library is 1,475 MiB. Installation needs
 space for both the APK and the extracted library, plus staging space.
 
-Use this sequence. These are planned changes, not completed work.
+Use this sequence.
 
-1. **Share embedded library bytes.** Six provider/host generated libraries
-   each embed about 180 MiB of common data. The Android binary contains six
-   complete copies of the largest prepared part table. Give the library one
-   owner for these bytes; provider packs keep their own selected content and
-   overrides. This can remove about 900 MiB before native compression. Measure
-   the APK reduction separately. Do not add mutable global content authority.
+1. **Share embedded library bytes.** The November Android binary contained
+   six copies of the common library. The shared content library crate now
+   prepares the bytes once. A pack links that owner when it declares the
+   same manifest. The native and served views retain their asset paths and
+   use the same metadata bytes. Other manifest selections and overrides stay
+   with their pack. Each of five matching PNGs occurred six times in the
+   November Android binary and once in the linked Linux test build. Each of
+   the five largest current prepared part tables also occurred once in that
+   Linux build. The installed reader test passes. Measure the APK reduction
+   separately.
 2. **Share identical image payloads.** The package has 15,184 PNG paths but
    13,747 distinct byte contents. Identical copies account for about 66 MiB;
    about 52 MiB comes from two GNUton boss sheet names. Preserve logical names
@@ -94,17 +97,6 @@ resident memory, and texture memory. Exercise the installed asset reader and
 check visual parity for lossless changes. Use the existing
 [delivery plan](asset-library-editor-and-delivery.md) and
 [part-first plan](part-first-publication.md) for their respective owners.
-
-**2026-11-29 source reconciliation:** shared embedded bytes remain open.
-`embed_libraries` still prepares metadata under each calling crate's `OUT_DIR`
-and emits that pack's own `include_bytes!` entries. Runtime
-`LibrarySnapshot::import_embedded` correctly reuses an already selected library
-identity; that does not give the generated binary bytes one build owner.
-The package figures above come from the **2026-11-23 baseline**. Reduction
-estimates remain projections; this audit adds no package or savings
-measurement. Implement the shared immutable byte owner while preserving
-provider selection/overrides, then measure the installed reader and package
-again.
 
 Performance conclusions that span the whole frame belong in
 [`performance-and-iteration.md`](performance-and-iteration.md).

@@ -1,9 +1,12 @@
 //! Embed host packs and stamp the application build.
 
+#[path = "../ambition_content_library/embed_pack.rs"]
+mod shared_library;
+
 fn main() {
     build_label();
-    ambition_content_pack::embed::embed_pack("assets", &[ambition_sprite_part_format::compile_metadata]);
-    ambition_content_pack::embed::embed_pack("assets/host", &[ambition_sprite_part_format::compile_metadata]);
+    shared_library::embed_pack("assets");
+    shared_library::embed_pack("assets/host");
 }
 
 fn git(args: &[&str]) -> Option<String> {

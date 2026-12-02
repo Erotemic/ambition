@@ -103,12 +103,13 @@ adaptive sampling. It is not a runtime damage gate. Its half-open interval uses
 display/source phase; authored one-shot pose samples use `i/(N-1)`, while the
 move selects cell `floor(phase*N)`.
 
-The live combat path already uses `MoveSpec::phase_at(window.start_s)`.
-Forecast coverage still passes window seconds to the phase sampler. Hash is
-now a precise customer: live selects cells **3/5/6** at its three openings,
-while forecast selects **2/3/4**. Forecast therefore misses the launcher's
-native hull and uses its move fallback. This is a new acceptance witness for
-the existing CLIP3 defect, not a new clock system.
+The live combat path uses `MoveSpec::phase_at(window.start_s)`. Until
+2026-12-01 forecast coverage passed window seconds to the phase sampler, so
+for Hash live selected cells **3/5/6** at its three openings and forecast
+**2/3/4**. Both now pass `ClipPhase` and select 3/5/6 (measured 2026-12-02,
+[CLIP3](../demos/smash-expressive-fighter-poses.md#landed-2026-12-01-the-forecast-samples-the-same-phase)).
+The published `alice_v2` sheet on that checkout carried no per-frame Hash
+track, so the geometry each cell selects is still unmeasured.
 
 The earlier Performer example also needs correction. Its borrowed second jab
 opens at 0.05 s in a 0.22 s source move. The current live path selects

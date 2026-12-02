@@ -509,12 +509,28 @@ George Booul never presses `excluded_middle` after 46 ticks offstage), is
 inherited. It gave the same counts with the old forecast argument restored,
 and again with AC3's previous reaction order restored.
 
+Measured 2026-12-02 on Alice's Hash Collision, the documented customer
+([evidence](../engine/remaining-gameplay-and-authoring-work.md#select-geometry-authority-before-interpreting-an-empty-sample)).
+A temporary app test (not kept) seated George Booul and Alice in a Smash
+round, Alice as the CPU seat (only a brain-driven seat forecasts; a player
+seat or `Brain::stand_still` never reaches `apply_authored_coverage`). It
+also started her `hash_collision` directly. Temporary probes (not kept) at
+the live resolve, `authored_coverage_over` and the sheet sampler showed:
+- **Live and forecast:** both sample phases 0.2287, 0.3171 and 0.4055 at
+  the three Active openings (0.15, 0.208 and 0.266 s of 0.656 s). That is
+  cells 3/5/6 of a 16-cell row. The old seconds argument would select
+  2/3/4. The move is not retimed in this seat.
+- **This checkout's sheet:** the sampler read
+  `content://ambition_shared/sprites/alice_v2`, whose `hash_collision` row
+  publishes no per-frame hitbox (0 frames) and does publish a coarse shape.
+  So every phase resolves the same coarse volume here, and the cell choice
+  changes no geometry. The 16-entry export the evidence describes (empty pin
+  cells 3 and 5, launcher hull in cells 6–8) was not in the published sheet,
+  and the pinned renderer's `alice_v2.py` names no Hash hitbox track.
+
 Not done:
-- Alice's Hash Collision, the documented shipped customer (live cells
-  3/5/6 against forecast 2/3/4,
-  [evidence](../engine/remaining-gameplay-and-authoring-work.md#select-geometry-authority-before-interpreting-an-empty-sample)),
-  was not measured: it is in her Ambition moveset, which the smash pair does
-  not wear.
+- The geometry half of the Hash proof waits for a published Alice sheet
+  with Hash's per-frame track. Until then only the coordinate is proven.
 - The Admiral inspector review below.
 
 #### Before 2026-12-01: the forecast used the old coordinate

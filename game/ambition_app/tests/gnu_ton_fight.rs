@@ -1839,8 +1839,8 @@ fn the_gnu_is_built_unmirrored_and_only_its_arena_stands_it_behind() {
     )
     .expect("the gnu-ton arena builds headlessly");
     assert_eq!(first_gnu(&mut arena, ARENA, "npc_giant_gnu"), (true, Some(ae::DepthPlane::BEHIND)), "the arena's gnu");
-    let mut hall = crate::common::fixed_60hz_room_sim("hall_of_characters");
-    let (unmirrored, plane) = first_gnu(&mut hall, "hall_of_characters", "npc_giant_gnu_whole");
+    let mut hall = crate::common::fixed_60hz_room_sim("hall_of_boss_characters");
+    let (unmirrored, plane) = first_gnu(&mut hall, "hall_of_boss_characters", "npc_giant_gnu_whole");
     assert!(unmirrored, "the hall's gnu wears the same art");
     assert!(plane.is_none_or(|plane| plane.is_playable()), "the hall's gnu is an exhibit, got {plane:?}");
 }

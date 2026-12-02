@@ -86,7 +86,7 @@ PULSE_VOYAGER_AT = (-1024, 768)
 #: doors to other dimensions that the public gate replaces.
 DEV_DOORS = [
     ("hall_of_bosses_door", "to hall of bosses", "hall_of_bosses", "hall_entry", True, 64),
-    ("hall_of_characters_door", "to hall of characters", "hall_of_characters", "hall_of_characters_entry", True, 132),
+    ("hall_of_characters_door", "to hall of characters", "character_gallery_foyer", "hub_entry", True, 132),
     ("hall_of_biomes_door", "to hall of biomes", "hall_of_biomes", "hall_of_biomes_entry", True, 200),
     ("gravity_lab_door", "to gravity lab", "gravity_lab", "gravity_lab_entry", True, 268),
     ("gradient_ascent_door", "to gradient ascent", "gradient_ascent", "gradient_ascent_entry", True, 336),

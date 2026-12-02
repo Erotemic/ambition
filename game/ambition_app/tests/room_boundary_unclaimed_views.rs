@@ -33,7 +33,7 @@ const HUB_TO_COMBAT_ZONE: &str = "proving_grounds_hub_door";
 /// ⭐ the flash test needs this one: the hub→combat crossing draws **no
 /// unclaimed placeholder at all**, so it cannot say
 /// anything about a cover hiding one.
-const HUB_TO_HALL_ZONE: &str = "hall_of_characters_door";
+const PASSAGE_TO_HALL_ZONE: &str = "east_exit";
 const COMBAT_TO_HUB_ZONE: &str = "proving_grounds_to_hub";
 
 /// Frames a crossing may take to change the active room before we call it wedged.
@@ -119,7 +119,14 @@ fn gameplay_is_live(app: &mut App) -> bool {
 /// Boot the shipped app, walk it to the gameplay route, and land in the hub with
 /// a live session.
 fn gameplay_app() -> App {
-    let mut app = build_visible_app_with(VisibleRenderMode::NoWindow, true, crate::common::in_the_sandbox_hub);
+    gameplay_app_at(HUB_ROOM)
+}
+
+fn gameplay_app_at(room: &str) -> App {
+    let mut app = build_visible_app_with(VisibleRenderMode::NoWindow, true, |app| {
+        app.insert_resource(ambition_app::app::StartRoomOverride(room.into()));
+        app.insert_resource(ambition_app::app::StartRoomMustResolve);
+    });
     app.insert_resource(TimeUpdateStrategy::ManualDuration(Duration::from_secs_f64(
         1.0 / 60.0,
     )));
@@ -148,12 +155,12 @@ fn gameplay_app() -> App {
     ));
     for _ in 0..CROSSING_CAP {
         step(&mut app);
-        if gameplay_is_live(&mut app) && active_room(&mut app) == HUB_ROOM {
+        if gameplay_is_live(&mut app) && active_room(&mut app) == room {
             return app;
         }
     }
     panic!(
-        "the app never reached a LIVE session in `{HUB_ROOM}` on the gameplay \
+        "the app never reached a LIVE session in `{room}` on the gameplay \
          route (last saw room '{}', session live = {}), so no crossing can be \
          driven",
         active_room(&mut app),
@@ -199,20 +206,9 @@ fn cross_observing_with(
             .iter(world)
             .next()
             .expect("gameplay has a session room set");
-        let zone = room_set
-            .spec(live_definition).loading_zones
-            .iter()
-            .find(|zone| zone.id == zone_id || zone.name == zone_id)
-            .unwrap_or_else(|| {
-                panic!(
-                    "the active room '{from}' has no `{zone_id}` loading zone, so \
-                     this test cannot drive a real crossing"
-                )
-            })
-            .clone();
         let transition = room_set
-            .transition_for_player(live_definition, zone.aabb, ae::Vec2::ZERO, true)
-            .unwrap_or_else(|| panic!("`{zone_id}` does not resolve to a transition"));
+            .transition_through(live_definition, zone_id)
+            .unwrap_or_else(|| panic!("no route from '{from}' through '{zone_id}'"));
         (
             room_set.rooms[transition.target_room].id.clone(),
             transition.arrival,
@@ -385,7 +381,7 @@ fn cover_is_up(app: &mut App) -> bool {
 #[test]
 #[ignore = "cannot observe the magenta flash: this harness draws no unclaimed placeholder at all — see the doc comment, queue D46"]
 fn no_magenta_placeholder_is_visible_while_the_cover_is_down() {
-    let mut app = gameplay_app();
+    let mut app = gameplay_app_at("hall_of_characters_passage");
     settle(&mut app);
 
     let before = active_room(&mut app);
@@ -415,7 +411,7 @@ fn no_magenta_placeholder_is_visible_while_the_cover_is_down() {
         frame += 1;
     };
 
-    let after = cross_observing_with(&mut app, HUB_TO_HALL_ZONE, &mut sample, step_fast);
+    let after = cross_observing_with(&mut app, PASSAGE_TO_HALL_ZONE, &mut sample, step_fast);
 
     // Keep sampling well past the commit: the placeholders that matter are the
     // ones a late `Commands` flush spawns once the cover has already gone.

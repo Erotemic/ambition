@@ -56,7 +56,6 @@ use ambition_platformer2d::sprite_sheet::game_assets::image_stages;
 
 /// The authored door from the hub, named for the same reason its sibling names
 /// it: a test that walked "any zone" would quietly measure a cheap room.
-const HALL_DOOR_ZONE: &str = "hall_of_characters_door";
 
 /// The Hall is only worth measuring if it actually staged its cast. Below this
 /// the run is a no-op and a re-decode count of zero would mean "nothing
@@ -140,82 +139,9 @@ fn the_halls_entry_is_counted_for_art_it_decodes_twice() {
     let before_cast = staged_cast_len(&app);
     let before_redecodes = image_stages::ledger().re_decodes;
 
-    let (target_room, arrival) = {
-        let live_definition = ambition_platformer2d::world::rooms::sole_live_room_definition(app.world())
-            .expect("the session has a live room");
-        let mut query = app
-            .world_mut()
-            .query::<&ambition_platformer2d::world::rooms::RoomSet>();
-        let room_set = query.iter(app.world()).next().expect("a session room set");
-        let zone = room_set
-            .spec(live_definition).loading_zones
-            .iter()
-            .find(|zone| zone.id == HALL_DOOR_ZONE || zone.name == HALL_DOOR_ZONE)
-            .unwrap_or_else(|| {
-                panic!(
-                    "the active room '{}' has no `{HALL_DOOR_ZONE}`, so this \
-                     measurement is counting nothing",
-                    room_set.spec(live_definition).id
-                )
-            })
-            .clone();
-        let transition = room_set
-            .transition_for_player(
-                live_definition,
-                zone.aabb,
-                ambition_platformer2d::engine_core::Vec2::ZERO,
-                true,
-            )
-            .expect("the hall door resolves to a transition");
-        (
-            room_set.rooms[transition.target_room].id.clone(),
-            transition.arrival,
-        )
-    };
-
-    let subject = {
-        let world = app.world_mut();
-        let mut q = world.query_filtered::<
-            &ambition_platformer2d::platformer::sim_id::SimId,
-            bevy::prelude::With<ambition_platformer2d::platformer::markers::PrimaryPlayer>,
-        >();
-        q.iter(world)
-            .next()
-            .expect("the hall has a primary avatar to send through its door")
-            .clone()
-    };
-    // The subject's live identity: its id in the live room it is in.
-    let subject = {
-        let world = app.world_mut();
-        let mut q = world.query::<(bevy::prelude::Entity, &ambition_platformer2d::platformer::sim_id::SimId)>();
-        let entity = q
-            .iter(world)
-            .find(|(_, id)| **id == subject)
-            .map(|(entity, _)| entity)
-            .expect("the subject is a live body");
-        ambition_platformer2d::platformer::lifecycle::LiveBodyId::of_entity(world, entity).expect("the subject has a SimId")
-    };
-    let _ = app.world_mut()
-        .resource_mut::<ambition_platformer2d::session::lifecycle_commit::PendingLifecycleCommit>()
-        .record(
-            0,
-            ambition_platformer2d::session::lifecycle_commit::LifecycleIntent::Transition(
-                ambition_platformer2d::session::lifecycle_commit::RoomTransitionIntent {
-                    disposition: Default::default(),
-                    source_zone: None,
-                initiator: ambition_platformer2d::session::lifecycle_commit::RoomBodyTransfer {
-                    requirement: ambition_platformer2d::session::lifecycle_commit::BodyTransferRequirement::InPlay,
-                    subject: subject.clone(),
-                    arrival: ambition_platformer2d::session::lifecycle_commit::RoomArrival::At(arrival),
-                    participant: None,
-                },
-                companions: Vec::new(),
-                    target_room,
-                    edge_exit: false,
-                    zone_sfx: None,
-                },
-            ),
-        );
+    for zone in ["hall_of_characters_door", "hall_of_characters", "east_exit"] {
+        crate::hall_transition_cover::transit_through(&mut app, zone, 900);
+    }
 
     // Let the transition demand and decode. Long enough for the whole cast, not
     // a fixed frame count: a re-decode that happens on the tenth frame after the

@@ -222,7 +222,10 @@ fn the_full_hall_validates_with_every_hub_provider_catalog() {
         .expect("embedded LDtk loads");
     let mut checked = 0;
     for level in &project.levels {
-        if level.identifier != "hall_of_characters" {
+        if !matches!(
+            level.identifier.as_str(),
+            "hall_of_characters" | "hall_of_chargen_characters" | "hall_of_boss_characters"
+        ) {
             continue;
         }
         for entity in level.all_entity_instances() {

@@ -241,26 +241,22 @@ fn stand_at_the_door_to(app: &mut bevy::prelude::App, target: &str) {
     state.apply(app.world_mut());
 }
 
-/// Jon, 2026-10-04: through the central hub's door, the hall of characters
-/// still showed a loading bar. The hub has 21 doors and the neighbour
-/// prefetch prepares 4; by room index the hall was never among them. Ranked by
-/// the door the player stands at (`RoomSet::neighbors_nearest_first`), a player
-/// at the hall's door has the hall prepared, and enters it with no screen.
+/// The hub prepares the foyer when the player stands at the Characters door.
 #[test]
-fn a_player_at_the_halls_door_enters_a_prepared_hall() {
+fn a_player_at_the_gallery_door_enters_a_prepared_foyer() {
     let mut app = gameplay_after_startup(FAST);
     let source = live_room(&app);
     let neighbours = neighbours_of(&app, &source);
     // ⛔ Premise: the hall is behind a door of this room, and the room has
     // more neighbours than the prefetch prepares, so an unranked prefetch could
     // leave it out.
-    assert!(neighbours.iter().any(|room| room == "hall_of_characters"), "`{source}` has no door to the hall");
+    assert!(neighbours.iter().any(|room| room == "character_gallery_foyer"), "`{source}` has no door to the hall");
     assert!(neighbours.len() > 4, "`{source}` has {} neighbours: every one is prefetched, so this tests nothing", neighbours.len());
-    stand_at_the_door_to(&mut app, "hall_of_characters");
+    stand_at_the_door_to(&mut app, "character_gallery_foyer");
     for _ in 0..360 {
         step(&mut app);
     }
-    let crossing = cross(&mut app, "hall_of_characters");
+    let crossing = cross(&mut app, "character_gallery_foyer");
     assert!(crossing.prefetch_hit, "the hall was not prepared while Alice stood at its door: {crossing:?}");
     assert_eq!(crossing.foreground_frames, 0, "a loading screen for a hall prepared at its door: {crossing:?}");
 }

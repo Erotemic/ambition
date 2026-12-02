@@ -24,10 +24,10 @@ use ambition_platformer2d::engine_core::AabbExt;
 use ambition_platformer2d::world::rooms::{LoadingZone, LoadingZoneActivation};
 use bevy::prelude::With;
 
-use crate::common::{base, fixed_60hz_sim};
+use crate::common::{base, fixed_60hz_sim, walk_through_the_door_to};
 
 /// The room the hub's own authored door says it leads to.
-const DESTINATION: &str = "hall_of_characters";
+const DESTINATION: &str = "character_gallery_foyer";
 
 /// Frames she may spend getting there. A liveness backstop: the assertions are
 /// about WHICH room, never about when.
@@ -82,7 +82,7 @@ fn the_named_door(sim: &mut Platformer2dSimHarness) -> Option<(LoadingZone, Vec<
 }
 
 #[test]
-fn flying_to_the_hall_of_characters_door_and_pressing_interact_loads_the_hall() {
+fn flying_to_the_characters_door_and_pressing_interact_loads_the_foyer() {
     let mut sim = fixed_60hz_sim();
     for _ in 0..10 {
         sim.step(base());
@@ -149,4 +149,39 @@ fn flying_to_the_hall_of_characters_door_and_pressing_interact_loads_the_hall() 
         body_pos(&mut sim),
         door.aabb,
     );
+}
+
+pub(crate) fn walk_gallery_edge_to(sim: &mut Platformer2dSimHarness, target: &str, direction: f32) -> String {
+    let from = active_room(sim);
+    for _ in 0..480 {
+        let observed = sim.step(AgentAction {
+            move_x: direction,
+            right_pressed: direction > 0.0,
+            left_pressed: direction < 0.0,
+            ..base()
+        });
+        if observed.active_room != from {
+            assert_eq!(observed.active_room, target);
+            return observed.active_room;
+        }
+    }
+    panic!("could not walk from '{from}' to '{target}'; player is at {:?}", body_pos(sim));
+}
+
+#[test]
+fn each_foyer_door_leads_to_its_own_exhibit_and_back() {
+    let mut sim = fixed_60hz_sim();
+    assert_eq!(walk_through_the_door_to(&mut sim, DESTINATION), DESTINATION);
+    for (passage, wing) in [
+        ("hall_of_chargen_characters_passage", "hall_of_chargen_characters"),
+        ("hall_of_characters_passage", "hall_of_characters"),
+        ("hall_of_boss_characters_passage", "hall_of_boss_characters"),
+    ] {
+        assert_eq!(walk_through_the_door_to(&mut sim, passage), passage);
+        walk_gallery_edge_to(&mut sim, wing, 1.0);
+        walk_gallery_edge_to(&mut sim, passage, -1.0);
+        assert_eq!(walk_through_the_door_to(&mut sim, DESTINATION), DESTINATION);
+    }
+    let hub = crate::common::SANDBOX_HUB;
+    assert_eq!(walk_through_the_door_to(&mut sim, hub), hub);
 }

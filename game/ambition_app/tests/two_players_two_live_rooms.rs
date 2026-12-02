@@ -1719,16 +1719,16 @@ fn rooms_that_barked(sim: &mut Platformer2dSimHarness, ticks: usize) -> Vec<Opti
 #[test]
 fn a_gallery_pedestal_barks_at_its_own_rooms_cadence_beside_another_live_room() {
     let (mut sim, first) = alice_leaves_bob_in(
-        HUB,
+        "hall_of_characters_passage",
         "hall_of_characters",
         Some(ambition_platformer2d::characters::control::PlayerSlot(1)),
-        walk_through_the_door_to,
+        |sim, target| crate::fly_to_the_hall_of_characters::walk_gallery_edge_to(sim, target, 1.0),
     );
     let second = first.next();
     assert_eq!(
         where_they_are(&mut sim),
         (Some(second), Some(Some(first))),
-        "precondition: Alice is not in the hall (#1) with Bob in the hub (#0)"
+        "Alice enters the exhibit while Bob stays in the passage"
     );
     // 30 ticks have passed since the crossing, so this ends 24 s after it.
     let early = rooms_that_barked(&mut sim, 24 * 60 - 30);

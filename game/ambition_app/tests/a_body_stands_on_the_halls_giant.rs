@@ -68,7 +68,7 @@ fn standing_lines(sim: &mut ambition_app::Platformer2dSimHarness) -> Vec<Vec<ae:
 
 #[test]
 fn a_body_stands_on_the_halls_giant_where_its_art_has_the_trim() {
-    let mut sim = fixed_60hz_room_sim("hall_of_characters");
+    let mut sim = fixed_60hz_room_sim("hall_of_boss_characters");
     sim.step_n(base(), 30);
     let lines = standing_lines(&mut sim);
     let slope = lines[4].clone();

@@ -270,21 +270,52 @@ def test_the_committed_hall_is_the_one_the_catalogs_generate():
     catalogs generate now. A character added without regenerating the Hall
     (`python -m ambition_ldtk_tools.generate_hall_of_characters`) fails here."""
     from ambition_ldtk_tools.generate_hall_of_characters import (
+        BOSS_PROFILES,
+        BOSS_SHEETS,
         CATALOG_PATH,
+        CHARGEN_SOURCES,
+        FOYER_ID,
         HEADER,
         ORDER_PATH,
         PROVIDER_CATALOGS,
         SPEC_PATH,
+        WINGS,
+        art_and_boss_sources,
         assemble_hall,
+        build_gallery_specs,
     )
     from ambition_ldtk_tools.ron_parse import dumps as ron_dumps
 
-    main, basement, giants, dialogue_ids, unnamed = assemble_hall(
-        CATALOG_PATH.read_text(), [p.read_text() for p in PROVIDER_CATALOGS], ORDER_PATH.read_text()
-    )
+    catalog = CATALOG_PATH.read_text()
+    providers = [p.read_text() for p in PROVIDER_CATALOGS]
+    main, basement, giants, dialogue_ids, unnamed = assemble_hall(catalog, providers, ORDER_PATH.read_text())
     assert not unnamed, f"give these exhibits a wing in {ORDER_PATH.name}: {unnamed}"
-    expected = HEADER + ron_dumps(build_spec(main, basement, dialogue_ids, giants))
+    chargen, bosses = art_and_boss_sources(
+        [catalog, *providers], CHARGEN_SOURCES, BOSS_PROFILES.read_text(), BOSS_SHEETS.read_text()
+    )
+    specs = build_gallery_specs(main, basement, giants, dialogue_ids, chargen, bosses)
+    expected = HEADER + ron_dumps(specs)
     assert SPEC_PATH.read_text() == expected, "the Hall is stale: regenerate it"
+
+    by_id = {spec["id"]: spec for spec in specs}
+    foyer = by_id[FOYER_ID]
+    seats = []
+    for wing in WINGS:
+        doors = [e["fields"] for e in foyer["entities"] if e["type"] == "LoadingZone"]
+        assert any(door["name"] == wing.name and door["target_room"] == wing.passage for door in doors)
+        passage = by_id[wing.passage]
+        exhibit = by_id[wing.room]
+        assert not any(e["type"] == "NpcSpawn" for e in passage["entities"])
+        exits = [e for e in passage["entities"] if e["type"] == "LoadingZone"]
+        assert {e["fields"]["target_room"] for e in exits} == {FOYER_ID, wing.room}
+        assert passage["world_x"] + passage["px_wid"] == exhibit["world_x"]
+        east = next(e for e in exits if e["fields"]["id"] == "east_exit")
+        west = next(e for e in exhibit["entities"] if e["type"] == "LoadingZone")
+        assert passage["world_y"] + east["px"][1] == exhibit["world_y"] + west["px"][1]
+        cast = [e["fields"]["character_id"] for e in exhibit["entities"] if e["type"] == "NpcSpawn"]
+        assert cast
+        seats.extend(cast)
+    assert sorted(seats) == sorted(main + basement + giants)
 
 
 def test_the_hall_seats_its_wings_in_order_and_the_unnamed_last():

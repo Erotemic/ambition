@@ -13,7 +13,10 @@
     // ---- the hub and the lab under it ----
     (name: "Central Hub", rooms: ["central_hub_*"]),
     (name: "The Basement", rooms: ["basement_*", "tech_bros_basement"]),
-    (name: "Hall of Characters", rooms: ["hall_of_characters"]),
+    (name: "Hall of Characters", rooms: ["character_gallery_foyer"]),
+    (name: "Chargen Characters", rooms: ["hall_of_chargen_characters*"]),
+    (name: "Non-Chargen Characters", rooms: ["hall_of_characters*"]),
+    (name: "Boss Characters", rooms: ["hall_of_boss_characters*"]),
     (name: "Hall of Bosses", rooms: ["hall_of_bosses"]),
     (name: "Hall of Biomes", rooms: ["hall_of_biomes"]),
     (name: "The Overfit Annex", rooms: ["overfit_annex_*"]),

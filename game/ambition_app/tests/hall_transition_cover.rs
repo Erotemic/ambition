@@ -13,7 +13,8 @@ use ambition_platformer2d::game_shell::ShellCommand;
 /// The authored door from the hub. Named rather than "any zone" so this test
 /// fails loudly if the Hall stops being reachable, instead of quietly covering
 /// some other room's cheap transition.
-const HALL_DOOR_ZONE: &str = "hall_of_characters_door";
+const HALL_PASSAGE: &str = "hall_of_characters_passage";
+const HALL_EDGE: &str = "east_exit";
 
 /// Minimum staged cast that demonstrates the Hall is demanded up front.
 const MINIMUM_HALL_CAST: usize = 100;
@@ -154,25 +155,9 @@ fn record_transition_through(app: &mut App, zone_id: &str) -> String {
         let live_definition = ambition_platformer2d::world::rooms::sole_live_room_definition(app.world())
             .expect("the session has a live room");
         let room_set = room_set(app);
-        let zone = room_set
-            .spec(live_definition).loading_zones
-            .iter()
-            .find(|zone| zone.id == zone_id || zone.name == zone_id)
-            .unwrap_or_else(|| {
-                panic!(
-                    "the active room '{}' has no `{zone_id}`, so this test is measuring nothing",
-                    room_set.spec(live_definition).id
-                )
-            })
-            .clone();
         let transition = room_set
-            .transition_for_player(
-                live_definition,
-                zone.aabb,
-                ambition_platformer2d::engine_core::Vec2::ZERO,
-                true,
-            )
-            .expect("the zone resolves to a transition");
+            .transition_through(live_definition, zone_id)
+            .unwrap_or_else(|| panic!("no route from '{}' through '{zone_id}'", room_set.spec(live_definition).id));
         (
             room_set.rooms[transition.target_room].id.clone(),
             transition.arrival,
@@ -217,10 +202,16 @@ fn record_transition_through(app: &mut App, zone_id: &str) -> String {
     target_room
 }
 
-/// Boot into the hub and record the hub → Hall transition through its door.
+/// Start in the passage and record a crossing into the exhibit.
 fn boot_and_record_the_hall_transition() -> App {
-    let mut app = boot_into_gameplay(crate::common::in_the_sandbox_hub, "the hub was activating");
-    record_transition_through(&mut app, HALL_DOOR_ZONE);
+    let mut app = boot_into_gameplay(
+        |app| {
+            app.insert_resource(ambition_app::app::StartRoomOverride(HALL_PASSAGE.to_owned()));
+            app.insert_resource(ambition_app::app::StartRoomMustResolve);
+        },
+        "the gallery passage was activating",
+    );
+    record_transition_through(&mut app, HALL_EDGE);
     app
 }
 
@@ -495,7 +486,6 @@ fn leaving_the_gallery_keeps_the_shared_cast_and_retires_the_rest() {
     use ambition_platformer2d::sprite_sheet::game_assets::GameAssets;
 
     const HUB: &str = "central_hub_complex";
-    const HALL_EXIT_ZONE: &str = "hall_of_characters_entry";
 
     let mut app = boot_into_gameplay(
         |app| {
@@ -571,12 +561,10 @@ fn leaving_the_gallery_keeps_the_shared_cast_and_retires_the_rest() {
         hub_ids.len()
     );
 
-    // Record the hall -> hub transition through the room graph.
-    let target_room = record_transition_through(&mut app, HALL_EXIT_ZONE);
-    assert_eq!(target_room, HUB, "premise: the hall's exit leads to the hub");
-    for _ in 0..300 {
-        step(&mut app);
-    }
+    transit_through(&mut app, "west_exit", 900);
+    transit_through(&mut app, "foyer_entry", 900);
+    transit_through(&mut app, "hub_entry", 900);
+    assert_eq!(live_room_id(&mut app).as_deref(), Some(HUB));
 
     let assets = app.world().resource::<GameAssets>();
     let lost: Vec<String> = shared
@@ -722,7 +710,7 @@ fn every_character_the_hall_places_is_reached_by_its_demand() {
 
 /// Record a transition through `zone` of the active room and step until the
 /// target room is active (or `max` frames pass). Returns the frames it took.
-fn transit_through(app: &mut App, zone_id: &str, max: usize) -> usize {
+pub(crate) fn transit_through(app: &mut App, zone_id: &str, max: usize) -> usize {
     let target_room = record_transition_through(app, zone_id);
     for frame in 0..max {
         step(app);
@@ -855,10 +843,14 @@ fn two_round_trips_through_the_gallery_return_the_same_working_set() {
     let mut hall_readings = Vec::new();
     let mut frames = Vec::new();
     for _ in 0..2 {
-        let to_hall = transit_through(&mut app, HALL_DOOR_ZONE, 900);
+        let to_hall = transit_through(&mut app, "hall_of_characters_door", 900)
+            + transit_through(&mut app, "hall_of_characters", 900)
+            + transit_through(&mut app, HALL_EDGE, 900);
         settle_resident_pages(&mut app, "the hall was settling");
         hall_readings.push(residency_reading(&app));
-        let to_hub = transit_through(&mut app, "hall_of_characters_entry", 900);
+        let to_hub = transit_through(&mut app, "west_exit", 900)
+            + transit_through(&mut app, "foyer_entry", 900)
+            + transit_through(&mut app, "hub_entry", 900);
         settle_resident_pages(&mut app, "the hub was settling after the return");
         lap_readings.push(residency_reading(&app));
         frames.push((to_hall, to_hub));
@@ -923,7 +915,7 @@ fn a_quit_to_the_title_from_the_hall_leaves_no_body_drawn_from_parts() {
     let mut in_hall = false;
     for _ in 0..600 {
         step(&mut app);
-        in_hall = live_room_id(&mut app).is_some_and(|id| id.contains("hall_of_characters"));
+        in_hall = live_room_id(&mut app).is_some_and(|id| id == "hall_of_characters");
         if in_hall {
             break;
         }

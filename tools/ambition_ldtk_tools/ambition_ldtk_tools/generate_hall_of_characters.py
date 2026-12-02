@@ -1,17 +1,9 @@
 #!/usr/bin/env python3
-"""Generate the Hall of Characters area from the assembled character roster.
+"""Generate the character gallery from the character catalogs and art sources.
 
-The Hall is normal game content and doubles as a roster-scale stress case; engine
-loading behavior should not special-case it. Catalog characters and configured
-provider-owned characters are laid out on derived main floors and basement rows,
-so capacity grows with the roster. Runtime nameplates use character identity;
-the generated area does not author duplicate display labels.
-
-The command writes the Hall area spec deterministically in the order of the
-wings in ``specs/hall_of_characters_order.txt``, then any exhibit no wing names
-in catalog order. The
-Hall itself lives in its secondary LDtk world; the hub-side door remains
-hand-authored in the main world."""
+The foyer has three doors. Each door leads to a short passage, and each
+passage leads to one exhibit room. The hub entrance is in sandbox.ldtk.
+"""
 
 from __future__ import annotations
 
@@ -20,8 +12,12 @@ import json
 import re
 import sys
 import tempfile
+from dataclasses import dataclass
 from pathlib import Path
 from typing import Any
+
+import yaml
+
 from ambition_ldtk_tools.ldtk.paths import default_hall_ldtk  # noqa: E402
 
 REPO_ROOT = Path(__file__).resolve().parents[3]
@@ -40,12 +36,6 @@ SPEC_PATH = (
     / "specs"
     / "hall_of_characters_area.ron"
 )
-# The Hall lives in its OWN secondary-world `.ldtk` file (like the cut-rope
-# arena) rather than inside the monolithic sandbox.ldtk, so each regen is a
-# clean wholesale overwrite of one file instead of splicing a level into the
-# monolith. The hub-side door is permanent hand-authored content in
-# sandbox.ldtk (`hall_of_characters_door`); this file only carries the hall
-# level + its own entry zone that cross-targets the hub.
 HALL_LDTK_PATH = default_hall_ldtk()
 #: The authored order of the exhibits, wing by wing (Jon, 2026-10-23: "reorder
 #: the hall of characters so it makes more sense").
@@ -83,6 +73,32 @@ CEILING_PX = 16
 FLOOR_THICKNESS_PX = 16
 HALL_WORLD_X = 40000  # to the right of every existing level (rightmost is x=39024)
 HALL_WORLD_Y = 0
+FOYER_ID = "character_gallery_foyer"
+PASSAGE_WIDTH = 480
+ENTRY_HEIGHT = 128
+EDGE_WIDTH = 32
+CHARGEN_SOURCES = (
+    REPO_ROOT / "tools" / "ambition_sprite2d_renderer" / "ambition_sprite2d_renderer" / "data"
+)
+BOSS_PROFILES = CATALOG_PATH.with_name("boss_profiles.ron")
+BOSS_SHEETS = CATALOG_PATH.with_name("boss_sheets.ron")
+
+
+@dataclass(frozen=True)
+class Wing:
+    room: str
+    name: str
+    world_x: int
+
+    @property
+    def passage(self) -> str:
+        return f"{self.room}_passage"
+
+
+CHARGEN = Wing("hall_of_chargen_characters", "Chargen Characters", HALL_WORLD_X + 4096)
+NON_CHARGEN = Wing("hall_of_characters", "Non-Chargen Characters", HALL_WORLD_X)
+BOSSES = Wing("hall_of_boss_characters", "Boss Characters", HALL_WORLD_X + 8192)
+WINGS = (CHARGEN, NON_CHARGEN, BOSSES)
 
 
 #: Slots the DOOR owns, at the start of the hub-entry floor.
@@ -191,42 +207,35 @@ def _named_map_body(catalog_text: str, field_name: str) -> str:
     raise ValueError(f"catalog has unterminated top-level {field_name!r} map")
 
 
+def character_rows(catalog_text: str) -> dict[str, str]:
+    """Get the text of each row in the character map."""
+    characters_text = _named_map_body(catalog_text, "characters")
+    entry_pat = re.compile(r'^ {8}"(?P<id>[a-z0-9_]+)"\s*:\s*\(', re.MULTILINE)
+    matches = list(entry_pat.finditer(characters_text))
+    rows = {}
+    for idx, match in enumerate(matches):
+        end = matches[idx + 1].start() if idx + 1 < len(matches) else len(characters_text)
+        rows[match.group("id")] = characters_text[match.end() : end]
+    return rows
+
+
+def character_rows(catalog_text: str) -> dict[str, str]:
+    """Get the text of each row in the character map."""
+    characters_text = _named_map_body(catalog_text, "characters")
+    matches = list(re.finditer(r'^ {8}"([a-z0-9_]+)"\s*:\s*\(', characters_text, re.MULTILINE))
+    ends = [match.start() for match in matches[1:]] + [len(characters_text)]
+    return {match.group(1): characters_text[match.end():end] for match, end in zip(matches, ends)}
+
+
 def parse_catalog(
     catalog_text: str,
 ) -> tuple[list[str], list[str], dict[str, str]]:
-    """Read the catalog file and return:
-
-      (main_hall_ids_in_order, basement_ids_in_order, hall_dialogue_id_for_id)
-
-    Display names are NOT read here: each pedestal's name is drawn by the
-    actor nameplate system (which reads the character's own identity), so the
-    hall no longer authors redundant `DebugLabel` overlays.
-
-    This intentionally scans only the catalog's top-level ``characters`` map
-    rather than importing the optional ``python-ron`` extension. The Hall
-    generator needs just three stable fields (id, tier, Hall dialogue id), and
-    all three are authored in a rigid top-level shape. Keeping this path
-    dependency-light lets adding a character regenerate the Hall in any normal
-    Python environment while the Rust runtime remains the authority for full
-    catalog deserialization.
-    """
-    characters_text = _named_map_body(catalog_text, "characters")
-    entry_pat = re.compile(
-        r'^ {8}"(?P<id>[a-z0-9_]+)"\s*:\s*\(', re.MULTILINE
-    )
-    matches = list(entry_pat.finditer(characters_text))
-    ids = [match.group("id") for match in matches]
+    """Get the exhibits in floor order and their Hall dialogue IDs."""
+    rows = character_rows(catalog_text)
     tiers: dict[str, str] = {}
     hall_dialogue_ids: dict[str, str] = {}
     forms: set[str] = set()
-    for idx, match in enumerate(matches):
-        cid = match.group("id")
-        end = (
-            matches[idx + 1].start()
-            if idx + 1 < len(matches)
-            else len(characters_text)
-        )
-        window = characters_text[match.end() : end]
+    for cid, window in rows.items():
         tm = re.search(r"tier:\s*([A-Za-z_]+)", window)
         tiers[cid] = tm.group(1) if tm else "MainHall"
         # An unknown tier used to seat the character nowhere, silently.
@@ -247,7 +256,7 @@ def parse_catalog(
         if re.search(r'^\s*part_of:\s*Some\(\s*"([^"]+)"\s*\)', window, re.MULTILINE):
             forms.add(cid)
 
-    ids = [cid for cid in ids if cid not in forms]
+    ids = [cid for cid in rows if cid not in forms]
     main = [cid for cid in ids if tiers[cid] == "MainHall"]
     basement = [cid for cid in ids if tiers[cid] == "Basement"]
     giants = [cid for cid in ids if tiers[cid] == "Giant"]
@@ -265,11 +274,35 @@ def make_entity(
     }
 
 
+def loading_zone(
+    zone_id: str, name: str, px: tuple[int, int], size: tuple[int, int],
+    target_room: str, target_zone: str, activation: str = "Door",
+) -> dict:
+    return make_entity("LoadingZone", px, size, {
+        "id": zone_id, "name": name, "activation": activation,
+        "target_room": target_room, "target_zone": target_zone,
+        "bidirectional": True,
+    })
+
+
+def loading_zone(
+    zone_id: str, name: str, px: tuple[int, int], size: tuple[int, int],
+    target_room: str, target_zone: str, activation: str = "Door",
+) -> dict:
+    return make_entity("LoadingZone", px, size, {
+        "id": zone_id, "name": name, "activation": activation,
+        "target_room": target_room, "target_zone": target_zone,
+        "bidirectional": True,
+    })
+
+
 def build_spec(
     main_ids: list[str],
     basement_ids: list[str],
     hall_dialogue_ids: dict[str, str] | None = None,
     giant_ids: list[str] | None = None,
+    *,
+    wing: Wing = NON_CHARGEN,
 ) -> dict:
     hall_dialogue_ids = hall_dialogue_ids or {}
     giant_ids = giant_ids or []
@@ -343,15 +376,13 @@ def build_spec(
             {"name": "hall_floor"},
         )
     )
-    # Left + right walls.
-    entities.append(
-        make_entity(
-            "Solid",
-            (0, 0),
-            (16, px_hei),
-            {"name": "hall_left_wall"},
-        )
-    )
+    # Open the west wall on the entry floor.
+    entry_floor = main_section_top + main_floors * MAIN_SLOT_HEIGHT_PX
+    opening_top = entry_floor - ENTRY_HEIGHT
+    entities.extend([
+        make_entity("Solid", (0, 0), (16, opening_top), {"name": "hall_west_wall_above"}),
+        make_entity("Solid", (0, entry_floor), (16, px_hei - entry_floor), {"name": "hall_west_wall_below"}),
+    ])
     entities.append(
         make_entity(
             "Solid",
@@ -400,8 +431,8 @@ def build_spec(
     entities.append(
         make_entity(
             "Solid",
-            (16, floor1_top),
-            (drop_hole_x - 16, FLOOR_THICKNESS_PX),
+            (0, floor1_top),
+            (drop_hole_x, FLOOR_THICKNESS_PX),
             {"name": "floor_1_solid_left"},
         )
     )
@@ -480,25 +511,11 @@ def build_spec(
         )
     )
 
-    # --- LoadingZone door back to the hub ---
-    # Hall door targets the `central_hub_complex` active area (the
-    # logical group covering main hub + basement). hall_of_bosses
-    # uses the same target.
     entities.append(
-        make_entity(
-            "LoadingZone",
-            (24, floor1_slot_y + MAIN_SLOT_HEIGHT_PX - 96),
-            (48, 96),
-            {
-                "id": "hall_of_characters_entry",
-                # The name a player reads on the door, not the zone id.
-                "name": "to central hub",
-                "activation": "Door",
-                "target_room": "central_hub_complex",
-                "target_zone": "hall_of_characters_door",
-                "bidirectional": True,
-            },
-        )
+        loading_zone(
+            "west_exit", "to the gallery passage", (0, opening_top),
+            (EDGE_WIDTH, ENTRY_HEIGHT), wing.passage, "east_exit", "EdgeExit",
+        ),
     )
 
     # --- NPC pedestals for each MainHall entry ---
@@ -563,17 +580,17 @@ def build_spec(
             (0, 0),
             (px_wid, px_hei),
             {
-                "id": "hall_of_characters_camera",
-                "name": "hall_of_characters_camera",
+                "id": f"{wing.room}_camera",
+                "name": f"{wing.room}_camera",
                 "mode": "Default",
             },
         )
     )
 
     spec = {
-        "id": "hall_of_characters",
-        "level_id": "hall_of_characters",
-        "world_x": HALL_WORLD_X,
+        "id": wing.room,
+        "level_id": wing.room,
+        "world_x": wing.world_x,
         "world_y": HALL_WORLD_Y,
         "px_wid": px_wid,
         "px_hei": px_hei,
@@ -589,32 +606,12 @@ def build_spec(
         # scaffold) via `ambition_ldtk_tools level add-field-def`.
         "gallery": True,
         "entity_identity_fields": {"NpcSpawn": "character_id"},
-        # No `connect_to`: the hub-side door (`hall_of_characters_door` in
-        # central_hub_main) is permanent hand-authored content in sandbox.ldtk.
-        # The hall's own `hall_of_characters_entry` zone (authored above in
-        # `entities`) cross-targets the hub; the runtime merge resolves it the
-        # same way it resolves the cut-rope arena's door. Emitting connect_to
-        # here would make `area create` try to insert a reciprocal into
-        # central_hub_main, which does not live in this dedicated file.
         "entities": entities,
     }
     return spec
 
 
-HEADER = """\
-// Hall of Characters — auto-generated.
-//
-// One pedestal per character_catalog.ron entry. Stress-tests entity
-// counts, verifies every catalog id resolves to a sprite, and serves
-// as a visual sanity gallery: walking the hall confirms every
-// character a future Ambition game might spawn is wired through the
-// catalog.
-//
-// This file is GENERATED. Edit
-// `tools/ambition_ldtk_tools/ambition_ldtk_tools/generate_hall_of_characters.py`
-// or the catalog instead.
-
-"""
+HEADER = "// Generated by generate_hall_of_characters.py.\n\n"
 
 
 # The catalogs of the other games the hub ships (`game/ambition_app/src/app/
@@ -631,16 +628,12 @@ PROVIDER_CATALOGS: list[Path] = [
 
 
 def catalog_manifests(catalog_text: str) -> dict[str, str]:
-    """Each top-level ``characters`` row's sheet manifest, by id."""
-    characters_text = _named_map_body(catalog_text, "characters")
-    entry_pat = re.compile(r'^ {8}"(?P<id>[a-z0-9_]+)"\s*:\s*\(', re.MULTILINE)
-    matches = list(entry_pat.finditer(characters_text))
-    manifests: dict[str, str] = {}
-    for idx, match in enumerate(matches):
-        end = matches[idx + 1].start() if idx + 1 < len(matches) else len(characters_text)
-        found = re.search(r'manifest:\s*"([^"]+)"', characters_text[match.end() : end])
+    """Get the sheet manifest of each character."""
+    manifests = {}
+    for cid, row in character_rows(catalog_text).items():
+        found = re.search(r'manifest:\s*"([^"]+)"', row)
         if found:
-            manifests[match.group("id")] = found.group(1)
+            manifests[cid] = found.group(1)
     return manifests
 
 
@@ -763,6 +756,103 @@ def assemble_hall(
     return main_ids, basement_ids, giant_ids, hall_dialogue_ids, unnamed
 
 
+def art_and_boss_sources(
+    catalog_texts: list[str], chargen_root: Path, boss_profiles: str, boss_sheets: str,
+) -> tuple[set[str], set[str]]:
+    """Find character IDs that use chargen art or have boss roles."""
+    recipes = sorted(chargen_root.rglob("*.chargen.yaml"))
+    if not recipes:
+        raise ValueError(f"No chargen recipes in {chargen_root}. Initialize the sprite renderer submodule.")
+    targets = {path.name.removesuffix(".chargen.yaml") for path in recipes}
+    chargen = set()
+    for path in recipes:
+        recipe = yaml.safe_load(path.read_text())
+        cid = (recipe.get("game") or {}).get("character_id")
+        if cid:
+            chargen.add(cid)
+
+    bosses = set(re.findall(r'^\s*character:\s*"([^"\n]+)"', boss_profiles, re.MULTILINE))
+    bosses.update(re.findall(r'^\s*parts:\s*Some\(\s*"([^"\n]+)"', boss_sheets, re.MULTILINE))
+    parents = {}
+    for catalog in catalog_texts:
+        for cid, row in character_rows(catalog).items():
+            manifest = re.search(r'^\s*manifest:\s*"([^"]+)"', row, re.MULTILINE)
+            if manifest and Path(manifest.group(1)).stem.removesuffix("_spritesheet") in targets:
+                chargen.add(cid)
+            if re.search(r'^\s*tags:\s*\[[^\]]*"boss"', row, re.MULTILINE) or re.search(
+                r'"encounter"\s*:\s*\[[^\]]*"boss"', row
+            ):
+                bosses.add(cid)
+            parent = re.search(r'^\s*(?:form_of|part_of):\s*Some\(\s*"([^"]+)"', row, re.MULTILINE)
+            if parent:
+                parents[cid] = parent.group(1)
+    for cid in tuple(bosses):
+        while cid in parents and parents[cid] not in bosses:
+            cid = parents[cid]
+            bosses.add(cid)
+    return chargen, bosses
+
+
+def gallery_room(room: str, x: int, y: int, width: int, *, east_open: bool = False) -> dict:
+    """Build a room with level ground and an optional opening to the east."""
+    entities = [
+        make_entity("Solid", (0, 0), (width, 16), {}),
+        make_entity("Solid", (0, ENTRY_HEIGHT + 16), (width, 16), {}),
+        make_entity("Solid", (0, 16), (16, ENTRY_HEIGHT), {}),
+    ]
+    if not east_open:
+        entities.append(make_entity("Solid", (width - 16, 16), (16, ENTRY_HEIGHT), {}))
+    return {
+        "id": room, "level_id": room, "world_x": x, "world_y": y,
+        "px_wid": width, "px_hei": ENTRY_HEIGHT + 32,
+        "fill_collision": "empty", "bg_color": "#0F121A", "biome": "hall",
+        "music_track": "burn_rate_bossa", "ambient_profile": "hum", "visual_theme": "default",
+        "entities": entities,
+    }
+
+
+def build_gallery_specs(
+    main: list[str], basement: list[str], giants: list[str], dialogue: dict[str, str],
+    chargen: set[str], bosses: set[str],
+) -> list[dict]:
+    """Seat each exhibit once and link the foyer to the three wings."""
+    def wing_of(cid: str) -> Wing:
+        if cid in bosses:
+            return BOSSES
+        return CHARGEN if cid in chargen else NON_CHARGEN
+
+    foyer = gallery_room(FOYER_ID, HALL_WORLD_X + 12288, HALL_WORLD_Y, 896)
+    foyer["entities"].extend([
+        loading_zone("hub_entry", "Central Hub", (48, 48), (48, 96),
+                     "central_hub_complex", "hall_of_characters_door"),
+        make_entity("PlayerStart", (112, 98), (28, 46), {"name": "gallery_start"}),
+    ])
+    specs = [foyer]
+    for index, wing in enumerate(WINGS):
+        main_ids, basement_ids, giant_ids = (
+            [cid for cid in ids if wing_of(cid) == wing] for ids in (main, basement, giants)
+        )
+        exhibit = build_spec(main_ids, basement_ids, dialogue, giant_ids, wing=wing)
+        entry_floor = CEILING_PX + main_floors_for(len(main_ids)) * MAIN_SLOT_HEIGHT_PX
+        # The foyer can prepare the passages. Each passage can prepare its wing.
+        passage = gallery_room(
+            wing.passage, wing.world_x - PASSAGE_WIDTH,
+            HALL_WORLD_Y + entry_floor - ENTRY_HEIGHT - 16, PASSAGE_WIDTH, east_open=True,
+        )
+        foyer["entities"].append(
+            loading_zone(wing.room, wing.name, (260 + index * 250, 48), (48, 96),
+                         wing.passage, "foyer_entry")
+        )
+        passage["entities"].extend([
+            make_entity("PlayerStart", (112, 98), (28, 46), {"name": "passage_start"}),
+            loading_zone("foyer_entry", "Gallery Foyer", (48, 48), (48, 96), FOYER_ID, wing.room),
+            loading_zone("east_exit", wing.name, (PASSAGE_WIDTH - EDGE_WIDTH, 16),
+                         (EDGE_WIDTH, ENTRY_HEIGHT), wing.room, "west_exit", "EdgeExit"),
+        ])
+        specs.extend([passage, exhibit])
+    return specs
+
+
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--catalog", type=Path, default=CATALOG_PATH)
@@ -779,15 +869,18 @@ def main(argv: list[str] | None = None) -> int:
         help="Write the area spec only; do not scaffold/apply the .ldtk file.",
     )
     parser.add_argument("--order", type=Path, default=ORDER_PATH)
+    parser.add_argument("--chargen-sources", type=Path, default=CHARGEN_SOURCES)
+    parser.add_argument("--boss-profiles", type=Path, default=BOSS_PROFILES)
+    parser.add_argument("--boss-sheets", type=Path, default=BOSS_SHEETS)
     parser.add_argument("--print-summary", action="store_true")
     args = parser.parse_args(argv)
 
     from .ron_parse import dumps as ron_dumps
 
+    catalog = args.catalog.read_text()
+    providers = [path.read_text() for path in PROVIDER_CATALOGS]
     main_ids, basement_ids, giant_ids, hall_dialogue_ids, unnamed = assemble_hall(
-        args.catalog.read_text(),
-        [path.read_text() for path in PROVIDER_CATALOGS],
-        args.order.read_text(),
+        catalog, providers, args.order.read_text()
     )
     if unnamed:
         print(
@@ -795,45 +888,28 @@ def main(argv: list[str] | None = None) -> int:
             + ", ".join(unnamed),
             file=sys.stderr,
         )
-    spec = build_spec(main_ids, basement_ids, hall_dialogue_ids, giant_ids)
-    out_text = HEADER + ron_dumps(spec)
-    args.out.write_text(out_text)
-
-    applied = False
+    chargen, bosses = art_and_boss_sources(
+        [catalog, *providers], args.chargen_sources, args.boss_profiles.read_text(), args.boss_sheets.read_text()
+    )
+    specs = build_gallery_specs(main_ids, basement_ids, giant_ids, hall_dialogue_ids, chargen, bosses)
     if not args.spec_only:
-        applied = _apply_to_dedicated_ldtk(args.out, args.ldtk, spec)
+        for spec in specs:
+            if not _apply_to_dedicated_ldtk(args.ldtk, spec):
+                return 1
+    args.out.write_text(HEADER + ron_dumps(specs))
 
     if args.print_summary:
-        px_wid, px_hei = derived_dims(len(main_ids), len(basement_ids), len(giant_ids))
-        print(f"hall: {px_wid}x{px_hei} px")
-        print(
-            f"  main_hall entries: {len(main_ids)} "
-            f"({main_floors_for(len(main_ids))} floors x {MAIN_SLOTS_PER_FLOOR} slots)"
-        )
-        print(
-            f"  basement entries:  {len(basement_ids)} "
-            f"({basement_rows_for(len(basement_ids))} rows x {BASEMENT_SLOTS_PER_ROW} slots)"
-        )
-        print(
-            f"  giant entries:     {len(giant_ids)} "
-            f"({giant_rows_for(len(giant_ids))} rows x {GIANT_SLOTS_PER_ROW} slots)"
-        )
+        for spec in specs:
+            count = sum(entity["type"] == "NpcSpawn" for entity in spec["entities"])
+            print(f"{spec['id']}: {count} exhibits, {spec['px_wid']}x{spec['px_hei']} px")
         print(f"  spec written to:   {args.out}")
-        if applied:
+        if not args.spec_only:
             print(f"  ldtk written to:   {args.ldtk}")
     return 0
 
 
-def _apply_to_dedicated_ldtk(
-    spec_path: Path, ldtk_path: Path, spec_data: dict[str, Any] | None = None
-) -> bool:
-    """Scaffold the dedicated hall `.ldtk` (clone defs from sandbox.ldtk) if it
-    does not exist yet, then (re)build the hall level inside it from `spec_path`.
-
-    Idempotent: re-running overwrites the single hall level wholesale via
-    `area create --replace-existing`, never touching sandbox.ldtk. Returns True
-    on success.
-    """
+def _apply_to_dedicated_ldtk(ldtk_path: Path, spec: dict[str, Any]) -> bool:
+    """Create or replace one generated room in the gallery world."""
     from ambition_ldtk_tools import area_authoring, world_init
 
     if not ldtk_path.exists():
@@ -843,30 +919,13 @@ def _apply_to_dedicated_ldtk(
             print(f"error: world init failed (rc={rc})", file=sys.stderr)
             return False
 
-    # `--no-repair`: `write_project` already emits canonical editor-style JSON,
-    # so no repair pass is needed. We skip the bundled validate because it runs
-    # the file in isolation and would flag the hall's `hall_of_characters_entry`
-    # zone (which legitimately cross-targets the hub in sandbox.ldtk) as an
-    # "unknown room" false positive. The authoritative check is
-    # `validate <hall> --secondary-world <sandbox>` (see the regen recipe).
-    # Area authoring accepts JSON for generated specs.  Feed it the in-memory
-    # spec through a temporary JSON file so this deterministic generator does
-    # not require the optional native ``python-ron`` parser merely to read back
-    # the RON it just wrote.  Hand-authored RON remains canonical on disk.
-    temp_path: Path | None = None
-    authoring_spec = spec_path
-    if spec_data is not None:
-        with tempfile.NamedTemporaryFile(
-            mode="w", suffix=".json", prefix="hall_of_characters_", delete=False
-        ) as file:
-            json.dump(spec_data, file, indent=2)
-            file.write("\n")
-            temp_path = Path(file.name)
-        authoring_spec = temp_path
+    with tempfile.NamedTemporaryFile(mode="w", suffix=".json", delete=False) as file:
+        json.dump(spec, file)
+        temp_path = Path(file.name)
     try:
         rc = area_authoring.main(
             [
-                str(authoring_spec),
+                str(temp_path),
                 "--ldtk",
                 str(ldtk_path),
                 "--replace-existing",
@@ -874,17 +933,13 @@ def _apply_to_dedicated_ldtk(
             ]
         )
     finally:
-        if temp_path is not None:
-            temp_path.unlink(missing_ok=True)
+        temp_path.unlink()
     if rc != 0:
         print(f"error: area create into {ldtk_path} failed (rc={rc})", file=sys.stderr)
         return False
-    # Record the level as this generator left it, as `district_kit` does
-    # for a district: without the record, the next run read its own last
-    # build as a hand edit and refused to replace it.
     from ambition_ldtk_tools import generated_record
 
-    generated_record.record(ldtk_path, [str((spec_data or {}).get("level_id", "hall_of_characters"))])
+    generated_record.record(ldtk_path, [spec["level_id"]])
     return True
 
 

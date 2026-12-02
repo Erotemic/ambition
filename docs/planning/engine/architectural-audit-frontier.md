@@ -360,7 +360,7 @@ loads. A miss in a lookup rebuilt from the latest requested table does not
 authorize removal of the old drawable. Preserve genuine baked/character
 changes and reject late superseded candidates.
 
-[A6's parallax owner](asset-preparation-and-residency.md#each-live-room-must-converge-its-parallax-representation)
+[A6's parallax owner](asset-preparation-and-residency.md#each-live-room-selects-a-drawable-backdrop)
 must answer quality changes for every live room. Move this family replacement
 out of the sole-room host rebuild and distinguish requested selection from
 resolved fallback. Existing room/neighbor ownership and release receipts

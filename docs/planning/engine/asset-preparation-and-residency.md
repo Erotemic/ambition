@@ -18,7 +18,7 @@ performance test.
 | Boundary | Remaining work | Owner |
 | --- | --- | --- |
 | Character table to selected rig | Landed 2026-12-02. The binders use the root's selected layout and wait for App-local GPU preparation before the handoff. | [A6: retain the selected rig](#retain-the-selected-rig-while-a-replacement-tier-loads) |
-| Live rooms to parallax images | First step landed 2026-12-01: layer handles name their request, and the host reload runs with several rooms. The shared renderer had supported several rooms while runtime family replacement required one, and warm theme/layer keys had not identified the quality request they answered. | [A6: converge each live room](#each-live-room-must-converge-its-parallax-representation) |
+| Live rooms to parallax images | First step landed 2026-12-01: layer handles name their request, and the host reload runs with several rooms. The shared renderer had supported several rooms while runtime family replacement required one, and warm theme/layer keys had not identified the quality request they answered. | [A6: converge each live room](#each-live-room-selects-a-drawable-backdrop) |
 | Selected images to a retained readiness answer | Equal character counts can describe different image dependencies. Pending and completed art work can keep a previous manifest before commit. | [A7: selected dependencies](readiness-driven-room-transitions.md#readiness-follows-the-selected-presentation-dependencies) |
 | Rig producer to held-item and gear answers | A root's placed part answers can outlive the separate producer. Existing readers can consume the old position and handles. | [PVS-2: withdraw retired answers](runtime-rigged-sprite-animation.md#withdraw-part-answers-when-their-producer-retires) |
 

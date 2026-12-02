@@ -1051,10 +1051,9 @@ clocks (the landing and ceiling-tech art is bound, CLIP2). In parallel,
 retains the landed map from selected move time to the authored source beat.
 Repeated recoil restarts its row, Scout's landing plays its own row to its
 authored end, and a rigged sheet's named rows loop as the rig authored them
-(the Admiral's tumble), all 2026-11-29. Next: correct forecast's window-seconds
-argument to the phase-based sheet-hit sampler, then prove live/forecast
-agreement on a per-frame track and inspect the Admiral's retimed forward
-smash. Keep the selected sampling cut and published loop metadata.
+(the Admiral's tumble), all 2026-11-29. The forecast samples the sheet hit
+track at the same source phase as the live strike (`ClipPhase`, 2026-12-01).
+Next: inspect the Admiral's retimed forward smash. Keep the selected sampling cut and published loop metadata.
 Start with Scout's Ambition landing/recoil and the Admiral's reaction and
 retimed forward smash. ACT3 owns the later full tech/getup episode. Do not
 repeat completed rigs/blends or require a roster-wide art pass.

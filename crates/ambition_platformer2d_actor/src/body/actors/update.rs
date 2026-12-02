@@ -787,7 +787,7 @@ pub fn tick_actor_brains(
                             .of(this_actor_entity)
                             .map_or(0.0, |rules| rules.art_hit_area_min);
                         let size = body.kin.canonical_size;
-                        let resolve = |clip: &str, start_s: f32| {
+                        let resolve = |clip: &str, phase: ambition_entity_catalog::ClipPhase| {
                             coverage_source
                                 .resolver
                                 .resolve(
@@ -796,7 +796,7 @@ pub fn tick_actor_brains(
                                     clip,
                                     size,
                                     quad,
-                                    Some(start_s),
+                                    Some(phase),
                                 )
                                 .map(|volume| {
                                     if art_floor > 0.0 {

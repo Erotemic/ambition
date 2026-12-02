@@ -11,8 +11,10 @@ use ambition_platformer2d_core as ae;
 use bevy::prelude::Resource;
 
 /// Resolver signature: `(catalog, sprite_character_id, animation clip,
-/// collision size, drawn quad, seconds into the clip) -> BODY-LOCAL authored
-/// volume`.
+/// collision size, drawn quad, source clip phase) -> BODY-LOCAL authored
+/// volume`. The phase is read from the prepared move
+/// ([`ambition_entity_catalog::MoveSpec::clip_phase_at`]), never passed as a
+/// move time.
 ///
 /// The drawn quad is the `ActorRenderSize` the body carries, `None` when it
 /// carries none. An authored volume is drawn in frame pixels, so it is scaled
@@ -43,7 +45,7 @@ pub type AuthoredAttackVolumeFn = fn(
     &str,
     ae::Vec2,
     Option<ae::Vec2>,
-    Option<f32>,
+    Option<ambition_entity_catalog::ClipPhase>,
 ) -> Option<ae::CombatVolume>;
 
 /// App-local bridge from combat to the linked sprite-metadata implementation.
@@ -73,7 +75,7 @@ pub struct AuthoredAttackVolumeResolver {
                 &str,
                 ae::Vec2,
                 Option<ae::Vec2>,
-                Option<f32>,
+                Option<ambition_entity_catalog::ClipPhase>,
             ) -> Option<ae::CombatVolume>
             + Send
             + Sync,
@@ -98,7 +100,7 @@ impl AuthoredAttackVolumeResolver {
                 &str,
                 ae::Vec2,
                 Option<ae::Vec2>,
-                Option<f32>,
+                Option<ambition_entity_catalog::ClipPhase>,
             ) -> Option<ae::CombatVolume>
             + Send
             + Sync
@@ -125,7 +127,7 @@ impl AuthoredAttackVolumeResolver {
         animation: &str,
         collision: ae::Vec2,
         drawn_quad: Option<ae::Vec2>,
-        clip_phase: Option<f32>,
+        clip_phase: Option<ambition_entity_catalog::ClipPhase>,
     ) -> Option<ae::CombatVolume> {
         (self.resolve)(catalog, sprite_character_id, animation, collision, drawn_quad, clip_phase)
     }
@@ -143,7 +145,7 @@ fn no_authored_attack_volume(
     _animation: &str,
     _collision: ae::Vec2,
     _drawn_quad: Option<ae::Vec2>,
-    _clip_phase: Option<f32>,
+    _clip_phase: Option<ambition_entity_catalog::ClipPhase>,
 ) -> Option<ae::CombatVolume> {
     None
 }
@@ -183,7 +185,7 @@ mod tests {
         _animation: &str,
         _collision: ae::Vec2,
         _drawn_quad: Option<ae::Vec2>,
-        _clip_phase: Option<f32>,
+        _clip_phase: Option<ambition_entity_catalog::ClipPhase>,
     ) -> Option<ae::CombatVolume> {
         let x = if catalog.get("alpha").is_some() {
             1.0

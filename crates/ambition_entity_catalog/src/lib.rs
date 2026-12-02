@@ -2232,6 +2232,23 @@ impl TechniqueFlow {
     }
 }
 
+/// A source clip phase (`0..=1`) read from a prepared move
+/// ([`MoveSpec::clip_phase_at`]), never a move time. An authored per-frame
+/// track selects `floor(phase * frame_count)`.
+#[derive(Clone, Copy, Debug, PartialEq, PartialOrd)]
+pub struct ClipPhase(f32);
+
+impl ClipPhase {
+    /// A phase stated directly (a fixture, or a reader with no move).
+    pub fn new(phase: f32) -> Self {
+        Self(phase)
+    }
+
+    pub fn get(self) -> f32 {
+        self.0
+    }
+}
+
 /// One ability activation: a clip binding plus the full gameplay meaning of
 /// the ability on one timeline. The move timeline is authoritative for both
 /// gameplay and presentation — windows advance on the owner's proper time
@@ -2817,6 +2834,15 @@ impl MoveSpec {
             .iter()
             .filter(move |w| matches!(w.tag, WindowTag::Active) && w.start_s <= t && t < w.end_s)
             .flat_map(|w| w.volumes.iter())
+    }
+
+    /// The source clip phase at selected move time `t` ([`Self::phase_at`]),
+    /// as the one coordinate an authored per-frame track is sampled by
+    /// across crates: the live strike and the brain's forecast both ask the
+    /// prepared move for it, so neither can pass seconds where a phase is
+    /// meant (CLIP3).
+    pub fn clip_phase_at(&self, t: f32) -> ClipPhase {
+        ClipPhase(self.phase_at(t))
     }
 
     /// Normalized phase (`0..=1`) at proper-time `t`. Presentation samples the

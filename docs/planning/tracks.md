@@ -863,6 +863,11 @@ only.
   is: whole, and its readers see no image, with one warning. The hold that
   smooths composition demand smooths this too
   (`a_part_pose_that_reaches_past_its_cell_is_drawn_directly`).
+- Neighbouring bodies on a shared page. The offscreen readback in
+  `a_tweened_part_stays_in_its_cell_on_a_shared_page` checks the first completed
+  pixels on a new page and follows a one-pixel line that turns towards the
+  cell edge. The still neighbour keeps the same pixels when the renderer
+  adds the body and when the line reaches the edge.
 
 **Open:**
 
@@ -907,5 +912,3 @@ only.
    hit flash overlay, its portal pieces) while it does. If a ragdoll must keep
    them, give the presentation a cell chosen from the pose's reach, or let a
    pose declare an envelope. No shipped body carries a `PartPose` today.
-3. A two-body shared-page test that reads the pixels of both cells needs a
-   GPU; the three proofs above are on the draw geometry.

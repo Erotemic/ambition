@@ -122,6 +122,14 @@ def machine() -> dict:
     return info
 
 
+def selected_generation(library: Path) -> str | None:
+    store = json.loads(library.read_text()).get("publication")
+    if store is None:
+        return None
+    selection = library.parent / store / "published.json"
+    return json.loads(selection.read_text())["generation"] if selection.is_file() else None
+
+
 def table(rows: list[dict], render: bool) -> list[str]:
     if render:
         lines = [
@@ -183,6 +191,8 @@ def main() -> int:
         "AMBITION_CONTENT_LIBRARY": str(REPO / args.library),
         "AMBITION_PART_PRESENTATION": "direct",
     }
+    library = Path(env["AMBITION_CONTENT_LIBRARY"])
+    generation = selected_generation(library)
     base = ["cargo", "run", "--quiet", "-p", PACKAGE, "--example", EXAMPLE, "--profile", args.profile, "--"]
     common = ["--target", args.target, "--actors", args.actors]
     if args.baked:
@@ -221,10 +231,8 @@ def main() -> int:
             sys.exit(f"{name}: the composed path retained no target; the log is {out / (name + '.log')}")
         results[name] = {"args": extra, "render": render, "rows": rows}
 
-    library = Path(env["AMBITION_CONTENT_LIBRARY"])
-    collection = json.loads(library.read_text())
-    selection = library.parent / collection["publication"] / "published.json"
-    generation = json.loads(selection.read_text())["generation"] if selection.exists() else None
+    if selected_generation(library) != generation:
+        sys.exit("The selected publication changed during the benchmark. The raw logs are in " + str(out))
     report = {"machine": machine(), "adapter": adapter, "target": args.target,
               "profile": args.profile, "library": str(library), "generation": generation, "runs": results}
     (out / "report.json").write_text(json.dumps(report, indent=2))

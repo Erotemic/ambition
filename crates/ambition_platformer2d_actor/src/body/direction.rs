@@ -1629,7 +1629,6 @@ pub fn leave_through_zones(
             .map(|(live, _)| live)
             .collect();
         let size = cluster.kinematics.size();
-        let feet = ae::Vec2::new(transition.arrival.x, transition.arrival.y + size.y * 0.5);
         match live_into.as_slice() {
             [into] => {
                 // The crossing arrives only where it fits whole (XR2).
@@ -1683,6 +1682,13 @@ pub fn leave_through_zones(
             }
             [] => {
                 if durable {
+                    let authored = Some(&rooms.rooms[transition.target_room].world);
+                    let Some(feet) =
+                        super::crossing::admit_dormant_arrival(&collision, authored, body, size, transition.arrival)
+                    else {
+                        leaving.refused = Some(LeaveRefusal::NoRoomToArrive);
+                        continue;
+                    };
                     if let Some(occurrences) = occurrences.as_deref_mut() {
                         let _ = occurrences.admit_crossing(sim_id.clone(), &into_id, feet);
                     }

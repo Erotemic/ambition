@@ -139,6 +139,26 @@ pub fn admit_crossing_arrival<F: bevy::ecs::query::QueryFilter>(
     (fits(mount, beneath + lift, mount_size) && fits(root, at, size)).then_some(at)
 }
 
+/// Where `body` alone (`size`), crossing into a room that is not live, lies
+/// there: the feet its `Placed` row keeps, which the room rebuilds it on.
+/// They are a live arrival's feet ([`admit_crossing_arrival`]), and the body
+/// must fit whole there in the room's `authored` walls, the only walls it has
+/// while it is not live; a body that passes solids is not asked. `None` when
+/// it does not fit (XR2).
+pub fn admit_dormant_arrival(
+    collision: &ambition_platformer2d_world::collision::CollisionWorld,
+    authored: Option<&ae::World>,
+    body: Entity,
+    size: ae::Vec2,
+    nominal: ae::Vec2,
+) -> Option<ae::Vec2> {
+    let feet = ae::Vec2::new(nominal.x, ambition_platformer2d_world::rooms::arrival_feet(nominal));
+    let at = feet - ae::Vec2::new(0.0, size.y * 0.5);
+    let fits = collision.passes_solids(body)
+        || authored.is_some_and(|walls| ambition_platformer2d_world::rooms::body_fits(walls, at, size));
+    fits.then_some(feet)
+}
+
 /// Take the items `held` into live room `into` with their holders (XR1), and
 /// say where they now are: `Placed` in `into_id` at `at` (the holder's
 /// arrival), as a body that walks there is. The row keeps the room the item

@@ -313,8 +313,15 @@ pub fn cross_on_errands(
                     errand.outcome = ErrandOutcome::Refused(ErrandRefusal::CannotLeaveWhole);
                     continue;
                 }
+                let rooms = specs.rooms();
+                let authored = rooms.definition_by_id(&crossing.into_id).map(|definition| &rooms.spec(definition).world);
                 let size = cluster.kinematics.size();
-                let feet = ae::Vec2::new(crossing.arrival.x, crossing.arrival.y + size.y * 0.5);
+                let Some(feet) =
+                    super::crossing::admit_dormant_arrival(&collision, authored, body, size, crossing.arrival)
+                else {
+                    errand.outcome = ErrandOutcome::Refused(ErrandRefusal::NoRoomToArrive);
+                    continue;
+                };
                 if occurrences.admit_crossing(sim_id.clone(), &crossing.into_id, feet) {
                     commands.entity(body).despawn();
                     if let Some(cuts) = cuts.as_deref_mut() {

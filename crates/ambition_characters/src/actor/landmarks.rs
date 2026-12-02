@@ -21,7 +21,7 @@ use std::collections::BTreeMap;
 
 use bevy::math::{Rect, Vec2};
 
-use super::body_rig::{FOOT_FAR, FOOT_NEAR, HAND_FAR, HAND_NEAR, HEAD, EYE};
+use super::body_rig::{EYE, FOOT_FAR, FOOT_NEAR, HAND_FAR, HAND_NEAR, HEAD, SADDLE};
 
 /// A named point on a body. The names are the rig attachment names, so a
 /// rigged body and a table answer the same question.
@@ -39,17 +39,20 @@ pub enum Landmark {
     FootFar,
     /// The eye effect origin on the face.
     Eye,
+    /// The point where a rider's feet meet the mount.
+    Saddle,
 }
 
 impl Landmark {
     /// Every landmark, in slot order.
-    pub const ALL: [Self; 6] = [
+    pub const ALL: [Self; 7] = [
         Self::HandNear,
         Self::HandFar,
         Self::Head,
         Self::FootNear,
         Self::FootFar,
         Self::Eye,
+        Self::Saddle,
     ];
 
     /// The rig attachment that answers this landmark on a rigged body.
@@ -61,6 +64,7 @@ impl Landmark {
             Self::FootNear => FOOT_NEAR,
             Self::FootFar => FOOT_FAR,
             Self::Eye => EYE,
+            Self::Saddle => SADDLE,
         }
     }
 

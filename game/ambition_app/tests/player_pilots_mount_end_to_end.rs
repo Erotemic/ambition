@@ -57,6 +57,59 @@ fn pos_of(world: &mut World, e: Entity) -> ae::Vec2 {
 }
 
 #[test]
+fn the_shark_carries_its_rider_on_the_published_saddle() {
+    use ambition_platformer2d::characters::actor::Landmark;
+    use ambition_platformer2d::mount::Mountable;
+    use ambition_platformer2d::sprite_sheet::{baked_landmarks, character::PinnedRow, SpriteContent};
+
+    let mut sim = Platformer2dSimHarness::new_with_options(
+        crate::common::sandbox_options().with_timestep(TimestepMode::fixed_60hz()),
+    ).expect("sandbox sim builds");
+    let rider = home_entity(sim.world_mut());
+    let p = pos_of(sim.world_mut(), rider);
+    sim.spawn_enemy_character_at(
+        MOUNT_ID,
+        "Burning Flying Shark",
+        (p.x + 120.0, p.y),
+        (63.0, 26.0),
+        CharacterBrain::Custom("burning_flying_shark".to_string()),
+        "npc_burning_flying_shark",
+    );
+    let mount = entity_by_feature_id(sim.world_mut(), MOUNT_ID);
+    let world = sim.world_mut();
+    world.entity_mut(mount).insert((Brain::stand_still(), MountSlot { rider: Some(rider) }));
+    world.entity_mut(rider).insert(ambition_platformer2d::mount::rider_of(mount));
+    let art = baked_landmarks::body_landmarks(world.resource::<SpriteContent>(), "burning_flying_shark")
+        .expect("the shark publishes its pose");
+
+    let mut points = Vec::new();
+    for (row, index) in [("idle", 0), ("dive", 5)] {
+        let clip = art.clip(row).expect("the row is published");
+        let elapsed = clip.frame_duration_s * (index as f32 + 0.25);
+        let mut pin = PinnedRow::default();
+        pin.pin(&[row], elapsed, false);
+        sim.world_mut().entity_mut(mount).insert(pin);
+        for _ in 0..3 {
+            sim.step(AgentAction::default());
+        }
+
+        let world = sim.world_mut();
+        let body = world.get::<BodyKinematics>(mount).unwrap();
+        let rider_body = world.get::<BodyKinematics>(rider).unwrap();
+        let quad = world.get::<ambition_platformer2d::combat::components::ActorRenderSize>(mount).unwrap();
+        let landmark = art.point(Landmark::Saddle, row, index).expect("the seat follows this pose");
+        let expected = ae::Vec2::new(0.0, body.canonical_size.y * 0.5)
+            + landmark * (quad.0.y / art.frame_height);
+        let seat = world.get::<Mountable>(mount).unwrap().seat;
+        assert!(seat.distance(expected) < 0.05, "{row}: {seat:?} vs. {expected:?}");
+        let saddled = saddled_root(body, expected, world.get::<ae::Unmirrored>(mount).is_some(), rider_body);
+        assert!(rider_body.pos.distance(saddled) < 2.0, "{row}: {:?} vs. {saddled:?}", rider_body.pos);
+        points.push(seat);
+    }
+    assert!(points[0].distance(points[1]) > 5.0, "the dive moves the seat on the body");
+}
+
+#[test]
 fn a_player_pilots_a_mount_end_to_end() {
     let mut sim = Platformer2dSimHarness::new_with_options(crate::common::sandbox_options().with_timestep(TimestepMode::fixed_60hz()))
         .expect("sandbox sim builds");

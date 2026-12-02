@@ -10,7 +10,11 @@
 //! Here, in the composition, because it joins two owners that do not know each
 //! other: the mount owns the ledge, the sprite sheet owns the pin.
 
+use ambition_characters::actor::Landmark;
+use ambition_combat::body_landmarks::{BodyLandmarks, LandmarkPose};
+use ambition_combat::body_rig::{rig_feet_from_centre, RigFeetOffset};
 use ambition_mount::{BackLedge, Mountable};
+use ambition_platformer2d_core::BodyKinematics;
 use ambition_sprite_sheet::character::PinnedRow;
 use bevy::prelude::*;
 
@@ -44,6 +48,41 @@ pub fn follow_drawn_ledges(mut mounts: Query<(&mut BackLedge, Option<&mut Mounta
                 if mountable.seat.y != y {
                     mountable.seat.y = y;
                 }
+            }
+        }
+    }
+}
+
+/// Set the seat for the next carry step from the mount's published pose.
+pub fn follow_drawn_saddles(
+    mut mounts: Query<(
+        Entity,
+        &mut Mountable,
+        &BodyKinematics,
+        Option<&RigFeetOffset>,
+        Option<&PinnedRow>,
+        Option<&BackLedge>,
+    )>,
+    landmarks: BodyLandmarks,
+) {
+    for (entity, mut mount, body, feet, pinned, ledge) in &mut mounts {
+        if ledge.is_some_and(|ledge| ledge.saddle_on.is_some()) {
+            continue;
+        }
+        let pinned_point = pinned.filter(|row| row.is_pinned()).and_then(|row| {
+            let chain: Vec<&str> = row.rows.iter().map(String::as_str).collect();
+            landmarks.in_rig_space(
+                entity, Landmark::Saddle,
+                LandmarkPose::Row { chain: &chain, elapsed_s: row.elapsed, looping: row.looping },
+            )
+        });
+        let point = pinned_point.or_else(|| {
+            landmarks.in_rig_space(entity, Landmark::Saddle, LandmarkPose::ThisTick)
+        });
+        if let Some(point) = point {
+            let seat = rig_feet_from_centre(feet, Some(body)) + point;
+            if mount.seat != seat {
+                mount.seat = seat;
             }
         }
     }

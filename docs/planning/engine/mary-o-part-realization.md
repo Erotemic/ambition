@@ -1,7 +1,7 @@
 # Mary-O drawn entirely from parts
 
-**State:** offline part realization is implemented. Target hardware and
-packaged coverage are in the [remaining publication and runtime work](../../../tools/ambition_sprite2d_renderer/docs/planning/authoring-architecture-speed-and-lineage.md#publication-and-runtime). The
+**State:** offline part realization and release asset distribution are verified.
+Target hardware work remains in the [publication and runtime plan](../../../tools/ambition_sprite2d_renderer/docs/planning/authoring-architecture-speed-and-lineage.md#publication-and-runtime). The
 [runtime plan](runtime-rigged-sprite-animation.md) keeps the engine protocol.
 Jon accepted D1–D6 on 2026-10-02.
 
@@ -26,7 +26,7 @@ renderer/engine test suites, not the October census.
 | **P5c baked-file packaging** | **REPLACED 2026-11-18** | By [part-first publication](part-first-publication.md): no baked pages for a parts-only character, and the oracle is a sampled replay plus a reference sheet on request |
 | P6a robot v3 | DONE | schema 3 placement/draw/opacity; 1,888-frame parity gate |
 | P6b rigs and smaller characters | DONE | `publish_rig_flipbook`; check `measure_published_flipbooks.py` |
-| **P6c procedural painters** | **PUBLISHED OFFLINE; VERIFY TARGET** | Recorder + `publish_generator_flipbook`; confirm final packaged coverage and measured CPU/GPU draw cost before declaring all characters production-complete |
+| **P6c procedural painters** | **PUBLISHED OFFLINE** | Recorder + `publish_generator_flipbook`; verify draw cost and visual parity on target hardware |
 
 **Standing rules:** record painter operations at the same supersample/grid as
 the frame; merge overlapping reduced edges before publication; keep stable
@@ -71,11 +71,13 @@ the current measurements, not the October 2 percent-mismatch tables.
 ## Asset and distribution contract
 
 Parts-only publication avoids retaining baked textures at runtime (P5b).
-**P5c remains open:** shipped products must omit obsolete baked
-`_spritesheet.png` files for parts-only characters while preserving the
-renderer-side baked oracle. Compare packed distributions and GPU residency,
-not the October 2 unconstrained texel estimates. Runtime palette materials
-are optional and must be justified by measured savings.
+Part-first publication keeps the painted reference available on request.
+The Steam Deck, Android and web release asset trees omit baked sheets for
+parts-only characters. A hybrid or a sheet with a baked consumer keeps the
+pages its runtime reader needs. See the
+[distribution audit](../../../dev/ambition_dev_measurements/summaries/2026-12-02-part-sprite-distribution.md).
+Measure GPU residency and draw cost on target hardware. Use runtime palette
+materials when measured savings justify them.
 
 ## Interpolation contract
 
@@ -123,13 +125,12 @@ The October 2 survey located baked-root dependencies in hit flash, portal
 compositing, quasar overlays, effects, sprite loading and room readiness.
 P5a/P5b replaced the runtime dependency through the part-based shared
 impostor/loader road. Do not treat the old consumer list as a current defect
-list. Recheck shipped packages for P5c and target-GPU parity for P6c.
+list. Check target-GPU parity for P6c.
 
 ## Original delivery phase map (historical)
 
-The current DONE/OPEN state is recorded at the top. This table names the
-original acceptance boundaries, not additional work to re-execute; P5c and
-target-device P6c validation remain the live residuals.
+The table records the original acceptance checks. See the current state
+above for the remaining target-device validation.
 
 
 | # | Work | Acceptance |

@@ -320,11 +320,8 @@ These were explicit unfinished items inside dated owner diaries. This section
 is a **reservoir**, not a second execution queue; verify each against current
 source before promotion.
 
-- ▢ **Parts-only artifact distribution.** P5c is still open: exclude baked
-  `_spritesheet.png` for parts-only characters from shipped products while
-  retaining it as an offline oracle. P6c target-GPU cost/parity evidence is
-  also not established by the offline checks. Promote for a real package
-  build or device validation. Owner:
+- ▢ **Part rendering on target GPUs.** P6c needs measured CPU and GPU draw
+  cost, texture residency and visual parity on target devices. Owner:
   [`engine/mary-o-part-realization.md`](engine/mary-o-part-realization.md).
 - ▢ **Parts-versus-baked compatibility cleanup.** The older part-parity run
   found a `feet_pixel` versus `feet_anchor_norm` inconsistency for director,

@@ -37,14 +37,36 @@ use crate::runtime::room_transition::{
     RoomConstructionPlanPrefetch, RoomTransitionLoadPhase, RoomTransitionLoadState,
 };
 
-/// One concrete image handle whose successful load contributes to room visual
-/// readiness. The label is deterministic and developer-facing; the Bevy asset
-/// id is the runtime identity used for readiness polling.
+/// An image that must be ready before the room opens. The handle keeps the
+/// image loaded if a presentation owner selects a replacement during the wait.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub(crate) struct RoomAssetDependency {
     pub(crate) label: String,
-    pub(crate) asset_id: AssetId<Image>,
+    image: RoomAssetImage,
 }
+
+#[derive(Clone, Debug)]
+enum RoomAssetImage {
+    Held(Handle<Image>),
+    Observed(AssetId<Image>),
+}
+
+impl RoomAssetImage {
+    fn id(&self) -> AssetId<Image> {
+        match self {
+            Self::Held(handle) => handle.id(),
+            Self::Observed(id) => *id,
+        }
+    }
+}
+
+impl PartialEq for RoomAssetImage {
+    fn eq(&self, other: &Self) -> bool {
+        self.id() == other.id()
+    }
+}
+
+impl Eq for RoomAssetImage {}
 
 /// Deterministic dependency set for one target room under the currently
 /// resolved asset profile and visual-quality handles.
@@ -82,13 +104,20 @@ impl RoomAssetManifest {
     pub(crate) fn len(&self) -> usize {
         self.dependencies.len() + self.unresolved.len()
     }
+
+    /// Prefetch records image identity. Only an active reveal holds the pages.
+    fn release_images(&mut self) {
+        for dependency in &mut self.dependencies {
+            dependency.image = RoomAssetImage::Observed(dependency.image.id());
+        }
+    }
 }
 
 /// Accumulator for one manifest under construction: the handles a room will
 /// wait on, plus the required presentation that has no handle at all.
 #[derive(Debug, Default)]
 struct RoomManifestDraft {
-    by_label: BTreeMap<String, AssetId<Image>>,
+    by_label: BTreeMap<String, Handle<Image>>,
     /// Sorted and deduplicated so a manifest stays deterministic — the prefetch
     /// cache compares whole manifests for equality.
     unresolved: BTreeSet<String>,
@@ -250,7 +279,7 @@ fn add_image_handle(
     if handle == &crate::sprite_sheet::character::NO_BAKED_IMAGE {
         return;
     }
-    draft.by_label.insert(label.into(), handle.id());
+    draft.by_label.insert(label.into(), handle.clone());
 }
 
 fn add_character_asset(draft: &mut RoomManifestDraft, label: &str, asset: &CharacterSpriteAsset) {
@@ -754,17 +783,14 @@ pub fn build_loaded_room_asset_manifest(
     // Multiple authored names can intentionally resolve to the same handle.
     // Keep one deterministic label per runtime asset id so progress totals are
     // about actual loads rather than aliases.
-    let mut seen = Vec::<AssetId<Image>>::new();
+    let mut seen = BTreeSet::<AssetId<Image>>::new();
     let dependencies = draft
         .by_label
         .into_iter()
-        .filter_map(|(label, asset_id)| {
-            if seen.iter().any(|seen_id| seen_id == &asset_id) {
-                return None;
-            }
-            seen.push(asset_id);
-            Some(RoomAssetDependency { label, asset_id })
-        })
+        .filter_map(|(label, handle)| seen.insert(handle.id()).then_some(RoomAssetDependency {
+            label,
+            image: RoomAssetImage::Held(handle),
+        }))
         .collect();
 
     RoomAssetManifest {
@@ -802,18 +828,19 @@ pub fn inspect_room_asset_manifest(
         readiness.failed.push(label.clone());
     }
     for dependency in &manifest.dependencies {
+        let asset_id = dependency.image.id();
         // `AssetServer` is authoritative only for handles it owns. A directly
         // inserted/procedural image has no server load state; for that case the main-world
         // `Assets<Image>` collection is the readiness authority.
-        let inserted = match asset_server.get_load_state(dependency.asset_id) {
-            Some(_) if asset_server.is_loaded_with_dependencies(dependency.asset_id) => true,
+        let inserted = match asset_server.get_load_state(asset_id) {
+            Some(_) if asset_server.is_loaded_with_dependencies(asset_id) => true,
             Some(LoadState::Failed(_)) => {
                 readiness.settled += 1;
                 readiness.failed.push(dependency.label.clone());
                 continue;
             }
             Some(LoadState::NotLoaded | LoadState::Loading | LoadState::Loaded) => false,
-            None => images.is_some_and(|images| images.contains(dependency.asset_id)),
+            None => images.is_some_and(|images| images.contains(asset_id)),
         };
         if !inserted {
             readiness.pending.push(dependency.label.clone());
@@ -832,9 +859,9 @@ pub fn inspect_room_asset_manifest(
         // today's behaviour rather than to be relied on, and it is the global
         // answer with the global flaw.
         let awaiting = match prepared_here {
-            Some(prepared) => prepared.is_awaiting_gpu(dependency.asset_id.untyped(), render_world),
+            Some(prepared) => prepared.is_awaiting_gpu(asset_id.untyped(), render_world),
             None => crate::asset_manager::image_stages::ledger()
-                .is_awaiting_gpu(dependency.asset_id.untyped(), render_world),
+                .is_awaiting_gpu(asset_id.untyped(), render_world),
         };
         if awaiting {
             readiness
@@ -1800,7 +1827,7 @@ pub(crate) fn prefetch_neighbor_room_preparation_system(
         // protected where the hitch happens: the per-frame upload budget
         // (`host::render_asset_budget`). Until 2026-10-04 it realized one
         // character (the start ration's worth) and left the rest for the door.
-        let manifest = build_room_asset_manifest(&sprite_content,
+        let mut manifest = build_room_asset_manifest(&sprite_content,
             room,
             &props,
             &staged_names,
@@ -1816,6 +1843,7 @@ pub(crate) fn prefetch_neighbor_room_preparation_system(
             &[],
             None,
         );
+        manifest.release_images();
         // ONE plan and ONE manifest for the room, published for each live room
         // it is a neighbour of.
         let construction_plan = Arc::new(construction_plan);
@@ -1956,7 +1984,7 @@ mod tests {
         assert_eq!(draft.by_label.len(), 1);
         assert_eq!(
             draft.by_label.get("character:packed:used-page"),
-            Some(&real.id()),
+            Some(&real),
             "a sparse packed sheet's placeholder page is not a load dependency",
         );
     }
@@ -2102,8 +2130,8 @@ mod tests {
         add_character_asset(&mut draft, "character:hybrid", &asset);
         assert!(draft.unresolved.is_empty());
         assert_eq!(draft.by_label.len(), 2);
-        assert_eq!(draft.by_label["character:hybrid:page:1"], baked.id());
-        assert_eq!(draft.by_label["character:hybrid:parts:0"], part.id());
+        assert_eq!(draft.by_label["character:hybrid:page:1"], baked);
+        assert_eq!(draft.by_label["character:hybrid:parts:0"], part);
         assert!(!draft.by_label.contains_key("character:hybrid:page:0"));
 
         let mut missing = asset.clone();
@@ -2361,21 +2389,24 @@ mod tests {
             .world_mut()
             .resource_mut::<Assets<Image>>()
             .add(Image::default());
+        let present_id = present.id();
 
         let manifest = RoomAssetManifest {
             room_id: "direct-image-room".to_owned(),
             dependencies: vec![
                 RoomAssetDependency {
                     label: "reserved".to_owned(),
-                    asset_id: reserved.id(),
+                    image: RoomAssetImage::Held(reserved),
                 },
                 RoomAssetDependency {
                     label: "present".to_owned(),
-                    asset_id: present.id(),
+                    image: RoomAssetImage::Held(present),
                 },
             ],
             ..Default::default()
         };
+        app.update();
+        app.update();
         let readiness = inspect_room_asset_manifest(
             &asset_server,
             Some(app.world().resource::<Assets<Image>>()),
@@ -2390,6 +2421,14 @@ mod tests {
         assert_eq!(readiness.settled, 1);
         assert_eq!(readiness.pending, vec!["reserved".to_owned()]);
         assert!(readiness.failed.is_empty());
+
+        let mut prefetched = manifest.clone();
+        prefetched.release_images();
+        assert_eq!(manifest, prefetched);
+        drop(manifest);
+        app.update();
+        app.update();
+        assert!(!app.world().resource::<Assets<Image>>().contains(present_id));
     }
 
     /// The dressing of the theme a room names is in the manifest of the room,

@@ -212,7 +212,7 @@ fn eureka_gate_keeps_drawable_pages_during_a_quality_change() {
     crate::shell_host_rendered::settle(&mut app);
     app.world_mut().resource_mut::<UserSettings>().video.quality.profile = VisualQualityProfile::Ultra;
     app.world_mut().write_message(ShellCommand::GoTo(ambition_content::provider::AMBITION_GAMEPLAY_ROUTE.into()));
-    crate::shell_host_rendered::settle(&mut app);
+    crate::common::step_until_route_is_active_and_settled(&mut app, ambition_content::provider::AMBITION_GAMEPLAY_ROUTE);
 
     let mut rings = app.world_mut().query::<(Entity, &PropVisual)>();
     let ring = rings.iter(app.world()).find(|(_, prop)| prop.kind == KIND).expect("the court ring").0;

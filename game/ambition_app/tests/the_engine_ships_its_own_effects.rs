@@ -148,7 +148,7 @@ fn live_effects_keep_their_pages_while_new_effects_follow_visual_quality() {
     request(&mut app, VisualQualityProfile::Ultra);
     crate::shell_host_rendered::settle(&mut app);
     app.world_mut().write_message(ShellCommand::GoTo(ambition_content::provider::AMBITION_GAMEPLAY_ROUTE.into()));
-    crate::shell_host_rendered::settle(&mut app);
+    crate::common::step_until_route_is_active_and_settled(&mut app, ambition_content::provider::AMBITION_GAMEPLAY_ROUTE);
     assert!(!app.world().resource::<GameAssets>().fx.contains(EFFECTS[1].1));
     app.world_mut().resource_mut::<CharacterLoadDemand>().request("perfect_cellular_automaton");
 

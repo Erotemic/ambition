@@ -236,3 +236,39 @@ Publish only the reusable sources (the recipes produce no textures):
     --theme water_lit_depths --theme water_drowned_reef --theme water_sandy_bed \
     --theme water_coral_garden --theme water_kelp_forest --theme water_seagrass
 ```
+
+### Automaton / clockwork and cellular scenery
+
+The four legacy Automaton backdrops remain available, including the particular
+clock tower, Life field and arena landmarks. For generic rooms use these
+recipes. The clockwork city, aqueduct, workshop facades, machine tools and
+factory shell share a restrained brass, iron and lavender masonry palette.
+The aqueduct does not include a train. Its arches, piers and rails stay on one
+card. The Life field uses orthographic square cell courses, actual Conway
+B3/S23 generations, and a Rule 90 panel. The artwork is static; live machines,
+cellular platforms, trains and residents belong to gameplay or placed props.
+
+| Recipe | Distant scenery | Near scenery |
+| --- | --- | --- |
+| `automaton_works_aqueduct` | Clockwork skyline | Aqueduct |
+| `automaton_workshop_district` | Clockwork skyline | Workshop facades |
+| `automaton_open_works` | Clockwork skyline | None |
+| `automaton_manufacturing_hall` | Factory shell (sky) | Machine bays |
+| `automaton_machine_yards` | Clockwork skyline | Machine bays |
+| `automaton_empty_factory` | Factory shell (sky) | None |
+| `automaton_life_city` | Cell terraces | Cell towers |
+| `automaton_life_relays` | Cell terraces | Rule displays and traces |
+| `automaton_life_lattice` | Etched circuit landscape | None |
+| `automaton_life_open_field` | Cell terraces | None |
+
+Publish the thirteen source cards with `scripts/regen/backgrounds.sh`:
+
+```sh
+./scripts/regen/backgrounds.sh --jobs 1 \
+    --theme automaton_works_sky --theme automaton_clockwork_skyline \
+    --theme automaton_aqueduct --theme automaton_workshop_rows \
+    --theme automaton_factory_hall --theme automaton_machine_bays \
+    --theme automaton_service_gantry --theme automaton_life_sky \
+    --theme automaton_cell_terraces --theme automaton_cell_lattice --theme automaton_cell_towers \
+    --theme automaton_cell_relays --theme automaton_cell_edge
+```

@@ -353,6 +353,106 @@
         "foreground": "forest_ferns"
       }
     },
+    "automaton_works_aqueduct": {
+      "base": "automaton",
+      "layers": {
+        "sky": "automaton_works_sky",
+        "far_backplate": "automaton_clockwork_skyline",
+        "near_background": "automaton_aqueduct",
+        "foreground_atmosphere": "none",
+        "foreground": "none"
+      }
+    },
+    "automaton_workshop_district": {
+      "base": "automaton",
+      "layers": {
+        "sky": "automaton_works_sky",
+        "far_backplate": "automaton_clockwork_skyline",
+        "near_background": "automaton_workshop_rows",
+        "foreground_atmosphere": "none",
+        "foreground": "none"
+      }
+    },
+    "automaton_open_works": {
+      "base": "automaton",
+      "layers": {
+        "sky": "automaton_works_sky",
+        "far_backplate": "automaton_clockwork_skyline",
+        "near_background": "none",
+        "foreground_atmosphere": "none",
+        "foreground": "none"
+      }
+    },
+    "automaton_manufacturing_hall": {
+      "base": "automaton_tower",
+      "layers": {
+        "sky": "automaton_factory_hall",
+        "far_backplate": "none",
+        "near_background": "automaton_machine_bays",
+        "foreground_atmosphere": "none",
+        "foreground": "automaton_service_gantry"
+      }
+    },
+    "automaton_machine_yards": {
+      "base": "automaton",
+      "layers": {
+        "sky": "automaton_works_sky",
+        "far_backplate": "automaton_clockwork_skyline",
+        "near_background": "automaton_machine_bays",
+        "foreground_atmosphere": "none",
+        "foreground": "none"
+      }
+    },
+    "automaton_empty_factory": {
+      "base": "automaton_tower",
+      "layers": {
+        "sky": "automaton_factory_hall",
+        "far_backplate": "none",
+        "near_background": "none",
+        "foreground_atmosphere": "none",
+        "foreground": "automaton_service_gantry"
+      }
+    },
+    "automaton_life_city": {
+      "base": "automaton_life",
+      "layers": {
+        "sky": "automaton_life_sky",
+        "far_backplate": "automaton_cell_terraces",
+        "near_background": "automaton_cell_towers",
+        "foreground_atmosphere": "none",
+        "foreground": "automaton_cell_edge"
+      }
+    },
+    "automaton_life_relays": {
+      "base": "automaton_life",
+      "layers": {
+        "sky": "automaton_life_sky",
+        "far_backplate": "automaton_cell_terraces",
+        "near_background": "automaton_cell_relays",
+        "foreground_atmosphere": "none",
+        "foreground": "none"
+      }
+    },
+    "automaton_life_lattice": {
+      "base": "automaton_life",
+      "layers": {
+        "sky": "automaton_life_sky",
+        "far_backplate": "automaton_cell_lattice",
+        "near_background": "none",
+        "foreground_atmosphere": "none",
+        "foreground": "automaton_cell_edge"
+      }
+    },
+    "automaton_life_open_field": {
+      "base": "automaton_life",
+      "layers": {
+        "sky": "automaton_life_sky",
+        "far_backplate": "automaton_cell_terraces",
+        "near_background": "none",
+        "foreground_atmosphere": "none",
+        "foreground": "none"
+      }
+    },
     "cove_archipelago": {
       "base": "cove",
       "layers": {

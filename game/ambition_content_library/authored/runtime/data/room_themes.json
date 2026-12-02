@@ -1713,6 +1713,106 @@
         "foreground": "none"
       }
     },
+    "history_rift_open_valley": {
+      "base": "history_savanna",
+      "layers": {
+        "sky": "history_rift_dawn",
+        "far_backplate": "history_rift_escarpments",
+        "near_background": "none",
+        "foreground_atmosphere": "none",
+        "foreground": "none"
+      }
+    },
+    "history_rift_woodland": {
+      "base": "history_savanna",
+      "layers": {
+        "sky": "history_rift_dawn",
+        "far_backplate": "history_rift_escarpments",
+        "near_background": "history_rift_thorn_groves",
+        "foreground_atmosphere": "none",
+        "foreground": "none"
+      }
+    },
+    "history_sahara_open_lakes": {
+      "base": "history_green_sahara",
+      "layers": {
+        "sky": "history_sahara_morning",
+        "far_backplate": "history_sahara_lake_country",
+        "near_background": "none",
+        "foreground_atmosphere": "none",
+        "foreground": "none"
+      }
+    },
+    "history_sahara_marshes": {
+      "base": "history_green_sahara",
+      "layers": {
+        "sky": "history_sahara_morning",
+        "far_backplate": "history_sahara_lake_country",
+        "near_background": "history_sahara_reed_shore",
+        "foreground_atmosphere": "none",
+        "foreground": "none"
+      }
+    },
+    "history_glacial_open_valley": {
+      "base": "history_ice_age",
+      "layers": {
+        "sky": "history_glacial_twilight",
+        "far_backplate": "history_glacial_ridges",
+        "near_background": "none",
+        "foreground_atmosphere": "none",
+        "foreground": "none"
+      }
+    },
+    "history_glacial_tundra": {
+      "base": "history_ice_age",
+      "layers": {
+        "sky": "history_glacial_twilight",
+        "far_backplate": "history_glacial_ridges",
+        "near_background": "history_glacial_moraine",
+        "foreground_atmosphere": "none",
+        "foreground": "none"
+      }
+    },
+    "history_sahul_open_redlands": {
+      "base": "history_sahul",
+      "layers": {
+        "sky": "history_sahul_twilight",
+        "far_backplate": "history_sahul_red_escarpments",
+        "near_background": "none",
+        "foreground_atmosphere": "none",
+        "foreground": "none"
+      }
+    },
+    "history_sahul_woodland": {
+      "base": "history_sahul",
+      "layers": {
+        "sky": "history_sahul_twilight",
+        "far_backplate": "history_sahul_red_escarpments",
+        "near_background": "history_sahul_gum_woodland",
+        "foreground_atmosphere": "none",
+        "foreground": "none"
+      }
+    },
+    "history_highlands_open_valley": {
+      "base": "history_highlands",
+      "layers": {
+        "sky": "history_highlands_clouds",
+        "far_backplate": "history_highlands_forest_ridges",
+        "near_background": "none",
+        "foreground_atmosphere": "none",
+        "foreground": "none"
+      }
+    },
+    "history_highlands_fern_country": {
+      "base": "history_highlands",
+      "layers": {
+        "sky": "history_highlands_clouds",
+        "far_backplate": "history_highlands_forest_ridges",
+        "near_background": "history_highlands_fern_gardens",
+        "foreground_atmosphere": "none",
+        "foreground": "none"
+      }
+    },
     "water_open_depths": {
       "base": "water",
       "layers": {

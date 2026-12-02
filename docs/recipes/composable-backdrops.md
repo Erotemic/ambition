@@ -541,6 +541,34 @@ Steel's military tower and insignia remain untouched.
 
 Publish the thirteen new source cards, not the recipe IDs.
 
+### History / early natural landscapes
+
+These five sets of repeatable cards extend the existing Rift Valley, Green
+Sahara, Ice Age, Sahul and New Guinea Highlands scenes. Each uses the
+corresponding `history_origins` palette and flora without the unique camps,
+animals, rock paintings or archaeological landmarks. All legacy History
+painters remain intact. The new skies omit fixed solar and lunar discs;
+use the old scenes for their original landmark compositions. Water and its
+banks remain on the same depth card. These are illustrative landscape
+alternatives, not new historical sites or claims about archaeological dates.
+Keep animals, people, monuments, gates and interactive objects as placed
+entities. Retain the existing terrain theme for each room.
+
+| Recipe | Far scenery | Near scenery |
+| --- | --- | --- |
+| `history_rift_open_valley` | `history_rift_escarpments` | `none` |
+| `history_rift_woodland` | `history_rift_escarpments` | `history_rift_thorn_groves` |
+| `history_sahara_open_lakes` | `history_sahara_lake_country` | `none` |
+| `history_sahara_marshes` | `history_sahara_lake_country` | `history_sahara_reed_shore` |
+| `history_glacial_open_valley` | `history_glacial_ridges` | `none` |
+| `history_glacial_tundra` | `history_glacial_ridges` | `history_glacial_moraine` |
+| `history_sahul_open_redlands` | `history_sahul_red_escarpments` | `none` |
+| `history_sahul_woodland` | `history_sahul_red_escarpments` | `history_sahul_gum_woodland` |
+| `history_highlands_open_valley` | `history_highlands_forest_ridges` | `none` |
+| `history_highlands_fern_country` | `history_highlands_forest_ridges` | `history_highlands_fern_gardens` |
+
+Publish the fifteen new single-slot source cards, not the recipe IDs.
+
 ### Coastal scenery
 
 The legacy `cove` and `water` backdrops are unchanged. Select one of these

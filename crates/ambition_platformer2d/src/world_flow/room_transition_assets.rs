@@ -719,15 +719,12 @@ fn visit_room_assets(
     visit_room_sprites(room, characters, assets, visit, boss_catalog);
     // A theme with a corrupted state draws both (`ensure_parallax_layers_for_room`
     // loads both): a corrupted or balanced room waits for the second too.
-    let theme = ParallaxTheme::backdrop_of_room(&room.metadata);
-    for theme in std::iter::once(theme).chain(assets.room_themes.alternate(theme)) {
-        for &layer in ParallaxLayerAsset::ALL {
-            if let Some(handle) = assets.parallax_layers.get(theme, layer) {
-                visit_image(
-                    visit,
-                    format_args!("parallax:{}:{}", theme.key(), layer.key()),
-                    handle,
-                );
+    for (theme, composition) in assets.room_themes.backdrops_for_room(&room.metadata) {
+        if let Some(layers) = assets.parallax_layers.loaded_composition(composition) {
+            for &layer in ParallaxLayerAsset::ALL {
+                if let Some(handle) = layers.get(layer) {
+                    visit_image(visit, format_args!("parallax:{}:{}", theme.key(), layer.key()), handle);
+                }
             }
         }
     }

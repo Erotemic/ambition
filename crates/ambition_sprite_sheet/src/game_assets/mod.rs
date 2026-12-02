@@ -5,7 +5,6 @@
 
 use bevy::prelude::*;
 use std::collections::HashMap;
-use std::sync::Arc;
 
 use ambition_asset_manager::AssetProfile;
 
@@ -177,6 +176,8 @@ impl GameAssetConfig {
     }
 }
 
+mod backdrop;
+pub use backdrop::*;
 mod entity_sprite;
 mod resolvers;
 mod room_dressing;
@@ -219,12 +220,12 @@ impl ParallaxTheme {
         metadata.visual_profile.parallax_theme.as_deref().and_then(Self::from_key)
     }
 
-    /// The themes whose layers have bindings in this catalog.
+    /// Complete legacy themes, identified by their flat backdrop binding.
+    /// Single-slot scenery sources intentionally have no flat image.
     pub fn in_manifest(manifest: &ambition_asset_manager::AssetManifest) -> Vec<Self> {
         manifest.iter().filter_map(|(id, _)| {
             let (key, layer) = id.as_str().strip_prefix("background.parallax.")?.rsplit_once('.')?;
-            ParallaxLayerAsset::ALL.iter().any(|entry| entry.key() == layer)
-                .then(|| Self::from_key(key)).flatten()
+            (layer == ParallaxLayerAsset::Flat.key()).then(|| Self::from_key(key)).flatten()
         }).collect::<std::collections::BTreeSet<_>>().into_iter().collect()
     }
 }
@@ -256,11 +257,14 @@ pub struct MoteStyle {
 }
 
 /// Alternate states of room art, supplied by the selected libraries.
-#[derive(Clone, Debug, Default, serde::Serialize, serde::Deserialize)]
+#[derive(Clone, Debug, Default, PartialEq, serde::Serialize, serde::Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct RoomThemes {
     #[serde(default)]
     pub alternates: std::collections::BTreeMap<String, String>,
+    /// Named compositions of source layers.
+    #[serde(default)]
+    pub backdrops: std::collections::BTreeMap<String, BackdropRecipe>,
     #[serde(default)]
     pub motes: std::collections::BTreeMap<String, MoteStyle>,
     /// The opaque sRGB colour behind the water of a theme, by theme key. The
@@ -292,6 +296,12 @@ impl RoomThemes {
     }
 
     pub(crate) fn merge(&mut self, other: Self) -> Result<(), String> {
+        for (key, recipe) in other.backdrops {
+            recipe.validate(&key)?;
+            if self.backdrops.insert(key.clone(), recipe).is_some() {
+                return Err(format!("Two libraries define backdrop recipe {key:?}"));
+            }
+        }
         for (key, source) in other.water_motion_sources {
             if key.trim().is_empty() || source.as_ref().is_some_and(|source| source.trim().is_empty()) {
                 return Err(format!("Invalid liquid motion source for room theme {key:?}"));
@@ -385,129 +395,6 @@ impl ParallaxLayerAsset {
             theme.key(),
             self.key()
         )
-    }
-}
-
-/// The images requested together for one theme and quality.
-#[derive(Clone, Debug, Default, PartialEq, Eq)]
-pub struct ParallaxThemeLayers(Arc<HashMap<ParallaxLayerAsset, Handle<Image>>>);
-
-impl ParallaxThemeLayers {
-    pub fn get(&self, layer: ParallaxLayerAsset) -> Option<&Handle<Image>> {
-        self.0.get(&layer)
-    }
-
-    pub fn images(&self) -> impl Iterator<Item = &Handle<Image>> {
-        self.0.values()
-    }
-}
-
-/// Image sets for the current background quality. Empty sets record themes
-/// whose catalog has no art.
-#[derive(Default, Clone)]
-pub struct ParallaxLayerSet {
-    request: Option<BackgroundRequest>,
-    themes: HashMap<ParallaxTheme, ParallaxThemeLayers>,
-}
-
-#[derive(Clone, Copy, PartialEq, Eq)]
-struct BackgroundRequest {
-    variant: Option<&'static str>,
-    prefer_scaled: bool,
-    flat: bool,
-}
-
-impl BackgroundRequest {
-    fn from_quality(quality: Option<&VisualQualityBudget>) -> Self {
-        Self {
-            variant: quality.and_then(|q| q.backgrounds.resolution_scale.asset_id_suffix()),
-            prefer_scaled: quality.is_some_and(|q| q.backgrounds.prefer_scaled_variants),
-            flat: quality.is_some_and(|q| !q.parallax.enabled),
-        }
-    }
-}
-
-impl ParallaxLayerSet {
-    pub fn get(&self, theme: ParallaxTheme, layer: ParallaxLayerAsset) -> Option<&Handle<Image>> {
-        self.themes.get(&theme)?.get(layer)
-    }
-
-    /// Get the candidate only if it answers this request, including an empty set.
-    pub fn requested_layers(&self, theme: ParallaxTheme, quality: Option<&VisualQualityBudget>) -> Option<&ParallaxThemeLayers> {
-        self.themes.get(&theme).filter(|_| self.request == Some(BackgroundRequest::from_quality(quality)))
-    }
-
-    /// Ensure the generated parallax stack for `theme` has been requested from
-    /// Bevy's [`AssetServer`]. Repeated calls are cheap: already-present layer
-    /// handles are left alone, and missing optional assets continue to fall back
-    /// to the room renderer's clear color / grid visuals.
-    pub fn ensure_theme_loaded(
-        &mut self,
-        catalog: &ambition_asset_manager::platformer_assets::Platformer2dAssetCatalog,
-        asset_server: &AssetServer,
-        theme: ParallaxTheme,
-        quality: Option<&VisualQualityBudget>,
-    ) -> usize {
-        if self.requested_layers(theme, quality).is_some() {
-            return 0;
-        }
-        let request = BackgroundRequest::from_quality(quality);
-        if self.request != Some(request) {
-            self.themes.clear();
-            self.request = Some(request);
-        }
-        let mut layers = HashMap::new();
-        for &layer in ParallaxLayerAsset::ALL.iter().filter(|layer| layer.drawn_by(quality)) {
-            let id = parallax_layer_asset_id(theme, layer);
-            let Some(path) = catalog.try_quality_path_for_load(&id, request.variant, request.prefer_scaled)
-            else {
-                continue;
-            };
-            layers.insert(layer, load_sheet_image(None, asset_server, "parallax", path));
-        }
-        let added = layers.len();
-        self.themes.insert(theme, ParallaxThemeLayers(Arc::new(layers)));
-        added
-    }
-
-    /// Drop every layer handle whose theme `keep` rejects; returns how many
-    /// handles were dropped.
-    ///
-    /// This is the only eviction API, and it has no policy. `GameAssets` is built
-    /// once at startup, so without eviction each visited theme stays resident for
-    /// the life of the process.
-    ///
-    /// The caller decides which themes to keep. That rule needs the active room,
-    /// its neighbours, and transition timing, which this crate must not know.
-    ///
-    /// Dropping a handle is not sufficient. Bevy frees the pixels when the last
-    /// `Handle<Image>` drops, so a clone held elsewhere (for example a spawned
-    /// `ParallaxLayerVisual`) keeps the image alive. The caller must retire those
-    /// visuals. The app-side guard checks that the image leaves `Assets<Image>`.
-    pub fn retain_themes(&mut self, keep: impl Fn(ParallaxTheme) -> bool) -> usize {
-        let mut dropped = 0;
-        self.themes.retain(|theme, layers| {
-            let keep = keep(*theme);
-            if !keep {
-                dropped += layers.0.len();
-            }
-            keep
-        });
-        dropped
-    }
-
-    /// The resident themes in key order.
-    pub fn resident_themes(&self) -> Vec<ParallaxTheme> {
-        self.themes.iter().filter_map(|(theme, layers)| (!layers.0.is_empty()).then_some(*theme))
-            .collect::<std::collections::BTreeSet<_>>().into_iter().collect()
-    }
-
-    pub fn len(&self) -> usize {
-        self.themes.values().map(|layers| layers.0.len()).sum()
-    }
-
-    pub fn is_empty(&self) -> bool {
-        self.themes.values().all(|layers| layers.0.is_empty())
     }
 }
 
@@ -663,13 +550,9 @@ pub fn ensure_parallax_layers_for_room(content: &crate::SpriteContent,
 ) {
     assets.room_themes = crate::baked_sheet_rons::current(content).room_themes().clone();
     let theme = ParallaxTheme::backdrop_of_room(metadata);
-    let mut added = assets
-        .parallax_layers
-        .ensure_theme_loaded(catalog, asset_server, theme, quality);
-    if let Some(corrupted) = assets.room_themes.alternate(theme) {
-        added += assets
-            .parallax_layers
-            .ensure_theme_loaded(catalog, asset_server, corrupted, quality);
+    let mut added = 0;
+    for (_, composition) in assets.room_themes.backdrops_for_room(metadata) {
+        added += assets.parallax_layers.ensure_composition_loaded(catalog, asset_server, composition, quality);
     }
     // The skin of the room's blocks comes with its sky, and is kept as long.
     // A room that names no theme has no skin: see `named_by_room_metadata`.
@@ -775,6 +658,45 @@ mod parallax_residency_tests {
             set.get(ParallaxTheme::new("cave"), ParallaxLayerAsset::ALL[0]).is_some(),
             "the kept theme must be untouched",
         );
+    }
+
+    #[test]
+    fn composed_rooms_share_images_and_keep_only_the_selected_source_layers() {
+        let app = asset_app();
+        let catalog = packaged_catalog();
+        let server = app.world().resource::<AssetServer>();
+        let themes = RoomThemes::default();
+        let hub = ParallaxTheme::new("hub");
+        let cave = ParallaxTheme::new("cave");
+        let mut room = RoomMetadata::default();
+        room.visual_profile.parallax_theme = Some("hub".into());
+        let base = themes.backdrops_for_room(&room)[0].1;
+        room.visual_profile.backdrop_layers.near_background = Some("cave".into());
+        room.visual_profile.backdrop_layers.foreground = Some("none".into());
+        let mixed = themes.backdrops_for_room(&room)[0].1;
+        let mut set = ParallaxLayerSet::default();
+        assert_eq!(set.ensure_composition_loaded(&catalog, server, base, None), 5);
+        assert_eq!(set.ensure_composition_loaded(&catalog, server, mixed, None), 1);
+        assert_eq!(set.len(), 6);
+        let a = set.requested_composition(base, None).unwrap();
+        let b = set.requested_composition(mixed, None).unwrap();
+        assert_eq!(a.get(ParallaxLayerAsset::Sky), b.get(ParallaxLayerAsset::Sky));
+        assert_ne!(a.get(ParallaxLayerAsset::NearBackground), b.get(ParallaxLayerAsset::NearBackground));
+        assert!(b.get(ParallaxLayerAsset::Foreground).is_none());
+        assert!(set.get(cave, ParallaxLayerAsset::Sky).is_none());
+        assert_eq!(set.ensure_composition_loaded(&catalog, server, mixed, None), 0);
+        assert_eq!(set.retain_themes(|source| source == hub), 1);
+        assert!(set.requested_composition(mixed, None).is_none());
+        assert!(set.requested_composition(base, None).is_some());
+
+        use ambition_persistence::settings::VisualQualityProfile;
+        let potato = VisualQualityBudget::for_profile(VisualQualityProfile::Potato);
+        assert_eq!(set.ensure_composition_loaded(&catalog, server, mixed, Some(&potato)), 4);
+        let layers = set.requested_composition(mixed, Some(&potato)).unwrap();
+        assert!(layers.get(ParallaxLayerAsset::Flat).is_none());
+        assert!(layers.get(ParallaxLayerAsset::NearBackground).is_some());
+        assert!(layers.get(ParallaxLayerAsset::Foreground).is_none());
+        assert!(set.requested_composition(mixed, None).is_none());
     }
 
     /// Keeping everything must drop nothing — the predicate is not inverted.

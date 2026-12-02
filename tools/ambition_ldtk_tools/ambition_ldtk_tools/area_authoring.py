@@ -397,6 +397,11 @@ OPTIONAL_LEVEL_FIELDS = (
     # The background's own theme when it is not the room's
     # (`RoomVisualProfile::backdrop`).
     "backdrop",
+    "backdrop_sky",
+    "backdrop_far_backplate",
+    "backdrop_near_background",
+    "backdrop_foreground_atmosphere",
+    "backdrop_foreground",
     # A boss practice room (`RoomMetadata::practice`).
     "practice",
     # The backdrop scrolls on its own and wraps, world px/s

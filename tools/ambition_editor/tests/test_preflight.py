@@ -150,3 +150,22 @@ def test_an_effect_missing_from_an_accepted_sheet_is_partial():
     assert old['ready']
     assert new['partial'] == ['target:exotic'] and not new['missing']
     assert new['units']['target:exotic']['missing_effects'] == ['sonic_boom']
+
+
+def test_composed_backdrop_requires_the_actual_layer_producers():
+    prepared, products = fixture()
+    room = prepared['scope']['rooms']['plaza']
+    room['backdrop'] = 'shrine_recipe'
+    room['background_sources'] = ['scenery/theme.png', 'scenery/bamboo.png']
+    products['units']['theme:bamboo'] = {
+        'id': 'theme:bamboo', 'root': 'scenery', 'required': ['bamboo.png'],
+        'status': {'state': 'missing'}, 'repair': 'publish bamboo'}
+    result = preflight.prepare(prepared, products, rooms=['plaza'])
+    assert result['complete'], result['diagnostics']
+    assert {'theme:paint', 'theme:bamboo', 'skin:paint'} <= set(result['missing'])
+    assert 'theme:shrine_recipe' not in result['units']
+    room['background_sources'].append('scenery/missing.png')
+    result = preflight.prepare(prepared, products, rooms=['plaza'])
+    assert not result['complete']
+    assert any(d['code'] == 'unresolved-product' and d['subject'] == 'scenery/missing.png'
+               for d in result['diagnostics'])

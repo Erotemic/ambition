@@ -855,6 +855,7 @@ fn room_visual_profile_merge_prefers_existing_values() {
         id: Some("intro".into()),
         parallax_theme: None,
         backdrop: None,
+        backdrop_layers: Default::default(),
         palette: Some("warm".into()),
         lighting_hint: None,
         foreground_treatment: None,
@@ -866,6 +867,7 @@ fn room_visual_profile_merge_prefers_existing_values() {
         id: Some("conflict".into()),
         parallax_theme: Some("basement".into()),
         backdrop: Some("basement_far".into()),
+        backdrop_layers: Default::default(),
         palette: Some("cool".into()),
         lighting_hint: Some("low_key".into()),
         foreground_treatment: Some("dust".into()),
@@ -873,7 +875,13 @@ fn room_visual_profile_merge_prefers_existing_values() {
         darkness_pct: Some(70),
         ambient: None,
     };
+    a.backdrop_layers.sky = Some("sky_a".into());
+    let mut b = b;
+    b.backdrop_layers.sky = Some("sky_b".into());
+    b.backdrop_layers.near_background = Some("none".into());
     a.merge(b);
+    assert_eq!(a.backdrop_layers.sky.as_deref(), Some("sky_a"));
+    assert_eq!(a.backdrop_layers.near_background.as_deref(), Some("none"));
     assert_eq!(a.id.as_deref(), Some("intro"));
     assert_eq!(a.parallax_theme.as_deref(), Some("basement"));
     assert_eq!(a.backdrop.as_deref(), Some("basement_far"));

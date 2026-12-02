@@ -43,6 +43,13 @@ impl LdtkLevel {
                 id: take("visual_profile").or_else(|| take("visual_profile_id")),
                 parallax_theme: take("parallax_theme"),
                 backdrop: take("backdrop"),
+                backdrop_layers: ambition_platformer2d_world::rooms::BackdropLayers {
+                    sky: take("backdrop_sky"),
+                    far_backplate: take("backdrop_far_backplate"),
+                    near_background: take("backdrop_near_background"),
+                    foreground_atmosphere: take("backdrop_foreground_atmosphere"),
+                    foreground: take("backdrop_foreground"),
+                },
                 palette: take("palette"),
                 lighting_hint: take("lighting_hint"),
                 foreground_treatment: take("foreground_treatment"),
@@ -84,5 +91,30 @@ impl LdtkLevel {
         self.layer_instances
             .iter()
             .find(|layer| layer.identifier == super::super::intgrid::AMBITION_LAYER)
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn level_fields_select_individual_backdrop_sources() {
+        let level: LdtkLevel = serde_json::from_value(serde_json::json!({
+            "identifier": "forest_room", "iid": "fixture", "worldX": 0, "worldY": 0,
+            "pxWid": 640, "pxHei": 360,
+            "fieldInstances": [
+                {"__identifier": "parallax_theme", "__value": "forest"},
+                {"__identifier": "backdrop", "__value": "forest_shrine"},
+                {"__identifier": "backdrop_near_background", "__value": "forest_bamboo_culms"},
+                {"__identifier": "backdrop_foreground", "__value": "none"},
+                {"__identifier": "backdrop_sky", "__value": " "}
+            ]
+        })).unwrap();
+        let profile = level.level_metadata().visual_profile;
+        assert_eq!(profile.backdrop.as_deref(), Some("forest_shrine"));
+        assert_eq!(profile.backdrop_layers.near_background.as_deref(), Some("forest_bamboo_culms"));
+        assert_eq!(profile.backdrop_layers.foreground.as_deref(), Some("none"));
+        assert_eq!(profile.backdrop_layers.sky, None);
     }
 }

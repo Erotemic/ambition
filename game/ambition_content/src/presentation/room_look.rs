@@ -416,13 +416,12 @@ fn show_two_state_backdrop(
         let Some((_, backdrop)) = backdrops.iter().find(|(room, _)| *room == stamp) else {
             continue;
         };
-        let flat = |theme| backdrop.image(theme, ParallaxLayerAsset::Flat);
-        let (Some(clean), Some(corrupted)) = (flat(clean_theme), flat(corrupt_theme)) else {
-            continue;
-        };
-        if sprite.image != *clean && sprite.image != *corrupted {
-            continue;
-        }
+        if !backdrop.is_stationary() { continue; }
+        let Some((clean, corrupted)) = ParallaxLayerAsset::ALL.iter().find_map(|&slot| {
+            let clean = backdrop.image(clean_theme, slot)?;
+            let corrupted = backdrop.image(corrupt_theme, slot)?;
+            (sprite.image == *clean || sprite.image == *corrupted).then_some((clean, corrupted))
+        }) else { continue; };
         let Some((_, definition)) = rooms.live_rooms().find(|(room, _)| *room == stamp.0) else {
             continue;
         };

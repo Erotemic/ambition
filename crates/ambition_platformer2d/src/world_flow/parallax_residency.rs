@@ -21,13 +21,15 @@ pub(crate) fn retire_departed_parallax_themes(
     // the room set, so it is built only when either changes. Building it each
     // frame looked up every live room's neighbours and their themes.
     mut last_live: Local<Vec<usize>>,
+    mut last_themes: Local<crate::sprite_sheet::game_assets::RoomThemes>,
 ) {
     let live_unchanged = rooms.live_rooms().map(|(_, definition)| definition.index()).eq(last_live.iter().copied());
-    if live_unchanged && !rooms.set_is_changed() {
+    if live_unchanged && !rooms.set_is_changed() && *last_themes == assets.room_themes {
         return;
     }
     let live: Vec<usize> = rooms.live_rooms().map(|(_, definition)| definition.index()).collect();
     last_live.clone_from(&live);
+    last_themes.clone_from(&assets.room_themes);
     let keep = parallax_keep_set(&assets.room_themes, rooms.rooms(), &live);
     // ⛔ Only on a change. Running every frame would call `retain` on a map that
     // has not moved, and would fight `ensure_parallax_layers_for_room` on the
@@ -76,12 +78,15 @@ pub(crate) fn parallax_keep_set(
     let mut keep = Vec::new();
     let mut add = |index: usize| {
         if let Some(room) = rooms.rooms.get(index) {
-            let theme = ParallaxTheme::backdrop_of_room(&room.metadata);
-            // A theme with a corrupted state is loaded with it
-            // (`ensure_parallax_layers_for_room`), and is kept with it.
-            for theme in std::iter::once(theme).chain(themes.alternate(theme)) {
-                if !keep.contains(&theme) {
-                    keep.push(theme);
+            for (theme, composition) in themes.backdrops_for_room(&room.metadata) {
+                for source in std::iter::once(theme).chain(composition.source_layers().map(|(source, _)| source)) {
+                    if !keep.contains(&source) { keep.push(source); }
+                }
+            }
+            // The room skin can differ from its backdrop.
+            if let Some(theme) = ParallaxTheme::named_by_room_metadata(&room.metadata) {
+                for source in std::iter::once(theme).chain(themes.alternate(theme)) {
+                    if !keep.contains(&source) { keep.push(source); }
                 }
             }
             for skin in crate::sprite_sheet::game_assets::door_skins(room) {
@@ -178,6 +183,19 @@ mod tests {
             vec![ParallaxTheme::new("hub"), ParallaxTheme::new("lab"), ParallaxTheme::new("cave"), ParallaxTheme::new("basement")],
             "two live rooms keep both themes and both neighbourhoods, and not Boss"
         );
+    }
+
+    #[test]
+    fn a_room_keeps_its_shared_layer_sources_and_its_skin() {
+        let mut spec = room("a", ParallaxTheme::new("hub"), &[]);
+        spec.metadata.visual_profile.backdrop = Some("grove".into());
+        spec.metadata.visual_profile.backdrop_layers.near_background = Some("bamboo".into());
+        let themes = serde_json::from_str(r#"{"backdrops":{"grove":{"base":"forest"}}}"#).unwrap();
+        let rooms = RoomSet::from_parts_or_panic("a", vec![spec], vec![]);
+        let keep = parallax_keep_set(&themes, &rooms, &[0]);
+        for key in ["forest", "bamboo", "hub"] {
+            assert!(keep.contains(&ParallaxTheme::new(key)));
+        }
     }
 
     /// A theme that has a corrupted state keeps it: the look of the room

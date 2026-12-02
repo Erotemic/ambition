@@ -144,6 +144,22 @@ fn sandbox_image_manifest_registers_every_entity_and_parallax_entry() {
 
 
 
+/// The reusable cards have independent bindings and no per-recipe flat image.
+#[test]
+fn composable_forest_sources_have_only_their_authored_slot() {
+    let manifest = ambition_sprite_sheet::test_support::shared_libraries().asset_manifest().unwrap();
+    for (name, slot) in [
+        ("forest_bamboo_culms", ParallaxLayerAsset::NearBackground),
+        ("forest_broadleaf_trees", ParallaxLayerAsset::NearBackground),
+        ("forest_ferns", ParallaxLayerAsset::Foreground),
+    ] {
+        let source = ParallaxTheme::new(name);
+        for &layer in ParallaxLayerAsset::ALL {
+            assert_eq!(manifest.get(&parallax_layer_asset_id(source, layer)).is_some(), layer == slot);
+        }
+    }
+}
+
 /// `NoAssets` profile reports every entry as Disabled, so
 /// `path_for` returns `None` and the loaders insert no handles —
 /// the same outcome the `--no-assets` early-return produces.

@@ -1,4 +1,29 @@
 {
+  "backdrops": {
+    "forest_bamboo": {
+      "base": "forest",
+      "layers": {
+        "near_background": "forest_bamboo_culms",
+        "foreground_atmosphere": "none"
+      }
+    },
+    "forest_broadleaf": {
+      "base": "forest",
+      "layers": {
+        "near_background": "forest_broadleaf_trees",
+        "foreground_atmosphere": "none",
+        "foreground": "forest_ferns"
+      }
+    },
+    "forest_shrine": {
+      "base": "forest",
+      "layers": {
+        "near_background": "none",
+        "foreground_atmosphere": "none",
+        "foreground": "forest_ferns"
+      }
+    }
+  },
   "alternates": {
     "hub_clean": "hub_corrupt"
   },

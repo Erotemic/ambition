@@ -741,6 +741,10 @@
     // The Ninja Village's scenery (`targets/props/ninja_village_props.py`).
     "village_shrine_stair": (),
     "village_torii": (),
+    "forest_torii_backdrop": (sheet: Some("village_torii"), backdrop: true),
+    "forest_pagoda_backdrop": (sheet: Some("history_pagoda"), backdrop: true),
+    "forest_lantern_backdrop": (sheet: Some("history_paper_lantern"), backdrop: true),
+    "forest_bamboo_backdrop": (sheet: Some("pass_bamboo"), backdrop: true),
     "village_shrine_wayfinding": (),
     "village_shrine_hall": (),
     "village_shrine_small_things": (),

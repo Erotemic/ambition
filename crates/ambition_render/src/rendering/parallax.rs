@@ -148,6 +148,8 @@ impl PresentedRoomParallax {
         }
     }
 
+    pub fn is_stationary(&self) -> bool { self.flat }
+
     pub fn draws_room_shaders(&self) -> bool {
         !self.flat && self.room_shaders
     }
@@ -265,12 +267,12 @@ fn spawn_parallax_layers(
     backdrop: &PresentedRoomParallax,
 ) {
     let theme = backdrop.theme;
-    if backdrop.flat {
+    if backdrop.flat && backdrop.layers.get(ParallaxLayerAsset::Flat).is_some() {
         spawn_flat_backdrop(commands, session_scope, world, backdrop);
         return;
     }
     // A room whose sky scrolls draws each layer as a row of wrapping panels.
-    let scroll = metadata.visual_profile.sky_scroll_px_s.map(|px_s| px_s as f32);
+    let scroll = if backdrop.flat { None } else { metadata.visual_profile.sky_scroll_px_s.map(|px_s| px_s as f32) };
     let slots: &[Option<i8>] = if scroll.is_some() {
         &[Some(WRAP_SLOTS[0]), Some(WRAP_SLOTS[1]), Some(WRAP_SLOTS[2]), Some(WRAP_SLOTS[3])]
     } else {
@@ -278,7 +280,7 @@ fn spawn_parallax_layers(
     };
     for (spec, slot) in RUNTIME_PARALLAX_LAYERS
         .iter()
-        .take(backdrop.max_layers)
+        .take(if backdrop.flat { 4 } else { backdrop.max_layers })
         .flat_map(|spec| slots.iter().map(move |slot| (spec, *slot)))
     {
         // A room says `foreground_treatment: none` when its play is at every
@@ -311,7 +313,7 @@ fn spawn_parallax_layers(
                 Transform::from_translation(Vec3::new(0.0, 0.0, spec.z)),
                 Visibility::Inherited,
                 ParallaxLayerVisual {
-                    factor: Vec2::new(spec.factor, spec.factor_y.unwrap_or(spec.factor)),
+                    factor: if backdrop.flat { Vec2::ZERO } else { Vec2::new(spec.factor, spec.factor_y.unwrap_or(spec.factor)) },
                     z: spec.z,
                     panel_scale: spec.panel_scale,
                     travel: Vec2::ZERO,
@@ -401,12 +403,13 @@ pub fn present_live_room_parallax(
 
     for (room, definition) in rooms.live_rooms() {
         let spec = rooms.rooms().spec(definition);
-        let theme = ParallaxTheme::backdrop_of_room(&spec.metadata);
-        let Some(layers) = parallax.requested_layers(theme, budget) else {
+        let compositions = assets.room_themes.backdrops_for_room(&spec.metadata);
+        let (theme, composition) = compositions[0];
+        let Some(layers) = parallax.requested_composition(composition, budget) else {
             continue;
         };
-        let alternate = if let Some(alternate) = assets.room_themes.alternate(theme) {
-            let Some(layers) = parallax.requested_layers(alternate, budget) else {
+        let alternate = if let Some(&(alternate, composition)) = compositions.get(1) {
+            let Some(layers) = parallax.requested_composition(composition, budget) else {
                 continue;
             };
             Some((alternate, layers.clone()))
@@ -461,13 +464,18 @@ pub fn ensure_active_room_parallax_theme(
         return;
     };
     let budget = quality.as_deref().map(|q| &q.budget);
+    let themes = ambition_sprite_sheet::baked_sheet_rons::current(&sprite_content).room_themes();
+    if assets.room_themes != *themes {
+        assets.room_themes = themes.clone();
+    }
     for (_, definition) in rooms.live_rooms() {
         let metadata = &rooms.rooms().spec(definition).metadata;
-        let theme = ParallaxTheme::backdrop_of_room(metadata);
-        let requested = |theme| assets.parallax_layers.requested_layers(theme, budget).is_some();
+        let requested = assets.room_themes.backdrops_for_room(metadata).into_iter().all(|(_, composition)| {
+            assets.parallax_layers.requested_composition(composition, budget).is_some()
+        });
         let skin_requested = ParallaxTheme::named_by_room_metadata(metadata)
             .is_none_or(|named| assets.room_dressing.attempted(named));
-        if skin_requested && requested(theme) && assets.room_themes.alternate(theme).is_none_or(requested) {
+        if skin_requested && requested {
             continue;
         }
         ambition_sprite_sheet::game_assets::ensure_parallax_layers_for_room(

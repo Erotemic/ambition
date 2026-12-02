@@ -159,9 +159,14 @@ def prepare(prepared: dict, products: dict, *, worlds=(), rooms=(), characters=(
         theme = known_rooms[rid].get("theme")
         # The background is the room's `backdrop` when it names one; the skin is always its own theme's.
         backdrop = known_rooms[rid].get("backdrop") or theme
-        for prefix, name in (("theme", backdrop), ("skin", theme)):
-            if name:
-                require(prefix + ":" + name, "presentation", f"room:{rid}/metadata")
+        # The runtime exports resolved source paths, not recipe names.
+        if "background_sources" in known_rooms[rid]:
+            for path in known_rooms[rid]["background_sources"]:
+                path_ref(path, "presentation", f"room:{rid}/metadata")
+        elif backdrop:
+            require("theme:" + backdrop, "presentation", f"room:{rid}/metadata")
+        if theme:
+            require("skin:" + theme, "presentation", f"room:{rid}/metadata")
         for field in ("music_track", "fight_music_track"):
             cue = metadata.get(field)
             if cue:

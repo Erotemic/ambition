@@ -15,6 +15,22 @@ fn product_key(library: &str, logical: &str, suffix: &str) -> String {
     format!("content://{library}/{path}")
 }
 
+impl crate::game_assets::RoomThemes {
+    /// Read backdrop recipes and room art settings from the selected libraries.
+    pub fn from_snapshot(snapshot: &LibrarySnapshot) -> Result<Self, String> {
+        let mut result = Self::default();
+        for (key, file) in snapshot.files.iter() {
+            if file.logical != "data/room_themes.json"
+                || *key != format!("content://{}/{}", file.library, file.logical) {
+                continue;
+            }
+            let themes = serde_json::from_slice(&file.read()?).map_err(|error| format!("{key}: {error}"))?;
+            result.merge(themes)?;
+        }
+        Ok(result)
+    }
+}
+
 impl SheetTexts {
     pub fn from_libraries(libraries: &ContentLibraries) -> Result<Self, String> {
         Self::from_snapshot(&libraries.snapshot()?, None)
@@ -33,15 +49,13 @@ impl SheetTexts {
                 BakedPartFlipbook::Ron(text) => text.clone(), _ => std::sync::Arc::from(""),
             }))));
         }
-        let mut texts = Self::default();
+        let mut texts = Self { room_themes: crate::game_assets::RoomThemes::from_snapshot(snapshot)?, ..Self::default() };
         for library in libraries.iter() {
             let prefix = format!("content://{}/", library.manifest.id);
             for (_, file) in all_files.iter().filter(|(key, file)| key.strip_prefix(&prefix) == Some(file.logical.as_str())) {
                 let logical = &file.logical;
                 let address = format!("content://{}/{}", library.manifest.id, logical);
                 if logical == "data/room_themes.json" {
-                    let themes = serde_json::from_slice(&file.read()?).map_err(|error| format!("{address}: {error}"))?;
-                    texts.room_themes.merge(themes)?;
                     continue;
                 }
                 if logical.ends_with(".png") {

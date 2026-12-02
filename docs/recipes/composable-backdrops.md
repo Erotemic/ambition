@@ -450,6 +450,35 @@ These recipes are scenery options, not new room layouts.
 
 Publish the twelve source cards, not the recipe IDs.
 
+### Noodle Dimension: Brothlehem, temple and Mount Fizzuvius
+
+The legacy `noodly` painter remains intact. The valley sky has neither the
+colander nor the volcano baked into it. Select `noodly_colander_ceiling`
+for the temple roof, and `fizzuvius_landmark` in the far slot for a local
+volcano overlook (not a repeating `sky_scroll` room). Broth paddies,
+drying racks, pasta arcades, sugar crust and soda channels are separate
+scenery cards. The soda is carbonated liquid, not lava. Bubbles and their
+receiving pools share a card; none of the artwork creates liquid physics,
+traversable architecture, or new rooms. These options follow the existing
+[Noodle Dimension plan](../planning/game/noodle-dimension.md).
+
+| Recipe | Far scenery | Near scenery |
+| --- | --- | --- |
+| `noodly_open_valley` | `noodly_meatball_hills` | `none` |
+| `brothlehem_rooftops` | `noodly_brothlehem_roofs` | `none` |
+| `brothlehem_drying_market` | `noodly_brothlehem_roofs` | `noodly_drying_racks` |
+| `noodly_durum_terraces` | `noodly_meatball_hills` | `noodly_durum_paddies` |
+| `noodly_open_temple` | `noodly_rigatoni_spires` | `none` |
+| `noodly_pasta_arcade` | `noodly_rigatoni_spires` | `noodly_macaroni_arcades` |
+| `noodly_hanging_pasta` | `noodly_rigatoni_spires` | `noodly_spaghetti_curtains` |
+| `noodly_pilgrim_overlook` | `noodly_rigatoni_spires` | `none` |
+| `fizzuvius_overlook` | `fizzuvius_landmark` | `none` |
+| `fizzuvius_fizzy_flats` | `fizzuvius_sugar_ridges` | `fizzuvius_soda_springs` |
+| `fizzuvius_rock_candy_slopes` | `fizzuvius_sugar_ridges` | `fizzuvius_soda_channels` |
+| `fizzuvius_spring_overlook` | `fizzuvius_landmark` | `fizzuvius_soda_springs` |
+
+Publish the thirteen source cards, not the recipe IDs.
+
 ### Coastal scenery
 
 The legacy `cove` and `water` backdrops are unchanged. Select one of these

@@ -1333,6 +1333,126 @@
         "foreground": "none"
       }
     },
+    "noodly_open_valley": {
+      "base": "noodly",
+      "layers": {
+        "sky": "noodly_valley_sky",
+        "far_backplate": "noodly_meatball_hills",
+        "near_background": "none",
+        "foreground_atmosphere": "none",
+        "foreground": "none"
+      }
+    },
+    "brothlehem_rooftops": {
+      "base": "noodly",
+      "layers": {
+        "sky": "noodly_valley_sky",
+        "far_backplate": "noodly_brothlehem_roofs",
+        "near_background": "none",
+        "foreground_atmosphere": "none",
+        "foreground": "none"
+      }
+    },
+    "brothlehem_drying_market": {
+      "base": "noodly",
+      "layers": {
+        "sky": "noodly_valley_sky",
+        "far_backplate": "noodly_brothlehem_roofs",
+        "near_background": "noodly_drying_racks",
+        "foreground_atmosphere": "none",
+        "foreground": "none"
+      }
+    },
+    "noodly_durum_terraces": {
+      "base": "noodly",
+      "layers": {
+        "sky": "noodly_valley_sky",
+        "far_backplate": "noodly_meatball_hills",
+        "near_background": "noodly_durum_paddies",
+        "foreground_atmosphere": "none",
+        "foreground": "none"
+      }
+    },
+    "noodly_open_temple": {
+      "base": "noodly",
+      "layers": {
+        "sky": "noodly_colander_ceiling",
+        "far_backplate": "noodly_rigatoni_spires",
+        "near_background": "none",
+        "foreground_atmosphere": "none",
+        "foreground": "none"
+      }
+    },
+    "noodly_pasta_arcade": {
+      "base": "noodly",
+      "layers": {
+        "sky": "noodly_colander_ceiling",
+        "far_backplate": "noodly_rigatoni_spires",
+        "near_background": "noodly_macaroni_arcades",
+        "foreground_atmosphere": "none",
+        "foreground": "none"
+      }
+    },
+    "noodly_hanging_pasta": {
+      "base": "noodly",
+      "layers": {
+        "sky": "noodly_colander_ceiling",
+        "far_backplate": "noodly_rigatoni_spires",
+        "near_background": "noodly_spaghetti_curtains",
+        "foreground_atmosphere": "none",
+        "foreground": "none"
+      }
+    },
+    "noodly_pilgrim_overlook": {
+      "base": "noodly",
+      "layers": {
+        "sky": "noodly_valley_sky",
+        "far_backplate": "noodly_rigatoni_spires",
+        "near_background": "none",
+        "foreground_atmosphere": "none",
+        "foreground": "none"
+      }
+    },
+    "fizzuvius_overlook": {
+      "base": "noodly",
+      "layers": {
+        "sky": "noodly_valley_sky",
+        "far_backplate": "fizzuvius_landmark",
+        "near_background": "none",
+        "foreground_atmosphere": "none",
+        "foreground": "none"
+      }
+    },
+    "fizzuvius_fizzy_flats": {
+      "base": "noodly",
+      "layers": {
+        "sky": "noodly_valley_sky",
+        "far_backplate": "fizzuvius_sugar_ridges",
+        "near_background": "fizzuvius_soda_springs",
+        "foreground_atmosphere": "none",
+        "foreground": "none"
+      }
+    },
+    "fizzuvius_rock_candy_slopes": {
+      "base": "noodly",
+      "layers": {
+        "sky": "noodly_valley_sky",
+        "far_backplate": "fizzuvius_sugar_ridges",
+        "near_background": "fizzuvius_soda_channels",
+        "foreground_atmosphere": "none",
+        "foreground": "none"
+      }
+    },
+    "fizzuvius_spring_overlook": {
+      "base": "noodly",
+      "layers": {
+        "sky": "noodly_valley_sky",
+        "far_backplate": "fizzuvius_landmark",
+        "near_background": "fizzuvius_soda_springs",
+        "foreground_atmosphere": "none",
+        "foreground": "none"
+      }
+    },
     "water_open_depths": {
       "base": "water",
       "layers": {

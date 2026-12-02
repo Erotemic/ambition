@@ -274,9 +274,31 @@ gave `Live(2)`, the cellar spawned second. Run with this change:
 `ambition_platformer2d_actor` lib 595 passed; the app filters `dog errand`
 15 passed and 1 ignored.
 
+*Every member fits, landed 2026-12-02.* `admit_crossing_arrival` now also
+asks each other member of the crossing: a limb, a body in custody, an
+attachment of the mount. It walks the cohort's anchor edges from the root
+(and the seated mount) as `arrive_attachments` settles them. Each member
+keeps its offset from its anchor and must fit whole in the destination
+walls; a body that passes solids is not asked. `SeatReads` gained a
+read-only kinematics query under the same filter, so the road's own moving
+root stays out of it. A temporary probe (not kept) ran
+`a_rider_sent_through_a_door_takes_its_mount_and_stands_where_it_arrived`:
+- **As shipped:** the half-scale giant's three limbs arrive at
+  (1408, 213) and fit, and the ride crosses.
+- **One limb moved 3000 px up just before the crossing:** that limb would
+  arrive at y −2787 and does not fit, so the crossing is refused.
+- **Same limb, check switched off:** the ride crosses and the limb comes out
+  3000 px from its giant (the test's limb assertion fails).
+
+Run with this change (2026-12-02): `ambition_platformer2d_actor` lib 595.
+The app filters `dog carried crosses rider depart errand two_players
+raid_brute gate portal_npc leave` gave 234 passed, 1 failed and 13 ignored.
+The failure, `the_shark_carries_its_rider_on_the_published_saddle`, panics
+reading the shark sheet's published Saddle landmark before anything crosses
+a room; this checkout's sprite store was not rebuilt for it. Not run: the
+full app suite.
+
 Still open:
-- The mount's limbs and the other attachments keep their offsets from their
-  anchor and are not asked whether they fit.
 - Rechecking gate, destination and body facts at an accepted cut.
 - Returning a refused crossing to the travel owner (TR4).
 

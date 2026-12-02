@@ -12,9 +12,12 @@ related_docs:
 `scripts/package/package_asset_guard.py` is the package boundary for installed asset
 trees. It reads the game's own files and each library declared by its content
 pack. The content compiler exports each selected file's logical name, publication
-address, and native source. The guard copies that file below `__libraries/<id>/`
-at its publication address. It does not build a second library inventory.
-The embedded runtime index keeps both names and uses the same installed path.
+address, native source, and installed path. The guard checks references at
+their logical names and publication addresses before it copies the files.
+Published PNGs with the same SHA-256 use one file below
+`__libraries/<id>/__art/objects/`. The contract records each source. The
+embedded runtime index keeps each publication address and reads its bytes from
+the installed path.
 Qualified `content://<id>/...` references keep their library identity on every
 platform. An unqualified reference must have one owner.
 

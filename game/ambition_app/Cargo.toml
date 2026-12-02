@@ -170,6 +170,7 @@ static_map = ["ambition_platformer2d/static_map", "ambition_content/static_map"]
 # The demos' packs and the versus pack (`content_pack!`) embed by the same
 # feature, so the hosted demos read no file either.
 static_content = [
+    "dep:ambition_content_library",
     "ambition_content/static_content",
     "ambition_demo_sanic/static_content",
     "ambition_demo_mary_o/static_content",
@@ -214,6 +215,7 @@ ambition_sprite_part_format = { path = "../../crates/ambition_sprite_part_format
 ambition_content_pack = { path = "../../crates/ambition_content_pack" }
 
 [dependencies]
+ambition_content_library = { path = "../ambition_content_library", features = ["static_content"], optional = true }
 ambition_menu_opinions = { path = "../../opinions/ambition_menu_opinions", optional = true, features = ["video", "rebind"] }
 ambition_input_opinions = { path = "../../opinions/ambition_input_opinions" }
 # The linked game providers of the multi-game shell host. The HOST depends on

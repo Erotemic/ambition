@@ -178,6 +178,7 @@ bundles/<digest>/runtime/half/...
 bundles/<digest>/runtime/quarter/...
 bundles/<digest>/runtime/potato/...
 bundles/<digest>/review/full/...
+objects/<sha256>.png
 published.json
 ```
 
@@ -189,6 +190,12 @@ refuses the request. Previously selected bundles remain readable.
 Runtime readers, static embedding, packaging, and the inspector use this
 selection. Logical asset names remain independent of bundle storage paths.
 Consumers can still provide authored overrides through their own asset source.
+
+When the store accepts a runtime PNG, its bundle member links to the verified
+payload in `objects/`. A repair of that payload restores all links to it.
+`./scripts/regen/sprites.sh --share-selected-pngs` shares repeated PNGs from
+older selections. The command keeps the accepted bundle manifests, member
+paths, and `published.json`.
 
 An absent `published.json` is an empty selection, not an error. A runtime
 that reads its files continues without the generated art: each missing sheet

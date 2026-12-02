@@ -11,7 +11,7 @@ default = []
 # Embed the content pack's texts (`content_pack!`). Off by default, so a
 # development build reads them off disk and a tuning edit needs no Rust build.
 # Turn it on where there is no source tree to read (web, Android, a bundle).
-static_content = []
+static_content = ["dep:ambition_content_library"]
 # The pack check binary (`smash_content_check`): the content CLI with this demo's
 # own schemas. Off by default: the demo never links the CLI.
 content_check = ["ambition_platformer2d/content_check"]
@@ -26,6 +26,7 @@ ambition_sprite_part_format = { path = "../../crates/ambition_sprite_part_format
 ambition_content_pack = { path = "../../crates/ambition_content_pack" }
 
 [dependencies]
+ambition_content_library = { path = "../ambition_content_library", features = ["static_content"], optional = true }
 serde = { workspace = true }
 # The pure move/entity value vocabulary and its authoring primitives.
 # ⭐ DIRECT, not through the engine facade: authoring a move is a value

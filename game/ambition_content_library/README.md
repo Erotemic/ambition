@@ -78,10 +78,13 @@ A short path must have one owner. Two libraries can have the same logical path
 when their references retain the library ID. Duplicate semantic role IDs are
 refused. Game sources do not silently override library files.
 
-Native builds read the selected files without a Rust rebuild. Static builds
-embed selected metadata and bytes from the same manifest. Accepted reloads
-advance files and metadata together. A session retains its admitted mechanical
-generation. See [sprite publication](../../docs/tools/sprite-publication.md).
+Development builds read the selected files without a Rust rebuild. In static
+builds, this crate owns the payloads from the shared manifest. The native and
+served views use the same metadata bytes. The served view loads media through
+the asset reader. Packs link a view when they declare this manifest. Each pack
+keeps its other library selections. Accepted reloads advance files and metadata
+together. A session retains its admitted mechanical generation. See
+[sprite publication](../../docs/tools/sprite-publication.md).
 
 The producer list selects fonts, backgrounds, sprites (including VFX), quality
 variants, music, and SFX. Developer setup runs that list. A missing toolchain or

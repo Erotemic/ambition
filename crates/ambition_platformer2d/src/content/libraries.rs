@@ -16,7 +16,7 @@ pub fn install(
     world: &mut World,
     root: &Path,
     paths: &[String],
-    embedded: Option<&'static [EmbeddedLibrary]>,
+    embedded: Option<&'static [&'static EmbeddedLibrary]>,
 ) -> Result<(), String> {
     register(world, root, paths, embedded, Registration::Select)
 }
@@ -27,7 +27,7 @@ pub fn import(
     world: &mut World,
     root: &Path,
     paths: &[String],
-    embedded: Option<&'static [EmbeddedLibrary]>,
+    embedded: Option<&'static [&'static EmbeddedLibrary]>,
 ) -> Result<(), String> {
     register(world, root, paths, embedded, Registration::Import)
 }
@@ -106,7 +106,7 @@ fn register(
     world: &mut World,
     root: &Path,
     paths: &[String],
-    embedded: Option<&'static [EmbeddedLibrary]>,
+    embedded: Option<&'static [&'static EmbeddedLibrary]>,
     registration: Registration,
 ) -> Result<(), String> {
     let had_selection = world.contains_resource::<ContentLibraries>();
@@ -151,11 +151,12 @@ mod tests {
         "schema":"ambition.content_library.v1", "id":"probe", "version":"1",
         "asset_roots":{"generated":"runtime"}
     }"#;
-    static SERVED: &[EmbeddedLibrary] = &[EmbeddedLibrary {
+    static SERVED: &[&EmbeddedLibrary] = &[&EmbeddedLibrary {
         manifest: DECLARATION,
         catalog: r#"{"entries":{}}"#,
         files: &[EmbeddedLibraryFile {
-            path: "blob.dat", package_path: "blob.dat",
+            path: "blob.dat", address: "blob.dat",
+            png_digest: None,
             bytes: None,
         }],
     }];
@@ -269,7 +270,7 @@ mod tests {
 
     #[test]
     fn an_import_rejects_an_unsafe_declaration_before_using_an_existing_selection() {
-        static UNSAFE: &[EmbeddedLibrary] = &[EmbeddedLibrary {
+        static UNSAFE: &[&EmbeddedLibrary] = &[&EmbeddedLibrary {
             manifest: r#"{"schema":"ambition.content_library.v1","id":"probe","version":"1","asset_roots":{"generated":"../outside"}}"#,
             catalog: r#"{"entries":{}}"#,
             files: &[],

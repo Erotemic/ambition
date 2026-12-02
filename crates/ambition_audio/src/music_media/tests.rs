@@ -420,8 +420,9 @@ fn embedded_programs_keep_publication_addresses_and_require_their_descriptions()
         .into_iter()
         .map(|(path, file)| EmbeddedLibraryFile {
             path: Box::leak(path.into_boxed_str()),
-            package_path: Box::leak(file.asset_path().strip_prefix(&format!("content://{}/", file.library))
+            address: Box::leak(file.asset_path().strip_prefix(&format!("content://{}/", file.library))
                 .unwrap().to_owned().into_boxed_str()),
+            png_digest: None,
             bytes: Some(Box::leak(file.read().unwrap().into_boxed_slice())),
         })
         .collect();

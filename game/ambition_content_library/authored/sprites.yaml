@@ -24,6 +24,7 @@ collections:
 
 # Form pairs that use the same textures. The first form owns the bundle.
 shared_part_pages:
+  mechanical_bull: mechanical_bull_minotaur
   train_robber: train_robber_robot
 
 # Sheets whose baked pages the game still reads, so a part-first publish

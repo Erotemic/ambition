@@ -5,8 +5,11 @@
 
 use std::path::Path;
 
+#[path = "../ambition_content_library/embed_pack.rs"]
+mod shared_library;
+
 fn main() {
-    ambition_content_pack::embed::embed_pack("assets", &[ambition_sprite_part_format::compile_metadata]);
+    shared_library::embed_pack("assets");
     embed_worlds();
 }
 

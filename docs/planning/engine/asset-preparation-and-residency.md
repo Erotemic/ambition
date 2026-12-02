@@ -49,9 +49,8 @@ families behind a new global revision, cache or transaction service.
 **Progress to preserve:** character requested/resolved tiers and worn-form
 convergence, demand-owned retirement, per-live-room parallax ownership,
 App-local GPU readiness, expensive-stage pacing, prepared rig bindings and
-the shared local sample are implemented. The A6 and PVS sections below
-separate these receipts from the remaining work. Shared embedded package
-bytes remain a separate open change; this review adds no package measurement.
+the shared local sample are implemented. See the A6 and PVS sections below
+for the work that remains.
 
 ## Package size: order of work
 
@@ -60,29 +59,41 @@ contain 1,435 MiB of PNGs, 917 MiB of audio, and a native library compressed
 to 367 MiB. The extracted native library is 1,475 MiB. Installation needs
 space for both the APK and the extracted library, plus staging space.
 
-Use this sequence. These are planned changes, not completed work.
+Use this sequence.
 
-1. **Share embedded library bytes.** Six provider/host generated libraries
-   each embed about 180 MiB of common data. The Android binary contains six
-   complete copies of the largest prepared part table. Give the library one
-   owner for these bytes; provider packs keep their own selected content and
-   overrides. This can remove about 900 MiB before native compression. Measure
-   the APK reduction separately. Do not add mutable global content authority.
-2. **Share identical image payloads.** The package has 15,184 PNG paths but
-   13,747 distinct byte contents. Identical copies account for about 66 MiB;
-   about 52 MiB comes from two GNUton boss sheet names. Preserve logical names
-   and immutable library selections while the publication store shares bytes.
+1. **Share embedded library bytes.** The November Android binary contained
+   six copies of the common library. The shared content library crate now
+   prepares the bytes once. A pack links that owner when it declares the
+   same manifest. The native and served views retain their asset paths and
+   use the same metadata bytes. Other manifest selections and overrides stay
+   with their pack. Five matching PNGs went from six copies each to one.
+   The Android native library went from 1,475 MiB to 610 MiB extracted and
+   from 367 MiB to 158 MiB compressed. The full APK grew by 434 MiB with
+   the newer asset selection. The installed reader test and APK audit pass.
+   Device checks remain open.
+   [December package measurements](../../../dev/ambition_dev_measurements/summaries/2026-12-02-shared-embedded-content.md)
+2. **Share identical image payloads.** Bundle members and installed entries
+   now share published PNG bytes by SHA-256. Logical names, bundle addresses,
+   and lineage stay intact. The December 2 comparison kept the same asset
+   selection and verified every asset. It saved 67.0 MiB in the asset tree and
+   68.7 MiB in the APK. One matching pair spans a game file and a library
+   member. Device checks remain open.
+   [PNG sharing measurements](../../../dev/ambition_dev_measurements/summaries/2026-12-02-published-png-sharing.md)
 3. **Check runtime products and dependency closure.** Whole-frame sheets use
    about 585 MiB. Identify their actual consumers before removing any. Keep
    editor/reference products under their proper roots, and package the full
    selected game's reachable content, including gates and alternate forms.
    Do not use a first-room sample or a new filename exclusion list.
+   The GNUton comparison layers moved to review and saved 118.2 MiB in
+   matched Android staging. The retained sheets keep their exact bytes.
+   [GNUton comparison sheet measurements](../../../dev/ambition_dev_measurements/summaries/2026-12-02-gnu-ton-review-sheets.md)
 4. **Measure shared part images on hardware.** The
    [two-form trial](../../../dev/ambition_dev_measurements/summaries/2026-12-02-western-sprites-and-authoring.md#shared-pages-for-the-two-forms)
-   saved 7.21 MiB at Full for the Train Robber forms. The normal publisher
-   selects the same part files for both forms. Measure installed package
-   size, one-form entry and transform frame cost on hardware. Keep each
-   binding's pivot, draw order, and motion. Keep runtime load units bounded.
+   found savings at Full of 7.21 MiB for the Train Robber forms and 2.81 MiB
+   for the Mechanical Bull forms. Each pair now publishes one shared page
+   and a private page for each form. Measure installed package size, one-form
+   entry and transform frame cost on hardware. Keep each binding's pivot,
+   draw order, and motion. Keep runtime load units bounded.
 5. **Evaluate device quality and codecs after the lossless work.** Audio is
    already about one third of the APK, so visual changes alone have a limit.
    Lower presentation quality must not change physics or available actors.
@@ -93,17 +104,6 @@ resident memory, and texture memory. Exercise the installed asset reader and
 check visual parity for lossless changes. Use the existing
 [delivery plan](asset-library-editor-and-delivery.md) and
 [part-first plan](part-first-publication.md) for their respective owners.
-
-**2026-11-29 source reconciliation:** shared embedded bytes remain open.
-`embed_libraries` still prepares metadata under each calling crate's `OUT_DIR`
-and emits that pack's own `include_bytes!` entries. Runtime
-`LibrarySnapshot::import_embedded` correctly reuses an already selected library
-identity; that does not give the generated binary bytes one build owner.
-The package figures above come from the **2026-11-23 baseline**. Reduction
-estimates remain projections; this audit adds no package or savings
-measurement. Implement the shared immutable byte owner while preserving
-provider selection/overrides, then measure the installed reader and package
-again.
 
 Performance conclusions that span the whole frame belong in
 [`performance-and-iteration.md`](performance-and-iteration.md).

@@ -1,6 +1,9 @@
 //! Embed the pack in a build that has no source tree: the list is
 //! `assets/pack.ron` itself (`ambition_content_pack::embed`).
 
+#[path = "../ambition_content_library/embed_pack.rs"]
+mod shared_library;
+
 fn main() {
-    ambition_content_pack::embed::embed_pack("assets", &[ambition_sprite_part_format::compile_metadata]);
+    shared_library::embed_pack("assets");
 }

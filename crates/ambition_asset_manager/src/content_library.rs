@@ -44,8 +44,9 @@ pub struct EmbeddedLibrary {
 pub struct EmbeddedLibraryFile {
     /// The logical name of this file below its library.
     pub path: &'static str,
-    /// The file's path below its library in the installed asset tree.
-    pub package_path: &'static str,
+    /// The file's address below its library.
+    pub address: &'static str,
+    pub png_digest: Option<&'static str>,
     pub bytes: Option<&'static [u8]>,
 }
 
@@ -69,6 +70,21 @@ pub struct LibraryFile {
 impl LibraryFile {
     /// The address that keeps this file's admitted bytes.
     pub fn asset_path(&self) -> &str { &self.address }
+
+    pub fn png_payload_digest(&self) -> Option<&str> {
+        self.sha256.as_deref().filter(|digest| {
+            self.logical.ends_with(".png") && digest.len() == 64
+                && digest.bytes().all(|byte| matches!(byte, b'0'..=b'9' | b'a'..=b'f'))
+        })
+    }
+
+    /// The stored file within an installed asset tree.
+    pub fn package_path(&self) -> std::borrow::Cow<'_, str> {
+        match self.png_payload_digest() {
+            Some(digest) => format!("__libraries/{}/__art/objects/{digest}.png", self.library).into(),
+            None => package_path(self.asset_path()),
+        }
+    }
 
     pub fn read(&self) -> Result<Vec<u8>, String> {
         match &self.data {
@@ -299,8 +315,9 @@ impl ContentLibrary {
         if let Some(files) = self.embedded {
             return Ok(files.iter().map(|file| (file.path.to_string(), LibraryFile {
                 library: self.manifest.id.clone(), logical: file.path.to_string(),
-                data: LibraryFileData::Embedded(file.bytes), generation: None, sha256: None,
-                address: format!("content://{}/{}", self.manifest.id, file.package_path),
+                data: LibraryFileData::Embedded(file.bytes), generation: None,
+                sha256: file.png_digest.map(str::to_owned),
+                address: format!("content://{}/{}", self.manifest.id, file.address),
             })).collect());
         }
         let selected = self.selection()?;

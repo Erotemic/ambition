@@ -265,6 +265,16 @@ fn the_bull_and_train_robber_offer_their_forms_in_the_frontier() {
 #[test]
 #[ignore = "requires a GPU or a software graphics adapter"]
 fn the_train_robbers_shared_page_lives_as_long_as_either_form() {
+    check_shared_part_page("frontier_sprocket_row", "train_robber", "train_robber_robot", 110.0);
+}
+
+#[test]
+#[ignore = "requires a GPU or a software graphics adapter"]
+fn the_mechanical_bulls_shared_page_lives_as_long_as_either_form() {
+    check_shared_part_page("frontier_livery", "mechanical_bull", "mechanical_bull_minotaur", 65.0);
+}
+
+fn check_shared_part_page(room: &str, first: &str, second: &str, player_offset_x: f32) {
     use ambition_app::app::VisibleRenderMode;
     use ambition_platformer2d::actors::body::{WearRequested, transform_beat::TransformBeat};
     use ambition_platformer2d::asset_manager::image_stages::AppGpuPreparedImages;
@@ -280,34 +290,32 @@ fn the_train_robbers_shared_page_lives_as_long_as_either_form() {
     use bevy::prelude::*;
     use std::collections::BTreeSet;
 
-    const TRAIN: &str = "train_robber";
-    const ROBOT: &str = "train_robber_robot";
     let library = std::env::var_os("AMBITION_SHARED_PARTS_TEST_LIBRARY").map(std::path::PathBuf::from);
-    let app = crate::shell_host_rendered::rendered_app_in_room_with(VisibleRenderMode::OffscreenGpu, Some("frontier_sprocket_row"), |app| {
+    let app = crate::shell_host_rendered::rendered_app_in_room_with(VisibleRenderMode::OffscreenGpu, Some(room), |app| {
         if let Some(path) = &library {
             ambition_platformer2d::content::libraries::install(
                 app.world_mut(), path.parent().unwrap(), &[path.file_name().unwrap().to_string_lossy().into()], None,
             ).expect("install the local shared-parts comparison library");
         }
     });
-    let mut app = crate::local_play_modes::gpu_capture(app, "train-shared-parts.png", UVec2::new(960, 540));
+    let mut app = crate::local_play_modes::gpu_capture(app, &format!("{first}-shared-parts.png"), UVec2::new(960, 540));
     crate::shell_host_rendered::settle(&mut app);
     app.world_mut().resource_mut::<UserSettings>().video.quality.profile = VisualQualityProfile::Ultra;
     let route = ambition_content::provider::AMBITION_GAMEPLAY_ROUTE;
     app.world_mut().write_message(ShellCommand::GoTo(route.into()));
     crate::common::step_until_route_is_active_and_settled(&mut app, route);
-    let body = crate::alices_reading_reaches_bob::npc(&mut app, TRAIN);
-    let id = LiveBodyId::of_entity(app.world(), body).expect("the robber has a SimId");
+    let body = crate::alices_reading_reaches_bob::npc(&mut app, first);
+    let id = LiveBodyId::of_entity(app.world(), body).expect("the body has a SimId");
     let at = app.world().get::<BodyKinematics>(body).unwrap().pos;
     let player = crate::neighbor_prefetch_prepares_rooms::alice(&mut app);
-    crate::alices_reading_reaches_bob::put_body_at(&mut app, player, at + Vec2::new(110.0, 0.0));
+    crate::alices_reading_reaches_bob::put_body_at(&mut app, player, at + Vec2::new(player_offset_x, 0.0));
     for _ in 0..20 {
         app.update();
     }
     let feature = app.world().get::<FeatureId>(body).unwrap().0.clone();
     let visual = app.world_mut().query::<(Entity, &FeatureVisual)>().iter(app.world())
         .find(|(_, candidate)| candidate.id == feature)
-        .expect("the robber's placement has a visual").0;
+        .expect("the placement has a visual").0;
     let prepared = |world: &World, page: AssetId<Image>| {
         world.resource::<AppGpuPreparedImages>().is_prepared(page.untyped())
     };
@@ -327,7 +335,7 @@ fn the_train_robbers_shared_page_lives_as_long_as_either_form() {
         }).sum::<u64>()
     };
 
-    for (from, to) in [(TRAIN, ROBOT), (ROBOT, TRAIN)] {
+    for (from, to) in [(first, second), (second, first)] {
         let (source, original) = shown(app.world());
         let source_bytes = payload(app.world(), &original);
         assert_eq!(source.rsplit('/').next(), Some(from));
@@ -360,7 +368,7 @@ fn the_train_robbers_shared_page_lives_as_long_as_either_form() {
         let private: Vec<_> = original.difference(&replacement).copied().collect();
         assert!(!private.is_empty());
         let combined: BTreeSet<_> = original.union(&replacement).copied().collect();
-        eprintln!("Train Robber {from} to {to}: {source_bytes} bytes on entry, {} bytes together, {shared} shared pages", payload(app.world(), &combined));
+        eprintln!("{from} to {to}: {source_bytes} bytes on entry, {} bytes together, {shared} shared pages", payload(app.world(), &combined));
 
         let retired = app.world_mut().resource_mut::<GameAssets>().characters.retire_realizations([from.to_string()]);
         assert!(retired.contains(from), "the unused realization was not retired");

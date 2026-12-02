@@ -68,6 +68,10 @@ crush pilot is pairwise; its completion is not a general rigid-body result.
 
 ### Contextual selection is still duplicated
 
+*The three cases below were corrected at the forecast on 2026-12-02
+([ACT1](body-action-execution.md#remaining-share-contextual-selection-not-only-affordability));
+the shared selector itself remains.*
+
 The current `MoveAdmission::offer` is a useful borrowed affordability and
 permission operation. It does not own every contextual choice made by
 `trigger_moveset_moves`. The forecast reconstructs those choices in
@@ -136,6 +140,10 @@ per-frame track with different shapes proves the crossing; a coarse box
 does not exercise it.
 
 ## Link authored actions to their executors
+
+*Landed 2026-11-30 (all four slices, startup and reload): see
+[the owner's receipts](extension-domain-contracts.md#link-body-techniques-to-installed-execution).
+The finding below is kept as the case it closed.*
 
 The reload infrastructure can publish a coherent generation that still
 contains a broken reference. Module admission validates module code, ports,

@@ -1527,6 +1527,10 @@ binary).**
     does not reverse-apply cleanly any more), the capture series
     (0b276cb31, d1e495364, 53c278958, be1aa20be, 16e5ba990), and
     e4da693e2. The trailhead's placements did not change in the window.
+  - Not the art: hit areas come partly from published sprites, which git
+    does not record, but `published.json` selects the kiwi's bundle
+    `ba3ee845…` and Brandvold's `c6dd1d66…`, both written 2026-11-19,
+    before the green run.
 
 **Full-lane reds of 2026-11-29 (found by a whole `app_it` run).**
 - Fixed: the rollback schema baseline still named v555 after the bumps to

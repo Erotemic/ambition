@@ -163,76 +163,103 @@ fn the_bull_and_train_robber_play_both_directions_of_their_transform() {
 /// the request (REVIEW-1013 item 2).
 #[test]
 fn the_armor_choice_of_his_hall_conversation_puts_the_armor_on_him() {
-    use crate::alices_reading_reaches_bob::{dialog_active, npc, put_body_at, tap};
-    use ambition_app::app::{build_visible_app_with, VisibleRenderMode};
+    use crate::alices_reading_reaches_bob::npc;
     use ambition_platformer2d::actors::body::transform_beat::TransformBeat;
-    use ambition_platformer2d::dialog::DialogState;
-    use ambition_platformer2d::engine_core::BodyKinematics;
-    use bevy::prelude::KeyCode;
 
-    const CHOICE: &str = "Put the armor on.";
+    let mut app = app_in_room("hall_of_characters");
+    let hinter = npc(&mut app, "npc_jeff_hinter");
+    choose_form_in_conversation(&mut app, hinter, "Put the armor on.");
 
+    let worn = app.world().get::<CharacterForm>(hinter).expect("the body stays").id();
+    assert_eq!(worn, "npc_jeff_hinter_armored");
+    assert!(app.world().get::<TransformBeat>(hinter).is_some());
+}
+
+#[test]
+fn the_bull_and_train_robber_offer_their_forms_in_the_frontier() {
+    use crate::alices_reading_reaches_bob::npc;
+    use ambition_platformer2d::actors::body::transform_beat::TransformBeat;
+
+    for (room, character, other_form, open, close) in [
+        ("frontier_livery", "mechanical_bull", "mechanical_bull_minotaur", "Show me the minotaur.", "Show me the bull."),
+        ("frontier_sprocket_row", "train_robber", "train_robber_robot", "Show me the robot.", "Show me the locomotive."),
+    ] {
+        let mut app = app_in_room(room);
+        let body = npc(&mut app, character);
+        for (choice, form) in [(open, other_form), (close, character)] {
+            choose_form_in_conversation(&mut app, body, choice);
+            let worn = app.world().get::<CharacterForm>(body).expect("the body stays").id();
+            assert_eq!(worn, form);
+            assert!(app.world().get::<TransformBeat>(body).is_some());
+        }
+    }
+}
+
+fn app_in_room(room: &str) -> bevy::prelude::App {
+    use ambition_app::app::{build_visible_app_with, VisibleRenderMode};
     let mut app = build_visible_app_with(VisibleRenderMode::NoWindow, false, |app| {
-        app.insert_resource(ambition_app::app::StartRoomOverride("hall_of_characters".to_owned()));
+        app.insert_resource(ambition_app::app::StartRoomOverride(room.to_owned()));
         app.insert_resource(ambition_app::app::StartRoomMustResolve);
     });
     for _ in 0..ambition_app::app::shared_host_startup_ticks(app.world_mut()) + 30 {
         app.update();
     }
+    app
+}
 
-    let hinter = npc(&mut app, "npc_jeff_hinter");
-    let at = app.world().get::<BodyKinematics>(hinter).expect("a live NPC").pos;
-    let player = crate::neighbor_prefetch_prepares_rooms::alice(&mut app);
-    put_body_at(&mut app, player, at);
+fn choose_form_in_conversation(app: &mut bevy::prelude::App, body: Entity, choice: &str) {
+    use crate::alices_reading_reaches_bob::{dialog_active, put_body_at, tap};
+    use ambition_platformer2d::dialog::DialogState;
+    use ambition_platformer2d::engine_core::BodyKinematics;
+    use bevy::prelude::KeyCode;
+
+    let at = app.world().get::<BodyKinematics>(body).expect("a live NPC").pos;
+    let player = crate::neighbor_prefetch_prepares_rooms::alice(app);
+    put_body_at(app, player, at);
     for _ in 0..10 {
         app.update();
     }
-    tap(&mut app, KeyCode::KeyF);
+    tap(app, KeyCode::KeyF);
     for _ in 0..30 {
-        if dialog_active(&app) {
+        if dialog_active(app) {
             break;
         }
         app.update();
     }
-    assert!(dialog_active(&app), "Interact beside Jeff Hinter did not open his conversation");
+    assert!(dialog_active(app), "Interact did not open the conversation for {choice}");
 
     // Press through his line until the choices are offered.
     let labels = |app: &bevy::prelude::App| -> Vec<String> {
         app.world().resource::<DialogState>().options().iter().map(|choice| choice.label.clone()).collect()
     };
     for _ in 0..20 {
-        if !labels(&app).is_empty() {
+        if !labels(app).is_empty() {
             break;
         }
-        tap(&mut app, KeyCode::Space);
+        tap(app, KeyCode::Space);
     }
-    let offered = labels(&app);
+    let offered = labels(app);
     let wanted = offered
         .iter()
-        .position(|label| label == CHOICE)
-        .unwrap_or_else(|| panic!("his conversation does not offer `{CHOICE}`; it offers {offered:?}"));
+        .position(|label| label == choice)
+        .unwrap_or_else(|| panic!("expected `{choice}` among {offered:?}"));
     for _ in 0..offered.len() {
         if app.world().resource::<DialogState>().selected_option() == wanted {
             break;
         }
-        tap(&mut app, KeyCode::ArrowDown);
+        tap(app, KeyCode::ArrowDown);
     }
     assert_eq!(
         app.world().resource::<DialogState>().selected_option(),
         wanted,
-        "the arrow keys did not reach `{CHOICE}`"
+        "the arrow keys did not reach `{choice}`"
     );
-    tap(&mut app, KeyCode::Space);
+    tap(app, KeyCode::Space);
     for _ in 0..8 {
         app.update();
     }
 
-    let worn = app.world().get::<CharacterForm>(hinter).expect("the body stays").id().to_string();
-    assert_eq!(worn, "npc_jeff_hinter_armored", "the choice was taken and he wears `{worn}`");
-    assert!(
-        app.world().get::<TransformBeat>(hinter).is_some(),
-        "he wears the armor and the row of its change does not play"
-    );
+    assert!(!dialog_active(app), "the conversation stays open after {choice}");
 }
 
 /// FORM-REBIND: the Hall's sheep worn as its cloud takes the cloud's intrinsic

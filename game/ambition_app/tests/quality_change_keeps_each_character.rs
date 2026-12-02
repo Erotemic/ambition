@@ -46,11 +46,25 @@ fn eureka_gate_keeps_drawable_pages_during_a_quality_change() {
     use ambition_platformer2d::asset_manager::image_stages::AppGpuPreparedImages;
     use ambition_platformer2d::game_shell::ShellCommand;
     use ambition_platformer2d::persistence::settings::{TextureResolutionScale, UserSettings, VisualQualityProfile};
+    use ambition_platformer2d::render::rendering::actors::rigged::{RiggedPresentation, RiggedPresentedBy};
+    use ambition_platformer2d::render::rendering::gate_portal_visuals::GateRingLitGlyph;
     use ambition_platformer2d::render::rendering::{actors::BoundSpriteQuality, PropVisual};
+    use ambition_platformer2d::sprite_sheet::character::CharacterAnimator;
     use ambition_platformer2d::sprite_sheet::game_assets::GameAssets;
+    use ambition_platformer2d::world::rooms::{GateNetworkCatalog, GateNetworkState, GatePortalPhase, GatePortalPhases};
+    use bevy::time::TimeUpdateStrategy;
+    use std::time::Duration;
 
     const KIND: &str = "triangle_gate_ring";
-    let app = crate::shell_host_rendered::rendered_app_in_room(VisibleRenderMode::OffscreenGpu, Some("eureka_gate_court"));
+    const ZONE: &str = "eureka_gate_arrival";
+    let library = std::env::var_os("AMBITION_EUREKA_TEST_LIBRARY").map(std::path::PathBuf::from);
+    let app = crate::shell_host_rendered::rendered_app_in_room_with(VisibleRenderMode::OffscreenGpu, Some("eureka_gate_court"), |app| {
+        if let Some(path) = &library {
+            ambition_platformer2d::content::libraries::install(
+                app.world_mut(), path.parent().unwrap(), &[path.file_name().unwrap().to_string_lossy().into()], None,
+            ).expect("install the local Eureka comparison library");
+        }
+    });
     let mut app = crate::local_play_modes::gpu_capture(app, "eureka-gate-quality.png", UVec2::new(960, 540));
     crate::shell_host_rendered::settle(&mut app);
     app.world_mut().resource_mut::<UserSettings>().video.quality.profile = VisualQualityProfile::Ultra;
@@ -62,10 +76,41 @@ fn eureka_gate_keeps_drawable_pages_during_a_quality_change() {
     let ready = |app: &App, image: AssetId<Image>| {
         app.world().resource::<AppGpuPreparedImages>().is_prepared(image.untyped())
     };
+    let presentation = |world: &World| {
+        world.get::<RiggedPresentedBy>(ring).map(RiggedPresentedBy::owner)
+    };
     let binding = |app: &App| {
         let world = app.world();
-        (world.get::<BoundSpriteQuality>(ring).expect("the ring has a sheet").scale,
-         world.get::<Sprite>(ring).expect("the ring has a sprite").image.id())
+        let tier = world.get::<BoundSpriteQuality>(ring).expect("the gate has a sheet").scale;
+        let animator = world.get::<CharacterAnimator>(ring).unwrap();
+        let row = animator.spec.row_name(animator.drawn_row().unwrap()).unwrap();
+        let expected = library.is_some() && tier == TextureResolutionScale::Full;
+        let owner = presentation(world).and_then(|entity| world.get::<RiggedPresentation>(entity));
+        assert!(!expected || owner.is_some(), "the Full ring has no part presentation");
+        let image = if let Some(owner) = owner {
+            assert_eq!(tier, TextureResolutionScale::Full, "the old part presentation survived the tier switch");
+            assert!(owner.impostor.is_none());
+            let flipbook = &owner.pages.flipbook;
+            let draws = flipbook.frame(row, animator.frame).unwrap();
+            assert!(!draws.is_empty());
+            let mut image = None;
+            for (slot, draw) in owner.slots.iter().zip(draws) {
+                assert_ne!(world.get::<Visibility>(*slot), Some(&Visibility::Hidden));
+                assert!(world.get::<ViewVisibility>(*slot).unwrap().get());
+                let sprite = world.get::<Sprite>(*slot).unwrap();
+                let part = &flipbook.parts[draw.part as usize];
+                assert_eq!(sprite.rect, Some(part.rect.as_rect()), "the part shows a different frame at {row} {}", animator.frame);
+                assert_eq!(sprite.image, owner.pages.pages[part.page as usize]);
+                assert!(ready(app, sprite.image.id()));
+                image = Some(sprite.image.id());
+            }
+            assert_eq!(owner.slots.len(), draws.len());
+            image.unwrap()
+        } else {
+            world.get::<Sprite>(ring).expect("the ring has a sprite").image.id()
+        };
+        assert!(ready(app, image), "the gate selected an atlas page before upload");
+        (tier, image)
     };
     let pages = |app: &App| {
         app.world().resource::<GameAssets>().characters.props[KIND]
@@ -83,31 +128,101 @@ fn eureka_gate_keeps_drawable_pages_during_a_quality_change() {
     assert!(original.iter().all(|&id| ready(&app, id)));
     let full_bytes = rgba_bytes(&app, &original);
 
-    app.world_mut().resource_mut::<UserSettings>().video.quality.profile = VisualQualityProfile::Potato;
-    for _ in 0..240 {
+    app.world_mut().resource_scope(|world, mut network: Mut<GateNetworkState>| {
+        network.open_link(world.resource::<GateNetworkCatalog>(), ZONE, "orbital_station_gate_arrival").unwrap();
+    });
+    let phase = |app: &App| app.world().resource::<GatePortalPhases>().phase(ZONE);
+    let mut glyphs = Vec::new();
+    let mut check_phase = |app: &App| {
+        let world = app.world();
+        let animator = world.get::<CharacterAnimator>(ring).unwrap();
+        let slot = animator.drawn_row().unwrap();
+        if let GatePortalPhase::Opening { .. } = phase(app) {
+            assert_eq!(animator.spec.row_name(slot), Some("charge"));
+            let count = animator.spec.frame_count_at(slot);
+            let frame = (phase(app).sequence_progress().unwrap() * count as f32) as usize;
+            assert_eq!(animator.frame, frame.min(count - 1));
+        } else if phase(app) == GatePortalPhase::On {
+            assert_eq!(animator.spec.row_name(slot), Some("idle"));
+        }
+        let lit: Vec<_> = world.get::<Children>(ring).into_iter().flatten().copied()
+            .filter(|&e| world.get::<GateRingLitGlyph>(e).is_some()).collect();
+        if glyphs.is_empty() { glyphs = lit; } else { assert_eq!(glyphs, lit); }
+        if let Some(&first) = glyphs.first() {
+            let root_z = world.get::<GlobalTransform>(ring).unwrap().translation().z;
+            let top_of_ring = presentation(world).and_then(|entity| world.get::<RiggedPresentation>(entity))
+                .into_iter().flat_map(|owner| &owner.slots)
+                .map(|&slot| world.get::<GlobalTransform>(slot).unwrap().translation().z)
+                .fold(root_z, f32::max);
+            let tier = world.get::<BoundSpriteQuality>(first).unwrap().scale;
+            for &glyph in &glyphs {
+                assert_eq!(world.get::<BoundSpriteQuality>(glyph).unwrap().scale, tier);
+                assert!(ready(app, world.get::<Sprite>(glyph).unwrap().image.id()));
+                assert!(world.get::<GlobalTransform>(glyph).unwrap().translation().z > top_of_ring);
+            }
+            Some(tier)
+        } else {
+            None
+        }
+    };
+    for _ in 0..80 {
         app.update();
-        let (tier, image) = binding(&app);
-        assert!(ready(&app, image), "the ring selected an atlas page before upload");
-        if tier == TextureResolutionScale::Potato {
+        check_phase(&app);
+        binding(&app);
+        if matches!(phase(&app), GatePortalPhase::Opening { .. })
+            && phase(&app).sequence_progress().unwrap() >= 0.5 { break; }
+    }
+    let held = phase(&app);
+    assert!(matches!(held, GatePortalPhase::Opening { .. }));
+    assert!(check_phase(&app).is_some(), "the open link has no lit glyphs");
+    app.insert_resource(TimeUpdateStrategy::ManualDuration(Duration::ZERO));
+
+    let mut previous = original;
+    let mut previous_tier = TextureResolutionScale::Full;
+    for (profile, target) in [
+        (VisualQualityProfile::Potato, TextureResolutionScale::Potato),
+        (VisualQualityProfile::Ultra, TextureResolutionScale::Full),
+    ] {
+        app.world_mut().resource_mut::<UserSettings>().video.quality.profile = profile;
+        let mut replaced = false;
+        for _ in 0..240 {
+            app.update();
+            assert_eq!(phase(&app), held);
+            let glyph_tier = check_phase(&app);
+            let (tier, image) = binding(&app);
+            if tier != target {
+                assert_eq!(tier, previous_tier);
+                assert!(previous.contains(&image));
+                continue;
+            }
             let replacement = pages(&app);
             assert!(replacement.contains(&image));
             assert!(replacement.iter().all(|&id| ready(&app, id)));
-            let potato_bytes = rgba_bytes(&app, &replacement);
-            assert!(potato_bytes < full_bytes);
-            eprintln!("Eureka gate ring atlas: {full_bytes} bytes at Ultra, {potato_bytes} at Potato");
-            for _ in 0..120 {
-                if original.iter().all(|&id| !ready(&app, id)) {
-                    return;
+            if glyph_tier == Some(target) && previous.iter().all(|&id| !ready(&app, id)) {
+                let bytes = rgba_bytes(&app, &replacement);
+                if target == TextureResolutionScale::Potato {
+                    assert!(bytes < full_bytes);
+                    eprintln!("Eureka gate ring atlas: {full_bytes} bytes at Ultra, {bytes} at Potato");
+                } else {
+                    assert_eq!(bytes, full_bytes);
                 }
-                app.update();
-                assert_eq!(binding(&app).0, TextureResolutionScale::Potato);
+                previous = replacement;
+                previous_tier = target;
+                replaced = true;
+                break;
             }
-            panic!("the Full pages stayed resident after the ring switched to Potato");
         }
-        assert_eq!(tier, TextureResolutionScale::Full);
-        assert!(original.contains(&image));
+        assert!(replaced, "the ring did not complete its switch to {target:?}");
     }
-    panic!("the court ring stayed Full after switching to Potato");
+
+    app.insert_resource(TimeUpdateStrategy::ManualDuration(Duration::from_secs_f64(1.0 / 60.0)));
+    for _ in 0..80 {
+        app.update();
+        check_phase(&app);
+        binding(&app);
+        if phase(&app) == GatePortalPhase::On { return; }
+    }
+    panic!("the gate did not finish opening");
 }
 
 #[test]

@@ -299,7 +299,17 @@ a room; this checkout's sprite store was not rebuilt for it. Not run: the
 full app suite.
 
 Still open:
-- Rechecking gate, destination and body facts at an accepted cut.
+- Rechecking gate, destination and body facts at an accepted cut. Read
+  2026-12-02: on the live-to-live roads this holds by construction.
+  `leave_through_zones` and `cross_on_errands` each read the gate
+  (`lets_through`), resolve the destination, admit the arrival and move
+  the cohort in one call of one system, so nothing changes between the
+  permission and the mutation. A body that is refused or waiting asks
+  again on its next tick from current facts. What remains is a crossing
+  held for confirmation, which only the hosted road has (XR4). The errand
+  road plans through the static room graph (`transition_through`) and
+  does not read a dialed ring route, as the direction road does; a ring
+  zone with no static edge refuses the errand as `NoRoute`.
 - Returning a refused crossing to the travel owner (TR4).
 
 Run with this change (2026-12-01): `ambition_platformer2d_actor` lib 595.

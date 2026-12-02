@@ -85,16 +85,21 @@ game = [
     # renderer (`debug-plugin`), so it is not in `sim`.
     "dep:avian2d",
 ]
-causal = ["game", "ambition_app/causal"]
+#
+# An instrument adds itself to the command's own services and selects only
+# `sim` (CB4): `--features sim,causal --bin rl_random_walker` records causes
+# with no renderer, and a visible command keeps its `game` beside it
+# (`run_game.sh` names `game` for `smash_match_profile`).
+causal = ["sim", "ambition_app/causal"]
 # Tracy zones and Bevy's render diagnostics, forwarded for the SAME reason
 # `causal` is: a feature this package does not declare is not an error here, it
 # is permanently FALSE. `scripts/measure/profile_desktop.sh` passes `--features profile`
 # to whatever `run_game.sh` resolves to, and without this line the one command
 # that profiles a live Smash match would fail at cargo with "package
 # `ambition_app_tools` does not have feature `profile`".
-profile = ["game", "ambition_app/profile"]
+profile = ["sim", "ambition_app/profile"]
 # Forwarded for the same reason as `profile`: `profile_desktop.sh --perf-probe`.
-perf_probe = ["game", "ambition_app/perf_probe"]
+perf_probe = ["sim", "ambition_app/perf_probe"]
 
 [dependencies]
 # The pure move/entity value vocabulary and its authoring primitives.

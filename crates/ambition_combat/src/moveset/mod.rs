@@ -3423,9 +3423,12 @@ pub fn trigger_moveset_moves(
         Option<bevy::prelude::Res<ambition_time::SimTick>>,
         Local<Vec<Entity>>,
     ),
-    #[cfg(feature = "causal")] log: Option<bevy::prelude::ResMut<ambition_causal::CausalRecording>>,
-    #[cfg(feature = "causal")] identities: Query<&crate::components::ActorIdentity>,
-    #[cfg(feature = "causal")] tick: Option<bevy::prelude::Res<ambition_time::SimTick>>,
+    // The cause recorder's reads, as one parameter: the trigger is at the
+    // system parameter limit without them. The tick is the step's above.
+    #[cfg(feature = "causal")] causal: (
+        Option<bevy::prelude::ResMut<ambition_causal::CausalRecording>>,
+        Query<&crate::components::ActorIdentity>,
+    ),
 ) {
     let (steps, step_tick, mut candidates) = steps;
     let capture_can_throw = !hold_states.is_empty();
@@ -3449,7 +3452,7 @@ pub fn trigger_moveset_moves(
     }
     let mut bodies = bodies.p1();
     #[cfg(feature = "causal")]
-    let mut log = log;
+    let (mut log, identities) = causal;
     for &entity in candidates.iter() {
         let Ok((
             moveset,
@@ -4210,7 +4213,7 @@ pub fn trigger_moveset_moves(
                 record_impulse_authorship(
                     log.as_deref_mut(),
                     &identities,
-                    tick.as_deref(),
+                    step_tick.as_deref(),
                     entity,
                     "move_start_impulse_cancel",
                     &spec.id,
@@ -4336,7 +4339,7 @@ pub fn trigger_moveset_moves(
                 record_impulse_authorship(
                     log.as_deref_mut(),
                     &identities,
-                    tick.as_deref(),
+                    step_tick.as_deref(),
                     entity,
                     "move_start_impulse",
                     &spec.id,

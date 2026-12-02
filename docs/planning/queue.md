@@ -696,11 +696,10 @@ Keep the schema/checker inversion, typed-to-value installation boundary,
 phase-local systems over shared reducers, and independent command products.
 The owner's CB4 receipt retains the real harness consumer and graph evidence.
 
-**Next action:** [CB4 diagnostics retain the selected command family](engine/compiler-boundaries-and-build-products.md#cb4-follow-up--diagnostics-retain-the-selected-command-family).
-Let the command select services and the diagnostic add its instrument.
-Resolve a simulation command's normal feature graph and verify actual causal
-output; preserve visible `game,profile` behavior as the other control.
-Silently dropping a requested recorder does not complete the cut. Keep the
+**Next action:** [CB4 diagnostics retain the selected command family](engine/compiler-boundaries-and-build-products.md#cb4-follow-up--diagnostics-retain-the-selected-command-family)
+landed 2026-12-01: `causal`, `profile` and `perf_probe` select `sim`, a
+`sim` instrument resolves no renderer, and the causal walker records. The
+visible `game,profile` control was resolved and type-checked, not drawn. Keep the
 [Android CLI adapter audit](engine/compiler-boundaries-and-build-products.md#preserve-the-native-validator-scope-android-separately)
 separate from the intentionally shipped desktop content command. Do not move
 tool binaries back into app integration-test builds.

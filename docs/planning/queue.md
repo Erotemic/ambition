@@ -1468,6 +1468,36 @@ No assertion was lost, and seven hosted boots are saved per run. Use
 current `AGENTS.md` verification policy: no test-count/source-count floors or
 new meta-test machinery as a proxy for behavior.
 
+**Full-lane reds of 2026-12-02 (a whole `app_it` run, stopped at 961 of
+1847 when a `git pull` in the shared checkout changed the content under its
+binary).**
+- Art: 45 sprite targets registered since the last publish (the Frontier
+  and sea cast, the tengu, kitsune, strandbeests, train robber, mechanical
+  bull and others) were not in this VM's store, and the shark sheet was
+  stale (the saddle test). The renderer checkout was 50 commits behind its
+  pin; at the pin all were published.
+- 32 newly registered characters could say nothing
+  (`every_character_says_something`); each has hall, hit and idle barks
+  now. The 33rd, `stochastic_parrot_first_look`, is a `generation` row,
+  which may set only presentation fields: `bark_line` now lets a
+  generation with no lines speak with its lineage's voice.
+- Content lib (inherited from 9b8f7eb02, which registered the cast): the
+  31 new rows walk the Hall (`hall_walk`) and stated no vitals, so
+  `every_buildable_character_authors_a_body_or_a_policy` refused them.
+  Each has a `max_health` now, 2 to 12 by size, inside the 2 to 12 the
+  existing Background cast uses. And
+  `every_migrated_character_has_an_autonomous_default_something_can_reach`
+  skips generation rows: a generation is a skin its lineage's body wears
+  (ed73edf0f), never spawned with a mind of its own.
+- Open: `npcs_fight_beside_you::an_npc_on_your_side_joins_your_fight_in_a_dangerous_room`.
+  Brandvold (a `Smash` brain) turns Hostile against the raptor, then
+  within about 60 ticks is Peaceful with his default `StandStill` mind
+  while the raptor is alive and close, and never presses attack. The
+  stand-down is `rally_allies_to_the_fight`'s "fight is over" branch or
+  targeting's target-less stand-down; which one, and why the raptor no
+  longer counts as fighting his side, is not found. Nothing changed today
+  in either file.
+
 **Full-lane reds of 2026-11-29 (found by a whole `app_it` run).**
 - Fixed: the rollback schema baseline still named v555 after the bumps to
   556 and 557, and `ActiveSessionBosses` (d1bd26b65) was in neither resource

@@ -19224,6 +19224,12 @@
             locomotion_preset: Some("hall_walk"),
             cast: (importance: Background),
             tags: ["western"],
+            max_health: Some(3),
+            barks: (
+                hall: ["Stay where I can see you. Which is everywhere, after dark.", "Rode in on the evening. I'll ride out when the light runs low."],
+                on_hit: ["Hey, watch the lantern!", "Now that's no way to treat a light."],
+                idle: ["*the lantern pulses, slow and steady*"],
+            ),
         ),
         "cactus_cat": (
             hall_dialogue_id: Some("hall_cactus_cat"),
@@ -19237,6 +19243,12 @@
             locomotion_preset: Some("hall_walk"),
             cast: (importance: Background),
             tags: ["western"],
+            max_health: Some(3),
+            barks: (
+                hall: ["*a cat that has never once been petted, and has made peace with that*", "*its tail branches like a saguaro and holds a little water*"],
+                on_hit: ["*a hiss, and a few spines come loose*"],
+                idle: ["*it licks a paw, carefully*"],
+            ),
         ),
         "snake_eyes": (
             hall_dialogue_id: Some("hall_snake_eyes"),
@@ -19250,6 +19262,12 @@
             locomotion_preset: Some("hall_walk"),
             cast: (importance: Background),
             tags: ["western"],
+            max_health: Some(3),
+            barks: (
+                hall: ["*it sounds its rattle, and the dice come up ones*", "*a hat, a forked tongue and a gambler's patience*"],
+                on_hit: ["*an angry rattle*"],
+                idle: ["*the dice click together*"],
+            ),
         ),
         "cow": (
             hall_dialogue_id: Some("hall_cow"),
@@ -19263,6 +19281,12 @@
             locomotion_preset: Some("hall_walk"),
             cast: (importance: Background),
             tags: ["western"],
+            max_health: Some(6),
+            barks: (
+                hall: ["*it regards the plaque, then you, then the plaque*", "*a contented moo, nowhere in particular*"],
+                on_hit: ["*an indignant moo*"],
+                idle: ["*it chews*"],
+            ),
         ),
         "bull": (
             hall_dialogue_id: Some("hall_bull"),
@@ -19276,6 +19300,12 @@
             locomotion_preset: Some("hall_walk"),
             cast: (importance: Background),
             tags: ["western"],
+            max_health: Some(8),
+            barks: (
+                hall: ["*it lowers its head at the pedestal, just to see*", "*a snort that lifts the dust off the plaque*"],
+                on_hit: ["*an offended bellow*"],
+                idle: ["*a hoof scrapes the floor twice*"],
+            ),
         ),
         "texas_longhorn": (
             hall_dialogue_id: Some("hall_texas_longhorn"),
@@ -19289,6 +19319,12 @@
             locomotion_preset: Some("hall_walk"),
             cast: (importance: Background),
             tags: ["western"],
+            max_health: Some(9),
+            barks: (
+                hall: ["*the horns are wider than the door it came in by, and it came in sideways*", "*it is in no hurry and would like you to know it*"],
+                on_hit: ["*a deep, offended low*"],
+                idle: ["*it swings its head and clears the space around it*"],
+            ),
         ),
         "blue_ox": (
             hall_dialogue_id: Some("hall_blue_ox"),
@@ -19302,6 +19338,12 @@
             locomotion_preset: Some("hall_walk"),
             cast: (importance: Background),
             tags: ["western"],
+            max_health: Some(12),
+            barks: (
+                hall: ["*it stands the height of a barn and twice as patient*", "*a lake-sized hoofprint, and it is standing in it*"],
+                on_hit: ["*a low, unbothered moo*"],
+                idle: ["*it chews something that used to be a pine*"],
+            ),
         ),
         "horse": (
             hall_dialogue_id: Some("hall_horse"),
@@ -19315,6 +19357,12 @@
             locomotion_preset: Some("hall_walk"),
             cast: (importance: Background),
             tags: ["western"],
+            max_health: Some(6),
+            barks: (
+                hall: ["*it shakes its mane and waits to be told where the trail goes*", "*a soft whicker*"],
+                on_hit: ["*a startled whinny*"],
+                idle: ["*a hind hoof cocked, resting*"],
+            ),
         ),
         "mechanical_bull": (
             hall_dialogue_id: Some("hall_mechanical_bull"),
@@ -19328,6 +19376,12 @@
             locomotion_preset: Some("hall_walk"),
             cast: (importance: Background),
             tags: ["western"],
+            max_health: Some(9),
+            barks: (
+                hall: ["*a coin slot, a saddle and a dial that goes up to WRF*", "*the motor idles, waiting for a rider*"],
+                on_hit: ["*a grinding of gears*"],
+                idle: ["*it bucks once, testing itself*"],
+            ),
         ),
         "mechanical_bull_minotaur": (
             display_name: "Mechanical Bull (Minotaur Form)",
@@ -19340,6 +19394,11 @@
             cast: (importance: Background),
             tags: ["western"],
             form_of: Some("mechanical_bull"),
+            barks: (
+                hall: ["*it has stood up on two legs, and the saddle is now a chest plate*", "*the dial reads MAXIMUM. Nobody set it.*"],
+                on_hit: ["*an overheating whine*"],
+                idle: ["*steam vents from its shoulders*"],
+            ),
         ),
         "train_robber": (
             display_name: "Train Robber",
@@ -19353,6 +19412,12 @@
             cast: (importance: Background),
             tags: ["western"],
             hall_dialogue_id: Some("hall_train_robber"),
+            max_health: Some(6),
+            barks: (
+                hall: ["Want to see my other form? Most folks don't ask twice.", "This is a stick-up. Of the conversational kind."],
+                on_hit: ["Hey, that's my good hat!", "You'll answer for that at the next station."],
+                idle: ["*it checks a pocket watch it didn't pay for*"],
+            ),
         ),
         "train_robber_robot": (
             display_name: "Train Robber (Robot Form)",
@@ -19366,6 +19431,12 @@
             cast: (importance: Background),
             tags: ["western"],
             form_of: Some("train_robber"),
+            max_health: Some(9),
+            barks: (
+                hall: ["ALL ABOARD. THIS IS A ROBBERY.", "TRANSFORMATION COMPLETE. NEXT STOP: YOUR WALLET."],
+                on_hit: ["DAMAGE TO CARGO HOLD.", "WHISTLE STOP!"],
+                idle: ["*a steam whistle, short*"],
+            ),
         ),
         "unicorn": (
             hall_dialogue_id: Some("hall_unicorn"),
@@ -19379,6 +19450,12 @@
             locomotion_preset: Some("hall_walk"),
             cast: (importance: Background),
             tags: ["equine"],
+            max_health: Some(7),
+            barks: (
+                hall: ["*it lowers its horn at you, then decides you are not worth it*", "*it is cleaner than anything in this hall, and it knows*"],
+                on_hit: ["*an affronted whinny*"],
+                idle: ["*its mane moves in a wind that isn't there*"],
+            ),
         ),
         "kelpie": (
             hall_dialogue_id: Some("hall_kelpie"),
@@ -19392,6 +19469,12 @@
             locomotion_preset: Some("hall_walk"),
             cast: (importance: Background),
             tags: ["equine"],
+            max_health: Some(6),
+            barks: (
+                hall: ["*a wet horse on a dry floor, and it would like you to climb on*", "*water runs off its mane and never pools*"],
+                on_hit: ["*a shriek like a flooded river*"],
+                idle: ["*it paws at a puddle that is not there*"],
+            ),
         ),
         "hermit_crab": (
             hall_dialogue_id: Some("hall_hermit_crab"),
@@ -19405,6 +19488,12 @@
             locomotion_preset: Some("hall_walk"),
             cast: (importance: Background),
             tags: ["aquatic"],
+            max_health: Some(2),
+            barks: (
+                hall: ["*it has borrowed a shell and is looking at yours*", "*one eye stalk out, then the other*"],
+                on_hit: ["*it slams back into its shell*"],
+                idle: ["*it taps the floor with a claw, testing it*"],
+            ),
         ),
         "mantis_shrimp": (
             hall_dialogue_id: Some("hall_mantis_shrimp"),
@@ -19418,6 +19507,12 @@
             locomotion_preset: Some("hall_walk"),
             cast: (importance: Background),
             tags: ["aquatic"],
+            max_health: Some(2),
+            barks: (
+                hall: ["*it sees colors you don't have names for, and some of them are you*", "*its clubs are folded. That is the polite position.*"],
+                on_hit: ["*a crack like a pistol shot*"],
+                idle: ["*its eyes swivel independently*"],
+            ),
         ),
         "octopus": (
             hall_dialogue_id: Some("hall_octopus"),
@@ -19431,6 +19526,12 @@
             locomotion_preset: Some("hall_walk"),
             cast: (importance: Background),
             tags: ["aquatic"],
+            max_health: Some(3),
+            barks: (
+                hall: ["*eight arms, three hearts, and an interest in your pockets*", "*it changes color to match the plaque, then thinks better of it*"],
+                on_hit: ["*a squirt of ink*"],
+                idle: ["*one arm explores the floor, then another*"],
+            ),
         ),
         "sea_anemone": (
             hall_dialogue_id: Some("hall_sea_anemone"),
@@ -19444,6 +19545,12 @@
             locomotion_preset: Some("hall_walk"),
             cast: (importance: Background),
             tags: ["aquatic"],
+            max_health: Some(2),
+            barks: (
+                hall: ["*it waves at you, or at the current, or at nothing*", "*a garden that would very much like to eat*"],
+                on_hit: ["*all its tentacles pull in at once*"],
+                idle: ["*it sways*"],
+            ),
         ),
         "box_jellyfish": (
             hall_dialogue_id: Some("hall_box_jellyfish"),
@@ -19457,6 +19564,12 @@
             locomotion_preset: Some("hall_walk"),
             cast: (importance: Background),
             tags: ["aquatic"],
+            max_health: Some(2),
+            barks: (
+                hall: ["*a clear box of a creature, and every corner of it stings*", "*it drifts in the air as if the room were water*"],
+                on_hit: ["*its bell clenches*"],
+                idle: ["*tentacles trail and retract*"],
+            ),
         ),
         "siren": (
             hall_dialogue_id: Some("hall_siren"),
@@ -19470,6 +19583,12 @@
             locomotion_preset: Some("hall_walk"),
             cast: (importance: Background),
             tags: ["aquatic"],
+            max_health: Some(5),
+            barks: (
+                hall: ["You hear that? Neither will the sailors, when it's too late.", "Sit. Listen. Stay a while. Stay a long while."],
+                on_hit: ["You'll pay for that verse.", "Off key!"],
+                idle: ["*she hums something, and the room leans in*"],
+            ),
         ),
         "card_shark": (
             hall_dialogue_id: Some("hall_card_shark"),
@@ -19483,6 +19602,12 @@
             locomotion_preset: Some("hall_walk"),
             cast: (importance: Background),
             tags: ["aquatic"],
+            max_health: Some(5),
+            barks: (
+                hall: ["Care to cut the deck? I'll even let you see the top card.", "House always wins. I am the house. Also the shark."],
+                on_hit: ["That's a misdeal!", "Hey, I was bluffing!"],
+                idle: ["*it shuffles one-handed, the cards never touching the fins*"],
+            ),
         ),
         "sea_serpent": (
             hall_dialogue_id: Some("hall_sea_serpent"),
@@ -19496,6 +19621,12 @@
             locomotion_preset: Some("hall_walk"),
             cast: (importance: Background),
             tags: ["aquatic"],
+            max_health: Some(10),
+            barks: (
+                hall: ["*it is mostly elsewhere; this is only the part that fits the hall*", "*the kind of thing old maps draw in the margins*"],
+                on_hit: ["*a hiss like surf*"],
+                idle: ["*a coil rises and settles*"],
+            ),
         ),
         "kappa": (
             hall_dialogue_id: Some("hall_kappa"),
@@ -19509,6 +19640,12 @@
             locomotion_preset: Some("hall_walk"),
             cast: (importance: Background),
             tags: ["fantasy"],
+            max_health: Some(4),
+            barks: (
+                hall: ["Mind the bow. If you bow, I bow, and the water in my head spills.", "Do you have a cucumber? I ask everyone. Nobody ever does."],
+                on_hit: ["Careful, my dish!", "Ow, my plate!"],
+                idle: ["*it tips its head, very carefully, to keep the water level*"],
+            ),
         ),
         "kitsune": (
             hall_dialogue_id: Some("hall_kitsune"),
@@ -19522,6 +19659,12 @@
             locomotion_preset: Some("hall_walk"),
             cast: (importance: Background),
             tags: ["fantasy"],
+            max_health: Some(4),
+            barks: (
+                hall: ["Count my tails if you like. I'll wait. You'll lose count.", "Nine is the number you're thinking of. Today I'm being modest."],
+                on_hit: ["How rude.", "That was only an illusion. Probably."],
+                idle: ["*a tail flicks, and for a moment there seem to be more*"],
+            ),
         ),
         "karasu_tengu": (
             hall_dialogue_id: Some("hall_karasu_tengu"),
@@ -19535,6 +19678,12 @@
             locomotion_preset: Some("hall_walk"),
             cast: (importance: Background),
             tags: ["fantasy"],
+            max_health: Some(4),
+            barks: (
+                hall: ["Caw. That was a greeting. You may caw back.", "The mountain sent me to keep an eye on you. I have two, so that's generous."],
+                on_hit: ["Caw!", "Feathers, not targets!"],
+                idle: ["*it preens a wing*"],
+            ),
         ),
         "daitengu": (
             hall_dialogue_id: Some("hall_daitengu"),
@@ -19548,6 +19697,12 @@
             locomotion_preset: Some("hall_walk"),
             cast: (importance: Background),
             tags: ["fantasy"],
+            max_health: Some(7),
+            barks: (
+                hall: ["Bow, or at least stand up straight. The mountain is watching.", "I have taught swordsmen who are now legends. You will not be one of them today."],
+                on_hit: ["Insolence!", "A light touch. Try again in a century."],
+                idle: ["*a feather fan sweeps the air once*"],
+            ),
         ),
         "oriotoko": (
             hall_dialogue_id: Some("hall_oriotoko"),
@@ -19561,6 +19716,12 @@
             locomotion_preset: Some("hall_walk"),
             cast: (importance: Background),
             tags: ["fantasy"],
+            max_health: Some(8),
+            barks: (
+                hall: ["*it lifts its head. Behind it, the space folds a little*", "*the opening in its body shows a room that isn't this one*"],
+                on_hit: ["*the fold in the air snaps shut*"],
+                idle: ["*its long arms rest on the ground, patiently*"],
+            ),
         ),
         "naga": (
             hall_dialogue_id: Some("hall_naga"),
@@ -19574,6 +19735,12 @@
             locomotion_preset: Some("hall_walk"),
             cast: (importance: Background),
             tags: ["fantasy"],
+            max_health: Some(7),
+            barks: (
+                hall: ["My coils are longer than this hall. I am being polite with them.", "Walk softly. The floor is mine, and it is listening."],
+                on_hit: ["You'll regret that.", "Hss, how dare you."],
+                idle: ["*her tail shifts, slowly, all the way down*"],
+            ),
         ),
         "strandbeest": (
             hall_dialogue_id: Some("hall_strandbeest"),
@@ -19587,6 +19754,12 @@
             locomotion_preset: Some("hall_walk"),
             cast: (importance: Background),
             tags: ["mechanical"],
+            max_health: Some(6),
+            barks: (
+                hall: ["*a wind walker of tube and hinge, waiting for a breeze*", "*it walks on the wind and stands when there is none*"],
+                on_hit: ["*a clatter of tubing*"],
+                idle: ["*a leg twitches as a draft passes*"],
+            ),
         ),
         "strandbeest_dune": (
             hall_dialogue_id: Some("hall_strandbeest_dune"),
@@ -19600,6 +19773,12 @@
             locomotion_preset: Some("hall_walk"),
             cast: (importance: Background),
             tags: ["mechanical"],
+            max_health: Some(6),
+            barks: (
+                hall: ["*built for sand, and a little lost on a floor*", "*its feet are wide, the better to keep to the dunes*"],
+                on_hit: ["*a clatter of tubing*"],
+                idle: ["*its sail turns toward the door*"],
+            ),
         ),
         "strandbeest_windflower": (
             hall_dialogue_id: Some("hall_strandbeest_windflower"),
@@ -19613,6 +19792,12 @@
             locomotion_preset: Some("hall_walk"),
             cast: (importance: Background),
             tags: ["mechanical"],
+            max_health: Some(8),
+            barks: (
+                hall: ["*a windwheel on six legs, tall as a mast*", "*it turns its wheel and takes one deliberate step*"],
+                on_hit: ["*the wheel shudders*"],
+                idle: ["*the windwheel turns, slowly*"],
+            ),
         ),
         "chlorine_elemental": (
             hall_dialogue_id: Some("hall_chlorine_elemental"),
@@ -19626,6 +19811,12 @@
             locomotion_preset: Some("hall_walk"),
             cast: (importance: Background),
             tags: ["elemental"],
+            max_health: Some(4),
+            barks: (
+                hall: ["*a yellow-green fog hugs the floor; it is heavier than the air and knows it*", "*element seventeen, sitting low and smelling of a swimming pool*"],
+                on_hit: ["*the cloud thins, then gathers again*"],
+                idle: ["*it pools in the low places*"],
+            ),
         ),
     },
 )

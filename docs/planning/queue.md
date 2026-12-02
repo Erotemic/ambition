@@ -1468,6 +1468,38 @@ No assertion was lost, and seven hosted boots are saved per run. Use
 current `AGENTS.md` verification policy: no test-count/source-count floors or
 new meta-test machinery as a proxy for behavior.
 
+**Full-lane reds of 2026-12-02 (a whole `app_it` run, stopped at 961 of
+1847 when a `git pull` in the shared checkout changed the content under its
+binary).**
+- Art: 45 sprite targets registered since the last publish (the Frontier
+  and sea cast, the tengu, kitsune, strandbeests, train robber, mechanical
+  bull and others) were not in this VM's store, and the shark sheet was
+  stale (the saddle test). The renderer checkout was 50 commits behind its
+  pin; at the pin all were published.
+- 32 newly registered characters could say nothing
+  (`every_character_says_something`); each has hall, hit and idle barks
+  now. The 33rd, `stochastic_parrot_first_look`, is a `generation` row,
+  which may set only presentation fields: `bark_line` now lets a
+  generation with no lines speak with its lineage's voice.
+- Content lib (inherited from 9b8f7eb02, which registered the cast): the
+  31 new rows walk the Hall (`hall_walk`) and stated no vitals, so
+  `every_buildable_character_authors_a_body_or_a_policy` refused them.
+  Each has a `max_health` now, 2 to 12 by size, inside the 2 to 12 the
+  existing Background cast uses. And
+  `every_migrated_character_has_an_autonomous_default_something_can_reach`
+  skips generation rows: a generation is a skin its lineage's body wears
+  (ed73edf0f), never spawned with a mind of its own.
+- Open: `npcs_fight_beside_you::an_npc_on_your_side_joins_your_fight_in_a_dangerous_room`.
+  Brandvold (a `Smash` brain, no authored `max_health`, so 3) rallies
+  against a resident raptor of the trailhead (not the one the test
+  places), walks into the pack and takes two hits (3 to 1 to 0) inside
+  about 60 ticks without swinging. His death settles the grudge
+  (`dissolve_settled_grudges`), targeting stands him down to Peaceful,
+  and the rally restores his `StandStill` mind. Measured with temporary
+  probes (removed). Not found: which change since the test was written
+  (2026-10-30) shortened his life or delayed his first swing (the
+  room's raptors, their damage, or his Smash policy's attack timing).
+
 **Full-lane reds of 2026-11-29 (found by a whole `app_it` run).**
 - Fixed: the rollback schema baseline still named v555 after the bumps to
   556 and 557, and `ActiveSessionBosses` (d1bd26b65) was in neither resource

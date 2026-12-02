@@ -909,7 +909,20 @@ or copy the measurement into Fighter.
 
 The current fighter decision also lowers a recovery world before it knows
 whether recovery, a candidate survival check or enabled rollout will use it.
-Prepare that query lazily. Reuse perceived geometry for its valid lifetime;
+Prepare that query lazily.
+
+*Lazy preparation landed 2026-12-02.* The decision holds a `PreparedLens`
+and lowers the world on the first question: the airborne steering check,
+Recovery's endorsed route, a rolled line that leaves the ground, or a move
+the throw check must judge (that check now asks its cheap questions first).
+A temporary counter (not kept) over the 400 decisions of `smash_it`'s
+`two_different_tables_produce_two_different_fights` found:
+- **Builds:** 400 eager, 319 lazy.
+- **First build by stage:** 244 by the airborne steering check, none more
+  by the rollout, 73 more in Recovery and 2 more by the throw check.
+
+So most decisions in a match do need a lens; the remaining saving is reuse
+across decisions, below. Reuse perceived geometry for its valid lifetime;
 replan active flight on changed goal, observed geometry, law/subject or
 stalled progress. Do not rebuild a world and search all efforts on every
 steering tick. Do not cache by fighter name.

@@ -128,6 +128,11 @@ struct SceneCaptureConfig {
     /// photographed there, a walk through it can be filmed step by step, and
     /// the seam lab launches the robot through a pair.
     player_at: Vec<(Vec2, u64, Vec2)>,
+    /// `--split X,Y[@TICK]`: a second player joins on TICK with a pad (as a
+    /// pad that presses Start does), the screen is always split, and the
+    /// second player is put at world X,Y a little later. This photographs
+    /// what each view of a split draws.
+    split: Option<(Vec2, u64)>,
     /// The primary player dies on each of these sim ticks, through the
     /// ordinary death report (`--player-dies TICK`), to film its death.
     player_dies: Vec<u64>,
@@ -448,6 +453,9 @@ OPTIONS:
                         put the player at world X,Y (its centre) on sim tick
                         TICK [default: 60], at rest or moving at VX,VY px/s;
                         repeat for more places. In a match, use the first seat.
+    --split X,Y[@TICK]  a second player joins with a pad on sim tick TICK
+                        [default: 30], the screen is always split, and the
+                        second player is put at world X,Y 20 ticks later
     --grapple X,Y[@TICK]
                         hang the player on the grapple's rope from world X,Y
                         on sim tick TICK [default: 1], as a bite there does,
@@ -713,6 +721,9 @@ fn install_capture_presentation(app: &mut App, config: &SceneCaptureConfig) {
         .add_systems(Last, write_art_snapshot);
     if config.open_menu.is_some() {
         app.add_systems(Update, open_the_menu);
+    }
+    if config.split.is_some() {
+        app.add_systems(Update, join_a_second_player);
     }
     app.add_systems(
         PostUpdate,
@@ -1315,6 +1326,69 @@ fn place_player_at(
     }
 }
 
+/// `--split`: accept joins, split the screen always, connect a pad, and
+/// press Start on it on the join tick, so the second player joins as a
+/// player does. Device events, so not a sim system.
+fn join_a_second_player(
+    config: Res<SceneCaptureConfig>,
+    tick: Res<ambition_platformer2d::time::SimTick>,
+    settings: Option<ResMut<ambition_platformer2d::persistence::settings::UserSettings>>,
+    mut commands: Commands,
+    mut raw: MessageWriter<bevy::input::gamepad::RawGamepadEvent>,
+    mut pad: Local<Option<Entity>>,
+    mut pressed: Local<u8>,
+) {
+    use ambition_platformer2d::persistence::settings::video::LocalViewLayout;
+    use bevy::input::gamepad::{RawGamepadButtonChangedEvent, RawGamepadEvent};
+    let Some((_, at)) = config.split else { return };
+    if let Some(mut settings) = settings {
+        if !settings.gameplay.accept_local_joins {
+            settings.gameplay.accept_local_joins = true;
+        }
+        if settings.video.local_view_layout != LocalViewLayout::AlwaysSplit {
+            settings.video.local_view_layout = LocalViewLayout::AlwaysSplit;
+        }
+    }
+    // The pad is connected a frame or more before it presses Start.
+    let pad = *pad.get_or_insert_with(|| {
+        commands.spawn((bevy::input::gamepad::Gamepad::default(), Name::new("capture_scene pad"))).id()
+    });
+    if tick.get() < at || *pressed >= 2 {
+        return;
+    }
+    let value = if *pressed == 0 { 1.0 } else { 0.0 };
+    raw.write(RawGamepadEvent::Button(RawGamepadButtonChangedEvent::new(pad, GamepadButton::Start, value)));
+    *pressed += 1;
+    if *pressed == 2 {
+        eprintln!("capture_scene: a second player pressed Start at sim tick {}", tick.get());
+    }
+}
+
+/// `--split`: put the second player at its place, 20 ticks after it joins,
+/// through the motion authority as [`place_player_at`] does.
+fn place_the_second_player(
+    config: Res<SceneCaptureConfig>,
+    tick: Res<ambition_platformer2d::time::SimTick>,
+    mut bodies: Query<(
+        ae::BodyClusterQueryData,
+        &mut ambition_platformer2d::actor::MotionModel,
+        &ambition_platformer2d::characters::control::DrivingParticipant,
+    )>,
+) {
+    let Some((place, at)) = config.split else { return };
+    if tick.get() != at + 20 {
+        return;
+    }
+    let seat = ambition_platformer2d::characters::control::PlayerSlot(1);
+    let Some((mut clusters, mut model, _)) = bodies.iter_mut().find(|(_, _, driver)| driver.0 == seat) else {
+        eprintln!("capture_scene: no second player to put at {place:?} on tick {}", tick.get());
+        return;
+    };
+    let mut clusters = clusters.as_clusters_mut();
+    ae::movement::transit_body(&mut model, &mut clusters, ae::Vec2::new(place.x, place.y), ae::movement::TransitVelocity::Zero);
+    eprintln!("capture_scene: put the second player at {place:?} on tick {}", tick.get());
+}
+
 /// `--squash`: the primary player squashed to a fraction of its height and
 /// held there (a `Squash` that does not recover), as a pinch leaves it.
 fn squash_the_player(
@@ -1774,7 +1848,7 @@ fn install_room_capture(app: &mut App) {
     // schedule would survive a rewind.
     app.add_systems(
         sim,
-        (hold_boss_health, blow_on_bosses, hold_player_flash, place_player_beside, place_player_at, kill_and_pay_the_player, squash_the_player, hang_the_player, record_flags, turn_on_switches, set_the_hour, ask_bodies_to_wear, put_on_gear, fire_portal_shots, fire_shots, throw_items, portal_fixture::place_portals),
+        (hold_boss_health, blow_on_bosses, hold_player_flash, place_player_beside, place_player_at, place_the_second_player, kill_and_pay_the_player, squash_the_player, hang_the_player, record_flags, turn_on_switches, set_the_hour, ask_bodies_to_wear, put_on_gear, fire_portal_shots, fire_shots, throw_items, portal_fixture::place_portals),
     );
     if !app.world().resource::<SceneCaptureConfig>().fractures.is_empty() {
         app.add_systems(sim, fracture_preview::publish
@@ -1830,6 +1904,7 @@ fn install_room_capture(app: &mut App) {
                 .before(ambition_platformer2d::render::rendering::daylight::light_the_world),
             request_capture.after(sync_parallax_layers),
             adopt_menu_camera,
+            adopt_late_main_cameras,
             finish_after_capture,
             fail_after_timeout,
             fail_when_the_shell_refuses_the_route,
@@ -2044,6 +2119,7 @@ impl SceneCaptureConfig {
         let mut measure_from = None;
         let mut guards: Vec<GuardAt> = Vec::new();
         let mut player_at: Vec<(Vec2, u64, Vec2)> = Vec::new();
+        let mut split: Option<(Vec2, u64)> = None;
         let mut player_dies: Vec<u64> = Vec::new();
         let mut squash: Option<(f32, u64)> = None;
         let mut grapple: Option<(Vec2, u64)> = None;
@@ -2389,6 +2465,19 @@ impl SceneCaptureConfig {
                 "--player-climbs" => {
                     player_climbs = true;
                     1
+                }
+                "--split" => {
+                    let bad = |value: &str| format!("--split wants X,Y[@TICK], got '{value}'");
+                    let Some(value) = args.get(i + 1) else {
+                        return Err("--split requires X,Y[@TICK]".to_string());
+                    };
+                    let (place, tick) = value.split_once('@').unwrap_or((value.as_str(), "30"));
+                    let (x, y) = place.split_once(',').ok_or_else(|| bad(value))?;
+                    split = Some((
+                        Vec2::new(x.trim().parse().map_err(|_| bad(value))?, y.trim().parse().map_err(|_| bad(value))?),
+                        tick.trim().parse().map_err(|_| bad(value))?,
+                    ));
+                    2
                 }
                 "--player-dies" => {
                     let tick = args.get(i + 1).and_then(|v| v.parse::<u64>().ok())
@@ -2790,6 +2879,7 @@ impl SceneCaptureConfig {
                 hour: None,
                 wears: Vec::new(),
                 player_at,
+                split: None,
                 player_dies: Vec::new(),
                 squash: None,
                 grapple: None,
@@ -2906,6 +2996,7 @@ impl SceneCaptureConfig {
             hour,
             wears,
             player_at,
+            split,
             player_dies,
             squash,
             grapple,
@@ -3412,6 +3503,52 @@ fn adopt_menu_camera(
         commands
             .entity(entity)
             .insert((want.clone(), Msaa::Off, AdoptedCaptureCamera));
+    }
+}
+
+/// Point a main camera that comes after `Startup` (a split view's camera,
+/// `--split`) at the capture image, as [`setup_capture_target`] did the
+/// first, and give each main camera its view's part of the image. The host
+/// sets a camera's viewport only for a window target, so a split capture
+/// without this draws each view over the whole image.
+fn adopt_late_main_cameras(
+    mut commands: Commands,
+    config: Res<SceneCaptureConfig>,
+    target: Option<Res<SceneCaptureTarget>>,
+    presentation: Option<Res<ambition_platformer2d::presentation::gameplay_presentation::ResolvedGameplayPresentation>>,
+    views: Query<(Entity, &ambition_platformer2d::sim_view::camera_snapshot::CameraViewport), With<ambition_platformer2d::sim_view::LocalView>>,
+    mut cameras: Query<
+        (Entity, &mut Camera, &mut RenderTarget, Option<&mut Projection>, Option<&ambition_platformer2d::sim_view::PresentsView>),
+        With<MainCamera>,
+    >,
+) {
+    let Some(target) = target else { return };
+    let on_hand = ambition_platformer2d::sim_view::ViewsOnHand::survey(views.iter().map(|(view, _)| view));
+    for (entity, mut camera, mut output, projection, link) in &mut cameras {
+        if matches!(&*output, RenderTarget::Window(_)) {
+            *output = RenderTarget::Image(ImageRenderTarget::from(target.image.clone()));
+            camera.is_active = true;
+            // Bevy measures the target only when the projection changes.
+            if let Some(mut projection) = projection {
+                projection.set_changed();
+            }
+            commands.entity(entity).try_insert(Msaa::Off);
+            eprintln!("capture_scene: a main camera {entity:?} that came after startup draws into the capture");
+        }
+        let Some((presentation, (_, viewport))) = presentation
+            .as_deref()
+            .zip(on_hand.presented_by(link.copied()).and_then(|view| views.get(view).ok()))
+        else {
+            continue;
+        };
+        let desired = viewport.physical_rect(presentation.display_rect, config.size);
+        if camera.viewport.as_ref().map(|rect| (rect.physical_position, rect.physical_size)) != desired {
+            camera.viewport = desired.map(|(position, size)| bevy::camera::Viewport {
+                physical_position: position,
+                physical_size: size,
+                ..default()
+            });
+        }
     }
 }
 

@@ -376,6 +376,40 @@ Resolve this with
 [`participant-action-system.md`](participant-action-system.md) from product/UI
 requirements rather than mechanically pluralizing every resource.
 
+### Drawing placed against a view's camera (2026-12-02)
+
+Most drawing is in the world and each view's camera sees it. A drawing that
+is placed against a camera (a parallax panel, the motes in a room's air, a
+backdrop of live cells) has one place for each view, so it is one entity for
+each view that frames its room. `ambition_render::rendering::per_view` is the
+one way to do that, and the same code draws one view and a split:
+
+- `ViewSights` is what each view's camera shows this frame (center, size in
+  world units, roll, and the room the view frames), published after the
+  camera stage. A placing system reads `ViewSights::sight_for(key, stamp)`
+  for its entity; it does not ask for "the" main camera.
+- A kind implements `FollowsEachView` (its copy allow-list) and the app calls
+  `follow_each_view::<Kind>()`. The room spawns one source; the mirror keys it
+  to the first view that frames its room and keeps one `ViewCopy` for each
+  other such view. One view copies nothing.
+- A drawing of one place that one view places (the knockout blast) reads
+  `per_view::nearest_view_framing`: the view that frames its room and is
+  nearest the place.
+
+Built on it: parallax panels, ambient motes, cell-field backdrops. The other
+per-view families keep their own mechanisms for now: static world labels
+(`mirror_static_world_labels_per_view`), and the per-view darkness, daylight
+and boss stage, which read `PresentedViewFrames` once for each view.
+
+The checks: `view_follower_reports` (each source has one entity for each view
+that draws it, each copy has a source, and each drawn entity has a sight) runs
+in `each_view_draws_its_own_followers.rs`, a split of `automaton_life` with
+the two cameras far apart; `scripts/checks/check_main_camera_readers.py`
+ratchets the code that reads a main camera, each line classified in
+`scripts/baselines/main-camera-readers.json`. `capture_scene --split X,Y[@TICK]`
+photographs a split: a second player joins with a pad, the screen is always
+split, and the second player is put at X,Y.
+
 ### M6 — network and mixed locality
 
 After local multiview/residency and deterministic state are sound, add a real

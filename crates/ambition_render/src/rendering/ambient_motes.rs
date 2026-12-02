@@ -11,17 +11,16 @@
 //! This is sprites that move, and no shader: a room has its motes with each
 //! shader off. It is presentation only. Nothing reads a mote.
 //!
-//! Limits:
+//! The field goes with a view's camera, so each view that frames the room
+//! draws its own motes ([`super::per_view`]): a split screen has a field
+//! around each camera.
 //!
-//! - The field goes with the first main camera. In a split view, the motes
-//!   of a room are around that camera only.
-//! - A mote does not know the terrain: it goes through a wall. A mote that
-//!   is "behind" is drawn behind the blocks, so most of this is not seen.
+//! Limit: a mote does not know the terrain: it goes through a wall. A mote
+//! that is "behind" is drawn behind the blocks, so most of this is not seen.
 
 use bevy::prelude::*;
 
 use ambition_platformer2d_core::config::{WORLD_Z_BLOCK, WORLD_Z_FX};
-use ambition_platformer2d_shared_tangle::camera_layers::MainCamera;
 use ambition_platformer2d_shared_tangle::lifecycle::{
     ActiveSessionScope, InRoomInstance, SessionSpawnScope, SpawnSessionScopedExt,
 };
@@ -30,6 +29,9 @@ use ambition_sprite_sheet::game_assets::{
     GameAssets, ParallaxTheme, RoomDressingPart, MOTE_CELL_PX, MOTE_VARIANTS,
 };
 
+use ambition_sim_view::PresentedForView;
+
+use super::per_view::{FollowsEachView, ViewSights};
 use super::primitives::{AnimatedWorldSpriteTint, RoomVisual};
 
 pub use ambition_sprite_sheet::game_assets::MoteStyle;
@@ -48,10 +50,18 @@ pub struct AmbientMote {
     pub z: f32,
 }
 
+/// Each view draws its own motes, in a field around its own camera.
+impl FollowsEachView for AmbientMote {
+    type Sources = ();
+    fn copies(builder: &mut bevy::ecs::entity::EntityClonerBuilder<'_, bevy::ecs::entity::OptIn>) {
+        // Not its `Name`: `entity.name` is registered for rollback, and the
+        // coverage contract would then sweep the per-view set.
+        builder.allow::<(Sprite, RoomVisual)>();
+    }
+}
+
 /// The field of the motes, in parts of what the camera shows of the world.
 const FIELD: f32 = 1.3;
-/// What a camera shows when it does not say.
-const DEFAULT_VISIBLE: Vec2 = Vec2::new(640.0, 360.0);
 
 /// A number from 0 to 1 for `n`, the same each time.
 fn dice(n: u32) -> f32 {
@@ -151,31 +161,31 @@ pub fn present_room_motes(
     }
 }
 
-/// Move each mote to where it is now.
+/// Move each mote to where it is now, in the field of its own view, and show
+/// it. A mote with no sight (no view places it) is hidden.
+#[allow(clippy::type_complexity)]
 pub fn drift_room_motes(
     time: Res<Time>,
-    cameras: Query<(&Transform, Option<&Projection>), (With<MainCamera>, Without<AmbientMote>)>,
-    mut motes: Query<(&AmbientMote, &mut Transform, &mut Sprite)>,
+    sights: Res<ViewSights>,
+    mut motes: Query<(
+        &AmbientMote,
+        Option<&PresentedForView>,
+        Option<&InRoomInstance>,
+        &mut Transform,
+        &mut Sprite,
+        &mut Visibility,
+    )>,
 ) {
-    if motes.is_empty() {
-        return;
-    }
-    let Some((camera, projection)) = cameras.iter().next() else {
-        return;
-    };
-    let visible = match projection {
-        Some(Projection::Orthographic(orthographic)) => {
-            let area = orthographic.area.size();
-            // The area is 2 by 2 before the camera system has run one time.
-            if area.x > 2.0 && area.y > 2.0 { area } else { DEFAULT_VISIBLE }
-        }
-        _ => DEFAULT_VISIBLE,
-    };
     let t = time.elapsed_secs();
-    for (mote, mut transform, mut sprite) in &mut motes {
-        let (at, alpha) = mote_at(mote, t, camera.translation.truncate(), visible);
+    for (mote, key, stamp, mut transform, mut sprite, mut visibility) in &mut motes {
+        let Some(sight) = sights.sight_for(key, stamp) else {
+            visibility.set_if_neq(Visibility::Hidden);
+            continue;
+        };
+        let (at, alpha) = mote_at(mote, t, sight.center, sight.size);
         transform.translation = at.extend(mote.z);
         sprite.color = Color::srgba(1.0, 1.0, 1.0, mote.style.alpha * alpha);
+        visibility.set_if_neq(Visibility::Inherited);
     }
 }
 

@@ -49,7 +49,7 @@ pub struct ParallaxLayerVisual {
 
 impl ParallaxLayerVisual {
     /// The square panel this layer wants for a view that shows `visible` of
-    /// the world (world units, not pixels: [`visible_world`]).
+    /// the world (world units, not pixels: [`super::per_view::visible_world`]).
     pub fn panel_size(&self, visible: Vec2) -> Vec2 {
         Vec2::splat(visible.x.max(visible.y) * self.panel_scale)
     }
@@ -61,29 +61,6 @@ impl ParallaxLayerVisual {
     }
 }
 
-/// How much of the world a camera shows in a viewport of `viewport_px`.
-///
-/// A panel is sized against this, not against the pixels of the viewport. The
-/// play camera shows less of the world than the window has pixels (the base
-/// view is 640 by 360 in a window of 1600 by 900), and a panel sized in
-/// pixels was drawn two and a half times as large as the view: the view showed
-/// only the middle of the art, enlarged. `room_sky.wgsl` has the same rule.
-pub fn visible_world(projection: Option<&Projection>, viewport_px: Vec2) -> Vec2 {
-    match projection {
-        Some(Projection::Orthographic(orthographic)) => match orthographic.scaling_mode {
-            // The play camera: a world unit for each pixel, times its scale.
-            // Not `area`: that is one frame late, and it is 2 by 2 before the
-            // camera system has run one time.
-            bevy::camera::ScalingMode::WindowSize => viewport_px * orthographic.scale,
-            // A camera that fits a rectangle (`capture_scene --fit-room`).
-            _ => {
-                let area = orthographic.area.size();
-                if area.x > 2.0 && area.y > 2.0 { area } else { viewport_px * orthographic.scale }
-            }
-        },
-        _ => viewport_px,
-    }
-}
 
 /// One panel of a layer that scrolls on its own and wraps (the room's
 /// `sky_scroll`): a Hanna-Barbera loop.
@@ -119,11 +96,18 @@ pub struct BoundParallaxLayer {
     asset: ParallaxLayerAsset,
 }
 
-/// Mirrored parallax panel linked to its room-owned root for lifecycle and
-/// root/copy query separation.
-#[derive(Component, Clone, Copy, Debug)]
-pub struct MirroredParallaxLayer {
-    pub root: Entity,
+/// A panel is placed against its view's camera, so each view that frames
+/// its room draws its own ([`super::per_view`]). A portal capture's copy is
+/// made by its own rule ([`sync_portal_capture_parallax_layers`]), and is not
+/// a source.
+impl super::per_view::FollowsEachView for ParallaxLayerVisual {
+    type Sources = Without<PortalCaptureParallaxLayerVisual>;
+
+    fn copies(builder: &mut bevy::ecs::entity::EntityClonerBuilder<'_, bevy::ecs::entity::OptIn>) {
+        // Not its `Name`: `entity.name` is registered for rollback, and the
+        // coverage contract would then sweep the per-view set.
+        builder.allow::<(Sprite, BoundParallaxLayer, ParallaxWrap, RenderLayers, ProjectionRestingLayers, RoomVisual)>();
+    }
 }
 
 /// The selected backdrop of one live room. The room owns these images until
@@ -384,7 +368,7 @@ pub fn present_live_room_parallax(
     mut commands: Commands,
     rooms: ambition_platformer2d_world::rooms::LiveRoomSpecs,
     presented: Query<(Entity, &InRoomInstance, &PresentedRoomParallax)>,
-    panels: Query<(Entity, &InRoomInstance), (With<BoundParallaxLayer>, Without<MirroredParallaxLayer>)>,
+    panels: Query<(Entity, &InRoomInstance), (With<BoundParallaxLayer>, Without<super::per_view::ViewCopy>)>,
     assets: Option<Res<GameAssets>>,
     quality: Option<Res<crate::quality::ResolvedVisualQuality>>,
     render_world: Option<Res<RenderWorldPresent>>,
@@ -484,166 +468,9 @@ pub fn ensure_active_room_parallax_theme(
     }
 }
 
-/// Maintain one parallax panel set per local view, for the room it frames.
-///
-/// A room's panels are drawn by the views that frame that room
-/// (`ResolvedCameraSnapshot::frame`), in `LocalViewId` order: the lowest claims
-/// each root and the others receive copies. A room no view frames keeps its
-/// roots claimed by the lowest view, and [`sync_parallax_layers`] hides them.
-/// An unstamped root (a host that spawns its own) is drawn by every view.
-/// A copy whose view no longer frames its root's room, or whose root is gone,
-/// is despawned. Never clear `PresentedForView` on a still-rendered sprite,
-/// because it would become an unscoped draw.
-#[allow(clippy::type_complexity)]
-pub fn mirror_parallax_layers_per_view(
-    mut commands: Commands,
-    active_session: Option<Res<ActiveSessionScope>>,
-    views: Query<
-        (
-            Entity,
-            &ambition_sim_view::LocalViewId,
-            Option<&ambition_sim_view::camera_snapshot::ResolvedCameraSnapshot>,
-        ),
-        With<ambition_sim_view::LocalView>,
-    >,
-    roots: Query<
-        (
-            Entity,
-            &Sprite,
-            &ParallaxLayerVisual,
-            (Option<&BoundParallaxLayer>, Option<&ParallaxWrap>),
-            Option<&ambition_sim_view::PresentedForView>,
-            Option<&ambition_platformer2d_shared_tangle::lifecycle::InRoomInstance>,
-        ),
-        (
-            Without<MirroredParallaxLayer>,
-            Without<PortalCaptureParallaxLayerVisual>,
-        ),
-    >,
-    copies: Query<
-        (
-            Entity,
-            &MirroredParallaxLayer,
-            &ambition_sim_view::PresentedForView,
-        ),
-        With<ParallaxLayerVisual>,
-    >,
-) {
-    let Some(session_scope) =
-        SessionSpawnScope::for_optional_active_session(active_session.as_deref())
-    else {
-        return;
-    };
-
-    let mut ordered: Vec<(
-        ambition_sim_view::LocalViewId,
-        Entity,
-        Option<ambition_platformer2d_shared_tangle::lifecycle::LiveRoomInstance>,
-    )> = views
-        .iter()
-        .map(|(view, id, resolved)| {
-            (*id, view, resolved.and_then(|resolved| resolved.frame()).map(|frame| frame.room))
-        })
-        .collect();
-    ordered.sort_by_key(|(id, ..)| *id);
-    let Some((_, lowest, _)) = ordered.first().copied() else {
-        // No observation seam, so nothing presents (see
-        // `ambition_sim_view::ViewsOnHand`).
-        return;
-    };
-    // The views that draw a root of room `stamp`, the claimer first.
-    let drawers = |stamp: Option<&ambition_platformer2d_shared_tangle::lifecycle::InRoomInstance>| -> Vec<Entity> {
-        let Some(stamp) = stamp else {
-            return ordered.iter().map(|(_, view, _)| *view).collect();
-        };
-        let framing: Vec<Entity> = ordered
-            .iter()
-            .filter(|(_, _, frame)| *frame == Some(stamp.0))
-            .map(|(_, view, _)| *view)
-            .collect();
-        if framing.is_empty() {
-            vec![lowest]
-        } else {
-            framing
-        }
-    };
-
-    // Retract before spawning, so a removed view takes its whole set with it.
-    let mut mirrored: std::collections::HashSet<(Entity, Entity)> =
-        std::collections::HashSet::new();
-    for (entity, copy, key) in &copies {
-        let keep = roots
-            .get(copy.root)
-            .ok()
-            .is_some_and(|(.., stamp)| drawers(stamp).iter().skip(1).any(|view| *view == key.0));
-        if !keep {
-            // A teardown can retire this copy in the same frame. Retraction is the
-            // wanted outcome, so a missing target is success.
-            commands.entity(entity).try_despawn();
-            continue;
-        }
-        mirrored.insert((copy.root, key.0));
-    }
-
-    for (root, sprite, layer, (bound, wrap), key, stamp) in &roots {
-        let drawers = drawers(stamp);
-        let claimer = drawers[0];
-        if key.map(|key| key.0) != Some(claimer) {
-            // Room replacement (including LDtk hot-reload) can queue this root's
-            // destruction before Commands flush. The tag is presentation-only, so skip
-            // the stale write instead of panicking.
-            commands
-                .entity(root)
-                .try_insert(ambition_sim_view::PresentedForView(claimer));
-        }
-        for view in drawers.iter().skip(1) {
-            if mirrored.contains(&(root, *view)) {
-                continue;
-            }
-            let mut copied_sprite = sprite.clone();
-            // `sync_parallax_layers` sizes it against its own view on the frame it appears.
-            copied_sprite.custom_size = None;
-            let mut copied_layer = *layer;
-            copied_layer.travel = Vec2::ZERO;
-            let mut copy = commands.spawn_session_scoped(
-                session_scope,
-                (
-                    copied_sprite,
-                    Transform::from_translation(Vec3::new(0.0, 0.0, layer.z)),
-                    // Hidden until placed, so a screen-sized panel never draws at the world
-                    // origin for one frame.
-                    Visibility::Hidden,
-                    copied_layer,
-                    MirroredParallaxLayer { root },
-                    ambition_sim_view::PresentedForView(*view),
-                    parallax_resting_layers(),
-                    ProjectionRestingLayers(parallax_resting_layers()),
-                    RoomVisual,
-                    // No `Name`: `entity.name` is registered for rollback, and the coverage
-                    // contract would then sweep the whole per-view presentation set.
-                ),
-            );
-            if let Some(bound) = bound {
-                copy.insert(*bound);
-            }
-            if let Some(wrap) = wrap {
-                copy.insert(*wrap);
-            }
-            // The copy is its root's room's, and retires with it.
-            if let Some(stamp) = stamp {
-                copy.insert(*stamp);
-            }
-        }
-    }
-}
-
 /// Each panel follows the camera that draws it, inside that camera's own
-/// viewport.
-///
-/// Each camera resolves its view through `PresentsView` (the
-/// `ambition_sim_view::ViewsOnHand` rule that the follow camera, viewport
-/// applier and draw lookup share). Each panel resolves its view through
-/// `PresentedForView`.
+/// viewport: the sight of the view the panel is keyed to
+/// ([`super::per_view::ViewSights::sight_for`]).
 ///
 /// A panel whose view or camera cannot be resolved is hidden, and its
 /// transform is not changed. It does not use another camera or fall back to
@@ -656,28 +483,7 @@ pub fn mirror_parallax_layers_per_view(
 /// same arithmetic.
 #[allow(clippy::type_complexity)]
 pub fn sync_parallax_layers(
-    // The viewport is optional. If it were required, a view without one would be
-    // invisible to this query, `ViewsOnHand::survey` would count too few views,
-    // and an unkeyed panel would get a view instead of a refusal.
-    // (`the_plugin_spawns_one_complete_view_at_build_time` pins the normal case.)
-    views: Query<
-        (
-            Entity,
-            Option<&ambition_sim_view::camera_snapshot::CameraViewport>,
-            Option<&ambition_sim_view::camera_snapshot::ResolvedCameraSnapshot>,
-        ),
-        With<ambition_sim_view::LocalView>,
-    >,
-    // `With<MainCamera>` excludes the #31 cube overlay and the portal capture
-    // cameras. Capture rigs get copies through
-    // `sync_portal_capture_parallax_layers`.
-    cameras: Query<
-        (&Transform, Option<&Projection>, Option<&ambition_sim_view::PresentsView>),
-        (
-            With<ambition_platformer2d_shared_tangle::camera_layers::MainCamera>,
-            Without<ParallaxLayerVisual>,
-        ),
-    >,
+    sights: Res<super::per_view::ViewSights>,
     mut layers: Query<
         (
             &mut Transform,
@@ -705,52 +511,10 @@ pub fn sync_parallax_layers(
     };
     #[cfg(not(feature = "portal_render"))]
     let carried = |_view: Option<Entity>, _camera: Vec2| Vec2::ZERO;
-    let on_hand = ambition_sim_view::ViewsOnHand::survey(views.iter().map(|(view, ..)| view));
-
-    // Where each view's camera stands, and how much of the world it shows.
-    //
-    // Two cameras on one view get the same framing from the camera stage, so
-    // `or_insert` is order-independent. Two views give two rows.
-    let mut drawn_by: std::collections::HashMap<
-        Entity,
-        (Vec2, Vec2, Option<ambition_platformer2d_shared_tangle::lifecycle::LiveRoomInstance>),
-    > = std::collections::HashMap::new();
-    for (camera_transform, projection, link) in &cameras {
-        let Some(view) = on_hand.presented_by(link.copied()) else {
-            continue;
-        };
-        let Ok((_, viewport, resolved)) = views.get(view) else {
-            bevy::log::error_once!("a camera presents view {view:?}, which is not a local view");
-            continue;
-        };
-        let Some(viewport) = viewport else {
-            bevy::log::error_once!(
-                "local view {view:?} carries no `CameraViewport`, so a backdrop \
-                 drawn for it has no rectangle to be sized against; it declines to \
-                 draw rather than borrowing the design window's"
-            );
-            continue;
-        };
-        drawn_by
-            .entry(view)
-            .or_insert((
-                camera_transform.translation.truncate(),
-                visible_world(projection, viewport.px),
-                resolved.and_then(|resolved| resolved.frame()).map(|frame| frame.room),
-            ));
-    }
-
     for (mut transform, mut sprite, mut visibility, mut layer, key, stamp, wrap) in &mut layers {
-        let drawn_for = on_hand.drawn_for(key.copied());
-        let resolved = drawn_for
-            .and_then(|view| drawn_by.get(&view).copied())
-            // A room's panel is drawn only by a view that frames that room: a view
-            // of another live room declines it (V4c).
-            .filter(|(_, _, frame)| match (stamp, frame) {
-                (Some(stamp), Some(frame)) => stamp.0 == *frame,
-                _ => true,
-            });
-        let Some((camera_xy, visible, _)) = resolved else {
+        // A room's panel is drawn only by a view that frames that room: a view
+        // of another live room declines it (V4c).
+        let Some(sight) = sights.sight_for(key, stamp) else {
             // No view claims this panel, or its view has no camera. Decline (see the
             // system doc).
             if *visibility != Visibility::Hidden {
@@ -758,6 +522,7 @@ pub fn sync_parallax_layers(
             }
             continue;
         };
+        let (camera_xy, visible, drawn_for) = (sight.center, sight.size, Some(sight.view));
         if *visibility == Visibility::Hidden {
             *visibility = Visibility::Inherited;
         }
@@ -789,7 +554,7 @@ pub fn sync_portal_capture_parallax_layers(
         (Entity, Ref<Sprite>, &ParallaxLayerVisual, Option<&InRoomInstance>),
         (
             Without<PortalCaptureParallaxLayerVisual>,
-            Without<MirroredParallaxLayer>,
+            Without<super::per_view::ViewCopy>,
         ),
     >,
     rigs: Query<(Entity, &PortalViewRig), Without<PortalCaptureParallaxLayerVisual>>,
@@ -1517,6 +1282,21 @@ mod two_views_one_backdrop_tests {
         panel.id()
     }
 
+    /// The sights are published from the views and cameras, then the system runs.
+    fn sync_parallax(world: &mut World) {
+        world.init_resource::<crate::rendering::per_view::ViewSights>();
+        world.run_system_once(crate::rendering::per_view::publish_view_sights).expect("the sights publish");
+        world.run_system_once(sync_parallax_layers).expect("sync runs");
+    }
+
+    fn mirror_parallax(world: &mut World) {
+        world.init_resource::<crate::rendering::per_view::ViewSights>();
+        world.run_system_once(crate::rendering::per_view::publish_view_sights).expect("the sights publish");
+        world
+            .run_system_once(crate::rendering::per_view::mirror_for_each_view::<ParallaxLayerVisual>)
+            .expect("the mirror runs");
+    }
+
     fn panel_x(world: &World, panel: Entity) -> f32 {
         world
             .entity(panel)
@@ -1562,9 +1342,7 @@ mod two_views_one_backdrop_tests {
         let zoomed_panel = spawn_panel(&mut world, Some(zoomed));
         let plain_panel = spawn_panel(&mut world, Some(plain));
 
-        world
-            .run_system_once(sync_parallax_layers)
-            .expect("the sync reads only components the fixture spawns");
+        sync_parallax(&mut world);
 
         let size = |panel: Entity| world.entity(panel).get::<Sprite>().unwrap().custom_size;
         assert_eq!(size(plain_panel), Some(Vec2::splat(3200.0)), "control: a unit for each pixel");
@@ -1595,9 +1373,7 @@ mod two_views_one_backdrop_tests {
         let wide_panel = spawn_panel(&mut world, Some(wide));
         let narrow_panel = spawn_panel(&mut world, Some(narrow));
 
-        world
-            .run_system_once(sync_parallax_layers)
-            .expect("the sync reads only components the fixture spawns");
+        sync_parallax(&mut world);
 
         let size = |panel: Entity| world.entity(panel).get::<Sprite>().unwrap().custom_size;
         assert_eq!(
@@ -1659,9 +1435,7 @@ mod two_views_one_backdrop_tests {
             spawn_camera(&mut world, presented[1], FAR_CAMERA_X);
             let panels = presented.map(|view| spawn_panel(&mut world, Some(view)));
 
-            world
-                .run_system_once(sync_parallax_layers)
-                .expect("the sync reads only components the fixture spawns");
+            sync_parallax(&mut world);
 
             assert_eq!(
                 panel_x(&world, panels[0]),
@@ -1697,9 +1471,7 @@ mod two_views_one_backdrop_tests {
         // everything" fails.
         let drawn = spawn_panel(&mut world, Some(lower));
 
-        world
-            .run_system_once(sync_parallax_layers)
-            .expect("the sync reads only components the fixture spawns");
+        sync_parallax(&mut world);
 
         for (panel, why) in [
             (
@@ -1756,9 +1528,7 @@ mod two_views_one_backdrop_tests {
         let lower = spawn_view(&mut world, 0, viewport(800.0, 400.0));
         let root = spawn_panel(&mut world, None);
 
-        world
-            .run_system_once(mirror_parallax_layers_per_view)
-            .expect("the mirror reads only components the fixture spawns");
+        mirror_parallax(&mut world);
 
         assert_eq!(
             world
@@ -1778,9 +1548,7 @@ mod two_views_one_backdrop_tests {
 
         // A second view appears.
         let upper = spawn_view(&mut world, 1, viewport(800.0, 400.0));
-        world
-            .run_system_once(mirror_parallax_layers_per_view)
-            .expect("the mirror reads only components the fixture spawns");
+        mirror_parallax(&mut world);
 
         let mut keyed = world.query::<(&ParallaxLayerVisual, &PresentedForView)>();
         let mut owners: Vec<Entity> = keyed.iter(&world).map(|(_, key)| key.0).collect();
@@ -1795,9 +1563,7 @@ mod two_views_one_backdrop_tests {
 
         // And the second view goes away again.
         world.entity_mut(upper).despawn();
-        world
-            .run_system_once(mirror_parallax_layers_per_view)
-            .expect("the mirror reads only components the fixture spawns");
+        mirror_parallax(&mut world);
         let mut panels = world.query_filtered::<Entity, With<ParallaxLayerVisual>>();
         let survivors: Vec<Entity> = panels.iter(&world).collect();
         assert_eq!(
@@ -1859,12 +1625,8 @@ mod two_views_one_backdrop_tests {
         }
         let settle = |world: &mut World| {
             for _ in 0..2 {
-                world
-                    .run_system_once(mirror_parallax_layers_per_view)
-                    .expect("the mirror reads only components the fixture spawns");
-                world
-                    .run_system_once(sync_parallax_layers)
-                    .expect("the sync reads only components the fixture spawns");
+                mirror_parallax(world);
+                sync_parallax(world);
             }
         };
 

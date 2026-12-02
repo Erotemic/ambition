@@ -1405,7 +1405,9 @@ mod assembled_provider_tests {
 
         let mut redirected = Vec::new();
         let mut answered = 0usize;
-        for id in catalog.data().characters.keys() {
+        // A generation row is a skin its lineage's body wears; it is never
+        // spawned with a mind of its own.
+        for (id, _) in catalog.data().characters.iter().filter(|(_, row)| row.generation.is_none()) {
             match ambition_platformer2d_actor_spawn::brain_builders::catalog::resolve_initial_brain(
                 &catalog, id, None, &ctx,
             ) {

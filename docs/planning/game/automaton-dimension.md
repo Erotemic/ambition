@@ -138,7 +138,10 @@ Not done:
   then `cells.<gun field>` on its face. A live layer behind the arena shows
   almost nothing: the stands and the screen cover its sky.
 - A content reload does not restate the fields; a restart does.
-- A backdrop field goes with the first main camera only (as the motes do).
+
+In a split screen each view draws its own backdrop field against its own
+camera (`ambition_render::rendering::per_view`); the copies share the one
+picture, so the field steps once a frame.
 
 ## Next
 

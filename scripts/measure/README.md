@@ -9,6 +9,21 @@ Commands that inspect the live content library need an existing publication.
 capture. It uses no physical audio device. See the
 [native music capture recipe](../../docs/recipes/generated-music-workflow.md#native-software-capture-on-linux).
 
+## Compare published sprite parts
+
+Paint a reference for a sprite that ships only parts. Run the audit with
+the sprite renderer's Python interpreter.
+
+```sh
+scripts/regen/sprites.sh --reference --target manticore
+tools/ambition_sprite2d_renderer/.venv/bin/python scripts/measure/measure_published_flipbooks.py --target manticore
+```
+
+The audit reads Full sprite products from the selected content library.
+It checks each part frame against a painted frame and reads each selected
+baked fallback frame. Use `--library` to select another library and
+`--reference-root` to read references from another directory.
+
 ## Matched 2D and 2.5D frame timing
 
 Run all four desktop baseline captures with one command.

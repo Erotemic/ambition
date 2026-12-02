@@ -193,7 +193,16 @@ impl CharacterCatalog {
         situation: BarkSituation,
         rotation: u32,
     ) -> Option<&str> {
-        self.get(character_id)?.bark(situation, rotation)
+        let entry = self.get(character_id)?;
+        // A generation is an earlier look of its lineage's character and may
+        // set only presentation fields, so it speaks with that character's
+        // voice.
+        entry.bark(situation, rotation).or_else(|| {
+            let lineage = entry.generation.as_ref()?.lineage.as_str();
+            (lineage != character_id)
+                .then(|| self.get(lineage)?.bark(situation, rotation))
+                .flatten()
+        })
     }
 
     /// The sheet this character's melee draws from, if it authored one.

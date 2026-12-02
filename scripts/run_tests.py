@@ -1755,6 +1755,14 @@ def build_maintenance_jobs() -> list[Job]:
             "each level-box read of a body is classified",
             [sys.executable, "scripts/checks/check_level_box_readers.py"],
         ),
+        # A drawing placed against a camera reads the sight of its own view
+        # and follows each view (`rendering::per_view`). A drawing system
+        # that asks for "the" main camera draws a split around the first
+        # player only. A new reader of a main camera must be classified.
+        Job(
+            "each reader of a main camera is classified",
+            [sys.executable, "scripts/checks/check_main_camera_readers.py"],
+        ),
         # `CheckpointDomainApply`'s authorization is made out of WHEN its
         # reducers run: the commit executor runs that schedule and nothing else
         # does, so a reducer living in it cannot act on an unadmitted request.

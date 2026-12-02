@@ -73,12 +73,47 @@ impl RouteVerdict {
     }
 }
 
+/// A decision's recovery lens, lowered the first time a question needs it.
+///
+/// The lowering allocates one [`ae::Block`] per perceived solid. A grounded
+/// decision outside Recovery asks nothing of it unless a rolled line leaves
+/// the ground or a chosen move throws its owner, so a decision holds the
+/// recipe and builds at most once, on the first question.
+pub struct PreparedLens<'a> {
+    built: std::cell::OnceCell<Option<RecoveryLens>>,
+    build: std::cell::Cell<Option<Box<dyn FnOnce() -> Option<RecoveryLens> + 'a>>>,
+}
+
+impl<'a> PreparedLens<'a> {
+    /// Build with `build` on the first [`Self::get`].
+    pub fn lazy(build: impl FnOnce() -> Option<RecoveryLens> + 'a) -> Self {
+        Self {
+            built: std::cell::OnceCell::new(),
+            build: std::cell::Cell::new(Some(Box::new(build))),
+        }
+    }
+
+    /// A lens already in hand, or none.
+    pub fn ready(lens: Option<RecoveryLens>) -> Self {
+        Self {
+            built: std::cell::OnceCell::from(lens),
+            build: std::cell::Cell::new(None),
+        }
+    }
+
+    pub fn get(&self) -> Option<&RecoveryLens> {
+        self.built
+            .get_or_init(|| self.build.take().and_then(|build| build()))
+            .as_ref()
+    }
+}
+
 /// A perceived stage plus a body's kit and the routes it could press, ready to
 /// answer recovery questions.
 ///
-/// Built ONCE per decision and queried per rolled line: the world lowering is
-/// the expensive half (it allocates one [`ae::Block`] per perceived solid) and
-/// it does not change between the lines of a single decision.
+/// Built at most once per decision ([`PreparedLens`]) and queried per rolled
+/// line: the world lowering is the expensive half and it does not change
+/// between the lines of a single decision.
 #[derive(Clone, Debug)]
 pub struct RecoveryLens {
     world: ae::World,

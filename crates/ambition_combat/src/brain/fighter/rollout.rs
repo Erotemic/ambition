@@ -1018,10 +1018,11 @@ fn score_line(
 /// `[`MOVEMENT_HORIZON_MULTIPLE`] steps per modelled verb; nothing about the
 /// machine, the load, or the clock can change what this function returns.
 ///
-/// `lens` is the one place a real kernel step enters this module. `None`
-/// is the shadow's own verdict, unchanged — which is what a body whose kit the
-/// world-in port did not carry, or a view that names no stage, gets. See the
-/// movement block below for what `Some` buys and what it costs.
+/// `lens` is the one place a real kernel step enters this module, and it is
+/// built only when a movement line leaves the ground. No lens is the shadow's
+/// own verdict, unchanged — which is what a body whose kit the world-in port
+/// did not carry, or a view that names no stage, gets. See the movement block
+/// below for what a lens buys and what it costs.
 pub fn refine_by_rollout(
     view: Perceived<'_>,
     situation: Situation,
@@ -1031,7 +1032,7 @@ pub fn refine_by_rollout(
     tuning: &ShadowTuning,
     tick_hz: f32,
     commit_ticks: u32,
-    lens: Option<&super::recovery::RecoveryLens>,
+    lens: &super::recovery::PreparedLens<'_>,
 ) -> Option<RefinedChoice> {
     // A fighter with no attack in range is exactly the fighter that is walking somewhere, so the
     // one moment the veto matters most was the one moment it never ran.
@@ -1202,9 +1203,9 @@ pub fn refine_by_rollout(
             // instant the body lands or leaves the world. unmeasured — the
             // bench pin above (`the_worst_shipped_budget_is_cheap_enough_to_be_a_
             // non_event`) rolls no movement lines, so it does not price this.
-            let doomed = match (lens, left_the_ground) {
-                (Some(lens), Some(at)) => !lens.regains_support(at),
-                _ => died,
+            let doomed = match left_the_ground.and_then(|at| Some((lens.get()?, at))) {
+                Some((lens, at)) => !lens.regains_support(at),
+                None => died,
             };
             if doomed {
                 // HOW LONG IT LASTS, not merely that it ends. When every

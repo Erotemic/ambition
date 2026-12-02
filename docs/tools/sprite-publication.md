@@ -32,6 +32,12 @@ targets, so it drops a target the collection does not name. A target published
 by hand that is then excepted is reported by the renderer test
 `tests/test_runtime_collection.py`.
 
+Render an excepted target for review with `--reference --target <name>`.
+The command writes pages to `.agent/sprite_reference/`. The Asset Inspector
+shows the collection exclusion in the target's inventory and keeps the
+historical references in its lineage. The playable Mechanical Bull and Train
+Robber forms carry their own transformation clips.
+
 A plan lists known logical paths and unresolved membership. The number of
 packed pages can depend on rendered pixels. `--list-outputs` lists declared
 full-resolution paths; it is not an exact page inventory. To resolve exact

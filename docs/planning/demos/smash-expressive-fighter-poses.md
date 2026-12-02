@@ -494,11 +494,11 @@ Two temporary probes were run (not kept):
   frame, on the melee prefab, first active at 0.12 s of 0.4 s (phase 0.3).
   The forecast coverage and the live sample both selected frame 5 (max x
   151); the old seconds argument selected frame 2 (max x 121).
-- **Shipped sheets:** under `the_region_the_brain_is_handed_is_the_extent_the_body_strikes_with`
+- **Smash pair:** under `the_region_the_brain_is_handed_is_the_extent_the_body_strikes_with`
   (smash_it), the corrected phase and the old seconds select identical
-  geometry in all 66 Active windows of the two seated fighters. Their hit
-  tracks are coarse (one shape per row), which hid the defect, and the
-  witness passes either way.
+  geometry in the first Active window of every move of the two seated
+  fighters (66 volumes). Only first windows were read, and the witness
+  passes either way.
 
 Run with this change: `ambition_entity_catalog` lib 148, `ambition_combat`
 lib 908, `ambition_platformer2d_actor` lib 595 and
@@ -509,7 +509,13 @@ George Booul never presses `excluded_middle` after 46 ticks offstage), is
 inherited. It gave the same counts with the old forecast argument restored,
 and again with AC3's previous reaction order restored.
 
-Not done: the Admiral inspector review below.
+Not done:
+- Alice's Hash Collision, the documented shipped customer (live cells
+  3/5/6 against forecast 2/3/4,
+  [evidence](../engine/remaining-gameplay-and-authoring-work.md#select-geometry-authority-before-interpreting-an-empty-sample)),
+  was not measured: it is in her Ambition moveset, which the smash pair does
+  not wear.
+- The Admiral inspector review below.
 
 #### Before 2026-12-01: the forecast used the old coordinate
 

@@ -742,6 +742,7 @@
     const visible = l.reviewed ? all.filter(e => e.curated_era) : (major.length ? major : all.filter(e => e.still));
     const current = a ? `<figure class="history-current"><div class="checker">${a.cover ? `<a href="#asset/${enc(a.id)}">${img(a.cover, a.display)}</a>` : '<span class="controls">Current preview unavailable</span>'}</div><figcaption><b>${a.identities?.length ? 'Current published look' : 'Selected art'}</b><br>${esc(a.display)}${C.built_at ? `<br>Inspected ${esc(C.built_at.slice(0, 10))}` : ''}</figcaption></figure>` : '';
     return `<section class="box visual-lineage" data-lineage="${esc(l.lineage || '')}"><h2>Character lineage: ${esc(l.name)}</h2>
+      ${l.shipped_skins?.length ? `<h3>Game skins</h3><ul>${l.shipped_skins.map(skin => `<li>${byTarget[skin.target] ? assetLink(byTarget[skin.target], skin.display) : esc(skin.display || skin.id)}</li>`).join('')}</ul>` : ''}
       ${(l.maintained || []).length ? `<h3>Maintained variants (${l.maintained.length})</h3><p class="controls">Drawn with current authoring sources. Archive revisions are comparison references.</p><div class="thumbs lineage-previews">${l.maintained.map(maintainedLineageFig).join('')}</div><h3>Archive references</h3>` : ''}
       ${l.summary ? `<p>${esc(l.summary)}</p>` : ''}<p class="controls">Recorded looks, oldest first. Open an image to inspect the original.</p>
       ${l.reviewed ? `<h3>Reviewed visual eras (${curatedEras.length})</h3>` : ''}

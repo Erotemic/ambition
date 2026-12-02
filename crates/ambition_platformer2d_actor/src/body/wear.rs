@@ -27,7 +27,7 @@
 //! newer sheet while the mechanics apply the older form.
 
 use ambition_platformer2d_core::replay_messages::ReplayMessageReader;
-use ambition_characters::actor::{RecharacterizeBody, CharacterForm};
+use ambition_characters::actor::{CharacterForm, RecharacterizeBody, WornSkin};
 use ambition_entity_catalog::CharacterId;
 use ambition_platformer2d_shared_tangle::lifecycle::{LiveBodies, LiveBodyId};
 use ambition_sprite_sheet::character::sheets::AuthoredSheets;
@@ -66,7 +66,7 @@ pub fn apply_wear_requests(sprite_content: bevy::prelude::Res<ambition_sprite_sh
     ids: LiveBodies,
     cast: ambition_characters::prepared::SessionCast,
     authored: Option<Res<AuthoredSheets>>,
-    mut worn: Query<&mut CharacterForm>,
+    mut worn: Query<(&mut CharacterForm, Option<&WornSkin>)>,
 ) {
     for request in requests.read() {
         let Some(entity) = ids.entity_of(&request.body) else {
@@ -86,7 +86,7 @@ pub fn apply_wear_requests(sprite_content: bevy::prelude::Res<ambition_sprite_sh
             );
             continue;
         };
-        let Ok(mut worn) = worn.get_mut(entity) else {
+        let Ok((mut worn, skin)) = worn.get_mut(entity) else {
             warn!(
                 target: "crate::body::wear",
                 "{} wears no character; ignoring the transform",
@@ -94,6 +94,19 @@ pub fn apply_wear_requests(sprite_content: bevy::prelude::Res<ambition_sprite_sh
             );
             continue;
         };
+        if let Some(base) = &admitted.skin_of {
+            if worn.character() == base {
+                commands.entity(entity).try_insert(WornSkin(request.character.clone()));
+            }
+            continue;
+        }
+        if let Some(skin) = skin {
+            let owned_generation = cast.get().and_then(|cast| cast.get(skin.id()))
+                .is_some_and(|look| look.skin_of.as_ref() == Some(worn.character()));
+            if owned_generation {
+                commands.entity(entity).try_remove::<WornSkin>();
+            }
+        }
         if worn.character() == &request.character {
             continue;
         }

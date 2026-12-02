@@ -75,6 +75,24 @@ def attach(repo: Path, out: Path, assets: dict[str, Any], rows: dict[str, dict],
     lineages = yaml.safe_load((renderer / "design_history" / "lineages.yaml").read_text(encoding="utf-8"))["lineages"]
     join = characters.join(lineages, repo)
     current = set(targets)
+    shipped: dict[str, list[dict]] = {}
+    for row in join.rows.values():
+        if row.generation is None:
+            continue
+        name, revision = row.generation
+        spec = lineages.get(name, {})
+        era = next((era for era, _ in characters.visual_eras(spec)
+                    if era.get("commit") == revision and era.get("review")), None)
+        if era is None:
+            warnings.append(f"Skin {row.id} requires a reviewed era at {name}/{revision}.")
+            continue
+        target = characters.era_target(spec, era, current)
+        if target not in row.sheets or row.form_of != spec.get("character_id"):
+            warnings.append(f"Skin {row.id} must use the sheet and character of {name}/{revision}.")
+            continue
+        shipped.setdefault(name, []).append({
+            "id": row.id, "display": row.display_name, "target": target, "commit": revision,
+        })
 
     store = store_mod.default_store()
     has_store = bool(store_mod.git(store, "for-each-ref", "refs/active", check=False).strip()) if store.exists() else False
@@ -144,6 +162,7 @@ def attach(repo: Path, out: Path, assets: dict[str, Any], rows: dict[str, dict],
         if name not in views:
             record = view.lineage_view(name, lineages[name], store=git_dir, cache=cache, blamer=blamer,
                                        current=current, ledger=ledger, include_attribution=authorship, catalog=join.rows)
+            record["shipped_skins"] = shipped.get(name, [])
             for era in record["eras"]:
                 for item in (era, *era.get("revisions", [])):
                     if src := item.get("still"):

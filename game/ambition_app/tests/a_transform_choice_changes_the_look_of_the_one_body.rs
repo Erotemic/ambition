@@ -37,6 +37,72 @@ fn ask(sim: &mut ambition_app::Platformer2dSimHarness, body: Entity, character: 
 }
 
 #[test]
+fn the_parrots_first_generation_keeps_the_same_gameplay_body() {
+    use ambition_platformer2d::characters::actor::{BodyHealth, WornSkin};
+    use ambition_platformer2d::combat::hurtbox_resolution::ResolvedHurtboxes;
+    use ambition_platformer2d::engine_core::BodyKinematics;
+    use ambition_platformer2d::sprite_sheet::{
+        SpriteContent,
+        character::{CharacterAnim, CharacterAnimator, CharacterSpriteAsset},
+        character::sheets::{SheetTuning, try_load_spec_for_target},
+    };
+
+    const PARROT: &str = "stochastic_parrot";
+    const FIRST: &str = "stochastic_parrot_first_look";
+
+    let mut sim = fixed_60hz_room_sim("hall_of_characters");
+    sim.step_n(base(), 10);
+    let [body] = wearers(&mut sim, PARROT).try_into().expect("one parrot in the Hall");
+    let state = |sim: &ambition_app::Platformer2dSimHarness| {
+        let world = sim.world();
+        let kin = world.get::<BodyKinematics>(body).expect("the parrot has a body");
+        (
+            kin.canonical_size,
+            world.get::<BodyHealth>(body).cloned(),
+            world.get::<ResolvedHurtboxes>(body).cloned(),
+        )
+    };
+    let before = state(&sim);
+    ask(&mut sim, body, FIRST);
+    sim.step_n(base(), 4);
+    assert_eq!(sim.world().get::<CharacterForm>(body).unwrap().id(), PARROT);
+    assert_eq!(sim.world().get::<WornSkin>(body).unwrap().id(), FIRST);
+    assert_eq!(state(&sim), before);
+
+    ask(&mut sim, body, PARROT);
+    sim.step_n(base(), 4);
+    assert!(sim.world().get::<WornSkin>(body).is_none());
+    assert_eq!(state(&sim), before);
+
+    let content = sim.world().resource::<SpriteContent>();
+    let animator = |target| {
+        let spec = try_load_spec_for_target(content, target, &SheetTuning::new(1.0, 1))
+            .expect("the generation has a published sheet");
+        CharacterAnimator::new(&CharacterSpriteAsset {
+            spec,
+            texture: Default::default(),
+            layout: Default::default(),
+            pages: Vec::new(),
+            requested_tier: Default::default(),
+            resolved_tier: Default::default(),
+            rigged: None,
+        })
+    };
+    let mut current_art = animator("stochastic_parrot_v2");
+    let mut first_art = animator("stochastic_parrot");
+    for art in [&mut current_art, &mut first_art] {
+        art.request_clip(["dive_bomb"], CharacterAnim::Idle);
+        art.slave_clip_to(Some(0.6));
+        art.tick(0.0);
+        assert_eq!(art.frame, 5);
+    }
+    current_art.request_clip(["windup", "idle"], CharacterAnim::Idle);
+    first_art.request_clip(["windup", "idle"], CharacterAnim::Idle);
+    assert_eq!(current_art.drawn_clip(), Some("windup"));
+    assert_eq!(first_art.drawn_clip(), Some("idle"));
+}
+
+#[test]
 fn the_hall_seats_a_character_once_and_a_transform_puts_each_look_on_that_body() {
     let mut sim = fixed_60hz_room_sim("hall_of_characters");
     sim.step_n(base(), 10);

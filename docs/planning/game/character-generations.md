@@ -1,8 +1,8 @@
 # Character generations as skins
 
 **Status:** Q170 is decided. The design history separates audited visual
-eras from candidate Git revisions. Eight lineages have 25 reviewed eras
-and 41 milestones. The maintained catalog has 66 current-source looks.
+eras from candidate Git revisions. Nine lineages have 27 reviewed eras.
+The Hall of Characters offers the first Stochastic Parrot look as a skin.
 See the [remaining lineage and shipping work](../../../tools/ambition_sprite2d_renderer/docs/planning/authoring-architecture-speed-and-lineage.md#lineage-and-shipping).
 
 Jon, 2026-10-24: "I want to eventually have the game be able to switch between
@@ -136,7 +136,8 @@ Generations differ in rows, frame counts and frame sizes. Measured on
 published pairs: `paul_diracula` has 43 rows at 128x128 and
 `paul_diracula_v2` has 13 at 176x164 (10 shared); `carl_runga` 22 rows,
 `carl_runga_v2` 8 (7 shared); `player_robot_v2` 42 rows, `player_robot_v3`
-140 (41 shared); `stochastic_parrot` and its v2 have the same 12 rows.
+140 (41 shared). The published parrot looks share 12 rows. The first look
+uses the clip fallback for the current look's `notice` and `windup` rows.
 
 Rules (all presentation; none changes the simulation):
 
@@ -173,6 +174,11 @@ Rules (all presentation; none changes the simulation):
 
 The game ships only the curated set; tier selection and asset costs are still
 implementation details that require current package measurements.
+
+The selected first parrot look uses the existing `stochastic_parrot` bundle.
+The Full, Half, Quarter and Potato tiers contain 323,427, 57,549, 33,084 and
+22,342 bytes respectively. The Hall choice adds no sprite bundle. The Asset
+Inspector identifies the selected look and keeps both maintained review looks.
 
 ## Maintained source direction (Jon, 2026-11-20)
 

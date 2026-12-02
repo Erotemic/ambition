@@ -18,8 +18,9 @@ use std::collections::{BTreeMap, BTreeSet};
 /// bottom. The hall generator (`generate_hall_of_characters.py`) reads this and
 /// nothing else about a character's size, so a body that outgrows its slot
 /// must say so here.
-#[derive(Clone, Copy, Debug, Deserialize, Serialize, PartialEq, Eq)]
+#[derive(Clone, Copy, Debug, Default, Deserialize, Serialize, PartialEq, Eq)]
 pub enum CharacterTier {
+    #[default]
     MainHall,
     Basement,
     Giant,
@@ -27,8 +28,9 @@ pub enum CharacterTier {
 
 /// Footprint hint. Today it only influences gallery layout; the
 /// runtime physics footprint still comes from the sheet spec.
-#[derive(Clone, Copy, Debug, Deserialize, Serialize, PartialEq, Eq)]
+#[derive(Clone, Copy, Debug, Default, Deserialize, Serialize, PartialEq, Eq)]
 pub enum CharacterBodyKind {
+    #[default]
     Standard,
     Wide,
     Floating,
@@ -620,12 +622,20 @@ impl CharacterCast {
     }
 }
 
+/// The reviewed visual era of a published skin.
+#[derive(Clone, Debug, Deserialize, Serialize, PartialEq, Eq)]
+#[serde(deny_unknown_fields)]
+pub struct CharacterGeneration {
+    pub lineage: String,
+    pub era: String,
+}
+
 /// One character entry in `character_catalog.ron`.
 #[allow(
     dead_code,
     reason = "Public catalog schema; future consumers (Hall layout generator, dialogue UI, faction-aware spawn rules) read tier / body_kind / composition / tags. Today the validator + sprite loader use a subset."
 )]
-#[derive(Clone, Debug, Deserialize, Serialize, PartialEq)]
+#[derive(Clone, Debug, Default, Deserialize, Serialize, PartialEq)]
 // An authored field nobody consumes must not be silently dropped: the mechanic
 // simply never fires and the author sees content that looks correct.
 #[serde(deny_unknown_fields)]
@@ -694,6 +704,7 @@ pub struct CharacterCatalogEntry {
     #[serde(default)]
     pub default_brain: String,
     /// Name of the preset in `action_set_presets` to apply by default.
+    #[serde(default)]
     pub default_action_set: String,
     /// Techniques this character exposes through the shared action scheme.
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
@@ -771,6 +782,9 @@ pub struct CharacterCatalogEntry {
     /// character.
     #[serde(default)]
     pub form_of: Option<String>,
+    /// The reviewed era this row draws as a skin of `form_of`.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub generation: Option<CharacterGeneration>,
     /// The character this row is a PART of: a limb, or the body its limbs are
     /// conducted round (the fists of the giant gnu, and the body the fight
     /// draws with no arms). `Some` says the row is not an identity: the Hall
@@ -1013,6 +1027,24 @@ fn carries_a_nameplate() -> bool {
 }
 
 impl CharacterCatalogEntry {
+    pub(crate) fn has_generation_mechanics(&self) -> bool {
+        *self != Self {
+            provider: self.provider.clone(),
+            display_name: self.display_name.clone(),
+            manifest: self.manifest.clone(),
+            portrait: self.portrait.clone(),
+            tier: self.tier,
+            body_kind: self.body_kind,
+            form_of: self.form_of.clone(),
+            generation: self.generation.clone(),
+            authoring_description: self.authoring_description.clone(),
+            derived_from: self.derived_from.clone(),
+            tags: self.tags.clone(),
+            nameplate: carries_a_nameplate(),
+            ..Self::default()
+        }
+    }
+
     /// The sprite-sheet image path: the manifest path with `.png` in place of
     /// `.ron`. The renderer writes the image and its manifest as one product,
     /// so the catalog states the path one time. Admission refuses a manifest

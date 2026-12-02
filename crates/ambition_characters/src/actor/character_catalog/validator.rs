@@ -145,13 +145,25 @@ pub(crate) fn findings<'a>(catalog: &'a CharacterCatalogData) -> Vec<Finding<'a>
                 },
             );
         }
-        push(
-            "default_action_set",
-            FindingKind::Reference {
-                table: PresetTable::ActionSet,
-                name: &entry.default_action_set,
-            },
-        );
+        if let Some(generation) = &entry.generation {
+            if entry.form_of.is_none() {
+                push("generation", FindingKind::Needs { needed: "form_of", why: "a skin belongs to a character" });
+            }
+            if generation.lineage.trim().is_empty() || generation.era.trim().is_empty() {
+                push("generation", FindingKind::OutOfRange { rule: "name the reviewed lineage and era" });
+            }
+            if entry.has_generation_mechanics() {
+                push("generation", FindingKind::OutOfRange { rule: "a generation sets only presentation fields" });
+            }
+        } else {
+            push(
+                "default_action_set",
+                FindingKind::Reference {
+                    table: PresetTable::ActionSet,
+                    name: &entry.default_action_set,
+                },
+            );
+        }
         // A named preset and the row's own value for the same fact: the row
         // must state one of them.
         for (field, table, name, inline_field, inline_stated, what) in [

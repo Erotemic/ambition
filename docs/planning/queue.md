@@ -1509,9 +1509,15 @@ binary).**
   about 60 ticks without swinging. His death settles the grudge
   (`dissolve_settled_grudges`), targeting stands him down to Peaceful,
   and the rally restores his `StandStill` mind. Measured with temporary
-  probes (removed). Not found: which change since the test was written
-  (2026-10-30) shortened his life or delayed his first swing (the
-  room's raptors, their damage, or his Smash policy's attack timing).
+  probes (removed). His foe is resident raptor 677, not the raptor the
+  test places (734): `rally_allies_to_the_fight` picks the nearest foe
+  that has already come to blows with his side, and the trailhead's own
+  four raptors were already fighting the player when the placed one was
+  not yet swinging. Not found: where 677 stood, and which change since
+  the test was written (2026-10-30) shortened his life or delayed his
+  first swing. No raptor placement in the trailhead changed after
+  2026-10-30; a05c703f3 (2026-11-26) reshaped rally's candidate
+  gathering and is the first bisect point.
 
 **Full-lane reds of 2026-11-29 (found by a whole `app_it` run).**
 - Fixed: the rollback schema baseline still named v555 after the bumps to

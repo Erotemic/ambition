@@ -150,6 +150,36 @@
         "foreground": "none"
       }
     },
+    "capital_ladder_district": {
+      "base": "business",
+      "layers": {
+        "sky": "capital_ladder_sky",
+        "far_backplate": "capital_financial_towers",
+        "near_background": "none",
+        "foreground_atmosphere": "none",
+        "foreground": "none"
+      }
+    },
+    "capital_ladder_plaza": {
+      "base": "business",
+      "layers": {
+        "sky": "capital_ladder_sky",
+        "far_backplate": "capital_financial_towers",
+        "near_background": "capital_plaza_arcades",
+        "foreground_atmosphere": "none",
+        "foreground": "none"
+      }
+    },
+    "capital_ladder_overlook": {
+      "base": "business",
+      "layers": {
+        "sky": "capital_sunset",
+        "far_backplate": "capital_corporate_ladder",
+        "near_background": "capital_plaza_arcades",
+        "foreground_atmosphere": "none",
+        "foreground": "none"
+      }
+    },
     "capital_airport_concourse": {
       "base": "business",
       "layers": {

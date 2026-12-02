@@ -69,7 +69,25 @@ cards omit unique landmarks, writing, playable ladders, and interactive props.
 | `records_plain_wall` | `none` | `none` |
 
 The airport, office and college variants are scenery options, not new rooms.
-Publish the twelve source cards rather than the recipe IDs.
+
+The Corporate Ladder is opt-in. For an existing Capital recipe, set the room's
+`backdrop_sky` override to `capital_ladder_sky` to retain its city and near
+scenery with the original Ladder rising behind them. The default
+`capital_sunset` is unchanged, including its cloud placement. Alternatively,
+`backdrop_far_backplate: capital_corporate_ladder` selects the transparent
+landmark alone, with any sky and compatible near card; it occupies the far
+slot instead of a separate skyline. The ready-made recipes
+`capital_ladder_district`, `capital_ladder_plaza` and
+`capital_ladder_overlook` demonstrate these choices.
+Use only one of the two Ladder sources at a time. These are decorative
+landmarks, not traversable ladders.
+
+Normal rooms draw one panel per slot; rooms with `sky_scroll` wrap and mirror
+all their cards. Do not select either Ladder source for scrolling rooms if
+only one instance should be visible. A separately anchored landmark with an
+arbitrary depth requires a different runtime placement mechanism.
+
+Publish the fourteen source cards rather than the recipe IDs.
 
 ### Fantasy countryside and mountain pass
 

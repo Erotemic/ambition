@@ -1490,13 +1490,15 @@ binary).**
   skips generation rows: a generation is a skin its lineage's body wears
   (ed73edf0f), never spawned with a mind of its own.
 - Open: `npcs_fight_beside_you::an_npc_on_your_side_joins_your_fight_in_a_dangerous_room`.
-  Brandvold (a `Smash` brain) turns Hostile against the raptor, then
-  within about 60 ticks is Peaceful with his default `StandStill` mind
-  while the raptor is alive and close, and never presses attack. The
-  stand-down is `rally_allies_to_the_fight`'s "fight is over" branch or
-  targeting's target-less stand-down; which one, and why the raptor no
-  longer counts as fighting his side, is not found. Nothing changed today
-  in either file.
+  Brandvold (a `Smash` brain, no authored `max_health`, so 3) rallies
+  against a resident raptor of the trailhead (not the one the test
+  places), walks into the pack and takes two hits (3 to 1 to 0) inside
+  about 60 ticks without swinging. His death settles the grudge
+  (`dissolve_settled_grudges`), targeting stands him down to Peaceful,
+  and the rally restores his `StandStill` mind. Measured with temporary
+  probes (removed). Not found: which change since the test was written
+  (2026-10-30) shortened his life or delayed his first swing (the
+  room's raptors, their damage, or his Smash policy's attack timing).
 
 **Full-lane reds of 2026-11-29 (found by a whole `app_it` run).**
 - Fixed: the rollback schema baseline still named v555 after the bumps to

@@ -7,6 +7,7 @@ import json
 import sys
 from dataclasses import dataclass
 from pathlib import Path
+from tempfile import mkstemp
 from urllib.parse import quote
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[3] / "scripts"))
@@ -21,6 +22,19 @@ def repo_root() -> Path:
 
 def relative_url(path: Path, base: Path) -> str:
     return quote(os.path.relpath(path, base))
+
+
+def replace_generated_file(path: Path, data: bytes) -> None:
+    """Write a complete file before replacing the previous file."""
+    descriptor, name = mkstemp(dir=path.parent, suffix=".partial")
+    staged = Path(name)
+    try:
+        with os.fdopen(descriptor, "wb") as file:
+            file.write(data)
+        staged.chmod(0o644)
+        staged.replace(path)
+    finally:
+        staged.unlink(missing_ok=True)
 
 
 @dataclass(frozen=True)

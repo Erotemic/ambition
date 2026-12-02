@@ -22,7 +22,7 @@ from pathlib import Path
 from typing import Any
 
 from . import SCHEMA, assets as assets_mod, catalog_page, categories, character_sounds, diagnostics, generators, kinds, lineage, reference_art, related, thumbs, usage, inventory, reviews, sheets, sources
-from .paths import forget_roots, library_path, relative_url, repo_root, roots
+from .paths import forget_roots, library_path, relative_url, replace_generated_file, repo_root, roots
 from .scan import HashCache, scan
 from .page import copy as copy_page
 
@@ -160,9 +160,7 @@ def build(
     saved_catalog = _for_page(catalog)
     text = json.dumps(saved_catalog, separators=(",", ":"), sort_keys=True)
     text = text.replace("<", "\\u003c").replace("\u2028", "\\u2028").replace("\u2029", "\\u2029")
-    partial = out / "catalog.js.partial"
-    partial.write_text(f"window.ART_CATALOG = {text};\n")
-    partial.replace(out / "catalog.js")
+    replace_generated_file(out / "catalog.js", f"window.ART_CATALOG = {text};\n".encode())
     catalog_page.write(out, saved_catalog, prune=prune)
     copy_page(out)
     from .workbench import write_tools

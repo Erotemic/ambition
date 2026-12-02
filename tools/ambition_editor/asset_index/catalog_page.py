@@ -7,7 +7,8 @@ import hashlib
 import json
 from collections import Counter, defaultdict
 from pathlib import Path
-from tempfile import NamedTemporaryFile
+
+from .paths import replace_generated_file
 
 INDEX = "catalog-index.js"
 CHUNKS = "catalog-data"
@@ -24,18 +25,6 @@ def _select(row, fields):
 
 def _json(value):
     return json.dumps(value, separators=(",", ":")).replace("<", "\\u003c")
-
-
-def _write(path, data):
-    with NamedTemporaryFile(dir=path.parent, delete=False) as file:
-        temp = Path(file.name)
-        try:
-            file.write(data)
-            file.close()
-            temp.chmod(0o644)
-            temp.replace(path)
-        finally:
-            temp.unlink(missing_ok=True)
 
 
 def _bucket(key):
@@ -107,9 +96,9 @@ def write(out: Path, catalog: dict, *, prune=False):
         path = folder / f"{digest}.js"
         zipped = path.with_suffix(".js.gz")
         if not path.is_file():
-            _write(path, body)
+            replace_generated_file(path, body)
         if not zipped.is_file():
-            _write(zipped, gzip.compress(body, compresslevel=5, mtime=0))
+            replace_generated_file(zipped, gzip.compress(body, compresslevel=5, mtime=0))
         chunks[name] = digest
 
     assets = catalog.get("assets", {})
@@ -252,8 +241,8 @@ def write(out: Path, catalog: dict, *, prune=False):
     index = out / INDEX
     previous = index.with_suffix(".previous")
     if index.is_file():
-        _write(previous, index.read_bytes())
-    _write(index, f"{PREFIX}{_json(dict(core, chunks=chunks))};\n".encode())
+        replace_generated_file(previous, index.read_bytes())
+    replace_generated_file(index, f"{PREFIX}{_json(dict(core, chunks=chunks))};\n".encode())
     if prune:
         keep = set(chunks.values())
         if previous.is_file():

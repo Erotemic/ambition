@@ -22,7 +22,8 @@ use bevy::text::{ComputedTextBlock, TextBounds, TextLayoutInfo};
 use ambition_asset_manager::platformer_assets::Platformer2dAssetCatalog;
 use ambition_sim_view::{ControlPrompt, LegendPiece, LEGEND_ACTION_OPEN};
 
-use super::label_layout::MirroredWorldLabel;
+use super::label_layout::StaticWorldLabel;
+use super::per_view::ViewCopy;
 use super::primitives::AnimatedWorldSpriteTint;
 
 /// The authored text of a sign that names controls by action.
@@ -85,7 +86,7 @@ pub fn write_control_legends(
         Option<&LegendDrawn>,
     )>,
     parts: Query<(), Or<(With<LegendSpan>, With<LegendGlyph>)>>,
-    mut copies: Query<(Ref<MirroredWorldLabel>, &mut Text2d), Without<ControlLegend>>,
+    mut copies: Query<(Ref<ViewCopy>, &mut Text2d), (With<StaticWorldLabel>, Without<ControlLegend>)>,
 ) {
     let Some(prompt) = prompt else { return };
     let (catalog, asset_server) = pictures;
@@ -181,7 +182,7 @@ pub fn write_control_legends(
         return;
     }
     for (copy, mut text) in &mut copies {
-        if let Some((_, wanted)) = written.iter().find(|(root, _)| *root == copy.root) {
+        if let Some((_, wanted)) = written.iter().find(|(root, _)| *root == copy.source) {
             if &text.0 != wanted {
                 text.0 = wanted.clone();
             }
@@ -292,7 +293,8 @@ mod tests {
             .world_mut()
             .spawn((
                 Text2d::new("?: JUMP"),
-                MirroredWorldLabel { root: sign },
+                ViewCopy { source: sign },
+                StaticWorldLabel,
             ))
             .id();
         app.update();

@@ -481,9 +481,10 @@ G1–G6 work.
    request selector the trigger and the attack/grab forecast share,
    including running stance, smash fallback and string continuation; the
    running grab, grab fallback and blocked-first merge are fixed, and the
-   forecast reads a held item. Still open: out-of-shield gates in the
-   forecast, and one non-spending resolver that also carries
-   affordability. Keep requested binding/cancel identity distinct from
+   forecast reads a held item. Still open: the out-of-shield gate, which
+   needs a "startable when the guard drops" legality rather than a
+   refusal ([why](engine/body-action-execution.md#act1-follow-through--resolve-the-request-before-spending)),
+   and one non-spending resolver that also carries affordability. Keep requested binding/cancel identity distinct from
    selected prepared move/source; resolve legality before coalescing equal
    executions. Delete the parallel forecast branches. Acceptance rechecks
    mutable facts and alone owns teardown, spending and start effects.
@@ -1481,6 +1482,18 @@ binary).**
   now. The 33rd, `stochastic_parrot_first_look`, is a `generation` row,
   which may set only presentation fields: `bark_line` now lets a
   generation with no lines speak with its lineage's voice.
+- `hall_transition_cover::the_reveal_waits_for_every_placed_character_not_just_the_realized_ones`
+  (inherited from fb7c36896, which started it in the new passage): the
+  passage prepares its exhibit, and with the whole cast published all 395
+  Hall characters were realized on the first frame after the crossing, so
+  the gate never waited and the test's own precondition refused. It now
+  starts in `character_gallery_foyer`, two rooms away, and records the
+  passage's crossing from there, so the Hall's cast is still loading when
+  the avatar arrives. The file's 7 tests pass.
+- `ambition_render` `rigged::tests::an_oversized_frame_draws_its_parts_under_composition_demand`:
+  the local `falls_cascade` bundle (2026-11-19) had no part table; the
+  renderer was behind its pin again (67895d8), and at the pin it is
+  published.
 - Content lib (inherited from 9b8f7eb02, which registered the cast): the
   31 new rows walk the Hall (`hall_walk`) and stated no vitals, so
   `every_buildable_character_authors_a_body_or_a_policy` refused them.
@@ -1496,9 +1509,15 @@ binary).**
   about 60 ticks without swinging. His death settles the grudge
   (`dissolve_settled_grudges`), targeting stands him down to Peaceful,
   and the rally restores his `StandStill` mind. Measured with temporary
-  probes (removed). Not found: which change since the test was written
-  (2026-10-30) shortened his life or delayed his first swing (the
-  room's raptors, their damage, or his Smash policy's attack timing).
+  probes (removed). His foe is resident raptor 677, not the raptor the
+  test places (734): `rally_allies_to_the_fight` picks the nearest foe
+  that has already come to blows with his side, and the trailhead's own
+  four raptors were already fighting the player when the placed one was
+  not yet swinging. Not found: where 677 stood, and which change since
+  the test was written (2026-10-30) shortened his life or delayed his
+  first swing. No raptor placement in the trailhead changed after
+  2026-10-30; a05c703f3 (2026-11-26) reshaped rally's candidate
+  gathering and is the first bisect point.
 
 **Full-lane reds of 2026-11-29 (found by a whole `app_it` run).**
 - Fixed: the rollback schema baseline still named v555 after the bumps to

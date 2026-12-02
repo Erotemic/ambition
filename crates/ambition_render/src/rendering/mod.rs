@@ -220,8 +220,6 @@ pub use features::UnclaimedFeatureViews;
 pub use health::{health_bars_are_on_or_drawn, sync_boss_health_bar_overlay, sync_health_overlays};
 pub use label_layout::{
     layout_world_labels,
-    mirror_static_world_labels_per_view,
-    MirroredWorldLabel,
     // The marker is part of the seam: a game that spawns its own static
     // world text uses it to ask for one copy per view. Without it, a
     // second view would share the single entity.

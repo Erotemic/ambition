@@ -63,7 +63,7 @@ use ambition_persistence::save::AmbitionGameSave;
 use ambition_persistence::settings::ResolvedVisualQuality;
 use ambition_platformer2d_world::rooms::{LiveRoomSpecs, LoadingZoneActivation, RoomSpec};
 use ambition_render::rendering::label_layout::{
-    layout_world_labels, mirror_static_world_labels_per_view, MirroredWorldLabel, StaticWorldLabel,
+    layout_world_labels, StaticWorldLabel,
     WorldLabel, WorldLabelStyle,
 };
 use ambition_render::rendering::planar_mesh::{install_planar_mesh_2d, PreparedPlanarMesh};
@@ -971,7 +971,7 @@ pub fn install(app: &mut App) {
                 // In each budget: out of budget it gives each sign its own
                 // colours back.
                 ink_labels_on_the_clean_side
-                    .after(mirror_static_world_labels_per_view)
+                    .after(ambition_render::rendering::per_view::mirror_for_each_view::<WorldLabel>)
                     .before(layout_world_labels),
             )
                 .chain()
@@ -1554,7 +1554,7 @@ fn ink_labels_on_the_clean_side(
             Entity,
             &WorldLabel,
             Option<&InRoomInstance>,
-            Option<&MirroredWorldLabel>,
+            Option<&ambition_render::rendering::ViewCopy>,
             Option<&WorldLabelStyle>,
         ),
         With<StaticWorldLabel>,
@@ -1563,7 +1563,7 @@ fn ink_labels_on_the_clean_side(
 ) {
     let in_budget = draws_looks(quality.as_deref());
     for (entity, label, stamp, copy, ink) in &labels {
-        let stamp = stamp.or_else(|| copy.and_then(|copy| stamps.get(copy.root).ok()));
+        let stamp = stamp.or_else(|| copy.and_then(|copy| stamps.get(copy.source).ok()));
         let Some(stamp) = stamp else {
             continue;
         };

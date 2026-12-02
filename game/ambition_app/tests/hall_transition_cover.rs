@@ -15,6 +15,8 @@ use ambition_platformer2d::game_shell::ShellCommand;
 /// some other room's cheap transition.
 const HALL_PASSAGE: &str = "hall_of_characters_passage";
 const HALL_EDGE: &str = "east_exit";
+/// The room the gallery's passages open from, two rooms from the Hall.
+const GALLERY_FOYER: &str = "character_gallery_foyer";
 
 /// Minimum staged cast that demonstrates the Hall is demanded up front.
 const MINIMUM_HALL_CAST: usize = 100;
@@ -151,9 +153,20 @@ fn sprite_setting(app: &App) -> ambition_platformer2d::persistence::settings::Te
 /// avatar is named the way detection would name it: its live identity in the
 /// room it is in. Returns the target room's id.
 fn record_transition_through(app: &mut App, zone_id: &str) -> String {
+    let live_definition = ambition_platformer2d::world::rooms::sole_live_room_definition(app.world())
+        .expect("the session has a live room");
+    record_crossing_from(app, live_definition, zone_id)
+}
+
+/// Record the crossing `zone_id` of room `from` leads to, made by the avatar
+/// wherever it stands. From a room that is not `from`, this is an arrival the
+/// destination's neighbours never prepared (a fast-travel arrival).
+fn record_crossing_from(
+    app: &mut App,
+    live_definition: ambition_platformer2d::world::rooms::LiveRoomDefinition,
+    zone_id: &str,
+) -> String {
     let (target_room, arrival) = {
-        let live_definition = ambition_platformer2d::world::rooms::sole_live_room_definition(app.world())
-            .expect("the session has a live room");
         let room_set = room_set(app);
         let transition = room_set
             .transition_through(live_definition, zone_id)
@@ -347,7 +360,21 @@ fn the_reveal_waits_for_every_placed_character_not_just_the_realized_ones() {
     use ambition_platformer2d::sprite_sheet::character::CharacterSheetState;
     use ambition_platformer2d::sprite_sheet::game_assets::GameAssets;
 
-    let mut app = boot_and_record_the_hall_transition();
+    // From the foyer, not the passage: the passage prepares its exhibit, so
+    // on a machine that loads the cast before the crossing the gate has
+    // nothing left to wait on. The foyer is two rooms away, so the Hall's
+    // cast is still to load when the avatar arrives.
+    let mut app = boot_into_gameplay(
+        |app| {
+            app.insert_resource(ambition_app::app::StartRoomOverride(GALLERY_FOYER.to_owned()));
+            app.insert_resource(ambition_app::app::StartRoomMustResolve);
+        },
+        "the gallery foyer was activating",
+    );
+    let passage = room_set(&mut app)
+        .definition_by_id(HALL_PASSAGE)
+        .expect("the gallery has the Hall's passage");
+    record_crossing_from(&mut app, passage, HALL_EDGE);
     let ids = hall_character_ids(&mut app);
     assert!(
         ids.len() > 50,

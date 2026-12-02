@@ -439,7 +439,11 @@ no second registry.
   the world-post admission above.
 
 The other domains still register cancellation only. Migrating them is not
-part of this slice.
+part of this slice. `world.set_door` (W4, 2026-12-02) was declared from its
+start: `door_outcomes` in the mechanism lowering lists `door_opened`,
+`door_shut`, `door_unchanged` and `door_occupied` (each naming the `door`
+subject) and its two refusals, and the lowering publishes only through
+them.
 
 **Exit:** these two owners no longer assemble independent code/stage/terminal
 triples. The installed operation describes held admission and its terminal

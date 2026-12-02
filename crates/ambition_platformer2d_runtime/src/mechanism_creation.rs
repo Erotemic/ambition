@@ -27,10 +27,29 @@ pub fn install(app: &mut App) {
         ambition_platformer2d_shared_tangle::action_results::ActionCancellationPolicy::Unsupported);
     ambition_extension_host::install_submitted_request_in_body_phases!(app, CreateMechanismPort,
         "ambition_platformer2d_world", lower);
-    ambition_platformer2d_shared_tangle::action_results::register_action_domain(app, SET_DOOR_DOMAIN,
-        ambition_platformer2d_shared_tangle::action_results::ActionCancellationPolicy::Unsupported);
+    ambition_platformer2d_shared_tangle::action_results::declare_action_domain(app, SET_DOOR_DOMAIN,
+        ambition_platformer2d_shared_tangle::action_results::ActionCancellationPolicy::Unsupported, door_outcomes::SET_DOOR);
     ambition_extension_host::install_submitted_request_in_body_phases!(app, SetDoorPort,
         "ambition_platformer2d_world", set_door);
+}
+
+/// The outcomes of `world.set_door`, as its caller hears them. Every one is
+/// terminal: a refused shut holds no pending close.
+pub mod door_outcomes {
+    use ambition_extension_sdk::action::ActionStage;
+    use ambition_platformer2d_shared_tangle::action_results::ActionOutcome;
+    pub const OPENED: ActionOutcome = ActionOutcome { code: "door_opened", stage: ActionStage::Applied, terminal: true,
+        subjects: &["door"], meaning: "the door opened" };
+    pub const SHUT: ActionOutcome = ActionOutcome { code: "door_shut", stage: ActionStage::Applied, terminal: true,
+        subjects: &["door"], meaning: "the door shut; its wall stands from the next tick, before any body steps" };
+    pub const UNCHANGED: ActionOutcome = ActionOutcome { code: "door_unchanged", stage: ActionStage::Applied, terminal: true,
+        subjects: &["door"], meaning: "the door already stood as asked" };
+    pub const OCCUPIED: ActionOutcome = ActionOutcome { code: "door_occupied", stage: ActionStage::Rejected, terminal: true,
+        subjects: &["door"], meaning: "a body is in the door's space, so it stays open; ask again later" };
+    pub const UNKNOWN_OBJECT: ActionOutcome = ActionOutcome::refusal("unknown_object", "the reference names no object the caller may reach");
+    pub const NOT_A_DOOR: ActionOutcome = ActionOutcome::refusal("not_a_door", "the object is not a mechanism door");
+    /// `world.set_door`.
+    pub const SET_DOOR: &[ActionOutcome] = &[OPENED, SHUT, UNCHANGED, OCCUPIED, UNKNOWN_OBJECT, NOT_A_DOOR];
 }
 
 /// Stand a door as a script asks (W4), by the door owner's one operation
@@ -54,18 +73,20 @@ fn set_door<L: LowersIn>(world: &mut World) {
                     .map(|outcome| (door, outcome))
                     .ok_or("not_a_door")
             });
-        let (stage, code, door) = match outcome {
-            Ok((door, DoorOutcome::Opened)) => (ActionStage::Applied, "door_opened", Some(door)),
-            Ok((door, DoorOutcome::Shut)) => (ActionStage::Applied, "door_shut", Some(door)),
-            Ok((door, DoorOutcome::Unchanged)) => (ActionStage::Applied, "door_unchanged", Some(door)),
-            Ok((door, DoorOutcome::Occupied(_))) => (ActionStage::Rejected, "door_occupied", Some(door)),
-            Err(code) => (ActionStage::Rejected, code, None),
+        let (outcome, door) = match outcome {
+            Ok((door, DoorOutcome::Opened)) => (&door_outcomes::OPENED, Some(door)),
+            Ok((door, DoorOutcome::Shut)) => (&door_outcomes::SHUT, Some(door)),
+            Ok((door, DoorOutcome::Unchanged)) => (&door_outcomes::UNCHANGED, Some(door)),
+            Ok((door, DoorOutcome::Occupied(_))) => (&door_outcomes::OCCUPIED, Some(door)),
+            Err("not_a_door") => (&door_outcomes::NOT_A_DOOR, None),
+            Err(_) => (&door_outcomes::UNKNOWN_OBJECT, None),
         };
         let subjects = door
             .and_then(|door| ambition_platformer2d_shared_tangle::action_results::object_action_subject(world, door))
+            .map(|subject| ambition_extension_sdk::action::ActionSubject { key: "door".into(), ..subject })
             .into_iter()
             .collect();
-        publish_action_result(world, dispatch.reply.as_ref(), stage, true, code, "", subjects);
+        ambition_platformer2d_shared_tangle::action_results::publish_outcome(world, dispatch.reply.as_ref(), outcome, subjects);
     }
 }
 

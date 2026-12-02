@@ -107,6 +107,36 @@ Publish the ten source cards with `scripts/regen/backgrounds.sh`:
     --theme frontier_mine_yards --theme frontier_scrub_edge
 ```
 
+### Art Dimension / literature, music, theatre and making
+
+The original Story Stacks, Resonant Reach, Amphitheatre and Workshop Deeps
+scenes remain available. Select the new cards for scenery with fewer fixed
+landmarks: bookcase cliffs and open books, organ pipe ranks and keyboard
+terraces, stone seating and suspended scenic flats, and bottle kilns, looms
+and pottery/carving benches. Keep stage decorations, playable instruments,
+interactive books and tools as placed props. Staff glyphs are decorative;
+no music playback or gameplay is authored by these textures.
+
+| Recipe | Distant scenery | Near scenery |
+| --- | --- | --- |
+| `art_stacks_cliff_walk` | Bookcase cliffs | None |
+| `art_stacks_open_book_land` | Open-book hills | None |
+| `art_stacks_binding_wood` | Open-book hills | Books and quills |
+| `art_resonance_open_cloudsea` | None | None |
+| `art_resonance_organ_quarter` | Organ pipes | Staff ribbons |
+| `art_resonance_keyboard_hills` | Organ pipes | Keyboard and tuning forks |
+| `art_stage_open_amphitheatre` | Stone seating | None |
+| `art_stage_scenic_rehearsal` | Stone seating | Painted flats |
+| `art_stage_curtain_gallery` | Stone seating | Curtains |
+| `art_forge_empty_workshop` | None | None |
+| `art_forge_pottery_kilns` | Kilns | Craft benches |
+| `art_forge_textile_hall` | None | Looms |
+| `art_forge_open_kiln_bank` | Kilns | None |
+
+Publish the sixteen single-slot `art_stacks_*`, `art_resonance_*`,
+`art_stage_*` and `art_forge_*` sources registered in `LAYER_SOURCES`,
+not the recipe names. Retain each room's existing `parallax_theme`.
+
 ### City and underground infrastructure
 
 These recipes preserve the complete legacy `hub`, `undertown` and `basement`

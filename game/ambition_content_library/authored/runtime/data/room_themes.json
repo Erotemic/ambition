@@ -833,6 +833,136 @@
         "foreground": "water_seagrass"
       }
     },
+    "art_stacks_cliff_walk": {
+      "base": "art_stacks",
+      "layers": {
+        "sky": "art_stacks_paper_horizon",
+        "far_backplate": "art_stacks_shelf_cliffs",
+        "near_background": "none",
+        "foreground_atmosphere": "none",
+        "foreground": "none"
+      }
+    },
+    "art_stacks_open_book_land": {
+      "base": "art_stacks",
+      "layers": {
+        "sky": "art_stacks_paper_horizon",
+        "far_backplate": "art_stacks_book_hills",
+        "near_background": "none",
+        "foreground_atmosphere": "none",
+        "foreground": "none"
+      }
+    },
+    "art_stacks_binding_wood": {
+      "base": "art_stacks",
+      "layers": {
+        "sky": "art_stacks_paper_horizon",
+        "far_backplate": "art_stacks_book_hills",
+        "near_background": "art_stacks_binding_grove",
+        "foreground_atmosphere": "none",
+        "foreground": "none"
+      }
+    },
+    "art_resonance_open_cloudsea": {
+      "base": "art_resonance",
+      "layers": {
+        "sky": "art_resonance_cloudsea",
+        "far_backplate": "none",
+        "near_background": "none",
+        "foreground_atmosphere": "none",
+        "foreground": "none"
+      }
+    },
+    "art_resonance_organ_quarter": {
+      "base": "art_resonance",
+      "layers": {
+        "sky": "art_resonance_cloudsea",
+        "far_backplate": "art_resonance_organ_city",
+        "near_background": "art_resonance_staff_bridges",
+        "foreground_atmosphere": "none",
+        "foreground": "none"
+      }
+    },
+    "art_resonance_keyboard_hills": {
+      "base": "art_resonance",
+      "layers": {
+        "sky": "art_resonance_cloudsea",
+        "far_backplate": "art_resonance_organ_city",
+        "near_background": "art_resonance_keyboard_terrace",
+        "foreground_atmosphere": "none",
+        "foreground": "none"
+      }
+    },
+    "art_stage_open_amphitheatre": {
+      "base": "art_stage",
+      "layers": {
+        "sky": "art_stage_dusk",
+        "far_backplate": "art_stage_amphitheatre_tiers",
+        "near_background": "none",
+        "foreground_atmosphere": "none",
+        "foreground": "none"
+      }
+    },
+    "art_stage_scenic_rehearsal": {
+      "base": "art_stage",
+      "layers": {
+        "sky": "art_stage_dusk",
+        "far_backplate": "art_stage_amphitheatre_tiers",
+        "near_background": "art_stage_scenery_flats",
+        "foreground_atmosphere": "none",
+        "foreground": "none"
+      }
+    },
+    "art_stage_curtain_gallery": {
+      "base": "art_stage",
+      "layers": {
+        "sky": "art_stage_dusk",
+        "far_backplate": "art_stage_amphitheatre_tiers",
+        "near_background": "art_stage_proscenium",
+        "foreground_atmosphere": "none",
+        "foreground": "none"
+      }
+    },
+    "art_forge_empty_workshop": {
+      "base": "art_forge",
+      "layers": {
+        "sky": "art_forge_blueprint_wall",
+        "far_backplate": "none",
+        "near_background": "none",
+        "foreground_atmosphere": "none",
+        "foreground": "none"
+      }
+    },
+    "art_forge_pottery_kilns": {
+      "base": "art_forge",
+      "layers": {
+        "sky": "art_forge_blueprint_wall",
+        "far_backplate": "art_forge_kiln_banks",
+        "near_background": "art_forge_making_benches",
+        "foreground_atmosphere": "none",
+        "foreground": "none"
+      }
+    },
+    "art_forge_textile_hall": {
+      "base": "art_forge",
+      "layers": {
+        "sky": "art_forge_blueprint_wall",
+        "far_backplate": "none",
+        "near_background": "art_forge_loom_halls",
+        "foreground_atmosphere": "none",
+        "foreground": "none"
+      }
+    },
+    "art_forge_open_kiln_bank": {
+      "base": "art_forge",
+      "layers": {
+        "sky": "art_forge_blueprint_wall",
+        "far_backplate": "art_forge_kiln_banks",
+        "near_background": "none",
+        "foreground_atmosphere": "none",
+        "foreground": "none"
+      }
+    },
     "water_open_depths": {
       "base": "water",
       "layers": {

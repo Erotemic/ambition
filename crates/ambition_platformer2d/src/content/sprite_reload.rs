@@ -566,6 +566,7 @@ fn publish_the_staged_sheets(world: &mut World) {
         restate(world);
     }
     crate::game_assets::reload_prop_sheets_of_targets(world, &staged);
+    #[cfg(feature = "ambition_render")]
     crate::game_assets::reload_fx_sheets_of_targets(world, &staged);
     // Each resident realization is now of an older generation: the residency
     // convergence makes a worn one again in place (its body keeps drawing

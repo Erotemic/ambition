@@ -26,20 +26,11 @@ fn a_parts_only_player_waits_for_gpu_upload_and_skips_a_superseded_tier() {
     use ambition_platformer2d::render::rendering::{PlayerVisual, actors::{BoundSpriteQuality, PlayerSpriteCharacter}};
     use ambition_platformer2d::render::rendering::actors::rigged::{RiggedPresentation, RiggedPresentedBy};
     use ambition_platformer2d::sprite_sheet::{character::NO_BAKED_IMAGE, game_assets::GameAssets};
-    use bevy::render::render_asset::RenderAssetBytesPerFrame;
-    use std::sync::{Arc, atomic::{AtomicBool, Ordering}};
+    use std::sync::atomic::Ordering;
 
     let app = crate::shell_host_rendered::rendered_app_with(ambition_app::app::VisibleRenderMode::OffscreenGpu);
     let mut app = crate::local_play_modes::gpu_capture(app, "parts-only-player-quality.png", UVec2::new(960, 540));
-    let hold_upload = Arc::new(AtomicBool::new(false));
-    let requested_hold = hold_upload.clone();
-    app.add_systems(Last,
-        (move |mut budget: ResMut<RenderAssetBytesPerFrame>| {
-            if requested_hold.load(Ordering::Relaxed) {
-                budget.max_bytes = Some(0);
-            }
-        }).after(ambition_app::host::render_asset_budget::pace_render_asset_uploads),
-    );
+    let hold_upload = crate::local_play_modes::gameplay_upload_hold(&mut app);
     crate::shell_host_rendered::settle(&mut app);
     let request = |app: &mut App, profile| {
         app.world_mut().resource_mut::<UserSettings>().video.quality.profile = profile;

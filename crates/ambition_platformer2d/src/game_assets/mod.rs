@@ -12,11 +12,13 @@ use bevy::prelude::*;
 /// Asset loading from the registered content catalogs.
 mod sheets;
 pub use sheets::{
-    boss_sheet_keys_for_room, ensure_boss_sheets_loaded, load_game_assets, reload_fx_sheets_of_targets,
+    boss_sheet_keys_for_room, ensure_boss_sheets_loaded, load_game_assets, load_room_presentation_assets,
     load_the_prop_sheets_in_reach, reload_prop_sheets_of_targets, restate_prop_sheet_rows,
     admit_prop_sheet_rows, commit_prop_sheet_rows, AdmittedPropSheetRows,
     PropSheetDemandSet,
 };
+#[cfg(feature = "ambition_render")]
+pub use sheets::reload_fx_sheets_of_targets;
 // The room's prop sheets are prepared where a room is drawn.
 #[cfg(feature = "ambition_render")]
 pub(crate) use sheets::{RoomPropSheets, room_prop_kinds};
@@ -94,6 +96,19 @@ impl PlatformerAssetsPlugin {
 /// The room theme the `Startup` loader binds art for.
 #[derive(Resource, Clone)]
 struct AssetBindRoom(RoomMetadata);
+
+/// Install effect sheet replacement for a host that binds its own game assets.
+pub fn install_effect_sheet_convergence(app: &mut App) {
+    if app.world().contains_resource::<sheets::PendingFxSheets>() {
+        return;
+    }
+    app.init_resource::<sheets::PendingFxSheets>().add_systems(
+        Update,
+        sheets::converge_effect_sheets
+            .after(ambition_render::quality::sync_resolved_visual_quality)
+            .before(ambition_render::fx::vfx_spawn_messages),
+    );
+}
 
 impl Plugin for PlatformerAssetsPlugin {
     fn build(&self, app: &mut App) {
@@ -189,6 +204,7 @@ impl Plugin for PlatformerAssetsPlugin {
         }
         app.init_resource::<GameAssets>();
         app.init_resource::<ambition_sprite_sheet::prop_sheets::PropSheets>();
+        install_effect_sheet_convergence(app);
         app.add_systems(
             Startup,
             bind_game_assets.before(crate::presentation::PlatformerPresentationSetupSet),

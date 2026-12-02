@@ -195,20 +195,7 @@ pub(crate) fn setup_host_presentation_system(
     }
 }
 
-/// Rebuild the asset families that have no residency model of their own —
-/// entity sprites, boss sheets, parallax layers — for a confirmed quality change.
-///
-/// the CHARACTER sheet table is deliberately NOT rebuilt here. It has an
-/// owner: the engine's character runtime retires each stale realization back to
-/// `Declared` and re-demands it
-/// (`character_runtime::converge_character_residency_to_active_quality`), which
-/// is what makes a body already on screen converge instead of waiting for a room
-/// load. Replacing the table wholesale defeated exactly that — a fresh table has
-/// 140 declarations and zero residents, so there is nothing left to *notice* is
-/// stale and nothing re-demands anything.
-///
-/// and it took two other things with it that nobody ever put back: the per-`Prop.kind` sheets
-/// and the realizations a host published itself without declaring them.
+/// Load the entity, boss and room art for a confirmed quality change.
 #[cfg(feature = "render")]
 pub(crate) fn reload_visual_quality_assets_on_scale_change(sprite_content: bevy::prelude::Res<ambition_platformer2d::sprite_sheet::SpriteContent>,
     quality: Res<ambition_platformer2d::render::quality::ResolvedVisualQuality>,
@@ -247,22 +234,19 @@ pub(crate) fn reload_visual_quality_assets_on_scale_change(sprite_content: bevy:
     let Some(game_assets) = game_assets.as_deref_mut() else {
         return;
     };
-    let rebuilt = actor_game_assets::load_game_assets(&sprite_content,
+    let rebuilt = actor_game_assets::load_room_presentation_assets(&sprite_content,
         &asset_config,
-        &catalogs.characters,
-        &catalogs.sheets,
         &catalogs.bosses,
         &catalogs.assets,
         &asset_server,
         &mut atlas_layouts,
         &metadata,
         Some(&quality.budget),
-        // The props are in `characters`, which is kept below.
-        &Default::default(),
     );
     *game_assets = game_assets::GameAssets {
         // Owned by the engine's quality transition; see above.
         characters: std::mem::take(&mut game_assets.characters),
+        fx: std::mem::take(&mut game_assets.fx),
         ..rebuilt
     };
 }

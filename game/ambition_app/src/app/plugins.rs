@@ -281,6 +281,7 @@ fn install_presentation_resources_and_subplugins(app: &mut App) {
     // construction (`is_unique() -> false` plus a marker), so saying it here costs the host
     // nothing.
     app.add_plugins(ambition_platformer2d::render::quality::VisualQualityPlugin);
+    ambition_platformer2d::game_assets::install_effect_sheet_convergence(app);
     app.add_systems(
         Update,
         (

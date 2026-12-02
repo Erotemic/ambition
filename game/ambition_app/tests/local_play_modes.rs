@@ -416,6 +416,22 @@ fn gpu_app_sized(name: &str, size: UVec2) -> App {
     gpu_capture(crate::shell_host_rendered::rendered_app_with(ambition_app::app::VisibleRenderMode::OffscreenGpu), name, size)
 }
 
+pub(crate) fn gameplay_upload_hold(app: &mut App) -> std::sync::Arc<std::sync::atomic::AtomicBool> {
+    use bevy::render::render_asset::RenderAssetBytesPerFrame;
+    use std::sync::{Arc, atomic::{AtomicBool, Ordering}};
+
+    let hold = Arc::new(AtomicBool::new(false));
+    let requested = hold.clone();
+    app.add_systems(Last,
+        (move |mut budget: ResMut<RenderAssetBytesPerFrame>| {
+            if requested.load(Ordering::Relaxed) {
+                budget.max_bytes = Some(0);
+            }
+        }).after(ambition_app::host::render_asset_budget::pace_render_asset_uploads),
+    );
+    hold
+}
+
 /// Send a rendered host's frames to a `size` texture that `capture_current_frame`
 /// writes to `/tmp/<name>`.
 pub(crate) fn gpu_capture(mut app: App, name: &str, size: UVec2) -> App {

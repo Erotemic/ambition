@@ -283,7 +283,6 @@ fn the_train_robbers_shared_page_lives_as_long_as_either_form() {
     const TRAIN: &str = "train_robber";
     const ROBOT: &str = "train_robber_robot";
     let library = std::env::var_os("AMBITION_SHARED_PARTS_TEST_LIBRARY").map(std::path::PathBuf::from);
-    let has_shared_page = library.is_some();
     let app = crate::shell_host_rendered::rendered_app_in_room_with(VisibleRenderMode::OffscreenGpu, Some("frontier_sprocket_row"), |app| {
         if let Some(path) = &library {
             ambition_platformer2d::content::libraries::install(
@@ -357,7 +356,7 @@ fn the_train_robbers_shared_page_lives_as_long_as_either_form() {
         assert_eq!(app.world().get::<CharacterForm>(body).unwrap().id(), to);
         let replacement = replacement.expect("the transform finished on the new parts");
         let shared = original.intersection(&replacement).count();
-        assert_eq!(shared, usize::from(has_shared_page));
+        assert_eq!(shared, 1, "both forms must use one prepared shared page");
         let private: Vec<_> = original.difference(&replacement).copied().collect();
         assert!(!private.is_empty());
         let combined: BTreeSet<_> = original.union(&replacement).copied().collect();

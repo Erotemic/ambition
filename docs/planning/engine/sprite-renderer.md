@@ -85,9 +85,11 @@ character is rigged.
 - **The `*_spritesheet.yaml` sidecar is load-bearing** (discovery, install,
   actor-sidecar generation, CLI freshness, tests). The manifest write is
   YAML-free. Removing the sidecar is a separate, larger rewire.
-- **Harness coverage gaps.** Non-registry pipelines (the mockingbird multi-file
-  boss, pirate standalone, `item_icons`, factions) are not covered, so changes
-  there do not trip parity.
+- **Harness scope.** The parity harness compares the files written by
+  registered sheet renders. Use target IDs for multi-file bosses, pirates,
+  `item_icons`, and faction characters. Strict checks require a valid
+  baseline for each requested target. Check portraits and quality tiers
+  through their own generators.
 - **The two sheet assemblers are both needed.** Adapters union-crop across
   frames; tack-ons recenter each frame. Only grid-packing is shared. Do not
   merge them without a new concrete benefit.

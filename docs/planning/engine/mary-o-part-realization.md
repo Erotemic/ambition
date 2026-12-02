@@ -93,8 +93,10 @@ requirements, and their target-GPU execution is an unfinished acceptance step.
 
 
 1. **Offline data parity** (renderer pytest). Check every frame of every row of
-   every form: the published flipbook recomposed, against the published baked
-   frame.
+   every form. Draw each frame from the selected part table and compare it
+   with a painted frame. For a part-only product, paint the reference with
+   `scripts/regen/sprites.sh --reference --target NAME`. See the
+   [published flipbook audit](../../../scripts/measure/README.md#compare-published-sprite-parts).
    - **A:** wrong-pixel fraction ≤ 1.0%, standard metric.
    - **B:** largest connected wrong blob ≤ 6 px (proposed). B exists because A
      passes a whole missing effect layer.

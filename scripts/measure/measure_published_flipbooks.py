@@ -1,144 +1,163 @@
 #!/usr/bin/env python3
-"""Does every PUBLISHED part flipbook redraw its PUBLISHED sheet?
-(`docs/planning/engine/mary-o-part-realization.md`.)
+"""Compare selected Full sprite flipbooks with independently painted frames.
 
-Reads only what shipped: each `<target>_parts.ron` with its part pages, and
-the same target's `_spritesheet.yaml` with its atlas pages. Every frame of
-every row is recomposed from the parts and diffed against the sheet's frame,
-by the renderer's own measures at the tolerance of the flipbook's placement:
+For a part-only sheet, paint a reference with
+`scripts/regen/sprites.sh --reference --target NAME`. The audit reads these
+references from .agent/sprite_reference by default. It checks every part-drawn
+frame and reads the selected baked fallback frames. Missing references and
+empty comparisons fail the audit.
 
-* snapped (a rig painted at frame resolution): 8 levels, no place;
-* continuous (a supersampled rig): 64 levels, no place
-  (`part_flipbook.CONTINUOUS_REPLAY_TOLERANCE`).
-
-The bounds are D6's: at most 1% of drawn pixels wrong, no wrong blob over 6.
-This is the census the publish's own replay guard makes, made again from the
-files a build bakes in: a stale or mismatched page, a sheet republished
-without its flipbook, or a row the flipbook dropped shows here.
-
-    scripts/measure/measure_published_flipbooks.py                 # every flipbook
-    scripts/measure/measure_published_flipbooks.py --target noether
-
-Exit 0 when every frame is inside the bounds, 1 when one is not, 2 when it
-measured nothing. Run it with the sprite renderer's interpreter.
+Run this command with the sprite renderer's interpreter.
 """
 
 from __future__ import annotations
 
 import argparse
+import os
+from pathlib import Path, PurePosixPath
 import sys
-import time
-from pathlib import Path
 
 REPO = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(REPO / "tools" / "ambition_sprite2d_renderer"))
 
-import yaml  # noqa: E402
 from PIL import Image  # noqa: E402
 
 from ambition_sprite2d_renderer.authoring.part_flipbook import (  # noqa: E402
     CONTINUOUS_REPLAY_TOLERANCE,
+    PLACEMENT_CONTINUOUS,
     PLACEMENT_SNAPPED,
     PartFlipbook,
-    largest_wrong_blob,
-    parity,
+    replay_measure,
 )
+from ambition_sprite2d_renderer.publication import store_root  # noqa: E402
+from ambition_sprite2d_renderer.publication_store import Store  # noqa: E402
+from ambition_sprite2d_renderer.published_frames import load_sheet  # noqa: E402
 
-SPRITES = REPO / "game" / "ambition_content_library" / "generated" / "runtime" / "sprites"
-PARITY_BOUND = 0.01
+PART_SUFFIX = "_parts.ron"
+SHEET_SUFFIX = "_spritesheet.ron"
+PARITY_BOUND = .01
 BLOB_BOUND = 6
 SNAPPED_TOLERANCE = {"threshold": 8, "radius": 0}
 
 
-def _sheet_rows(sheet: dict) -> list:
-    """The sheet's rows. A sparse module sheet (sandbag) lists its frames
-    under ``animations`` in ``animation_order`` instead, untrimmed."""
-    if "rows" in sheet:
-        return sheet["rows"]
-    return [
-        {
-            "animation": name,
-            "rects": [
-                {"x": f["x"], "y": f["y"], "w": f["w"], "h": f["h"], "off": [0, 0]}
-                for f in sheet["animations"][name]["frames"]
-            ],
-        }
-        for name in sheet["animation_order"]
-    ]
+def reference_sheet(root: Path, target: str, producer: str) -> Path:
+    leaf = PurePosixPath(target).name + SHEET_SUFFIX
+    direct = root / target / leaf
+    if direct.is_file():
+        return direct
+    matches = list((root / producer).rglob(leaf))
+    if len(matches) == 1:
+        return matches[0]
+    if matches:
+        raise ValueError(f"multiple painted references under {root / producer}: {leaf}")
+    raise ValueError(f"no painted reference {direct}. Run scripts/regen/sprites.sh --reference --target {producer}")
+
+
+def audit(store: Store, files: dict, target: str, references: Path) -> tuple[int, int, list[str]]:
+    stem = PurePosixPath("sprites", target)
+
+    def selected(logical: str) -> Path:
+        item = files.get(logical)
+        if item is None or item["tier"] != "full":
+            raise ValueError(f"{logical} is absent from the selected Full publication")
+        return store.root / item["path"]
+
+    def page(name: str) -> Path:
+        return selected((stem.parent / name).as_posix())
+
+    part_key = str(stem) + PART_SUFFIX
+    table = selected(part_key)
+    # Old tables without a placement use the fitted pipeline in this audit.
+    placement = None if "placement:" in table.read_text() else PLACEMENT_CONTINUOUS
+    book = PartFlipbook.from_published(table, placement, resolve_page=page)
+    sheet = load_sheet(selected(str(stem) + SHEET_SUFFIX), resolve_page=page)
+    sheet.validate_parts(book)
+    if not book.clips:
+        raise ValueError("the part table has no drawn frames")
+
+    reference = sheet
+    if sheet.sheet.get("drawn_from_parts"):
+        producer = files[part_key]["unit"].removeprefix("target:")
+        reference = load_sheet(reference_sheet(references, target, producer))
+        if reference.size != sheet.size or reference.rows.keys() != sheet.rows.keys():
+            raise ValueError("the painted reference and selected sheet have different frames or rows")
+        for name in sheet.rows:
+            if reference.rows[name]["frame_count"] != sheet.rows[name]["frame_count"]:
+                raise ValueError(f"{name}: the painted reference and selected sheet have different frame counts")
+
+    baked_count = 0
+    for name in book.baked_clips:
+        for index in range(sheet.rows[name]["frame_count"]):
+            sheet.baked_frame_at(name, index)
+            baked_count += 1
+
+    tolerance = SNAPPED_TOLERANCE if book.placement == PLACEMENT_SNAPPED else CONTINUOUS_REPLAY_TOLERANCE
+    failures = []
+    worst = (0, 0., "")
+    drawn = 0
+    for name, (_, frames) in book.clips.items():
+        for index in range(len(frames)):
+            painted = reference.baked_frame_at(name, index)
+            parts = book.recompose(name, index)
+            if parts.size != painted.size:
+                parts = parts.resize(painted.size, Image.Resampling.LANCZOS)
+            wrong, blob = replay_measure(painted, parts, **tolerance)
+            drawn += 1
+            worst = max(worst, (blob, wrong, f"{name}[{index}]"))
+            if wrong > PARITY_BOUND or blob > BLOB_BOUND:
+                failures.append(f"{target} {name}[{index}]: {wrong:.2%} of pixels, blob {blob}")
+    print(
+        f"{target}: {drawn} part frames, {baked_count} baked frames, "
+        f"worst {worst[1]:.2%}, blob {worst[0]} ({worst[2]})",
+        flush=True,
+    )
+    return drawn, baked_count, failures
 
 
 def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__.split("\n\n")[0])
-    parser.add_argument("--target", action="append", help="repeatable; default every published flipbook")
+    parser.add_argument("--target", action="append", help="repeatable; default all selected sheets with part tables")
+    parser.add_argument("--library", type=Path, help="select a content library manifest")
+    parser.add_argument("--reference-root", type=Path, default=REPO / ".agent" / "sprite_reference",
+                        help="directory containing the on-demand painted references")
     args = parser.parse_args()
-    targets = args.target or sorted(path.name[: -len("_parts.ron")] for path in SPRITES.glob("*_parts.ron"))
+    if args.library:
+        os.environ["AMBITION_CONTENT_LIBRARY"] = str(args.library.resolve())
+    store = Store(store_root())
+    selection = store.selected()
+    files = selection["files"]
+    part_tables = {
+        key.removeprefix("sprites/").removesuffix(PART_SUFFIX)
+        for key, item in files.items()
+        if item["tier"] == "full" and key.startswith("sprites/") and key.endswith(PART_SUFFIX)
+    }
+    standalone = {target for target in part_tables if f"sprites/{target}{SHEET_SUFFIX}" not in files}
+    targets = list(dict.fromkeys(args.target)) if args.target else sorted(part_tables - standalone)
     if not targets:
-        print(f"no part flipbooks under {SPRITES}", file=sys.stderr)
+        print("No selected Full sprite sheets with part tables.", file=sys.stderr)
         return 2
+    print(f"Full publication {selection['generation']}", flush=True)
+    if args.target is None and standalone:
+        print(f"Part tables without a sheet: {', '.join(sorted(standalone))}", flush=True)
+
+    drawn = baked = 0
     failures = []
     for target in targets:
-        started = time.perf_counter()
-        ron = SPRITES / f"{target}_parts.ron"
-        # Before schema 3 a flipbook named no placement; the only ones left
-        # are the pirates', fitted (continuous).
-        named = "placement:" in ron.read_text()
-        flipbook = PartFlipbook.from_published(ron, None if named else "continuous")
-        sheet = yaml.safe_load((SPRITES / f"{target}_spritesheet.yaml").read_text())
-        pages = {}
-        size = (int(sheet["frame_width"]), int(sheet["frame_height"]))
-        # ⛔ Premise: the flipbook draws the sheet's frame. Compared at another
-        # size, every frame would be measured against a shifted picture.
-        if tuple(flipbook.frame_size) != size:
-            failures.append(f"{target}: flipbook frame {flipbook.frame_size}, sheet frame {size}")
+        try:
+            target_drawn, target_baked, defects = audit(store, files, target, args.reference_root)
+        except (OSError, ValueError, KeyError, IndexError, TypeError) as error:
+            failures.append(f"{target}: {error}")
             continue
-        tolerance = SNAPPED_TOLERANCE if flipbook.placement == PLACEMENT_SNAPPED else CONTINUOUS_REPLAY_TOLERANCE
-        # The census is the SHEET's rows: a row the flipbook dropped is a
-        # failure, not a frame skipped.
-        rows = {row["animation"]: row for row in _sheet_rows(sheet)}
-        missing = sorted(set(rows) - set(flipbook.clips) - set(flipbook.baked_clips))
-        if missing:
-            failures.append(f"{target}: rows the flipbook neither draws nor leaves baked: {missing}")
-        worst = (0.0, 0, "")
-        frames = 0
-        for name, row in rows.items():
-            if name not in flipbook.clips:
-                continue
-            drawn = flipbook.clips[name][1]
-            if len(drawn) != len(row["rects"]):
-                failures.append(f"{target} {name}: {len(drawn)} frames drawn, {len(row['rects'])} published")
-                continue
-            for index, rect in enumerate(row["rects"]):
-                # A paged sheet names each frame's page `fpage`.
-                page = int(rect.get("fpage", row.get("page", 0)))
-                if page not in pages:
-                    # A generator manifest names no image: it is the sheet's own.
-                    names = sheet.get("images") or [sheet.get("image", f"{target}_spritesheet.png")]
-                    pages[page] = Image.open(SPRITES / names[page]).convert("RGBA")
-                reference = Image.new("RGBA", size, (0, 0, 0, 0))
-                reference.paste(
-                    pages[page].crop((rect["x"], rect["y"], rect["x"] + rect["w"], rect["y"] + rect["h"])),
-                    tuple(rect.get("off", (0, 0))),
-                )
-                candidate = flipbook.recompose(name, index)
-                wrong = parity(reference, candidate, **tolerance)
-                blob = largest_wrong_blob(reference, candidate, **tolerance)
-                frames += 1
-                if (blob, wrong) > (worst[1], worst[0]):
-                    worst = (wrong, blob, f"{name}[{index}]")
-                if wrong > PARITY_BOUND or blob > BLOB_BOUND:
-                    failures.append(f"{target} {name}[{index}]: {wrong:.4f} of pixels, blob {blob}")
-        print(
-            f"{target:32} {flipbook.placement:10} {frames:5d} frames  worst {worst[0] * 100:5.2f}% "
-            f"blob {worst[1]:2d} ({worst[2]})  {time.perf_counter() - started:5.1f}s",
-            flush=True,
-        )
+        drawn += target_drawn
+        baked += target_baked
+        failures.extend(defects)
+
+    print(f"Compared {drawn} part frames, read {baked} baked frames, {len(failures)} failures.")
+    for line in failures[:40]:
+        print(f"  {line}", file=sys.stderr)
     if failures:
-        print(f"{len(failures)} failure(s) outside A <= {PARITY_BOUND:.0%}, B <= {BLOB_BOUND} px:")
-        for line in failures[:40]:
-            print("  " + line)
         return 1
-    print(f"ok: every published flipbook redraws its sheet inside A <= {PARITY_BOUND:.0%}, B <= {BLOB_BOUND} px")
-    return 0
+    return 0 if drawn else 2
 
 
 if __name__ == "__main__":

@@ -79,8 +79,9 @@ character is rigged.
   uses `blending_draw` by default. Set `replace_alpha` for an opacity
   texture whose strokes set the stored alpha. The glow fields and
   water ripple tile use this option.
-  Extend `tests/test_no_raw_imagedraw.py` to include `core`. Give each
-  intentional raw draw a `# raw-draw-ok` marker with its reason.
+  `tests/test_no_raw_imagedraw.py` checks draw calls in `core`,
+  `authoring`, and `targets`. Give each intentional raw draw a
+  `# raw-draw-ok:` marker with its reason.
 - **The `*_spritesheet.yaml` sidecar is load-bearing** (discovery, install,
   actor-sidecar generation, CLI freshness, tests). The manifest write is
   YAML-free. Removing the sidecar is a separate, larger rewire.

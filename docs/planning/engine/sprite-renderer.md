@@ -73,20 +73,23 @@ character is rigged.
 ## Landmines
 
 - **Alpha-clobber (the "gnu_ton rule").** `ImageDraw.Draw(img)` on an RGBA
-  image replaces destination alpha instead of blending. Use a scratch layer and
-  `Image.alpha_composite`, wrapped as `core/draw.overlay_draw`. Never draw a
-  translucent fill straight onto a content image.
-  `tests/test_no_raw_imagedraw.py` scans `targets` and `authoring` and requires
-  a `# raw-draw-ok` marker with a reason. Gap: the scan does not reach `core`,
-  and `core/pipeline.py`'s supersampling seam hands a raw `ImageDraw.Draw(img)`
-  to a content callback. Widen the scan root and mark legitimate sites; do not
-  exempt files by basename.
+  image replaces destination alpha. Use `core/draw.blending_draw` for
+  translucent ink on content. Use `core/draw.overlay_draw` to paint a
+  layer for `Image.alpha_composite`. The supersampled frame renderer
+  uses `blending_draw` by default. Set `replace_alpha` for an opacity
+  texture whose strokes set the stored alpha. The glow fields and
+  water ripple tile use this option.
+  `tests/test_no_raw_imagedraw.py` checks draw calls in `core`,
+  `authoring`, and `targets`. Give each intentional raw draw a
+  `# raw-draw-ok:` marker with its reason.
 - **The `*_spritesheet.yaml` sidecar is load-bearing** (discovery, install,
   actor-sidecar generation, CLI freshness, tests). The manifest write is
   YAML-free. Removing the sidecar is a separate, larger rewire.
-- **Harness coverage gaps.** Non-registry pipelines (the mockingbird multi-file
-  boss, pirate standalone, `item_icons`, factions) are not covered, so changes
-  there do not trip parity.
+- **Harness scope.** The parity harness compares the files written by
+  registered sheet renders. Use target IDs for multi-file bosses, pirates,
+  `item_icons`, and faction characters. Strict checks require a valid
+  baseline for each requested target. Check portraits and quality tiers
+  through their own generators.
 - **The two sheet assemblers are both needed.** Adapters union-crop across
   frames; tack-ons recenter each frame. Only grid-packing is shared. Do not
   merge them without a new concrete benefit.

@@ -85,6 +85,10 @@ indexes help find code but do not override it.
 
 ⛔ **A DONE ITEM IN A PLANNING DOC IS A RECEIPT, NOT A CASE FILE.** Keep what was wrong, what fixed it, the commit, the guard, and any standing prohibition. Investigation belongs in the commit message and Git history. See `docs/planning/README.md#queue-contract`.
 
+Record historical system measurements as concise summaries in
+`dev/ambition_dev_measurements/summaries/`. Link to them from planning
+docs when the numbers inform a decision.
+
 ## Current architectural stance
 
 * Ambition is Bevy-native. Do not resurrect backend-neutral constraints unless a new ADR says so.

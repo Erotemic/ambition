@@ -94,6 +94,16 @@ Publication does not refuse concurrent work:
   under `stale` in `published.json`.
 
 Accepted bundles can be reused by a later build if their recipes and files are current.
+A build checks the selected bundle first. A history search uses the first
+eight manifest tails to measure read time. Slower searches read a bounded
+set of tails in parallel. The search considers results in bundle ID order
+and checks the full manifest, recipe, and payloads before reuse.
+Set `AMBITION_ART_PERF=1` to see the count and time in `coordinator.reuse`.
+For a read-only test of a search with no matching unit, run
+`scripts/benchmark_publication_history.py --store <store> --repeat 3`
+from the sprite renderer. See the
+[search measurements](../../dev/ambition_dev_measurements/summaries/2026-12-02-western-sprites-and-authoring.md#publication-history-search).
+
 A target's recipe records the files its render read, the directories it listed
 (a glob of a data folder), the optional files it looked for and did not find
 (a per-clip spec, `absent`), and its own row of the sprite policy (its static

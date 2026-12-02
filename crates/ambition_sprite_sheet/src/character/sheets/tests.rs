@@ -972,6 +972,16 @@ fn a_clip_slaved_to_a_move_is_drawn_at_the_moves_progress() {
     assert_eq!(at(0.15), 1, "the middle third draws frame 1");
     assert_eq!(at(0.25), 2, "the last third draws frame 2");
 
+    let mut looping_asset = asset.clone();
+    looping_asset.spec.authored_loops = [None, Some(true)].into();
+    let mut named = CharacterAnimator::new(&looping_asset);
+    named.request_clip(["attack_side"], CharacterAnim::Idle);
+    let mut semantic = CharacterAnimator::new(&looping_asset);
+    semantic.request(CharacterAnim::AttackSide);
+    for cursor in [&mut named, &mut semantic] {
+        assert_eq!(cursor.tick(0.241), spec.flat_index_at(slot, 1));
+    }
+
     // A phase is ignored when no clip row is showing: the semantic pose keeps
     // its own clock rather than being indexed by a move it is not drawing.
     let mut posed = CharacterAnimator::new(&asset);

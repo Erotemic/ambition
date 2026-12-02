@@ -310,10 +310,9 @@ frame height and the frame durations. It does not cover atlas packing.
   the body's row has it on that tick.
 - A mirror row (`<row>~mirrored`) is not read: a body that faces the other
   way mirrors the row's points about its feet.
-- A package clip loops or holds as its row does (`LandmarkClip::looping`,
-  from the animator's rule for the row name, `row_loops`). No published file
-  states which rows loop: the animator has a code table and each rig states
-  its own bit, and they disagree on five rows (queue row LANDMARK-CLIP-TIME).
+- The animator and the landmark table use the loop value of the published
+  body-rig clip. A mirror row uses the value of the main row. Rows without a
+  rig clip use `row_loops`. An action can supply its own playback clock.
 - A body that states no drawn scale (the legacy `collision_scale` render
   path) has no package answer.
 - A posed body whose pose rectangle is not centred on its feet pixel is drawn

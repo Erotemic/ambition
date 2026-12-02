@@ -734,7 +734,7 @@ pub(crate) fn spec_from_content(content: &crate::SpriteContent, record: &SheetRe
         spec.authored_loops = record
             .rows
             .iter()
-            .map(|row| rig.prepared.clip(&row.animation).map(|clip| clip.looping))
+            .map(|row| crate::baked_body_rigs::authored_clip_loop(&rig, &row.animation))
             .collect();
     }
     spec

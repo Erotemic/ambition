@@ -204,18 +204,11 @@ pub fn body_landmarks(content: &crate::SpriteContent, target: &str) -> Option<Ar
             .get_or_init(|| {
                 let baked: BakedLandmarks = bincode::deserialize(&tables[index].1)
                     .unwrap_or_else(|error| panic!("the embedded landmark table `{target}`: {error}"));
-                // The animator's rule for each row. A pose row goes round by
-                // its pose (`row_loops`, as `CharacterAnimator::advance`
-                // does); a row that is no pose is only ever asked for by name,
-                // and goes round as the rig that drew it authored
-                // (`CharacterSheetSpec::authored_loop`), else holds.
                 let rig = crate::baked_body_rigs::admitted_body_rig(content, target);
                 let loops = |name: &str| {
-                    let source = name.split_once('~').map_or(name, |(source, _)| source);
-                    if crate::character::CharacterAnim::from_name(source).is_some() {
-                        return crate::character::row_loops(name);
-                    }
-                    rig.as_ref().and_then(|rig| rig.prepared.clip(name)).is_some_and(|clip| clip.looping)
+                    rig.as_deref()
+                        .and_then(|rig| crate::baked_body_rigs::authored_clip_loop(rig, name))
+                        .unwrap_or_else(|| crate::character::row_loops(name))
                 };
                 Arc::new(landmark_table(baked, loops))
             })
@@ -333,16 +326,24 @@ mod tests {
         assert_eq!(frame[Landmark::HandFar.slot()], Some((7.0, -8.0)));
     }
 
-    /// The embedded table is `build.rs`'s projection of the flipbook. This
-    /// derives the same points a second way, from the draw table the renderer
-    /// decodes, for every target and every frame.
+    /// Compare the landmark positions with the published pose and draw tracks.
     #[test]
     fn every_embedded_table_holds_the_tracked_points_of_its_flipbook() {
-    let content = &crate::test_support::shared_sprites();
+        use crate::baked_part_flipbooks::{baked_part_flipbook, BakedPartFlipbook};
+
+        let content = &crate::test_support::shared_sprites();
         let mut points = 0;
         for target in baked_landmark_targets(&content) {
             let table = body_landmarks(&content, target).expect("a listed target decodes");
             let flipbook = RiggedSpriteAsset::baked(&content, target).expect("a landmark table has a flipbook");
+            let source: ambition_sprite_part_format::parts::Published =
+                match baked_part_flipbook(content, target).unwrap() {
+                    BakedPartFlipbook::Encoded(bytes) => bincode::deserialize(&bytes).unwrap(),
+                    BakedPartFlipbook::Ron(text) => ambition_sprite_part_format::read_ron(&text).unwrap(),
+                    BakedPartFlipbook::File(path) => {
+                        ambition_sprite_part_format::read_ron(&std::fs::read_to_string(path).unwrap()).unwrap()
+                    }
+                };
             assert_eq!(table.frame_height, flipbook.frame_size.y as f32, "{target}");
             for (name, clip) in &table.clips {
                 assert!(!name.contains('~'), "{target}: mirror row `{name}` was embedded");
@@ -351,15 +352,23 @@ mod tests {
                 assert_eq!(clip.frame_duration_s, drawn.frame_duration_s, "{target}/{name}");
                 for (index, frame) in clip.frames.iter().enumerate() {
                     let draws = flipbook.frame(name, index).expect("a frame of the clip");
-                    for landmark in Landmark::ALL.into_iter().filter(|landmark| !landmark_tracks(*landmark).is_empty()) {
-                        let expected = draws
-                            .iter()
-                            .find(|draw| {
-                                draw.track.is_some_and(|track| {
-                                    landmark_tracks(landmark).contains(&flipbook.tracks()[usize::from(track)].as_str())
-                                })
+                    for landmark in Landmark::ALL {
+                        let tracks = landmark_tracks(landmark);
+                        let authored = source.landmarks.get(name).and_then(|frames| {
+                            frames[index].get(crate::character::landmarks_published::LANDMARK_NAMES[landmark.slot()])
+                        });
+                        let recorded = source.track_geometry.get(name);
+                        let expected = authored.copied().or_else(|| {
+                            recorded?.iter()
+                                .filter(|(track, _)| tracks.contains(&track.as_str()))
+                                .find_map(|(_, frames)| frames[index].map(|(at, _)| at))
+                        }).map(Vec2::from).or_else(|| {
+                            draws.iter().find_map(|draw| {
+                                let track = flipbook.tracks()[usize::from(draw.track?)].as_str();
+                                let replaced = recorded.is_some_and(|recorded| recorded.contains_key(track));
+                                (tracks.contains(&track) && !replaced).then_some(draw.at)
                             })
-                            .map(|draw| draw.at);
+                        });
                         assert_eq!(frame[landmark.slot()], expected, "{target}/{name}/{index}/{landmark:?}");
                         points += usize::from(expected.is_some());
                     }

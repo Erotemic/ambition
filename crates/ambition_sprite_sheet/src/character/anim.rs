@@ -499,17 +499,8 @@ pub fn non_looping(anim: CharacterAnim) -> bool {
     )
 }
 
-/// Does the animator loop sheet row `name` when a pose shows it?
-///
-/// The ONE loop rule for a row name: [`non_looping`] of the pose the row is
-/// ([`CharacterAnim::from_name`]). A row that is no pose is shown only when a
-/// move asks for it by name, and such a clip holds its last frame. The
-/// landmark table of the row reads this rule, so a landmark holds or wraps as
-/// the art does (`crate::baked_landmarks`).
-///
-/// A mirror row (`idle~mirrored`) is its source row drawn from the other
-/// side, so it takes that row's rule; read as a name of its own it is no
-/// pose, and every mirrored stance held its last frame.
+/// Get the default loop mode for a row without a rig clip.
+/// A mirror row uses the mode of its main row.
 pub fn row_loops(name: &str) -> bool {
     let name = name.split_once('~').map_or(name, |(source, _)| source);
     CharacterAnim::from_name(name).is_some_and(|anim| !non_looping(anim))

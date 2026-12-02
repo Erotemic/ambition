@@ -9,6 +9,7 @@
 
 pub mod area_cards;
 pub mod autoplay;
+pub mod cell_fields;
 pub mod flag_chains;
 pub mod gate_directory;
 pub mod gate_network;
@@ -28,6 +29,7 @@ pub fn ambition_schemas() -> Vec<SchemaRegistration> {
     vec![
         area_cards::area_cards_schema(),
         autoplay::autoplay_schema(),
+        cell_fields::cell_fields_schema(),
         rules::ambition_rules_schema(),
         text::ambition_text_schema(),
         flag_chains::flag_chains_schema(),

@@ -13,6 +13,7 @@
 //! renderer's presentation plugins. Headless builds never mount it, exactly as
 //! they never mount the renderer.
 
+pub mod cell_fields;
 pub mod deep_dream;
 pub mod fsm_sauce;
 pub mod gate_terminal;
@@ -52,6 +53,7 @@ impl Plugin for AmbitionPresentationPlugin {
         ambition_sprite_fx::install_mesh_fragment_shader(app);
         app.add_plugins(dialog::AmbitionDialogUiPlugin);
         app.add_plugins(vanity_card_made_this_meme::MadeThisMemeCardPlugin);
+        cell_fields::install(app);
         deep_dream::install(app);
         gate_terminal::install(app);
         fsm_sauce::install(app);

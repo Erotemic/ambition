@@ -529,8 +529,9 @@ pub fn spawn_room_prop(
                 tile.fit(&mut bundle, size);
             }
             entity.insert(bundle);
-        } else if !prop_sheets.is_some_and(|sheets| sheets.contains(&prop.kind)) {
-            // Declared sheets wait for the loader.
+        } else if !prop_sheets.is_some_and(|sheets| sheets.contains(&prop.kind) || sheets.is_presented_elsewhere(&prop.kind)) {
+            // Declared sheets wait for the loader; another presenter draws
+            // its own kinds.
             entity.insert(Sprite::from_color(Color::srgba(0.55, 0.45, 0.85, 0.55), size));
         }
     };

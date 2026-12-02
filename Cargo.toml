@@ -36,6 +36,7 @@ members = [
     "crates/ambition_content_pack",
     "crates/ambition_engine_schemas",
     "crates/ambition_content_cli",
+    "game/ambition_cells",
     "game/ambition_content_schemas",
     "game/ambition_content_check",
     "crates/ambition_conversation",

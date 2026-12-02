@@ -136,8 +136,11 @@ pub struct PropSheetSource {
 
 /// Prop sheet declarations shared by asset loading and presentation.
 /// A registered kind can wait for its image without becoming an unknown kind.
+///
+/// The second list is the kind prefixes that another presenter draws
+/// ([`PropSheets::present_elsewhere`]).
 #[derive(Resource, Clone, Debug, Default)]
-pub struct PropSheets(Vec<(String, PropSheetSource)>);
+pub struct PropSheets(Vec<(String, PropSheetSource)>, Vec<String>);
 
 impl PropSheets {
     /// Add the sheet for `kind`. A kind has one sheet, so a second row for
@@ -154,6 +157,23 @@ impl PropSheets {
     /// True when content declares a sheet for this kind.
     pub fn contains(&self, kind: &str) -> bool {
         self.0.iter().any(|(known, _)| known == kind)
+    }
+
+    /// Give each prop whose kind starts with `prefix` to another presenter.
+    /// The renderer spawns the prop's visual entity (its place, its size and
+    /// its kind) and draws nothing on it: no sheet is loaded for it, and it
+    /// is not an unknown kind. The presenter finds the entity by its kind and
+    /// draws it.
+    pub fn present_elsewhere(&mut self, prefix: impl Into<String>) {
+        let prefix = prefix.into();
+        if !self.1.contains(&prefix) {
+            self.1.push(prefix);
+        }
+    }
+
+    /// True when another presenter draws the props of this kind.
+    pub fn is_presented_elsewhere(&self, kind: &str) -> bool {
+        self.1.iter().any(|prefix| kind.starts_with(prefix.as_str()))
     }
 
     /// True when the sheet of this kind is drawn behind the room's blocks.

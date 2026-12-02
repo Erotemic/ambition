@@ -330,6 +330,126 @@
         "foreground": "none"
       }
     },
+    "cortex_open_indigo": {
+      "base": "neural",
+      "layers": {
+        "sky": "cortex_indigo_sky",
+        "far_backplate": "none",
+        "near_background": "none",
+        "foreground_atmosphere": "none",
+        "foreground": "none"
+      }
+    },
+    "cortex_axon_field": {
+      "base": "neural",
+      "layers": {
+        "sky": "cortex_indigo_sky",
+        "far_backplate": "cortex_axon_web",
+        "near_background": "none",
+        "foreground_atmosphere": "none",
+        "foreground": "none"
+      }
+    },
+    "cortex_membrane_vault": {
+      "base": "neural",
+      "layers": {
+        "sky": "cortex_indigo_sky",
+        "far_backplate": "cortex_axon_web",
+        "near_background": "cortex_membrane_arches",
+        "foreground_atmosphere": "none",
+        "foreground": "none"
+      }
+    },
+    "cortex_dendrite_wood": {
+      "base": "neural",
+      "layers": {
+        "sky": "cortex_indigo_sky",
+        "far_backplate": "cortex_axon_web",
+        "near_background": "cortex_dendrite_grove",
+        "foreground_atmosphere": "none",
+        "foreground": "none"
+      }
+    },
+    "cortex_cathedral_overlook": {
+      "base": "neural",
+      "layers": {
+        "sky": "cortex_indigo_sky",
+        "far_backplate": "cortex_cathedral_landmark",
+        "near_background": "none",
+        "foreground_atmosphere": "none",
+        "foreground": "none"
+      }
+    },
+    "cortex_memory_walk": {
+      "base": "neural",
+      "layers": {
+        "sky": "cortex_indigo_sky",
+        "far_backplate": "cortex_axon_web",
+        "near_background": "cortex_memory_gallery",
+        "foreground_atmosphere": "none",
+        "foreground": "none"
+      }
+    },
+    "weights_open_substrate": {
+      "base": "neural_circuit",
+      "layers": {
+        "sky": "weights_circuit_sky",
+        "far_backplate": "none",
+        "near_background": "none",
+        "foreground_atmosphere": "none",
+        "foreground": "none"
+      }
+    },
+    "weights_network_field": {
+      "base": "neural_circuit",
+      "layers": {
+        "sky": "weights_circuit_sky",
+        "far_backplate": "weights_layered_networks",
+        "near_background": "none",
+        "foreground_atmosphere": "none",
+        "foreground": "none"
+      }
+    },
+    "weights_memory_hall": {
+      "base": "neural_circuit",
+      "layers": {
+        "sky": "weights_circuit_sky",
+        "far_backplate": "weights_memory_racks",
+        "near_background": "none",
+        "foreground_atmosphere": "none",
+        "foreground": "none"
+      }
+    },
+    "weights_compute_bays": {
+      "base": "neural_circuit",
+      "layers": {
+        "sky": "weights_circuit_sky",
+        "far_backplate": "weights_memory_racks",
+        "near_background": "weights_processor_bays",
+        "foreground_atmosphere": "none",
+        "foreground": "none"
+      }
+    },
+    "weights_conduit_hall": {
+      "base": "neural_circuit",
+      "layers": {
+        "sky": "weights_circuit_sky",
+        "far_backplate": "weights_layered_networks",
+        "near_background": "weights_conduit_bridges",
+        "foreground_atmosphere": "none",
+        "foreground": "none"
+      }
+    },
+    "weights_echo_gallery": {
+      "base": "neural_circuit",
+      "layers": {
+        "sky": "weights_circuit_sky",
+        "far_backplate": "none",
+        "near_background": "weights_echo_screens",
+        "foreground_atmosphere": "none",
+        "foreground": "none"
+      }
+    },
     "hub_service_district": {
       "base": "hub",
       "layers": {

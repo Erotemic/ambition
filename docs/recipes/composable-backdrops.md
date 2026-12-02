@@ -422,6 +422,34 @@ ladders, and furniture remain independent props.
 
 Publish the twelve source cards, not the recipe IDs.
 
+### Neural Dimension: Cortex and Weights
+
+The legacy `neural` and `neural_circuit` painters remain intact. The new
+Cortex sky omits the Cathedral; select `cortex_cathedral_landmark` in the
+far slot when a local overlook needs its brain-tree and memory ring.
+Do not use that landmark in repeating `sky_scroll` rooms. The Weights
+cards separate the circuit substrate, network diagrams, racks, processors,
+conduits and Echo Chamber screens. The display patterns are static; framed
+memories, terminals and interactive logic gates remain independent props.
+These recipes are scenery options, not new room layouts.
+
+| Recipe | Far scenery | Near scenery |
+| --- | --- | --- |
+| `cortex_open_indigo` | `none` | `none` |
+| `cortex_axon_field` | `cortex_axon_web` | `none` |
+| `cortex_membrane_vault` | `cortex_axon_web` | `cortex_membrane_arches` |
+| `cortex_dendrite_wood` | `cortex_axon_web` | `cortex_dendrite_grove` |
+| `cortex_cathedral_overlook` | `cortex_cathedral_landmark` | `none` |
+| `cortex_memory_walk` | `cortex_axon_web` | `cortex_memory_gallery` |
+| `weights_open_substrate` | `none` | `none` |
+| `weights_network_field` | `weights_layered_networks` | `none` |
+| `weights_memory_hall` | `weights_memory_racks` | `none` |
+| `weights_compute_bays` | `weights_memory_racks` | `weights_processor_bays` |
+| `weights_conduit_hall` | `weights_layered_networks` | `weights_conduit_bridges` |
+| `weights_echo_gallery` | `none` | `weights_echo_screens` |
+
+Publish the twelve source cards, not the recipe IDs.
+
 ### Coastal scenery
 
 The legacy `cove` and `water` backdrops are unchanged. Select one of these

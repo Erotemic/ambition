@@ -549,11 +549,10 @@ Examples:
 Replace generic “assets ready” predicates when their callers require different
 stages.
 
-The [selected-dependency review](readiness-driven-room-transitions.md#readiness-follows-the-selected-presentation-dependencies)
-adds the missing lifetime rule: a retained answer must still cover the
-representation selected before authorization. Replace the character-count-only
-refresh and completed-answer reuse when relevant dependencies change. Keep
-the same work item, App-local device readiness and mechanical construction.
+[Room readiness](readiness-driven-room-transitions.md#readiness-follows-the-selected-presentation-dependencies)
+now follows the selected images until authorization. A replacement or loss of
+readiness can reopen the same load work item. Image upload checks use the
+App-local render state. First draw is a separate check.
 
 ## Instrumentation expectations
 

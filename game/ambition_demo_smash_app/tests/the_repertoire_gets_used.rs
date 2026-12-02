@@ -563,6 +563,7 @@ mod the_decision_log {
         ];
         app.world_mut()
             .insert_resource(ambition_demo_smash::smash_roster_at_levels(
+                &ambition_demo_smash::smash_pack::PACK.prepared(),
                 characters,
                 &[5, 5],
             ));
@@ -572,7 +573,7 @@ mod the_decision_log {
                     ambition_demo_smash::SMASH_GAMEPLAY_ROUTE,
                 ),
             ));
-        let countdown = ambition_demo_smash::smash_roster(characters)
+        let countdown = ambition_demo_smash::smash_roster(&ambition_demo_smash::smash_pack::PACK.prepared(), characters)
             .rules
             .opening_countdown_ticks;
         for _ in 0..(countdown as usize + 30 + WINDOW) {

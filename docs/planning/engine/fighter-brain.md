@@ -278,6 +278,22 @@ general shape; check new code against it.
   refused from a position the game had not lost. Guards: the lens test
   `a_body_past_the_room_but_short_of_the_blast_line_is_searched_alive` and
   `every_authored_route_gets_pressed` (`the_repertoire_gets_used.rs`).
+  *Red since `3224766f9` (2026-11-29), diagnosed 2026-12-01, not fixed:* in
+  the George mirror, seat 1 is offstage 46 ticks and never presses
+  `excluded_middle`. The brain recorder (the test's own `causal` decision
+  log, run on this match) shows 52 `Recovery` decisions for seat 1:
+  - 31 proposed `excluded_middle`, and the drift+jump+burst search found no
+    way home. All were at x 565–656 with small or no sideways speed, 12 of
+    them at x 656.3 at rest. The fact carries no `y`.
+  - 21 were home already.
+  With `3224766f9` reversed in the working tree the match takes another
+  course: the kernel endorses `excluded_middle` 2 and 4 times, and the
+  test passes. `excluded_middle`'s own lift data is the same either way
+  (one `Set` impulse, (0, −1020) at 0.18 s), so the commit changes the match
+  through George's other choices, not his route. Open: whether those
+  searches are correct refusals from below the stage or a lens defect. The
+  fact needs the body's `y` to say. If they are correct, the test's premise
+  ("offstage, so it must press its route") is too coarse.
 - **"Off the stage" is beside the room or below it, never above it.**
   `StageView::offstage` ignores the room's top: a body launched high over
   the platform is being juggled with its floor still under it. `classify`

@@ -1,13 +1,11 @@
-//! Rig packet 8: the cost of the rigged-sprite realization against the baked
-//! sheet, for 1 to 100 actors.
+//! Measure direct parts and composed bodies for 1 to 100 actors.
 //!
 //! Each actor is a root built as the game builds one (the sheet, its animator
 //! and its render basis). A stand-in for the animator system ticks each
 //! animator and changes its pose every two seconds, as the game's animator
-//! does. The baked run stops there. The rigged run also runs the two real
-//! systems of the realization, `bind_rigged_presentations` and
-//! `drive_rigged_presentations`. So the difference between the two runs is
-//! the cost that the rigged path adds.
+//! does. Both part runs use the game's presentation systems. The composed
+//! run requests each body as one image. Use `--baked` to include a sheet
+//! that publishes every requested clip as baked frames.
 //!
 //! Two modes:
 //!
@@ -41,7 +39,9 @@
 
 use std::time::Instant;
 
+use bevy::diagnostic::DiagnosticsStore;
 use bevy::prelude::*;
+use bevy::render::{diagnostic::RenderDiagnosticsPlugin, render_asset::RenderAssets, texture::GpuImage, RenderApp};
 use bevy::sprite::Anchor;
 
 use ambition_persistence::settings::TextureResolutionScale;
@@ -51,10 +51,10 @@ use ambition_render::rendering::actors::rigged::{
     RiggedDriveSet, RiggedImpostorAtlas, give_back_the_cell_of_a_removed_presentation,
 };
 use ambition_render::rendering::actors::BoundSpriteQuality;
-use ambition_sprite_sheet::character::rigged::{RiggedSpriteAdmission, RiggedSpriteAsset, RiggedSpritePages};
+use ambition_sprite_sheet::character::rigged::{ComposedBodyDemand, RiggedSpriteAdmission, RiggedSpriteAsset, RiggedSpritePages};
 use ambition_sprite_sheet::character::{
     build_character_presentation_with_render_size, try_load_spec_for_character_id, CharacterAnim,
-    CharacterAnimator, CharacterColorShift, CharacterSpriteAsset, CharacterSpritePage,
+    CharacterAnimator, CharacterColorShift, CharacterSpriteAsset, CharacterSpritePage, NO_BAKED_IMAGE,
 };
 use ambition_sprite_sheet::game_assets::GameAssets;
 
@@ -89,7 +89,7 @@ use ambition_sprite_sheet::SpriteContent;
 
 struct Row {
     actors: usize,
-    rigged: bool,
+    path: &'static str,
     entities: usize,
     visible_sprites: usize,
     median_us: f64,
@@ -97,6 +97,10 @@ struct Row {
     /// `(extracted sprites, sprite batches)`, with `--render`.
     render: Option<(usize, usize)>,
     page_work: Option<PageWork>,
+    ready_ms: f64,
+    baked_bytes: u64,
+    part_bytes: u64,
+    gpu_spans: Vec<(String, f64)>,
 }
 
 #[derive(Default, Debug)]
@@ -150,12 +154,16 @@ fn main() {
     let mut tiny = false;
     let mut moving = None;
     let mut recolored = 0;
+    let mut include_baked = false;
+    let mut warmup = POSE_FRAMES as usize * POSES.len();
     let mut it = std::env::args().skip(1);
     while let Some(arg) = it.next() {
         match arg.as_str() {
             "--target" => target = it.next().expect("--target ID"),
             "--frames" => frames = it.next().expect("--frames N").parse().expect("--frames N"),
             "--render" => views = Some(views.unwrap_or(1)),
+            "--baked" => include_baked = true,
+            "--warmup" => warmup = it.next().expect("--warmup N").parse().expect("--warmup N"),
             "--tiny" => tiny = true,
             "--held" => moving = Some(0),
             "--moving" => moving = Some(it.next().expect("--moving N").parse().expect("--moving N")),
@@ -175,6 +183,7 @@ fn main() {
             }
         }
     }
+    assert!(frames > 0, "--frames must be positive");
     if recolored > 0 && moving.is_none() {
         moving = Some(0);
     }
@@ -185,30 +194,38 @@ fn main() {
         flipbook.max_draws(),
         flipbook.parts.len()
     );
+    let mut paths = vec!["direct"];
+    if views.is_some() {
+        paths.push("composed");
+    }
+    if include_baked {
+        paths.push("baked");
+    }
     for &actors in &counts {
-        let baked = run(&snapshot, &content, &target, actors, false, frames, views, tiny, moving, recolored);
-        let rigged = run(&snapshot, &content, &target, actors, true, frames, views, tiny, moving, recolored);
-        for row in [&baked, &rigged] {
+        for &path in &paths {
+            let row = run(&snapshot, &content, &target, actors, path, frames, views, tiny, moving, recolored, warmup);
             let render = row.render.map_or(String::new(), |(extracted, batches)| {
                 format!(" extracted_sprites={extracted} sprite_batches={batches}")
             });
             println!(
                 "[rigged_sprite_bench] actors={} path={} entities={} visible_sprites={}{render} update_us median={:.1} p95={:.1}",
                 row.actors,
-                if row.rigged { "rigged" } else { "baked" },
+                row.path,
                 row.entities,
                 row.visible_sprites,
                 row.median_us,
                 row.p95_us,
             );
+            if let Some(work) = &row.page_work {
+                println!(
+                    "[rigged_sprite_bench] actors={actors} path={path} frames={frames} ready_ms={:.3} baked_bytes={} part_bytes={} {work:?}",
+                    row.ready_ms, row.baked_bytes, row.part_bytes
+                );
+                for (span, ms) in row.gpu_spans {
+                    println!("[rigged_sprite_bench] actors={actors} path={path} gpu_span={span} ms={ms:.6}");
+                }
+            }
         }
-        if let Some(work) = &rigged.page_work {
-            println!("[rigged_sprite_bench] actors={actors} frames={frames} {work:?}");
-        }
-        println!(
-            "[rigged_sprite_bench] actors={actors} rigged_minus_baked_us median={:.1}",
-            rigged.median_us - baked.median_us
-        );
     }
 }
 
@@ -222,6 +239,7 @@ fn sheet(
 ) -> CharacterSpriteAsset {
     let spec = try_load_spec_for_character_id(content, target).expect("a baked sheet: run scripts/regen/sprites.sh");
     let flipbook = rigged.then(|| RiggedSpriteAsset::baked(content, target).expect("a published flipbook"));
+    let needed = flipbook.as_ref().map_or_else(|| spec.used_pages(), |parts| spec.pages_for_rows(parts.baked_clip_names()));
     let (texture, layout, pages, part_pages) = match loader {
         None => (
             Handle::default(),
@@ -232,13 +250,13 @@ fn sheet(
         Some((server, layouts)) => {
             let pages: Vec<CharacterSpritePage> = (0..spec.page_count().max(1))
                 .map(|page| {
-                    let file = if page == 0 {
-                        format!("{target}_spritesheet.png")
-                    } else {
-                        spec.page_images[page as usize].clone()
-                    };
+                    let texture = if needed.contains(&page) {
+                        let file = spec.page_images.get(page as usize).cloned().unwrap_or_else(|| format!("{target}_spritesheet.png"));
+                        ambition_sprite_sheet::game_assets::load_sheet_image(Some(content), server, "character-sheet",
+                            if file.contains("://") { file } else { format!("sprites/{file}") })
+                    } else { NO_BAKED_IMAGE };
                     CharacterSpritePage {
-                        texture: ambition_sprite_sheet::game_assets::load_sheet_image(Some(content), server, "character-sheet", if file.contains("://") { file } else { format!("sprites/{file}") }),
+                        texture,
                         layout: layouts.add(spec.build_atlas_for_page(page)),
                     }
                 })
@@ -284,6 +302,12 @@ fn animate(mut roots: Query<(&mut CharacterAnimator, &mut Sprite), Without<HeldF
 #[derive(Component)]
 struct HeldFrame;
 
+fn request_composed_bodies(actors: Query<Entity, With<CharacterAnimator>>, mut demand: ResMut<ComposedBodyDemand>) {
+    for actor in &actors {
+        demand.declare(actor);
+    }
+}
+
 fn recolor(mut actors: Query<&mut CharacterColorShift>, mut tick: Local<u64>) {
     *tick += 1;
     if *tick % 10 == 0 {
@@ -313,6 +337,7 @@ fn add_renderer(app: &mut App, views: usize, tiny: bool) {
     );
     app.add_plugins(ImageStagePlugin)
         .add_systems(Last, report_image_census);
+    app.add_plugins(RenderDiagnosticsPlugin);
     add_rigged_impostor_material_plugin(app);
     // This crate's Bevy features include no pipelined rendering, so the render
     // world runs inside `update` and the frame time includes it.
@@ -353,7 +378,8 @@ fn add_renderer(app: &mut App, views: usize, tiny: bool) {
     }
 }
 
-fn run(snapshot: &LibrarySnapshot, content: &SpriteContent, target: &str, actors: usize, rigged: bool, frames: usize, views: Option<usize>, tiny: bool, moving: Option<usize>, recolored: usize) -> Row {
+fn run(snapshot: &LibrarySnapshot, content: &SpriteContent, target: &str, actors: usize, path: &'static str, frames: usize, views: Option<usize>, tiny: bool, moving: Option<usize>, recolored: usize, warmup: usize) -> Row {
+    let rigged = path != "baked";
     let mut app = App::new();
     selected_library::install(&mut app, snapshot, content);
     if let Some(views) = views {
@@ -362,6 +388,10 @@ fn run(snapshot: &LibrarySnapshot, content: &SpriteContent, target: &str, actors
     app.add_observer(give_back_the_cell_of_a_removed_presentation);
     app.init_resource::<RiggedImpostorAtlas>()
         .insert_resource(RiggedSpriteAdmission { admit: rigged });
+    if path == "composed" {
+        app.init_resource::<ComposedBodyDemand>();
+        app.add_systems(Update, request_composed_bodies.before(RiggedDriveSet));
+    }
     if moving == Some(0) {
         app.add_systems(Update, (bind_rigged_presentations, rigged_presentation_drive()).chain());
     } else {
@@ -370,6 +400,7 @@ fn run(snapshot: &LibrarySnapshot, content: &SpriteContent, target: &str, actors
     if recolored > 0 {
         app.add_systems(Update, recolor.before(RiggedDriveSet));
     }
+    let requested_at = Instant::now();
     let asset = if views.is_some() {
         let world = app.world_mut();
         let server = world.resource::<AssetServer>().clone();
@@ -392,6 +423,18 @@ fn run(snapshot: &LibrarySnapshot, content: &SpriteContent, target: &str, actors
     if views.is_some() {
         wait_for_pages(&mut app, &asset);
     }
+    let ready_ms = requested_at.elapsed().as_secs_f64() * 1000.0;
+    let (baked_bytes, part_bytes) = if views.is_some() {
+        let images = app.sub_app(RenderApp).world().resource::<RenderAssets<GpuImage>>();
+        let bytes = |handle: &Handle<Image>| images.get(handle.id()).map_or(0, |image| {
+            let size = image.texture.size();
+            u64::from(size.width) * u64::from(size.height)
+                * u64::from(image.texture.format().block_copy_size(None).expect("sprite texture format"))
+        });
+        let baked = asset.pages.iter().map(|page| bytes(&page.texture)).sum();
+        let parts = asset.rigged.as_ref().map_or(0, |rigged| rigged.pages.iter().map(bytes).sum());
+        (baked, parts)
+    } else { (0, 0) };
     let mut assets = GameAssets::default();
     assets.characters.declare("bench");
     assets.characters.publish(content, "bench", asset.clone());
@@ -420,14 +463,14 @@ fn run(snapshot: &LibrarySnapshot, content: &SpriteContent, target: &str, actors
         }
     }
     // Warm up: bind, and let every pose come round once.
-    for _ in 0..(POSE_FRAMES as usize * POSES.len()) {
+    for _ in 0..warmup {
         app.update();
     }
     if views.is_some() {
         print_adapter_once(&app);
     }
     let mut samples: Vec<f64> = Vec::with_capacity(frames);
-    let mut page_work = (rigged && views.is_some() && moving.is_some()).then(PageWork::default);
+    let mut page_work = views.is_some().then(PageWork::default);
     for _ in 0..frames {
         let start = Instant::now();
         app.update();
@@ -448,6 +491,13 @@ fn run(snapshot: &LibrarySnapshot, content: &SpriteContent, target: &str, actors
         )
     });
     let world = app.world_mut();
+    let gpu_spans = world.get_resource::<DiagnosticsStore>().map_or_else(Vec::new, |store| {
+        store.iter().filter_map(|diag| {
+            let path = diag.path().as_str();
+            (path.starts_with("render/") && path.ends_with("/elapsed_gpu"))
+                .then(|| diag.average().map(|ms| (path.to_owned(), ms))).flatten()
+        }).collect()
+    });
     let entities = world.entities().count_spawned() as usize;
     let mut sprites = world.query_filtered::<&Visibility, With<Sprite>>();
     let visible_sprites = sprites
@@ -456,13 +506,17 @@ fn run(snapshot: &LibrarySnapshot, content: &SpriteContent, target: &str, actors
         .count();
     Row {
         actors,
-        rigged,
+        path,
         entities,
         visible_sprites,
         median_us: samples[samples.len() / 2],
         p95_us: samples[samples.len() * 95 / 100],
         render,
         page_work,
+        ready_ms,
+        baked_bytes,
+        part_bytes,
+        gpu_spans,
     }
 }
 
@@ -497,14 +551,12 @@ fn wait_for_gpu(app: &App) {
 /// Run frames until every sheet page and part page has loaded. A bench that
 /// draws unloaded pages draws nothing and reports a small number.
 fn wait_for_pages(app: &mut App, asset: &CharacterSpriteAsset) {
-    let mut handles: Vec<Handle<Image>> = asset.pages.iter().map(|page| page.texture.clone()).collect();
-    if let Some(rigged) = &asset.rigged {
-        handles.extend(rigged.pages.iter().cloned());
-    }
+    let handles = asset.presentation_images();
     for _ in 0..600 {
         app.update();
-        let server = app.world().resource::<AssetServer>();
-        if handles.iter().all(|handle| server.is_loaded_with_dependencies(handle.id())) {
+        let images = app.sub_app(RenderApp).world().resource::<RenderAssets<GpuImage>>();
+        if handles.iter().all(|handle| images.get(handle.id()).is_some()) {
+            wait_for_gpu(app);
             return;
         }
     }

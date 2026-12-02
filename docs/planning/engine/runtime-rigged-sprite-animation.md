@@ -159,8 +159,13 @@ owns direct-versus-composed rendering decisions.
 
 Bench: `crates/ambition_render/examples/rigged_sprite_bench.rs` (`--render`,
 `--views 2`, `--tiny`). Matrix on real hardware:
-`python3 scripts/measure/rig_packet8_gpu_bench.py` (refuses a software adapter, writes
-`target/rig_packet8/<host>_<UTC>/report.md`).
+`python3 scripts/measure/rig_packet8_gpu_bench.py`. The benchmark compares
+direct parts with composition requested by a body-image reader. Use
+`--baked` for a target that publishes a full baked sheet. The report gives
+page readiness, source draws, finishing pixels, part bytes, baked bytes,
+and composition bytes. It also gives per-pass GPU times when the adapter
+supports timestamp queries. The hardware run requires a hardware adapter
+and writes `target/rig_packet8/<host>_<UTC>/report.md`.
 
 ## Architectural rules
 

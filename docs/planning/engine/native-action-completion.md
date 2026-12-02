@@ -163,8 +163,8 @@ acquisition: the smash demo's `a_hit_grab_asks_for_the_body_it_struck`
 asserted that for a body no acquisition ever saw.
 
 *Step 3's reaction half landed the same day.* The grant no longer clears
-the reaction at acquisition. A hit-grab grant marks its victim
-(`ReplacesReactionWhenPosed`, which lives inside the tick), and
+the reaction at acquisition. A hit-grab grant marks its victim (the marker
+lives inside the tick; it is now `CaughtThisTick`, below), and
 `finalize_new_capture_pose` replaces the reaction only for a captive whose
 first pose it admitted. A refused pose releases the hold, and the hit's
 launch, hitstun and recoil stand. So does a captor gone or unposed that
@@ -183,13 +183,35 @@ Run with this change: combat lib 908 passed, smash demo 310 passed, and the
 app filters `grab seize hit_grab capture hold smash_hit goblin` 77 passed
 and 6 ignored.
 
+*Step 3's budget half landed 2026-12-02.* `begin_capture` no longer
+refills the captive's air jumps and air dodge. Every grant, a fighter's grab
+or a module's seize, marks its victim `CaughtThisTick { replaces_reaction }`.
+`finalize_new_capture_pose` settles the catch only for a captive whose first
+pose it admitted: the refill, and for a hit-grab the reaction replacement.
+`release_capture` and finalize both remove the marker. A module seize runs in
+`WorldPrep`, before finalize in the combat `Settle` phase, so it settles on
+its catch tick too. A temporary probe (not kept) in the capture unit harness
+caught a victim with no air jump left and its air dodge spent:
+- **Admitted pose:** held, one air jump and the air dodge given back.
+- **Refused pose (captor velocity not finite):** released, still no air
+  jump and the dodge still spent, and no marker left on the body. Before
+  this change the refill happened at acquisition and stood.
+
+The unit test `being_caught_restores_the_captives_double_jump_and_air_dodge`
+now runs finalize after acquisition, since the restore belongs to the pose.
+Run with this change: combat lib 908 and smash demo 310 passed; app filters
+`grab` 11, `capture` 8, `hold` 47, `smash_hit` 13, `goblin` 6 and
+`carried_item` 12 passed (`seize` and `hit_grab` match no app test).
+
 Still open:
+- `begin_capture` still ends the victim's move at acquisition
+  (`cancel_move_playback`), so a hold its first pose refuses has already
+  interrupted that move. Not measured; the same deferral would need the
+  playback's teardown to wait for the admitted pose.
 - The waiver is per attempt, not per hit. A victim struck by another,
   unrelated hit on the same tick still loses that reaction to a granted
   hit-grab, as it did before. Narrowing it needs the accepted-reaction
   context in step 1 (with CR1's finalization).
-- The jump and dodge budgets `begin_capture` refills are still refilled at
-  acquisition, so a hold its first pose refuses keeps them (step 3).
 - The home-body receiver's next-tick drain is not correlated with the
   grant.
 - The native fixtures below were not built.

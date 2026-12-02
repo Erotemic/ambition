@@ -1,4 +1,209 @@
 {
+  "backdrops": {
+    "hub_metropolitan": {
+      "base": "hub",
+      "layers": {
+        "sky": "hub_night_sky",
+        "far_backplate": "hub_dense_skyline",
+        "near_background": "hub_station_canopies",
+        "foreground_atmosphere": "none",
+        "foreground": "hub_platform_edge"
+      }
+    },
+    "hub_service_district": {
+      "base": "hub",
+      "layers": {
+        "sky": "hub_night_sky",
+        "far_backplate": "hub_dense_skyline",
+        "near_background": "hub_service_blocks",
+        "foreground_atmosphere": "none",
+        "foreground": "none"
+      }
+    },
+    "undertown_collectors": {
+      "base": "undertown",
+      "layers": {
+        "sky": "undertown_collector_wall",
+        "far_backplate": "undertown_utility_mains",
+        "near_background": "undertown_stone_vaults",
+        "foreground_atmosphere": "none",
+        "foreground": "undertown_overhead_rail"
+      }
+    },
+    "undertown_utility_corridor": {
+      "base": "undertown",
+      "layers": {
+        "sky": "undertown_collector_wall",
+        "far_backplate": "undertown_utility_mains",
+        "near_background": "undertown_stone_piers",
+        "foreground_atmosphere": "none",
+        "foreground": "none"
+      }
+    },
+    "undertown_open_vault": {
+      "base": "undertown",
+      "layers": {
+        "sky": "undertown_collector_wall",
+        "far_backplate": "none",
+        "near_background": "undertown_stone_vaults",
+        "foreground_atmosphere": "none",
+        "foreground": "none"
+      }
+    },
+    "foundry_refractory_hall": {
+      "base": "basement",
+      "layers": {
+        "sky": "foundry_firebrick",
+        "far_backplate": "foundry_service_bays",
+        "near_background": "foundry_steel_framing",
+        "foreground_atmosphere": "none",
+        "foreground": "foundry_overhead_rail"
+      }
+    },
+    "foundry_hot_bays": {
+      "base": "basement",
+      "layers": {
+        "sky": "foundry_firebrick",
+        "far_backplate": "foundry_furnace_recesses",
+        "near_background": "foundry_pipe_galleries",
+        "foreground_atmosphere": "none",
+        "foreground": "none"
+      }
+    },
+    "foundry_service_gallery": {
+      "base": "basement",
+      "layers": {
+        "sky": "foundry_firebrick",
+        "far_backplate": "foundry_service_bays",
+        "near_background": "foundry_pipe_galleries",
+        "foreground_atmosphere": "none",
+        "foreground": "foundry_overhead_rail"
+      }
+    },
+    "foundry_quiet_hall": {
+      "base": "basement",
+      "layers": {
+        "sky": "foundry_firebrick",
+        "far_backplate": "none",
+        "near_background": "foundry_steel_framing",
+        "foreground_atmosphere": "none",
+        "foreground": "none"
+      }
+    },
+    "hub_lowrise": {
+      "base": "hub",
+      "layers": {
+        "sky": "hub_night_sky",
+        "far_backplate": "hub_lowrise_skyline",
+        "near_background": "hub_service_blocks",
+        "foreground_atmosphere": "none",
+        "foreground": "none"
+      }
+    },
+    "undertown_dry_service": {
+      "base": "undertown",
+      "layers": {
+        "sky": "undertown_dry_wall",
+        "far_backplate": "undertown_utility_mains",
+        "near_background": "undertown_stone_piers",
+        "foreground_atmosphere": "none",
+        "foreground": "none"
+      }
+    },
+    "forest_bamboo": {
+      "base": "forest",
+      "layers": {
+        "near_background": "forest_bamboo_culms",
+        "foreground_atmosphere": "none"
+      }
+    },
+    "forest_broadleaf": {
+      "base": "forest",
+      "layers": {
+        "near_background": "forest_broadleaf_trees",
+        "foreground_atmosphere": "none",
+        "foreground": "forest_ferns"
+      }
+    },
+    "forest_shrine": {
+      "base": "forest",
+      "layers": {
+        "near_background": "none",
+        "foreground_atmosphere": "none",
+        "foreground": "forest_ferns"
+      }
+    },
+    "cove_archipelago": {
+      "base": "cove",
+      "layers": {
+        "sky": "cove_moonlit_sea",
+        "far_backplate": "cove_islands",
+        "near_background": "cove_rocky_shelves",
+        "foreground_atmosphere": "none",
+        "foreground": "cove_shore_grass"
+      }
+    },
+    "cove_mangrove": {
+      "base": "cove",
+      "layers": {
+        "sky": "cove_moonlit_sea",
+        "far_backplate": "cove_islands",
+        "near_background": "cove_mangroves",
+        "foreground_atmosphere": "none",
+        "foreground": "cove_shore_grass"
+      }
+    },
+    "cove_open_sea": {
+      "base": "cove",
+      "layers": {
+        "sky": "cove_moonlit_sea",
+        "far_backplate": "none",
+        "near_background": "none",
+        "foreground_atmosphere": "none",
+        "foreground": "none"
+      }
+    },
+    "water_reef_garden": {
+      "base": "water",
+      "layers": {
+        "sky": "water_lit_depths",
+        "far_backplate": "water_sandy_bed",
+        "near_background": "water_coral_garden",
+        "foreground_atmosphere": "none",
+        "foreground": "water_seagrass"
+      }
+    },
+    "water_kelp_grove": {
+      "base": "water",
+      "layers": {
+        "sky": "water_lit_depths",
+        "far_backplate": "water_sandy_bed",
+        "near_background": "water_kelp_forest",
+        "foreground_atmosphere": "none",
+        "foreground": "water_seagrass"
+      }
+    },
+    "water_drowned_ruins": {
+      "base": "water",
+      "layers": {
+        "sky": "water_lit_depths",
+        "far_backplate": "water_drowned_reef",
+        "near_background": "water_coral_garden",
+        "foreground_atmosphere": "none",
+        "foreground": "water_seagrass"
+      }
+    },
+    "water_open_depths": {
+      "base": "water",
+      "layers": {
+        "sky": "water_lit_depths",
+        "far_backplate": "water_sandy_bed",
+        "near_background": "none",
+        "foreground_atmosphere": "none",
+        "foreground": "none"
+      }
+    }
+  },
   "alternates": {
     "hub_clean": "hub_corrupt"
   },

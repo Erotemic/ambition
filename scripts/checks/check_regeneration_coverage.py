@@ -165,10 +165,10 @@ def check_backgrounds(read_product: ProductReader, sources, plans_only: bool) ->
         "ambition_sprite2d_renderer", "AMBITION_SPRITE_PYTHON",
         """import json
 import os
-from ambition_sprite2d_renderer.backgrounds.scenes import THEMES, LAYERS
+from ambition_sprite2d_renderer.backgrounds.scenes import THEMES, output_layers
 from ambition_sprite2d_renderer.backgrounds.sky_parts import PARTS
 from ambition_sprite2d_renderer.terrain import skins, motes, decor, doors, shimmer, water_backdrops, liquid_motion
-paths = [f'backgrounds/parallax_layers/{theme}_{layer}.png' for theme in THEMES for layer in LAYERS]
+paths = [f'backgrounds/parallax_layers/{theme}_{layer}.png' for theme in THEMES for layer in output_layers(theme)]
 paths += [f'backgrounds/sky_parts/{part}.png' for part in PARTS]
 paths += [f'room_dressing/{skin.key}_{part}.png' for skin in skins.SKINS for part in skins.PARTS]
 paths += [f'room_dressing/{theme}_water_backdrop.png' for theme in water_backdrops.BACKDROPS]

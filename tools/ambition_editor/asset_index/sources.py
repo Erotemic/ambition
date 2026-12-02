@@ -5,6 +5,7 @@ import hashlib
 import json
 import os
 import subprocess
+import sys
 from pathlib import Path
 
 from .paths import asset_root, publication_file, roots
@@ -16,6 +17,15 @@ def renderer_python(repo: Path, python: str | None) -> str:
     result = subprocess.run(["bash", "-c", 'source "$1/scripts/lib/tool_python.sh"; ambition_select_tool_python "$2" AMBITION_SPRITE_PYTHON',
                              "_", str(repo), str(repo / "tools/ambition_sprite2d_renderer")], capture_output=True, text=True)
     return result.stdout.strip() or "python3"
+
+
+def design_history_dir(repo: Path) -> Path:
+    """Add the history tools to the import path and return their directory."""
+    renderer = repo / "tools/ambition_sprite2d_renderer"
+    history = renderer / "design_history"
+    if history.is_dir() and str(renderer) not in sys.path:
+        sys.path.insert(0, str(renderer))
+    return history
 
 
 def products(repo: Path, python: str | None = None, *, deep=False, requested=None, catalog=False) -> dict:

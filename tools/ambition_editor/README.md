@@ -82,8 +82,12 @@ pack, so another engine game is inspected the same way (`--profile`,
   Use Unclassified to find entries without a tier.
   The cards and detail pages show the cast labels.
   Both date sorts offer newest and oldest first. Added dates use the first
-  character key in available catalog Git history, across file renames. Boss
-  profile dates use the same lookup in the boss profile sources.
+  character key in the active or archived catalog Git history, across file
+  renames. The inspector follows the predecessor commit in the epoch
+  import. It shows an upper bound when the oldest catalog is an import.
+  The character page shows the commit that supplies the date.
+  A verified first sprite commit appears in the lineage with its
+  attribution record. Later artwork can have a different author.
   Generation dates use the latest render receipt for the character's art units.
   Without a receipt, the page uses the latest published image file date and
   labels it as a file date. A copy or restore can change that date.

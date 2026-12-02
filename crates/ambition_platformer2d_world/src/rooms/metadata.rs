@@ -1,6 +1,42 @@
 //! Room metadata and visual profile. The live room's metadata is
 //! `RoomSet::active_metadata()`; nothing copies it onto the session root.
 
+/// Source names for the five backdrop slots. None inherits the base source.
+/// The string "none" omits a layer. These names do not select the room skin.
+#[derive(Clone, Debug, Default, PartialEq, Eq, serde::Serialize, serde::Deserialize)]
+#[serde(default, deny_unknown_fields)]
+pub struct BackdropLayers {
+    pub sky: Option<String>,
+    pub far_backplate: Option<String>,
+    pub near_background: Option<String>,
+    pub foreground_atmosphere: Option<String>,
+    pub foreground: Option<String>,
+}
+
+impl BackdropLayers {
+    pub fn is_empty(&self) -> bool {
+        self == &Self::default()
+    }
+
+    pub fn merge(&mut self, other: Self) {
+        if self.sky.is_none() {
+            self.sky = other.sky;
+        }
+        if self.far_backplate.is_none() {
+            self.far_backplate = other.far_backplate;
+        }
+        if self.near_background.is_none() {
+            self.near_background = other.near_background;
+        }
+        if self.foreground_atmosphere.is_none() {
+            self.foreground_atmosphere = other.foreground_atmosphere;
+        }
+        if self.foreground.is_none() {
+            self.foreground = other.foreground;
+        }
+    }
+}
+
 /// Optional declarative room metadata authored on LDtk levels.
 ///
 /// LDtk level fields `biome` / `music_track` / `fight_music_track` / `ambient_profile` /
@@ -27,6 +63,9 @@ pub struct RoomVisualProfile {
     /// `parallax_theme`'s. The room where a region's landmark stands in the
     /// play draws a variant of the region's background without it.
     pub backdrop: Option<String>,
+    /// Overrides of individual backdrop sources.
+    #[serde(default, skip_serializing_if = "BackdropLayers::is_empty")]
+    pub backdrop_layers: BackdropLayers,
     /// Palette / color-grading hint for future renderer passes.
     pub palette: Option<String>,
     /// Lighting mood hint for future post-process / shader passes.
@@ -52,6 +91,7 @@ impl RoomVisualProfile {
         self.id.is_none()
             && self.parallax_theme.is_none()
             && self.backdrop.is_none()
+            && self.backdrop_layers.is_empty()
             && self.palette.is_none()
             && self.lighting_hint.is_none()
             && self.foreground_treatment.is_none()
@@ -70,6 +110,7 @@ impl RoomVisualProfile {
         if self.backdrop.is_none() {
             self.backdrop = other.backdrop;
         }
+        self.backdrop_layers.merge(other.backdrop_layers);
         if self.palette.is_none() {
             self.palette = other.palette;
         }

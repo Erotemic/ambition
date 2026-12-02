@@ -66,7 +66,10 @@ Pass the targets with one flag, space-separated, or repeat the flag:
 in one run, `--jobs` targets at a time (default half the CPUs, at most 6), and
 publishes once. A shell loop of one target per run builds them one at a time and
 publishes the whole set again for each one. `--missing-only` keeps every
-selected target, including stale and partial products. A targeted request does not build shared atlases or their other
+selected target, including stale and partial products. When all requested
+targets have selected products, the publisher skips the source scan and digest
+cache and reads the final selection under the publication lock.
+A targeted request does not build shared atlases or their other
 parents. A full collection request still builds the shared atlas products.
 The form pairs in `shared_part_pages` each have one bundle. Request either form
 to build the pair from the same source snapshot. Each form keeps its own sheet,

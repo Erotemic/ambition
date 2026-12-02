@@ -47,8 +47,9 @@ from __future__ import annotations
 
 import re
 import subprocess
-import sys
 from pathlib import Path
+
+from . import sources
 
 SUFFIX = ".music.yaml"
 #: The design history store's refs, and where the renderer sat in each.
@@ -114,11 +115,8 @@ def _log(git_dir: Path, ref: str, *, renames: bool) -> list[dict]:
 
 
 def _design_history(repo: Path):
-    renderer = repo / "tools" / "ambition_sprite2d_renderer"
-    if not (renderer / "design_history" / "attribution.py").is_file():
+    if not (sources.design_history_dir(repo) / "attribution.py").is_file():
         return None
-    if str(renderer) not in sys.path:
-        sys.path.insert(0, str(renderer))
     import design_history.attribution as attribution  # noqa: PLC0415
     import design_history.store as store  # noqa: PLC0415
 

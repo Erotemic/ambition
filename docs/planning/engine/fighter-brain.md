@@ -278,7 +278,7 @@ general shape; check new code against it.
   refused from a position the game had not lost. Guards: the lens test
   `a_body_past_the_room_but_short_of_the_blast_line_is_searched_alive` and
   `every_authored_route_gets_pressed` (`the_repertoire_gets_used.rs`).
-  *Red since `3224766f9` (2026-11-29), diagnosed 2026-12-01, not fixed:* in
+  *Red from `3224766f9` (2026-11-29) to 2026-12-01:* in
   the George mirror, seat 1 is offstage 46 ticks and never presses
   `excluded_middle`. The brain recorder (the test's own `causal` decision
   log, run on this match) shows 52 `Recovery` decisions for seat 1:
@@ -308,9 +308,20 @@ general shape; check new code against it.
     extent (480, 320), `DEFAULT_VIEWPORT_HALF`). From y −27 the viewport ends
     at y 293, and the platform top is at 300. `StageView`, which is
     deliberately not clipped ("a Smash player can see the blastzones"), holds
-    bounds and no solids. A Smash player sees the platform too, so the lens's
-    terrain should come from the unclipped stage. That needs a cost bound for
-    large Ambition rooms before it lands.
+    bounds and no solids. *Fixed the same day:* a body outside the room box
+    also perceives the solids inside the room (`build_world_view`). A body
+    inside the room keeps the viewport alone, so a large room's geometry is
+    not added to every view. In the mirror, failed route searches on an empty
+    lens world went from 19 to 0, and the test passes. With the widening
+    switched off it fails again, with the same 19. Run with this change:
+    `ambition_platformer2d_actor` lib 595, smash demo 310, `smash_it` 63
+    passed and 6 ignored. The app filters `brain perception fighter
+    recovery sight notice` gave 46 passed. Of their 40 failures, 39
+    panicked in world preparation while another session merged into this
+    checkout mid-run, and the Versus seat test passed when run again. The
+    40th, `a_body_that_authors_its_feel_walks_at_the_speed_its_brain_asks_for`,
+    fails its premise that the hall's `mary_o` body authors its movement
+    feel. That is content, unrelated to perception.
   The test's premise ("offstage, so it must press its route") holds only if
   the refusals beside the stage are wrong.
 - **"Off the stage" is beside the room or below it, never above it.**

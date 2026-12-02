@@ -926,7 +926,7 @@ pub(crate) use ambition_combat::hit_reaction::hit_response_tuning;
 #[cfg(feature = "causal")]
 pub use ambition_combat::hit_reaction::BodyReaction;
 pub(crate) use ambition_combat::hit_reaction::VictimStance;
-pub(crate) use ambition_combat::hit_reaction::{apply_body_hit_reaction, BodyReactionOutcome, HitReactionResult};
+pub(crate) use ambition_combat::hit_reaction::{apply_body_hit_reaction, HitReactionResult};
 
 /// Announce a player-side launch, if anybody is listening.
 ///
@@ -954,7 +954,7 @@ fn publish_reaction(
 fn publish_reaction(
     _writers: &mut BodyDeathWriters<'_, '_>,
     _body: bevy::prelude::Entity,
-    _reaction: BodyReactionOutcome,
+    _reaction: ambition_combat::hit_reaction::BodyReactionOutcome,
 ) {
 }
 

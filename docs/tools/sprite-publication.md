@@ -59,6 +59,11 @@ It writes the portrait PNG and RON to `generated/<target>/`.
 ```
 
 Use the publication command below to make the edit available to the game.
+If only the portrait fields change in a config job, publication can reuse an
+accepted part-first sheet. The publisher verifies its source record. The
+worker restores sheet files by digest, then renders portraits and quality tiers.
+The first full build records the separate sheet inputs. Use `--force` to draw
+the sheet again.
 
 Art never needs cargo:
 

@@ -1481,6 +1481,18 @@ binary).**
   now. The 33rd, `stochastic_parrot_first_look`, is a `generation` row,
   which may set only presentation fields: `bark_line` now lets a
   generation with no lines speak with its lineage's voice.
+- `hall_transition_cover::the_reveal_waits_for_every_placed_character_not_just_the_realized_ones`
+  (inherited from fb7c36896, which started it in the new passage): the
+  passage prepares its exhibit, and with the whole cast published all 395
+  Hall characters were realized on the first frame after the crossing, so
+  the gate never waited and the test's own precondition refused. It now
+  starts in `character_gallery_foyer`, two rooms away, and records the
+  passage's crossing from there, so the Hall's cast is still loading when
+  the avatar arrives. The file's 7 tests pass.
+- `ambition_render` `rigged::tests::an_oversized_frame_draws_its_parts_under_composition_demand`:
+  the local `falls_cascade` bundle (2026-11-19) had no part table; the
+  renderer was behind its pin again (67895d8), and at the pin it is
+  published.
 - Content lib (inherited from 9b8f7eb02, which registered the cast): the
   31 new rows walk the Hall (`hall_walk`) and stated no vitals, so
   `every_buildable_character_authors_a_body_or_a_policy` refused them.

@@ -381,8 +381,9 @@ pub enum SwitchAction {
     MoveLift,
     /// Open or shut the scripted door its target names (a mechanism door's
     /// id in the switch's own live room). The switch stores nothing; the door
-    /// keeps whether it is open.
-    ToggleDoor,
+    /// keeps whether it is open. `if_clear` (authored `ToggleDoorIfClear`):
+    /// the door shuts only when no body is in its space (W4).
+    ToggleDoor { if_clear: bool },
     /// Authored but not a kind this engine acts on. Carried rather than dropped
     /// so a consumer can report it; the string road could not tell this apart
     /// from a handled action that did nothing.
@@ -448,7 +449,10 @@ impl SwitchAction {
             return Self::MoveLift;
         }
         if action == "ToggleDoor" {
-            return Self::ToggleDoor;
+            return Self::ToggleDoor { if_clear: false };
+        }
+        if action == "ToggleDoorIfClear" {
+            return Self::ToggleDoor { if_clear: true };
         }
         Self::Unhandled(action.to_string())
     }
@@ -661,7 +665,7 @@ pub fn drain_switch_activations(
             SwitchAction::Activate
             | SwitchAction::GateTerminal
             | SwitchAction::MoveLift
-            | SwitchAction::ToggleDoor
+            | SwitchAction::ToggleDoor { .. }
             | SwitchAction::Unhandled(_) => save.data().switch(&activation.id),
         };
         resolved.0.push(ResolvedSwitchActivation {

@@ -417,11 +417,54 @@ established.
 
 ### W4 — admit a door that would occupy a body's space
 
-**State:** source-confirmed missing operation at `c903d99e8c2e`; no occupied
-door was run in this review. First customer: the existing scripted mechanism.
+**State:** first slice landed 2026-12-02 (below); the source review at
+`c903d99e8c2e` found the operation missing. First customer: the existing scripted mechanism.
 An author must be able to request a door close only when its new solid fits.
 The native operation decides and returns the result. A script-side query
 followed by a separate toggle cannot own that decision at the mutation cut.
+
+*First slice landed 2026-12-02: a switch can close its door only if the
+space is clear.* The door owner
+([`mechanism_doors`](../../../crates/ambition_platformer2d_world/src/mechanism_doors.rs))
+gained `toggle_door(world, room, id, DoorClose)` and `occupant`. Under
+`DoorClose::IfClear`, a shut that would stand over a body is refused and
+the door stays open (`DoorOutcome::Occupied`). `DoorClose::Immediate` is
+the previous force-close. Opening needs no clearance.
+- **Population:** the bodies a moving solid meets (crushing's): bodies of the
+  door's live room (`LiveRooms::of`) in a playable plane and not in storage,
+  ground items included. Bodies that pass solids and projectiles are out.
+- **Overlap rule:** each body is asked by its admitted parts when an
+  opening cuts it, so a part carried through a portal counts where it is,
+  and by its step box otherwise. Overlap is strict, so a body flush against
+  the door is clear. Refused parts count as occupied.
+- **Decision cut:** the switch effect in `Progression`, against the bodies
+  as the tick left them. The wall stands from the next tick's overlay
+  contribution, which runs before any body steps. A refusal is terminal;
+  the next press asks again.
+
+A switch selects the policy: `create_mechanism`'s switch node has
+`close_if_clear: bool` (default false), lowered to the authored action
+`ToggleDoorIfClear` (`SwitchAction::ToggleDoor { if_clear }`). It is
+refused on a switch that works a lift.
+
+Witness: `a_scripted_mechanism_binds_each_switch_to_its_own_lift`
+(app_it, under sync-test rollback) now also stands a pirate in each door:
+- **Immediate control:** the `ToggleDoor` lever shuts its door over him.
+- **Refusal:** the `close_if_clear` lever's open door stays open with him
+  in its space.
+- **Acceptance:** with him moved 200 px away, the same lever shuts it.
+
+A temporary control (not kept) treated `IfClear` as `Immediate`, and the
+refusal assertion failed (pirate at (1698, 318), door at (1698, 320)).
+Run with this change: world lib 198, encounter 69, encounter_features 61,
+world_port 5 and runtime 285 passed; app filters `mechanism switch door
+lift gate script` 203 passed and 7 ignored.
+
+Still open: the script's own desired-state request with an action
+outcome (a second close of a closed door reports it, not a toggle);
+construction's closed-door declaration selecting the policy; the
+portal-carried part, NPC-versus-item and repeated-request cases of the
+proof.
 
 **Current path.** [`toggle_door_from_switch`](../../../crates/ambition_encounter_features/src/systems.rs)
 finds the room's door and calls `MechanismDoor::toggle`. The

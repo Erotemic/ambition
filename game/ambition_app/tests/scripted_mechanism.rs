@@ -15,6 +15,7 @@ use ambition_platformer2d::{
     platformer::lifecycle::RoomInstanceRoot,
     world::{collision::MovingPlatformSet, platforms::LiftStage},
 };
+use ambition_platformer2d::engine_core as ae;
 use bevy::prelude::*;
 
 const ROOM: &str = r#"
@@ -30,6 +31,7 @@ fn declare() {
             #{tag: 7, name: "first_lift", kind: "opt object"},
             #{tag: 8, name: "lift_retired", kind: "bool"},
             #{tag: 9, name: "door_sent", kind: "bool"},
+            #{tag: 10, name: "careful_door_sent", kind: "bool"},
         ]},
     ], entries: [
         #{key: "tick", phase: "actor_think", trigger: #{port: "story_tick", selector: "intro_wake_room"},
@@ -44,6 +46,17 @@ fn lift_and_call(request, x, floor, sends) {
       switches: [#{key: "call", at: [x - 90.0, floor - 16.0], sends: #{local: sends}}]}
 }
 fn tick() {
+    // W4: an open door whose switch shuts it only when its space is clear.
+    if this.trigger.flags.contains("mechanism_careful_door") && !this.state.memory.careful_door_sent {
+        this.state.memory.careful_door_sent = true;
+        let p = this.trigger.bodies[0].position;
+        for body in this.trigger.bodies { if body.driven { p = body.position; } }
+        let floor = p[1] + 24.0;
+        this.requests.push(request("create_mechanism", #{reply: #{request: 5, selector: "mechanism_probe::yard/result"},
+            doors: [#{key: "door", at: [p[0] + 400.0, floor - 32.0], size: [16.0, 64.0], open: true}],
+            switches: [#{key: "lever", at: [p[0] + 250.0, floor - 16.0], sends: #{local: "door"}, close_if_clear: true}]}));
+        return;
+    }
     // A door and the switch that opens it, beside the driven body.
     if this.trigger.flags.contains("mechanism_door") && !this.state.memory.door_sent {
         this.state.memory.door_sent = true;
@@ -281,7 +294,7 @@ fn a_scripted_mechanism_binds_each_switch_to_its_own_lift() {
     let door = |sim: &mut Platformer2dSimHarness| {
         let world = sim.world_mut();
         let mut q = world.query::<&ambition_platformer2d::world::mechanism_doors::MechanismDoor>();
-        let doors: Vec<_> = q.iter(world).map(|door| (door.id.clone(), door.open)).collect();
+        let doors: Vec<_> = q.iter(world).filter(|door| door.id == lever.0).map(|door| (door.id.clone(), door.open)).collect();
         assert_eq!(doors.len(), 1, "one door: {doors:?}");
         let mut overlays = world.query_filtered::<
             &ambition_platformer2d::world::FeatureEcsWorldOverlay,
@@ -311,5 +324,85 @@ fn a_scripted_mechanism_binds_each_switch_to_its_own_lift() {
     press(&mut sim);
     let (_, open, standing) = door(&mut sim);
     assert_eq!((open, standing), (false, 1), "the next press shut it again");
+
+    // W4: a door shuts over a body only when its switch says so. A pirate
+    // stands in the space of each door in turn.
+    sim.spawn_enemy_character_at(
+        "w4_occupant",
+        "Pirate Raider",
+        (lever.1 .0, lever.1 .1 - 200.0),
+        (22.0, 39.0),
+        ambition_platformer2d::entity_catalog::placements::CharacterBrain::Passive,
+        "npc_pirate_raider",
+    );
+    let pirate = {
+        let world = sim.world_mut();
+        world
+            .query::<(Entity, &ambition_platformer2d::combat::components::FeatureId)>()
+            .iter(world)
+            .find(|(_, feature)| feature.as_str() == "w4_occupant")
+            .map(|(entity, _)| entity)
+            .expect("the pirate spawned")
+    };
+    sim.world_mut().entity_mut(pirate).insert(ambition_platformer2d::characters::brain::Brain::stand_still());
+    let door_box = |sim: &mut Platformer2dSimHarness, id: &str| {
+        let world = sim.world_mut();
+        let mut q = world.query::<&ambition_platformer2d::world::mechanism_doors::MechanismDoor>();
+        let door = q.iter(world).find(|door| door.id == id).expect("the door").clone();
+        (door.min + door.size * 0.5, door.open)
+    };
+    // Stand the pirate in a door's space (or `beside` it), and let it settle.
+    let stand_pirate = |sim: &mut Platformer2dSimHarness, at: Vec2| {
+        let mut kin = sim.world_mut().get_mut::<ae::BodyKinematics>(pirate).expect("the pirate's body");
+        kin.pos = at;
+        kin.vel = Vec2::ZERO;
+        sim.rebase_rollback_history().unwrap();
+        sim.step_n(AgentAction::default(), 20);
+    };
+    // The immediate policy (`ToggleDoor`) is the control: it shuts over him.
+    press(&mut sim);
+    let (centre, open) = door_box(&mut sim, &lever.0);
+    assert!(open, "setup: the press opened the first door");
+    stand_pirate(&mut sim, centre);
+    press(&mut sim);
+    let (_, open, standing) = door(&mut sim);
+    assert_eq!((open, standing), (false, 1), "the immediate door did not shut over the pirate");
+
+    sim.world_mut()
+        .resource_mut::<ambition_platformer2d::session::AmbitionGameSave>()
+        .data_mut()
+        .set_flag("mechanism_careful_door", true);
+    sim.rebase_rollback_history().unwrap();
+    sim.step_n(AgentAction::default(), 8);
+    let careful = {
+        let world = sim.world_mut();
+        let mut q = world.query::<(&SwitchFeature, &CenteredAabb)>();
+        let rows: Vec<_> = q
+            .iter(world)
+            .filter(|(feature, _)| feature.activation.action == "ToggleDoorIfClear")
+            .map(|(feature, aabb)| (feature.activation.target_encounter.clone(), (aabb.center.x, aabb.center.y)))
+            .collect();
+        assert_eq!(rows.len(), 1, "one careful door switch: {rows:?}");
+        rows[0].clone()
+    };
+    let careful_press = |sim: &mut Platformer2dSimHarness| {
+        sim.teleport_player(careful.1);
+        sim.step(crate::common::base());
+        sim.step(AgentAction { interact: true, ..crate::common::base() });
+        for _ in 0..10 {
+            sim.step(crate::common::base());
+        }
+    };
+    let (centre, open) = door_box(&mut sim, &careful.0);
+    assert!(open, "setup: the careful door starts open");
+    stand_pirate(&mut sim, centre);
+    let pirate_at = sim.world().get::<ae::BodyKinematics>(pirate).expect("the pirate").pos;
+    careful_press(&mut sim);
+    let (_, open) = door_box(&mut sim, &careful.0);
+    assert!(open, "the careful door shut with the pirate in its space at {pirate_at:?} (door at {centre:?})");
+    stand_pirate(&mut sim, centre - Vec2::new(200.0, 0.0));
+    careful_press(&mut sim);
+    let (_, open) = door_box(&mut sim, &careful.0);
+    assert!(!open, "the careful door did not shut once its space was clear");
     let _ = std::fs::remove_dir_all(dir);
 }

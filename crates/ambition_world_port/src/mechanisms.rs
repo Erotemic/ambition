@@ -58,6 +58,7 @@ pub struct SwitchNode {
     pub size: [f32; 2],
     pub prompt: String,
     pub sends: crate::object_target::ObjectTarget,
+    pub close_if_clear: bool,
 }
 ambition_extension_sdk::port_record! {
     SwitchNode {
@@ -71,6 +72,9 @@ ambition_extension_sdk::port_record! {
         /// request, which goes to its other stop, or a door, which opens or
         /// shuts.
         sends: crate::object_target::ObjectTarget,
+        /// For a switch that works a door: shut it only when no body is in
+        /// its space, else leave it open (a later press asks again).
+        close_if_clear: bool = false,
     }
 }
 #[derive(Clone, Debug, PartialEq)]

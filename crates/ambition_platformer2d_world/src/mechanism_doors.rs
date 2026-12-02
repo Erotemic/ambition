@@ -33,6 +33,107 @@ impl MechanismDoor {
     pub fn toggle(&mut self) {
         self.open = !self.open;
     }
+
+    /// The wall a shut door stands as.
+    pub fn aabb(&self) -> ambition_platformer2d_core::Aabb {
+        let half = self.size * 0.5;
+        ambition_platformer2d_core::Aabb::new(self.min + half, half)
+    }
+}
+
+/// How a request shuts a door (W4).
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum DoorClose {
+    /// The wall stands at once, over whatever is in its space.
+    Immediate,
+    /// The wall stands only where no body occupies its space; otherwise the
+    /// door stays open and the request is refused.
+    IfClear,
+}
+
+/// What a request to open or shut a door did.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum DoorOutcome {
+    Opened,
+    Shut,
+    /// Refused, the door left open: this body's material is in its space, or
+    /// its material could not be said (unknown coverage is not clear).
+    Occupied(Entity),
+}
+
+/// Open the door `id` of live room `room` if it is shut, or shut it if it is
+/// open, by `close`. `None`: the room has no such door.
+///
+/// The decision is made here, against the room's bodies as they stand at
+/// this call, and the state changes in the same call. The wall itself stands
+/// from the next overlay contribution, which runs before any body steps
+/// ([`contribute_mechanism_doors`]). Opening needs no clearance.
+pub fn toggle_door(
+    world: &mut World,
+    room: Option<ambition_platformer2d_shared_tangle::lifecycle::LiveRoomInstance>,
+    id: &str,
+    close: DoorClose,
+) -> Option<DoorOutcome> {
+    let mut doors = world.query::<(Entity, &MechanismDoor, Option<&InRoomInstance>)>();
+    let (entity, door) = doors
+        .iter(world)
+        .find(|(_, door, at)| door.id == id && at.map(|at| at.0) == room)
+        .map(|(entity, door, _)| (entity, door.clone()))?;
+    if !door.open || close == DoorClose::Immediate {
+        world.get_mut::<MechanismDoor>(entity)?.toggle();
+        return Some(if door.open { DoorOutcome::Shut } else { DoorOutcome::Opened });
+    }
+    if let Some(body) = occupant(world, room, door.aabb()) {
+        return Some(DoorOutcome::Occupied(body));
+    }
+    world.get_mut::<MechanismDoor>(entity)?.toggle();
+    Some(DoorOutcome::Shut)
+}
+
+/// A body of live room `room` whose material is in `space`, strictly (a body
+/// flush against it is clear).
+///
+/// The population is the one a moving solid meets (crushing's): every body
+/// of the room in a playable plane and not in storage, items on the ground
+/// included, but not a body that passes solids or a projectile. Each body is
+/// asked by its admitted parts when an opening cuts it (so a part carried
+/// through a portal counts where it is) and by its step box otherwise. A body
+/// whose parts are refused is an occupant: unknown coverage is not clearance.
+pub fn occupant(
+    world: &mut World,
+    room: Option<ambition_platformer2d_shared_tangle::lifecycle::LiveRoomInstance>,
+    space: ambition_platformer2d_core::Aabb,
+) -> Option<Entity> {
+    use ambition_platformer2d_core::{self as ae, AabbExt as _};
+    let mut state = bevy_ecs::system::SystemState::<(
+        ambition_platformer2d_shared_tangle::lifecycle::LiveRooms,
+        Query<
+            (Entity, &ae::BodyKinematics, Option<&ae::DepthPlane>),
+            (
+                Without<ae::BodyInStorage>,
+                Without<ambition_platformer2d_shared_tangle::body::PassesSolids>,
+                Without<ambition_platformer2d_shared_tangle::projectile::ProjectileGameplay>,
+            ),
+        >,
+        Option<Res<ambition_platformer2d_shared_tangle::body::geometry::BodyGeometry>>,
+    )>::new(world);
+    let (live, bodies, geometry) = state.get(world).ok()?;
+    bodies
+        .iter()
+        .filter(|(entity, _, depth)| live.of(*entity) == room && depth.is_none_or(|depth| depth.is_playable()))
+        .find(|(entity, body, _)| {
+            let cut = geometry
+                .as_deref()
+                .and_then(|geometry| geometry.motion_for(*entity, room))
+                .filter(|admission| !admission.links.is_empty())
+                .map(|admission| body.occupied(admission));
+            match cut {
+                None | Some(Ok(None)) => body.aabb().strict_intersects(space),
+                Some(Ok(Some(parts))) => parts.iter().any(|part| part.strictly_overlaps(space)),
+                Some(Err(_)) => true,
+            }
+        })
+        .map(|(entity, ..)| entity)
 }
 
 impl SnapshotState for MechanismDoor {

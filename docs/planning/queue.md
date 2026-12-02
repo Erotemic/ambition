@@ -97,10 +97,11 @@ landed L1/L2 work and the base renderer-free simulation cut remain in place;
 their owners retain the receipts and measurement limits.
 
 **Observed:** execution and forecast still make different contextual move
-choices, and forecast passes seconds to a phase-based sheet-hit sampler.
+choices (the forecast's sampling coordinate was corrected 2026-12-01).
 A required body action can name no selected executor; a held world post
 can report terminal success before destination admission. Mechanism doors
-have no close-if-clear operation. These are source findings at existing
+gained a switch's close-if-clear 2026-12-02 (W4); the script request
+remains. These are source findings at existing
 native boundaries. The [architecture owner](engine/architecture.md#structural-direction-from-the-2026-11-21-review)
 and focused owners below retain the broader contracts. Script-facing action
 links and outcomes route through [I2/I3](#i2i3--finish-independent-content-authoring-and-safe-reload);

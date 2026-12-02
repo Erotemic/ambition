@@ -537,11 +537,16 @@ pub fn drive_wave_encounters(
             }
             // The door the target names, in the switch's own live room: it
             // opens or shuts, and its own state says which.
-            ambition_encounter::switches::SwitchAction::ToggleDoor => {
+            ambition_encounter::switches::SwitchAction::ToggleDoor { if_clear } => {
                 let room = activation.room;
                 let door = activation.target_encounter.clone();
                 let switch = activation.id.clone();
-                commands.queue(move |world: &mut bevy::prelude::World| toggle_door_from_switch(world, room, &switch, &door));
+                let close = if *if_clear {
+                    ambition_platformer2d_world::mechanism_doors::DoorClose::IfClear
+                } else {
+                    ambition_platformer2d_world::mechanism_doors::DoorClose::Immediate
+                };
+                commands.queue(move |world: &mut bevy::prelude::World| toggle_door_from_switch(world, room, &switch, &door, close));
             }
             ambition_encounter::switches::SwitchAction::Unhandled(action) => {
                 bevy::log::warn!(
@@ -870,21 +875,23 @@ fn toggle_door_from_switch(
     room: Option<ambition_platformer2d_shared_tangle::lifecycle::LiveRoomInstance>,
     switch: &str,
     door: &str,
+    close: ambition_platformer2d_world::mechanism_doors::DoorClose,
 ) {
-    use ambition_platformer2d_shared_tangle::lifecycle::{InRoomInstance, LiveRoomInstance};
-    use ambition_platformer2d_world::mechanism_doors::MechanismDoor;
+    use ambition_platformer2d_shared_tangle::lifecycle::LiveRoomInstance;
+    use ambition_platformer2d_world::mechanism_doors::{toggle_door, DoorOutcome};
     let room = room.or_else(|| {
         ambition_platformer2d_shared_tangle::lifecycle::sole_live_room_component::<LiveRoomInstance>(world).copied()
     });
-    let mut doors = world.query::<(&mut MechanismDoor, Option<&InRoomInstance>)>();
-    let Some((mut found, _)) = doors
-        .iter_mut(world)
-        .find(|(candidate, at)| candidate.id == door && at.map(|at| at.0) == room)
-    else {
-        bevy::log::warn!(target: "ambition_encounter::switches", "switch {switch} toggles door {door:?}, which its room does not have");
-        return;
-    };
-    found.toggle();
+    match toggle_door(world, room, door, close) {
+        None => {
+            bevy::log::warn!(target: "ambition_encounter::switches", "switch {switch} toggles door {door:?}, which its room does not have");
+        }
+        // A refusal is terminal: the next press asks again.
+        Some(DoorOutcome::Occupied(body)) => {
+            bevy::log::debug!(target: "ambition_encounter::switches", "switch {switch}: door {door:?} stays open, {body:?} is in its space");
+        }
+        Some(DoorOutcome::Opened | DoorOutcome::Shut) => {}
+    }
 }
 
 fn turn_gravity_from_switch(

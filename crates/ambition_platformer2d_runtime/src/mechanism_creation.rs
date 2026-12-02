@@ -118,6 +118,9 @@ fn create_mechanism(world: &mut World, caller: Entity, request: &CreateMechanism
                 ));
             }
         };
+        if switch.close_if_clear && !matches!(works, Works::Door(_)) {
+            return Err(format!("Switch {:?}: `close_if_clear` is for a switch that works a door.", switch.key));
+        }
         sends.push(works);
     }
 
@@ -174,6 +177,7 @@ fn create_mechanism(world: &mut World, caller: Entity, request: &CreateMechanism
         // rest of the payload as the target).
         let (action, target) = match *works {
             Works::Lift(lift) => ("MoveLift", &lift_ids[lift]),
+            Works::Door(door) if switch.close_if_clear => ("ToggleDoorIfClear", &door_ids[door]),
             Works::Door(door) => ("ToggleDoor", &door_ids[door]),
         };
         let payload = ambition_encounter::SwitchActivation {

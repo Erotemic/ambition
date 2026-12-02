@@ -66,15 +66,17 @@ Use this sequence.
    prepares the bytes once. A pack links that owner when it declares the
    same manifest. The native and served views retain their asset paths and
    use the same metadata bytes. Other manifest selections and overrides stay
-   with their pack. Each of five matching PNGs occurred six times in the
-   November Android binary and once in the linked Linux test build. Each of
-   the five largest current prepared part tables also occurred once in that
-   Linux build. The installed reader test passes. Measure the APK reduction
-   separately.
-2. **Share identical image payloads.** The package has 15,184 PNG paths but
-   13,747 distinct byte contents. Identical copies account for about 66 MiB;
-   about 52 MiB comes from two GNUton boss sheet names. Preserve logical names
-   and immutable library selections while the publication store shares bytes.
+   with their pack. Five matching PNGs went from six copies each to one.
+   The Android native library went from 1,475 MiB to 610 MiB extracted and
+   from 367 MiB to 158 MiB compressed. The full APK grew by 434 MiB with
+   the newer asset selection. The installed reader test and APK audit pass.
+   Device checks remain open.
+   [December package measurements](../../../dev/ambition_dev_measurements/summaries/2026-12-02-shared-embedded-content.md)
+2. **Share identical image payloads.** The December 2 Android asset stage
+   has 18,844 PNG paths and 17,226 distinct byte contents. Identical copies
+   account for 67 MiB. The two Full GNUton boss sheet names account for 52
+   MiB. Preserve logical names and immutable library selections while the
+   publication store shares bytes.
 3. **Check runtime products and dependency closure.** Whole-frame sheets use
    about 585 MiB. Identify their actual consumers before removing any. Keep
    editor/reference products under their proper roots, and package the full

@@ -242,6 +242,31 @@ names. Validate repeat seams, alpha, and the visual composition at different
 camera positions. Compile/test the affected Rust crates, then inspect the
 chosen rooms with both 2D and 2.5D presentation and the lowest quality profile.
 
+### Math Town and Hilbert Hotel
+
+The original `math_town`, `math_interior` and `math_undercroft` painters
+remain available. Math Town uses its established limestone, blue roofs and
+faceted landscape. The new hotel cards are modular corridor and gallery
+scenery for ordinary rooms and the spectral wing; place numbered doors,
+interactive entrances and boss-specific effects separately. All cards are
+static. No rooms or gameplay layouts are created by these recipes.
+
+| Recipe | Distant scenery | Near scenery |
+| --- | --- | --- |
+| `math_open_polyhedra` | Faceted mountain ranges | None |
+| `math_academic_district` | Faceted mountain ranges | Academic courtyards |
+| `math_terrace_district` | Limestone terraces | Mosaic gardens |
+| `math_viaduct_district` | Limestone terraces | Stone viaduct |
+| `math_open_terraces` | Limestone terraces | None |
+| `math_hotel_corridor` | Unnumbered hotel doors | None |
+| `math_hotel_arcade` | Hotel doors | Open gallery |
+| `math_hotel_spectral_wing` | Spectral hotel doors | None |
+| `math_hotel_spectral_arcade` | Spectral hotel doors | Spectral gallery |
+| `math_tiled_undercroft` | Tiled limestone piers | None |
+
+The undercroft recipe reuses the existing `math_undercroft` sky; publish the
+thirteen new cards for the other layers. The two hotel palettes share geometry.
+
 ### Coastal scenery
 
 The legacy `cove` and `water` backdrops are unchanged. Select one of these

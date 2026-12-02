@@ -1,5 +1,105 @@
 {
   "backdrops": {
+    "math_open_polyhedra": {
+      "base": "math_town",
+      "layers": {
+        "sky": "math_clear_sky",
+        "far_backplate": "math_polyhedral_ridges",
+        "near_background": "none",
+        "foreground_atmosphere": "none",
+        "foreground": "none"
+      }
+    },
+    "math_academic_district": {
+      "base": "math_town",
+      "layers": {
+        "sky": "math_clear_sky",
+        "far_backplate": "math_polyhedral_ridges",
+        "near_background": "math_academic_courts",
+        "foreground_atmosphere": "none",
+        "foreground": "none"
+      }
+    },
+    "math_terrace_district": {
+      "base": "math_town",
+      "layers": {
+        "sky": "math_clear_sky",
+        "far_backplate": "math_terraced_quarters",
+        "near_background": "math_mosaic_gardens",
+        "foreground_atmosphere": "none",
+        "foreground": "none"
+      }
+    },
+    "math_viaduct_district": {
+      "base": "math_town",
+      "layers": {
+        "sky": "math_clear_sky",
+        "far_backplate": "math_terraced_quarters",
+        "near_background": "math_viaduct",
+        "foreground_atmosphere": "none",
+        "foreground": "none"
+      }
+    },
+    "math_open_terraces": {
+      "base": "math_town",
+      "layers": {
+        "sky": "math_clear_sky",
+        "far_backplate": "math_terraced_quarters",
+        "near_background": "none",
+        "foreground_atmosphere": "none",
+        "foreground": "none"
+      }
+    },
+    "math_hotel_corridor": {
+      "base": "math_interior",
+      "layers": {
+        "sky": "math_hotel_wall",
+        "far_backplate": "math_hotel_doors",
+        "near_background": "none",
+        "foreground_atmosphere": "none",
+        "foreground": "none"
+      }
+    },
+    "math_hotel_arcade": {
+      "base": "math_interior",
+      "layers": {
+        "sky": "math_hotel_wall",
+        "far_backplate": "math_hotel_doors",
+        "near_background": "math_hotel_galleries",
+        "foreground_atmosphere": "none",
+        "foreground": "none"
+      }
+    },
+    "math_hotel_spectral_wing": {
+      "base": "math_interior",
+      "layers": {
+        "sky": "math_spectral_wall",
+        "far_backplate": "math_spectral_doors",
+        "near_background": "none",
+        "foreground_atmosphere": "none",
+        "foreground": "none"
+      }
+    },
+    "math_hotel_spectral_arcade": {
+      "base": "math_interior",
+      "layers": {
+        "sky": "math_spectral_wall",
+        "far_backplate": "math_spectral_doors",
+        "near_background": "math_spectral_galleries",
+        "foreground_atmosphere": "none",
+        "foreground": "none"
+      }
+    },
+    "math_tiled_undercroft": {
+      "base": "math_undercroft",
+      "layers": {
+        "sky": "math_undercroft",
+        "far_backplate": "math_undercroft_mosaics",
+        "near_background": "none",
+        "foreground_atmosphere": "none",
+        "foreground": "none"
+      }
+    },
     "hub_metropolitan": {
       "base": "hub",
       "layers": {

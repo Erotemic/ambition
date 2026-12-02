@@ -22,6 +22,76 @@
         "foreground_atmosphere": "none",
         "foreground": "forest_ferns"
       }
+    },
+    "cove_archipelago": {
+      "base": "cove",
+      "layers": {
+        "sky": "cove_moonlit_sea",
+        "far_backplate": "cove_islands",
+        "near_background": "cove_rocky_shelves",
+        "foreground_atmosphere": "none",
+        "foreground": "cove_shore_grass"
+      }
+    },
+    "cove_mangrove": {
+      "base": "cove",
+      "layers": {
+        "sky": "cove_moonlit_sea",
+        "far_backplate": "cove_islands",
+        "near_background": "cove_mangroves",
+        "foreground_atmosphere": "none",
+        "foreground": "cove_shore_grass"
+      }
+    },
+    "cove_open_sea": {
+      "base": "cove",
+      "layers": {
+        "sky": "cove_moonlit_sea",
+        "far_backplate": "none",
+        "near_background": "none",
+        "foreground_atmosphere": "none",
+        "foreground": "none"
+      }
+    },
+    "water_reef_garden": {
+      "base": "water",
+      "layers": {
+        "sky": "water_lit_depths",
+        "far_backplate": "water_sandy_bed",
+        "near_background": "water_coral_garden",
+        "foreground_atmosphere": "none",
+        "foreground": "water_seagrass"
+      }
+    },
+    "water_kelp_grove": {
+      "base": "water",
+      "layers": {
+        "sky": "water_lit_depths",
+        "far_backplate": "water_sandy_bed",
+        "near_background": "water_kelp_forest",
+        "foreground_atmosphere": "none",
+        "foreground": "water_seagrass"
+      }
+    },
+    "water_drowned_ruins": {
+      "base": "water",
+      "layers": {
+        "sky": "water_lit_depths",
+        "far_backplate": "water_drowned_reef",
+        "near_background": "water_coral_garden",
+        "foreground_atmosphere": "none",
+        "foreground": "water_seagrass"
+      }
+    },
+    "water_open_depths": {
+      "base": "water",
+      "layers": {
+        "sky": "water_lit_depths",
+        "far_backplate": "water_sandy_bed",
+        "near_background": "none",
+        "foreground_atmosphere": "none",
+        "foreground": "none"
+      }
     }
   },
   "alternates": {

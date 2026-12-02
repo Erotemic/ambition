@@ -69,3 +69,36 @@ or room override. The asset preflight resolves actual source paths, not recipe
 names. Validate repeat seams, alpha, and the visual composition at different
 camera positions. Compile/test the affected Rust crates, then inspect the
 chosen rooms with both 2D and 2.5D presentation and the lowest quality profile.
+
+### Coastal scenery
+
+The legacy `cove` and `water` backdrops are unchanged. Select one of these
+recipes in `backdrop` while retaining the room's own `parallax_theme`:
+
+| Recipe | Distant scenery | Near scenery |
+| --- | --- | --- |
+| `cove_archipelago` | Offshore islands | Palm-covered rock shelves |
+| `cove_mangrove` | Offshore islands | Mangrove wetlands |
+| `cove_open_sea` | Open sea | None |
+| `water_reef_garden` | Sandy seabed | Coral garden |
+| `water_kelp_grove` | Sandy seabed | Tall kelp stands |
+| `water_drowned_ruins` | Scattered submerged masonry | Coral garden |
+| `water_open_depths` | Sandy seabed | None |
+
+The three coastal recipes share `cove_moonlit_sea`, and the four underwater
+recipes share `water_lit_depths`. The foreground sources `cove_shore_grass`
+and `water_seagrass` may be selected or removed independently. Light and
+waterline shading belong to the relevant sky or solid scenery card, so no
+full-screen foreground atmosphere is needed for these recipes. There are no
+baked landmark ships, lighthouses or whales in the new cards. The older
+complete themes remain available where those landmarks are wanted.
+
+Publish only the reusable sources (the recipes produce no textures):
+
+```sh
+./scripts/regen/backgrounds.sh --jobs 1 \
+    --theme cove_moonlit_sea --theme cove_islands \
+    --theme cove_rocky_shelves --theme cove_mangroves --theme cove_shore_grass \
+    --theme water_lit_depths --theme water_drowned_reef --theme water_sandy_bed \
+    --theme water_coral_garden --theme water_kelp_forest --theme water_seagrass
+```

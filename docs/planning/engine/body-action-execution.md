@@ -480,8 +480,18 @@ make the forecast agree with the trigger for the three cases above.
   later press that may start it now replaces an earlier blocked binding.
 
 The fallback and merge cases were not probed: they need an admission
-cost and a playing move's cancel window in one fixture. The trigger's
-named chain successors are still not read by the kit.
+cost and a playing move's cancel window in one fixture.
+
+*Chain successors, the same day.* The trigger's successor lookup is now
+`ambition_combat::moveset::chain_successor`, and the kit reads it for a
+basic press under the trigger's conditions (an aimed press takes a branch
+window; an undirected press, or a re-press of the playing move, takes the
+next part; a smash press never does). A temporary probe (not kept) played
+`jab` with a window naming `jab2`: the kit offered `jab2` as startable now
+(`Now`), the move the trigger's neutral press starts. Before this, the kit
+offered `jab` as `BlockedByPlayback`, because the window names only `jab2`.
+Actor lib 595, smash demo 310 and `smash_it` 63 passed; app filters `grab
+brain fighter kit` 97 passed and 3 ignored.
 Run with this change: actor lib 595, smash demo 310 and `smash_it` 63
 passed (6 ignored); app filters `grab brain fighter kit` 97 passed and 3
 ignored.

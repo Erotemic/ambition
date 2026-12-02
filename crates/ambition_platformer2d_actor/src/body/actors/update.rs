@@ -2147,6 +2147,24 @@ pub(super) fn attack_kit_of(
             else {
                 continue;
             };
+            // ⭐ THE CHAIN (ACT1): a basic press inside a window that names a
+            // successor starts that successor (jab into jab2), as
+            // `trigger_moveset_moves` starts it, by the same rule: a press
+            // aimed where the string branches takes the branch; an undirected
+            // press, or one that asks again for the playing move, takes the
+            // next part. A smash press is never a string step.
+            let pressed = match playback {
+                Some(pb) if verb == AttackVerb::Basic => {
+                    let branch = (direction != AttackDir::Neutral)
+                        .then(|| ambition_combat::moveset::chain_successor(&moveset.0, pb, Some(direction)))
+                        .flatten();
+                    let again = (direction == AttackDir::Neutral || pressed.id == pb.spec.id)
+                        .then(|| ambition_combat::moveset::chain_successor(&moveset.0, pb, None))
+                        .flatten();
+                    branch.or(again).unwrap_or(pressed)
+                }
+                _ => pressed,
+            };
             // The move this press would START: the pressed one, its authored
             // variant, or none, by the trigger's own admission.
             let (spec, refused) = match admission {

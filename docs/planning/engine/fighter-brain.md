@@ -870,9 +870,10 @@ through the same inputs and current movement law.
 Owner of reusable capability/geometry preparation:
 [platformer navigation](platformer-navigation-and-reachability.md).
 
-`RecoveryLens::scratch` currently constructs a fresh axis-swept body from
-tuning and size. That loses a surface-momentum/crawler law, current maneuver
-state, full frame acceleration and base-size distinction. The core probe
+`RecoveryLens::scratch` constructs a fresh body from tuning and size. Since
+2026-11-29 it flies the body's own motion model (`BodyKit::model`:
+axis-swept, surface-momentum or crawler). It still loses current maneuver
+state, full frame acceleration and the base-size distinction. The core probe
 already accepts `BodyClusterScratch` and calls the ordinary kernel.
 Supply truthful inputs to that API instead of building another simulator.
 

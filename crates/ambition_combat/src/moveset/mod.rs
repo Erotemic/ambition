@@ -3266,6 +3266,22 @@ pub(crate) fn locomotion_escape_spent(
 /// Start an authored move from the body's control frame. Capture the facing
 /// when the move starts. When a move is active, its cancel window must allow
 /// the next move. A held weapon replaces the melee moves in `ActorMoveset`.
+/// The move a playing move's open window names for an attack follow-up (the
+/// chain: jab into jab2), for an undirected follow-up (`press: None`) or a
+/// press aimed where the string branches. The trigger starts it in place of
+/// the pressed move, and the attack forecast offers it, by this one rule.
+pub fn chain_successor<'m>(
+    moveset: &'m ambition_entity_catalog::MovesetContract,
+    playback: &MovePlayback,
+    press: Option<AttackDir>,
+) -> Option<&'m MoveSpec> {
+    playback
+        .spec
+        .cancel_successors(playback.t, playback.contact(), press)
+        .find(|id| *id != playback.spec.id.as_str())
+        .and_then(|id| moveset.move_by_id(id))
+}
+
 pub fn trigger_moveset_moves(
     mut commands: Commands,
     // ⛔ A SEPARATE QUERY, NOT A COLUMN IN `bodies`. `MoveOccurrence` appears in
@@ -4090,13 +4106,7 @@ pub fn trigger_moveset_moves(
                 .flatten()
                 .filter(|intent| intent.direction != AttackDir::Neutral && intent.strength != AttackStrength::Smash)
                 .map(|intent| intent.direction);
-            let named = |press: Option<AttackDir>| {
-                pb.spec
-                    .cancel_successors(pb.t, pb.contact(), press)
-                    .find(|id| *id != pb.spec.id.as_str())
-                    .and_then(|id| moveset.0.move_by_id(id))
-                    .cloned()
-            };
+            let named = |press: Option<AttackDir>| chain_successor(&moveset.0, &pb, press).cloned();
             let successor = branch_dir
                 .and_then(|dir| named(Some(dir)))
                 .or_else(|| (neutral_repress || held_string || same_repress).then(|| named(None)).flatten());

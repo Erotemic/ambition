@@ -77,6 +77,68 @@ impl CrossingCohort<'_, '_> {
     }
 }
 
+/// The ridden mounts a crossing seats at its arrival, read apart from the
+/// bodies the crossing road itself moves (`F` leaves those out).
+#[derive(bevy::ecs::system::SystemParam)]
+pub struct SeatReads<'w, 's, F: bevy::ecs::query::QueryFilter + 'static> {
+    mounts: Query<
+        'w,
+        's,
+        (&'static ambition_mount::Mountable, &'static ae::BodyKinematics, bevy::prelude::Has<ae::Unmirrored>),
+        F,
+    >,
+}
+
+/// Where `root`, crossing with `moving` into live room `into`, arrives, or
+/// `None` when the crossing does not fit there whole (XR2).
+///
+/// `nominal` is the transition's arrival. The body that stands on the floor
+/// keeps the standard body's feet there
+/// ([`ambition_platformer2d_world::rooms::arrival_feet`]): the root itself,
+/// or, for a root that rides a mount in `moving`, that mount, seated beneath
+/// it as the crossing's settlement seats it
+/// ([`ambition_mount::mount_root_beneath`]) with the rider on its seat. Each
+/// of those bodies must fit whole in the destination walls as it meets them
+/// (`authored` when the room has no collision view yet); a body that passes
+/// solids is not asked. A ridden mount whose seat cannot be read is not
+/// admitted. The mount's limbs and other attachments keep their offsets and
+/// are not asked. There is no search: a refused crossing keeps its cohort
+/// whole where it was.
+#[allow(clippy::too_many_arguments)]
+pub fn admit_crossing_arrival<F: bevy::ecs::query::QueryFilter>(
+    cohort: &CrossingCohort,
+    seats: &SeatReads<F>,
+    collision: &ambition_platformer2d_world::collision::CollisionWorld,
+    into: ambition_platformer2d_shared_tangle::lifecycle::LiveRoomInstance,
+    authored: Option<&ae::World>,
+    root: Entity,
+    rider: &ae::BodyKinematics,
+    nominal: ae::Vec2,
+    moving: &BTreeSet<Entity>,
+) -> Option<ae::Vec2> {
+    let stamp = ambition_platformer2d_shared_tangle::lifecycle::InRoomInstance(into);
+    let fits = |body: Entity, at: ae::Vec2, size: ae::Vec2| {
+        if collision.passes_solids(body) {
+            return true;
+        }
+        let walls = collision.room(Some(&stamp)).and_then(|room| room.solids_for(body));
+        walls.as_deref().or(authored).is_some_and(|walls| ambition_platformer2d_world::rooms::body_fits(walls, at, size))
+    };
+    let feet = ambition_platformer2d_world::rooms::arrival_feet(nominal);
+    let size = rider.size();
+    let Some(mount) = cohort.rides.mount_of(root).filter(|mount| moving.contains(mount)) else {
+        let at = ae::Vec2::new(nominal.x, feet - size.y * 0.5);
+        return fits(root, at, size).then_some(at);
+    };
+    let (mountable, mount_body, unmirrored) = seats.mounts.get(mount).ok()?;
+    let seated = ae::BodyKinematics { pos: nominal, ..*rider };
+    let beneath = ambition_mount::mount_root_beneath(mountable.seat, mount_body, unmirrored, &seated).ok()?;
+    let mount_size = mount_body.size();
+    let lift = ae::Vec2::new(0.0, feet - (beneath.y + mount_size.y * 0.5));
+    let at = nominal + lift;
+    (fits(mount, beneath + lift, mount_size) && fits(root, at, size)).then_some(at)
+}
+
 /// Take the items `held` into live room `into` with their holders (XR1), and
 /// say where they now are: `Placed` in `into_id` at `at` (the holder's
 /// arrival), as a body that walks there is. The row keeps the room the item

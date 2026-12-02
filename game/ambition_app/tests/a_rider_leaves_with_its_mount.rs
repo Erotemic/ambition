@@ -77,10 +77,11 @@ fn a_door_out(sim: &mut ambition_app::Platformer2dSimHarness) -> (String, String
 /// ⭐ A RIDER SENT THROUGH A DOOR TAKES ITS MOUNT, AND THE MOUNT STANDS UNDER
 /// IT. A pirate rides the giant GNU (two fists and a hoof, each a body of its
 /// own) that `gnu_ton_arena` authors: a room-scoped rider on an authored
-/// limbed mount (a runtime spawn may not build a limbed host). Bob holds the
+/// limbed mount (a runtime spawn may not build a limbed host), at half its
+/// scale so the ride fits in the room the door leads to. Bob holds the
 /// arena; Alice goes through its door, so both rooms are live. The pirate is
 /// sent through the same door. The authorities: the room stamps
-/// of rider, mount and limbs, the rider's position against the door's
+/// of rider, mount and limbs, the giant's feet against the door's
 /// arrival, and the saddle relation (the rider's soles on the mount's
 /// seat), right after the crossing and after the saddle pin has run again.
 #[test]
@@ -107,6 +108,12 @@ fn a_rider_sent_through_a_door_takes_its_mount_and_stands_where_it_arrived() {
     };
     sim.world_mut().entity_mut(gnu_ton).remove::<RidingOn>();
     sim.world_mut().get_mut::<ambition_platformer2d::mount::MountSlot>(mount).expect("a saddle").rider = None;
+    // At its authored size (630x464) the giant and a rider on its back do not
+    // fit through the arena's one door: the approach is 512 high, so a
+    // crossing that stands the giant on its floor is refused (XR2). At half
+    // the scale the ride fits there.
+    sim.world_mut().get_mut::<ae::BodyKinematics>(mount).expect("a mount body").material =
+        ae::frame::BodyMaterial::new(0.5, bevy::math::Mat2::IDENTITY).expect("a half-scale material");
     let seat_at = pos(&sim, mount) + ae::Vec2::new(0.0, -500.0);
     sim.spawn_enemy_character_at(
         "rel3_rider",
@@ -185,8 +192,14 @@ fn a_rider_sent_through_a_door_takes_its_mount_and_stands_where_it_arrived() {
     let left: Vec<Entity> =
         [mount].into_iter().chain(limbs.iter().copied()).filter(|body| room_of(&sim, *body) != Some(alices_room)).collect();
     assert!(left.is_empty(), "the pirate went through and {left:?} of its mount and limbs stayed behind");
+    // The ride stands where a body coming through the door stands: the
+    // giant's feet on the arrival's feet, the pirate above it on its seat.
     let arrived = pos(&sim, rider);
-    assert!((arrived - arrival).length() < 48.0, "the pirate came out at {arrived:?}, not the door's arrival {arrival:?}");
+    assert!((arrived.x - arrival.x).abs() < 1.0, "the pirate came out at {arrived:?}, not over the door's arrival {arrival:?}");
+    let giant = *sim.world().get::<ae::BodyKinematics>(mount).expect("a mount body");
+    let giant_feet = giant.pos.y + giant.size().y * 0.5;
+    let feet = ambition_platformer2d::world::rooms::arrival_feet(arrival);
+    assert!((giant_feet - feet).abs() < 2.0, "the giant came out with its feet at {giant_feet}, not the arrival's {feet}");
     assert!(seat_gap(&sim, rider, mount) < 2.0, "the pirate came out off its seat: the giant did not stand beneath it");
     for limb in &limbs {
         let apart = (pos(&sim, *limb) - pos(&sim, mount)).length();
@@ -199,8 +212,8 @@ fn a_rider_sent_through_a_door_takes_its_mount_and_stands_where_it_arrived() {
     sim.step_n(base(), 3);
     let held = pos(&sim, rider);
     assert!(
-        (held - arrival).length() < (source - arrival).length() * 0.25,
-        "the saddle pin pulled the pirate from its arrival {arrival:?} to {held:?} (it was at {source:?} in the arena)"
+        (held - arrived).length() < (source - arrived).length() * 0.25,
+        "the saddle pin pulled the pirate from its arrival {arrived:?} to {held:?} (it was at {source:?} in the arena)"
     );
     assert!(seat_gap(&sim, rider, mount) < 2.0, "the pirate is off its seat after the pin");
 }

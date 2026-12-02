@@ -30,5 +30,5 @@ pub use set_pieces::{RoomSetPieces, SetPiece};
 pub use loading_zone::*;
 pub use metadata::*;
 pub use room_graph::*;
-pub use spawn::{admit_arrival, spawn_near_body, validated_spawn};
+pub use spawn::{arrival_feet, body_fits, spawn_near_body, validated_spawn};
 pub use specs::*;

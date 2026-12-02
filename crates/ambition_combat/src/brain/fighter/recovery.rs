@@ -167,9 +167,13 @@ impl RecoveryLens {
         let origin = stage.bounds.min;
         // Ordered exactly as the view lists them, which is the order the room's
         // own `world.blocks` were in (ADR 0023: no iteration luck).
+        // ⛔ A solid this body passes (`open_for_self`: a gate open to it) is
+        // no floor and no wall to it, as the floor queries already read it.
+        // Lowered, the forecast landed the body on a gate it falls through.
         let blocks = view
             .terrain
             .iter()
+            .filter(|solid| !solid.open_for_self)
             .map(|solid| {
                 let min = solid.aabb.min - origin;
                 let extent = solid.aabb.max - solid.aabb.min;

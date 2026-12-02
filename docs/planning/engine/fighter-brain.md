@@ -876,8 +876,18 @@ state, full frame acceleration and base-size distinction. The core probe
 already accepts `BodyClusterScratch` and calls the ordinary kernel.
 Supply truthful inputs to that API instead of building another simulator.
 
+*The gate half landed 2026-12-02:* `RecoveryLens::from_view` no longer
+lowers a solid that is `open_for_self`, as the floor queries already read
+it. There is no lens cache, so no validity key needed the meaning. A
+temporary probe (not kept) on the recovery tests' shelf stage: with the
+shelf open to the body, the lens reports `NoSupportFoundBy … LeftTheWorld`;
+with the filter switched off it reported `Regained { steps: 23 }`, the
+same verdict as a closed shelf. Combat lib 908, smash demo 310 and
+`smash_it` 63 passed (6 ignored). The rest of REC3 (truthful scratch body,
+demand-driven preparation) stays open.
+
 Geometry must also preserve the subject's meaning. `RecoveryLens::from_view`
-currently lowers every `PerceivedSolid` and ignores `open_for_self`. That
+lowered every `PerceivedSolid` and ignored `open_for_self`. That
 field says a gate is passable for this body while it can still block the
 body's projectile. Existing floor queries already respect it. The recovery
 forecast can therefore land on a gate the real body passes through. Preserve

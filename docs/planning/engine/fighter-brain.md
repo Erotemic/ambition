@@ -303,8 +303,14 @@ general shape; check new code against it.
   - **Above the room.** At (308, −27) and (294, −2), falling at 304–310, the
     lens holds no terrain at all (`blocks []`), so no route can ever be
     found there. The body is inside the 240 px rise margin, not past the
-    death line. A perception range that drops the stage is the likelier
-    defect; the view's terrain filter was not read.
+    death line. Cause, read the same day: the lens builds its world from
+    `WorldView::terrain`, which is clipped to the body's viewport (half
+    extent (480, 320), `DEFAULT_VIEWPORT_HALF`). From y −27 the viewport ends
+    at y 293, and the platform top is at 300. `StageView`, which is
+    deliberately not clipped ("a Smash player can see the blastzones"), holds
+    bounds and no solids. A Smash player sees the platform too, so the lens's
+    terrain should come from the unclipped stage. That needs a cost bound for
+    large Ambition rooms before it lands.
   The test's premise ("offstage, so it must press its route") holds only if
   the refusals beside the stage are wrong.
 - **"Off the stage" is beside the room or below it, never above it.**

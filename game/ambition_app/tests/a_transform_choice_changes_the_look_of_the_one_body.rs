@@ -262,6 +262,120 @@ fn the_bull_and_train_robber_offer_their_forms_in_the_frontier() {
     }
 }
 
+#[test]
+#[ignore = "requires a GPU or a software graphics adapter"]
+fn the_train_robbers_shared_page_lives_as_long_as_either_form() {
+    use ambition_app::app::VisibleRenderMode;
+    use ambition_platformer2d::actors::body::{WearRequested, transform_beat::TransformBeat};
+    use ambition_platformer2d::asset_manager::image_stages::AppGpuPreparedImages;
+    use ambition_platformer2d::combat::components::FeatureId;
+    use ambition_platformer2d::engine_core::BodyKinematics;
+    use ambition_platformer2d::game_shell::ShellCommand;
+    use ambition_platformer2d::persistence::settings::{UserSettings, VisualQualityProfile};
+    use ambition_platformer2d::platformer::lifecycle::LiveBodyId;
+    use ambition_platformer2d::render::rendering::actors::rigged::{RiggedPresentation, RiggedPresentedBy};
+    use ambition_platformer2d::render::rendering::FeatureVisual;
+    use ambition_platformer2d::sprite_sheet::character::CharacterAnimator;
+    use ambition_platformer2d::sprite_sheet::game_assets::GameAssets;
+    use bevy::prelude::*;
+    use std::collections::BTreeSet;
+
+    const TRAIN: &str = "train_robber";
+    const ROBOT: &str = "train_robber_robot";
+    let library = std::env::var_os("AMBITION_SHARED_PARTS_TEST_LIBRARY").map(std::path::PathBuf::from);
+    let has_shared_page = library.is_some();
+    let app = crate::shell_host_rendered::rendered_app_in_room_with(VisibleRenderMode::OffscreenGpu, Some("frontier_sprocket_row"), |app| {
+        if let Some(path) = &library {
+            ambition_platformer2d::content::libraries::install(
+                app.world_mut(), path.parent().unwrap(), &[path.file_name().unwrap().to_string_lossy().into()], None,
+            ).expect("install the local shared-parts comparison library");
+        }
+    });
+    let mut app = crate::local_play_modes::gpu_capture(app, "train-shared-parts.png", UVec2::new(960, 540));
+    crate::shell_host_rendered::settle(&mut app);
+    app.world_mut().resource_mut::<UserSettings>().video.quality.profile = VisualQualityProfile::Ultra;
+    let route = ambition_content::provider::AMBITION_GAMEPLAY_ROUTE;
+    app.world_mut().write_message(ShellCommand::GoTo(route.into()));
+    crate::common::step_until_route_is_active_and_settled(&mut app, route);
+    let body = crate::alices_reading_reaches_bob::npc(&mut app, TRAIN);
+    let id = LiveBodyId::of_entity(app.world(), body).expect("the robber has a SimId");
+    let at = app.world().get::<BodyKinematics>(body).unwrap().pos;
+    let player = crate::neighbor_prefetch_prepares_rooms::alice(&mut app);
+    crate::alices_reading_reaches_bob::put_body_at(&mut app, player, at + Vec2::new(110.0, 0.0));
+    for _ in 0..20 {
+        app.update();
+    }
+    let feature = app.world().get::<FeatureId>(body).unwrap().0.clone();
+    let visual = app.world_mut().query::<(Entity, &FeatureVisual)>().iter(app.world())
+        .find(|(_, candidate)| candidate.id == feature)
+        .expect("the robber's placement has a visual").0;
+    let prepared = |world: &World, page: AssetId<Image>| {
+        world.resource::<AppGpuPreparedImages>().is_prepared(page.untyped())
+    };
+    let shown = |world: &World| {
+        let entity = world.get::<RiggedPresentedBy>(visual).expect("the visual has a part presentation").owner();
+        let rig = world.get::<RiggedPresentation>(entity).unwrap();
+        assert!(rig.pages.pages.iter().all(|page| prepared(world, page.id())));
+        let any = rig.slots.iter().any(|slot| world.get::<ViewVisibility>(*slot).is_some_and(|v| v.get()));
+        assert!(any || rig.impostor.is_some(), "the body has no visible parts");
+        (rig.pages.flipbook.target.clone(), rig.pages.pages.iter().map(Handle::id).collect::<BTreeSet<_>>())
+    };
+    let payload = |world: &World, pages: &BTreeSet<AssetId<Image>>| {
+        let images = world.resource::<Assets<Image>>();
+        pages.iter().map(|page| {
+            let image = images.get(*page).expect("the part page has an image descriptor");
+            u64::from(image.width()) * u64::from(image.height()) * 4
+        }).sum::<u64>()
+    };
+
+    for (from, to) in [(TRAIN, ROBOT), (ROBOT, TRAIN)] {
+        let (source, original) = shown(app.world());
+        let source_bytes = payload(app.world(), &original);
+        assert_eq!(source.rsplit('/').next(), Some(from));
+        app.world_mut().write_message(WearRequested { body: id.clone(), character: CharacterForm::new(to).character().clone() });
+        let mut frames = BTreeSet::new();
+        let mut replacement = None;
+        for _ in 0..300 {
+            app.update();
+            let (target, pages) = shown(app.world());
+            if target.rsplit('/').next() == Some(to) {
+                let animator = app.world().get::<CharacterAnimator>(visual).expect("the visual has an animator");
+                let row = animator.drawn_row().and_then(|row| animator.spec.row_name(row));
+                if row.is_some_and(|name| name.starts_with("transform")) {
+                    frames.insert(animator.frame);
+                }
+                if app.world().get::<TransformBeat>(body).is_none() {
+                    replacement = Some(pages);
+                    break;
+                }
+            } else {
+                assert_eq!(target, source);
+                assert_eq!(pages, original);
+            }
+        }
+        assert!(frames.len() > 1, "the transform to {to} did not draw successive frames");
+        assert_eq!(app.world().get::<CharacterForm>(body).unwrap().id(), to);
+        let replacement = replacement.expect("the transform finished on the new parts");
+        let shared = original.intersection(&replacement).count();
+        assert_eq!(shared, usize::from(has_shared_page));
+        let private: Vec<_> = original.difference(&replacement).copied().collect();
+        assert!(!private.is_empty());
+        let combined: BTreeSet<_> = original.union(&replacement).copied().collect();
+        eprintln!("Train Robber {from} to {to}: {source_bytes} bytes on entry, {} bytes together, {shared} shared pages", payload(app.world(), &combined));
+
+        let retired = app.world_mut().resource_mut::<GameAssets>().characters.retire_realizations([from.to_string()]);
+        assert!(retired.contains(from), "the unused realization was not retired");
+        for _ in 0..120 {
+            app.update();
+            assert_eq!(shown(app.world()).1, replacement);
+            if private.iter().all(|page| !prepared(app.world(), *page)) {
+                break;
+            }
+        }
+        assert!(private.iter().all(|page| !prepared(app.world(), *page)), "an unused private page stayed prepared");
+    }
+}
+
 fn app_in_room(room: &str) -> bevy::prelude::App {
     use ambition_app::app::{build_visible_app_with, VisibleRenderMode};
     let mut app = build_visible_app_with(VisibleRenderMode::NoWindow, false, |app| {

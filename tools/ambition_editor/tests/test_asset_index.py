@@ -28,6 +28,14 @@ ASSETS = "game/ambition_content_library/generated/runtime"
 PROV = "game/ambition_content_library/generated/asset_provenance"
 
 
+def test_part_summary_reads_compact_clip_tables(tmp_path):
+    table = tmp_path / "train_parts.ron"
+    table.write_text('(tracks: ["cab"], parts: [(name: "cab")], clips: {"idle": (frame_duration_s: 0.1), '
+                     '"transform": (frame_duration_s: 0.2)})')
+
+    assert sheets.read_part_summary(table) == {"parts": 1, "tracks": ["cab"], "clips": 2}
+
+
 def test_missing_content_tool_still_builds_and_opens_the_page_naming_the_fix(tmp_path, monkeypatch, capsys):
     """A missing or failing content catalog must not hide the art: the page is
     built and opened, and it carries the problem and its fix."""

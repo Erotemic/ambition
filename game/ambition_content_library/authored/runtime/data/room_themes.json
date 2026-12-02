@@ -1583,6 +1583,136 @@
         "foreground": "none"
       }
     },
+    "authority_open_day": {
+      "base": "authority",
+      "layers": {
+        "sky": "authority_clear_day",
+        "far_backplate": "none",
+        "near_background": "none",
+        "foreground_atmosphere": "none",
+        "foreground": "none"
+      }
+    },
+    "authority_sky_islands": {
+      "base": "authority",
+      "layers": {
+        "sky": "authority_clear_day",
+        "far_backplate": "authority_floating_islands",
+        "near_background": "none",
+        "foreground_atmosphere": "none",
+        "foreground": "none"
+      }
+    },
+    "authority_ivory_district": {
+      "base": "authority",
+      "layers": {
+        "sky": "authority_clear_day",
+        "far_backplate": "authority_ivory_towers",
+        "near_background": "none",
+        "foreground_atmosphere": "none",
+        "foreground": "none"
+      }
+    },
+    "authority_bridge_district": {
+      "base": "authority",
+      "layers": {
+        "sky": "authority_clear_day",
+        "far_backplate": "authority_ivory_towers",
+        "near_background": "authority_civic_bridges",
+        "foreground_atmosphere": "none",
+        "foreground": "none"
+      }
+    },
+    "authority_transit_country": {
+      "base": "authority",
+      "layers": {
+        "sky": "authority_clear_day",
+        "far_backplate": "authority_ivory_towers",
+        "near_background": "authority_transit_viaduct",
+        "foreground_atmosphere": "none",
+        "foreground": "none"
+      }
+    },
+    "authority_plaza_walk": {
+      "base": "authority",
+      "layers": {
+        "sky": "authority_clear_day",
+        "far_backplate": "authority_ivory_towers",
+        "near_background": "authority_plaza_gardens",
+        "foreground_atmosphere": "none",
+        "foreground": "none"
+      }
+    },
+    "authority_windowed_concourse": {
+      "base": "authority_hall",
+      "layers": {
+        "sky": "authority_city_window_view",
+        "far_backplate": "authority_window_gallery",
+        "near_background": "authority_concourse_columns",
+        "foreground_atmosphere": "none",
+        "foreground": "none"
+      }
+    },
+    "authority_empty_hall": {
+      "base": "authority_hall",
+      "layers": {
+        "sky": "authority_cream_wall",
+        "far_backplate": "none",
+        "near_background": "none",
+        "foreground_atmosphere": "none",
+        "foreground": "none"
+      }
+    },
+    "authority_column_hall": {
+      "base": "authority_hall",
+      "layers": {
+        "sky": "authority_cream_wall",
+        "far_backplate": "none",
+        "near_background": "authority_concourse_columns",
+        "foreground_atmosphere": "none",
+        "foreground": "none"
+      }
+    },
+    "authority_baggage_hall": {
+      "base": "authority_hall",
+      "layers": {
+        "sky": "authority_cream_wall",
+        "far_backplate": "none",
+        "near_background": "authority_baggage_conveyor",
+        "foreground_atmosphere": "none",
+        "foreground": "none"
+      }
+    },
+    "authority_manifest_hall": {
+      "base": "authority_hall",
+      "layers": {
+        "sky": "authority_cream_wall",
+        "far_backplate": "none",
+        "near_background": "authority_manifest_counters",
+        "foreground_atmosphere": "none",
+        "foreground": "none"
+      }
+    },
+    "authority_address_hall": {
+      "base": "authority_hall",
+      "layers": {
+        "sky": "authority_cream_wall",
+        "far_backplate": "none",
+        "near_background": "authority_address_archives",
+        "foreground_atmosphere": "none",
+        "foreground": "none"
+      }
+    },
+    "authority_windowed_office": {
+      "base": "authority_hall",
+      "layers": {
+        "sky": "authority_city_window_view",
+        "far_backplate": "authority_window_gallery",
+        "near_background": "authority_manifest_counters",
+        "foreground_atmosphere": "none",
+        "foreground": "none"
+      }
+    },
     "water_open_depths": {
       "base": "water",
       "layers": {

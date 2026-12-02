@@ -510,6 +510,37 @@ The existing Cove and Forest recipes remain compatible with their own palettes.
 
 Publish the twelve new source cards, not the recipe IDs.
 
+### Gate Authority: civic and transit scenery
+
+The legacy `authority` sky and all composable Authority skies are gate-free.
+Gates are placed game objects, not backdrop landmarks. The legacy hall
+remains unchanged. The islands include their towers and falling water on one plane.
+Bridges have actual transparent arch openings. The viaduct does not bake in
+moving trains. The cream wall and transparent window gallery, with an optional city-view sky, support
+concourse and administrative rooms. The baggage conveyor, counters and
+address cabinets are static background suggestions, not collision geometry
+or working mechanisms; use placed props for interactive facilities. The
+Authority apex is an open gold triangle on navy; the separate Faction of
+Steel's military tower and insignia remain untouched.
+
+| Recipe | Far scenery | Near scenery |
+| --- | --- | --- |
+| `authority_open_day` | `none` | `none` |
+| `authority_sky_islands` | `authority_floating_islands` | `none` |
+| `authority_ivory_district` | `authority_ivory_towers` | `none` |
+| `authority_bridge_district` | `authority_ivory_towers` | `authority_civic_bridges` |
+| `authority_transit_country` | `authority_ivory_towers` | `authority_transit_viaduct` |
+| `authority_plaza_walk` | `authority_ivory_towers` | `authority_plaza_gardens` |
+| `authority_windowed_concourse` | `authority_window_gallery` | `authority_concourse_columns` |
+| `authority_empty_hall` | `none` | `none` |
+| `authority_column_hall` | `none` | `authority_concourse_columns` |
+| `authority_baggage_hall` | `none` | `authority_baggage_conveyor` |
+| `authority_manifest_hall` | `none` | `authority_manifest_counters` |
+| `authority_address_hall` | `none` | `authority_address_archives` |
+| `authority_windowed_office` | `authority_window_gallery` | `authority_manifest_counters` |
+
+Publish the thirteen new source cards, not the recipe IDs.
+
 ### Coastal scenery
 
 The legacy `cove` and `water` backdrops are unchanged. Select one of these

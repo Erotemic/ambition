@@ -187,6 +187,8 @@
         (path: "data/npc_lives.ron", schema: "npc_lives", version: 1),
         // Its areas: the card shown on entering each, and the rooms it holds.
         (path: "data/area_cards.ron", schema: "area_cards", version: 1),
+        // Its cellular automata: the live cells on panels and in skies.
+        (path: "data/cell_fields.ron", schema: "cell_fields", version: 1),
         // Its startup card: the gifts the robot hands the Director.
         (path: "data/vanity_gifts.ron", schema: "vanity_gifts", version: 1),
         // Nine difficulty rungs.  authored since 2026-07 and read by NOTHING until

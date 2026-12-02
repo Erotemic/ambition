@@ -1,8 +1,9 @@
 # The Automaton dimension: clockwork and cells (started 2026-11-25)
 
 **State:** BEGUN. Four rooms, three biomes, three new residents, Busy Beaver
-redrawn as an automaton, one enemy, glider lifts, the gate, and the
-Perfect Cellular Automaton's arena with its fight music are in the game.
+redrawn as an automaton, one enemy, glider lifts, the gate, the
+Perfect Cellular Automaton's arena with its fight music, and live cells
+(the Life field's sky and the Sierpinski panel) are in the game.
 What is under "Next" is not built.
 
 Jon (2026-11-24) asked for the beginnings of the Automaton dimension, with
@@ -103,10 +104,49 @@ machine, the busy beaver that writes the most ones before it halts.
 - Conway's Life: a live cell with two or three live neighbours lives; a dead
   cell with exactly three is born.
 
+## Live cells (2026-12-02)
+
+The cellular kind of automaton is live in two places. The Life field's sky
+has a soup of Conway's Life between the sky and the floor of cells on the
+horizon; it settles and is seeded again. The Sierpinski panel draws rule 90
+row by row, holds the triangle, and draws it again.
+
+Three layers, each with one owner:
+
+| layer | where | what it knows |
+| --- | --- | --- |
+| the automaton | `game/ambition_cells` | Rules (Life-like `B3/S23`, Generations `B2/S/C3`, elementary `W90`, cyclic `C14/T1`), a field with wrapped or dead edges, RLE and named patterns (`glider`, `gosper_gun`, ...), and a watch that tells when a field is still. No engine, no drawing, no clock. |
+| the data | `data/cell_fields.ron` (schema `cell_fields`, `ambition_content_schemas::cell_fields`) | Each field's rule, size, seed, rate and renewal; each look's colours per state, birth colour, afterglow, shape and gap; the backdrop rows. The schema refuses a rule, pattern or colour that does not read. |
+| the presenter | `ambition_content::presentation::cell_fields` | Steps each shown field on the presentation clock and draws it into one picture. |
+
+Where a field is shown is the room's:
+
+- A `Prop` of kind `cells.<field>` shows it in the prop's box. The engine
+  only knows that another presenter draws that kind
+  (`PropSheets::present_elsewhere`); it draws no placeholder.
+- A backdrop row shows it behind the rooms it names, tiled and moved by its
+  parallax.
+
+Nothing in the simulation reads a cell. The same core can drive other
+pictures later: a character's cells (the PCA's body, Busy Beaver's grid),
+a crowd, a screen.
+
+Not done:
+
+- The arena's glider-gun screen is part of the `automaton_arena` backdrop
+  art (its near layer). A live gun needs the screen as a room prop first,
+  then `cells.<gun field>` on its face. A live layer behind the arena shows
+  almost nothing: the stands and the screen cover its sky.
+- A content reload does not restate the fields; a restart does.
+- A backdrop field goes with the first main camera only (as the motes do).
+
 ## Next
 
 - A field whose cells really live: a room-sized Life board stepped by the
   rule, its live cells the platforms (it needs a solid the room can switch).
+  The live cells above are presentation only; a board a body stands on is
+  simulation, stepped on the sim clock, and can use the same `ambition_cells`
+  core.
 - Gears as platforms (a turning gear's teeth) and the clock tower's
   insides.
 - The clockwork deer and birds of the concept art as wildlife; the giant

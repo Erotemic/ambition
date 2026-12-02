@@ -166,6 +166,10 @@ page readiness, source draws, finishing pixels, part bytes, baked bytes,
 and composition bytes. It also gives per-pass GPU times when the adapter
 supports timestamp queries. The hardware run requires a hardware adapter
 and writes `target/rig_packet8/<host>_<UTC>/report.md`.
+Use `--target mary_o_v2_cosmic --actors 24 --moving 0 1 24
+--scenario render_1_view` to compare the same 24 actors at three
+motion counts in one view. The runner records build and bench output
+in the report directory as each command runs.
 
 ## Architectural rules
 

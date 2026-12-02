@@ -5,6 +5,10 @@ Run this on a machine with a hardware GPU, from the repository root:
 
     python3 scripts/measure/rig_packet8_gpu_bench.py
 
+Use `--actors 24 --moving 0 1 24` to compare held actors, one moving
+actor, and all actors moving. Use `--scenario render_1_view` for the
+single-view comparison.
+
 It builds `rigged_sprite_bench` (`crates/ambition_render/examples/`) with the
 `profiling` profile and runs the matrix that the Packet 8 decision needs:
 
@@ -46,6 +50,12 @@ REPO = Path(__file__).resolve().parents[2]
 EXAMPLE = "rigged_sprite_bench"
 PACKAGE = "ambition_render"
 PROFILE = "profiling"
+SCENARIOS = {
+    "ecs": ("ECS only (no renderer)", ()),
+    "render_1_view": ("Renderer, 1 view, 1280 × 720", ("--render", "--views", "1")),
+    "render_2_views": ("Renderer, 2 views", ("--render", "--views", "2")),
+    "render_1_view_tiny": ("Renderer, 1 view, tiny target", ("--render", "--views", "1", "--tiny")),
+}
 
 #: The adapter names of software rasterizers. A run on one of them repeats the
 #: measurement that Packet 8 already has.
@@ -66,27 +76,28 @@ GPU_SPAN = re.compile(r"\[rigged_sprite_bench\] actors=(\d+) path=(\w+) gpu_span
 
 
 def run(cmd: list[str], log: Path, env: dict[str, str]) -> str:
-    """Run `cmd` in the repository; write its output to `log`; stop on failure."""
+    """Write both output streams to the log while the command runs."""
     print("$", " ".join(cmd), flush=True)
-    proc = subprocess.run(cmd, cwd=REPO, capture_output=True, text=True, env=env)
-    log.write_text(proc.stdout + "\n--- stderr ---\n" + proc.stderr)
+    with log.open("w") as output:
+        proc = subprocess.run(cmd, cwd=REPO, stdout=output, stderr=subprocess.STDOUT, env=env)
+    text = log.read_text(encoding="utf-8", errors="replace")
     if proc.returncode != 0:
-        tail = "\n".join((proc.stdout + proc.stderr).splitlines()[-30:])
+        tail = "\n".join(text.splitlines()[-30:])
         sys.exit(f"command failed ({proc.returncode}); the log is {log}\n{tail}")
-    return proc.stdout
+    return text
 
 
-def parse(stdout: str) -> tuple[list[dict], dict | None]:
+def parse(log_text: str) -> tuple[list[dict], dict | None]:
     pages = {}
-    for actors, path, frames, ready, baked, parts, work in PAGES.findall(stdout):
+    for actors, path, frames, ready, baked, parts, work in PAGES.findall(log_text):
         stats = {key: int(value) for key, value in re.findall(r"(\w+): (\d+)", work)}
         pages[int(actors), path] = dict(stats, frames=int(frames), ready_ms=float(ready),
                                         baked_bytes=int(baked), part_bytes=int(parts))
     gpu_spans: dict[tuple[int, str], dict[str, float]] = {}
-    for actors, path, span, ms in GPU_SPAN.findall(stdout):
+    for actors, path, span, ms in GPU_SPAN.findall(log_text):
         gpu_spans.setdefault((int(actors), path), {})[span] = float(ms)
     rows = []
-    for match in ROW.finditer(stdout):
+    for match in ROW.finditer(log_text):
         row = {key: match.group(key) for key in ("actors", "path", "entities", "visible", "extracted", "batches", "median", "p95")}
         for key in ("actors", "entities", "visible", "extracted", "batches"):
             row[key] = int(row[key]) if row[key] is not None else None
@@ -96,7 +107,7 @@ def parse(stdout: str) -> tuple[list[dict], dict | None]:
             row["pages"] = info
             row["gpu_spans_ms"] = gpu_spans.get((row["actors"], row["path"]), {})
         rows.append(row)
-    adapter = ADAPTER.search(stdout)
+    adapter = ADAPTER.search(log_text)
     return rows, (adapter.groupdict() if adapter else None)
 
 
@@ -171,6 +182,10 @@ def main() -> int:
     parser.add_argument("--frames", type=int, default=600, help="measured frames per render run (default 600)")
     parser.add_argument("--ecs-frames", type=int, default=3000, help="measured frames per ECS run (default 3000)")
     parser.add_argument("--actors", default="1,10,50,100", help="actor counts (default 1,10,50,100)")
+    parser.add_argument("--moving", type=int, nargs="+", metavar="N",
+                        help="repeat each scenario with up to N moving actors (default: all held)")
+    parser.add_argument("--scenario", choices=SCENARIOS, nargs="+",
+                        help="select scenarios (default: all)")
     parser.add_argument("--target", default="pirate_admiral", help="the character with a part flipbook")
     parser.add_argument("--baked", action="store_true", help="include a full baked sheet when the target publishes one")
     parser.add_argument("--out", type=Path, default=None, help="output directory")
@@ -180,6 +195,10 @@ def main() -> int:
     parser.add_argument("--warmup", type=int, help="override warmup frames")
     parser.add_argument("--allow-software", action="store_true", help="run on a software rasterizer (tests the script only)")
     args = parser.parse_args()
+    if args.moving is not None and min(args.moving) < 0:
+        parser.error("--moving counts must be zero or greater")
+    moving_counts = list(dict.fromkeys(args.moving)) if args.moving is not None else [None]
+    scenarios = list(dict.fromkeys(args.scenario or SCENARIOS))
 
     if not shutil.which("cargo"):
         sys.exit("cargo is not on the PATH")
@@ -202,34 +221,39 @@ def main() -> int:
     print("building the bench (the first build takes several minutes)...", flush=True)
     run(["cargo", "build", "-p", PACKAGE, "--example", EXAMPLE, "--profile", args.profile], out / "build.log", env)
 
-    runs = [
-        ("ecs", [*common, "--frames", str(args.ecs_frames)], False),
-        ("render_1_view", [*common, "--frames", str(args.frames), "--render", "--views", "1"], True),
-        ("render_2_views", [*common, "--frames", str(args.frames), "--render", "--views", "2"], True),
-        ("render_1_view_tiny", [*common, "--frames", str(args.frames), "--render", "--views", "1", "--tiny"], True),
-    ]
     results: dict[str, dict] = {}
     adapter = None
-    for name, extra, render in runs:
-        stdout = run([*base, *extra], out / f"{name}.log", env)
-        rows, run_adapter = parse(stdout)
-        if render:
-            if run_adapter is None:
-                sys.exit(f"{name}: the bench printed no adapter line; the log is {out / (name + '.log')}")
-            adapter = adapter or run_adapter
-            software = SOFTWARE_ADAPTERS.search(run_adapter["name"]) or run_adapter["device_type"] == "Cpu"
-            if software and not args.allow_software:
-                sys.exit(
-                    f"the render adapter is a software rasterizer ({run_adapter['name']}); this run would repeat the "
-                    "measurement Packet 8 already has. Run on a hardware GPU, or pass --allow-software to test the script."
-                )
-        if not rows:
-            sys.exit(f"{name}: no result rows were parsed; the log is {out / (name + '.log')}")
-        if render and any("pages" not in row for row in rows):
-            sys.exit(f"{name}: missing page counters; the log is {out / (name + '.log')}")
-        if render and not any(row["path"] == "composed" and row["pages"]["target_bytes"] for row in rows):
-            sys.exit(f"{name}: the composed path retained no target; the log is {out / (name + '.log')}")
-        results[name] = {"args": extra, "render": render, "rows": rows}
+    for moving in moving_counts:
+        for scenario in scenarios:
+            _, flags = SCENARIOS[scenario]
+            render = "--render" in flags
+            frames = args.frames if render else args.ecs_frames
+            name = scenario
+            extra = [*common, "--frames", str(frames), *flags]
+            if moving is not None:
+                name = f"{scenario}_moving_{moving}"
+                extra += ["--moving", str(moving)]
+            log = out / f"{name}.log"
+            rows, run_adapter = parse(run([*base, *extra], log, env))
+            if render:
+                if run_adapter is None:
+                    sys.exit(f"{name}: the bench printed no adapter line; see {log}")
+                if adapter is not None and run_adapter != adapter:
+                    sys.exit(f"{name}: the render adapter changed from {adapter} to {run_adapter}; see {log}")
+                adapter = run_adapter
+                software = SOFTWARE_ADAPTERS.search(run_adapter["name"]) or run_adapter["device_type"] == "Cpu"
+                if software and not args.allow_software:
+                    sys.exit(
+                        f"the render adapter is a software rasterizer ({run_adapter['name']}); see {log}. "
+                        "Use a hardware GPU for measurements or --allow-software to test the runner."
+                    )
+            if not rows:
+                sys.exit(f"{name}: no result rows were parsed; see {log}")
+            if render and any("pages" not in row for row in rows):
+                sys.exit(f"{name}: missing page counters; see {log}")
+            if render and not any(row["path"] == "composed" and row["pages"]["target_bytes"] for row in rows):
+                sys.exit(f"{name}: the composed path retained no target; see {log}")
+            results[name] = {"args": extra, "scenario": scenario, "moving": moving, "render": render, "rows": rows}
 
     if selected_generation(library) != generation:
         sys.exit("The selected publication changed during the benchmark. The raw logs are in " + str(out))
@@ -250,14 +274,11 @@ def main() -> int:
         "- Texture bytes are image sizes. Device and driver allocations are outside this count.",
         "",
     ]
-    titles = {
-        "ecs": "ECS only (no renderer)",
-        "render_1_view": "Renderer, 1 view, 1280 × 720",
-        "render_2_views": "Renderer, 2 views",
-        "render_1_view_tiny": "Renderer, 1 view, tiny target (almost no fill)",
-    }
-    for name, result in results.items():
-        lines += [f"## {titles[name]}", "", *table(result["rows"], result["render"]), ""]
+    for result in results.values():
+        title, _ = SCENARIOS[result["scenario"]]
+        if result["moving"] is not None:
+            title += f" with up to {result['moving']} moving"
+        lines += [f"## {title}", "", *table(result["rows"], result["render"]), ""]
     (out / "report.md").write_text("\n".join(lines))
     print("\n".join(lines))
     print(f"\nwrote {out / 'report.md'} and {out / 'report.json'}")

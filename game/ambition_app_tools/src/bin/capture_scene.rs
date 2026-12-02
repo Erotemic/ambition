@@ -51,6 +51,7 @@ use bevy::render::render_resource::{TextureFormat, TextureUsages};
 #[derive(Resource, Clone, Debug)]
 struct SceneCaptureConfig {
     art_snapshot: bool,
+    rewind_distance: Option<usize>,
     library: Option<String>,
     measure_from: Option<u64>,
     /// Read back private RGBA camera targets on this tick.
@@ -373,6 +374,8 @@ USAGE:
 
 OPTIONS:
     --art-snapshot      write OUT.art.json with live identities and sprite selection
+    --rewind-distance N check a local sync test over N frames before each shot
+                        requires a room and --at-tick (0 draws the baseline)
     --library PATH     select a content library manifest before the game loads its defaults
     --project PATH      run a project (project.ron or its directory): its modules and pack
     --warmup N          frames to settle before the first shot [default: 60]
@@ -689,6 +692,11 @@ fn open_the_menu(
 }
 
 fn install_capture_presentation(app: &mut App, config: &SceneCaptureConfig) {
+    if let Some(distance) = config.rewind_distance {
+        let mut policy = app.world_mut().resource_mut::<ambition_platformer2d::rollback::local_session::LocalSessionPolicy>();
+        policy.check_distance = distance;
+        app.add_systems(Last, check_capture_rewind);
+    }
     if config.tick_per_frame {
         app.insert_resource(bevy::time::TimeUpdateStrategy::ManualDuration(one_tick()));
         app.add_systems(Last, pace_the_clock_by_the_shots);
@@ -713,6 +721,27 @@ fn install_capture_presentation(app: &mut App, config: &SceneCaptureConfig) {
             .before(bevy::asset::AssetEventSystems),
     );
     app.add_systems(Last, target_dump::dump_targets);
+}
+
+fn check_capture_rewind(world: &mut World) {
+    use ambition_platformer2d::rollback::{session_health, RollbackExecutionStats, RollbackSessionOwnership};
+    if let Err(error) = session_health(world) {
+        eprintln!("capture_scene: {error}");
+        world.write_message(AppExit::from_code(2));
+        return;
+    }
+    if !world.resource::<SceneCaptureRuntime>().requested {
+        return;
+    }
+    let distance = world.resource::<SceneCaptureConfig>().rewind_distance.expect("sync test capture");
+    let matching_session = matches!(world.get_resource::<RollbackSessionOwnership>(),
+        Some(RollbackSessionOwnership::LocalSyncTest { settings, .. }) if settings.check_distance == distance);
+    // The next tick compares the first replay's checksum before it loads again.
+    let compared = world.get_resource::<RollbackExecutionStats>().is_some_and(|stats| stats.load_runs >= 2);
+    if !matching_session || (distance > 0 && !compared) {
+        eprintln!("capture_scene: the shutter opened before the requested sync test finished its first comparison");
+        world.write_message(AppExit::from_code(2));
+    }
 }
 
 /// The one app this tool builds.
@@ -1980,6 +2009,7 @@ impl SceneCaptureConfig {
         // One shot every frame by default.
         let mut frames: usize = 1;
         let mut art_snapshot = false;
+        let mut rewind_distance = None;
         let mut library = None;
         let mut dump_targets_at = None;
         let mut stride: u32 = 1;
@@ -2083,6 +2113,13 @@ impl SceneCaptureConfig {
                     2
                 }
                 "--art-snapshot" => { art_snapshot = true; 1 }
+                "--rewind-distance" => {
+                    let value = args.get(i + 1).ok_or("--rewind-distance requires a frame count")?;
+                    let limit = ambition_platformer2d::rollback::local_session::LocalSessionPolicy::default().max_prediction_window;
+                    rewind_distance = Some(value.parse::<usize>().ok().filter(|distance| *distance < limit)
+                        .ok_or_else(|| format!("--rewind-distance wants a frame count below {limit}, got '{value}'"))?);
+                    2
+                }
                 "--library" => {
                     library = Some(args.get(i + 1).ok_or("--library requires a manifest path")?.clone());
                     2
@@ -2684,6 +2721,9 @@ impl SceneCaptureConfig {
         }) {
             return Err("--measure-from requires a single --at-tick shot after the start tick".into());
         }
+        if rewind_distance.is_some() && (route.is_some() || at_tick.is_none()) {
+            return Err("--rewind-distance requires a room and --at-tick".into());
+        }
 
         // A route has no room id and no focus point: the shell composes its
         // own surface and cameras.
@@ -2722,6 +2762,7 @@ impl SceneCaptureConfig {
             let size = size.unwrap_or(UVec2::new(1280, 720));
             return Ok(Self {
                 art_snapshot,
+                rewind_distance,
                 library,
                 measure_from,
                 dump_targets_at,
@@ -2823,6 +2864,7 @@ impl SceneCaptureConfig {
             .unwrap_or(UVec2::new(1280, 720));
         Ok(Self {
             art_snapshot,
+            rewind_distance,
             library,
             measure_from,
             dump_targets_at,

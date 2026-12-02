@@ -83,15 +83,6 @@ enum OwnedSessionMode {
     Proof,
 }
 
-impl OwnedSessionMode {
-    fn check_distance(self, settings: RollbackProofSettings) -> usize {
-        match self {
-            Self::Baseline => 0,
-            Self::Proof => settings.check_distance,
-        }
-    }
-}
-
 #[derive(Clone, Debug)]
 struct RollbackGhost {
     sim_id: String,
@@ -109,6 +100,7 @@ pub(crate) struct RollbackProofState {
     session_mode: Option<OwnedSessionMode>,
     startup_error: Option<String>,
     handled_request: u64,
+    baseline_distance: usize,
     proof_completed: bool,
     pre_ggrs_frame: i32,
     current_frame: i32,
@@ -136,6 +128,7 @@ impl Default for RollbackProofState {
             session_mode: None,
             startup_error: None,
             handled_request: 0,
+            baseline_distance: 0,
             proof_completed: false,
             pre_ggrs_frame: 0,
             current_frame: 0,
@@ -162,11 +155,12 @@ pub(crate) fn reset_for_content_reload(world: &mut World) {
     let handled_request = world
         .get_resource::<RollbackObservatoryControl>()
         .map_or(0, |control| control.requested_proofs());
-    if let Some(mut state) = world.get_resource_mut::<RollbackProofState>() {
-        *state = RollbackProofState {
+    if world.contains_resource::<RollbackProofState>() {
+        restore_baseline_distance(world);
+        world.insert_resource(RollbackProofState {
             handled_request,
             ..default()
-        };
+        });
     }
 }
 
@@ -259,27 +253,8 @@ impl Plugin for RollbackObservatoryPlugin {
     }
 }
 
-/// Keep one local GGRS session attached to the current gameplay session.
-///
-/// Baseline mode uses `check_distance = 0`, which makes SyncTest issue one
-/// `AdvanceFrame` and no save/load requests. An F9 request temporarily installs
-/// the configured proof session. Once a rollback has been resimulated and the
-/// following SyncTest tick has verified its checksum,
-/// [`finish_completed_proof_pulse`] immediately restores the baseline. The
-/// expensive N-frame resimulation is bounded to the proof request instead of
-/// continuing for the rest of gameplay.
-/// Ask the ENGINE's session owner for the mode this instrument wants.
-///
-/// That made a developer tool the only thing in the app that could supply a session, so the GGRS
-/// host itself had to be gated on the same feature and a shipped build without dev tooling could
-/// not use one.
-///
-/// What is left here is the part that really is a developer's: how many frames the session
-/// should verify, raised for a proof pulse and dropped back afterwards. The owner notices the
-/// policy changed and restarts.
-///
-/// the frozen seating went with the lifecycle, deliberately — capturing it is
-/// part of starting a session, not part of observing one.
+/// An F9 request changes the local session policy for one proof pulse.
+/// The local session owner applies the policy with the current seats.
 fn request_session_mode(world: &mut World) {
     let control = *world.resource::<RollbackObservatoryControl>();
     let settings = *world.resource::<RollbackProofSettings>();
@@ -303,51 +278,35 @@ fn request_session_mode(world: &mut World) {
     // A session the engine owner did not start (a future Matchbox/P2P one) is
     // authoritative; the observatory may watch it and must not re-aim it.
     if !owns {
+        restore_baseline_distance(world);
         let mut state = world.resource_mut::<RollbackProofState>();
         state.owns_session = false;
         state.session_mode = None;
         return;
     }
 
-    let live = world
-        .resource::<rollback::local_session::LocalSessionPolicy>()
-        .check_distance;
-    let proof_requested = control.requested_proofs() > handled_request;
-    let want = if proof_requested {
-        OwnedSessionMode::Proof
-    } else if live == OwnedSessionMode::Proof.check_distance(settings) {
-        // A pulse is running; leave it alone until it completes.
-        OwnedSessionMode::Proof
-    } else {
-        OwnedSessionMode::Baseline
-    };
-
-    let wanted_distance = want.check_distance(settings);
-    if wanted_distance != live {
-        world
-            .resource_mut::<rollback::local_session::LocalSessionPolicy>()
-            .check_distance = wanted_distance;
-        if want == OwnedSessionMode::Proof {
-            info!(
-                "GGRS rollback proof pulse requested ({} frames)",
-                wanted_distance
-            );
-        }
-    }
-
-    let mut state = world.resource_mut::<RollbackProofState>();
-    if proof_requested && want == OwnedSessionMode::Proof {
-        *state = RollbackProofState {
-            owns_session: true,
-            session_mode: Some(OwnedSessionMode::Proof),
-            handled_request: control.requested_proofs(),
-            hud_seconds_left: HUD_SECONDS,
-            ..default()
-        };
-    } else {
+    let pulse_running = world.resource::<RollbackProofState>().session_mode == Some(OwnedSessionMode::Proof);
+    if control.requested_proofs() <= handled_request {
+        let mut state = world.resource_mut::<RollbackProofState>();
         state.owns_session = true;
-        state.session_mode = Some(want);
+        state.session_mode.get_or_insert(OwnedSessionMode::Baseline);
+        return;
     }
+
+    let mut policy = world.resource_mut::<rollback::local_session::LocalSessionPolicy>();
+    let prior_distance = policy.check_distance;
+    policy.check_distance = settings.check_distance;
+    info!("GGRS rollback proof pulse requested ({} frames)", settings.check_distance);
+    let mut state = world.resource_mut::<RollbackProofState>();
+    let baseline_distance = if pulse_running { state.baseline_distance } else { prior_distance };
+    *state = RollbackProofState {
+        owns_session: true,
+        session_mode: Some(OwnedSessionMode::Proof),
+        handled_request: control.requested_proofs(),
+        baseline_distance,
+        hud_seconds_left: HUD_SECONDS,
+        ..default()
+    };
 }
 
 fn record_pre_ggrs_state(
@@ -486,9 +445,15 @@ fn request_rollback_proof(
     }
 }
 
-/// Return to the zero-distance baseline in the same rendered update that
-/// observes a successful checksum comparison (or mismatch). This prevents the
-/// SyncTest stress loop from continuing after the bounded proof completes.
+fn restore_baseline_distance(world: &mut World) {
+    let state = world.resource::<RollbackProofState>();
+    if state.session_mode == Some(OwnedSessionMode::Proof) {
+        let baseline_distance = state.baseline_distance;
+        world.resource_mut::<rollback::local_session::LocalSessionPolicy>().check_distance = baseline_distance;
+    }
+}
+
+/// Restore the host's check distance when the proof reports a checksum result.
 fn finish_completed_proof_pulse(world: &mut World) {
     let should_finish = {
         let state = world.resource::<RollbackProofState>();
@@ -500,9 +465,7 @@ fn finish_completed_proof_pulse(world: &mut World) {
         return;
     }
 
-    world
-        .resource_mut::<rollback::local_session::LocalSessionPolicy>()
-        .check_distance = 0;
+    restore_baseline_distance(world);
     let mut state = world.resource_mut::<RollbackProofState>();
     state.session_mode = Some(OwnedSessionMode::Baseline);
     state.proof_completed = false;
@@ -809,13 +772,35 @@ mod tests {
     }
 
     #[test]
-    fn baseline_is_cheap_and_proof_is_bounded() {
+    fn proof_restores_the_hosts_check_distance() {
+        use rollback::local_session::LocalSessionPolicy;
+
+        let mut world = World::new();
         let settings = RollbackProofSettings::default();
-        assert_eq!(OwnedSessionMode::Baseline.check_distance(settings), 0);
-        assert_eq!(
-            OwnedSessionMode::Proof.check_distance(settings),
-            settings.check_distance
-        );
+        let baseline_distance = 3;
+        world.insert_resource(settings);
+        world.init_resource::<RollbackObservatoryControl>();
+        world.init_resource::<RollbackProofState>();
+        world.insert_resource(LocalSessionPolicy { check_distance: baseline_distance, ..default() });
+        world.insert_resource(rollback::RollbackSessionOwnership::LocalSyncTest {
+            settings: rollback::SyncTestSettings {
+                check_distance: baseline_distance,
+                max_prediction_window: settings.max_prediction_window,
+                players: 1,
+            },
+            owner: rollback::SyncTestOwner::LocalMaintainer,
+        });
+        request_session_mode(&mut world);
+        assert_eq!(world.resource::<LocalSessionPolicy>().check_distance, baseline_distance);
+
+        for _ in 0..2 {
+            world.resource_mut::<RollbackObservatoryControl>().request_proof();
+            request_session_mode(&mut world);
+            assert_eq!(world.resource::<LocalSessionPolicy>().check_distance, settings.check_distance);
+        }
+        world.resource_mut::<RollbackProofState>().proof_completed = true;
+        finish_completed_proof_pulse(&mut world);
+        assert_eq!(world.resource::<LocalSessionPolicy>().check_distance, baseline_distance);
         assert!(!checksum_comparison_completed(1));
         assert!(checksum_comparison_completed(2));
     }

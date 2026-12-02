@@ -229,6 +229,7 @@ BASELINE: dict[str, tuple[str, ...]] = {
         "crates/ambition_platformer2d_session/src/teardown.rs",
     ),
     "ComposedBodyDemand": (
+        "crates/ambition_render/examples/rigged_sprite_bench.rs",
         "crates/ambition_render/src/rendering/actors/rigged.rs",
         "crates/ambition_render/src/rendering/hit_flash.rs",
         "crates/ambition_render/src/rendering/passage_visuals.rs",
@@ -734,6 +735,10 @@ BASELINE: dict[str, tuple[str, ...]] = {
         "crates/ambition_encounter_features/src/systems.rs",
         "crates/ambition_platformer2d_trace/src/systems.rs",
         "crates/ambition_projectile_combat/src/systems.rs",
+    ),
+    "LocalSessionPolicy": (
+        "game/ambition_app/src/dev/rollback_observatory.rs",
+        "game/ambition_app_tools/src/bin/capture_scene.rs",
     ),
     "LocalSessionOwnership": (
         "crates/ambition_platformer2d/src/rollback.rs",
@@ -1262,7 +1267,29 @@ ADJUDICATED: dict[str, str] = {
         "2026-10-05: with the driver's clear removed, "
         "`a_body_read_as_one_image_is_composited_while_it_is_read` fails (the "
         "body is never let go). ⚠ No test fails when a PRODUCER is deleted: "
-        "each declarer is held only by its own reading of the effect it serves."
+        "each declarer is held only by its own reading of the effect it serves. "
+        "The seventh file, `crates/ambition_render/examples/rigged_sprite_bench.rs`, "
+        "is a benchmark example with its own App: `request_composed_bodies` inserts "
+        "every animated actor, `.before(RiggedDriveSet)`, so the bench measures the "
+        "composited path; it is the same idempotent insert and never shares an App "
+        "with the game's producers."
+    ),
+    "LocalSessionPolicy": (
+        "TWO DEVELOPER TOOLS; THE LATER ONE SAVES AND RESTORES THE EARLIER ONE'S VALUE. "
+        "`game/ambition_app/src/dev/rollback_observatory.rs` sets `check_distance` "
+        "for a requested rollback proof pulse and restores the prior distance when "
+        "the pulse ends (dev runtime only); `game/ambition_app_tools/src/bin/"
+        "capture_scene.rs` (`install_capture_presentation`) sets it once at build "
+        "time from `--rewind-distance` for the capture binary's own app. The reader, "
+        "`crates/ambition_platformer2d_rollback_ggrs/src/local_session.rs`, starts "
+        "the local session from the policy and restarts it when the policy differs "
+        "from the running one, so a write takes effect at the next session start. "
+        "Both can be in one App only in a `dev_tools` capture build. There the capture "
+        "write happens once, at build time, before any session starts; the observatory "
+        "writes only on a developer's RequestRollbackProof, records the distance it "
+        "found as `baseline_distance` (keeping the first baseline if a pulse is already "
+        "running) and writes that value back when the proof reports. So the capture's "
+        "distance survives a pulse."
     ),
     "ExtensionInvocations": (
         "A QUEUE, AND ITS TWO WRITERS ARE ITS TWO ENDS (fast-iteration I4). "

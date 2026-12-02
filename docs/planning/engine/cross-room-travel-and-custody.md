@@ -190,21 +190,27 @@ ticks and crossed 40 ticks after the switch was set. With the check switched
 off it crossed the shut portal at tick 13. The ring-route and
 several-instances arms were not driven natively.
 
-*Second step landed 2026-12-01 (arrival admission for the moving body).*
-`rooms::admit_arrival` places the actual body at a transition's arrival.
-The arrival is the standard body's centre (`PLAYER_HALF_H`), so another body
-keeps those feet. It returns a point only if the body fits whole in the
-destination walls, and it does no search.
+*Second step landed 2026-12-01 (arrival admission for the moving body and
+the mount it rides).* `crossing::admit_crossing_arrival` places a crossing's
+cohort at a transition's arrival, which is the standard body's centre
+(`PLAYER_HALF_H`; `rooms::arrival_feet`). The body that stands on the floor
+keeps that body's feet:
+- A body alone keeps those feet at its own height.
+- A root that rides a mount in its cohort has that mount seated beneath it,
+  as `ambition_mount::arrive_attachments` seats it afterwards
+  (`mount_root_beneath`). The ride is lifted so the mount's feet are the
+  arrival's feet, and the rider is on its seat.
 
-Both live crossing roads read the destination's live collision view as the
-body meets it (`CollisionWorld::room(..).solids_for(body)`; direction falls
-back to the authored world). Their outcomes:
-- A body that fits transits to that point, and its ledger feet follow.
-- A body that does not fit stays whole in its source room:
+Each of those bodies must fit whole (`rooms::body_fits`) in the destination
+walls as it meets them: the live collision view
+(`CollisionWorld::room(..).solids_for(body)`), or the authored world when the
+room has none. A body that passes solids (`CollisionWorld::passes_solids`)
+is not asked. A ridden mount whose seat cannot be read is not admitted.
+There is no search. Both live crossing roads call it. Outcomes:
+- A cohort that fits transits there, and its ledger feet follow.
+- A cohort that does not fit stays whole in its source room:
   `LeaveRefusal::NoRoomToArrive` on the direction road,
   `ErrandRefusal::NoRoomToArrive` on the errand road.
-- A body that passes solids (`CollisionWorld::passes_solids`) keeps the
-  nominal arrival.
 
 A temporary probe used the REL3 arena fixture with a pirate NPC (catalog
 size 36.8×67.7), sent through the arena's door into Alice's live room.
@@ -217,15 +223,30 @@ size 36.8×67.7), sent through the arena's door into Alice's live room.
   was refused with `NoRoomToArrive` and stayed in the arena.
 - **Same block, admission switched off:** it crossed into the block.
 
+The mount's seat used the REL3 rider witness
+(`a_rider_leaves_with_its_mount`): a pirate on the arena's authored giant
+(630.5×464.1), sent through `gnu_ton_arena_exit` into the 512-high
+`gnu_ton_approach`.
+- **Authored size:** standing on the arrival's feet (445), the giant's top
+  is at y=-19 and the rider above it, both outside the room. Neither fits,
+  and the crossing is refused. The arena has no other door, so this ride
+  cannot leave the arena by a door.
+- **Half scale (the witness now uses this):** both fit. The giant's feet
+  are at 445 and the rider is on its seat.
+- **Half scale, admission switched off:** the rider came out at the nominal
+  arrival and the giant was seated beneath it with its feet at 688.5, 243 px
+  under the arrival floor.
+
 Run with this change: `ambition_platformer2d_actor` lib 595 passed;
-`ambition_platformer2d_world` lib 198 passed; the same app filters 234
-passed and 12 ignored (one fewer than above: the deleted cut-rope music claim
-test matched `two_players`).
+`ambition_platformer2d_world` lib 198 passed; the same app filters 233
+passed, 1 failed and 12 ignored. The failure,
+`a_candidate_session_the_transaction_refuses_leaves_the_live_session_playable`,
+waits for the refusal against a wall-clock ceiling: it failed twice while the
+box was loaded and passed alone on a quiet box.
 
 Still open:
-- Arrival for the rest of the cohort: the mount is seated beneath the rider
-  after the move (`ambition_mount::arrive_attachments`), and that footprint
-  is not admitted yet. This is the GNU-ton approach case above.
+- The mount's limbs and the other attachments keep their offsets from their
+  anchor and are not asked whether they fit.
 - The dormant branch's feet.
 - The errand's scoped item resolution.
 - Rechecking gate, destination and body facts at an accepted cut.

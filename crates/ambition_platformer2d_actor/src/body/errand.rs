@@ -272,6 +272,7 @@ pub fn cross_on_errands(
     mut cuts: Option<bevy::prelude::ResMut<ambition_platformer2d_shared_tangle::lifecycle::DirectCrossingCuts>>,
     // The destination's walls as this body meets them, for its arrival.
     collision: ambition_platformer2d_world::collision::CollisionWorld,
+    seats: super::crossing::SeatReads<bevy::prelude::Without<Errand>>,
 ) {
     let no_phases = ambition_platformer2d_world::rooms::GatePortalPhases::default();
     let phases = phases.as_deref().unwrap_or(&no_phases);
@@ -323,19 +324,19 @@ pub fn cross_on_errands(
                 continue;
             }
         };
-        // The body arrives only where it fits whole (XR2).
-        let size = cluster.kinematics.size();
-        let stamp = ambition_platformer2d_shared_tangle::lifecycle::InRoomInstance(into);
-        let target = specs.definition_in(into).map(|definition| &specs.rooms().spec(definition).world);
-        let walls = collision.room(Some(&stamp)).and_then(|room| room.solids_for(body));
-        let admitted = if collision.passes_solids(body) {
-            Some(crossing.arrival)
-        } else {
-            walls
-                .as_deref()
-                .or(target)
-                .and_then(|walls| ambition_platformer2d_world::rooms::admit_arrival(walls, crossing.arrival, size))
-        };
+        // The crossing arrives only where it fits whole (XR2).
+        let authored = specs.definition_in(into).map(|definition| &specs.rooms().spec(definition).world);
+        let admitted = super::crossing::admit_crossing_arrival(
+            &cohort,
+            &seats,
+            &collision,
+            into,
+            authored,
+            body,
+            &cluster.kinematics,
+            crossing.arrival,
+            &moving,
+        );
         let Some(arrival) = admitted else {
             errand.outcome = ErrandOutcome::Refused(ErrandRefusal::NoRoomToArrive);
             continue;

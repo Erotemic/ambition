@@ -108,3 +108,47 @@ impl Port for CreateMechanismPort {
     }
 }
 ambition_extension_sdk::script_port!(CreateMechanismPort);
+
+/// Stand a mechanism door as asked (W4): `open`, or shut. A shut asked with
+/// `close_if_clear` (the default) is refused while a body is in the door's
+/// space, and the door stays open; without it the wall stands over
+/// whatever is there. The answer is terminal: `door_opened`, `door_shut`,
+/// `door_unchanged` (it already stood so), or a refusal (`door_occupied`,
+/// `unknown_object`, `not_a_door`). A refusal holds no pending close: ask
+/// again later.
+#[derive(Clone, Debug, PartialEq)]
+pub struct SetDoor {
+    pub reply: Option<ReplyTo>,
+    pub door: ambition_extension_sdk::ObjectRef,
+    pub open: bool,
+    pub close_if_clear: bool,
+}
+ambition_extension_sdk::port_record! {
+    SetDoor {
+        /// Optional correlated reply.
+        reply: Option<ReplyTo> = None,
+        /// The door: an object `create_mechanism` answered.
+        door: ambition_extension_sdk::ObjectRef,
+        /// Open it, or shut it.
+        open: bool,
+        /// Shut it only when no body is in its space.
+        close_if_clear: bool = true,
+    }
+}
+pub const SET_DOOR_DOMAIN: &str = "world.set_door";
+pub struct SetDoorPort;
+impl Port for SetDoorPort {
+    const KEY: PortKey = PortKey::new("ambition.world.set_door", 1);
+    const ROLE: PortRole = PortRole::Request;
+    type Value = SetDoor;
+    fn action(value: &Self::Value) -> Option<ambition_extension_sdk::action::ActionSubmission<'_>> {
+        Some(ambition_extension_sdk::action::ActionSubmission::encoded::<Self>(value, SET_DOOR_DOMAIN, value.reply.as_ref()?))
+    }
+    fn encode(value: &Self::Value, out: &mut Vec<u8>) {
+        ambition_extension_sdk::structure::put(value, out);
+    }
+    fn decode(reader: &mut WireReader<'_>) -> Result<Self::Value, WireError> {
+        ambition_extension_sdk::structure::read(reader)
+    }
+}
+ambition_extension_sdk::script_port!(SetDoorPort);

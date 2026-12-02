@@ -236,7 +236,7 @@ and [witness](../../../game/ambition_app/tests/scripted_mechanism.rs).
 
 [W4](reusable-authored-world-composition.md#w4--admit-a-door-that-would-occupy-a-bodys-space)
 specifies a bounded native desired-state operation with close-if-clear
-(its switch half landed 2026-12-02). The native
+(the switch and script request landed 2026-12-02). The native
 owner checks current occupied material at the publication cut and returns
 its outcome. The script adapter completes a ticket from that result; a native
 switch need not own a script ticket. An explicit immediate policy remains

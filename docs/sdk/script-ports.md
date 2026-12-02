@@ -940,6 +940,17 @@ Port `ambition.world.create_mechanism@1`, request: `this.requests.push(request("
 | `doors` | list of { key: text, at: [x, y], size: [x, y], open: bool } | `[]` |  |
 | `switches` | list of { key: text, at: [x, y], size: [x, y], prompt: text, sends: one of: an object reference \| #{local: "node_key"}, close_if_clear: bool } | `[]` |  |
 
+## `set_door`
+
+Port `ambition.world.set_door@1`, request: `this.requests.push(request("<alias>", #{ .. }))`.
+
+| field | value | when absent | meaning |
+|---|---|---|---|
+| `reply` | { request: integer (u32), selector: text } or () | `()` | Optional correlated reply. |
+| `door` | { session: text, allocation_room: integer (u32) or (), sequence: text } | required | The door: an object `create_mechanism` answered. |
+| `open` | bool | required | Open it, or shut it. |
+| `close_if_clear` | bool | `true` | Shut it only when no body is in its space. |
+
 ## `action_result`
 
 Port `ambition.actions.result@2`, trigger: read as `this.trigger`.

@@ -27,6 +27,46 @@ pub fn install(app: &mut App) {
         ambition_platformer2d_shared_tangle::action_results::ActionCancellationPolicy::Unsupported);
     ambition_extension_host::install_submitted_request_in_body_phases!(app, CreateMechanismPort,
         "ambition_platformer2d_world", lower);
+    ambition_platformer2d_shared_tangle::action_results::register_action_domain(app, SET_DOOR_DOMAIN,
+        ambition_platformer2d_shared_tangle::action_results::ActionCancellationPolicy::Unsupported);
+    ambition_extension_host::install_submitted_request_in_body_phases!(app, SetDoorPort,
+        "ambition_platformer2d_world", set_door);
+}
+
+/// Stand a door as a script asks (W4), by the door owner's one operation
+/// ([`ambition_platformer2d_world::mechanism_doors::set_door`]), which
+/// decides at this call.
+fn set_door<L: LowersIn>(world: &mut World) {
+    use ambition_platformer2d_world::mechanism_doors::{DoorClose, DoorOutcome};
+    let submitted = world.resource_mut::<ExtensionOutbox>().drain::<SetDoorPort>(&L::PHASE);
+    for submitted in submitted {
+        let request = submitted.value;
+        let dispatch = ambition_platformer2d_shared_tangle::action_results::begin_action_request::<SetDoorPort>(
+            world, submitted.state_scope, &submitted.entry, &request);
+        if !dispatch.execute {
+            continue;
+        }
+        let close = if request.close_if_clear { DoorClose::IfClear } else { DoorClose::Immediate };
+        let outcome = crate::object_behaviors::target(world, submitted.scope, request.door)
+            .map_err(|_| "unknown_object")
+            .and_then(|door| {
+                ambition_platformer2d_world::mechanism_doors::set_door(world, door, request.open, close)
+                    .map(|outcome| (door, outcome))
+                    .ok_or("not_a_door")
+            });
+        let (stage, code, door) = match outcome {
+            Ok((door, DoorOutcome::Opened)) => (ActionStage::Applied, "door_opened", Some(door)),
+            Ok((door, DoorOutcome::Shut)) => (ActionStage::Applied, "door_shut", Some(door)),
+            Ok((door, DoorOutcome::Unchanged)) => (ActionStage::Applied, "door_unchanged", Some(door)),
+            Ok((door, DoorOutcome::Occupied(_))) => (ActionStage::Rejected, "door_occupied", Some(door)),
+            Err(code) => (ActionStage::Rejected, code, None),
+        };
+        let subjects = door
+            .and_then(|door| ambition_platformer2d_shared_tangle::action_results::object_action_subject(world, door))
+            .into_iter()
+            .collect();
+        publish_action_result(world, dispatch.reply.as_ref(), stage, true, code, "", subjects);
+    }
 }
 
 fn lower<L: LowersIn>(world: &mut World) {

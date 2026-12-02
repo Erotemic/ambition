@@ -890,7 +890,7 @@ fn toggle_door_from_switch(
         Some(DoorOutcome::Occupied(body)) => {
             bevy::log::debug!(target: "ambition_encounter::switches", "switch {switch}: door {door:?} stays open, {body:?} is in its space");
         }
-        Some(DoorOutcome::Opened | DoorOutcome::Shut) => {}
+        Some(DoorOutcome::Opened | DoorOutcome::Shut | DoorOutcome::Unchanged) => {}
     }
 }
 

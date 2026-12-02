@@ -32,10 +32,13 @@ fn declare() {
             #{tag: 8, name: "lift_retired", kind: "bool"},
             #{tag: 9, name: "door_sent", kind: "bool"},
             #{tag: 10, name: "careful_door_sent", kind: "bool"},
+            #{tag: 11, name: "careful_door", kind: "opt object"},
+            #{tag: 12, name: "door_step", kind: "u32"},
+            #{tag: 13, name: "door_code", kind: "text 64"},
         ]},
     ], entries: [
         #{key: "tick", phase: "actor_think", trigger: #{port: "story_tick", selector: "intro_wake_room"},
-          writes: ["memory"], requests: ["create_mechanism", "retire_creation"], limit: 4},
+          writes: ["memory"], requests: ["create_mechanism", "retire_creation", "set_door"], limit: 4},
         #{key: "result", phase: "actor_think", trigger: #{port: "action_result", selector: "result"}, writes: ["memory"]},
     ]}
 }
@@ -46,6 +49,16 @@ fn lift_and_call(request, x, floor, sends) {
       switches: [#{key: "call", at: [x - 90.0, floor - 16.0], sends: #{local: sends}}]}
 }
 fn tick() {
+    // W4: the script stands the careful door itself: step 1 opens it, every
+    // later step asks to shut it (only when its space is clear).
+    for n in [4, 3, 2, 1] {
+        if this.trigger.flags.contains("door_step_" + n) && this.state.memory.door_step < n {
+            this.state.memory.door_step = n;
+            this.requests.push(request("set_door", #{door: this.state.memory.careful_door, open: n == 1,
+                reply: #{request: 5 + n, selector: "mechanism_probe::yard/result"}}));
+            return;
+        }
+    }
     // W4: an open door whose switch shuts it only when its space is clear.
     if this.trigger.flags.contains("mechanism_careful_door") && !this.state.memory.careful_door_sent {
         this.state.memory.careful_door_sent = true;
@@ -99,6 +112,13 @@ fn result() {
             this.state.memory.first = this.trigger.subjects[0].object;
             this.state.memory.first_lift = this.trigger.subjects[1].object;
         }
+        // The careful mechanism answers its lever, then its door.
+        if this.trigger.ticket.request == 5 {
+            this.state.memory.careful_door = this.trigger.subjects[1].object;
+        }
+    }
+    if this.trigger.ticket.request > 5 {
+        this.state.memory.door_code = this.trigger.code;
     }
     if this.trigger.code == "mechanism_refused" {
         this.state.memory.refused += 1;
@@ -404,5 +424,34 @@ fn a_scripted_mechanism_binds_each_switch_to_its_own_lift() {
     careful_press(&mut sim);
     let (_, open) = door_box(&mut sim, &careful.0);
     assert!(!open, "the careful door did not shut once its space was clear");
+
+    // W4: the script's own request, by the same door operation. Each step
+    // is one `set_door`; its answer is the step's code.
+    let ask = |sim: &mut Platformer2dSimHarness, step: u32| -> String {
+        sim.world_mut()
+            .resource_mut::<ambition_platformer2d::session::AmbitionGameSave>()
+            .data_mut()
+            .set_flag(&format!("door_step_{step}"), true);
+        sim.rebase_rollback_history().unwrap();
+        sim.step_n(AgentAction::default(), 8);
+        let memory = sim
+            .world()
+            .get::<BodyRecords>(root)
+            .unwrap()
+            .get(&SchemaKey::new("mechanism_probe", "memory", 1))
+            .unwrap()
+            .clone();
+        memory.get(FieldRef(12)).ok().and_then(|value| value.as_text()).unwrap_or_default().to_owned()
+    };
+    assert_eq!(ask(&mut sim, 1), "door_opened", "the script's open");
+    assert!(door_box(&mut sim, &careful.0).1, "the script's open left the door shut");
+    stand_pirate(&mut sim, centre);
+    assert_eq!(ask(&mut sim, 2), "door_occupied", "the script's shut over the pirate");
+    assert!(door_box(&mut sim, &careful.0).1, "a refused shut changed the door");
+    stand_pirate(&mut sim, centre - Vec2::new(200.0, 0.0));
+    assert_eq!(ask(&mut sim, 3), "door_shut", "the script's shut once the space was clear");
+    assert!(!door_box(&mut sim, &careful.0).1, "the script's shut left the door open");
+    assert_eq!(ask(&mut sim, 4), "door_unchanged", "a second shut of a shut door");
+    assert!(!door_box(&mut sim, &careful.0).1, "a second shut opened the door");
     let _ = std::fs::remove_dir_all(dir);
 }

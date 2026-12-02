@@ -460,11 +460,29 @@ Run with this change: world lib 198, encounter 69, encounter_features 61,
 world_port 5 and runtime 285 passed; app filters `mechanism switch door
 lift gate script` 203 passed and 7 ignored.
 
-Still open: the script's own desired-state request with an action
-outcome (a second close of a closed door reports it, not a toggle);
-construction's closed-door declaration selecting the policy; the
-portal-carried part, NPC-versus-item and repeated-request cases of the
-proof.
+*The script request landed the same day.* `set_door` (port
+`ambition.world.set_door@1`) asks for a desired state: `door` (an object
+`create_mechanism` answered), `open`, and `close_if_clear` (default true).
+It completes the action from the door owner's one operation, `set_door`,
+which the switch's `toggle_door` now also calls. The terminal codes are
+`door_opened`, `door_shut` and `door_unchanged` (the door already stood so),
+or the refusals `door_occupied`, `unknown_object` and `not_a_door`. A
+refusal holds no pending close. The occupancy room is the door's own,
+read by the same `LiveRooms::of` rule as the bodies. The witness's script
+then stands the careful door itself:
+- open: `door_opened`;
+- shut with the pirate inside: `door_occupied`, and the door stays open;
+- shut with him moved away: `door_shut`;
+- shut again: `door_unchanged`, and the door stays shut.
+
+Run with this change: world lib 198, encounter_features 61, world_port 5
+and runtime 285 passed; app filters `mechanism switch door script` 143
+passed and 2 ignored.
+
+Still open: construction's closed-door declaration selecting the policy;
+the portal-carried part, NPC-versus-item and rollback-across-the-refusal
+cases of the proof (the witness runs under sync-test rollback, but no
+rewind was aimed at the refusal tick).
 
 **Current path.** [`toggle_door_from_switch`](../../../crates/ambition_encounter_features/src/systems.rs)
 finds the room's door and calls `MechanismDoor::toggle`. The

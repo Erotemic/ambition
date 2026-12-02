@@ -56,6 +56,8 @@ pub enum DoorClose {
 pub enum DoorOutcome {
     Opened,
     Shut,
+    /// The door already stood as asked; nothing changed.
+    Unchanged,
     /// Refused, the door left open: this body's material is in its space, or
     /// its material could not be said (unknown coverage is not clear).
     Occupied(Entity),
@@ -75,23 +77,34 @@ pub fn toggle_door(
     close: DoorClose,
 ) -> Option<DoorOutcome> {
     let mut doors = world.query::<(Entity, &MechanismDoor, Option<&InRoomInstance>)>();
-    let (entity, door) = doors
+    let (entity, open) = doors
         .iter(world)
         .find(|(_, door, at)| door.id == id && at.map(|at| at.0) == room)
-        .map(|(entity, door, _)| (entity, door.clone()))?;
-    if !door.open || close == DoorClose::Immediate {
-        world.get_mut::<MechanismDoor>(entity)?.toggle();
-        return Some(if door.open { DoorOutcome::Shut } else { DoorOutcome::Opened });
-    }
-    if let Some(body) = occupant(world, room, door.aabb()) {
-        return Some(DoorOutcome::Occupied(body));
-    }
-    world.get_mut::<MechanismDoor>(entity)?.toggle();
-    Some(DoorOutcome::Shut)
+        .map(|(entity, door, _)| (entity, door.open))?;
+    set_door(world, entity, !open, close)
 }
 
-/// A body of live room `room` whose material is in `space`, strictly (a body
-/// flush against it is clear).
+/// Stand door `entity` as asked: `open`, or shut by `close`. `None`: the
+/// entity is no door. The one door operation a switch's toggle
+/// ([`toggle_door`]) and a script's request share: a door already as asked
+/// is `Unchanged`, so asking twice to shut never opens it.
+pub fn set_door(world: &mut World, entity: Entity, open: bool, close: DoorClose) -> Option<DoorOutcome> {
+    let door = world.get::<MechanismDoor>(entity)?.clone();
+    if door.open == open {
+        return Some(DoorOutcome::Unchanged);
+    }
+    if !open && close == DoorClose::IfClear {
+        if let Some(body) = occupant(world, entity, door.aabb()) {
+            return Some(DoorOutcome::Occupied(body));
+        }
+    }
+    world.get_mut::<MechanismDoor>(entity)?.open = open;
+    Some(if open { DoorOutcome::Opened } else { DoorOutcome::Shut })
+}
+
+/// A body of the live room `of` is in whose material is in `space`, strictly
+/// (a body flush against it is clear). Rooms are read by one rule for `of`
+/// and the bodies (`LiveRooms::of`: a stamp, else the sole live room).
 ///
 /// The population is the one a moving solid meets (crushing's): every body
 /// of the room in a playable plane and not in storage, items on the ground
@@ -99,11 +112,7 @@ pub fn toggle_door(
 /// asked by its admitted parts when an opening cuts it (so a part carried
 /// through a portal counts where it is) and by its step box otherwise. A body
 /// whose parts are refused is an occupant: unknown coverage is not clearance.
-pub fn occupant(
-    world: &mut World,
-    room: Option<ambition_platformer2d_shared_tangle::lifecycle::LiveRoomInstance>,
-    space: ambition_platformer2d_core::Aabb,
-) -> Option<Entity> {
+pub fn occupant(world: &mut World, of: Entity, space: ambition_platformer2d_core::Aabb) -> Option<Entity> {
     use ambition_platformer2d_core::{self as ae, AabbExt as _};
     let mut state = bevy_ecs::system::SystemState::<(
         ambition_platformer2d_shared_tangle::lifecycle::LiveRooms,
@@ -118,9 +127,10 @@ pub fn occupant(
         Option<Res<ambition_platformer2d_shared_tangle::body::geometry::BodyGeometry>>,
     )>::new(world);
     let (live, bodies, geometry) = state.get(world).ok()?;
+    let room = live.of(of);
     bodies
         .iter()
-        .filter(|(entity, _, depth)| live.of(*entity) == room && depth.is_none_or(|depth| depth.is_playable()))
+        .filter(|(entity, _, depth)| *entity != of && live.of(*entity) == room && depth.is_none_or(|depth| depth.is_playable()))
         .find(|(entity, body, _)| {
             let cut = geometry
                 .as_deref()

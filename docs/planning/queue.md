@@ -444,7 +444,9 @@ G1–G6 work.
    native acquisition. Its first step landed 2026-12-01: only a granted hold
    clears the reaction, so losing and refused victims keep their hits. Since
    2026-12-02 the catch's air-recovery refill also waits for the first
-   admitted pose. Still to do: carry the permitted accepted-reaction context; preserve
+   admitted pose, and the knocked-state waiver is per hit: an accepted hit
+   on the victim from anyone but the captor that tick refuses the hit-grab.
+   Still to do: carry the permitted accepted-reaction context; preserve
    losing/refused victims and first-pose refusal, ordinary grab priority and
    native participant/receiver timing. Prove the Goblin multi-victim case,
    ignored or unrelated reaction, successful capture and replay. A moved clear

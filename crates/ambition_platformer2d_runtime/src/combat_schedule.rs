@@ -728,9 +728,14 @@ impl Plugin for CombatSchedulePlugin {
             sim,
             (
                 // The translator (in `Materialize`) wrote the attempt this
-                // tick; a message lives until the tick ends.
+                // tick; a message lives until the tick ends. It also runs on
+                // every tick a hit resolved, so its hit cursor never carries
+                // an earlier tick's hits into a later attempt.
                 ambition_combat::capture::systems::acquire_captures
-                    .run_if(ambition_platformer2d_core::a_message_waits::<ambition_combat::capture::CaptureAttemptRequested>)
+                    .run_if(
+                        ambition_platformer2d_core::a_message_waits::<ambition_combat::capture::CaptureAttemptRequested>
+                            .or(ambition_platformer2d_core::a_message_waits::<ambition_combat::hitbox::ResolvedBodyHit>),
+                    )
                     .in_set(ambition_combat::capture::CapturesAcquired),
                 // A parried grab rebounds in the tick it was parried.
                 ambition_combat::capture::systems::rebound_from_parried_grabs

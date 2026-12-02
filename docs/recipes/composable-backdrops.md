@@ -47,6 +47,46 @@ entities with kinds `forest_torii_backdrop`, `forest_pagoda_backdrop`,
 or individual bamboo at selected locations. These aliases use existing prop
 sheets behind gameplay geometry; they do not repeat with the parallax panels.
 
+### City and underground infrastructure
+
+These recipes preserve the complete legacy `hub`, `undertown` and `basement`
+backdrops. Select a new recipe using `backdrop`; keep the terrain theme
+unchanged. All source cards can be independently selected or disabled.
+
+| Recipe | Distant scenery | Near scenery |
+| --- | --- | --- |
+| `hub_metropolitan` | Dense skyline | Transit canopies |
+| `hub_lowrise` | Low-rise skyline | Service blocks |
+| `hub_service_district` | Dense skyline | Service blocks |
+| `undertown_collectors` | Service mains | Stone vaults |
+| `undertown_utility_corridor` | Service mains | Stone piers |
+| `undertown_open_vault` | None | Stone vaults |
+| `undertown_dry_service` | Service mains | Dry wall and stone piers |
+| `foundry_refractory_hall` | Service bays | Steel framing |
+| `foundry_hot_bays` | Varied furnace recesses | Pipe galleries |
+| `foundry_service_gallery` | Service bays | Pipe galleries |
+| `foundry_quiet_hall` | None | Steel framing |
+
+The collector wall and its water reflection are on one solid `sky` card;
+all of the connected pipe branches and their fittings are on a single
+independent card. This avoids alignments that break during parallax. Foundry
+brickwork is shared across its recipes. Foreground cards are optional and
+contain only solid overhead infrastructure. No ladders, cranes or landmark
+machines are baked into these reusable cards.
+
+Publish the eighteen independent sources (not the recipe names):
+
+```sh
+./scripts/regen/backgrounds.sh --jobs 1 \
+    --theme hub_night_sky --theme hub_dense_skyline --theme hub_lowrise_skyline \
+    --theme hub_station_canopies --theme hub_service_blocks --theme hub_platform_edge \
+    --theme undertown_collector_wall --theme undertown_dry_wall --theme undertown_utility_mains \
+    --theme undertown_stone_vaults --theme undertown_stone_piers --theme undertown_overhead_rail \
+    --theme foundry_firebrick --theme foundry_service_bays --theme foundry_furnace_recesses \
+    --theme foundry_steel_framing --theme foundry_pipe_galleries --theme foundry_overhead_rail
+```
+
+
 ## Publishing and validation
 
 ```sh

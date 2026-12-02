@@ -84,6 +84,14 @@ fn a_tweened_part_stays_in_its_cell_on_a_shared_page() {
     app.cleanup();
 
     let page = app.world_mut().resource_mut::<Assets<Image>>().add(part_page());
+    let id = page.id().untyped();
+    for _ in 0..30 {
+        if app.world().resource::<ambition_asset_manager::image_stages::AppGpuPreparedImages>().is_prepared(id) {
+            break;
+        }
+        app.update();
+    }
+    assert!(app.world().resource::<ambition_asset_manager::image_stages::AppGpuPreparedImages>().is_prepared(id));
     let spec = ambition_sprite_sheet::character::sheets::spec_from_manifest_text("atlas_fixture", SHEET).unwrap();
     let flipbook = Arc::new(RiggedSpriteAsset::from_published_ron(PARTS).unwrap());
     let sheet = CharacterSpriteAsset {

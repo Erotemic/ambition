@@ -8,6 +8,7 @@ import json
 from pathlib import Path
 import shutil
 import sys
+import tempfile
 
 from PIL import Image, ImageChops
 
@@ -15,6 +16,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[2] / "tools/ambition_spr
 from ambition_sprite2d_renderer import quality
 from ambition_sprite2d_renderer.authoring.packer import FrameInput, pack_frames
 from ambition_sprite2d_renderer.authoring.part_flipbook import PartDraw, PartFlipbook, PartRaster
+from ambition_sprite2d_renderer.publication_store import Store, write_json
 
 
 TARGET = "triangle_gate_ring"
@@ -103,16 +105,10 @@ def write_candidate(flipbook: PartFlipbook, sprites: Path) -> None:
     (sprites / f"{TARGET}_parts.ron").write_text(quality.dump(root) + "\n")
 
 
-def main() -> None:
-    parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("sheet", type=Path, help="published Full triangle_gate_ring_spritesheet.ron")
-    parser.add_argument("out", type=Path, help="new local comparison library directory")
-    args = parser.parse_args()
-    sheet = quality.SheetSource.load(args.sheet)
+def write_sprites(sheet_path: Path, sprites: Path, live: bool) -> PartFlipbook:
+    sheet = quality.SheetSource.load(sheet_path)
     try:
         flipbook = slice_frames(sheet)
-        args.out.mkdir(parents=True)
-        sprites = args.out / "generated/sprites"
         sprites.mkdir(parents=True)
         write_candidate(flipbook, sprites)
         record, = sheet.records.items
@@ -122,18 +118,73 @@ def main() -> None:
             ("frame_sample_inset", quality.Num(str(SAMPLE_INSET))),
         ])
         record.fields.append(("tuning", quality.Some_(tuning)))
+        if live:
+            record.fields.append(("drawn_from_parts", quality.Atom("true")))
         (sprites / f"{TARGET}_spritesheet.ron").write_text(quality.dump(sheet.records) + "\n")
-        for name in sheet.page_names:
-            shutil.copyfile(args.sheet.parent / name, sprites / name)
+        if not live:
+            for name in sheet.page_names:
+                shutil.copyfile(sheet_path.parent / name, sprites / name)
+        return flipbook
     finally:
         sheet.close()
-    metadata = {
-        "schema": "ambition.content_library.v1",
-        "id": "eureka_parity",
-        "version": "0.1.0",
-        "asset_roots": {"generated": "generated"},
+
+
+def write_live_library(source: Path, sheet: Path, out: Path) -> PartFlipbook:
+    source = source.resolve()
+    metadata = json.loads((source / "library.json").read_text())
+    original = Store(source / metadata["publication"])
+    selected = original.selected()
+    unit = "target:triangle_gate"
+    full_sheet = f"sprites/{TARGET}_spritesheet.ron"
+    if (original.root / selected["files"][full_sheet]["path"]).resolve() != sheet.resolve():
+        raise ValueError("The Full ring sheet must come from the selected library")
+
+    out.mkdir(parents=True)
+    write_json(out / "library.json", metadata)
+    for relative in ("authored", "generated/runtime", "generated/asset_provenance"):
+        if (source / relative).is_dir():
+            link = out / relative
+            link.parent.mkdir(parents=True, exist_ok=True)
+            link.symlink_to(source / relative, target_is_directory=True)
+    store = Store(out / metadata["publication"])
+    bundles = store.root / "bundles"
+    bundles.mkdir(parents=True)
+    for key in set(selected["bundles"].values()):
+        (bundles / key).symlink_to(original.root / "bundles" / key, target_is_directory=True)
+    write_json(store.root / "published.json", selected)
+
+    source_key = selected["bundles"][unit]
+    members = {
+        name: (original.root / item["path"], item["role"], item["tier"])
+        for name, item in selected["files"].items()
+        if item["unit"] == unit and not name.startswith(f"sprites/{TARGET}_spritesheet")
     }
-    (args.out / "library.json").write_text(json.dumps(metadata, indent=2) + "\n")
+    with tempfile.TemporaryDirectory() as work:
+        sprites = Path(work) / "sprites"
+        flipbook = write_sprites(sheet, sprites, live=True)
+        members.update({f"sprites/{path.name}": (path, "runtime", "full") for path in sprites.iterdir()})
+        candidate = store.accept(unit, members, {"eureka_comparison_source": source_key})
+        store.publish({unit: candidate}, selected)
+    return flipbook
+
+
+def main() -> None:
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("sheet", type=Path, help="published Full triangle_gate_ring_spritesheet.ron")
+    parser.add_argument("out", type=Path, help="new local comparison library directory")
+    parser.add_argument("--live", type=Path, help="use this game library as the source for a room test")
+    args = parser.parse_args()
+    if args.live:
+        flipbook = write_live_library(args.live, args.sheet, args.out)
+    else:
+        args.out.mkdir(parents=True)
+        flipbook = write_sprites(args.sheet, args.out / "generated/sprites", live=False)
+        write_json(args.out / "library.json", {
+            "schema": "ambition.content_library.v1",
+            "id": "eureka_parity",
+            "version": "0.1.0",
+            "asset_roots": {"generated": "generated"},
+        })
     print(f"{flipbook.frame_count()} frames, {len(flipbook.parts)} parts, {4 * flipbook.packed_texels()} atlas bytes")
 
 

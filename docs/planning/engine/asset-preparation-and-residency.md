@@ -17,7 +17,7 @@ performance test.
 
 | Boundary | Remaining work | Owner |
 | --- | --- | --- |
-| Character table to selected rig | First step landed 2026-12-01: a cache miss for a still-rigged character keeps the owner. A pending new tier had replaced the table row while the root retained its old tier; the rig lookup then missed and could remove the old drawable. | [A6: retain the selected rig](#retain-the-selected-rig-while-a-replacement-tier-loads) |
+| Character table to selected rig | Landed 2026-12-02. The binders use the root's selected layout and wait for App-local GPU preparation before the handoff. | [A6: retain the selected rig](#retain-the-selected-rig-while-a-replacement-tier-loads) |
 | Live rooms to parallax images | First step landed 2026-12-01: layer handles name their request, and the host reload runs with several rooms. The shared renderer had supported several rooms while runtime family replacement required one, and warm theme/layer keys had not identified the quality request they answered. | [A6: converge each live room](#each-live-room-must-converge-its-parallax-representation) |
 | Selected images to a retained readiness answer | Equal character counts can describe different image dependencies. Pending and completed art work can keep a previous manifest before commit. | [A7: selected dependencies](readiness-driven-room-transitions.md#readiness-follows-the-selected-presentation-dependencies) |
 | Rig producer to held-item and gear answers | A root's placed part answers can outlive the separate producer. Existing readers can consume the old position and handles. | [PVS-2: withdraw retired answers](runtime-rigged-sprite-animation.md#withdraw-part-answers-when-their-producer-retires) |
@@ -454,123 +454,27 @@ The [prop demand owner](../../../crates/ambition_platformer2d/src/game_assets/sh
 requests the active tier for ordinary sheets. It keeps the current sheet
 until the replacement pages load and the render world prepares them.
 The native test `eureka_gate_keeps_drawable_pages_during_a_quality_change`
-checks the ring after each update from Ultra to Potato, then checks that the
-Full pages retire. The ring atlas occupies 154 MiB at Ultra and 0.70 MiB at
-Potato in the selected publication.
+checks the ring and glyphs during both directions of an Ultra and Potato
+switch. The old pages retire. The selected ring atlas occupies 154 MiB at
+Ultra and 0.70 MiB at Potato.
 
 #### Retain the selected rig while a replacement tier loads
 
-*First step landed 2026-12-01.* `bind_rigged_presentations` no longer reads
-a miss in its latest-table cache as a retirement. When the root's bound tier
-has no row, the root's current owner is the same character, and that
-character still has rigged pages at some tier, the binder keeps the owner.
-That case is a replacement tier still loading. The root binder moves the
-bound stamp when the replacement is admitted, and the existing
-pending/ready branch then swaps once. Baked-only art, another character and
-a retired root still drop the parts.
+Landed 2026-12-02 in `ca8922d3a`. The player and actor binders wait for each required
+image to load and, in a rendering App, for its App-local GPU preparation
+stamp. The part binder follows the layout in the root's bound stamp.
+The previous rig stays drawable during a replacement request. A retired
+sheet or an admitted change to baked art withdraws the previous rig.
 
-A temporary unit probe (not kept) followed
-`a_tier_change_keeps_the_old_parts_until_the_new_pages_are_ready` without
-hand-moving `BoundSpriteQuality`. It published the raider's quarter tier
-with pending pages and left the root bound at Full. With the check switched
-off, the first update removed the old owner and left no presentation. With
-it on, the old owner and its visible parts stayed through five pending
-updates, and setting the stamp after the pages arrived swapped once to the
-quarter owner.
+`a_parts_only_player_waits_for_gpu_upload_and_skips_a_superseded_tier`
+holds GPU upload while the Full robot atlas decodes. The player
+keeps its Potato rig, then selects Half when Medium supersedes Ultra.
+The late Full upload never binds. Both old and superseded pages retire.
+`a_rig_follows_the_roots_selected_layout_at_the_same_tier` checks replacement
+layouts at one tier, including a switch to baked art. Keep the root and
+part binders on one realization. Keep readiness App-local.
 
-Still open:
-- The native acceptance with a real parts-only realization in the installed
-  root/rig order, and GPU preparation separated from image loading.
-- A superseding request with a late completion.
-
-Run with this change (2026-12-01): `ambition_render` lib 553 passed, 1
-failed, 1 ignored. The failure is inherited:
-`an_oversized_frame_draws_its_parts_under_composition_demand` panics at its
-first line, because `RiggedSpriteAsset::baked("falls_cascade")` finds no
-published part rig: this machine's local publication store holds the
-2026-11-19 `falls_cascade` bundle (`322d0dfae0df`), which has no part
-table. It is not a code or origin change, and the binder is not reached. A
-`./scripts/regen/sprites.sh --target falls_cascade --force` is the likely
-repair. It was not run: the sprite-renderer checkout is behind its pin, and
-a publish must not overlap readers of the store.
-The app filters `quality rigged mary_o parts tier wear` gave 29 passed and 2
-ignored. Not run: the full app suite.
-
-**Open, reviewed at `c903d99e8c2e`, 2026-11-29.** A character table can
-contain the requested replacement before a body is ready to draw it. The
-root and rig binders must retain the same selected realization during that
-window. This review traced source and ran a small branch model; it did not
-run a native renderer or observe a blank frame.
-
-The [materializer](../../../crates/ambition_platformer2d_assets/src/character_sprites/assets.rs)
-publishes the new tier's handles into the character table while its images
-load. The [root binders](../../../crates/ambition_render/src/rendering/actors/mod.rs)
-correctly keep their old animator and `BoundSpriteQuality` until
-`realization_is_ready` accepts all required images through `AssetServer` and
-`Assets<Image>`. That existing check is not an `AppGpuPreparedImages` or
-device-ready receipt. However, the
-[rig binder](../../../crates/ambition_render/src/rendering/actors/rigged.rs)
-clears its `(tier, target)` cache when `GameAssets` changes and fills it
-from the latest table. It then looks up the root's old tier. That row is
-gone, so `wanted` is `None`; the pending-pages branch requires
-`wanted.is_some()` and cannot keep the old owner. The binder queues removal
-of the old rig and selects the old animator's baked fallback.
-
-For a [parts-only character](mary-o-part-realization.md), the fallback is
-`NO_BAKED_IMAGE`. The new representation is pending and the old parts can
-be removed without a drawable replacement. This is a composed consumer
-gap in the existing swap contract. The
-[production schedule](../../../crates/ambition_render/src/rendering/mod.rs)
-orders rig binding after both actor upgrade and player quality refresh;
-those earlier readers deliberately leave the old stamp unchanged.
-
-The existing
-[`a_tier_change_keeps_the_old_parts_until_the_new_pages_are_ready`](../../../crates/ambition_render/src/rendering/actors/rigged/tests.rs)
-manually sets `BoundSpriteQuality.scale` to the new tier before its pending
-loop. That proves retention when the new cache row is selected, but bypasses
-the actual root-binder handoff. Preserve its covered branch. The
-[visible quality tests](../../../game/ambition_app/tests/quality_change_keeps_each_character.rs)
-also retain identity and eventual round-trip residency; their settled-state
-checks do not establish uninterrupted drawing during the wait.
-
-**Owner and removal.** The renderer must select one physical realization
-for the root and its parts. Use the existing bound realization identity and
-the current readiness decision. Keep the complete old drawable until the
-replacement is admitted, then change the root's animator, pages, rig owner
-and bound stamp coherently. Remove the interpretation of absence from the
-latest tier cache as sufficient authority to withdraw the selected rig.
-The cache may accelerate lookup; it does not own this lifetime decision.
-
-Do not keep every old rig on every miss. A real change to baked-only art,
-another character or a retired occurrence must still remove obsolete parts.
-If a newer quality request replaces a pending candidate, its late completion
-must not select the superseded candidate. Reuse the current requested and
-bound realization facts; add no global history of every past tier.
-
-**Native acceptance.** Use a real parts-only realization and the installed
-root/rig binder order. Hold at least one required replacement page pending.
-Do not hand-edit the root's bound tier. On every pending update, require the
-old stamp and owner to remain and the body to retain visible part slots or
-a valid composed image. `NO_BAKED_IMAGE` with no drawable parts is failure.
-When the last required page arrives, require one coherent change on the
-same body. A claim of uninterrupted visible drawing must observe the actual
-drawable; separate delayed image loading from delayed GPU preparation in
-that witness. Old pages may remain only while an actual consumer owns them.
-
-Include a second request that supersedes the pending tier and a late
-completion of that older request. Retain a same-tier source-generation
-control: for this specific lookup, its new row remains under the old tier
-and the existing pending branch can keep the owner. Also retain an already
-ready replacement, an unchanged frame, and a genuine switch to baked-only
-art or a different character. Reuse the direct/composed drawing and
-settled-residency fixtures; this adds no alternate-rate or device matrix.
-
-**Cost boundary.** Keep current-realization reuse, asynchronous loading,
-the shared quality authority, requested-versus-resolved tier semantics,
-and expensive-stage upload pacing. Retain the old representation only
-while selected or used by another real consumer. Do not restore a load-start
-ration, copy the whole roster, or rebuild every body's rig each frame.
-This plan makes no frame-time improvement claim.
+The effect sheet path still needs a live quality handoff.
 
 #### Each live room must converge its parallax representation
 

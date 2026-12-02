@@ -1001,6 +1001,54 @@ fn a_tier_change_keeps_the_old_parts_until_the_new_pages_are_ready() {
     assert_ne!(answer_page(&app), full_part_page);
 }
 
+#[test]
+fn a_rig_follows_the_roots_selected_layout_at_the_same_tier() {
+    let content = ambition_sprite_sheet::test_support::shared_sprites();
+    let (mut app, root) = app(&content, true);
+    let realize = |app: &mut App, rigged| {
+        let mut sheet = raider(&content, rigged);
+        sheet.texture = ready_page(app);
+        sheet.layout = app.world_mut().resource_mut::<Assets<TextureAtlasLayout>>()
+            .add(sheet.spec.build_atlas());
+        sheet.pages[0].texture = sheet.texture.clone();
+        sheet.pages[0].layout = sheet.layout.clone();
+        with_pages(sheet, || ready_page(app))
+    };
+    let publish = |app: &mut App, sheet: &CharacterSpriteAsset| {
+        app.world_mut().resource_mut::<GameAssets>().characters.publish(&content, "raider", sheet.clone());
+    };
+    let bind = |app: &mut App, sheet: &CharacterSpriteAsset| {
+        let feet = Vec2::new(sheet.spec.feet_anchor_x, sheet.spec.feet_anchor_y);
+        let body = build_character_presentation_with_render_size(sheet, RENDER, Anchor(feet));
+        app.world_mut().entity_mut(root).insert((body, BoundSpriteQuality::of(sheet)));
+    };
+
+    let first = realize(&mut app, true);
+    publish(&mut app, &first);
+    bind(&mut app, &first);
+    settle(&mut app);
+    let mut old_owner = owner(&app, root);
+    for rigged in [true, false] {
+        let replacement = realize(&mut app, rigged);
+        publish(&mut app, &replacement);
+        app.update();
+        assert_eq!(owner(&app, root), old_owner, "the root still selects its prior layout");
+        assert!(draws_impostor(&app, root, old_owner));
+
+        bind(&mut app, &replacement);
+        app.update();
+        assert!(app.world().get_entity(old_owner).is_err());
+        if let Some(pages) = replacement.rigged {
+            old_owner = owner(&app, root);
+            let new = app.world().get::<RiggedPresentation>(old_owner).unwrap();
+            assert_eq!(new.pages.pages, pages.pages);
+        } else {
+            assert!(no_presentations(&mut app));
+            assert_eq!(app.world().get::<Sprite>(root).unwrap().image, replacement.texture);
+        }
+    }
+}
+
 /// Review of the readiness guard (2026-09-30): a re-wear to another rigged
 /// character whose pages still load drops the old character's parts in the
 /// same frame. The root draws the new character's baked sheet until its

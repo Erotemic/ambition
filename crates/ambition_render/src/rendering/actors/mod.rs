@@ -9,6 +9,7 @@ use super::primitives::{
     feature_color, feature_z_in_plane, switch_on_color, FeatureVisual, PlayerSpriteBaseline, PlayerVisual,
     PropVisual,
 };
+use ambition_asset_manager::image_stages::{AppGpuPreparedImages, RenderWorldPresent};
 use ambition_persistence::settings::TextureResolutionScale;
 use ambition_platformer2d_core::config::{world_to_bevy, WORLD_Z_PLAYER};
 use ambition_platformer2d_shared_tangle::feature_kind::{BoundFeatureKind, FeatureVisualKind};
@@ -79,7 +80,7 @@ pub fn player_presentation_for_collision(
     )
 }
 
-/// Whether a texture handle is ready for presentation.
+/// Whether a texture finished loading in the main world.
 ///
 /// Asset-server handles use load state so readiness is independent of CPU
 /// residency. Directly inserted/procedural handles have no load state, so their
@@ -98,15 +99,24 @@ pub(crate) fn texture_is_ready(
 /// Whether every image a body drawn from `asset` needs is ready: its part
 /// pages when it is drawn from parts alone, else its baked page
 /// (`CharacterSpriteAsset::presentation_images`).
-pub(crate) fn realization_is_ready(
+fn realization_is_ready(
     asset_server: &AssetServer,
     images: &Assets<Image>,
+    gpu: &GpuImageReadiness,
     asset: &ambition_sprite_sheet::character::CharacterSpriteAsset,
 ) -> bool {
     asset
         .presentation_images()
         .into_iter()
-        .all(|handle| texture_is_ready(asset_server, images, handle))
+        .all(|handle| texture_is_ready(asset_server, images, handle) && texture_is_prepared(gpu, handle))
+}
+
+type GpuImageReadiness<'w> = (Option<Res<'w, RenderWorldPresent>>, Option<Res<'w, AppGpuPreparedImages>>);
+
+fn texture_is_prepared(gpu: &GpuImageReadiness<'_>, image: &Handle<Image>) -> bool {
+    let (render_world, prepared) = gpu;
+    !RenderWorldPresent::from_option(render_world.as_deref()).is_present()
+        || prepared.as_ref().is_some_and(|prepared| prepared.is_prepared(image.id().untyped()))
 }
 
 mod animation;
@@ -756,6 +766,7 @@ pub fn upgrade_actor_sprites(
     // Readiness, not residency — see `texture_is_ready`.
     asset_server: Res<AssetServer>,
     images: Res<Assets<Image>>,
+    gpu: GpuImageReadiness,
     rooms: LiveRooms,
     feature_views: Res<FeatureViewIndex>,
     features: Query<(
@@ -859,7 +870,7 @@ pub fn upgrade_actor_sprites(
         // colored fallback with an atlas sprite until the texture is actually
         // present in Assets<Image>; otherwise a failed or delayed load renders
         // the NPC/enemy invisible.
-        if !realization_is_ready(&asset_server, &images, character_asset) {
+        if !realization_is_ready(&asset_server, &images, &gpu, character_asset) {
             // Diagnostic: log the asset path of each texture that blocks a bind.
             // Compare it with the handles the room barrier waited on. If they
             // differ, the barrier must wait on the textures the resident sheets
@@ -951,6 +962,7 @@ pub fn refresh_player_sprites_for_resident_quality(
     // Readiness, not residency — see `texture_is_ready`.
     asset_server: Res<AssetServer>,
     images: Res<Assets<Image>>,
+    gpu: GpuImageReadiness,
     players: Query<
         (
             Entity,
@@ -984,7 +996,7 @@ pub fn refresh_player_sprites_for_resident_quality(
         if bound_quality.is_some_and(|q| *q == BoundSpriteQuality::of(asset)) {
             continue;
         }
-        if !realization_is_ready(&asset_server, &images, asset) {
+        if !realization_is_ready(&asset_server, &images, &gpu, asset) {
             continue;
         }
         let collision = BVec2::new(pose.base_size.x, pose.base_size.y);
@@ -1025,6 +1037,7 @@ pub(crate) fn refresh_prop_sprites_on_game_assets_change(
     // Readiness, not residency — see `texture_is_ready`.
     asset_server: Res<AssetServer>,
     images: Res<Assets<Image>>,
+    gpu: GpuImageReadiness,
     props: Query<(Entity, &PropVisual, Option<&BoundSpriteQuality>, Option<&CharacterAnimator>, Option<&super::world::PropTile>)>,
 ) {
     let Some(assets) = assets else {
@@ -1042,7 +1055,7 @@ pub(crate) fn refresh_prop_sprites_on_game_assets_change(
         if bound_quality.is_some_and(|q| *q == BoundSpriteQuality::of(asset)) {
             continue;
         }
-        if !realization_is_ready(&asset_server, &images, asset) {
+        if !realization_is_ready(&asset_server, &images, &gpu, asset) {
             continue;
         }
         let mut bundle =

@@ -2,7 +2,21 @@
 import os
 import subprocess
 
-from asset_index.chronology import attach, catalog_ids, first_added
+from asset_index.chronology import CatalogEntry, attach, catalog_ids, first_added
+
+
+def _git(repo, *args, date=None):
+    env = dict(os.environ)
+    if date:
+        env.update(GIT_AUTHOR_DATE=date, GIT_COMMITTER_DATE=date)
+    return subprocess.run(['git', '-C', str(repo), *args], env=env, check=True, capture_output=True)
+
+
+def _init(repo):
+    repo.mkdir(exist_ok=True)
+    _git(repo, 'init')
+    _git(repo, 'config', 'user.name', 'Inspector Test')
+    _git(repo, 'config', 'user.email', 'inspector@example.com')
 
 
 def test_catalog_keys_ignore_profiles_comments_and_nested_data():
@@ -17,13 +31,8 @@ def test_catalog_keys_ignore_profiles_comments_and_nested_data():
 
 def test_added_dates_survive_catalog_move_edit_and_readdition(tmp_path):
     def git(*args, date=None):
-        env = dict(os.environ)
-        if date:
-            env.update(GIT_AUTHOR_DATE=date, GIT_COMMITTER_DATE=date)
-        return subprocess.run(['git', '-C', str(tmp_path), *args], env=env, check=True, capture_output=True)
-    git('init')
-    git('config', 'user.name', 'Inspector Test')
-    git('config', 'user.email', 'inspector@example.com')
+        return _git(tmp_path, *args, date=date)
+    _init(tmp_path)
     path = tmp_path / 'old.ron'
     path.write_text('(characters: {"old": ()})')
     git('add', '.')
@@ -38,7 +47,43 @@ def test_added_dates_survive_catalog_move_edit_and_readdition(tmp_path):
     git('add', '.')
     git('commit', '-m', 'Restore old', date='2023-01-01T00:00:00+00:00')
     path.write_text('(characters: {"old": (), "new": (), "uncommitted": ()})')
-    assert first_added(path) == {'old': '2020-01-01T00:00:00+00:00', 'new': '2022-01-01T00:00:00+00:00'}
+    assert {key: entry.date for key, entry in first_added(path).items()} == {
+        'old': '2020-01-01T00:00:00+00:00', 'new': '2022-01-01T00:00:00+00:00',
+    }
+
+
+def test_import_dates_follow_the_archived_commit_across_catalog_renames(tmp_path):
+    archive, active = tmp_path / 'archive', tmp_path / 'active'
+    _init(archive)
+    _init(active)
+
+    def commit(repo, message, date):
+        _git(repo, 'add', '.')
+        _git(repo, 'commit', '-m', message, date=date)
+        return _git(repo, 'rev-parse', 'HEAD').stdout.decode().strip()
+
+    old_date = '2026-05-24T17:35:49+00:00'
+    (archive / 'old.ron').write_text('(characters: {"alice": ()})')
+    first = commit(archive, 'Add Alice', old_date)
+    _git(archive, 'mv', 'old.ron', 'catalog.ron')
+    predecessor = commit(archive, 'Move catalog', '2026-09-05T23:00:00+00:00')
+    (archive / 'catalog.ron').write_text('(characters: {"alice": (), "new": ()})')
+    commit(archive, 'An unrelated continuation', '2026-09-10T00:00:00+00:00')
+
+    copied = active / 'catalog.ron'
+    copied.write_text('(characters: {"alice": (), "untraced": ()})')
+    copied_date = '2026-09-06T03:15:21+00:00'
+    imported = commit(active, f'Start epoch 1\n\nGit-Epoch-Predecessor: {predecessor}', copied_date)
+    copied.write_text('(characters: {"alice": (), "untraced": (), "new": ()})')
+    new_date = '2026-09-12T00:00:00+00:00'
+    new = commit(active, 'Add new character', new_date)
+
+    assert first_added(copied)['alice'] == CatalogEntry(copied_date, imported, 'epoch-snapshot')
+    assert first_added(copied, archive=archive) == {
+        'alice': CatalogEntry(old_date, first, 'catalog-entry'),
+        'untraced': CatalogEntry(copied_date, imported, 'epoch-snapshot'),
+        'new': CatalogEntry(new_date, new, 'catalog-entry'),
+    }
 
 
 def test_generation_uses_latest_render_receipt_and_leaves_missing_dates_unknown(tmp_path):

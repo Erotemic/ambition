@@ -1,14 +1,25 @@
 """Read character dates from catalog history and generation receipts."""
 from __future__ import annotations
 
+from dataclasses import dataclass
 import datetime as dt
 import json
 from pathlib import Path
 import re
 import subprocess
 
+from . import sources
+
 
 _TOKEN = re.compile(r'//[^\n]*|/\*.*?\*/|"(?:\\.|[^"\\])*"|[A-Za-z_][A-Za-z_0-9]*|[^\s]', re.S)
+_RECORD = '%x1e%H%x00%aI%x00%(trailers:key=Git-Epoch-Predecessor,valueonly,separator=%x2c)'
+
+
+@dataclass(frozen=True)
+class CatalogEntry:
+    date: str
+    commit: str
+    evidence: str
 
 
 def catalog_ids(text: str, field: str | None = "characters") -> set[str]:
@@ -38,31 +49,32 @@ def catalog_ids(text: str, field: str | None = "characters") -> set[str]:
     return found
 
 
-def first_added(path: Path, field: str | None = "characters") -> dict[str, str]:
-    """Use the oldest catalog occurrence in available Git history, across renames."""
+def _read_epoch(repo: Path, ref: str, path: str, field: str | None) -> tuple[
+    dict[str, CatalogEntry], tuple[str, str] | None,
+]:
     try:
         log = subprocess.run(
-            ['git', '-C', str(path.parent), 'log', '--follow', '--format=%x1e%H%x00%aI',
-             '--name-only', '--no-ext-diff', '--no-textconv', '--', path.name],
+            ['git', '-C', str(repo), 'log', '--follow', f'--format={_RECORD}',
+             '--name-only', '--no-ext-diff', '--no-textconv', ref, '--', path],
             capture_output=True, text=True, timeout=30, check=True)
         revisions = []
         for record in log.stdout.split('\x1e')[1:]:
             header, *names = record.strip().splitlines()
-            commit, date = header.split('\0')
+            commit, date, predecessor = header.split('\0')
             names = [name for name in names if name]
             if names:
-                revisions.append((commit + ':' + names[0], date))
+                revisions.append((commit, date, names[0], predecessor))
         if not revisions:
-            return {}
+            return {}, None
         blobs = subprocess.run(
-            ['git', '-C', str(path.parent), 'cat-file', '--batch'],
-            input=('\n'.join(rev for rev, _ in revisions) + '\n').encode(),
+            ['git', '-C', str(repo), 'cat-file', '--batch'],
+            input=''.join(f'{commit}:{name}\n' for commit, _, name, _ in revisions).encode(),
             capture_output=True, timeout=30, check=True).stdout
     except (OSError, ValueError, subprocess.SubprocessError):
-        return {}
-    dates = {}
+        return {}, None
+    entries = {}
     offset = 0
-    for _, date in revisions:
+    for commit, date, _, predecessor in revisions:
         end = blobs.index(b'\n', offset)
         header = blobs[offset:end].split()
         offset = end + 1
@@ -71,9 +83,27 @@ def first_added(path: Path, field: str | None = "characters") -> dict[str, str]:
         size = int(header[2])
         text = blobs[offset:offset + size].decode('utf-8', errors='replace')
         offset += size + 1
+        evidence = 'epoch-snapshot' if predecessor else 'catalog-entry'
+        entry = CatalogEntry(date, commit, evidence)
         for key in catalog_ids(text, field):
-            dates[key] = date
-    return dates
+            entries[key] = entry
+    _, _, name, predecessor = revisions[-1]
+    boundary = (predecessor, name) if re.fullmatch(r'[0-9a-f]{40}(?:[0-9a-f]{24})?', predecessor) else None
+    return entries, boundary
+
+
+def first_added(
+    path: Path, field: str | None = "characters", *, archive: Path | None = None,
+) -> dict[str, CatalogEntry]:
+    """Find the first catalog entry. Follow the Git predecessor when available."""
+    entries, boundary = _read_epoch(path.parent, 'HEAD', path.name, field)
+    visited = set()
+    while archive is not None and boundary is not None and boundary not in visited:
+        visited.add(boundary)
+        commit, name = boundary
+        older, boundary = _read_epoch(archive, commit, name, field)
+        entries.update(older)
+    return entries
 
 
 def timestamp(value) -> float | None:
@@ -88,15 +118,23 @@ def attach(report: dict, prepared: dict, repo: Path) -> None:
     """Attach dates for the browser. Status queries do not read Git history."""
     added = {}
     pack = Path(prepared['pack_root'])
+    archive = None
+    if (sources.design_history_dir(repo) / 'store.py').is_file():
+        from design_history.store import default_store
+
+        archive = default_store()
     for source in prepared.get('sources', []):
         if source.get('schema') == 'character_catalog':
-            for key, date in first_added(pack / source['path']).items():
-                if key not in added or timestamp(date) < timestamp(added[key]):
-                    added[key] = date
+            for key, entry in first_added(pack / source['path'], archive=archive).items():
+                if key not in added or timestamp(entry.date) < timestamp(added[key].date):
+                    added[key] = entry
     for actor in report['identities'].values():
         receipts = [(report['units'][uid].get('receipt') or {}) for uid in actor['units']]
         dates = [r['written_at'] for r in receipts if r.get('basis') == 'rendered' and timestamp(r.get('written_at')) is not None]
-        actor['added_at'] = added.get(actor['id'])
+        entry = added.get(actor['id'])
+        actor['added_at'] = entry.date if entry else None
+        actor['added_at_commit'] = entry.commit if entry else None
+        actor['added_at_evidence'] = entry.evidence if entry else 'unknown'
         actor['generated_at'] = max(dates, key=timestamp) if dates else None
         actor['generated_at_evidence'] = 'render-receipt' if dates else 'unknown'
         if not dates:

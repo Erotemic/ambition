@@ -20,11 +20,10 @@ from __future__ import annotations
 import json
 import hashlib
 import shutil
-import sys
 from pathlib import Path
 from typing import Any
 
-from . import thumbs
+from . import sources, thumbs
 
 
 def matching_lineages(lineages: dict, *, targets=(), products=()) -> list[str]:
@@ -45,11 +44,10 @@ def matching_lineages(lineages: dict, *, targets=(), products=()) -> list[str]:
 
 
 def _design_history(repo: Path):
-    renderer = repo / "tools" / "ambition_sprite2d_renderer"
-    if not (renderer / "design_history" / "lineages.yaml").is_file():
+    history = sources.design_history_dir(repo)
+    renderer = history.parent
+    if not (history / "lineages.yaml").is_file():
         return None, renderer
-    if str(renderer) not in sys.path:
-        sys.path.insert(0, str(renderer))
     import design_history.authorship as authorship  # noqa: PLC0415
     import design_history.characters as characters  # noqa: PLC0415
     import design_history.stills as stills  # noqa: PLC0415
@@ -108,7 +106,10 @@ def attach(repo: Path, out: Path, assets: dict[str, Any], rows: dict[str, dict],
         shipped.setdefault(name, []).append(skin)
 
     store = store_mod.default_store()
-    has_store = bool(store_mod.git(store, "for-each-ref", "refs/active", check=False).strip()) if store.exists() else False
+    has_archive = store.exists() and any(
+        store_mod.have_ref(store, segment.ref) for segment in store_mod.SEGMENTS if segment.name != "R1"
+    )
+    has_store = has_archive or (store.exists() and store_mod.have_ref(store, "refs/active"))
     if has_store and authorship:
         # The eras of the last few weeks are commits of the active checkouts:
         # bring the store's active refs up to them (a local fetch).
@@ -118,11 +119,12 @@ def attach(repo: Path, out: Path, assets: dict[str, Any], rows: dict[str, dict],
         except Exception as ex:  # noqa: BLE001 - an older store still shows the older eras
             warnings.append(f"design history: could not refresh the history store: {ex}")
     local = renderer if (renderer / ".git").exists() else None
-    if not has_store:
+    if not has_archive:
         warnings.append("design history: no history store; eras before the active renderer show no authorship "
                         "(run `python -m design_history fetch` in tools/ambition_sprite2d_renderer)")
     git_dir = store if has_store else local
-    ledger = store_mod.load_ledger(store) if has_store and authorship else {}
+    needs_ledger = authorship or any("art_origin" in spec for spec in lineages.values())
+    ledger = store_mod.load_ledger(store) if has_store and needs_ledger else {}
     cache = stills.default_cache()
     blamer = authorship_mod.Blamer(git_dir, cache, ledger, local=local) if git_dir and authorship else None
     head = store_mod.git(local, "rev-parse", "HEAD", check=False).strip() if local else ""
@@ -173,7 +175,7 @@ def attach(repo: Path, out: Path, assets: dict[str, Any], rows: dict[str, dict],
 
     def lineage(name: str) -> dict:
         if name not in views:
-            record = view.lineage_view(name, lineages[name], store=git_dir, cache=cache, blamer=blamer,
+            record = view.lineage_view(name, lineages[name], store=git_dir, local=local, cache=cache, blamer=blamer,
                                        current=current, ledger=ledger, include_attribution=authorship, catalog=join.rows)
             record["shipped_skins"] = shipped.get(name, [])
             for era in record["eras"]:

@@ -479,6 +479,37 @@ traversable architecture, or new rooms. These options follow the existing
 
 Publish the thirteen source cards, not the recipe IDs.
 
+### Pirates versus Ninjas: harbor and mountain village
+
+The legacy `pirate_port`, `pirate_headland` and `ninja_village` painters
+remain intact. The new evening sea contains no unique lighthouse or skyship.
+`pirate_lighthouse_landmark` and `ninja_pagoda_landmark` occupy the far slot;
+use them for local overlooks, not repeating `sky_scroll` rooms. The landmarks
+are new refinements of their existing designs. Harbor ships and reflections,
+warehouses and quay walls, and village buildings and their roof details each
+share a depth plane. The moored ships are static, not navigable vessels.
+Use existing placed props for interactive ships, torii, lanterns, ladders and
+other local scenery. `ninja_bamboo_valley` reuses `forest_bamboo_culms` directly.
+The existing Cove and Forest recipes remain compatible with their own palettes.
+
+| Recipe | Far scenery | Near scenery |
+| --- | --- | --- |
+| `pirate_open_sea` | `none` | `none` |
+| `pirate_island_passage` | `pirate_coastal_islands` | `none` |
+| `pirate_lighthouse_overlook` | `pirate_lighthouse_landmark` | `none` |
+| `pirate_harbor_town` | `pirate_hillside_town` | `none` |
+| `pirate_warehouse_quay` | `pirate_hillside_town` | `pirate_quay_warehouses` |
+| `pirate_anchorage` | `pirate_coastal_islands` | `pirate_moored_ships` |
+| `ninja_open_mountains` | `none` | `none` |
+| `ninja_cedar_valley` | `ninja_cedar_ridges` | `none` |
+| `ninja_mountain_hamlet` | `ninja_minka_roofs` | `none` |
+| `ninja_lantern_compound` | `ninja_minka_roofs` | `ninja_compound_halls` |
+| `ninja_autumn_walk` | `ninja_minka_roofs` | `ninja_maple_walk` |
+| `ninja_pagoda_overlook` | `ninja_pagoda_landmark` | `none` |
+| `ninja_bamboo_valley` | `ninja_cedar_ridges` | `forest_bamboo_culms` |
+
+Publish the twelve new source cards, not the recipe IDs.
+
 ### Coastal scenery
 
 The legacy `cove` and `water` backdrops are unchanged. Select one of these

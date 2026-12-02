@@ -1453,6 +1453,136 @@
         "foreground": "none"
       }
     },
+    "pirate_open_sea": {
+      "base": "pirate_port",
+      "layers": {
+        "sky": "pirate_evening_sea",
+        "far_backplate": "none",
+        "near_background": "none",
+        "foreground_atmosphere": "none",
+        "foreground": "none"
+      }
+    },
+    "pirate_island_passage": {
+      "base": "pirate_port",
+      "layers": {
+        "sky": "pirate_evening_sea",
+        "far_backplate": "pirate_coastal_islands",
+        "near_background": "none",
+        "foreground_atmosphere": "none",
+        "foreground": "none"
+      }
+    },
+    "pirate_lighthouse_overlook": {
+      "base": "pirate_port",
+      "layers": {
+        "sky": "pirate_evening_sea",
+        "far_backplate": "pirate_lighthouse_landmark",
+        "near_background": "none",
+        "foreground_atmosphere": "none",
+        "foreground": "none"
+      }
+    },
+    "pirate_harbor_town": {
+      "base": "pirate_port",
+      "layers": {
+        "sky": "pirate_evening_sea",
+        "far_backplate": "pirate_hillside_town",
+        "near_background": "none",
+        "foreground_atmosphere": "none",
+        "foreground": "none"
+      }
+    },
+    "pirate_warehouse_quay": {
+      "base": "pirate_port",
+      "layers": {
+        "sky": "pirate_evening_sea",
+        "far_backplate": "pirate_hillside_town",
+        "near_background": "pirate_quay_warehouses",
+        "foreground_atmosphere": "none",
+        "foreground": "none"
+      }
+    },
+    "pirate_anchorage": {
+      "base": "pirate_port",
+      "layers": {
+        "sky": "pirate_evening_sea",
+        "far_backplate": "pirate_coastal_islands",
+        "near_background": "pirate_moored_ships",
+        "foreground_atmosphere": "none",
+        "foreground": "none"
+      }
+    },
+    "ninja_open_mountains": {
+      "base": "ninja_village",
+      "layers": {
+        "sky": "ninja_mountain_dusk",
+        "far_backplate": "none",
+        "near_background": "none",
+        "foreground_atmosphere": "none",
+        "foreground": "none"
+      }
+    },
+    "ninja_cedar_valley": {
+      "base": "ninja_village",
+      "layers": {
+        "sky": "ninja_mountain_dusk",
+        "far_backplate": "ninja_cedar_ridges",
+        "near_background": "none",
+        "foreground_atmosphere": "none",
+        "foreground": "none"
+      }
+    },
+    "ninja_mountain_hamlet": {
+      "base": "ninja_village",
+      "layers": {
+        "sky": "ninja_mountain_dusk",
+        "far_backplate": "ninja_minka_roofs",
+        "near_background": "none",
+        "foreground_atmosphere": "none",
+        "foreground": "none"
+      }
+    },
+    "ninja_lantern_compound": {
+      "base": "ninja_village",
+      "layers": {
+        "sky": "ninja_mountain_dusk",
+        "far_backplate": "ninja_minka_roofs",
+        "near_background": "ninja_compound_halls",
+        "foreground_atmosphere": "none",
+        "foreground": "none"
+      }
+    },
+    "ninja_autumn_walk": {
+      "base": "ninja_village",
+      "layers": {
+        "sky": "ninja_mountain_dusk",
+        "far_backplate": "ninja_minka_roofs",
+        "near_background": "ninja_maple_walk",
+        "foreground_atmosphere": "none",
+        "foreground": "none"
+      }
+    },
+    "ninja_pagoda_overlook": {
+      "base": "ninja_village",
+      "layers": {
+        "sky": "ninja_mountain_dusk",
+        "far_backplate": "ninja_pagoda_landmark",
+        "near_background": "none",
+        "foreground_atmosphere": "none",
+        "foreground": "none"
+      }
+    },
+    "ninja_bamboo_valley": {
+      "base": "ninja_village",
+      "layers": {
+        "sky": "ninja_mountain_dusk",
+        "far_backplate": "ninja_cedar_ridges",
+        "near_background": "forest_bamboo_culms",
+        "foreground_atmosphere": "none",
+        "foreground": "none"
+      }
+    },
     "water_open_depths": {
       "base": "water",
       "layers": {

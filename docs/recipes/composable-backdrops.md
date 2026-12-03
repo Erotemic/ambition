@@ -765,6 +765,58 @@ not an assertion of contemporaneous species in an exact historical era.
 
 Publish the thirteen new `terrain_*` source IDs, not the recipe IDs.
 
+### Shared aquatic and intertidal scenery kit
+
+Use the `aquatic_*` sources in any dimension. The existing `water_*` and
+`cove_*` sources are unchanged. The new cards add three underwater light
+conditions, a daylit sea horizon, underwater escarpments and canyons, kelp,
+seagrass, plate and mound coral, pondweed, tidal flats, pools, and reed beds.
+Use the shallow or green water sky for the lit seabed. Use the abyssal sky
+with the dark canyon, without shallow-water plants or surface shafts.
+The tidal day sky, tidal flats, pools, and reeds depict the shore above
+water. Do not use the emergent reed card as submerged vegetation.
+
+`aquatic_landscape.py` provides `WaterLight`, `Substrate`, `PlantStyle`, and
+`CoralStyle`. Its `water_column` painter controls light penetration, surface
+refraction, and suspended particles. `reef_rock` returns its top profile for
+attached growth. `sediment_bank` accepts a continuous profile. `blade`,
+`ribbon_kelp`, `grass_tuft`, `pondweed`, `plate_coral`, `massive_coral`, and
+`salt_reeds` accept independent dimensions and materials. The assembly
+functions accept lists of colonies, rocks, plant clusters, or pools.
+`aquatic_cards.py` binds particular palettes and geometry to published IDs.
+A new combination of published cards does not add texture storage.
+A single recipe can serve many dimensions. For example, use the freshwater
+recipe in a Fantasy pond or the abyssal recipe in a Science ocean room.
+No duplicate recipe is necessary when the art is identical.
+
+Use the room's own `parallax_theme` for terrain, motes, and dressing.
+A backdrop recipe sets only background art. The waterline, swimming,
+liquid simulation, and collision geometry remain independently authored.
+These are static cards. Keep attached plants, rock banks, and pool rims on
+the same card so they do not separate with parallax. There is one source
+per depth slot. Do not paint gates or ladders into these backgrounds.
+No mobile fauna or people are included. Coral is attached reef scenery.
+The primeval example uses only the geological cards; the modern reef and
+plant forms are not a precise reconstruction of prehistoric ecosystems.
+
+| Recipe | Sky | Far | Near |
+| --- | --- | --- | --- |
+| `water_shared_shallow_reef` | `aquatic_shallow_light` | `aquatic_reef_escarpments` | `aquatic_plate_reef` |
+| `water_shared_seagrass` | `aquatic_shallow_light` | `water_sandy_bed` | `aquatic_seagrass_meadow` |
+| `water_shared_ribbon_forest` | `water_lit_depths` | `aquatic_distant_kelp` | `aquatic_ribbon_kelp` |
+| `water_shared_abyss` | `aquatic_abyssal_blue` | `aquatic_submerged_canyon` | `none` |
+| `water_shared_reef_wall` | `water_lit_depths` | `aquatic_reef_escarpments` | `water_coral_garden` |
+| `water_shared_freshwater` | `aquatic_green_water` | `none` | `aquatic_pondweed_beds` |
+| `pirate_shared_drowned_reef` | `aquatic_shallow_light` | `water_drowned_reef` | `aquatic_plate_reef` |
+| `pirate_shared_tidal_country` | `aquatic_tidal_day` | `cove_islands` | `aquatic_tidepool_rocks` |
+| `cove_shared_estuary` | `aquatic_tidal_day` | `aquatic_estuary_flats` | `aquatic_estuary_reeds` |
+| `cove_shared_tidal_rocks` | `aquatic_tidal_day` | `aquatic_estuary_flats` | `aquatic_tidepool_rocks` |
+| `primeval_shared_shallow_sea` | `aquatic_shallow_light` | `aquatic_reef_escarpments` | `none` |
+| `starlight_shared_blue_depths` | `aquatic_shallow_light` | `aquatic_distant_kelp` | `aquatic_seagrass_meadow` |
+| `cove_shared_mangrove_estuary` | `aquatic_tidal_day` | `aquatic_estuary_flats` | `cove_mangroves` |
+
+Publish the fourteen new `aquatic_*` source IDs, not the recipe IDs.
+
 ### Coastal scenery
 
 The legacy `cove` and `water` backdrops are unchanged. Select one of these

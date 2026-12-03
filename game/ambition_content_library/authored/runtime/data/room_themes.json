@@ -1783,6 +1783,136 @@
         "foreground": "none"
       }
     },
+    "water_shared_shallow_reef": {
+      "base": "water",
+      "layers": {
+        "sky": "aquatic_shallow_light",
+        "far_backplate": "aquatic_reef_escarpments",
+        "near_background": "aquatic_plate_reef",
+        "foreground_atmosphere": "none",
+        "foreground": "none"
+      }
+    },
+    "water_shared_seagrass": {
+      "base": "water",
+      "layers": {
+        "sky": "aquatic_shallow_light",
+        "far_backplate": "water_sandy_bed",
+        "near_background": "aquatic_seagrass_meadow",
+        "foreground_atmosphere": "none",
+        "foreground": "none"
+      }
+    },
+    "water_shared_ribbon_forest": {
+      "base": "water",
+      "layers": {
+        "sky": "water_lit_depths",
+        "far_backplate": "aquatic_distant_kelp",
+        "near_background": "aquatic_ribbon_kelp",
+        "foreground_atmosphere": "none",
+        "foreground": "none"
+      }
+    },
+    "water_shared_abyss": {
+      "base": "water",
+      "layers": {
+        "sky": "aquatic_abyssal_blue",
+        "far_backplate": "aquatic_submerged_canyon",
+        "near_background": "none",
+        "foreground_atmosphere": "none",
+        "foreground": "none"
+      }
+    },
+    "water_shared_reef_wall": {
+      "base": "water",
+      "layers": {
+        "sky": "water_lit_depths",
+        "far_backplate": "aquatic_reef_escarpments",
+        "near_background": "water_coral_garden",
+        "foreground_atmosphere": "none",
+        "foreground": "none"
+      }
+    },
+    "water_shared_freshwater": {
+      "base": "water",
+      "layers": {
+        "sky": "aquatic_green_water",
+        "far_backplate": "none",
+        "near_background": "aquatic_pondweed_beds",
+        "foreground_atmosphere": "none",
+        "foreground": "none"
+      }
+    },
+    "pirate_shared_drowned_reef": {
+      "base": "pirate_port",
+      "layers": {
+        "sky": "aquatic_shallow_light",
+        "far_backplate": "water_drowned_reef",
+        "near_background": "aquatic_plate_reef",
+        "foreground_atmosphere": "none",
+        "foreground": "none"
+      }
+    },
+    "pirate_shared_tidal_country": {
+      "base": "pirate_headland",
+      "layers": {
+        "sky": "aquatic_tidal_day",
+        "far_backplate": "cove_islands",
+        "near_background": "aquatic_tidepool_rocks",
+        "foreground_atmosphere": "none",
+        "foreground": "none"
+      }
+    },
+    "cove_shared_estuary": {
+      "base": "cove",
+      "layers": {
+        "sky": "aquatic_tidal_day",
+        "far_backplate": "aquatic_estuary_flats",
+        "near_background": "aquatic_estuary_reeds",
+        "foreground_atmosphere": "none",
+        "foreground": "none"
+      }
+    },
+    "cove_shared_tidal_rocks": {
+      "base": "cove",
+      "layers": {
+        "sky": "aquatic_tidal_day",
+        "far_backplate": "aquatic_estuary_flats",
+        "near_background": "aquatic_tidepool_rocks",
+        "foreground_atmosphere": "none",
+        "foreground": "none"
+      }
+    },
+    "primeval_shared_shallow_sea": {
+      "base": "primeval",
+      "layers": {
+        "sky": "aquatic_shallow_light",
+        "far_backplate": "aquatic_reef_escarpments",
+        "near_background": "none",
+        "foreground_atmosphere": "none",
+        "foreground": "none"
+      }
+    },
+    "starlight_shared_blue_depths": {
+      "base": "starlight",
+      "layers": {
+        "sky": "aquatic_shallow_light",
+        "far_backplate": "aquatic_distant_kelp",
+        "near_background": "aquatic_seagrass_meadow",
+        "foreground_atmosphere": "none",
+        "foreground": "none"
+      }
+    },
+    "cove_shared_mangrove_estuary": {
+      "base": "cove",
+      "layers": {
+        "sky": "aquatic_tidal_day",
+        "far_backplate": "aquatic_estuary_flats",
+        "near_background": "cove_mangroves",
+        "foreground_atmosphere": "none",
+        "foreground": "none"
+      }
+    },
     "water_reef_garden": {
       "base": "water",
       "layers": {

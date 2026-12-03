@@ -28,6 +28,17 @@ impl Plugin for RoomTransitionSchedulePlugin {
 
         let sim = app.sim_schedule();
         app.add_plugins(HostIntentPlugin::<RoomTravelRequested>::default());
+        // A press on a locked door, reported by the crossing and answered
+        // after it: a held key unlocks a key lock, anything else rattles.
+        app.add_message::<ambition_platformer2d_world::rooms::DoorLockPressed>();
+        app.add_systems(
+            sim,
+            crate::door_locks::answer_door_lock_presses
+                .in_set(GameplayGated)
+                .after(RoomTransitionSet::Detect)
+                .before(RoomTransitionSet::Apply)
+                .in_set(Platformer2dSimulationPhase::RoomTransition),
+        );
         app.add_systems(
             sim,
             (

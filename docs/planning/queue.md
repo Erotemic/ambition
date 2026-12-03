@@ -2171,7 +2171,11 @@ history. Warm ABI glue is 6–9k fuel on the fault paths and 22k for a
 minimally valid call (the old 86k included translation). Since 2026-11-30
 a guest runs on a per-call arena allocator (`CallArena`, installed by
 `export_modules!`): the sentry call went from 43.4k to 20.4k fuel and from
-25.5–25.9 to 21.3–21.7 µs. What remains is the sentry's own guest work. I6's native arm is measured and not shipped; I7's
+25.5–25.9 to 21.3–21.7 µs. Since 2026-12-03 the guest glue reuses the keys
+it knows, builds a record's schema once and frames its output in place
+(19.9k → 15.4k fuel idle, 26.6k → 19.1k firing; see the
+[evidence](engine/extension-iteration-evidence.md)). What remains is entering
+the two large guest functions, the trigger decode and the load's check. I6's native arm is measured and not shipped; I7's
 cancellation was measured with no defect; I5's `Checkpoint` eligibility
 waits for a module that declares it.
 

@@ -172,8 +172,43 @@ customer exists, with the same contract and hidden-state tests.
   3.4k fuel, and keeps a `Vec` grown by pushes from leaving its old buffers
   in the call's memory. A call that needs more memory than the image still
   grows it, and the host drops that instance, as before.
-- Open: the sentry's own guest work (now under half of a call's fuel; the
-  rest is glue and the restore).
+- **The guest's glue (2026-12-03).** Measured with temporary fuel probes
+  (a host import reading the fuel left) at each stage of a bake-off
+  sentry call, 23 364 idle calls and 636 firing ones:
+
+  | Stage | Fuel |
+  | --- | --- |
+  | input decode | 6.0k |
+  | `Cadence::load` | 3.5k |
+  | trigger decode | 2.4k |
+  | output encode (8.3k firing) | 2.8k |
+  | entering `invoke_inner` | 1.4k |
+  | entering `turret` | 1.9k |
+
+  A `record!` load built the record's schema twice, once to check the
+  record and once only to count its fields. The trigger port and the
+  state key were read as new strings, checked as UTF-8 and compared,
+  though the guest holds both keys. Every record and request was also
+  encoded into a buffer of its own and copied. Now:
+  - a record's schema is built once (`shared_schema`, filled by
+    `amb_prepare` into the image), and the field count is a constant;
+  - a key the guest knows is compared as bytes and reused;
+  - the output is framed in place.
+
+  A call went from 19.9k to 15.4k fuel idle and from 26.6k to 19.1k
+  firing, still 2000 of 2000 byte-equal. Time per call was not
+  measured: an asset publish held the machine.
+
+  Rejected guest builds (fuel on the old code):
+  - fat LTO with one codegen unit: 20.4k;
+  - `opt-level = "s"`: 23.4k;
+  - `opt-level = "z"`: 26.4k.
+
+  The size levels halve the cost of entering the large functions, and
+  lose more in their bodies.
+- Open: entering the two large functions (about 3k fuel with nothing
+  between the probes but the call), the trigger decode, and the load's
+  key compare and check (1.7k).
 
 ### M1 results: the native shared-library arm (2026-11-28, release, agent machine)
 

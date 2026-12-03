@@ -80,9 +80,7 @@ impl InvocationInput<'_> {
         wire::put_u32(&mut out, self.state.len() as u32);
         for (key, record) in self.state {
             key.put(&mut out);
-            let mut bytes = Vec::new();
-            record.put_wire(&mut bytes);
-            wire::put_bytes(&mut out, &bytes);
+            put_framed(&mut out, |out| record.put_wire(out));
         }
         out
     }
@@ -126,6 +124,54 @@ pub fn read_output<'s>(
         1 => Ok(InvocationOutput::Fault(r.str()?.to_owned())),
         other => Err(WireError::BadTag(other)),
     })
+}
+
+/// Write what `put` writes as [`wire::put_bytes`] would, without a buffer of
+/// its own: the length goes in front once the value is written.
+fn put_framed(out: &mut Vec<u8>, put: impl FnOnce(&mut Vec<u8>)) {
+    let at = out.len();
+    out.extend_from_slice(&[0; 4]);
+    put(out);
+    let len = (out.len() - at - 4) as u32;
+    out[at..at + 4].copy_from_slice(&len.to_le_bytes());
+}
+
+/// [`PortKey::read`] for a key the guest expects (its entry's trigger): when
+/// the bytes name `known`, the key is `known`'s, and its name is neither
+/// validated nor copied. In a compiled guest each string read, checked and
+/// copied was hundreds of instructions of a call.
+fn read_port_key(r: &mut WireReader<'_>, known: &PortKey) -> Result<PortKey, WireError> {
+    let name = r.bytes()?;
+    let other = if name == known.name.as_bytes() {
+        None
+    } else {
+        Some(std::str::from_utf8(name).map_err(|_| WireError::BadString)?)
+    };
+    let version = r.u16()?;
+    Ok(match other {
+        None if version == known.version => known.clone(),
+        None => PortKey { name: known.name.clone(), version },
+        Some(name) => PortKey { name: name.to_owned().into(), version },
+    })
+}
+
+/// The schema among `schemas` whose key the next bytes name, as
+/// [`SchemaKey::read`] then a lookup would find it, without copying the key's
+/// strings. A key no schema has is `None`; its strings are still checked, so
+/// a malformed one fails as [`SchemaKey::read`] fails.
+fn read_schema_key<'s>(r: &mut WireReader<'_>, schemas: &'s [StateSchema]) -> Result<Option<&'s StateSchema>, WireError> {
+    let provider = r.bytes()?;
+    if !schemas.iter().any(|s| s.key.provider.as_bytes() == provider) {
+        std::str::from_utf8(provider).map_err(|_| WireError::BadString)?;
+    }
+    let key = r.bytes()?;
+    if !schemas.iter().any(|s| s.key.key.as_bytes() == key) {
+        std::str::from_utf8(key).map_err(|_| WireError::BadString)?;
+    }
+    let revision = r.u32()?;
+    Ok(schemas
+        .iter()
+        .find(|s| s.key.revision == revision && s.key.key.as_bytes() == key && s.key.provider.as_bytes() == provider))
 }
 
 fn fault_bytes(message: &str) -> Vec<u8> {
@@ -196,7 +242,7 @@ fn invoke_run(
     let decoded = (|| -> Result<_, WireError> {
         let clock = crate::InvocationClock::read(&mut r)?;
         let occurrence = r.opt(WireReader::u32)?;
-        let trigger_port = PortKey::read(&mut r)?;
+        let trigger_port = read_port_key(&mut r, &descriptor.trigger.port)?;
         let trigger = r.bytes()?;
         let n = r.read_len()?;
         let mut observations = Vec::with_capacity(n.min(64));
@@ -210,13 +256,10 @@ fn invoke_run(
         let n = r.read_len()?;
         let mut state = Vec::with_capacity(n.min(64));
         for _ in 0..n {
-            let key = SchemaKey::read(&mut r)?;
+            let schema = read_schema_key(&mut r, &module.schemas)?;
             let bytes = r.bytes()?;
-            let schema = module
-                .schemas
-                .iter()
-                .find(|s| s.key == key)
-                .ok_or(WireError::BadTag(0))?;
+            let schema = schema.ok_or(WireError::BadTag(0))?;
+            let key = schema.key.clone();
             state.push((key, wire::decode_all(bytes, |r| schema.read_record(r))?));
         }
         r.finish()?;
@@ -239,20 +282,17 @@ fn invoke_run(
     run(&mut call).map_err(|fault: Fault| fault.to_string())?;
     drop(call);
 
-    let mut out = vec![0];
+    let mut out = Vec::with_capacity(256);
+    out.push(0);
     wire::put_u32(&mut out, state.len() as u32);
     for (key, record) in &state {
         key.put(&mut out);
-        let mut bytes = Vec::new();
-        record.put_wire(&mut bytes);
-        wire::put_bytes(&mut out, &bytes);
+        put_framed(&mut out, |out| record.put_wire(out));
     }
     wire::put_u32(&mut out, requests.len() as u32);
     for request in &requests {
         request.port.put(&mut out);
-        let mut bytes = Vec::new();
-        (request.encode)(request.value.as_ref(), &mut bytes);
-        wire::put_bytes(&mut out, &bytes);
+        put_framed(&mut out, |out| (request.encode)(request.value.as_ref(), out));
     }
     Ok(out)
 }

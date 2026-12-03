@@ -155,9 +155,13 @@ macro_rules! record_value {
                 ),*])
             }
 
+            /// How many fields the record has: a load checks it without
+            /// building [`fields`](Self::fields).
+            pub const FIELD_COUNT: usize = 0 $(+ { let _ = stringify!($field); 1 })*;
+
             #[allow(unused_assignments)]
             pub fn from_record_value(record: &$crate::Record) -> Option<Self> {
-                if record.values().len() != Self::fields().len() { return None; }
+                if record.values().len() != Self::FIELD_COUNT { return None; }
                 let mut index = 0usize;
                 Some(Self { $( $field: {
                     let value = record.get($crate::FieldRef(index)).ok()?;
@@ -233,12 +237,21 @@ macro_rules! record {
             /// The schema: one record for each body (or, with `per session`,
             /// one for the session), transient unless `kept` names a save.
             pub fn schema() -> $crate::StateSchema {
-                $crate::StateSchema {
+                Self::shared_schema().clone()
+            }
+
+            /// The schema, built once. Every [`load`](Self::load) checks its
+            /// record against it, and building it allocates each field's
+            /// name: in a compiled guest that was a sixth of a sentry call.
+            /// A guest's `amb_prepare` builds it into the starting image.
+            pub fn shared_schema() -> &'static $crate::StateSchema {
+                static SCHEMA: ::std::sync::OnceLock<$crate::StateSchema> = ::std::sync::OnceLock::new();
+                SCHEMA.get_or_init(|| $crate::StateSchema {
                     key: Self::KEY,
                     attachment: $crate::record!(@attach $($attach)?),
                     save: $crate::record!(@save $($save)?),
                     fields: Self::fields(),
-                }
+                })
             }
 
             /// This invocation's record, as the struct.
@@ -250,7 +263,7 @@ macro_rules! record {
             /// A stored record, as the struct: what an inspector or a test
             /// reads from the host's store.
             pub fn from_record(record: &$crate::Record) -> Result<Self, $crate::Fault> {
-                Self::schema().check(record)
+                Self::shared_schema().check(record)
                     .map_err(|error| $crate::Fault::Schema { schema: Self::KEY, error })?;
                 Self::from_record_value(record).ok_or_else(|| $crate::Fault::Module(
                     format!("record does not match {}", Self::KEY).into()))

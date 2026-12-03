@@ -547,6 +547,23 @@ behaviour change, not a truer forecast. The truthful forecast needs a
 legality that says "startable when the guard drops" (or names the grab a
 held-shield press becomes). Until then the kit does not read the gate. Affordability is still
 offered per binding through `MoveAdmission::offer` (step 2).
+
+*Drop lag outlasts the buffer (read 2026-12-02).* Letting go of the guard
+lowers it at once (`active` false) and charges `drop_lag_timer`, which
+`body_action_lock_timer` folds into the lock. The kit's admission therefore
+already offers every row as `Refused` during drop lag, and the trigger
+defers a buffered press until the lock ends. But the authored drop lag
+(Smash `match_rules.ron` 0.1833 s, Ambition defaults 0.18 s) is longer than
+the default `action_buffer_s` (0.1667 s), so a non-up attack pressed on the
+tick the guard comes down may expire before the lock ends: by the numbers,
+the press is lost by about one tick, not delayed. Tick order (trigger
+against movement, buffer decrement against lock decrement) decides it, so
+this is unmeasured. Next: a live smash stage that holds a seat's guard,
+then releases it with a jab press on one tick, and records whether and
+when the jab starts. If it is lost, the truthful kit row for a non-up
+attack while the guard is held is `Refused` (with up attack, up special,
+grab and jump still offered out of shield); if it starts after the lag,
+the row is delayed by the lag, not refused.
 Run with this change: combat lib 908, actor lib 595 and smash demo 310
 passed.
 

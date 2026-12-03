@@ -15,6 +15,7 @@
 #![cfg(feature = "input")]
 
 use ambition_demo_smash::select::{SlotOccupant, SlotPick, SmashSelect};
+use ambition_demo_smash::smash_pack::PACK;
 use ambition_demo_smash_app::build_demo_app;
 use ambition_platformer2d::input::{LocalDeviceOrder, SeatMenuFrames};
 use bevy::input::gamepad::{Gamepad, GamepadAxis};
@@ -102,16 +103,17 @@ fn fighters_moved(app: &App) -> Vec<u8> {
 /// 0 is the keyboard and `n` is pad `n - 1`.
 fn start_match(app: &mut App, people: &[(usize, usize)], cpus: &[usize]) {
     {
+        let selected_pack = PACK.prepared();
         let mut select = app.world_mut().resource_mut::<SmashSelect>();
         for (slot, source) in people {
             assert!(
-                select.assign_controller(*slot, *source),
+                select.assign_controller(selected_pack, *slot, *source),
                 "source {source} could not take slot {slot}"
             );
             select.set_pick(*slot, SlotPick::Random);
         }
         for slot in cpus {
-            select.set_occupant(*slot, SlotOccupant::Cpu);
+            select.set_occupant(selected_pack, *slot, SlotOccupant::Cpu);
             select.set_pick(*slot, SlotPick::Random);
         }
         assert!(select.ready(), "the fixture's lobby is not ready");

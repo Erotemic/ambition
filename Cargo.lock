@@ -1918,6 +1918,7 @@ dependencies = [
  "ambition_cutscene",
  "ambition_dev_tools",
  "ambition_entity_catalog",
+ "ambition_geometry",
  "ambition_geometry_observation",
  "ambition_input",
  "ambition_persistence",

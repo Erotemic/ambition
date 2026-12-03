@@ -9,9 +9,12 @@
 //! too, when no conversation is shown, so every line is drawn by the same box
 //! with the same controls.
 
+#[cfg(feature = "simulation")]
 use ambition_characters::prepared::PreparedCharacterRegistry;
 use ambition_dialog::DialogState;
-use bevy::prelude::{Commands, Component, DetectChanges, DetectChangesMut, Entity, Query, Ref, Res, ResMut, Resource};
+#[cfg(feature = "simulation")]
+use bevy::prelude::DetectChangesMut;
+use bevy::prelude::{Commands, Component, DetectChanges, Entity, Query, Ref, Res, ResMut, Resource};
 
 /// The controls a dialogue box names, for the seat that answers it, in the
 /// vocabulary of that seat's current device ("F" on a keyboard preset, "A" on
@@ -99,6 +102,7 @@ pub struct DialogView {
     pub controls: DialogControls,
 }
 
+#[cfg(feature = "simulation")]
 impl DialogView {
     pub fn controls_seat(&self, seat: ambition_characters::control::PlayerSlot) -> bool {
         self.input_owner.is_some_and(|owner| owner.accepts(
@@ -115,13 +119,16 @@ impl DialogView {
 /// `Option`: a composition without the dialogue capability (`Capability::Dialogue`)
 /// has no `DialogState`, and the view stays at its idle default.
 pub fn rebuild_dialog_view(
+    #[cfg(feature = "simulation")]
     settings: ambition_platformer2d_world::governing_rules::RulesOf<ambition_dialog::DialogSettings>,
     dialogue: Option<Res<DialogState>>,
+    #[cfg(feature = "simulation")]
     cast: Option<Res<PreparedCharacterRegistry>>,
     conversation: Option<Res<ambition_conversation::ActiveConversation>>,
     // A cutscene's line, and the seat that answers it: the lowest seat in the
     // cutscene's room (`ActiveCutscene::answering_seat`, which the cutscene
     // tick reads too).
+    #[cfg(feature = "simulation")]
     (cutscene, drivers, rooms): (
         Option<Res<ambition_cutscene::ActiveCutscene>>,
         Query<(&ambition_characters::control::DrivingParticipant, Entity)>,
@@ -134,13 +141,16 @@ pub fn rebuild_dialog_view(
     ),
     mut view: ResMut<DialogView>,
 ) {
+    #[cfg(feature = "simulation")]
     let conversation_shown = dialogue.as_deref().is_some_and(|dialogue| dialogue.active() && !dialogue.held());
     // The first playing cutscene with a line; the others draw in boxes of
     // their own (`rebuild_cutscene_line_views`).
+    #[cfg(feature = "simulation")]
     let line = cutscene
         .as_deref()
         .filter(|_| !conversation_shown)
         .and_then(|cutscene| cutscene.iter().find(|playing| playing.line().is_some()));
+    #[cfg(feature = "simulation")]
     if let Some(playing) = line {
         // Written only when it differs: the cutscene republishes its
         // presentation each tick, and a write here rebuilds the box.
@@ -173,6 +183,7 @@ pub fn rebuild_dialog_view(
 /// The box of a playing cutscene's line, answered by the seat that answers the
 /// cutscene: the lowest seat in its room (`PlayingCutscene::answering_seat`,
 /// which the cutscene tick reads too).
+#[cfg(feature = "simulation")]
 fn cutscene_line_view(
     playing: &ambition_cutscene::PlayingCutscene,
     settings: &ambition_platformer2d_world::governing_rules::RulesOf<ambition_dialog::DialogSettings>,
@@ -228,6 +239,7 @@ pub struct CutsceneLineView(pub Option<u32>);
 
 /// Keep one [`CutsceneLineView`] for each playing cutscene with a line that
 /// the main view does not show, and none for any other.
+#[cfg(feature = "simulation")]
 pub fn rebuild_cutscene_line_views(
     mut commands: Commands,
     settings: ambition_platformer2d_world::governing_rules::RulesOf<ambition_dialog::DialogSettings>,
@@ -409,7 +421,7 @@ fn mirror_into(
     *selected_option = dialogue.selected_option();
 }
 
-#[cfg(test)]
+#[cfg(all(test, feature = "simulation"))]
 mod tests {
     use super::*;
     use bevy::prelude::*;

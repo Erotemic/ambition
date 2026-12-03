@@ -15,6 +15,7 @@
 
 use ambition_characters::actor::{BodyCombat, BodyHealth};
 use ambition_platformer2d_shared_tangle::lifecycle::{PlayerVisual, PosedBody};
+#[cfg(feature = "simulation")]
 use ambition_platformer2d_session::rooms::passage::PassagePose;
 use ambition_sprite_sheet::character::CharacterAnim;
 use bevy::ecs::query::QueryItem;
@@ -695,12 +696,17 @@ pub(crate) struct BodyPoseHistory {
     stop: StopClock,
     climb_phase: f32,
     wall_secs: f32,
+    #[cfg(feature = "simulation")]
     pub(crate) passage: Option<PassagePose>,
 }
 
 impl BodyPoseHistory {
     fn effective_anim(&self) -> CharacterAnim {
-        self.passage.map_or(self.anim, |pose| crate::passage_view::row_of(pose).1)
+        #[cfg(feature = "simulation")]
+        if let Some(pose) = self.passage {
+            return crate::passage_view::row_of(pose).1;
+        }
+        self.anim
     }
 }
 
@@ -930,6 +936,7 @@ pub(crate) fn advance_body_pose_history(
             stop,
             climb_phase,
             wall_secs,
+            #[cfg(feature = "simulation")]
             passage: None,
         };
         match history {
@@ -1112,7 +1119,7 @@ pub(crate) fn rebuild_body_pose_views(
         let invulnerable = health.map_or_else(ambition_characters::actor::Invulnerability::none, |h| h.health.invulnerable);
         let shield_state = shield.unwrap_or(&default_shield);
         let combat_state = combat.unwrap_or(&default_combat);
-        let mut next = BodyPoseView {
+        let next = BodyPoseView {
             pos: kinematics.pos,
             vel: kinematics.vel,
             size: kinematics.canonical_size,
@@ -1285,11 +1292,13 @@ pub(crate) fn rebuild_body_pose_views(
                 .flatten(),
             geometry: PoseGeometry::of(worn, granted, registry),
         };
-        if let Some(passage) = history.passage {
+        #[cfg(feature = "simulation")]
+        let next = if let Some(passage) = history.passage {
             let (chain, anim) = crate::passage_view::row_of(passage);
-            next.anim = anim;
-            next.clip = crate::ClipRequest::from_chain(chain);
-        }
+            BodyPoseView { anim, clip: crate::ClipRequest::from_chain(chain), ..next }
+        } else {
+            next
+        };
         match pose {
             Some(mut pose) => {
                 *pose = next;

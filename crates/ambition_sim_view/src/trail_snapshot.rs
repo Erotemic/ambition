@@ -1,8 +1,12 @@
 //! Trail geometry captured on the presentation clock.
 
+#[cfg(feature = "simulation")]
 use ambition_platformer2d_actor::avatar::trail::{PlayerTrail, TrailStatus};
+#[cfg(feature = "simulation")]
 use ambition_platformer2d_core as ae;
+#[cfg(feature = "simulation")]
 use ambition_platformer2d_shared_tangle::lifecycle::LiveRoomOf;
+#[cfg(feature = "simulation")]
 use ambition_platformer2d_shared_tangle::markers::PlayerEntity;
 use bevy::prelude::*;
 
@@ -29,6 +33,7 @@ pub struct TrailSnapshot(pub Vec<TrailStrip>);
 
 /// Capture and drawing can form one system pipe. The capture owns simulation
 /// reads; the drawing consumes this value without access to trail state.
+#[cfg(feature = "simulation")]
 pub fn snapshot_emitted_trails(
     rooms: LiveRoomOf<ae::RoomGeometry>,
     trails: Query<(Entity, &PlayerTrail), With<PlayerEntity>>,
@@ -75,5 +80,5 @@ pub fn snapshot_emitted_trails(
     TrailSnapshot(strips)
 }
 
-#[cfg(test)]
+#[cfg(all(test, feature = "simulation"))]
 mod tests;

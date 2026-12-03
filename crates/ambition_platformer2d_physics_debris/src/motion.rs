@@ -29,7 +29,7 @@ impl DebrisMotion {
         let down = fracture.gravity_dir();
         let strength = match &fracture.source {
             FractureSource::Breakable(source) => source.blow.strength.clamp(0.45, 1.6),
-            FractureSource::Synthetic => 1.0,
+            FractureSource::Prop(_) | FractureSource::Synthetic => 1.0,
         };
         let scatter = (pos - fracture.bounds.center()).normalize_or_zero() * (65.0 + jitter * 55.0);
         let launch = match fracture.motion {

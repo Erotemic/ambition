@@ -9,11 +9,16 @@
 
 use bevy::prelude::*;
 
+#[cfg(feature = "simulation")]
 use ambition_platformer2d_session::rooms::passage::{PassagePose, ZonePassage};
+#[cfg(feature = "simulation")]
 use ambition_sprite_sheet::character::CharacterAnim;
 
-use ambition_platformer2d_shared_tangle::lifecycle::{LiveRoomInstance, LiveRooms};
+use ambition_platformer2d_shared_tangle::lifecycle::LiveRoomInstance;
+#[cfg(feature = "simulation")]
+use ambition_platformer2d_shared_tangle::lifecycle::LiveRooms;
 
+#[cfg(feature = "simulation")]
 use crate::{pose_view::BodyPoseHistory, ActorAnimIndex};
 
 /// How a body in a passage is drawn: about its feet, `scale` of its size,
@@ -61,6 +66,7 @@ impl PassageViews {
     }
 }
 
+#[cfg(feature = "simulation")]
 pub(crate) fn row_of(pose: PassagePose) -> (&'static [&'static str], CharacterAnim) {
     match pose {
         PassagePose::TurnAway => (&["turn_away", "climb"], CharacterAnim::LadderClimb),
@@ -73,6 +79,7 @@ pub(crate) fn row_of(pose: PassagePose) -> (&'static [&'static str], CharacterAn
 }
 
 /// Set the passage pose after the body and actor animation states advance.
+#[cfg(feature = "simulation")]
 pub(crate) fn rebuild_passage_views(
     mut commands: Commands,
     mut views: ResMut<PassageViews>,
@@ -126,7 +133,7 @@ pub(crate) fn rebuild_passage_views(
     }
 }
 
-#[cfg(test)]
+#[cfg(all(test, feature = "simulation"))]
 mod tests {
     use super::*;
     use ambition_platformer2d_session::rooms::passage::{PassageKind, PassageStage};

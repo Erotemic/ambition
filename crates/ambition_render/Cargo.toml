@@ -23,9 +23,11 @@ portal_render = ["dep:ambition_portal2d_presentation"]
 # RV2: the optional orthographic 3D card view (`rendering::card_view`). It
 # needs Bevy's PBR meshes and materials, which a 2D-only build does not link.
 card_view = ["bevy/bevy_pbr"]
-fracture = ["dep:ambition_platformer2d_physics_debris"]
+fracture = ["dep:ambition_platformer2d_physics_debris", "dep:ambition_geometry"]
+simulation_trails = ["ambition_sim_view/simulation"]
 
 [dependencies]
+ambition_geometry = { path = "../ambition_geometry", optional = true }
 ambition_platformer2d_physics_debris = { path = "../ambition_platformer2d_physics_debris", optional = true, features = ["secondary_motion"] }
 ambition_geometry_observation = { path = "../ambition_geometry_observation" }
 ambition_input = { path = "../ambition_input" }
@@ -46,7 +48,7 @@ image = { version = "0.25", default-features = false, features = ["png"], option
 # not a dependency. `default-features = false` because Cargo unions features
 # and Bevy already asks for the ones the renderer needs.
 wgpu = { version = "29", default-features = false }
-ambition_sim_view = { path = "../ambition_sim_view", features = ["dialogue"] }
+ambition_sim_view = { path = "../ambition_sim_view", default-features = false, features = ["dialogue"] }
 ambition_ui_nav = { path = "../ambition_ui_nav" }
 ambition_projectiles = { path = "../ambition_projectiles" }
 ambition_platformer2d_shared_tangle = { path = "../ambition_platformer2d_shared_tangle" }

@@ -169,6 +169,7 @@ pub mod projectile_visuals;
 pub(crate) mod sheet_atlas;
 pub mod shrine_visuals;
 pub(crate) mod slash_visuals;
+#[cfg(feature = "simulation_trails")]
 mod emitted_trails;
 mod unauthored_volumes;
 pub mod view_isolation;
@@ -346,7 +347,10 @@ pub struct PlayerVisualSchedulePlugin;
 
 impl bevy::prelude::Plugin for PlayerVisualSchedulePlugin {
     fn build(&self, app: &mut bevy::prelude::App) {
-        use bevy::prelude::{IntoScheduleConfigs, IntoSystem, Startup, Update};
+        use bevy::prelude::{IntoScheduleConfigs, Startup, Update};
+        #[cfg(feature = "simulation_trails")]
+        use bevy::prelude::IntoSystem;
+        #[cfg(feature = "simulation_trails")]
         app.add_systems(
             Update,
             ambition_sim_view::snapshot_emitted_trails

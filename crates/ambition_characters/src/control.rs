@@ -384,6 +384,31 @@ impl SlotControlLatches {
 #[derive(Component, Clone, Copy, Debug, PartialEq, Eq)]
 pub struct DrivingParticipant(pub PlayerSlot);
 
+/// Resolve the unique body carrying `DrivingParticipant(slot)`.
+///
+/// If two bodies share the seat, report the conflict and return no body.
+pub fn body_driving_seat(
+    drivers: &Query<(Entity, &DrivingParticipant)>,
+    slot: PlayerSlot,
+) -> Option<Entity> {
+    let mut holders = drivers
+        .iter()
+        .filter(|(_, driver)| driver.0 == slot)
+        .map(|(entity, _)| entity);
+    let first = holders.next();
+    let extra = holders.count();
+    if extra > 0 {
+        bevy::log::error!(
+            "control invariant: {} entities hold DrivingParticipant({slot:?}); \
+             refusing ambiguous authority, so this seat drives nothing until one \
+             of them vacates",
+            extra + 1,
+        );
+        return None;
+    }
+    first
+}
+
 /// The body's control frame for this tick — what it is being told to do.
 ///
 /// Whatever drives the body writes this and the integration stage (collision,

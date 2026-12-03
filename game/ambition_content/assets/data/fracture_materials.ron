@@ -77,7 +77,7 @@
         ),
     },
     look_styles: {
-        "breakable_wood_crate": AuthoredPresentation,
-        "mine_seam_wall": AuthoredPresentation,
+        "breakable_wood_crate": AuthoredCuts,
+        "mine_seam_wall": AuthoredCuts,
     },
 )

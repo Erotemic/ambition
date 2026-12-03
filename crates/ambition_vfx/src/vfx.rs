@@ -387,6 +387,8 @@ pub struct BreakableImpact {
 #[derive(Clone, Debug)]
 pub enum FractureSource {
     Breakable(BreakableImpact),
+    /// The ID of an existing prop visual in the effect's room.
+    Prop(String),
     Synthetic,
 }
 
@@ -439,7 +441,7 @@ impl Fracture {
     pub fn breaks_apart(&self) -> bool {
         match &self.source {
             FractureSource::Breakable(impact) => impact.new_hp == 0,
-            FractureSource::Synthetic => true,
+            FractureSource::Prop(_) | FractureSource::Synthetic => true,
         }
     }
 

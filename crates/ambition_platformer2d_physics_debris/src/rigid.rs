@@ -33,7 +33,7 @@ struct RigidFloor(GeometryRevision);
 struct RigidRooms<'w, 's> {
     settings: Res<'w, PhysicsSandboxSettings>,
     quality: Option<Res<'w, ResolvedVisualQuality>>,
-    clock: Option<Res<'w, ClockState>>,
+    clock: Res<'w, ClockState>,
     pace: RoomFreeze<'w, 's>,
     collision: CollisionWorld<'w, 's>,
 }
@@ -42,7 +42,7 @@ impl RigidRooms<'_, '_> {
     fn support(&self, room: &InRoomInstance) -> Option<(&ae::World, GeometryRevision)> {
         if !self.settings.debris_enabled || !self.settings.rigid_debris
             || !self.settings.static_room_colliders
-            || self.clock.as_ref().is_some_and(|clock| clock.time_scale != 1.0)
+            || self.clock.time_scale != 1.0
             || self.pace.scale_in(Some(room.0)) != 1.0
             || self.quality.as_ref().is_some_and(|quality| {
                 matches!(quality.profile, VisualQualityProfile::Potato | VisualQualityProfile::Low)
@@ -179,7 +179,7 @@ mod tests {
     use super::*;
     use ambition_platformer2d_shared_tangle::{
         feature_overlay::FeatureEcsWorldOverlay,
-        gravity::BaseGravity,
+        gravity::GravityZones,
         lifecycle::{LiveRoomInstance, RoomInstanceRoot, RoomWrite, retract_room_writes},
     };
     use ambition_vfx::vfx::FractureVisual;
@@ -253,7 +253,9 @@ mod tests {
         let b = a.next();
         room(&mut app, a, Vec::new());
         room(&mut app, b, Vec::new());
-        app.insert_resource(BaseGravity::in_room(Some(a), Vec2::X));
+        app.insert_resource(GravityZones {
+            zones: vec![(ae::Aabb::new(Vec2::new(126.0, 150.0), Vec2::new(50.0, 60.0)), Vec2::X, Some(a))],
+        });
         let start = Vec2::splat(150.0);
         let a_piece = launch(&mut app, a, start, Vec2::ZERO);
         let b_piece = launch(&mut app, b, start, Vec2::ZERO);
@@ -263,6 +265,9 @@ mod tests {
         assert!(pose(&app, a_piece).pos.x > start.x + 8.0);
         assert!((pose(&app, a_piece).pos.y - start.y).abs() < 0.1);
         assert!(pose(&app, b_piece).pos.y > start.y + 8.0);
+        step(&mut app, 12);
+        assert!(pose(&app, a_piece).pos.x > 176.0);
+        assert!(pose(&app, a_piece).pos.y > start.y + 4.0);
 
         retract_room_writes(app.world_mut(), a, 1);
         assert!(app.world().get_entity(a_piece).is_err());

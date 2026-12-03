@@ -7,6 +7,7 @@ use ambition_platformer2d_shared_tangle::lifecycle::{
 };
 use ambition_platformer2d_world::collision::{CollisionWorld, ComposedRooms};
 use ambition_time::{PresentationTime, WorldTime};
+use crate::recipe::DebrisChip;
 use ambition_vfx::vfx::{BreakMotion, Fracture, FractureSource, FractureVisual};
 use bevy::prelude::*;
 
@@ -32,6 +33,20 @@ pub struct DebrisMotion {
 }
 
 impl DebrisMotion {
+    pub fn from_chip(pos: Vec2, chip: &DebrisChip) -> Self {
+        Self {
+            pos,
+            velocity: chip.velocity,
+            angle: 0.0,
+            angular_speed: chip.spin,
+            remaining: chip.lifetime,
+            radius: (chip.size.x * chip.size.y).sqrt().max(1.0) * 0.48,
+            restitution: 0.16,
+            depth_lane: 0,
+            remainder: 0.0,
+        }
+    }
+
     pub fn from_fracture(fracture: &Fracture, key: usize, pos: Vec2, radius: f32) -> Self {
         const JITTER_DOMAIN: u64 = 0x1734_0000_F3A1_0004;
         let bits = sim_random(JITTER_DOMAIN, fracture.launch_seed, key as u64, 0);
@@ -104,9 +119,14 @@ impl DebrisMotion {
 #[derive(SystemSet, Clone, Debug, PartialEq, Eq, Hash)]
 pub struct DebrisMotionSet;
 
+/// The presentation composition owns debris admission.
+#[derive(Resource)]
+pub struct CheapDebrisInstalled;
+
 /// Install updates and retraction for the cheap motion backend.
 pub fn install_debris_motion(app: &mut App) {
     use ambition_platformer2d_shared_tangle::schedule::Platformer2dSimulationPhase;
+    app.insert_resource(CheapDebrisInstalled);
     app.add_systems(
         Update,
         advance

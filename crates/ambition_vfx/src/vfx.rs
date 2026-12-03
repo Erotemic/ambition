@@ -70,6 +70,7 @@ pub struct DebrisBurstMessage {
     pub room: Option<LiveRoomInstance>,
     pub pos: ae::Vec2,
     pub cue: PhysicsDebrisCue,
+    pub tick: u64,
 }
 
 /// A particle burst thrown off when a strike lands on a body (CM8). `Copy` so it
@@ -302,9 +303,14 @@ pub struct VfxInRoom {
 #[derive(bevy::ecs::system::SystemParam)]
 pub struct VfxWriter<'w> {
     messages: MessageWriter<'w, VfxInRoom>,
+    tick: Option<bevy::prelude::Res<'w, ambition_time::SimTick>>,
 }
 
 impl<'w> VfxWriter<'w> {
+    pub fn tick(&self) -> u64 {
+        self.tick.as_deref().map_or(0, |tick| tick.get())
+    }
+
     /// Write `vfx` for the live room `room`. A producer with a body passes the
     /// body's room by the rule of `LiveRooms::of`, so a body and its effect
     /// agree on the room. `None` is an unroomed row; see [`VfxInRoom`]. There
@@ -329,6 +335,10 @@ pub struct VfxForRoom<'a, 'w> {
 }
 
 impl VfxForRoom<'_, '_> {
+    pub fn tick(&self) -> u64 {
+        self.writer.tick()
+    }
+
     /// Write `vfx` for this writer's room.
     pub fn write(&mut self, vfx: VfxMessage) {
         self.writer.write_in(self.room, vfx);

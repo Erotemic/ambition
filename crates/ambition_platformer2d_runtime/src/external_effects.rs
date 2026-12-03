@@ -334,7 +334,7 @@ pub trait PresentationEffectVisitor {
 /// | `VfxInRoom` | `vfx_spawn_messages`, `spawn_slash_effects` (`Update`) | spawns visuals |
 /// | `FxRequest` | `process_fx_requests` (`Update`) | fans out to the two above |
 /// | `FireworksRequest` | `process_fireworks_requests` (`Update`) | spawns a visual sequence |
-/// | `DebrisBurstMessage` | `physics_spawn_debris_messages` (`Update`) | spawns physics debris |
+/// | `DebrisBurstMessage` | debris presentation (`Update`) | spawns debris |
 /// | `CameraShakeRequest` | `apply_camera_shake_requests` (`Update`) | moves the screen |
 /// | `EncounterRelease` | music goal selection | ends an admitted musical occurrence |
 ///

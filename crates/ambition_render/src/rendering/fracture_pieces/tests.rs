@@ -190,3 +190,52 @@ fn ordinary_sprites_share_one_fracture_pose_across_two_atlas_pages() {
         assert!((area - nominal.x * nominal.y).abs() < 0.01, "wrong area {area}");
     }
 }
+
+#[test]
+fn generic_impacts_get_room_capacity_during_a_large_fracture_burst() {
+    use ambition_persistence::settings::{VisualQualityBudget, VisualQualityProfile};
+    use ambition_vfx::vfx::PhysicsDebrisCue;
+
+    let mut app = App::new();
+    app.add_plugins(MinimalPlugins);
+    app.insert_resource(TimeUpdateStrategy::ManualDuration(Duration::ZERO));
+    app.init_resource::<ambition_time::ClockState>();
+    app.init_resource::<Assets<Mesh>>();
+    app.init_resource::<Assets<Image>>();
+    app.init_resource::<Assets<TextureAtlasLayout>>();
+    app.init_resource::<Assets<ColorMaterial>>();
+    app.add_message::<VfxInRoom>();
+    app.add_plugins(FracturePresentationPlugin);
+    app.world_mut().spawn(SessionRoot(SessionScopeId(0)));
+    let first = LiveRoomInstance::ACTIVATION;
+    let second = first.next();
+    for room in [first, second] {
+        app.world_mut().spawn((RoomInstanceRoot, room, RoomGeometry(
+            ae::World::new("room", Vec2::splat(320.0), Vec2::ZERO, Vec::new()),
+        )));
+    }
+    let center = Vec2::new(140.0, 100.0);
+    let bounds = ae::Aabb::new(center, Vec2::splat(10.0));
+    for seed in 0..50 {
+        let burst = Fracture::synthetic(None, bounds, BreakMotion::Collapse, seed, 2);
+        app.world_mut().write_message(VfxInRoom { room: Some(first), vfx: VfxMessage::Fracture(burst) });
+    }
+    app.world_mut().write_message(DebrisBurstMessage {
+        room: Some(second), pos: center, cue: PhysicsDebrisCue::Impact, tick: 2,
+    });
+    app.update();
+
+    let world = app.world_mut();
+    let mut pieces = world.query::<(&InRoomInstance, &DebrisMotion, &FractureVisual)>();
+    assert_eq!(pieces.iter(world).count(), DebrisBudget::from_quality(None).new);
+    assert_eq!(pieces.iter(world).filter(|(room, _, stamp)| room.0 == second && stamp.0.tick == 2).count(), 4);
+    assert!(world.resource::<Assets<Image>>().is_empty());
+
+    let profile = VisualQualityProfile::Potato;
+    app.insert_resource(ResolvedVisualQuality { profile, budget: VisualQualityBudget::for_profile(profile) });
+    app.update();
+    assert_eq!(pieces.iter(app.world()).count(), 12);
+    app.world_mut().resource_mut::<PhysicsSandboxSettings>().debris_enabled = false;
+    app.update();
+    assert_eq!(pieces.iter(app.world()).count(), 0);
+}

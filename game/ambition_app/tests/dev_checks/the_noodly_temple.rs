@@ -254,7 +254,7 @@ fn a_pool_noodle_by_the_pools_is_taken_and_swung() {
 /// test teleported or wrote health). The mechanism tests above are the
 /// controls for each part.
 #[test]
-#[ignore = "dev check: change the rooms, keys or fight of the Noodly Temple"]
+#[ignore = "dev check: change the rooms, keys or fight of the Noodly Temple; red until Q190 (does the sanctum shut while the monster is fought?)"]
 fn a_player_walks_in_takes_the_four_keys_and_beats_the_monster() {
     use crate::common::walk::{Pad, Walker as _, fight, walk_through, walk_to};
     use ambition_platformer2d::combat::components::EncounterMob;

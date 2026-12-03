@@ -9,8 +9,9 @@
 | [`fracture`](src/fracture.rs) | A fracture's debris pieces, cut from the `fracture` row of the broken thing's sheet. |
 | [`motion`](src/motion.rs) | Room-owned motion for short-lived pieces. |
 | [`partition`](src/partition.rs) | Partition a visual surface into bounded pieces. |
+| [`recipe`](src/recipe.rs) | Draw and launch data for generic debris. |
 
-_3 crate-root modules. Regenerate: `python scripts/measure/modules_md.py --write`._
+_4 crate-root modules. Regenerate: `python scripts/measure/modules_md.py --write`._
 
 <!-- END generated module map -->
 

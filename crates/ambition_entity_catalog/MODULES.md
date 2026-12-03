@@ -15,6 +15,7 @@
 | [`mana`](src/mana.rs) | The main game's Mana, as authored data: its identity, its pool and its refill rate. |
 | [`move_section`](src/move_section.rs) | The move family's own artifact section. |
 | [`placements`](src/placements.rs) | Pure authored placement schema lowered into runtime behavior by higher layers. |
+| [`prop_appearance`](src/prop_appearance.rs) | Appearance data shared by scenery and feature placements. |
 | [`smash_bolt`](src/smash_bolt.rs) | Authored payload for the steerable bolt technique. |
 | [`smash_bomb`](src/smash_bomb.rs) | Authored payload for dropping a bomb. |
 | [`smash_capture`](src/smash_capture.rs) | Platform-fighter capture vocabulary: grab, pummel, and throw. |
@@ -40,7 +41,7 @@
 | [`smash_trapdoor`](src/smash_trapdoor.rs) | Authored payload for entering and leaving the submerged body mode. |
 | [`smash_vitality`](src/smash_vitality.rs) | Authored payload for changing the mover's own health. |
 
-_33 crate-root modules. Regenerate: `python scripts/measure/modules_md.py --write`._
+_34 crate-root modules. Regenerate: `python scripts/measure/modules_md.py --write`._
 
 <!-- END generated module map -->
 

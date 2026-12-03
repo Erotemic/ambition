@@ -482,16 +482,15 @@ fn cancel_call(world: &mut World, reply: &ActionReply) -> bool {
         .filter_map(|(entity, instance)| instance.calls.iter().find(|row|
             row.origin.recipient == reply.recipient.reference() && row.origin.ticket == reply.ticket && !row.terminal
             && local_origin(world, entity, &row.origin, &objects).is_some()).map(|_| entity)).collect();
-    for entity in candidates {
-        let mut instance = world.get_mut::<BehaviorInstance>(entity).unwrap();
-        let row = instance.calls.iter_mut().find(|row| row.origin.recipient == reply.recipient.reference()
-            && row.origin.ticket == reply.ticket && !row.terminal).unwrap();
-        if matches!(row.progress.status, ActionDelivery::Invoked | ActionDelivery::Acknowledged) { return false; }
-        row.terminal = true;
-        row.progress.retire("object_call_canceled");
-        return true;
-    }
-    false
+    // The first candidate is the call the reply names.
+    let Some(entity) = candidates.first().copied() else { return false; };
+    let mut instance = world.get_mut::<BehaviorInstance>(entity).unwrap();
+    let row = instance.calls.iter_mut().find(|row| row.origin.recipient == reply.recipient.reference()
+        && row.origin.ticket == reply.ticket && !row.terminal).unwrap();
+    if matches!(row.progress.status, ActionDelivery::Invoked | ActionDelivery::Acknowledged) { return false; }
+    row.terminal = true;
+    row.progress.retire("object_call_canceled");
+    true
 }
 pub(crate) fn settle(world: &mut World, state: Entity, sequence: u64, event: InvocationEvent) {
     let now = tick(world);

@@ -855,11 +855,11 @@ pub fn show_captions(
     }
 }
 
+use ambition_platformer2d_shared_tangle::body::PassesSolids;
+
 /// Lower `ambition.boss.conducted_pose`: hold the boss's pose, or release it;
 /// keep the side it faces.
 #[allow(clippy::type_complexity)]
-use ambition_platformer2d_shared_tangle::body::PassesSolids;
-
 pub fn lower_conducted_poses(
     poses: ambition_platformer2d_shared_tangle::body::pose::BodyPoseAdmission,
     mut outbox: ResMut<ExtensionOutbox>,

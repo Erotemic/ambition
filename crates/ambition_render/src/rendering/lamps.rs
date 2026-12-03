@@ -4,10 +4,8 @@
 //! Each light is a row of a uniform (where it is, how far it reaches, how
 //! strong, its colour) and, when its light stops at the room's ground (Ultra),
 //! a row of a float texture: how far it reaches along each of its directions
-//! ([`super::occlusion::SolidGrid::reach`]). The shader (`lamps.wgsl`) sums
-//! them at each pixel as [`super::darkness::lamp_texels`] does at each texel
-//! of the CPU light map, so the light's falloff and its shadow's edge are as
-//! sharp as the screen, not a 160x90 texture stretched over it.
+//! ([`super::occlusion::SolidGrid::reach`]). The shader (`lamps.wgsl`) gives
+//! the masks their radial falloff and the outdoor lamps their shadows.
 
 use std::collections::HashMap;
 
@@ -22,7 +20,69 @@ use bevy::render::renderer::RenderQueue;
 use bevy::render::texture::GpuImage;
 use bevy::render::{MainWorld, Render, RenderApp, RenderSystems};
 
-use super::darkness::Lamp;
+use ambition_platformer2d_world::rooms::RoomSpec;
+
+use super::occlusion::SolidGrid;
+
+/// One light, in Bevy world units.
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub struct Lamp {
+    pub at: Vec2,
+    pub radius: f32,
+    pub intensity: f32,
+    /// Color channels in the material's color space.
+    pub color: [f32; 3],
+}
+
+/// The room ID, size, and number of blocks and surface chains.
+pub(crate) type GridKey = (String, Vec2, usize, usize);
+
+/// A room's solid ground, and the reach of each of its lamps over it,
+/// in the room's order.
+pub struct RoomShadows {
+    key: GridKey,
+    grid: SolidGrid,
+    lamps: Vec<Vec<f32>>,
+}
+
+/// The lamps a room places (`LightSource`), in the room's order.
+pub(crate) fn room_lamps(spec: &RoomSpec) -> Vec<Lamp> {
+    spec.lights
+        .iter()
+        .map(|light| Lamp {
+            at: ambition_platformer2d_core::config::world_to_bevy(&spec.world, light.payload.position, 0.0).truncate(),
+            radius: light.payload.radius,
+            intensity: light.payload.intensity,
+            color: light.payload.color,
+        })
+        .collect()
+}
+
+impl RoomShadows {
+    /// Build shadows when the room key changes. The caller clears stale room data.
+    pub(crate) fn keep_for(kept: &mut Option<RoomShadows>, spec: &RoomSpec) {
+        let world = &spec.world;
+        let key = (spec.id.to_string(), world.size, world.blocks.iter().count(), world.chains.iter().count());
+        if kept.as_ref().map(|built| &built.key) == Some(&key) {
+            return;
+        }
+        let grid = SolidGrid::of_world(world);
+        // Measure stationary lights once.
+        let lamps = room_lamps(spec).iter().map(|lamp| grid.reach(lamp.at, lamp.radius.max(1.0))).collect();
+        *kept = Some(RoomShadows { key, grid, lamps });
+    }
+
+    /// Get the reach of stationary lights, then measure the moving lights.
+    pub(crate) fn reaches(&self, moving: &[Lamp]) -> Vec<Vec<f32>> {
+        let mut reaches = self.lamps.clone();
+        reaches.extend(moving.iter().map(|lamp| self.grid.reach(lamp.at, lamp.radius.max(1.0))));
+        reaches
+    }
+
+    pub(crate) fn key(&self) -> &GridKey {
+        &self.key
+    }
+}
 
 /// The most lights drawn at once. Past it, the nearest the view's centre.
 pub const MAX_LAMPS: usize = 64;

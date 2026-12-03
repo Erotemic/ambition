@@ -37,22 +37,28 @@ navigation over painted terrain (`NavGraph` planned over blocks and
 - **The place gives the darkness.** A tunnel is dark because it is under the
   hill; a cellar because its door is shut. No arbitrary "dark room" gate.
 
-## Darkness and lights, by tier
+## Current darkness mask
 
-A room states how dark it is: a level field `darkness` (0 none, 1 black) and
-an `ambient` tint. Lights are a `LightSource` entity (radius, colour,
-intensity, an optional flicker) placed in LDtk, and the actor glows; a held
-item can carry a light (a lantern).
+A room sets the darkness percent and ambient tint. Each view draws one
+mask below the UI. Smooth light pools reduce the mask opacity and reveal
+the art. Painted lamp glow and actor halos are separate from the mask.
 
-| Tier | Darkness | Lights |
-|---|---|---|
-| Potato | one flat veil, at most 0.5 | none drawn |
-| Low, Medium | one veil sprite with a soft hole around the player (the player's light only) | the player's |
-| High | a light map: a 160x90 texture over the view (computed on the CPU, drawn smooth), the ambient darkness less each light's falloff | every light in view |
-| Ultra | the light map, and occlusion: a light does not pass through the room's solid ground (its solid cells, a light's reach marched over them), so a tunnel's bends cast shadow | every light, shadows |
+| Tier | Indoor mask |
+|---|---|
+| Potato | Flat tint capped at 50% darkness |
+| Low and Medium | One light at the view's player |
+| High and Ultra | Player lights, room lamps, and lights from visible actors |
 
-The light map is the "real lighting" the Ultra glow points at: at Ultra the
-player's glow becomes a light in the map, and lights the tunnel around it.
+The GPU calculates the mask at each pixel. Android uses a filtered
+160 × 90 texture with the same falloff. The Lantern increases player
+light radius. Outdoor night lighting uses its own compositing and
+terrain shadows.
+
+The single mask replaced the five-piece cutout and the indoor terrain
+shadows on 2026-12-02. The old shadows could form bands between samples
+at a corner. The indoor mask uses smooth light pools at all lit presets.
+The room-isolation test checks the number of masks and the light
+position after a quality or room change.
 
 ## Tunnels
 

@@ -2146,30 +2146,28 @@ pub(super) fn attack_kit_of(
                 held,
             };
             let selected = request.select(&moveset.0);
-            let continued = playback
-                .and_then(|pb| request.continuation(&moveset.0, pb, selected.spec, false));
-            let Some(pressed) = continued.or(selected.spec) else {
+            // ⛔ IN PRODUCTION ORDER (ACT1), by the trigger's own resolver:
+            // the playing string's successor replaces the selected move, the
+            // current action's cancel window is asked about that REQUESTED
+            // move with its verb names, and only then are the affordances and
+            // the one-hop fallback applied. A brain never holds a string
+            // button, so its press is never a held-string continuation.
+            let Some(resolved) = ambition_combat::moveset::resolve_press(
+                &moveset.0,
+                Some(&request),
+                selected.spec,
+                selected.cancel_names,
+                playback,
+                false,
+                admission.as_ref(),
+            ) else {
                 continue;
             };
-            let (spec, refused) = match admission {
-                Some(admission) => match admission.offer(pressed, &moveset.0) {
-                    Some(offered) => (offered, false),
-                    None => (pressed, true),
-                },
-                None => (pressed, false),
-            };
-            // ⛔ IN PRODUCTION ORDER (ACT1): the current action's cancel
-            // window is asked about the REQUESTED move and its verb names,
-            // as `trigger_moveset_moves` asks it, and only then are the
-            // affordances and the one-hop fallback applied. Asking the
-            // window about the selected fallback offered a window that only
-            // permits the request as blocked, and one that only permits the
-            // fallback as open to a request execution refuses.
-            let legality = match legality_of(playback, selected.cancel_names, &pressed.id) {
-                ambition_characters::brain::attack_kit::ActionLegality::Now if refused => {
-                    ambition_characters::brain::attack_kit::ActionLegality::Refused
-                }
-                legality => legality,
+            use ambition_characters::brain::attack_kit::ActionLegality;
+            let (spec, legality) = match (resolved.playback_admits, resolved.offered) {
+                (false, offered) => (offered.unwrap_or(resolved.pressed), ActionLegality::BlockedByPlayback),
+                (true, Some(offered)) => (offered, ActionLegality::Now),
+                (true, None) => (resolved.pressed, ActionLegality::Refused),
             };
             // One entry per (move, press). A base-only moveset answers all five
             // directions with the same move, and the NEUTRAL press is the
@@ -2386,37 +2384,6 @@ fn resolve_owners_ranged_action(
     });
 }
 
-/// CAN THE BODY BEGIN THIS MOVE THIS TICK? — asked of the same function that
-/// actually decides it.
-///
-/// A brain inferring legality from "I look like I am in recovery" would answer a different question
-/// and be wrong for every move that authors a cancel window — the proxy-instrument failure, one
-/// layer up from where it usually shows up.
-///
-/// the name list must match `trigger_moveset_moves` exactly: the verb the
-/// press resolves through, plus the resolved move id. That is the one cancel
-/// namespace, and asking with a different list would make this answer a
-/// question nothing enforces.
-fn legality_of(
-    playback: Option<&ambition_combat::moveset::MovePlayback>,
-    cancel_names: &[&str],
-    move_id: &str,
-) -> ambition_characters::brain::attack_kit::ActionLegality {
-    use ambition_characters::brain::attack_kit::ActionLegality;
-    let Some(pb) = playback else {
-        // Nothing owns the body: every candidate is startable.
-        return ActionLegality::Now;
-    };
-    // The request's own cancel names (`RequestedMove::cancel_names`) plus the
-    // move id, as the trigger asks: a window authored `into: ["any_attack"]`
-    // names the class, not twenty-six ids.
-    if ambition_combat::moveset::playback_admits(pb, cancel_names, move_id) {
-        ActionLegality::Now
-    } else {
-        ActionLegality::BlockedByPlayback
-    }
-}
-
 /// The authored GRAB, priced as an option like any other technique.
 ///
 /// A CPU that knew "George grabs at 44px" would be a CPU that stops working the day George is
@@ -2476,8 +2443,21 @@ fn capture_candidate(
     // The move the press would START, which is what is scored: the grab, or
     // the authored variant its admission falls back to (ACT1). Its id,
     // timing and capture region are that move's.
-    let offered = admission.and_then(|admission| admission.offer(spec, &moveset.0));
-    let selected = offered.unwrap_or(spec);
+    // A grab press has no `MoveRequest` continuation on the trigger's cancel
+    // road, so none is asked here; the window is asked about the REQUESTED
+    // grab before the fallback, by the trigger's own resolver.
+    // ⚠ A GRAB IS NOT A RUNNING ATTACK HERE: `cancel_names_for` reduces
+    // `grab_dash` to `grab` on its own.
+    let resolved = ambition_combat::moveset::resolve_press(
+        &moveset.0,
+        None,
+        Some(spec),
+        request.cancel_names,
+        playback,
+        false,
+        admission.as_ref(),
+    )?;
+    let selected = resolved.offered.unwrap_or(resolved.pressed);
     let frames = selected.frame_data();
     Some(AttackCandidate {
         move_id: selected.id.clone(),
@@ -2486,16 +2466,10 @@ fn capture_candidate(
             verb: AttackVerb::Grab,
             direction: AttackDir::Neutral,
         },
-        // ⚠ A GRAB IS NOT A RUNNING ATTACK HERE: `cancel_names_for` reduces
-        // `grab_dash` to `grab` on its own. The window is asked about the
-        // REQUESTED grab, as the trigger asks it, before the fallback.
-        legality: match legality_of(playback, request.cancel_names, &spec.id) {
-            ambition_characters::brain::attack_kit::ActionLegality::Now
-                if admission.is_some() && offered.is_none() =>
-            {
-                ambition_characters::brain::attack_kit::ActionLegality::Refused
-            }
-            legality => legality,
+        legality: match (resolved.playback_admits, resolved.offered) {
+            (false, _) => ambition_characters::brain::attack_kit::ActionLegality::BlockedByPlayback,
+            (true, Some(_)) => ambition_characters::brain::attack_kit::ActionLegality::Now,
+            (true, None) => ambition_characters::brain::attack_kit::ActionLegality::Refused,
         },
         // Filled by the caller, which is the layer holding the stale ring.
         wear: ambition_characters::brain::attack_kit::MoveWear::FRESH,

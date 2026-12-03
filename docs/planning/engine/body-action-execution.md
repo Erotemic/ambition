@@ -557,9 +557,20 @@ roads now call `offer` (their admission is never `locked`, so the answer
 is the same), and the copy is deleted. The cancel check is one function
 too: `playback_admits` (the request's cancel names plus the move's id
 against the playing move's windows) serves the trigger's cancel road and
-the kit's `legality_of`. Still separate: the trigger and the kit each
-compose selection, continuation, cancel check and offer from these shared
-parts; one resolver that returns all four is the remaining step.
+the kit's `legality_of`.
+
+*One resolver, the same day (step 3).* `ambition_combat::moveset::resolve_press`
+takes a selected press and returns, without spending, the move it asks for
+(the playing string's successor or the selection), whether the playing
+move's windows admit it, and what `MoveAdmission::offer` would start. The
+trigger's cancel road, the kit's attack rows and `capture_candidate` all
+resolve through it; the kit's `legality_of` and its own continuation and
+offer composition are deleted. The kit's legality is read off the result:
+blocked by playback, else refused when nothing is offered, else now.
+Acceptance still builds its admission from that tick's facts and alone
+tears down, spends and starts. Not yet probed: the fallback-with-different-
+timing and blocked-first cases, and a bank change between observation and
+execution (the witness below).
 
 **Implementation:**
 

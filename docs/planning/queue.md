@@ -484,7 +484,9 @@ G1–G6 work.
    forecast reads a held item. Still open: the out-of-shield gate, which
    needs a "startable when the guard drops" legality rather than a
    refusal ([why](engine/body-action-execution.md#act1-follow-through--resolve-the-request-before-spending)),
-   and one non-spending resolver that also carries affordability. Keep requested binding/cancel identity distinct from
+   and the witness. The non-spending resolver (`resolve_press`: selection,
+   continuation, cancel check and offer) serves the trigger's cancel road
+   and the kit since 2026-12-02. Keep requested binding/cancel identity distinct from
    selected prepared move/source; resolve legality before coalescing equal
    executions. Delete the parallel forecast branches. Acceptance rechecks
    mutable facts and alone owns teardown, spending and start effects.

@@ -146,11 +146,8 @@ fn the_reading_is_about_the_subject(reading: &Reading, subject: &str) {
 // checksum two peers compare. Float accumulation is the exact failure mode a
 // per-tick decay has, and a carrier count cannot see any of it.
 //
-// ⚠ Its own doc also states the limit on how bad a drift here would be: *"What it
-// does NOT do is affect simulation GEOMETRY: authored attack volumes resolve
-// against an animation row chosen by `attack_intent_animation(intent)`, a match
-// on the attack INTENT, which never consults these timers."* That bounds the
-// consequence; it does not make the value reproduce.
+// Strike geometry uses the move's clip and active window time. This test
+// checks the rollback state of the animation timers.
 
 type BodyAnimFacts = ambition_platformer2d::characters::actor::BodyAnimFacts;
 

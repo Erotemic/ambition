@@ -817,9 +817,7 @@ pub struct BodyAnimFacts {
 /// `actor.animation_facts`, so everything here writes **canonical simulation
 /// state restored on every rewind** — this must run in the deterministic sim, and
 /// must not be reclassified as presentation on the strength of the field names.
-/// ⇒ What it does NOT do is affect simulation GEOMETRY: authored attack volumes
-/// resolve against an animation row chosen by `attack_intent_animation(intent)`,
-/// a match on the attack INTENT, which never consults these timers.
+/// Strike geometry uses the move's clip and active window time.
 ///
 /// ⚠ **ARMING LIVES ELSEWHERE ON PURPOSE.** `arm_movement_anim_overlays` and
 /// `arm_ground_contact_anim_overlay` stay in the monolith because they read

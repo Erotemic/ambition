@@ -110,14 +110,7 @@ pub struct FeatureDebugQueries<'w, 's> {
     /// 16-system-param ceiling.
     pub base_gravity: Option<Res<'w, ambition_platformer2d::world::BaseGravity>>,
     pub input_contexts: Option<Res<'w, ambition_platformer2d::input::SeatInputContexts>>,
-    /// App-local character authority and attack-volume bridge used by the combat
-    /// preview. Keeping them in this bundle preserves the top-level system's
-    /// parameter budget.
-    pub character_catalog:
-        Res<'w, ambition_platformer2d::characters::actor::character_catalog::CharacterCatalog>,
     pub boss_catalog: Res<'w, ambition_platformer2d::boss_encounter::BossCatalog>,
-    pub authored_attack_volumes:
-        Res<'w, ambition_platformer2d::combat::authored_volumes::AuthoredAttackVolumeResolver>,
     /// Every in-flight projectile, with its frozen combat side when it has one.
     /// Bundled here so `draw_debug_overlay` stays under Bevy's parameter ceiling.
     /// Presentation vocabulary does not decide debug faction color.
@@ -253,10 +246,6 @@ pub(crate) fn draw_ldtk_runtime_spine(
 pub(crate) fn draw_body_debug(
     gizmos: &mut GizmoBuffer<impl GizmoConfigGroup, ()>,
     world: &ae::World,
-    character_catalog: &ambition_platformer2d::characters::actor::character_catalog::CharacterCatalog,
-    authored_attack_volumes: &ambition_platformer2d::combat::authored_volumes::AuthoredAttackVolumeResolver,
-    worn_character_id: &str,
-    drawn_quad: Option<ae::Vec2>,
     clusters: &ae::body_clusters::BodyClusterQueryDataReadOnlyItem<'_, '_>,
     // Where the body is DRAWN this frame — the frame-clock presented
     // position, not `clusters.kinematics.pos`.
@@ -278,11 +267,9 @@ pub(crate) fn draw_body_debug(
     // The reticle could therefore point through a wall the blink stops at. The caller passes the
     // one collision read-API's answer now, so the preview and the action cannot disagree.
     blink_world: &ae::World,
-    attack: Option<&ambition_platformer2d::combat::components::MeleeSwing>,
     actions: Option<&ActionState<InputAction>>,
     gameplay_active: bool,
     developer_tools: &DeveloperTools,
-    gravity_dir: ae::Vec2,
     labels: &mut RoomLabels,
 ) {
     // Everything this function PLACES rides the frame clock; the facts it
@@ -339,50 +326,6 @@ pub(crate) fn draw_body_debug(
         }
     }
 
-    // Combat preview: an ACTIVE swing draws its real phase hitbox (startup =
-    // yellow, active = red, recovery = gray). `controls` also feeds the blink-aim
-    // debug below.
-    let controls = actions.map(read_gameplay_control_frame).unwrap_or_default();
-    if gameplay_active && developer_tools.show_combat_preview {
-        let view = ambition_platformer2d::combat::AttackView {
-            pos,
-            size,
-            facing,
-            on_ground,
-            wall_clinging: facts.wall_clinging,
-            dashing: facts.dashing,
-            abilities_directional_primary: clusters.abilities.abilities.directional_primary,
-        };
-        if let Some(attack_state) = attack {
-            // Draw the ACTUAL damage volume — the authored blade-arc poly (or the
-            // hardcoded AABB fallback) the slash emits — not a separate preview
-            // box, so the overlay matches what hits.
-            let volume = ambition_platformer2d::combat::attack_support::player_attack_hitbox(
-                character_catalog,
-                authored_attack_volumes,
-                Some(worn_character_id),
-                drawn_quad,
-                &view,
-                attack_state.spec.intent,
-                gravity_dir,
-            )
-            .unwrap_or_else(|| {
-                ambition_platformer2d::combat::attack_hitbox_from_view(&view, attack_state.spec)
-                    .into()
-            });
-            let color = match attack_state.phase() {
-                Some(ambition_platformer2d::combat::AttackPhase::Startup) => yellow(),
-                Some(ambition_platformer2d::combat::AttackPhase::Active) => red(),
-                Some(ambition_platformer2d::combat::AttackPhase::Recovery) => gray(),
-                None => gray(),
-            };
-            draw_combat_volume(gizmos, world, &volume, color);
-            label_box(labels, volume.bounds(), "atk", color, LabelSpot::TopRight);
-        }
-        // The active swing above draws its real gravity-correct hitbox, which is the only box
-        // that matters.)
-    }
-
     // Ledge grab / climb debug (anchor + climb target are policy-private
     // internals — a dev overlay is allowed to look).
     if developer_tools.show_combat_preview {
@@ -410,6 +353,7 @@ pub(crate) fn draw_body_debug(
     }
 
     // Blink aim preview.
+    let controls = actions.map(read_gameplay_control_frame).unwrap_or_default();
     if gameplay_active
         && developer_tools.show_blink_preview
         && (controls.blink_held || facts.blink_aiming)

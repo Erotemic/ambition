@@ -36,7 +36,7 @@ pub use prims::*;
 // overlay composes them with its game-specific layers below.
 pub(crate) use ambition_platformer2d::render::rendering::debug_viz::{
     blue, cyan, draw_aabb, draw_aabb_styled, draw_arrow, draw_camera_frame,
-    draw_combat_geometry_view, draw_combat_volume, draw_hitbox_volume, draw_world_geometry,
+    draw_combat_geometry_view, draw_hitbox_volume, draw_world_geometry,
     engine_delta_to_bevy, gray, green, magenta, presentation_deltas, red, w2, with_alpha,
     yellow,
 };
@@ -160,13 +160,9 @@ pub(crate) fn draw_debug_overlay(
         ae::body_clusters::BodyClusterQueryDataReadOnly,
         &ae::MotionModel,
         Option<&ambition_platformer2d::characters::actor::BodyHealth>,
-        ambition_platformer2d::combat::moveset::MeleeSwingQuery,
-        &ambition_platformer2d::characters::actor::CharacterForm,
         Option<&ambition_platformer2d::sim_view::PresentedPose>,
-        Option<&ambition_platformer2d::combat::components::ActorRenderSize>,
         Option<&ambition_platformer2d::characters::control::DrivingParticipant>,
-        &ambition_platformer2d::platformer::frame_env::ResolvedMotionFrame,
-    )>,
+    ), With<ambition_platformer2d::characters::actor::CharacterForm>>,
     mut feature_q: FeatureDebugQueries,
     #[cfg(feature = "portal")] portals: Query<(
         Entity,
@@ -240,12 +236,8 @@ pub(crate) fn draw_debug_overlay(
                 clusters,
                 motion_model,
                 health,
-                attack,
-                character,
                 presented,
-                drawn,
                 driver,
-                frame,
             ) in bodies
                 .iter()
                 .filter(|(entity, ..)| worlds.room_of(*entity) == Some(live))
@@ -271,19 +263,13 @@ pub(crate) fn draw_debug_overlay(
                 draw_body_debug(
                     gizmos,
                     world,
-                    &feature_q.character_catalog,
-                    &feature_q.authored_attack_volumes,
-                    character.id(),
-                    drawn.map(|quad| quad.0),
                     &clusters,
                     draw_pos,
                     motion_model,
                     solids.as_deref().unwrap_or(world),
-                    attack.swing().as_ref(),
                     actions,
                     body_gameplay,
                     &developer_tools,
-                    frame.down(),
                     &mut labels,
                 );
                 if developer_tools.show_health_bars {

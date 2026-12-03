@@ -1,6 +1,5 @@
 //! Attack-phase support: brain-output → engine-input translation, the shared
-//! post-hit stagger gates, the moveset down-air's world-orb pogo, and the
-//! debug-overlay hitbox source.
+//! post-hit stagger gates, and the moveset down-air's world-orb pogo.
 //!
 //! The melee LIFECYCLE lives entirely on the moveset runtime now
 //! (`combat::moveset`): a body's swing is a `"attack"`-verb move started by
@@ -21,12 +20,10 @@
 
 use bevy::prelude::{Entity, Query, Res};
 
-use ambition_characters::actor::character_catalog::CharacterCatalog;
 use ambition_characters::actor::control::ActorControlFrame;
 use ambition_platformer2d_core::{self as ae, AabbExt};
 
 use crate::BodyMelee;
-use crate::{AttackIntent, AttackView};
 
 use crate::feel::FeelTuning;
 use ambition_platformer2d_shared_tangle::frame_env as physics;
@@ -370,59 +367,6 @@ pub fn pogo_moveset_off_world_orbs(
         if let Ok((_, _, mut on_hit)) = hitboxes.get_mut(hb_entity) {
             on_hit.mark_world_fired();
         }
-    }
-}
-
-/// Source the body's melee hitbox from the sprite manifest — the box authored
-/// and shown by `debug-hitboxes` — so the debug overlay draws the visible blade
-/// through the same data-driven path bosses use via the App-local
-/// `AuthoredAttackVolumeResolver`. Returns `None` when the current swing's
-/// animation has no authored hitbox, so the overlay falls back to the hardcoded
-/// `AttackSpec` volume. Consumed by `dev/debug_overlay/gizmos.rs`.
-pub fn player_attack_hitbox(
-    character_catalog: &CharacterCatalog,
-    authored_volumes: &crate::authored_volumes::AuthoredAttackVolumeResolver,
-    sprite_character_id: Option<&str>,
-    // The quad the body is drawn at (`ActorRenderSize`), so the overlay's blade
-    // is the one the strike resolves.
-    drawn_quad: Option<ae::Vec2>,
-    view: &AttackView,
-    intent: AttackIntent,
-    gravity_dir: ae::Vec2,
-) -> Option<ae::CombatVolume> {
-    let animation = attack_intent_animation(intent);
-    // The resolver answers BODY-LOCAL; the overlay wants the box where this
-    // body is standing right now, so it places it — the same placement a
-    // spawned strike volume applies per query, so the drawn box and the damage
-    // box cannot disagree about which way the swing points.
-    Some(
-        authored_volumes
-            .resolve(
-                character_catalog,
-                sprite_character_id,
-                animation,
-                view.size,
-                drawn_quad,
-                None,
-            )?
-            .place_body_local(view.pos, view.facing, gravity_dir),
-    )
-}
-
-/// Map the attack intent to its sprite animation row (mirrors the renderer's
-/// `directional_attack_anim`). Only rows with an authored manifest hitbox
-/// resolve to a box; the rest fall back to the spec volume. Today only
-/// `attack_side` is authored — the others are placeholders for when their
-/// per-row hitboxes land.
-fn attack_intent_animation(intent: AttackIntent) -> &'static str {
-    match intent {
-        AttackIntent::Up => "attack_up",
-        AttackIntent::Down => "attack_down",
-        AttackIntent::AirUp => "air_up",
-        AttackIntent::AirDown => "air_down",
-        AttackIntent::AirForward => "air_forward",
-        AttackIntent::AirBack => "air_back",
-        _ => "attack_side",
     }
 }
 

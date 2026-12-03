@@ -9,7 +9,7 @@
 | [`action_emission`](src/action_emission.rs) | The brain's action stream, routed around the moveset. |
 | [`actor_tuning`](src/actor_tuning.rs) | PER-ACTOR RUNTIME TUNING, THE BRAIN-CONSTRUCTION INPUTS, AND THE CONFIG THAT CARRIES THEM. |
 | [`allegiance`](src/allegiance.rs) | Captured allegiance for projectiles and detached strike volumes. |
-| [`attack_support`](src/attack_support.rs) | Attack-phase support: brain-output → engine-input translation, the shared post-hit stagger gates, the moveset down-air's world-orb pogo, and the debug-overlay hitbox source. |
+| [`attack_support`](src/attack_support.rs) | Brain input, stagger checks after a hit, and down-air rebounds from orbs. |
 | [`authored_coverage`](src/authored_coverage.rs) | ONE AUTHORITY FOR WHERE A MOVE HITS: the region the brain admits a swing by is the region the strike will occupy. |
 | [`authored_volumes`](src/authored_volumes.rs) | App-local authored attack-volume resolution. |
 | [`banner`](src/banner.rs) | Gameplay banner ticking and deferred-request application. |

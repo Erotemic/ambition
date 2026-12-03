@@ -417,6 +417,9 @@ missing implementation nor proof that these other costs are small.
 
 ### R9 - debris with material and shape
 
+The [procedural fracture plan](procedural-fracture-and-breakable-props.md)
+specifies the next implementation and verification steps for breakable props.
+
 **First slice implemented in `04ccd04f8`.** The Goblin Mob Lab kept each
 death pose for the life of the room and ordinary deaths added rigid debris.
 Ordinary deaths now use a short accent with a budget for each floor area.

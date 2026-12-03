@@ -4,6 +4,11 @@
 
 **Baseline:** Ambition source archive `ambition-agent-source-20261203T133927Z-0b703d221386`, superproject `0b703d221386e000ff49adcdd5fcb3f9d1affdd2`. Sprite renderer pin `7791ead30acf9d09aa5946c687e736ac65a4aa65`, SFX renderer pin `8743db5b11dcdaa822cf5244a39faa50adc3bf28`, map assets pin `2fabb83df5d81abe8ba63a9269a0934d8a296e44`. The archive contains committed source, not local generated binary art or uncommitted changes. The current source at execution time wins over this census. The snapshot uses Bevy 0.19.1 and Avian2D 0.7 in the debris crate. Do not assume the older Bevy 0.18 APIs.
 
+**Execution baseline.** The live room collapse test passed on `6f897cda250b`.
+The [publication measurements and dependency census](../../../dev/ambition_dev_measurements/summaries/2026-12-03-procedural-fracture-baseline.md)
+record the two old sheets and the paths from the renderer to native
+breakables. Measure the legacy burst in the visible build before removal.
+
 ## 0. Task contract
 
 **Execution orientation (read this first).** This is a single implementation project, not a request to build an all-purpose new engine. The non-negotiable delivered slice is: an existing ordinary prop can opt into breakability without changing its intact draw, automatically become recognizable textured fragments without new image assets, move convincingly on the cheap backend, work through the shared 2D/card/view interfaces, optionally drop native loot, and be authored and exercised in a real exploration route. Reuse that slice for authored cuts and a progressively harvested deposit. Extend the same motion/lifecycle to an existing non-breakable producer. Preserve established gameplay. The rest of the document specifies how to prove that result and the boundaries of the extension. §9.3 is the implementation order; §9.4 is the completion gate. Suggested algorithms, sizes, budget numbers and sample content are starting points, not API names or independently required redesigns. When two examples suggest different choices, the explicit contracts and acceptance criteria win. Do not treat a suggested crate/module/type name as a mandate to create one.

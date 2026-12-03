@@ -1,7 +1,7 @@
 (
     id: "dark_room_blackout",
     level_id: "dark_room_blackout",
-    world_x: 4912,
+    world_x: 6064,
     world_y: 1088,
     px_wid: 768,
     px_hei: 576,
@@ -10,6 +10,7 @@
     biome: "cave",
     parallax_theme: "cave",
     darkness: 100,
+    unaided_light_radius: 0,
     ambient: "#000000",
     entities: [
         (type: "Solid", px: [0, 0], size: [768, 32], fields: {}),
@@ -23,8 +24,8 @@
         (
             type: "LoadingZone", px: [0, 368], size: [32, 128],
             fields: (
-                id: "dark_room_blackout_west", name: "Dark Room", activation: "EdgeExit",
-                target_room: "dark_room", target_zone: "dark_room_east", bidirectional: true,
+                id: "dark_room_blackout_west", name: "Darker Room", activation: "EdgeExit",
+                target_room: "dark_room_darker", target_zone: "dark_room_darker_east", bidirectional: true,
             ),
         ),
     ],

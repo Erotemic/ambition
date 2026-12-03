@@ -139,8 +139,18 @@ The LDtk level's fields lower through
 | `backdrop` | The background layers' theme alone, when it is not `parallax_theme`'s (the skin, dressing, doors and motes stay with `parallax_theme`) |
 | `palette` | Named architectural look (`clean_corrupted` or `debug_beautiful`) |
 | `lighting_hint`, `foreground_treatment` | Optional presentation hints |
+| `darkness` | Ambient darkness, from 0 to 100 percent |
+| `unaided_light_radius` | Reveal radius in world pixels without a player light. Zero gives no reveal. If omitted, the radius decreases as darkness increases. |
+| `ambient` | Optional tint of the darkness in `#RRGGBB` |
 | `sky_scroll` | Optional nonzero sky-scroll rate |
 | `block_color` | Default block colour (`#RRGGBB` or `#RRGGBBAA`); an individual block's `color` overrides it |
+
+Set `darkness` and `unaided_light_radius` on a level to tune its visibility.
+If a project has no definition for these fields, add nullable Int level
+fields in LDtk.
+An active player light, such as the Lantern, supplies its own radius.
+In a build with `dev_hot_reload`, save the LDtk file and press F11 to apply the
+edit in the game. See [LDtk hot reload](ldtk-hot-reload.md).
 
 **Scenery theme selection is explicit.**
 `ParallaxTheme::named_by_room_metadata` reads only

@@ -421,6 +421,7 @@ OPTIONAL_LEVEL_FIELDS = (
     # How dark the room is, in percent, and the colour of its darkness
     # (`RoomVisualProfile::darkness_pct`, `::ambient`).
     "darkness",
+    "unaided_light_radius",
     "ambient",
 )
 

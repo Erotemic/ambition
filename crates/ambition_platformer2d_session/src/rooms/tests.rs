@@ -861,6 +861,7 @@ fn room_visual_profile_merge_prefers_existing_values() {
         foreground_treatment: None,
         sky_scroll_px_s: None,
         darkness_pct: None,
+        unaided_light_radius: Some(0),
         ambient: None,
     };
     let b = RoomVisualProfile {
@@ -873,6 +874,7 @@ fn room_visual_profile_merge_prefers_existing_values() {
         foreground_treatment: Some("dust".into()),
         sky_scroll_px_s: Some(-600),
         darkness_pct: Some(70),
+        unaided_light_radius: Some(100),
         ambient: None,
     };
     a.backdrop_layers.sky = Some("sky_a".into());
@@ -888,6 +890,7 @@ fn room_visual_profile_merge_prefers_existing_values() {
     assert_eq!(a.palette.as_deref(), Some("warm"));
     assert_eq!(a.lighting_hint.as_deref(), Some("low_key"));
     assert_eq!(a.foreground_treatment.as_deref(), Some("dust"));
+    assert_eq!(a.unaided_light_radius, Some(0));
     assert_eq!(a.sky_scroll_px_s, Some(-600));
 }
 

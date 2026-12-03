@@ -81,6 +81,9 @@ pub struct RoomVisualProfile {
     /// `darkness`). The place gives it: a tunnel under the hill, a cellar
     /// with its door shut. Presentation only: no simulation fact reads it.
     pub darkness_pct: Option<u8>,
+    /// Radius in world pixels without a player light. Zero gives no reveal.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub unaided_light_radius: Option<u32>,
     /// The colour of the darkness, `#rrggbb` (level field `ambient`); unset,
     /// a deep blue-black.
     pub ambient: Option<String>,
@@ -97,6 +100,7 @@ impl RoomVisualProfile {
             && self.foreground_treatment.is_none()
             && self.sky_scroll_px_s.is_none()
             && self.darkness_pct.is_none()
+            && self.unaided_light_radius.is_none()
             && self.ambient.is_none()
     }
 
@@ -125,6 +129,9 @@ impl RoomVisualProfile {
         }
         if self.darkness_pct.is_none() {
             self.darkness_pct = other.darkness_pct;
+        }
+        if self.unaided_light_radius.is_none() {
+            self.unaided_light_radius = other.unaided_light_radius;
         }
         if self.ambient.is_none() {
             self.ambient = other.ambient;

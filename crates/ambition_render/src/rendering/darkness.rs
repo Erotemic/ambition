@@ -3,8 +3,8 @@
 //! Each view has one mask. Soft pools reveal the art under the mask. Room
 //! lamps, player lights, and glowing actors can supply these pools. Actor
 //! halos and painted lamp glow have their own appearance.
-//! Without a lamp, players see less as room darkness increases. A room at
-//! 100 percent darkness needs a light source to reveal the world.
+//! A room can set the radius of the reveal without a player light.
+//! If unset, the radius decreases as room darkness increases.
 //!
 //! Potato uses only ambient darkness, with a cap for readability. Low and
 //! Medium use one player light. High and Ultra also use the room's lights.
@@ -299,7 +299,10 @@ pub(crate) fn darken_the_room(
             if quality == DarknessQuality::Flat { rgba.alpha.min(FLAT_CAP) } else { rgba.alpha });
 
         let player_light = player_light.as_deref().copied().unwrap_or_else(|| PlayerLight {
-            radius: PlayerLight::default().radius * (1.0 - rgba.alpha),
+            radius: spec.metadata.visual_profile.unaided_light_radius.map_or_else(
+                || PlayerLight::default().radius * (1.0 - rgba.alpha),
+                |radius| radius as f32,
+            ),
             color: None,
         });
         let player_positions = || players.iter()
@@ -412,9 +415,12 @@ mod tests {
             spec.metadata.visual_profile.darkness_pct = darkness;
             spec
         };
+        let mut lit = room("east", Some(25));
+        lit.metadata.visual_profile.unaided_light_radius = Some(60);
         let mut blackout = room("west", Some(100));
         blackout.metadata.visual_profile.ambient = Some("#000000".into());
-        insert_room_set(world, RoomSet::from_parts_or_panic("east", vec![room("east", Some(25)), blackout, room("yard", None)], Vec::new()));
+        blackout.metadata.visual_profile.unaided_light_radius = Some(0);
+        insert_room_set(world, RoomSet::from_parts_or_panic("east", vec![lit, blackout, room("yard", None)], Vec::new()));
         world.insert_resource(PlayerLight::default());
         let east = LiveRoomInstance::ACTIVATION;
         let west = east.next();
@@ -447,6 +453,7 @@ mod tests {
             assert_eq!(material.veil.w, dark);
             assert_eq!(material.lamps.count, 1);
             assert_eq!(material.lamps.at[0].x, x);
+            assert_eq!(material.lamps.at[0].z, PlayerLight::default().radius);
         }
 
         app.insert_resource(quality(VisualQualityProfile::Medium));
@@ -471,5 +478,6 @@ mod tests {
         let material = world.resource::<Assets<DarknessMaterial>>().get(&mask.material).unwrap();
         assert_eq!(material.lamps.count, 1);
         assert_eq!(material.lamps.at[0].x, -80.0);
+        assert_eq!(material.lamps.at[0].z, 60.0);
     }
 }

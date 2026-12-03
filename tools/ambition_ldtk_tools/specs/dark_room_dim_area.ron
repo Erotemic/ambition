@@ -1,7 +1,7 @@
 (
     id: "dark_room_dim",
     level_id: "dark_room_dim",
-    world_x: 2288,
+    world_x: 1904,
     world_y: 1088,
     px_wid: 768,
     px_hei: 576,
@@ -9,8 +9,9 @@
     bg_color: "#14141c",
     biome: "cave",
     parallax_theme: "cave",
-    darkness: 55,
-    ambient: "#0a0a12",
+    darkness: 44,
+    unaided_light_radius: 144,
+    ambient: "#000000",
     entities: [
         (type: "Solid", px: [0, 0], size: [768, 32], fields: {}),
         (type: "Solid", px: [0, 496], size: [768, 80], fields: {}),
@@ -23,8 +24,8 @@
         (
             type: "LoadingZone", px: [736, 368], size: [32, 128],
             fields: (
-                id: "dark_room_dim_east", name: "Dark Room", activation: "EdgeExit",
-                target_room: "dark_room", target_zone: "dark_room_west", bidirectional: true,
+                id: "dark_room_dim_east", name: "Dimmer Room", activation: "EdgeExit",
+                target_room: "dark_room_dimmer", target_zone: "dark_room_dimmer_west", bidirectional: true,
             ),
         ),
     ],

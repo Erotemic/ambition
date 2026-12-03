@@ -107,7 +107,7 @@ fn a_carried_key_item_is_on_the_quest_page_not_the_equipment_grid() {
             "{item:?} has a blank cell on the equipment grid"
         );
         assert!(cell.action.is_some(), "the cursor passes the blank cell of {item:?}");
-        let panel = items_detail_slot_text(&ambition_platformer2d::items::Inventory::new(&owned, None), catalog, EquippedItems::default(), MenuFocus::Item(item.index()), InventoryLayout::default());
+        let panel = items_detail_slot_text(&ambition_platformer2d::items::Inventory::new(&owned, None), catalog, EquippedItems::default(), None, MenuFocus::Item(item.index()), InventoryLayout::default());
         assert!(panel.iter().all(|(_, text)| text.is_empty()), "the detail panel names {item:?}: {panel:?}");
     }
 
@@ -206,9 +206,10 @@ fn cell_labels_wrap_and_stay_short() {
 fn item_cells_carry_a_sprite_icon_when_one_exists_else_fall_back_to_text() {
     // Items with authored art emit an `icon` on their grid control; items
     // without art carry `None` (the lib then renders the text label).
-    // The demo's bag: every real item is owned, and a placeholder is locked.
-    let owned = OwnedItems::starter(ambition_platformer2d::items::test_item_catalog());
-    let page = build_items_page(&ambition_platformer2d::items::Inventory::new(&owned, None), ambition_platformer2d::items::test_item_catalog(), EquippedItems::default(), crate::menu::model::InventoryLayout::default());
+    let catalog = ambition_platformer2d::items::test_item_catalog();
+    let mut owned = OwnedItems::starter(catalog);
+    owned.grant(catalog, Item::Lantern, 1);
+    let page = build_items_page(&ambition_platformer2d::items::Inventory::new(&owned, None), catalog, EquippedItems::default(), InventoryLayout::default());
     // Item-grid controls are emitted in catalog slot order, so the icon list
     // lines up 1:1 with `Item::ALL`.
     let icons: Vec<Option<String>> = page
@@ -224,6 +225,10 @@ fn item_cells_carry_a_sprite_icon_when_one_exists_else_fall_back_to_text() {
         })
         .collect();
     assert_eq!(icons.len(), Item::ALL.len(), "one control per catalog item");
+    assert_eq!(
+        icons[Item::Lantern.index()].as_deref(),
+        Some("sprites/props/super_mary_o_cinder_beacon.png"),
+    );
     for (item, icon) in Item::ALL.into_iter().zip(icons.iter()) {
         // A locked cell shows no picture.
         match ambition_platformer2d::items::test_item_catalog().icon(item).filter(|_| owned.has(item)) {
@@ -241,6 +246,31 @@ fn item_cells_carry_a_sprite_icon_when_one_exists_else_fall_back_to_text() {
         icons.iter().any(|i| i.is_none()),
         "some items fall back to text"
     );
+}
+
+#[test]
+fn lantern_detail_shows_its_state_and_next_action() {
+    let catalog = ambition_platformer2d::items::test_item_catalog();
+    let mut owned = OwnedItems::default();
+    owned.grant(catalog, Item::Lantern, 1);
+    let detail = |settings: &UserSettings| {
+        items_detail_slot_text(
+            &Inventory::new(&owned, None),
+            catalog,
+            EquippedItems::default(),
+            Some(settings),
+            MenuFocus::Item(Item::Lantern.index()),
+            InventoryLayout::default(),
+        )
+        .into_iter()
+        .map(|(_, text)| text)
+        .collect::<Vec<_>>()
+        .join(" ")
+    };
+    let mut settings = UserSettings::default();
+    assert!(detail(&settings).contains("On · Disable"));
+    settings.toggle_presentation_item("lantern");
+    assert!(detail(&settings).contains("Off · Enable"));
 }
 
 #[test]
@@ -277,7 +307,7 @@ fn items_page_has_one_detail_panel_not_per_cell_descriptions() {
     );
     // The in-place text for a focused item renders its description (this is what
     // `kaleidoscope_sync_detail_text` writes into the dynamic slots each move).
-    let slot_text = items_detail_slot_text(&ambition_platformer2d::items::Inventory::new(&owned, None), ambition_platformer2d::items::test_item_catalog(), EquippedItems::default(), MenuFocus::Item(Item::Grapple.index()), InventoryLayout::default());
+    let slot_text = items_detail_slot_text(&ambition_platformer2d::items::Inventory::new(&owned, None), ambition_platformer2d::items::test_item_catalog(), EquippedItems::default(), None, MenuFocus::Item(Item::Grapple.index()), InventoryLayout::default());
     let joined: String = slot_text
         .iter()
         .map(|(_, s)| s.as_str())
@@ -887,7 +917,7 @@ fn a_held_weapon_is_owned_in_its_owners_cells_and_detail_panel() {
     let spec = items_spec(&inventory, items, equipped, crate::menu::model::InventoryLayout::default());
     assert!(spec.cells[Item::GunSword.index()].owned);
     assert!(spec.cells[Item::GunSword.index()].equipped);
-    let detail = items_detail_slot_text(&inventory, items, equipped, MenuFocus::Item(Item::GunSword.index()), InventoryLayout::default());
+    let detail = items_detail_slot_text(&inventory, items, equipped, None, MenuFocus::Item(Item::GunSword.index()), InventoryLayout::default());
     assert!(!detail.iter().any(|(_, text)| text.contains(&line("menu.items.not_owned"))));
 }
 
@@ -912,7 +942,7 @@ fn each_layout_publishes_its_item_details_inside_the_panel() {
             }
         }
         for item in Item::ALL.into_iter().filter(|item| is_equipment(catalog, *item)) {
-            let text = items_detail_slot_text(&inventory, catalog, Default::default(), MenuFocus::Item(item.index()), layout);
+            let text = items_detail_slot_text(&inventory, catalog, Default::default(), None, MenuFocus::Item(item.index()), layout);
             assert_eq!(slots.iter().map(|(slot, _, _)| *slot).collect::<Vec<_>>(),
                 text.iter().map(|(slot, _)| *slot).collect::<Vec<_>>());
             let joined = text.iter().map(|(_, text)| text.as_str()).collect::<Vec<_>>().join(" ");

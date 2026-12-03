@@ -498,6 +498,25 @@ mod dispatch_parity {
     }
 
     #[test]
+    fn lantern_toggles_on_both_backends_after_pickup() {
+        let catalog = ambition_platformer2d::items::test_item_catalog();
+        let action = MenuPageAction::Use(Item::Lantern);
+        for backend in [InventoryUiBackend::Grid, InventoryUiBackend::LunexKaleidoscope] {
+            let mut app = menu_app(backend);
+            let enabled = |app: &App| app.world().resource::<UserSettings>().presentation_item_enabled("lantern");
+            activate(&mut app, backend, action);
+            assert!(enabled(&app), "the Lantern must be acquired before it can toggle");
+
+            app.world_mut().resource_mut::<OwnedItems>().grant(catalog, Item::Lantern, 1);
+            activate(&mut app, backend, action);
+            assert!(!enabled(&app));
+            assert!(app.world().resource::<OwnedItems>().has(Item::Lantern));
+            activate(&mut app, backend, action);
+            assert!(enabled(&app));
+        }
+    }
+
+    #[test]
     fn either_backend_uses_the_menu_owners_current_body_and_hand() {
         use ambition_platformer2d::characters::control::{DrivingParticipant, PlayerSlot};
         use ambition_platformer2d::combat::held_items::HeldItem;

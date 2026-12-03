@@ -304,14 +304,13 @@
         dialog_id: "sparebattery",
         stack: 99,
     ),
-    // A key item whose worth is seeing: while it is in the bag, the game
-    // widens the players' light in a dark room. (The Sealed Note's slot.)
     (
         display_name: "Lantern",
-        description: "A smuggler's lantern from the salt run, still with oil in it. It lights the dark a long way round you.",
-        category: KeyItem,
+        description: "A smuggler's lantern from the salt run. Turn it on to see farther in dark rooms.",
+        category: PresentationToggle,
         held_item_id: None,
         dialog_id: "lantern",
+        icon: Some("sprites/props/super_mary_o_cinder_beacon.png"),
     ),
     (
         display_name: "Field Survey",

@@ -336,10 +336,9 @@ Each player sees their own live room:
   producer writes `write_in(room, …)`, and helpers take `&mut VfxForRoom`.
   `FxRequest::new(room, …)` and `FireworksRequest::around(room, …)` take the
   room. Each producer names the room of its subject by `LiveRooms::of`.
-- `DebrisBurstMessage` carries the room of its producer's effects. The debris
-  reader (`physics_spawn_debris_messages`, built only with `physics_debris`)
-  places each burst by that room's geometry and stamps each piece, so the
-  room retires its own debris.
+- `DebrisBurstMessage` identifies the live room. The fracture renderer
+  admits the pieces and stamps them with the room and source tick. Both
+  motion backends use these stamps during room retirement and rewind.
 - Live rooms share one coordinate space, so interaction compares rooms: a body
   opens a chest, talks to an NPC, and collapses a breakable only in its own
   live room.

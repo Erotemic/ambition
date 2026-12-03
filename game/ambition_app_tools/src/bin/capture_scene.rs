@@ -1858,9 +1858,14 @@ fn install_room_capture(app: &mut App) {
         sim,
         (hold_boss_health, blow_on_bosses, hold_player_flash, place_player_beside, place_player_at, place_the_second_player, kill_and_pay_the_player, squash_the_player, hang_the_player, record_flags, turn_on_switches, set_the_hour, ask_bodies_to_wear, put_on_gear, fire_portal_shots, fire_shots, throw_items, portal_fixture::place_portals),
     );
-    if !app.world().resource::<SceneCaptureConfig>().fractures.is_empty() {
+    let capture = app.world().resource::<SceneCaptureConfig>();
+    let preview_fractures = !capture.fractures.is_empty();
+    let measure_fractures = preview_fractures || capture.rigid_fracture;
+    if preview_fractures {
         app.add_systems(sim, fracture_preview::publish
             .in_set(ambition_platformer2d::sim::Platformer2dSimulationPhase::CoreSimulation));
+    }
+    if measure_fractures {
         app.add_systems(PostUpdate, fracture_preview::measure_live_draws);
     }
     if !app.world().resource::<SceneCaptureConfig>().gate_dials.is_empty() {

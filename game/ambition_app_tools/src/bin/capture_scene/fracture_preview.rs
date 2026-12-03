@@ -121,9 +121,7 @@ pub(super) fn measure_live_draws(
     floor: Query<(), With<ambition_platformer2d::world::physics::PhysicsRoomFloor>>,
     mut measurement: Local<Measurement>,
 ) {
-    let Some(start) = config.fractures.iter().map(|preview| preview.tick).min() else {
-        return;
-    };
+    let start = config.fractures.iter().map(|preview| preview.tick).min().unwrap_or(1);
     if measurement.last == Some(tick.0) {
         return;
     }

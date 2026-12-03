@@ -6640,36 +6640,6 @@ title: hall_npc_goblin_shaman_staff
 Goblin Shaman: These beads mark the people who taught me. The staff can carry more.
 ===
 
-title: hall_npc_lofi_radio_host
----
-Mx. Drift, Radio Host: I leave a little room between records. You can hear the studio settle.
-===
-
-title: hall_npc_dinosaur_liberator_frontbot
----
-Sauria Freebird: We rehearse in a garage full of fossils. Everything rattles on the low notes.
-===
-
-title: hall_npc_watershed_advocate
----
-Solace Reed: I walk upstream before each meeting. The stream tells me where the work is.
-===
-
-title: hall_npc_iron_resolve_marshal
----
-Marshal Downbeat: A good drummer can bring a whole parade through a narrow gate.
-===
-
-title: hall_npc_glasswood_warden
----
-Old-Light Warden: When a branch goes dark, I check its roots before I change the lamps.
-===
-
-title: hall_npc_moonlit_canal_keeper
----
-Canal Keeper Noct: At night I judge the water by the sound it makes against the lock.
-===
-
 title: hall_npc_robot_guardian
 ---
 Robot Guardian: My post is here. Give me a route and a signal, and I will guard that too.

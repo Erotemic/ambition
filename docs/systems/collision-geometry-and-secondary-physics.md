@@ -40,6 +40,14 @@ positions or contacts to decide health, movement, collection, or quest
 outcomes, those facts must be admitted into authoritative simulation and
 snapshot/restore behavior.
 
+The fracture renderer admits the pieces before it selects their motion.
+Swept debris uses the room's live collision geometry. The optional Avian
+adapter can move up to four admitted pieces in rooms with at most eight
+static solid boxes. It uses the room's gravity and excludes other rooms
+from its contacts. If the room changes or its clock slows, the pieces
+continue with swept motion. Both backends use the same display pose,
+fade, visual budget, and room retraction.
+
 ## When changing collision
 
 Inspect both the common-body path and any active portal/material path.

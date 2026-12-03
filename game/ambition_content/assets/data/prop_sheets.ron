@@ -43,6 +43,16 @@
     "fracture_olive_jar": (),
     "fracture_glass_flask": (),
     "fracture_stave_barrel": (),
+    "ceramic_terracotta_pot": (),
+    "ceramic_storage_urn": (),
+    "ceramic_footed_amphora": (),
+    "ceramic_water_pitcher": (),
+    "ceramic_wide_bowl": (),
+    "ceramic_sake_flask": (),
+    "ceramic_porcelain_vase": (),
+    "ceramic_lidded_crock": (),
+    "ceramic_red_slip_pot": (),
+    "ceramic_green_stoneware_jar": (),
     // The Noodly Temple's keys, one for each sauce. A key is drawn a little
     // larger than its box, as a pickup is.
     "temple_key_marinara": (scale: 1.4),

@@ -2552,6 +2552,36 @@ fn rises_out_of_shield(
     gate.permits(action) && (gate.unrestricted() || dir == AttackDir::Up)
 }
 
+/// Whether a press of `verb` aimed `dir` may begin from behind this guard,
+/// by the trigger's own arms: a grab by the guard's grab permission, a
+/// special if it rises or is the special that holds the guard up, and an
+/// attack or smash if it rises. A press the gate holds back is not started;
+/// the drop lag that lowering the guard costs outlasts the action buffer,
+/// so it is not started afterwards either (measured on a live smash stage,
+/// 2026-12-02). A brain's attack kit offers such a press as refused.
+pub fn out_of_shield_admits(
+    gate: &ae::OutOfShieldGate,
+    verb: RequestedVerb,
+    dir: AttackDir,
+    moveset: &MovesetContract,
+    action_set: Option<&ambition_characters::brain::action_set::ActionSet>,
+    grounded: bool,
+) -> bool {
+    if gate.unrestricted() {
+        return true;
+    }
+    match verb {
+        RequestedVerb::Grab => gate.permits(ae::OutOfShieldAction::Grab),
+        RequestedVerb::Special => {
+            rises_out_of_shield(gate, dir, ae::OutOfShieldAction::UpSpecial)
+                || is_the_guard_special(moveset, action_set, dir, grounded)
+        }
+        RequestedVerb::Attack | RequestedVerb::Smash => {
+            rises_out_of_shield(gate, dir, ae::OutOfShieldAction::UpAttack)
+        }
+    }
+}
+
 /// What a CAPTOR's press means: pummel, a directional throw, or nothing.
 ///
 /// ⭐⭐ EXTRACTED FROM `trigger_moveset_moves`, which had grown into one
@@ -2973,6 +3003,25 @@ pub struct MoveAdmission<'a> {
     pub live_shots: usize,
     /// The body's meters.
     pub bank: Option<&'a ambition_platformer2d_core::resources::ActorResources>,
+    /// The guard's out-of-shield rule, for a forecast: which presses may
+    /// begin from behind a raised guard ([`OutOfShieldForecast::admits`]).
+    /// `None` where the asker applies the gate itself (the trigger's own
+    /// arms) or the body has no guard; [`Self::offer`] never reads it.
+    pub out_of_shield: Option<OutOfShieldForecast<'a>>,
+}
+
+/// A body's guard gate with the action set its guard special is named by.
+#[derive(Clone, Copy, Debug)]
+pub struct OutOfShieldForecast<'a> {
+    pub gate: ae::OutOfShieldGate,
+    pub action_set: Option<&'a ambition_characters::brain::action_set::ActionSet>,
+}
+
+impl OutOfShieldForecast<'_> {
+    /// [`out_of_shield_admits`] for this body.
+    pub fn admits(&self, verb: RequestedVerb, dir: AttackDir, moveset: &MovesetContract, grounded: bool) -> bool {
+        out_of_shield_admits(&self.gate, verb, dir, moveset, self.action_set, grounded)
+    }
 }
 
 impl MoveAdmission<'_> {
@@ -3056,7 +3105,9 @@ impl MoveAdmissionReads<'_, '_> {
         shield: Option<&ae::BodyShieldState>,
         recovery_charges: Option<u8>,
         bank: Option<&'a ambition_platformer2d_core::resources::ActorResources>,
-        ranged: Option<&'a ambition_characters::brain::action_set::RangedActionSpec>,
+        action_set: Option<&'a ambition_characters::brain::action_set::ActionSet>,
+        // The body's authored out-of-shield rule (`ShieldTuning::out_of_shield`).
+        out_of_shield: Option<ae::OutOfShield>,
     ) -> Option<MoveAdmission<'a>> {
         let (combat, refire, body_is_held) = self.locks.get(body).ok()?;
         let lock = match shield {
@@ -3068,9 +3119,13 @@ impl MoveAdmissionReads<'_, '_> {
             recovery_charges,
             body_is_held,
             refire,
-            body_ranged: ranged,
+            body_ranged: action_set.and_then(|actions| actions.ranged.as_ref()),
             live_shots: self.weapon_shots.iter().filter(|owner| owner.0 == body).count(),
             bank,
+            out_of_shield: shield.map(|shield| OutOfShieldForecast {
+                gate: ae::OutOfShieldGate::read(shield.active, out_of_shield),
+                action_set,
+            }),
         })
     }
 }
@@ -4232,6 +4287,7 @@ pub fn trigger_moveset_moves(
                 body_ranged,
                 live_shots,
                 bank: cancel_bank,
+                out_of_shield: None,
             };
             // ⛔⛔ THE CANCEL WINDOW IS ASKED ABOUT THE PRESS, NOT ABOUT THE
             // VARIANT. An author writes `cancelable into ["limit_dive"]` about
@@ -4398,6 +4454,7 @@ pub fn trigger_moveset_moves(
             body_ranged,
             live_shots,
             bank,
+            out_of_shield: None,
         };
         if let Some(spec) = spec.and_then(|spec| admission.offer(&spec, &moveset.0).cloned())
         {

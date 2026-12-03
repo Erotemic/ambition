@@ -20,8 +20,8 @@ fn declare() {
             trigger: #{ port: "boss_conduct", selector: "gram_reaper_boss" },
             writes: ["gram_reaper.beat", "gram_reaper.cut"],
             requests: ["attack_mark", "held_damage_box", "drawn_row", "conducted_pose",
-                       "boss_guard", "sound", "burst", "camera_shake", "lightning"],
-            limit: 14,
+                       "boss_guard", "sound", "burst", "camera_shake", "lightning", "effect"],
+            limit: 24,
         }],
     }
 }
@@ -79,6 +79,39 @@ fn pose_for(key) {
 fn row(name, frame_s, strike_frame, recovery_frame, last_frame) {
     #{ name: name, strike_s: frame_s * strike_frame.to_float(),
        recovery_s: frame_s * recovery_frame.to_float(), end_s: frame_s * (last_frame.to_float() + 0.5) }
+}
+
+// What each cut looks like where it lands (`beats::boxes_with`), facing the
+// way the reaper swings (`side`).
+fn look(key, side) {
+    let back = if side < 0.0 { 3.14159 } else { 0.0 };
+    let slash = beats::style(["air_slice", "dash_streak"], "center", 64.0, 4, 1.3, 1.8, back, 0.22, 0.0);
+    switch key {
+        "reaper_graph_cut" => #{ strike: [
+            slash,
+            beats::style(["shadow_wisp", "smoke_puff"], "floor", 90.0, 3, 0.7, 1.0, 0.0, 0.3, 6.0),
+        ] },
+        "reaper_projection" => #{ regions: [
+            #{ strike: [slash] },
+            #{ warn: [beats::style(["rune_circle"], "base", 1.0, 1, 0.55, 0.7, 0.0, 0.0, 4.0)],
+               strike: [
+                beats::style(["shadow_wisp", "smoke_column"], "column", 95.0, 3, 0.8, 1.15, 0.0, 0.15, 0.0),
+                beats::style(["rune_burst", "magic_seal_break"], "base", 1.0, 1, 0.8, 1.0, 0.0, 0.0, 10.0),
+            ] },
+        ] },
+        "reaper_edge_volley" => #{ strike: [
+            beats::style(["hit_energy", "psychic_pulse", "electric_burst"], "center", 60.0, 2, 0.7, 1.0, 0.0, 0.6, 0.0),
+            beats::style(["poof_magic", "skid_puff"], "base", 1.0, 1, 0.6, 0.85, 0.0, 0.0, 6.0),
+        ] },
+        "reaper_null_space" => #{
+            warn: [beats::style(["confusion_swirl", "shadow_wisp"], "center", 120.0, 2, 0.6, 0.85, 0.0, 0.0, 0.0)],
+            strike: [
+                beats::style(["time_shatter", "rewind_echo"], "center", 90.0, 3, 0.9, 1.3, 0.0, 0.4, 0.0),
+                beats::style(["sonic_ripple", "shockwave"], "floor", 120.0, 2, 0.8, 1.1, 0.0, 0.0, 8.0),
+            ],
+        },
+        _ => (),
+    }
 }
 
 fn impact(key, box, boss_x) {
@@ -190,7 +223,7 @@ fn perform() {
         let in_order = beat.key == "reaper_edge_volley" || beat.key == "reaper_projection";
         // Clear the sweep area when the blade passes. The pose continues.
         if !strike || beat.key != "reaper_graph_cut" || beat.age < 0.18 {
-            let boxes = beats::boxes(frame, cut.regions, in_order, damage, 0.8);
+            let boxes = beats::boxes_with(frame, cut.regions, in_order, damage, 0.8, look(beat.key, cut.side));
             requests += boxes.requests;
             if beat.key == "reaper_null_space" {
                 requests += constellations(frame, cut.regions);

@@ -16,8 +16,9 @@ fn declare() {
             key: "perform", phase: "boss_conduct",
             trigger: #{ port: "boss_conduct", selector: "barrow_king" },
             writes: ["barrow_king.beat", "barrow_king.cast"],
-            requests: ["attack_mark", "held_damage_box", "drawn_row", "sound", "burst", "camera_shake"],
-            limit: 9,
+            requests: ["attack_mark", "held_damage_box", "drawn_row", "sound", "burst", "camera_shake",
+                       "effect"],
+            limit: 22,
         }],
     }
 }
@@ -60,6 +61,39 @@ fn rows(key) {
     }
 }
 
+// What each of the king's strikes looks like where it lands
+// (`beats::boxes_with`), facing the way he swings (`side`).
+fn look(key, side) {
+    let back = if side < 0.0 { 3.14159 } else { 0.0 };
+    let dust = beats::style(["smoke_burst", "sand_burst", "landing_puff"], "floor", 80.0, 5, 0.95, 1.35, 0.0, 0.25, 4.0);
+    let seal = beats::style(["rune_circle"], "base", 1.0, 1, 0.6, 0.8, 0.0, 0.0, 4.0);
+    switch key {
+        "barrow_reap" => #{ strike: [
+            beats::style(["air_slice"], "center", 80.0, 2, 1.3, 1.7, back, 0.3, 0.0),
+            beats::style(["shadow_wisp", "smoke_puff"], "floor", 70.0, 3, 0.95, 1.3, 0.0, 0.3, 6.0),
+        ] },
+        "barrow_sceptre" => #{
+            warn: [beats::style(["skid_puff", "smoke_puff"], "floor", 120.0, 3, 0.5, 0.7, 0.0, 0.2, 2.0)],
+            strike: [beats::style(["shockwave"], "base", 1.0, 1, 1.2, 1.5, 0.0, 0.0, 6.0), dust],
+        },
+        "barrow_brand" => #{
+            warn: [seal],
+            strike: [
+                beats::style(["rune_burst"], "base", 1.0, 1, 0.9, 1.1, 0.0, 0.0, 10.0),
+                beats::style(["smoke_column", "shadow_wisp"], "column", 80.0, 2, 0.9, 1.2, 0.0, 0.1, 0.0),
+            ],
+        },
+        "barrow_sentence" => #{
+            warn: [seal],
+            strike: [
+                beats::style(["magic_seal_break", "rune_burst"], "spot", 1.0, 1, 1.0, 1.25, 0.0, 0.2, 0.0),
+                dust,
+            ],
+        },
+        _ => (),
+    }
+}
+
 fn perform() {
     let boss = this.trigger;
     let frame = beats::advance(this.state.beat, boss, this.dt);
@@ -86,7 +120,9 @@ fn perform() {
                 requests.push(beats::pose(animation[2], animation[3] * frame.progress));
             }
             cast.pose_pinned = true;
-            let boxes = beats::boxes(frame, cast.boxes, beat.key == "barrow_sentence", animation[4], 0.67);
+            let side = if cast.boxes.len() > 0 && cast.boxes[0].center[0] < boss.position[0] { -1.0 } else { 1.0 };
+            let boxes = beats::boxes_with(frame, cast.boxes, beat.key == "barrow_sentence", animation[4], 0.67,
+                                          look(beat.key, side));
             requests += boxes.requests;
             if boxes.fired != () {
                 let box = cast.boxes[boxes.fired];

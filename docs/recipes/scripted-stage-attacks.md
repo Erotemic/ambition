@@ -123,6 +123,22 @@ the full strike. Stop submitting it during recovery.
 Use `beats::boxes` to play a list of rectangles together or in order.
 Its `fired` field gives the first active slot on the tick it starts.
 Use that edge for a sound or particle burst.
+
+A box is a hit area, not a picture. Give each strike its own look with
+`beats::boxes_with(frame, regions, in_order, damage, knockback, look)`. A look
+is `#{ warn: layers, strike: layers }`, or `#{ regions: [...] }` with one of
+those per rectangle. Each layer is a `beats::style(fx, along, every, most,
+lo, hi, angle, tilt, lift)`: effect ids from the shipped effect sheets
+(`air_slice`, `smoke_column`, `rune_burst`, `ice_shatter` and others), placed
+along the rectangle's `floor`, `center` or `column`, or once at its `base`
+or `spot`. A layer picks an effect, a scale between `lo` and `hi`, a turn and
+a spacing for each point. The pick depends on the beat's generation, so the
+same strike looks the same in a replay but different strikes vary. Warning
+layers play when the warning starts and strike layers play where the strike
+lands. The marks are still sent: the warning stays an orange box, and a live
+mark is drawn as a faint outline under the strike's own effects. Declare the
+`effect` request alias. The Gram Reaper, the Barrow King and the Mother Lode
+each give their strikes their own looks.
 When the body needs its ordinary animation again, clear a pinned row with
 `beats::pose("", 0.0)`.
 

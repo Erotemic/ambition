@@ -1343,6 +1343,7 @@ fn a_locked_bodys_kit_offers_its_moves_as_refused() {
         body_ranged: None,
         live_shots: 0,
         bank: None,
+        out_of_shield: None,
     };
     let legalities = |locked| {
         attack_kit_of(Some(&moveset), true, false, Some(&brain), None, None, None, Some(admission(locked)), ambition_combat::moveset::HeldMelee::Unarmed)

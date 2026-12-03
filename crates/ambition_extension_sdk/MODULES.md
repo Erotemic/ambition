@@ -8,6 +8,7 @@
 |---|---|
 | [`abi`](src/abi.rs) | The loaded-module ABI, `ambition-ext-3`: the bytes a host and a guest exchange, and the guest half that runs an entry from them. |
 | [`action`](src/action.rs) | Scoped replies from domain actions. |
+| [`call_arena`](src/call_arena.rs) | The allocator a compiled guest runs on: one arena per call. |
 | [`choices`](src/choices.rs) | One declaration for an enum's native, wire, and script choices. |
 | [`contract`](src/contract.rs) | Compare module declarations across code backends. |
 | [`data`](src/data.rs) | Bounded logical data for schema-selected record initializers. |
@@ -22,7 +23,7 @@
 | [`typed`](src/typed.rs) | Typed records: a Rust struct for a state schema, with no handwritten codec. |
 | [`wire`](src/wire.rs) | The portable wire encoding: little-endian, length-prefixed, no type tags. |
 
-_15 crate-root modules. Regenerate: `python scripts/measure/modules_md.py --write`._
+_16 crate-root modules. Regenerate: `python scripts/measure/modules_md.py --write`._
 
 <!-- END generated module map -->
 

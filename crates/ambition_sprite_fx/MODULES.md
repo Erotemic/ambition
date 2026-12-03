@@ -6,8 +6,9 @@
 
 | Module | Its ONE concern (from the module's own `//!` header) |
 |---|---|
+| [`quad`](src/quad.rs) | The quad a mesh effect draws over a sprite: its corners and its transform, from the sprite's size and normalized anchor. |
 
-_0 crate-root modules. Regenerate: `python scripts/measure/modules_md.py --write`._
+_1 crate-root modules. Regenerate: `python scripts/measure/modules_md.py --write`._
 
 <!-- END generated module map -->
 

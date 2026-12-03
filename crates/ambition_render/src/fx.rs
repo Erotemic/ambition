@@ -284,6 +284,12 @@ pub fn tick_firework_sequences(
     }
 }
 
+/// The set that holds [`vfx_spawn_messages`]. A system that must change the
+/// effect sheets before this frame's effects are spawned orders itself before
+/// this set.
+#[derive(SystemSet, Debug, Clone, Copy, PartialEq, Eq, Hash)]
+pub struct VfxSpawnSet;
+
 /// Presentation-side subscriber. Reads [`VfxInRoom`] rows and spawns particle
 /// / impact / slash entities. Skipped in headless builds.
 ///
@@ -2077,11 +2083,15 @@ pub fn install_fx_pipeline(app: &mut bevy::prelude::App) {
     app.add_systems(
         Update,
         vfx_spawn_messages
+            .in_set(VfxSpawnSet)
             .run_if(ambition_platformer2d_core::a_message_waits::<VfxInRoom>)
             .after(process_fx_requests)
             .before(crate::rendering::WorldLabelLayoutSet)
             .run_if(session_world_exists),
     );
+    // The caption over each local view (`VfxMessage::Caption`, a boss's last
+    // word). Every frame, so a caption goes when its time is up.
+    app.add_systems(Update, crate::hud::show_view_captions.run_if(session_world_exists));
     app.add_systems(
         Update,
         (
@@ -2126,16 +2136,17 @@ mod install_tests {
         update
             .initialize(app.world_mut())
             .expect("the Update schedule initializes");
-        // Fifteen: the ten registered systems plus the five `apply_deferred`
-        // sync points Bevy inserts between chained members. They cannot be
-        // filtered out, because without the `debug` feature every system name
-        // is a placeholder. If Bevy changes its sync-point policy, update this
-        // count.
+        // Sixteen: the eleven registered systems plus the five
+        // `apply_deferred` sync points Bevy inserts between chained members.
+        // They cannot be filtered out, because without the `debug` feature
+        // every system name is a placeholder. If Bevy changes its sync-point
+        // policy, update this count.
         assert_eq!(
             update.systems_len(),
-            15,
+            16,
             "the FX pipeline lost a stage in the carve: 3 request systems + \
-             vfx_spawn_messages + 6 ageing systems, plus 5 Bevy sync points"
+             vfx_spawn_messages + the view captions + 6 ageing systems, plus 5 \
+             Bevy sync points"
         );
     }
 

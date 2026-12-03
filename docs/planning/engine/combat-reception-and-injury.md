@@ -1,7 +1,7 @@
 # Combat reception and injury ownership
 
 **State:** PARTLY IMPLEMENTED. Source rechecked at `c903d99e8c2e`,
-2026-11-29, against planning base `f1c7a542`.
+2026-11-29.
 CR1's first publication slice, strike origin, typed reaction data and ACT1's
 move-interruption result are done. Finalization and CR2 remain open. The
 current review added two bounded CR1 cases: preserve authored zero during

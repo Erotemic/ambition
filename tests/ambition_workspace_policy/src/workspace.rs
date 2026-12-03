@@ -187,7 +187,15 @@ fn ambition_deps_of(manifest: &str, keys: &[&str]) -> BTreeSet<String> {
     let Ok(table) = manifest.parse::<toml::Table>() else {
         return out;
     };
-    let is_ambition = |name: &str| name.starts_with("ambition_");
+    // A crate's dependency on itself (`demo = { path = ".", features = [..] }`
+    // in `[dev-dependencies]`) only turns on the crate's own features for its
+    // tests. It is not an edge to another crate.
+    let own = table
+        .get("package")
+        .and_then(|package| package.get("name"))
+        .and_then(|name| name.as_str())
+        .map(str::to_owned);
+    let is_ambition = |name: &str| name.starts_with("ambition_") && own.as_deref() != Some(name);
 
     let mut collect = |t: Option<&toml::Value>| {
         if let Some(deps) = t.and_then(|v| v.as_table()) {

@@ -192,7 +192,7 @@ mod tests {
     use super::*;
     use crate::menu::kaleidoscope_app::{capture_armed_rebind, RebindCapture};
     use ambition_platformer2d::input::{
-        BindingRecipe, BindingSources, InputParticipant, KeyboardPreset, ParticipantId,
+        BindingRecipe, BindingSources, InputParticipant, ParticipantId,
         PhysicalControl, InputAction as Action,
     };
     use ambition_platformer2d::persistence::settings::UserSettings;

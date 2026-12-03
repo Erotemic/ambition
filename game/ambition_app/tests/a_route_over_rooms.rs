@@ -206,7 +206,6 @@ fn autoplay_uses_the_gate_network_and_returns_from_the_primeval_trail() {
 
 #[test]
 fn math_town_autoplay_reaches_the_street_and_stays_there() {
-    use ambition_app::AmbitionSim as _;
     use ambition_content::autoplay::Itinerary;
     use ambition_platformer2d::scripted_input::install_autoplay;
 

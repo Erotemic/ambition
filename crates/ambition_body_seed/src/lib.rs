@@ -706,6 +706,7 @@ impl ActorClusterSeed {
             contact_strength: contact_damage.map_or(0.0, |contact| contact.strength),
             damage_amount: contact_damage.map_or(0, |contact| contact.amount),
             body_contact_damage: contact_damage.is_some(),
+            contact_victims: contact_damage.map_or(Default::default(), |contact| contact.hurts),
             dream_seed,
             surface_walker: locomotion.surface_walker,
             cling_breaks_on_hit: locomotion.cling_breaks_on_hit,
@@ -864,6 +865,7 @@ pub fn fixture_body_blueprint(
         contact_damage: Some(ambition_characters::actor::ContactDamage {
             strength: 0.70,
             amount: 1,
+            ..Default::default()
         }),
         dream_seed: None,
         // A fixture body is nobody's twin.
@@ -1301,12 +1303,7 @@ mod tests {
     /// constructor that substitutes defaults cannot pass by coincidence.
     #[test]
     fn a_character_first_body_paces_and_targets_by_its_profile() {
-    let sprite_content = ambition_sprite_sheet::test_support::shared_sprites();
-        const CATALOG: &str = r#"(
-            brain_presets: { "idle": StandStill },
-            action_set_presets: { "peaceful": (move_style: Walk) },
-            characters: {},
-        )"#;
+        let sprite_content = ambition_sprite_sheet::test_support::shared_sprites();
         let authored = ambition_sprite_sheet::character::sheets::AuthoredSheets::default();
         let locomotion = ambition_characters::actor::CharacterLocomotion {
             run_speed: 200.0,

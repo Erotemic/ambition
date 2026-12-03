@@ -2485,6 +2485,22 @@ skip_paths = [
     "ambition_platformer2d_items/src/pickup/",
     # Dev tooling body-profile resize (feet-planted recenter).
     "ambition_dev_tools/src/dev_tools/editable.rs",
+    # A carried item arrives with its holder: the item (a `GroundItem` with no
+    # `MotionModel`) is put at the holder's position. Loose-item integration
+    # belongs to this domain (the velocity rule skips this file for the same
+    # reason).
+    "ambition_held_items/src/lib.rs",
+    # A mount's attachment that has no `MotionModel` is placed at its seat. An
+    # attachment with a model goes through `transit_body`.
+    "ambition_mount/src/lib.rs",
+    # The obstruction resolver: it ejects a body that a solid pinches out
+    # across that solid, and it grows a squashed body back to its rest size
+    # about its centre or its blocked side. Both are body-shape operations of
+    # the same class as `player_state.rs` (a resize that recentres).
+    "ambition_platformer2d_runtime/src/obstructions.rs",
+    # The motion owner for portal tests: it moves only a body with no
+    # `BodyFrameOutput` (no kernel step), the way an item or a shot crosses.
+    "ambition_portal2d/src/test_owner.rs",
     # Domain integrator, and the third crate in a set of three: the ECS system
     # that steps projectiles snaps a shot's endpoint back to the first solid on
     # the leg it just flew. Its `kin` is `&mut BodyKinematics` under
@@ -2643,6 +2659,14 @@ skip_paths = [
     "ambition_portal2d/src/snag.rs",
     # Loose-item integration and accepted impact responses belong to this domain.
     "ambition_held_items/src/lib.rs",
+    # The loose item's step through a portal: the fall before and after the
+    # crossing is added to the item's own velocity value (a value the
+    # integrator computes, not a kernel body's component).
+    "ambition_held_items/src/motion.rs",
+    # A mount's attachment that has no `MotionModel` (no kernel body) is
+    # placed at its seat and stopped. An attachment with a model goes through
+    # `transit_body`.
+    "ambition_mount/src/lib.rs",
     # Dev tooling body-profile resize (feet-planted recenter).
     "ambition_dev_tools/src/dev_tools/editable.rs",
     # ── velocity-only, each NAMED rather than blanket-skipped ──
@@ -3194,6 +3218,9 @@ rationale = "THE EDGE THIS CARVE REMOVED. This code ran inside `ambition_platfor
 source_doc = "docs/planning/engine/actor-monolith-decomposition.md"
 severity = "error"
 roots = ["crates/ambition_encounter_features/src"]
+# The whole crate name: `ambition_platformer2d_actor_spawn` is the spawn crate
+# carved out of the actor, and it does not depend on the actor.
+whole_ident = true
 forbid = ["ambition_platformer2d_actor"]
 
 # ── Procedural extension boundary (fast-iteration I4) ───────────────────────────

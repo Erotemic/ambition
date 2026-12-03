@@ -944,7 +944,7 @@ const TURNING_BAR: &str = r#"(
 #[test]
 fn the_tween_envelope_covers_translation_rotation_and_scale_together() {
     let mut out = Vec::new();
-    for turn in [0.0, 0.01, 1.5, 3.14] {
+    for turn in [0.0, 0.01, 1.5, 3.1] {
         for scale in [(1.0, 1.0), (-2.0, 0.1), (0.05, -3.0)] {
             for travel in [(0.0, 0.0), (250.0, -350.0)] {
                 let mut table = ambition_sprite_part_format::read_ron(TURNING_BAR).unwrap();

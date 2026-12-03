@@ -51,7 +51,7 @@ def main(argv: list[str] | None = None) -> int:
             print(format_issue_lines(issues, title="    policy issues:", empty=""), end="")
         failed += bool(issues)
     if failed:
-        print(f"{failed} world(s) break the LDtk authoring policy; `ambition_ldtk_tools policy fix --in-place <world>` moves each entity to its layer")
+        print(f"{failed} world(s) break the LDtk authoring policy; `python -m ambition_ldtk_tools.edit.policy fix <world> --in-place` moves each entity to its layer (the world before `--in-place`: argparse gives an optional positional after a flag nothing)")
         return 1
     print(f"{len(files)} world(s) checked; each passes the LDtk authoring policy.")
     return 0

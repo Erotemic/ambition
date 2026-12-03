@@ -1860,6 +1860,7 @@ pub struct ActorContactAttacks<'w, 's> {
         &'static ambition_platformer2d_core::BodyMotionFacts,
         &'static ambition_platformer2d_core::BodyShieldState,
         &'static ambition_characters::actor::BodyCombat,
+        Has<ambition_characters::control::DrivingParticipant>,
     )>,
 }
 
@@ -1882,7 +1883,12 @@ impl ActorContactAttacks<'_, '_> {
                 return None;
             }
             let attack = crate::body::movement::ContactAttack::from_body(kin, surface, &config.tuning)?;
-            let (hurtbox, health, facts, shield, combat) = self.victims.get(target).ok()?;
+            let (hurtbox, health, facts, shield, combat, driven) = self.victims.get(target).ok()?;
+            // A touch hurts a body a player drives unless its character says it
+            // hurts anyone (Q192): NPCs fight NPCs through their moves.
+            if !driven && config.tuning.contact_victims == ambition_characters::actor::ContactVictims::Players {
+                return None;
+            }
             ambition_combat::util::body_vulnerable(health.health.invulnerable, facts.evading(), shield, combat)
                 .then(|| (attacker, target, hurtbox.aabb(), attack))
         })

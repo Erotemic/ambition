@@ -46,7 +46,7 @@ const VISOR_INSET_PX: f32 = 3.0;
 const LOOK: &str = "laser";
 /// The rows the body is drawn with while it burns, in order of preference.
 const ROWS: [&str; 2] = ["eye_laser", "shoot"];
-const SFX_IGNITE: &str = "boss.wolfenstein.zap";
+const SFX_IGNITE: &str = "ability.eye_laser.ignite";
 /// The ray's slot: one laser per body.
 const RAY_SLOT: u32 = 0;
 

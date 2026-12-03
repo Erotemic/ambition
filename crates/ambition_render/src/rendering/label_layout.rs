@@ -224,6 +224,12 @@ impl Default for WorldLabelLayoutSettings {
 #[derive(SystemSet, Clone, Debug, PartialEq, Eq, Hash)]
 pub struct WorldLabelLayoutSet;
 
+/// The first part of [`WorldLabelLayoutSet`]: the label fonts are applied and
+/// each view's copies of the labels are made. Placement comes after it, so a
+/// system that changes a label's look for every view runs between the two.
+#[derive(SystemSet, Clone, Debug, PartialEq, Eq, Hash)]
+pub struct WorldLabelCopySet;
+
 /// An axis-aligned box in Bevy world space, centred on `center`.
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub(crate) struct LabelBox {
@@ -822,15 +828,23 @@ impl Plugin for WorldLabelLayoutPlugin {
         app.init_resource::<WorldLabelLayoutSettings>().add_systems(
             Update,
             (
-                apply_world_label_fonts.run_if(a_label_font_may_be_off),
-                super::per_view::mirror_for_each_view::<WorldLabel>,
-                // After the mirror's flush, so a new copy gets its text on the
-                // frame it appears; before placement, which measures the text.
-                super::control_legend::write_control_legends,
-                layout_world_labels,
-                sync_world_label_outlines,
-                // After the pass writes the sign's colour (its fade).
-                super::control_legend::place_legend_glyphs,
+                (
+                    apply_world_label_fonts.run_if(a_label_font_may_be_off),
+                    super::per_view::mirror_for_each_view::<WorldLabel>,
+                )
+                    .chain()
+                    .in_set(WorldLabelCopySet),
+                (
+                    // After the mirror's flush, so a new copy gets its text on
+                    // the frame it appears; before placement, which measures
+                    // the text.
+                    super::control_legend::write_control_legends,
+                    layout_world_labels,
+                    sync_world_label_outlines,
+                    // After the pass writes the sign's colour (its fade).
+                    super::control_legend::place_legend_glyphs,
+                )
+                    .chain(),
             )
                 .chain()
                 .in_set(WorldLabelLayoutSet)

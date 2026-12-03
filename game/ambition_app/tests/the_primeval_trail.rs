@@ -385,7 +385,7 @@ pub(crate) fn rollback_european_sling_replays_pickup_and_release() {
 /// by its identity in its `steer`. It steers only when it sees the room's two
 /// coconuts, so the items' list is part of what it reads.
 pub(crate) const KEEP_AWAY: &str = r#"
-pub(crate) fn declare() {
+fn declare() {
     #{
         provider: "drill",
         key: "keep_away",
@@ -398,7 +398,7 @@ pub(crate) fn declare() {
     }
 }
 
-pub(crate) fn flock() {
+fn flock() {
     let room = this.trigger;
     let coconuts = room.items.filter(|item| item.kind == "coconut");
     if coconuts.len() != 2 { return; }
@@ -449,7 +449,7 @@ pub(crate) fn a_script_steers_the_birds_of_the_trailhead_as_one_group() {
 /// and a second take of one item in a tick); a bird holding one throws it
 /// up every second and a half.
 pub(crate) const FETCH: &str = r#"
-pub(crate) fn declare() {
+fn declare() {
     #{
         provider: "drill",
         key: "fetch",
@@ -462,7 +462,7 @@ pub(crate) fn declare() {
     }
 }
 
-pub(crate) fn flock() {
+fn flock() {
     let room = this.trigger;
     let coconuts = room.items.filter(|item| item.kind == "coconut");
     for member in room.members {
@@ -558,7 +558,7 @@ pub(crate) fn a_script_takes_and_throws_a_coconut_through_the_item_owner() {
 /// room: its members and the coconut it would go for, by reference (each a
 /// simulation identity), and how many ticks it has kept them.
 pub(crate) const ROLL: &str = r#"
-pub(crate) fn declare() {
+fn declare() {
     #{
         provider: "drill",
         key: "roll",
@@ -578,7 +578,7 @@ pub(crate) fn declare() {
     }
 }
 
-pub(crate) fn flock() {
+fn flock() {
     let roll = this.state.flock;
     roll.members = this.trigger.members.map(|member| member.id);
     let coconuts = this.trigger.items.filter(|item| item.kind == "coconut");

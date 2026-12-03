@@ -144,6 +144,13 @@ CROSSING_IS_HARMLESS: dict[str, str] = {
         "never as authority (2026-11-28)"
     ),
     "ActorTraceBuffer": "dev trace ring, never read as authority",
+    "SteppedTicks": (
+        "host bookkeeping of which ticks this render frame stepped: the host "
+        "clears it at the head of each frame (`clear_stepped_ticks`) and each "
+        "sim step notes its tick (`record_stepped_tick`); presentation readers "
+        "use it to see a rewind, so restoring it would erase the rewind it "
+        "records (2026-11-30)"
+    ),
     # `ControlledSubject`'s `Update`-side writer besides the session edge is
     # `view_own_seat` (`ambition_hosted_world`), which writes only on a hosted
     # guest whose simulation sleeps: nothing rewinds there, and its resolver in

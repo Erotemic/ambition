@@ -1,3 +1,6 @@
+//! The quad a mesh effect draws over a sprite: its corners and its
+//! transform, from the sprite's size and normalized anchor.
+
 use bevy::math::Vec2;
 use bevy::transform::components::Transform;
 

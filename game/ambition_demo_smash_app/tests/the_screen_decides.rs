@@ -959,12 +959,15 @@ fn a_cpu_card_s_level_button_sets_the_level_its_seat_plays_at() {
 
     let mut app = build_demo_app();
     install_press_port(&mut app);
-    plug_in(&mut app, 1);
+    // No pad: seat 0 (the keyboard, or the desktop cursor) is the only
+    // source. Under a policy where the keyboard is a source of its own
+    // (`JoinToClaim`), keyboard + one pad would be two people.
+    plug_in(&mut app, 0);
     app.update();
     let layout = layout(&app);
     let level = |app: &App, slot: usize| app.world().resource::<SmashSelect>().slot(slot).cpu_level;
 
-    // A person at card 0, CPUs at cards 1 and 2 (no second pad to seat).
+    // A person at card 0, CPUs at cards 1 and 2 (no second source to seat).
     click(&mut app, 0, layout.role_button(0));
     click(&mut app, 0, layout.role_button(1));
     click(&mut app, 0, layout.role_button(2));

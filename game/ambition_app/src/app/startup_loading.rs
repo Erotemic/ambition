@@ -313,7 +313,7 @@ fn spawn_direct_startup_loading_screen(mut commands: Commands) {
             BackgroundColor(rgb(look.backdrop)),
             GlobalZIndex(10_000),
             DirectStartupLoadingRoot,
-            ambition_platformer2d_shared_tangle::gameplay_presentation::PresentationCover,
+            ambition_platformer2d::platformer::gameplay_presentation::PresentationCover,
             Name::new("Ambition Direct Startup Loading Cover"),
         ))
         .with_children(|root| {

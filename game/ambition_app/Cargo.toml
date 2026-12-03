@@ -242,7 +242,6 @@ ambition_platformer2d = { path = "../../crates/ambition_platformer2d", default-f
 ambition_content = { path = "../ambition_content" }
 # The gameplay presentation vocabulary (HUD declarations, defense cues,
 # framing) from its owner: every persona declares it; only `render` draws it.
-ambition_platformer2d_shared_tangle = { path = "../../crates/ambition_platformer2d_shared_tangle" }
 # The reusable programmatic sim harness (reset/step/action/observation/reward).
 # ambition_app supplies the Ambition-specific composition (see rl_sim::AmbitionSim).
 ambition_sim_harness = { path = "../../crates/ambition_sim_harness", optional = true }

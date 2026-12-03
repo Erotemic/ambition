@@ -33,10 +33,11 @@
 | [`rewards`](src/rewards.rs) | Boss reward-chest sync: the ECS mirror of "this boss placement is cleared, so its authored `DropChest` reward exists in the room". |
 | [`rollback_registration`](src/rollback_registration.rs) | Rollback declaration owned by `ambition_boss_encounter`. |
 | [`roster`](src/roster.rs) | The lib's generic boss-encounter base. |
+| [`session_bosses`](src/session_bosses.rs) | The boss catalog a system reads: the running session's frozen catalog, or the published one when no session runs. |
 | [`specs`](src/specs.rs) | App-local boss-encounter spec access. |
 | [`systems`](src/systems.rs) | Boss-encounter Bevy systems: the per-frame driver. |
 
-_29 crate-root modules. Regenerate: `python scripts/measure/modules_md.py --write`._
+_30 crate-root modules. Regenerate: `python scripts/measure/modules_md.py --write`._
 
 <!-- END generated module map -->
 

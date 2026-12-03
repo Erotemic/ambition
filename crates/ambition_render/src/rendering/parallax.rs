@@ -28,6 +28,17 @@ use ambition_sprite_sheet::game_assets::{GameAssets, ParallaxLayerAsset, Paralla
 #[derive(SystemSet, Debug, Clone, Copy, PartialEq, Eq, Hash)]
 pub struct ParallaxPresentationSet;
 
+/// The set that selects the live room's backdrop (`present_live_room_parallax`).
+/// A system that reads the selected backdrop orders itself after this set.
+#[derive(SystemSet, Debug, Clone, Copy, PartialEq, Eq, Hash)]
+pub struct BackdropSelectionSet;
+
+/// The set that places each view's parallax panels (`sync_parallax_layers`),
+/// inside [`ParallaxPresentationSet`]. A system that changes a placed panel
+/// orders itself after this set.
+#[derive(SystemSet, Debug, Clone, Copy, PartialEq, Eq, Hash)]
+pub struct ParallaxLayerPlacementSet;
+
 /// Camera-relative background panel.
 ///
 /// Layer parameters are fixed at spawn; [`Self::travel`] is derived each frame

@@ -35,7 +35,6 @@ ambition_entity_catalog = { path = "../../crates/ambition_entity_catalog" }
 # cone's mode) are `render`'s, so a simulation-only composition links no
 # renderer through it.
 ambition_platformer2d = { path = "../../crates/ambition_platformer2d", default-features = false, features = ["content_pack", "portal", "portal_ldtk", "rollback", "ldtk", "dialogue"] }
-ambition_platformer2d_shared_tangle = { path = "../../crates/ambition_platformer2d_shared_tangle" }
 # The E9 oracle's asterisk, paid explicitly. A content crate that defines its own
 # ECS components/resources CANNOT reach bevy's derive macros through
 # `ambition_platformer2d::bevy` — they resolve `bevy_ecs` through the CONSUMER's manifest, so a

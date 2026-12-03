@@ -51,7 +51,7 @@ GENERATOR = re.compile(r"\bstring_id!\(\s*([A-Za-z_][A-Za-z0-9_]*)\s*\)")
 #: exemption says "this name is gone"; if the type is redefined the row's claim
 #: is false, and an exemption list that only ever suppresses would hide exactly
 #: that. Each entry carries the commit that removed it.
-DELETED = {"SpawnPlayerCloneRequest": "89d78a4a5"}
+DELETED = {"SpawnPlayerCloneRequest": "89d78a4a5", "ParallaxThemeAttempts": "163d0da4e"}
 
 IDENT = re.compile(r"\b([A-Z][a-z0-9]+(?:[A-Z][a-z0-9]+)+)\b")
 

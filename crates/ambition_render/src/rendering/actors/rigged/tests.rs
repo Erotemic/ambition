@@ -784,32 +784,38 @@ fn a_class_with_every_cell_taken_opens_a_page() {
     assert!(!active(&app, 0).contains(&true) && !active(&app, 1).contains(&true), "another page renders for a body of the third");
 }
 
-/// The raider's published flipbook with `row` left to the baked sheet: its
-/// clip is taken out of `clips` and named in `baked_clips`, as a hybrid
-/// publish states it.
-fn hybrid_raider(sprite_content: &ambition_sprite_sheet::SpriteContent, row: &str) -> RiggedSpriteAsset {
-    let text = ambition_sprite_sheet::baked_part_flipbooks::published_ron_on_build_host(&sprite_content, "pirate_raider").unwrap();
-    let key = format!("\"{row}\": (");
-    let start = text.find(&key).expect("the raider has the clip");
-    // The clip ends at the parenthesis that closes the one after its key.
-    let open = start + key.len() - 1;
+/// The text with the entry `"key": <open>..<close>` removed: from the key to
+/// the bracket that closes the one after it, and the comma after that.
+fn without_entry(text: &str, key: &str, open: char, close: char) -> Option<String> {
+    let key = format!("\"{key}\": {open}");
+    let start = text.find(&key)?;
+    let first = start + key.len() - 1;
     let mut depth = 0;
-    let mut end = open;
-    for (offset, c) in text[open..].char_indices() {
-        match c {
-            '(' => depth += 1,
-            ')' => {
-                depth -= 1;
-                if depth == 0 {
-                    end = open + offset + 1;
-                    break;
-                }
+    let mut end = first;
+    for (offset, c) in text[first..].char_indices() {
+        if c == open {
+            depth += 1;
+        } else if c == close {
+            depth -= 1;
+            if depth == 0 {
+                end = first + offset + 1;
+                break;
             }
-            _ => {}
         }
     }
     let after = text[end..].strip_prefix(',').unwrap_or(&text[end..]);
-    let text = format!("{}{after}", &text[..start]);
+    let after = after.strip_prefix(' ').unwrap_or(after);
+    Some(format!("{}{after}", &text[..start]))
+}
+
+/// The raider's published flipbook with `row` left to the baked sheet: its
+/// clip is taken out of `clips` and out of `track_geometry`, and named in
+/// `baked_clips`, as a hybrid publish states it.
+fn hybrid_raider(sprite_content: &ambition_sprite_sheet::SpriteContent, row: &str) -> RiggedSpriteAsset {
+    let text = ambition_sprite_sheet::baked_part_flipbooks::published_ron_on_build_host(&sprite_content, "pirate_raider").unwrap();
+    let text = without_entry(&text, row, '(', ')').expect("the raider has the clip");
+    // A baked clip has no part tracks, so the publish states no track geometry for it.
+    let text = without_entry(&text, row, '{', '}').unwrap_or(text);
     let close = text.rfind(')').unwrap();
     let text = format!("{}    baked_clips: [\"{row}\"],\n{}", &text[..close], &text[close..]);
     let hybrid = RiggedSpriteAsset::from_published_ron(&text).expect("the hybrid parses");

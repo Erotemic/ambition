@@ -2,7 +2,7 @@
 
 **State:** source review and proposed followthrough, 2026-11-29.
 **Engine source:** `c903d99e8c2e3be689d4225fe466911cf995afa7`.
-The later checkout commits through `3f73a45ad3af` change documentation only.
+Later checkout commits changed documentation only.
 The [portal delivery plan](portal-parts-similarity-and-chirality.md) remains
 the owner; [PORTAL-SIMILARITY](../queue.md#portal-similarity--canonical-parts-and-scaled-mirror-portals)
 remains the execution lane. R1–R7 refine its existing packets.

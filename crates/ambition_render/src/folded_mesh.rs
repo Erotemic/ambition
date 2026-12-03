@@ -293,7 +293,9 @@ fn prepare_folded_meshes(
     world: LiveRoomOf<ambition_platformer2d_core::RoomGeometry>,
     rooms: LiveRooms,
     passages: Option<Res<BodyGeometry>>,
-    carriers: Query<&ae::BodyKinematics>,
+    // The read-model of each body, not its live kinematics (render reads
+    // only `ambition_sim_view`).
+    carriers: Query<&ambition_sim_view::BodyPoseView>,
     mut folded: Query<(
         Entity, &FoldedMesh, Option<&PreparedPlanarMesh<AddedLightMaterial>>,
         Option<&PreparedPlanarMesh<ColorMaterial>>, &mut Transform,
@@ -313,7 +315,7 @@ fn prepare_folded_meshes(
                     PartSource::World { owner } => passages.world_pieces(&volume, owner, mesh.root, room),
                     PartSource::Body(body) => {
                         let Ok(carrier) = carriers.get(body) else { continue; };
-                        let Ok(material) = carrier.material_map() else { continue; };
+                        let Ok(material) = carrier.material.at(carrier.pos) else { continue; };
                         passages.body_world_pieces(&volume, body, material, mesh.root, room)
                     }
                 };

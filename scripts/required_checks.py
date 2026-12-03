@@ -63,12 +63,17 @@ TOOL_JOBS = {
 }
 DETACHED_TOOL_JOBS = set(TOOL_JOBS.values())
 
-#: The sprite tree (`ambition_sprite_sheet`): a development build reads it at
-#: run time, so its own tests at default features never compile the embedded
-#: tables a player build reads. A change to the crate requires the job that
-#: embeds them (`run_tests.SPRITE_TREE_EMBEDDED_JOB`).
-SPRITE_SHEET_DIR = "crates/ambition_sprite_sheet"
-SPRITE_TREE_EMBEDDED_JOB = "ambition_sprite_sheet [static_content] — the embedded sprite tree"
+#: The embedded asset library (`ambition_content_library`): a development build
+#: reads the tree at run time, so no test at default features compiles the
+#: embedded tables a player build reads. A change to the library, or to the
+#: reader of an embedded library in `ambition_asset_manager`, requires the job
+#: that embeds them (`run_tests.SPRITE_TREE_EMBEDDED_JOB`).
+EMBEDDED_LIBRARY_PATHS = (
+    "game/ambition_content_library/",
+    "crates/ambition_asset_manager/src/content_library.rs",
+    "crates/ambition_asset_manager/src/library_source.rs",
+)
+SPRITE_TREE_EMBEDDED_JOB = "ambition_content_library [static_content] — the embedded asset library"
 
 #: The shipped game's package; `app_it` is one of its test targets.
 APP_PACKAGE = "ambition_app"
@@ -423,7 +428,7 @@ def requirements_for(path: str, members: dict[str, str], repo: Path = REPO) -> s
     # `scripts/tests/*.txt`).
     if path.startswith("scripts/"):
         required.add(Job(REPO_TOOLING_JOB))
-    if path.startswith(SPRITE_SHEET_DIR + "/"):
+    if path.startswith(EMBEDDED_LIBRARY_PATHS):
         required.add(Job(SPRITE_TREE_EMBEDDED_JOB))
     for directory, job in TOOL_JOBS.items():
         if path.startswith(directory + "/") and path.endswith(".py"):

@@ -734,7 +734,7 @@ impl Plugin for CombatSchedulePlugin {
                 ambition_combat::capture::systems::acquire_captures
                     .run_if(
                         ambition_platformer2d_core::a_message_waits::<ambition_combat::capture::CaptureAttemptRequested>
-                            .or(ambition_platformer2d_core::a_message_waits::<ambition_combat::hitbox::ResolvedBodyHit>),
+                            .or_else(ambition_platformer2d_core::a_message_waits::<ambition_combat::hitbox::ResolvedBodyHit>),
                     )
                     .in_set(ambition_combat::capture::CapturesAcquired),
                 // A parried grab rebounds in the tick it was parried.

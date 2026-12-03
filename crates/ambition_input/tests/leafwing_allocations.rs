@@ -12,7 +12,7 @@ use std::alloc::{GlobalAlloc, Layout, System};
 use std::cell::Cell;
 
 use ambition_input::InputAction as Action;
-use ambition_input::{BindingRecipe, PresetId};
+use ambition_input::PresetId;
 use bevy::prelude::*;
 use leafwing_input_manager::input_map::UpdatedActions;
 use leafwing_input_manager::plugin::InputManagerPlugin;

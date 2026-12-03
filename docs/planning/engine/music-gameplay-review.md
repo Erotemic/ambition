@@ -1,8 +1,7 @@
 # Music during play: requests, transitions and authored form
 
 **Review:** 2026-11-29. Engine source:
-`fd607443742ce6550e8cdd2370e3260e85831802`. The preceding review commit,
-`4dd257e3f6a0a8df7d3197aed49151591a946860`, changes planning only.
+`fd607443742ce6550e8cdd2370e3260e85831802`.
 The supplied music-renderer files accompany superproject gitlink
 `f972a9bc46e88a6fcaffb8b3405e395b0a892ccf`; this is not a separately
 verified renderer checkout HEAD.

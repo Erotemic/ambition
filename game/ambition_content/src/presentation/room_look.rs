@@ -69,8 +69,8 @@ use ambition_render::rendering::label_layout::{
 use ambition_render::rendering::planar_mesh::{install_planar_mesh_2d, PreparedPlanarMesh};
 use ambition_render::rendering::terrain_skin::TerrainSkinMesh;
 use ambition_render::rendering::{
-    apply_entity_art, present_live_room_parallax, present_live_room_visuals, sync_parallax_layers,
-    BlockVisual, EntityArt, LoadingZoneVisual, ParallaxPresentationSet, PresentedRoomParallax,
+    apply_entity_art, present_live_room_visuals, BackdropSelectionSet, BlockVisual, EntityArt,
+    LoadingZoneVisual, ParallaxLayerPlacementSet, ParallaxPresentationSet, PresentedRoomParallax,
     RoomVisual, DOOR_SPRITE_ASPECT,
 };
 use ambition_sprite_sheet::game_assets::{EntitySprite, ParallaxLayerAsset, ParallaxTheme};
@@ -943,13 +943,13 @@ pub fn install(app: &mut App) {
         show_two_state_backdrop
             .in_set(RoomLookSet)
             .in_set(ParallaxPresentationSet)
-            .after(sync_parallax_layers),
+            .after(ParallaxLayerPlacementSet),
     );
     app.add_systems(
         Update,
         sync_room_look_sky
             .in_set(RoomLookSet)
-            .after(present_live_room_parallax)
+            .after(BackdropSelectionSet)
             .after(present_room_look::<RoomStateMaterial>)
             .run_if(resource_exists::<Assets<RoomSkyMaterial>>),
     );
@@ -971,7 +971,7 @@ pub fn install(app: &mut App) {
                 // In each budget: out of budget it gives each sign its own
                 // colours back.
                 ink_labels_on_the_clean_side
-                    .after(ambition_render::rendering::per_view::mirror_for_each_view::<WorldLabel>)
+                    .after(ambition_render::rendering::WorldLabelCopySet)
                     .before(layout_world_labels),
             )
                 .chain()

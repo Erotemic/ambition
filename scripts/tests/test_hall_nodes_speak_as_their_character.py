@@ -30,9 +30,12 @@ _HALL_ID = re.compile(r'hall_dialogue_id:\s*Some\("([a-z_0-9]+)"\)')
 _NODE = re.compile(r"^title:\s*([A-Za-z_0-9]+)\s*$\n---\n(.*?)^===", re.M | re.S)
 #: `Speaker: line` at the start of a line, the Yarn convention this cast uses.
 #: A name is any letters (`\w` is Unicode: Hōjō Tokimune, Trưng Trắc,
-#: Tuʻitātui) and may hold a comma (Student of Dhaka, 1952); a choice (`->`)
-#: or a command (`<<`) does not start with a letter.
-_SPEAKER = re.compile(r"^\s*(\w[\w '\-\.\(\),]*?):", re.M)
+#: Tuʻitātui) and may hold a comma (Student of Dhaka, 1952) or a shout (A NEW
+#: CAR!); a choice (`->`) or a command (`<<`) does not start with a letter.
+_SPEAKER = re.compile(r"^\s*(\w[\w '\-\.\(\),!]*?):", re.M)
+#: A creature that does not talk is shown with narration only: the node presents
+#: the character by id (`<<present_speaker "treant">>`) and no one speaks.
+_PRESENTS = re.compile(r'<<present_speaker\s+"([a-z_0-9]+)"\s*>>')
 
 
 def _pedestals() -> dict[str, tuple[str, str]]:
@@ -62,7 +65,7 @@ def _words(text: str) -> set[str]:
     """Name words worth matching on — three letters or more, punctuation off."""
     return {
         word
-        for word in (part.strip(".,'()").lower() for part in text.split())
+        for word in (part.strip(".,'()!").lower() for part in text.split())
         if len(word) > 2
     }
 
@@ -77,6 +80,8 @@ def _strangers(
         if body is None:
             continue  # the pairing check owns that failure
         speakers = set(_SPEAKER.findall(body))
+        if not speakers and _PRESENTS.findall(body) == [character]:
+            continue  # narration of the character itself
         if not any(_words(display) & _words(speaker) for speaker in speakers):
             strangers.append(
                 f"{character} ({display}) -> {hall_id}, spoken by {sorted(speakers)}"

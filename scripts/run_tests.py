@@ -245,9 +245,9 @@ DENY_EXACT = {
 }
 DENY_PREFIX = ("android", "web", "visible_web", "static_")
 
-#: The job that runs `ambition_sprite_sheet` with its tables embedded
+#: The job that runs `ambition_content_library` with the asset library embedded
 #: (`static_content`), the road no other lane compiles.
-SPRITE_TREE_EMBEDDED_JOB = "ambition_sprite_sheet [static_content] — the embedded sprite tree"
+SPRITE_TREE_EMBEDDED_JOB = "ambition_content_library [static_content] — the embedded asset library"
 
 # Tests owned by self-contained maintainer tools do not belong to the
 # repo-wide correctness gate: ordinary engine/game edits cannot invalidate
@@ -894,14 +894,14 @@ def build_jobs(only: list[str], heavy: bool, libtest_args: list[str],
         jobs.append(Job("clippy (workspace, all targets, deny-by-default lints)",
                         [CARGO, "clippy", "--workspace", "--all-targets", *WORKSPACE_FEATURES]))
 
-    # The embedded sprite tree. A development build reads the tree at run time,
-    # so the default lanes never compile the road a player build takes (the
-    # embedded tables), and the union job denies `static_*`. This job runs the
-    # crate's tests with the tables embedded; `required_checks.py` selects it
-    # for a change to the crate.
-    if not only or "ambition_sprite_sheet" in only:
+    # The embedded asset library. A development build reads the tree at run
+    # time, so the default lanes never compile the road a player build takes
+    # (the embedded tables), and the union job denies `static_*`. This job runs
+    # the library's tests with the tables embedded; `required_checks.py`
+    # selects it for a change to the library or to its reader.
+    if not only or "ambition_content_library" in only:
         jobs.append(Job(SPRITE_TREE_EMBEDDED_JOB,
-                        [CARGO, "test", "-p", "ambition_sprite_sheet", "--lib",
+                        [CARGO, "test", "-p", "ambition_content_library", "--lib",
                          "--features", "static_content", *libtest()]))
 
     # A demo host app's tests behind its own opt-in features (most are its
@@ -2671,8 +2671,8 @@ def coverage_notice(
         notices.append(
             f"\n  ⚠ this was {scope}, which does NOT cover:\n"
             "      - tests behind an OPT-IN #[cfg(feature = \"...\")] — MEASURED\n"
-            "        2026-11-28 by `scripts/measure/feature_gated_tests.py`, 742 tests\n"
-            "        across 37 crates, the largest single omission this\n"
+            "        2026-12-03 by `scripts/measure/feature_gated_tests.py`, 744 tests\n"
+            "        across 38 crates, the largest single omission this\n"
             "        footer names — though the scanner counts `#[cfg(feature)]`\n"
             "        STATICALLY, and a feature another workspace member turns on\n"
             "        IS unified into `--workspace`, so some of them do run\n"

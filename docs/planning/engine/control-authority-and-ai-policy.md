@@ -9,7 +9,7 @@ replay gap and routes ride rearming to the mount owner.
 ## Mount and possession authority review
 
 **Reviewed 2026-11-29:** engine source
-`c903d99e8c2e3be689d4225fe466911cf995afa7`, planning through `457e45c83a77`.
+`c903d99e8c2e3be689d4225fe466911cf995afa7`.
 This pass reads source and fixture source, with small branch models. It does
 not claim a new native gameplay, replay or performance run.
 

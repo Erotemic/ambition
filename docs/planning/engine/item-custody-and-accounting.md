@@ -11,8 +11,7 @@ persistent occurrence behavior across residency and restore are built and
 guarded. The atomic durable-horizon write is done (2026-11-21). This page owns A7
 (separate item custody and accounting from lifecycle orchestration) in the
 [frontier](actor-monolith-work-frontier.md).
-Source rechecked at `c903d99e8c2e`, 2026-11-29, against planning base
-`402c48b0`. IR1–IR4, the A7 exchange rule and CW2's pressure/retirement
+Source rechecked at `c903d99e8c2e`, 2026-11-29. IR1–IR4, the A7 exchange rule and CW2's pressure/retirement
 corrections are implemented. The held-exit and scoped succession work remains
 open. The later [cross-room review](cross-room-travel-and-custody.md), at
 `fd607443742c`, adds native carried-item membership and disposition for an

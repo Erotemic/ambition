@@ -160,7 +160,7 @@ impl Plugin for SessionRoomVisualsPlugin {
         app.add_systems(
             Update,
             crate::rendering::ensure_active_room_parallax_theme
-                .after(crate::quality::sync_resolved_visual_quality)
+                .after(crate::quality::VisualQualitySet)
                 .run_if(ambition_platformer2d_shared_tangle::lifecycle::session_world_exists),
         );
         // The shadow of each body on the ground under it, at the place the body is drawn this
@@ -234,6 +234,7 @@ impl Plugin for SessionRoomVisualsPlugin {
             Update,
             crate::rendering::present_live_room_parallax
                 .in_set(SessionScopeSet::Presentation)
+                .in_set(crate::rendering::BackdropSelectionSet)
                 .after(crate::rendering::ensure_active_room_parallax_theme),
         );
         // Each view that frames a room draws its own parallax panels, because
@@ -250,6 +251,7 @@ impl Plugin for SessionRoomVisualsPlugin {
             Update,
             crate::rendering::sync_parallax_layers
                 .in_set(crate::rendering::ParallaxPresentationSet)
+                .in_set(crate::rendering::ParallaxLayerPlacementSet)
                 .after(crate::rendering::ViewCopySet)
                 .after(crate::rendering::present_live_room_parallax),
         );

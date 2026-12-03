@@ -523,10 +523,9 @@ pub(crate) fn the_visible_app_builds_its_update_schedule_with_the_gate_network()
 pub(crate) fn contextual_input_preserves_the_gate_in_both_menu_backends() {
     use bevy::prelude::*;
     use ambition_content::gate_terminal::{TerminalFocus, TerminalUi, WheelSlot};
-    use ambition_platformer2d::{input::{InputParticipant, ParticipantId, KeyboardPreset,
-        InputAction as Action}, inventory_ui::{InventoryMenu, InventoryUiState},
+    use ambition_platformer2d::{input::{InputParticipant, ParticipantId},
+        inventory_ui::{InventoryMenu, InventoryUiState},
         menu::backend::InventoryUiBackend, platformer::{lifecycle::LiveBodyId, schedule::GameMode}};
-    use leafwing_input_manager::prelude::InputMap;
 
     fn tap(app: &mut App, key: KeyCode) {
         app.world_mut().resource_mut::<ButtonInput<KeyCode>>().press(key);

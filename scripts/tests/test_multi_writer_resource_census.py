@@ -139,18 +139,14 @@ def test_the_stripper_leaves_no_inline_test_module_behind():
     assert "#[cfg(test)]" not in mod.strip_test_modules(src)
 
 
-def test_a_cfg_test_fn_in_a_production_file_is_a_KNOWN_residual():
-    """⚠ THE COST OF USING THE KEEPER, STATED RATHER THAN DISCOVERED.
+def test_a_cfg_test_fn_in_a_production_file_is_not_a_writer():
+    """A `#[cfg(test)] fn` in a production file is a fixture, not a writer.
 
-    The shared stripper removes inline `#[cfg(test)] mod X { }` blocks only, so a
-    `#[cfg(test)] fn` in a production file still reads as a writer. MEASURED
-    2026-09-17: there are none in this tree — every combination of the two test
-    rules gives 333 types and 85 multi-writer — and widening that function
-    reaches all of its consumers, which its own docstring forbids doing without
-    reading each one's counts.
+    This was a known residual of the shared stripper until it learned to cut
+    test-only `fn` items as well as `mod` blocks (`test_paths.strip_test_modules`).
     """
-    src = "#[cfg(test)]\nfn helper(mut r: ResMut<HelperOnly>) {}\n"
-    assert mod.RESMUT.findall(mod.strip_test_modules(src)) == ["HelperOnly"]
+    src = "#[cfg(test)]\nfn helper(mut r: ResMut<HelperOnly>) {}\nfn s(mut r: ResMut<Kept>) {}\n"
+    assert mod.RESMUT.findall(mod.strip_test_modules(src)) == ["Kept"]
 
 
 def test_a_target_two_writers_both_reach_is_reported(tmp_path):

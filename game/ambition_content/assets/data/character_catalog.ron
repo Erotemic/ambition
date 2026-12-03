@@ -6789,6 +6789,8 @@
             locomotion: Some((run_speed: 145.0, move_style: WalkHeavy)),
             tags: ["fantasy", "oni", "ogre", "npc", "heavy"],
             hall_dialogue_id: Some("hall_oni_blue"),
+            max_health: Some(6),
+            barks: (hall: ["One horn is plenty. Two would only make doorways worse."]),
         ),
         "oni_green": (
             display_name: "Green Oni",
@@ -6801,6 +6803,8 @@
             locomotion: Some((run_speed: 145.0, move_style: WalkHeavy)),
             tags: ["fantasy", "oni", "ogre", "npc", "heavy"],
             hall_dialogue_id: Some("hall_oni_green"),
+            max_health: Some(6),
+            barks: (hall: ["My left horn caught a falling beam. I kept the beam, too."]),
         ),
         "oni_gatekeeper": (
             display_name: "Oni Gatekeeper",
@@ -6813,6 +6817,8 @@
             locomotion: Some((run_speed: 145.0, move_style: WalkHeavy)),
             tags: ["fantasy", "oni", "ogre", "npc", "heavy"],
             hall_dialogue_id: Some("hall_oni_gatekeeper"),
+            max_health: Some(10),
+            barks: (hall: ["A gate stands longer when its keeper knows everyone who passes."]),
         ),
         "orc": (
             display_name: "Orc",
@@ -6825,6 +6831,8 @@
             locomotion_preset: Some("hall_walk"),
             tags: ["fantasy", "orc", "npc", "humanoid"],
             hall_dialogue_id: Some("hall_orc"),
+            max_health: Some(6),
+            barks: (hall: ["A hardwood club is easy to mend. Good steel is hard to find."]),
         ),
         "ogre": (
             display_name: "Ogre",
@@ -6837,6 +6845,8 @@
             locomotion: Some((run_speed: 145.0, move_style: WalkHeavy)),
             tags: ["fantasy", "ogre", "npc", "heavy"],
             hall_dialogue_id: Some("hall_ogre"),
+            max_health: Some(10),
+            barks: (hall: ["I carved this club from a branch that was already down."]),
         ),
         "cyclops": (
             display_name: "Cyclops",
@@ -6849,6 +6859,8 @@
             locomotion: Some((run_speed: 145.0, move_style: WalkHeavy)),
             tags: ["fantasy", "cyclops", "humanoid", "giant", "heavy"],
             hall_dialogue_id: Some("hall_cyclops"),
+            max_health: Some(12),
+            barks: (hall: ["You only need one eye to see a storm coming."]),
         ),
         "cyclops_brute": (
             display_name: "Cyclops (Brute Family)",
@@ -6861,6 +6873,8 @@
             locomotion: Some((run_speed: 145.0, move_style: WalkHeavy)),
             tags: ["fantasy", "cyclops", "npc", "heavy"],
             hall_dialogue_id: Some("hall_cyclops_brute"),
+            max_health: Some(14),
+            barks: (hall: ["I lash the stones to my club before I cross the pass."]),
         ),
         "troll": (
             display_name: "Troll",
@@ -6873,6 +6887,8 @@
             locomotion: Some((run_speed: 145.0, move_style: WalkHeavy)),
             tags: ["fantasy", "troll", "humanoid", "heavy"],
             hall_dialogue_id: Some("hall_troll"),
+            max_health: Some(12),
+            barks: (hall: ["The rain reaches me under the bridge only when the river rises."]),
         ),
         "troll_brute": (
             display_name: "Troll (Brute Family)",
@@ -6885,6 +6901,8 @@
             locomotion: Some((run_speed: 145.0, move_style: WalkHeavy)),
             tags: ["fantasy", "troll", "npc", "heavy"],
             hall_dialogue_id: Some("hall_troll_brute"),
+            max_health: Some(14),
+            barks: (hall: ["Mind that loose plank. I am waiting for the river to bring me a better one."]),
         ),
         "drake": (
             display_name: "Drake",
@@ -6897,6 +6915,8 @@
             locomotion: Some((run_speed: 145.0, move_style: WalkHeavy)),
             tags: ["fantasy", "beast", "dragon", "quadruped", "no_hands", "drake"],
             hall_dialogue_id: Some("hall_drake"),
+            max_health: Some(10),
+            barks: (hall: ["*it scrapes a long claw across the rock*"]),
         ),
         "dragon": (
             display_name: "Dragon",
@@ -6909,6 +6929,8 @@
             locomotion: Some((run_speed: 145.0, move_style: WalkHeavy)),
             tags: ["fantasy", "beast", "dragon", "quadruped", "no_hands", "winged", "fire"],
             hall_dialogue_id: Some("hall_dragon"),
+            max_health: Some(16),
+            barks: (hall: ["*smoke curls from its nostrils as it folds its wings*"]),
         ),
         "wyvern": (
             display_name: "Wyvern",
@@ -6921,6 +6943,8 @@
             locomotion: Some((run_speed: 145.0, move_style: WalkHeavy)),
             tags: ["fantasy", "beast", "dragon", "wyvern", "winged", "no_hands"],
             hall_dialogue_id: Some("hall_wyvern"),
+            max_health: Some(12),
+            barks: (hall: ["*it rests on its wing wrists, tail held clear of the ground*"]),
         ),
         "hydra": (
             display_name: "Hydra",
@@ -6933,6 +6957,8 @@
             locomotion: Some((run_speed: 145.0, move_style: WalkHeavy)),
             tags: ["fantasy", "beast", "dragon", "hydra", "quadruped", "no_hands"],
             hall_dialogue_id: Some("hall_hydra"),
+            max_health: Some(16),
+            barks: (hall: ["*one head hisses, and the other four turn to see why*"]),
         ),
         "sphinx": (
             display_name: "Sphinx",
@@ -6945,6 +6971,8 @@
             locomotion_preset: Some("hall_walk"),
             tags: ["fantasy", "sphinx", "quadruped", "winged", "intelligent"],
             hall_dialogue_id: Some("hall_sphinx"),
+            max_health: Some(12),
+            barks: (hall: ["I ask one question of each traveler. I remember every answer."]),
         ),
         "lich": (
             display_name: "Lich",
@@ -6957,6 +6985,8 @@
             locomotion: Some((run_speed: 140.0, move_style: Float)),
             tags: ["fantasy", "undead", "skeleton", "lich", "magic"],
             hall_dialogue_id: Some("hall_lich"),
+            max_health: Some(12),
+            barks: (hall: ["The crown has outlasted two kingdoms. The robe needed more work."]),
         ),
         "sheet_ghost": (
             display_name: "Sheet Ghost",
@@ -6969,6 +6999,8 @@
             locomotion: Some((run_speed: 140.0, move_style: Float)),
             tags: ["ghost", "sheet_ghost", "rider"],
             hall_dialogue_id: Some("hall_sheet_ghost"),
+            max_health: Some(6),
+            barks: (hall: ["*a corner of the sheet rises in greeting*"]),
         ),
         "sheet_ghost_horse": (
             display_name: "Sheet Ghost Horse",
@@ -6981,6 +7013,8 @@
             locomotion_preset: Some("hall_walk"),
             tags: ["animal", "quadruped", "horse", "ghost", "sheet_ghost", "mount", "no_hands"],
             hall_dialogue_id: Some("hall_sheet_ghost_horse"),
+            max_health: Some(6),
+            barks: (hall: ["*the sheet ripples with a quiet whinny*"]),
         ),
         "kobold": (
             display_name: "Kobold",
@@ -6993,6 +7027,8 @@
             locomotion_preset: Some("hall_walk"),
             tags: ["fantasy", "kobold", "draconic", "humanoid"],
             hall_dialogue_id: Some("hall_kobold"),
+            max_health: Some(3),
+            barks: (hall: ["The path to our burrow turns where the ground stays dry."]),
         ),
         "kobold_spearman": (
             display_name: "Kobold Spearman",
@@ -7005,6 +7041,8 @@
             locomotion_preset: Some("hall_walk"),
             tags: ["fantasy", "kobold", "draconic", "humanoid", "spearman"],
             hall_dialogue_id: Some("hall_kobold_spearman"),
+            max_health: Some(6),
+            barks: (hall: ["The bands below the spearhead keep the stone from slipping."]),
         ),
         "kobold_winged": (
             display_name: "Winged Kobold",
@@ -7017,6 +7055,8 @@
             locomotion_preset: Some("hall_walk"),
             tags: ["fantasy", "kobold", "draconic", "humanoid", "winged"],
             hall_dialogue_id: Some("hall_kobold_winged"),
+            max_health: Some(6),
+            barks: (hall: ["I fold my wings before I enter the burrow. The corners are narrow."]),
         ),
         "kobold_miner": (
             display_name: "Kobold Miner",
@@ -7029,6 +7069,8 @@
             locomotion_preset: Some("hall_walk"),
             tags: ["fantasy", "kobold", "draconic", "humanoid", "miner"],
             hall_dialogue_id: Some("hall_kobold_miner"),
+            max_health: Some(3),
+            barks: (hall: ["The deep seam gives us copper. The shallow one gives us trouble."]),
         ),
         "kobold_merchant": (
             display_name: "Kobold Merchant",
@@ -7041,6 +7083,8 @@
             locomotion_preset: Some("hall_walk"),
             tags: ["fantasy", "kobold", "draconic", "humanoid", "merchant"],
             hall_dialogue_id: Some("hall_kobold_merchant"),
+            max_health: Some(3),
+            barks: (hall: ["I trade salt by weight and stories by the evening."]),
         ),
         "kobold_shaman": (
             display_name: "Kobold Shaman",
@@ -7053,6 +7097,8 @@
             locomotion_preset: Some("hall_walk"),
             tags: ["fantasy", "kobold", "draconic", "humanoid", "shaman"],
             hall_dialogue_id: Some("hall_kobold_shaman"),
+            max_health: Some(3),
+            barks: (hall: ["The cave gives a different echo just before the rain."]),
         ),
         "kobold_inventor": (
             display_name: "Kobold Inventor",
@@ -7065,6 +7111,8 @@
             locomotion_preset: Some("hall_walk"),
             tags: ["fantasy", "kobold", "draconic", "humanoid", "inventor"],
             hall_dialogue_id: Some("hall_kobold_inventor"),
+            max_health: Some(3),
+            barks: (hall: ["I made a bell that rings when the tunnel floods. Now I need a drier bell."]),
         ),
         "dwarf_guard": (
             display_name: "Dwarf Guard",
@@ -7077,6 +7125,8 @@
             locomotion_preset: Some("hall_walk"),
             tags: ["humanoid", "townsfolk", "generated", "svg_rigged", "fantasy", "dwarf"],
             hall_dialogue_id: Some("hall_dwarf_guard"),
+            max_health: Some(6),
+            barks: (hall: ["I check the hinges at dawn. A gate is only as sound as its hinge pins."]),
         ),
         "dwarf_innkeeper": (
             display_name: "Dwarf Innkeeper",
@@ -7089,6 +7139,8 @@
             locomotion_preset: Some("hall_walk"),
             tags: ["humanoid", "townsfolk", "generated", "svg_rigged", "fantasy", "dwarf"],
             hall_dialogue_id: Some("hall_dwarf_innkeeper"),
+            max_health: Some(6),
+            barks: (hall: ["Leave wet boots by the hearth. I have stew enough for everyone."]),
         ),
         "dwarf_miner": (
             display_name: "Dwarf Miner",
@@ -7101,6 +7153,8 @@
             locomotion_preset: Some("hall_walk"),
             tags: ["humanoid", "townsfolk", "generated", "svg_rigged", "fantasy", "dwarf"],
             hall_dialogue_id: Some("hall_dwarf_miner"),
+            max_health: Some(6),
+            barks: (hall: ["Watch the lamp. A small flame can tell you when the air has changed."]),
         ),
         "dwarf_smith": (
             display_name: "Dwarf Smith",
@@ -7113,6 +7167,8 @@
             locomotion_preset: Some("hall_walk"),
             tags: ["humanoid", "townsfolk", "generated", "svg_rigged", "fantasy", "dwarf"],
             hall_dialogue_id: Some("hall_dwarf_smith"),
+            max_health: Some(6),
+            barks: (hall: ["Tell me what the tool must do. Then I can choose its steel."]),
         ),
         "dwarf_wayfarer": (
             display_name: "Dwarf Wayfarer",
@@ -7125,6 +7181,8 @@
             locomotion_preset: Some("hall_walk"),
             tags: ["humanoid", "townsfolk", "generated", "svg_rigged", "fantasy", "dwarf"],
             hall_dialogue_id: Some("hall_dwarf_wayfarer"),
+            max_health: Some(6),
+            barks: (hall: ["I carry a little thread from each place I mend this coat."]),
         ),
         "npc_frog": (
             display_name: "Frog",
@@ -7137,6 +7195,8 @@
             locomotion_preset: Some("hall_walk"),
             tags: ["humanoid", "amphibian", "civilian", "frog"],
             hall_dialogue_id: Some("hall_npc_frog"),
+            max_health: Some(3),
+            barks: (hall: ["I took the river path. The puddles are the best part."]),
         ),
         "npc_toad": (
             display_name: "Toad",
@@ -7149,6 +7209,8 @@
             locomotion_preset: Some("hall_walk"),
             tags: ["humanoid", "amphibian", "civilian", "toad"],
             hall_dialogue_id: Some("hall_npc_toad"),
+            max_health: Some(3),
+            barks: (hall: ["The dry bank has a good spot for an afternoon nap."]),
         ),
         "dodo": (
             display_name: "Dodo",
@@ -7161,6 +7223,8 @@
             locomotion_preset: Some("hall_walk"),
             tags: ["animal", "bird", "flightless", "dodo", "history"],
             hall_dialogue_id: Some("hall_dodo"),
+            max_health: Some(3),
+            barks: (hall: ["*it noses a fallen seed out of the leaf litter*"]),
         ),
         "elephant": (
             display_name: "Elephant",
@@ -7173,6 +7237,8 @@
             locomotion: Some((run_speed: 145.0, move_style: WalkHeavy)),
             tags: ["enemy", "history", "africa"],
             hall_dialogue_id: Some("hall_elephant"),
+            max_health: Some(12),
+            barks: (hall: ["*it sweeps its trunk off the ground and fans its ears*"]),
         ),
         "rabbit": (
             display_name: "Rabbit",
@@ -7185,6 +7251,8 @@
             locomotion_preset: Some("hall_walk"),
             tags: ["animal", "lagomorph", "quadruped", "no_hands"],
             hall_dialogue_id: Some("hall_rabbit"),
+            max_health: Some(3),
+            barks: (hall: ["*its ears turn toward a faint sound*"]),
         ),
         "jackalope": (
             display_name: "Jackalope",
@@ -7197,6 +7265,8 @@
             locomotion_preset: Some("hall_walk"),
             tags: ["animal", "lagomorph", "quadruped", "no_hands", "fantasy", "antlered"],
             hall_dialogue_id: Some("hall_jackalope"),
+            max_health: Some(3),
+            barks: (hall: ["*it dips its antlers before slipping beneath a branch*"]),
         ),
         "squirrel": (
             display_name: "Gray Squirrel",
@@ -7211,6 +7281,7 @@
             cast: (importance: Background, roles: {"ecology": ["wildlife"]}),
             barks: (idle: ["*twitches its bushy tail*"], hall: ["*twitches its bushy tail*"]),
             hall_dialogue_id: Some("hall_squirrel"),
+            max_health: Some(2),
         ),
         "raccoon": (
             display_name: "Raccoon",
@@ -7225,6 +7296,7 @@
             cast: (importance: Background, roles: {"ecology": ["wildlife"]}),
             barks: (idle: ["*inspects its paws*"], hall: ["*inspects its paws*"]),
             hall_dialogue_id: Some("hall_raccoon"),
+            max_health: Some(2),
         ),
         "beaver": (
             display_name: "Beaver",
@@ -7239,6 +7311,7 @@
             cast: (importance: Background, roles: {"ecology": ["wildlife"]}),
             barks: (idle: ["*gnaws thoughtfully*"], hall: ["*gnaws thoughtfully*"]),
             hall_dialogue_id: Some("hall_beaver"),
+            max_health: Some(2),
         ),
         "wild_frog": (
             display_name: "Wild Frog",
@@ -7251,6 +7324,8 @@
             locomotion_preset: Some("hall_walk"),
             tags: ["animal", "amphibian", "quadruped", "no_hands", "frog"],
             hall_dialogue_id: Some("hall_wild_frog"),
+            max_health: Some(3),
+            barks: (hall: ["*it gives one clear croak from the edge of the water*"]),
         ),
         "wild_toad": (
             display_name: "Wild Toad",
@@ -7263,6 +7338,8 @@
             locomotion_preset: Some("hall_walk"),
             tags: ["animal", "amphibian", "quadruped", "no_hands", "toad"],
             hall_dialogue_id: Some("hall_wild_toad"),
+            max_health: Some(3),
+            barks: (hall: ["*it settles low and blinks*"]),
         ),
         "warthog": (
             display_name: "Warthog",
@@ -7275,6 +7352,8 @@
             locomotion_preset: Some("hall_walk"),
             tags: ["enemy", "history", "animal"],
             hall_dialogue_id: Some("hall_warthog"),
+            max_health: Some(6),
+            barks: (hall: ["*it drops to its knees to graze*"]),
         ),
         "wild_boar": (
             display_name: "Wild Boar",
@@ -7287,6 +7366,8 @@
             locomotion_preset: Some("hall_walk"),
             tags: ["enemy", "history", "animal"],
             hall_dialogue_id: Some("hall_wild_boar"),
+            max_health: Some(6),
+            barks: (hall: ["*its snout pushes through the leaf litter*"]),
         ),
         "npc_exercise_reader": (
             display_name: "The Reader",
@@ -7299,6 +7380,8 @@
             locomotion_preset: Some("hall_walk"),
             tags: ["humanoid", "math_town", "reader", "athlete"],
             hall_dialogue_id: Some("hall_npc_exercise_reader"),
+            max_health: Some(6),
+            barks: (hall: ["One more set. Then one more page."]),
         ),
         "npc_wizard_of_odds": (
             display_name: "The Wizard of Odds",
@@ -7311,6 +7394,8 @@
             locomotion_preset: Some("hall_walk"),
             tags: ["story", "humanoid", "mathematician", "magical"],
             hall_dialogue_id: Some("hall_npc_wizard_of_odds"),
+            max_health: Some(6),
+            barks: (hall: ["A die can lose its corners and still leave you with a question about fairness."]),
         ),
         "npc_goblin_cave_dagger": (
             display_name: "Goblin Cave Dagger",
@@ -7323,6 +7408,8 @@
             locomotion_preset: Some("hall_walk"),
             tags: ["fantasy", "goblin"],
             hall_dialogue_id: Some("hall_npc_goblin_cave_dagger"),
+            max_health: Some(6),
+            barks: (hall: ["Leave your torch low. I know this cave by the shape of its shadows."]),
         ),
         "npc_ranged_skirmisher": (
             display_name: "Goblin Desert Skirmisher",
@@ -7335,6 +7422,8 @@
             locomotion_preset: Some("hall_walk"),
             tags: ["fantasy", "goblin"],
             hall_dialogue_id: Some("hall_npc_ranged_skirmisher"),
+            max_health: Some(6),
+            barks: (hall: ["The wind changes as the dunes cool. That is when I practice."]),
         ),
         "npc_goblin_frost_sword": (
             display_name: "Goblin Frost Sword",
@@ -7347,6 +7436,8 @@
             locomotion_preset: Some("hall_walk"),
             tags: ["fantasy", "goblin"],
             hall_dialogue_id: Some("hall_npc_goblin_frost_sword"),
+            max_health: Some(6),
+            barks: (hall: ["I wrap the hilt in wool. Bare metal bites through a glove in the high pass."]),
         ),
         "npc_goblin_shaman_staff": (
             display_name: "Goblin Shaman",
@@ -7359,6 +7450,8 @@
             locomotion_preset: Some("hall_walk"),
             tags: ["fantasy", "goblin"],
             hall_dialogue_id: Some("hall_npc_goblin_shaman_staff"),
+            max_health: Some(6),
+            barks: (hall: ["These beads mark the people who taught me. The staff can carry more."]),
         ),
         "npc_robot_guardian": (
             display_name: "Robot Guardian",
@@ -7371,6 +7464,8 @@
             locomotion_preset: Some("hall_walk"),
             tags: ["robot"],
             hall_dialogue_id: Some("hall_npc_robot_guardian"),
+            max_health: Some(6),
+            barks: (hall: ["My post is here. Give me a route and a signal, and I will guard that too."]),
         ),
         "npc_robot_runner": (
             display_name: "Robot Runner",
@@ -7383,6 +7478,8 @@
             locomotion_preset: Some("hall_walk"),
             tags: ["robot"],
             hall_dialogue_id: Some("hall_npc_robot_runner"),
+            max_health: Some(6),
+            barks: (hall: ["I can carry a message over the platforms before the bridge comes down."]),
         ),
         "npc_carl_stargan": (
             display_name: "Carl Stargan",

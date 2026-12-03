@@ -1386,6 +1386,7 @@ mod authored_enemy_reads_its_character {
         .with_contact_damage(ambition_characters::actor::ContactDamage {
             strength: 0.25,
             amount: 3,
+            ..Default::default()
         });
         definition.vitals.max_health = Some(9);
         let finalized = ambition_characters::prepared::prepare_and_finalize_for_test(

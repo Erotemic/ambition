@@ -1065,6 +1065,156 @@
         "foreground": "none"
       }
     },
+    "history_classical_roof_country": {
+      "base": "history_classical",
+      "layers": {
+        "sky": "history_classical",
+        "far_backplate": "architecture_terracotta_quarters",
+        "near_background": "none",
+        "foreground_atmosphere": "none",
+        "foreground": "none"
+      }
+    },
+    "history_classical_arcade": {
+      "base": "history_classical",
+      "layers": {
+        "sky": "history_classical",
+        "far_backplate": "architecture_terracotta_quarters",
+        "near_background": "architecture_limestone_arcade",
+        "foreground_atmosphere": "none",
+        "foreground": "none"
+      }
+    },
+    "history_classical_aqueduct_country": {
+      "base": "history_classical",
+      "layers": {
+        "sky": "history_classical",
+        "far_backplate": "architecture_terracotta_quarters",
+        "near_background": "architecture_brick_aqueduct",
+        "foreground_atmosphere": "none",
+        "foreground": "none"
+      }
+    },
+    "history_silk_market_quarter": {
+      "base": "history_silk",
+      "layers": {
+        "sky": "history_silk",
+        "far_backplate": "architecture_terracotta_quarters",
+        "near_background": "architecture_stucco_market",
+        "foreground_atmosphere": "none",
+        "foreground": "none"
+      }
+    },
+    "history_monsoon_colonnade": {
+      "base": "history_monsoon",
+      "layers": {
+        "sky": "history_monsoon",
+        "far_backplate": "architecture_terracotta_quarters",
+        "near_background": "architecture_limestone_arcade",
+        "foreground_atmosphere": "none",
+        "foreground": "none"
+      }
+    },
+    "history_medieval_walled_town": {
+      "base": "history_classical",
+      "layers": {
+        "sky": "hobford",
+        "far_backplate": "architecture_slate_quarters",
+        "near_background": "architecture_rubble_fortifications",
+        "foreground_atmosphere": "none",
+        "foreground": "none"
+      }
+    },
+    "hobford_walled_quarter": {
+      "base": "hobford",
+      "layers": {
+        "sky": "hobford",
+        "far_backplate": "architecture_slate_quarters",
+        "near_background": "architecture_rubble_fortifications",
+        "foreground_atmosphere": "none",
+        "foreground": "none"
+      }
+    },
+    "hobford_market_quarter": {
+      "base": "hobford",
+      "layers": {
+        "sky": "hobford",
+        "far_backplate": "architecture_slate_quarters",
+        "near_background": "architecture_timber_market",
+        "foreground_atmosphere": "none",
+        "foreground": "none"
+      }
+    },
+    "hobford_palisade_country": {
+      "base": "hobford",
+      "layers": {
+        "sky": "hobford",
+        "far_backplate": "hobford_gateside",
+        "near_background": "architecture_timber_palisade",
+        "foreground_atmosphere": "none",
+        "foreground": "none"
+      }
+    },
+    "math_shared_colonnade": {
+      "base": "math_town",
+      "layers": {
+        "sky": "math_town",
+        "far_backplate": "architecture_ivory_quarters",
+        "near_background": "architecture_ivory_colonnade",
+        "foreground_atmosphere": "none",
+        "foreground": "none"
+      }
+    },
+    "math_shared_aqueduct": {
+      "base": "math_town",
+      "layers": {
+        "sky": "math_town",
+        "far_backplate": "architecture_ivory_quarters",
+        "near_background": "architecture_stone_aqueduct",
+        "foreground_atmosphere": "none",
+        "foreground": "none"
+      }
+    },
+    "authority_shared_civic_walk": {
+      "base": "authority",
+      "layers": {
+        "sky": "open_sky",
+        "far_backplate": "architecture_ivory_quarters",
+        "near_background": "architecture_ivory_colonnade",
+        "foreground_atmosphere": "none",
+        "foreground": "none"
+      }
+    },
+    "authority_shared_arcade": {
+      "base": "authority",
+      "layers": {
+        "sky": "open_sky",
+        "far_backplate": "architecture_ivory_quarters",
+        "near_background": "architecture_limestone_arcade",
+        "foreground_atmosphere": "none",
+        "foreground": "none"
+      }
+    },
+    "fantasy_shared_cloister": {
+      "base": "hobford",
+      "layers": {
+        "sky": "hobford",
+        "far_backplate": "architecture_slate_quarters",
+        "near_background": "architecture_pointed_cloister",
+        "foreground_atmosphere": "none",
+        "foreground": "none"
+      }
+    },
+    "pirate_shared_market": {
+      "base": "pirate_port",
+      "layers": {
+        "sky": "history_classical",
+        "far_backplate": "architecture_terracotta_quarters",
+        "near_background": "architecture_stucco_market",
+        "foreground_atmosphere": "none",
+        "foreground": "none"
+      }
+    },
     "forest_shrine": {
       "base": "forest",
       "layers": {

@@ -608,6 +608,58 @@ unused slots to `none`. Keep the room's existing terrain theme. These are
 illustrative, historically informed alternatives, not exact site reconstructions.
 Publish the sixteen single-slot source cards, not recipe IDs.
 
+### Shared architectural backdrop kit (History and other dimensions)
+
+The `architecture_*` sources are deliberately dimension-neutral. History is
+one consumer of the kit, not its ownership boundary. Fantasy walled towns,
+Math Town terraces and colonnades, Authority civic promenades and pirate
+markets can reference exactly the same published cards. Choose a compatible
+sky, far card and near card by ID; keep the existing terrain theme. No new
+texture is needed for a new combination. Do not introduce gates or traversable
+ladders into these cards.
+
+`architectural_landscape.py` provides `Masonry`, `masonry`, `roof`,
+`arch_curve`, `opening`, `voussoirs`, `column`, `arcade`, `colonnade`, `house`,
+`rooftop_district`, `fortifications` and `market_street`. Material palettes
+and structural parameters are independent: e.g. an ivory arcade or a slate
+colonnade needs a new binding only if an existing source is insufficient.
+The shared primitives can also be used inside new biome-specific painters.
+The painters use solid geometry and true alpha openings. Keep connected
+architecture and supports on a common depth card. Use independent placed
+props for unique landmarks and interactive objects.
+
+The example recipes below reference only the new cards and legacy sources;
+optional earlier packs can supply further skies and landscapes. The default
+Authority example uses the gate-free `open_sky` source. If the gate-free
+Authority expansion is installed, `authority_clear_day` or
+`authority_floating_islands` can be selected as room overrides instead.
+
+| Recipe | Sky | Far | Near |
+| --- | --- | --- | --- |
+| `history_classical_roof_country` | `history_classical` | `architecture_terracotta_quarters` | `none` |
+| `history_classical_arcade` | `history_classical` | `architecture_terracotta_quarters` | `architecture_limestone_arcade` |
+| `history_classical_aqueduct_country` | `history_classical` | `architecture_terracotta_quarters` | `architecture_brick_aqueduct` |
+| `history_silk_market_quarter` | `history_silk` | `architecture_terracotta_quarters` | `architecture_stucco_market` |
+| `history_monsoon_colonnade` | `history_monsoon` | `architecture_terracotta_quarters` | `architecture_limestone_arcade` |
+| `history_medieval_walled_town` | `hobford` | `architecture_slate_quarters` | `architecture_rubble_fortifications` |
+| `hobford_walled_quarter` | `hobford` | `architecture_slate_quarters` | `architecture_rubble_fortifications` |
+| `hobford_market_quarter` | `hobford` | `architecture_slate_quarters` | `architecture_timber_market` |
+| `hobford_palisade_country` | `hobford` | `hobford_gateside` | `architecture_timber_palisade` |
+| `math_shared_colonnade` | `math_town` | `architecture_ivory_quarters` | `architecture_ivory_colonnade` |
+| `math_shared_aqueduct` | `math_town` | `architecture_ivory_quarters` | `architecture_stone_aqueduct` |
+| `authority_shared_civic_walk` | `open_sky` | `architecture_ivory_quarters` | `architecture_ivory_colonnade` |
+| `authority_shared_arcade` | `open_sky` | `architecture_ivory_quarters` | `architecture_limestone_arcade` |
+| `fantasy_shared_cloister` | `hobford` | `architecture_slate_quarters` | `architecture_pointed_cloister` |
+| `pirate_shared_market` | `history_classical` | `architecture_terracotta_quarters` | `architecture_stucco_market` |
+
+These are illustrative architectural families, not reconstructions of named
+historical sites. For example, use `architecture_stone_aqueduct` over
+`mountain_pass_snow_ridges` for an upland Fantasy crossing, or use
+`architecture_ivory_colonnade` with the Authority skyline. Select the card at
+the corresponding `backdrop_*` override. There is still one source per depth
+slot; a new same-depth combination needs a new painter binding or future
+runtime support. Publish only the twelve `architecture_*` source IDs.
+
 ### Coastal scenery
 
 The legacy `cove` and `water` backdrops are unchanged. Select one of these

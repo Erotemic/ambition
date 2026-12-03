@@ -11,11 +11,14 @@
 
 use std::borrow::Cow;
 
+use ambition_combat::moveset::{MovePlayback, MoveStrikeResolver};
 use ambition_geometry_observation::{
     GeometryObservation, GeometryObserverAppExt as _, ObservationQuery, ObservedPlane, ObservedShape, ObservedState, ObserverInfo,
 };
 use ambition_platformer2d_core as ae;
+use ambition_platformer2d_shared_tangle::body::geometry::BodyGeometry;
 use ambition_platformer2d_shared_tangle::lifecycle::{LiveRooms, LiveRoomInstance};
+use ambition_platformer2d_shared_tangle::sim_id::SimId;
 use bevy::prelude::*;
 
 use crate::{CombatBodyGeometry, CombatStrikesView, HurtboxSource};
@@ -29,6 +32,65 @@ pub fn install(app: &mut App) {
         },
         volumes,
     );
+    app.add_geometry_observer(
+        ObserverInfo {
+            name: "combat.move_preview",
+            description: "inactive preview of the next strike window at the current body pose",
+            needs_subject: false,
+        },
+        move_previews,
+    );
+}
+
+fn move_previews(
+    query: In<ObservationQuery>,
+    roots: Query<&LiveRoomInstance>,
+    live: LiveRooms,
+    bodies: Query<(Entity, &ae::BodyKinematics, &MovePlayback, Option<&SimId>)>,
+    strikes: Option<MoveStrikeResolver>,
+    passages: Option<Res<BodyGeometry>>,
+) -> Vec<GeometryObservation> {
+    let Some(strikes) = strikes else { return Vec::new(); };
+    let room = query.room.and_then(|root| roots.get(root).ok()).copied()
+        .or_else(|| query.subject.and_then(|body| live.of(body)));
+    let mut out = Vec::new();
+    for (owner, pose, playback, id) in &bodies {
+        let owner_room = live.of(owner);
+        if room.is_some() && room != owner_room {
+            continue;
+        }
+        for (window_idx, window) in playback.upcoming_strike_windows() {
+            let Some(strike) = strikes.for_owner(owner, pose.canonical_size) else { continue; };
+            let name = id.map_or_else(|| format!("{owner}"), |id| id.as_str().to_owned());
+            for (volume_idx, volume) in window.volumes.iter().enumerate() {
+                let hitbox = strike.hitbox(playback, window, volume);
+                let Ok(volume) = hitbox.world_volume(Some(pose)) else { continue; };
+                let key = format!("Preview {} of {name} {window_idx}.{volume_idx}", playback.spec.id);
+                let (pieces, refusal) = passages.as_deref().map(|geometry| {
+                    crate::combat_geometry_view::cut(ambition_combat::hitbox::strike_reach(
+                        Some(geometry), &hitbox, Some(pose), owner_room,
+                    ))
+                }).unwrap_or_default();
+                let state = ObservedState::Inactive {
+                    reason: refusal.map_or_else(
+                        || format!("next strike at {:.3}s, shown at the current pose", window.start_s).into(),
+                        |reason| format!("preview geometry refused: {reason}").into(),
+                    ),
+                };
+                match pieces {
+                    Some(pieces) => out.extend(observed_pieces(&pieces, &key, "strike_preview")
+                        .into_iter().map(|piece| GeometryObservation { state: state.clone(), ..piece })),
+                    None => out.push(GeometryObservation {
+                        key,
+                        roles: vec!["strike_preview".into()],
+                        shape: shape(&volume),
+                        state,
+                    }),
+                }
+            }
+        }
+    }
+    out
 }
 
 fn shape(volume: &ae::CombatVolume) -> ObservedShape {

@@ -152,6 +152,7 @@ fn known_role_color(role: &str) -> Option<Color> {
         "rebound" => Color::srgba(1.0, 0.6, 0.2, 0.9),
         "hurt" => Color::srgba(1.0, 0.9, 0.2, 0.9),
         "hit" => Color::srgba(1.0, 0.2, 0.2, 0.95),
+        "strike_preview" => Color::srgba(1.0, 0.9, 0.2, 0.95),
         // A body as the kernel swept it: its box, its path, and the edges it
         // reported touching.
         "body_material" | "projectile" | "body_box" => Color::srgba(0.75, 0.55, 1.0, 0.9),

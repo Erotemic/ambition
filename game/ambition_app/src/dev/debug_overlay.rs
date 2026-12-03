@@ -299,7 +299,7 @@ pub(crate) fn draw_debug_overlay(
             }
             if let Some(combat) = &combat {
                 draw_projectile_debug(gizmos, world, &mut feature_q, &developer_tools, &mut labels);
-                label_combat_properties(&feature_q, combat, &mut labels);
+                label_combat_properties(&feature_q, combat, &developer_tools, &mut labels);
             }
             if developer_tools.show_feature_hitboxes || developer_tools.show_player_hitbox {
                 draw_ground_item_debug(

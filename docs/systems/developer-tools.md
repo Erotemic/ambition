@@ -52,6 +52,7 @@ The collision-world adapter in
 | `body.sweep` | The last movement sweep and its contact flags |
 | `body.regions` | The selected body's admitted parts and each water and climbable region they touch: the one movement reads, and each touch it drops with why |
 | `combat.volumes` | Published or fallback hurt volumes, intangible bodies and live strikes |
+| `combat.move_preview` | Inactive strike volumes for the next active window at the body's current pose |
 | `combat.projectiles` | Live projectile parts and inactive impact-burst previews |
 | `interaction.reach` | Reach (a cut body's admitted parts), facing, candidates, the chosen target, doors and refusal reasons |
 | `portal.apertures` | Openings; an unpaired end is inactive with its reason |
@@ -124,6 +125,9 @@ load. Manual layer edits use the Custom mode.
 Captures are presentation evidence. The structured report is the geometry
 record. Inactive splash previews predict the burst shape at the shot's current
 position; the live impact strike appears in `combat.volumes` after impact.
+Move previews use the same clip, strike geometry, and placement rules as
+playback. They appear during startup and between separate strike pulses.
+During an active strike window, `combat.volumes` shows the live strike.
 
 Run the end-to-end lab with:
 

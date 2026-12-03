@@ -253,7 +253,7 @@ fn effective_hurtboxes(
     source
 }
 
-fn cut(result: ae::frame::thread::Partition) -> (Option<Vec<ae::frame::thread::VolumePiece>>, Option<String>) {
+pub(crate) fn cut(result: ae::frame::thread::Partition) -> (Option<Vec<ae::frame::thread::VolumePiece>>, Option<String>) {
     match result {
         Ok(pieces) => {
             let cut = pieces.len() != 1 || pieces.iter().any(|piece|

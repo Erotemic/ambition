@@ -268,7 +268,7 @@ impl DeveloperTools {
                 self.fill_debug_boxes = false;
             }
             DebugViewMode::Authoring => {
-                self.set_observed_geometry_preset(true, &["collision.for_subject", "body."]);
+                self.set_observed_geometry_preset(true, &["collision.for_subject", "body.", "combat.move_preview"]);
                 self.show_room_bounds = true;
                 self.show_world_blocks = false;
                 self.show_loading_zones = true;

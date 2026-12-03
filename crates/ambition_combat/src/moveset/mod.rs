@@ -32,13 +32,12 @@ use ambition_entity_catalog::{
     AttackDir, MoveEventKind, MoveSpec, MoveWindow, MovesetContract, WindowTag,
 };
 use ambition_platformer2d_core as ae;
-use ambition_platformer2d_core::AabbExt;
 use ambition_time::ProperTimeScale;
 
 use super::components::{MeleeSwing, RangedRefire};
 use ambition_characters::actor::ActorFaction;
-use super::hitbox::{Hitbox, HitboxAnchor, HitboxHits};
-use crate::{hit_side_from_actor_faction, AttackIntent, AttackSpec};
+use super::hitbox::HitboxHits;
+use crate::{AttackIntent, AttackSpec};
 use ambition_characters::actor::attack_gesture::{
     resolve_attack_gesture, AttackGestureState, AttackGestureTuning, AttackPosture, AttackStrength,
     ResolvedAttackGesture,
@@ -66,6 +65,9 @@ pub use ambition_entity_catalog::{
 // text. The pin below needs `ambition_sfx`'s id table, which the low crate does not see, so this
 // crate keeps it: a swing cue that names no engine cue fails the build, not the ear.
 pub use ambition_characters::moveset_prefabs::{SLASH_ARC_VFX, SLASH_POKE_VFX, SWING_SFX_CUE};
+
+mod strike_volume;
+pub use strike_volume::MoveStrikeResolver;
 
 const _: () = assert!(
     ambition_sfx::SfxId::from_static(SWING_SFX_CUE).hash() == ambition_sfx::ids::PLAYER_SLASH.hash()
@@ -668,7 +670,20 @@ impl MoveOccurrence {
     }
 }
 
+fn is_strike_window(window: &MoveWindow) -> bool {
+    window.tag == WindowTag::Active && !window.volumes.is_empty()
+}
+
 impl MovePlayback {
+    /// Give the next start time's strike windows when no strike window is active.
+    pub fn upcoming_strike_windows(&self) -> impl Iterator<Item = (usize, &MoveWindow)> {
+        let windows = self.spec.windows.iter().enumerate().filter(|(_, window)| is_strike_window(window));
+        let time = self.t;
+        let active = windows.clone().any(|(_, window)| window.start_s <= time && time < window.end_s);
+        let next_start = windows.clone().find(|(_, window)| time < window.start_s).map(|(_, window)| window.start_s);
+        windows.filter(move |(_, window)| !active && Some(window.start_s) == next_start)
+    }
+
     /// Stamp this playback with the body occurrence it belongs to.
     ///
     /// ⛔⛔ THIS REPLACED `succeeding(Option<u32>)`, WHICH COMPUTED THE NUMBER
@@ -1215,13 +1230,12 @@ pub fn advance_move_playback(
     // body-local volumes into world space. Looked up by owner entity; a bare
     // test body without one uses the engine default down.
     owner_frames: Query<&ambition_platformer2d_shared_tangle::frame_env::ResolvedMotionFrame>,
-    character_catalog: Res<ambition_characters::actor::character_catalog::CharacterCatalog>,
+    strikes: MoveStrikeResolver,
     // The attribution fallback for a body struck before its published source
     // lands: the same prepared provider `publish_body_presentation_sources` reads.
     // The running session's frozen cast, or the published one with no
     // session (`SessionCast`).
     prepared: ambition_characters::prepared::SessionCast,
-    authored_volumes: Res<super::authored_volumes::AuthoredAttackVolumeResolver>,
     mut events: MessageWriter<MoveEventMessage>,
     // §7.2: a vfx-tagged volume draws its slash FROM the spawned hitbox
     // geometry — one box drives damage AND presentation, so they can never
@@ -1233,15 +1247,7 @@ pub fn advance_move_playback(
     mut players: Query<(
         Entity,
         &mut MovePlayback,
-        &ActorFaction,
-        // The owner's DRIVER, so a POSSESSED body's strike carries its EFFECTIVE
-        // faction (a driven body fights as `Player`): `effective_faction`'s
-        // contract is that every hitbox stamp resolves through it, and this move
-        // strike is one of them. `None` (nobody drives it)  the authored faction
-        // (identity for every ordinary actor).
-        Option<&ambition_characters::control::DrivingParticipant>,
-        // §7.1: the character whose authored per-animation blade geometry the
-        // App-local catalog resolves.
+        // Use the worn form for sound attribution before its source is published.
         Option<&ambition_characters::actor::CharacterForm>,
         // A13's published attribution. THE authority on who this body sounds
         // like: its prepared character's provider, which every catalog row and
@@ -1273,9 +1279,6 @@ pub fn advance_move_playback(
         // to float.
         Option<&mut ae::MotionModel>,
         Option<&mut ae::BodyEffects>,
-        // The quad the body is drawn at: an authored blade is drawn in frame
-        // pixels, so it is scaled by the art's own quad, not a re-derived one.
-        Option<&crate::components::ActorRenderSize>,
         // ACT2: a body in hitlag or held in place gives its move the same
         // frozen step its travel takes. The strike volume and its hit memory
         // stay live; only the timeline, charge and flow stand still.
@@ -1283,7 +1286,7 @@ pub fn advance_move_playback(
         // The launch gateway, for an owner whose velocity its model owns: see
         // the `Impulse` arm.
         Option<&mut ae::BodyFlightState>,
-    )>,
+    ), With<ActorFaction>>,
     // IS ATTACK STILL DOWN? The body-generic resolved gesture, produced by
     // `resolve_attack_gestures` earlier in this same tick — never a device and
     // never a participant. `held` is `Some` for exactly as long as the press
@@ -1310,7 +1313,7 @@ pub fn advance_move_playback(
     // hands off between contiguous windows must hand off WHO IT ALREADY HIT —
     // see the handoff carry below.
     live_strike_volumes: Query<&HitboxHits, With<StrikeVolume>>,
-    (room_rules, freeze): (crate::rules::CombatTuningOf, ambition_platformer2d_shared_tangle::lifecycle::RoomFreeze),
+    freeze: ambition_platformer2d_shared_tangle::lifecycle::RoomFreeze,
 ) {
     // The tuning a body that carries none is read under — one value, borrowed by
     // every owner below, rather than a second spelling of the defaults.
@@ -1318,8 +1321,6 @@ pub fn advance_move_playback(
     for (
         owner,
         mut playback,
-        faction,
-        driver,
         worn,
         body_source,
         mut kin,
@@ -1327,12 +1328,10 @@ pub fn advance_move_playback(
         owner_sim_id,
         mut motion,
         mut effects,
-        drawn,
         reactions,
         mut flight,
     ) in &mut players
     {
-        let drawn_quad = drawn.map(|quad| quad.0);
         // ⭐⭐ THE AIM LATCH, SAMPLED BEFORE THIS TICK'S EVENTS FIRE. A
         // technique that acts on this tick — a teleport's transit — must see the
         // stick the player is holding NOW as well as everything they asked for
@@ -1352,7 +1351,6 @@ pub fn advance_move_playback(
         }) {
             playback.aimed_stick = Some(asked);
         }
-        let strike_faction = crate::targeting::effective_faction(*faction, driver);
         let character_id = worn.map(ambition_characters::actor::CharacterForm::id);
         // Read the published attribution first. Before it lands (a body that
         // strikes on the tick it is built), ask the one authority the publisher
@@ -1851,7 +1849,7 @@ pub fn advance_move_playback(
         // lives exactly while the OWNER'S clock is inside the window, so
         // dilation stretches the box's world-time life automatically.
         for (w_idx, window) in pb.spec.windows.iter().enumerate() {
-            if !matches!(window.tag, WindowTag::Active) || window.volumes.is_empty() {
+            if !is_strike_window(window) {
                 continue;
             }
             let inside = window.start_s <= t && t < window.end_s;
@@ -1876,114 +1874,9 @@ pub fn advance_move_playback(
             }
             match (inside, live_slot) {
                 (true, None) => {
-                    // CM3: the smash-charge payoff. The scale interpolates
-                    // `1.0 → charge_mult` by the charge fraction reached at
-                    // this release instant (`t`, the owner's clock), so a held
-                    // smash lands harder than a tap. `1.0` (every non-charge move)
-                    // leaves damage/knockback byte-identical — parity.
-                    let charge_scale = pb.charge_scale();
+                    let strike = strikes.for_owner(owner, kin.canonical_size).expect("move owner has a faction");
                     for (v_idx, volume) in window.volumes.iter().enumerate() {
-                        // Authored polygons and synthetic shapes use canonical body axes.
-                        // Committed facing applies before the physical material map.
-                        let manifest = volume.vfx.as_ref().and_then(|_| {
-                            let clip = pb.spec.clip.clip.as_str();
-                            // ⛔ `character_id`, NOT A SECOND RESOLUTION. It is
-                            // the worn character, which is what lets a body swap
-                            // its character at runtime and take its new volumes
-                            // with it; this seam decides the damage box.
-                            let sprite_cid = character_id;
-                            // The window's OWN start, not the move's clock: a
-                            // hitbox track lays several Active windows end to
-                            // end, and each box wants the shape drawn at the
-                            // moment it appears. Passed as the clip phase the
-                            // art shows then, so a retimed move samples its
-                            // source frame (CLIP3). Inert for a sheet that
-                            // publishes one shape per row: it resolves the
-                            // coarse shape.
-                            authored_volumes.resolve(
-                                &character_catalog,
-                                sprite_cid,
-                                clip,
-                                kin.canonical_size,
-                                drawn_quad,
-                                Some(pb.spec.clip_phase_at(window.start_s)),
-                            )
-                        });
-                        // The stage's floor on an art area: a limb drawn
-                        // pixel-true is a sliver (`CombatRules::art_hit_area_min`).
-                        let art_floor = room_rules.of(owner).map_or(0.0, |rules| rules.art_hit_area_min);
-                        let manifest = match manifest {
-                            Some(volume) if art_floor > 0.0 => {
-                                Some(volume.at_least(ae::Vec2::splat(art_floor * kin.canonical_size.y)))
-                            }
-                            other => other,
-                        };
-                        // The drawn tip reaches back to the body: ONE rule,
-                        // shared with the brain's coverage.
-                        let manifest = manifest.map(|volume| crate::authored_coverage::strike_region(&volume));
-                        let (local_offset, half_extent, shape) = match &manifest {
-                            Some(ae::CombatVolume::Convex { points, bounds }) => (
-                                ae::Vec2::ZERO,
-                                bounds.half_size(),
-                                Some(ae::VolumeShape::Convex { points: points.clone() }),
-                            ),
-                            Some(volume) => {
-                                let bounds = volume.bounds();
-                                let center = bounds.center();
-                                (ae::Vec2::new(center.x * pb.facing, center.y), bounds.half_size(), None)
-                            }
-                            None => match &volume.shape {
-                                ambition_entity_catalog::VolumeShape::Rect { offset, half_extents } => (
-                                    ae::Vec2::new(offset.0 * pb.facing, offset.1),
-                                    ae::Vec2::new(half_extents.0, half_extents.1), None,
-                                ),
-                                ambition_entity_catalog::VolumeShape::Circle { offset, radius } => (
-                                    ae::Vec2::new(offset.0 * pb.facing, offset.1),
-                                    ae::Vec2::splat(*radius), Some(ae::VolumeShape::circle(*radius)),
-                                ),
-                            },
-                        };
-                        let hb = Hitbox {
-                            // CM8: the authored strike sound rides the volume onto
-                            // the spawned box, so it reaches the victim-side
-                            // reaction (a sword and a claw are heard apart).
-                            strike_sfx: volume.hit_sfx.as_deref().map(ambition_sfx::SfxId::new),
-                            owner,
-                            source: hit_side_from_actor_faction(strike_faction),
-                            anchor: HitboxAnchor::FollowOwner { local_offset },
-                            half_extent,
-                            shape,
-                            facing: pb.facing,
-                            // CM3: charge scaling folds onto the authored base —
-                            // damage rounds, knockback scales linearly. Both are
-                            // identity at `charge_scale == 1.0` (parity).
-                            damage: ((volume.damage as f32) * charge_scale).round() as i32,
-                            // Authored moveset knockback is an ABSOLUTE launch
-                            // speed in engine units (px/s), never a feel
-                            // multiplier — see 2c465cc77 (a FeelScale here
-                            // launched victims at ~100x intended speed).
-                            knockback: crate::strike::HitboxKnockback::LaunchSpeed {
-                                base: volume.knockback * charge_scale,
-                                // CM1: the smash-percent growth term rides the
-                                // volume through to victim-side scaling at overlap.
-                                growth: volume.knockback_growth,
-                            },
-                            // CM1: the authored launch direction rides the
-                            // volume, on the owner's own axes, to the damage
-                            // resolver, which lowers it with `facing` and
-                            // `frame_down` below.
-                            launch_dir: volume
-                                .launch_dir
-                                .map(|(x, y)| crate::strike::HitboxLaunch::OwnerLocal(ae::Vec2::new(x, y))),
-                            // The authored HOLD rides the same volume the launch
-                            // does — an intermediate multi-hit pulse authors it,
-                            // the final one does not.
-                            reaction: volume.reaction,
-                            status: volume.status,
-                            guard: volume.guard,
-                            properties: volume.properties,
-                            frame_down: ae::Vec2::Y,
-                        };
+                        let hb = strike.hitbox(pb, window, volume);
                         // §7.2: the slash VFX rides the SAME resolved volume the
                         // damage does (one box drives both) — emitted once at the
                         // Active edge.

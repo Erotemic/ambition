@@ -783,6 +783,7 @@ pub(crate) fn draw_projectile_debug(
 pub(crate) fn label_combat_properties(
     feature_q: &FeatureDebugQueries,
     combat: &ambition_platformer2d::sim_view::CombatGeometryView,
+    tools: &DeveloperTools,
     labels: &mut RoomLabels,
 ) {
     for body in &combat.bodies {
@@ -820,11 +821,13 @@ pub(crate) fn label_combat_properties(
             color: Color::srgba(0.95, 0.95, 0.95, 1.0),
         });
     }
+    let at_tick = ambition_platformer2d::render::rendering::debug_viz::observes_combat_volumes(tools);
     for strike in &combat.strikes {
-        let delta = feature_q
-            .body_deltas
-            .get(strike.owner)
-            .map_or(ae::Vec2::ZERO, |pose| pose.delta());
+        let delta = if at_tick {
+            ae::Vec2::ZERO
+        } else {
+            feature_q.body_deltas.get(strike.owner).map_or(ae::Vec2::ZERO, |pose| pose.delta())
+        };
         label_box(
             labels,
             ambition_platformer2d::render::rendering::debug_viz::presented_strike_volume(

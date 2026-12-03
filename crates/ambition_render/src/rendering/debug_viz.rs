@@ -327,7 +327,8 @@ pub fn draw_combat_geometry_view(
             }
         }
     }
-    if developer_tools.show_combat_preview || developer_tools.show_feature_hitboxes {
+    let strikes_enabled = developer_tools.show_combat_preview || developer_tools.show_feature_hitboxes;
+    if strikes_enabled && !observes_combat_volumes(developer_tools) {
         for strike in &combat.strikes {
             // Where combat resolves it: a strike into a portal pair hurts at
             // its far end, mapped through the pair.
@@ -348,10 +349,17 @@ pub fn draw_combat_geometry_view(
                 }
             }
         }
+    }
+    if strikes_enabled {
         for body in &combat.bodies {
             draw_combat_tuning_readout(gizmos, world, body, delta_for(body.body));
         }
     }
+}
+
+/// The room observer draws live strikes at the simulation pose.
+pub fn observes_combat_volumes(tools: &DeveloperTools) -> bool {
+    tools.show_observed_geometry && tools.draws_observer("combat.volumes")
 }
 
 /// One piece of a volume a portal pair cut: the part of it that is there, in

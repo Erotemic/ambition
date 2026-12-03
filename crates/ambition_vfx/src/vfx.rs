@@ -14,6 +14,7 @@
 use bevy::prelude::*;
 
 use crate::fx::FxId;
+use crate::fracture_material::FragmentTuning;
 use ambition_platformer2d_shared_tangle::lifecycle::{LiveRoomInstance, SessionScopeId};
 use ambition_platformer2d_shared_tangle::sim_id::SimId;
 
@@ -115,6 +116,8 @@ pub enum ImpactMaterial {
     Robot,
     /// Rigid world metal: bright ring over a hard impact.
     Metal,
+    /// A rigid surface with a short impact.
+    Solid,
 }
 
 /// How one body reacts to being struck (CM8): the victim-owned half of hit
@@ -393,6 +396,7 @@ pub struct Fracture {
     pub bounds: ae::Aabb,
     pub motion: BreakMotion,
     pub down: ae::Vec2,
+    pub material: FragmentTuning,
     pub pattern_seed: u64,
     pub launch_seed: u64,
     pub tick: u64,
@@ -416,6 +420,7 @@ impl Fracture {
             bounds,
             motion,
             down: ae::Vec2::Y,
+            material: FragmentTuning::default(),
             pattern_seed: seed,
             launch_seed: seed,
             tick,

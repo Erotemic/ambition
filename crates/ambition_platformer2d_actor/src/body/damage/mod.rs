@@ -10,7 +10,7 @@
 //! pre-check whether a queued hit will actually land before kicking off
 //! cues.
 
-use ambition_breakables::{AcceptedImpact, BreakEffect, BreakableFeature, StrikeCause};
+use ambition_breakables::{AcceptedImpact, BreakEffect, BreakResponses, BreakStrike, BreakableFeature, StrikeCause};
 use ambition_vfx::vfx::BreakMotion;
 use ambition_platformer2d_core::replay_messages::ReplayMessageReader;
 use bevy::ecs::system::SystemParam;
@@ -34,6 +34,7 @@ use ambition_platformer2d_items::pickups::PickupFeature;
 use ambition_platformer2d_shared_tangle::lifecycle::FeatureSimEntity;
 use ambition_sfx::SfxWriter;
 use ambition_vfx::vfx::DebrisBurstMessage;
+#[cfg(test)]
 use ambition_vfx::vfx::VfxMessage;
 use ambition_vfx::vfx::VfxWriter;
 
@@ -148,7 +149,7 @@ pub struct FeatureHitWriters<'w, 's> {
     /// an ability pickup each have to state their parent's identity or no render
     /// family will claim them — see `ambition_platformer2d_items::loot::dynamic_drop_origin`.
     pub identities: Query<'w, 's, &'static ambition_platformer2d_shared_tangle::sim_id::SimId>,
-    pub gravity: ambition_platformer2d_shared_tangle::gravity::GravityCtx<'w, 's>,
+    pub break_responses: BreakResponses<'w, 's>,
     /// The live room each body is in, by its stamp: what falls out of a death
     /// lands in the dead body's room (see [`Self::spawn_scope_from`]). Read
     /// apart from `identities`, because a body's room does not depend on
@@ -174,19 +175,21 @@ impl FeatureHitWriters<'_, '_> {
     ) {
         let scope = self.spawn_scope_from(entity);
         let room = scope.room();
-        let material = ambition_vfx::HurtFeedback::METAL;
-        BreakEffect {
+        let attacker_source = self.source_of(event.attacker);
+        let effect = BreakEffect {
             bounds: aabb.aabb(),
             motion,
-            down: self.gravity.dir_at(room, aabb.center),
             tick: self.tick.as_deref().map_or(0, |tick| tick.0),
             object: self.identities.get(entity).ok(),
             session: scope.id(),
-            blow: ambition_combat::util::impact_blow(material.material, event.damage, weight, None),
-            strike_sfx: event.strike_sfx.map(|strike| {
-                ambition_combat::util::resolve_strike_sfx(material, Some(strike), event.damage, weight)
+            strike: Some(BreakStrike {
+                damage: event.damage,
+                weight,
+                cue: event.strike_sfx,
+                attacker_source: attacker_source.as_ref(),
             }),
-        }.emit(feature, outcome, &mut self.sfx, &mut self.vfx.for_room(room));
+        };
+        self.break_responses.emit(effect, feature, outcome, &mut self.sfx, &mut self.vfx.for_room(room));
     }
 
     /// Whether `body` carries a world object. Its death then mints no weapon:

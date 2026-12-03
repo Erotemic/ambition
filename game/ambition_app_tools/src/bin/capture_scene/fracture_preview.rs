@@ -1,6 +1,8 @@
 use ambition_platformer2d::engine_core as ae;
 use ambition_platformer2d::platformer::lifecycle::LiveRooms;
 use ambition_platformer2d::vfx::vfx::{BreakMotion, Fracture, VfxMessage, VfxWriter};
+use ambition_platformer2d::vfx::fracture_material::FractureMaterials;
+use ambition_platformer2d::world::governing_rules::RulesOf;
 use bevy::prelude::*;
 
 #[derive(Clone, Debug)]
@@ -54,6 +56,7 @@ pub(super) fn publish(
     config: Res<super::SceneCaptureConfig>,
     tick: Res<ambition_platformer2d::time::SimTick>,
     rooms: LiveRooms,
+    materials: RulesOf<FractureMaterials>,
     mut effects: VfxWriter,
 ) {
     let Some(room) = rooms.sole() else {
@@ -64,6 +67,12 @@ pub(super) fn publish(
         .iter()
         .filter(|preview| preview.tick == tick.0)
     {
-        effects.write_in(Some(room), VfxMessage::Fracture(preview.fracture.clone()));
+        let mut fracture = preview.fracture.clone();
+        if let Some(material) = materials.in_live_room(Some(room))
+            .and_then(|materials| materials.resolve(None, fracture.look.as_deref()))
+        {
+            fracture.material = material.tuning;
+        }
+        effects.write_in(Some(room), VfxMessage::Fracture(fracture));
     }
 }

@@ -1,16 +1,14 @@
 //! Atomic consumption and inventory exchange from accepted movement contact.
 
-use ambition_vfx::vfx::{BreakMotion, ImpactBlow};
+use ambition_vfx::vfx::BreakMotion;
 
-use super::{BreakEffect, BreakableFeature, simulation};
+use super::{BreakEffect, BreakResponses, BreakableFeature, simulation};
 use ambition_characters::{actor::BodyHealth, control::DrivingParticipant};
 use ambition_combat::{components::{CenteredAabb, FeatureId}, extension::contact::ContactFactsLimits};
 use ambition_platformer2d_core::{self as ae, collision_semantics::ContactSource};
 use ambition_platformer2d_items::{inventory::{self, ExchangeApplied, InventoryExchange},
     pickups::{ConsumedSinceCheckpoint, ConsumedWrite}};
 use ambition_platformer2d_shared_tangle::{construction::SpawnOrigin, lifecycle::*, sim_id::SimId};
-use ambition_platformer2d_shared_tangle::gravity::GravityCtx;
-use ae::AabbExt;
 use ambition_platformer2d_world::governing_rules::RulesOf;
 use bevy::{ecs::system::SystemState, prelude::*};
 
@@ -24,7 +22,7 @@ type Context = SystemState<(RoomFreeze<'static, 'static>,
 type Effects = SystemState<(Commands<'static, 'static>,
     Query<'static, 'static, &'static mut BreakableFeature>,
     ambition_sfx::SfxWriter<'static>, ambition_vfx::vfx::VfxWriter<'static>,
-    GravityCtx<'static, 'static>)>;
+    BreakResponses<'static, 'static>)>;
 
 /// Consume the contacted destructible and apply all exchange terms, or neither.
 /// The caller must have current movement output in its live room and session.
@@ -138,20 +136,19 @@ fn commit(world: &mut World, caller: Entity, target: ConsumptionTarget,
     let applied = inventory::apply(world, caller, exchange)?;
     // Inventory changes cannot remove this feature or change its prepared state.
     {
-        let (mut commands, mut features, mut sfx, mut vfx, gravity) = effects.get_mut(world)
+        let (mut commands, mut features, mut sfx, mut vfx, responses) = effects.get_mut(world)
             .expect("the checked domain services remain installed");
         let mut current = features.get_mut(target).expect("inventory preserves the checked feature");
         let outcome = simulation::commit_consumption(&mut commands, target, &mut current, prepared);
-        BreakEffect {
+        let effect = BreakEffect {
             bounds,
             motion,
-            down: gravity.dir_at(Some(room), bounds.center()),
             tick,
             object: Some(&object),
             session: Some(session),
-            blow: ImpactBlow::PLAIN,
-            strike_sfx: None,
-        }.emit(&current, outcome, &mut sfx, &mut vfx.for_room(Some(room)));
+            strike: None,
+        };
+        responses.emit(effect, &current, outcome, &mut sfx, &mut vfx.for_room(Some(room)));
     }
     effects.apply(world);
     if let Some((source, owners)) = persistent {

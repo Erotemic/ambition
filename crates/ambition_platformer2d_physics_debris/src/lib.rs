@@ -8,7 +8,7 @@ mod fracture;
 #[cfg(feature = "physics_debris")]
 use ambition_persistence::settings::VisualQualityProfile;
 #[cfg(feature = "physics_debris")]
-use ambition_sprite_sheet::{game_assets::GameAssets, prop_sheets::PropSheets};
+use ambition_sprite_sheet::game_assets::GameAssets;
 #[cfg(feature = "physics_debris")]
 use ambition_vfx::vfx::{FractureVisual, VfxInRoom, VfxMessage};
 #[cfg(feature = "physics_debris")]
@@ -95,7 +95,6 @@ pub fn physics_spawn_debris_messages(
     mut messages: MessageReader<DebrisBurstMessage>,
     mut effects: MessageReader<VfxInRoom>,
     assets: Option<Res<GameAssets>>,
-    looks: Option<Res<PropSheets>>,
     geometry: ambition_platformer2d_shared_tangle::lifecycle::LiveRoomOf<
         ambition_platformer2d_core::RoomGeometry,
     >,
@@ -155,9 +154,8 @@ pub fn physics_spawn_debris_messages(
             let count = count.min(room_left as usize);
             if count == 0 { continue; }
             let prepared = event.look.as_deref().and_then(|look| {
-                let material = looks.as_ref()?.fracture(look)?;
                 let asset = assets.as_ref()?.characters.prop_asset_for_kind(look)?;
-                fracture::prepare(asset, material, event, count)
+                fracture::prepare(asset, event, count)
             });
             Some((count as u32, prepared))
         } else {

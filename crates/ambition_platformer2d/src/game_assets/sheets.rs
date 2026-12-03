@@ -32,16 +32,12 @@ fn load_prop_sheet(sprite_content: &ambition_sprite_sheet::SpriteContent,
         let spec = ambition_sprite_sheet::character::try_load_spec_for_target(&sprite_content, &source.target, &source.tuning)?;
         character_sprites::build_prop_sprite_asset_packed(&sprite_content, catalog, asset_server, layouts, &source.target, &spec, quality)
     });
-    let asset = packed.or_else(|| {
+    packed.or_else(|| {
         character_sprites::load_prop_sheet_for_target(
             sprite_content, asset_server, layouts, &config.sprite_folder, &source.target,
             &source.tuning, quality,
         )
-    })?;
-    if source.fracture.is_some() && asset.spec.clip_slot(["fracture"]).is_none() {
-        bevy::log::warn!("{} has fracture settings but its sheet has no fracture row", source.target);
-    }
-    Some(asset)
+    })
 }
 
 /// The system set of [`load_the_prop_sheets_in_reach`]. A system that reads

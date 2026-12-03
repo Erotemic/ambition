@@ -1,0 +1,51 @@
+(
+    profiles: {
+        "ceramic": (
+            tuning: (dust: (207, 158, 121), bounce: 0.29, spin: 8.0),
+        ),
+        "glass": (
+            tuning: (dust: (194, 226, 235), bounce: 0.36, spin: 9.4),
+        ),
+        "wood": (
+            tuning: (dust: (194, 145, 94), bounce: 0.30, spin: 8.0),
+            light: Some("hit.impact.light"),
+            heavy: Some("hit.impact.heavy"),
+            destroyed: Some("world.crate.break"),
+        ),
+        "stone": (
+            tuning: (dust: (155, 147, 143), bounce: 0.15, spin: 3.2),
+            light: Some("world.rock.hit"),
+            heavy: Some("world.rock.hit"),
+            destroyed: Some("world.rock.break"),
+        ),
+        "crystal": (
+            tuning: (dust: (145, 174, 178), bounce: 0.13, spin: 3.1),
+            light: Some("world.rock.hit"),
+            heavy: Some("world.rock.hit"),
+            destroyed: Some("world.rock.break"),
+        ),
+        "metal": (
+            tuning: (dust: (169, 158, 137), bounce: 0.33, spin: 4.8),
+            light: Some("player.robot.slash.impact.metal.chink"),
+            heavy: Some("player.robot.slash.impact.metal.gong"),
+            destroyed: Some("player.robot.slash.impact.metal.gong"),
+        ),
+        "vegetation": (
+            tuning: (dust: (133, 162, 105), bounce: 0.13, spin: 6.0),
+        ),
+        "fabric": (
+            tuning: (dust: (161, 146, 147), bounce: 0.03, spin: 3.0),
+        ),
+    },
+    look_defaults: {
+        "breakable_wood_crate": "wood",
+        "castle_cracked_wall": "stone",
+        "catacombs_cracked_wall": "stone",
+        "fossil_cracked_wall": "stone",
+        "mine_seam_wall": "crystal",
+        "plant_bricked_door": "stone",
+        "rift_shard": "crystal",
+        "roots_cracked_wall": "stone",
+        "void_crack_wall": "stone",
+    },
+)

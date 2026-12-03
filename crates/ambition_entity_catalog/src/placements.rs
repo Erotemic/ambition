@@ -274,12 +274,24 @@ impl BreakableCollisionSpec {
     }
 }
 
+/// A fracture profile in the room provider's catalog.
+#[derive(Clone, Debug, PartialEq, Eq, PartialOrd, Ord, Serialize, Deserialize)]
+#[serde(transparent)]
+pub struct FractureProfileId(pub String);
+
+impl FractureProfileId {
+    pub fn as_str(&self) -> &str {
+        &self.0
+    }
+
+    pub fn is_valid(&self) -> bool {
+        !self.0.is_empty()
+            && self.0.len() <= 128
+            && self.0.bytes().all(|b| b.is_ascii_lowercase() || b.is_ascii_digit() || b == b'_')
+    }
+}
+
 /// Authored breakable health, collision, trigger, and respawn behavior.
-///
-/// There is no authored debris cue. What a breaking wall emits is fixed in
-/// `ambition_breakables::emit_breakable_destroyed`, which takes no cue
-/// argument. To support per-breakable debris, add the field and the lookup
-/// there together.
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
 pub struct BreakableSpec {
     pub state: BreakableStateSpec,
@@ -291,10 +303,12 @@ pub struct BreakableSpec {
     pub pogo_refresh: bool,
     /// The prop sheet that draws this breakable while it stands (a cracked
     /// stone, a false wall), as a `LockWall` names its look. `None` draws the
-    /// generic breakable sprites. Presentation only: the simulation does not
-    /// read it.
+    /// generic breakable sprites.
     #[serde(default)]
     pub look: Option<String>,
+    /// The material override. Omit to use the default for the look.
+    #[serde(default)]
+    pub material: Option<FractureProfileId>,
 }
 
 impl BreakableSpec {
@@ -309,6 +323,7 @@ impl BreakableSpec {
             trigger: BreakableTriggerSpec::OnHit,
             pogo_refresh: false,
             look: None,
+            material: None,
         }
     }
 }

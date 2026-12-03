@@ -42,6 +42,7 @@ pub fn engine_schemas_without(omitted: &[&str]) -> SchemaRegistry {
         world_manifest_schema(),
         actor_creation_rules_schema(),
         breakable_creation_rules_schema(),
+        fracture_materials_schema(),
         action_delivery_rules_schema(),
         object_behavior_rules_schema(),
         // Capability schemas remain owned by the capability that can interpret them.
@@ -76,6 +77,18 @@ pub fn engine_schemas_without(omitted: &[&str]) -> SchemaRegistry {
             .expect("the engine's own schemas are registered once");
     }
     registry
+}
+
+/// Surface responses for breakage and generic fracture effects.
+pub fn fracture_materials_schema() -> ambition_content_pack::SchemaRegistration {
+    use ambition_vfx::fracture_material::{FractureMaterials, SCHEMA, problems};
+    ambition_content_pack::rules_schema::<FractureMaterials>(
+        SCHEMA,
+        1,
+        "vfx",
+        "Material responses, sound cues, and default profiles for prop looks.",
+        problems,
+    )
 }
 
 /// The `gate_portals` schema: a game's gate portals, by the loading zone each

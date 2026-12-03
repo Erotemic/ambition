@@ -3,7 +3,6 @@
 
 use ambition_platformer2d_core::AabbExt;
 use ambition_sprite_sheet::character::CharacterSpriteAsset;
-use ambition_sprite_sheet::prop_sheets::FractureLook;
 use ambition_vfx::vfx::{BreakMotion, Fracture};
 use bevy::prelude::*;
 
@@ -11,7 +10,6 @@ use super::{BVec2, DebrisPiece};
 
 pub(super) fn prepare(
     asset: &CharacterSpriteAsset,
-    material: FractureLook,
     event: &Fracture,
     count: usize,
 ) -> Option<Vec<DebrisPiece>> {
@@ -42,14 +40,14 @@ pub(super) fn prepare(
                 custom_size: Some(size),
                 ..Default::default()
             };
-            let (velocity, spin) = launch(event, index, pivot, material.spin);
+            let (velocity, spin) = launch(event, index, pivot, event.material.spin);
             Some(DebrisPiece {
                 position,
                 size,
                 sprite,
                 velocity,
                 spin,
-                bounce: material.bounce,
+                bounce: event.material.bounce,
                 lifetime: 1.25 + noise(event.launch_seed, index, 2) * 0.35,
             })
         })

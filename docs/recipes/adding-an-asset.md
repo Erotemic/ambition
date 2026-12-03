@@ -56,8 +56,11 @@ between an unregistered asset, a stale publication and an absent local file.
 Put the intact pose in the `idle` row. Cut the large pieces from that pose
 and put them in a `fracture` row. Use the same logical canvas for each frame.
 Put the main pieces first. Frame trim gives the size and pivot of each piece.
-Bind the prop sheet to the placement's `look` field. Add `fracture` settings to
-its `prop_sheets.ron` row for the dust color, bounce and spin.
+Bind the prop sheet to the placement's `look` field. In
+`game/ambition_content/assets/data/fracture_materials.ron`, add the look to
+`look_defaults` and select a profile. The profile sets the dust color,
+bounce, spin, and sound cues. A placement can select a different profile
+with its `material` field.
 
 Publish the sheet and its quality variants with the sprite tools. In
 `capture_scene`, use a room that loads the look. This example shows the

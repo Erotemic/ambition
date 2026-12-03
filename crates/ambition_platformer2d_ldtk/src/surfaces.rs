@@ -100,6 +100,7 @@ pub struct LdtkSurfaceSpec {
     /// The prop sheet that draws a breakable surface while it stands
     /// (`BreakableSpec::look`). Ignored when `Indestructible`.
     pub look: Option<String>,
+    pub material: Option<ambition_entity_catalog::placements::FractureProfileId>,
 }
 
 impl LdtkSurfaceSpec {
@@ -122,6 +123,7 @@ impl LdtkSurfaceSpec {
             respawn: SurfaceRespawn::Never,
             max_hp: 0,
             look: None,
+            material: None,
         }
     }
 }
@@ -186,6 +188,7 @@ pub(super) fn parse_surface_spec(
         respawn: SurfaceRespawn::Never,
         max_hp: 0,
         look: None,
+        material: None,
     };
 
     match entity.identifier.as_str() {
@@ -273,6 +276,15 @@ pub(super) fn parse_surface_spec(
         }
     }
 
+    if spec.breakability != SurfaceBreakability::Indestructible {
+        if let Some(material) = field_string(entity, "material").filter(|value| !value.trim().is_empty()) {
+            let id = ambition_entity_catalog::placements::FractureProfileId(material.trim().to_owned());
+            if !id.is_valid() {
+                return Err(format!("Invalid fracture profile ID '{}'.", id.as_str()));
+            }
+            spec.material = Some(id);
+        }
+    }
     Ok(spec)
 }
 
@@ -419,6 +431,7 @@ pub fn compile_surface(spec: &LdtkSurfaceSpec) -> Result<SurfaceCompiled, String
             };
             breakable.pogo_refresh = pogo_orb_combo;
             breakable.look = spec.look.clone();
+            breakable.material = spec.material.clone();
             breakables.push(ambition_platformer2d_world::rooms::Authored::new(
                 spec.iid.clone(),
                 spec.name.clone(),

@@ -19,12 +19,13 @@ const BREAK_ON_STAND_SECONDS: f32 = 0.85;
 pub struct BreakableFeature {
     breakable: ambition_interaction::Breakable,
     look: Option<String>,
+    material: Option<ambition_entity_catalog::placements::FractureProfileId>,
     accepted_impacts: u64,
 }
 
 impl BreakableFeature {
     pub fn new(breakable: ambition_interaction::Breakable) -> Self {
-        Self { breakable, look: None, accepted_impacts: 0 }
+        Self { breakable, look: None, material: None, accepted_impacts: 0 }
     }
 
     /// The current destructible state.
@@ -49,7 +50,10 @@ impl BreakableFeature {
 pub struct StandTimer(pub f32);
 
 mod simulation;
-pub use simulation::{AcceptedImpact, BreakEffect, StrikeCause, strike, update_ecs_breakables};
+pub use simulation::{
+    AcceptedImpact, BreakEffect, BreakResponses, BreakStrike, StrikeCause, strike,
+    update_ecs_breakables,
+};
 mod returns;
 pub use returns::{mirror_breakable_respawns, record_spent_breakables};
 

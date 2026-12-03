@@ -163,7 +163,7 @@ pub fn rebuild_view_hud_facts(
                 .into_iter()
                 .filter(|slot| !followed_seats.contains(slot))
                 .filter_map(|slot| {
-                    let body = ambition_platformer2d_actor::control::body_driving_seat(
+                    let body = ambition_characters::control::body_driving_seat(
                         &drivers, slot,
                     )?;
                     let shares = body != subject
@@ -1038,6 +1038,7 @@ pub fn rebuild_dynamic_feature_views(
             With<ambition_combat::components::BossRewardChest>,
         )>,
     >,
+    #[cfg(feature = "simulation")]
     breakables: Query<(Entity, &ambition_combat::components::FeatureId,
         &ambition_combat::components::FeatureName, &ambition_combat::components::CenteredAabb,
         &ambition_breakables::BreakableFeature, Option<&ambition_platformer2d_shared_tangle::sim_id::SimId>), With<ambition_platformer2d_shared_tangle::lifecycle::FeatureSimEntity>>,
@@ -1129,6 +1130,7 @@ pub fn rebuild_dynamic_feature_views(
             room: live.of(entity),
         });
     }
+    #[cfg(feature = "simulation")]
     for (entity, id, name, aabb, feature, object) in &breakables {
         let sheet = feature.appearance().cloned().map(FeatureSheet::Prop)
             .or_else(|| feature.look().map(|look| FeatureSheet::Structure(look.into())));
@@ -1237,7 +1239,7 @@ pub fn rebuild_blink_preview_fact(
     let reticles: Vec<BlinkReticle> = slots
         .into_iter()
         .filter_map(|slot| {
-            let subject = ambition_platformer2d_actor::control::body_driving_seat(&drivers, slot)?;
+            let subject = ambition_characters::control::body_driving_seat(&drivers, slot)?;
             let controls = seats.as_deref().map_or_else(Default::default, |seats| seats.get(slot));
             let (kin, abilities, motion_facts) = player_q.get(subject).ok()?;
             blink_reticle(&collision, &live, subject, kin, abilities, motion_facts, controls)
@@ -2213,6 +2215,7 @@ mod worn_gear_tests {
 #[derive(Resource, Default)]
 pub struct PartyReturnPrompts(pub std::collections::BTreeMap<ambition_characters::control::PlayerSlot, String>);
 
+#[cfg(feature = "simulation")]
 pub fn rebuild_party_return_prompts(
     parties: Query<(&ambition_platformer2d_session::party_travel::PartyTravel,
         &ambition_platformer2d_session::participants::SessionParticipants),
@@ -2227,12 +2230,12 @@ pub fn rebuild_party_return_prompts(
 ) {
     let mut next = std::collections::BTreeMap::new();
     if let Ok((party, admitted)) = parties.single() {
-        let leader = ambition_platformer2d_actor::control::body_driving_seat(&drivers, party.rules().leader);
+        let leader = ambition_characters::control::body_driving_seat(&drivers, party.rules().leader);
         if party.rules().return_to_leader && leader.is_some_and(|body| bodies.contains(body)) {
             let frame = views.iter().find_map(|view| view.frame());
             for slot in party.members(admitted) {
                 if slot == party.rules().leader { continue; }
-                let Some(body) = ambition_platformer2d_actor::control::body_driving_seat(&drivers, slot) else { continue; };
+                let Some(body) = ambition_characters::control::body_driving_seat(&drivers, slot) else { continue; };
                 let Ok(kin) = bodies.get(body) else { continue; };
                 let Some(frame) = frame else { continue; };
                 let delta = kin.pos - frame.snapshot.center_world;

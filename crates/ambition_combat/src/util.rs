@@ -468,7 +468,7 @@ pub fn emit_hit_feedback(
         vfx.write(burst.message(pos));
     }
     if let Some(cue) = hurt.debris {
-        debris.write(DebrisBurstMessage { room: vfx.room(), pos, cue });
+        debris.write(DebrisBurstMessage { room: vfx.room(), pos, cue, tick: vfx.tick() });
     }
 }
 

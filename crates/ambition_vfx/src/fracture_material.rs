@@ -116,6 +116,13 @@ pub fn problems(materials: &FractureMaterials) -> Vec<String> {
     if materials.look_styles.keys().any(|look| look.is_empty()) {
         problems.push("A fracture style requires a look ID.".into());
     }
+    for (look, style) in &materials.look_styles {
+        if *style == FractureStyle::AuthoredCuts
+            && !materials.look_patterns.get(look).is_some_and(FracturePattern::has_cuts)
+        {
+            problems.push(format!("Look '{look}' requires authored fracture cuts."));
+        }
+    }
     for (look, pattern) in &materials.look_patterns {
         if look.is_empty() {
             problems.push("A fracture pattern requires a look ID.".into());

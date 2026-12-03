@@ -241,6 +241,7 @@ pub fn tick_cut_rope_flavor(
                 room: Some(room),
                 pos: burst_pos,
                 cue: PhysicsDebrisCue::BossRagdoll,
+                tick: vfx.tick(),
             });
         }
     }

@@ -53,13 +53,28 @@ between an unregistered asset, a stale publication and an absent local file.
 
 ## Breakable prop sheets
 
-Put the intact pose in the `idle` row. Bind the prop sheet to the
-placement's `look` field. Automatic fracture samples the visible frame
-and makes textured meshes from it. In
+Put the intact pose in the `idle` row. Use `kind` on a `Prop` or `look`
+on a breakable surface to select the sheet. Set `breakable` on a `Prop`
+to enable damage for that placement. Automatic fracture uses textured
+meshes that sample the frame on screen. In
 `game/ambition_content/assets/data/fracture_materials.ron`, add the look to
 `look_defaults` and select a profile. The profile sets the dust color,
-bounce, spin, and sound cues. A placement can select a different profile
-with its `material` field.
+bounce, spin, and sound cues. Use `material` to select a different profile
+for one placement.
+
+For authored cuts, add polygons in `look_patterns` and use `AuthoredCuts`
+in `look_styles`. The corners of the sampled frame are (0, 0) and (1, 1).
+Use convex cuts with positive signed area. Their shared edges must cover
+the frame. Set `ParticlesOnly` for a dust burst.
+
+For a sparse sprite, use the rect of its canonical idle frame from the
+Full sheet record. Run the tool with the Python environment of the sprite
+renderer. Put its output in the look's pattern. The coverage rows
+describe which cells can contain visible pixels.
+
+```bash
+python scripts/regen/fracture_coverage.py <page.png> --rect <x> <y> <w> <h>
+```
 
 To use a baked `fracture` row, set the look's style to
 `AuthoredPresentation` in `look_styles`. Use the intact frame's logical
@@ -68,12 +83,12 @@ size and pivot of each piece.
 
 Publish the sheet and its quality variants with the sprite tools. In
 `capture_scene`, use a room that loads the look. This example applies
-automatic fracture to the mine seam.
+the authored cuts to the mine seam.
 
 ```bash
 AMBITION_QUALITY_PROFILE=medium cargo run -p ambition_app_tools --features game \
     --bin capture_scene -- science_mine_pocket 534,424 /tmp/stone.png \
-    --fracture 60:mine_seam_wall:534,424,48,112:17:auto --at-tick 60 --frames 24
+    --fracture 60:mine_seam_wall:534,424,48,112:17:cuts --at-tick 60 --frames 24
 ```
 
 The preview uses the room's effect handlers and leaves the breakable state

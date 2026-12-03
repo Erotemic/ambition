@@ -423,8 +423,8 @@ Accepted hits, stand collapse, and paid consumption now publish the health
 change and source in one room effect. Material profiles in the content pack
 set the sound and the fragment tuning. A Prop placement can enable breakage
 and keep its sprite, flip, and position in the prop draw order. Automatic
-pieces sample the displayed image. The crate and seam have validated cut
-geometry. The legacy default remains until the new sheets are published.
+pieces sample the displayed image. The crate and seam use authored cuts.
+Their published sheets contain the intact frame at each quality tier.
 
 **First slice implemented in `04ccd04f8`.** The Goblin Mob Lab kept each
 death pose for the life of the room and ordinary deaths added rigid debris.

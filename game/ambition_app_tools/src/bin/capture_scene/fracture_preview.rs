@@ -24,9 +24,10 @@ impl Preview {
         let seed = fields.next().ok_or_else(bad)?;
         let style = match fields.next() {
             Some("auto") => Some(FractureStyle::Automatic),
+            Some("cuts") => Some(FractureStyle::AuthoredCuts),
             Some("authored") => Some(FractureStyle::AuthoredPresentation),
             Some("particles") => Some(FractureStyle::ParticlesOnly),
-            Some(_) => return Err("Fracture style must be auto, authored or particles.".into()),
+            Some(_) => return Err("Fracture style must be auto, cuts, authored, or particles.".into()),
             None => None,
         };
         if fields.next().is_some() {

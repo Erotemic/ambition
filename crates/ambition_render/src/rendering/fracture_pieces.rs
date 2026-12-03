@@ -4,18 +4,23 @@
 mod tests;
 
 use super::features::FractureSpriteOwner;
-use super::fragment_source::SourcePatch;
-use super::planar_mesh::PreparedPlanarMesh;
-use super::primitives::{FeatureVisual, feature_z};
+use super::fragment_source::{SourceFrame, SourcePatch};
+use super::planar_mesh::{PlanarUnitQuad, PreparedPlanarMesh};
+use super::primitives::{FeatureVisual, PropVisual, feature_z};
+use std::collections::{BTreeMap, VecDeque};
+use std::sync::Arc;
 use ambition_platformer2d_core::config::{bevy_size_to_world, world_to_bevy};
 use ambition_platformer2d_core::{AabbExt, RoomGeometry, a_message_waits};
 use ambition_platformer2d_physics_debris::motion::{
     DebrisMotion, DebrisMotionSet, install_debris_motion,
 };
 use ambition_platformer2d_physics_debris::partition::partition_rect;
+use ambition_platformer2d_physics_debris::recipe::debris_recipe;
 use ambition_platformer2d_shared_tangle::feature_kind::FeatureVisualKind;
+use ambition_platformer2d_shared_tangle::gravity::GravityCtx;
+use ambition_persistence::settings::ResolvedVisualQuality;
 use ambition_platformer2d_shared_tangle::lifecycle::{
-    ActiveSessionScope, LiveRoomOf, RoomVisual, RoomWrite, SessionScopedEntity, SessionSpawnScope,
+    ActiveSessionScope, LiveRoomInstance, LiveRoomOf, RoomVisual, RoomWrite, SessionScopedEntity, SessionSpawnScope,
     SpawnSessionScopedExt, session_world_exists,
 };
 use ambition_platformer2d_shared_tangle::physics::PhysicsSandboxSettings;
@@ -26,15 +31,15 @@ use ambition_sprite_sheet::character::{CharacterAnim, CharacterAnimator};
 use ambition_vfx::fracture_material::FractureMaterials;
 use ambition_sprite_sheet::game_assets::GameAssets;
 use ambition_sprite_sheet::prop_sheets::PropSheets;
-use ambition_vfx::vfx::{Fracture, FractureSource, FractureStyle, FractureVisual, VfxInRoom, VfxMessage};
+use ambition_vfx::vfx::{DebrisBurstMessage, Fracture, FractureSource, FractureStyle, FractureVisual, VfxInRoom, VfxMessage};
 use bevy::camera::primitives::MeshAabb;
 use bevy::prelude::*;
 use bevy::sprite::Anchor;
-use bevy::sprite_render::ColorMaterial;
+use bevy::sprite_render::{AlphaMode2d, ColorMaterial};
 
-const MAX_LIVE: usize = 60;
-const MAX_NEW: usize = 24;
+#[cfg(test)]
 const PIECES_PER_BURST: usize = 6;
+const MAX_PATCHES: usize = 4;
 
 /// Install textured fracture for room visuals.
 pub struct FracturePresentationPlugin;
@@ -43,12 +48,16 @@ impl Plugin for FracturePresentationPlugin {
     fn build(&self, app: &mut App) {
         install_debris_motion(app);
         app.init_resource::<PhysicsSandboxSettings>();
+        app.init_resource::<PlanarUnitQuad>();
+        app.add_message::<DebrisBurstMessage>();
         app.add_systems(
             Update,
             spawn_pieces
                 .after(DebrisMotionSet)
                 .before(Platformer2dSimulationPhase::PresentationVisualSync)
-                .run_if(a_message_waits::<VfxInRoom>)
+                .run_if(a_message_waits::<VfxInRoom>
+                    .or_else(a_message_waits::<DebrisBurstMessage>)
+                    .or_else(any_with_component::<DebrisMotion>))
                 .run_if(session_world_exists),
         );
         app.add_systems(Update, sync_pieces.after(spawn_pieces).run_if(any_with_component::<PiecePaint>));
@@ -69,79 +78,200 @@ struct MeshAssets<'w> {
     materials: ResMut<'w, Assets<ColorMaterial>>,
 }
 
+struct PatchPaint {
+    color: Color,
+    material: Handle<ColorMaterial>,
+}
+
 #[derive(Component)]
 struct PiecePaint {
     depth: f32,
-    color: Color,
+    patches: Arc<[PatchPaint]>,
 }
 
-type FeatureSprites<'w, 's> = Query<'w, 's, (
+type SourceSprites<'w, 's> = Query<'w, 's, (
     Entity,
-    &'static FeatureVisual,
-    &'static FractureSpriteOwner,
+    Option<&'static FeatureVisual>,
+    Option<&'static FractureSpriteOwner>,
+    Option<&'static PropVisual>,
     &'static Sprite,
     Option<&'static Anchor>,
     Option<&'static CharacterAnimator>,
     &'static GlobalTransform,
     &'static Visibility,
     Option<&'static SessionScopedEntity>,
-)>;
+), Or<(With<FeatureVisual>, With<PropVisual>)>>;
+
+struct DebrisBudget {
+    living: usize,
+    new: usize,
+    burst: usize,
+}
+
+impl DebrisBudget {
+    fn from_quality(quality: Option<&ResolvedVisualQuality>) -> Self {
+        let cap = quality.map_or(256, |quality| quality.budget.particles.max_particles as usize);
+        let scale = quality.map_or(0.75, |quality| quality.budget.particles.spawn_rate_scale);
+        let living = ((scale * 84.0).round() as usize).clamp(12, 84).min(cap);
+        let burst = ((scale * 8.0).round() as usize).clamp(2, 8).min(living);
+        Self { living, new: (burst * 4).min(living), burst }
+    }
+}
+
+enum DebrisRequest<'a> {
+    Cut(&'a Fracture),
+    Chips(&'a DebrisBurstMessage),
+}
+
+fn room_bursts<'a>(
+    events: impl Iterator<Item = &'a VfxInRoom>,
+    cues: impl Iterator<Item = &'a DebrisBurstMessage>,
+    geometry: &LiveRoomOf<RoomGeometry>,
+    max_new: usize,
+) -> Vec<(LiveRoomInstance, DebrisRequest<'a>)> {
+    let cuts = events.filter_map(|event| {
+        let VfxMessage::Fracture(fracture) = &event.vfx else { return None; };
+        (fracture.breaks_apart() && matches!(fracture.style, FractureStyle::Automatic | FractureStyle::AuthoredCuts))
+            .then_some((event.room?, DebrisRequest::Cut(fracture)))
+    });
+    let chips = cues.filter_map(|cue| Some((cue.room?, DebrisRequest::Chips(cue))));
+    let mut rooms = BTreeMap::<_, VecDeque<_>>::new();
+    for (room, request) in cuts.chain(chips) {
+        if geometry.in_room(room).is_none() {
+            continue;
+        }
+        let queue = rooms.entry(room).or_default();
+        if queue.len() < max_new {
+            queue.push_back(request);
+        }
+    }
+    let mut ordered = Vec::with_capacity(max_new);
+    while !rooms.is_empty() && ordered.len() < max_new {
+        for (&room, queue) in &mut rooms {
+            if let Some(request) = queue.pop_front() {
+                ordered.push((room, request));
+                if ordered.len() == max_new {
+                    break;
+                }
+            }
+        }
+        rooms.retain(|_, queue| !queue.is_empty());
+    }
+    ordered
+}
 
 fn spawn_pieces(
     mut commands: Commands,
     mut events: MessageReader<VfxInRoom>,
+    mut cues: MessageReader<DebrisBurstMessage>,
     live_rooms: LiveRoomOf<RoomGeometry>,
     settings: Res<PhysicsSandboxSettings>,
     profiles: RulesOf<FractureMaterials>,
     active: Option<Res<ActiveSessionScope>>,
     mut assets: MeshAssets,
     images: SourceImages,
-    sprites: FeatureSprites,
-    live_pieces: Query<(), With<DebrisMotion>>,
+    sprites: SourceSprites,
+    live_pieces: Query<(Entity, &DebrisMotion)>,
+    quality: Option<Res<ResolvedVisualQuality>>,
+    gravity: GravityCtx,
+    quad: Res<PlanarUnitQuad>,
 ) {
     let Some(scope) = SessionSpawnScope::for_optional_active_session(active.as_deref()) else {
         events.clear();
+        cues.clear();
         return;
     };
     if !settings.debris_enabled {
         events.clear();
+        cues.clear();
+        for (entity, _) in &live_pieces {
+            commands.entity(entity).despawn();
+        }
         return;
     }
-    let mut available = MAX_NEW.min(MAX_LIVE.saturating_sub(live_pieces.iter().count()));
-    for event in events.read() {
-        let VfxMessage::Fracture(fracture) = &event.vfx else { continue };
-        if available == 0 || !fracture.breaks_apart() || fracture.style != FractureStyle::Automatic {
-            continue;
+    let budget = DebrisBudget::from_quality(quality.as_deref());
+    let alive = live_pieces.iter().count();
+    if alive > budget.living {
+        let mut oldest: Vec<_> = live_pieces.iter().collect();
+        oldest.sort_by(|(a, pa), (b, pb)| pa.remaining.total_cmp(&pb.remaining).then(a.cmp(b)));
+        for (entity, _) in oldest.into_iter().take(alive - budget.living) {
+            commands.entity(entity).despawn();
         }
-        let Some(room) = event.room else { continue };
+    }
+    let mut available = budget.new.min(budget.living.saturating_sub(alive));
+    if available == 0 {
+        events.clear();
+        cues.clear();
+        return;
+    }
+    for (room, request) in room_bursts(events.read(), cues.read(), &live_rooms, available) {
+        let limit = available.min(budget.burst);
+        if limit == 0 {
+            break;
+        }
         let Some(geometry) = live_rooms.in_room(room) else { continue };
         let room_scope = scope.in_room(Some(room));
-        let patch = match &fracture.source {
-            FractureSource::Breakable(source) if scope.id() == source.session => {
-                sprites.iter().find_map(|(entity, visual, object, sprite, anchor, animator, transform, visible, owner)| {
-                    if visual.id != source.feature || object.0 != source.object || *visible == Visibility::Hidden
-                        || owner.map(|owner| owner.0) != source.session
+        let fracture = match request {
+            DebrisRequest::Cut(fracture) => fracture,
+            DebrisRequest::Chips(cue) => {
+                available -= spawn_generic_chips(
+                    &mut commands, &mut assets, &quad, geometry, room, room_scope, cue,
+                    gravity.dir_at(Some(room), cue.pos), limit, *settings,
+                );
+                continue;
+            }
+        };
+        let mut patches = Vec::new();
+        match &fracture.source {
+            FractureSource::Breakable(source) if scope.id() != source.session => continue,
+            FractureSource::Breakable(_) | FractureSource::Prop(_) => {
+                for (entity, visual, object, prop, sprite, anchor, animator, transform, visible, owner) in &sprites {
+                    let is_source = match &fracture.source {
+                        FractureSource::Breakable(source) => visual.is_some_and(|visual| visual.id == source.feature)
+                            && object.is_some_and(|object| object.0 == source.object),
+                        FractureSource::Prop(id) => prop.is_some_and(|prop| prop.id == *id),
+                        FractureSource::Synthetic => unreachable!(),
+                    };
+                    if !is_source || *visible == Visibility::Hidden
+                        || owner.map(|owner| owner.0) != scope.id()
                         || live_rooms.room_of(entity) != Some(room)
                     {
-                        return None;
+                        continue;
                     }
-                    let patch = SourcePatch::from_sprite(sprite, anchor.copied().unwrap_or(Anchor::CENTER),
-                        transform, &images.layouts, &images.images)?;
+                    let Some(patch) = SourcePatch::from_sprite(sprite, anchor.copied().unwrap_or(Anchor::CENTER),
+                        transform, &images.layouts, &images.images) else { continue; };
                     let idle_frame = animator.filter(|animator| animator.current == CharacterAnim::Idle)
                         .and_then(|animator| u16::try_from(animator.frame).ok());
-                    Some((patch, idle_frame))
-                })
+                    patches.push((patch, idle_frame));
+                    if !matches!(fracture.source, FractureSource::Prop(_)) || patches.len() > MAX_PATCHES {
+                        break;
+                    }
+                }
             }
-            FractureSource::Breakable(_) => continue,
-            FractureSource::Synthetic => None,
-        }.or_else(|| sample_fallback(fracture, geometry, &images));
-        let Some((patch, idle_frame)) = patch else { continue };
+            FractureSource::Synthetic => {}
+        }
+        if patches.len() > MAX_PATCHES {
+            continue;
+        }
+        if patches.is_empty() && !matches!(fracture.source, FractureSource::Prop(_)) {
+            patches.extend(sample_fallback(fracture, geometry, &images));
+        }
+        if patches.is_empty() {
+            continue;
+        }
+        patches.sort_by(|(a, _), (b, _)| a.point(Vec2::ZERO).z.total_cmp(&b.point(Vec2::ZERO).z));
+        let (first_patch, idle_frame) = &patches[0];
+        let frame = SourceFrame::around(&patches);
         let pattern = profiles.in_live_room(Some(room))
             .and_then(|profiles| profiles.pattern_for_look(fracture.look.as_deref()));
-        let (flip_x, flip_y) = patch.flips();
-        let pieces = pattern.and_then(|pattern| pattern.pieces(flip_x, flip_y))
-            .unwrap_or_else(|| partition_rect(patch.size(), PIECES_PER_BURST.min(available), fracture.pattern_seed));
-        let coverage = pattern.and_then(|pattern| pattern.coverage(idle_frame?));
+        let (flip_x, flip_y) = first_patch.flips();
+        let pieces = match fracture.style {
+            FractureStyle::AuthoredCuts => pattern.and_then(|pattern| pattern.pieces(flip_x, flip_y)),
+            _ => None,
+        }.unwrap_or_else(|| partition_rect(frame.size(), limit, fracture.pattern_seed));
+        let coverage = (patches.len() == 1).then(|| {
+            pattern.and_then(|pattern| pattern.coverage((*idle_frame)?))
+        }).flatten();
         let mut ranked: Vec<_> = pieces.into_iter()
             .filter_map(|piece| {
                 let area = coverage.map_or(piece.area, |coverage| coverage.area(&piece, flip_x, flip_y));
@@ -152,26 +282,80 @@ fn spawn_pieces(
         if ranked.is_empty() {
             continue;
         }
-        let material = patch.material();
-        let tint = material.color;
-        let material = assets.materials.add(material);
-        for (piece, _) in ranked.into_iter().take(available) {
-            let origin = patch.point(piece.centroid);
+        let paints: Arc<[PatchPaint]> = patches.iter().map(|(patch, _)| {
+            let material = patch.material();
+            PatchPaint { color: material.color, material: assets.materials.add(material) }
+        }).collect();
+        for (piece, area) in ranked.into_iter().take(limit) {
+            let origin = frame.point(piece.centroid);
             let pos = bevy_size_to_world(geometry.0.size, origin.truncate());
-            let mesh = patch.mesh(&piece);
-            let Some(bounds) = mesh.compute_aabb() else { continue };
-            commands.spawn_session_scoped(room_scope, (
-                PreparedPlanarMesh { mesh: assets.meshes.add(mesh), material: material.clone() },
-                bounds,
+            let mut draws = Vec::new();
+            for ((patch, _), paint) in patches.iter().zip(paints.iter()) {
+                let mesh = if patches.len() == 1 {
+                    Some(patch.mesh_at(&piece.boundary, origin))
+                } else {
+                    patch.clip_mesh(frame, &piece, origin)
+                };
+                let Some(mesh) = mesh else { continue; };
+                let Some(bounds) = mesh.compute_aabb() else { continue; };
+                draws.push((
+                    PreparedPlanarMesh { mesh: assets.meshes.add(mesh), material: paint.material.clone() },
+                    bounds,
+                ));
+            }
+            if draws.is_empty() {
+                continue;
+            }
+            let mut entity = commands.spawn_session_scoped(room_scope, (
                 Transform::from_translation(origin),
+                Visibility::Inherited,
                 RoomVisual,
-                PiecePaint { depth: origin.z, color: tint },
-                DebrisMotion::from_fracture(fracture, piece.key, pos),
+                PiecePaint { depth: origin.z, patches: paints.clone() },
+                DebrisMotion::from_fracture(fracture, piece.key, pos,
+                    (area * frame.size().element_product()).sqrt() * 0.29),
                 FractureVisual(RoomWrite { room, tick: fracture.tick }),
             ));
+            if draws.len() == 1 {
+                entity.insert(draws.pop().unwrap());
+            } else {
+                let parent = entity.id();
+                for (mesh, bounds) in draws {
+                    commands.spawn_session_scoped(room_scope, (mesh, bounds, RoomVisual, ChildOf(parent)));
+                }
+            }
             available -= 1;
         }
     }
+}
+
+fn spawn_generic_chips(
+    commands: &mut Commands, assets: &mut MeshAssets, quad: &PlanarUnitQuad,
+    geometry: &RoomGeometry, room: LiveRoomInstance, scope: SessionSpawnScope,
+    cue: &DebrisBurstMessage, down: Vec2, limit: usize, settings: PhysicsSandboxSettings,
+) -> usize {
+    if !cue.pos.is_finite() {
+        return 0;
+    }
+    let recipe = debris_recipe(cue.cue);
+    let count = recipe.count.min(limit);
+    let material = assets.materials.add(ColorMaterial {
+        color: recipe.color, alpha_mode: AlphaMode2d::Blend, ..Default::default()
+    });
+    let paints: Arc<[PatchPaint]> = vec![PatchPaint { color: recipe.color, material: material.clone() }].into();
+    let depth = feature_z(FeatureVisualKind::Breakable) - 0.2;
+    let position = world_to_bevy(&geometry.0, cue.pos, depth);
+    for index in 0..count {
+        let chip = recipe.chip(index, count, cue.pos, down, settings.default_lifetime);
+        commands.spawn_session_scoped(scope, (
+            quad.prepare(material.clone()),
+            Transform::from_translation(position).with_scale(chip.size.extend(1.0)),
+            RoomVisual,
+            PiecePaint { depth, patches: paints.clone() },
+            DebrisMotion::from_chip(cue.pos, &chip),
+            FractureVisual(RoomWrite { room, tick: cue.tick }),
+        ));
+    }
+    count
 }
 
 fn sample_fallback(
@@ -184,7 +368,7 @@ fn sample_fallback(
     let mut flip_y = false;
     let ordinary = match &fracture.source {
         FractureSource::Breakable(source) => source.appearance.as_ref(),
-        FractureSource::Synthetic => None,
+        FractureSource::Prop(_) | FractureSource::Synthetic => None,
     };
     if let Some(ordinary) = ordinary {
         size = Vec2::from_array(ordinary.size);
@@ -214,18 +398,20 @@ fn sync_pieces(
     mut materials: ResMut<Assets<ColorMaterial>>,
     live_rooms: LiveRoomOf<RoomGeometry>,
     mut pieces: Query<(
-        Entity, &DebrisMotion, &PiecePaint, &PreparedPlanarMesh<ColorMaterial>, &mut Transform,
+        Entity, &DebrisMotion, &PiecePaint, &mut Transform,
     ), Changed<DebrisMotion>>,
 ) {
     use bevy::color::Alpha;
-    for (entity, pose, paint, draw, mut transform) in &mut pieces {
+    for (entity, pose, paint, mut transform) in &mut pieces {
         let Some(room) = live_rooms.of(entity) else { continue };
         transform.translation = world_to_bevy(&room.0, pose.pos, paint.depth);
         transform.rotation = Quat::from_rotation_z(-pose.angle);
-        let color = paint.color.with_alpha(paint.color.alpha() * pose.opacity());
-        if materials.get(&draw.material).is_some_and(|material| material.color != color) {
-            if let Some(mut material) = materials.get_mut(&draw.material) {
-                material.color = color;
+        for patch in paint.patches.iter() {
+            let color = patch.color.with_alpha(patch.color.alpha() * pose.opacity());
+            if materials.get(&patch.material).is_some_and(|material| material.color != color) {
+                if let Some(mut material) = materials.get_mut(&patch.material) {
+                    material.color = color;
+                }
             }
         }
     }

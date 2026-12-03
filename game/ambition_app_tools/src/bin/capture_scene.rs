@@ -482,7 +482,7 @@ OPTIONS:
                         last hold that started applies
     --fracture TICK:LOOK:X,Y,W,H:SEED[:STYLE]
                         preview a break from the given center and size.
-                        STYLE can be auto, authored, or particles.
+                        STYLE can be auto, cuts, authored, or particles.
                         Use a room that loads LOOK and set AMBITION_QUALITY_PROFILE
                         to choose the preview quality.
     --dump-targets-at TICK

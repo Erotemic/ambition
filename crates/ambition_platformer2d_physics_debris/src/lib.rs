@@ -2,6 +2,10 @@
 //! The platformer simulation owns gameplay collision.
 
 use ambition_platformer2d_core as ae;
+#[cfg(any(feature = "secondary_motion", feature = "physics_debris"))]
+pub mod recipe;
+#[cfg(feature = "physics_debris")]
+use recipe::debris_recipe;
 #[cfg(feature = "physics_debris")]
 mod fracture;
 #[cfg(feature = "secondary_motion")]
@@ -97,6 +101,8 @@ use ambition_vfx::vfx::{DebrisBurstMessage, PhysicsDebrisCue};
 pub fn physics_spawn_debris_messages(
     mut commands: Commands,
     mut messages: MessageReader<DebrisBurstMessage>,
+    #[cfg(feature = "secondary_motion")]
+    cheap: Option<Res<motion::CheapDebrisInstalled>>,
     mut effects: MessageReader<VfxInRoom>,
     assets: Option<Res<GameAssets>>,
     geometry: ambition_platformer2d_shared_tangle::lifecycle::LiveRoomOf<
@@ -139,7 +145,12 @@ pub fn physics_spawn_debris_messages(
         )),
         _ => None,
     });
-    let cues = messages.read().map(|message| (message.room, message.pos, message.cue, None));
+    #[cfg(feature = "secondary_motion")]
+    let cues = messages.read().filter(|_| cheap.is_none());
+    #[cfg(not(feature = "secondary_motion"))]
+    let cues = messages.read();
+    let cues = cues.map(|message| (message.room, message.pos, message.cue, None));
+
     for (room, pos, cue, source) in fractures.chain(cues) {
         let Some(room) = room.or_else(|| rooms.sole()) else {
             continue;
@@ -513,33 +524,18 @@ fn spawn_debris_burst(
     if !settings.debris_enabled {
         return;
     }
-    let mut spec = debris_recipe(cue);
-    spec.count = spec.count.min(pieces as usize);
-    spec.lifetime = spec.lifetime.min(settings.default_lifetime.max(0.1));
-    for index in 0..spec.count {
-        let angle = seeded_angle(index, spec.count, pos);
-        let speed = spec.min_speed
-            + (spec.max_speed - spec.min_speed) * index as f32 / spec.count.max(1) as f32;
-        let velocity = BVec2::new(angle.cos() * speed, angle.sin() * speed + spec.y_boost);
-        let angular = if index % 2 == 0 {
-            spec.spin
-        } else {
-            -spec.spin
-        };
-        let wobble = ((index as f32 * 1.37 + pos.x * 0.017 + pos.y * 0.011).sin() * 0.5 + 0.5)
-            .clamp(0.0, 1.0);
-        let size = BVec2::new(
-            spec.size.x * (0.75 + 0.50 * wobble),
-            spec.size.y * (1.15 - 0.30 * wobble),
-        );
+    let spec = debris_recipe(cue);
+    let count = spec.count.min(pieces as usize);
+    for index in 0..count {
+        let chip = spec.chip(index, count, pos, BVec2::Y, settings.default_lifetime);
         spawn_debris_piece(commands, session_scope, world, DebrisPiece {
             position: pos,
-            size,
-            sprite: Sprite::from_color(spec.color, size),
-            velocity,
-            spin: angular,
+            size: chip.size,
+            sprite: Sprite::from_color(spec.color, chip.size),
+            velocity: BVec2::new(chip.velocity.x, -chip.velocity.y),
+            spin: -chip.spin,
             bounce: 0.16,
-            lifetime: spec.lifetime,
+            lifetime: chip.lifetime,
         }, origin);
     }
 }
@@ -592,61 +588,6 @@ fn block_accepts_dynamic_debris(kind: ae::BlockKind) -> bool {
     ae::collision_semantics::is_support_surface(kind)
 }
 
-#[cfg(feature = "physics_debris")]
-#[derive(Clone, Copy, Debug)]
-struct DebrisRecipe {
-    count: usize,
-    size: BVec2,
-    min_speed: f32,
-    max_speed: f32,
-    y_boost: f32,
-    spin: f32,
-    lifetime: f32,
-    color: Color,
-}
-
-#[cfg(feature = "physics_debris")]
-fn debris_recipe(cue: PhysicsDebrisCue) -> DebrisRecipe {
-    match cue {
-        PhysicsDebrisCue::Impact => DebrisRecipe {
-            count: 4,
-            size: BVec2::new(4.0, 4.0),
-            min_speed: 75.0,
-            max_speed: 170.0,
-            y_boost: 70.0,
-            spin: 6.0,
-            lifetime: 0.55,
-            color: Color::srgba(1.0, 0.38, 0.30, 0.86),
-        },
-        PhysicsDebrisCue::Breakable => DebrisRecipe {
-            count: 9,
-            size: BVec2::new(8.0, 6.0),
-            min_speed: 120.0,
-            max_speed: 280.0,
-            y_boost: 135.0,
-            spin: 9.0,
-            lifetime: 1.15,
-            color: Color::srgba(0.68, 0.46, 0.27, 0.92),
-        },
-        PhysicsDebrisCue::BossRagdoll => DebrisRecipe {
-            count: 16,
-            size: BVec2::new(12.0, 9.0),
-            min_speed: 130.0,
-            max_speed: 340.0,
-            y_boost: 180.0,
-            spin: 10.0,
-            lifetime: 5.8,
-            color: Color::srgba(0.78, 0.25, 0.95, 0.94),
-        },
-    }
-}
-
-#[cfg(feature = "physics_debris")]
-fn seeded_angle(index: usize, count: usize, pos: ae::Vec2) -> f32 {
-    let phase = (pos.x * 0.013 + pos.y * 0.021).sin() * 0.45;
-    let base = std::f32::consts::TAU * (index as f32 + 0.35) / count.max(1) as f32;
-    base + phase
-}
 
 #[cfg(test)]
 mod tests {
@@ -864,7 +805,7 @@ mod tests {
         let pos = ae::Vec2::new(100.0, 100.0);
         let cue = PhysicsDebrisCue::Impact;
         for room in [Some(rooms[0]), Some(rooms[1]), None] {
-            app.world_mut().write_message(DebrisBurstMessage { room, pos, cue });
+            app.world_mut().write_message(DebrisBurstMessage { room, pos, cue, tick: 0 });
         }
         app.update();
         let mut pieces = app
@@ -981,6 +922,7 @@ mod tests {
                 room: Some(room),
                 pos: ae::Vec2::new(100.0, 100.0),
                 cue: PhysicsDebrisCue::Breakable,
+                tick: 0,
             });
             app.update();
             let world = app.world_mut();

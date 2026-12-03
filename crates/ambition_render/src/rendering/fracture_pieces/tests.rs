@@ -65,7 +65,7 @@ fn fracture_uses_the_room_source_and_retracts_only_that_rooms_pieces() {
     for (room, tint) in [first, second].into_iter().zip(colors) {
         let local: Vec<_> = pieces.iter(world).filter(|(at, _, _)| at.0 == room).collect();
         assert_eq!(local.len(), PIECES_PER_BURST);
-        assert!(local.iter().all(|(_, paint, _)| paint.color == tint && paint.depth == 9.0));
+        assert!(local.iter().all(|(_, paint, _)| paint.patches[0].color == tint && paint.depth == 9.0));
     }
     assert!(world.resource::<Assets<Image>>().is_empty());
 
@@ -76,5 +76,166 @@ fn fracture_uses_the_room_source_and_retracts_only_that_rooms_pieces() {
     for _ in 0..80 {
         app.update();
     }
+    assert_eq!(pieces.iter(app.world()).count(), 0);
+}
+
+#[test]
+fn ordinary_sprites_share_one_fracture_pose_across_two_atlas_pages() {
+    use ambition_platformer2d_world::rooms::{PropDraw, PropSpec};
+    use bevy::asset::RenderAssetUsages;
+    use bevy::camera::visibility::RenderLayers;
+    use bevy::mesh::{Indices, VertexAttributeValues};
+    use bevy::render::render_resource::{Extent3d, TextureDimension, TextureFormat};
+
+    let mut app = App::new();
+    app.add_plugins((MinimalPlugins, bevy::transform::TransformPlugin));
+    app.insert_resource(TimeUpdateStrategy::ManualDuration(Duration::ZERO));
+    app.init_resource::<ambition_time::ClockState>();
+    app.init_resource::<Assets<Mesh>>();
+    app.init_resource::<Assets<Image>>();
+    app.init_resource::<Assets<TextureAtlasLayout>>();
+    app.init_resource::<Assets<ColorMaterial>>();
+    app.add_message::<VfxInRoom>();
+    app.add_plugins(FracturePresentationPlugin);
+    super::super::planar_mesh::install_planar_mesh_2d::<ColorMaterial>(&mut app);
+    app.world_mut().spawn((Camera2d, RenderLayers::layer(0)));
+    app.world_mut().spawn(SessionRoot(SessionScopeId(0)));
+
+    let room = LiveRoomInstance::ACTIVATION;
+    let geometry = ae::World::new("room", Vec2::splat(320.0), Vec2::ZERO, Vec::new());
+    app.world_mut().spawn((RoomInstanceRoot, room, RoomGeometry(geometry.clone())));
+    let center = Vec2::new(140.0, 100.0);
+    let nominal = Vec2::new(30.0, 26.0);
+    let bounds = ae::Aabb::new(center, nominal);
+    let scope = SessionSpawnScope::UNSCOPED.in_room(Some(room));
+    for (order, offset) in [-8.0, 8.0].into_iter().enumerate() {
+        let prop = PropSpec {
+            id: "assembly".into(), name: "Assembly".into(), kind: format!("patch-{order}"),
+            pos: center + Vec2::X * offset, size: nominal, flip_y: false,
+            draw: PropDraw::Decoration, draw_order: None,
+        };
+        super::super::world::spawn_room_prop(&mut app.world_mut().commands(), scope, &geometry, &prop, order, None, None);
+    }
+    app.world_mut().flush();
+    let colors = [Color::srgb(0.8, 0.3, 0.2), Color::srgb(0.1, 0.3, 0.8)];
+    let mut image_ids = Vec::new();
+    let mut expected_depths = Vec::new();
+    for (order, tint) in colors.into_iter().enumerate() {
+        let world = app.world_mut();
+        let image = world.resource_mut::<Assets<Image>>().add(Image::new_fill(
+            Extent3d { width: 32, height: 32, depth_or_array_layers: 1 },
+            TextureDimension::D2, &[255; 4], TextureFormat::Rgba8UnormSrgb, RenderAssetUsages::default(),
+        ));
+        image_ids.push(image.id());
+        let mut atlas = TextureAtlasLayout::new_empty(UVec2::splat(32));
+        let index = atlas.add_texture(URect::from_corners(UVec2::new(8, 4), UVec2::new(24, 20)));
+        let layout = world.resource_mut::<Assets<TextureAtlasLayout>>().add(atlas);
+        let prop = world.query::<(Entity, &PropVisual, &Transform)>().iter(world)
+            .find(|(_, prop, _)| prop.kind == format!("patch-{order}")).unwrap();
+        let entity = prop.0;
+        expected_depths.push(prop.2.translation.z);
+        world.entity_mut(entity).insert(Sprite {
+            image,
+            texture_atlas: Some(TextureAtlas { layout, index }),
+            color: tint,
+            custom_size: Some(nominal),
+            flip_x: order == 1,
+            ..Default::default()
+        });
+    }
+    app.update();
+    let mut event = Fracture::synthetic(None, bounds, BreakMotion::Collapse, 72, 2);
+    event.source = FractureSource::Prop("assembly".into());
+    app.world_mut().write_message(VfxInRoom { room: Some(room), vfx: VfxMessage::Fracture(event) });
+    app.update();
+
+    let world = app.world_mut();
+    assert!(world.query::<&FeatureVisual>().iter(world).next().is_none());
+    let mut parents = world.query::<(Entity, &DebrisMotion, Option<&Children>)>();
+    assert_eq!(parents.iter(world).count(), PIECES_PER_BURST);
+    assert!(parents.iter(world).any(|(_, _, children)| children.is_some_and(|children| children.len() == 2)));
+    assert_eq!(world.resource::<Assets<Image>>().len(), 2);
+    let mut draws = world.query::<(&PreparedPlanarMesh<ColorMaterial>, &GlobalTransform, Option<&ChildOf>, &Mesh2d)>();
+    let materials = world.resource::<Assets<ColorMaterial>>();
+    let meshes = world.resource::<Assets<Mesh>>();
+    let mut areas = [0.0; 2];
+    for (draw, placement, parent, _) in draws.iter(world) {
+        let material = materials.get(&draw.material).unwrap();
+        let index = image_ids.iter().position(|id| *id == material.texture.as_ref().unwrap().id()).unwrap();
+        assert_eq!(material.color, colors[index]);
+        let mesh = meshes.get(&draw.mesh).unwrap();
+        let Some(VertexAttributeValues::Float32x3(vertices)) = mesh.attribute(Mesh::ATTRIBUTE_POSITION) else {
+            panic!("a piece must have vertices");
+        };
+        let Some(VertexAttributeValues::Float32x2(uvs)) = mesh.attribute(Mesh::ATTRIBUTE_UV_0) else {
+            panic!("a piece must have UV coordinates");
+        };
+        assert!(uvs.iter().all(|uv| (0.25..=0.75).contains(&uv[0]) && (0.125..=0.625).contains(&uv[1])));
+        assert!(vertices.iter().all(|vertex| {
+            (placement.transform_point(Vec3::from_array(*vertex)).z - expected_depths[index]).abs() < 1e-5
+        }));
+        let Some(Indices::U32(indices)) = mesh.indices() else {
+            panic!("a piece must have triangles");
+        };
+        for tri in indices.chunks_exact(3) {
+            let [a, b, c] = [tri[0], tri[1], tri[2]]
+                .map(|i| Vec3::from_array(vertices[i as usize]).truncate());
+            areas[index] += (b - a).perp_dot(c - a) * 0.5;
+        }
+        if let Some(parent) = parent {
+            assert!(world.get::<DebrisMotion>(parent.parent()).is_some());
+        }
+    }
+    for area in areas {
+        assert!((area - nominal.x * nominal.y).abs() < 0.01, "wrong area {area}");
+    }
+}
+
+#[test]
+fn generic_impacts_get_room_capacity_during_a_large_fracture_burst() {
+    use ambition_persistence::settings::{VisualQualityBudget, VisualQualityProfile};
+    use ambition_vfx::vfx::PhysicsDebrisCue;
+
+    let mut app = App::new();
+    app.add_plugins(MinimalPlugins);
+    app.insert_resource(TimeUpdateStrategy::ManualDuration(Duration::ZERO));
+    app.init_resource::<ambition_time::ClockState>();
+    app.init_resource::<Assets<Mesh>>();
+    app.init_resource::<Assets<Image>>();
+    app.init_resource::<Assets<TextureAtlasLayout>>();
+    app.init_resource::<Assets<ColorMaterial>>();
+    app.add_message::<VfxInRoom>();
+    app.add_plugins(FracturePresentationPlugin);
+    app.world_mut().spawn(SessionRoot(SessionScopeId(0)));
+    let first = LiveRoomInstance::ACTIVATION;
+    let second = first.next();
+    for room in [first, second] {
+        app.world_mut().spawn((RoomInstanceRoot, room, RoomGeometry(
+            ae::World::new("room", Vec2::splat(320.0), Vec2::ZERO, Vec::new()),
+        )));
+    }
+    let center = Vec2::new(140.0, 100.0);
+    let bounds = ae::Aabb::new(center, Vec2::splat(10.0));
+    for seed in 0..50 {
+        let burst = Fracture::synthetic(None, bounds, BreakMotion::Collapse, seed, 2);
+        app.world_mut().write_message(VfxInRoom { room: Some(first), vfx: VfxMessage::Fracture(burst) });
+    }
+    app.world_mut().write_message(DebrisBurstMessage {
+        room: Some(second), pos: center, cue: PhysicsDebrisCue::Impact, tick: 2,
+    });
+    app.update();
+
+    let world = app.world_mut();
+    let mut pieces = world.query::<(&InRoomInstance, &DebrisMotion, &FractureVisual)>();
+    assert_eq!(pieces.iter(world).count(), DebrisBudget::from_quality(None).new);
+    assert_eq!(pieces.iter(world).filter(|(room, _, stamp)| room.0 == second && stamp.0.tick == 2).count(), 4);
+    assert!(world.resource::<Assets<Image>>().is_empty());
+
+    let profile = VisualQualityProfile::Potato;
+    app.insert_resource(ResolvedVisualQuality { profile, budget: VisualQualityBudget::for_profile(profile) });
+    app.update();
+    assert_eq!(pieces.iter(app.world()).count(), 12);
+    app.world_mut().resource_mut::<PhysicsSandboxSettings>().debris_enabled = false;
+    app.update();
     assert_eq!(pieces.iter(app.world()).count(), 0);
 }

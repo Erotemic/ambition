@@ -19,6 +19,7 @@ bevy = { version = "0.19.1", default-features = false }
 # Geometry (Vec2 / Aabb) — the pure-logic foundation.
 ambition_geometry = { path = "../ambition_geometry" }
 ambition_entity_catalog = { path = "../ambition_entity_catalog" }
+ambition_time = { path = "../ambition_time" }
 serde = { workspace = true }
 
 # `LiveRoomInstance`: the live room an effect is drawn in (`VfxInRoom`). The

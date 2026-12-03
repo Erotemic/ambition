@@ -166,7 +166,7 @@ fn declared_subject(
 ) -> Option<Entity> {
     subject.map(|subject| subject.0).or_else(|| {
         participant.and_then(|participant| {
-            ambition_platformer2d_actor::control::body_driving_seat(drivers, participant.0)
+            ambition_characters::control::body_driving_seat(drivers, participant.0)
         })
     })
 }
@@ -189,6 +189,7 @@ pub struct PlacedByLiveRoomSplit(pub ViewPlacement);
 
 /// Who owns the placement of one view, for the live-room split.
 #[derive(Clone, Copy, Debug, PartialEq)]
+#[cfg(feature = "simulation")]
 enum PlacementOwner {
     /// The view has no placement: the split places it.
     Nobody,
@@ -199,6 +200,7 @@ enum PlacementOwner {
     Other { marked: bool },
 }
 
+#[cfg(feature = "simulation")]
 impl PlacementOwner {
     fn of(placement: Option<&ViewPlacement>, mark: Option<&PlacedByLiveRoomSplit>) -> Self {
         match (placement, mark) {
@@ -245,6 +247,7 @@ impl Default for AdaptiveSplit {
 /// Whether the distance split is open, and the size it measures by.
 /// Presentation state, not simulation: it decides only which views exist.
 #[derive(Default)]
+#[cfg(feature = "simulation")]
 pub struct DistanceSplit {
     /// Half the shared view's visible size when the split opened. The views
     /// are narrower while it is open, so the merge measures by this one.
@@ -289,6 +292,7 @@ pub struct DistanceSplit {
 /// The rig that draws a new view is the presentation's
 /// (`ambition_render`'s split rig); the view is the observation fact.
 #[allow(clippy::type_complexity, clippy::too_many_arguments)]
+#[cfg(feature = "simulation")]
 pub fn split_views_by_live_room(
     mut commands: bevy::prelude::Commands,
     live: ambition_platformer2d_shared_tangle::lifecycle::LiveRooms,
@@ -328,7 +332,7 @@ pub fn split_views_by_live_room(
     let seats: Vec<(PlayerSlot, ambition_platformer2d_shared_tangle::lifecycle::LiveRoomInstance)> = slots
         .into_iter()
         .filter_map(|slot| {
-            let body = ambition_platformer2d_actor::control::body_driving_seat(&drivers, slot)?;
+            let body = ambition_characters::control::body_driving_seat(&drivers, slot)?;
             Some((slot, live.of(body)?))
         })
         .collect();
@@ -389,7 +393,7 @@ pub fn split_views_by_live_room(
         }
         Some(policy) => {
             // Each other seat's body against seat zero's, in seat zero's room.
-            let anchor = ambition_platformer2d_actor::control::body_driving_seat(&drivers, PlayerSlot::PRIMARY)
+            let anchor = ambition_characters::control::body_driving_seat(&drivers, PlayerSlot::PRIMARY)
                 .and_then(|body| bodies.get(body).ok().map(|kin| (body, kin.pos)));
             let offsets: Vec<ambition_platformer2d_core::Vec2> = anchor
                 .map(|(anchor, at)| {
@@ -397,7 +401,7 @@ pub fn split_views_by_live_room(
                         .iter()
                         .filter(|(slot, room)| *slot != PlayerSlot::PRIMARY && Some(*room) == live.of(anchor))
                         .filter_map(|(slot, _)| {
-                            let body = ambition_platformer2d_actor::control::body_driving_seat(&drivers, *slot)?;
+                            let body = ambition_characters::control::body_driving_seat(&drivers, *slot)?;
                             Some((bodies.get(body).ok()?.pos - at).abs())
                         })
                         .collect()
@@ -461,7 +465,7 @@ pub fn split_views_by_live_room(
     // is not resolved yet, so the declaration is asked, by the rule the
     // resolve uses.
     let shows = |slot: PlayerSlot| {
-        let body = ambition_platformer2d_actor::control::body_driving_seat(&drivers, slot);
+        let body = ambition_characters::control::body_driving_seat(&drivers, slot);
         views.iter().any(|(_, _, subject, participant, _, _, _, focus)| {
             let participant = participant.filter(|participant| !(leader.is_none()
                 && focus.is_some_and(|focus| **participant == ViewParticipant(focus.0))));
@@ -746,7 +750,7 @@ fn existing_views_by_id(world: &mut bevy::prelude::World) -> Vec<(LocalViewId, E
     rows
 }
 
-#[cfg(test)]
+#[cfg(all(test, feature = "simulation"))]
 mod tests {
     use super::*;
     use crate::camera_snapshot::{

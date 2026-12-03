@@ -14,7 +14,8 @@
 use bevy::prelude::*;
 
 use crate::fx::FxId;
-use ambition_platformer2d_shared_tangle::lifecycle::LiveRoomInstance;
+use ambition_platformer2d_shared_tangle::lifecycle::{LiveRoomInstance, SessionScopeId};
+use ambition_platformer2d_shared_tangle::sim_id::SimId;
 
 // VFX depends on generic geometry only; the message vocabulary has no
 // platformer dependency.
@@ -356,13 +357,44 @@ pub enum BreakMotion {
     Script,
 }
 
-/// Source pose at the time the break was accepted.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum BreakCause {
+    Hit,
+    Pogo,
+    Stand,
+    Consumption,
+}
+
+/// One accepted change to a destructible source.
+#[derive(Clone, Debug)]
+pub struct BreakableImpact {
+    pub feature: String,
+    pub object: SimId,
+    pub session: Option<SessionScopeId>,
+    pub ordinal: u64,
+    pub cause: BreakCause,
+    pub old_hp: i32,
+    pub new_hp: i32,
+    pub max_hp: i32,
+    pub blow: ImpactBlow,
+}
+
+#[derive(Clone, Debug)]
+pub enum FractureSource {
+    Breakable(BreakableImpact),
+    Synthetic,
+}
+
+/// Source pose at the time of an accepted impact or a synthetic break.
 #[derive(Clone, Debug)]
 pub struct Fracture {
+    pub source: FractureSource,
     pub look: Option<String>,
     pub bounds: ae::Aabb,
     pub motion: BreakMotion,
-    pub seed: u64,
+    pub down: ae::Vec2,
+    pub pattern_seed: u64,
+    pub launch_seed: u64,
     pub tick: u64,
 }
 
@@ -371,11 +403,38 @@ pub struct Fracture {
 pub struct FractureVisual(pub ambition_platformer2d_shared_tangle::lifecycle::RoomWrite);
 
 impl Fracture {
+    pub fn synthetic(
+        look: Option<String>,
+        bounds: ae::Aabb,
+        motion: BreakMotion,
+        seed: u64,
+        tick: u64,
+    ) -> Self {
+        Self {
+            source: FractureSource::Synthetic,
+            look,
+            bounds,
+            motion,
+            down: ae::Vec2::Y,
+            pattern_seed: seed,
+            launch_seed: seed,
+            tick,
+        }
+    }
+
+    pub fn breaks_apart(&self) -> bool {
+        match &self.source {
+            FractureSource::Breakable(impact) => impact.new_hp == 0,
+            FractureSource::Synthetic => true,
+        }
+    }
+
     pub fn direction(&self) -> ae::Vec2 {
+        let down = self.down.try_normalize().unwrap_or(ae::Vec2::Y);
         match self.motion {
-            BreakMotion::Strike { inward, .. } => inward.try_normalize().unwrap_or(ae::Vec2::NEG_Y),
-            BreakMotion::Collapse => ae::Vec2::Y,
-            BreakMotion::Script => ae::Vec2::NEG_Y,
+            BreakMotion::Strike { inward, .. } => inward.try_normalize().unwrap_or(-down),
+            BreakMotion::Collapse => down,
+            BreakMotion::Script => -down,
         }
     }
 

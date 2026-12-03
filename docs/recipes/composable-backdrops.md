@@ -660,6 +660,57 @@ the corresponding `backdrop_*` override. There is still one source per depth
 slot; a new same-depth combination needs a new painter binding or future
 runtime support. Publish only the twelve `architecture_*` source IDs.
 
+### Shared maritime and industrial scenery kit
+
+The `maritime_*` and `industry_*` sources can be used in any dimension.
+They are generic waterfront, mill, storage, factory and freight elevations,
+not extensions of named historical settlements. They work with existing sea,
+mountain, city and interior backplates. `maritime_granite_quay` and
+`maritime_timber_pier` are separate structures, not complete harbor scenes;
+select the water-bearing sky or far layer independently. Use placed props for
+interactive platforms, lifts, crates and machinery.
+
+`industrial_landscape.py` builds on `architectural_landscape.py` (the shared
+architectural kit must be installed). Its `IndustrialStyle` separates stone,
+wood, metal, glass and accent colors from geometry. Individual primitives
+include `beam`, `truss`, `glazing`, `cargo_crate`, `warehouse`, `chimney`,
+`sawtooth`, `tank`, and `waterwheel`. The assembly painters can change bay,
+wheel and post counts or switch material without copying implementation.
+The published `industry_cards.py` bindings choose repeatable panel layouts.
+Piers, their supports, mill wheels, and gantry loads stay attached on one depth
+plane; their openings are transparent. The water and machinery details are
+static scenery, not simulated or traversable. No gates, ladder art, or unique
+landmarks are included.
+
+These example recipes require the shared architecture code and existing
+legacy/coastal/industrial cards, not the other optional expansions. A new
+combination of existing IDs needs no new textures. To use earlier optional
+cards, for example, swap in `pirate_evening_sea`, `frontier_planet_sky`,
+`automaton_works_sky`, `capital_sunset` or `hobford_fair_sky`. Match the water
+line, apparent scale and material contrast to the room. One card per depth
+slot is supported by the current runtime.
+
+| Recipe | Sky | Far | Near |
+| --- | --- | --- | --- |
+| `pirate_shared_stone_quay` | `cove_moonlit_sea` | `maritime_warehouse_roofs` | `maritime_granite_quay` |
+| `pirate_shared_timber_pier` | `cove_moonlit_sea` | `cove_islands` | `maritime_timber_pier` |
+| `pirate_shared_warehouse_row` | `cove_moonlit_sea` | `maritime_warehouse_roofs` | `maritime_warehouse_fronts` |
+| `hobford_shared_watermills` | `hobford` | `hobford` | `industry_watermill_bank` |
+| `frontier_shared_bulk_yard` | `frontier` | `industry_bulk_silos` | `industry_loading_gantry` |
+| `frontier_shared_freight_yard` | `frontier` | `frontier` | `industry_freight_shelter` |
+| `automaton_shared_mill_town` | `automaton` | `industry_brick_mill_skyline` | `industry_sawtooth_works` |
+| `automaton_shared_storage_yard` | `automaton` | `industry_bulk_silos` | `industry_loading_gantry` |
+| `automaton_shared_pump_hall` | `foundry_firebrick` | `foundry_service_bays` | `industry_pump_gallery` |
+| `business_shared_factory_district` | `hub_night_sky` | `industry_sawtooth_skyline` | `industry_sawtooth_works` |
+| `business_shared_distribution_yard` | `hub_night_sky` | `hub_lowrise_skyline` | `industry_brick_warehouse_fronts` |
+| `business_shared_cargo_terminal` | `hub_night_sky` | `hub_dense_skyline` | `industry_loading_gantry` |
+| `undertown_shared_pumping_station` | `undertown_collector_wall` | `undertown_utility_mains` | `industry_pump_gallery` |
+| `history_shared_maritime_district` | `cove_moonlit_sea` | `maritime_warehouse_roofs` | `maritime_granite_quay` |
+| `history_shared_mill_district` | `history_industrial` | `industry_brick_mill_skyline` | `industry_brick_warehouse_fronts` |
+| `history_shared_factory_yard` | `history_industrial` | `industry_sawtooth_skyline` | `industry_freight_shelter` |
+
+Publish the thirteen new `maritime_*` and `industry_*` source IDs, not the recipe IDs.
+
 ### Coastal scenery
 
 The legacy `cove` and `water` backdrops are unchanged. Select one of these

@@ -837,6 +837,166 @@
         "foreground_atmosphere": "none"
       }
     },
+    "pirate_shared_stone_quay": {
+      "base": "pirate_port",
+      "layers": {
+        "sky": "cove_moonlit_sea",
+        "far_backplate": "maritime_warehouse_roofs",
+        "near_background": "maritime_granite_quay",
+        "foreground_atmosphere": "none",
+        "foreground": "none"
+      }
+    },
+    "pirate_shared_timber_pier": {
+      "base": "pirate_port",
+      "layers": {
+        "sky": "cove_moonlit_sea",
+        "far_backplate": "cove_islands",
+        "near_background": "maritime_timber_pier",
+        "foreground_atmosphere": "none",
+        "foreground": "none"
+      }
+    },
+    "pirate_shared_warehouse_row": {
+      "base": "pirate_port",
+      "layers": {
+        "sky": "cove_moonlit_sea",
+        "far_backplate": "maritime_warehouse_roofs",
+        "near_background": "maritime_warehouse_fronts",
+        "foreground_atmosphere": "none",
+        "foreground": "none"
+      }
+    },
+    "hobford_shared_watermills": {
+      "base": "hobford",
+      "layers": {
+        "sky": "hobford",
+        "far_backplate": "hobford",
+        "near_background": "industry_watermill_bank",
+        "foreground_atmosphere": "none",
+        "foreground": "none"
+      }
+    },
+    "frontier_shared_bulk_yard": {
+      "base": "frontier_works",
+      "layers": {
+        "sky": "frontier",
+        "far_backplate": "industry_bulk_silos",
+        "near_background": "industry_loading_gantry",
+        "foreground_atmosphere": "none",
+        "foreground": "none"
+      }
+    },
+    "frontier_shared_freight_yard": {
+      "base": "frontier_rails",
+      "layers": {
+        "sky": "frontier",
+        "far_backplate": "frontier",
+        "near_background": "industry_freight_shelter",
+        "foreground_atmosphere": "none",
+        "foreground": "none"
+      }
+    },
+    "automaton_shared_mill_town": {
+      "base": "automaton",
+      "layers": {
+        "sky": "automaton",
+        "far_backplate": "industry_brick_mill_skyline",
+        "near_background": "industry_sawtooth_works",
+        "foreground_atmosphere": "none",
+        "foreground": "none"
+      }
+    },
+    "automaton_shared_storage_yard": {
+      "base": "automaton",
+      "layers": {
+        "sky": "automaton",
+        "far_backplate": "industry_bulk_silos",
+        "near_background": "industry_loading_gantry",
+        "foreground_atmosphere": "none",
+        "foreground": "none"
+      }
+    },
+    "automaton_shared_pump_hall": {
+      "base": "automaton",
+      "layers": {
+        "sky": "foundry_firebrick",
+        "far_backplate": "foundry_service_bays",
+        "near_background": "industry_pump_gallery",
+        "foreground_atmosphere": "none",
+        "foreground": "none"
+      }
+    },
+    "business_shared_factory_district": {
+      "base": "business",
+      "layers": {
+        "sky": "hub_night_sky",
+        "far_backplate": "industry_sawtooth_skyline",
+        "near_background": "industry_sawtooth_works",
+        "foreground_atmosphere": "none",
+        "foreground": "none"
+      }
+    },
+    "business_shared_distribution_yard": {
+      "base": "business",
+      "layers": {
+        "sky": "hub_night_sky",
+        "far_backplate": "hub_lowrise_skyline",
+        "near_background": "industry_brick_warehouse_fronts",
+        "foreground_atmosphere": "none",
+        "foreground": "none"
+      }
+    },
+    "business_shared_cargo_terminal": {
+      "base": "business",
+      "layers": {
+        "sky": "hub_night_sky",
+        "far_backplate": "hub_dense_skyline",
+        "near_background": "industry_loading_gantry",
+        "foreground_atmosphere": "none",
+        "foreground": "none"
+      }
+    },
+    "undertown_shared_pumping_station": {
+      "base": "undertown",
+      "layers": {
+        "sky": "undertown_collector_wall",
+        "far_backplate": "undertown_utility_mains",
+        "near_background": "industry_pump_gallery",
+        "foreground_atmosphere": "none",
+        "foreground": "none"
+      }
+    },
+    "history_shared_maritime_district": {
+      "base": "history_sail",
+      "layers": {
+        "sky": "cove_moonlit_sea",
+        "far_backplate": "maritime_warehouse_roofs",
+        "near_background": "maritime_granite_quay",
+        "foreground_atmosphere": "none",
+        "foreground": "none"
+      }
+    },
+    "history_shared_mill_district": {
+      "base": "history_industrial",
+      "layers": {
+        "sky": "history_industrial",
+        "far_backplate": "industry_brick_mill_skyline",
+        "near_background": "industry_brick_warehouse_fronts",
+        "foreground_atmosphere": "none",
+        "foreground": "none"
+      }
+    },
+    "history_shared_factory_yard": {
+      "base": "history_industrial",
+      "layers": {
+        "sky": "history_industrial",
+        "far_backplate": "industry_sawtooth_skyline",
+        "near_background": "industry_freight_shelter",
+        "foreground_atmosphere": "none",
+        "foreground": "none"
+      }
+    },
     "forest_broadleaf": {
       "base": "forest",
       "layers": {

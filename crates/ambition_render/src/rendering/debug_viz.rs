@@ -30,7 +30,7 @@ use ambition_platformer2d_core::{AabbExt, RoomGeometry};
 use ambition_platformer2d_shared_tangle::feature_kind::FeatureVisualKind;
 use ambition_platformer2d_world::collision::MovingPlatformSet;
 use ambition_platformer2d_world::platforms::MovingPlatformState;
-use ambition_sim_view::{BodyPoseView, CombatBodyGeometry, CombatGeometryView, CombatStrikesView, FeatureViewIndex};
+use ambition_sim_view::{BodyPoseView, CombatBodyGeometry, FeatureViewIndex};
 use bevy::gizmos::{config::GizmoConfigGroup, gizmos::GizmoBuffer};
 use bevy::math::Vec2 as BVec2;
 use bevy::prelude::*;
@@ -134,135 +134,18 @@ pub fn draw_aabb_styled(
     }
 }
 
-/// Draw a [`ae::CombatVolume`] outline — a box, rotated box, disc, or convex
-/// polygon. Shows the actual hitbox shape (for example a blade-arc polygon),
-/// not its bounding box.
-pub fn draw_combat_volume(
-    gizmos: &mut GizmoBuffer<impl GizmoConfigGroup, ()>,
-    world: &ae::World,
-    vol: &ae::CombatVolume,
-    color: Color,
-) {
-    let outline = |gizmos: &mut GizmoBuffer<_, ()>, pts: &[ae::Vec2]| {
-        let n = pts.len();
-        for i in 0..n {
-            gizmos.line_2d(w2(world, pts[i]), w2(world, pts[(i + 1) % n]), color);
-        }
-    };
-    match vol {
-        ae::CombatVolume::Aabb(a) => draw_aabb(gizmos, world, *a, color),
-        ae::CombatVolume::Obb {
-            center,
-            half,
-            rotation,
-        } => {
-            let (s, c) = rotation.sin_cos();
-            let rot = |x: f32, y: f32| *center + ae::Vec2::new(x * c - y * s, x * s + y * c);
-            outline(
-                gizmos,
-                &[
-                    rot(-half.x, -half.y),
-                    rot(half.x, -half.y),
-                    rot(half.x, half.y),
-                    rot(-half.x, half.y),
-                ],
-            );
-        }
-        ae::CombatVolume::Circle { center, radius } => {
-            const N: usize = 24;
-            let pts: Vec<ae::Vec2> = (0..N)
-                .map(|i| {
-                    let a = i as f32 / N as f32 * std::f32::consts::TAU;
-                    *center + ae::Vec2::new(a.cos() * radius, a.sin() * radius)
-                })
-                .collect();
-            outline(gizmos, &pts);
-        }
-        ae::CombatVolume::Convex { points, .. } => {
-            if points.len() >= 2 {
-                outline(gizmos, points);
-            }
-        }
-    }
-}
-
-/// Draw a live hitbox's true damage volume: the shape damage resolution tests.
-/// When the hitbox has a hull (a convex blade, an OBB, a circle), the hull is
-/// drawn prominently and the bounding box is a faint broad-phase outline. A
-/// bare `Aabb` volume is its own hull, so it gets the normal styled fill.
-pub fn draw_hitbox_volume(
-    gizmos: &mut GizmoBuffer<impl GizmoConfigGroup, ()>,
-    world: &ae::World,
-    vol: &ae::CombatVolume,
-    color: Color,
-    developer_tools: &DeveloperTools,
-) {
-    match vol {
-        ae::CombatVolume::Aabb(a) => draw_aabb_styled(gizmos, world, *a, color, developer_tools),
-        shaped => {
-            draw_combat_volume(gizmos, world, shaped, color);
-            draw_aabb(gizmos, world, shaped.bounds(), with_alpha(color, 0.16));
-        }
-    }
-}
-
-/// Where a body-anchored strike is drawn, as opposed to where it was resolved.
-///
-/// The translation is the owner's [`PresentedPose::delta`] (`presented -
-/// authoritative`), the same number every other row of that body uses this
-/// frame. Not `presented - owner_anchor`: that would hide a real mismatch
-/// when a volume was resolved against a position the body has since left.
-/// Presentation moves geometry; it does not repair it.
-///
-/// [`PresentedPose::delta`]: ambition_sim_view::presented_pose::PresentedPose::delta
-///
-/// The shape is not recomputed: `CombatVolume::translated` preserves it, and
-/// presentation must not read the authoritative `Hitbox`.
-pub fn presented_strike_volume(
-    strike: &ambition_sim_view::CombatStrikeGeometryView,
-    owner_delta: ae::Vec2,
-) -> ae::CombatVolume {
-    if !strike.anchored_to_body {
-        return strike.volume.clone();
-    }
-    strike.volume.translated(owner_delta)
-}
-
-/// This frame's presentation translation for every body the overlay draws,
-/// keyed by body. A caller builds it once and passes it to the shared draw.
-///
-/// One delta per body: everything attached to one body (collision envelope,
-/// hurtboxes, strikes) must move by the same amount in the same frame, or the
-/// diagnostic misreports attachment. `PresentedPose` follows
-/// `BodyKinematics`, so bosses and actors are included.
-///
-/// A body with no entry has no presented history yet (its first frame), so
-/// `ZERO` is correct.
-pub fn presentation_deltas(
-    combat: &CombatGeometryView,
-    bodies: &bevy::prelude::Query<&ambition_sim_view::presented_pose::PresentedPose>,
-) -> std::collections::HashMap<bevy::prelude::Entity, ae::Vec2> {
-    combat
-        .bodies
-        .iter()
-        .map(|body| body.body)
-        .chain(combat.strikes.iter().map(|strike| strike.owner))
-        .filter_map(|body| bodies.get(body).ok().map(|pose| (body, pose.delta())))
-        .collect()
-}
-
 /// Tick against drawn (GOBS-4): each body's collision box where the
 /// simulation tick put it (magenta) and where this frame draws it (white,
 /// `PresentedPose::delta` away), joined centre to centre. The other layers
 /// draw one or the other; this draws both, so a gap between the art and the
 /// physics is seen as a gap, not inferred.
-fn draw_tick_against_drawn(
+pub fn draw_tick_against_drawn(
     gizmos: &mut GizmoBuffer<impl GizmoConfigGroup, ()>,
     world: &ae::World,
-    combat: &CombatGeometryView,
+    combat: &[ambition_sim_view::CombatBodyGeometryView],
     bodies: &bevy::prelude::Query<&ambition_sim_view::presented_pose::PresentedPose>,
 ) {
-    for body in &combat.bodies {
+    for body in combat {
         let Ok(pose) = bodies.get(body.body) else { continue };
         let delta = pose.delta();
         let drawn = body.collision.translated(delta);
@@ -270,121 +153,6 @@ fn draw_tick_against_drawn(
         draw_aabb(gizmos, world, drawn, Color::WHITE);
         gizmos.line_2d(w2(world, body.collision.center()), w2(world, drawn.center()), Color::WHITE);
     }
-}
-
-/// Draw authoritative body-combat geometry from the simulation-view boundary.
-///
-/// Orange is the body's coarse collision envelope, cyan is the effective
-/// Orange is the body's coarse collision envelope, cyan is the damageable
-/// silhouette, and red is a live strike. Rows carry no controller or
-/// primary-player distinction: a fighter is debugged by its geometry.
-///
-/// Every row of one body takes the same translation from `deltas` (see
-/// [`presentation_deltas`]). The envelope, hurtboxes, and body-anchored
-/// strikes are one rigid group; moving a subset would misreport attachment.
-/// World-anchored strikes take no translation.
-///
-/// An empty map draws the authoritative geometry, which is correct for a host
-/// that publishes no presented poses.
-pub fn draw_combat_geometry_view(
-    gizmos: &mut GizmoBuffer<impl GizmoConfigGroup, ()>,
-    world: &ae::World,
-    combat: &CombatGeometryView,
-    developer_tools: &DeveloperTools,
-    deltas: &std::collections::HashMap<bevy::prelude::Entity, ae::Vec2>,
-) {
-    let delta_for =
-        |body: bevy::prelude::Entity| deltas.get(&body).copied().unwrap_or(ae::Vec2::ZERO);
-    if developer_tools.show_player_hitbox || developer_tools.show_feature_hitboxes {
-        let collision_color = with_alpha(orange(), 0.52);
-        for body in &combat.bodies {
-            let delta = delta_for(body.body);
-            draw_aabb(
-                gizmos,
-                world,
-                body.collision.translated(delta),
-                collision_color,
-            );
-            // Where combat reaches them: a body half through a portal pair is
-            // hurt at both ends.
-            match &body.hurt_pieces {
-                Some(pieces) => {
-                    for piece in pieces {
-                        draw_volume_piece(gizmos, world, piece, delta, cyan(), developer_tools);
-                    }
-                }
-                None => {
-                    for hurtbox in &body.hurtboxes {
-                        draw_hitbox_volume(
-                            gizmos,
-                            world,
-                            &hurtbox.translated(delta),
-                            cyan(),
-                            developer_tools,
-                        );
-                    }
-                }
-            }
-        }
-    }
-    let strikes_enabled = developer_tools.show_combat_preview || developer_tools.show_feature_hitboxes;
-    if strikes_enabled && !observes_combat_volumes(developer_tools) {
-        for strike in &combat.strikes {
-            // Where combat resolves it: a strike into a portal pair hurts at
-            // its far end, mapped through the pair.
-            match &strike.pieces {
-                Some(pieces) => {
-                    let delta = if strike.anchored_to_body {
-                        delta_for(strike.owner)
-                    } else {
-                        ae::Vec2::ZERO
-                    };
-                    for piece in pieces {
-                        draw_volume_piece(gizmos, world, piece, delta, red(), developer_tools);
-                    }
-                }
-                None => {
-                    let volume = presented_strike_volume(strike, delta_for(strike.owner));
-                    draw_hitbox_volume(gizmos, world, &volume, red(), developer_tools);
-                }
-            }
-        }
-    }
-    if strikes_enabled {
-        for body in &combat.bodies {
-            draw_combat_tuning_readout(gizmos, world, body, delta_for(body.body));
-        }
-    }
-}
-
-/// The room observer draws live strikes at the simulation pose.
-pub fn observes_combat_volumes(tools: &DeveloperTools) -> bool {
-    tools.show_observed_geometry && tools.draws_observer("combat.volumes")
-}
-
-/// One piece of a volume a portal pair cut: the part of it that is there, in
-/// the place it is, moved by the owner's presentation `delta` carried through
-/// the pairs the piece went through.
-fn draw_volume_piece(
-    gizmos: &mut GizmoBuffer<impl GizmoConfigGroup, ()>,
-    world: &ae::World,
-    piece: &ae::frame::thread::VolumePiece,
-    delta: ae::Vec2,
-    color: Color,
-    developer_tools: &DeveloperTools,
-) {
-    let Some(region) = piece.region() else {
-        return;
-    };
-    let Ok(delta) = piece.carry_dir(delta) else { return; };
-    let region: Vec<ae::Vec2> = region.into_iter().map(|p| p + delta).collect();
-    draw_hitbox_volume(
-        gizmos,
-        world,
-        &ae::CombatVolume::convex(region),
-        color,
-        developer_tools,
-    );
 }
 
 /// The tuning readout: what a designer reads instead of a log.
@@ -404,7 +172,7 @@ fn draw_volume_piece(
 ///
 /// No controller, faction, or primary-player check: it draws every combat
 /// body the read model publishes.
-fn draw_combat_tuning_readout(
+pub fn draw_combat_tuning_readout(
     gizmos: &mut GizmoBuffer<impl GizmoConfigGroup, ()>,
     world: &ae::World,
     body: &ambition_sim_view::CombatBodyGeometryView,
@@ -673,59 +441,13 @@ pub fn draw_world_grid(gizmos: &mut GizmoBuffer<impl GizmoConfigGroup, ()>, worl
     }
 }
 
-pub fn draw_world_blocks(
-    gizmos: &mut GizmoBuffer<impl GizmoConfigGroup, ()>,
-    world: &ae::World,
-    developer_tools: &DeveloperTools,
-) {
-    for block in &world.blocks {
-        let color = match block.kind {
-            ae::BlockKind::Solid => gray(),
-            ae::BlockKind::Barrier => yellow(),
-            ae::BlockKind::BlinkWall {
-                tier: ae::BlinkWallTier::Soft,
-            } => magenta(),
-            ae::BlockKind::BlinkWall {
-                tier: ae::BlinkWallTier::Hard,
-            } => red(),
-            ae::BlockKind::OneWay => blue(),
-            // Developer overlay: draw hidden blocks, because that is what the
-            // overlay is for.
-            ae::BlockKind::BonkOnly => green(),
-            ae::BlockKind::Hazard => red(),
-            ae::BlockKind::PogoOrb => green(),
-            ae::BlockKind::Rebound { .. } => orange(),
-        };
-        draw_aabb_styled(gizmos, world, block.aabb, color, developer_tools);
-    }
-}
-
-/// Momentum-surface debug: draw every `SurfaceChain` segment, and at each
-/// segment midpoint its tangent (green, toward increasing arc length) and its
-/// outward normal (yellow, the `+normal` side a body rides). Vertices get a
-/// small dot, so slopes and a loop's winding are readable.
-pub fn draw_surface_chains(gizmos: &mut GizmoBuffer<impl GizmoConfigGroup, ()>, world: &ae::World) {
-    let seg_color = Color::srgba(0.30, 0.90, 1.00, 0.85); // cyan — the surface line
+/// Draw the tangent and normal of each ride surface segment.
+fn draw_surface_vectors(gizmos: &mut GizmoBuffer<impl GizmoConfigGroup, ()>, world: &ae::World) {
     let normal_color = Color::srgba(1.00, 0.90, 0.20, 0.85); // yellow — ridden side
     let tangent_color = Color::srgba(0.40, 1.00, 0.55, 0.75); // green — arc direction
-    let vertex_color = Color::srgba(1.00, 1.00, 1.00, 0.60);
     for chain in &world.chains {
-        for &p in &chain.points {
-            let c = w2(world, p);
-            gizmos.line_2d(
-                c + ae::Vec2::new(-3.0, 0.0),
-                c + ae::Vec2::new(3.0, 0.0),
-                vertex_color,
-            );
-            gizmos.line_2d(
-                c + ae::Vec2::new(0.0, -3.0),
-                c + ae::Vec2::new(0.0, 3.0),
-                vertex_color,
-            );
-        }
         for i in 0..chain.segment_count() {
             let (a, b) = chain.segment(i);
-            gizmos.line_2d(w2(world, a), w2(world, b), seg_color);
             let mid = (a + b) * 0.5;
             // Normal + tangent quills (world-space lengths; handles the flip).
             let n = chain.normal(i);
@@ -744,7 +466,6 @@ pub fn draw_rebound_vectors(
         let ae::BlockKind::Rebound { impulse } = block.kind else {
             continue;
         };
-        draw_aabb(gizmos, world, block.aabb, orange());
         let start = w2(world, block.aabb.center());
         let direction = impulse.normalize_or(ae::Vec2::new(0.0, -1.0));
         let end = start + engine_delta_to_bevy(direction * 70.0);
@@ -797,7 +518,6 @@ impl Plugin for DebugVizPlugin {
         app.init_resource::<DeveloperRuntimeState>();
         app.init_resource::<DeveloperTools>();
         app.init_resource::<FeatureViewIndex>();
-        app.init_resource::<CombatStrikesView>();
         if !app.is_plugin_added::<super::observed_geometry::ObservedGeometryPlugin>() {
             app.add_plugins(super::observed_geometry::ObservedGeometryPlugin);
         }
@@ -859,24 +579,6 @@ pub(crate) fn features_in(
         .filter(move |(_, view)| view.room == Some(room))
 }
 
-/// The bodies and strikes physically in live room `room`.
-pub fn combat_rows_in(
-    bodies: &CombatBodyGeometry,
-    strikes: &CombatStrikesView,
-    room: ambition_platformer2d_shared_tangle::lifecycle::LiveRoomInstance,
-    room_of: impl Fn(Entity) -> Option<ambition_platformer2d_shared_tangle::lifecycle::LiveRoomInstance>,
-) -> CombatGeometryView {
-    CombatGeometryView {
-        bodies: bodies.read(|body| room_of(body) == Some(room)).collect(),
-        strikes: strikes
-            .strikes
-            .iter()
-            .filter(|row| room_of(row.strike) == Some(room))
-            .cloned()
-            .collect(),
-    }
-}
-
 /// Draw one view's requested and visible camera frames.
 pub fn draw_camera_frame(
     gizmos: &mut GizmoBuffer<impl GizmoConfigGroup, ()>,
@@ -906,10 +608,8 @@ pub fn draw_world_geometry(
         draw_room_bounds(gizmos, world);
         draw_world_edges(gizmos, world, gravity_dir);
     }
-    if developer_tools.show_world_blocks {
-        draw_world_blocks(gizmos, world, developer_tools);
-        // Momentum ride surfaces share the block toggle.
-        draw_surface_chains(gizmos, world);
+    if developer_tools.show_surface_vectors {
+        draw_surface_vectors(gizmos, world);
     }
     if developer_tools.show_micro_grid {
         draw_micro_grid(gizmos, world, 8.0, 16.0);
@@ -944,7 +644,6 @@ pub fn draw_debug_viz(
     platform_sets: ambition_platformer2d_shared_tangle::lifecycle::LiveRoomOf<MovingPlatformSet>,
     features: Res<FeatureViewIndex>,
     combat_bodies: CombatBodyGeometry,
-    combat_strikes: Res<CombatStrikesView>,
     // Gizmos are drawn through the camera, which moves on the render clock.
     // A box at the raw tick pose is a step function seen by a smooth camera,
     // so it shakes at the tick rate. Sampling the same frame clock as the
@@ -991,42 +690,30 @@ pub fn draw_debug_viz(
                     .as_deref()
                     .map_or(ae::Vec2::Y, |gravity| gravity.dir_in(Some(room))),
             );
-            // Two boxes for one player body, on purpose. This cyan one is the
-            // collision box from the player pose view. `draw_combat_geometry_view`
-            // draws the orange coarse envelope from the combat model. They match for
-            // an ordinary body and differ for a boss, whose envelope is much larger.
-            if developer_tools.show_player_hitbox || developer_tools.show_player_vectors {
+            if developer_tools.show_player_vectors {
                 for (_, pose, presented) in bodies.iter().filter(|(body, _, _)| shown_here(*body)) {
                     let draw_pos = ambition_sim_view::presented_pose::draw_pos(pose, presented);
-                    let body = ae::Aabb::new(draw_pos, pose.size * 0.5);
-                    if developer_tools.show_player_hitbox {
-                        draw_aabb_styled(gizmos, world, body, cyan(), &developer_tools);
-                    }
-                    if developer_tools.show_player_vectors {
-                        let start = w2(world, draw_pos);
-                        // Velocity at ~0.15s of travel; facing as a short baseline tick.
-                        draw_arrow(
-                            gizmos,
-                            start,
-                            start + engine_delta_to_bevy(pose.vel * 0.15),
-                            green(),
-                        );
-                        let facing = ae::Vec2::new(pose.facing.signum() * 18.0, 0.0);
-                        draw_arrow(
-                            gizmos,
-                            start,
-                            start + engine_delta_to_bevy(facing),
-                            yellow(),
-                        );
-                    }
+                    let start = w2(world, draw_pos);
+                    // Velocity at ~0.15s of travel; facing as a short baseline tick.
+                    draw_arrow(
+                        gizmos,
+                        start,
+                        start + engine_delta_to_bevy(pose.vel * 0.15),
+                        green(),
+                    );
+                    let facing = ae::Vec2::new(pose.facing.signum() * 18.0, 0.0);
+                    draw_arrow(
+                        gizmos,
+                        start,
+                        start + engine_delta_to_bevy(facing),
+                        yellow(),
+                    );
                 }
             }
             if developer_tools.show_feature_hitboxes {
                 for (id, view) in features_in(&features, room) {
                     let color = match view.kind {
-                        FeatureVisualKind::Actor if !view.alive => gray(),
-                        FeatureVisualKind::Actor if view.fighting => red(),
-                        FeatureVisualKind::Actor => yellow(),
+                        FeatureVisualKind::Actor => continue,
                         FeatureVisualKind::Hazard => red(),
                         FeatureVisualKind::Breakable => orange(),
                         FeatureVisualKind::Chest => green(),
@@ -1041,19 +728,16 @@ pub fn draw_debug_viz(
                     draw_aabb_styled(gizmos, world, aabb, color, &developer_tools);
                 }
             }
-            if developer_tools.show_feature_hitboxes || developer_tools.show_player_hitbox
-                || developer_tools.show_combat_preview || developer_tools.show_presented_comparison
-            {
-                let combat_here = combat_rows_in(&combat_bodies, &combat_strikes, room, |body| worlds.room_of(body));
-                draw_combat_geometry_view(
-                    gizmos,
-                    world,
-                    &combat_here,
-                    &developer_tools,
-                    &presentation_deltas(&combat_here, &presented_bodies),
-                );
+            if developer_tools.show_combat_preview || developer_tools.show_presented_comparison {
+                let combat: Vec<_> = combat_bodies.read(shown_here).collect();
+                if developer_tools.show_combat_preview {
+                    for body in &combat {
+                        let delta = presented_bodies.get(body.body).map_or(ae::Vec2::ZERO, |pose| pose.delta());
+                        draw_combat_tuning_readout(gizmos, world, body, delta);
+                    }
+                }
                 if developer_tools.show_presented_comparison {
-                    draw_tick_against_drawn(gizmos, world, &combat_here, &presented_bodies);
+                    draw_tick_against_drawn(gizmos, world, &combat, &presented_bodies);
                 }
             }
         });
@@ -1145,123 +829,6 @@ mod world_edge_overlay_tests {
 }
 
 #[cfg(test)]
-mod presented_strike_tests {
-    use super::*;
-    use ambition_sim_view::CombatStrikeGeometryView;
-
-    fn strike(anchored_to_body: bool) -> CombatStrikeGeometryView {
-        CombatStrikeGeometryView {
-            volume: ae::CombatVolume::aabb(ae::Aabb::new(
-                ae::Vec2::new(100.0, 100.0),
-                ae::Vec2::splat(10.0),
-            )),
-            pieces: None, geometry_refusal: None,
-            strike: bevy::prelude::Entity::from_raw_u32(1).unwrap(),
-            owner: bevy::prelude::Entity::from_raw_u32(2).unwrap(),
-            damage: 4,
-            anchored_to_body,
-            depicted_by_owner: false,
-            ray: None,
-            hit: Vec::new(),
-        }
-    }
-
-    /// A body-anchored strike follows its owner's presented position. Drawing
-    /// the raw tick volume beside a frame-clock body makes the box step while
-    /// the fighter glides.
-    #[test]
-    fn a_body_anchored_strike_follows_its_owners_presented_position() {
-        let volume = presented_strike_volume(&strike(true), ae::Vec2::new(7.5, 0.0));
-        assert_eq!(
-            volume.bounds().center(),
-            ae::Vec2::new(107.5, 100.0),
-            "the strike must move by the owner's presentation delta"
-        );
-        assert_eq!(
-            volume.bounds().half_size(),
-            ae::Vec2::splat(10.0),
-            "translation must preserve the authoritative SHAPE exactly — the \
-             overlay reports geometry, it does not recompute it"
-        );
-    }
-
-    #[test]
-    fn a_world_anchored_strike_stays_where_the_simulation_put_it() {
-        let volume = presented_strike_volume(&strike(false), ae::Vec2::new(999.0, 0.0));
-        assert_eq!(volume.bounds().center(), ae::Vec2::new(100.0, 100.0));
-    }
-
-    /// A zero delta is the correct answer: a body with no presented history is
-    /// drawn at its simulated position.
-    #[test]
-    fn without_a_presented_owner_the_authoritative_geometry_is_drawn() {
-        let volume = presented_strike_volume(&strike(true), ae::Vec2::ZERO);
-        assert_eq!(volume.bounds().center(), ae::Vec2::new(100.0, 100.0));
-    }
-
-    /// One body, one translation.
-    #[test]
-    fn every_row_of_one_body_takes_the_same_translation() {
-        let delta = ae::Vec2::new(6.0, -2.0);
-        let collision = ae::Aabb::new(ae::Vec2::new(100.0, 100.0), ae::Vec2::new(12.0, 24.0));
-        let hurtbox = ae::CombatVolume::aabb(ae::Aabb::new(
-            ae::Vec2::new(104.0, 90.0),
-            ae::Vec2::splat(6.0),
-        ));
-        let strike_volume = presented_strike_volume(&strike(true), delta);
-
-        let drawn_collision = collision.translated(delta);
-        let drawn_hurtbox = hurtbox.translated(delta);
-
-        for (label, before, after) in [
-            ("collision", collision.center(), drawn_collision.center()),
-            (
-                "hurtbox",
-                hurtbox.bounds().center(),
-                drawn_hurtbox.bounds().center(),
-            ),
-            (
-                "strike",
-                strike(true).volume.bounds().center(),
-                strike_volume.bounds().center(),
-            ),
-        ] {
-            assert_eq!(
-                after - before,
-                delta,
-                "{label} must move by the body's one delta, not its own",
-            );
-        }
-        assert_eq!(
-            drawn_collision.half_size(),
-            collision.half_size(),
-            "and nothing is resized on the way",
-        );
-        assert_eq!(
-            drawn_hurtbox.bounds().half_size(),
-            hurtbox.bounds().half_size(),
-        );
-    }
-
-    /// The overlay and the unauthored-attack visual use the same rule.
-    ///
-    /// `draw_unauthored_attack_volumes` translates its polygon by the owner's
-    /// `PresentedPose::delta()`. If the two disagreed, the polygon and the debug
-    /// box would be in different places for one strike. Both take the same number
-    /// from the same component.
-    #[test]
-    fn the_overlay_matches_the_unauthored_attack_visuals_rule() {
-        let row = strike(true);
-        let delta = ae::Vec2::new(12.0, -3.0);
-        let overlay = presented_strike_volume(&row, delta);
-        // The rule as `draw_unauthored_attack_volumes` spells it: mesh built
-        // about the volume's own centre, transform placed at centre + delta.
-        let unauthored_centre = row.volume.bounds().center() + delta;
-        assert_eq!(overlay.bounds().center(), unauthored_centre);
-    }
-}
-
-#[cfg(test)]
 mod room_drawing_tests {
     use super::*;
     use ambition_platformer2d_shared_tangle::lifecycle::{LiveRoomInstance, RoomInstanceRoot};
@@ -1275,7 +842,6 @@ mod room_drawing_tests {
         app.init_resource::<Assets<bevy::gizmos::GizmoAsset>>();
         app.init_resource::<super::super::observed_geometry::ObservedGeometryFrame>();
         app.init_resource::<FeatureViewIndex>();
-        app.init_resource::<CombatStrikesView>();
         app.init_resource::<ambition_sim_view::PresentedFeaturePoses>();
         app.insert_resource(DeveloperRuntimeState {
             debug: true,
@@ -1305,14 +871,6 @@ mod room_drawing_tests {
                     .id()
             })
             .collect();
-        let credit = app.world_mut().spawn(ambition_platformer2d_shared_tangle::lifecycle::InRoomInstance(rooms[0])).id();
-        let strike = app.world_mut().spawn(ambition_platformer2d_shared_tangle::lifecycle::InRoomInstance(rooms[1])).id();
-        app.world_mut().resource_mut::<DeveloperTools>().show_combat_preview = true;
-        app.world_mut().resource_mut::<CombatStrikesView>().strikes.push(ambition_sim_view::CombatStrikeGeometryView {
-            volume: ae::CombatVolume::Aabb(ae::Aabb::new(ae::Vec2::splat(20.0), ae::Vec2::splat(4.0))),
-            pieces: None, geometry_refusal: None, strike, owner: credit, damage: 1, anchored_to_body: false,
-            depicted_by_owner: false, ray: None, hit: Vec::new(),
-        });
         for (index, room) in [rooms[0], rooms[1], rooms[1]].into_iter().enumerate() {
             app.world_mut().spawn((
                 LocalView,
@@ -1350,16 +908,6 @@ mod room_drawing_tests {
             rows.sort_by_key(|(scope, ..)| *scope);
             rows
         };
-        let strike_rooms = |world: &mut World| {
-            let drawings: Vec<_> = world.query_filtered::<(&DrawingScope, &bevy::gizmos::retained::Gizmo), With<DebugVizDrawing>>()
-                .iter(world).map(|(scope, gizmo)| (*scope, gizmo.handle.clone())).collect();
-            let assets = world.resource::<Assets<bevy::gizmos::GizmoAsset>>();
-            drawings.into_iter().filter(|(_, handle)| assets.get(handle).unwrap().buffer().list_colors.contains(&red().to_linear()))
-                .map(|(scope, _)| scope).collect::<std::collections::BTreeSet<_>>()
-        };
-        let emission_room = std::collections::BTreeSet::from([DrawingScope::Room(rooms[1])]);
-        assert_eq!(strike_rooms(app.world_mut()), emission_room,
-            "a world strike must use its emission room, not its credit body's room");
         let first = drawings(app.world_mut());
         assert_eq!(
             first.len(),
@@ -1399,9 +947,7 @@ mod room_drawing_tests {
                 -extent
             );
         }
-        app.world_mut().entity_mut(credit).despawn();
         app.update();
-        assert_eq!(strike_rooms(app.world_mut()), emission_room, "credit retirement must not hide a live strike");
         assert_eq!(drawings(app.world_mut()), first);
         app.world_mut().entity_mut(roots[1]).despawn();
         app.update();

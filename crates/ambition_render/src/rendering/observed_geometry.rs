@@ -54,7 +54,7 @@ fn draw_observed_geometry(
         for shown in &frame.views {
             let (Some(world), Ok(report)) = (worlds.in_room(shown.room), &shown.report) else { continue };
             drawings.draw(super::retained_drawings::DrawingScope::View(shown.view), |gizmos| {
-                draw_observed_layers(gizmos, &world.0, &report.layers);
+                draw_observed_layers(gizmos, &world.0, &report.layers, &tools);
             });
         }
     }
@@ -152,6 +152,7 @@ fn known_role_color(role: &str) -> Option<Color> {
         "rebound" => Color::srgba(1.0, 0.6, 0.2, 0.9),
         "hurt" => Color::srgba(1.0, 0.9, 0.2, 0.9),
         "hit" => Color::srgba(1.0, 0.2, 0.2, 0.95),
+        "contact_attack" => Color::srgba(0.95, 0.30, 0.95, 0.85),
         "strike_preview" => Color::srgba(1.0, 0.9, 0.2, 0.95),
         // A body as the kernel swept it: its box, its path, and the edges it
         // reported touching.
@@ -263,7 +264,12 @@ fn outline(gizmos: &mut GizmoBuffer<impl GizmoConfigGroup, ()>, world: &ae::Worl
 }
 
 /// Draw `layers` (one room's) in that room's coordinates.
-pub fn draw_observed_layers(gizmos: &mut GizmoBuffer<impl GizmoConfigGroup, ()>, world: &ae::World, layers: &[ObservedLayer]) {
+fn draw_observed_layers(
+    gizmos: &mut GizmoBuffer<impl GizmoConfigGroup, ()>,
+    world: &ae::World,
+    layers: &[ObservedLayer],
+    tools: &DeveloperTools,
+) {
     for layer in layers {
         let ObserverAnswer::Observed { geometry } = &layer.answer else {
             continue;
@@ -271,7 +277,16 @@ pub fn draw_observed_layers(gizmos: &mut GizmoBuffer<impl GizmoConfigGroup, ()>,
         for observation in geometry {
             let color = role_color(observation);
             match observation.state {
-                ObservedState::Active => outline(gizmos, world, &observation.shape, color, false),
+                ObservedState::Active => match &observation.shape {
+                    ObservedShape::Aabb { min, max } if tools.fill_debug_boxes => {
+                        super::debug_viz::draw_aabb_styled(
+                            gizmos, world,
+                            ae::Aabb { min: ae::Vec2::from_array(*min), max: ae::Vec2::from_array(*max) },
+                            color, tools,
+                        );
+                    }
+                    shape => outline(gizmos, world, shape, color, false),
+                },
                 ObservedState::Inactive { .. } => outline(gizmos, world, &observation.shape, with_alpha(color, 0.3), true),
             }
         }
@@ -445,7 +460,7 @@ mod tests {
                     ],
                 },
             },
-            ObservedLayer { provider: "combat.volumes", answer: ObserverAnswer::NeedsSubject },
+            ObservedLayer { provider: "combat.strikes", answer: ObserverAnswer::NeedsSubject },
         ];
         let labels = observation_labels(&layers);
         let read: Vec<(ae::Vec2, &str)> = labels.iter().map(|label| (label.at, label.text.as_str())).collect();

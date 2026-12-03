@@ -336,14 +336,22 @@ pub fn force_combat_overlay(
     if tools.debug_view_mode != dev_tools::DebugViewMode::Combat {
         tools.apply_debug_view_mode(dev_tools::DebugViewMode::Combat, false);
     }
-    // The preset turns on the combined gate, which draws both halves whatever
-    // the per-layer fields say, so clear it. `draw_combat_geometry_view` reads
-    // `show_player_hitbox || show_feature_hitboxes` for the hurt half and
-    // `show_combat_preview || show_feature_hitboxes` for the strikes.
+    let mut providers = Vec::new();
+    if layers.hurtboxes {
+        providers.extend(["body.material", "combat.hurt"]);
+    }
+    if layers.strikes {
+        providers.extend(["combat.strikes", "combat.move_preview", "combat.projectiles", "combat.contact"]);
+    }
+    if tools.observed_geometry_only.is_some()
+        || tools.show_observed_geometry != !providers.is_empty()
+        || tools.observed_geometry_preset != providers
+        || !tools.observed_geometry_excluded.is_empty()
+    {
+        tools.set_observed_geometry_preset(!providers.is_empty(), &providers);
+    }
+    tools.observed_geometry_subject = dev_tools::GeometrySubjectSelection::Room;
     tools.show_feature_hitboxes = false;
-    // The preset also draws the observed combat geometry: the capture names
-    // its layers itself, so the same volumes are not drawn twice.
-    tools.show_observed_geometry = false;
     tools.show_player_hitbox = layers.hurtboxes;
     tools.show_combat_preview = layers.strikes;
     tools.hide_sprites = !layers.art;

@@ -1832,6 +1832,94 @@ pub fn integrate_sim_bodies(
     }
 }
 
+/// Read the contact attack that can act on each body's selected target.
+#[derive(bevy::ecs::system::SystemParam)]
+pub struct ActorContactAttacks<'w, 's> {
+    attackers: Query<
+        'w,
+        's,
+        (
+            Entity,
+            &'static ambition_combat::components::ActorTarget,
+            Option<&'static ambition_characters::control::DrivingParticipant>,
+            Has<ambition_match::MatchSeat>,
+            &'static ae::BodyKinematics,
+            &'static ambition_characters::actor::BodyHealth,
+            &'static ae::body_clusters::ActorSurfaceState,
+            &'static ambition_combat::actor_tuning::ActorConfig,
+            Option<&'static ambition_combat::actor_tuning::ContactThreatWithdrawn>,
+            Option<&'static ambition_mount::MountSlot>,
+            Option<&'static ambition_mount::RidingOn>,
+            Option<&'static ambition_boss_encounter::BossEncounter>,
+        ),
+        (With<FeatureSimEntity>, Without<ambition_platformer2d_shared_tangle::markers::PlayerEntity>),
+    >,
+    victims: Query<'w, 's, (
+        &'static CenteredAabb,
+        &'static ambition_characters::actor::BodyHealth,
+        &'static ambition_platformer2d_core::BodyMotionFacts,
+        &'static ambition_platformer2d_core::BodyShieldState,
+        &'static ambition_characters::actor::BodyCombat,
+    )>,
+}
+
+impl ActorContactAttacks<'_, '_> {
+    fn read(&self) -> impl Iterator<Item = (Entity, Entity, ae::Aabb, crate::body::movement::ContactAttack)> + '_ {
+        self.attackers.iter().filter_map(|(attacker, target, driver, seated, kin, health, surface, config, withdrawn, saddle, riding, encounter)| {
+            // A match seat attacks through moves. A driven body has no automatic
+            // contact attack. A sleeping boss and its intro are not contact hazards.
+            let fighting = encounter.is_none_or(|encounter| {
+                !matches!(encounter.encounter_phase(),
+                    ambition_boss_encounter::BossEncounterPhase::Dormant | ambition_boss_encounter::BossEncounterPhase::Intro)
+            });
+            if driver.is_some() || seated || !health.alive()
+                || withdrawn.is_some_and(|withdrawn| withdrawn.0) || !fighting {
+                return None;
+            }
+            let target = target.entity?;
+            // A rider and its mount overlap by construction.
+            if saddle.and_then(|slot| slot.rider) == Some(target) || riding.map(|on| on.mount) == Some(target) {
+                return None;
+            }
+            let attack = crate::body::movement::ContactAttack::from_body(kin, surface, &config.tuning)?;
+            let (hurtbox, health, facts, shield, combat) = self.victims.get(target).ok()?;
+            ambition_combat::util::body_vulnerable(health.health.invulnerable, facts.evading(), shield, combat)
+                .then(|| (attacker, target, hurtbox.aabb(), attack))
+        })
+    }
+}
+
+pub(crate) fn install_contact_observer(app: &mut bevy::prelude::App) {
+    use ambition_geometry_observation::{GeometryObserverAppExt, ObserverInfo};
+    app.add_geometry_observer(
+        ObserverInfo {
+            name: "combat.contact",
+            description: "contact attack volumes for bodies with an eligible target",
+            needs_subject: false,
+        },
+        observe_contact_attacks,
+    );
+}
+
+fn observe_contact_attacks(
+    query: bevy::prelude::In<ambition_geometry_observation::ObservationQuery>,
+    attacks: ActorContactAttacks,
+    live: ambition_platformer2d_shared_tangle::lifecycle::LiveRooms,
+    roots: Query<&ambition_platformer2d_shared_tangle::lifecycle::LiveRoomInstance>,
+    ids: Query<&ambition_platformer2d_shared_tangle::sim_id::SimId>,
+) -> Vec<ambition_geometry_observation::GeometryObservation> {
+    use ambition_geometry_observation::{GeometryObservation, ObservedShape, ObservedState};
+    let room = query.room.and_then(|root| roots.get(root).ok()).copied()
+        .or_else(|| query.subject.and_then(|subject| live.of(subject)));
+    attacks.read().filter(|(owner, ..)| room.is_none() || live.of(*owner) == room)
+        .map(|(owner, _, _, attack)| GeometryObservation {
+            key: ids.get(owner).map_or_else(|_| format!("{owner}"), |id| id.as_str().to_owned()),
+            roles: vec!["contact_attack".into()],
+            shape: ObservedShape::aabb(attack.volume.min.to_array(), attack.volume.max.to_array()),
+            state: ObservedState::Active,
+        }).collect()
+}
+
 /// Emit one contact hit from post-movement overlap or entry-state contact.
 /// A body that turns away still touched its target during this tick.
 /// A pure observer of integrated body state: it ticks no brain, moves no body,
@@ -1844,55 +1932,10 @@ pub fn integrate_sim_bodies(
 pub fn apply_actor_contact_damage(
     contact: Res<ambition_platformer2d_shared_tangle::body::BodyContactSnapshot>,
     mut hit_events: ambition_combat::HitWriter<'_, '_>,
-    attackers: Query<
-        (
-            Entity,
-            &ambition_combat::components::ActorTarget,
-            Option<&ambition_characters::control::DrivingParticipant>,
-            Has<ambition_match::MatchSeat>,
-            &ae::BodyKinematics,
-            &ambition_characters::actor::BodyHealth,
-            &ae::body_clusters::ActorSurfaceState,
-            &ambition_combat::actor_tuning::ActorConfig,
-            Option<&ambition_combat::actor_tuning::ContactThreatWithdrawn>,
-            Option<&ambition_mount::MountSlot>,
-            Option<&ambition_mount::RidingOn>,
-            Option<&ambition_boss_encounter::BossEncounter>,
-        ),
-        (With<FeatureSimEntity>, Without<ambition_platformer2d_shared_tangle::markers::PlayerEntity>),
-    >,
-    victims: Query<(
-        &CenteredAabb,
-        &ambition_characters::actor::BodyHealth,
-        &ambition_platformer2d_core::BodyMotionFacts,
-        &ambition_platformer2d_core::BodyShieldState,
-        &ambition_characters::actor::BodyCombat,
-    )>,
+    attackers: ActorContactAttacks,
 ) {
-    for (attacker, target, driver, seated, kin, health, surface, config, withdrawn, saddle, riding, encounter) in &attackers {
-        // A match seat attacks through moves. A driven body has no automatic
-        // contact attack. A sleeping boss and its intro are not contact hazards.
-        let fighting = encounter.is_none_or(|encounter| {
-            !matches!(encounter.encounter_phase(),
-                ambition_boss_encounter::BossEncounterPhase::Dormant | ambition_boss_encounter::BossEncounterPhase::Intro)
-        });
-        if driver.is_some() || seated || !health.alive()
-            || withdrawn.is_some_and(|withdrawn| withdrawn.0) || !fighting {
-            continue;
-        }
-        let Some(target) = target.entity else { continue; };
-        // A rider and its mount overlap by construction.
-        if saddle.and_then(|slot| slot.rider) == Some(target) || riding.map(|on| on.mount) == Some(target) {
-            continue;
-        }
-        let Some(attack) = crate::body::movement::ContactAttack::from_body(kin, surface, &config.tuning) else {
-            continue;
-        };
-        let Ok((hurtbox, health, facts, shield, combat)) = victims.get(target) else { continue; };
-        if !ambition_combat::util::body_vulnerable(health.health.invulnerable, facts.evading(), shield, combat) {
-            continue;
-        }
-        if let Some(damage) = attack.hit_event(attacker, target, hurtbox.aabb(), contact.touching_pair(attacker, target)) {
+    for (attacker, target, target_bounds, attack) in attackers.read() {
+        if let Some(damage) = attack.hit_event(attacker, target, target_bounds, contact.touching_pair(attacker, target)) {
             hit_events.write(damage);
         }
     }

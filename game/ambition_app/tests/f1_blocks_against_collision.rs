@@ -1,15 +1,8 @@
-//! GEOMETRY-OBSERVABILITY GOBS-0: what F1's world-blocks layer draws, against
-//! what a body collides with.
+//! Compare authored room blocks with the composed collision geometry.
 //!
-//! F1 draws the room's base blocks (`draw_world_blocks` over
-//! `RoomGeometry`). A body's sweep reads the composed walls
-//! (`CollisionWorld`: the base, the moving platforms, and the feature overlay
-//! of gates, breakables and other content solids), and for a given body the
-//! gates open for it and the portal holes it opened. The probe prints, for a
-//! room with a breakable platform, before and after the platform breaks:
-//! - each solid the composed walls hold that the base does not (no outline in
-//!   the blocks layer);
-//! - each base block the composed walls do not hold (an outline of nothing).
+//! Before and after the platform breaks, the probe lists the solids that
+//! differ between these two sources. F1 exposes both through the collision
+//! observers, with a separate query for the selected body's effective walls.
 //!
 //! The owner is `docs/planning/engine/geometry-observability-and-f1.md`.
 

@@ -168,18 +168,9 @@ impl CombatGeometry for BossVolumeContext<'_> {
     }
 }
 
-/// Active strike volumes — drawn red in the debug overlay and tested
-/// against the player body by the damage system. Returns empty when
-/// no strike is live (`attack_state.active_profile == None`).
-///
-/// Priority: the sprite author's per-animation hitbox (from
-/// `ActorSpriteMetrics::animations[animation_name].hitbox`) wins over the
-/// `volumes_for_profile` math. For example, a FloorSlam hitbox declared as
-/// `(4, 88, 120, 30)` in pixel-frame coords is what damages the player,
-/// scaled to world by the boss's render size. Falls back to
-/// `volumes_for_profile` when the sprite has no per-animation hitbox for this
-/// profile.
-pub fn active_attack_volumes(ctx: &BossVolumeContext) -> Vec<ae::CombatVolume> {
+/// Sample an authored attack profile for sprite metadata tests.
+#[cfg(test)]
+fn active_attack_volumes(ctx: &BossVolumeContext) -> Vec<ae::CombatVolume> {
     let Some(profile) = ctx.attack_state.active_profile.as_ref() else {
         return Vec::new();
     };
@@ -207,13 +198,6 @@ pub fn active_attack_volumes(ctx: &BossVolumeContext) -> Vec<ae::CombatVolume> {
 // independently. Animation boxes may carry per-frame samples, so a large
 // moving part such as GNU-ton's head follows the drawn pose. The live spawner
 // is `boss_spawn_hurtboxes` in `ecs/sync.rs`.
-
-// No bespoke boss damage poll.
-//
-// `active_attack_volumes` / `volumes_for_profile` are used only by the debug
-// overlay (telegraph/strike gizmos) and the hurtbox-pose selection. Gameplay
-// strike geometry is authored into each boss move's `HitVolume`s at spawn
-// (`boss_attack_moveset`).
 
 /// One body-local strike rectangle, as data.
 pub use crate::pattern::profile::StrikeRect;
@@ -294,12 +278,7 @@ pub fn strike_geometry(move_id: &str) -> &'static [StrikeRect] {
     }
 }
 
-/// World-space hitbox volumes for an attack profile: [`strike_geometry`]
-/// resolved at this body's origin and size. A pure function of the profile and
-/// body fields. It is the fallback when the boss has no
-/// `sprite_metrics`-driven per-animation hitbox (the gradient sentinel and
-/// GNU-ton use `sprite_authored_volumes`), and it is the source
-/// `boss_attack_moveset` derives each boss move's `HitVolume`s from at spawn.
+/// Resolve the profile's fallback strike volumes for move construction.
 pub fn volumes_for_profile(
     attack: &BossAttackProfile,
     pos: ae::Vec2,

@@ -92,7 +92,7 @@ pub(crate) fn dev_snapshot(ctx: DevToggleRead<'_>) -> DevSnapshot {
     values.push(DevSnapshot::toggle(D::ShowHud, dev.show_hud));
     values.push(DevSnapshot::toggle(
         D::ShowHitboxes,
-        dev.show_feature_hitboxes,
+        dev.debug_hitboxes_enabled(),
     ));
     values.push(DevSnapshot::toggle(D::HideSprites, dev.hide_sprites));
     values.push(DevSnapshot::toggle(
@@ -185,14 +185,7 @@ pub(crate) fn apply_dev_toggle(ctx: DevToggleWrite<'_>, id: DevToggleId, dir: i3
         D::WorldInspector => dev.world_inspector_visible = !dev.world_inspector_visible,
         D::Gizmos => dev.gizmos_enabled = !dev.gizmos_enabled,
         D::ShowHud => dev.show_hud = !dev.show_hud,
-        // Mirror the pause menu's `ShowHitboxes` arm exactly: mark the debug view
-        // custom and flip BOTH the feature- and player-hitbox flags together.
-        D::ShowHitboxes => {
-            dev.mark_debug_view_custom();
-            let next = !dev.show_feature_hitboxes;
-            dev.show_feature_hitboxes = next;
-            dev.show_player_hitbox = next;
-        }
+        D::ShowHitboxes => dev.set_debug_hitboxes(!dev.debug_hitboxes_enabled()),
         D::HideSprites => dev.hide_sprites = !dev.hide_sprites,
         D::PlaceholderSprites => dev.placeholder_sprites = !dev.placeholder_sprites,
         D::FillDebugBoxes => { dev.mark_debug_view_custom(); dev.fill_debug_boxes = !dev.fill_debug_boxes; },

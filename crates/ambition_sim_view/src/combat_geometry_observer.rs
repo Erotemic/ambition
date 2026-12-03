@@ -1,8 +1,8 @@
 //! The combat read model's geometry, for observation (GOBS-1,
 //! `docs/planning/engine/geometry-observability-and-f1.md`).
 //!
-//! `combat.volumes` reads the same body and strike geometry as the F1 overlay
-//! for the selected room. A body that is deliberately intangible is listed by its
+//! Report effective hurt volumes, live strikes, and move previews for the selected room.
+//! A body that is deliberately intangible is listed by its
 //! collision box, inactive, so it is not mistaken for a body nobody resolved.
 //! A body or strike a portal pair cuts is listed by the pieces combat tests
 //! (GOBS-3): each piece's region where it reaches, role `portal_piece` (and
@@ -26,11 +26,19 @@ use crate::{CombatBodyGeometry, CombatStrikesView, HurtboxSource};
 pub fn install(app: &mut App) {
     app.add_geometry_observer(
         ObserverInfo {
-            name: "combat.volumes",
-            description: "each body's hurt volumes and each live strike's hit volume (the combat read model)",
+            name: "combat.hurt",
+            description: "effective hurt volumes and intangible bodies",
             needs_subject: false,
         },
-        volumes,
+        hurt_volumes,
+    );
+    app.add_geometry_observer(
+        ObserverInfo {
+            name: "combat.strikes",
+            description: "each live strike's effective hit volume",
+            needs_subject: false,
+        },
+        strike_volumes,
     );
     app.add_geometry_observer(
         ObserverInfo {
@@ -51,8 +59,7 @@ fn move_previews(
     passages: Option<Res<BodyGeometry>>,
 ) -> Vec<GeometryObservation> {
     let Some(strikes) = strikes else { return Vec::new(); };
-    let room = query.room.and_then(|root| roots.get(root).ok()).copied()
-        .or_else(|| query.subject.and_then(|body| live.of(body)));
+    let room = observation_room(&query, &roots, &live);
     let mut out = Vec::new();
     for (owner, pose, playback, id) in &bodies {
         let owner_room = live.of(owner);
@@ -106,19 +113,14 @@ fn shape(volume: &ae::CombatVolume) -> ObservedShape {
     }
 }
 
-fn volumes(
+fn hurt_volumes(
     query: In<ObservationQuery>,
     bodies: CombatBodyGeometry,
-    strikes: Option<Res<CombatStrikesView>>,
     roots: Query<&LiveRoomInstance>,
     live: LiveRooms,
     names: Query<&ambition_platformer2d_shared_tangle::sim_id::SimId>,
 ) -> Vec<GeometryObservation> {
-    let room = match (query.room, query.subject) {
-        (Some(root), _) => roots.get(root).ok().copied(),
-        (None, Some(subject)) => live.of(subject),
-        (None, None) => None,
-    };
+    let room = observation_room(&query, &roots, &live);
     let here = |entity: Entity| room.is_none() || live.of(entity) == room;
     let name = |entity: Entity| names.get(entity).map_or_else(|_| format!("{entity}"), |id| id.as_str().to_owned());
     let mut out = Vec::new();
@@ -150,6 +152,19 @@ fn volumes(
             out.extend(observed_pieces(pieces, &format!("hurt {}", name(body.body)), "hurt"));
         }
     }
+    out
+}
+
+fn strike_volumes(
+    query: In<ObservationQuery>,
+    strikes: Option<Res<CombatStrikesView>>,
+    roots: Query<&LiveRoomInstance>,
+    live: LiveRooms,
+    names: Query<&SimId>,
+) -> Vec<GeometryObservation> {
+    let room = observation_room(&query, &roots, &live);
+    let name = |entity: Entity| names.get(entity).map_or_else(|_| format!("{entity}"), |id| id.as_str().to_owned());
+    let mut out = Vec::new();
     for strike in strikes.iter().flat_map(|view| view.strikes.iter()).filter(|strike| {
         room.is_none() || live.stamped(strike.strike).or_else(|| live.of(strike.owner)) == room
     }) {
@@ -157,7 +172,7 @@ fn volumes(
         if strike.pieces.is_some() {
             roles.push(Cow::Borrowed("portal_cut"));
         }
-        let key = format!("hit {} of {}", name(strike.strike), name(strike.owner));
+        let key = format!("hit {} of {} (dmg {})", name(strike.strike), name(strike.owner), strike.damage);
         if let Some(pieces) = &strike.pieces {
             out.extend(observed_pieces(pieces, &key, "hit"));
         }
@@ -169,6 +184,16 @@ fn volumes(
         });
     }
     out
+}
+
+fn observation_room(
+    query: &ObservationQuery, roots: &Query<&LiveRoomInstance>, live: &LiveRooms,
+) -> Option<LiveRoomInstance> {
+    match (query.room, query.subject) {
+        (Some(root), _) => roots.get(root).ok().copied(),
+        (None, Some(subject)) => live.of(subject),
+        (None, None) => None,
+    }
 }
 
 /// A volume a portal pair cuts is tested by its pieces, not whole.
@@ -243,7 +268,7 @@ mod tests {
             PortalAperture { frame: PortalFrame::fixed(ae::Vec2::new(500.0, -200.0), ae::Vec2::Y), half_length: 40.0 },
         ));
         app.insert_resource(portals);
-        let layers = observe_all(app.world_mut(), ObservationQuery { room: None, subject: None }, |name| name == "combat.volumes");
+        let layers = observe_all(app.world_mut(), ObservationQuery { room: None, subject: None }, |name| name == "combat.hurt");
         let ObserverAnswer::Observed { geometry } = &layers[0].answer else { panic!("{layers:?}") };
         let pieces: Vec<_> = geometry.iter().filter(|seen| seen.roles.iter().any(|role| role == "portal_piece")).collect();
         assert_eq!(pieces.len(), 2, "both pieces are listed: {geometry:?}");
@@ -300,10 +325,18 @@ mod tests {
         });
         app.insert_resource(CombatStrikesView { strikes: strikes.to_vec() });
         for (n, root) in roots.into_iter().enumerate() {
-            let layers = observe_all(app.world_mut(), ObservationQuery { room: Some(root), subject: Some(owners[n]) }, |_| true);
+            let layers = observe_all(app.world_mut(), ObservationQuery { room: Some(root), subject: Some(owners[n]) }, |name| name == "combat.strikes");
             let ObserverAnswer::Observed { geometry } = &layers[0].answer else { panic!("{layers:?}") };
             assert_eq!(geometry.len(), 1, "a strike belongs only to its owner's room: {geometry:?}");
-            assert!(geometry[0].key.ends_with(&format!("of {}", owners[n])));
+            assert!(geometry[0].key.contains(&format!("of {}", owners[n])));
+        }
+
+        app.world_mut().entity_mut(strikes[0].strike).insert(InRoomInstance(rooms[1]));
+        app.world_mut().despawn(owners[0]);
+        for (n, root) in roots.into_iter().enumerate() {
+            let layers = observe_all(app.world_mut(), ObservationQuery { room: Some(root), subject: None }, |name| name == "combat.strikes");
+            let ObserverAnswer::Observed { geometry } = &layers[0].answer else { panic!("{layers:?}") };
+            assert_eq!(geometry.len(), n * 2, "the stamped strike stays in its emission room");
         }
     }
 

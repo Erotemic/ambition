@@ -36,8 +36,8 @@ pub use prims::*;
 // overlay composes them with its game-specific layers below.
 pub(crate) use ambition_platformer2d::render::rendering::debug_viz::{
     blue, cyan, draw_aabb, draw_aabb_styled, draw_arrow, draw_camera_frame,
-    draw_combat_geometry_view, draw_hitbox_volume, draw_world_geometry,
-    engine_delta_to_bevy, gray, green, magenta, presentation_deltas, red, w2, with_alpha,
+    draw_combat_tuning_readout, draw_tick_against_drawn, draw_world_geometry,
+    engine_delta_to_bevy, gray, green, magenta, red, w2, with_alpha,
     yellow,
 };
 
@@ -215,22 +215,19 @@ pub(crate) fn draw_debug_overlay(
                 }
             }
             let combat = (developer_tools.show_feature_hitboxes || developer_tools.show_player_hitbox
-                || developer_tools.show_combat_preview).then(|| {
-                let combat = ambition_platformer2d::render::rendering::debug_viz::combat_rows_in(
-                    &feature_q.combat_bodies,
-                    &feature_q.combat_strikes,
-                    live,
-                    |body| worlds.room_of(body),
-                );
-                draw_combat_geometry_view(
-                    gizmos,
-                    world,
-                    &combat,
-                    &developer_tools,
-                    &presentation_deltas(&combat, &feature_q.body_deltas),
-                );
-                combat
-            });
+                || developer_tools.show_combat_preview || developer_tools.show_presented_comparison)
+                .then(|| feature_q.combat_bodies.read(|body| worlds.room_of(body) == Some(live)).collect::<Vec<_>>());
+            if let Some(combat) = &combat {
+                if developer_tools.show_combat_preview {
+                    for body in combat {
+                        let delta = feature_q.body_deltas.get(body.body).map_or(ae::Vec2::ZERO, |pose| pose.delta());
+                        draw_combat_tuning_readout(gizmos, world, body, delta);
+                    }
+                }
+                if developer_tools.show_presented_comparison {
+                    draw_tick_against_drawn(gizmos, world, combat, &feature_q.body_deltas);
+                }
+            }
             for (
                 entity,
                 clusters,
@@ -298,8 +295,8 @@ pub(crate) fn draw_debug_overlay(
                 );
             }
             if let Some(combat) = &combat {
-                draw_projectile_debug(gizmos, world, &mut feature_q, &developer_tools, &mut labels);
-                label_combat_properties(&feature_q, combat, &developer_tools, &mut labels);
+                draw_projectile_debug(gizmos, world, &mut feature_q, &mut labels);
+                label_combat_properties(&feature_q, combat, &mut labels);
             }
             if developer_tools.show_feature_hitboxes || developer_tools.show_player_hitbox {
                 draw_ground_item_debug(

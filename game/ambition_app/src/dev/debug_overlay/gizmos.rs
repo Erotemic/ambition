@@ -55,8 +55,6 @@ pub struct FeatureDebugQueries<'w, 's> {
             Entity,
             ambition_platformer2d::boss_encounter::BossClusterRef,
             &'static ambition_platformer2d::characters::actor::BodyHealth,
-            &'static ambition_platformer2d::characters::brain::BossAttackState,
-            Option<&'static ambition_platformer2d::boss_encounter::attack_geometry::BossAnimationFrameSample>,
         ),
         With<ambition_platformer2d::actor::FeatureSimEntity>,
     >,
@@ -96,13 +94,7 @@ pub struct FeatureDebugQueries<'w, 's> {
         With<ambition_platformer2d::actor::FeatureSimEntity>,
     >,
     pub combat_bodies: ambition_platformer2d::sim_view::CombatBodyGeometry<'w, 's>,
-    pub combat_strikes: Res<'w, ambition_platformer2d::sim_view::CombatStrikesView>,
-    /// This frame's presentation translation for each body. Authoritative
-    /// combat geometry is tick-clock, and the body beside it is resampled on the
-    /// frame clock, so every row of that body has to take the same translation
-    /// or the overlay reports attachment it does not have —
-    /// `presentation_deltas` performs that join and the shared draw applies it.
-    /// One component, every body: a boss answers here exactly as a player does.
+    /// Place status labels at the displayed pose.
     pub body_deltas: Query<'w, 's, &'static ambition_platformer2d::sim_view::PresentedPose>,
     /// The player's resolved gravity, so the player debug box can rotate to
     /// match its (now gravity-oriented) collision box + sprite. Lives in this
@@ -110,7 +102,6 @@ pub struct FeatureDebugQueries<'w, 's> {
     /// 16-system-param ceiling.
     pub base_gravity: Option<Res<'w, ambition_platformer2d::world::BaseGravity>>,
     pub input_contexts: Option<Res<'w, ambition_platformer2d::input::SeatInputContexts>>,
-    pub boss_catalog: Res<'w, ambition_platformer2d::boss_encounter::BossCatalog>,
     /// Every in-flight projectile, with its frozen combat side when it has one.
     /// Bundled here so `draw_debug_overlay` stays under Bevy's parameter ceiling.
     /// Presentation vocabulary does not decide debug faction color.
@@ -293,7 +284,6 @@ pub(crate) fn draw_body_debug(
     let volume = volume.translated(pos - clusters.kinematics.pos);
     let body = volume.bounds();
     if developer_tools.show_player_hitbox {
-        draw_hitbox_volume(gizmos, world, &volume, cyan(), developer_tools);
         label_box(labels, body, "body", cyan(), LabelSpot::TopLeft);
     }
 
@@ -455,11 +445,7 @@ pub(crate) fn draw_health_bar(
     );
 }
 
-/// Draw debug rectangles for every gameplay feature (NPCs, enemies, bosses,
-/// breakables, chests, hazards). Also overlays boss attack telegraph + active
-/// volumes when an attack is firing. This is the "solid box" view the player
-/// expects when `Hide Sprites` is also on — sprites disappear and the boxes
-/// reveal exactly where each entity lives.
+/// Draw feature markers and state labels.
 #[cfg(feature = "input")]
 pub(crate) fn draw_feature_debug(
     gizmos: &mut GizmoBuffer<impl GizmoConfigGroup, ()>,
@@ -472,11 +458,9 @@ pub(crate) fn draw_feature_debug(
     // Colors per role — strong enough to read against most backgrounds.
     let npc_color = Color::srgba(0.30, 1.00, 0.45, 0.85); // green
     let enemy_color = Color::srgba(1.00, 0.32, 0.32, 0.88); // red
-    let boss_color = Color::srgba(1.00, 0.60, 0.10, 0.88); // orange
     let breakable_color = Color::srgba(0.55, 0.80, 1.00, 0.80); // light blue
     let chest_color = Color::srgba(1.00, 0.85, 0.25, 0.85); // gold
     let hazard_color = Color::srgba(1.00, 0.32, 0.92, 0.80); // magenta
-    let active_color = Color::srgba(1.00, 0.12, 0.12, 0.95); // bright red
 
     // "fighting" (in a faction feud) is amber — distinct from "hostile" (after a
     // controlled character) red and "peaceful" green.
@@ -513,39 +497,9 @@ pub(crate) fn draw_feature_debug(
             .get(entity)
             .map_or(ae::Vec2::ZERO, |pose| pose.delta());
         let drawn = aabb.aabb().translated(delta);
-        draw_aabb_styled(gizmos, world, drawn, color, developer_tools);
         label_box(labels, drawn, actor_label, color, LabelSpot::TopLeft);
-        // Actor strike geometry is deliberately NOT reconstructed here. Live
-        // body-owned strikes are published by `CombatGeometryView` from the
-        // authoritative `Hitbox` entities and drawn by the shared debug layer.
-        // Keeping this pass to actor state/collision avoids a second, synthetic
-        // "attack box" that can disagree with the geometry that actually hits.
     }
-    // Boss debug colors — each color answers a distinct question
-    // the player might ask while reading the overlay:
-    //
-    // - orange (`boss_color`, `boss.aabb()`): the combat-collision
-    //   envelope. The boss uses this for kinematic step / world-bounds
-    //   clamp. Does NOT, by itself, deal damage.
-    // - cyan (the shared combat-geometry layer, the PUBLISHED
-    //   `DamageableVolumes`): where blows register on the boss — the parts
-    //   the damage road reads. One rect (a single-piece boss) or many (a
-    //   multi-part body). Steel blue around the boss and its label: its
-    //   guard is up, and every blow on those parts is turned.
-    // - magenta (`body_contact_color`, `body_damage_aabb`): the
-    //   boss's body-contact damage zone. Touching this when
-    //   `BossBehaviorProfile::body_damage > 0` hurts the player
-    //   (e.g. clockwork_warden has body_damage=1). Drawn separately
-    //   so the player can answer "why did I get hit by just touching
-    //   the boss?" without source-diving.
-    // - red (`active_color`, `active_attack_volumes`): live
-    //   strike volumes. These are also the source of `boss_attack_damage`.
-    //
-    // Special attack profiles (PitTrap, RotatingCross, HazardColumn,
-    // MemorizedVolley, MinionCascade) route damage through World-anchored
-    // `Hitbox` entities, drawn by the shared `CombatGeometryView` layer.
-    let body_contact_color = Color::srgba(0.95, 0.30, 0.95, 0.85); // magenta
-    for (entity, bf, health, attack_state, animation_frame) in feature_q
+    for (entity, bf, health) in feature_q
         .bosses
         .iter()
         .filter(|(entity, ..)| feature_q.rooms.of(*entity) == Some(room))
@@ -559,48 +513,6 @@ pub(crate) fn draw_feature_debug(
         if !health.alive() {
             continue;
         }
-        let ctx =
-            ambition_platformer2d::boss_encounter::attack_geometry::BossVolumeContext::from_ref(
-                &feature_q.boss_catalog,
-                bf.as_boss_ref(),
-                attack_state,
-            )
-            .with_animation_frame(animation_frame);
-        draw_aabb_styled(gizmos, world, collision, boss_color, developer_tools);
-        label_box(
-            labels,
-            collision,
-            "collision",
-            boss_color,
-            LabelSpot::BottomLeft,
-        );
-        // Body-contact damage zone — drawn ONLY when the boss
-        // actually deals contact damage so a `body_damage = 0`
-        // boss (like GNU-ton) doesn't show a misleading magenta
-        // outline.
-        if boss.config.behavior.body_damage > 0 {
-            // Use `collision` directly — that already factors in
-            // `combat_offset` so the magenta box lines up with the
-            // visible body (and matches the pogo zone, which uses
-            // the same call).
-            draw_aabb_styled(
-                gizmos,
-                world,
-                collision,
-                body_contact_color,
-                developer_tools,
-            );
-            label_box(
-                labels,
-                collision,
-                "contact",
-                body_contact_color,
-                LabelSpot::BottomRight,
-            );
-        }
-        // Its hurtboxes are the PUBLISHED parts, drawn by the shared
-        // combat-geometry layer: the ones the damage road reads. Here, the
-        // guard that decides whether a blow on them lands.
         let turns_blows = boss.status.guarded || boss.config.behavior.environmental_kill_only;
         let (guard_text, guard_color) = if turns_blows {
             (
@@ -621,19 +533,6 @@ pub(crate) fn draw_feature_debug(
             let guard = collision;
             let ring = ae::Aabb::new(guard.center(), guard.half_size() + ae::Vec2::splat(3.0));
             draw_aabb_styled(gizmos, world, ring, guard_color, developer_tools);
-        }
-        for vol in
-            ambition_platformer2d::boss_encounter::attack_geometry::active_attack_volumes(&ctx)
-        {
-            let vol = vol.translated(delta);
-            draw_hitbox_volume(gizmos, world, &vol, active_color, developer_tools);
-            label_box(
-                labels,
-                vol.bounds(),
-                "active",
-                active_color,
-                LabelSpot::Center,
-            );
         }
     }
     for (_, aabb) in feature_q
@@ -685,33 +584,19 @@ pub(crate) fn draw_feature_debug(
         );
     }
 
-    // Live hitboxes and effective body hurtboxes are drawn by the shared
-    // `CombatGeometryView` layer in the parent overlay. Keeping that truth in
-    // the observation boundary means this app-specific pass no longer needs a
-    // privileged-player owner fallback or its own strike-geometry resolver.
 }
 
-/// Draw every in-flight projectile AABB so shots remain visible when
-/// `hide_sprites` strips textured art, with a label of its damage, the bounces
-/// it has left and its time, and a mark where each shot bounced lately. Color
-/// comes from frozen combat allegiance, never from whether the shot used named
-/// or open-visual presentation.
+/// Label each projectile and show its recent bounce marks.
 #[cfg(feature = "input")]
 pub(crate) fn draw_projectile_debug(
     gizmos: &mut GizmoBuffer<impl GizmoConfigGroup, ()>,
     world: &ae::World,
     feature_q: &mut FeatureDebugQueries,
-    developer_tools: &DeveloperTools,
     labels: &mut RoomLabels,
 ) {
     let room = labels.room;
     let player_color = Color::srgba(1.00, 0.74, 0.30, 0.92);
     let hostile_color = Color::srgba(1.00, 0.32, 0.32, 0.92);
-    // The fainter box a splashing shot (the fireball) bursts with where it
-    // lands — drawn so the whole area that will trigger is visible, not just
-    // the bolt. The "fireball hits before it touches the visible box" report
-    // was this box not being drawn.
-    let splash_color = Color::srgba(1.00, 0.55, 0.20, 0.45);
     let bounce_color = Color::srgba(0.45, 1.00, 0.55, 0.95);
     let now = feature_q.time.elapsed_secs_f64();
     let trail = feature_q.bounce_trail.0.entry(room).or_default();
@@ -729,16 +614,6 @@ pub(crate) fn draw_projectile_debug(
         } else {
             hostile_color
         };
-        if game.splash_half_extent > 0.0 {
-            draw_aabb_styled(
-                gizmos,
-                world,
-                ae::Aabb::new(kin.pos, ae::Vec2::splat(game.splash_half_extent)),
-                splash_color,
-                developer_tools,
-            );
-        }
-        draw_aabb_styled(gizmos, world, kin.aabb(), color, developer_tools);
         label_box(
             labels,
             kin.aabb(),
@@ -778,15 +653,14 @@ pub(crate) fn draw_projectile_debug(
 }
 
 /// Label each combat body with what decides a blow on it, above its box: its
-/// side, its health, whether it is invulnerable, a boss's guard. And each live hitbox with the damage it deals.
+/// side, its health, whether it is invulnerable, and a boss's guard.
 #[cfg(feature = "input")]
 pub(crate) fn label_combat_properties(
     feature_q: &FeatureDebugQueries,
-    combat: &ambition_platformer2d::sim_view::CombatGeometryView,
-    tools: &DeveloperTools,
+    combat: &[ambition_platformer2d::sim_view::CombatBodyGeometryView],
     labels: &mut RoomLabels,
 ) {
-    for body in &combat.bodies {
+    for body in combat {
         let Ok((faction, health, boss, boss_config)) = feature_q.body_props.get(body.body) else {
             continue;
         };
@@ -820,23 +694,5 @@ pub(crate) fn label_combat_properties(
             text: parts.join(" "),
             color: Color::srgba(0.95, 0.95, 0.95, 1.0),
         });
-    }
-    let at_tick = ambition_platformer2d::render::rendering::debug_viz::observes_combat_volumes(tools);
-    for strike in &combat.strikes {
-        let delta = if at_tick {
-            ae::Vec2::ZERO
-        } else {
-            feature_q.body_deltas.get(strike.owner).map_or(ae::Vec2::ZERO, |pose| pose.delta())
-        };
-        label_box(
-            labels,
-            ambition_platformer2d::render::rendering::debug_viz::presented_strike_volume(
-                strike, delta,
-            )
-            .bounds(),
-            format!("dmg {}", strike.damage),
-            red(),
-            LabelSpot::Center,
-        );
     }
 }

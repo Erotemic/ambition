@@ -63,7 +63,9 @@ fn f1_and_headless_inspection_read_one_observation() {
         "body.regions",
         "combat.projectiles",
         "world.regions",
-        "combat.volumes",
+        "combat.hurt",
+        "combat.strikes",
+        "combat.contact",
         "interaction.reach",
         "navigation.graph",
         "portal.apertures",
@@ -106,7 +108,7 @@ fn f1_and_headless_inspection_read_one_observation() {
     let walls = answer("collision.composed");
     assert!(walls.iter().any(|wall| wall.key.ends_with("respawning breakable platform")), "the composed walls hold the breakable");
     assert!(answer("collision.authored").len() < walls.len(), "the composed walls hold more than the authored blocks");
-    assert!(!answer("combat.volumes").is_empty(), "the player has hurt volumes");
+    assert!(!answer("combat.hurt").is_empty(), "the player has hurt volumes");
     let report = ambition_platformer2d::sim_view::geometry_inspection::inspect_geometry(
         world, ObservationQuery { room: Some(root), subject: Some(player) }, |_| true).unwrap();
     assert_eq!(report.layers, headless);
@@ -254,7 +256,7 @@ fn the_geometry_lab_observes_a_missed_swing_and_a_hit_on_the_practice_bag() {
         let root = world.query_filtered::<(Entity, &LiveRoomInstance), With<RoomInstanceRoot>>().iter(world)
             .find(|(_, live)| **live == room).unwrap().0;
         let report = ambition_platformer2d::sim_view::geometry_inspection::inspect_geometry(
-            world, ObservationQuery { room: Some(root), subject: Some(player) }, |name| name == "combat.volumes").unwrap();
+            world, ObservationQuery { room: Some(root), subject: Some(player) }, |name| name == "combat.strikes").unwrap();
         let ObserverAnswer::Observed { geometry } = &report.layers[0].answer else { panic!("{report:?}") };
         saw_shape |= geometry.iter().any(|piece| piece.roles.iter().any(|role| role == "hit") && piece.state == ObservedState::Active);
         saw_hit |= world.query::<(&CharacterForm, &BodyCombat)>().iter(world)

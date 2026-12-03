@@ -450,6 +450,76 @@ impl LiveRoomDefinition {
     }
 }
 
+/// The rooms of a [`RoomSet`], shared by every clone of the set.
+///
+/// The set is rollback state, so each saved frame clones it. A clone of a
+/// plain vector copied every room of the world: 12% of a sync test's time,
+/// measured 2026-12-03. A clone of this shares the rooms.
+///
+/// It reads as a `Vec<RoomSpec>`. A write through `&mut` copies the rooms
+/// once, away from every clone, so a saved frame keeps the rooms it saved. Only
+/// construction and tests write rooms.
+#[derive(Clone, Debug, Default)]
+pub struct SharedRooms(std::sync::Arc<Vec<RoomSpec>>);
+
+impl SharedRooms {
+    pub fn new(rooms: Vec<RoomSpec>) -> Self {
+        Self(std::sync::Arc::new(rooms))
+    }
+
+    /// The rooms, owned: moved out when no clone shares them, copied otherwise.
+    pub fn into_vec(self) -> Vec<RoomSpec> {
+        std::sync::Arc::unwrap_or_clone(self.0)
+    }
+}
+
+impl From<Vec<RoomSpec>> for SharedRooms {
+    fn from(rooms: Vec<RoomSpec>) -> Self {
+        Self::new(rooms)
+    }
+}
+
+impl std::ops::Deref for SharedRooms {
+    type Target = Vec<RoomSpec>;
+
+    fn deref(&self) -> &Vec<RoomSpec> {
+        &self.0
+    }
+}
+
+impl std::ops::DerefMut for SharedRooms {
+    fn deref_mut(&mut self) -> &mut Vec<RoomSpec> {
+        std::sync::Arc::make_mut(&mut self.0)
+    }
+}
+
+impl IntoIterator for SharedRooms {
+    type Item = RoomSpec;
+    type IntoIter = std::vec::IntoIter<RoomSpec>;
+
+    fn into_iter(self) -> Self::IntoIter {
+        self.into_vec().into_iter()
+    }
+}
+
+impl<'a> IntoIterator for &'a SharedRooms {
+    type Item = &'a RoomSpec;
+    type IntoIter = std::slice::Iter<'a, RoomSpec>;
+
+    fn into_iter(self) -> Self::IntoIter {
+        self.0.iter()
+    }
+}
+
+impl<'a> IntoIterator for &'a mut SharedRooms {
+    type Item = &'a mut RoomSpec;
+    type IntoIter = std::slice::IterMut<'a, RoomSpec>;
+
+    fn into_iter(self) -> Self::IntoIter {
+        std::ops::DerefMut::deref_mut(self).iter_mut()
+    }
+}
+
 /// Small room graph for early loading-zone tests.
 #[derive(Component, Clone, Debug)]
 pub struct RoomSet {
@@ -457,7 +527,9 @@ pub struct RoomSet {
     /// `&mut RoomSet` can shorten this vector under the private indices. No
     /// caller mutates it after construction. Making it private would move 94
     /// read sites.
-    pub rooms: Vec<RoomSpec>,
+    ///
+    /// Shared between clones: see [`SharedRooms`].
+    pub rooms: SharedRooms,
     /// Which room of [`Self::rooms`] a session activates into, read through
     /// [`RoomSet::activation`] and written through [`RoomSet::set_activation`]
     /// / [`RoomSet::set_activation_by_id`].

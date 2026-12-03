@@ -20,6 +20,11 @@ use super::spawn::{
 use super::*;
 
 impl RoomSet {
+    /// The rooms, owned: see [`SharedRooms::into_vec`].
+    pub fn into_rooms(self) -> Vec<RoomSpec> {
+        self.rooms.into_vec()
+    }
+
     /// The live room the next publication into this session mints. A room
     /// staged for that publication stamps its occupants with it.
     pub fn next_live_room(&self) -> ambition_platformer2d_shared_tangle::lifecycle::LiveRoomInstance {
@@ -149,7 +154,7 @@ impl RoomSet {
             });
         };
         Ok(Self {
-            rooms,
+            rooms: SharedRooms::new(rooms),
             activation: active,
             start: active,
             // The activation room is #0, so the first publication mints #1.

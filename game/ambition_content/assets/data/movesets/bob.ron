@@ -474,21 +474,22 @@
                             windows: [
                                 (
                                     start_s: 0.0,
-                                    end_s: 0.21,
+                                    end_s: 0.23,
                                     tag: Startup,
                                     volumes: [],
                                     motion_scale: 1.0,
                                     sustain_effect: None,
                                 ),
                                 (
-                                    start_s: 0.21,
-                                    end_s: 0.3,
+                                    // Start the strike on the lowered wrench frame.
+                                    start_s: 0.23,
+                                    end_s: 0.32,
                                     tag: Active,
                                     volumes: [
                                         (
                                             shape: Rect(
-                                                offset: (36.0, -2.0),
-                                                half_extents: (26.0, 22.0),
+                                                offset: (36.0, 3.0),
+                                                half_extents: (26.0, 26.0),
                                             ),
                                             damage: 16,
                                             knockback: 134.0,
@@ -504,7 +505,7 @@
                                     sustain_effect: None,
                                 ),
                                 (
-                                    start_s: 0.3,
+                                    start_s: 0.32,
                                     end_s: 0.62,
                                     tag: Recovery,
                                     volumes: [],
@@ -514,16 +515,16 @@
                             ],
                             events: [
                                 (
-                                    at_s: 0.21,
+                                    at_s: 0.23,
                                     kind: Vfx(
                                         effect: "electric_burst",
-                                        at: (36.0, -2.0),
+                                        at: (47.0, 23.0),
                                         scale: 1.2,
                                         sfx: None,
                                     ),
                                 ),
                                 (
-                                    at_s: 0.21,
+                                    at_s: 0.23,
                                     kind: Sfx(
                                         cue: "player.attack.charge",
                                     ),

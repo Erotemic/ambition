@@ -435,6 +435,7 @@ message.debris_burst	message-clear	DebrisBurstMessage	clear abandoned-future mes
 message.defeat_committed	message-clear	DefeatCommitted	clear abandoned-future message buffer in LoadWorld::Mapping
 message.deflected_body_hit	message-clear	DeflectedBodyHit	clear abandoned-future message buffer in LoadWorld::Mapping
 message.dismount_requested	message-clear	DismountRequested	clear abandoned-future message buffer in LoadWorld::Mapping
+message.door_lock_pressed	message-clear	DoorLockPressed	clear abandoned-future message buffer in LoadWorld::Mapping
 message.encounter_command	message-clear	EncounterCommand	clear abandoned-future message buffer in LoadWorld::Mapping
 message.encounter_event	message-clear	EncounterEventMsg	clear abandoned-future message buffer in LoadWorld::Mapping
 message.encounter_gate	message-clear	EncounterGate	clear abandoned-future message buffer in LoadWorld::Mapping

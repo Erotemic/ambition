@@ -308,6 +308,18 @@ pub fn retract_room_door_lock_phases(
     }
 }
 
+/// A player pressed Use on a locked door: the crossing refused it, and the
+/// game answers (DL3: a held key unlocks a key lock; anything else rattles).
+#[derive(bevy_ecs::message::Message, Clone, Debug, PartialEq)]
+pub struct DoorLockPressed {
+    /// The door's loading zone.
+    pub zone: String,
+    /// The body that pressed.
+    pub body: bevy_ecs::entity::Entity,
+    /// Where the press was, for the sound.
+    pub at: ambition_platformer2d_core::Vec2,
+}
+
 /// The developer's "Bypass door locks" switch: while it is on, every locked
 /// door is used as if open and its lock is left as it was. A world rule the
 /// engine owns; the developer tools only set it.
@@ -360,6 +372,9 @@ where
         "room-write log of replaced lock phases, write-ordered checksum projection",
         DoorLockPhasesInRooms::checksum,
     );
+    // A press is answered on its own tick; a press of an abandoned future is
+    // not answered after a load (the replay presses again).
+    registrar.clear_message_on_rollback::<DoorLockPressed>("ambition_platformer2d_world", "message.door_lock_pressed");
 }
 
 #[cfg(test)]

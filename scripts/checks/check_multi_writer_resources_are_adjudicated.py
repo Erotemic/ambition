@@ -367,6 +367,7 @@ BASELINE: dict[str, tuple[str, ...]] = {
         "crates/ambition_platformer2d_items/src/pickup/minted_horizon.rs",
         "crates/ambition_platformer2d_items/src/pickups.rs",
         "crates/ambition_platformer2d_items/src/starting_bag.rs",
+        "crates/ambition_platformer2d_runtime/src/door_locks.rs",
         "crates/ambition_platformer2d_runtime/src/world_schedule.rs",
         "game/ambition_content/src/quest.rs",
     ),
@@ -2159,8 +2160,12 @@ ADJUDICATED: dict[str, str] = {
         "`ShopTransactionRequested::apply`. The rest: `apply_item_grants` "
         "(narrative), `apply_item_uses` (a menu\'s consumable, from a host "
         "intent), `grant_quest_completion_rewards` (quest rewards), "
-        "`throw_held_item_system` (the one gameplay take; the portal gun's own "
-        "pickup went on 2026-11-11, when it became an ordinary held item), and two wholesale roads — `restore_inventory_from_save` through "
+        "`throw_held_item_system` (the one gameplay take; the portal gun\'s own "
+        "pickup went on 2026-11-11, when it became an ordinary held item), "
+        "`answer_door_lock_presses` (`runtime/door_locks.rs`, 2026-12-03: a "
+        "press on a key lock takes one key through the saturating `take`, only "
+        "after `count` says the bag holds one, the way a quest hands its items "
+        "in), and two wholesale roads — `restore_inventory_from_save` through "
         "`apply_persisted`, and `restore_owned_items_to_checkpoint` through "
         "`reduce_owned_items_to_baseline`, which is `*owned = baseline.clone()` "
         "(a New Game takes this one too, with the starter bag pinned).\n"

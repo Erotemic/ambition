@@ -30,6 +30,9 @@ pub enum GeometrySubjectSelection {
 pub struct DeveloperTools {
     /// Keep authored ability access limits open during playtesting.
     pub unlock_all_abilities: bool,
+    /// Use every locked door as if it were open, leaving its lock as it was
+    /// (the engine's `DoorLockBypass`; door locks DL4).
+    pub bypass_door_locks: bool,
     /// Experiences that keep God Blink enabled between sessions.
     pub god_blink_experiences: std::collections::BTreeSet<String>,
     /// Show the reflected resource inspector windows.
@@ -139,6 +142,7 @@ impl Default for DeveloperTools {
         };
         let mut tools = Self {
             unlock_all_abilities: true,
+            bypass_door_locks: false,
             god_blink_experiences: Default::default(),
             inspector_visible: false,
             world_inspector_visible: false,

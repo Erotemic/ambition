@@ -368,15 +368,17 @@ use crate::party_travel::{PartyAdmission, PartyExit, PartyVote};
         {
             continue;
         }
-        // A locked door refuses: the press is spent on the rattle, so one
-        // press is one rattle (DOOR-LOCKS DL1). A locked edge exit or walk
-        // zone needs no press and plays nothing here: it is a wall
-        // (`contribute_loading_zone_walls`).
+        // A locked door refuses, and the press is spent on it: the game
+        // answers the press (`DoorLockPressed`: a held key unlocks, anything
+        // else rattles), so one press is one answer (DOOR-LOCKS). A locked
+        // edge exit or walk zone needs no press and reports nothing here: it
+        // is a wall (`contribute_loading_zone_walls`).
         if admission.is_locked(&zone.zone.id) {
             if voted_zone.is_none() && matches!(zone.zone.activation, LoadingZoneActivation::Door) {
-                sfx.write(ambition_sfx::SfxMessage::Play {
-                    id: ambition_sfx::ids::WORLD_DOOR_LOCKED_RATTLE,
-                    emitter: (kin.pos).into(),
+                commands.write_message(ambition_platformer2d_world::rooms::DoorLockPressed {
+                    zone: zone.zone.id.clone(),
+                    body: subject_entity,
+                    at: kin.pos,
                 });
                 if let Some(gestures) = slot_gestures.get_mut(seat) { gestures.clear(); }
             }

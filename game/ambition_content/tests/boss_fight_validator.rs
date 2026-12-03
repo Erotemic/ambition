@@ -151,6 +151,9 @@ fn the_shipped_roster_against_section_threes_rules() {
 /// recorded in the queue. (The jets went uncatalogued until 2026-11-29, and
 /// two GNU2 strikes read as unpunishable until the validator credited a
 /// `Select` arm's last strike with the Rest after the `Select`.)
+/// The jets' own cue (2026-12-03, the rising hiss of `ability.fire.charge`)
+/// took it back (4/5 → 3/5): the pose is still the encore's, and the sound
+/// tells them apart.
 ///
 /// The eighth warning: the smirking behemoth never demands a `WalkOut`. Its kit is a beam,
 /// a sweep, a slam and a nova — every one answered by jumping or dashing. A player
@@ -158,5 +161,5 @@ fn the_shipped_roster_against_section_threes_rules() {
 ///
 /// Rule 1 (telegraph proportionality) fires nowhere, which corrects BD4 §7's
 /// (`sweep`, `dash_through`), whose floor is 20 ticks, not a heavy's 30.
-const EXPECTED_ERRORS: usize = 4;
+const EXPECTED_ERRORS: usize = 3;
 const EXPECTED_WARNINGS: usize = 5;

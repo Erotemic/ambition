@@ -1415,7 +1415,8 @@ fn player_slash_shatters_a_breakable() {
 
     let mut playback = MovePlayback::new(simple_melee(&SimpleMeleeParams::default()), 1.0);
     playback.instance = 7;
-    let attacker = app.world_mut().spawn(playback).id();
+    let attacker = app.world_mut().spawn(playback.clone()).id();
+    let second_attacker = app.world_mut().spawn(playback).id();
     let strike_sfx = SfxId::from_static("test.strike");
     let slash = HitEvent {
         status: None,
@@ -1440,7 +1441,8 @@ fn player_slash_shatters_a_breakable() {
         HitEvent { damage: 0, ..slash.clone() },
         slash.clone(),
         slash.clone(),
-        HitEvent { attacker: None, attacker_move_instance: None, ..slash.clone() },
+        HitEvent { attacker: Some(second_attacker), ..slash.clone() },
+        HitEvent { attacker: Some(second_attacker), ..slash.clone() },
         slash,
     ] {
         app.world_mut().write_message(event);

@@ -26,6 +26,7 @@ use crate::common::world::{a_session_in, go, go_to};
 const LAB: &str = "breakable_wall_lab";
 const SECRET: &str = "breakable_wall_lab_secret";
 const WALL: &str = "breakable_wall_lab_wall";
+const DEPOSIT: &str = "lab_silver_deposit";
 /// West of the wall's face (x 640), on the corridor's floor (y 224).
 const BEFORE_THE_WALL: ae::Vec2 = ae::Vec2::new(600.0, 200.0);
 
@@ -69,7 +70,6 @@ fn a_lab_deposit_releases_each_share_through_native_pickup_collection() {
 }
 
 fn harvest_lab_deposit(app: &mut App) -> Vec<(i32, ae::Vec2, ae::Vec2, i32)> {
-    const DEPOSIT: &str = "lab_silver_deposit";
     let before = wallet(app);
     assert_eq!(health(app, DEPOSIT), 3);
     go_to(app, ae::Vec2::new(354.0, 200.0), "the edge of the silver deposit");
@@ -124,6 +124,75 @@ fn harvest_lab_deposit(app: &mut App) -> Vec<(i32, ae::Vec2, ae::Vec2, i32)> {
     assert_eq!(wallet(app), before + total);
     assert!(currency_from(app, DEPOSIT).is_empty());
     samples
+}
+
+#[cfg(feature = "rl_sim")]
+fn collect_first_share(sim: &mut ambition_app::Platformer2dSimHarness) -> i32 {
+    use ambition_app::AgentAction;
+
+    let old_hp = health(sim.app_mut(), DEPOSIT);
+    let before = wallet(sim.app_mut());
+    sim.teleport_player((354.0, 200.0));
+    sim.step(AgentAction { move_x: -1.0, ..AgentAction::default() });
+    sim.step(AgentAction { attack: true, ..AgentAction::default() });
+    for _ in 0..18 {
+        if health(sim.app_mut(), DEPOSIT) < old_hp {
+            break;
+        }
+        sim.step(AgentAction::default());
+    }
+    let hp = health(sim.app_mut(), DEPOSIT);
+    assert!(hp > 0 && hp < old_hp, "the hit leaves a partially harvested deposit");
+    let share = 5 * (3 - hp) / 3;
+    sim.teleport_player((296.0, 200.0));
+    sim.step_n(AgentAction::default(), 40);
+    assert_eq!(wallet(sim.app_mut()), before + share);
+    hp
+}
+
+#[cfg(feature = "rl_sim")]
+#[test]
+fn partial_harvest_refills_on_reconstruction_and_stays_in_a_held_room() {
+    use ambition_app::AgentAction;
+    use ambition_platformer2d::characters::control::PlayerSlot;
+    use crate::breakable_respawn_across_rooms::cross_to;
+    use crate::two_players_two_live_rooms::{bob_beside_alice, live_rooms};
+
+    for held in [false, true] {
+        let mut sim = crate::common::fixed_60hz_room_sim(SECRET);
+        sim.step_n(AgentAction::default(), 30);
+        let original = live_rooms(&mut sim).into_iter().find(|(_, id)| id == SECRET).unwrap().0;
+        let hp = collect_first_share(&mut sim);
+        let after = wallet(sim.app_mut());
+        if held {
+            bob_beside_alice(&mut sim, SECRET, Some(PlayerSlot(1)));
+        }
+        assert_eq!(cross_to(&mut sim, LAB), LAB);
+        assert_eq!(live_rooms(&mut sim).iter().any(|(room, _)| *room == original), held);
+        assert_eq!(cross_to(&mut sim, SECRET), SECRET);
+        assert_eq!(health(sim.app_mut(), DEPOSIT), if held { hp } else { 3 });
+        assert_eq!(wallet(sim.app_mut()), after);
+        assert!(currency_from(sim.app_mut(), DEPOSIT).is_empty());
+    }
+}
+
+#[cfg(feature = "rl_sim")]
+#[test]
+fn checkpoint_restore_retracts_the_partial_harvest_and_its_grant() {
+    use ambition_app::AgentAction;
+    use crate::death_restores_the_checkpoint::{commit_a_checkpoint, die, waive_the_death_fee};
+
+    let mut sim = crate::common::fixed_60hz_room_sim(SECRET);
+    sim.step_n(AgentAction::default(), 30);
+    waive_the_death_fee(&mut sim);
+    commit_a_checkpoint(&mut sim);
+    let before = wallet(sim.app_mut());
+    let hp = collect_first_share(&mut sim);
+    die(&mut sim);
+    assert_eq!(health(sim.app_mut(), DEPOSIT), 3);
+    assert_eq!(wallet(sim.app_mut()), before);
+    assert!(currency_from(sim.app_mut(), DEPOSIT).is_empty());
+    assert_eq!(collect_first_share(&mut sim), hp);
 }
 
 #[cfg(feature = "physics_debris")]

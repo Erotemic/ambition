@@ -132,6 +132,7 @@ fn commit(world: &mut World, caller: Entity, target: ConsumptionTarget,
     } else { None };
     let mut effects = Effects::new(world);
     drop(effects.get_mut(world).map_err(|_| "breakable_effects_unavailable")?);
+    let notice = object_reference(world, target).map(|object| BrokenCommitted { object, room });
 
     let applied = inventory::apply(world, caller, exchange)?;
     // Inventory changes cannot remove this feature or change its prepared state.
@@ -139,7 +140,7 @@ fn commit(world: &mut World, caller: Entity, target: ConsumptionTarget,
         let (mut commands, mut features, mut sfx, mut vfx, responses) = effects.get_mut(world)
             .expect("the checked domain services remain installed");
         let mut current = features.get_mut(target).expect("inventory preserves the checked feature");
-        let outcome = simulation::commit_consumption(&mut commands, target, &mut current, prepared);
+        let outcome = simulation::commit_consumption(&mut commands, target, &mut current, prepared, notice);
         let effect = BreakEffect {
             bounds,
             motion,

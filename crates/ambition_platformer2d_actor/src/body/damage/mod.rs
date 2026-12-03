@@ -10,7 +10,7 @@
 //! pre-check whether a queued hit will actually land before kicking off
 //! cues.
 
-use ambition_breakables::{AcceptedImpact, BreakEffect, BreakResponses, BreakStrike, BreakableFeature, StrikeCause};
+use ambition_breakables::{AcceptedImpact, BreakEffect, BreakResponses, BreakStrike, BreakableFeature, StrikeCause, StrikeOrigin};
 use ambition_vfx::vfx::BreakMotion;
 use ambition_platformer2d_core::replay_messages::ReplayMessageReader;
 use bevy::ecs::system::SystemParam;
@@ -31,7 +31,10 @@ use super::death_effects::EXPLODER_BLAST_DAMAGE;
 use ambition_combat::events::ActorStimulus;
 #[cfg(test)]
 use ambition_platformer2d_items::pickups::PickupFeature;
-use ambition_platformer2d_shared_tangle::lifecycle::FeatureSimEntity;
+use ambition_platformer2d_shared_tangle::{
+    lifecycle::{BrokenCommitted, FeatureSimEntity, SessionScopedEntity, SessionSpawnScope},
+    sim_id::SimId,
+};
 use ambition_sfx::SfxWriter;
 use ambition_vfx::vfx::DebrisBurstMessage;
 #[cfg(test)]
@@ -165,23 +168,20 @@ pub struct FeatureHitWriters<'w, 's> {
 impl FeatureHitWriters<'_, '_> {
     fn emit_breakable_impact(
         &mut self,
-        entity: Entity,
-        aabb: &CenteredAabb,
+        origin: &StrikeOrigin<'_>,
         feature: &BreakableFeature,
         outcome: AcceptedImpact,
         motion: BreakMotion,
         event: &HitEvent,
         weight: Option<ambition_combat::strike_weight::StrikeWeightRules>,
     ) {
-        let scope = self.spawn_scope_from(entity);
-        let room = scope.room();
         let attacker_source = self.source_of(event.attacker);
         let effect = BreakEffect {
-            bounds: aabb.aabb(),
+            bounds: origin.bounds,
             motion,
             tick: self.tick.as_deref().map_or(0, |tick| tick.0),
-            object: self.identities.get(entity).ok(),
-            session: scope.id(),
+            object: origin.object,
+            session: origin.scope.id(),
             strike: Some(BreakStrike {
                 damage: event.damage,
                 weight,
@@ -189,7 +189,7 @@ impl FeatureHitWriters<'_, '_> {
                 attacker_source: attacker_source.as_ref(),
             }),
         };
-        self.break_responses.emit(effect, feature, outcome, &mut self.sfx, &mut self.vfx.for_room(room));
+        self.break_responses.emit(effect, feature, outcome, &mut self.sfx, &mut self.vfx.for_room(origin.scope.room()));
     }
 
     /// Whether `body` carries a world object. Its death then mints no weapon:
@@ -478,6 +478,8 @@ pub fn apply_feature_hit_events(
             &FeatureId,
             &FeatureName,
             &CenteredAabb,
+            Option<&SimId>,
+            Option<&SessionScopedEntity>,
             &mut BreakableFeature,
         ),
         With<FeatureSimEntity>,
@@ -687,7 +689,7 @@ pub fn apply_feature_hit_events(
         // the same value the body resolver reads.
         let friendly_fire = resolved_rules.damage_policy();
         if matches!(event.source, HitSource::Pogo) {
-            for (entity, _id, name, aabb, mut feature) in &mut breakables {
+            for (entity, _id, name, aabb, object, session, mut feature) in &mut breakables {
                 if feature.broken() || !StrikeCause::Pogo.applies_to(&feature) {
                     continue;
                 }
@@ -697,19 +699,26 @@ pub fn apply_feature_hit_events(
                 if !approximately_same_aabb(aabb.aabb(), event.volume.bounds()) {
                     continue;
                 }
+                let origin = StrikeOrigin {
+                    bounds: aabb.aabb(),
+                    object,
+                    scope: SessionSpawnScope::new(session.map(|session| session.0)).in_room(event_room),
+                    notice: event_room.and_then(|room| writers.objects.reference(entity).map(|object| BrokenCommitted { object, room })),
+                };
                 let Some(outcome) = ambition_breakables::strike(
                     &mut writers.commands,
                     entity,
                     &mut feature,
                     event.damage,
                     StrikeCause::Pogo,
+                    &origin,
                 ) else {
                     continue;
                 };
                 if outcome.broke() && feature.break_banner() {
                     banner.show_in(rooms.of(entity), format!("shattered {}", name.0.as_str()), 2.6);
                 }
-                writers.emit_breakable_impact(entity, aabb, &feature, outcome,
+                writers.emit_breakable_impact(&origin, &feature, outcome,
                     BreakMotion::Collapse, &event, resolved_rules.strike_weight);
             }
             continue;
@@ -1006,7 +1015,7 @@ pub fn apply_feature_hit_events(
         } else {
             None
         };
-        for (entity, id, name, aabb, mut feature) in
+        for (entity, id, name, aabb, object, session, mut feature) in
             breakables.iter_mut().filter(|_| actor_target.is_none())
         {
             if rooms.of(entity) != event_room || feature_target.is_some_and(|named| named != entity) {
@@ -1026,12 +1035,19 @@ pub fn apply_feature_hit_events(
             }) {
                 continue;
             }
+            let origin = StrikeOrigin {
+                bounds: aabb.aabb(),
+                object,
+                scope: SessionSpawnScope::new(session.map(|session| session.0)).in_room(event_room),
+                notice: event_room.and_then(|room| writers.objects.reference(entity).map(|object| BrokenCommitted { object, room })),
+            };
             let Some(outcome) = ambition_breakables::strike(
                 &mut writers.commands,
                 entity,
                 &mut feature,
                 event.damage,
                 StrikeCause::Hit,
+                &origin,
             ) else {
                 continue;
             };
@@ -1046,7 +1062,7 @@ pub fn apply_feature_hit_events(
             if outcome.broke() && feature.break_banner() {
                 banner.show_in(rooms.of(entity), format!("broke {}", name.0.as_str()), 2.6);
             }
-            writers.emit_breakable_impact(entity, aabb, &feature, outcome, BreakMotion::Strike {
+            writers.emit_breakable_impact(&origin, &feature, outcome, BreakMotion::Strike {
                 contact: impact,
                 inward: contact.map_or(aabb.center - impact, |hit| -hit.normal),
             }, &event, resolved_rules.strike_weight);

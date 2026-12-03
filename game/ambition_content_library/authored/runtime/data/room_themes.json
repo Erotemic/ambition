@@ -100,6 +100,146 @@
         "foreground": "none"
       }
     },
+    "abstract_math_geodesics": {
+      "base": "math_town",
+      "layers": {
+        "sky": "abstract_hyperbolic_field",
+        "far_backplate": "none",
+        "near_background": "none",
+        "foreground_atmosphere": "none",
+        "foreground": "none"
+      }
+    },
+    "abstract_math_tessellation": {
+      "base": "math_town",
+      "layers": {
+        "sky": "abstract_hyperbolic_field",
+        "far_backplate": "abstract_tessellated_ridges",
+        "near_background": "none",
+        "foreground_atmosphere": "none",
+        "foreground": "none"
+      }
+    },
+    "abstract_math_recursive_garden": {
+      "base": "math_town",
+      "layers": {
+        "sky": "abstract_hyperbolic_field",
+        "far_backplate": "abstract_recursive_islands",
+        "near_background": "abstract_recursive_screens",
+        "foreground_atmosphere": "none",
+        "foreground": "none"
+      }
+    },
+    "abstract_math_mobius_garden": {
+      "base": "math_town",
+      "layers": {
+        "sky": "abstract_hyperbolic_field",
+        "far_backplate": "abstract_tessellated_ridges",
+        "near_background": "abstract_mobius_bands",
+        "foreground_atmosphere": "none",
+        "foreground": "none"
+      }
+    },
+    "abstract_math_gravity_gallery": {
+      "base": "math_interior",
+      "layers": {
+        "sky": "abstract_hyperbolic_field",
+        "far_backplate": "abstract_suspended_masonry",
+        "near_background": "abstract_rotated_arcades",
+        "foreground_atmosphere": "none",
+        "foreground": "none"
+      }
+    },
+    "abstract_art_folded_country": {
+      "base": "art",
+      "layers": {
+        "sky": "abstract_chromatic_field",
+        "far_backplate": "abstract_folded_land",
+        "near_background": "none",
+        "foreground_atmosphere": "none",
+        "foreground": "none"
+      }
+    },
+    "abstract_art_woven_land": {
+      "base": "art",
+      "layers": {
+        "sky": "abstract_chromatic_field",
+        "far_backplate": "abstract_folded_land",
+        "near_background": "abstract_interwoven_ribbons",
+        "foreground_atmosphere": "none",
+        "foreground": "none"
+      }
+    },
+    "abstract_art_geometric_garden": {
+      "base": "art",
+      "layers": {
+        "sky": "abstract_chromatic_field",
+        "far_backplate": "abstract_recursive_islands",
+        "near_background": "abstract_mobius_bands",
+        "foreground_atmosphere": "none",
+        "foreground": "none"
+      }
+    },
+    "abstract_magic_suspended_country": {
+      "base": "starlight",
+      "layers": {
+        "sky": "abstract_chromatic_field",
+        "far_backplate": "abstract_suspended_masonry",
+        "near_background": "none",
+        "foreground_atmosphere": "none",
+        "foreground": "none"
+      }
+    },
+    "abstract_magic_inverted_ruins": {
+      "base": "starlight",
+      "layers": {
+        "sky": "abstract_chromatic_field",
+        "far_backplate": "abstract_suspended_masonry",
+        "near_background": "abstract_rotated_arcades",
+        "foreground_atmosphere": "none",
+        "foreground": "none"
+      }
+    },
+    "abstract_void_open_folds": {
+      "base": "void",
+      "layers": {
+        "sky": "abstract_monochrome_field",
+        "far_backplate": "none",
+        "near_background": "abstract_void_folds",
+        "foreground_atmosphere": "none",
+        "foreground": "none"
+      }
+    },
+    "abstract_void_fragment_field": {
+      "base": "void",
+      "layers": {
+        "sky": "abstract_monochrome_field",
+        "far_backplate": "abstract_void_fragments",
+        "near_background": "none",
+        "foreground_atmosphere": "none",
+        "foreground": "none"
+      }
+    },
+    "abstract_void_ruined_arcades": {
+      "base": "void",
+      "layers": {
+        "sky": "abstract_monochrome_field",
+        "far_backplate": "abstract_void_fragments",
+        "near_background": "abstract_void_arcades",
+        "foreground_atmosphere": "none",
+        "foreground": "none"
+      }
+    },
+    "abstract_unfinished_geometry": {
+      "base": "unfinished",
+      "layers": {
+        "sky": "abstract_hyperbolic_field",
+        "far_backplate": "abstract_recursive_islands",
+        "near_background": "abstract_rotated_arcades",
+        "foreground_atmosphere": "none",
+        "foreground": "none"
+      }
+    },
     "hub_metropolitan": {
       "base": "hub",
       "layers": {

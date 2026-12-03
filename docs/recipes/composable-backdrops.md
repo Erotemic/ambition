@@ -960,6 +960,47 @@ or animals are baked in. The current runtime allows one card per slot.
 
 Publish the twelve new `subterranean_*` source IDs, not recipe IDs.
 
+### Shared abstract and surreal scenery kit
+
+Fourteen dimension-neutral `abstract_*` cards complement Math, Art, Magic,
+Void and Unfinished. The monochrome field, fragments, arcades and folds
+retain the Void's achromatic palette; their geometric primitives can also
+be bound to new materials. Recipes are example combinations, not new
+world locations, and depend only on the original composable backdrop
+contract. The `base` controls terrain and motes, not the card geometry.
+
+`abstract_landscape.py` separates `Material` and local transforms from
+triangulated ridges, Sierpinski gaskets, broken masonry, suspended arcades,
+folded sheets, parametric Mobius bands and interwoven ribbons. The arcs of
+`geodesic_sky` depict upper-half-plane hyperbolic geodesics: circles
+orthogonal to the ideal boundary. Recursive islands and screens use retained
+triangles, so their openings are real transparency. The arcade fragments
+reuse the existing lancet profile; rotation applies to the entire structure.
+The Mobius band uses a one-half-twist parametric surface with orthographic
+projection and approximate segment depth sorting. All crossings or folds
+that must stay registered occupy a single depth card. These are static
+illustrations; they do not implement hyperbolic physics, gravity, portals,
+collision, or animated topology. No gates, ladders, or actors are included.
+
+| Recipe | Sky | Far | Near |
+| --- | --- | --- | --- |
+| `abstract_math_geodesics` | `abstract_hyperbolic_field` | `none` | `none` |
+| `abstract_math_tessellation` | `abstract_hyperbolic_field` | `abstract_tessellated_ridges` | `none` |
+| `abstract_math_recursive_garden` | `abstract_hyperbolic_field` | `abstract_recursive_islands` | `abstract_recursive_screens` |
+| `abstract_math_mobius_garden` | `abstract_hyperbolic_field` | `abstract_tessellated_ridges` | `abstract_mobius_bands` |
+| `abstract_math_gravity_gallery` | `abstract_hyperbolic_field` | `abstract_suspended_masonry` | `abstract_rotated_arcades` |
+| `abstract_art_folded_country` | `abstract_chromatic_field` | `abstract_folded_land` | `none` |
+| `abstract_art_woven_land` | `abstract_chromatic_field` | `abstract_folded_land` | `abstract_interwoven_ribbons` |
+| `abstract_art_geometric_garden` | `abstract_chromatic_field` | `abstract_recursive_islands` | `abstract_mobius_bands` |
+| `abstract_magic_suspended_country` | `abstract_chromatic_field` | `abstract_suspended_masonry` | `none` |
+| `abstract_magic_inverted_ruins` | `abstract_chromatic_field` | `abstract_suspended_masonry` | `abstract_rotated_arcades` |
+| `abstract_void_open_folds` | `abstract_monochrome_field` | `none` | `abstract_void_folds` |
+| `abstract_void_fragment_field` | `abstract_monochrome_field` | `abstract_void_fragments` | `none` |
+| `abstract_void_ruined_arcades` | `abstract_monochrome_field` | `abstract_void_fragments` | `abstract_void_arcades` |
+| `abstract_unfinished_geometry` | `abstract_hyperbolic_field` | `abstract_recursive_islands` | `abstract_rotated_arcades` |
+
+Publish the fourteen new `abstract_*` source IDs, not recipe IDs.
+
 ### Coastal scenery
 
 The legacy `cove` and `water` backdrops are unchanged. Select one of these

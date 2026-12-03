@@ -59,6 +59,8 @@ pub struct ActorTuning {
     pub flight_direct_velocity: bool,
     /// Touching this actor's body hurts the player.
     pub body_contact_damage: bool,
+    /// Whom that touch hurts: a body a player drives, or anyone it targets.
+    pub contact_victims: ambition_characters::actor::ContactVictims,
     /// Deep-dream visual jitter seed; `None` = no dream pass.
     pub dream_seed: Option<f32>,
     /// Character-authored projectile presentation id; empty selects the generic visual.
@@ -82,6 +84,7 @@ impl Default for ActorTuning {
             is_aerial: false,
             flight_direct_velocity: false,
             body_contact_damage: false,
+            contact_victims: ambition_characters::actor::ContactVictims::Players,
             dream_seed: None,
             ranged_visual: String::new(),
         }
@@ -257,6 +260,7 @@ mod authority_split_tests {
             // cluster view borrows `ActorConfig` read-only). What does change at
             // runtime, the driver's policy, is `ActorPolicy`.
             body_contact_damage: _,
+            contact_victims: _,
         } = ActorTuning::default();
 
         // The exhaustive destructure is the structural assertion.

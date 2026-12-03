@@ -706,6 +706,7 @@ impl ActorClusterSeed {
             contact_strength: contact_damage.map_or(0.0, |contact| contact.strength),
             damage_amount: contact_damage.map_or(0, |contact| contact.amount),
             body_contact_damage: contact_damage.is_some(),
+            contact_victims: contact_damage.map_or(Default::default(), |contact| contact.hurts),
             dream_seed,
             surface_walker: locomotion.surface_walker,
             cling_breaks_on_hit: locomotion.cling_breaks_on_hit,
@@ -864,6 +865,7 @@ pub fn fixture_body_blueprint(
         contact_damage: Some(ambition_characters::actor::ContactDamage {
             strength: 0.70,
             amount: 1,
+            ..Default::default()
         }),
         dream_seed: None,
         // A fixture body is nobody's twin.

@@ -93,6 +93,7 @@ fn the_sanic_cast_is_prepared_from_its_pack_as_the_rust_registration_built_it() 
         Some(ContactDamage {
             strength: 0.5,
             amount: 1,
+            ..Default::default()
         })
     );
     assert_eq!(

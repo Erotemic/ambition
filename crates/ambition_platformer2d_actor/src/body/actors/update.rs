@@ -1867,6 +1867,7 @@ pub fn apply_actor_contact_damage(
         &ambition_platformer2d_core::BodyMotionFacts,
         &ambition_platformer2d_core::BodyShieldState,
         &ambition_characters::actor::BodyCombat,
+        Has<ambition_characters::control::DrivingParticipant>,
     )>,
 ) {
     for (attacker, target, driver, seated, kin, health, surface, config, withdrawn, saddle, riding, encounter) in &attackers {
@@ -1888,7 +1889,12 @@ pub fn apply_actor_contact_damage(
         let Some(attack) = crate::body::movement::ContactAttack::from_body(kin, surface, &config.tuning) else {
             continue;
         };
-        let Ok((hurtbox, health, facts, shield, combat)) = victims.get(target) else { continue; };
+        let Ok((hurtbox, health, facts, shield, combat, driven)) = victims.get(target) else { continue; };
+        // A touch hurts a body a player drives unless its character says it
+        // hurts anyone (Q192): NPCs fight NPCs through their moves.
+        if !driven && config.tuning.contact_victims == ambition_characters::actor::ContactVictims::Players {
+            continue;
+        }
         if !ambition_combat::util::body_vulnerable(health.health.invulnerable, facts.evading(), shield, combat) {
             continue;
         }

@@ -106,6 +106,7 @@ pub fn fixture_cast(ids: &[&str]) -> crate::prepared::PreparedCharacterRegistry 
             .with_contact_damage(crate::actor::ContactDamage {
                 strength: 0.70,
                 amount: 1,
+                ..Default::default()
             })
             .with_autonomous_profile(crate::brain::BrainProfile {
                 patrol_effort: 0.6774,

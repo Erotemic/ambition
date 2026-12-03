@@ -872,6 +872,7 @@ fn a_crawler_seated_as_a_fighter_keeps_its_own_locomotion() {
             .with_contact_damage(ContactDamage {
                 strength: 0.4,
                 amount: 2,
+                ..Default::default()
             }),
     );
     app.register_character(CharacterDefinition::new("duelist", "Duelist", "demo"));

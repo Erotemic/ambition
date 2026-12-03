@@ -209,6 +209,9 @@ pub struct ContactDamage {
     pub strength: f32,
     /// Damage dealt by the contact.
     pub amount: i32,
+    /// Whom the touch hurts.
+    #[serde(default)]
+    pub hurts: ContactVictims,
 }
 
 impl Default for ContactDamage {
@@ -216,8 +219,21 @@ impl Default for ContactDamage {
         Self {
             strength: 0.5,
             amount: 1,
+            hurts: ContactVictims::Players,
         }
     }
+}
+
+/// Whom a body's touch hurts (Q192, 2026-12-03: player-only unless authored
+/// otherwise).
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq, serde::Deserialize, serde::Serialize)]
+pub enum ContactVictims {
+    /// Only a body a player drives. Fights between NPCs go through moves, so
+    /// an ally whose strike is short is not beaten by a foe's touch alone.
+    #[default]
+    Players,
+    /// Any body the toucher targets.
+    Anyone,
 }
 
 #[cfg(test)]

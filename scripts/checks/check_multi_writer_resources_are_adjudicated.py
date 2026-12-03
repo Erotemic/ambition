@@ -419,7 +419,6 @@ BASELINE: dict[str, tuple[str, ...]] = {
         "crates/ambition_hosted_world/src/prediction.rs",
     ),
     "ReachWrites": (
-        "crates/ambition_render/src/rendering/darkness.rs",
         "crates/ambition_render/src/rendering/daylight.rs",
         "crates/ambition_render/src/rendering/lamps.rs",
     ),
@@ -1455,11 +1454,11 @@ ADJUDICATED: dict[str, str] = {
         "(`GuestPredictionStats::jumps`). The host never runs it (read 2026-11-20)."
     ),
     "ReachWrites": (
-        "CORRECT — TWO PRODUCERS OF DISJOINT KEYS AND ONE DRAIN (ULTRA-NIGHT, "
-        "2026-11-19). It maps a reach texture's id to the rows to upload. Darkness "
-        "(`darkness.rs`) and daylight (`daylight.rs`) each insert under their own "
-        "texture's id, and the lamps' `extract_reach_writes` drains the main-world map "
-        "into the render world, which writes it to the GPU. Presentation only, never "
+        "CORRECT — ONE PRODUCER AND ONE DRAIN (ULTRA-NIGHT, 2026-11-19; darkness "
+        "stopped writing in 93a7dea06, 2026-12-02). It maps a reach texture's id to "
+        "the rows to upload. Daylight (`daylight.rs`) inserts under its texture's id, "
+        "and the lamps' `extract_reach_writes` drains the main-world map into the "
+        "render world, which writes it to the GPU. Presentation only, never "
         "simulation state (read 2026-11-20)."
     ),
     "PendingProjectileEmissions": (

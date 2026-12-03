@@ -483,15 +483,14 @@ G1–G6 work.
    running grab, grab fallback and blocked-first merge are fixed, and the
    forecast reads a held item. Still open: the out-of-shield gate, which
    needs a "startable when the guard drops" legality rather than a
-   refusal ([why](engine/body-action-execution.md#act1-follow-through--resolve-the-request-before-spending)),
-   and the witness. The non-spending resolver (`resolve_press`: selection,
+   refusal ([why](engine/body-action-execution.md#act1-follow-through--resolve-the-request-before-spending)).
+   The witness (fallback timing, blocked-first) agreed in temporary probes
+   2026-12-02. The non-spending resolver (`resolve_press`: selection,
    continuation, cancel check and offer) serves the trigger's cancel road
    and the kit since 2026-12-02. Keep requested binding/cancel identity distinct from
    selected prepared move/source; resolve legality before coalescing equal
-   executions. Delete the parallel forecast branches. Acceptance rechecks
-   mutable facts and alone owns teardown, spending and start effects.
-   Prove the running-grab, different-timing fallback and blocked-first /
-   permitted-later cases at the kit/trigger crossing. CLIP3 separately makes
+   executions. Acceptance rechecks mutable facts and alone owns teardown,
+   spending and start effects. CLIP3 separately makes
    the selected move's geometry use the same source sample.
 
 10. **Completed input cuts.** [IN1–IN5](engine/participant-action-system.md#input-history-and-body-interpretation)

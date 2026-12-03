@@ -113,7 +113,9 @@ engine owns the rule's resource; the developer tools only set it.
 
 ## Slices
 
-Done 2026-12-03: the prompt at a locked door says what the press does
+Done 2026-12-03: the first locks in real rooms, the sandbox's
+`door_lock_lab` (map generator `generators/door_lock_lab`; its rows in
+Ambition's `data/door_locks.ron`). The prompt at a locked door says what the press does
 (`InteractOperation::Unlock` for a key lock, `Locked` for bars; the crossing
 takes all three door operations). The default look (`ambition_render`
 `rendering/door_lock_visuals.rs`): plain iron bars that slide up into the

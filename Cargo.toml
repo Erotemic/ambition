@@ -256,6 +256,24 @@ opt-level = 3
 [profile.dev.package.ambition_content_pack]
 opt-level = 3
 
+# Three more crates that every app build and every simulated frame use. The
+# canonical encoder and state hasher (`ambition_snapshot`) digest the prepared
+# cast for each app and hash the rollback state on each frame. The entity
+# catalog and the LDtk conversion run their generic code (iterators, string and
+# map handling) for each app. Measured 2026-12-03 on eight `app_it` tests, two
+# runs each: 168-171 s at opt-level 0, 153-156 s at opt-level 3. An app built for
+# a test took about 8.5 s, then about 7.1 s. Compile time at opt-level 3:
+# `ambition_snapshot` 0.7 s, `ambition_entity_catalog` 12.7 s,
+# `ambition_platformer2d_ldtk` 31.3 s.
+[profile.dev.package.ambition_snapshot]
+opt-level = 3
+
+[profile.dev.package.ambition_entity_catalog]
+opt-level = 3
+
+[profile.dev.package.ambition_platformer2d_ldtk]
+opt-level = 3
+
 # Separate cheap codegen for build scripts and proc macros.
 [profile.dev.build-override]
 opt-level = 0

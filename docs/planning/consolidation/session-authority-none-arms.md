@@ -72,6 +72,8 @@ probe is to convert it and run the lanes; Bevy's validation panic names the syst
 
 <!-- none-arm table: one `none-arm:` line per function; the guard reads these lines -->
 
+none-arm: crates/ambition_platformer2d_physics_debris/src/motion.rs::advance | reduced-composition | A renderer can present fragments without a simulation clock. The collision query uses a 60 Hz reference step in that composition.
+
 none-arm: crates/ambition_boss_encounter/src/systems.rs::update_boss_encounters | reduced-composition | an absent `ActiveSessionScope` means the host installed no `SessionScopePlugin` (a direct-entry or headless host needs no shell scope identity) and spawns process-resident, while a PRESENT one with no current scope means no gameplay experience and sleeps (`SessionSpawnScope::for_optional_active_session`); boss entities then spawn process-resident
 none-arm: crates/ambition_boss_encounter/src/systems.rs::boss_phase_transition_feedback | reduced-composition | `ImpactHitstop` is installed by the combat plugin; a composition without it has no world hold, so a boss's defeat lands with its shake and zoom and no hold
 none-arm: crates/ambition_hosted_world/src/lib.rs::build_spawned_bodies | reduced-composition | `HostedWorldPlugin` does not install `SessionScopePlugin`; a guest without one builds the host's spawns process-resident (`SessionSpawnScope::for_optional_active_session`), the same rule as the boss encounter's spawns; a player's row needs the current session's root for its home-body recipe, so without one it waits

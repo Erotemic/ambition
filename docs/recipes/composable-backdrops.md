@@ -872,6 +872,48 @@ ladders, people or playable objects are painted in. Use the room's own
 
 Publish the fifteen new `space_*` source IDs, not the recipe IDs.
 
+### Shared subterranean scenery kit
+
+The twelve `subterranean_*` cards complement rather than replace the
+legacy Cave and earlier calcite, crystal, fractured gorge, and lake cards.
+Use them anywhere, including Fantasy, Dinosaur, Western, Science, Magic,
+and underground infrastructure. The `base` selects terrain and motes;
+these recipe layers change only artwork. Use a single recipe in multiple
+regions, or exchange its cards to make new ones without new textures.
+
+`subterranean_landscape.py` provides independent rock, root, river, and
+mineral palettes. The `profile`, `strip`, `fracture`, `wall`,
+`solution_arches`, `root_branch`, `rooted_ceiling`, `river_channel`,
+`riverbank`, `lava_tube`, `lava_shelves`, `ore_vein`, `mineral_ledge`,
+`geode`, `geode_faces`, and `flowstone_banks` primitives are separately
+usable. Dissolution windows are true transparent openings. River water
+and its far bank are painted together; the near riverbank is dry rubble,
+not a second separately moving waterline. Geodes and ore seams sit within
+host rock. Lava tube cards depict cooled flows, not active lava. Existing
+cave artwork and all existing room definitions are unchanged.
+
+These are static illustrative formations, not geological simulations,
+playable collision, liquids, or collectible ore. No gates, ladders, people,
+or animals are baked in. The current runtime allows one card per slot.
+
+| Recipe | Sky | Far | Near |
+| --- | --- | --- | --- |
+| `subterranean_root_hollow` | `subterranean_earth_wall` | `none` | `subterranean_root_canopy` |
+| `subterranean_rooted_passages` | `subterranean_earth_wall` | `subterranean_solution_arches` | `subterranean_root_canopy` |
+| `subterranean_open_karst` | `subterranean_deep_wall` | `subterranean_solution_arches` | `none` |
+| `subterranean_flowstone_passage` | `subterranean_deep_wall` | `subterranean_solution_arches` | `subterranean_flowstone_banks` |
+| `subterranean_underground_river` | `subterranean_deep_wall` | `subterranean_river_channel` | `subterranean_riverbank` |
+| `subterranean_open_river` | `subterranean_deep_wall` | `subterranean_river_channel` | `none` |
+| `subterranean_geode_chamber` | `subterranean_deep_wall` | `none` | `subterranean_geode_faces` |
+| `subterranean_river_geodes` | `subterranean_deep_wall` | `subterranean_river_channel` | `subterranean_geode_faces` |
+| `subterranean_ore_gallery` | `subterranean_deep_wall` | `none` | `subterranean_ore_seams` |
+| `subterranean_cooled_tube` | `subterranean_thermal_wall` | `subterranean_lava_tube` | `subterranean_lava_shelves` |
+| `subterranean_basalt_ore` | `subterranean_thermal_wall` | `subterranean_lava_tube` | `subterranean_ore_seams` |
+| `subterranean_service_cut` | `subterranean_deep_wall` | `undertown_utility_mains` | `subterranean_riverbank` |
+| `subterranean_excavated_foundry` | `subterranean_thermal_wall` | `foundry_service_bays` | `subterranean_lava_shelves` |
+
+Publish the twelve new `subterranean_*` source IDs, not recipe IDs.
+
 ### Coastal scenery
 
 The legacy `cove` and `water` backdrops are unchanged. Select one of these

@@ -530,6 +530,136 @@
         "foreground": "none"
       }
     },
+    "subterranean_root_hollow": {
+      "base": "cave",
+      "layers": {
+        "sky": "subterranean_earth_wall",
+        "far_backplate": "none",
+        "near_background": "subterranean_root_canopy",
+        "foreground_atmosphere": "none",
+        "foreground": "none"
+      }
+    },
+    "subterranean_rooted_passages": {
+      "base": "cave",
+      "layers": {
+        "sky": "subterranean_earth_wall",
+        "far_backplate": "subterranean_solution_arches",
+        "near_background": "subterranean_root_canopy",
+        "foreground_atmosphere": "none",
+        "foreground": "none"
+      }
+    },
+    "subterranean_open_karst": {
+      "base": "cave",
+      "layers": {
+        "sky": "subterranean_deep_wall",
+        "far_backplate": "subterranean_solution_arches",
+        "near_background": "none",
+        "foreground_atmosphere": "none",
+        "foreground": "none"
+      }
+    },
+    "subterranean_flowstone_passage": {
+      "base": "cave",
+      "layers": {
+        "sky": "subterranean_deep_wall",
+        "far_backplate": "subterranean_solution_arches",
+        "near_background": "subterranean_flowstone_banks",
+        "foreground_atmosphere": "none",
+        "foreground": "none"
+      }
+    },
+    "subterranean_underground_river": {
+      "base": "cave",
+      "layers": {
+        "sky": "subterranean_deep_wall",
+        "far_backplate": "subterranean_river_channel",
+        "near_background": "subterranean_riverbank",
+        "foreground_atmosphere": "none",
+        "foreground": "none"
+      }
+    },
+    "subterranean_open_river": {
+      "base": "cave",
+      "layers": {
+        "sky": "subterranean_deep_wall",
+        "far_backplate": "subterranean_river_channel",
+        "near_background": "none",
+        "foreground_atmosphere": "none",
+        "foreground": "none"
+      }
+    },
+    "subterranean_geode_chamber": {
+      "base": "cave",
+      "layers": {
+        "sky": "subterranean_deep_wall",
+        "far_backplate": "none",
+        "near_background": "subterranean_geode_faces",
+        "foreground_atmosphere": "none",
+        "foreground": "none"
+      }
+    },
+    "subterranean_river_geodes": {
+      "base": "cave",
+      "layers": {
+        "sky": "subterranean_deep_wall",
+        "far_backplate": "subterranean_river_channel",
+        "near_background": "subterranean_geode_faces",
+        "foreground_atmosphere": "none",
+        "foreground": "none"
+      }
+    },
+    "subterranean_ore_gallery": {
+      "base": "cave",
+      "layers": {
+        "sky": "subterranean_deep_wall",
+        "far_backplate": "none",
+        "near_background": "subterranean_ore_seams",
+        "foreground_atmosphere": "none",
+        "foreground": "none"
+      }
+    },
+    "subterranean_cooled_tube": {
+      "base": "cave",
+      "layers": {
+        "sky": "subterranean_thermal_wall",
+        "far_backplate": "subterranean_lava_tube",
+        "near_background": "subterranean_lava_shelves",
+        "foreground_atmosphere": "none",
+        "foreground": "none"
+      }
+    },
+    "subterranean_basalt_ore": {
+      "base": "cave",
+      "layers": {
+        "sky": "subterranean_thermal_wall",
+        "far_backplate": "subterranean_lava_tube",
+        "near_background": "subterranean_ore_seams",
+        "foreground_atmosphere": "none",
+        "foreground": "none"
+      }
+    },
+    "subterranean_service_cut": {
+      "base": "undertown",
+      "layers": {
+        "sky": "subterranean_deep_wall",
+        "far_backplate": "undertown_utility_mains",
+        "near_background": "subterranean_riverbank",
+        "foreground_atmosphere": "none",
+        "foreground": "none"
+      }
+    },
+    "subterranean_excavated_foundry": {
+      "base": "basement",
+      "layers": {
+        "sky": "subterranean_thermal_wall",
+        "far_backplate": "foundry_service_bays",
+        "near_background": "subterranean_lava_shelves",
+        "foreground_atmosphere": "none",
+        "foreground": "none"
+      }
+    },
     "undertown_collectors": {
       "base": "undertown",
       "layers": {

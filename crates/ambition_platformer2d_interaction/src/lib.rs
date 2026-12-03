@@ -285,8 +285,22 @@ pub enum InteractOperation {
     Ride,
     /// Use the door the body stands in. No target body.
     Use,
+    /// The door the body stands in has a key lock that is shut: the press
+    /// tries the key (door locks). No target body.
+    Unlock,
+    /// The door the body stands in has bars down: the press rattles them.
+    /// No target body.
+    Locked,
     /// Get off what the body rides. No target body.
     Dismount,
+}
+
+impl InteractOperation {
+    /// Whether the press is for the door the body stands in, locked or not:
+    /// the crossing takes it.
+    pub fn is_for_the_door(self) -> bool {
+        matches!(self, Self::Use | Self::Unlock | Self::Locked)
+    }
 }
 
 impl From<InteractKind> for InteractOperation {

@@ -141,6 +141,8 @@ pub fn update_nearest_interactable(
             InteractOperation::Activate => InteractVariant::Activate,
             InteractOperation::Open => InteractVariant::Open,
             InteractOperation::Use => InteractVariant::Use,
+            InteractOperation::Unlock => InteractVariant::Unlock,
+            InteractOperation::Locked => InteractVariant::Locked,
             InteractOperation::Dismount => InteractVariant::Dismount,
             InteractOperation::Ride => {
                 let name = selected.target.and_then(|mount| names.get(mount).ok()).map_or("mount", |identity| identity.name());

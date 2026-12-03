@@ -363,7 +363,7 @@ use crate::party_travel::{PartyAdmission, PartyExit, PartyVote};
         if voted_zone.is_none()
             && matches!(zone.zone.activation, LoadingZoneActivation::Door)
             && !selection.as_deref().and_then(|selection| selection.of(subject_entity)).is_some_and(|selected| {
-                selected.operation == ambition_platformer2d_interaction::InteractOperation::Use
+                selected.operation.is_for_the_door()
             })
         {
             continue;

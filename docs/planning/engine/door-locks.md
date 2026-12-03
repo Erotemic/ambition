@@ -113,7 +113,9 @@ engine owns the rule's resource; the developer tools only set it.
 
 ## Slices
 
-Done 2026-12-03: the default look (`ambition_render`
+Done 2026-12-03: the prompt at a locked door says what the press does
+(`InteractOperation::Unlock` for a key lock, `Locked` for bars; the crossing
+takes all three door operations). The default look (`ambition_render`
 `rendering/door_lock_visuals.rs`): plain iron bars that slide up into the
 lintel with `world.gate.rise` and drop with `world.gate.fall`, and two chains
 in an X with a brass padlock that draw back and drop away; Ambition loads its

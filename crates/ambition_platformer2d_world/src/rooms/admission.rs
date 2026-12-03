@@ -3,7 +3,7 @@
 
 use bevy_ecs::prelude::Res;
 
-use super::{DoorLockBypass, DoorLockPhases, DoorLockRegistry, GatePortalPhases, GatePortalRegistry};
+use super::{DoorLockBypass, DoorLockKind, DoorLockPhases, DoorLockRegistry, GatePortalPhases, GatePortalRegistry};
 
 /// The gate portals and the door locks, read together. An app without either
 /// has none of them, and lets every body through.
@@ -35,6 +35,12 @@ impl CrossingAdmission<'_> {
         let none = DoorLockPhases::default();
         let bypass = self.bypass.as_deref().copied().unwrap_or_default();
         !locks.lets_through(self.lock_phases.as_deref().unwrap_or(&none), &bypass, zone_id)
+    }
+
+    /// The lock that refuses `zone_id` now, if one does: what the press on
+    /// it is offered as ("Unlock" for a key lock, "Locked" for bars).
+    pub fn refusing_lock(&self, zone_id: &str) -> Option<&DoorLockKind> {
+        self.is_locked(zone_id).then(|| self.locks.as_deref()?.lock(zone_id)).flatten()
     }
 
     fn portal_lets_through(&self, zone_id: &str) -> bool {

@@ -153,21 +153,25 @@ pub struct FeatureCollectionSchedulePlugin;
 impl bevy::prelude::Plugin for FeatureCollectionSchedulePlugin {
     fn build(&self, app: &mut bevy::prelude::App) {
         let sim = app.sim_schedule();
+        use ambition_platformer2d_items::pickup_toss::{PickupToss, advance_pickup_tosses};
+        use ambition_platformer2d_shared_tangle::schedule::Platformer2dSimulationPhase;
         use bevy::prelude::IntoScheduleConfigs;
+        app.configure_sets(sim, (PickupMagnetize, PickupCollect).chain());
         app.add_systems(
             sim,
             (
-                ambition_platformer2d_items::pickup_toss::advance_pickup_tosses
-                    .run_if(any_with_component::<ambition_platformer2d_items::pickup_toss::PickupToss>),
+                advance_pickup_tosses
+                    .before(PickupMagnetize)
+                    .run_if(any_with_component::<PickupToss>),
                 // Apply the magnet to pickups that can be collected.
                 magnetize_pickups.in_set(PickupMagnetize),
                 collect_ecs_pickups.in_set(PickupCollect),
                 // ActorResources is rollback state. Refill it in the simulation schedule.
                 ambition_abilities::mana::regenerate_driven_mana
+                    .after(PickupCollect)
                     .run_if(bevy::prelude::resource_exists::<ambition_abilities::mana::ManaRegen>),
             )
-                .chain()
-                .in_set(ambition_platformer2d_shared_tangle::schedule::Platformer2dSimulationPhase::FeatureCollection),
+                .in_set(Platformer2dSimulationPhase::FeatureCollection),
         );
     }
 }

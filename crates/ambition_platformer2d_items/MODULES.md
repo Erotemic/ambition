@@ -18,13 +18,14 @@
 | [`narrative`](src/narrative.rs) | What the narrative asked for, applied by the simulation. |
 | [`persist`](src/persist.rs) | Persist the player's inventory + wallet across save/load. |
 | [`pickup`](src/pickup/mod.rs) | Item schedule integration and checkpoint custody restoration. |
+| [`pickup_toss`](src/pickup_toss.rs) | Advance a new pickup until a body can collect it. |
 | [`pickups`](src/pickups.rs) | Player → pickup collection on the ECS feature path. |
 | [`regrowth`](src/regrowth.rs) | Regrow collected pickups and keep their admitted return times. |
 | [`rollback_registration`](src/rollback_registration.rs) | Register domain state for rollback. |
 | [`starting_bag`](src/starting_bag.rs) | The bag that a session begins with. |
 | [`wallet_conditions`](src/wallet_conditions.rs) | Authored WALLET conditions — "can the player pay for this?" |
 
-_17 crate-root modules. Regenerate: `python scripts/measure/modules_md.py --write`._
+_18 crate-root modules. Regenerate: `python scripts/measure/modules_md.py --write`._
 
 <!-- END generated module map -->
 

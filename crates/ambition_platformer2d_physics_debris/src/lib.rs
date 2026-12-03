@@ -83,6 +83,15 @@ pub struct PhysicsDebris {
 #[cfg(feature = "physics_debris")]
 use ambition_vfx::vfx::{DebrisBurstMessage, PhysicsDebrisCue};
 
+/// Install rigid debris effects for a host with supported block floors.
+#[cfg(feature = "physics_debris")]
+pub fn install_rigid_debris_effects(app: &mut App) {
+    app.init_resource::<PhysicsSandboxSettings>()
+        .add_message::<DebrisBurstMessage>()
+        .add_message::<VfxInRoom>()
+        .add_systems(Update, physics_spawn_debris_messages);
+}
+
 /// Draw fracture events and physics debris cues in their live room.
 ///
 /// Each burst is placed by the geometry of the live room its message names,
@@ -98,7 +107,7 @@ use ambition_vfx::vfx::{DebrisBurstMessage, PhysicsDebrisCue};
 /// not pay for the physics engine (`pause_physics_when_no_debris_exists`).
 #[cfg(feature = "physics_debris")]
 #[allow(clippy::too_many_arguments)]
-pub fn physics_spawn_debris_messages(
+fn physics_spawn_debris_messages(
     mut commands: Commands,
     mut messages: MessageReader<DebrisBurstMessage>,
     mut effects: MessageReader<VfxInRoom>,
@@ -780,9 +789,7 @@ mod tests {
             InRoomInstance, LiveRoomInstance, RoomInstanceRoot,
         };
         let mut app = App::new();
-        app.insert_resource(PhysicsSandboxSettings::default());
-        app.add_message::<DebrisBurstMessage>().add_message::<VfxInRoom>();
-        app.add_systems(Update, physics_spawn_debris_messages);
+        install_rigid_debris_effects(&mut app);
         let rooms = [LiveRoomInstance::ACTIVATION, LiveRoomInstance::ACTIVATION.next()];
         for (room, height) in rooms.into_iter().zip([600.0, 1000.0]) {
             app.world_mut().spawn((
@@ -840,8 +847,7 @@ mod tests {
             bevy::mesh::MeshPlugin,
             AmbitionPhysicsPlugin,
         ));
-        app.add_message::<DebrisBurstMessage>().add_message::<VfxInRoom>();
-        app.add_systems(Update, physics_spawn_debris_messages);
+        install_rigid_debris_effects(&mut app);
         app.finish();
         app.cleanup();
 
@@ -890,12 +896,10 @@ mod tests {
         let room = LiveRoomInstance::ACTIVATION;
         let thrown = |quality: Option<VisualQualityProfile>, alive: u32, retired: bool| {
             let mut app = App::new();
-            app.insert_resource(PhysicsSandboxSettings::default());
             if let Some(profile) = quality {
                 app.insert_resource(ResolvedVisualQuality { profile, budget: VisualQualityBudget::for_profile(profile) });
             }
-            app.add_message::<DebrisBurstMessage>().add_message::<VfxInRoom>();
-            app.add_systems(Update, physics_spawn_debris_messages);
+            install_rigid_debris_effects(&mut app);
             app.world_mut().spawn((
                 RoomInstanceRoot,
                 room,
@@ -951,8 +955,7 @@ mod tests {
                 ..Default::default()
             });
             app.insert_resource(ResolvedVisualQuality { profile, budget: VisualQualityBudget::for_profile(profile) });
-            app.add_message::<DebrisBurstMessage>().add_message::<VfxInRoom>();
-            app.add_systems(Update, physics_spawn_debris_messages);
+            install_rigid_debris_effects(&mut app);
             let room = LiveRoomInstance::ACTIVATION;
             app.world_mut().spawn((
                 RoomInstanceRoot,
@@ -1036,8 +1039,7 @@ mod tests {
             app.insert_resource(bevy::time::TimeUpdateStrategy::ManualDuration(
                 std::time::Duration::from_millis(16),
             ));
-            app.add_message::<DebrisBurstMessage>().add_message::<VfxInRoom>();
-            app.add_systems(Update, physics_spawn_debris_messages);
+            install_rigid_debris_effects(&mut app);
             app.finish();
             app.cleanup();
             let blocks = if floor {

@@ -50,6 +50,7 @@ impl SheetTexts {
             }))));
         }
         let mut texts = Self { room_themes: crate::game_assets::RoomThemes::from_snapshot(snapshot)?, ..Self::default() };
+        let mut pending = Vec::new();
         for library in libraries.iter() {
             let prefix = format!("content://{}/", library.manifest.id);
             for (_, file) in all_files.iter().filter(|(key, file)| key.strip_prefix(&prefix) == Some(file.logical.as_str())) {
@@ -94,21 +95,24 @@ impl SheetTexts {
                         continue;
                     }
                 }
-                let text = match &file.data {
-                    LibraryFileData::Native(path) => {
-                        let text = std::fs::read_to_string(path).map_err(|error| format!("{}: {error}", path.display()))?;
-                        match held { Some((_, previous)) if previous.as_ref() == text => previous, _ => std::sync::Arc::from(text) }
-                    },
-                    LibraryFileData::Embedded(Some(bytes)) => std::sync::Arc::from(std::str::from_utf8(bytes).map_err(|error| format!("{address}: {error}"))?),
+                let (source, held) = match &file.data {
+                    LibraryFileData::Native(path) => (Source::Native { path: path.clone(), digest: file.sha256.clone() }, held.map(|row| row.1)),
+                    LibraryFileData::Embedded(Some(bytes)) => (Source::Ready(std::sync::Arc::from(std::str::from_utf8(bytes).map_err(|error| format!("{address}: {error}"))?)), None),
                     LibraryFileData::Embedded(None) => return Err(format!("Library metadata is not embedded: {address}")),
                 };
-                match kind {
-                    "sheet" => texts.sheets.push((key, text)),
-                    "rig" => texts.body_rigs.push((key, text)),
-                    "portrait" => texts.portraits.push((key, text)),
-                    "part" => texts.part_flipbooks.push((key, BakedPartFlipbook::Ron(text), kept(address))),
-                    _ => texts.pack_catalogs.push((key, text)),
-                }
+                pending.push(Pending { kind, key, address, source, held });
+            }
+        }
+        let read = read_texts(&pending)?;
+        for (item, text) in pending.into_iter().zip(read) {
+            let text = match item.held { Some(previous) if *previous == *text => previous, _ => text };
+            let key = item.key;
+            match item.kind {
+                "sheet" => texts.sheets.push((key, text)),
+                "rig" => texts.body_rigs.push((key, text)),
+                "portrait" => texts.portraits.push((key, text)),
+                "part" => texts.part_flipbooks.push((key, BakedPartFlipbook::Ron(text), kept(item.address))),
+                _ => texts.pack_catalogs.push((key, text)),
             }
         }
         texts.sheets.sort_by_key(|row| row.0);
@@ -118,6 +122,85 @@ impl SheetTexts {
         texts.pack_catalogs.sort_by_key(|row| row.0);
         Ok(texts)
     }
+}
+
+/// Where the text of one metadata file comes from.
+enum Source {
+    /// A file on disk, and the digest that its publication records, if any.
+    Native { path: std::path::PathBuf, digest: Option<String> },
+    /// Text that is already in memory.
+    Ready(std::sync::Arc<str>),
+}
+
+/// One metadata file that a generation reads.
+struct Pending {
+    kind: &'static str,
+    key: &'static str,
+    address: String,
+    source: Source,
+    /// The text of the current generation for this key.
+    held: Option<std::sync::Arc<str>>,
+}
+
+/// The most threads that read metadata files at one time.
+const READERS: usize = 6;
+
+/// The text of each pending file, in the same order.
+///
+/// An app reads thousands of small files when it starts. On a virtual or
+/// network file system each open waits, so the files are read on some
+/// threads.
+///
+/// A file whose publication records its sha256 is read once in a process,
+/// because that digest identifies the content. Each test builds its own app,
+/// and the second app reads none of these files. A file without a digest
+/// (an authored tree) is read each time, because it can change.
+fn read_texts(pending: &[Pending]) -> Result<Vec<std::sync::Arc<str>>, String> {
+    use std::sync::{Arc, Mutex, PoisonError};
+    static PUBLISHED: Mutex<std::collections::BTreeMap<String, Arc<str>>> = Mutex::new(std::collections::BTreeMap::new());
+
+    let mut texts: Vec<Option<Result<Arc<str>, String>>> = Vec::with_capacity(pending.len());
+    let mut misses = Vec::new();
+    {
+        let published = PUBLISHED.lock().unwrap_or_else(PoisonError::into_inner);
+        for (index, item) in pending.iter().enumerate() {
+            texts.push(match &item.source {
+                Source::Ready(text) => Some(Ok(text.clone())),
+                Source::Native { digest: Some(digest), .. } if published.contains_key(digest) => Some(Ok(published[digest].clone())),
+                Source::Native { .. } => {
+                    misses.push(index);
+                    None
+                }
+            });
+        }
+    }
+
+    let read = |index: usize| -> Result<Arc<str>, String> {
+        let Source::Native { path, .. } = &pending[index].source else { unreachable!("only a file on disk is read") };
+        std::fs::read_to_string(path).map(Arc::from).map_err(|error| format!("{}: {error}", path.display()))
+    };
+    let workers = READERS.min(misses.len().div_ceil(64)).max(1);
+    let chunk = misses.len().div_ceil(workers).max(1);
+    let results: Vec<(usize, Result<Arc<str>, String>)> = if workers == 1 {
+        misses.iter().map(|&index| (index, read(index))).collect()
+    } else {
+        std::thread::scope(|scope| {
+            let handles: Vec<_> = misses.chunks(chunk)
+                .map(|part| scope.spawn(move || part.iter().map(|&index| (index, read(index))).collect::<Vec<_>>()))
+                .collect();
+            handles.into_iter().flat_map(|handle| handle.join().expect("a metadata reader panicked")).collect()
+        })
+    };
+
+    let mut published = PUBLISHED.lock().unwrap_or_else(PoisonError::into_inner);
+    for (index, result) in results {
+        if let (Ok(text), Source::Native { digest: Some(digest), .. }) = (&result, &pending[index].source) {
+            published.insert(digest.clone(), text.clone());
+        }
+        texts[index] = Some(result);
+    }
+    drop(published);
+    texts.into_iter().map(|text| text.expect("each pending file has a text")).collect()
 }
 
 /// Keep the source of a metadata reference when it names an image.

@@ -640,6 +640,7 @@ ink_wisp
 origami_bird
 brush_knight
 living_statue
+squelch
 bookworm
 red_herring
 paper_tiger

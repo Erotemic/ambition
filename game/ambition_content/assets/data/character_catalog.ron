@@ -571,6 +571,12 @@
         // brush knight sweeps its brush across the ground in front of it, slow
         // to start and long in reach; a statue falls forward onto what is in
         // front of it.
+        // Squelch pulls back and swipes with a long forelimb. These timings
+        // match the renderer's 350/125/450 ms attack phases.
+        "squelch_swipe": (
+            move_style: Walk,
+            melee: Some(Swipe(windup_s: 0.35, active_s: 0.125, recover_s: 0.45, damage: 1, reach_px: 32.0)),
+        ),
         "doodle_imp_scratch": (
             move_style: Walk,
             melee: Some(Swipe(windup_s: 0.2, active_s: 0.08, recover_s: 0.3, damage: 1, reach_px: 26.0)),
@@ -8767,6 +8773,40 @@
             hall: ["Somebody drew me in a margin and forgot to rub me out. Their mistake.", "I am a first draft. There are three of us. We are all first drafts."],
         ),
         hall_dialogue_id: Some("hall_doodle_imp"),
+        ),
+        // Squelch: the whiskered, moth-eared grotesque from Bosch's garden.
+        "squelch": (
+            sprite_tuning: Some((collision_scale: 1.0, frame_sample_inset: 1)),
+            display_name: "Squelch",
+            manifest: "sprites/squelch_spritesheet.ron",
+            tier: MainHall,
+            body_kind: Standard,
+            standing_height: Some(48.0),
+            composition: None,
+            default_action_set: "squelch_swipe",
+            death_traits: Some((corpse: Some(Vanish))),
+            locomotion: Some((run_speed: 112.0, move_style: Walk)),
+            abilities: Some([Walk, Attack]),
+            autonomous_profile: Some((
+                template: MeleeBrute,
+                aggro_radius: 240.0,
+                attack_range: 30.0,
+                patrol_effort: 0.35,
+                chase_effort: 0.85,
+                attack_cooldown_s: 0.65,
+                retreat_after_swing_s: 0.3,
+                shares_sightings: false,
+                tactics: (notice_s: 0.45, waits_its_turn: true),
+            )),
+            max_health: Some(3),
+            tags: ["enemy", "art", "grotesque", "chimera"],
+            cast: (importance: Background, roles: {"encounter": ["mob"]}),
+            barks: (
+                idle: ["*squelch*"],
+                provoked: ["*his ears perk up*"],
+                on_hit: ["*squawk*"],
+                hall: ["*he blinks, and his ears flop down*", "Squelch."],
+            ),
         ),
         // The ink wisp: a drop of the living ink of the Inkfall Caverns. It
         // floats, keeps its distance and spits (the `shoot` of a skirmisher):

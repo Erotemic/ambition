@@ -276,10 +276,13 @@ fn the_lab_has_a_pogo_target_and_a_timed_collapse() {
     let mut rebounded = false;
     for _ in 0..40 {
         let state = sim.step(AgentAction { pogo: true, ..AgentAction::default() });
-        rebounded |= state.player_vel.1 < -400.0;
+        if state.player_vel.1 < -400.0 {
+            rebounded = true;
+            break;
+        }
     }
     assert!(rebounded);
-    assert!(pogo_health(&mut sim) < 2);
+    assert_eq!(pogo_health(&mut sim), 1);
 
     const STAND: &str = "lab_stand_platform";
     assert_eq!(health(sim.app_mut(), STAND), 1);

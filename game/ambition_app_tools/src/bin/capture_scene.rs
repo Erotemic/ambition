@@ -1855,6 +1855,7 @@ fn install_room_capture(app: &mut App) {
     if !app.world().resource::<SceneCaptureConfig>().fractures.is_empty() {
         app.add_systems(sim, fracture_preview::publish
             .in_set(ambition_platformer2d::sim::Platformer2dSimulationPhase::CoreSimulation));
+        app.add_systems(PostUpdate, fracture_preview::measure_live_draws);
     }
     if !app.world().resource::<SceneCaptureConfig>().gate_dials.is_empty() {
         app.add_systems(sim, dial_gates.before(ambition_platformer2d::session::rooms::gate_network::run_gate_network));

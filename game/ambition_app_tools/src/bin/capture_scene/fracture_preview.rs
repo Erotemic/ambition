@@ -1,5 +1,7 @@
 use ambition_platformer2d::engine_core as ae;
 use ambition_platformer2d::platformer::lifecycle::LiveRooms;
+use ambition_platformer2d::render::rendering::planar_mesh::PreparedPlanarMesh;
+use bevy::sprite_render::ColorMaterial;
 use ambition_platformer2d::vfx::vfx::{BreakMotion, Fracture, FractureStyle, VfxMessage, VfxWriter};
 use ambition_platformer2d::vfx::fracture_material::FractureMaterials;
 use ambition_platformer2d::world::governing_rules::RulesOf;
@@ -88,5 +90,69 @@ pub(super) fn publish(
             materials.in_live_room(Some(room))?.style_for_look(fracture.look.as_deref())
         }).unwrap_or_default();
         effects.write_in(Some(room), VfxMessage::Fracture(fracture));
+    }
+}
+
+#[derive(Default)]
+pub(super) struct Measurement {
+    max_legacy: usize,
+    max_planar: usize,
+    max_accents: usize,
+    max_floor: usize,
+    source_images: usize,
+    first: Option<u64>,
+    last: Option<u64>,
+}
+
+pub(super) fn measure_live_draws(
+    config: Res<super::SceneCaptureConfig>,
+    tick: Res<ambition_platformer2d::time::SimTick>,
+    images: Res<Assets<Image>>,
+    pieces: Query<(
+        Has<ambition_platformer2d::world::physics::PhysicsRoomEntity>,
+        Option<&PreparedPlanarMesh<ColorMaterial>>,
+    ), With<ambition_platformer2d::vfx::vfx::FractureVisual>>,
+    floor: Query<(), With<ambition_platformer2d::world::physics::PhysicsRoomFloor>>,
+    mut measurement: Local<Measurement>,
+) {
+    let Some(start) = config.fractures.iter().map(|preview| preview.tick).min() else {
+        return;
+    };
+    if measurement.last == Some(tick.0) {
+        return;
+    }
+    measurement.last = Some(tick.0);
+    if tick.0 < start {
+        measurement.source_images = images.len();
+        return;
+    }
+    let (mut legacy, mut planar, mut accents) = (0, 0, 0);
+    let mut materials = std::collections::HashSet::new();
+    for (rigid, draw) in &pieces {
+        if rigid {
+            legacy += 1;
+        } else if let Some(draw) = draw {
+            planar += 1;
+            materials.insert(draw.material.id());
+        } else {
+            accents += 1;
+        }
+    }
+    let floor_count = floor.iter().count();
+    if legacy + planar > 0 && measurement.first.is_none() {
+        measurement.first = Some(tick.0);
+    }
+    let previous = (measurement.max_legacy, measurement.max_planar, measurement.max_accents, measurement.max_floor);
+    measurement.max_legacy = measurement.max_legacy.max(legacy);
+    measurement.max_planar = measurement.max_planar.max(planar);
+    measurement.max_accents = measurement.max_accents.max(accents);
+    measurement.max_floor = measurement.max_floor.max(floor_count);
+    let peak = (measurement.max_legacy, measurement.max_planar, measurement.max_accents, measurement.max_floor);
+    if peak != previous || config.at_tick == Some(tick.0) {
+        eprintln!(
+            "fracture capture tick={} first_live={:?} rigid={} meshes={} materials={} accents={} floor={} peak={:?} images_before={} images_now={}",
+            tick.0, measurement.first, legacy, planar, materials.len(), accents, floor_count, peak,
+            measurement.source_images, images.len(),
+        );
     }
 }

@@ -7,7 +7,9 @@
 **Execution baseline.** The live room collapse test passed on `6f897cda250b`.
 The [publication measurements and dependency census](../../../dev/ambition_dev_measurements/summaries/2026-12-03-procedural-fracture-baseline.md)
 record the two old sheets and the paths from the renderer to native
-breakables. Measure the legacy burst in the visible build before removal.
+breakables. The Medium desktop capture measured the legacy burst and
+the first automatic burst before the art changed. The desktop host used
+Mesa llvmpipe on the CPU.
 
 ## 0. Task contract
 

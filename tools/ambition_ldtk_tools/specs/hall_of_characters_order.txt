@@ -776,6 +776,7 @@ npc_giant_gnu2
 gargoyle
 giant_rat
 plague_rat
+chupacabra
 giant_spider
 imp
 greater_imp

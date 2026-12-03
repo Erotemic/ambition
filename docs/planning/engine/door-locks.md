@@ -113,7 +113,9 @@ engine owns the rule's resource; the developer tools only set it.
 
 ## Slices
 
-Done 2026-12-03: DL1, and DL2's simulation (the phase tick; its art and
+Done 2026-12-03: DL4 (the Developer page's "Bypass door locks" row, on
+`DeveloperTools::bypass_door_locks`, copied into `DoorLockBypass` by the
+app's `sync_door_lock_bypass`), DL1, and DL2's simulation (the phase tick; its art and
 sounds are still to come). A key lock opens when its world flag
 `door_lock_open.<zone>` is set (`key_lock_open_flag`); DL3's Unlock press
 sets it. A lock seen for the first time starts open or shut as its condition

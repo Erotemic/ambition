@@ -409,6 +409,7 @@ fn install_menu_setup_and_hotkeys(app: &mut App) {
         // the gated system runs.
         .init_resource::<super::dev_runtime::StagedWorldCandidate>()
         .add_systems(Update, handle_debug_hotkeys.before(handle_ldtk_hot_reload))
+        .add_systems(Update, super::dev_runtime::sync_door_lock_bypass.run_if(bevy::prelude::resource_changed::<ambition_platformer2d::dev_tools::dev_tools::DeveloperTools>))
         .add_systems(
             Update,
             (

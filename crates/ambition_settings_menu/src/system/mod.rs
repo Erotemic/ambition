@@ -27,6 +27,7 @@ pub enum DevToggleId {
     SlowMotion,
     GodBlink,
     UnlockAllAbilities,
+    BypassDoorLocks,
     // Inspectors.
     Inspector,
     WorldInspector,
@@ -82,7 +83,7 @@ impl DevToggleId {
     /// (DebugOverlay/SlowMotion) and the trailing LdtkAutoApply are sourced from
     /// `DeveloperRuntimeState` / `WorldSourceHotReload` (not `DeveloperTools`). Physical
     /// keyboard chords are owned by the central developer-hotkey registry.
-    pub const ALL: [Self; 29] = [
+    pub const ALL: [Self; 30] = [
         // Pinned FIRST so it lands under the cursor the instant you drill into
         // Developer — the menu-frontend toggle is the one developers flip most.
         Self::MenuBackend,
@@ -90,6 +91,7 @@ impl DevToggleId {
         Self::SlowMotion,
         Self::GodBlink,
         Self::UnlockAllAbilities,
+        Self::BypassDoorLocks,
         Self::Inspector,
         Self::WorldInspector,
         Self::Gizmos,
@@ -122,6 +124,7 @@ impl DevToggleId {
             Self::SlowMotion => "Slow Motion",
             Self::GodBlink => "God Blink",
             Self::UnlockAllAbilities => "Unlock all abilities",
+            Self::BypassDoorLocks => "Bypass door locks",
             Self::Inspector => "Inspector",
             Self::WorldInspector => "World Inspector",
             Self::Gizmos => "Gizmos",
@@ -156,6 +159,7 @@ impl DevToggleId {
             Self::SlowMotion => "Toggle slow-motion for inspecting fast motion.",
             Self::GodBlink => "Aim anywhere, including inside walls. Turn off to restore your blink abilities.",
             Self::UnlockAllAbilities => "Keep all abilities available across rooms while playtesting.",
+            Self::BypassDoorLocks => "Use every locked door as if it were open. The locks stay as they were.",
             Self::Inspector => "Show the reflected resource inspector windows.",
             Self::WorldInspector => "Show the full-world entity/resource inspector.",
             Self::Gizmos => "Master switch for Bevy gizmo overlays.",

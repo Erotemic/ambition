@@ -52,6 +52,19 @@ pub(super) fn handle_debug_hotkeys(
     }
 }
 
+/// The developer's "Bypass door locks" row sets the engine's world rule
+/// (`DoorLockBypass`, door locks DL4): the developer tools own the switch, the
+/// engine owns what it does.
+pub(super) fn sync_door_lock_bypass(
+    tools: Res<DeveloperTools>,
+    bypass: Option<ResMut<ambition_platformer2d::world::rooms::DoorLockBypass>>,
+) {
+    let Some(mut bypass) = bypass else { return };
+    if bypass.0 != tools.bypass_door_locks {
+        bypass.0 = tools.bypass_door_locks;
+    }
+}
+
 fn local_ggrs_restart_policy(
     ownership: Option<ambition_platformer2d::rollback::RollbackSessionOwnership>,
 ) -> Result<Option<ambition_platformer2d::rollback::SyncTestSettings>, &'static str> {

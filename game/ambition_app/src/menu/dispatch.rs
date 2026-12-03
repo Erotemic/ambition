@@ -51,13 +51,13 @@ pub(crate) fn dispatch_menu_action(
         MenuPageAction::Map(_) => unreachable!("the map handles its own actions"),
         MenuPageAction::Equip(item) | MenuPageAction::Use(item) => {
             let decided =
-                dispatch_item_confirm(owner, item, owned, body_source, requests);
+                dispatch_item_confirm(owner, item, owned, body_source, settings, requests);
             // Pick the confirm sound from the RESOLVED action so equip/unequip/use
             // are distinct, and a no-op (not owned / nothing to do) gives error feedback.
             let id = match decided {
                 MenuAction::Equip(_) => ambition_platformer2d::sfx::ids::UI_MENU_EQUIP,
                 MenuAction::Unequip(_) => ambition_platformer2d::sfx::ids::UI_MENU_UNEQUIP,
-                MenuAction::UseConsumable(_) => ambition_platformer2d::sfx::ids::UI_MENU_ACCEPT,
+                MenuAction::UseConsumable(_) | MenuAction::TogglePresentation(_) => ambition_platformer2d::sfx::ids::UI_MENU_ACCEPT,
                 MenuAction::Inspect(_) | MenuAction::NotOwned(_) => {
                     ambition_platformer2d::sfx::ids::UI_MENU_ERROR
                 }

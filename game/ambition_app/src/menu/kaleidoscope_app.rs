@@ -1547,6 +1547,9 @@ pub(crate) fn menu_confirm_label(
                 .line("menu.items.equip")
                 .to_owned(),
         ),
+        MenuPageAction::Use(item) if items.category(item) == Some(ambition_platformer2d::items::ItemCategory::PresentationToggle) => {
+            Some(crate::menu::model::line("menu.items.toggle"))
+        }
         MenuPageAction::Use(_) => Some(
             crate::app::host_pack::host_text()
                 .line("menu.items.use")
@@ -1984,6 +1987,7 @@ fn kaleidoscope_sync_focus_visuals(
 fn sync_menu_detail_text(
     regions: Query<&super::regions::MenuRegion>,
     owned: Option<Res<OwnedItems>>,
+    settings: Option<Res<UserSettings>>,
     body_source: MenuBodySource,
     menus: Query<(
         Entity,
@@ -2017,6 +2021,7 @@ fn sync_menu_detail_text(
                 &inventory,
                 body_source.items(),
                 body.map(|body| body.equipped).unwrap_or_default(),
+                settings.as_deref(),
                 cursor.focus,
                 crate::menu::model::InventoryLayout::for_region(regions.get(menu).ok()),
             ),

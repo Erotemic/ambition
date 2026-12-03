@@ -26,7 +26,7 @@ use ambition_platformer2d::menu::{
 
 #[cfg(test)]
 use ambition_platformer2d::items::OwnedItems;
-use ambition_platformer2d::items::{EquippedItems, Item, ItemCatalog, Inventory, ITEM_GRID_COLS};
+use ambition_platformer2d::items::{EquippedItems, Item, ItemCatalog, ItemCategory, Inventory, ITEM_GRID_COLS};
 use ambition_platformer2d::persistence::settings::{UserSettings, VisualQualityProfile};
 use ambition_platformer2d::settings_menu::settings::{SettingsOption, SettingsOptionId, SettingsOptionKind};
 use ambition_platformer2d::settings_menu::system::{
@@ -492,6 +492,8 @@ fn cell_hint(owned: &Inventory<'_>, items: &ItemCatalog, equipped: EquippedItems
         None
     } else if items.equips(item) {
         Some("equip")
+    } else if items.category(item) == Some(ItemCategory::PresentationToggle) {
+        Some("toggle")
     } else {
         Some("use")
     }
@@ -505,15 +507,10 @@ fn cell_label(name: &str) -> String {
     lines.join("\n")
 }
 
-/// Whether `item` is equipment: an ability or a held item to equip, or a
-/// consumable to use. Only equipment has a cell on the equipment grid. A key
-/// item is a thing the player only carries: the QUEST page lists it
-/// ([`build_quest_page`]). Jon, 2026-10-30: items "that you can't equip or do
-/// not change your abilities in some way should not be in this 24 cell
-/// inventory page, they can be stored in the quest page".
+/// The Items page shows equipment, consumables, and items with a visual toggle.
+/// The Quest page shows key items.
 pub fn is_equipment(items: &ItemCatalog, item: Item) -> bool {
-    use ambition_platformer2d::items::ItemCategory;
-    matches!(items.category(item), Some(ItemCategory::Ability | ItemCategory::Held | ItemCategory::Consumable))
+    matches!(items.category(item), Some(ItemCategory::Ability | ItemCategory::Held | ItemCategory::Consumable | ItemCategory::PresentationToggle))
 }
 
 /// The items-face spec built from our live inventory. Kept separate from
@@ -645,11 +642,12 @@ pub fn items_detail_slot_text(
     owned: &Inventory<'_>,
     items: &ItemCatalog,
     equipped: EquippedItems,
+    settings: Option<&UserSettings>,
     focus: MenuFocus,
     layout: InventoryLayout,
 ) -> Vec<(u32, String)> {
     let item = Item::from_index(focus.item_index()).unwrap_or(Item::ALL[0]);
-    let lines = detail_lines(owned, items, equipped, item, layout);
+    let lines = detail_lines(owned, items, equipped, settings, item, layout);
     (0..ITEMS_DETAIL_BODY_LINES)
         .map(|i| {
             let slot = ITEMS_DETAIL_BODY_SLOT0 + i;
@@ -665,6 +663,7 @@ fn detail_lines(
     owned: &Inventory<'_>,
     items: &ItemCatalog,
     equipped: EquippedItems,
+    settings: Option<&UserSettings>,
     item: Item,
     layout: InventoryLayout,
 ) -> Vec<String> {
@@ -677,6 +676,11 @@ fn detail_lines(
     lines.extend(wrap_text(items.description(item).unwrap_or(""), wrap_cols));
     let status = if !owned.has(item) {
         line("menu.items.not_owned")
+    } else if items.category(item) == Some(ItemCategory::PresentationToggle) {
+        let enabled = settings
+            .zip(items.dialog_id(item))
+            .is_none_or(|(settings, id)| settings.presentation_item_enabled(id));
+        line(if enabled { "menu.items.activate_to_disable" } else { "menu.items.activate_to_enable" })
     } else if equipped.contains(item) {
         line("menu.items.equipped")
     } else if items.equips(item) {

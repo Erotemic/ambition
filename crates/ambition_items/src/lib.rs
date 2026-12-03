@@ -42,6 +42,8 @@ pub enum ItemCategory {
     /// A unique quest/key item (the field survey, …). Owned flag only;
     /// not directly usable from the grid.
     KeyItem,
+    /// A carried item whose visual effect can be turned on or off in the menu.
+    PresentationToggle,
     /// A reserved slot kept to hold the grid's shape — a future item lands here.
     Reserved,
 }
@@ -82,9 +84,7 @@ pub enum Item {
     HealthCell = 18,
     ManaCell = 19,
     SpareBattery = 20,
-    /// A lantern: a key item whose worth is seeing. While a player has it,
-    /// the game widens the players' light in a dark room. (The slot was the
-    /// Sealed Note's, removed 2026-11-10.)
+    /// A lantern that widens the view of a dark room when enabled.
     Lantern = 21,
     FieldSurvey = 22,
     /// An empty slot of the grid: no item. The Map Fragment was here
@@ -654,7 +654,9 @@ impl OwnedItems {
     pub fn starter(catalog: &ItemCatalog) -> Self {
         let mut owned = Self::default();
         for item in Item::ALL {
-            if !catalog.is_real(item) || catalog.category(item) == Some(ItemCategory::KeyItem) {
+            if !catalog.is_real(item)
+                || matches!(catalog.category(item), Some(ItemCategory::KeyItem | ItemCategory::PresentationToggle))
+            {
                 continue;
             }
             let n = match item {

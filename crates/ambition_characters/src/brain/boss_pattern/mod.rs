@@ -835,12 +835,8 @@ pub struct BossPatternState {
     pub attack_intent: BossAttackIntent,
 
     // ── BD1: control flow ────────────────────────────────────────────────────
-    /// The RESOLVED timeline the cursor walks: the active step list with every
-    /// `Select` already rolled away. Rebuilt on phase change, on stance
-    /// enter/leave, and each time the cursor loops — so a `Select` rolls once per
-    /// pass, which is what "roll once when reached" means for a looping script.
-    ///
-    /// Empty until the first tick resolves it.
+    /// The active steps. The cursor replaces each selection with its chosen
+    /// steps. The phase's authored steps return when the cursor loops.
     pub timeline: Vec<BossPatternStep>,
     /// Where to come back to. Pushed on `Stance` entry or an interrupt; popped
     /// when the stance's timeline runs out. A stack, not a slot, so a stance may

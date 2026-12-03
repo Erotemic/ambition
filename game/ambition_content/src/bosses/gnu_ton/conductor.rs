@@ -78,6 +78,7 @@ pub(in crate::bosses) fn escort_back(world: &World, context: ObservationContext<
         center: [(right[0] + right[2]) * 0.5, (right[1] + right[3]) * 0.5],
         back: [back.min.x, back.min.y, back.max.x, back.max.y],
         ledges,
+        speed_x: kin.vel.x,
     })
 }
 

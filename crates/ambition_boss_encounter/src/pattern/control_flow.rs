@@ -1,10 +1,9 @@
 //! Pure control-flow resolution for boss conditional selection, interrupts, and
 //! stances.
 //!
-//! `Select` is resolved on phase/stance changes and each cursor loop rather than
-//! as a zero-duration timeline step. Selection consumes the boss's seeded RNG;
-//! interrupt state is index-parallel to authored rules and stances use `BTreeMap`
-//! so control-flow resolution remains deterministic.
+//! The phase cursor resolves `Select` when it reaches the step. Selection uses
+//! the boss's random state. The interrupt counters follow the order of the
+//! authored rules.
 
 use ambition_characters::brain::boss_pattern::{
     step_duration, BossEncounterPhase, BossPattern, BossPatternContext, BossPatternState,

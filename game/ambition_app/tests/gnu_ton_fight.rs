@@ -97,9 +97,8 @@ fn touchable_player(sim: &mut Platformer2dSimHarness) {
 /// ends, not popped up to land back where they stood.
 fn thrown_off_the_back(sim: &mut Platformer2dSimHarness, back: ae::Aabb, within: usize) {
     let away = {
-        let s = scene(sim);
         let (kin, _) = player(sim);
-        (kin.pos.x - s.scholar.pos.x).signum()
+        (kin.pos.x - (back.min.x + back.max.x) * 0.5).signum()
     };
     let mut seen = Vec::new();
     for _ in 0..within {
@@ -364,10 +363,12 @@ fn the_gnu_stands_on_the_floor_and_carries_a_person_sized_scholar() {
     // Standing ON the gnu's shoulders: his soles on the back the player stands
     // on, not in the air above it (he stood 11.7 wu up, on the art's shoulder
     // point, and read as floating in front of the neck).
-    let right = shoulders(&s)[1];
+    let right = shoulder_lines(&s)[1];
     let soles = s.scholar.pos.y + s.scholar.size().y * 0.5;
+    let [a, b] = right;
+    let top = a.y + (b.y - a.y) * (s.scholar.pos.x - a.x) / (b.x - a.x);
     assert!(
-        (soles - right.min.y).abs() < 1.0 && (right.min.x..right.max.x).contains(&s.scholar.pos.x),
+        (soles - top).abs() < 1.0 && (a.x..b.x).contains(&s.scholar.pos.x),
         "his soles at y {soles} stand on the gnu's right shoulder ({right:?})"
     );
     assert_eq!(s.fists.len(), 2);
@@ -736,6 +737,10 @@ fn a_body_stands_where_the_giant_has_its_trim() {
         for _ in 0..20 {
             sim.step(AgentAction::default());
         }
+        for _ in 0..36 {
+            if !player_at_ledge(&mut sim) { break; }
+            sim.step(AgentAction { move_y: -1.0, ..Default::default() });
+        }
         let (kin, _) = player(&mut sim);
         let feet = kin.pos.y + kin.size().y * 0.5;
         let (left, right) = (kin.pos.x - kin.size().x * 0.5, kin.pos.x + kin.size().x * 0.5);
@@ -761,6 +766,12 @@ fn player_on_ground(sim: &mut Platformer2dSimHarness) -> bool {
     let world = sim.world_mut();
     let mut q = world.query_filtered::<&ae::BodyGroundState, PrimaryPlayerOnly>();
     q.iter(world).next().expect("the player").on_ground
+}
+
+fn player_at_ledge(sim: &mut Platformer2dSimHarness) -> bool {
+    let world = sim.world_mut();
+    world.query_filtered::<&ae::BodyMotionFacts, PrimaryPlayerOnly>().iter(world)
+        .next().is_some_and(|facts| facts.ledge.is_some())
 }
 
 /// The hump of the giant's back is walked, not hopped: from the rump up to
@@ -823,15 +834,20 @@ fn a_body_walks_up_the_giants_hump_and_jumps_to_his_shoulders() {
         kin.size().y
     );
 
-    // Two jumps, straight up and on toward the shoulders.
-    let press = AgentAction { move_x: toward, jump: true, jump_held: true, ..AgentAction::default() };
-    let held = AgentAction { move_x: toward, jump_held: true, ..AgentAction::default() };
+    // Aim for the near shoulder during both jumps. Brake over its center.
+    let target = if toward > 0.0 { 0 } else { shoulders(&now).len() - 1 };
     let mut highest = start_feet;
     let mut single_rise = 0.0;
     for jump in 0..2 {
-        sim.step(press.clone());
-        for _ in 0..(if jump == 0 { 22 } else { 60 }) {
-            sim.step(held.clone());
+        for tick in 0..(if jump == 0 { 23 } else { 65 }) {
+            let ledge = shoulders(&scene(&mut sim))[target];
+            let (kin, _) = player(&mut sim);
+            let center = (ledge.min.x + ledge.max.x) * 0.5;
+            let steer = (center - kin.pos.x - kin.vel.x * 0.10) / 28.0;
+            sim.step(AgentAction {
+                move_x: steer.clamp(-1.0, 1.0), move_y: -1.0,
+                jump: tick == 0, jump_held: true, ..Default::default()
+            });
             let (kin, _) = player(&mut sim);
             let feet = kin.pos.y + kin.size().y * 0.5;
             highest = highest.min(feet);
@@ -1404,12 +1420,15 @@ fn the_scholar_drives_through_a_pair_and_the_player_can_follow() {
         sim.step(AgentAction::default());
         if entrance(&sim).is_some() { break; }
     }
-    let mouth = entrance(&sim).expect("the scholar opened a pair during the duel");
+    entrance(&sim).expect("the scholar opened a pair during the duel");
+    let giant_x = scene(&mut sim).giant.pos.x;
     let mut events = MessageCursor::<PortalBodyTransited>::default();
     step_until(&mut sim, 52, "a physical crossing by the scholar", |sim| {
+        let channel = entrance(sim).map(|portal| portal.channel);
         events.read(sim.world().resource::<Messages<PortalBodyTransited>>())
-            .any(|event| event.body == scholar && event.transfer.entry_channel == mouth.channel)
+            .any(|event| event.body == scholar && Some(event.transfer.entry_channel) == channel)
     });
+    assert!((scene(&mut sim).giant.pos.x - giant_x).abs() < 8.0, "the shoulder pair moved the giant");
     let mouth = entrance(&sim).expect("the pair stayed open after the scholar entered");
     place_player(&mut sim, mouth.pos + mouth.normal * 45.0);
     touchable_player(&mut sim);
@@ -1447,9 +1466,10 @@ fn eureka_puts_him_on_the_floor_and_he_climbs_back() {
 #[test]
 fn a_tree_apple_keeps_its_body_and_falls_through_the_outlet() {
     use ambition_platformer2d::portal::extension::HeldPortalPairs;
-    use ambition_platformer2d::portal::PlacedPortal;
+    use ambition_platformer2d::portal::{PlacedPortal, PortalBodyTransited};
     use ambition_platformer2d::projectiles::ProjectileVisualId;
     use ambition_platformer2d::platformer::projectile::ProjectileGameplay;
+    use bevy::ecs::message::MessageCursor;
     use std::collections::HashMap;
 
     fn apples(sim: &mut Platformer2dSimHarness) -> HashMap<Entity, (ae::Vec2, ae::Vec2, i32)> {
@@ -1467,6 +1487,9 @@ fn a_tree_apple_keeps_its_body_and_falls_through_the_outlet() {
     place_player(&mut sim, ae::Vec2::new(620.0, 1200.0));
     let mut previous = apples(&mut sim);
     let mut transfer = None;
+    let mut transfers = MessageCursor::<PortalBodyTransited>::default();
+    let mut seen_apples = 0;
+    let mut seen_pairs = Vec::new();
     for _ in 0..3000 {
         sim.step(AgentAction::default());
         let now = apples(&mut sim);
@@ -1475,20 +1498,28 @@ fn a_tree_apple_keeps_its_body_and_falls_through_the_outlet() {
             .find(|(boss, _)| boss.behavior.id == GNU_TON_ID)
             .map(|(_, pairs)| pairs.0.clone()).unwrap_or_default();
         for pair in pairs.iter().filter(|pair| [2, 3].contains(&pair.slot)) {
-            let [source, outlet] = pair.ends.map(|end| world.get::<PlacedPortal>(end).map(|portal| portal.pos));
+            let [source, outlet] = pair.ends.map(|end| world.get::<PlacedPortal>(end));
             let (Some(source), Some(outlet)) = (source, outlet) else { continue };
-            for (id, &(pos, vel, damage)) in &now {
-                let Some(&(was, incoming, old_damage)) = previous.get(id) else { continue };
-                if (pos - was).length() > 80.0 && (pos - outlet).length() < 40.0 && (was - source).length() < 40.0 {
-                    transfer = Some((*id, source, outlet, vel, incoming, damage, old_damage));
-                    break;
-                }
+            let centers = (source.pos, outlet.pos);
+            if !seen_pairs.contains(&centers) { seen_pairs.push(centers); }
+        }
+        seen_apples += now.keys().filter(|id| !previous.contains_key(id)).count();
+        for event in transfers.read(world.resource::<Messages<PortalBodyTransited>>()) {
+            let Some(&(_, _, old_damage)) = previous.get(&event.body) else { continue };
+            let Some(&(_, vel, damage)) = now.get(&event.body) else { continue };
+            let source = event.transfer.enter.frame.origin;
+            let outlet = event.transfer.exit.frame.origin;
+            if seen_pairs.contains(&(source, outlet)) {
+                transfer = Some((event.body, source, outlet, vel, event.transfer.entry_vel, damage, old_damage));
+                break;
             }
         }
         previous = now;
         if transfer.is_some() { break }
     }
-    let (apple, source, outlet, vel, incoming, damage, old_damage) = transfer.expect("an apple traverses its tree pair");
+    let (apple, source, outlet, vel, incoming, damage, old_damage) = transfer.unwrap_or_else(|| {
+        panic!("no apple traversed its pair: {seen_apples} projectiles, portal centers {seen_pairs:?}")
+    });
     let room = ambition_platformer2d::world::rooms::sole_live_room_spec(sim.world()).expect("science arena");
     assert!(room.world.blocks.iter().any(|block| block.kind == ae::BlockKind::OneWay
         && block.aabb.min.x < source.x && source.x < block.aabb.max.x

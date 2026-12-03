@@ -338,20 +338,11 @@ impl SnapshotState for crate::brain::boss_pattern::BossMacroState {
     }
 }
 
-/// One beat of a resolved boss timeline.
-///
-/// `resolve_timeline` rolls every `Select` away before the first tick of the fight runs
-/// — *"Select rolled away, Stance markers left in place as jumps"* — so a resolved
-/// timeline holds only these four. A `Select` that survives into one is an invariant
-/// violation, and this encodes it as a tag no decoder accepts: rejected, never silently
-/// reinterpreted as a `Rest`.
-///
-/// The steps are *resolved instance state*, not authored content. The authored thing is
-/// the `BossPattern`; the timeline is what one weighted roll made of it. Rewinding a
-/// boss without rewinding the roll gives it a different fight.
+/// One step of the boss's current timeline. A selection stays in this timeline
+/// until the cursor reaches it. Save the table and each chosen branch.
 impl SnapshotState for crate::brain::boss_pattern::BossPatternStep {
     fn encode(&self, out: &mut Vec<u8>) {
-        use crate::brain::boss_pattern::BossPatternStep as S;
+        use crate::brain::boss_pattern::{BossPatternStep as S, SituationBucket as B};
         match self {
             S::Telegraph {
                 profile,
@@ -384,30 +375,30 @@ impl SnapshotState for crate::brain::boss_pattern::BossPatternStep {
                 put_u8(out, 3);
                 put_str(out, id);
             }
-            // Unreachable in a resolved timeline. Tag 4 decodes to `None`.
-            //
-            // and if it IS reached, the release build loses state silently. Tag 4 round-trips
-            // to `None`, so a rewind restores a timeline missing this step and the divergence
-            // surfaces later as a checksum mismatch with no name attached — the hardest kind to
-            // trace.
-            //
-            // The wire format is deliberately unchanged: this claims to be
-            // unreachable, and a new tag would be a schema change made on a
-            // suspicion. The log fires exactly when the claim is false.
-            S::Select { .. } => {
-                debug_assert!(false, "a resolved timeline still holds a `Select`");
-                bevy::log::error!(
-                    target: "ambition_platformer2d::snapshot",
-                    "a resolved timeline still holds a `Select`; it encodes as \
-                     absent and will come back absent from a rewind"
-                );
+            S::Select { table } => {
                 put_u8(out, 4);
+                put_u32(out, table.len() as u32);
+                for arm in table {
+                    put_f32(out, arm.weight);
+                    match arm.when {
+                        None => put_u8(out, 0),
+                        Some(B::PlayerNear) => put_u8(out, 1),
+                        Some(B::PlayerFar) => put_u8(out, 2),
+                        Some(B::PlayerAbove) => put_u8(out, 3),
+                        Some(B::PlayerBehind) => put_u8(out, 4),
+                        Some(B::HpBelow(fraction)) => {
+                            put_u8(out, 5);
+                            put_f32(out, fraction);
+                        }
+                    }
+                    put_timeline(out, &arm.steps);
+                }
             }
         }
     }
 
     fn decode(r: &mut Reader<'_>) -> Option<Self> {
-        use crate::brain::boss_pattern::{BossAttackProfile, BossPatternStep as S, TelegraphSpec};
+        use crate::brain::boss_pattern::{BossAttackProfile, BossPatternStep as S, SituationBucket as B, TelegraphSpec, WeightedArm};
         match r.u8()? {
             0 => {
                 let profile = BossAttackProfile::decode(r)?;
@@ -435,9 +426,44 @@ impl SnapshotState for crate::brain::boss_pattern::BossPatternStep {
             3 => Some(S::Stance {
                 id: r.str()?.to_string(),
             }),
+            4 => {
+                let mut table = Vec::new();
+                for _ in 0..r.u32()? {
+                    let weight = r.f32()?;
+                    let when = match r.u8()? {
+                        0 => None,
+                        1 => Some(B::PlayerNear),
+                        2 => Some(B::PlayerFar),
+                        3 => Some(B::PlayerAbove),
+                        4 => Some(B::PlayerBehind),
+                        5 => Some(B::HpBelow(r.f32()?)),
+                        _ => return None,
+                    };
+                    let mut steps = Vec::new();
+                    for _ in 0..r.u32()? {
+                        steps.push(S::decode(r)?);
+                    }
+                    table.push(WeightedArm { weight, when, steps });
+                }
+                Some(S::Select { table })
+            }
             _ => None,
         }
     }
+}
+
+#[test]
+fn an_unreached_boss_selection_survives_the_snapshot() {
+    use crate::brain::boss_pattern::{BossAttackProfile, BossPatternStep, SituationBucket, WeightedArm};
+    use ambition_platformer2d_core::snapshot::{decode_state, encode_state};
+
+    let step = BossPatternStep::Select { table: vec![
+        WeightedArm { weight: 1.5, when: Some(SituationBucket::HpBelow(0.55)), steps: vec![
+            BossPatternStep::Strike { profile: BossAttackProfile::Special("apple_rain".into()), duration: 2.5 },
+        ] },
+        WeightedArm { weight: 1.0, when: None, steps: vec![BossPatternStep::Rest { duration: 0.5 }] },
+    ] };
+    assert_eq!(decode_state::<BossPatternStep>(&encode_state(&step)), Some(step));
 }
 
 /// Rewind the mutable cursor of state-machine brains while leaving authored tuning in place.

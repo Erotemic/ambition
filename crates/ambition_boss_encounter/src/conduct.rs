@@ -224,6 +224,15 @@ pub fn mount_of(world: &World, scope: Entity) -> Option<ambition_boss_special_po
     let mount = world.get::<ambition_mount::RidingOn>(scope)?.mount;
     let kin = world.get::<ae::BodyKinematics>(mount)?;
     let unmirrored = world.get::<ae::Unmirrored>(mount).is_some();
+    let saddle = world.get::<ambition_mount::Mountable>(mount).and_then(|mountable| {
+        let mut rider = *world.get::<ae::BodyKinematics>(scope)?;
+        if let Some(size) = world.get::<ambition_mount::MountedSize>(scope) {
+            rider.canonical_size = size.0;
+        }
+        ambition_mount::rider_position_in_saddle(mountable, kin, unmirrored, &rider)
+            .ok()
+            .map(|point| point.to_array())
+    });
     let back_ledge = world.get::<ambition_mount::BackLedge>(mount);
     let back = back_ledge.map(|back| {
         let b = back.aabb(kin, unmirrored);
@@ -280,6 +289,7 @@ pub fn mount_of(world: &World, scope: Entity) -> Option<ambition_boss_special_po
         size: [kin.size().x, kin.size().y],
         facing: kin.facing,
         unmirrored,
+        saddle,
         back,
         ledges,
         hall,
@@ -1280,6 +1290,7 @@ mod mount_view_tests {
                 size: [439.0, 414.0],
                 facing: -1.0,
                 unmirrored: true,
+                saddle: None,
                 back: Some([drawn.min.x, drawn.min.y, drawn.max.x, drawn.max.y]),
                 ledges: Vec::new(),
                 slope: Vec::new(),

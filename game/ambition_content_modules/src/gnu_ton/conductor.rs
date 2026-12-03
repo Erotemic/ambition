@@ -900,6 +900,7 @@ fn conduct(inv: &mut Invocation<'_>) -> Result<(), Fault> {
     let clock = c.clock;
     let ticks = c.ticks;
     let scholar_pos = v(scholar.position);
+    let saddle = giant.saddle.map_or(scholar_pos, v);
     let scholar_size = v(scholar.size);
     let giant_pos = v(giant.position);
     let giant_size = v(giant.size);
@@ -909,7 +910,7 @@ fn conduct(inv: &mut Invocation<'_>) -> Result<(), Fault> {
     let rests = std::array::from_fn(|i| limb(Fist::BOTH[i]).map(|l| v(l.home_offset)));
     // The drawing faces one way; a giant that is turned has each place on
     // the other side.
-    let turn = if giant.unmirrored { 1.0 } else { -1.0 };
+    let turn = if giant.unmirrored || giant.facing >= 0.0 { 1.0 } else { -1.0 };
     let from_giant = |offset: Vec2| giant_pos + Vec2::new(offset.x * turn, offset.y);
     // The line each fist's arm is in: the shoulder on its own side.
     let shoulder_of = |fist: Fist| usize::from(fist.side() * turn > 0.0);
@@ -1192,13 +1193,11 @@ fn conduct(inv: &mut Invocation<'_>) -> Result<(), Fault> {
             (min_y - ch::arms::OVER_THE_BACK..=min_y + 4.0).contains(&feet) && (min_x..=max_x).contains(&body.position[0])
         })
     });
-    // Where he is: his saddle (the giant carries him there each tick, so
-    // `scholar_pos` is the saddle), or a place from it.
-    let mut me = scholar_pos + c.off.map_or(Vec2::ZERO, v);
+    let mut me = scholar_pos;
     let to_player = scholar.target_body.map(|body| v(body.position) - me);
     // The shoulders of the back, from the saddle: where he can stand. Over
     // the neck between them is no ground.
-    let shoulders = ch::arms::Shoulders::of(&giant.ledges, giant.back, scholar_pos);
+    let shoulders = ch::arms::Shoulders::of(&giant.ledges, giant.back, saddle);
     c.full_health = c.full_health.max(scholar.health);
     // With its arms on it the giant lets him take blows, and throws at the
     // third. Each blow launches him away from it.
@@ -1214,7 +1213,7 @@ fn conduct(inv: &mut Invocation<'_>) -> Result<(), Fault> {
     if arms_on && struck {
         let away = if to_player.is_some_and(|to| to.x > 0.0) { -1.0 } else { 1.0 };
         let lost = 1.0 - scholar.health as f32 / c.full_health.max(1) as f32;
-        c.off = Some(a(me - scholar_pos));
+        c.off = Some(a(me - saddle));
         c.air = a(ch::arms::launch(away, c.back_blows.max(1), hearts, lost));
         c.step_to(Footing::Launched);
         spark(inv, me, GOLD, 10, 220.0)?;
@@ -1231,8 +1230,8 @@ fn conduct(inv: &mut Invocation<'_>) -> Result<(), Fault> {
             let vel = v(c.air) + Vec2::new(0.0, ch::arms::GRAVITY * dt);
             let mut to = at + vel * dt;
             // The walls of the hall, and its floor.
-            to.x = to.x.clamp(hall.left + scholar_size.x * 0.5 - scholar_pos.x, hall.right - scholar_size.x * 0.5 - scholar_pos.x);
-            let floor = hall.floor - scholar_size.y * 0.5 - scholar_pos.y;
+            to.x = to.x.clamp(hall.left + scholar_size.x * 0.5 - saddle.x, hall.right - scholar_size.x * 0.5 - saddle.x);
+            let floor = hall.floor - scholar_size.y * 0.5 - saddle.y;
             c.air = a(vel);
             let over_back = shoulders.under(to.x).is_some();
             if vel.y > 0.0 && over_back && at.y <= 0.0 && to.y >= 0.0 {
@@ -1240,7 +1239,7 @@ fn conduct(inv: &mut Invocation<'_>) -> Result<(), Fault> {
                 to.y = 0.0;
                 c.air = [0.0, 0.0];
                 c.step_to(Footing::Land);
-                spark(inv, scholar_pos + to + Vec2::new(0.0, scholar_size.y * 0.5), DUST, 8, 120.0)?;
+                spark(inv, saddle + to + Vec2::new(0.0, scholar_size.y * 0.5), DUST, 8, 120.0)?;
             } else if vel.y > 0.0 && (to.y >= ch::arms::RECOVER_UNDER.min(floor) || to.y >= floor) {
                 // The blow threw him off the back: he comes back to the
                 // nearer shoulder.
@@ -1251,7 +1250,7 @@ fn conduct(inv: &mut Invocation<'_>) -> Result<(), Fault> {
                 c.path_len = ch::arms::recover_time(to, Vec2::new(near, 0.0));
                 c.air = [0.0, 0.0];
                 c.step_to(Footing::Recover);
-                play(inv, SFX_CHARGE, scholar_pos + to)?;
+                play(inv, SFX_CHARGE, saddle + to)?;
             }
             c.off = Some(a(to));
         }
@@ -1261,7 +1260,7 @@ fn conduct(inv: &mut Invocation<'_>) -> Result<(), Fault> {
             let at = ch::arms::recover(v(c.path_from), v(c.path_to), u);
             c.off = Some(a(at));
             if ticks % 3 == 0 {
-                spark(inv, scholar_pos + at + Vec2::new(0.0, scholar_size.y * 0.5), GOLD, 2, 60.0)?;
+                spark(inv, saddle + at + Vec2::new(0.0, scholar_size.y * 0.5), GOLD, 2, 60.0)?;
             }
             if u >= 1.0 {
                 c.step_to(Footing::Land);
@@ -1288,12 +1287,12 @@ fn conduct(inv: &mut Invocation<'_>) -> Result<(), Fault> {
             if u >= 1.0 {
                 c.air = [0.0, 0.0];
                 c.step_to(Footing::Land);
-                spark(inv, scholar_pos + to + Vec2::new(0.0, scholar_size.y * 0.5), DUST, 6, 100.0)?;
+                spark(inv, saddle + to + Vec2::new(0.0, scholar_size.y * 0.5), DUST, 6, 100.0)?;
             }
         }
         _ => {}
     }
-    me = scholar_pos + c.off.map_or(Vec2::ZERO, v);
+    me = saddle + c.off.map_or(Vec2::ZERO, v);
     let to_player = scholar.target_body.map(|body| v(body.position) - me);
     let on_his_feet = matches!(c.footing(), Footing::Stand | Footing::Walk);
     // The move the player plays, and whether he is near enough for it to
@@ -1460,7 +1459,7 @@ fn conduct(inv: &mut Invocation<'_>) -> Result<(), Fault> {
         c.pull = (t + dt < recover).then_some(t + dt);
     }
     // Where he is when he is not in his saddle, and his speed there.
-    let shoulder_pose = c.off.map(|off| scholar_pos + v(off));
+    let shoulder_pose = c.off.map(|off| saddle + v(off));
     let shoulder_vel = match c.footing() {
         Footing::Launched | Footing::Hop => c.air,
         _ => [0.0, 0.0],
@@ -1870,7 +1869,6 @@ fn conduct(inv: &mut Invocation<'_>) -> Result<(), Fault> {
     if let Some(t) = arriving {
         let half_h = scholar_size.y * 0.5;
         let ledge = Vec2::new(hall.left + ch::arrival::LEDGE_IN, hall.floor - ch::arrival::LEDGE_OVER_FLOOR - half_h);
-        let saddle = scholar_pos;
         let before = t - dt;
         if before < ch::arrival::STAND && t >= ch::arrival::STAND * 0.2 && before < ch::arrival::STAND * 0.2 {
             inv.submit::<SpeechBubblePort>(SpeechBubble {
@@ -1908,7 +1906,6 @@ fn conduct(inv: &mut Invocation<'_>) -> Result<(), Fault> {
     // ── Eureka: the scholar himself leaves the saddle ──
     match cue.filter(|cue| cue.mv == Move::Eureka && cue.striking && arriving.is_none()) {
         Some(cue) => {
-            let saddle = scholar_pos;
             let head = saddle - Vec2::new(0.0, scholar_size.y * 0.5);
             match ch::eureka::part(cue.t, cue.dur) {
                 ch::eureka::Part::AppleFalling(f) => {
@@ -2167,7 +2164,7 @@ fn finale(
     use ch::finale::{self as fin, Part as FinalePart};
     let giant_pos = v(giant.position);
     let giant_size = v(giant.size);
-    let turn = if giant.unmirrored { 1.0 } else { -1.0 };
+    let turn = if giant.unmirrored || giant.facing >= 0.0 { 1.0 } else { -1.0 };
     let half_h = scholar.size[1] * 0.5;
     let prev = c.finale_t;
     let t = match prev {
@@ -2186,8 +2183,7 @@ fn finale(
     let floor_x = (giant_pos.x + turn * fin::FALLS).clamp(hall.left + 40.0, hall.right - 40.0);
     let floor = Vec2::new(floor_x, hall.floor - half_h);
     let cradle = giant_pos + Vec2::new(fin::CRADLE.x * turn, fin::CRADLE.y);
-    // His soles on the saddle (its catalog `saddle`, from its middle).
-    let saddle = giant_pos + Vec2::new(256.0 * turn, -232.05 - half_h);
+    let saddle = giant.saddle.map_or(v(scholar.position), v);
     match fin::scholar(t, v(c.finale_from), floor, cradle, saddle) {
         Some(at) => {
             inv.submit::<ConductedPosePort>(ConductedPose {

@@ -680,6 +680,8 @@ pub struct MountView {
     pub facing: f32,
     /// Its art does not turn with it (`Unmirrored`).
     pub unmirrored: bool,
+    /// Rider center when its feet touch the saddle, if available.
+    pub saddle: Option<[f32; 2]>,
     pub back: Option<[f32; 4]>,
     /// Each ledge of one-way ground of its back where it is now, as a line
     /// from its left end to its right end: where a body can stand on it.
@@ -692,7 +694,7 @@ pub struct MountView {
 }
 
 impl Port for MountViewPort {
-    const KEY: PortKey = PortKey::new("ambition.boss.mount", 5);
+    const KEY: PortKey = PortKey::new("ambition.boss.mount", 6);
     const ROLE: PortRole = PortRole::Observation;
     type Value = MountView;
 
@@ -1285,6 +1287,7 @@ mod tests {
             size: [439.4, 414.7],
             facing: -1.0,
             unmirrored: true,
+            saddle: Some([950.0, 930.0]),
             back: Some([692.0, 1030.25, 1069.0, 1044.25]),
             ledges: vec![[692.0, 1030.25, 800.0, 1030.25], [960.0, 1028.0, 1069.0, 1032.0]],
             hall: Some(RoomHall { floor: 1250.0, left: 48.0, right: 1800.0 }),
@@ -1294,7 +1297,7 @@ mod tests {
         assert_eq!(round::<MountViewPort>(&view), view);
         use ambition_extension_sdk::script::ScriptPort;
         assert_eq!(MountViewPort::from_script(&MountViewPort::to_script(&view)).unwrap(), view);
-        let bare = MountView { back: None, ledges: Vec::new(), hall: None, limbs: Vec::new(), ..view };
+        let bare = MountView { saddle: None, back: None, ledges: Vec::new(), hall: None, limbs: Vec::new(), ..view };
         assert_eq!(round::<MountViewPort>(&bare), bare);
         for flinchless in [false, true] {
             let launch = MountLaunch { velocity: [0.0, -520.0], flinchless };

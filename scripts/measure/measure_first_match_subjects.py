@@ -19,6 +19,9 @@ from __future__ import annotations
 import argparse
 import re
 from pathlib import Path
+import sys
+sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "lib"))
+from rust_source import rust_files  # noqa: E402
 
 REPO = Path(__file__).resolve().parent.parent.parent
 ROOTS = ("game", "crates")
@@ -51,7 +54,7 @@ def main() -> int:
     total = unfiltered = 0
     rows = []
     for root in ROOTS:
-        for path in sorted((REPO / root).rglob("*.rs")):
+        for path in sorted(rust_files(REPO / root)):
             if "/target/" in str(path):
                 continue
             for line, filtered, text in scan(path):

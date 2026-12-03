@@ -14,6 +14,8 @@ from pathlib import Path
 REPO = Path(__file__).resolve().parent.parent.parent
 sys.path.insert(0, str(REPO / "scripts"))
 from lib.yarn_source import executable_regions, executable_source  # noqa: E402
+sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "lib"))
+from repo_walk import files_under  # noqa: E402
 
 BOSS = re.compile(r'\bboss_cleared(?:_verdict)?\(\s*"([^"]+)"')
 GENERIC = re.compile(r'\b(?:condition|verdict)\(\s*"([^"]+)"')
@@ -54,7 +56,7 @@ def test_the_shipped_corpus_really_does_contain_prose_that_looks_like_a_call():
     """
     corpus = REPO / "game/ambition_content/assets/dialogue"
     raw = executable = 0
-    for path in sorted(corpus.rglob("*.yarn")):
+    for path in sorted(files_under(corpus, ".yarn")):
         text = path.read_text(encoding="utf-8", errors="replace")
         raw += len(BOSS.findall(text)) + len(GENERIC.findall(text))
         source = executable_source(text)

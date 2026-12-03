@@ -46,6 +46,8 @@ import re
 import sys
 from collections import Counter
 from pathlib import Path
+sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "lib"))
+from rust_source import rust_files  # noqa: E402
 
 REPO = Path(__file__).resolve().parent.parent.parent
 BASELINE = REPO / "scripts" / "baselines" / "main-camera-readers.json"
@@ -107,7 +109,7 @@ def find(repo: Path = REPO) -> list[dict]:
         base = repo / root
         if not base.is_dir():
             continue
-        for path in sorted(base.rglob("*.rs")):
+        for path in sorted(rust_files(base)):
             relative = path.relative_to(repo).as_posix()
             if "/target/" in f"/{relative}" or is_test_path(relative):
                 continue

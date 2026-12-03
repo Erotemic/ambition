@@ -78,6 +78,7 @@ WAIVERS: dict[str, str] = {
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent / "lib"))
 from test_paths import is_test_path  # noqa: E402
 from rust_source import strip_comments as _strip_comments  # noqa: E402,F401
+from rust_source import rust_files  # noqa: E402
 
 
 def _is_test_path(path: Path) -> bool:
@@ -88,7 +89,7 @@ def _sources(repo: Path):
     for root in SOURCE_ROOTS:
         if not (repo / root).is_dir():
             continue
-        for src in sorted((repo / root).rglob("*.rs")):
+        for src in sorted(rust_files(repo / root)):
             if _is_test_path(src):
                 continue
             rel = src.relative_to(repo).parts

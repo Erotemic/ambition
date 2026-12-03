@@ -44,6 +44,7 @@ from rich.markup import escape as rich_escape
 
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent / "lib"))
 from rust_source import strip_comments  # noqa: E402
+from rust_source import rust_files  # noqa: E402
 
 # Bump when the ffmpeg filter chain or a derived metric changes; it is part of
 # the cache key, so an old cache cannot silently serve numbers for a new
@@ -477,7 +478,7 @@ def global_str_consts() -> dict[str, Any]:
     if _GLOBAL_CONSTS is None:
         table: dict[str, Any] = {}
         for top in ('crates', 'game'):
-            for rs in sorted((REPO_ROOT / top).rglob('*.rs')):
+            for rs in sorted(rust_files(REPO_ROOT / top)):
                 text = rs.read_text(errors='replace')
                 if 'const' not in text:
                     continue
@@ -688,7 +689,7 @@ def discover_procedural_specs() -> list[ProceduralSpec]:
         if 'sfx' in ron.name:
             specs.extend(extract_ron_specs(ron))
     for top in ('crates', 'game'):
-        for rs in sorted((REPO_ROOT / top).rglob('*.rs')):
+        for rs in sorted(rust_files(REPO_ROOT / top)):
             if '/target/' in str(rs) or '/tests/' in str(rs) or rs.name == 'tests.rs':
                 continue
             if 'SfxSpec' not in rs.read_text(errors='replace'):

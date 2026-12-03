@@ -32,6 +32,10 @@ from __future__ import annotations
 
 import pathlib
 import re
+from pathlib import Path
+import sys
+sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "lib"))
+from repo_walk import files_under  # noqa: E402
 
 REPO = pathlib.Path(__file__).resolve().parents[2]
 ROOTS = ("crates", "game", "examples")
@@ -91,7 +95,7 @@ def _production_sites(pattern: re.Pattern[str] = STARTER) -> list[str]:
         base = REPO / root
         if not base.is_dir():
             continue
-        for path in sorted(base.rglob("*.rs")):
+        for path in sorted(files_under(base, ".rs")):
             rel = str(path.relative_to(REPO))
             if "test" in rel:
                 continue

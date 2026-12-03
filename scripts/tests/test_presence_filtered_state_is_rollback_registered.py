@@ -18,6 +18,8 @@ REPO = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(REPO / "scripts"))
 
 from scripts.checks import check_presence_filtered_state_is_rollback_registered as guard  # noqa: E402
+sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "lib"))
+from repo_walk import files_under  # noqa: E402
 
 
 def _filtered(text: str) -> list[str]:
@@ -236,7 +238,7 @@ def test_the_comment_strip_removes_four_real_names_from_this_corpus():
     with_comments = set()
     without = set()
     for root in ("crates", "game"):
-        for path in sorted((guard.REPO / root).rglob("*.rs")):
+        for path in sorted(files_under(guard.REPO / root, ".rs")):
             rel = path.relative_to(guard.REPO)
             if any(part == "target" for part in rel.parts):
                 continue

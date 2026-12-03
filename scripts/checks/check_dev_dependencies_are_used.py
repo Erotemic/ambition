@@ -35,6 +35,11 @@ import pathlib
 import re
 import sys
 import tomllib
+from pathlib import Path
+sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "lib"))
+from rust_source import rust_files  # noqa: E402
+sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "lib"))
+from repo_walk import files_under  # noqa: E402
 
 REPO = pathlib.Path(__file__).resolve().parents[2]
 
@@ -57,7 +62,7 @@ MIN_CRATES_WITH_DEV_DEPS = 15
 def manifests() -> list[pathlib.Path]:
     return [
         p
-        for p in sorted(REPO.rglob("Cargo.toml"))
+        for p in sorted(files_under(REPO, "Cargo.toml"))
         # `.worktrees/` holds other checkouts of this repo (git-ignored): a
         # stale one there reported eight "stranded" lines this tree never had.
         if "target" not in p.parts and ".git" not in p.parts and ".worktrees" not in p.parts
@@ -77,7 +82,7 @@ def source_text(crate_dir: pathlib.Path) -> str:
     for sub in SOURCE_DIRS:
         root = crate_dir / sub
         if root.is_dir():
-            for f in root.rglob("*.rs"):
+            for f in rust_files(root):
                 chunks.append(f.read_text(errors="replace"))
     return "\n".join(chunks)
 

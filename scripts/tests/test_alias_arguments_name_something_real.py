@@ -47,6 +47,8 @@ REPO = Path(__file__).resolve().parent.parent.parent
 import sys  # noqa: E402
 sys.path.insert(0, str(REPO / "scripts"))
 from lib.yarn_source import executable_source  # noqa: E402
+sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "lib"))
+from repo_walk import files_under  # noqa: E402
 DIALOGUE = REPO / "game/ambition_content/assets/dialogue"
 WORLDS = REPO / "game/ambition_content/assets/worlds"
 QUESTS = REPO / "game/ambition_content/src/quest.rs"
@@ -69,7 +71,7 @@ def _authored(pattern: re.Pattern[str]) -> dict[str, list[str]]:
     `dialogue_lint.rs::extract_command_calls`, which had it right all along.
     """
     found: dict[str, list[str]] = {}
-    for path in sorted(DIALOGUE.rglob("*.yarn")):
+    for path in sorted(files_under(DIALOGUE, ".yarn")):
         source = executable_source(path.read_text(encoding="utf-8", errors="replace"))
         for name in pattern.findall(source):
             found.setdefault(name, []).append(path.name)

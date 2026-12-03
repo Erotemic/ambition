@@ -109,6 +109,8 @@ sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 
 from lib.rust_source import strip_comments  # noqa: E402
 from lib.test_paths import is_test_path, strip_test_modules  # noqa: E402
+sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "lib"))
+from rust_source import rust_files  # noqa: E402
 
 REPO = Path(__file__).resolve().parent.parent.parent
 
@@ -236,7 +238,7 @@ FLOORS = {"production files": 900, "construction sites": 1}
 def production_sources() -> list[tuple[str, str]]:
     out: list[tuple[str, str]] = []
     for root in ("crates", "game"):
-        for path in sorted((REPO / root).rglob("*.rs")):
+        for path in sorted(rust_files(REPO / root)):
             rel = path.relative_to(REPO)
             if any(part == "target" for part in rel.parts):
                 continue

@@ -62,6 +62,9 @@ from __future__ import annotations
 import json
 import re
 from pathlib import Path
+import sys
+sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "lib"))
+from repo_walk import files_under  # noqa: E402
 
 REPO = Path(__file__).resolve().parent.parent.parent
 DIALOGUE = REPO / "game/ambition_content/assets/dialogue"
@@ -84,7 +87,7 @@ SCRIPT_WRITE = re.compile(r'world\.set_flag\s+([A-Za-z0-9_]+)\s+true')
 def _authored_reads() -> dict[str, list[str]]:
     """Every flag an authored gate or dialogue line asks about, and where."""
     reads: dict[str, list[str]] = {}
-    for path in sorted(DIALOGUE.rglob("*.yarn")):
+    for path in sorted(files_under(DIALOGUE, ".yarn")):
         text = path.read_text(encoding="utf-8", errors="replace")
         for flag in YARN_READ.findall(text):
             reads.setdefault(flag, []).append(path.name)
@@ -110,11 +113,11 @@ def _authored_reads() -> dict[str, list[str]]:
 
 def _writable() -> set[str]:
     names: set[str] = set()
-    for path in sorted(DIALOGUE.rglob("*.yarn")):
+    for path in sorted(files_under(DIALOGUE, ".yarn")):
         names.update(YARN_WRITE.findall(path.read_text(encoding="utf-8", errors="replace")))
     for path in sorted(CUTSCENES.rglob("*.ron")):
         names.update(CUTSCENE_WRITE.findall(path.read_text(encoding="utf-8", errors="replace")))
-    for path in sorted(SCRIPTS.rglob("*.rhai")):
+    for path in sorted(files_under(SCRIPTS, ".rhai")):
         names.update(SCRIPT_WRITE.findall(path.read_text(encoding="utf-8", errors="replace")))
     # A `PickupSpawn` whose `kind` is `flag:<name>` sets that flag when it is
     # collected (`PickupKind::StoryFlag`).
@@ -146,7 +149,7 @@ def _writable() -> set[str]:
                             if kind.startswith("flag:") and kind[len("flag:"):]:
                                 names.add(kind[len("flag:"):])
     for root in ("crates", "game", "tests"):
-        for path in (REPO / root).rglob("*.rs"):
+        for path in files_under(REPO / root, ".rs"):
             text = path.read_text(encoding="utf-8", errors="replace")
             for literal in re.findall(r'"([a-z][a-z0-9_]{3,})"', text):
                 names.add(literal)

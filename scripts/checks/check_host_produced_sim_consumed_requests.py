@@ -434,10 +434,15 @@ def _raises(body: str, ty: str) -> bool:
     )
 
 
+@functools.cache
 def consumers_and_producers(
     repo: Path = REPO,
 ) -> tuple[dict[str, set[str]], dict[str, set[str]], dict[str, set[str]]]:
-    """`({type: spenders}, {type: mutable holder}, {type: non-default writer})`."""
+    """`({type: spenders}, {type: mutable holder}, {type: non-default writer})`.
+
+    Cached per repository like the corpus it reads (`_production_sources`), so
+    the real-tree arms share one sweep. Callers read the result and must not edit it.
+    """
     bundles = sim.system_param_mutable_fields(repo)
     methods = _method_bodies(repo)
     spenders: dict[str, set[str]] = {}

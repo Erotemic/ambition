@@ -26,7 +26,9 @@ repaired row from a parser that stopped matching.
 
 from __future__ import annotations
 
+import contextlib
 import functools
+import io
 import importlib.util
 import subprocess
 import sys
@@ -122,7 +124,7 @@ def test_a_stale_filed_entry_fails(monkeypatch, capsys):
     assert "AResourceThatNeverCrossed" in capsys.readouterr().out
 
 
-def test_a_filed_row_is_reported_apart_from_an_unexamined_one(capsys):
+def test_a_filed_row_is_reported_apart_from_an_unexamined_one():
     """⛔ THE DISTINCTION IS THE POINT. A FILED row crosses in the defect's own
     shape and has a question in front of it; a row nobody has looked at does
     not. Reporting both as UNCLASSIFIED made the census unable to answer the
@@ -133,19 +135,29 @@ def test_a_filed_row_is_reported_apart_from_an_unexamined_one(capsys):
     for name, why in module.FILED.items():
         assert name in found, f"{name} is FILED and no longer crosses the boundary"
         assert "Q" in why, f"{name}'s FILED entry names no question: {why!r}"
-    out = subprocess.run(
-        [sys.executable, str(SCRIPT)], capture_output=True, text=True
-    ).stdout
+    code, out = run_main()
     assert "FILED, awaiting a ruling: " in out
     assert "UNCLASSIFIED with a per-frame `Update` writer: " in out
 
 
+def run_main() -> tuple[int, str]:
+    """`main()` in this process, so it reads the cached sweep instead of a new one."""
+    module = load()
+    stdout = io.StringIO()
+    argv = sys.argv
+    sys.argv = [str(SCRIPT)]
+    try:
+        with contextlib.redirect_stdout(stdout):
+            code = module.main()
+    finally:
+        sys.argv = argv
+    return code, stdout.getvalue()
+
+
 def test_it_is_green_against_the_tree():
-    proc = subprocess.run(
-        [sys.executable, str(SCRIPT)], capture_output=True, text=True
-    )
-    assert proc.returncode == 0, proc.stdout + proc.stderr
-    assert "written on BOTH sides of the rewind boundary" in proc.stdout
+    code, out = run_main()
+    assert code == 0, out
+    assert "written on BOTH sides of the rewind boundary" in out
 
 
 def test_the_ruling_marker_catches_a_stale_classification():

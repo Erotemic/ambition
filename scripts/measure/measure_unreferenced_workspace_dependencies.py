@@ -56,6 +56,7 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent / "lib"))
 from cargo_bin import cargo_binary  # noqa: E402
+from rust_source import rust_files  # noqa: E402
 
 
 def unreferenced_in(
@@ -98,7 +99,7 @@ def main() -> int:
         manifest = Path(package["manifest_path"])
         source = "\n".join(
             path.read_text(errors="ignore")
-            for path in manifest.parent.rglob("*.rs")
+            for path in rust_files(manifest.parent)
         )
         manifest_text = manifest.read_text()
         declared = {

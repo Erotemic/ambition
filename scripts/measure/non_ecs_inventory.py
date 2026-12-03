@@ -59,6 +59,7 @@ from rust_syntax_queries import (
     is_in_cfg_test_context,
     split_top_level_commas,
 )
+from rust_source import rust_files  # noqa: E402
 
 
 try:
@@ -382,7 +383,7 @@ def iter_rs_files(
     crate_root: pathlib.Path, include_tests: bool
 ) -> Iterator[pathlib.Path]:
     src_root = crate_root / "src"
-    for path in sorted(src_root.rglob("*.rs")):
+    for path in sorted(rust_files(src_root)):
         parts = set(path.parts)
         if any(part in DEFAULT_EXCLUDED_DIR_NAMES for part in parts):
             continue

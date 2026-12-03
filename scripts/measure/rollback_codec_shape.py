@@ -19,6 +19,8 @@ import hashlib
 import re
 import sys
 from pathlib import Path
+sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "lib"))
+from rust_source import rust_files  # noqa: E402
 
 REPO_ROOT = Path(__file__).resolve().parent.parent.parent
 BASELINE = Path(__file__).resolve().parent.parent / 'tests' / 'rollback_codec_shape.txt'
@@ -56,7 +58,7 @@ CODEC_MARKER = re.compile(
 def codec_files() -> list[Path]:
     found: list[Path] = []
     for root in SEARCH_ROOTS:
-        for path in sorted((REPO_ROOT / root).rglob('*.rs')):
+        for path in sorted(rust_files(REPO_ROOT / root)):
             # Relative, so a checkout that itself lives under `.claude/`
             # (an agent worktree) still sees its own sources.
             within = f'/{path.relative_to(REPO_ROOT).as_posix()}'

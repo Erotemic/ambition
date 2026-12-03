@@ -33,6 +33,7 @@ sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent.parent / "lib"))
 from test_paths import is_test_path, strip_test_modules  # noqa: E402
 
 from lib import rust_source
+from rust_source import rust_files  # noqa: E402
 LEDGER = REPO / "docs/planning/consolidation/consolidation-ledger.json"
 SOURCE_ROOTS = ("crates", "game", "tests", "tools")
 LARGE_MODULE_NONBLANK_LINES = 1000
@@ -147,7 +148,7 @@ def git_files(*prefixes: str) -> list[pathlib.Path]:
 
 
 def rust_files_under(path: pathlib.Path) -> list[pathlib.Path]:
-    return sorted(p for p in path.rglob("*.rs") if ".agent" not in p.parts and "target" not in p.parts)
+    return sorted(p for p in rust_files(path) if ".agent" not in p.parts and "target" not in p.parts)
 
 
 def line_counts(path: pathlib.Path) -> tuple[int, int]:
@@ -274,7 +275,7 @@ def production_rust_files() -> list[pathlib.Path]:
         base = REPO / root
         if not base.exists():
             continue
-        for path in base.rglob("*.rs"):
+        for path in rust_files(base):
             if is_test_file(path):
                 continue
             out.append(path)

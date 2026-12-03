@@ -12,6 +12,9 @@ import argparse
 import json
 import pathlib
 import sys
+from pathlib import Path
+sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "lib"))
+from repo_walk import files_under  # noqa: E402
 
 REPO = pathlib.Path(__file__).resolve().parent.parent.parent
 BASELINE = REPO / "scripts" / "baselines" / "authored_levels_baseline.json"
@@ -26,7 +29,7 @@ SKIP_PARTS = {"target", ".claude", ".worktrees", "node_modules"}
 def worlds() -> dict[str, set[str]]:
     """Every authored world, by file name, mapped to its level identifiers."""
     found: dict[str, set[str]] = {}
-    for path in sorted(REPO.rglob("*.ldtk")):
+    for path in sorted(files_under(REPO, ".ldtk")):
         # ⛔⛔ RELATIVE PARTS, NOT ABSOLUTE. `SKIP_PARTS` contains `.worktrees`,
         # and an agent slot's own root IS `<repo>/.worktrees/<slot>` — so
         # matching against the ABSOLUTE path skipped every world in the tree and

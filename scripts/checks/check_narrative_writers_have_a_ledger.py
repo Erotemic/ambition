@@ -87,6 +87,7 @@ sys.path.insert(0, str(REPO / "scripts"))
 # ⚠ IMPORTED, NOT RESPELLED. One owner for "what is code and what is prose",
 # which handles nested `/* */` and every raw-string form.
 from rust_source import code_only  # noqa: E402
+from rust_source import rust_files  # noqa: E402
 
 #: The generic argument, across line breaks — every shipped spelling wraps.
 WRITER = re.compile(r"NarrativeInputWriter\s*<\s*([^,>]+?)\s*(?:,|>)", re.DOTALL)
@@ -170,7 +171,7 @@ def production_sources() -> list[tuple[pathlib.Path, str, str]]:
     for rel in (
         REPO.joinpath(d) for d in ("crates", "game")
     ):
-        for path in sorted(rel.rglob("*.rs")):
+        for path in sorted(rust_files(rel)):
             raw = path.read_text(encoding="utf-8", errors="ignore")
             if is_test_path(path) or file_is_test_only(raw):
                 continue

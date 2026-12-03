@@ -85,7 +85,7 @@ from test_paths import strip_test_modules as shared_strip_test_modules  # noqa: 
 REPO = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(REPO / "scripts"))
 
-from rust_source import strip_comments  # noqa: E402
+from rust_source import rust_files, strip_comments  # noqa: E402
 from scripts.measure import measure_user_settings_in_simulation as _settings  # noqa: E402
 from scripts.checks.check_engine_systems_are_engine_installed import (  # noqa: E402
     add_systems_bodies,
@@ -817,7 +817,7 @@ def _production_sources(repo: Path = REPO) -> tuple[tuple[Path, str], ...]:
     for root in SOURCE_ROOTS:
         if not (repo / root).is_dir():
             continue
-        for src in sorted((repo / root).rglob("*.rs")):
+        for src in sorted(rust_files(repo / root)):
             if _is_test_path(src):
                 continue
             text = strip_test_modules(strip_comments(src.read_text(errors="replace")))

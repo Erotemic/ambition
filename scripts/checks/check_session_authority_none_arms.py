@@ -52,6 +52,7 @@ sys.path.insert(0, str(REPO / "scripts" / "lib"))
 
 from rust_source import code_only  # noqa: E402
 from test_paths import file_is_test_only, is_test_path, strip_test_modules  # noqa: E402
+from rust_source import rust_files  # noqa: E402
 
 TABLE = "docs/planning/consolidation/session-authority-none-arms.md"
 
@@ -95,7 +96,7 @@ def scan(root: pathlib.Path) -> dict[tuple[str, str], set[str]]:
     """(path, enclosing fn/struct) -> the authorities it reads optionally."""
     found: dict[tuple[str, str], set[str]] = {}
     for top in ("crates", "game"):
-        for path in sorted((root / top).rglob("*.rs")):
+        for path in sorted(rust_files(root / top)):
             rel = path.relative_to(root)
             src = path.read_text(encoding="utf-8", errors="replace")
             if is_test_path(rel) or file_is_test_only(src):

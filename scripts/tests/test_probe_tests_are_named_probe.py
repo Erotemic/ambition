@@ -24,6 +24,9 @@ from __future__ import annotations
 
 import re
 from pathlib import Path
+import sys
+sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "lib"))
+from repo_walk import files_under  # noqa: E402
 
 REPO = Path(__file__).resolve().parents[2]
 
@@ -41,7 +44,7 @@ IGNORE_THEN_FN = re.compile(
 def _rust_sources() -> list[Path]:
     out: list[Path] = []
     for root in ("crates", "game"):
-        out.extend((REPO / root).rglob("*.rs"))
+        out.extend(files_under(REPO / root, ".rs"))
     return out
 
 

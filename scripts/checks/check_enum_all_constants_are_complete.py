@@ -36,6 +36,7 @@ sys.path.insert(0, str(REPO / "scripts" / "lib"))
 
 from rust_source import strip_comments  # noqa: E402
 from test_paths import strip_test_modules  # noqa: E402
+from rust_source import rust_files  # noqa: E402
 
 #: Where production Rust lives. Submodules under `tools/` are measured and routed
 #: by other instruments and are never edited from here, so they stay out.
@@ -108,7 +109,7 @@ def variants(body: str) -> list[str]:
 def production_files() -> list[pathlib.Path]:
     found: list[pathlib.Path] = []
     for root in ROOTS:
-        found.extend(sorted((REPO / root).rglob("*.rs")))
+        found.extend(sorted(rust_files(REPO / root)))
     return found
 
 

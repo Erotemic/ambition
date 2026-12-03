@@ -10,6 +10,8 @@ import argparse
 import re
 import sys
 from pathlib import Path
+sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "lib"))
+from rust_source import rust_files  # noqa: E402
 
 REPO_ROOT = Path(__file__).resolve().parent.parent.parent
 CRATE_ROOTS = ('crates', 'game')
@@ -207,7 +209,7 @@ def gated_subtrees(crate: Path, on_by_default: set[str] = frozenset()) -> dict[P
         base = crate / sub
         if not base.is_dir():
             continue
-        for path in sorted(base.rglob('*.rs')):
+        for path in sorted(rust_files(base)):
             text = re.sub(r'//[^\n]*', '', path.read_text(encoding='utf8', errors='replace'))
             for feature, name in GATED_MOD_DECL.findall(text):
                 if feature in on_by_default:
@@ -218,7 +220,7 @@ def gated_subtrees(crate: Path, on_by_default: set[str] = frozenset()) -> dict[P
                         gated[candidate] = feature
                 folder = parent / name
                 if folder.is_dir():
-                    for child in folder.rglob('*.rs'):
+                    for child in rust_files(folder):
                         gated.setdefault(child, feature)
     return gated
 
@@ -229,7 +231,7 @@ def scan_crate(crate: Path) -> tuple[int, int, set[str]]:
     on_by_default = default_features(crate)
     subtrees = gated_subtrees(crate, on_by_default)
     for sub in ('src', 'tests'):
-        for path in sorted((crate / sub).rglob('*.rs')) if (crate / sub).is_dir() else []:
+        for path in sorted(rust_files(crate / sub)) if (crate / sub).is_dir() else []:
             t, g, f = scan_file(path, on_by_default)
             total += t
             if path in subtrees:

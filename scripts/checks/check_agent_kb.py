@@ -27,6 +27,8 @@ from pathlib import Path
 #: disagree about one file in the first place.
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 from scripts.checks.check_doc_links import _blank_code_spans  # noqa: E402
+sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "lib"))
+from rust_source import rust_files  # noqa: E402
 
 ROOT = Path(__file__).resolve().parents[2]
 
@@ -826,7 +828,7 @@ def check_code_comment_doc_links(errors: list[str]) -> None:
     for base in [ROOT / "crates", ROOT / "game"]:
         if not base.exists():
             continue
-        for path in sorted(base.rglob("*.rs")):
+        for path in sorted(rust_files(base)):
             text = path.read_text(encoding="utf-8", errors="replace")
             if "docs/" not in text:
                 continue

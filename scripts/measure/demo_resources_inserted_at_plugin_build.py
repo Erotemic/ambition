@@ -58,6 +58,9 @@ from __future__ import annotations
 import pathlib
 import re
 import sys
+from pathlib import Path
+sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "lib"))
+from rust_source import rust_files  # noqa: E402
 
 REPO = pathlib.Path(__file__).resolve().parent.parent.parent
 #: ⚠ Both spellings. See the docstring: the short one alone reported smash as 0.
@@ -113,7 +116,7 @@ def body_of(src: str, start: int) -> str:
 def own_types(demo: pathlib.Path) -> set[str]:
     #: Type names this demo defines, so a FOREIGN one can be told apart.
     names: set[str] = set()
-    for path in demo.rglob("*.rs"):
+    for path in rust_files(demo):
         names |= set(
             re.findall(
                 r"(?:pub )?struct (\w+)",
@@ -128,7 +131,7 @@ def inserted_at_build() -> dict[str, list[tuple[str, str]]]:
     for demo in sorted(REPO.glob("game/ambition_demo_*/src")):
         crate = demo.parent.name
         mine = own_types(demo)
-        for path in sorted(demo.rglob("*.rs")):
+        for path in sorted(rust_files(demo)):
             src = path.read_text(encoding="utf-8", errors="replace")
             for match in BUILD.finditer(src):
                 body = body_of(src, match.end() - 1)
@@ -165,7 +168,7 @@ def main() -> int:
         # the SAME qualified-vs-short blindness that hid smash from `BUILD`, hit a
         # second time while writing the check meant to catch the first.
         if any(PLUGIN_IMPL.search(f.read_text(encoding="utf-8", errors="replace"))
-               for f in demo.rglob("*.rs"))
+               for f in rust_files(demo))
     }
     missing = sorted(expected - set(found))
     if missing or len(found) < MIN_DEMOS:

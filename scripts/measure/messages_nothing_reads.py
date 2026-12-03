@@ -46,6 +46,9 @@ import pathlib
 import re
 import sys
 
+sys.path.insert(0, str(pathlib.Path(__file__).resolve().parents[1] / "lib"))
+from repo_walk import files_under  # noqa: E402
+
 #: ⭐ ONE AUTHORITY FOR "WHAT IS PRODUCTION CODE". `durable_fact_writers.py`
 #: already excludes `#[cfg(test)]` items BY POSITION (this repo puts
 #: `#[cfg(test)] mod tests` inside ordinary source files, so a path filter is
@@ -123,11 +126,11 @@ def rust_files() -> list[pathlib.Path]:
     return sorted(
         path
         for path in [
-            *REPO.glob("crates/**/*.rs"),
-            *REPO.glob("game/**/*.rs"),
-            *REPO.glob("examples/**/*.rs"),
+            *files_under(REPO / "crates", ".rs"),
+            *files_under(REPO / "game", ".rs"),
+            *files_under(REPO / "examples", ".rs"),
             # The shared opinions a game may install (`opinions/`, 2026-11-24).
-            *REPO.glob("opinions/**/*.rs"),
+            *files_under(REPO / "opinions", ".rs"),
         ]
         if path.name != "tests.rs" and "tests" not in path.parts
     )

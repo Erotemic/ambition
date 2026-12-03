@@ -34,6 +34,9 @@ import argparse
 import pathlib
 import re
 import sys
+from pathlib import Path
+sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "lib"))
+from rust_source import rust_files  # noqa: E402
 
 ROOT = pathlib.Path(__file__).resolve().parent.parent.parent
 
@@ -104,7 +107,7 @@ def main() -> int:
     root = pathlib.Path(args.root)
     scanned_fns = 0
     rows = []
-    for path in sorted(root.rglob("*.rs")):
+    for path in sorted(rust_files(root)):
         src = path.read_text()
         for name, _offset, body in functions(src):
             scanned_fns += 1

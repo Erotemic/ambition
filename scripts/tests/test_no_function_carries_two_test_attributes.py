@@ -34,6 +34,9 @@ from __future__ import annotations
 
 import re
 from pathlib import Path
+import sys
+sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "lib"))
+from repo_walk import files_under  # noqa: E402
 
 REPO = Path(__file__).resolve().parent.parent.parent
 ROOTS = ("crates", "game", "tests")
@@ -45,7 +48,7 @@ FN = re.compile(r"(?:pub\s+)?(?:async\s+)?fn\s+\w+")
 def _rust_files() -> list[Path]:
     found: list[Path] = []
     for root in ROOTS:
-        found.extend(sorted((REPO / root).rglob("*.rs")))
+        found.extend(sorted(files_under(REPO / root, ".rs")))
     return found
 
 

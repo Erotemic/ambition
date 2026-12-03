@@ -52,6 +52,8 @@ import sys
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
+sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "lib"))
+from rust_source import rust_files  # noqa: E402
 
 REPO = Path(__file__).resolve().parent.parent.parent
 COVERAGE = REPO / "game" / "ambition_app" / "tests" / "rollback_coverage.rs"
@@ -129,7 +131,7 @@ def _tree_facts() -> tuple[set[str], set[str], dict[str, set[str]]]:
         base = REPO / root
         if not base.is_dir():
             continue
-        for path in base.rglob("*.rs"):
+        for path in rust_files(base):
             if any(part == "target" for part in path.parts):
                 continue
             if path == COVERAGE:

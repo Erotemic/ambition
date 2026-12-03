@@ -41,6 +41,7 @@ sys.path.insert(0, str(REPO / "scripts"))
 from test_paths import file_is_test_only, is_test_path, strip_test_modules  # noqa: E402
 
 from rust_source import code_only  # noqa: E402
+from rust_source import rust_files  # noqa: E402
 
 #: Every production file allowed to construct a `SessionRoot`, and why.
 #: RE-MEASURED 2026-09-21. A new entry is a decision about `Q132`'s invariant and
@@ -101,7 +102,7 @@ DECLARATION = re.compile(r"\bstruct\s+SessionRoot\s*\(")
 def production_sources() -> list[tuple[str, str]]:
     out = []
     for root in ("crates", "game"):
-        for path in sorted((REPO / root).rglob("*.rs")):
+        for path in sorted(rust_files(REPO / root)):
             raw = path.read_text(encoding="utf-8", errors="replace")
             if is_test_path(path) or file_is_test_only(raw):
                 continue

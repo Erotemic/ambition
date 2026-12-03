@@ -29,6 +29,8 @@ import subprocess
 import sys
 from collections import defaultdict
 from pathlib import Path
+sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "lib"))
+from rust_source import rust_files  # noqa: E402
 
 REPO = Path(__file__).resolve().parents[2]
 DEFAULT_TARGET = "ambition_platformer2d_core"
@@ -113,7 +115,7 @@ def _imports(pkg: dict) -> set[str]:
     """
     root = Path(pkg["manifest_path"]).parent
     found: set[str] = set()
-    for rust in root.rglob("*.rs"):
+    for rust in rust_files(root):
         if "/target/" in str(rust):
             continue
         source = rust.read_text(encoding="utf-8", errors="ignore")

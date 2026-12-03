@@ -48,12 +48,15 @@ import sys
 # would drift, and the one that drifted would be the one nobody ran.
 sys.path.insert(0, str(pathlib.Path(__file__).resolve().parents[2] / "tools" / "ambition_ldtk_tools"))
 from ambition_ldtk_tools.ldtk.io import uids_in_use  # noqa: E402
+from pathlib import Path
+sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "lib"))
+from repo_walk import files_under  # noqa: E402
 
 
 def worlds(roots: list[pathlib.Path]) -> list[pathlib.Path]:
     out: list[pathlib.Path] = []
     for root in roots:
-        out.extend(sorted(root.rglob("*.ldtk")) if root.is_dir() else [root])
+        out.extend(sorted(files_under(root, ".ldtk")) if root.is_dir() else [root])
     return out
 
 

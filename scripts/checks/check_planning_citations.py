@@ -431,21 +431,26 @@ def unresolved_commits(root: Path, docs: list[Path]) -> tuple[list, list[str]]:
     for sub in live:
         if not outstanding:
             break
-        present_here = [n for n in outstanding if n not in missing_in(root / sub, outstanding)]
+        # Asked once per submodule: inside the comprehension it ran once per sha.
+        absent = set(missing_in(root / sub, outstanding))
+        present_here = [n for n in outstanding if n not in absent]
         if not present_here:
             continue
         shared = _reachable_from_remote(root / sub)
         if shared is None:
             # ⚠ Could not ask. UNKNOWN is not RESOLVED — leave them outstanding.
             continue
-        resolved_names = []
-        for name in present_here:
-            full_sha = subprocess.run(
-                ["git", "rev-parse", f"{name}^{{commit}}"], cwd=root / sub,
-                capture_output=True, text=True,
-            ).stdout.strip()
-            if full_sha and full_sha in shared:
-                resolved_names.append(name)
+        # One `cat-file` per submodule, not one `rev-parse` per sha (about 500
+        # processes and most of this check's time).
+        answers = subprocess.run(
+            ["git", "cat-file", "--batch-check"], cwd=root / sub,
+            input="".join(f"{name}^{{commit}}\n" for name in present_here),
+            capture_output=True, text=True,
+        ).stdout.splitlines()
+        resolved_names = [
+            name for name, line in zip(present_here, answers)
+            if len(line.split()) >= 2 and line.split()[1] == "commit" and line.split()[0] in shared
+        ]
         outstanding = [n for n in outstanding if n not in resolved_names]
     findings = [
         (rel, lineno, f"`{name}`") for name in outstanding for rel, lineno in seen[name]

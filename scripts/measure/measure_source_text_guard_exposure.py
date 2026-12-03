@@ -46,6 +46,10 @@ import argparse
 import ast
 import pathlib
 import re
+from pathlib import Path
+import sys
+sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "lib"))
+from rust_source import rust_files  # noqa: E402
 
 REPO = pathlib.Path(__file__).resolve().parents[2]
 TEST_DIR = REPO / "scripts/tests"
@@ -258,7 +262,7 @@ def rust_guard_files() -> list[pathlib.Path]:
         base = REPO / root
         if not base.is_dir():
             continue
-        for path in sorted(base.rglob("*.rs")):
+        for path in sorted(rust_files(base)):
             text = path.read_text(encoding="utf-8", errors="replace")
             if not any(marker in text for marker in RUST_SOURCE_READ):
                 continue

@@ -29,6 +29,8 @@ sys.path.insert(0, str(REPO / "scripts"))
 from scripts.measure.measure_unreferenced_workspace_dependencies import (  # noqa: E402
     unreferenced_in,
 )
+sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "lib"))
+from repo_walk import files_under  # noqa: E402
 
 DECLARED = {"ambition_used", "ambition_forwarded", "ambition_idle"}
 
@@ -90,7 +92,7 @@ def test_the_live_tree_has_no_unreferenced_declarations():
     for package in meta["packages"]:
         manifest = Path(package["manifest_path"])
         source = "\n".join(
-            path.read_text(errors="ignore") for path in manifest.parent.rglob("*.rs")
+            path.read_text(errors="ignore") for path in files_under(manifest.parent, ".rs")
         )
         declared = {
             dependency["name"]

@@ -339,6 +339,8 @@ def test_a_failed_cargo_job_on_a_stale_sprite_set_says_so(monkeypatch, repo: Pat
     monkeypatch.setattr(run_tests, "free_gb_on_target", lambda: 500.0)
     monkeypatch.setattr(run_tests, "append_cost_ledger", lambda *a, **k: None)
     monkeypatch.setattr(run_tests, "published_sprites_stale", lambda _repo: "the published sprites are stale (stale: x)")
+    # `run` asks about sprites only outside pytest; this arm is about that note.
+    monkeypatch.delenv("PYTEST_CURRENT_TEST", raising=False)
     cargo = tmp_path / "bin" / "cargo"
     cargo.parent.mkdir()
     cargo.write_text("#!/bin/sh\necho \"thread 'arm' panicked at tests/x.rs:1:1:\"\nexit 101\n")

@@ -48,6 +48,8 @@ import collections
 import re
 import sys
 from pathlib import Path
+sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "lib"))
+from rust_source import rust_files  # noqa: E402
 
 REPO = Path(__file__).resolve().parents[2]
 ROOTS = ("crates", "game")
@@ -66,7 +68,7 @@ Site = collections.namedtuple("Site", "path line kind")
 def scan() -> dict[str, list[Site]]:
     sites: dict[str, list[Site]] = collections.defaultdict(list)
     for root in ROOTS:
-        for path in sorted((REPO / root).rglob("*.rs")):
+        for path in sorted(rust_files(REPO / root)):
             try:
                 text = path.read_text(errors="replace")
             except OSError as exc:

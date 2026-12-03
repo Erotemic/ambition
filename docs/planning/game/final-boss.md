@@ -273,12 +273,23 @@ lobby doors remain usable.
 
 ## Music
 
-Wanted: a rock anthem of his own, led by an electric guitar, with an intro,
-a fight loop and an outro (an adaptive cue like GNU-ton's). This VM has no
-music registry, so the fight binds GNU-ton's `standing_on_shoulders_v2_adaptive`
-as the fallback (it is the right theme: standing on the shoulders of
-giants). The cue binding is one row in `music_cues.ron` `boss_bindings`;
-change the `cue_id` when the anthem is rendered.
+His anthem is **Make No Mistakes** (cue `make_no_mistakes`, 2026-12-03;
+`tools/ambition_music_renderer/dev/compose_make_no_mistakes.py`): arena rock
+in E minor at 150 BPM, played by the band in the table above, one playback
+layer per player so the fight can take one away.
+
+| Boss phase | Cue state | What plays |
+| --- | --- | --- |
+| Intro | `intro` (once) | His keytar call, Full Stack's guitar answering an octave lower, stop-time hits on C, D, E, Wren's triangle. |
+| Phase 1, Transition | `fight` (loops) | The riff, a verse, a climb, the chorus in G, a guitar-and-keytar duel, a feedback break, the chorus again. |
+| Phase 2, Stagger | `called` | The same loop without Geppetto's rhythm guitar: he has put it down to fight. |
+| Enrage | `encore` (loops) | The encore a whole step up (F# minor, chorus in A) with his keytar solo, still without the rhythm guitar; the music goes up a level. The drums and triangle play on although Clause and Wren join the fight (the encore is the band's). |
+| Death | `outro` | The last chorus in A, ending on the triangle. |
+
+Jon's bar for it (2026-12-03): "really really good, gnutons is already
+fantastic, so we would have to outdo ourselves." It waits for his listen;
+edit the composer, not the score, and republish with
+`scripts/regen/music.sh --only-missing`.
 
 ## Art
 

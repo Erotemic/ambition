@@ -407,6 +407,46 @@
                 (id: "decree", section_id: "song", gains: [(layer_id: "band", gain: 1.0), (layer_id: "orchestra", gain: 1.0), (layer_id: "lead", gain: 1.0)]),
             ],
         ),
+        (
+            // The bossofthegame's anthem: Make No Mistakes
+            // (scores/active/make_no_mistakes.music.yaml, from
+            // dev/compose_make_no_mistakes.py), arena rock in E minor at 150
+            // BPM, played by his band (docs/planning/game/final-boss.md). The
+            // intro (his keytar call, the guitar's answer, the stop-time hits)
+            // plays one time; the fight loops; the encore, a whole step up with
+            // his keytar solo, is his enrage; the outro ends on Wren's triangle.
+            // In the second phase Geppetto's rhythm guitar drops out. The
+            // layers are pre-master sums that peak at +2.4 dBFS together at a
+            // gain of one, so the cue plays at 0.65.
+            id: "make_no_mistakes",
+            media: Published(
+                description: "content://ambition_shared/audio/music/generated/make_no_mistakes/make_no_mistakes.adaptive_manifest.json",
+                products: GroupedLayers,
+            ),
+            relative_volume: 0.65,
+            layers: [
+                // Full Stack's bass and the kick.
+                (id: "stack", slot: 0),
+                // Clause's kit.
+                (id: "drums", slot: 1),
+                // Geppetto's rhythm guitar.
+                (id: "rhythm", slot: 2),
+                // Full Stack's rhythm, lead and twin guitars.
+                (id: "guitar", slot: 3),
+                // The bossofthegame's keytar.
+                (id: "keytar", slot: 4),
+                // Wren's triangle.
+                (id: "triangle", slot: 5),
+            ],
+            states: [
+                (id: "intro", section_id: "intro", next_state: Some("fight"), gains: [(layer_id: "stack", gain: 1.0), (layer_id: "drums", gain: 1.0), (layer_id: "rhythm", gain: 1.0), (layer_id: "guitar", gain: 1.0), (layer_id: "keytar", gain: 1.0), (layer_id: "triangle", gain: 1.0)]),
+                (id: "fight", section_id: "fight", gains: [(layer_id: "stack", gain: 1.0), (layer_id: "drums", gain: 1.0), (layer_id: "rhythm", gain: 1.0), (layer_id: "guitar", gain: 1.0), (layer_id: "keytar", gain: 1.0), (layer_id: "triangle", gain: 1.0)]),
+                (id: "called", section_id: "fight", gains: [(layer_id: "stack", gain: 1.0), (layer_id: "drums", gain: 1.0), (layer_id: "rhythm", gain: 0.0), (layer_id: "guitar", gain: 1.0), (layer_id: "keytar", gain: 1.0), (layer_id: "triangle", gain: 1.0)]),
+                (id: "encore", section_id: "encore", gains: [(layer_id: "stack", gain: 1.0), (layer_id: "drums", gain: 1.0), (layer_id: "rhythm", gain: 0.0), (layer_id: "guitar", gain: 1.0), (layer_id: "keytar", gain: 1.0), (layer_id: "triangle", gain: 1.0)]),
+                (id: "outro", section_id: "outro", gains: [(layer_id: "stack", gain: 1.0), (layer_id: "drums", gain: 1.0), (layer_id: "rhythm", gain: 1.0), (layer_id: "guitar", gain: 1.0), (layer_id: "keytar", gain: 1.0), (layer_id: "triangle", gain: 1.0)]),
+            ],
+            outro_state: Some("outro"),
+        ),
     ],
     encounter_bindings: [
         (
@@ -500,18 +540,16 @@
             ],
         ),
         (
-            // The bossofthegame (the final boss): his own anthem is wanted
-            // (`docs/planning/game/final-boss.md`). Until it is rendered he
-            // plays the cue of standing on the shoulders of giants.
+            // The bossofthegame (the final boss): his band plays his anthem.
             boss_id: "bossofthegame",
-            cue_id: "standing_on_shoulders_v2_adaptive",
+            cue_id: "make_no_mistakes",
             phase_states: [
                 (phase: "Intro", state: "intro"),
                 (phase: "Phase1", state: "fight"),
                 (phase: "Transition", state: "fight"),
-                (phase: "Phase2", state: "fight"),
-                (phase: "Stagger", state: "fight"),
-                (phase: "Enrage", state: "fight"),
+                (phase: "Phase2", state: "called"),
+                (phase: "Stagger", state: "called"),
+                (phase: "Enrage", state: "encore"),
                 (phase: "Death", state: "outro"),
             ],
         ),

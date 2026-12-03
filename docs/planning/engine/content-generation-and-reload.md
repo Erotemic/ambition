@@ -142,17 +142,14 @@ generation shares. Witness:
 
 ### The content graph is judged at request time
 
-A candidate is judged against the world that is running by the SAME function
-startup aborts on, `content_validation::validate_content_graph`, with the
-candidate's pack, music registry and character catalog and the App's
-`ActiveLdtkProject` (the worlds do not reload). A refusal is
-`MoveReload::ContentGraphRefused(errors)`, before anything is staged for the
-rest of the transaction. It covers every cross-reference that function covers:
-room links and zones, room and encounter music, NPC dialogue, character and
-brain ids, quest steps, cutscene bindings and boss music. It costs about 15 ms
-(measured). An App with no LDtk project is not asked. Not judged: references the
-validator itself does not cover (a Yarn node naming a cutscene, an item id in a
-dialogue).
+At startup, Ambition builds the room set and logs the content graph findings
+as warnings. During content reload, `content_validation::validate_content_graph`
+checks the candidate pack, music registry and character catalog against the
+App's `ActiveLdtkProject`. Errors return `MoveReload::ContentGraphRefused`
+before the transaction stages the candidate. Missing NPC dialogue produces a
+warning during startup and reload. The check covers room links and zones,
+music, NPC dialogue and brains, quest steps, and cutscene bindings. An App
+without an LDtk project skips this check.
 
 The cutscene library does (2026-10-07), as a pack-derived family with a
 shared-registry publisher: the library also holds rows other providers add, so

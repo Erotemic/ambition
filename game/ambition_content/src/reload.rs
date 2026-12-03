@@ -932,19 +932,8 @@ fn publish_nothing_the_next_session_derives(
 ) {
 }
 
-/// Does the candidate still form one consistent content graph with the world
-/// that is running?
-///
-/// ⭐ THE ONE JUDGE. This is `content_validation::validate_content_graph`, the
-/// function startup runs over the composed game and aborts on, asked of the
-/// candidate pack, its music registry and its character catalog against the
-/// LDtk project the App is playing (`ActiveLdtkProject`, which a reload does not
-/// change: the worlds are not a reloadable family). It replaces what this file
-/// used to list as "not judged": a room naming a cutscene the candidate removed,
-/// a quest step naming a boss, encounter, flag or room that does not exist, a
-/// boss or encounter naming a music track the candidate dropped, an NPC naming
-/// a dialogue or character the candidate no longer has. Warnings are not
-/// refusals; the live generation is clean, so an error is the candidate's.
+/// Check the candidate pack against the active LDtk project with the startup
+/// graph validator. Log warnings. Refuse candidates with errors.
 ///
 /// An App with no LDtk project (a headless composition without a world) has
 /// nothing to judge against and is not asked.
@@ -975,6 +964,9 @@ fn candidate_content_graph(
         world.resource::<ambition_platformer2d_world::world_manifest::WorldManifest>(),
         &crate::character_catalog::catalog_of(pack),
     );
+    for warning in &report.warnings {
+        bevy::log::warn!("content validation warning: {warning}");
+    }
     if report.is_ok() { Ok(()) } else { Err(report.errors) }
 }
 

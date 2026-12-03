@@ -6,7 +6,8 @@
 //!   `world.gate.fall`.
 //! - **A key lock**: two chains crossed in an X with a padlock at the middle.
 //!   As it opens the chains draw back to the corners and the padlock drops
-//!   away (the press that opened it already played `world.lock.open`).
+//!   away, with `world.door.padlock_fall` (the press that opened it played
+//!   `world.lock.open`).
 //!
 //! Plain shapes, so an engine default needs no game's art; a game's own look
 //! replaces it per lock kind (DL5).
@@ -158,10 +159,14 @@ pub fn sync_door_lock_visuals(
         }
         present.insert((visual.room, visual.zone.clone(), visual.part));
         let phase = phases.phase(&visual.zone);
-        // The bars are heard as they start to move, once per lock.
-        if visual.part == DoorLockPart::Bar(0) && matches!(kind, DoorLockKind::Bars { .. }) {
+        // A lock is heard as it starts to move, once per lock (by its first
+        // part): bars rise and drop, and a key lock's chains and padlock fall.
+        if matches!(visual.part, DoorLockPart::Bar(0) | DoorLockPart::Padlock) {
+            let key = matches!(kind, DoorLockKind::Key { .. });
             let started = match (visual.last, phase) {
-                (DoorLockPhase::Locked | DoorLockPhase::Closing { .. }, DoorLockPhase::Opening { .. }) => Some(ambition_sfx::ids::WORLD_GATE_RISE),
+                (DoorLockPhase::Locked | DoorLockPhase::Closing { .. }, DoorLockPhase::Opening { .. }) => {
+                    Some(if key { ambition_sfx::ids::WORLD_DOOR_PADLOCK_FALL } else { ambition_sfx::ids::WORLD_GATE_RISE })
+                }
                 (DoorLockPhase::Open | DoorLockPhase::Opening { .. }, DoorLockPhase::Closing { .. }) => Some(ambition_sfx::ids::WORLD_GATE_FALL),
                 _ => None,
             };

@@ -827,18 +827,19 @@ participant coordinator's single-operation slot.
 one `CrossingAdmission` for players, party votes and NPC errands, the
 rattle on a refused press, and bars that rise and drop with their condition.
 
-**Next action:** a padlock-fall sound, a first lock in a real room (`data/door_locks.ron`
-is empty), and a game's own look per lock kind (DL5). Read 2026-12-03: the
-barrow's two seals (`barrow_gate` in `generators/intro/make_specs.py`) are
+**Next action:** a game's own look per lock kind (DL5), which waits for a
+game that draws its own locks. The locks of the sandbox's `door_lock_lab`
+are the first in real rooms, and a key lock's opening plays
+`world.door.padlock_fall` (2026-12-03). Read 2026-12-03: the barrow's two
+seals (`barrow_gate` in `generators/intro/make_specs.py`) are
 mid-room `LockWall`s with their own seal art, not zones; only the crown seal
 stands before an exit (the tally vault's east edge), and moving it onto that
 edge would trade its seal art for the default chains until DL5. The first
 room is the sandbox's `door_lock_lab` (2026-12-03, generators/door_lock_lab):
 a lever-barred door, a chained key door with the bronze ward key on a shelf,
 and a barred way east; the barrow's crown seal can follow once a game's own
-look exists. The default look is
-done (drawn shapes, no game art). The Developer page's "Bypass door
-locks" row (DL4) is done.
+look exists. The default look is done (drawn shapes, no game art), and
+so is the Developer page's "Bypass door locks" row (DL4).
 
 **Acceptance:** as the owner page states.
 

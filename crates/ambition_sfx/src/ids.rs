@@ -168,6 +168,7 @@ sfx_ids! {
     WORLD_DOOR_HEAVY_OPEN => "world.door.heavy_open",
     WORLD_DOOR_HEAVY_CLOSE => "world.door.heavy_close",
     WORLD_DOOR_LOCKED_RATTLE => "world.door.locked.rattle",
+    WORLD_DOOR_PADLOCK_FALL => "world.door.padlock_fall",
     WORLD_GATE_RISE => "world.gate.rise",
     WORLD_GATE_FALL => "world.gate.fall",
     WORLD_LEVER_ENGAGE => "world.lever.engage",

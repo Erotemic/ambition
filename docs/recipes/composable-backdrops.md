@@ -569,6 +569,45 @@ entities. Retain the existing terrain theme for each room.
 
 Publish the fifteen new single-slot source cards, not the recipe IDs.
 
+### History / reusable agricultural landscapes
+
+The `history_farm_*` sources are material and landform cards, not fixed
+historical sites. `agrarian_landscape.py` separates the `LandPalette`,
+`BuildingPalette` and `Crop` specifications from sky, river, cultivated
+terrain, cut-bank, settlement and crop painting functions. Register a new
+palette/morphology binding in `history_agriculture_cards.py` only when an
+existing published source is insufficient. A new recipe can use the same
+published source ID with any compatible `base` or `backdrop_*` room override;
+there is no need to publish a texture per recipe. Match the horizon, soil,
+lighting and crop chronology when mixing. Water and banks, rooted plants,
+and roof/wall assemblies stay on their own depth plane. Gates, animals,
+monuments and gameplay equipment are placed objects, not painted scenery.
+
+| Recipe | Sky | Far | Near |
+| --- | --- | --- | --- |
+| `history_megalith_open_downs` | `history_farm_clouded_sky` | `history_farm_chalk_downs` | `none` |
+| `history_megalith_longhouse_country` | `history_farm_clouded_sky` | `history_farm_chalk_downs` | `history_farm_longhouses` |
+| `history_megalith_wheat_country` | `history_farm_clouded_sky` | `history_farm_chalk_downs` | `history_farm_wheat_rows` |
+| `history_crescent_irrigated_fields` | `history_farm_warm_sky` | `history_farm_irrigation_plain` | `history_farm_wheat_rows` |
+| `history_crescent_adobe_village` | `history_farm_warm_sky` | `history_farm_irrigation_plain` | `history_farm_adobe_village` |
+| `history_nile_open_floodplain` | `history_farm_warm_sky` | `history_farm_river_floodplain` | `none` |
+| `history_nile_date_country` | `history_farm_warm_sky` | `history_farm_river_floodplain` | `history_farm_date_groves` |
+| `history_nile_river_village` | `history_farm_warm_sky` | `history_farm_river_floodplain` | `history_farm_adobe_village` |
+| `history_indus_open_canals` | `history_farm_warm_sky` | `history_farm_irrigation_plain` | `none` |
+| `history_indus_brick_district` | `history_farm_warm_sky` | `history_farm_irrigation_plain` | `history_farm_brick_quarters` |
+| `history_yellow_river_millet_country` | `history_farm_clouded_sky` | `history_farm_loess_banks` | `history_farm_millet_rows` |
+| `history_yellow_river_earthen_courts` | `history_farm_clouded_sky` | `history_farm_loess_banks` | `history_farm_earthen_courts` |
+| `history_maize_open_terraces` | `history_farm_highland_sky` | `history_farm_upland_terraces` | `none` |
+| `history_maize_cultivated_uplands` | `history_farm_highland_sky` | `history_farm_upland_terraces` | `history_farm_maize_rows` |
+
+For example, the same `history_farm_adobe_village` is used with both
+`history_farm_irrigation_plain` and `history_farm_river_floodplain`; the
+wheat card is shared by two different terrain families. Override `backdrop_sky`,
+`backdrop_far_backplate`, or `backdrop_near_background` individually. Set
+unused slots to `none`. Keep the room's existing terrain theme. These are
+illustrative, historically informed alternatives, not exact site reconstructions.
+Publish the sixteen single-slot source cards, not recipe IDs.
+
 ### Coastal scenery
 
 The legacy `cove` and `water` backdrops are unchanged. Select one of these

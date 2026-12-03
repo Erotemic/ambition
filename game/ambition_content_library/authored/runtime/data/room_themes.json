@@ -925,6 +925,146 @@
         "foreground": "none"
       }
     },
+    "history_megalith_open_downs": {
+      "base": "history_megalith",
+      "layers": {
+        "sky": "history_farm_clouded_sky",
+        "far_backplate": "history_farm_chalk_downs",
+        "near_background": "none",
+        "foreground_atmosphere": "none",
+        "foreground": "none"
+      }
+    },
+    "history_megalith_longhouse_country": {
+      "base": "history_megalith",
+      "layers": {
+        "sky": "history_farm_clouded_sky",
+        "far_backplate": "history_farm_chalk_downs",
+        "near_background": "history_farm_longhouses",
+        "foreground_atmosphere": "none",
+        "foreground": "none"
+      }
+    },
+    "history_megalith_wheat_country": {
+      "base": "history_megalith",
+      "layers": {
+        "sky": "history_farm_clouded_sky",
+        "far_backplate": "history_farm_chalk_downs",
+        "near_background": "history_farm_wheat_rows",
+        "foreground_atmosphere": "none",
+        "foreground": "none"
+      }
+    },
+    "history_crescent_irrigated_fields": {
+      "base": "history_crescent",
+      "layers": {
+        "sky": "history_farm_warm_sky",
+        "far_backplate": "history_farm_irrigation_plain",
+        "near_background": "history_farm_wheat_rows",
+        "foreground_atmosphere": "none",
+        "foreground": "none"
+      }
+    },
+    "history_crescent_adobe_village": {
+      "base": "history_crescent",
+      "layers": {
+        "sky": "history_farm_warm_sky",
+        "far_backplate": "history_farm_irrigation_plain",
+        "near_background": "history_farm_adobe_village",
+        "foreground_atmosphere": "none",
+        "foreground": "none"
+      }
+    },
+    "history_nile_open_floodplain": {
+      "base": "history_nile",
+      "layers": {
+        "sky": "history_farm_warm_sky",
+        "far_backplate": "history_farm_river_floodplain",
+        "near_background": "none",
+        "foreground_atmosphere": "none",
+        "foreground": "none"
+      }
+    },
+    "history_nile_date_country": {
+      "base": "history_nile",
+      "layers": {
+        "sky": "history_farm_warm_sky",
+        "far_backplate": "history_farm_river_floodplain",
+        "near_background": "history_farm_date_groves",
+        "foreground_atmosphere": "none",
+        "foreground": "none"
+      }
+    },
+    "history_nile_river_village": {
+      "base": "history_nile",
+      "layers": {
+        "sky": "history_farm_warm_sky",
+        "far_backplate": "history_farm_river_floodplain",
+        "near_background": "history_farm_adobe_village",
+        "foreground_atmosphere": "none",
+        "foreground": "none"
+      }
+    },
+    "history_indus_open_canals": {
+      "base": "history_indus",
+      "layers": {
+        "sky": "history_farm_warm_sky",
+        "far_backplate": "history_farm_irrigation_plain",
+        "near_background": "none",
+        "foreground_atmosphere": "none",
+        "foreground": "none"
+      }
+    },
+    "history_indus_brick_district": {
+      "base": "history_indus",
+      "layers": {
+        "sky": "history_farm_warm_sky",
+        "far_backplate": "history_farm_irrigation_plain",
+        "near_background": "history_farm_brick_quarters",
+        "foreground_atmosphere": "none",
+        "foreground": "none"
+      }
+    },
+    "history_yellow_river_millet_country": {
+      "base": "history_yellow_river",
+      "layers": {
+        "sky": "history_farm_clouded_sky",
+        "far_backplate": "history_farm_loess_banks",
+        "near_background": "history_farm_millet_rows",
+        "foreground_atmosphere": "none",
+        "foreground": "none"
+      }
+    },
+    "history_yellow_river_earthen_courts": {
+      "base": "history_yellow_river",
+      "layers": {
+        "sky": "history_farm_clouded_sky",
+        "far_backplate": "history_farm_loess_banks",
+        "near_background": "history_farm_earthen_courts",
+        "foreground_atmosphere": "none",
+        "foreground": "none"
+      }
+    },
+    "history_maize_open_terraces": {
+      "base": "history_maize",
+      "layers": {
+        "sky": "history_farm_highland_sky",
+        "far_backplate": "history_farm_upland_terraces",
+        "near_background": "none",
+        "foreground_atmosphere": "none",
+        "foreground": "none"
+      }
+    },
+    "history_maize_cultivated_uplands": {
+      "base": "history_maize",
+      "layers": {
+        "sky": "history_farm_highland_sky",
+        "far_backplate": "history_farm_upland_terraces",
+        "near_background": "history_farm_maize_rows",
+        "foreground_atmosphere": "none",
+        "foreground": "none"
+      }
+    },
     "forest_shrine": {
       "base": "forest",
       "layers": {

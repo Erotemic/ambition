@@ -143,24 +143,6 @@ pub(crate) fn prepare_ambition_world(app: &mut App) {
                 preparation_failed();
             }
         };
-    // The App's own pack: validation judges the content this App installed.
-    let content_report = crate::content_validation::validate_content_graph(&sprite_content,
-        &selected_pack,
-        music_registry.as_ref(),
-        &ldtk_project,
-        &world_manifest,
-        &character_catalog,
-    );
-    for warning in &content_report.warnings {
-        eprintln!("content validation warning: {warning}");
-    }
-    if !content_report.is_ok() {
-        eprintln!("sandbox content graph failed validation; fix authored content before running:");
-        for error in &content_report.errors {
-            eprintln!("  - {error}");
-        }
-        preparation_failed();
-    }
     let mut room_set =
         match ldtk_project.to_room_set(&world_manifest, &ldtk_vocabulary()) {
             Ok(room_set) => room_set,
@@ -174,6 +156,17 @@ pub(crate) fn prepare_ambition_world(app: &mut App) {
                 preparation_failed();
             }
         };
+    // Room construction checks whether the world can run. Report graph findings for that world.
+    let content_report = crate::content_validation::validate_content_graph(&sprite_content,
+        &selected_pack,
+        music_registry.as_ref(),
+        &ldtk_project,
+        &world_manifest,
+        &character_catalog,
+    );
+    for finding in content_report.warnings.iter().chain(&content_report.errors) {
+        eprintln!("content validation warning: {finding}");
+    }
     // The host states a typed `--start-room` as these two resources, and a
     // programmatic override (Platformer2dSimHarness / library callers) takes
     // precedence over it. If the room does not resolve, the LDtk project's

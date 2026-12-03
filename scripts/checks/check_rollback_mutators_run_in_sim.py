@@ -1241,10 +1241,14 @@ def collect(
                 continue
             schedule = normalize_schedule(schedule)
             rest = strip_run_conditions(rest)
+            # A system name is one `\w+` token, so `\bname\b` matches exactly
+            # when it is one of the body's tokens. One pattern per (name, body)
+            # pair was 1.3 million compiles and 140 s of this guard's tests.
+            words = set(re.findall(r"\w+", rest))
             for name, hits in mutators.items():
                 if honour_waivers and name in WAIVERS:
                     continue
-                if re.search(rf"\b{name}\b", rest):
+                if name in words:
                     local = _local_meaning(text, name)
                     if local is not None and local != name and local not in mutators:
                         continue

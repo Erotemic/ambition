@@ -65,6 +65,10 @@ impl SourcePatch {
         Some(Self { origin, across, down, uv_origin, uv_span, image, tint: sprite.color })
     }
 
+    pub(crate) fn flips(&self) -> (bool, bool) {
+        (self.uv_span.x < 0.0, self.uv_span.y < 0.0)
+    }
+
     pub(crate) fn size(&self) -> Vec2 {
         Vec2::new(self.across.length(), self.down.length())
     }

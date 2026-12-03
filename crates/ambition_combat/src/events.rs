@@ -701,11 +701,8 @@ pub enum HitSource {
     /// fighter scores on exactly this source, so collapsing it into `Hazard` (as
     /// the kernel's reset gate once did) makes the genre unbuildable.
     LeftTheWorld,
-    /// A pogo rebound, resolved by orb-exact match rather than broadcast
-    /// overlap: the carrying [`HitEvent::volume`] is the orb's authoritative
-    /// AABB and the consumer matches it with `approximately_same_aabb`. Bodies
-    /// are skipped under this source — body pogo consumes a resolved
-    /// [`crate::hitbox::LandedBodyHit`] instead.
+    /// A rebound from room geometry. The hit names the feature that
+    /// supplied that geometry. Body rebounds use a resolved body hit.
     Pogo,
 }
 

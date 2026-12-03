@@ -261,9 +261,6 @@ pub(super) fn parse_surface_spec(
             };
             spec.respawn = parse_timed_respawn(entity)?;
             spec.max_hp = field_i32(entity, "max_hp").unwrap_or(3);
-            spec.look = field_string(entity, "look")
-                .map(|look| look.trim().to_string())
-                .filter(|look| !look.is_empty());
             if let Some(id) = field_string(entity, "id")
                 .map(|id| id.trim().to_string())
                 .filter(|id| !id.is_empty())
@@ -289,6 +286,9 @@ pub(super) fn parse_surface_spec(
     }
 
     if spec.breakability != SurfaceBreakability::Indestructible {
+        spec.look = field_string(entity, "look")
+            .map(|look| look.trim().to_string())
+            .filter(|look| !look.is_empty());
         spec.material = parse_fracture_profile(entity)?;
         spec.fracture_style = parse_fracture_style(entity)?;
         spec.fracture_progress = parse_fracture_progress(entity)?.unwrap_or_default();

@@ -548,6 +548,13 @@ pub fn drive_wave_encounters(
                 };
                 commands.queue(move |world: &mut bevy::prelude::World| toggle_door_from_switch(world, room, &switch, &door, close));
             }
+            // The key locks the target names, or those of the switch's own
+            // live room: each wants its key again.
+            ambition_encounter::switches::SwitchAction::ResetDoorLocks => {
+                let room = activation.room;
+                let target = activation.target_encounter.clone();
+                commands.queue(move |world: &mut bevy::prelude::World| reset_door_locks_from_switch(world, room, &target));
+            }
             ambition_encounter::switches::SwitchAction::Unhandled(action) => {
                 bevy::log::warn!(
                     target: "ambition_encounter::switches",
@@ -892,6 +899,46 @@ fn toggle_door_from_switch(
         }
         Some(DoorOutcome::Opened | DoorOutcome::Shut | DoorOutcome::Unchanged) => {}
     }
+}
+
+/// Clear the flags of the key locks a reset switch names (door locks): the
+/// zones in `target` (comma-separated), or, with none, every key lock on a
+/// zone of the switch's live room. Each lock's phase follows its flag, so it
+/// closes; the flag write is the switch's room's, which a rewind of that room
+/// takes back.
+fn reset_door_locks_from_switch(
+    world: &mut bevy::prelude::World,
+    room: Option<ambition_platformer2d_shared_tangle::lifecycle::LiveRoomInstance>,
+    target: &str,
+) {
+    use ambition_platformer2d_world::rooms::{key_lock_open_flag, DoorLockKind, DoorLockRegistry, LiveRoomSpecs};
+    let named: Vec<String> = target.split(',').map(str::trim).filter(|zone| !zone.is_empty()).map(str::to_owned).collect();
+    let zones: Vec<String> = if named.is_empty() {
+        let mut state = bevy::ecs::system::SystemState::<LiveRoomSpecs>::new(world);
+        let Ok(specs) = state.get(world) else { return };
+        specs
+            .live_specs()
+            .into_iter()
+            .filter(|(live, _)| room.is_none_or(|room| *live == room))
+            .flat_map(|(_, spec)| spec.loading_zones.iter().map(|zone| zone.id.clone()))
+            .collect()
+    } else {
+        named
+    };
+    let Some(locks) = world.get_resource::<DoorLockRegistry>() else { return };
+    let changes: Vec<(String, bool)> = zones
+        .iter()
+        .filter(|zone| matches!(locks.lock(zone), Some(DoorLockKind::Key { .. })))
+        .map(|zone| (key_lock_open_flag(zone), false))
+        .collect();
+    if changes.is_empty() {
+        bevy::log::warn!(target: "ambition_encounter::switches", "a door-lock reset switch names no key lock ({target:?})");
+        return;
+    }
+    let written = room
+        .zip(world.get_resource::<ambition_time::SimTick>().map(|tick| tick.0))
+        .map(|(room, tick)| ambition_platformer2d_shared_tangle::lifecycle::RoomWrite { room, tick });
+    world.write_message(ambition_combat::events::SetFlagsRequested { reply: None, changes, written });
 }
 
 fn turn_gravity_from_switch(

@@ -9,6 +9,8 @@ mod fragment_source;
 #[cfg(feature = "fracture")]
 mod fracture_pieces;
 #[cfg(feature = "fracture")]
+mod fracture_damage;
+#[cfg(feature = "fracture")]
 pub use fracture_pieces::FracturePresentationPlugin;
 
 /// All systems that can decide an actor sprite's handle, tint, or visibility.

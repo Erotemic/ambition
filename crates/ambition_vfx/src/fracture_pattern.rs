@@ -5,6 +5,28 @@ use bevy::math::{DVec2, Vec2};
 use serde::Deserialize;
 
 pub const MAX_FRACTURE_PIECES: usize = 12;
+pub const PROGRESSIVE_PIECES: usize = 6;
+
+pub fn source_seed(
+    object: &ambition_platformer2d_shared_tangle::sim_id::SimId, look: Option<&str>,
+) -> u64 {
+    use ambition_platformer2d_core::sim_random::sim_salt_for_name;
+    sim_salt_for_name(object.as_str())
+        ^ look.map_or(0, |look| sim_salt_for_name(look).rotate_left(17))
+}
+
+/// The number of depleted shapes for this health value.
+pub fn depleted_count(total: usize, hp: i32, max_hp: i32) -> usize {
+    if max_hp <= 0 {
+        return 0;
+    }
+    let damage = i64::from(max_hp - hp.clamp(0, max_hp));
+    (total.min(MAX_FRACTURE_PIECES) as i64 * damage / i64::from(max_hp)) as usize
+}
+
+pub fn sort_by_height(pieces: &mut [PiecePolygon]) {
+    pieces.sort_by(|a, b| a.centroid.y.total_cmp(&b.centroid.y).then(a.key.cmp(&b.key)));
+}
 const MAX_VERTICES_PER_CUT: usize = 10;
 const AREA_TOLERANCE: f64 = 0.00001;
 const SIDE_TOLERANCE: f64 = 0.000000001;

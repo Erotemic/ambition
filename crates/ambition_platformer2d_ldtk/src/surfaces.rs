@@ -101,6 +101,7 @@ pub struct LdtkSurfaceSpec {
     /// (`BreakableSpec::look`). Ignored when `Indestructible`.
     pub look: Option<String>,
     pub material: Option<ambition_entity_catalog::placements::FractureProfileId>,
+    pub fracture_progress: ambition_entity_catalog::placements::FractureProgress,
 }
 
 impl LdtkSurfaceSpec {
@@ -124,6 +125,7 @@ impl LdtkSurfaceSpec {
             max_hp: 0,
             look: None,
             material: None,
+            fracture_progress: Default::default(),
         }
     }
 }
@@ -189,6 +191,7 @@ pub(super) fn parse_surface_spec(
         max_hp: 0,
         look: None,
         material: None,
+        fracture_progress: Default::default(),
     };
 
     match entity.identifier.as_str() {
@@ -278,8 +281,22 @@ pub(super) fn parse_surface_spec(
 
     if spec.breakability != SurfaceBreakability::Indestructible {
         spec.material = parse_fracture_profile(entity)?;
+        spec.fracture_progress = parse_fracture_progress(entity)?.unwrap_or_default();
     }
     Ok(spec)
+}
+
+pub(crate) fn parse_fracture_progress(
+    entity: &LdtkEntityInstance,
+) -> Result<Option<ambition_entity_catalog::placements::FractureProgress>, String> {
+    use ambition_entity_catalog::placements::FractureProgress;
+    match field_string(entity, "fracture_progress").as_deref().map(str::trim) {
+        None | Some("") => Ok(None),
+        Some("None") => Ok(Some(FractureProgress::None)),
+        Some("Cracks") => Ok(Some(FractureProgress::Cracks)),
+        Some("Depletion") => Ok(Some(FractureProgress::Depletion)),
+        Some(style) => Err(format!("Unknown fracture progress '{style}'.")),
+    }
 }
 
 pub(crate) fn parse_fracture_profile(
@@ -443,6 +460,7 @@ pub fn compile_surface(spec: &LdtkSurfaceSpec) -> Result<SurfaceCompiled, String
             breakable.pogo_refresh = pogo_orb_combo;
             breakable.look = spec.look.clone();
             breakable.material = spec.material.clone();
+            breakable.fracture_progress = spec.fracture_progress;
             breakables.push(ambition_platformer2d_world::rooms::Authored::new(
                 spec.iid.clone(),
                 spec.name.clone(),

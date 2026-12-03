@@ -354,6 +354,7 @@ pub fn sync_visuals(
             // its tint is written here.
             Option<&mut super::primitives::PropTint>,
             Option<&super::world::FeaturePropPlacement>,
+            Has<super::primitives::GeneratedDamage>,
         ),
         Without<PlayerVisual>,
     >,
@@ -566,7 +567,7 @@ pub fn sync_visuals(
         }
     }
 
-    for (entity, visual, mut transform, mut sprite, mut visibility, look_tint, prop) in &mut feature_query {
+    for (entity, visual, mut transform, mut sprite, mut visibility, look_tint, prop, generated_damage) in &mut feature_query {
         // Each write below is of a change only: a written component is marked
         // changed, and a changed `Transform` is propagated and extracted again.
         let Some(view) = feature_views.get_in(&visual.id, rooms.room_of(entity)) else {
@@ -619,8 +620,9 @@ pub fn sync_visuals(
 
         // A look darkens as its breakable takes hits; its sheet is its picture.
         if let Some(mut tint) = look_tint {
-            tint.set_if_neq(super::primitives::PropTint(breakable_look_tint(view)));
-        } else if let Some(assets) = assets.as_deref() {
+            let color = if generated_damage { Color::WHITE } else { breakable_look_tint(view) };
+            tint.set_if_neq(super::primitives::PropTint(color));
+        } else if let Some(assets) = assets.as_deref().filter(|_| !generated_damage) {
             // State-aware sprite swap for breakables and chests. Pickups are
             // chosen at spawn time and never change kind. Enemies are animated
             // through the character spritesheet path.

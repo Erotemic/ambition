@@ -116,6 +116,10 @@ pub struct PropClip(pub ambition_sim_view::ClipRequest);
 #[derive(Component, Clone, Copy, Debug, PartialEq)]
 pub struct PropTint(pub Color);
 
+/// The prepared texture mesh supplies damage presentation.
+#[derive(Component, Default)]
+pub struct GeneratedDamage;
+
 /// Marker for sprites spawned from `RoomSpec.props`. Prop animation (idle row
 /// tick) runs on `With<PropVisual>`, so the engine needs no feature entity for
 /// the prop. `Without<PortalSprite>` leaves the gate ring and gate portal to

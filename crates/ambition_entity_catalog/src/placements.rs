@@ -301,6 +301,21 @@ pub enum FractureStyle {
     ParticlesOnly,
 }
 
+/// The change to the visible source as health decreases.
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
+pub enum FractureProgress {
+    #[default]
+    None,
+    Cracks,
+    Depletion,
+}
+
+impl FractureProgress {
+    pub fn is_none(&self) -> bool {
+        *self == Self::None
+    }
+}
+
 /// Authored breakable health, collision, trigger, and respawn behavior.
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
 pub struct BreakableSpec {
@@ -324,6 +339,8 @@ pub struct BreakableSpec {
     /// The draw policy for a prop with an enabled breakable capability.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub appearance: Option<crate::prop_appearance::PropAppearance>,
+    #[serde(default, skip_serializing_if = "FractureProgress::is_none")]
+    pub fracture_progress: FractureProgress,
 }
 
 impl BreakableSpec {
@@ -341,6 +358,7 @@ impl BreakableSpec {
             material: None,
             fracture_style: None,
             appearance: None,
+            fracture_progress: FractureProgress::None,
         }
     }
 

@@ -65,7 +65,10 @@ for one placement.
 For authored cuts, add polygons in `look_patterns` and use `AuthoredCuts`
 in `look_styles`. The corners of the sampled frame are (0, 0) and (1, 1).
 Use convex cuts with positive signed area. Their shared edges must cover
-the frame. Set `ParticlesOnly` for a dust burst.
+the frame. Set `ParticlesOnly` for a dust burst. Set `fracture_progress` to `Cracks` to
+show the seams as health decreases. Set it to `Depletion` to remove pieces
+in order from the top. Set it to `None` to keep the intact frame until the
+last hit.
 
 For a sparse sprite, use the rect of its canonical idle frame from the
 Full sheet record. Run the tool with the Python environment of the sprite

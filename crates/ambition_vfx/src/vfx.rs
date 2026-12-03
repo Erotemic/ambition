@@ -384,6 +384,7 @@ pub enum BreakCause {
 pub struct BreakableImpact {
     pub feature: String,
     pub appearance: Option<ambition_entity_catalog::prop_appearance::PropAppearance>,
+    pub progress: ambition_entity_catalog::placements::FractureProgress,
     pub object: SimId,
     pub session: Option<SessionScopeId>,
     pub ordinal: u64,

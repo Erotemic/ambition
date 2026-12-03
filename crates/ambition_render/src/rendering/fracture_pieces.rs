@@ -4,6 +4,7 @@
 mod tests;
 
 use super::features::FractureSpriteOwner;
+use super::fracture_damage::{DamageAppearance, progressive_plan, sync_damage_meshes};
 use super::fragment_source::{SourceFrame, SourcePatch};
 use super::planar_mesh::{PlanarUnitQuad, PreparedPlanarMesh};
 use super::primitives::{FeatureVisual, PropVisual, feature_z};
@@ -19,6 +20,8 @@ use ambition_platformer2d_physics_debris::recipe::debris_recipe;
 use ambition_platformer2d_shared_tangle::feature_kind::FeatureVisualKind;
 use ambition_platformer2d_shared_tangle::gravity::GravityCtx;
 use ambition_persistence::settings::ResolvedVisualQuality;
+use ambition_entity_catalog::placements::FractureProgress;
+use ambition_vfx::fracture_pattern::depleted_count;
 use ambition_platformer2d_shared_tangle::lifecycle::{
     ActiveSessionScope, LiveRoomInstance, LiveRoomOf, RoomVisual, RoomWrite, SessionScopedEntity, SessionSpawnScope,
     SpawnSessionScopedExt, session_world_exists,
@@ -54,6 +57,7 @@ impl Plugin for FracturePresentationPlugin {
             Update,
             spawn_pieces
                 .after(DebrisMotionSet)
+                .after(ambition_sim_view::FrameViewSync)
                 .before(Platformer2dSimulationPhase::PresentationVisualSync)
                 .run_if(a_message_waits::<VfxInRoom>
                     .or_else(a_message_waits::<DebrisBurstMessage>)
@@ -61,6 +65,9 @@ impl Plugin for FracturePresentationPlugin {
                 .run_if(session_world_exists),
         );
         app.add_systems(Update, sync_pieces.after(spawn_pieces).run_if(any_with_component::<PiecePaint>));
+        app.add_systems(Update, sync_damage_meshes
+            .after(Platformer2dSimulationPhase::PresentationVisualSync)
+            .run_if(any_with_component::<DamageAppearance>));
     }
 }
 
@@ -94,6 +101,7 @@ type SourceSprites<'w, 's> = Query<'w, 's, (
     Option<&'static FeatureVisual>,
     Option<&'static FractureSpriteOwner>,
     Option<&'static PropVisual>,
+    Option<&'static DamageAppearance>,
     &'static Sprite,
     Option<&'static Anchor>,
     Option<&'static CharacterAnimator>,
@@ -131,7 +139,10 @@ fn room_bursts<'a>(
 ) -> Vec<(LiveRoomInstance, DebrisRequest<'a>)> {
     let cuts = events.filter_map(|event| {
         let VfxMessage::Fracture(fracture) = &event.vfx else { return None; };
-        (fracture.breaks_apart() && matches!(fracture.style, FractureStyle::Automatic | FractureStyle::AuthoredCuts))
+        let harvest = matches!(&fracture.source, FractureSource::Breakable(impact)
+            if impact.progress == FractureProgress::Depletion);
+        ((fracture.breaks_apart() || harvest)
+            && matches!(fracture.style, FractureStyle::Automatic | FractureStyle::AuthoredCuts))
             .then_some((event.room?, DebrisRequest::Cut(fracture)))
     });
     let chips = cues.filter_map(|cue| Some((cue.room?, DebrisRequest::Chips(cue))));
@@ -175,6 +186,7 @@ fn spawn_pieces(
     quality: Option<Res<ResolvedVisualQuality>>,
     gravity: GravityCtx,
     quad: Res<PlanarUnitQuad>,
+    sources: Option<Res<ambition_sim_view::DynamicFeatureViews>>,
 ) {
     let Some(scope) = SessionSpawnScope::for_optional_active_session(active.as_deref()) else {
         events.clear();
@@ -222,17 +234,19 @@ fn spawn_pieces(
             }
         };
         let mut patches = Vec::new();
+        let mut retained_plan = None;
         match &fracture.source {
             FractureSource::Breakable(source) if scope.id() != source.session => continue,
             FractureSource::Breakable(_) | FractureSource::Prop(_) => {
-                for (entity, visual, object, prop, sprite, anchor, animator, transform, visible, owner) in &sprites {
+                for (entity, visual, object, prop, damage, sprite, anchor, animator, transform, visible, owner) in &sprites {
                     let is_source = match &fracture.source {
                         FractureSource::Breakable(source) => visual.is_some_and(|visual| visual.id == source.feature)
                             && object.is_some_and(|object| object.0 == source.object),
                         FractureSource::Prop(id) => prop.is_some_and(|prop| prop.id == *id),
                         FractureSource::Synthetic => unreachable!(),
                     };
-                    if !is_source || *visible == Visibility::Hidden
+                    if !is_source || (*visible == Visibility::Hidden
+                        && !damage.is_some_and(DamageAppearance::hides_intact_sprite))
                         || owner.map(|owner| owner.0) != scope.id()
                         || live_rooms.room_of(entity) != Some(room)
                     {
@@ -242,6 +256,7 @@ fn spawn_pieces(
                         transform, &images.layouts, &images.images) else { continue; };
                     let idle_frame = animator.filter(|animator| animator.current == CharacterAnim::Idle)
                         .and_then(|animator| u16::try_from(animator.frame).ok());
+                    retained_plan = damage.and_then(DamageAppearance::plan);
                     patches.push((patch, idle_frame));
                     if !matches!(fracture.source, FractureSource::Prop(_)) || patches.len() > MAX_PATCHES {
                         break;
@@ -254,7 +269,16 @@ fn spawn_pieces(
             continue;
         }
         if patches.is_empty() && !matches!(fracture.source, FractureSource::Prop(_)) {
-            patches.extend(sample_fallback(fracture, geometry, &images));
+            let exists = match &fracture.source {
+                FractureSource::Breakable(source) => sources.as_ref().is_some_and(|sources| {
+                    sources.0.iter().any(|fact| fact.room == Some(room) && fact.id == source.feature
+                        && fact.object.as_ref() == Some(&source.object))
+                }),
+                _ => true,
+            };
+            if exists {
+                patches.extend(sample_fallback(fracture, geometry, &images));
+            }
         }
         if patches.is_empty() {
             continue;
@@ -265,10 +289,31 @@ fn spawn_pieces(
         let pattern = profiles.in_live_room(Some(room))
             .and_then(|profiles| profiles.pattern_for_look(fracture.look.as_deref()));
         let (flip_x, flip_y) = first_patch.flips();
-        let pieces = match fracture.style {
-            FractureStyle::AuthoredCuts => pattern.and_then(|pattern| pattern.pieces(flip_x, flip_y)),
+        let progressive = match &fracture.source {
+            FractureSource::Breakable(source) if !source.progress.is_none() => Some(source),
             _ => None,
-        }.unwrap_or_else(|| partition_rect(frame.size(), limit, fracture.pattern_seed));
+        };
+        let pieces = if let Some(source) = progressive {
+            let nominal = source.appearance.as_ref().map_or_else(
+                || fracture.bounds.half_size() * 2.0,
+                |appearance| Vec2::from_array(appearance.size),
+            );
+            let plan = retained_plan.map(|pieces| pieces.to_vec()).unwrap_or_else(|| {
+                progressive_plan(pattern, fracture.style, nominal, fracture.pattern_seed, (flip_x, flip_y))
+            });
+            if source.progress == FractureProgress::Depletion {
+                let old = depleted_count(plan.len(), source.old_hp, source.max_hp);
+                let new = depleted_count(plan.len(), source.new_hp, source.max_hp);
+                plan.into_iter().skip(old).take(new.saturating_sub(old)).collect()
+            } else {
+                plan
+            }
+        } else {
+            match fracture.style {
+                FractureStyle::AuthoredCuts => pattern.and_then(|pattern| pattern.pieces(flip_x, flip_y)),
+                _ => None,
+            }.unwrap_or_else(|| partition_rect(frame.size(), limit, fracture.pattern_seed))
+        };
         let coverage = (patches.len() == 1).then(|| {
             pattern.and_then(|pattern| pattern.coverage((*idle_frame)?))
         }).flatten();

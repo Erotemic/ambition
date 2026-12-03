@@ -22,12 +22,21 @@ pub struct BreakableFeature {
     appearance: Option<ambition_entity_catalog::prop_appearance::PropAppearance>,
     material: Option<ambition_entity_catalog::placements::FractureProfileId>,
     fracture_style: Option<ambition_entity_catalog::placements::FractureStyle>,
+    fracture_progress: ambition_entity_catalog::placements::FractureProgress,
     accepted_impacts: u64,
 }
 
 impl BreakableFeature {
     pub fn new(breakable: ambition_interaction::Breakable) -> Self {
-        Self { breakable, look: None, appearance: None, material: None, fracture_style: None, accepted_impacts: 0 }
+        Self {
+            breakable,
+            look: None,
+            appearance: None,
+            material: None,
+            fracture_style: None,
+            fracture_progress: Default::default(),
+            accepted_impacts: 0,
+        }
     }
 
     /// The current destructible state.
@@ -46,6 +55,14 @@ impl BreakableFeature {
 
     pub fn look(&self) -> Option<&str> {
         self.appearance().map(|appearance| appearance.look.as_str()).or(self.look.as_deref())
+    }
+
+    pub fn fracture_progress(&self) -> ambition_entity_catalog::placements::FractureProgress {
+        self.fracture_progress
+    }
+
+    pub fn fracture_style(&self) -> Option<ambition_entity_catalog::placements::FractureStyle> {
+        self.fracture_style
     }
 
     pub fn broken(&self) -> bool {

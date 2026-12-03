@@ -309,7 +309,7 @@ impl BreakResponses<'_, '_> {
         vfx: &mut ambition_vfx::vfx::VfxForRoom<'_, '_>,
     ) {
         use ambition_platformer2d_core::AabbExt;
-        use ambition_platformer2d_core::sim_random::{sim_random, sim_salt_for_name};
+        use ambition_platformer2d_core::sim_random::sim_random;
         let profiles = self.materials.in_live_room(vfx.room());
         let material = profiles
             .and_then(|catalog| catalog.resolve(feature.material.as_ref(), feature.look()))
@@ -319,8 +319,7 @@ impl BreakResponses<'_, '_> {
         let blow = ambition_combat::util::impact_blow(ImpactMaterial::Solid, damage, weight, None);
         let feature_id = &feature.state().id;
         let object = effect.object.cloned().unwrap_or_else(|| SimId::placement(feature_id));
-        let pattern_seed = sim_salt_for_name(object.as_str())
-            ^ feature.look().map_or(0, |look| sim_salt_for_name(look).rotate_left(17));
+        let pattern_seed = ambition_vfx::fracture_pattern::source_seed(&object, feature.look());
         let launch_seed = sim_random(
             pattern_seed,
             vfx.room().map_or(0, |room| u64::from(room.ordinal())),
@@ -331,6 +330,7 @@ impl BreakResponses<'_, '_> {
             source: FractureSource::Breakable(BreakableImpact {
                 feature: feature_id.clone(),
                 appearance: feature.appearance().cloned(),
+                progress: feature.fracture_progress(),
                 object,
                 session: effect.session,
                 ordinal: accepted.ordinal,

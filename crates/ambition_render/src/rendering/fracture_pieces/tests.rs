@@ -48,6 +48,7 @@ fn fracture_uses_the_room_source_and_retracts_only_that_rooms_pieces() {
         event.source = FractureSource::Breakable(BreakableImpact {
             feature: "crate".into(),
             appearance: None,
+            progress: Default::default(),
             object: SimId::placement("crate"),
             session: None,
             ordinal: 0,

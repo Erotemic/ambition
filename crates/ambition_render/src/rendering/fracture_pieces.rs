@@ -49,7 +49,6 @@ pub struct FracturePresentationPlugin;
 impl Plugin for FracturePresentationPlugin {
     fn build(&self, app: &mut App) {
         install_debris_motion(app);
-        app.init_resource::<PhysicsSandboxSettings>();
         app.init_resource::<PlanarUnitQuad>();
         app.add_message::<DebrisBurstMessage>();
         app.add_systems(

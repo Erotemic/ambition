@@ -270,6 +270,7 @@ fn slashing_the_rope_publishes_the_gate_the_encounter_script_waits_on() {
 /// sparks, so it cannot share the cut's run.
 #[test]
 fn the_landing_plays_the_show_its_rules_state() {
+    use ambition_platformer2d::vfx::vfx::{DebrisBurstMessage, PhysicsDebrisCue};
     use ambition_platformer2d::vfx::{FireworksRequest, FxRequest, VfxInRoom, VfxMessage};
     let mut sim = cut_rope_sim();
     for _ in 0..10 {
@@ -316,6 +317,14 @@ fn the_landing_plays_the_show_its_rules_state() {
         })
         .collect();
     assert_eq!(sparks, vec![(landing.sparks.count, landing.sparks.speed)], "the landing's sparks");
+    let debris: Vec<_> = world
+        .resource::<bevy::ecs::message::Messages<DebrisBurstMessage>>()
+        .iter_current_update_messages()
+        .filter(|cue| matches!(cue.cue, PhysicsDebrisCue::BossRagdoll))
+        .map(|cue| (cue.room, cue.tick))
+        .collect();
+    let tick = world.resource::<ambition_platformer2d::time::SimTick>();
+    assert_eq!(debris, vec![(Some(room), tick.get())]);
 }
 
 /// A replay lets the rope be cut AGAIN — the reset path, which nothing pinned.

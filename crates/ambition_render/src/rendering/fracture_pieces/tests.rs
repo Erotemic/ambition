@@ -84,6 +84,74 @@ fn fracture_uses_the_room_source_and_retracts_only_that_rooms_pieces() {
 }
 
 #[test]
+fn an_authored_fracture_row_uses_its_own_atlas_frame_and_swept_pose() {
+    use ambition_sprite_sheet::character::{CharacterSpriteAsset, CharacterSpritePage};
+    use ambition_sprite_sheet::character::sheets::spec_from_manifest_text;
+    use bevy::asset::RenderAssetUsages;
+    use bevy::mesh::VertexAttributeValues;
+    use bevy::render::render_resource::{Extent3d, TextureDimension, TextureFormat};
+
+    let spec = spec_from_manifest_text("custom", r#"[
+        (target: "custom", image: "custom.png", label_width: 0,
+        frame_width: 24, frame_height: 24,
+        rows: [
+            (animation: "idle", row_index: 0, frame_count: 1, duration_ms: 100,
+             duration_secs: 0.1, rects: [(x: 1, y: 1, w: 24, h: 24)]),
+            (animation: "fracture", row_index: 1, frame_count: 1, duration_ms: 100,
+             duration_secs: 0.1, rects: [(x: 28, y: 3, w: 8, h: 9, off: (14, 3))]),
+        ]),
+    ]"#).unwrap();
+    let mut app = App::new();
+    app.add_plugins((MinimalPlugins, bevy::transform::TransformPlugin));
+    app.insert_resource(TimeUpdateStrategy::ManualDuration(Duration::ZERO));
+    app.init_resource::<ambition_time::ClockState>();
+    app.init_resource::<Assets<Mesh>>();
+    app.init_resource::<Assets<Image>>();
+    app.init_resource::<Assets<TextureAtlasLayout>>();
+    app.init_resource::<Assets<ColorMaterial>>();
+    app.add_message::<VfxInRoom>();
+    app.add_plugins(FracturePresentationPlugin);
+    let texture = app.world_mut().resource_mut::<Assets<Image>>().add(Image::new_fill(
+        Extent3d { width: 64, height: 32, depth_or_array_layers: 1 },
+        TextureDimension::D2, &[255; 4], TextureFormat::Rgba8UnormSrgb,
+        RenderAssetUsages::default(),
+    ));
+    let mut atlas = TextureAtlasLayout::new_empty(UVec2::new(64, 32));
+    atlas.add_texture(URect::from_corners(UVec2::ONE, UVec2::splat(25)));
+    atlas.add_texture(URect::from_corners(UVec2::new(28, 3), UVec2::new(36, 12)));
+    let layout = app.world_mut().resource_mut::<Assets<TextureAtlasLayout>>().add(atlas);
+    let mut assets = GameAssets::default();
+    assets.characters.props.insert("custom".into(), CharacterSpriteAsset {
+        texture: texture.clone(), layout: layout.clone(), spec,
+        pages: vec![CharacterSpritePage { texture: texture.clone(), layout }],
+        requested_tier: Default::default(), resolved_tier: Default::default(), rigged: None,
+    });
+    app.insert_resource(assets);
+    app.world_mut().spawn(SessionRoot(SessionScopeId(0)));
+    let room = LiveRoomInstance::ACTIVATION;
+    let geometry = ae::World::new("room", Vec2::splat(320.0), Vec2::ZERO, Vec::new());
+    app.world_mut().spawn((RoomInstanceRoot, room, RoomGeometry(geometry)));
+    let bounds = ae::Aabb::new(Vec2::new(140.0, 100.0), Vec2::splat(12.0));
+    let event = Fracture::synthetic(Some("custom".into()), bounds, BreakMotion::Collapse, 1, 2)
+        .with_style(FractureStyle::AuthoredPresentation);
+    app.world_mut().write_message(VfxInRoom { room: Some(room), vfx: VfxMessage::Fracture(event) });
+    app.update();
+
+    let world = app.world_mut();
+    let mut shards = world.query::<(&DebrisMotion, &PreparedPlanarMesh<ColorMaterial>)>();
+    let (motion, draw) = shards.single(world).unwrap();
+    assert!((motion.pos - Vec2::new(146.0, 95.5)).length() < 0.001);
+    let material = world.resource::<Assets<ColorMaterial>>().get(&draw.material).unwrap();
+    assert_eq!(material.texture, Some(texture));
+    let mesh = world.resource::<Assets<Mesh>>().get(&draw.mesh).unwrap();
+    let Some(VertexAttributeValues::Float32x2(uvs)) = mesh.attribute(Mesh::ATTRIBUTE_UV_0)
+    else { panic!("the authored piece needs texture coordinates"); };
+    assert!(uvs.iter().all(|uv| (28.0 / 64.0..=36.0 / 64.0).contains(&uv[0])
+        && (3.0 / 32.0..=12.0 / 32.0).contains(&uv[1])));
+    assert_eq!(world.resource::<Assets<Image>>().len(), 1);
+}
+
+#[test]
 fn ordinary_sprites_share_one_fracture_pose_across_two_atlas_pages() {
     use ambition_platformer2d_world::rooms::{PropDraw, PropSpec};
     use bevy::asset::RenderAssetUsages;

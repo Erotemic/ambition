@@ -101,8 +101,6 @@ use ambition_vfx::vfx::{DebrisBurstMessage, PhysicsDebrisCue};
 pub fn physics_spawn_debris_messages(
     mut commands: Commands,
     mut messages: MessageReader<DebrisBurstMessage>,
-    #[cfg(feature = "secondary_motion")]
-    cheap: Option<Res<motion::CheapDebrisInstalled>>,
     mut effects: MessageReader<VfxInRoom>,
     assets: Option<Res<GameAssets>>,
     geometry: ambition_platformer2d_shared_tangle::lifecycle::LiveRoomOf<
@@ -127,14 +125,7 @@ pub fn physics_spawn_debris_messages(
         effects.clear();
         return;
     };
-    // Debris turned off throws nothing, so it builds no floor to throw it on.
-    if !settings.debris_enabled {
-        messages.clear();
-        effects.clear();
-        return;
-    }
-    #[cfg(feature = "secondary_motion")]
-    if cheap.is_some() {
+    if !settings.debris_enabled || settings.swept_presentation {
         messages.clear();
         effects.clear();
         return;
@@ -311,7 +302,7 @@ impl Plugin for AmbitionPhysicsPlugin {
                 world.flush();
             },
         );
-        app.insert_resource(PhysicsSandboxSettings::default())
+        app.init_resource::<PhysicsSandboxSettings>()
             .insert_resource(Gravity(BVec2::new(0.0, -SANDBOX_GRAVITY)))
             // No body here is interpolated (avian's default interpolates none),
             // so its interpolation plugin ran 19 systems a frame for no entity.
@@ -952,9 +943,13 @@ mod tests {
         use ambition_persistence::settings::{ResolvedVisualQuality, VisualQualityBudget};
         use ambition_vfx::vfx::{BreakMotion, Fracture};
 
-        let floors = |enabled: bool, profile: VisualQualityProfile| {
+        let floors = |enabled: bool, swept_presentation: bool, profile: VisualQualityProfile| {
             let mut app = App::new();
-            app.insert_resource(PhysicsSandboxSettings { debris_enabled: enabled, ..Default::default() });
+            app.insert_resource(PhysicsSandboxSettings {
+                debris_enabled: enabled,
+                swept_presentation,
+                ..Default::default()
+            });
             app.insert_resource(ResolvedVisualQuality { profile, budget: VisualQualityBudget::for_profile(profile) });
             app.add_message::<DebrisBurstMessage>().add_message::<VfxInRoom>();
             app.add_systems(Update, physics_spawn_debris_messages);
@@ -983,9 +978,10 @@ mod tests {
             let world = app.world_mut();
             world.query_filtered::<(), With<PhysicsRoomFloor>>().iter(world).count()
         };
-        assert_eq!(floors(true, VisualQualityProfile::High), 1);
-        assert_eq!(floors(false, VisualQualityProfile::High), 0);
-        assert_eq!(floors(true, VisualQualityProfile::Potato), 0);
+        assert_eq!(floors(true, false, VisualQualityProfile::High), 1);
+        assert_eq!(floors(false, false, VisualQualityProfile::High), 0);
+        assert_eq!(floors(true, true, VisualQualityProfile::High), 0);
+        assert_eq!(floors(true, false, VisualQualityProfile::Potato), 0);
     }
 
     /// Avian pauses when the only debris left is retired: hidden, disabled,

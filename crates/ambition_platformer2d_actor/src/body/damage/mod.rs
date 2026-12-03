@@ -706,7 +706,7 @@ pub fn apply_feature_hit_events(
                 ) else {
                     continue;
                 };
-                if outcome.broke() {
+                if outcome.broke() && feature.break_banner() {
                     banner.show_in(rooms.of(entity), format!("shattered {}", name.0.as_str()), 2.6);
                 }
                 writers.emit_breakable_impact(entity, aabb, &feature, outcome,
@@ -1043,20 +1043,8 @@ pub fn apply_feature_hit_events(
                 || event.impact_on(aabb.center, &ambition_platformer2d_core::CombatVolume::aabb(aabb.aabb())),
                 |hit| hit.point,
             );
-            if outcome.broke() {
+            if outcome.broke() && feature.break_banner() {
                 banner.show_in(rooms.of(entity), format!("broke {}", name.0.as_str()), 2.6);
-                // Loot: a smashed crate/pot drops a small coin (same collectible
-                // pickup path as enemy drops).
-                let session_scope = writers.spawn_scope_from(entity);
-                if let Some(parent) = drop_parent(&writers, entity, "breakable", id.as_str()) {
-                    ambition_breakables::drop_destroyed_loot(
-                        &mut writers.commands,
-                        session_scope,
-                        &parent,
-                        id.as_str(),
-                        aabb.center,
-                    );
-                }
             }
             writers.emit_breakable_impact(entity, aabb, &feature, outcome, BreakMotion::Strike {
                 contact: impact,

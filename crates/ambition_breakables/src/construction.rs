@@ -29,7 +29,7 @@ pub fn validate_presentation(
         return Err("AuthoredCuts requires a look with a fracture partition.".into());
     }
     if let Some(id) = &spec.material {
-        if !id.is_valid() || !materials.is_some_and(|materials| materials.resolve(Some(id), None).is_some()) {
+        if !id.is_valid() || !materials.is_some_and(|materials| materials.has_profile(id)) {
             return Err(format!("Unknown fracture profile '{}'.", id.as_str()));
         }
     }
@@ -146,6 +146,8 @@ pub fn spawn_breakable_into(
     feature.material = authored.payload.material.clone();
     feature.fracture_style = authored.payload.fracture_style;
     feature.fracture_progress = authored.payload.fracture_progress;
+    feature.reward = authored.payload.reward.clone();
+    feature.break_banner = authored.payload.break_banner;
     scope.insert_room_in_session((
         Name::new(format!("Feature breakable: {}", authored.name)),
         FeatureSimEntity,

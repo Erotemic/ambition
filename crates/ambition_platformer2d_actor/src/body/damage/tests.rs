@@ -1362,6 +1362,7 @@ fn struck_surface_walker_holds_on_when_cling_does_not_break() {
 
 #[test]
 fn player_slash_shatters_a_breakable() {
+    use ambition_entity_catalog::placements::{BreakableReward, BreakRewardTrigger};
     use ambition_combat::moveset::{MovePlayback, SimpleMeleeParams, simple_melee};
     use ambition_platformer2d_shared_tangle::lifecycle::LiveRoomInstance;
     use ambition_sfx::{OwnedSfxMessage, SfxId, SfxMessage};
@@ -1399,7 +1400,11 @@ fn player_slash_shatters_a_breakable() {
             ambition_platformer2d_shared_tangle::sim_id::SimId::placement("crate"),
             CenteredAabb::from_center_size(aabb.center(), aabb.half_size() * 2.0),
             BreakableFeature::new(ambition_interaction::Breakable::new("crate", 2))
-                .with_look(Some("stone_fixture".into())),
+                .with_look(Some("stone_fixture".into()))
+                .with_reward(BreakableReward::OnBreak {
+                    pickup: ambition_interaction::PickupKind::Currency { amount: 2 },
+                    trigger: BreakRewardTrigger::Hit,
+                }),
         ))
         .id();
     assert!(!app

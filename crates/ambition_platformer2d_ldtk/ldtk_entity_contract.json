@@ -179,6 +179,82 @@
           "positive": true,
           "on_invalid": "refused",
           "sample": "2.5"
+        },
+        {
+          "name": "fracture_style",
+          "presence": "optional",
+          "on_invalid": "refused",
+          "values": [
+            "Automatic",
+            "AuthoredCuts",
+            "AuthoredPresentation",
+            "ParticlesOnly"
+          ],
+          "sample": "Automatic"
+        },
+        {
+          "name": "fracture_progress",
+          "presence": "optional",
+          "on_invalid": "refused",
+          "values": [
+            "None",
+            "Cracks",
+            "Depletion"
+          ],
+          "sample": "Cracks"
+        },
+        {
+          "name": "material",
+          "presence": "optional",
+          "on_invalid": "refused",
+          "patterns": [
+            "^[a-z0-9_]{1,128}$"
+          ],
+          "sample": "ceramic",
+          "poison": "invalid-material!",
+          "note": "Use a profile ID from the room's material catalog."
+        },
+        {
+          "name": "reward",
+          "presence": "optional",
+          "on_invalid": "refused",
+          "values": [
+            "None",
+            "Currency",
+            "Health",
+            "Item",
+            "ByDamageCurrency"
+          ],
+          "sample": "None",
+          "default": "None",
+          "note": "Currency, Health, and ByDamageCurrency need reward_amount. Item needs reward_item."
+        },
+        {
+          "name": "reward_amount",
+          "presence": "optional",
+          "on_invalid": "open",
+          "sample": "3",
+          "note": "Set an integer from 1 to 999."
+        },
+        {
+          "name": "reward_item",
+          "presence": "optional",
+          "on_invalid": "open",
+          "sample": "healthcell",
+          "note": "Use the catalog ID of a stackable consumable."
+        },
+        {
+          "name": "reward_trigger",
+          "presence": "optional",
+          "on_invalid": "open",
+          "sample": "Hit",
+          "note": "Set Hit, Stand, or Either to match the break trigger."
+        },
+        {
+          "name": "break_banner",
+          "presence": "optional",
+          "on_invalid": "open",
+          "sample": "false"
         }
       ]
     },
@@ -215,6 +291,82 @@
           "positive": true,
           "on_invalid": "refused",
           "sample": "2.5"
+        },
+        {
+          "name": "fracture_style",
+          "presence": "optional",
+          "on_invalid": "refused",
+          "values": [
+            "Automatic",
+            "AuthoredCuts",
+            "AuthoredPresentation",
+            "ParticlesOnly"
+          ],
+          "sample": "Automatic"
+        },
+        {
+          "name": "fracture_progress",
+          "presence": "optional",
+          "on_invalid": "refused",
+          "values": [
+            "None",
+            "Cracks",
+            "Depletion"
+          ],
+          "sample": "Cracks"
+        },
+        {
+          "name": "material",
+          "presence": "optional",
+          "on_invalid": "refused",
+          "patterns": [
+            "^[a-z0-9_]{1,128}$"
+          ],
+          "sample": "ceramic",
+          "poison": "invalid-material!",
+          "note": "Use a profile ID from the room's material catalog."
+        },
+        {
+          "name": "reward",
+          "presence": "optional",
+          "on_invalid": "refused",
+          "values": [
+            "None",
+            "Currency",
+            "Health",
+            "Item",
+            "ByDamageCurrency"
+          ],
+          "sample": "None",
+          "default": "None",
+          "note": "Currency, Health, and ByDamageCurrency need reward_amount. Item needs reward_item."
+        },
+        {
+          "name": "reward_amount",
+          "presence": "optional",
+          "on_invalid": "open",
+          "sample": "3",
+          "note": "Set an integer from 1 to 999."
+        },
+        {
+          "name": "reward_item",
+          "presence": "optional",
+          "on_invalid": "open",
+          "sample": "healthcell",
+          "note": "Use the catalog ID of a stackable consumable."
+        },
+        {
+          "name": "reward_trigger",
+          "presence": "optional",
+          "on_invalid": "open",
+          "sample": "Hit",
+          "note": "Set Hit, Stand, or Either to match the break trigger."
+        },
+        {
+          "name": "break_banner",
+          "presence": "optional",
+          "on_invalid": "open",
+          "sample": "false"
         }
       ]
     },
@@ -398,7 +550,143 @@
           "presence": "required",
           "on_invalid": "open",
           "sample": "lab_power_core",
-          "note": "a PropRegistry sprite id. Decoration only \u2014 a Prop never grows an Interactable."
+          "note": "Use a registered prop sheet. Set breakable to add a native damage volume."
+        },
+        {
+          "name": "id",
+          "presence": "optional",
+          "on_invalid": "open",
+          "sample": "a_jar",
+          "note": "Use a stable ID for a saved prop."
+        },
+        {
+          "name": "flip_y",
+          "presence": "optional",
+          "on_invalid": "open",
+          "sample": "true"
+        },
+        {
+          "name": "draw",
+          "presence": "optional",
+          "on_invalid": "refused",
+          "values": [
+            "Decoration",
+            "Structure",
+            "Enclosure"
+          ],
+          "sample": "Decoration"
+        },
+        {
+          "name": "breakable",
+          "presence": "optional",
+          "on_invalid": "open",
+          "sample": "true",
+          "default": "false"
+        },
+        {
+          "name": "max_hp",
+          "presence": "optional",
+          "on_invalid": "silent_default",
+          "positive": true,
+          "sample": "3"
+        },
+        {
+          "name": "respawn",
+          "presence": "optional",
+          "on_invalid": "silent_default",
+          "values": [
+            "Never",
+            "OnRoomReload",
+            "Persistent",
+            "AfterSeconds"
+          ],
+          "patterns": [
+            "^AfterSeconds:\\s*[-+0-9.eE]+$"
+          ],
+          "sample": "OnRoomReload"
+        },
+        {
+          "name": "respawn_seconds",
+          "presence": "optional",
+          "on_invalid": "open",
+          "sample": "4",
+          "note": "Give AfterSeconds a positive delay."
+        },
+        {
+          "name": "fracture_style",
+          "presence": "optional",
+          "on_invalid": "silent_default",
+          "values": [
+            "Automatic",
+            "AuthoredCuts",
+            "AuthoredPresentation",
+            "ParticlesOnly"
+          ],
+          "sample": "Automatic"
+        },
+        {
+          "name": "fracture_progress",
+          "presence": "optional",
+          "on_invalid": "silent_default",
+          "values": [
+            "None",
+            "Cracks",
+            "Depletion"
+          ],
+          "sample": "Cracks"
+        },
+        {
+          "name": "material",
+          "presence": "optional",
+          "on_invalid": "silent_default",
+          "patterns": [
+            "^[a-z0-9_]{1,128}$"
+          ],
+          "sample": "ceramic",
+          "poison": "invalid-material!",
+          "note": "Use a profile ID from the room's material catalog."
+        },
+        {
+          "name": "reward",
+          "presence": "optional",
+          "on_invalid": "silent_default",
+          "values": [
+            "None",
+            "Currency",
+            "Health",
+            "Item",
+            "ByDamageCurrency"
+          ],
+          "sample": "None",
+          "default": "None",
+          "note": "Currency, Health, and ByDamageCurrency need reward_amount. Item needs reward_item."
+        },
+        {
+          "name": "reward_amount",
+          "presence": "optional",
+          "on_invalid": "open",
+          "sample": "3",
+          "note": "Set an integer from 1 to 999."
+        },
+        {
+          "name": "reward_item",
+          "presence": "optional",
+          "on_invalid": "open",
+          "sample": "healthcell",
+          "note": "Use the catalog ID of a stackable consumable."
+        },
+        {
+          "name": "reward_trigger",
+          "presence": "optional",
+          "on_invalid": "open",
+          "sample": "Hit",
+          "note": "Set Hit, Stand, or Either to match the break trigger."
+        },
+        {
+          "name": "break_banner",
+          "presence": "optional",
+          "on_invalid": "open",
+          "sample": "false"
         }
       ]
     },

@@ -198,6 +198,31 @@ pub fn drop_currency_coin(
     );
 }
 
+/// Spawn one pickup released by a room feature.
+pub fn drop_room_pickup(
+    commands: &mut Commands,
+    scope: SessionSpawnScope,
+    parent: &SimId,
+    sequence: u64,
+    pos: ae::Vec2,
+    name: String,
+    kind: ambition_interaction::PickupKind,
+) -> bevy::prelude::Entity {
+    let id = format!("reward:{}:{sequence}", parent.as_str());
+    spawn_death_drop(
+        commands, scope, parent, sequence, DropIdentity::Anonymous,
+        (
+            FeatureSimEntity,
+            FeatureId::new(id.clone()),
+            FeatureName::new(name),
+            CenteredAabb::from_center_size(pos, ae::Vec2::splat(12.0)),
+            PickupFeature::new(ambition_interaction::Pickup::new(id, kind)),
+            crate::pickup_toss::PickupToss::new(sequence),
+            crate::pickups::PickupMagnet::classic(),
+        ),
+    )
+}
+
 /// Spawn the coins a death's fee took (PLAYER-DEATH), where the body was
 /// taken: an ordinary currency pickup, named `feature_id` so the fee's owner
 /// can find it again, drawn with `art` (a renderer target) or as a coin. Like

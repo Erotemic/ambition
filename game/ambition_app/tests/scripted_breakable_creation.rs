@@ -63,7 +63,7 @@ import "lib/blocks.rhai" as blocks;
 fn declare() {
     #{provider: "prop_room_probe", key: "bridge", schemas: [blocks::memory("memory")], entries: [
         #{key: "tick", phase: "actor_think", trigger: #{port: "story_tick", selector: "intro_wake_room"},
-          writes: ["memory"], requests: ["create_breakables", "create_actors"], limit: 4},
+          writes: ["memory"], requests: ["create_breakables", "create_actors"], limit: 6},
         #{key: "result", phase: "actor_think", trigger: #{port: "action_result", selector: "result"}, writes: ["memory"]},
     ]}
 }
@@ -74,12 +74,24 @@ fn tick() {
     for body in this.trigger.bodies { if body.driven { p = body.position; } }
     let a = blocks::block("bridge", [p[0] + 180.0, p[1] - 100.0], "one_way");
     let b = blocks::block("wall", [p[0] + 380.0, p[1] - 100.0], "solid");
+    b.insert("material", "stone");
+    b.insert("progress", "cracks");
+    b.insert("reward", "currency");
+    b.insert("reward_amount", 3);
     let batch = #{reply: #{request: 1, selector: "prop_room_probe::bridge/result"}, objects: [a, b]};
     this.requests.push(request("create_breakables", batch));
     this.requests.push(request("create_breakables", batch));
     b.health = 0;
     this.requests.push(request("create_breakables", #{
         reply: #{request: 2, selector: "prop_room_probe::bridge/result"}, objects: [a, b]}));
+    b.health = 2;
+    b.reward_amount = -1;
+    this.requests.push(request("create_breakables", #{
+        reply: #{request: 3, selector: "prop_room_probe::bridge/result"}, objects: [a, b]}));
+    b.reward_amount = 3;
+    b.material = "no_such_material";
+    this.requests.push(request("create_breakables", #{
+        reply: #{request: 4, selector: "prop_room_probe::bridge/result"}, objects: [a, b]}));
     this.requests.push(request("create_actors", #{
         reply: #{request: 1, selector: "prop_room_probe::bridge/result"},
         actors: [#{key: "room_actor", character: "practice_sandbag", at: [p[0] + 600.0, p[1] - 200.0]}]}));
@@ -220,7 +232,7 @@ fn room_factories_build_props_and_actors_with_one_rewound_source_counter() {
     sim.step_n(AgentAction::default(), 24);
     let record = memory(sim.world(), root, "prop_room_probe");
     assert_eq!(record.get(FieldRef(1)).unwrap(), &Value::U32(1));
-    assert_eq!(record.get(FieldRef(2)).unwrap(), &Value::U32(1));
+    assert_eq!(record.get(FieldRef(2)).unwrap(), &Value::U32(3));
     let ids = objects(sim.world(), root, "prop_room_probe");
     assert_eq!(ids.len(), 2);
     assert_eq!(sim.world().get::<SimIdCounter>(root).unwrap().0, start + 3);
@@ -572,7 +584,7 @@ fn authored_batch_and_population_limits_refuse_without_partial_props() {
             memory(sim.world(), root, "prop_room_probe")
                 .get(FieldRef(2))
                 .unwrap(),
-            &Value::U32(2)
+            &Value::U32(4)
         );
         assert!(objects(sim.world(), root, "prop_room_probe").is_empty());
         assert_eq!(

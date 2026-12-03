@@ -59,6 +59,20 @@ fn lower<L: LowersIn>(world: &mut World, mut rules: Local<Option<CreationRules>>
                 );
                 spec.look = object.look.clone();
                 spec.pogo_refresh = object.pogo_refresh;
+                spec.material = object.material.clone().map(native::FractureProfileId);
+                spec.fracture_style = object.fracture.map(|style| match style {
+                    BreakableFracture::Automatic => native::FractureStyle::Automatic,
+                    BreakableFracture::AuthoredCuts => native::FractureStyle::AuthoredCuts,
+                    BreakableFracture::AuthoredPresentation => native::FractureStyle::AuthoredPresentation,
+                    BreakableFracture::ParticlesOnly => native::FractureStyle::ParticlesOnly,
+                });
+                spec.fracture_progress = match object.progress {
+                    BreakableProgress::None => native::FractureProgress::None,
+                    BreakableProgress::Cracks => native::FractureProgress::Cracks,
+                    BreakableProgress::Depletion => native::FractureProgress::Depletion,
+                };
+                spec.reward = reward(object);
+                spec.break_banner = object.break_banner;
                 RuntimeBreakable {
                     key: object.key.clone(),
                     label: object.label.clone().unwrap_or_else(|| object.key.clone()),
@@ -101,4 +115,20 @@ fn lower<L: LowersIn>(world: &mut World, mut rules: Local<Option<CreationRules>>
             }
         }
     }
+}
+
+fn reward(object: &BreakableNode) -> ambition_entity_catalog::placements::BreakableReward {
+    use ambition_entity_catalog::{PickupKind, placements::{BreakableReward, BreakRewardTrigger}};
+    let pickup = match object.reward {
+        RewardKind::None => return BreakableReward::None,
+        RewardKind::Currency => PickupKind::Currency { amount: object.reward_amount },
+        RewardKind::Health => PickupKind::Health { amount: object.reward_amount },
+        RewardKind::Item => PickupKind::Item { item_id: object.reward_item.clone().unwrap_or_default() },
+    };
+    let trigger = match object.reward_trigger {
+        BreakableTrigger::Hit => BreakRewardTrigger::Hit,
+        BreakableTrigger::Stand => BreakRewardTrigger::Stand,
+        BreakableTrigger::Either => BreakRewardTrigger::Either,
+    };
+    BreakableReward::OnBreak { pickup, trigger }
 }

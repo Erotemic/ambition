@@ -67,7 +67,9 @@ pub fn update_ecs_breakables(
                     feature.breakable.state = ambition_interaction::BreakableState::Intact;
                     feature.breakable.health.reset();
                     commands.entity(entity).remove::<RespawnTimer>();
-                    banner.show_in(room, format!("{} respawned", name.0.as_str()), 2.6);
+                    if feature.break_banner() {
+                        banner.show_in(room, format!("{} respawned", name.0.as_str()), 2.6);
+                    }
                     vfx.write(VfxMessage::Burst {
                         pos: aabb.center,
                         count: 16,
@@ -102,7 +104,9 @@ pub fn update_ecs_breakables(
                     };
                     responses.emit(effect, &feature, outcome, &mut sfx, &mut vfx);
                     stand_timer.0 = 0.0;
-                    banner.show_in(room, format!("{} collapsed under weight", name.0.as_str()), 2.6);
+                    if feature.break_banner() {
+                        banner.show_in(room, format!("{} collapsed under weight", name.0.as_str()), 2.6);
+                    }
                 }
             }
         } else {
@@ -311,9 +315,6 @@ impl BreakResponses<'_, '_> {
         use ambition_platformer2d_core::AabbExt;
         use ambition_platformer2d_core::sim_random::sim_random;
         let profiles = self.materials.in_live_room(vfx.room());
-        let material = profiles
-            .and_then(|catalog| catalog.resolve(feature.material.as_ref(), feature.look()))
-            .unwrap_or_default();
         let damage = effect.strike.as_ref().map_or(accepted.damage.amount(), |strike| strike.damage);
         let weight = effect.strike.as_ref().and_then(|strike| strike.weight);
         let blow = ambition_combat::util::impact_blow(ImpactMaterial::Solid, damage, weight, None);
@@ -326,6 +327,10 @@ impl BreakResponses<'_, '_> {
             effect.tick,
             accepted.ordinal,
         );
+        let sound_seed = sim_random(pattern_seed, 1, effect.tick, accepted.ordinal);
+        let material = profiles
+            .and_then(|catalog| catalog.resolve(feature.material.as_ref(), feature.look(), sound_seed))
+            .unwrap_or_default();
         let fracture = Fracture {
             source: FractureSource::Breakable(BreakableImpact {
                 feature: feature_id.clone(),
@@ -404,6 +409,7 @@ fn commit_impact(
     if damage.broke() {
         begin_ecs_breakable_respawn(commands, entity, &feature.breakable);
     }
+    super::reward::queue_reward(commands, entity, &feature.reward, damage, cause, ordinal);
     AcceptedImpact { damage, cause, ordinal }
 }
 
@@ -453,6 +459,9 @@ pub(super) struct PreparedConsumption {
 pub(super) fn prepare_consumption(feature: &BreakableFeature)
     -> Result<PreparedConsumption, &'static str> {
     if feature.broken() { return Err("object_already_consumed"); }
+    if matches!(feature.reward, ambition_entity_catalog::placements::BreakableReward::ByDamage { .. }) {
+        return Err("object_resource_deposit");
+    }
     let mut next = feature.breakable.clone();
     let damage = next.apply_damage(next.health.current).ok_or("object_protected")?;
     Ok(PreparedConsumption { next, damage })

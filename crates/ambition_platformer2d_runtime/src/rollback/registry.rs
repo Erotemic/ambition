@@ -449,7 +449,8 @@ use crate::content_identity::SnapshotSchemaFingerprint;
 // retire its lift again.
 // 562 -> 563: door locks. Each lock's phase (`resource.door_lock_phases`):
 // locked, open, or opening or closing with its elapsed time.
-pub const GGRS_ROLLBACK_SCHEMA_VERSION: u32 = 563;
+// 563 -> 564: Save the launch velocity and time of a released pickup.
+pub const GGRS_ROLLBACK_SCHEMA_VERSION: u32 = 564;
 
 pub use ambition_platformer2d_core::rollback_kind::RollbackEntryKind;
 

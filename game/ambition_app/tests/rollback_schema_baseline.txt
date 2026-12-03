@@ -1,4 +1,4 @@
-ggrs-rollback-schema-v563
+ggrs-rollback-schema-v564
 ability.bomb_fuse	component-clone	BombFuse	bevy_ggrs clone snapshot; value-probed for localization, not in the session checksum
 ability.cooldown	component-clone	AbilityCooldown	bevy_ggrs clone snapshot; value-probed for localization, not in the session checksum
 ability.gravity_grenade_fuse	component-clone	GravityGrenadeFuse	bevy_ggrs clone snapshot; value-probed for localization, not in the session checksum
@@ -329,6 +329,7 @@ feature.opened	component-clone	Opened	bevy_ggrs clone snapshot; not in the sessi
 feature.pickup	component-clone	PickupFeature	bevy_ggrs clone snapshot; not in the session checksum
 feature.pickup_art	component-clone	PickupArt	bevy_ggrs clone snapshot; not in the session checksum
 feature.pickup_collect_lock	component-clone	PickupCollectLock	bevy_ggrs clone snapshot; not in the session checksum
+feature.pickup_toss	component-clone	PickupToss	bevy_ggrs clone snapshot; value-probed for localization, not in the session checksum
 feature.pogo_policy	component-clone	PogoPolicy	bevy_ggrs clone snapshot; not in the session checksum
 feature.pogo_target_contributor	component-clone	PogoTargetContributor	bevy_ggrs clone snapshot; not in the session checksum
 feature.pogo_target_volumes	component-clone	PogoTargetVolumes	bevy_ggrs clone snapshot; not in the session checksum

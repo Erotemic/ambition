@@ -316,6 +316,34 @@ impl FractureProgress {
     }
 }
 
+/// The causes that release a pickup on destruction.
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
+pub enum BreakRewardTrigger {
+    #[default]
+    Hit,
+    Stand,
+    Either,
+}
+
+/// Pickups released by one incarnation of a breakable.
+#[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
+pub enum BreakableReward {
+    #[default]
+    None,
+    OnBreak {
+        pickup: crate::PickupKind,
+        #[serde(default)]
+        trigger: BreakRewardTrigger,
+    },
+    ByDamage { currency: u16 },
+}
+
+impl BreakableReward {
+    pub fn is_none(&self) -> bool {
+        *self == Self::None
+    }
+}
+
 /// Authored breakable health, collision, trigger, and respawn behavior.
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
 pub struct BreakableSpec {
@@ -341,6 +369,10 @@ pub struct BreakableSpec {
     pub appearance: Option<crate::prop_appearance::PropAppearance>,
     #[serde(default, skip_serializing_if = "FractureProgress::is_none")]
     pub fracture_progress: FractureProgress,
+    #[serde(default, skip_serializing_if = "BreakableReward::is_none")]
+    pub reward: BreakableReward,
+    #[serde(default)]
+    pub break_banner: bool,
 }
 
 impl BreakableSpec {
@@ -359,6 +391,8 @@ impl BreakableSpec {
             fracture_style: None,
             appearance: None,
             fracture_progress: FractureProgress::None,
+            reward: BreakableReward::None,
+            break_banner: false,
         }
     }
 

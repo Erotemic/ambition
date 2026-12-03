@@ -23,6 +23,8 @@ pub struct BreakableFeature {
     material: Option<ambition_entity_catalog::placements::FractureProfileId>,
     fracture_style: Option<ambition_entity_catalog::placements::FractureStyle>,
     fracture_progress: ambition_entity_catalog::placements::FractureProgress,
+    reward: ambition_entity_catalog::placements::BreakableReward,
+    break_banner: bool,
     accepted_impacts: u64,
 }
 
@@ -35,6 +37,8 @@ impl BreakableFeature {
             material: None,
             fracture_style: None,
             fracture_progress: Default::default(),
+            reward: Default::default(),
+            break_banner: false,
             accepted_impacts: 0,
         }
     }
@@ -65,6 +69,15 @@ impl BreakableFeature {
         self.fracture_style
     }
 
+    pub fn break_banner(&self) -> bool {
+        self.break_banner
+    }
+
+    pub fn with_reward(mut self, reward: ambition_entity_catalog::placements::BreakableReward) -> Self {
+        self.reward = reward;
+        self
+    }
+
     pub fn broken(&self) -> bool {
         self.breakable.state == ambition_interaction::BreakableState::Broken
     }
@@ -74,6 +87,8 @@ impl BreakableFeature {
 #[derive(Component, Clone, Copy, Debug, PartialEq)]
 pub struct StandTimer(pub f32);
 
+mod reward;
+pub use reward::validate_reward;
 mod simulation;
 pub use simulation::{
     AcceptedImpact, BreakEffect, BreakResponses, BreakStrike, StrikeCause, strike,
@@ -101,26 +116,4 @@ pub fn ecs_breakable_state(
         .iter()
         .find(|(feature_id, _)| feature_id.as_str() == id)
         .map(|(_, breakable)| breakable.state().state)
-}
-
-/// Coins a smashed crate/pot drops — smaller than an enemy kill, so combat still
-/// pays best, but the environment is worth poking.
-pub const BREAKABLE_BOUNTY: i32 = 2;
-
-/// Drop the value of a destroyed breakable in its current room.
-pub fn drop_destroyed_loot(
-    commands: &mut Commands,
-    scope: ambition_platformer2d_shared_tangle::lifecycle::SessionSpawnScope,
-    parent: &ambition_platformer2d_shared_tangle::sim_id::SimId,
-    id: &str,
-    pos: ae::Vec2,
-) {
-    ambition_platformer2d_items::loot::drop_currency_coin(
-        commands,
-        scope,
-        parent,
-        id,
-        pos,
-        BREAKABLE_BOUNTY,
-    );
 }

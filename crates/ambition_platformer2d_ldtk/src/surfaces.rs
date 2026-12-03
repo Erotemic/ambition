@@ -101,7 +101,10 @@ pub struct LdtkSurfaceSpec {
     /// (`BreakableSpec::look`). Ignored when `Indestructible`.
     pub look: Option<String>,
     pub material: Option<ambition_entity_catalog::placements::FractureProfileId>,
+    pub fracture_style: Option<ambition_entity_catalog::placements::FractureStyle>,
     pub fracture_progress: ambition_entity_catalog::placements::FractureProgress,
+    pub reward: ambition_entity_catalog::placements::BreakableReward,
+    pub break_banner: bool,
 }
 
 impl LdtkSurfaceSpec {
@@ -125,7 +128,10 @@ impl LdtkSurfaceSpec {
             max_hp: 0,
             look: None,
             material: None,
+            fracture_style: None,
             fracture_progress: Default::default(),
+            reward: Default::default(),
+            break_banner: false,
         }
     }
 }
@@ -191,7 +197,10 @@ pub(super) fn parse_surface_spec(
         max_hp: 0,
         look: None,
         material: None,
+        fracture_style: None,
         fracture_progress: Default::default(),
+        reward: Default::default(),
+        break_banner: false,
     };
 
     match entity.identifier.as_str() {
@@ -281,9 +290,52 @@ pub(super) fn parse_surface_spec(
 
     if spec.breakability != SurfaceBreakability::Indestructible {
         spec.material = parse_fracture_profile(entity)?;
+        spec.fracture_style = parse_fracture_style(entity)?;
         spec.fracture_progress = parse_fracture_progress(entity)?.unwrap_or_default();
+        spec.reward = parse_breakable_reward(entity)?;
+        spec.break_banner = crate::fields::field_bool(entity, "break_banner").unwrap_or(false);
     }
     Ok(spec)
+}
+
+pub(crate) fn parse_breakable_reward(
+    entity: &LdtkEntityInstance,
+) -> Result<ambition_entity_catalog::placements::BreakableReward, String> {
+    use ambition_entity_catalog::{PickupKind, placements::{BreakableReward, BreakRewardTrigger}};
+    let kind = field_string(entity, "reward").unwrap_or_default();
+    let kind = kind.trim();
+    if matches!(kind, "" | "None") {
+        return Ok(BreakableReward::None);
+    }
+    let trigger = field_string(entity, "reward_trigger").unwrap_or_default();
+    let trigger = match trigger.trim() {
+        "" | "Hit" => BreakRewardTrigger::Hit,
+        "Stand" => BreakRewardTrigger::Stand,
+        "Either" => BreakRewardTrigger::Either,
+        value => return Err(format!("Unknown breakable reward trigger '{value}'.")),
+    };
+    let amount = || field_i32(entity, "reward_amount")
+        .filter(|amount| (1..=999).contains(amount))
+        .ok_or_else(|| "A breakable quantity reward requires reward_amount from 1 to 999.".to_owned());
+    let pickup = match kind {
+        "Currency" => PickupKind::Currency { amount: amount()? },
+        "Health" => PickupKind::Health { amount: amount()? },
+        "Item" => {
+            let item_id = field_string(entity, "reward_item").unwrap_or_default().trim().to_owned();
+            if item_id.is_empty() {
+                return Err("An item reward requires reward_item.".into());
+            }
+            PickupKind::Item { item_id }
+        }
+        "ByDamageCurrency" => {
+            if trigger != BreakRewardTrigger::Hit {
+                return Err("ByDamageCurrency requires the Hit reward trigger.".into());
+            }
+            return Ok(BreakableReward::ByDamage { currency: amount()? as u16 });
+        }
+        _ => return Err(format!("Unknown breakable reward '{kind}'.")),
+    };
+    Ok(BreakableReward::OnBreak { pickup, trigger })
 }
 
 pub(crate) fn parse_fracture_progress(
@@ -296,6 +348,20 @@ pub(crate) fn parse_fracture_progress(
         Some("Cracks") => Ok(Some(FractureProgress::Cracks)),
         Some("Depletion") => Ok(Some(FractureProgress::Depletion)),
         Some(style) => Err(format!("Unknown fracture progress '{style}'.")),
+    }
+}
+
+pub(crate) fn parse_fracture_style(
+    entity: &LdtkEntityInstance,
+) -> Result<Option<ambition_entity_catalog::placements::FractureStyle>, String> {
+    use ambition_entity_catalog::placements::FractureStyle;
+    match field_string(entity, "fracture_style").as_deref().map(str::trim) {
+        None | Some("") => Ok(None),
+        Some("Automatic") => Ok(Some(FractureStyle::Automatic)),
+        Some("AuthoredCuts") => Ok(Some(FractureStyle::AuthoredCuts)),
+        Some("AuthoredPresentation") => Ok(Some(FractureStyle::AuthoredPresentation)),
+        Some("ParticlesOnly") => Ok(Some(FractureStyle::ParticlesOnly)),
+        Some(style) => Err(format!("Unknown fracture style '{style}'.")),
     }
 }
 
@@ -460,7 +526,10 @@ pub fn compile_surface(spec: &LdtkSurfaceSpec) -> Result<SurfaceCompiled, String
             breakable.pogo_refresh = pogo_orb_combo;
             breakable.look = spec.look.clone();
             breakable.material = spec.material.clone();
+            breakable.fracture_style = spec.fracture_style;
             breakable.fracture_progress = spec.fracture_progress;
+            breakable.reward = spec.reward.clone();
+            breakable.break_banner = spec.break_banner;
             breakables.push(ambition_platformer2d_world::rooms::Authored::new(
                 spec.iid.clone(),
                 spec.name.clone(),

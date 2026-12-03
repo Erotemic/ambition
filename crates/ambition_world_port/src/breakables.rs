@@ -24,6 +24,34 @@ ambition_extension_sdk::port_choices! {
         Either = 2 => "either",
     }
 }
+ambition_extension_sdk::port_choices! {
+    pub enum BreakableFracture {
+        Automatic = 0 => "automatic",
+        AuthoredCuts = 1 => "authored_cuts",
+        AuthoredPresentation = 2 => "authored_presentation",
+        ParticlesOnly = 3 => "particles_only",
+    }
+}
+ambition_extension_sdk::port_choices! {
+    #[derive(Default)]
+    pub enum BreakableProgress {
+        #[default]
+        None = 0 => "none",
+        Cracks = 1 => "cracks",
+        Depletion = 2 => "depletion",
+    }
+}
+ambition_extension_sdk::port_choices! {
+    #[derive(Default)]
+    pub enum RewardKind {
+        #[default]
+        None = 0 => "none",
+        Currency = 1 => "currency",
+        Health = 2 => "health",
+        Item = 3 => "item",
+    }
+}
+
 #[derive(Clone, Debug, PartialEq)]
 pub struct BreakableNode {
     pub key: String,
@@ -36,6 +64,14 @@ pub struct BreakableNode {
     pub respawn_after: Option<f32>,
     pub pogo_refresh: bool,
     pub look: Option<String>,
+    pub material: Option<String>,
+    pub fracture: Option<BreakableFracture>,
+    pub progress: BreakableProgress,
+    pub reward: RewardKind,
+    pub reward_amount: i32,
+    pub reward_item: Option<String>,
+    pub reward_trigger: BreakableTrigger,
+    pub break_banner: bool,
     pub bindings: Vec<crate::behavior::BehaviorBinding>,
 }
 ambition_extension_sdk::port_record! {
@@ -55,6 +91,18 @@ ambition_extension_sdk::port_record! {
         pogo_refresh: bool = false,
         /// Prop sheet identity. Missing art uses the normal breakable fallback.
         look: Option<String> = None,
+        /// Fracture profile in the room's rules.
+        material: Option<String> = None,
+        /// Use the look's fracture mode when omitted.
+        fracture: Option<BreakableFracture> = None,
+        progress: BreakableProgress = BreakableProgress::None,
+        reward: RewardKind = RewardKind::None,
+        /// Currency or health quantity. From 1 to 999.
+        reward_amount: i32 = 1,
+        /// Catalog ID for one stackable consumable.
+        reward_item: Option<String> = None,
+        reward_trigger: BreakableTrigger = BreakableTrigger::Hit,
+        break_banner: bool = false,
         /// Private behavior instances initialized before object publication.
         bindings: Vec<crate::behavior::BehaviorBinding> = Vec::new(),
     }
@@ -69,7 +117,7 @@ ambition_extension_sdk::port_record! {
 }
 pub struct CreateBreakablesPort;
 impl Port for CreateBreakablesPort {
-    const KEY: PortKey = PortKey::new("ambition.world.create_breakables", 4);
+    const KEY: PortKey = PortKey::new("ambition.world.create_breakables", 5);
     const ROLE: PortRole = PortRole::Request;
     type Value = CreateBreakables;
     fn action(value: &Self::Value) -> Option<ambition_extension_sdk::action::ActionSubmission<'_>> {

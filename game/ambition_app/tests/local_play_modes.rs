@@ -1890,7 +1890,7 @@ fn capture_debug_views(separate: bool) {
     {
         let mut tools = app.world_mut().resource_mut::<DeveloperTools>();
         tools.gizmos_enabled = true;
-        tools.show_world_blocks = true;
+        tools.show_surface_vectors = true;
         tools.show_micro_grid = true;
         tools.show_player_hitbox = true;
         tools.show_feature_hitboxes = true;

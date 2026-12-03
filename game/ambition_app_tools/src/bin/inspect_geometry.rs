@@ -10,7 +10,7 @@
 //! cargo run -p ambition_app_tools --features game --bin inspect_geometry -- --list
 //! cargo run -p ambition_app_tools --features game --bin inspect_geometry -- --room basement_breakables
 //! cargo run -p ambition_app_tools --features game --bin inspect_geometry -- --room basement_breakables \
-//!     --provider collision.composed,combat.volumes --ticks 30 --no-subject --out geometry.json
+//!     --provider collision.composed,combat.hurt,combat.strikes --ticks 30 --no-subject --out geometry.json
 //! ```
 //!
 //! `--room` boots that room (default: the game's start room) and steps

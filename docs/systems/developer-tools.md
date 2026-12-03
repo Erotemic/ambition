@@ -51,7 +51,10 @@ The collision-world adapter in
 | `body.material` | Native body parts, source cuts, portal paths and exact maps |
 | `body.sweep` | The last movement sweep and its contact flags |
 | `body.regions` | The selected body's admitted parts and each water and climbable region they touch: the one movement reads, and each touch it drops with why |
-| `combat.volumes` | Published or fallback hurt volumes, intangible bodies and live strikes |
+| `combat.hurt` | Effective hurt volumes and intangible bodies |
+| `combat.strikes` | Live strike volumes used by combat |
+| `combat.contact` | Contact attack volumes for bodies with an eligible target |
+| `combat.move_preview` | Inactive strike volumes for the next active window at the body's current pose |
 | `combat.projectiles` | Live projectile parts and inactive impact-burst previews |
 | `interaction.reach` | Reach (a cut body's admitted parts), facing, candidates, the chosen target, doors and refusal reasons |
 | `portal.apertures` | Openings; an unpaired end is inactive with its reason |
@@ -123,7 +126,13 @@ draws the surface. A saved preset uses its current provider selection after
 load. Manual layer edits use the Custom mode.
 Captures are presentation evidence. The structured report is the geometry
 record. Inactive splash previews predict the burst shape at the shot's current
-position; the live impact strike appears in `combat.volumes` after impact.
+position; the live impact strike appears in `combat.strikes` after impact.
+Move previews use the same clip, strike geometry, and placement rules as
+playback. They appear during startup and between separate strike pulses.
+During an active strike window, `combat.strikes` shows the live strike. F1 and
+capture tools use these providers for combat geometry. Select one provider to
+see its piece labels and inactive reasons. Enable Tick vs Drawn to compare the
+simulation body position with the displayed position.
 
 Run the end-to-end lab with:
 

@@ -3,12 +3,11 @@
 //!
 //! Resolves which animation row + frame a boss is showing (preferring a live
 //! `BossAnimationFrameSample` over elapsed-time sampling), the world size to
-//! scale against (`sprite_world_size`), and the per-frame hit/hurtbox AABBs
-//! (`sprite_authored_volumes`, `world_space_animation_box_aabbs`). Consumed by
-//! `mod`'s `active_attack_volumes` / `telegraph_volumes` / `damageable_volumes`.
+//! scale against and the per-frame hurt volumes.
 
 use super::*;
 
+#[cfg(test)]
 pub(super) fn sprite_authored_volumes(
     ctx: &BossVolumeContext,
     profile: &BossAttackProfile,
@@ -47,6 +46,7 @@ pub(super) fn sprite_authored_volumes(
     None
 }
 
+#[cfg(test)]
 pub(super) fn authored_animation_frame_index(
     ctx: &BossVolumeContext,
     profile: &BossAttackProfile,

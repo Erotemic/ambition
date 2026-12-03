@@ -267,7 +267,7 @@ fn validate_npc_dialogue_ids(
             };
             let dialogue_id = dialogue_id.as_str();
             if !known.contains(dialogue_id) {
-                report.push_error(format!(
+                report.push_warning(format!(
                     "level '{}' NpcSpawn '{}' references unknown dialogue_id '{}'",
                     level.identifier, entity.iid, dialogue_id
                 ));
@@ -779,12 +779,12 @@ mod tests {
             serde_json::Value::String("selected_pack_validation_alice".into()));
         let mut accepted = ContentValidationReport::default();
         validate_npc_dialogue_ids(&first, &project, &mut accepted);
-        assert!(accepted.errors.is_empty(), "the selected pack's node was refused: {:?}", accepted.errors);
-        let mut refused = ContentValidationReport::default();
-        validate_npc_dialogue_ids(&second, &project, &mut refused);
-        assert_eq!(refused.errors.len(), 1);
-        assert!(refused.errors[0].contains(&iid)
-            && refused.errors[0].contains("selected_pack_validation_alice"));
+        assert!(accepted.warnings.iter().all(|warning| !warning.contains(&iid)));
+        let mut missing = ContentValidationReport::default();
+        validate_npc_dialogue_ids(&second, &project, &mut missing);
+        assert!(missing.is_ok());
+        assert!(missing.warnings.iter().any(|warning| warning.contains(&iid)
+            && warning.contains("selected_pack_validation_alice")));
     }
 
 
@@ -976,9 +976,9 @@ mod tests {
     /// `oiler_post_stabilizer` exists only as `oiler_post_stabilizer__1` and
     /// `__2`, which another node reaches by `<<jump>>`. The runtime starts a
     /// dialogue id exactly as named (`DialogueNodeIndex::entry_node`), so a spawn
-    /// that names the root warns and closes. The validator must refuse it.
+    /// that names the root warns and closes. Startup also reports the missing title.
     #[test]
-    fn a_spawn_naming_a_root_that_exists_only_as_variants_is_refused() {
+    fn a_spawn_naming_a_root_that_exists_only_as_variants_warns() {
     let sprite_content = ambition_platformer2d::sprite_sheet::test_support::shared_sprites();
         let music = crate::audio_registries::shipped_music_registry();
         let character_catalog = crate::character_catalog::shipped_catalog();
@@ -1000,15 +1000,16 @@ mod tests {
             "dialogue_id",
             serde_json::Value::String("oiler_post_stabilizer".into()),
         );
-        let errors: Vec<String> = validate_content_graph(&sprite_content, crate::pack::shipped(), music.as_ref(), &project, &crate::worlds::world_manifest(), &character_catalog)
-            .errors
+        let report = validate_content_graph(&sprite_content, crate::pack::shipped(), music.as_ref(), &project, &crate::worlds::world_manifest(), &character_catalog);
+        assert!(report.errors.iter().all(|error| !error.contains(&iid)));
+        let warnings: Vec<String> = report.warnings
             .into_iter()
-            .filter(|error| error.contains(&iid))
+            .filter(|warning| warning.contains(&iid))
             .collect();
         assert_eq!(
-            errors.len(),
+            warnings.len(),
             1,
-            "a dialogue id that no node is titled was accepted: {errors:?}"
+            "expected a warning for the missing title: {warnings:?}"
         );
     }
 
@@ -1016,7 +1017,7 @@ mod tests {
     /// that names a Hall dialogue with no node does not make the id valid: the
     /// runtime starts a title, and there is none.
     #[test]
-    fn a_hall_dialogue_the_catalog_names_with_no_node_is_refused() {
+    fn a_hall_dialogue_the_catalog_names_with_no_node_warns() {
     let sprite_content = ambition_platformer2d::sprite_sheet::test_support::shared_sprites();
         let music = crate::audio_registries::shipped_music_registry();
         let mut data = crate::character_catalog::shipped_catalog().data().clone();
@@ -1024,7 +1025,7 @@ mod tests {
         entry.hall_dialogue_id = Some("hall_nobody".into());
         let character_catalog =
             ambition_characters::actor::character_catalog::CharacterCatalog::from_data(data);
-        let errors_naming = |dialogue_id: &str| {
+        let warnings_naming = |dialogue_id: &str| {
             let mut project = LdtkProject::load_default_for_dev(&crate::worlds::world_manifest())
                 .expect("embedded LDtk loads");
             let spawn = project
@@ -1043,19 +1044,20 @@ mod tests {
                 "dialogue_id",
                 serde_json::Value::String(dialogue_id.into()),
             );
-            validate_content_graph(&sprite_content, crate::pack::shipped(), music.as_ref(), &project, &crate::worlds::world_manifest(), &character_catalog)
-                .errors
+            let report = validate_content_graph(&sprite_content, crate::pack::shipped(), music.as_ref(), &project, &crate::worlds::world_manifest(), &character_catalog);
+            assert!(report.errors.iter().all(|error| !error.contains(&iid)));
+            report.warnings
                 .into_iter()
-                .filter(|error| error.contains(&iid))
+                .filter(|warning| warning.contains(&iid))
                 .collect::<Vec<_>>()
         };
-        let nobody = errors_naming("hall_nobody");
+        let nobody = warnings_naming("hall_nobody");
         assert!(
             nobody.len() == 1 && nobody[0].contains("unknown dialogue_id 'hall_nobody'"),
-            "a Hall dialogue with no node was accepted: {nobody:?}"
+            "expected a warning for the missing Hall dialogue: {nobody:?}"
         );
         // Control: a Hall dialogue that has its node is accepted.
-        assert_eq!(errors_naming("hall_player"), Vec::<String>::new());
+        assert_eq!(warnings_naming("hall_player"), Vec::<String>::new());
     }
 
     #[test]

@@ -1082,6 +1082,12 @@
     live.className = "stamp";
     live.hidden = true;
     stamp.after(live);
+    const published = document.createElement("section");
+    published.className = "stamp published-sprites";
+    published.setAttribute("aria-label", "Published sprites");
+    published.hidden = true;
+    live.after(published);
+    let publishedCards = "";
     const poll = async () => {
       let s;
       try { s = await (await fetch("/api/build-status", { cache: "no-store" })).json(); }
@@ -1098,6 +1104,13 @@
       const outdated = (s.generation !== undefined && s.generation !== (C.inventory?.publication?.generation ?? null))
         || (s.content_fingerprint !== undefined && s.content_fingerprint !== (C.inventory?.profile?.fingerprint ?? null))
         || (s.built_at && s.built_at !== C.built_at);
+      const cards = (s.published_sprites || []).map(({name, href}) =>
+        `<a class="card" href="${esc(href)}" target="_blank" rel="noopener"><span class="img">${img(href, name)}</span><span class="meta nm">${esc(name)}</span></a>`).join("");
+      if (cards !== publishedCards) {
+        publishedCards = cards;
+        published.hidden = !cards;
+        published.innerHTML = cards ? `<b>Published sprites</b><div class="grid">${cards}</div>` : "";
+      }
       live.className = s.state === "failed" ? "stamp stale" : "stamp";
       if (s.state === "building") {
         live.hidden = false;

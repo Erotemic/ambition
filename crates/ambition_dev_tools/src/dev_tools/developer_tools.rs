@@ -5,6 +5,15 @@ use ambition_platformer2d_core as ae;
 use bevy::prelude::*;
 use serde::{Deserialize, Serialize};
 
+const HITBOX_PROVIDERS: &[&str] = &[
+    "body.material",
+    "combat.hurt",
+    "combat.strikes",
+    "combat.move_preview",
+    "combat.projectiles",
+    "combat.contact",
+];
+
 /// The body context of a geometry query.
 #[derive(Reflect, Clone, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
 pub enum GeometrySubjectSelection {
@@ -35,7 +44,8 @@ pub struct DeveloperTools {
     pub debug_view_mode: DebugViewMode,
     pub debug_art_mode: DebugArtMode,
     pub show_room_bounds: bool,
-    pub show_world_blocks: bool,
+    #[serde(alias = "show_world_blocks")]
+    pub show_surface_vectors: bool,
     pub show_loading_zones: bool,
     pub show_player_hitbox: bool,
     pub show_player_vectors: bool,
@@ -74,6 +84,8 @@ pub struct DeveloperTools {
     /// observer installed later in a preset's namespace joins it. Empty: every
     /// observer.
     pub observed_geometry_preset: Vec<String>,
+    /// Providers hidden from the preset by manual layer switches.
+    pub observed_geometry_excluded: Vec<String>,
     /// The installed observers' names, which the cycle steps through:
     /// published by F1's collector while the layer is on. Not a setting.
     #[serde(skip)]
@@ -139,7 +151,7 @@ impl Default for DeveloperTools {
             debug_view_mode,
             debug_art_mode,
             show_room_bounds: false,
-            show_world_blocks: false,
+            show_surface_vectors: false,
             show_loading_zones: false,
             show_player_hitbox: false,
             show_player_vectors: false,
@@ -156,6 +168,7 @@ impl Default for DeveloperTools {
             observed_geometry_subject: GeometrySubjectSelection::View,
             observed_geometry_subjects: Vec::new(),
             observed_geometry_preset: Vec::new(),
+            observed_geometry_excluded: Vec::new(),
             observed_geometry_providers: Vec::new(),
             show_presented_comparison: false,
             show_rebound_vectors: false,
@@ -236,10 +249,11 @@ impl DeveloperTools {
         match &self.observed_geometry_only {
             Some(only) => only == provider,
             None => {
-                self.observed_geometry_preset.is_empty()
+                !self.observed_geometry_excluded.iter().any(|entry| entry == provider)
+                    && (self.observed_geometry_preset.is_empty()
                     || self.observed_geometry_preset.iter().any(|entry| {
                         if entry.ends_with('.') { provider.starts_with(entry.as_str()) } else { entry == provider }
-                    })
+                    }))
             }
         }
     }
@@ -253,7 +267,7 @@ impl DeveloperTools {
             DebugViewMode::Gameplay => {
                 self.set_observed_geometry_preset(false, &[]);
                 self.show_room_bounds = false;
-                self.show_world_blocks = false;
+                self.show_surface_vectors = false;
                 self.show_loading_zones = false;
                 self.show_player_hitbox = false;
                 self.show_player_vectors = false;
@@ -268,9 +282,9 @@ impl DeveloperTools {
                 self.fill_debug_boxes = false;
             }
             DebugViewMode::Authoring => {
-                self.set_observed_geometry_preset(true, &["collision.for_subject", "body."]);
+                self.set_observed_geometry_preset(true, &["collision.for_subject", "body.", "combat.hurt", "combat.strikes", "combat.move_preview"]);
                 self.show_room_bounds = true;
-                self.show_world_blocks = false;
+                self.show_surface_vectors = false;
                 self.show_loading_zones = true;
                 self.show_player_hitbox = true;
                 self.show_player_vectors = true;
@@ -285,9 +299,9 @@ impl DeveloperTools {
                 self.fill_debug_boxes = false;
             }
             DebugViewMode::Collision => {
-                self.set_observed_geometry_preset(true, &["collision.for_subject", "body."]);
+                self.set_observed_geometry_preset(true, &["collision.for_subject", "body.", "combat.hurt"]);
                 self.show_room_bounds = true;
-                self.show_world_blocks = false;
+                self.show_surface_vectors = false;
                 self.show_loading_zones = false;
                 self.show_player_hitbox = true;
                 self.show_player_vectors = false;
@@ -302,9 +316,9 @@ impl DeveloperTools {
                 self.fill_debug_boxes = true;
             }
             DebugViewMode::Triggers => {
-                self.set_observed_geometry_preset(true, &["world.", "interaction.", "portal."]);
+                self.set_observed_geometry_preset(true, &["world.", "interaction.", "portal.", "body.material", "combat."]);
                 self.show_room_bounds = true;
-                self.show_world_blocks = false;
+                self.show_surface_vectors = false;
                 self.show_loading_zones = true;
                 self.show_player_hitbox = true;
                 self.show_player_vectors = false;
@@ -321,7 +335,7 @@ impl DeveloperTools {
             DebugViewMode::Combat => {
                 self.set_observed_geometry_preset(true, &["collision.for_subject", "body.", "combat."]);
                 self.show_room_bounds = false;
-                self.show_world_blocks = false;
+                self.show_surface_vectors = false;
                 self.show_loading_zones = false;
                 self.show_player_hitbox = true;
                 self.show_player_vectors = true;
@@ -345,7 +359,7 @@ impl DeveloperTools {
             DebugViewMode::All => {
                 self.set_observed_geometry_preset(true, &[]);
                 self.show_room_bounds = true;
-                self.show_world_blocks = true;
+                self.show_surface_vectors = true;
                 self.show_loading_zones = true;
                 self.show_player_hitbox = true;
                 self.show_player_vectors = true;
@@ -368,10 +382,39 @@ impl DeveloperTools {
 
     /// A preset's observed geometry: whether F1 draws it, and which observers.
     /// It drops a single chosen observer, so the preset is what is drawn.
-    fn set_observed_geometry_preset(&mut self, show: bool, preset: &[&str]) {
+    pub(crate) fn set_observed_geometry_preset(&mut self, show: bool, preset: &[&str]) {
         self.show_observed_geometry = show;
         self.observed_geometry_only = None;
         self.observed_geometry_preset = preset.iter().map(|entry| entry.to_string()).collect();
+        self.observed_geometry_excluded.clear();
+    }
+
+    /// Show or hide the body and combat providers in the current preset.
+    pub fn set_debug_hitboxes(&mut self, show: bool) {
+        self.mark_debug_view_custom();
+        self.show_feature_hitboxes = show;
+        self.show_player_hitbox = show;
+        self.observed_geometry_only = None;
+        self.observed_geometry_excluded.retain(|entry| !HITBOX_PROVIDERS.contains(&entry.as_str()));
+        if show {
+            if !self.show_observed_geometry && self.observed_geometry_preset.is_empty() {
+                self.set_observed_geometry_preset(true, HITBOX_PROVIDERS);
+            } else {
+                self.show_observed_geometry = true;
+                for &provider in HITBOX_PROVIDERS {
+                    if !self.draws_observer(provider) {
+                        self.observed_geometry_preset.push(provider.into());
+                    }
+                }
+            }
+        } else {
+            self.observed_geometry_excluded.extend(HITBOX_PROVIDERS.iter().map(|name| (*name).into()));
+        }
+    }
+
+    /// Check the selected providers for body or combat geometry.
+    pub fn debug_hitboxes_enabled(&self) -> bool {
+        self.show_observed_geometry && HITBOX_PROVIDERS.iter().any(|name| self.draws_observer(name))
     }
 
     pub fn mark_debug_view_custom(&mut self) {

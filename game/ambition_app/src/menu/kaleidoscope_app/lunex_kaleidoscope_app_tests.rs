@@ -272,16 +272,14 @@ fn menu_backend_dev_row_cycles_inventory_backend() {
     assert_eq!(backend, InventoryUiBackend::Grid);
 }
 
-/// ShowHitboxes from the System menu toggles the SAME field(s) the pause menu
-/// does: BOTH `show_feature_hitboxes` and `show_player_hitbox`, and the
-/// snapshot reads `show_feature_hitboxes` (matching the pause menu's source).
 #[test]
-fn show_hitboxes_toggles_feature_and_player_fields_like_pause() {
+fn show_hitboxes_selects_the_geometry_providers() {
     let mut dev = ambition_platformer2d::dev_tools::dev_tools::DeveloperTools::default();
     let mut dev_state = ambition_platformer2d::dev_tools::DeveloperRuntimeState::default();
     let mut ldtk_reload = ambition_platformer2d::dev_tools::WorldSourceHotReload::default();
-    dev.show_feature_hitboxes = false;
-    dev.show_player_hitbox = false;
+    dev.set_debug_hitboxes(false);
+    assert!(!dev.draws_observer("combat.strikes"));
+    assert!(dev.draws_observer("collision.for_subject"));
     let mut backend = InventoryUiBackend::default();
 
     apply_dev_toggle(
@@ -300,11 +298,9 @@ fn show_hitboxes_toggles_feature_and_player_fields_like_pause() {
         DevToggleId::ShowHitboxes,
         0,
     );
-    assert!(dev.show_feature_hitboxes, "feature hitboxes flip on");
-    assert!(
-        dev.show_player_hitbox,
-        "player hitbox flips together (pause-menu parity)"
-    );
+    assert!(dev.draws_observer("body.material"));
+    assert!(dev.draws_observer("combat.strikes"));
+    assert!(dev.draws_observer("collision.for_subject"));
 
     let snap = dev_snapshot(DevToggleRead {
             abilities: None,
@@ -325,7 +321,7 @@ fn show_hitboxes_toggles_feature_and_player_fields_like_pause() {
         .find(|(d, _, _)| *d == DevToggleId::ShowHitboxes)
         .unwrap()
         .1;
-    assert!(on, "snapshot reads show_feature_hitboxes, now ON");
+    assert!(on, "the toggle shows the selected provider state");
 }
 
 // ---- Fix 1: back-edge seeding --------------------------------------------

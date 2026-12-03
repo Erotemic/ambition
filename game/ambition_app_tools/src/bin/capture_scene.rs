@@ -3236,6 +3236,7 @@ fn force_combat_overlay(
             let selected: Vec<String> = selection.split(',').map(str::trim).filter(|name| !name.is_empty() && *name != "all").map(str::to_owned).collect();
             developer.observed_geometry_only = (selected.len() == 1 && !selected[0].ends_with('.')).then(|| selected[0].clone());
             developer.observed_geometry_preset = selected;
+            developer.observed_geometry_excluded.clear();
         } else {
             ambition_platformer2d::dev_tools::force_combat_overlay(dev_state, developer, Default::default());
         }

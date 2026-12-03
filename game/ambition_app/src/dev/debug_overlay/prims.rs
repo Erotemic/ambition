@@ -28,9 +28,6 @@ pub const DEBUG_LABEL_FONT_PX: f32 = 7.0;
 pub(crate) enum LabelSpot {
     TopLeft,
     TopRight,
-    BottomLeft,
-    BottomRight,
-    Center,
 }
 
 /// One queued debug-box label: world position + text + color (matched to the
@@ -67,9 +64,6 @@ pub(crate) fn label_box(
     let pos = match spot {
         LabelSpot::TopLeft => ae::Vec2::new(c.x - h.x + pad, c.y - h.y + pad),
         LabelSpot::TopRight => ae::Vec2::new(c.x + h.x - pad, c.y - h.y + pad),
-        LabelSpot::BottomLeft => ae::Vec2::new(c.x - h.x + pad, c.y + h.y - pad),
-        LabelSpot::BottomRight => ae::Vec2::new(c.x + h.x - pad, c.y + h.y - pad),
-        LabelSpot::Center => c,
     };
     labels.labels.push(DebugLabel {
         room: labels.room,

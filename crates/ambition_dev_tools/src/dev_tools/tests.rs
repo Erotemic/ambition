@@ -45,7 +45,7 @@ fn debug_view_presets_drive_overlay_intent() {
     let mut tools = DeveloperTools::default();
     tools.apply_debug_view_mode(DebugViewMode::Collision, true);
     assert_eq!(tools.debug_view_mode, DebugViewMode::Collision);
-    assert!(!tools.show_world_blocks);
+    assert!(!tools.show_surface_vectors);
     assert!(tools.show_observed_geometry);
     assert!(tools.show_player_hitbox);
     assert!(!tools.show_feature_hitboxes);
@@ -55,7 +55,7 @@ fn debug_view_presets_drive_overlay_intent() {
     tools.apply_debug_view_mode(DebugViewMode::Authoring, true);
     assert_eq!(tools.debug_view_mode, DebugViewMode::Authoring);
     assert!(tools.show_room_bounds);
-    assert!(!tools.show_world_blocks);
+    assert!(!tools.show_surface_vectors);
     assert!(tools.show_observed_geometry);
     assert!(tools.show_loading_zones);
     assert!(tools.show_player_hitbox);
@@ -117,7 +117,7 @@ fn a_debug_view_preset_draws_its_geometry_observers_by_namespace() {
     let mut tools = DeveloperTools::default();
     tools.apply_debug_view_mode(DebugViewMode::Combat, false);
     assert!(tools.show_observed_geometry, "the combat preset draws observed geometry");
-    assert!(tools.draws_observer("combat.volumes"));
+    assert!(tools.draws_observer("combat.strikes"));
     assert!(tools.draws_observer("combat.a_later_observer"), "a later observer in the namespace joins the preset");
     assert!(tools.draws_observer("collision.for_subject"), "combat includes the surfaces the body meets");
 
@@ -125,14 +125,14 @@ fn a_debug_view_preset_draws_its_geometry_observers_by_namespace() {
     for provider in ["world.regions", "interaction.reach", "portal.apertures"] {
         assert!(tools.draws_observer(provider), "the triggers preset draws {provider}");
     }
-    assert!(!tools.draws_observer("combat.volumes"));
+    assert!(tools.draws_observer("combat.strikes"));
 
     tools.observed_geometry_only = Some("portal.apertures".to_string());
     assert!(!tools.draws_observer("world.regions"), "one chosen observer is drawn instead of the preset");
 
     tools.apply_debug_view_mode(DebugViewMode::All, false);
     assert!(tools.observed_geometry_only.is_none(), "a preset drops the one chosen observer");
-    assert!(tools.draws_observer("navigation.graph") && tools.draws_observer("combat.volumes"), "all draws every observer");
+    assert!(tools.draws_observer("navigation.graph") && tools.draws_observer("combat.strikes"), "all draws every observer");
 
     tools.apply_debug_view_mode(DebugViewMode::Gameplay, false);
     assert!(!tools.show_observed_geometry, "the gameplay preset draws no geometry");

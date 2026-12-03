@@ -63,7 +63,9 @@ fn f1_and_headless_inspection_read_one_observation() {
         "body.regions",
         "combat.projectiles",
         "world.regions",
-        "combat.volumes",
+        "combat.hurt",
+        "combat.strikes",
+        "combat.contact",
         "interaction.reach",
         "navigation.graph",
         "portal.apertures",
@@ -106,7 +108,7 @@ fn f1_and_headless_inspection_read_one_observation() {
     let walls = answer("collision.composed");
     assert!(walls.iter().any(|wall| wall.key.ends_with("respawning breakable platform")), "the composed walls hold the breakable");
     assert!(answer("collision.authored").len() < walls.len(), "the composed walls hold more than the authored blocks");
-    assert!(!answer("combat.volumes").is_empty(), "the player has hurt volumes");
+    assert!(!answer("combat.hurt").is_empty(), "the player has hurt volumes");
     let report = ambition_platformer2d::sim_view::geometry_inspection::inspect_geometry(
         world, ObservationQuery { room: Some(root), subject: Some(player) }, |_| true).unwrap();
     assert_eq!(report.layers, headless);
@@ -225,14 +227,25 @@ fn the_geometry_lab_observes_a_missed_swing_and_a_hit_on_the_practice_bag() {
         world.query_filtered::<Entity, With<PrimaryPlayer>>().single(world).unwrap()
     };
     let mut observed_miss = false;
+    let mut observed_preview = false;
     for tick in 0..60 {
         sim.step(AgentAction { attack: tick == 0, ..crate::common::base() });
         let world = sim.world_mut();
-        observed_miss |= world.resource::<ambition_platformer2d::sim_view::CombatStrikesView>().strikes.iter()
+        let live_strike = world.resource::<ambition_platformer2d::sim_view::CombatStrikesView>().strikes.iter()
             .any(|strike| strike.owner == player);
+        observed_miss |= live_strike;
+        let layers = observe_all(world, ObservationQuery { room: None, subject: Some(player) },
+            |provider| provider == "combat.move_preview");
+        let ObserverAnswer::Observed { geometry } = &layers[0].answer else { panic!("{layers:?}") };
+        if !geometry.is_empty() {
+            assert!(!live_strike, "the preview ends when the strike goes live");
+            assert!(geometry.iter().all(|piece| matches!(piece.state, ObservedState::Inactive { .. })));
+            observed_preview = true;
+        }
         assert!(!world.query::<(&CharacterForm, &BodyCombat)>().iter(world)
             .any(|(form, combat)| form.id() == "practice_sandbag" && combat.recently_struck()));
     }
+    assert!(observed_preview, "the missed swing had an inactive preview before contact was possible");
     assert!(observed_miss, "the missed swing had a live hit volume");
     let mut saw_hit = false;
     let mut saw_shape = false;
@@ -243,7 +256,7 @@ fn the_geometry_lab_observes_a_missed_swing_and_a_hit_on_the_practice_bag() {
         let root = world.query_filtered::<(Entity, &LiveRoomInstance), With<RoomInstanceRoot>>().iter(world)
             .find(|(_, live)| **live == room).unwrap().0;
         let report = ambition_platformer2d::sim_view::geometry_inspection::inspect_geometry(
-            world, ObservationQuery { room: Some(root), subject: Some(player) }, |name| name == "combat.volumes").unwrap();
+            world, ObservationQuery { room: Some(root), subject: Some(player) }, |name| name == "combat.strikes").unwrap();
         let ObserverAnswer::Observed { geometry } = &report.layers[0].answer else { panic!("{report:?}") };
         saw_shape |= geometry.iter().any(|piece| piece.roles.iter().any(|role| role == "hit") && piece.state == ObservedState::Active);
         saw_hit |= world.query::<(&CharacterForm, &BodyCombat)>().iter(world)

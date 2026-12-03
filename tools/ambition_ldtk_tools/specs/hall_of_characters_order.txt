@@ -890,14 +890,6 @@ npc_ranged_skirmisher
 npc_goblin_frost_sword
 npc_goblin_shaman_staff
 
-[Music faction leaders]
-npc_lofi_radio_host
-npc_dinosaur_liberator_frontbot
-npc_watershed_advocate
-npc_iron_resolve_marshal
-npc_glasswood_warden
-npc_moonlit_canal_keeper
-
 [Robot specialists]
 npc_robot_guardian
 npc_robot_runner

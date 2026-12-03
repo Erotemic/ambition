@@ -314,6 +314,7 @@ impl bevy::prelude::Plugin for BodySimulationPlugin {
         );
         // What F1 and headless inspection read of it (GOBS-3).
         crate::body::navigation::install_geometry_observer(app);
+        actors::install_contact_observer(app);
         app.add_systems(
             sim,
             crate::body::perception::remember_who_struck_it

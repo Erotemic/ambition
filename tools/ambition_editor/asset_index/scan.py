@@ -98,16 +98,25 @@ def listed_files(directory: Path, claimed: Set[Path] = frozenset()) -> Iterator[
         here = Path(dirpath)
         # Resolve the directory once to reduce file system calls.
         real_here = os.path.realpath(dirpath)
-        dirnames[:] = sorted(d for d in dirnames if not d.startswith(".") and Path(real_here, d).resolve() not in claimed)
+        def belongs_to_scan(name: str) -> bool:
+            if name.startswith("."):
+                return False
+            path = Path(real_here, name)
+            if path.is_symlink():
+                path = path.resolve()
+            return path not in claimed
+
+        dirnames[:] = sorted(d for d in dirnames if belongs_to_scan(d))
         for name in sorted(filenames):
             file = here / name
             if name.startswith(".") or file.suffix.lower() not in LISTED:
                 continue
             real = os.path.join(real_here, name)
-            if os.path.islink(real):
-                real = os.path.realpath(real)
             try:
-                st = os.stat(real)
+                st = os.lstat(real)
+                if stat.S_ISLNK(st.st_mode):
+                    real = os.path.realpath(real)
+                    st = os.stat(real)
             except OSError:
                 continue
             if stat.S_ISREG(st.st_mode):

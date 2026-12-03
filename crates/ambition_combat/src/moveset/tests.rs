@@ -2,12 +2,13 @@ use super::*;
 use crate::brain::fighter::decision::tick_fighter;
 // Named here because this is where they are used.
 use crate::events::HitEvent;
-use crate::hitbox::apply_hitbox_damage;
+use crate::hitbox::{apply_hitbox_damage, Hitbox, HitboxAnchor};
 use ambition_characters::brain::action_set::MeleeActionSpec;
 use ambition_entity_catalog::{
     CancelCondition, ChargeSustain, ClipBinding, EffectRef, HitVolume, MoveEvent, MoveWindow,
 };
 use ambition_sfx::SfxMessage;
+use ambition_platformer2d_core::AabbExt;
 use ambition_vfx::vfx::DebrisBurstMessage;
 use ambition_vfx::vfx::VfxMessage;
 use ambition_vfx::vfx::VfxInRoom;

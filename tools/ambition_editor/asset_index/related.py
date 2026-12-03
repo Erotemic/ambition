@@ -27,15 +27,6 @@ def stem(name: str) -> str:
     return _VERSION.sub("", name)
 
 
-def _named_alike(a: str, b: str) -> bool:
-    """True when one name is the other's form: the same stem, or one stem
-    and an underscore start the other (`alice` and `alice_strike_fx`)."""
-    sa, sb = stem(a), stem(b)
-    if len(min(sa, sb, key=len)) < 3:
-        return False
-    return sa == sb or sb.startswith(sa + "_") or sa.startswith(sb + "_")
-
-
 def chargen_traits(repo: Path, data_files: list[str]) -> dict[str, str]:
     """The family, base body and species of a character-generator spec."""
     import yaml  # noqa: PLC0415
@@ -87,13 +78,22 @@ def relate(rows: dict[str, dict], generators: dict[str, dict], repo: Path) -> No
         for trait, value in traits[aid].items():
             groups[f"chargen_{trait}"][(value,)].add(aid)
 
-    names = [(aid, row["name"]) for aid, row in rows.items() if row.get("name")]
+    names: dict[str, set[str]] = defaultdict(set)
+    for aid, row in rows.items():
+        name = stem(row.get("name") or "")
+        if len(name) >= 3:
+            names[name].add(aid)
     alike: dict[str, set] = defaultdict(set)
-    for i, (a, na) in enumerate(names):
-        for b, nb in names[i + 1:]:
-            if _named_alike(na, nb):
-                alike[a].add(b)
-                alike[b].add(a)
+    for name, ids in names.items():
+        for aid in ids:
+            alike[aid].update(ids - {aid})
+        for separator in re.finditer("_", name):
+            parent_ids = names.get(name[:separator.start()])
+            if parent_ids:
+                for aid in ids:
+                    alike[aid].update(parent_ids)
+                for aid in parent_ids:
+                    alike[aid].update(ids)
 
     titles = {
         "lineage": lambda k: f"Lineage: {k[1]}",

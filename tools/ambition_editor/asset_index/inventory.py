@@ -46,6 +46,7 @@ def supports(source: dict, field: str, action: str, semantics: dict):
 
 
 def assemble(repo: Path, product_report: dict, prepared: dict, *, local_files=None, lineages=None, runtime=None) -> dict:
+    runtime_root = asset_root(repo)
     units = {uid: dict(row, status=loosen(row.get("status") or {})) if "status" in row else dict(row)
              for uid, row in product_report.get("units", {}).items()}
     lineages = history(repo) if lineages is None else lineages
@@ -60,7 +61,7 @@ def assemble(repo: Path, product_report: dict, prepared: dict, *, local_files=No
     for receipt in product_report.get("receipts", []):
         generator = receipt.get("generator") or {}
         for item in receipt.get("outputs") or []:
-            archive[real(asset_root(repo) / receipt["root"] / item["path"])].append({
+            archive[real(runtime_root / receipt["root"] / item["path"])].append({
                 "generator": generator, "sha256": item.get("sha256"), "basis": receipt.get("basis"),
                 "renderer": receipt.get("renderer"), "written_at": receipt.get("written_at"), "evidence": "declared",
                 "lineages": known_history.get(generator.get("id"), [])})
@@ -85,9 +86,10 @@ def assemble(repo: Path, product_report: dict, prepared: dict, *, local_files=No
     physical = {logical: real(publication_store / row["path"]) for logical, row in publication.get("files", {}).items()}
     claims = defaultdict(list)
     for uid, unit in units.items():
+        unit_root = runtime_root / unit["root"]
         unit["required_paths"] = {
             rel: str(physical.get(unit["root"] + "/" + rel,
-                asset_root(repo) / unit["root"] / rel).relative_to(repo))
+                unit_root / rel).relative_to(repo))
             for rel in unit.get("required", [])
         }
         unit["identities"] = []
@@ -116,7 +118,7 @@ def assemble(repo: Path, product_report: dict, prepared: dict, *, local_files=No
                 ron_only=sorted(runtime_rows.keys() - preview["rows"].keys()),
                 frame_count_mismatch=sorted(name for name in preview["rows"].keys() & runtime_rows.keys() if preview["rows"][name] != runtime_rows[name]))
         for rel in unit.get("required", []) + unit.get("optional", []):
-            claims[real(asset_root(repo) / unit["root"] / rel)].append(uid)
+            claims[real(unit_root / rel)].append(uid)
             logical = unit["root"] + "/" + rel
             if logical in physical:
                 claims[physical[logical]].append(uid)
@@ -128,7 +130,8 @@ def assemble(repo: Path, product_report: dict, prepared: dict, *, local_files=No
     pack_root = Path(prepared.get("pack_root", repo))
     for asset in prepared.get("assets", []):
         path = asset["path"]
-        candidates = [real(pack_root / path), real(asset_root(repo) / path)]
+        runtime_file = real(runtime_root / path)
+        candidates = [real(pack_root / path), runtime_file]
         if path in physical:
             candidates.append(physical[path])
         owners = {uid for candidate in candidates for uid in claims.get(candidate, [])}
@@ -137,7 +140,7 @@ def assemble(repo: Path, product_report: dict, prepared: dict, *, local_files=No
             uid = "requirement:asset:" + path
             domain = next(iter(asset.get("required_by", [])), "").split("/")[0].split(":")[-1]
             kind = {"character": "actor", "held_item_art": "held_item", "wielded_item_art": "held_item"}.get(domain, domain or "unknown")
-            known = archive.get(real(asset_root(repo) / path), [])
+            known = archive.get(runtime_file, [])
             members = [art.name]
             units[uid] = {"id": uid, "kind": kind, "root": art.parent.as_posix(), "generator": {"id": path, "family": "unknown"},
                 "required": members, "optional": [], "source": None, "metadata": {}, "facts": {name: fact(None, path) for name in TRAITS},
@@ -147,7 +150,7 @@ def assemble(repo: Path, product_report: dict, prepared: dict, *, local_files=No
                 "dependents": [], "repair": "Register a producer for " + path,
                 "status": {"state": "unknown" if any(candidate.is_file() for candidate in candidates) else "missing", "required": members,
                     "tiers": {}, "reasons": [{"code": "no-registered-producer"}]}}
-            claims[real(asset_root(repo) / path)].append(uid)
+            claims[runtime_file].append(uid)
             owners.add(uid)
         for uid in owners:
             units[uid]["game_use"] = "referenced"
@@ -176,7 +179,7 @@ def assemble(repo: Path, product_report: dict, prepared: dict, *, local_files=No
         cid = f"{row['provider']}:{row['id']}"
         catalog = row["catalog"]
         target = row.get("sheet_target")
-        matched = sorted(set(claims.get(real(asset_root(repo) / catalog.get("manifest", "")), [])))
+        matched = sorted(set(claims.get(real(runtime_root / catalog.get("manifest", "")), [])))
         identity = dict(row, key=cid, units=matched, display=catalog.get("display_name") or catalog.get("name") or row["id"],
                         relations={name: catalog.get(name) for name in ("form_of", "part_of", "derived_from")}, coverage=[],
                         lineages=matching_lineages(lineages, targets=[target, *[units[uid].get("generator", {}).get("id") for uid in matched]],
@@ -230,7 +233,7 @@ def assemble(repo: Path, product_report: dict, prepared: dict, *, local_files=No
             unit["status"] = {"state": "outside-collection", "required": [], "tiers": {}}
             unit["repair"] = f"./scripts/regen/sprites.sh --reference --target {unit['target']}"
         for item in (unit.get("receipt") or {}).get("outputs", []):
-            claims[real(asset_root(repo) / unit["root"] / item["path"])].append(uid)
+            claims[real(runtime_root / unit["root"] / item["path"])].append(uid)
     local = []
     for path in local_files or []:
         path = real(path)
@@ -299,11 +302,11 @@ def role_tags(pack: Path) -> dict[str, set[str]]:
 
 
 def collect(repo: Path, out: Path, *, profile="ambition", python=None, binary=None, deep=False, runtime_path=None,
-            product_report=None, cargo=False, dates=False, log=print) -> dict:
-    """`product_report`: the renderer's report, when the caller started it early."""
+            product_report=None, prepared=None, dates=False) -> dict:
     if product_report is None:
         product_report = sources.products(repo, python, deep=deep)
-    prepared = sources.content(repo, profile, out, binary, cargo=cargo, log=log)
+    if prepared is None:
+        prepared = sources.content(repo, profile, out, binary)
     prepared["previews"] = sources.previews(prepared, out)
     files = [p for root in roots(repo) if root.tier == "full" for p in root.path.rglob("*") if p.is_file()]
     runtime = json.loads(runtime_path.read_text()) if runtime_path else None

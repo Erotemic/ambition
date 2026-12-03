@@ -459,9 +459,7 @@ fn main() {
     );
     if let Some(layers) = layers {
         app.insert_resource(RequestedOverlayLayers(layers));
-        // Art and geometry in one image from one execution. The engine's
-        // developer overlay draws `CombatGeometryView` over its own
-        // presentation; this tool draws no boxes.
+        // Use the same geometry providers as F1.
         //
         // Forced every frame: the settings load and the developer-tools
         // default both write this state, so a startup-only write races them.

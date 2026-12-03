@@ -1502,35 +1502,17 @@ binary).**
   `every_migrated_character_has_an_autonomous_default_something_can_reach`
   skips generation rows: a generation is a skin its lineage's body wears
   (ed73edf0f), never spawned with a mind of its own.
-- Open: `npcs_fight_beside_you::an_npc_on_your_side_joins_your_fight_in_a_dangerous_room`.
-  Brandvold (a `Smash` brain; his body has 4 HP) rallies against the
-  trailhead's resident kiwi (`primeval_trailhead_kiwi_1`, entity 677 in
-  the probe), not the raptor the test places (734).
-  `rally_allies_to_the_fight` picks the nearest foe that has already come
-  to blows with his side, and the kiwi was fighting before the placed
-  raptor swung. The kiwi then takes him as its grudge. Measured with
-  temporary probes (removed):
-  - His forecast reach is 30.8 px (`attack`, unarmed, no dash attack).
-    His mind stays in `Approach` with 0.65 throttle toward the kiwi and
-    never presses attack.
-  - Each time he closes to about 28 px, the kiwi hits him first and
-    knocks him back to about 66 px; his 0.15 s reaction delay never
-    sees the kiwi inside reach. The hits drop him 4 to 0 within about
-    60 ticks; the grudge settles (`dissolve_settled_grudges`), he stands
-    down to Peaceful, and his `StandStill` mind returns.
-  - Last green: the whole-lane run of 2026-11-29 11:40. First red:
-    2026-12-02 09:55. Reverse-applying in the tree did not turn it
-    green for the four ACT1 commits (b60619dc5, 95797211f, 64c42b394,
-    4cb349010), nor for fe18f4d0c with 3c2062b99. a05c703f3 predates
-    the green run, so it is cleared too.
-  - Untried suspects in the window: 78b3c731d (hitlag publication; it
-    does not reverse-apply cleanly any more), the capture series
-    (0b276cb31, d1e495364, 53c278958, be1aa20be, 16e5ba990), and
-    e4da693e2. The trailhead's placements did not change in the window.
-  - Not the art: hit areas come partly from published sprites, which git
-    does not record, but `published.json` selects the kiwi's bundle
-    `ba3ee845…` and Brandvold's `c6dd1d66…`, both written 2026-11-19,
-    before the green run.
+- Gated on [Q192](awaiting-maintainer-decision.md#q192--does-an-enemys-touch-damage-hurt-the-npcs-who-fight-beside-the-player):
+  `npcs_fight_beside_you::an_npc_on_your_side_joins_your_fight_in_a_dangerous_room`.
+  Cause found: 79002626e gave the trailhead kiwi (and the raptor)
+  `contact_damage`. Brandvold rallies against the resident kiwi, its touch
+  hits him while it is inside his 30.8 px reach, his 0.15 s reaction delay
+  still sees it out of reach, and four knockbacks end his fight before he
+  swings. With `apply_actor_contact_damage` switched off in a probe
+  (removed), all three tests pass. Cleared on the way: ACT1, fe18f4d0c with
+  3c2062b99, a05c703f3, the capture series, e4da693e2, and the published
+  sprites (both bundles date from 2026-11-19). The fix waits for the ruling
+  on who touch damage hurts.
 
 **Full-lane reds of 2026-11-29 (found by a whole `app_it` run).**
 - Fixed: the rollback schema baseline still named v555 after the bumps to

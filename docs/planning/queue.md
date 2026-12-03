@@ -1260,13 +1260,6 @@ Stack is its own agent (Q175), and an empty resolve bar leads to a final
 noncombat interaction in which he chooses to retire, not a kill-equivalent
 end (Q176).
 
-**Readability finding (2026-11-29, BD5):** the stage jets
-(`boss_stage_pyro`) telegraph with `mic_encore`, the pose of the encore that
-calls Clause and Wren, and neither authors a cue. Nothing on screen tells the
-two apart (`boss_fight_validator`, pinned at 4 errors). Fix it with a pose or
-cue of the jets' own when the fight is next drawn; the rule is diagnostic, so
-nothing is blocked.
-
 **Q176, read against the scenes (2026-11-29):** the empty bar already
 leads to a noncombat end. The encounter's `retreat_scene` leaves him alive at
 1 HP, `boss_leaves_the_stage` has him say "That was a good one" and take

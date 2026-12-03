@@ -761,7 +761,9 @@
         // feedback (`mic_point`), types the rain (`floor_slam`), sweeps the
         // backspace (`side_sweep`), orders the subagents (`talk`), holds the
         // mic up to call Geppetto (`mic_call`) and throws both arms up for
-        // the encore that calls Clause and Wren (`mic_encore`).
+        // the encore that calls Clause and Wren (`mic_encore`). The stage
+        // jets share that pose and are told apart by their own cue, the
+        // rising hiss of the risers priming (`ability.fire.charge`).
         attack_pattern: Scripted(
             // Phase 1 — "Make No Mistakes": the agent does the work. Each move
             // is Full Stack's, out from where he stands; he types prompts
@@ -889,7 +891,7 @@
                 Strike(profile: Special("stack_riff"), duration: 0.4),
                 Rest(duration: 0.4),
                 Telegraph(profile: Special("boss_stage_pyro"), duration: 1.4,
-                    telegraph: Some((pose: Some("mic_encore"), cue: None))),
+                    telegraph: Some((pose: Some("mic_encore"), cue: Some("ability.fire.charge")))),
                 Strike(profile: Special("boss_stage_pyro"), duration: 1.1),
                 Rest(duration: 1.3),
                 Telegraph(profile: Special("stack_power_chord"), duration: 0.6,
@@ -904,7 +906,7 @@
                     Strike(profile: Special("boss_call_clause_wren"), duration: 0.4),
                     Rest(duration: 0.8),
                     Telegraph(profile: Special("boss_stage_pyro"), duration: 1.4,
-                        telegraph: Some((pose: Some("mic_encore"), cue: None))),
+                        telegraph: Some((pose: Some("mic_encore"), cue: Some("ability.fire.charge")))),
                     Strike(profile: Special("boss_stage_pyro"), duration: 1.1),
                     Rest(duration: 1.3),
                 ],

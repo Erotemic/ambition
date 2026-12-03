@@ -817,6 +817,10 @@ BASELINE: dict[str, tuple[str, ...]] = {
         "crates/ambition_platformer2d_session/src/teardown.rs",
         "crates/ambition_time/src/lib.rs",
     ),
+    "PhysicsSandboxSettings": (
+        "crates/ambition_platformer2d_physics_debris/src/motion.rs",
+        "game/ambition_app_tools/src/bin/smash_match_profile.rs",
+    ),
     "DoorLockPhases": (
         "crates/ambition_platformer2d_session/src/rooms/systems.rs",
         "crates/ambition_platformer2d_session/src/teardown.rs",
@@ -2756,6 +2760,15 @@ ADJUDICATED: dict[str, str] = {
         "`a_new_session_starts_at_the_neutral_pace_with_an_empty_clock_bus` "
         "reads `(0.0, 0.42)` at the activation of a session that replaced one in "
         "a hitstop."
+    ),
+    "PhysicsSandboxSettings": (
+        "CORRECT — COMPOSITION-TIME SETTINGS, NO SIMULATION WRITER (read "
+        "2026-12-03). `install_debris_motion` (`physics_debris/src/motion.rs`) "
+        "turns `swept_presentation` on once while the cheap debris backend is "
+        "installed, and `smash_match_profile` (a measurement tool's own App) "
+        "sets `debris_enabled` and `default_lifetime` after composition for "
+        "its run. No system writes it while a session plays, so no tick can "
+        "read two answers."
     ),
     "DoorLockPhasesInRooms": (
         "CORRECT — ONE RECORDER AND ITS RETRACTOR (DOOR-LOCKS, 2026-12-03), the "

@@ -48,8 +48,7 @@ use ambition_sim_view::PresentedForView;
 use ambition_sprite_sheet::game_assets::ParallaxTheme;
 
 use super::camera::coverage::GameplayOutputs;
-use super::darkness::{room_lamps, GridKey, Lamp, RoomShadows};
-use super::lamps::{pack, reach_image, LampsPlugin, LampsUniform, ReachWrites};
+use super::lamps::{pack, reach_image, room_lamps, GridKey, Lamp, LampsPlugin, LampsUniform, ReachWrites, RoomShadows};
 use super::planar_mesh::{install_planar_mesh_2d, PreparedPlanarMesh};
 use super::view_isolation::lighting_layers;
 use super::AnimatedWorldSpriteTint;

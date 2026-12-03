@@ -510,6 +510,11 @@ solid boxes. Live changes to the room geometry or to the clock return the
 pieces to swept motion. The same planar meshes go to the plane and card
 renderers.
 
+The breakable prepares the pickup position, source identity, and room
+before it changes health. The normal pickup system applies collection.
+A checkpoint restore takes back grants from a room it rebuilds. See the
+[pilot measurements and capture index](../../../dev/ambition_dev_measurements/summaries/2026-12-03-procedural-fracture-pilot.md).
+
 **Final self-review before declaring done.** Trace one ordinary decorative pot from the one authored record through lowering, accepted hit, native outcome/reward, view-side source snapshot, bounded plan/admission, one motion pose, shared 2D/card realization and retirement. Trace a second non-breakable producer and a progressive partial hit through the same appropriate seams. Trace the omitted-capability path. List every newly introduced dependency and every legacy path removed or deliberately retained. If adding a material/prop requires changes across unrelated subsystems, if two owners can mint the same effect/reward, if dormant costs scale with ordinary scenery, or if the feature-off witness only works by replacing production rendering with a test mock, fix it before handoff. If F0 discovers the baseline has changed since this archive, revise the relevant seam and witness in this plan or record the correction with the implementation; do not reintroduce the obsolete path simply because this document named it.
 
 The final report should be concise: what is implemented, commit IDs including submodule pins, exact test commands/results, the before/after texture and runtime measurement table, capability/owner/dependency audit and concrete reuse witness results, split-screen/2D/card verification results, paths to the lab/route and visual/audio captures, and any remaining blockers. Do not report a design document, untested prototype, or placeholder texture as completed implementation. Retain outstanding work in the appropriate focused planning owner if a real limitation survives. This task is complete when breaking ordinary props is an inexpensive, pleasant, reusable game capability, not when the engine has merely gained another API.

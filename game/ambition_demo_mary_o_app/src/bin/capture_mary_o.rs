@@ -132,7 +132,8 @@ fn main() {
             }
             "--form" => {
                 let id = args.next().unwrap_or_else(|| fail("--form needs a base character id"));
-                if ambition_demo_mary_o::forms::mary_o_forms().cosmic_clips(&id).is_none() {
+                let pack = ambition_demo_mary_o::pack::PACK.prepared();
+                if ambition_demo_mary_o::forms::mary_o_forms_of(pack).cosmic_clips(&id).is_none() {
                     fail("--form must name a base form from the authored ladder");
                 }
                 form = Some(id);
@@ -635,6 +636,7 @@ fn prepare_capture_form(
     mut commands: Commands,
     target: Option<Res<CaptureTarget>>,
     mut warmup: ResMut<Warmup>,
+    packs: ambition_platformer2d::content::SelectedPacks,
     mut bodies: Query<(
         Entity,
         Option<&mut ambition_platformer2d::characters::equipment::WornEquipment>,
@@ -648,7 +650,7 @@ fn prepare_capture_form(
         warmup.form = None;
         return;
     }
-    let forms = ambition_demo_mary_o::forms::mary_o_forms();
+    let forms = ambition_demo_mary_o::forms::mary_o_forms(&packs);
     let rung = forms.ladder.iter().find(|rung| rung.character == id).expect("validated base form");
     let mut equipment = ambition_platformer2d::characters::equipment::WornEquipment::default();
     if let Some(row) = &rung.row { equipment.equip(forms.row(&row.id).unwrap()); }

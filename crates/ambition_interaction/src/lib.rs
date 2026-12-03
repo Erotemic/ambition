@@ -283,20 +283,32 @@ impl Breakable {
     /// Apply damage to a live breakable. A refusal leaves all fields unchanged.
     #[must_use = "the caller must commit the effects of accepted damage"]
     pub fn apply_damage(&mut self, amount: i32) -> Option<AcceptedBreakableDamage> {
+        self.apply_damage_with(amount, |_, _| Some(())).map(|(damage, ())| damage)
+    }
+
+    /// Prepare the consequence before changing the health and state.
+    pub fn apply_damage_with<T>(
+        &mut self,
+        amount: i32,
+        prepare: impl FnOnce(&Self, AcceptedBreakableDamage) -> Option<T>,
+    ) -> Option<(AcceptedBreakableDamage, T)> {
         if matches!(self.state, BreakableState::Broken | BreakableState::Respawning) {
             return None;
         }
-        let old_hp = self.health.current;
-        let broke = self.health.damage(amount);
-        if old_hp == self.health.current {
+        let mut health = self.health;
+        let broke = health.damage(amount);
+        if self.health.current == health.current {
             return None;
         }
+        let damage = AcceptedBreakableDamage {
+            old_hp: self.health.current,
+            new_hp: health.current,
+            max_hp: health.max,
+        };
+        let prepared = prepare(self, damage)?;
+        self.health = health;
         self.state = if broke { BreakableState::Broken } else { BreakableState::Cracking };
-        Some(AcceptedBreakableDamage {
-            old_hp,
-            new_hp: self.health.current,
-            max_hp: self.health.max,
-        })
+        Some((damage, prepared))
     }
 }
 

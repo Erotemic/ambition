@@ -3,6 +3,8 @@
 //! This module owns typed, serializable settings. Menu/page/rendering IR lives
 //! above this crate and mutates these shapes through explicit helpers.
 
+use std::collections::BTreeSet;
+
 use bevy::prelude::*;
 use serde::{Deserialize, Serialize};
 
@@ -45,9 +47,23 @@ pub struct UserSettings {
     pub controls: ControlSettings,
     #[serde(default)]
     pub gameplay: GameplaySettings,
+    #[serde(default, skip_serializing_if = "BTreeSet::is_empty")]
+    disabled_presentation_items: BTreeSet<String>,
 }
 
 impl UserSettings {
+    /// Get the local display preference for an item by its catalog ID.
+    pub fn presentation_item_enabled(&self, id: &str) -> bool {
+        !self.disabled_presentation_items.contains(id)
+    }
+
+    /// Change the local display preference for an item by its catalog ID.
+    pub fn toggle_presentation_item(&mut self, id: &str) {
+        if !self.disabled_presentation_items.remove(id) {
+            self.disabled_presentation_items.insert(id.to_owned());
+        }
+    }
+
     /// Re-clamp every value into its valid range. Useful right after
     /// loading from disk in case the file was hand-edited.
     pub fn clamp_all(&mut self) {
@@ -64,10 +80,16 @@ mod tests {
 
     #[test]
     fn user_settings_serde_round_trip() {
-        let s = UserSettings::default();
+        let mut s = UserSettings::default();
+        let old_settings = serde_json::to_string(&s).expect("serialize");
+        let defaults: UserSettings = serde_json::from_str(&old_settings).expect("deserialize");
+        assert!(defaults.presentation_item_enabled("lantern"));
+
+        s.toggle_presentation_item("lantern");
         let serialized = serde_json::to_string(&s).expect("serialize");
         let restored: UserSettings = serde_json::from_str(&serialized).expect("deserialize");
         assert_eq!(s, restored);
+        assert!(!restored.presentation_item_enabled("lantern"));
     }
 
     #[test]

@@ -9,6 +9,7 @@ use ambition_platformer2d::held_items::item_in_hand;
 use ambition_platformer2d::combat::held_items::HeldItem;
 use ambition_platformer2d::characters::control::{DrivingParticipant, PlayerSlot};
 use ambition_platformer2d::items::{EquippedItems, Inventory, Item, ItemCatalog, ItemCategory, OwnedItems};
+use ambition_platformer2d::persistence::settings::UserSettings;
 #[cfg(test)]
 use ambition_platformer2d::platformer::markers::{PlayerEntity, PrimaryPlayer};
 
@@ -22,6 +23,8 @@ pub enum MenuAction {
     Unequip(Item),
     /// Consume one of a usable consumable (health / mana cell today).
     UseConsumable(Item),
+    /// Change a carried item's local display setting.
+    TogglePresentation(Item),
     /// Owned, but confirming does nothing: a key item, an unimplemented
     /// consumable, or an ability already in effect on its slot. The menu still
     /// shows its detail.
@@ -52,6 +55,7 @@ pub fn decide(items: &ItemCatalog, item: Item, owned: &Inventory<'_>, equipped: 
             // The battery has no in-menu use yet.
             _ => MenuAction::Inspect(item),
         },
+        ItemCategory::PresentationToggle => MenuAction::TogglePresentation(item),
         ItemCategory::KeyItem | ItemCategory::Reserved => MenuAction::Inspect(item),
     }
 }
@@ -66,6 +70,7 @@ pub fn status_for(items: &ItemCatalog, action: MenuAction) -> String {
         MenuAction::Equip(i) => format!("Equipped {}", name(i)),
         MenuAction::Unequip(i) => format!("Stowed {}", name(i)),
         MenuAction::UseConsumable(i) => format!("Used {}", name(i)),
+        MenuAction::TogglePresentation(i) => format!("Toggled {}", name(i)),
         MenuAction::Inspect(i) => name(i).to_string(),
         MenuAction::NotOwned(i) => format!("{} — not acquired", name(i)),
     }
@@ -185,21 +190,25 @@ pub(crate) fn hand_of_primary_player(world: &mut World) -> Option<Item> {
     item_in_hand(&items, held.as_ref())
 }
 
-/// Decide the effect of confirming `item` (equip / unequip / use / inspect)
-/// and ask the simulation for it. The ONE place both menu backends turn an
-/// item confirmation into a request; neither writes a hand, a bag or a worn
-/// set. Returns the decided [`MenuAction`] so callers can surface its status.
+/// Confirm an item. Change a display setting or send a request to the simulation.
 pub(crate) fn dispatch_item_confirm(
     owner: ambition_platformer2d::input::ParticipantId,
     item: Item,
     owned: &OwnedItems,
     body_source: &MenuBodySource<'_, '_>,
+    settings: &mut UserSettings,
     requests: &mut MenuItemRequests<'_, '_>,
 ) -> MenuAction {
     let Some(body) = body_source.read(owner) else { return MenuAction::Inspect(item); };
     let items = body_source.items();
     let action = decide(items, item, &Inventory::new(owned, body.in_hand), body.equipped);
-    apply_menu_action(body.participant, action, requests);
+    if let MenuAction::TogglePresentation(item) = action {
+        if let Some(id) = items.dialog_id(item) {
+            settings.toggle_presentation_item(id);
+        }
+    } else {
+        apply_menu_action(body.participant, action, requests);
+    }
     action
 }
 
@@ -217,7 +226,7 @@ pub(crate) fn apply_menu_action(participant: PlayerSlot, action: MenuAction, req
         MenuAction::UseConsumable(item @ (Item::HealthCell | Item::ManaCell)) => {
             requests.uses.write(ambition_platformer2d::items::ItemUseRequested { participant, item });
         }
-        MenuAction::UseConsumable(_) | MenuAction::Inspect(_) | MenuAction::NotOwned(_) => {}
+        MenuAction::UseConsumable(_) | MenuAction::TogglePresentation(_) | MenuAction::Inspect(_) | MenuAction::NotOwned(_) => {}
     }
 }
 

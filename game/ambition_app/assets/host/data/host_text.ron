@@ -57,11 +57,14 @@
     // The items page: what a press does to the focused item, and its state.
     "menu.items.equip": "Equip",
     "menu.items.use": "Use",
+    "menu.items.toggle": "Toggle",
     "menu.items.selected": "SELECTED",
     "menu.items.not_owned": "not owned",
     "menu.items.equipped": "equipped",
     "menu.items.activate_to_equip": "Activate to equip",
     "menu.items.activate_to_use": "Activate to use",
+    "menu.items.activate_to_enable": "Off · Enable",
+    "menu.items.activate_to_disable": "On · Disable",
     // The SYSTEM page's own rows. Each setting's label and description are the
     // settings' own.
     "menu.system.back": "< Back",

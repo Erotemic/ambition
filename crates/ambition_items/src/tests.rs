@@ -305,16 +305,14 @@ fn one_variant_of_a_slot_is_in_effect() {
     assert!(back.contains(Item::GunSword), "the hand is equipped too");
 }
 
-/// The demo unlocks every real item (held items, consumables, and every
-/// ability that has a row), and no placeholder, empty slot or key item: a key
-/// item is a fact of a quest, not an unlock.
+/// The starter bag contains equipment. Players find key items and visual toggles.
 #[test]
 fn the_starter_bag_unlocks_every_real_item() {
     let catalog = shipped();
     let owned = OwnedItems::starter(catalog);
     for item in Item::ALL {
-        let quest_item = catalog.category(item) == Some(ItemCategory::KeyItem);
-        assert_eq!(owned.has(item), catalog.is_real(item) && !quest_item, "{item:?}");
+        let found_item = matches!(catalog.category(item), Some(ItemCategory::KeyItem | ItemCategory::PresentationToggle));
+        assert_eq!(owned.has(item), catalog.is_real(item) && !found_item, "{item:?}");
         if catalog.category(item) == Some(ItemCategory::Ability) {
             assert_eq!(catalog.is_real(item), catalog.wears(item).is_some(), "{item:?}");
         }
@@ -330,7 +328,7 @@ fn the_starter_bag_unlocks_every_real_item() {
     assert_eq!(catalog.category(Item::SpareBattery), Some(ItemCategory::KeyItem));
     assert!(!owned.has(Item::SpareBattery), "the battery is a quest reward");
     // The lantern is found under Hobford, not given.
-    assert_eq!(catalog.category(Item::Lantern), Some(ItemCategory::KeyItem));
+    assert_eq!(catalog.category(Item::Lantern), Some(ItemCategory::PresentationToggle));
     assert!(!owned.has(Item::Lantern), "the lantern is found in the salt run");
     for key in [Item::Empty1, Item::Empty2] {
         assert_eq!(catalog.category(key), Some(ItemCategory::KeyItem));

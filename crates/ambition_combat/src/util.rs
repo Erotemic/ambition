@@ -365,6 +365,22 @@ pub fn resolve_strike_sfx(
     }
 }
 
+pub fn impact_blow(
+    material: ambition_vfx::ImpactMaterial,
+    damage: i32,
+    weight: Option<crate::strike_weight::StrikeWeightRules>,
+    launch: Option<ae::Vec2>,
+) -> ambition_vfx::ImpactBlow {
+    ambition_vfx::ImpactBlow {
+        strength: weight.map_or(1.0, |weight| {
+            damage.max(0) as f32 / weight.heavy_at_damage.max(1) as f32
+        }),
+        heavy: crate::strike_weight::StrikeWeightRules::is_heavy(weight, damage),
+        material,
+        launch,
+    }
+}
+
 /// THE one victim-side hit-feedback reaction (CM8). Every place a strike LANDS
 /// on a body — the player-hurt path, the actor-hurt path, the boss-hurt path —
 /// calls this ONE rule at the moment its `resolve_body_hit` reports the hit
@@ -436,14 +452,7 @@ pub fn emit_hit_feedback(
     );
     vfx.write(VfxMessage::Impact {
         pos,
-        blow: ambition_vfx::ImpactBlow {
-            strength: weight.map_or(1.0, |weight| {
-                damage.max(0) as f32 / weight.heavy_at_damage.max(1) as f32
-            }),
-            heavy,
-            material: hurt.material,
-            launch,
-        },
+        blow: impact_blow(hurt.material, damage, weight, launch),
     });
     if let Some(burst) = hurt.burst {
         vfx.write(burst.message(pos));

@@ -1362,8 +1362,11 @@ fn struck_surface_walker_holds_on_when_cling_does_not_break() {
 
 #[test]
 fn player_slash_shatters_a_breakable() {
-    // Completes the attacker-side hit matrix: a player slash on a
-    // 1-HP breakable shatters it through apply_feature_hit_events.
+    use ambition_combat::moveset::{MovePlayback, SimpleMeleeParams, simple_melee};
+    use ambition_platformer2d_shared_tangle::lifecycle::LiveRoomInstance;
+    use ambition_sfx::{OwnedSfxMessage, SfxId, SfxMessage};
+    use ambition_vfx::vfx::{BreakCause, FractureSource};
+
     let mut app = App::new();
     app.insert_resource(ambition_sprite_sheet::test_support::shared_sprites());
     app.insert_resource(GameplayBanner::default());
@@ -1384,7 +1387,7 @@ fn player_slash_shatters_a_breakable() {
             // the prop it fell out of, or no render family claims it.
             ambition_platformer2d_shared_tangle::sim_id::SimId::placement("crate"),
             CenteredAabb::from_center_size(aabb.center(), aabb.half_size() * 2.0),
-            BreakableFeature::new(ambition_interaction::Breakable::new("crate", 1))
+            BreakableFeature::new(ambition_interaction::Breakable::new("crate", 2))
                 .with_look(Some("wood_fixture".into())),
         ))
         .id();
@@ -1394,23 +1397,38 @@ fn player_slash_shatters_a_breakable() {
         .unwrap()
         .broken());
 
-    app.world_mut().write_message(HitEvent { status: None,
+    let mut playback = MovePlayback::new(simple_melee(&SimpleMeleeParams::default()), 1.0);
+    playback.instance = 7;
+    let attacker = app.world_mut().spawn(playback).id();
+    let strike_sfx = SfxId::from_static("test.strike");
+    let slash = HitEvent {
+        status: None,
         origin: None,
         properties: Default::default(),
         contact: None,
         pieces: Vec::new(),
-        strike_sfx: None,
+        strike_sfx: Some(strike_sfx),
         volume: aabb.into(),
-        damage: 2,
+        damage: 1,
         source: HitSource::Melee,
-        attacker: None,
+        attacker: Some(attacker),
         room: None,
         target: HitTarget::Feature(breakable),
         mode: HitMode::Knockback,
         knockback: None,
         ignored_targets: Vec::new(),
-            attacker_move_instance: None,
-    });
+        attacker_move_instance: Some(7),
+    };
+    for event in [
+        HitEvent { room: Some(LiveRoomInstance::ACTIVATION), ..slash.clone() },
+        HitEvent { damage: 0, ..slash.clone() },
+        slash.clone(),
+        slash.clone(),
+        HitEvent { attacker: None, attacker_move_instance: None, ..slash.clone() },
+        slash,
+    ] {
+        app.world_mut().write_message(event);
+    }
     app.update();
 
     assert!(
@@ -1418,7 +1436,7 @@ fn player_slash_shatters_a_breakable() {
             .get::<BreakableFeature>(breakable)
             .unwrap()
             .broken(),
-        "a player slash should shatter a 1-HP breakable"
+        "two separate slashes shatter the breakable"
     );
 
     let events = app.world().resource::<bevy::ecs::message::Messages<VfxInRoom>>();
@@ -1428,10 +1446,29 @@ fn player_slash_shatters_a_breakable() {
             _ => None,
         }
     }).collect();
-    assert_eq!(fractures.len(), 1);
+    assert_eq!(fractures.len(), 2);
     assert_eq!(fractures[0].look.as_deref(), Some("wood_fixture"));
     assert_eq!(fractures[0].bounds, aabb);
-    assert!(matches!(fractures[0].motion, ambition_vfx::vfx::BreakMotion::Strike { .. }));
+    assert!(matches!(fractures[0].motion, BreakMotion::Strike { .. }));
+    assert_eq!(fractures[0].pattern_seed, fractures[1].pattern_seed);
+    assert_ne!(fractures[0].launch_seed, fractures[1].launch_seed);
+    let hp: Vec<_> = fractures.iter().map(|fracture| {
+        let FractureSource::Breakable(impact) = &fracture.source else {
+            panic!("a real strike names its source");
+        };
+        assert_eq!(impact.feature, "crate");
+        assert_eq!(impact.cause, BreakCause::Hit);
+        (impact.ordinal, impact.old_hp, impact.new_hp, impact.max_hp)
+    }).collect();
+    assert_eq!(hp, [(0, 2, 1, 2), (1, 1, 0, 2)]);
+    let sounds: Vec<_> = app.world().resource::<bevy::ecs::message::Messages<OwnedSfxMessage>>()
+        .iter_current_update_messages()
+        .filter_map(|row| match row.request {
+            SfxMessage::Play { id, .. } => Some(id),
+            _ => None,
+        })
+        .collect();
+    assert_eq!(sounds, [strike_sfx, ambition_sfx::ids::WORLD_CRATE_BREAK]);
 
     // Shattering a crate drops one collectible coin.
     let mut q = app.world_mut().query::<&PickupFeature>();

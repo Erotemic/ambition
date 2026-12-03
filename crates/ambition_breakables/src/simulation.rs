@@ -4,9 +4,14 @@
 use super::BREAK_ON_STAND_SECONDS;
 use super::*;
 use ambition_combat::util::player_is_standing_on;
+use ambition_interaction::AcceptedBreakableDamage;
+use ambition_platformer2d_shared_tangle::{
+    gravity::GravityCtx,
+    lifecycle::{SessionScopedEntity, SessionScopeId},
+    sim_id::SimId,
+};
 use ambition_sfx::{SfxMessage, SfxWriter};
-use ambition_platformer2d_core::AabbExt;
-use ambition_vfx::vfx::{BreakMotion, Fracture};
+use ambition_vfx::vfx::{BreakCause, BreakMotion, BreakableImpact, Fracture, FractureSource, ImpactBlow};
 #[cfg(test)]
 use ambition_vfx::vfx::VfxInRoom;
 
@@ -26,6 +31,8 @@ pub fn update_ecs_breakables(
             Entity,
             &FeatureName,
             &CenteredAabb,
+            Option<&SimId>,
+            Option<&SessionScopedEntity>,
             &mut BreakableFeature,
             Option<&mut RespawnTimer>,
             Option<&mut StandTimer>,
@@ -35,6 +42,7 @@ pub fn update_ecs_breakables(
     mut sfx: SfxWriter,
     mut vfx: VfxWriter,
     tick: Option<Res<ambition_time::SimTick>>,
+    gravity: GravityCtx,
     // A body stands only on a breakable of its own live room: two live
     // rooms can hold one at the same position. The effects of a breakable are
     // drawn in its own live room.
@@ -45,7 +53,7 @@ pub fn update_ecs_breakables(
     // bullet-time alongside the player and enemies (ADR 0010).
     let rooms = freeze.live();
     let shared_dt = world_time.sim_dt();
-    for (entity, name, aabb, mut feature, respawn_timer, stand_timer) in &mut breakables {
+    for (entity, name, aabb, object, session, mut feature, respawn_timer, stand_timer) in &mut breakables {
         let dt = shared_dt * freeze.scale_of(entity);
         let room = rooms.of(entity);
         let mut vfx = vfx.for_room(room);
@@ -69,8 +77,7 @@ pub fn update_ecs_breakables(
             continue;
         }
 
-        let breaks_on_stand = feature.breakable.collision.blocks_movement()
-            && feature.breakable.trigger.allows_stand();
+        let breaks_on_stand = StrikeCause::Stand.applies_to(&feature);
         let Some(mut stand_timer) = stand_timer else {
             continue;
         };
@@ -80,13 +87,21 @@ pub fn update_ecs_breakables(
         if supported {
             stand_timer.0 += dt;
             if stand_timer.0 >= BREAK_ON_STAND_SECONDS {
-                let damage = feature.breakable.health.current.max(1);
-                let broke = strike(&mut commands, entity, &mut feature, damage);
-                if broke {
+                let damage = feature.breakable.health.current;
+                if let Some(outcome) = strike(&mut commands, entity, &mut feature, damage, StrikeCause::Stand) {
+                    let effect = BreakEffect {
+                        bounds: aabb.aabb(),
+                        motion: BreakMotion::Collapse,
+                        down: gravity.dir_at(room, aabb.center),
+                        tick: tick.as_deref().map_or(0, |tick| tick.0),
+                        object,
+                        session: session.map(|session| session.0),
+                        blow: ImpactBlow::PLAIN,
+                        strike_sfx: None,
+                    };
+                    effect.emit(&feature, outcome, &mut sfx, &mut vfx);
                     stand_timer.0 = 0.0;
                     banner.show_in(room, format!("{} collapsed under weight", name.0.as_str()), 2.6);
-                    emit_breakable_destroyed(&feature, aabb.aabb(), BreakMotion::Collapse,
-                        tick.as_deref().map_or(0, |tick| tick.0), &mut sfx, &mut vfx);
                 }
             }
         } else {
@@ -223,7 +238,7 @@ mod breakable_tests {
             .resource::<bevy::ecs::message::Messages<VfxInRoom>>()
             .iter_current_update_messages()
             .filter_map(|row| match &row.vfx {
-                VfxMessage::Fracture(fracture) => Some((row.room, fracture.bounds.center(), fracture.direction())),
+                VfxMessage::Fracture(fracture) => Some((row.room, fracture.dust_origin(), fracture.direction())),
                 _ => None,
             })
             .collect();
@@ -260,55 +275,149 @@ fn begin_ecs_breakable_respawn(
     });
 }
 
-/// Common VFX/SFX/debris emission when a breakable is destroyed by any path.
-pub fn emit_breakable_destroyed(
-    feature: &BreakableFeature,
-    bounds: ae::Aabb,
-    motion: BreakMotion,
-    tick: u64,
-    sfx: &mut SfxWriter,
-    vfx: &mut ambition_vfx::vfx::VfxForRoom<'_, '_>,
-) {
-    let pos = bounds.center();
-    vfx.write(VfxMessage::Fracture(Fracture {
-        look: feature.look().map(str::to_owned),
-        bounds,
-        motion,
-        seed: tick.rotate_left(17) ^ (u64::from(pos.x.to_bits()) << 32) ^ u64::from(pos.y.to_bits()),
-        tick,
-    }));
-    sfx.in_space(vfx.sfx_space()).write(SfxMessage::Play {
-        id: ambition_sfx::ids::WORLD_CRATE_BREAK,
-        emitter: (pos).into(),
-    });
+/// Source facts captured at the accepted impact.
+pub struct BreakEffect<'a> {
+    pub bounds: ae::Aabb,
+    pub motion: BreakMotion,
+    pub down: ae::Vec2,
+    pub tick: u64,
+    pub object: Option<&'a SimId>,
+    pub session: Option<SessionScopeId>,
+    pub blow: ImpactBlow,
+    pub strike_sfx: Option<ambition_sfx::SfxId>,
 }
 
-/// Apply accepted damage and start the authored return timer on destruction.
+impl BreakEffect<'_> {
+    pub fn emit(
+        self,
+        feature: &BreakableFeature,
+        accepted: AcceptedImpact,
+        sfx: &mut SfxWriter,
+        vfx: &mut ambition_vfx::vfx::VfxForRoom<'_, '_>,
+    ) {
+        use ambition_platformer2d_core::sim_random::{sim_random, sim_salt_for_name};
+        let feature_id = &feature.state().id;
+        let object = self.object.cloned().unwrap_or_else(|| SimId::placement(feature_id));
+        let pattern_seed = sim_salt_for_name(object.as_str())
+            ^ feature.look().map_or(0, |look| sim_salt_for_name(look).rotate_left(17));
+        let launch_seed = sim_random(
+            pattern_seed,
+            vfx.room().map_or(0, |room| u64::from(room.ordinal())),
+            self.tick,
+            accepted.ordinal,
+        );
+        let fracture = Fracture {
+            source: FractureSource::Breakable(BreakableImpact {
+                feature: feature_id.clone(),
+                object,
+                session: self.session,
+                ordinal: accepted.ordinal,
+                cause: accepted.cause,
+                old_hp: accepted.damage.old_hp,
+                new_hp: accepted.damage.new_hp,
+                max_hp: accepted.damage.max_hp,
+                blow: self.blow,
+            }),
+            look: feature.look().map(str::to_owned),
+            bounds: self.bounds,
+            motion: self.motion,
+            down: self.down,
+            pattern_seed,
+            launch_seed,
+            tick: self.tick,
+        };
+        let sound = if accepted.broke() {
+            Some(ambition_sfx::ids::WORLD_CRATE_BREAK)
+        } else {
+            self.strike_sfx
+        };
+        if let Some(id) = sound {
+            sfx.in_space(vfx.sfx_space()).write(SfxMessage::Play {
+                id,
+                emitter: fracture.dust_origin().into(),
+            });
+        }
+        vfx.write(VfxMessage::Fracture(fracture));
+    }
+}
+
+/// An impact that changed the breakable's health.
+pub struct AcceptedImpact {
+    damage: AcceptedBreakableDamage,
+    cause: BreakCause,
+    ordinal: u64,
+}
+
+impl AcceptedImpact {
+    pub fn broke(&self) -> bool {
+        self.damage.broke()
+    }
+}
+
+fn commit_impact(
+    commands: &mut Commands,
+    entity: Entity,
+    feature: &mut BreakableFeature,
+    damage: AcceptedBreakableDamage,
+    cause: BreakCause,
+) -> AcceptedImpact {
+    let ordinal = feature.accepted_impacts;
+    feature.accepted_impacts += 1;
+    if damage.broke() {
+        begin_ecs_breakable_respawn(commands, entity, &feature.breakable);
+    }
+    AcceptedImpact { damage, cause, ordinal }
+}
+
+#[derive(Clone, Copy, Debug)]
+pub enum StrikeCause {
+    Hit,
+    Pogo,
+    Stand,
+}
+
+impl StrikeCause {
+    pub fn applies_to(self, feature: &BreakableFeature) -> bool {
+        let state = feature.state();
+        match self {
+            Self::Hit => state.trigger.allows_hit() && !state.pogo_refresh,
+            Self::Pogo => state.pogo_refresh,
+            Self::Stand => state.trigger.allows_stand() && state.collision.blocks_movement(),
+        }
+    }
+}
+
+/// Apply eligible damage and start the authored return timer on destruction.
 pub fn strike(
     commands: &mut Commands,
     entity: Entity,
     feature: &mut BreakableFeature,
     damage: i32,
-) -> bool {
-    let broke = feature.breakable.apply_damage(damage);
-    if broke {
-        begin_ecs_breakable_respawn(commands, entity, &feature.breakable);
+    cause: StrikeCause,
+) -> Option<AcceptedImpact> {
+    if !cause.applies_to(feature) {
+        return None;
     }
-    broke
+    let damage = feature.breakable.apply_damage(damage)?;
+    let cause = match cause {
+        StrikeCause::Hit => BreakCause::Hit,
+        StrikeCause::Pogo => BreakCause::Pogo,
+        StrikeCause::Stand => BreakCause::Stand,
+    };
+    Some(commit_impact(commands, entity, feature, damage, cause))
 }
 
 pub(super) struct PreparedConsumption {
     next: ambition_interaction::Breakable,
+    damage: AcceptedBreakableDamage,
 }
 
 pub(super) fn prepare_consumption(feature: &BreakableFeature)
     -> Result<PreparedConsumption, &'static str> {
     if feature.broken() { return Err("object_already_consumed"); }
     let mut next = feature.breakable.clone();
-    if !next.apply_damage(next.health.current.max(1)) {
-        return Err("object_protected");
-    }
-    Ok(PreparedConsumption { next })
+    let damage = next.apply_damage(next.health.current).ok_or("object_protected")?;
+    Ok(PreparedConsumption { next, damage })
 }
 
 pub(super) fn commit_consumption(
@@ -316,7 +425,7 @@ pub(super) fn commit_consumption(
     entity: Entity,
     feature: &mut BreakableFeature,
     prepared: PreparedConsumption,
-) {
+) -> AcceptedImpact {
     feature.breakable = prepared.next;
-    begin_ecs_breakable_respawn(commands, entity, &feature.breakable);
+    commit_impact(commands, entity, feature, prepared.damage, BreakCause::Consumption)
 }

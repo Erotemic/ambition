@@ -56,7 +56,7 @@ fn break_the_platform_for(sim: &mut Platformer2dSimHarness, respawn_s: f32) -> f
         .map(|(entity, _, mut feature)| {
             let mut state = feature.state().clone();
             let max = state.health.max;
-            assert!(state.apply_damage(max), "the platform breaks");
+            assert!(state.apply_damage(max).is_some_and(|hit| hit.broke()), "the platform breaks");
             *feature = BreakableFeature::new(state);
             entity
         })

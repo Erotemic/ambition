@@ -110,8 +110,8 @@ pub fn spawn_breakable_into(
     let feature_aabb = CenteredAabb::from_aabb(authored.aabb);
     let mut breakable = breakable_from_authored(authored);
     if broken_for.is_some() {
-        let max = breakable.health.max;
-        let _broke = breakable.apply_damage(max);
+        breakable.health.current = 0;
+        breakable.state = ambition_interaction::BreakableState::Broken;
     }
     let breakable = &breakable;
     scope.insert_room_in_session((

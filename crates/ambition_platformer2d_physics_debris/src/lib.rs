@@ -130,7 +130,7 @@ pub fn physics_spawn_debris_messages(
     let budget = quality.as_deref().map(|quality| &quality.budget.particles);
     let mut alive = live.iter().count() as u32;
     let fractures = effects.read().filter_map(|effect| match &effect.vfx {
-        VfxMessage::Fracture(fracture) => Some((
+        VfxMessage::Fracture(fracture) if fracture.breaks_apart() => Some((
             effect.room, fracture.bounds.center(), PhysicsDebrisCue::Breakable, Some(fracture),
         )),
         _ => None,
@@ -920,13 +920,13 @@ mod tests {
         }
         let burst = |room, tick| VfxInRoom {
             room: Some(room),
-            vfx: VfxMessage::Fracture(Fracture {
-                look: None,
-                bounds: ae::Aabb::new(ae::Vec2::splat(100.0), ae::Vec2::splat(20.0)),
-                motion: BreakMotion::Collapse,
-                seed: tick,
+            vfx: VfxMessage::Fracture(Fracture::synthetic(
+                None,
+                ae::Aabb::new(ae::Vec2::splat(100.0), ae::Vec2::splat(20.0)),
+                BreakMotion::Collapse,
                 tick,
-            }),
+                tick,
+            )),
         };
         for event in [burst(first, 9), burst(first, 10), burst(second, 10)] {
             app.world_mut().write_message(event);
@@ -1023,13 +1023,13 @@ mod tests {
             ));
             app.world_mut().write_message(VfxInRoom {
                 room: Some(room),
-                vfx: VfxMessage::Fracture(Fracture {
-                    look: None,
-                    bounds: ae::Aabb::new(ae::Vec2::splat(100.0), ae::Vec2::splat(20.0)),
-                    motion: BreakMotion::Script,
-                    seed: 1,
-                    tick: 1,
-                }),
+                vfx: VfxMessage::Fracture(Fracture::synthetic(
+                    None,
+                    ae::Aabb::new(ae::Vec2::splat(100.0), ae::Vec2::splat(20.0)),
+                    BreakMotion::Script,
+                    1,
+                    1,
+                )),
             });
             app.update();
             let world = app.world_mut();
@@ -1111,13 +1111,13 @@ mod tests {
             for tick in 0..2 {
                 app.world_mut().write_message(VfxInRoom {
                     room: Some(room),
-                    vfx: VfxMessage::Fracture(Fracture {
-                        look: None,
-                        bounds: ae::Aabb::new(ae::Vec2::new(500.0, 400.0), ae::Vec2::splat(20.0)),
-                        motion: BreakMotion::Collapse,
-                        seed: tick,
+                    vfx: VfxMessage::Fracture(Fracture::synthetic(
+                        None,
+                        ae::Aabb::new(ae::Vec2::new(500.0, 400.0), ae::Vec2::splat(20.0)),
+                        BreakMotion::Collapse,
                         tick,
-                    }),
+                        tick,
+                    )),
                 });
             }
             for _ in 0..60 {

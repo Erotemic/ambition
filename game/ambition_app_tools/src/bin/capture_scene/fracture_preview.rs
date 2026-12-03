@@ -36,16 +36,16 @@ impl Preview {
         let center = ae::Vec2::new(x, y);
         Ok(Self {
             tick,
-            fracture: Fracture {
-                look: Some(look.to_owned()),
-                bounds: ae::Aabb::new(center, ae::Vec2::new(width, height) * 0.5),
-                motion: BreakMotion::Strike {
+            fracture: Fracture::synthetic(
+                Some(look.to_owned()),
+                ae::Aabb::new(center, ae::Vec2::new(width, height) * 0.5),
+                BreakMotion::Strike {
                     contact: center - ae::Vec2::X * width * 0.5,
                     inward: ae::Vec2::X,
                 },
-                seed: seed.parse().map_err(|_| bad())?,
+                seed.parse().map_err(|_| bad())?,
                 tick,
-            },
+            ),
         })
     }
 }

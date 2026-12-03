@@ -10,7 +10,8 @@
 //! pre-check whether a queued hit will actually land before kicking off
 //! cues.
 
-use ambition_breakables::{BreakableFeature, emit_breakable_destroyed};
+use ambition_breakables::{AcceptedImpact, BreakEffect, BreakableFeature, StrikeCause};
+use ambition_vfx::vfx::BreakMotion;
 use ambition_platformer2d_core::replay_messages::ReplayMessageReader;
 use bevy::ecs::system::SystemParam;
 use bevy::prelude::{
@@ -147,6 +148,7 @@ pub struct FeatureHitWriters<'w, 's> {
     /// an ability pickup each have to state their parent's identity or no render
     /// family will claim them — see `ambition_platformer2d_items::loot::dynamic_drop_origin`.
     pub identities: Query<'w, 's, &'static ambition_platformer2d_shared_tangle::sim_id::SimId>,
+    pub gravity: ambition_platformer2d_shared_tangle::gravity::GravityCtx<'w, 's>,
     /// The live room each body is in, by its stamp: what falls out of a death
     /// lands in the dead body's room (see [`Self::spawn_scope_from`]). Read
     /// apart from `identities`, because a body's room does not depend on
@@ -160,6 +162,33 @@ pub struct FeatureHitWriters<'w, 's> {
 }
 
 impl FeatureHitWriters<'_, '_> {
+    fn emit_breakable_impact(
+        &mut self,
+        entity: Entity,
+        aabb: &CenteredAabb,
+        feature: &BreakableFeature,
+        outcome: AcceptedImpact,
+        motion: BreakMotion,
+        event: &HitEvent,
+        weight: Option<ambition_combat::strike_weight::StrikeWeightRules>,
+    ) {
+        let scope = self.spawn_scope_from(entity);
+        let room = scope.room();
+        let material = ambition_vfx::HurtFeedback::METAL;
+        BreakEffect {
+            bounds: aabb.aabb(),
+            motion,
+            down: self.gravity.dir_at(room, aabb.center),
+            tick: self.tick.as_deref().map_or(0, |tick| tick.0),
+            object: self.identities.get(entity).ok(),
+            session: scope.id(),
+            blow: ambition_combat::util::impact_blow(material.material, event.damage, weight, None),
+            strike_sfx: event.strike_sfx.map(|strike| {
+                ambition_combat::util::resolve_strike_sfx(material, Some(strike), event.damage, weight)
+            }),
+        }.emit(feature, outcome, &mut self.sfx, &mut self.vfx.for_room(room));
+    }
+
     /// Whether `body` carries a world object. Its death then mints no weapon:
     /// the object itself comes down (`return_released_items`).
     pub fn carries_an_object(&self, body: bevy::prelude::Entity) -> bool {
@@ -656,7 +685,7 @@ pub fn apply_feature_hit_events(
         let friendly_fire = resolved_rules.damage_policy();
         if matches!(event.source, HitSource::Pogo) {
             for (entity, _id, name, aabb, mut feature) in &mut breakables {
-                if feature.broken() || !feature.state().pogo_refresh {
+                if feature.broken() || !StrikeCause::Pogo.applies_to(&feature) {
                     continue;
                 }
                 if rooms.of(entity) != event_room {
@@ -665,24 +694,20 @@ pub fn apply_feature_hit_events(
                 if !approximately_same_aabb(aabb.aabb(), event.volume.bounds()) {
                     continue;
                 }
-                let broke = ambition_breakables::strike(
+                let Some(outcome) = ambition_breakables::strike(
                     &mut writers.commands,
                     entity,
                     &mut feature,
-                    event.damage.max(1),
-                );
-                writers.vfx.write_in(rooms.of(entity), VfxMessage::Impact { pos: aabb.center, blow: ambition_vfx::ImpactBlow::PLAIN });
-                if broke {
+                    event.damage,
+                    StrikeCause::Pogo,
+                ) else {
+                    continue;
+                };
+                if outcome.broke() {
                     banner.show_in(rooms.of(entity), format!("shattered {}", name.0.as_str()), 2.6);
-                    emit_breakable_destroyed(
-                        &feature,
-                        aabb.aabb(),
-                        ambition_vfx::vfx::BreakMotion::Collapse,
-                        writers.tick.as_deref().map_or(0, |tick| tick.0),
-                        &mut writers.sfx,
-                        &mut writers.vfx.for_room(rooms.of(entity)),
-                    );
                 }
+                writers.emit_breakable_impact(entity, aabb, &feature, outcome,
+                    BreakMotion::Collapse, &event, resolved_rules.strike_weight);
             }
             continue;
         }
@@ -969,58 +994,53 @@ pub fn apply_feature_hit_events(
             // the ATTACKER's feel (hitstop / flash / combo-confirm dedup).
         }
 
-        // Struck breakables, keyed for the one-hit-per-target dedup. Collected here and folded
-        // below, exactly like the factioned targets.
-        let mut breakable_keys: Vec<String> = Vec::new();
+        // Read the live move ledger so two queued volumes of the same move
+        // cannot both damage the same prop before the next tick.
+        let mut breakable_move = if matches!(event.source, HitSource::Melee) {
+            target_attacker
+                .and_then(|attacker| attacker_moves.get_mut(attacker).ok())
+                .filter(|playback| event.attacker_move_instance == Some(playback.instance))
+        } else {
+            None
+        };
         for (entity, id, name, aabb, mut feature) in
             breakables.iter_mut().filter(|_| actor_target.is_none())
         {
-            match feature_target {
-                Some(named) if named != entity => continue,
-                None if rooms.of(entity) != event_room => continue,
-                _ => {}
+            if rooms.of(entity) != event_room || feature_target.is_some_and(|named| named != entity) {
+                continue;
             }
             if target_is_ignored(&event.ignored_targets, "breakable", id.as_str()) {
                 continue;
             }
-            if feature.broken() || !feature.state().trigger.allows_hit() {
-                continue;
-            }
-            if feature.state().pogo_refresh {
+            if feature.broken() || !StrikeCause::Hit.applies_to(&feature) {
                 continue;
             }
             if feature_target.is_none() && !event.meets_aabb(aabb.aabb()) {
                 continue;
             }
-            let broke = ambition_breakables::strike(
+            if breakable_move.as_ref().is_some_and(|playback| {
+                target_is_ignored(&playback.hit_targets, "breakable", id.as_str())
+            }) {
+                continue;
+            }
+            let Some(outcome) = ambition_breakables::strike(
                 &mut writers.commands,
                 entity,
                 &mut feature,
-                event.damage.max(1),
-            );
-            breakable_keys.push(format!("breakable:{}", id.as_str()));
-            let impact = event.contact_for(entity).map_or_else(|| event.impact_on(aabb.center, &ambition_platformer2d_core::CombatVolume::aabb(aabb.aabb())), |contact| contact.point);
-            // CM8 on a prop: a breakable has no `HurtFeedback` of its own (no
-            // spray, no debris — breaking already has its own FX), so it only
-            // borrows the ATTACK's half of the rule. An attack that authored a
-            // strike sound is heard here exactly as it is on a body; one that
-            // authored none stays silent, as it always has. `METAL` is the
-            // material a rigid prop resolves a material-aware strike against —
-            // it is NOT a sound the prop makes on its own, so no
-            // `strike_sfx == <this cue>` test is needed to keep it quiet.
-            if let Some(strike) = event.strike_sfx {
-                writers.sfx.in_space(ambition_vfx::sfx_space(rooms.of(entity))).write(ambition_sfx::SfxMessage::Play {
-                    id: ambition_combat::util::resolve_strike_sfx(
-                        ambition_vfx::HurtFeedback::METAL,
-                        Some(strike),
-                        event.damage,
-                        resolved_rules.strike_weight,
-                    ),
-                    emitter: (impact).into(),
-                });
+                event.damage,
+                StrikeCause::Hit,
+            ) else {
+                continue;
+            };
+            if let Some(playback) = &mut breakable_move {
+                playback.hit_targets.push(format!("breakable:{}", id.as_str()));
             }
-            writers.vfx.write_in(rooms.of(entity), VfxMessage::Impact { pos: impact, blow: ambition_vfx::ImpactBlow::PLAIN });
-            if broke {
+            let contact = event.contact_for(entity);
+            let impact = contact.map_or_else(
+                || event.impact_on(aabb.center, &ambition_platformer2d_core::CombatVolume::aabb(aabb.aabb())),
+                |hit| hit.point,
+            );
+            if outcome.broke() {
                 banner.show_in(rooms.of(entity), format!("broke {}", name.0.as_str()), 2.6);
                 // Loot: a smashed crate/pot drops a small coin (same collectible
                 // pickup path as enemy drops).
@@ -1034,32 +1054,13 @@ pub fn apply_feature_hit_events(
                         aabb.center,
                     );
                 }
-                emit_breakable_destroyed(
-                    &feature,
-                    aabb.aabb(),
-                    ambition_vfx::vfx::BreakMotion::Strike {
-                        contact: impact,
-                        inward: event.contact_for(entity).map_or(aabb.center - impact, |hit| -hit.normal),
-                    },
-                    writers.tick.as_deref().map_or(0, |tick| tick.0),
-                    &mut writers.sfx,
-                    &mut writers.vfx.for_room(rooms.of(entity)),
-                );
             }
+            writers.emit_breakable_impact(entity, aabb, &feature, outcome, BreakMotion::Strike {
+                contact: impact,
+                inward: contact.map_or(aabb.center - impact, |hit| -hit.normal),
+            }, &event, resolved_rules.strike_weight);
         }
 
-        // Fold struck breakables into the SAME one-hit-per-target accumulator the
-        // factioned targets use. Their loop runs after the actor/boss fold-back and
-        // they carry no i-frames, so without this a lingering player strike
-        // re-smashed each breakable (and re-fired its Impact FX) every active tick.
-        // Keep them on the move, which is the only record.
-        if matches!(event.source, HitSource::Melee) && !breakable_keys.is_empty() {
-            if let Some(attacker) = target_attacker {
-                if let Ok(mut pb) = attacker_moves.get_mut(attacker) {
-                    pb.hit_targets.extend(breakable_keys.iter().cloned());
-                }
-            }
-        }
     }
 }
 

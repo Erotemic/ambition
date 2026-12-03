@@ -50,22 +50,22 @@ pub(super) fn prepare(
                 velocity,
                 spin,
                 bounce: material.bounce,
-                lifetime: 1.25 + noise(event.seed, index, 2) * 0.35,
+                lifetime: 1.25 + noise(event.launch_seed, index, 2) * 0.35,
             })
         })
         .collect()
 }
 
 fn launch(event: &Fracture, index: usize, pivot: BVec2, spin: f32) -> (BVec2, f32) {
-    let jitter = noise(event.seed, index, 0) - 0.5;
+    let jitter = noise(event.launch_seed, index, 0) - 0.5;
     let direction = event.direction();
     let scatter = pivot.normalize_or_zero() * (75.0 + 48.0 * jitter);
     let directed = direction * (130.0 + 100.0 * jitter);
     let velocity = match event.motion {
         BreakMotion::Collapse => directed * 0.65 + BVec2::new(scatter.x * 1.45, scatter.y * 0.25),
-        _ => directed + scatter - BVec2::Y * 108.0,
+        _ => directed + scatter - event.down * 108.0,
     };
-    let omega = (0.48 + noise(event.seed, index, 1) * 0.8) * spin;
+    let omega = (0.48 + noise(event.launch_seed, index, 1) * 0.8) * spin;
     let spin = if (index % 2 == 0) ^ (direction.x < 0.0) {
         omega
     } else {

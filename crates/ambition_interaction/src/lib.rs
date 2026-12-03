@@ -234,11 +234,6 @@ impl BreakableCollision {
 }
 
 /// Breakable wall/platform/object semantics.
-///
-/// ⛔⛤ **`debris_cue: Option<String>` IS GONE, 2026-09-17.** See `BreakableSpec`
-/// for the measurement: threaded here from the authored spec, read by nothing,
-/// and never set by any content in any format. The cue a breaking object emits
-/// is a literal at `ambition_breakables::emit_breakable_destroyed`.
 #[derive(Clone, Debug, PartialEq, serde::Serialize, serde::Deserialize)]
 pub struct Breakable {
     pub id: String,
@@ -254,6 +249,24 @@ pub struct Breakable {
     pub pogo_refresh: bool,
 }
 
+/// Health before and after a change that the breakable accepted.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct AcceptedBreakableDamage {
+    pub old_hp: i32,
+    pub new_hp: i32,
+    pub max_hp: i32,
+}
+
+impl AcceptedBreakableDamage {
+    pub fn amount(self) -> i32 {
+        self.old_hp - self.new_hp
+    }
+
+    pub fn broke(self) -> bool {
+        self.new_hp == 0
+    }
+}
+
 impl Breakable {
     pub fn new(id: impl Into<String>, max_hp: i32) -> Self {
         Self {
@@ -267,19 +280,23 @@ impl Breakable {
         }
     }
 
-    /// ⚠ `#[must_use]`: TRUE MEANS IT BROKE THIS CALL, and breaking is an event
-    /// with consequences a caller owes -- debris, a gate opening, an occurrence
-    /// recorded. Dropping it damages the feature and drops the moment it died.
-    #[must_use = "true means the breakable BROKE on this call: the caller owes \
-                  the break its consequences"]
-    pub fn apply_damage(&mut self, amount: i32) -> bool {
-        let broke = self.health.damage(amount);
-        if broke {
-            self.state = BreakableState::Broken;
-        } else if self.health.current < self.health.max {
-            self.state = BreakableState::Cracking;
+    /// Apply damage to a live breakable. A refusal leaves all fields unchanged.
+    #[must_use = "the caller must commit the effects of accepted damage"]
+    pub fn apply_damage(&mut self, amount: i32) -> Option<AcceptedBreakableDamage> {
+        if matches!(self.state, BreakableState::Broken | BreakableState::Respawning) {
+            return None;
         }
-        broke
+        let old_hp = self.health.current;
+        let broke = self.health.damage(amount);
+        if old_hp == self.health.current {
+            return None;
+        }
+        self.state = if broke { BreakableState::Broken } else { BreakableState::Cracking };
+        Some(AcceptedBreakableDamage {
+            old_hp,
+            new_hp: self.health.current,
+            max_hp: self.health.max,
+        })
     }
 }
 
@@ -358,12 +375,38 @@ mod tests {
     #[test]
     fn breakable_moves_through_cracking_to_broken() {
         let mut block = Breakable::new("test", 4);
-        assert!(!block.apply_damage(1));
+        assert_eq!(block.apply_damage(1), Some(AcceptedBreakableDamage {
+            old_hp: 4, new_hp: 3, max_hp: 4,
+        }));
         assert_eq!(block.state, BreakableState::Cracking);
-        assert!(block.apply_damage(3));
+        let impact = block.apply_damage(10).unwrap();
+        assert!(impact.broke());
+        assert_eq!(impact.amount(), 3);
         assert_eq!(block.state, BreakableState::Broken);
     }
 
+    #[test]
+    fn rejected_breakable_damage_leaves_the_complete_state_unchanged() {
+        let mut cracked = Breakable::new("test", 4);
+        assert!(cracked.apply_damage(1).is_some());
+        let mut protected = cracked.clone();
+        protected.health.invulnerable.set(
+            ambition_characters::actor::Invulnerability::SCRIPTED, true,
+        );
+        let mut broken = cracked.clone();
+        assert!(broken.apply_damage(3).unwrap().broke());
+        let mut respawning = broken.clone();
+        respawning.state = BreakableState::Respawning;
+        let mut depleted = cracked.clone();
+        depleted.health.current = 0;
+        for (mut block, amount) in [
+            (cracked, 0), (protected, 2), (broken, 2), (respawning, 2), (depleted, 2),
+        ] {
+            let before = block.clone();
+            assert_eq!(block.apply_damage(amount), None);
+            assert_eq!(block, before);
+        }
+    }
     #[test]
     fn breakable_trigger_predicates() {
         assert!(BreakableTrigger::OnHit.allows_hit());

@@ -357,13 +357,14 @@ pub fn vfx_spawn_messages(sprite_content: bevy::prelude::Res<ambition_sprite_she
                 let toward = fracture.direction();
                 let color = material.dust_color();
                 let stamp = Some(FractureVisual(RoomWrite { room, tick: fracture.tick }));
-                let dust = ((12.0 * dust_scale).ceil() as usize).min(dust_left);
+                let (dust, chips) = if fracture.breaks_apart() { (12.0, 5.0) } else { (3.0, 2.0) };
+                let dust = ((dust * dust_scale).ceil() as usize).min(dust_left);
                 dust_left -= dust;
                 if dust > 0 {
                     spawn_jet(&mut commands, spawn_scope, world, origin, toward,
                         1.3, dust, 110.0, color, ParticleKind::Dust, stamp);
                 }
-                let chips = ((5.0 * dust_scale) as usize).min(dust_left);
+                let chips = ((chips * dust_scale) as usize).min(dust_left);
                 dust_left -= chips;
                 if chips > 0 {
                     spawn_jet(&mut commands, spawn_scope, world, origin, toward,

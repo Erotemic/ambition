@@ -98,7 +98,8 @@ The engine ships a default presentation: renderer targets for the bars
 (rows `down`, `rising`, `up`, `dropping`) and the chain lock (rows
 `locked`, `opening`), and the sounds the bank already has
 (`world.gate.rise`, `world.gate.fall`, `world.lock.open`,
-`world.door.locked.rattle`; a padlock's fall is still to be authored). A game replaces them per lock style through data (an
+`world.door.locked.rattle`, and `world.door.padlock_fall` for a key lock's
+chains and padlock). A game replaces them per lock style through data (an
 art key and sound ids per kind, the way a door's own look is themed), not
 by code. Presentation reads the lock state; it never decides it.
 

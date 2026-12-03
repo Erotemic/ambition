@@ -9,7 +9,6 @@ use super::fragment_source::{SourceFrame, SourcePatch};
 use super::planar_mesh::{PlanarUnitQuad, PreparedPlanarMesh};
 use super::primitives::{FeatureVisual, PropVisual, feature_z};
 use std::collections::{BTreeMap, VecDeque};
-use std::sync::Arc;
 use ambition_platformer2d_core::config::{bevy_size_to_world, world_to_bevy};
 use ambition_platformer2d_core::{AabbExt, RoomGeometry, a_message_waits};
 use ambition_platformer2d_physics_debris::motion::{
@@ -93,7 +92,7 @@ struct PatchPaint {
 #[derive(Component)]
 struct PiecePaint {
     depth: f32,
-    patches: Arc<[PatchPaint]>,
+    patches: Box<[PatchPaint]>,
 }
 
 type SourceSprites<'w, 's> = Query<'w, 's, (
@@ -142,7 +141,7 @@ fn room_bursts<'a>(
         let harvest = matches!(&fracture.source, FractureSource::Breakable(impact)
             if impact.progress == FractureProgress::Depletion);
         ((fracture.breaks_apart() || harvest)
-            && matches!(fracture.style, FractureStyle::Automatic | FractureStyle::AuthoredCuts))
+            && fracture.style != FractureStyle::ParticlesOnly)
             .then_some((event.room?, DebrisRequest::Cut(fracture)))
     });
     let chips = cues.filter_map(|cue| Some((cue.room?, DebrisRequest::Chips(cue))));
@@ -286,9 +285,19 @@ fn spawn_pieces(
         patches.sort_by(|(a, _), (b, _)| a.point(Vec2::ZERO).z.total_cmp(&b.point(Vec2::ZERO).z));
         let (first_patch, idle_frame) = &patches[0];
         let frame = SourceFrame::around(&patches);
+        let (flip_x, flip_y) = first_patch.flips();
+        if fracture.style == FractureStyle::AuthoredPresentation && fracture.breaks_apart() {
+            let authored = spawn_authored_pieces(
+                &mut commands, &mut assets, &images, geometry, room, room_scope,
+                fracture, first_patch, (flip_x, flip_y), limit,
+            );
+            if authored > 0 {
+                available -= authored;
+                continue;
+            }
+        }
         let pattern = profiles.in_live_room(Some(room))
             .and_then(|profiles| profiles.pattern_for_look(fracture.look.as_deref()));
-        let (flip_x, flip_y) = first_patch.flips();
         let progressive = match &fracture.source {
             FractureSource::Breakable(source) if !source.progress.is_none() => Some(source),
             _ => None,
@@ -327,15 +336,12 @@ fn spawn_pieces(
         if ranked.is_empty() {
             continue;
         }
-        let paints: Arc<[PatchPaint]> = patches.iter().map(|(patch, _)| {
-            let material = patch.material();
-            PatchPaint { color: material.color, material: assets.materials.add(material) }
-        }).collect();
         for (piece, area) in ranked.into_iter().take(limit) {
             let origin = frame.point(piece.centroid);
             let pos = bevy_size_to_world(geometry.0.size, origin.truncate());
             let mut draws = Vec::new();
-            for ((patch, _), paint) in patches.iter().zip(paints.iter()) {
+            let mut paints = Vec::new();
+            for (patch, _) in &patches {
                 let mesh = if patches.len() == 1 {
                     Some(patch.mesh_at(&piece.boundary, origin))
                 } else {
@@ -343,10 +349,16 @@ fn spawn_pieces(
                 };
                 let Some(mesh) = mesh else { continue; };
                 let Some(bounds) = mesh.compute_aabb() else { continue; };
+                let material = patch.material();
+                let paint = PatchPaint {
+                    color: material.color,
+                    material: assets.materials.add(material),
+                };
                 draws.push((
                     PreparedPlanarMesh { mesh: assets.meshes.add(mesh), material: paint.material.clone() },
                     bounds,
                 ));
+                paints.push(paint);
             }
             if draws.is_empty() {
                 continue;
@@ -355,7 +367,7 @@ fn spawn_pieces(
                 Transform::from_translation(origin),
                 Visibility::Inherited,
                 RoomVisual,
-                PiecePaint { depth: origin.z, patches: paints.clone() },
+                PiecePaint { depth: origin.z, patches: paints.into() },
                 DebrisMotion::from_fracture(fracture, piece.key, pos,
                     (area * frame.size().element_product()).sqrt() * 0.29),
                 FractureVisual(RoomWrite { room, tick: fracture.tick }),
@@ -373,6 +385,62 @@ fn spawn_pieces(
     }
 }
 
+fn spawn_authored_pieces(
+    commands: &mut Commands, assets: &mut MeshAssets, images: &SourceImages,
+    geometry: &RoomGeometry, room: LiveRoomInstance, scope: SessionSpawnScope,
+    fracture: &Fracture, source: &SourcePatch, (flip_x, flip_y): (bool, bool), limit: usize,
+) -> usize {
+    let Some(asset) = fracture.look.as_deref()
+        .and_then(|look| images.assets.as_ref()?.characters.prop_asset_for_kind(look))
+    else { return 0; };
+    let Some(row) = asset.spec.clip_slot(["fracture"]) else { return 0; };
+    let depth = source.point(Vec2::splat(0.5)).z;
+    let color = source.material().color;
+    let mut drawn = 0;
+    for index in 0..limit.min(asset.spec.frame_count_at(row)) {
+        let Some(page) = asset.pages.get(asset.spec.page_of_at(row, index) as usize) else { continue; };
+        let trim = asset.spec.frame_trim_at(row, index);
+        let frame_size = trim.trimmed.as_vec2();
+        let mut pivot = (trim.offset.as_vec2() + frame_size * 0.5) / trim.logical.as_vec2() - Vec2::splat(0.5);
+        pivot *= Vec2::new(if flip_x { -1.0 } else { 1.0 }, if flip_y { -1.0 } else { 1.0 });
+        let world_size = fracture.bounds.half_size() * 2.0;
+        let size = frame_size / trim.logical.as_vec2() * world_size;
+        let pos = fracture.bounds.center() + pivot * world_size;
+        let origin = world_to_bevy(&geometry.0, pos, depth);
+        let transform = Transform::from_translation(origin);
+        let sprite = Sprite {
+            image: page.texture.clone(),
+            texture_atlas: Some(TextureAtlas {
+                layout: page.layout.clone(),
+                index: asset.spec.flat_index_at(row, index),
+            }),
+            color,
+            custom_size: Some(size),
+            flip_x,
+            flip_y,
+            ..Default::default()
+        };
+        let Some(patch) = SourcePatch::from_sprite(
+            &sprite, Anchor::CENTER, &GlobalTransform::from(transform), &images.layouts, &images.images,
+        ) else { continue; };
+        let mesh = patch.mesh_at(&[Vec2::ZERO, Vec2::X, Vec2::ONE, Vec2::Y], origin);
+        let Some(bounds) = mesh.compute_aabb() else { continue; };
+        let material = assets.materials.add(patch.material());
+        commands.spawn_session_scoped(scope, (
+            PreparedPlanarMesh { mesh: assets.meshes.add(mesh), material: material.clone() },
+            bounds,
+            transform,
+            Visibility::Inherited,
+            RoomVisual,
+            PiecePaint { depth, patches: [PatchPaint { color, material }].into() },
+            DebrisMotion::from_fracture(fracture, index, pos, size.element_product().sqrt() * 0.29),
+            FractureVisual(RoomWrite { room, tick: fracture.tick }),
+        ));
+        drawn += 1;
+    }
+    drawn
+}
+
 fn spawn_generic_chips(
     commands: &mut Commands, assets: &mut MeshAssets, quad: &PlanarUnitQuad,
     geometry: &RoomGeometry, room: LiveRoomInstance, scope: SessionSpawnScope,
@@ -383,19 +451,18 @@ fn spawn_generic_chips(
     }
     let recipe = debris_recipe(cue.cue);
     let count = recipe.count.min(limit);
-    let material = assets.materials.add(ColorMaterial {
-        color: recipe.color, alpha_mode: AlphaMode2d::Blend, ..Default::default()
-    });
-    let paints: Arc<[PatchPaint]> = vec![PatchPaint { color: recipe.color, material: material.clone() }].into();
     let depth = feature_z(FeatureVisualKind::Breakable) - 0.2;
     let position = world_to_bevy(&geometry.0, cue.pos, depth);
     for index in 0..count {
+        let material = assets.materials.add(ColorMaterial {
+            color: recipe.color, alpha_mode: AlphaMode2d::Blend, ..Default::default()
+        });
         let chip = recipe.chip(index, count, cue.pos, down, settings.default_lifetime);
         commands.spawn_session_scoped(scope, (
             quad.prepare(material.clone()),
             Transform::from_translation(position).with_scale(chip.size.extend(1.0)),
             RoomVisual,
-            PiecePaint { depth, patches: paints.clone() },
+            PiecePaint { depth, patches: [PatchPaint { color: recipe.color, material }].into() },
             DebrisMotion::from_chip(cue.pos, &chip),
             FractureVisual(RoomWrite { room, tick: cue.tick }),
         ));

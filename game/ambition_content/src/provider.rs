@@ -246,9 +246,7 @@ fn install_ambition_game(app: &mut App) {
         if !app.is_plugin_added::<ambition_render::rendering::FracturePresentationPlugin>() {
             app.add_plugins(ambition_render::rendering::FracturePresentationPlugin);
         }
-        // Breakables and some authored effects throw Avian debris. It is a look
-        // (ADR 0007: the bodies stay kinematic), so a composition with no
-        // presentation does not pay for the physics engine.
+        // Keep the optional secondary physics host for explicit sandbox effects.
         #[cfg(feature = "physics_debris")]
         install_physics_debris(app);
     }
@@ -260,17 +258,7 @@ fn install_physics_debris(app: &mut App) {
     if app.is_plugin_added::<physics::AmbitionPhysicsPlugin>() {
         return;
     }
-    app.add_plugins(physics::AmbitionPhysicsPlugin).add_systems(
-        Update,
-        physics::physics_spawn_debris_messages
-            .run_if(
-                ambition_platformer2d_core::a_message_waits::<ambition_platformer2d::vfx::vfx::DebrisBurstMessage>
-                    .or_else(ambition_platformer2d_core::a_message_waits::<ambition_platformer2d::vfx::vfx::VfxInRoom>),
-            )
-            .after(ambition_platformer2d::platformer::schedule::Platformer2dSimulationPhase::CoreSimulation)
-            .after(ambition_platformer2d::game_assets::PropSheetDemandSet)
-            .run_if(ambition_platformer2d::platformer::lifecycle::session_world_exists),
-    );
+    app.add_plugins(physics::AmbitionPhysicsPlugin);
 }
 
 /// The most local seats an Ambition session offers.

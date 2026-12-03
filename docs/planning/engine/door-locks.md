@@ -1,0 +1,114 @@
+# Door locks: an engine lock on a door, with a default look a game can replace
+
+**Queue row:** [DOOR-LOCKS](../queue.md#door-locks--lock-a-door-until-a-condition-or-a-key).
+**Direction:** Jon, 2026-12-03.
+
+## What Jon asked for
+
+> We should also add an engine system that can lock a door with perhaps a
+> default presentation, but something that can be customized in games. I
+> envision a few types of locks: vertical bars hard locking a door until a
+> trigger is met (bars on the doors should be animated, oot style, they come
+> down or raise up and have an sfx), or there can be a lock on the door that
+> requires a key, also oot style, so there is a x-styled chain with a lock in
+> the middle and opening it has an animation that retracts the chain and has
+> the lock fall off. We should also have a developer override so I can
+> navigate freely: when god blink mode is on, I can use a door even if its
+> locked. Or maybe its better to just have a god traversal mode, or maybe a
+> second boolean for developer bypass door locks.
+
+## What already exists
+
+- A **door** is a loading zone with `LoadingZoneActivation::Door`. A
+  selected Use press (`select_interactions`, I2) on it records a room
+  crossing in `ambition_platformer2d_session` (`rooms/systems.rs`), and in a
+  game that declares `ZonePassageRules` the body plays its passage (door
+  opens, the body walks in). Portal zones already refuse a crossing at one
+  admission point (`portals.lets_through`). A lock refuses at the same
+  point.
+- A **lock wall** (`LockWall`, `ambition_platformer2d_world::gated_lock_walls`)
+  is a wall that stands until its `gated_by` condition is true. The
+  condition is a name the authored-logic registry publishes (a flag,
+  `boss.cleared <placement>`, ...). The bars lock reads the same condition
+  vocabulary; it does not invent a second one.
+- **Mechanism doors** (`mechanism_doors.rs`, `world.set_door`) are scripted
+  walls, not passages; they are not this system.
+- **Key items** exist (`category: KeyItem`: the Bronze Ward Key, the Crown
+  Key). The key lock consumes one.
+- **God Blink** is an ability lent through the developer ability mask
+  (`contribute_editable_ability_mask`).
+
+## The design
+
+### Lock state is the engine's
+
+A door may carry one lock, authored on the door zone (LDtk fields on the
+door entity: `lock` = `bars` or `key`, with `until` (a condition) for bars and
+`key` (an item id) for a key lock). The engine owns:
+
+- the lock's state: `Locked`, `Opening` (with its elapsed time, so the
+  animation is a pure function of rollback state), `Open`;
+- the admission: a locked door refuses the crossing, keeps the press from
+  being spent, and plays the refusal (a rattle sound and a short "Locked"
+  prompt);
+- persistence: an opened key lock stays open in the save (a world flag the
+  lock owns); a bars lock follows its condition, so it needs no save of its
+  own.
+
+### Bars: locked until a condition holds
+
+Vertical bars stand in the doorway while `until` is false. When it turns
+true they rise (a timed animation with its sound); if it turns false again
+they drop (the "trapped in the room" beat). The door is usable only while
+the bars are fully up.
+
+### A key lock: a chained X with a padlock
+
+Two chains cross the door in an X with a padlock at the middle. A body that
+holds the key sees the door's interaction as **Unlock** (the interaction
+selection offers it in place of Use). The press spends one key, plays the
+opening (the chains retract, the padlock drops and falls away, with its
+sounds), and the lock is then open for good. Without the key the press
+plays the refusal. Unlock is a separate press from going through; the door
+is used normally afterwards.
+
+### The default look, and a game's own
+
+The engine ships a default presentation: renderer targets for the bars
+(rows `down`, `rising`, `up`, `dropping`) and the chain lock (rows
+`locked`, `opening`), and sound ids (`world.door.bars_rise`,
+`world.door.bars_drop`, `world.door.unlock`, `world.door.padlock_fall`,
+`world.door.locked`). A game replaces them per lock style through data (an
+art key and sound ids per kind, the way a door's own look is themed), not
+by code. Presentation reads the lock state; it never decides it.
+
+### The developer bypass
+
+A separate developer switch, **Bypass door locks** (`DeveloperTools`,
+persisted like the other toggles): with it on, a locked door is used as if
+open, and the lock is left as it was (nothing is spent or flagged). It is
+not folded into God Blink: God Blink is an ability grant on a body, while
+a lock bypass is a world rule, and Jon may want one without the other. The
+engine owns the rule's resource; the developer tools only set it.
+
+## Slices
+
+1. **DL1 — the lock and its admission.** Lock state on the door zone,
+   authoring fields, refusal at the crossing (press kept, rattle, prompt),
+   rollback registration. Witness: a locked door refuses, an open one
+   passes.
+2. **DL2 — bars.** The condition, the rise and drop timing, the default art
+   and sounds.
+3. **DL3 — the key lock.** The Unlock interaction, spending the key, the
+   opening animation, the saved open state.
+4. **DL4 — the developer bypass.** The switch and its use.
+5. **DL5 — a game's own look.** The data override, exercised by one game
+   that restyles a lock.
+
+## Acceptance
+
+In a real room: a door with bars refuses until its condition holds, then
+the bars rise and the door is used; a key door refuses without the key,
+offers Unlock with it, spends one key, plays the opening and stays open
+after a save and load; the developer bypass uses either door without
+changing it; a rewind across an opening replays the same animation.

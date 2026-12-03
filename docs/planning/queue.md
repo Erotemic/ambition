@@ -58,7 +58,8 @@ calling it done, and go on to the next.
 5. **Network (direction set 2026-11-10).** A hybrid world: rollback inside a
    room, hosted authority around it. [SIMULATION-ISLANDS](#simulation-islands--room-level-rollback-inside-a-hybrid-world) and
    [NET-AUTHORITY-EXPERIMENT](#net-authority-experiment--compare-hosted-world-replication-with-ggrs); Smash keeps its bounded rollback.
-6. **Gameplay and presentation.** [GNUTON-POLISH](#gnuton-polish--the-gnu-ton-fight-presentable-jon-2026-11-21), [FINAL-BOSS](#final-boss--the-bossofthegame-on-the-shoulders-of-a-giant),
+6. **Gameplay and presentation.** [CONTACT-VICTIMS](#contact-victims--touch-damage-hurts-player-bodies-unless-authored-otherwise-q192-2026-12-03) (Q192, ruled 2026-12-03), [DOOR-LOCKS](#door-locks--lock-a-door-until-a-condition-or-a-key),
+   [GNUTON-POLISH](#gnuton-polish--the-gnu-ton-fight-presentable-jon-2026-11-21), [FINAL-BOSS](#final-boss--the-bossofthegame-on-the-shoulders-of-a-giant),
    [ABILITY-VARIANTS](#ability-variants--finish-the-authored-loadout-through-shared-capability-seams) (Q179's press-hold-release blink),
    [POSE-CONTINUITY](#pose-continuity--one-visual-transition-path-after-the-completed-base-poses), [PRESENTATION-COMPOSITION](#presentation-composition--order-appearances-and-add-a-25d-view),
    [MOUNT-RIDER-CUSTOMER](#mount-rider-customer--a-shipped-rider-controls-a-shipped-mount), [BRAIN](#brain--finish-truthful-fighter-attack-selection) and [ASSET-AUTHORING](#asset-authoring--edit-owned-sources-and-prepare-the-meaning-once).
@@ -816,6 +817,36 @@ The current participant implementation remains done. Keep the live NPC
 fast path and unrelated histories; do not route every NPC through the
 participant coordinator's single-operation slot.
 
+### CONTACT-VICTIMS — touch damage hurts player bodies unless authored otherwise (Q192, 2026-12-03)
+
+**Owner:** the contact rule in `ambition_platformer2d_actor`
+(`apply_actor_contact_damage`, `body/actors/update.rs`) and the authored
+`ContactDamage` in `ambition_characters`.
+
+**Ruling (Q192):** contact damage is player-only by default, with an option
+to set it otherwise. A body's touch hurts a body a player drives; fights
+between NPCs and enemies go through moves. A `ContactDamage` may say it
+hurts any body it targets.
+
+**Next action:** a `ContactVictims` choice on `ContactDamage` (default
+player-driven bodies), carried into the actor's tuning, and the victim
+filter in the contact rule; then remove the `#[ignore]` on
+`an_npc_on_your_side_joins_your_fight_in_a_dangerous_room` (its reason
+names Q192).
+
+**Acceptance:** `npcs_fight_beside_you` passes all three tests with the rule
+on; an enemy's touch still hurts the player and a possessed body.
+
+### DOOR-LOCKS — lock a door until a condition or a key
+
+**Owner:** [door locks](engine/door-locks.md) (Jon, 2026-12-03).
+
+**Next action:** DL1, the lock state on a door zone and its refusal at the
+crossing; then bars (DL2), the key lock (DL3), the developer bypass (DL4)
+and a game's own look (DL5).
+
+**Acceptance:** as the owner page states.
+
 ### GNUTON-POLISH — the GNU-ton fight, presentable (Jon 2026-11-21)
 
 **Request (Jon, 2026-11-21):** GNU2 comes in upside down; the stage is not
@@ -1504,7 +1535,7 @@ binary).**
   `every_migrated_character_has_an_autonomous_default_something_can_reach`
   skips generation rows: a generation is a skin its lineage's body wears
   (ed73edf0f), never spawned with a mind of its own.
-- Gated on [Q192](awaiting-maintainer-decision.md#q192--does-an-enemys-touch-damage-hurt-the-npcs-who-fight-beside-the-player):
+- Q192 ruled 2026-12-03 (player-only touch; work: [CONTACT-VICTIMS](#contact-victims--touch-damage-hurts-player-bodies-unless-authored-otherwise-q192-2026-12-03)):
   `npcs_fight_beside_you::an_npc_on_your_side_joins_your_fight_in_a_dangerous_room`.
   Cause found: 79002626e gave the trailhead kiwi (and the raptor)
   `contact_damage`. Brandvold rallies against the resident kiwi, its touch

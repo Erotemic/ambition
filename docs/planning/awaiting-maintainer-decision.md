@@ -127,42 +127,6 @@ What changes: (a) and (b) need an `actor.place`-style command (none is
 published today) and one `Branch` per required walk. (c) needs an abort
 beat and the intro's follow-on facts to tolerate an unseen scene.
 
-## Q192 — Does an enemy's touch damage hurt the NPCs who fight beside the player?
-
-79002626e (2026-12-01) gave `contact_damage` to 155 enemy rows ("Most
-enemies hurt to touch now"), among them the kiwi and the raptor stalker.
-The shared contact rule (`apply_actor_contact_damage`) hits whatever body
-the toucher targets, the player or an NPC. A rallied ally with a short
-strike now cannot win a fight with such a foe. Brandvold at the primeval
-trailhead (4 HP, a 30.8 px swipe) walks into the kiwi, and the touch hits
-him while the kiwi is inside his reach. His smash brain sees the kiwi
-where it was 0.15 s before (its reaction delay), still out of reach, so he
-never presses attack. Each touch knocks him back about 38 px, and four
-touches end his fight in about a second. With the contact rule switched
-off in a probe, `npcs_fight_beside_you` passes all three tests. With it
-on, `an_npc_on_your_side_joins_your_fight_in_a_dangerous_room` is red
-(he never swings), the only failure of the 2026-12-02 full `app_it` run.
-Not blocking other work; the test stays red until this is ruled. Owner:
-the contact rule in `ambition_platformer2d_actor` (`body/actors/update.rs`)
-or the smash brain in `ambition_combat` (`brain/smash`).
-
-* **(a) Touch hurts the player only.** Enemy touch damage applies to
-  player bodies; fights between NPCs and enemies go through moves. Simple,
-  and it matches the usual platformer convention. It also stops the enemies
-  that already had touch damage before 2026-12-01 from hurting NPCs.
-* **(b) A fighter feels a foe it touches.** Touch damage stays on every
-  target, but a brain reads a foe pressed against its body at once,
-  without its reaction delay, so it can answer the touch. The player keeps
-  the delay's fairness at range. Needs the target's body extent in the
-  brain snapshot.
-* **(c) Leave it.** Short-reach allies lose to touching foes. The test is
-  changed to accept that, or the trailhead's ally is given a longer weapon
-  (content, not code).
-
-What changes: (a) one victim filter in the contact rule, and NPC-versus-
-enemy fights everywhere get gentler; (b) a snapshot field and a brain
-rule, with balance effects only at contact; (c) a test or catalog edit.
-
 `Q168` and `Q170` were decided on 2026-11-06 and are recorded in
 [`maintainer-decisions.md`](maintainer-decisions.md). Their remaining
 engineering and content work is indexed in [`tracks.md`](tracks.md), not held

@@ -299,12 +299,11 @@ tests (bounce, one-way landing, strike rules).
    (`0069f2c7e`, 2026-11-27): a row `rebinds` the hit kit's verbs to moves in
    Scout's own table, so no moveset-swapping grant was needed. Every Ability
    in `items.ron` has a `wears` row.
-5. **A laser sound of its own.** The recipe is authored and rendered
-   (`ability.eye_laser.ignite`, sfx renderer `7cd29ce`: a rising charge, then a
-   buzzing beam hum). The laser still plays `boss.wolfenstein.zap`
-   (`eye_laser::SFX_IGNITE`) until a publishing machine republishes the SFX
-   bank (`scripts/regen/sfx.sh`). Switching the id first would leave the laser
-   silent on every machine with the old bank.
+5. **A laser sound of its own: done (2026-12-03).** The laser plays
+   `ability.eye_laser.ignite` (`eye_laser::SFX_IGNITE`; sfx renderer
+   `7cd29ce`: a rising charge, then a buzzing beam hum), published in the
+   2026-12-01 SFX bank. A machine with an older bank republishes it with
+   `scripts/regen/sfx.sh`.
 Done (2026-11-16, `c6c886449`, renderer `72bf2dc`): the robot publishes
 `eye_laser_crouch` with its lit visor on the squashed head. The ray starts at
 `Landmark::Eye` in the selected firing row and uses the visor box for width.

@@ -344,6 +344,7 @@ impl BreakResponses<'_, '_> {
             bounds: effect.bounds,
             motion: effect.motion,
             down: self.gravity.dir_at(vfx.room(), effect.bounds.center()),
+            depth_lane: 0,
             material: material.tuning,
             style: feature.fracture_style
                 .or_else(|| profiles?.style_for_look(feature.look()))

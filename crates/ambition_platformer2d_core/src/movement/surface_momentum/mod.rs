@@ -617,20 +617,31 @@ fn step_riding(
 /// scattered ring, a thrown prop): swept against boxes alone they fell
 /// through every hill, loop and slope a level drew with chains.
 pub fn sweep_ball(world: &World, center: Vec2, radius: f32, delta: Vec2, down: Vec2) -> Option<BallHit> {
-    first_circle_hit(world, center, radius, 0, delta, &DepthOcclusions::default(), down).map(|hit| {
-        BallHit {
-            toi: hit.toi,
-            normal: hit.contact_normal,
-        }
-    })
+    first_circle_hit(world, center, radius, 0, delta, &DepthOcclusions::default(), down).map(ball_hit)
 }
 
-/// Where [`sweep_ball`] stopped: the fraction of `delta` travelled, and the
-/// outward normal of what it met.
+/// Sweep a ball against room blocks and chains in its lane.
+pub fn sweep_ball_in_lane(
+    world: &World, center: Vec2, radius: f32, delta: Vec2, down: Vec2, lane: i8,
+) -> Option<BallHit> {
+    let chain = first_chain_hit(world, center, radius, lane, delta, |chain, segment| {
+        let depth = world.chains[chain].segment_depth(segment);
+        depth == 0 || depth == lane
+    });
+    choose_circle_hit(chain, first_block_hit(world, center, radius, delta, down), delta).map(ball_hit)
+}
+
+fn ball_hit(hit: CircleHit) -> BallHit {
+    BallHit { toi: hit.toi, normal: hit.contact_normal, surface_delta: hit.surface_velocity }
+}
+
+/// The first contact of a ball sweep.
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub struct BallHit {
     pub toi: f32,
     pub normal: Vec2,
+    /// Displacement of the surface in one simulation step.
+    pub surface_delta: Vec2,
 }
 
 /// Does the ground a rider walks on stop being walkable within `distance` of
@@ -1813,13 +1824,14 @@ fn first_circle_hit(
     if delta.length_squared() <= 1.0e-12 {
         return None;
     }
-    // Two surfaces reached within half a pixel of each other along this
-    // frame's travel are the SAME contact, expressed in TOI units.
-    let tie_toi = SURFACE_TIE_SLOP / delta.length().max(1.0e-6);
     let best_chain = first_chain_hit(world, center, radius, depth_lane, delta, |ci, i| {
         !occlusions.occludes(ci, i)
     });
-    let best_block = first_block_hit(world, center, radius, delta, down);
+    choose_circle_hit(best_chain, first_block_hit(world, center, radius, delta, down), delta)
+}
+
+fn choose_circle_hit(best_chain: Option<CircleHit>, best_block: Option<CircleHit>, delta: Vec2) -> Option<CircleHit> {
+    let tie_toi = SURFACE_TIE_SLOP / delta.length().max(1.0e-6);
     match (best_chain, best_block) {
         (Some(chain_hit), Some(block_hit)) => {
             // The block face wins only when it is genuinely earlier — never
@@ -2007,7 +2019,14 @@ fn first_block_hit(
     // approached from outside always presents its facing faces, so per-face
     // segment casts cover everything the old whole-cuboid cast did — and
     // every hit is attachable.
+    let end = center + delta;
+    let margin = Vec2::splat(radius + SURFACE_TIE_SLOP);
+    let sweep_min = center.min(end) - margin;
+    let sweep_max = center.max(end) + margin;
     for (bi, block) in world.blocks.iter().enumerate() {
+        if block.aabb.min.cmpgt(sweep_max).any() || block.aabb.max.cmplt(sweep_min).any() {
+            continue;
+        }
         let one_way = matches!(block.kind, crate::world::BlockKind::OneWay);
         if !one_way && !is_full_collision_surface(block.kind) {
             continue;

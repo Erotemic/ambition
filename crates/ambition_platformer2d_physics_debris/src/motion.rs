@@ -1,12 +1,21 @@
 //! Room-owned motion for short-lived pieces.
 
+use ambition_platformer2d_core::{AabbExt, movement::sweep_ball_in_lane, sim_random::sim_random};
+use ambition_platformer2d_shared_tangle::gravity::GravityCtx;
 use ambition_platformer2d_shared_tangle::lifecycle::{
-    RoomFreeze, register_room_write_retractor,
+    InRoomInstance, RoomFreeze, register_room_write_retractor,
 };
-use ambition_time::PresentationTime;
-use ambition_platformer2d_core::{AabbExt, sim_random::sim_random};
+use ambition_platformer2d_world::collision::{CollisionWorld, ComposedRooms};
+use ambition_time::{PresentationTime, WorldTime};
 use ambition_vfx::vfx::{BreakMotion, Fracture, FractureSource, FractureVisual};
 use bevy::prelude::*;
+
+const STEP: f32 = 1.0 / 120.0;
+const MAX_STEPS: usize = 6;
+const MAX_CONTACTS: usize = 3;
+const GRAVITY: f32 = 1250.0;
+const SKIN: f32 = 0.12;
+const REST_SKIN: f32 = 0.025;
 
 /// Motion in room coordinates, with positive Y down.
 #[derive(Component)]
@@ -15,12 +24,15 @@ pub struct DebrisMotion {
     pub velocity: Vec2,
     pub angle: f32,
     pub angular_speed: f32,
-    pub acceleration: Vec2,
     pub remaining: f32,
+    radius: f32,
+    restitution: f32,
+    depth_lane: i8,
+    remainder: f32,
 }
 
 impl DebrisMotion {
-    pub fn from_fracture(fracture: &Fracture, key: usize, pos: Vec2) -> Self {
+    pub fn from_fracture(fracture: &Fracture, key: usize, pos: Vec2, radius: f32) -> Self {
         const JITTER_DOMAIN: u64 = 0x1734_0000_F3A1_0004;
         let bits = sim_random(JITTER_DOMAIN, fracture.launch_seed, key as u64, 0);
         let jitter = ((bits >> 40) as f32) * (1.0 / 16_777_216.0);
@@ -41,8 +53,11 @@ impl DebrisMotion {
             velocity: launch + scatter,
             angle: 0.0,
             angular_speed: spin_sign * fracture.material.spin * (0.5 + jitter * 0.6),
-            acceleration: down * 1250.0,
             remaining: 1.15,
+            radius: radius.clamp(1.0, 12.0),
+            restitution: fracture.material.bounce.clamp(0.0, 0.65),
+            depth_lane: fracture.depth_lane,
+            remainder: 0.0,
         }
     }
 
@@ -50,11 +65,39 @@ impl DebrisMotion {
         (self.remaining / 0.28).clamp(0.0, 1.0)
     }
 
-    fn step(&mut self, dt: f32) {
-        self.pos += (self.velocity + self.acceleration * (0.5 * dt)) * dt;
-        self.velocity += self.acceleration * dt;
-        self.angle += self.angular_speed * dt;
-        self.remaining -= dt;
+    fn step(&mut self, room: &ambition_platformer2d_core::World, down: Vec2, sim_dt: f32) {
+        self.velocity += down * (GRAVITY * STEP);
+        self.angle += self.angular_speed * STEP;
+        let mut time_left = STEP;
+        for _ in 0..MAX_CONTACTS {
+            let travel = self.velocity * time_left;
+            let Some(hit) = sweep_ball_in_lane(room, self.pos, self.radius, travel, down, self.depth_lane) else {
+                self.pos += travel;
+                break;
+            };
+            let support_speed = (hit.surface_delta / sim_dt).clamp_length_max(550.0);
+            let relative = self.velocity - support_speed;
+            let normal_speed = relative.dot(hit.normal);
+            let rests = hit.normal.dot(down) < -0.55 && (-48.0..0.0).contains(&normal_speed);
+            let skin = if rests { REST_SKIN } else { SKIN };
+            self.pos += travel * hit.toi + hit.normal * skin;
+            time_left *= 1.0 - hit.toi;
+            if normal_speed < 0.0 {
+                let tangent = relative - hit.normal * normal_speed;
+                let bounce = if rests { 0.0 } else { -normal_speed * self.restitution };
+                self.velocity = support_speed + tangent * if rests { 0.68 } else { 0.83 };
+                self.velocity += hit.normal * bounce;
+                self.angular_speed *= if rests { 0.54 } else { 0.79 };
+            }
+            if time_left <= 1.0e-5 {
+                break;
+            }
+        }
+        self.remaining -= STEP;
+        let limit = Vec2::splat(120.0);
+        if self.pos.cmplt(-limit).any() || self.pos.cmpgt(room.size + limit).any() {
+            self.remaining = self.remaining.min(0.12);
+        }
     }
 }
 
@@ -87,13 +130,159 @@ fn advance(
     mut commands: Commands,
     clock: PresentationTime,
     pace: RoomFreeze,
-    mut pieces: Query<(Entity, &mut DebrisMotion)>,
+    simulation_time: Option<Res<WorldTime>>,
+    collision: CollisionWorld,
+    gravity: GravityCtx,
+    mut pieces: Query<(Entity, &InRoomInstance, &mut DebrisMotion)>,
 ) {
-    let frame_dt = clock.scaled_dt().min(1.0 / 20.0);
-    for (entity, mut piece) in &mut pieces {
-        piece.step(frame_dt * pace.scale_of(entity));
+    let frame_dt = clock.scaled_dt();
+    if frame_dt <= 0.0 {
+        return;
+    }
+    let sim_dt = simulation_time.as_deref().map_or(1.0 / 60.0, WorldTime::sim_dt).max(1.0e-4);
+    let mut rooms = ComposedRooms::default();
+    for (entity, room, mut piece) in &mut pieces {
+        let dt = frame_dt * pace.scale_of(entity);
+        if dt <= 0.0 {
+            continue;
+        }
+        let Some(solids) = rooms.solids(&collision, Some(room)) else {
+            commands.entity(entity).despawn();
+            continue;
+        };
+        piece.remainder = (piece.remainder + dt).min(MAX_STEPS as f32 * STEP);
+        let steps = (piece.remainder / STEP) as usize;
+        for _ in 0..steps {
+            let down = gravity.dir_at(Some(room.0), piece.pos);
+            piece.step(solids, down, sim_dt);
+        }
+        piece.remainder -= steps as f32 * STEP;
         if piece.remaining <= 0.0 {
             commands.entity(entity).despawn();
         }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use ambition_platformer2d_core as ae;
+
+    fn piece(pos: Vec2, velocity: Vec2, depth_lane: i8) -> DebrisMotion {
+        DebrisMotion {
+            pos, velocity, angle: 0.0, angular_speed: 7.0, remaining: 1.15,
+            radius: 4.0, restitution: 0.32, depth_lane, remainder: 0.0,
+        }
+    }
+
+    fn room(blocks: Vec<ae::Block>) -> ae::World {
+        ae::World::new("debris", Vec2::splat(320.0), Vec2::ZERO, blocks)
+    }
+
+    #[test]
+    fn debris_bounces_on_a_thin_floor_and_loses_energy() {
+        let floor = room(vec![ae::Block::solid("floor", Vec2::new(0.0, 150.0), Vec2::new(320.0, 2.0))]);
+        let empty = room(Vec::new());
+        let mut falling = piece(Vec2::new(110.0, 110.0), Vec2::new(0.0, 725.0), 0);
+        let mut control = piece(falling.pos, falling.velocity, 0);
+        let mut bounced = false;
+        for _ in 0..89 {
+            falling.step(&floor, Vec2::Y, 1.0 / 60.0);
+            bounced |= falling.velocity.y < -20.0;
+            assert!(falling.pos.y + falling.radius <= 150.001);
+        }
+        for _ in 0..24 {
+            control.step(&empty, Vec2::Y, 1.0 / 60.0);
+        }
+        assert!(bounced);
+        assert!(control.pos.y > 150.0);
+        assert!((145.0..146.01).contains(&falling.pos.y));
+        assert!(falling.velocity.length() < 5.0);
+        assert!(falling.angular_speed.abs() < 1.0);
+    }
+
+    #[test]
+    fn debris_enters_one_way_support_from_the_side_that_faces_gravity() {
+        let space = room(vec![ae::Block::one_way("ledge", Vec2::new(0.0, 148.0), Vec2::new(320.0, 2.0))]);
+        let mut above = piece(Vec2::new(72.0, 100.0), Vec2::ZERO, 0);
+        let mut below = piece(Vec2::new(72.0, 167.0), Vec2::new(0.0, -525.0), 0);
+        let mut reflected = piece(Vec2::new(72.0, 185.0), Vec2::NEG_Y * 425.0, 0);
+        for _ in 0..28 {
+            above.step(&space, Vec2::Y, 1.0 / 60.0);
+            below.step(&space, Vec2::Y, 1.0 / 60.0);
+            reflected.step(&space, Vec2::NEG_Y, 1.0 / 60.0);
+            assert!(above.pos.y + above.radius <= 148.001);
+            assert!(reflected.pos.y - reflected.radius >= 149.999);
+        }
+        assert!(below.pos.y < 130.0);
+    }
+
+    #[test]
+    fn debris_meets_a_moving_slope_only_on_its_lane() {
+        let mut space = room(Vec::new());
+        let mut slope = ae::SurfaceChain::open("slope", vec![Vec2::new(12.0, 155.0), Vec2::new(220.0, 108.0)])
+            .with_segment_depths(vec![1]);
+        slope.velocity = Vec2::new(1.0, 0.0);
+        space.chains = vec![slope].into();
+        let mut in_lane = piece(Vec2::new(96.0, 100.0), Vec2::new(0.0, 500.0), 1);
+        let mut other_lane = piece(in_lane.pos, in_lane.velocity, 2);
+        let mut contact = false;
+        for _ in 0..25 {
+            in_lane.step(&space, Vec2::Y, 1.0 / 60.0);
+            other_lane.step(&space, Vec2::Y, 1.0 / 60.0);
+            contact |= in_lane.velocity.y < 0.0 && in_lane.velocity.x != 0.0;
+        }
+        assert!(contact);
+        assert!(other_lane.pos.y > 155.0);
+        assert!(in_lane.pos.y < other_lane.pos.y);
+    }
+
+    #[test]
+    fn debris_uses_the_current_overlay_and_gravity_of_its_live_room() {
+        use ambition_platformer2d_shared_tangle::feature_overlay::FeatureEcsWorldOverlay;
+        use ambition_platformer2d_shared_tangle::gravity::BaseGravity;
+        use ambition_platformer2d_shared_tangle::lifecycle::{LiveRoomInstance, RoomInstanceRoot};
+        use ambition_time::ClockState;
+        use bevy::time::TimeUpdateStrategy;
+        use std::time::Duration;
+
+        let mut app = App::new();
+        app.add_plugins(MinimalPlugins);
+        app.insert_resource(TimeUpdateStrategy::ManualDuration(Duration::from_secs_f32(1.0 / 60.0)));
+        app.init_resource::<ClockState>();
+        install_debris_motion(&mut app);
+
+        let a = LiveRoomInstance::ACTIVATION;
+        let b = a.next();
+        app.insert_resource(BaseGravity::in_room(Some(b), Vec2::NEG_Y));
+        let floor = ae::Block::solid("floor", Vec2::new(0.0, 145.0), Vec2::new(320.0, 8.0));
+        let ceiling = ae::Block::solid("ceiling", Vec2::new(0.0, 70.0), Vec2::new(320.0, 8.0));
+        let first = app.world_mut().spawn((a, RoomInstanceRoot, ae::RoomGeometry(room(Vec::new())),
+            FeatureEcsWorldOverlay { blocks: vec![floor], ..Default::default() })).id();
+        app.world_mut().spawn((b, RoomInstanceRoot, ae::RoomGeometry(room(Vec::new())),
+            FeatureEcsWorldOverlay { blocks: vec![ceiling], ..Default::default() }));
+        let at = Vec2::new(84.0, 110.0);
+        let a_piece = app.world_mut().spawn((InRoomInstance(a), piece(at, Vec2::ZERO, 0))).id();
+        let b_piece = app.world_mut().spawn((InRoomInstance(b), piece(at, Vec2::ZERO, 0))).id();
+
+        for _ in 0..26 {
+            app.update();
+        }
+        let pos = |app: &App, entity| app.world().get::<DebrisMotion>(entity).unwrap().pos.y;
+        assert!((130.0..=141.0).contains(&pos(&app, a_piece)));
+        assert!((82.0..=96.0).contains(&pos(&app, b_piece)));
+        let before_pause = [pos(&app, a_piece), pos(&app, b_piece)];
+        app.world_mut().resource_mut::<ClockState>().time_scale = 0.0;
+        for _ in 0..8 {
+            app.update();
+        }
+        assert_eq!([pos(&app, a_piece), pos(&app, b_piece)], before_pause);
+        app.world_mut().resource_mut::<ClockState>().time_scale = 1.0;
+        app.world_mut().get_mut::<FeatureEcsWorldOverlay>(first).unwrap().blocks.clear();
+        for _ in 0..14 {
+            app.update();
+        }
+        assert!(pos(&app, a_piece) > 150.0);
+        assert!(pos(&app, b_piece) >= 82.0);
     }
 }

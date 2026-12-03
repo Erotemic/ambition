@@ -191,7 +191,7 @@ fn spawn_pieces(
             let material = patch.material();
             PatchPaint { color: material.color, material: assets.materials.add(material) }
         }).collect();
-        for (piece, _) in ranked.into_iter().take(available) {
+        for (piece, area) in ranked.into_iter().take(available) {
             let origin = frame.point(piece.centroid);
             let pos = bevy_size_to_world(geometry.0.size, origin.truncate());
             let mut draws = Vec::new();
@@ -216,7 +216,8 @@ fn spawn_pieces(
                 Visibility::Inherited,
                 RoomVisual,
                 PiecePaint { depth: origin.z, patches: paints.clone() },
-                DebrisMotion::from_fracture(fracture, piece.key, pos),
+                DebrisMotion::from_fracture(fracture, piece.key, pos,
+                    (area * frame.size().element_product()).sqrt() * 0.29),
                 FractureVisual(RoomWrite { room, tick: fracture.tick }),
             ));
             if draws.len() == 1 {

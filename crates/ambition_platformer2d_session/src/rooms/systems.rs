@@ -94,6 +94,58 @@ pub fn tick_portal_phases_system(
     }
 }
 
+/// Advance every door lock's phase toward what its condition asks this tick
+/// (`DoorLockWants`, asked just before by `ask_door_lock_conditions`), the
+/// way [`tick_portal_phases_system`] advances portals: in the sim schedule,
+/// only the replayed room's locks during a room replay, and each change
+/// logged in `DoorLockPhasesInRooms` so a rewind of the room puts it back.
+///
+/// A lock seen for the first time starts where its condition puts it, open
+/// or shut, with no animation: a room entered, or a session loaded, with its
+/// bars already up shows them up.
+pub fn tick_door_lock_phases_system(
+    world_time: Res<WorldTime>,
+    locks: Res<ambition_platformer2d_world::rooms::DoorLockRegistry>,
+    wants: Option<Res<ambition_platformer2d_world::rooms::DoorLockWants>>,
+    mut phases: ResMut<ambition_platformer2d_world::rooms::DoorLockPhases>,
+    rooms: Option<ambition_platformer2d_world::rooms::LiveRoomSpecs>,
+    replay: Option<Res<ambition_platformer2d_shared_tangle::lifecycle::RoomReplay>>,
+    tick: Option<Res<ambition_time::SimTick>>,
+    mut log: Option<ResMut<ambition_platformer2d_world::rooms::DoorLockPhasesInRooms>>,
+) {
+    use ambition_platformer2d_world::rooms::DoorLockPhase;
+    let dt = world_time.sim_dt();
+    if dt <= 0.0 {
+        return;
+    }
+    let live_specs = rooms.as_ref().map(|rooms| rooms.live_specs()).unwrap_or_default();
+    let owner_of = |zone_id: &str| {
+        live_specs
+            .iter()
+            .find(|(_, spec)| spec.loading_zones.iter().any(|zone| zone.id == zone_id))
+            .map(|(live, _)| *live)
+    };
+    for (zone_id, lock) in locks.iter() {
+        let owner = owner_of(zone_id);
+        if replay.as_ref().is_some_and(|replay| !replay.allows(owner)) {
+            continue;
+        }
+        let wants_open = wants.as_ref().and_then(|wants| wants.by_zone.get(zone_id)).copied().unwrap_or(false);
+        let before = phases.phases.get(zone_id).copied();
+        let phase = phases.phase_mut(zone_id);
+        match before {
+            None => *phase = if wants_open { DoorLockPhase::Open } else { DoorLockPhase::Locked },
+            Some(_) => ambition_platformer2d_world::rooms::tick_door_lock_phase(phase, lock, wants_open, dt),
+        }
+        if before == Some(*phase) {
+            continue;
+        }
+        if let (Some(log), Some(room), Some(tick)) = (log.as_deref_mut(), owner, tick.as_deref()) {
+            log.record(ambition_platformer2d_shared_tangle::lifecycle::RoomWrite { room, tick: tick.0 }, zone_id, before);
+        }
+    }
+}
+
 // The cooldown has one countdown for each seat the detector visits.
 const _: () = assert!(
     ambition_platformer2d_shared_tangle::safe_position::RoomTransitionCooldown::SEATS
@@ -132,8 +184,8 @@ pub fn detect_room_transition_system(
     sim_state: ambition_platformer2d_shared_tangle::lifecycle::SessionWorldRef<
         ambition_platformer2d_shared_tangle::safe_position::RoomTransitionCooldown,
     >,
-    portals: Res<GatePortalRegistry>,
-    phases: Res<GatePortalPhases>,
+    // Whether a zone lets a body through now: its gate portal and its lock.
+    admission: ambition_platformer2d_world::rooms::CrossingAdmission,
     // Each ring supplies its current route. A crossing resets its idle timer.
     mut network: ResMut<ambition_platformer2d_world::rooms::GateNetworkState>,
     // The transition subjects are the DRIVEN bodies, one per seat: if a driven
@@ -199,7 +251,7 @@ use crate::party_travel::{PartyAdmission, PartyExit, PartyVote};
             let Some(zone) = rooms.rooms().spec(definition).loading_zones.iter()
                 .find(|zone| zone.id == vote.exit.zone) else { return false; };
             if !kin.aabb().strict_intersects(zone.aabb)
-                || !portals.lets_through(&phases, &zone.id) { return false; }
+                || !admission.lets_through(&zone.id) { return false; }
             route_zone(rooms.rooms(), definition, &zone.id, &network).is_some_and(|route|
                 route.target_zone == vote.exit.target_zone
                     && rooms.rooms().spec_at(route.target_room).is_some_and(|target| target.id == vote.exit.target_room))
@@ -316,12 +368,26 @@ use crate::party_travel::{PartyAdmission, PartyExit, PartyVote};
         {
             continue;
         }
+        // A locked door refuses: the press is spent on the rattle, so one
+        // press is one rattle (DOOR-LOCKS DL1). A locked edge exit or walk
+        // zone needs no press and plays nothing here: it is a wall
+        // (`contribute_loading_zone_walls`).
+        if admission.is_locked(&zone.zone.id) {
+            if voted_zone.is_none() && matches!(zone.zone.activation, LoadingZoneActivation::Door) {
+                sfx.write(ambition_sfx::SfxMessage::Play {
+                    id: ambition_sfx::ids::WORLD_DOOR_LOCKED_RATTLE,
+                    emitter: (kin.pos).into(),
+                });
+                if let Some(gestures) = slot_gestures.get_mut(seat) { gestures.clear(); }
+            }
+            continue;
+        }
         // Portal check: if this zone is registered as a portal, the
         // portal's own phase must be `On` for traversal to be allowed.
         // The switch only commands the boot/shutdown sequence — the
         // portal itself runs the state machine. Non-portal zones pass
         // through unchanged.
-        if !portals.lets_through(&phases, &zone.zone.id) {
+        if !admission.lets_through(&zone.zone.id) {
             continue;
         }
         let zone_sfx = match zone.zone.activation {
@@ -420,7 +486,7 @@ use crate::party_travel::{PartyAdmission, PartyExit, PartyVote};
             && passage_rules.of(subject_entity).is_some()
         {
             use ae::AabbExt as _;
-            let kind = if portals.is_portal(&zone.zone.id) {
+            let kind = if admission.is_portal(&zone.zone.id) {
                 super::passage::PassageKind::Gate
             } else {
                 super::passage::PassageKind::Door
@@ -435,7 +501,7 @@ use crate::party_travel::{PartyAdmission, PartyExit, PartyVote};
             };
             crossing.zone_sfx = None;
             let arrival = super::passage::PassageArrival {
-                kind: if portals.is_portal(&far.id) {
+                kind: if admission.is_portal(&far.id) {
                     Some(super::passage::PassageKind::Gate)
                 } else if matches!(far.activation, LoadingZoneActivation::Door) {
                     Some(super::passage::PassageKind::Door)
@@ -588,6 +654,11 @@ const ZONE_WALL_REACH: f32 = 96.0;
 /// an opening in the boundary: a door is pressed, and a walk zone stands in
 /// the room.
 ///
+/// A LOCKED edge exit or walk zone (door locks) is a wall for every body near
+/// it, the driven one too: its bars stand across the opening, so the player
+/// walks up against them rather than into a crossing that is refused each
+/// tick. A locked door that is pressed refuses at the press instead.
+///
 /// [`BodyBarrier`]: ambition_platformer2d_shared_tangle::feature_overlay::BodyBarrier
 pub fn contribute_loading_zone_walls(
     rooms: ambition_platformer2d_world::rooms::LiveRoomSpecs,
@@ -595,28 +666,33 @@ pub fn contribute_loading_zone_walls(
     rides: ambition_mount::ActiveRides,
     bodies: Query<(Entity, &ae::BodyKinematics)>,
     mut overlays: ambition_platformer2d_shared_tangle::feature_overlay::RoomOverlays,
+    admission: ambition_platformer2d_world::rooms::CrossingAdmission,
 ) {
     let travellers: Vec<Entity> = drivers
         .iter()
         .flat_map(|driver| std::iter::once(driver).chain(rides.mount_of(driver)))
         .collect();
-    // Each live room's zones, and the bodies near each.
-    let mut walls: Vec<(ambition_platformer2d_shared_tangle::lifecycle::LiveRoomInstance, ae::Block, Vec<Entity>)> = Vec::new();
+    // Each live room's zones, whether each is locked, and the bodies near each.
+    let mut walls: Vec<(ambition_platformer2d_shared_tangle::lifecycle::LiveRoomInstance, ae::Block, bool, Vec<Entity>)> = Vec::new();
     for (room, spec) in rooms.live_specs() {
-        for zone in spec.loading_zones.iter().filter(|zone| zone.activation == LoadingZoneActivation::EdgeExit) {
-            walls.push((room, zone_wall("zone-wall", zone), Vec::new()));
+        for zone in &spec.loading_zones {
+            let locked = zone.activation != LoadingZoneActivation::Door && admission.is_locked(&zone.id);
+            if zone.activation == LoadingZoneActivation::EdgeExit || locked {
+                walls.push((room, zone_wall("zone-wall", zone), locked, Vec::new()));
+            }
         }
     }
     if walls.is_empty() {
         return;
     }
     for (entity, kin) in &bodies {
-        if travellers.contains(&entity) {
-            continue;
-        }
+        let travels = travellers.contains(&entity);
         let Some(room) = rooms.live().of(entity) else { continue };
         let body = kin.aabb();
-        for (wall_room, wall, near) in &mut walls {
+        for (wall_room, wall, locked, near) in &mut walls {
+            if travels && !*locked {
+                continue;
+            }
             let reach = wall.aabb;
             let apart = (body.min.x - reach.max.x).max(reach.min.x - body.max.x).max(body.min.y - reach.max.y).max(reach.min.y - body.max.y);
             if *wall_room == room && apart < ZONE_WALL_REACH {
@@ -624,7 +700,7 @@ pub fn contribute_loading_zone_walls(
             }
         }
     }
-    for (room, block, bodies) in walls {
+    for (room, block, _, bodies) in walls {
         if bodies.is_empty() {
             continue;
         }

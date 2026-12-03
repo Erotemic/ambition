@@ -265,6 +265,9 @@ pub struct SessionScopedResources<'w> {
     /// composition without the room domain has none.
     gate_portal_phases: Option<ResMut<'w, ambition_platformer2d_world::rooms::GatePortalPhases>>,
     gate_network: Option<ResMut<'w, ambition_platformer2d_world::rooms::GateNetworkState>>,
+    /// Each door lock's phase, for the same reason as the portals': a session
+    /// starts with none, so each lock settles from its own condition.
+    door_lock_phases: Option<ResMut<'w, ambition_platformer2d_world::rooms::DoorLockPhases>>,
 }
 
 /// Reset session-scoped resources before the incoming world is activated.
@@ -426,6 +429,7 @@ fn reset(resources: SessionScopedResources) {
         world_time,
         gate_portal_phases,
         gate_network,
+        door_lock_phases,
     } = resources;
     *possession = PossessionState::default();
     *controlled_subject = ControlledSubject::default();
@@ -495,6 +499,9 @@ fn reset(resources: SessionScopedResources) {
     }
     if let Some(mut network) = gate_network {
         *network = ambition_platformer2d_world::rooms::GateNetworkState::default();
+    }
+    if let Some(mut locks) = door_lock_phases {
+        *locks = ambition_platformer2d_world::rooms::DoorLockPhases::default();
     }
 }
 

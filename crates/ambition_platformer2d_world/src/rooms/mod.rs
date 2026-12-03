@@ -4,10 +4,12 @@ use ambition_platformer2d_core as ae;
 use bevy_ecs::prelude::{Component, Message};
 use petgraph::graph::{Graph, NodeIndex};
 
+mod admission;
 pub mod binding;
 #[cfg(test)]
 mod binding_tests;
 mod camera;
+mod door_lock;
 mod gate_network;
 mod gate_portal;
 mod graph;
@@ -21,7 +23,9 @@ mod specs;
 
 pub use binding::RoomBindings;
 pub use graph::ZoneWay;
+pub use admission::CrossingAdmission;
 pub use camera::*;
+pub use door_lock::*;
 pub use gate_network::*;
 pub use gate_portal::*;
 pub use ambition_platformer2d_shared_tangle::lifecycle::LiveRoomInstance;

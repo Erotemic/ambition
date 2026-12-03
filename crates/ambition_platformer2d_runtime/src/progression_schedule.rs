@@ -90,6 +90,21 @@ impl Plugin for ProgressionSchedulePlugin {
             ambition_platformer2d_session::rooms::tick_portal_phases_system
                 .in_set(ProgressionSet::WorldSync),
         );
+        // Door locks: ask each lock's condition, then move its bars or chains
+        // toward it. Only while a game has locks.
+        app.add_systems(
+            sim,
+            (
+                ambition_platformer2d_world::rooms::ask_door_lock_conditions,
+                ambition_platformer2d_session::rooms::tick_door_lock_phases_system,
+            )
+                .chain()
+                .run_if(|locks: bevy::prelude::Res<ambition_platformer2d_world::rooms::DoorLockRegistry>| {
+                    locks.iter().next().is_some()
+                })
+                .after(ambition_encounter::switches::SwitchActivationDrained)
+                .in_set(ProgressionSet::WorldSync),
+        );
         // The terminal's requests: the channel is the host-intent ledger's
         // (`HostIntentPlugin`); it is named here too so a composition without
         // the ledger still builds this system. `add_message` is idempotent.

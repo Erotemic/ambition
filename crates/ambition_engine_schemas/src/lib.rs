@@ -38,6 +38,7 @@ pub fn engine_schemas_without(omitted: &[&str]) -> SchemaRegistry {
         // A gate portal belongs with the world's rooms. The world IR does not
         // link the content pack, so its rows are registered here.
         gate_portals_schema(),
+        door_locks_schema(),
         world_manifest_schema(),
         actor_creation_rules_schema(),
         breakable_creation_rules_schema(),
@@ -101,6 +102,20 @@ pub fn gate_portals_schema() -> ambition_content_pack::SchemaRegistration {
         "The gate portals a game's rooms hold, by loading zone: the switch \
          that boots each portal, and the names of its portal and ring props.",
         gate_portal_problems,
+    )
+}
+
+/// The `door_locks` schema: a game's door locks, by the loading zone each
+/// one holds (`ambition_platformer2d_world::rooms::DoorLockRows`).
+pub fn door_locks_schema() -> ambition_content_pack::SchemaRegistration {
+    use ambition_platformer2d_world::rooms::{door_lock_problems, DoorLockRows, DOOR_LOCKS_SCHEMA, WORLD_CAPABILITY};
+    ambition_content_pack::rules_schema::<DoorLockRows>(
+        DOOR_LOCKS_SCHEMA,
+        1,
+        WORLD_CAPABILITY,
+        "The locks on a game's doors, by loading zone: bars that rise when a \
+         condition holds, or a chained padlock a held key opens.",
+        door_lock_problems,
     )
 }
 

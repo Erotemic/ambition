@@ -42,18 +42,38 @@
 
 ### Lock state is the engine's
 
-A door may carry one lock, authored on the door zone (LDtk fields on the
-door entity: `lock` = `bars` or `key`, with `until` (a condition) for bars and
-`key` (an item id) for a key lock). The engine owns:
+A door may carry one lock, stated by the game per loading zone the way its
+gate portals are (`door_locks` rows, `DoorLockRows` in
+`ambition_platformer2d_world::rooms::door_lock`: `Bars(until: "<condition>")`
+or `Key(key: "<item id>")`). The engine owns:
 
-- the lock's state: `Locked`, `Opening` (with its elapsed time, so the
-  animation is a pure function of rollback state), `Open`;
-- the admission: a locked door refuses the crossing, keeps the press from
-  being spent, and plays the refusal (a rattle sound and a short "Locked"
-  prompt);
+- the lock's state (`DoorLockPhases`, rollback state): `Locked`, `Opening`
+  and `Closing` (with their elapsed time, so the animation is a pure function
+  of rollback state), `Open`;
+- the admission (`CrossingAdmission`, the one question every road that
+  crosses a zone asks, portals included): a locked door refuses the crossing
+  of a player and of an NPC's errand. A player's press on it is spent on the
+  refusal, which plays the rattle (`world.door.locked.rattle`), so one press
+  is one rattle; a short "Locked" prompt is still to come;
 - persistence: an opened key lock stays open in the save (a world flag the
   lock owns); a bars lock follows its condition, so it needs no save of its
   own.
+
+### Every kind of door (Jon, 2026-12-03)
+
+> locked doors should support side loading zones and the more traditional
+> interior / exterior doors.
+
+A lock goes on any loading zone:
+
+- a **door** (`Door`: an interior or exterior door, used with a press)
+  refuses at the press, with the rattle;
+- a **side exit** (`EdgeExit`: the room's edge) and a **walk zone** (`Walk`)
+  take no press, so a locked one is a wall for every body near it, the
+  player's too (`contribute_loading_zone_walls`): the player walks up
+  against the bars across the opening. It plays no rattle, since nothing
+  was pressed. The bars of a side exit are drawn across the opening at the
+  room's edge.
 
 ### Bars: locked until a condition holds
 
@@ -76,9 +96,9 @@ is used normally afterwards.
 
 The engine ships a default presentation: renderer targets for the bars
 (rows `down`, `rising`, `up`, `dropping`) and the chain lock (rows
-`locked`, `opening`), and sound ids (`world.door.bars_rise`,
-`world.door.bars_drop`, `world.door.unlock`, `world.door.padlock_fall`,
-`world.door.locked`). A game replaces them per lock style through data (an
+`locked`, `opening`), and the sounds the bank already has
+(`world.gate.rise`, `world.gate.fall`, `world.lock.open`,
+`world.door.locked.rattle`; a padlock's fall is still to be authored). A game replaces them per lock style through data (an
 art key and sound ids per kind, the way a door's own look is themed), not
 by code. Presentation reads the lock state; it never decides it.
 
@@ -92,6 +112,12 @@ a lock bypass is a world rule, and Jon may want one without the other. The
 engine owns the rule's resource; the developer tools only set it.
 
 ## Slices
+
+Done 2026-12-03: DL1, and DL2's simulation (the phase tick; its art and
+sounds are still to come). A key lock opens when its world flag
+`door_lock_open.<zone>` is set (`key_lock_open_flag`); DL3's Unlock press
+sets it. A lock seen for the first time starts open or shut as its condition
+says, without its animation, so a loaded save shows an opened lock open.
 
 1. **DL1 — the lock and its admission.** Lock state on the door zone,
    authoring fields, refusal at the crossing (press kept, rattle, prompt),

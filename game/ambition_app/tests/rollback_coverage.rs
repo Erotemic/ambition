@@ -1659,6 +1659,23 @@ const RESOURCE_WAIVED: &[(&str, &str)] = &[
          used to carry is rollback state and moved to `GatePortalPhases`",
     ),
     (
+        "::door_lock::DoorLockRegistry",
+        "authored door locks, by loading zone (`door_locks` rows), written at \
+         composition time and restated only by the reload transaction. How far \
+         open each lock is lives in `DoorLockPhases` (`resource.door_lock_phases`)",
+    ),
+    (
+        "::door_lock::DoorLockWants",
+        "derived each tick: `ask_door_lock_conditions` asks every lock's condition \
+         of the rollback state (the save, the world) and the phase tick reads the \
+         answers in the same tick, so a restore never needs them",
+    ),
+    (
+        "::door_lock::DoorLockBypass",
+        "the developer's \"bypass door locks\" switch: a tool setting, set from \
+         the developer tools and never written by the simulation",
+    ),
+    (
         "::gate_network::GateNetworkCatalog",
         "the authored gate network (`gate_network.ron`): addresses, facilities and \
          rings, written at composition time and restated only by the reload \

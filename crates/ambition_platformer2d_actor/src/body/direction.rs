@@ -1564,8 +1564,7 @@ pub fn leave_through_zones(
     mut occurrences: Option<bevy::prelude::ResMut<ambition_platformer2d_shared_tangle::lifecycle::AuthoredOccurrences>>,
     // What a player's crossing of the same zone reads (XR2): a shut gate
     // portal lets nobody through, and a dialed ring leads where it is dialed.
-    portals: Option<bevy::prelude::Res<ambition_platformer2d_world::rooms::GatePortalRegistry>>,
-    phases: Option<bevy::prelude::Res<ambition_platformer2d_world::rooms::GatePortalPhases>>,
+    admission: ambition_platformer2d_world::rooms::CrossingAdmission,
     network: Option<bevy::prelude::Res<ambition_platformer2d_world::rooms::GateNetworkState>>,
     // The rooms each crossing touched, for a host that rewinds rooms alone.
     mut cuts: Option<bevy::prelude::ResMut<ambition_platformer2d_shared_tangle::lifecycle::DirectCrossingCuts>>,
@@ -1577,8 +1576,6 @@ pub fn leave_through_zones(
     let Some(specs) = specs else {
         return;
     };
-    let no_phases = ambition_platformer2d_world::rooms::GatePortalPhases::default();
-    let phases = phases.as_deref().unwrap_or(&no_phases);
     let mut edges: Option<Vec<(Entity, Entity)>> = None;
     for (body, mut leaving, visit, sim_id, config, origin, mut cluster, mut model) in &mut bodies {
         if leaving.refused.is_some() {
@@ -1602,8 +1599,9 @@ pub fn leave_through_zones(
         if visit.outcome != VisitOutcome::Arrived && !cluster.kinematics.aabb().strict_intersects(near) {
             continue;
         }
-        // A shut portal: the body waits in its zone until it opens.
-        if portals.as_deref().is_some_and(|portals| !portals.lets_through(phases, &leaving.zone)) {
+        // A shut portal or a locked door: the body waits in its zone until
+        // it opens.
+        if !admission.lets_through(&leaving.zone) {
             continue;
         }
         let edges = edges.get_or_insert_with(|| cohort.edges());

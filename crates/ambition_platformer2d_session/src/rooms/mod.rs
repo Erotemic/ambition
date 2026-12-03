@@ -33,7 +33,7 @@ pub use travel::{admit_room_travel, RoomTravelRequested};
 pub use reconstitution::retire_the_previous_attempt;
 pub use residency::{room_transfer_plan, RoomTransferPlan, rooms_released_by_transfer, claims_on, live_room_claims, live_room_claims_in, RoomClaim};
 pub use systems::{
-    contribute_loading_zone_walls, contribute_party_exit_barriers, party_exit_walls, detect_room_transition_system, tick_portal_phases_system,
+    contribute_loading_zone_walls, contribute_party_exit_barriers, party_exit_walls, detect_room_transition_system, tick_door_lock_phases_system, tick_portal_phases_system,
 };
 
 #[cfg(test)]

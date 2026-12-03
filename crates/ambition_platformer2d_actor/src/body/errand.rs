@@ -276,16 +276,13 @@ pub fn cross_on_errands(
         &mut ae::movement::MotionModel,
     )>,
     mut occurrences: Option<bevy::prelude::ResMut<ambition_platformer2d_shared_tangle::lifecycle::AuthoredOccurrences>>,
-    portals: Option<Res<ambition_platformer2d_world::rooms::GatePortalRegistry>>,
-    phases: Option<Res<ambition_platformer2d_world::rooms::GatePortalPhases>>,
+    admission: ambition_platformer2d_world::rooms::CrossingAdmission,
     // The rooms each crossing touched, for a host that rewinds rooms alone.
     mut cuts: Option<bevy::prelude::ResMut<ambition_platformer2d_shared_tangle::lifecycle::DirectCrossingCuts>>,
     // The destination's walls as this body meets them, for its arrival.
     collision: ambition_platformer2d_world::collision::CollisionWorld,
     seats: super::crossing::SeatReads<bevy::prelude::Without<Errand>>,
 ) {
-    let no_phases = ambition_platformer2d_world::rooms::GatePortalPhases::default();
-    let phases = phases.as_deref().unwrap_or(&no_phases);
     let Some(specs) = specs else {
         return;
     };
@@ -307,7 +304,7 @@ pub fn cross_on_errands(
         if !cluster.kinematics.aabb().strict_intersects(crossing.zone) {
             continue;
         }
-        if portals.as_deref().is_some_and(|portals| !portals.lets_through(phases, &crossing.zone_id)) {
+        if !admission.lets_through(&crossing.zone_id) {
             continue;
         }
         let edges = edges.get_or_insert_with(|| cohort.edges());

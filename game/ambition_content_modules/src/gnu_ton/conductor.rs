@@ -1334,11 +1334,14 @@ fn conduct(inv: &mut Invocation<'_>) -> Result<(), Fault> {
     // With its arms on it the giant lets him take blows, and throws at the
     // third. Each blow launches him away from it.
     let struck = hurt && foe_over_back;
-    if struck {
+    if struck && !c.on_escort {
         c.back_blows += 1;
     }
-    let throws = struck && !scholar.between_phases && c.back_blows >= ch::arms::BLOWS_BEFORE_BUCK;
+    let throws = struck && !c.on_escort && !scholar.between_phases && c.back_blows >= ch::arms::BLOWS_BEFORE_BUCK;
     if struck {
+        if c.escape_t.is_some_and(|t| t < ESCAPE_TELL) {
+            c.escape_t = None;
+        }
         let away = if to_player.is_some_and(|to| to.x > 0.0) { -1.0 } else { 1.0 };
         let lost = 1.0 - scholar.health as f32 / c.full_health.max(1) as f32;
         c.off = Some(a(me - saddle));
@@ -1426,7 +1429,7 @@ fn conduct(inv: &mut Invocation<'_>) -> Result<(), Fault> {
     let escape = if c.part().is_some_and(|part| part.mv == Move::Eureka) && c.escape_t.is_none() {
         false
     } else {
-        shoulder_escape(inv, &mut c, &giant, escort.as_ref(), &scholar, &shoulders, primary_saddle, saddle, me, foe_over_back, dt)?
+        shoulder_escape(inv, &mut c, &giant, escort.as_ref(), &scholar, &shoulders, primary_saddle, saddle, foe_over_back, dt)?
     };
     let saddle = escort_saddle.filter(|_| c.on_escort).unwrap_or(primary_saddle);
     let on_his_feet = matches!(c.footing(), Footing::Stand | Footing::Walk);
@@ -1441,6 +1444,7 @@ fn conduct(inv: &mut Invocation<'_>) -> Result<(), Fault> {
     // He reads a blow that comes: with no move of his own, his book goes up
     // and stays up until the blow is over.
     let reads = c.dueling
+        && !escape
         && on_his_feet
         && c.reflex.is_none()
         && c.duel_move == 0
@@ -1608,8 +1612,8 @@ fn conduct(inv: &mut Invocation<'_>) -> Result<(), Fault> {
         c.pull = (t + dt < recover).then_some(t + dt);
     }
     // Where he is when he is not in his saddle, and his speed there.
-    let shoulder_pose = c.off.map(|off| {
-        let mut at = saddle + v(off);
+    let shoulder_pose = (c.off.is_some() || c.on_escort).then(|| {
+        let mut at = saddle + v(c.off.unwrap_or_default());
         if matches!(c.footing(), Footing::Stand | Footing::Walk | Footing::Land | Footing::Roll) {
             let (back, ledges) = escort.as_ref().filter(|_| c.on_escort)
                 .map_or((giant.back, giant.ledges.as_slice()), |back| (Some(back.back), back.ledges.as_slice()));
@@ -2251,7 +2255,7 @@ fn shoulder_top(ledges: &[[f32; 4]], back: Option<[f32; 4]>, x: f32) -> Option<f
 
 fn shoulder_escape(
     inv: &mut Invocation<'_>, c: &mut Conductor, giant: &MountView, escort: Option<&EscortBack>, scholar: &BossConduct,
-    shoulders: &ch::arms::Shoulders, primary: Vec2, saddle: Vec2, at: Vec2, foe_over_back: bool, dt: f32,
+    shoulders: &ch::arms::Shoulders, primary: Vec2, saddle: Vec2, foe_over_back: bool, dt: f32,
 ) -> Result<bool, Fault> {
     if let Some(t) = c.escape_t {
         let t = t + dt;
@@ -2275,7 +2279,14 @@ fn shoulder_escape(
             }
             let stand = c.escort_anchor.filter(|_| c.on_escort).map_or(primary, v);
             c.off = Some(a(actual - stand));
-            c.step_to(Footing::Land);
+            if through || shoulders.under(actual.x - stand.x).is_some() {
+                c.step_to(Footing::Land);
+            } else {
+                c.path_from = a(actual - stand);
+                c.path_to = [shoulders.nearest_place(actual.x - stand.x, ch::arms::RECOVER_IN), 0.0];
+                c.path_len = ch::arms::recover_time(v(c.path_from), v(c.path_to));
+                c.step_to(Footing::Recover);
+            }
             return Ok(true);
         }
         if scholar.between_phases {
@@ -2293,6 +2304,7 @@ fn shoulder_escape(
     {
         return Ok(false);
     }
+    let at = v(scholar.position);
     let Some(side) = shoulders.under(at.x - saddle.x) else { return Ok(false) };
     let (left, right) = shoulders.span(side, 4.0);
     let offset = at.x - saddle.x;

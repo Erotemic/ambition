@@ -430,7 +430,7 @@
                 steps: [
                     Rest(duration: 0.7),
                     Select(table: [
-                        (weight: 1.2, when: Some(PlayerNear), steps: [
+                        (weight: 1.2, when: Some(PlayerFar), steps: [
                             Telegraph(profile: Special("stomp"), duration: 0.95,
                                 telegraph: Some((pose: Some("side_sweep"), cue: Some("boss.gnu_ton.snort")))),
                             Strike(profile: Special("stomp"), duration: 1.55),
@@ -487,7 +487,7 @@
                 steps: [
                     Rest(duration: 0.7),
                     Select(table: [
-                        (weight: 1.3, when: Some(PlayerNear), steps: [
+                        (weight: 1.3, when: Some(PlayerFar), steps: [
                             Telegraph(profile: Special("stomp"), duration: 0.95,
                                 telegraph: Some((pose: Some("side_sweep"), cue: Some("boss.gnu_ton.snort")))),
                             Strike(profile: Special("stomp"), duration: 1.55),

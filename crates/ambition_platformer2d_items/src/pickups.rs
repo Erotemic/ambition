@@ -305,10 +305,8 @@ pub fn collect_ecs_pickups(
             (sim_ids.get(collector_entity), reward_grants.as_deref_mut(), returned)
         {
             let source = match origin {
-                Some(ambition_platformer2d_shared_tangle::construction::SpawnOrigin::Dynamic {
-                    parent,
-                    ..
-                }) => crate::pickup::GrantSource::Mint {
+                Some(ambition_platformer2d_shared_tangle::construction::SpawnOrigin::Dynamic { parent, .. })
+                    if !pickup.room_owned_reward => crate::pickup::GrantSource::Mint {
                     parent: parent.clone(),
                 },
                 _ => crate::pickup::GrantSource::Authored {
@@ -906,11 +904,17 @@ pub fn disown_consumed_pickups_on_restore(
 #[derive(Component, Clone, Debug, PartialEq)]
 pub struct PickupFeature {
     pub pickup: ambition_interaction::Pickup,
+    room_owned_reward: bool,
 }
 
 impl PickupFeature {
     pub fn new(pickup: ambition_interaction::Pickup) -> Self {
-        Self { pickup }
+        Self { pickup, room_owned_reward: false }
+    }
+
+    pub(crate) fn with_room_owned_reward(mut self) -> Self {
+        self.room_owned_reward = true;
+        self
     }
 
     pub fn kind(&self) -> &ambition_interaction::PickupKind {

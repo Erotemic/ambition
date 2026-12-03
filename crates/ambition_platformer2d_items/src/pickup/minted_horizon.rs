@@ -602,10 +602,10 @@ pub enum GrantSource {
     Mint { parent: SimId },
     /// An opened boss reward chest, by its boss placement.
     BossChest { placement: String },
-    /// A placed pickup or an ordinary chest of a room, by the participants
-    /// in its live room when it was taken (Q151): their horizons own the
-    /// grant. A restore keeps it while one of them is spared, because the
-    /// source then stays taken in a room the restore does not build again.
+    /// A reward that goes back with its room source. This includes a placed
+    /// pickup, an ordinary chest, and a breakable's pickup. The participants
+    /// in its live room when it was taken own the grant. A restore keeps the
+    /// grant while it spares one of these owners.
     Authored {
         owners: Vec<ambition_characters::control::PlayerSlot>,
     },

@@ -189,6 +189,12 @@ fn checkpoint_restore_retracts_the_partial_harvest_and_its_grant() {
     let before = wallet(sim.app_mut());
     let hp = collect_first_share(&mut sim);
     die(&mut sim);
+    let outcomes = ambition_platformer2d::platformer::lifecycle::session_world_component::<
+        ambition_platformer2d::session::checkpoint::SessionCheckpointOutcomes,
+    >(sim.world()).unwrap();
+    assert!(matches!(outcomes.latest(), Some(
+        ambition_platformer2d::session::checkpoint::CheckpointRestoreOutcome::Committed { .. }
+    )));
     assert_eq!(health(sim.app_mut(), DEPOSIT), 3);
     assert_eq!(wallet(sim.app_mut()), before);
     assert!(currency_from(sim.app_mut(), DEPOSIT).is_empty());

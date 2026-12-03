@@ -131,7 +131,8 @@ pub struct DebrisMotionSet;
 /// Enable rigid motion for an app with the optional physics plugin.
 #[cfg(feature = "physics_debris")]
 pub fn enable_rigid_debris(app: &mut App) {
-    app.init_resource::<ambition_platformer2d_shared_tangle::physics::PhysicsSandboxSettings>();
+    app.init_resource::<ambition_platformer2d_shared_tangle::physics::PhysicsSandboxSettings>()
+        .init_resource::<ambition_time::ClockState>();
     app.world_mut().resource_mut::<ambition_platformer2d_shared_tangle::physics::PhysicsSandboxSettings>()
         .rigid_debris = true;
 }
@@ -319,11 +320,21 @@ mod tests {
         assert!((130.0..=141.0).contains(&pos(&app, a_piece)));
         assert!((82.0..=96.0).contains(&pos(&app, b_piece)));
         let before_pause = [pos(&app, a_piece), pos(&app, b_piece)];
+        let age = |app: &App| app.world().get::<DebrisMotion>(a_piece).unwrap().remaining;
+        let before_step = age(&app);
         app.world_mut().resource_mut::<ClockState>().time_scale = 0.0;
         for _ in 0..8 {
             app.update();
         }
         assert_eq!([pos(&app, a_piece), pos(&app, b_piece)], before_pause);
+        assert_eq!(age(&app), before_step);
+        app.world_mut().resource_mut::<ClockState>().time_scale = 1.0;
+        app.update();
+        let after_step = age(&app);
+        assert!(after_step < before_step && before_step - after_step <= 3.0 * STEP);
+        app.world_mut().resource_mut::<ClockState>().time_scale = 0.0;
+        app.update();
+        assert_eq!(age(&app), after_step);
         app.world_mut().resource_mut::<ClockState>().time_scale = 1.0;
         app.world_mut().get_mut::<FeatureEcsWorldOverlay>(first).unwrap().blocks.clear();
         for _ in 0..14 {

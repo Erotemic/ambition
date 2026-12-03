@@ -25,9 +25,9 @@ use super::landmarks::PartBox;
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct GuardSpec {
-    /// The part of the body's art that guards. Its flipbook publishes where it
-    /// is in each frame; a frame that does not draw it guards nothing.
-    pub part: PartBox,
+    /// The part of the art that guards. If absent, use the body's collision box.
+    #[serde(default)]
+    pub part: Option<PartBox>,
     /// The strikes it covers, by the side they come from.
     #[serde(default)]
     pub faces: GuardFaces,

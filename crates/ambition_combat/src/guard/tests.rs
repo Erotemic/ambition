@@ -47,7 +47,7 @@ fn a_guard_covers_its_front_and_not_its_back_or_over_its_top() {
 
 fn spec(breaks: Option<GuardBreak>) -> GuardSpec {
     GuardSpec {
-        part: PartBox::Shield,
+        part: Some(PartBox::Shield),
         faces: GuardFaces::Front,
         open_above: true,
         lowered_in: Vec::new(),

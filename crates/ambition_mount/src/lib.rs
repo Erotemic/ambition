@@ -856,7 +856,8 @@ const RIDER_DETOUR_MAX_PX: f32 = 160.0;
 
 pub fn steer_mount_from_rider(
     riders: Query<
-        (Entity, &RidingOn, &ambition_characters::control::ActorControl, Option<&ae::BodyKinematics>),
+        (Entity, &RidingOn, &ambition_characters::control::ActorControl, Option<&ae::BodyKinematics>,
+            bevy::prelude::Has<ambition_characters::control::CommandedVelocity>),
         (With<Mounted>, Without<MountSlot>),
     >,
     // The saddles, so only an active ride steers (`active_mount`).
@@ -877,7 +878,10 @@ pub fn steer_mount_from_rider(
     // fixture without a session steers exactly as before.
     rooms: ambition_platformer2d_shared_tangle::lifecycle::LiveRoomOf<'_, '_, ae::RoomGeometry>,
 ) {
-    for (rider, riding, rider_control, rider_kin) in &riders {
+    for (rider, riding, rider_control, rider_kin, independent_drive) in &riders {
+        if independent_drive {
+            continue;
+        }
         if active_mount(rider, Some(riding), |mount| slots.get(mount).ok().copied()).is_none() {
             continue;
         }
@@ -1086,8 +1090,8 @@ pub fn sync_riders_to_mounts(
         if !mount_health.alive() || !rider_health.alive() {
             continue;
         }
-        // Keep the riding relation while another owner controls the pose.
-        if holds.is_some_and(|holds| *holds != ae::PoseOwnedExternally::only(ae::PoseHold::Ride)) {
+        // The saddle writes only while it has the only pose hold.
+        if holds.copied() != Some(ae::PoseOwnedExternally::only(ae::PoseHold::Ride)) {
             continue;
         }
         // Sky-rider size: keep the authored rider footprint stable while the
@@ -3388,6 +3392,7 @@ mod footprint_tests {
             .spawn((
                 RidingOn { mount },
                 Mounted,
+                ae::PoseOwnedExternally::only(ae::PoseHold::Ride),
                 CenteredAabb::new(START, half),
                 body(START, RIDER),
                 ae::BodyGroundState::default(),

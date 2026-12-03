@@ -763,11 +763,14 @@ pub fn drain_boss_drives(
 /// already holds is changed in place.
 pub fn drive_bosses(
     In(requests): In<Vec<ambition_extension_host::Submitted<ambition_boss_special_port::BossDrive>>>,
-    mut bosses: Query<Option<&mut ambition_characters::control::CommandedVelocity>, With<BossConfig>>,
+    mut bosses: Query<(
+        Option<&mut ambition_characters::control::CommandedVelocity>,
+        Has<ambition_mount::Mounted>,
+    ), With<BossConfig>>,
     mut commands: Commands,
 ) {
     for submitted in requests {
-        let Ok(held) = bosses.get_mut(submitted.scope) else {
+        let Ok((held, mounted)) = bosses.get_mut(submitted.scope) else {
             warn!("extension entry {} asked to drive {:?}, which is not a boss; refused", submitted.entry, submitted.scope);
             continue;
         };
@@ -779,12 +782,18 @@ pub fn drive_bosses(
                 }
             }
             (Some(v), None) => {
+                if mounted {
+                    ae::release_pose_hold(&mut commands, submitted.scope, ae::PoseHold::Ride);
+                }
                 commands
                     .entity(submitted.scope)
                     .try_insert(ambition_characters::control::CommandedVelocity { velocity: ae::Vec2::from(v) });
             }
             (None, Some(_)) => {
                 commands.entity(submitted.scope).try_remove::<ambition_characters::control::CommandedVelocity>();
+                if mounted {
+                    ae::claim_pose_hold(&mut commands, submitted.scope, ae::PoseHold::Ride);
+                }
             }
             (None, None) => {}
         }

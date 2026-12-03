@@ -183,7 +183,8 @@ impl Default for CameraSnapshot2d {
 /// Include a nearby body in views that follow its subject in the same room.
 #[derive(bevy::prelude::Component, Clone, Copy, Debug, PartialEq)]
 pub struct FrameAlongside {
-    pub subject: bevy::prelude::Entity,
+    /// Subject to match. A missing subject includes all nearby views in the room.
+    pub subject: Option<bevy::prelude::Entity>,
     pub max_distance: f32,
 }
 
@@ -2176,7 +2177,7 @@ pub fn resolve_camera_observation(
         let mut bounds = must_frame_world.unwrap_or_else(|| ae::Aabb::new(focus.center_world, focus.size * 0.5));
         let mut companions = false;
         for (entity, kin, relation) in &body_kinematics {
-            if !relation.is_some_and(|relation| relation.subject == framed) || geometry.room_of(entity) != Some(room) {
+            if !relation.is_some_and(|relation| relation.subject.is_none_or(|subject| subject == framed)) || geometry.room_of(entity) != Some(room) {
                 continue;
             }
             let at = kin.pos + presented.get(entity).map_or(ae::Vec2::ZERO, |pose| pose.delta());
@@ -4508,7 +4509,7 @@ mod resolved_snapshot_lifetime_tests {
         let mut app = app_with_a_framed_cast();
         let subject = cast_member(&mut app, ae::Vec2::new(2000.0, 2000.0));
         let companion = cast_member(&mut app, ae::Vec2::new(1300.0, 1600.0));
-        app.world_mut().entity_mut(companion).insert(FrameAlongside { subject, max_distance: 1000.0 });
+        app.world_mut().entity_mut(companion).insert(FrameAlongside { subject: Some(subject), max_distance: 1000.0 });
         app.world_mut()
             .resource_mut::<ambition_platformer2d_shared_tangle::markers::ControlledSubject>()
             .0 = Some(subject);
@@ -4535,7 +4536,7 @@ mod resolved_snapshot_lifetime_tests {
         let mut app = app_with_a_framed_cast();
         let subject = cast_member(&mut app, ae::Vec2::new(2000.0, 2000.0));
         let companion = cast_member(&mut app, ae::Vec2::new(300.0, 300.0));
-        app.world_mut().entity_mut(companion).insert(FrameAlongside { subject, max_distance: 1000.0 });
+        app.world_mut().entity_mut(companion).insert(FrameAlongside { subject: Some(subject), max_distance: 1000.0 });
         app.world_mut().resource_mut::<ambition_platformer2d_shared_tangle::markers::ControlledSubject>().0 = Some(subject);
         app.update();
         let distant = frame_of(&app).unwrap().snapshot;

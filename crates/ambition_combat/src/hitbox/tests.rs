@@ -3845,7 +3845,7 @@ fn a_guard_rebounds_a_portal_strike_in_the_chart_where_they_meet() {
                 &ambition_characters::prepared::CharacterBindings::default()).prepared;
             let feel = ambition_characters::actor::Deflect { rebound_speed: 300.0, rebound_lift: 120.0,
                 push: 40.0, ..Default::default() };
-            prepared.guards = vec![GuardSpec { part: ambition_characters::actor::PartBox::Shield,
+            prepared.guards = vec![GuardSpec { part: Some(ambition_characters::actor::PartBox::Shield),
                 faces: GuardFaces::Around, open_above: false, lowered_in: Vec::new(), inset_px: 0.0,
                 deflect: feel, breaks: None }];
             let mut registry = PreparedCharacterRegistry::default();

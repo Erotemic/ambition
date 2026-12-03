@@ -1050,6 +1050,7 @@ impl Port for BossWalkPort {
 ///   ([`BossWalkPort`]): the body step clamps it to the body's flight
 ///   terminal. The body has no gravity: a script that wants an arc adds its
 ///   own (`velocity[1] += g * dt`) each tick. A car drives this way.
+///   A drive releases the saddle pose until the drive ends.
 /// * **Owner** — `ambition_boss_encounter::conduct`
 ///   (`ambition_characters::control::CommandedVelocity`).
 /// * **Scope** — the boss the invocation ran for. A scope that is not a boss

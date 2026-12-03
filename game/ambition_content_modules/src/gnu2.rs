@@ -90,6 +90,12 @@ impl Conductor {
         self.arrived
     }
 
+    /// The entrance still has a portal or a landing pose in the hall.
+    pub fn exhibition(&self, y: f32) -> bool {
+        self.arena().is_some_and(|hall| y < hall.floor)
+            && (self.pair_open || (self.arrived && self.arrival_t < ARRIVAL_POSE))
+    }
+
     /// The pair's ends while it is open, for tests and inspectors.
     pub fn entry_pair(&self) -> Option<([f32; 2], [f32; 2])> {
         self.pair_open.then_some((self.near_at, self.far_at))

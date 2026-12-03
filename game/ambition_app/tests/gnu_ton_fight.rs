@@ -467,31 +467,30 @@ fn the_punchs_pair_is_the_way_up_to_the_giants_back() {
         portals.iter(world).find(|(_, look)| is_near_line(look) == near).map(|(portal, _)| portal.pos)
     }
     let mut sim = arena();
-    untouchable_player(&mut sim);
     place_player(&mut sim, ae::Vec2::new(400.0, 1200.0));
-    step_until(&mut sim, 900, "the strike of a punch through the pair", |sim| {
-        scene(sim).performing == Some(("portal_punch", true))
-    });
-    // Out from under it, so the blow goes into the floor: a struck player is
-    // in hitstun, and this is about the way up, not the blow.
-    place_player(&mut sim, ae::Vec2::new(400.0 + 260.0, 1200.0));
-    // The blow is over in half a second; the fist stays down, and the pair
-    // stays open.
-    for _ in 0..30 {
+    let health = player(&mut sim).1;
+    step_until(&mut sim, 900, "the first punch outlet opens", |sim| line(sim, false).is_some());
+    let far = line(&mut sim, false).expect("the outlet is open");
+    for _ in 0..40 {
+        if player(&mut sim).0.pos.x >= far.x + 123.0 { break; }
+        sim.step(AgentAction { move_x: 1.0, ..Default::default() });
+    }
+    step_until(&mut sim, 100, "the hammer strikes", |sim| scene(sim).performing == Some(("portal_punch", true)));
+    for _ in 0..44 {
         sim.step(AgentAction::default());
     }
-    let far = line(&mut sim, false).expect("the far line of the pair is open");
-    let near = line(&mut sim, true).expect("the near line of the pair is open");
+    let near = line(&mut sim, true).expect("the pair remains open after the hit");
     let s = scene(&mut sim);
     let back = s.giant_back.aabb(&s.giant, s.giant_unmirrored);
-    // The near line is in front of the giant's shoulder, where its rigid arm
-    // puts it (round 3): not far under the back.
-    assert!(near.y < back.min.y + 220.0, "the premise: the near line {near:?} is by the giant's shoulders {back:?}");
-    assert!(far.x < s.giant.pos.x, "the premise: the far line {far:?} is on the player's side of the giant");
+    assert!(near.y < back.min.y + 220.0, "the near line {near:?} is by the shoulders {back:?}");
+    assert!(far.x < s.giant.pos.x, "the outlet {far:?} is on the player's side");
 
-    // On the floor under the far line, by the fist.
-    place_player(&mut sim, ae::Vec2::new(far.x - 40.0, 1200.0));
-    for _ in 0..12 {
+    // Walk past the hand after its strike ends. Stop inside the aperture's edge.
+    for _ in 0..44 {
+        if player(&mut sim).0.pos.x <= far.x + 64.0 { break; }
+        sim.step(AgentAction { move_x: -1.0, ..Default::default() });
+    }
+    for _ in 0..6 {
         sim.step(AgentAction::default());
     }
     // Two jumps, straight up.
@@ -551,6 +550,7 @@ fn the_punchs_pair_is_the_way_up_to_the_giants_back() {
         }
     }
     assert!(on_back, "out of the near line at {near:?} the player did not get onto a shoulder of the back {back:?}: {trail:?}");
+    assert_eq!(player(&mut sim).1, health, "the player evaded the hammer before boarding");
 }
 
 /// Put the scholar's health at `fraction` of its full.
@@ -1376,6 +1376,51 @@ fn on_the_giants_back_he_fights_with_his_own_moves() {
     assert!(hurt_at.is_some(), "he swung ({swung:?}) at a player who stood beside him, and it never hurt");
     assert!(book_up > 0, "between his moves ({swung:?}) his book was never up");
     assert_eq!(swung_with_book_up, 0, "his book was up while he swung");
+}
+
+#[test]
+fn the_scholar_drives_through_a_pair_and_the_player_can_follow() {
+    use ambition_content::bosses::gnu_ton::conductor::ESCAPE_PAIR_SLOT;
+    use ambition_platformer2d::portal::{extension::HeldPortalPairs, PlacedPortal, PortalBodyTransited};
+    use bevy::ecs::message::MessageCursor;
+
+    let mut sim = arena();
+    let (scholar, player_body) = {
+        let world = sim.world_mut();
+        let scholar = world.query::<(Entity, &BossConfig)>().iter(world)
+            .find_map(|(e, boss)| (boss.behavior.id == GNU_TON_ID).then_some(e)).unwrap();
+        let player = world.query_filtered::<Entity, PrimaryPlayerOnly>().iter(world).next().unwrap();
+        (scholar, player)
+    };
+    let entrance = |sim: &Platformer2dSimHarness| -> Option<PlacedPortal> {
+        let pair = sim.world().get::<HeldPortalPairs>(scholar)?.0.iter().find(|pair| pair.slot == ESCAPE_PAIR_SLOT)?;
+        sim.world().get::<PlacedPortal>(pair.ends[0]).cloned()
+    };
+    untouchable_player(&mut sim);
+    for _ in 0..360 {
+        let s = scene(&mut sim);
+        let back = s.giant_back.aabb(&s.giant, s.giant_unmirrored);
+        place_player(&mut sim, ae::Vec2::new(s.scholar.pos.x - 43.0, back.min.y - 40.0));
+        sim.step(AgentAction::default());
+        if entrance(&sim).is_some() { break; }
+    }
+    let mouth = entrance(&sim).expect("the scholar opened a pair during the duel");
+    let mut events = MessageCursor::<PortalBodyTransited>::default();
+    step_until(&mut sim, 52, "a physical crossing by the scholar", |sim| {
+        events.read(sim.world().resource::<Messages<PortalBodyTransited>>())
+            .any(|event| event.body == scholar && event.transfer.entry_channel == mouth.channel)
+    });
+    let mouth = entrance(&sim).expect("the pair stayed open after the scholar entered");
+    place_player(&mut sim, mouth.pos + mouth.normal * 45.0);
+    touchable_player(&mut sim);
+    for _ in 0..35 {
+        sim.step(AgentAction { move_x: -mouth.normal.x, ..Default::default() });
+        if events.read(sim.world().resource::<Messages<PortalBodyTransited>>())
+            .any(|event| event.body == player_body && event.transfer.entry_channel == mouth.channel) {
+            return;
+        }
+    }
+    panic!("the player could not follow before the pair closed");
 }
 
 /// After the apple rain a golden apple knocks him off the gnu: he sits dazed on

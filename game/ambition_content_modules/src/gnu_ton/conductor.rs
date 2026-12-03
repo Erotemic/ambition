@@ -124,6 +124,23 @@ impl Port for DuelChoicePort {
     }
 }
 
+/// The scholar has transferred through his pursuit pair.
+pub struct EscapeTransitPort;
+
+impl Port for EscapeTransitPort {
+    const KEY: ambition_extension_sdk::PortKey = ambition_extension_sdk::PortKey::new("ambition.gnu_ton.escape_transit", 1);
+    const ROLE: ambition_extension_sdk::PortRole = ambition_extension_sdk::PortRole::Observation;
+    type Value = bool;
+
+    fn encode(value: &bool, out: &mut Vec<u8>) {
+        ambition_extension_sdk::wire::put_bool(out, *value);
+    }
+
+    fn decode(reader: &mut ambition_extension_sdk::wire::WireReader<'_>) -> Result<bool, ambition_extension_sdk::wire::WireError> {
+        reader.bool()
+    }
+}
+
 /// The phase its entry runs in: a system of the game that reads its record in
 /// the same tick is ordered after this phase's requests are lowered.
 pub use ambition_extension_sdk::phases::BOSS_CONDUCT as CONDUCT_PHASE;
@@ -423,7 +440,6 @@ record! {
     104 stomp_x: f32,
     105 eureka_seen: bool,
     106 rain_follow: f32,
-    107 escape_last_x: f32,
     108 escape_crossed: bool,
 }
 
@@ -709,7 +725,7 @@ pub fn module() -> ModuleDescriptor {
             key: "conduct".into(),
             phase: BOSS_CONDUCT,
             trigger: TriggerBinding { port: BossConductPort::KEY, selector: GNU_TON_ID.into() },
-            reads: vec![MountViewPort::KEY, AppleTreesPort::KEY, EscortBackPort::KEY, DuelChoicePort::KEY],
+            reads: vec![MountViewPort::KEY, AppleTreesPort::KEY, EscortBackPort::KEY, DuelChoicePort::KEY, EscapeTransitPort::KEY],
             writes: vec![Conductor::KEY],
             requests: vec![
                 ConductedPosePort::KEY,
@@ -1304,7 +1320,9 @@ fn conduct(inv: &mut Invocation<'_>) -> Result<(), Fault> {
     let foe_over_back = duel_back.is_some_and(|[min_x, min_y, max_x, _]| {
         scholar.target_body.is_some_and(|body| {
             let feet = body.position[1] + body.size[1] * 0.5;
-            (min_y - ch::arms::OVER_THE_BACK..=min_y + 4.0).contains(&feet) && (min_x..=max_x).contains(&body.position[0])
+            let x = body.position[0];
+            let top = shoulder_top(duel_ledges, duel_back, x).unwrap_or(min_y);
+            (top - ch::arms::OVER_THE_BACK..=top + 4.0).contains(&feet) && (min_x..=max_x).contains(&x)
         })
     });
     let mut me = scholar_pos;
@@ -2189,7 +2207,7 @@ fn hold_stomp_route(inv: &mut Invocation<'_>, c: &Conductor, saddle: Vec2) -> Re
     })
 }
 
-const ESCAPE_PAIR_SLOT: u32 = 4;
+pub const ESCAPE_PAIR_SLOT: u32 = 4;
 const ESCAPE_TELL: f32 = 0.36;
 const ESCAPE_TIMEOUT: f32 = 0.95;
 const ESCAPE_LENGTH: f32 = 1.95;
@@ -2242,8 +2260,11 @@ fn shoulder_escape(
         let exit = destination + v(c.escape_to);
         let actual = v(scholar.position);
         if c.escape_driving {
-            c.escape_crossed |= (actual.x - c.escape_last_x).abs() > 80.0 && (actual.x - exit.x).abs() <= 85.0;
-            c.escape_last_x = actual.x;
+            c.escape_crossed |= match inv.observe::<EscapeTransitPort>() {
+                Ok(&crossed) => crossed,
+                Err(Fault::MissingObservation(_)) => false,
+                Err(fault) => return Err(fault),
+            };
         }
         let through = c.escape_crossed && (actual.x - exit.x) * c.escape_dir >= scholar.size[0] * 0.5 + 2.0;
         if c.escape_driving && (through || t >= ESCAPE_TIMEOUT || scholar.between_phases) {
@@ -2263,7 +2284,6 @@ fn shoulder_escape(
         if t - dt < ESCAPE_TELL && t >= ESCAPE_TELL {
             inv.submit::<BossDrivePort>(BossDrive { velocity: Some([c.escape_dir * 215.0, 0.0]) })?;
             c.escape_driving = true;
-            c.escape_last_x = actual.x;
         }
         return Ok(t < ESCAPE_TELL || c.escape_driving);
     }

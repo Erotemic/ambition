@@ -1,23 +1,34 @@
 //! GNU-ton's id, his birth, and a view of his conductor's record.
 
 use ambition_platformer2d_core as ae;
+use ambition_boss_special_port::BossConductPort;
+use ambition_extension_host::ObservationContext;
 use bevy::prelude::*;
 
 use crate::bosses::hall::Hall;
 
 pub use ambition_content_modules::gnu_ton::choreography::blows::{Arm, Blow, Exit};
 pub use ambition_content_modules::gnu_ton::choreography::Move;
-pub use ambition_content_modules::gnu_ton::conductor::GNU_TON_ID;
+pub use ambition_content_modules::gnu_ton::conductor::{ESCAPE_PAIR_SLOT, GNU_TON_ID};
+
+/// Read the transfer latch for the scholar's pursuit pair.
+pub(in crate::bosses) fn escape_transit(world: &World, scholar: Entity) -> Option<bool> {
+    use ambition_portal2d::{extension::HeldPortalPairs, PlacedPortal, PortalTransitCooldown};
+    let latch = world.get::<PortalTransitCooldown>(scholar)?;
+    let pair = world.get::<HeldPortalPairs>(scholar)?.0.iter().find(|pair| pair.slot == ESCAPE_PAIR_SLOT)?;
+    Some(pair.ends.iter().any(|end| world.get::<PlacedPortal>(*end).is_some_and(|portal| portal.channel == latch.pair)))
+}
 
 /// Read the release points and landing surfaces from the live room's placements.
-pub(in crate::bosses) fn apple_trees(world: &World, scholar: Entity) -> Option<Vec<ambition_content_modules::gnu_ton::conductor::AppleTree>> {
+pub(in crate::bosses) fn apple_trees(world: &World, context: ObservationContext<'_>) -> Option<Vec<ambition_content_modules::gnu_ton::conductor::AppleTree>> {
     use ambition_content_modules::gnu_ton::conductor::AppleTree;
     use ambition_platformer2d_world::rooms::live_room_spec_of;
 
-    if world.get::<ambition_boss_encounter::BossConfig>(scholar)?.behavior.id != GNU_TON_ID {
+    let scholar = context.trigger::<BossConductPort>()?;
+    if !scholar.active.as_ref().or(scholar.telegraph.as_ref()).is_some_and(|part| part.key == Move::AppleRain.key()) {
         return None;
     }
-    let room = live_room_spec_of(world, scholar)?;
+    let room = live_room_spec_of(world, context.scope)?;
     let mut trees = Vec::new();
     for tree in room.props.iter().filter(|prop| prop.kind.starts_with("shoulders_apple_tree_")) {
         let bounds = ae::Aabb::new(tree.pos, tree.size * 0.5);
@@ -38,15 +49,18 @@ pub(in crate::bosses) fn apple_trees(world: &World, scholar: Entity) -> Option<V
 }
 
 /// Read the escort's live shoulder surfaces when it is in the arena.
-pub(in crate::bosses) fn escort_back(world: &World, scholar: Entity) -> Option<ambition_content_modules::gnu_ton::conductor::EscortBack> {
+pub(in crate::bosses) fn escort_back(world: &World, context: ObservationContext<'_>) -> Option<ambition_content_modules::gnu_ton::conductor::EscortBack> {
+    use ambition_boss_encounter::BossConfig;
     use ambition_content_modules::{gnu2, gnu_ton::conductor::EscortBack};
     use ambition_platformer2d_shared_tangle::lifecycle::InRoomInstance;
-    let config = world.get::<ambition_boss_encounter::BossConfig>(scholar)?;
-    let room = world.get::<InRoomInstance>(scholar)?;
-    let escort = world.iter_entities().find(|entity| {
-        entity.get::<ambition_boss_encounter::BossConfig>().is_some_and(|escort| {
-            escort.behavior.id == gnu2::GNU2_ID && escort.wakes_after.as_ref() == Some(&config.id)
-        }) && entity.get::<InRoomInstance>() == Some(room)
+    if !context.trigger::<BossConductPort>()?.enraged {
+        return None;
+    }
+    let config = world.get::<BossConfig>(context.scope)?;
+    let room = world.get::<InRoomInstance>(context.scope)?;
+    let mut bosses = world.try_query::<(EntityRef, &BossConfig, &InRoomInstance)>()?;
+    let (escort, ..) = bosses.iter(world).find(|(_, escort, escort_room)| {
+        *escort_room == room && escort.behavior.id == gnu2::GNU2_ID && escort.wakes_after.as_ref() == Some(&config.id)
     })?;
     let records = escort.get::<ambition_extension_host::BodyRecords>()?;
     let conductor = gnu2::Conductor::from_record(records.get(&gnu2::Conductor::KEY)?).ok()?;
@@ -115,13 +129,13 @@ pub fn conductor_of(world: &World, scholar: Entity) -> Option<GnuTonView> {
 /// Include the giants in the room's views during the clamp and the entrance.
 pub(in crate::bosses) fn frame_exhibition(
     mut commands: Commands,
-    bosses: Query<(Entity, &ambition_boss_encounter::BossConfig, &ambition_extension_host::BodyRecords, Option<&ambition_mount::RidingOn>)>,
+    bosses: Query<(Entity, &ambition_boss_encounter::BossConfig, &ambition_extension_host::BodyRecords, &ae::BodyKinematics, Option<&ambition_mount::RidingOn>)>,
     frames: Query<Entity, With<GnuExhibitionFrame>>,
 ) {
     use ambition_content_modules::{gnu2, gnu_ton::conductor::Conductor};
     use ambition_sim_view::camera_snapshot::FrameAlongside;
     let mut subjects = Vec::new();
-    for (boss, config, records, riding) in &bosses {
+    for (boss, config, records, kin, riding) in &bosses {
         match config.behavior.id.as_str() {
             GNU_TON_ID if records.get(&Conductor::KEY)
                 .and_then(|record| Conductor::from_record(record).ok()).is_some_and(|c| c.exhibition()) =>
@@ -130,7 +144,7 @@ pub(in crate::bosses) fn frame_exhibition(
                 subjects.extend(riding.map(|riding| riding.mount));
             }
             gnu2::GNU2_ID if records.get(&gnu2::Conductor::KEY)
-                .and_then(|record| gnu2::Conductor::from_record(record).ok()).is_some_and(|c| c.entry_pair().is_some()) =>
+                .and_then(|record| gnu2::Conductor::from_record(record).ok()).is_some_and(|c| c.exhibition(kin.pos.y)) =>
             {
                 subjects.push(boss);
             }

@@ -45,6 +45,8 @@ import time
 import tomllib
 from dataclasses import dataclass, field, asdict
 from pathlib import Path
+sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "lib"))
+from rust_source import rust_files  # noqa: E402
 
 REPO_ROOT = Path(__file__).resolve().parent.parent.parent
 
@@ -146,7 +148,7 @@ def analyze_crate(crate_dir: Path, root: Path) -> CrateCost:
     # Inline unit tests across the crate's src/ (one lib-test binary if any).
     src = crate_dir / "src"
     if src.is_dir():
-        for rs in src.rglob("*.rs"):
+        for rs in rust_files(src):
             blocks, loc = inline_test_loc(rs)
             if blocks:
                 cost.has_lib_tests = True
@@ -175,7 +177,7 @@ def analyze_crate(crate_dir: Path, root: Path) -> CrateCost:
     if tests.is_dir():
         # Volume metrics count EVERY source file (aggregate submodules included):
         # consolidating targets removes link steps, not test code.
-        for rs in tests.rglob("*.rs"):
+        for rs in rust_files(tests):
             cost.integration_files += 1
             cost.integration_loc += count_lines(rs)
             cost.test_fns += count_test_fns(rs)
@@ -200,14 +202,14 @@ def analyze_crate(crate_dir: Path, root: Path) -> CrateCost:
         if not autotests:
             tree_txt = "".join(
                 rs.read_text(encoding="utf-8", errors="replace")
-                for rs in tests.rglob("*.rs"))
+                for rs in rust_files(tests))
             cost.heavy_targets = 1 if (names and HEAVY_MARKER.search(tree_txt)) else 0
         else:
             for rs in sorted(tests.glob("*.rs")):
                 tree_txt = rs.read_text(encoding="utf-8", errors="replace")
                 sub = tests / rs.stem
                 if sub.is_dir():
-                    for s in sub.rglob("*.rs"):
+                    for s in rust_files(sub):
                         tree_txt += s.read_text(encoding="utf-8", errors="replace")
                 if HEAVY_MARKER.search(tree_txt):
                     cost.heavy_targets += 1

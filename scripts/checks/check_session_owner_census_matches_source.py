@@ -56,6 +56,9 @@ from __future__ import annotations
 import pathlib
 import re
 import sys
+from pathlib import Path
+sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "lib"))
+from rust_source import rust_files  # noqa: E402
 
 REPO = pathlib.Path(__file__).resolve().parents[2]
 PLAN = REPO / "docs/planning/consolidation/consolidation-plan.md"
@@ -195,7 +198,7 @@ def workspace_registrations() -> tuple[dict[str, str], list[str]]:
     pairs: list[tuple[str, str]] = []
     raw = forwarding = maps = 0
     for root in REGISTRATION_ROOTS:
-        for path in sorted((REPO / root).rglob("*.rs")):
+        for path in sorted(rust_files(REPO / root)):
             body = code_only(path.read_text(encoding="utf-8", errors="replace"))
             hits = sum(body.count(call) for call in raw_calls)
             if not hits:

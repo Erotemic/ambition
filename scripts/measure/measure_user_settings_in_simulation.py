@@ -120,27 +120,31 @@ def without_comments(text: str) -> str:
     `:` is left alone, because that is a URL inside a string literal and cutting
     it would drop whatever parentheses followed on that line.
     """
-    out = list(text)
-    i = 0
+    # The search jumps from one `/*` or `//` to the next; a loop over each
+    # character took 20 s of a 54 s guard.
+    pieces: list[str] = []
     n = len(text)
-    while i < n:
-        if text.startswith("/*", i):
-            end = text.find("*/", i + 2)
+    i = last = 0
+    while (start := _COMMENT_START.search(text, i)) is not None:
+        at = start.start()
+        if text[at + 1] == "*":
+            end = text.find("*/", at + 2)
             end = n if end < 0 else end + 2
-            for j in range(i, end):
-                if out[j] != "\n":
-                    out[j] = " "
-            i = end
+            pieces += [text[last:at], _NOT_NEWLINE.sub(" ", text[at:end])]
+        elif at and text[at - 1] == ":":
+            i = at + 1
             continue
-        if text.startswith("//", i) and not (i and text[i - 1] == ":"):
-            end = text.find("\n", i)
+        else:
+            end = text.find("\n", at)
             end = n if end < 0 else end
-            for j in range(i, end):
-                out[j] = " "
-            i = end
-            continue
-        i += 1
-    return "".join(out)
+            pieces += [text[last:at], " " * (end - at)]
+        i = last = end
+    pieces.append(text[last:])
+    return "".join(pieces)
+
+
+_COMMENT_START = re.compile(r"/[*/]")
+_NOT_NEWLINE = re.compile(r"[^\n]")
 
 
 def readers_of(type_name: str) -> dict[str, set[str]]:

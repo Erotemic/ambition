@@ -10,6 +10,9 @@ import json
 from pathlib import Path
 
 import pytest
+import sys
+sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "lib"))
+from repo_walk import files_under  # noqa: E402
 
 REPO = Path(__file__).resolve().parents[2]
 
@@ -92,7 +95,7 @@ def _levels() -> list[tuple[str, str, list[Spawn]]]:
     symlinks, and a `grep -r` skips those.
     """
     out: list[tuple[str, str, list[Spawn]]] = []
-    for path in sorted(MAP_ASSETS.rglob("*.ldtk")):
+    for path in sorted(files_under(MAP_ASSETS, ".ldtk")):
         data = json.loads(path.read_text(encoding="utf8"))
         for level in data.get("levels", []):
             level_id = level.get("identifier", "?")
@@ -112,7 +115,7 @@ def _riders() -> list[Spawn]:
 @pytest.fixture(scope="module")
 def worlds_present() -> None:
     """Skip when map assets are absent from a non-recursive checkout."""
-    if not MAP_ASSETS.is_dir() or not any(MAP_ASSETS.rglob("*.ldtk")):
+    if not MAP_ASSETS.is_dir() or not any(files_under(MAP_ASSETS, ".ldtk")):
         pytest.skip("game/ambition_map_assets is not checked out")
 
 

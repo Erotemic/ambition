@@ -394,9 +394,12 @@ def crossings() -> dict[str, dict[str, set[str]]]:
             else:
                 continue
             rest = GUARD.strip_run_conditions(rest)
-            for name in by_system:
-                if not re.search(rf"\b{name}\b", rest):
-                    continue
+            # A system name is one `\w+` token, so `\bname\b` matches exactly
+            # when the name is one of the body's tokens. One set per body
+            # replaces one compiled pattern per (name, body) pair: about three
+            # million compiles, which overflowed `re`'s cache.
+            words = set(re.findall(r"\w+", rest))
+            for name in sorted(words.intersection(by_system)):
                 for candidate in _registered_types(name, rest, path) & resources:
                     sides[candidate][side].add(f"{name} ({path.name})")
     return {

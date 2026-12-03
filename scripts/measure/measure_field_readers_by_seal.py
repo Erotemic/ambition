@@ -70,6 +70,9 @@ import pathlib
 import re
 import subprocess
 import sys
+from pathlib import Path
+sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "lib"))
+from rust_source import rust_files  # noqa: E402
 
 REPO = pathlib.Path(__file__).resolve().parent.parent.parent
 ROOTS = ("crates", "game", "tools")
@@ -90,7 +93,7 @@ def find_struct(name: str) -> tuple[pathlib.Path, int, int]:
         base = REPO / root
         if not base.is_dir():
             continue
-        for path in sorted(base.rglob("*.rs")):
+        for path in sorted(rust_files(base)):
             text = path.read_text(encoding="utf-8", errors="ignore")
             match = pattern.search(text)
             if not match:

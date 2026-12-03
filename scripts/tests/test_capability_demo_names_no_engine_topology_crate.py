@@ -14,6 +14,9 @@ from __future__ import annotations
 
 import re
 from pathlib import Path
+import sys
+sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "lib"))
+from repo_walk import files_under  # noqa: E402
 
 DEMO = Path(__file__).resolve().parents[2] / "examples/capability_demo"
 FORBIDDEN = "ambition_platformer2d_shared_tangle"
@@ -21,7 +24,7 @@ FORBIDDEN = "ambition_platformer2d_shared_tangle"
 
 def _offences(root: Path) -> list[str]:
     found = []
-    for path in [root / "Cargo.toml", *sorted((root / "src").rglob("*.rs")), *sorted((root / "tests").rglob("*.rs"))]:
+    for path in [root / "Cargo.toml", *sorted(files_under(root / "src", ".rs")), *sorted(files_under(root / "tests", ".rs"))]:
         for number, line in enumerate(path.read_text().splitlines(), 1):
             code = re.sub(r"^\s*(//.*|#.*)$", "", line)  # a comment may explain the history
             if FORBIDDEN in code:

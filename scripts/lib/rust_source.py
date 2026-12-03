@@ -45,6 +45,17 @@ to refuse an unhealthy session.
 from __future__ import annotations
 
 import re
+from pathlib import Path
+
+try:
+    from repo_walk import files_under
+except ImportError:  # imported as `lib.rust_source`, with `scripts/` on the path
+    from lib.repo_walk import files_under
+
+
+def rust_files(root: Path) -> list[Path]:
+    """Each `.rs` file under `root`, sorted, without entering build output (`repo_walk`)."""
+    return files_under(root, ".rs")
 
 #: `/* … */`, non-greedy and across lines. Replaced with a SPACE rather than
 #: nothing: `foo/*c*/(bar)` must not become `foo(bar)` for a caller counting
@@ -107,9 +118,18 @@ def code_only(text: str) -> str:
     n = len(text)
 
     def blank(chunk: str) -> str:
-        return "".join("\n" if ch == "\n" else " " for ch in chunk)
+        return _NOT_NEWLINE.sub(" ", chunk)
 
     while i < n:
+        # Copy the run of ordinary characters at once: only a character
+        # `_MAY_OPEN` matches can start a comment or a literal below.
+        special = _MAY_OPEN.search(text, i)
+        if special is None:
+            out.append(text[i:])
+            break
+        if special.start() > i:
+            out.append(text[i:special.start()])
+            i = special.start()
         ch = text[i]
         if text.startswith("//", i):
             j = text.find("\n", i)
@@ -173,6 +193,12 @@ def code_only(text: str) -> str:
 #: to be captured because the CLOSER must match its length — that is the whole
 #: reason a regex over the literal cannot do this job.
 _RAW_OPEN = re.compile(r'b?r(?P<hashes>#*)"')
+
+
+#: Each character at which `code_only` can do more than copy: a comment, a
+#: char literal, a string, a byte string or a raw string can open there.
+_MAY_OPEN = re.compile(r"""/|'|"|b(?=[r"])|r(?=[#"])""")
+_NOT_NEWLINE = re.compile(r"[^\n]")
 
 
 _CHAR_LITERAL = re.compile(r"'(?:\\(?:u\{[0-9a-fA-F_]+\}|x[0-9a-fA-F]{2}|[^\n])|[^'\\\n])'")

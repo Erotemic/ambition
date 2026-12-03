@@ -19,6 +19,9 @@ from __future__ import annotations
 
 import re
 from pathlib import Path
+import sys
+sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "lib"))
+from repo_walk import files_under  # noqa: E402
 
 REPO = Path(__file__).resolve().parents[2]
 CATALOG = REPO / "game/ambition_content/assets/data/character_catalog.ron"
@@ -55,7 +58,7 @@ def _pedestals() -> dict[str, tuple[str, str]]:
 
 def _nodes() -> dict[str, str]:
     nodes: dict[str, str] = {}
-    for path in sorted(DIALOGUE.glob("**/*.yarn")):
+    for path in sorted(files_under(DIALOGUE, ".yarn")):
         for match in _NODE.finditer(path.read_text(encoding="utf8")):
             nodes[match.group(1)] = match.group(2)
     return nodes

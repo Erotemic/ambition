@@ -29,6 +29,8 @@ import json
 import sys
 from collections import defaultdict
 from pathlib import Path
+sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "lib"))
+from repo_walk import files_under  # noqa: E402
 
 REPO = Path(__file__).resolve().parents[2]
 
@@ -38,7 +40,7 @@ PERSISTING = ("DeadStaysDead", "OnRest")
 
 
 def worlds() -> list[Path]:
-    return sorted(p for p in (REPO / "game").rglob("*.ldtk"))
+    return sorted(p for p in files_under(REPO / "game", ".ldtk"))
 
 
 def zone_policy(level: dict) -> str | None:

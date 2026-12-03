@@ -49,6 +49,11 @@ import argparse
 import pathlib
 import re
 import sys
+from pathlib import Path
+sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "lib"))
+from rust_source import rust_files  # noqa: E402
+sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "lib"))
+from repo_walk import files_under  # noqa: E402
 
 REPO = pathlib.Path(__file__).resolve().parent.parent.parent
 ROOTS = ("crates", "game", "tools")
@@ -193,7 +198,7 @@ def defining_crate() -> dict[str, set[str]]:
         base = REPO / root
         if not base.is_dir():
             continue
-        for path in base.rglob("*.rs"):
+        for path in rust_files(base):
             if "tests" in path.name or "/tests/" in str(path):
                 continue
             crate = crate_of(path)
@@ -218,7 +223,7 @@ def workspace_crates() -> set[str]:
         base = REPO / root
         if not base.is_dir():
             continue
-        for manifest in base.rglob("Cargo.toml"):
+        for manifest in files_under(base, "Cargo.toml"):
             for line in manifest.read_text(encoding="utf-8", errors="ignore").split("\n"):
                 if line.startswith("name") and "=" in line:
                     names.add(line.split("=", 1)[1].strip().strip('"'))
@@ -314,7 +319,7 @@ def sets_by_system() -> dict[str, set[str]]:
         base = REPO / root
         if not base.is_dir():
             continue
-        for path in base.rglob("*.rs"):
+        for path in rust_files(base):
             if "tests" in path.name or "/tests/" in str(path):
                 continue
             text = raw_text(path)
@@ -426,7 +431,7 @@ def findings(include_local: bool) -> list[tuple[str, str, str, str, str]]:
         base = REPO / root
         if not base.is_dir():
             continue
-        for path in sorted(base.rglob("*.rs")):
+        for path in sorted(rust_files(base)):
             name = path.name
             if "tests" in name or "/tests/" in str(path):
                 continue

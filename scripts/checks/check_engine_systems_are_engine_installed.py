@@ -21,6 +21,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parent.parent / "lib"))
 # same order — so every existing importer keeps the same function object. The
 # re-export below is that continuity, not a second copy.
 from rust_source import strip_comments  # noqa: E402,F401
+from rust_source import rust_files  # noqa: E402
 
 # Compositions that are a GAME rather than the engine. A system registered only
 # here is registered by exactly one composition.
@@ -297,7 +298,7 @@ def registered_engine_systems(
     through an engine-rooted path."""
     found: dict[str, set[str]] = {}
     for subdir in subdirs:
-        for path in (root / subdir).rglob("*.rs"):
+        for path in rust_files(root / subdir):
             relative = path.relative_to(root).as_posix()
             # Test files register systems to exercise them, which says nothing
             # about what a composition installs.
@@ -367,7 +368,7 @@ def _crate_defined_fns(root: Path, path: Path) -> set[str]:
     if cached is not None:
         return cached
     names: set[str] = set()
-    for rs in crate_root.rglob("*.rs"):
+    for rs in rust_files(crate_root):
         names.update(_FN_DEF.findall(rs.read_text(encoding="utf-8", errors="replace")))
     _CRATE_FNS[key] = names
     return names

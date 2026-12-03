@@ -45,6 +45,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parent.parent / "lib"))
 
 import measurement_paths  # noqa: E402
 from scripts.checks.check_absence_contracts import cargo_binary, strip_comments_for  # noqa: E402
+from rust_source import rust_files  # noqa: E402
 
 ROOT = Path(__file__).resolve().parents[2]
 
@@ -269,7 +270,7 @@ def crate_lines(directory: Path) -> dict[str, int]:
     lines = files = test_lines = 0
     if not source.exists():
         return {"lines": 0, "files": 0, "test_file_lines": 0}
-    for path in source.rglob("*.rs"):
+    for path in rust_files(source):
         with path.open("rb") as handle:
             count = sum(1 for _ in handle)
         lines += count
@@ -1061,9 +1062,9 @@ def module_coupling(module: Path) -> tuple[set[str], set[str], int]:
                 found.update(_CRATE_REF.findall(text))
         return found
 
-    module_files = sorted(module.rglob("*.rs")) if module.is_dir() else [module]
+    module_files = sorted(rust_files(module)) if module.is_dir() else [module]
     module_set = set(module_files)
-    others = [p for p in sorted(crate_src.rglob("*.rs")) if p not in module_set]
+    others = [p for p in sorted(rust_files(crate_src)) if p not in module_set]
 
     inward = {
         str(path.relative_to(crate_src))
@@ -1467,7 +1468,7 @@ def record_carve(args: argparse.Namespace) -> int:
     destination = ROOT / args.destination
     if destination.exists():
         files = (
-            sorted(destination.rglob("*.rs")) if destination.is_dir() else [destination]
+            sorted(rust_files(destination)) if destination.is_dir() else [destination]
         )
         lines = sum(sum(1 for _ in path.open("rb")) for path in files)
     row = {

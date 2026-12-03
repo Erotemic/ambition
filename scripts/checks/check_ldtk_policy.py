@@ -16,6 +16,9 @@ from __future__ import annotations
 import argparse
 import pathlib
 import sys
+from pathlib import Path
+sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "lib"))
+from repo_walk import files_under  # noqa: E402
 
 REPO = pathlib.Path(__file__).resolve().parents[2]
 
@@ -36,7 +39,7 @@ def main(argv: list[str] | None = None) -> int:
 
     files: list[pathlib.Path] = []
     for root in args.roots:
-        files.extend(sorted(root.rglob("*.ldtk")) if root.is_dir() else [root])
+        files.extend(sorted(files_under(root, ".ldtk")) if root.is_dir() else [root])
     if not files:
         # An empty corpus is a failure: the check was aimed at nothing.
         print(f"no .ldtk world under {[str(r) for r in args.roots]}", file=sys.stderr)

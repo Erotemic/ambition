@@ -92,6 +92,8 @@ SIDECAR = REPO / "target" / "installer-coverage-sidecar.json"
 # `check_disk_headroom` lives beside this file and is imported by name inside
 # `--run` only, so `--list` never touches the build policy.
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
+sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "lib"))
+from rust_source import rust_files  # noqa: E402
 
 # The compositions this asks about: the engine-side hosts that assemble
 # capabilities. The game crate's own `install_*` helpers are a different
@@ -112,7 +114,7 @@ def subjects() -> list[tuple[str, int, str]]:
     """`(relative path, 1-based line number, the call)` for every subject."""
     out = []
     for root in COMPOSITIONS:
-        for path in sorted((REPO / root).rglob("*.rs")):
+        for path in sorted(rust_files(REPO / root)):
             if path.name.endswith("_tests.rs") or path.name == "tests.rs":
                 continue
             rel = str(path.relative_to(REPO))

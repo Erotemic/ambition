@@ -2943,8 +2943,12 @@ def run(jobs: list[Job], list_only: bool, timings_json: str | None = None,
     records_evidence = status == REPO / "target" / STATUS_NAME
     # Asked once, before the jobs: a cargo job can build the drawing
     # composition, and a stale sprite set fails its arms for the assets.
+    # Not under pytest: a test that drives this loop with a fake cargo job
+    # paid the real `sprites.sh --check` (38 s or more) for a note it never
+    # reads. `published_sprites_stale` has its own tests.
     sprites_stale = (published_sprites_stale(REPO)
-                     if any(Path(j.argv[0]).name == "cargo" for j in jobs if j.argv) else None)
+                     if any(Path(j.argv[0]).name == "cargo" for j in jobs if j.argv)
+                     and not os.environ.get("PYTEST_CURRENT_TEST") else None)
     if sprites_stale:
         print(f"\033[33m  note: {sprites_stale}\033[0m")
     results: list[JobResult] = []

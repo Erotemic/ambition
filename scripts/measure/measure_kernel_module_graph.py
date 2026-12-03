@@ -26,6 +26,9 @@ import collections
 import os
 import re
 from pathlib import Path
+import sys
+sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "lib"))
+from rust_source import rust_files  # noqa: E402
 
 REPO = Path(__file__).resolve().parent.parent.parent
 KERNEL = REPO / "crates" / "ambition_platformer2d_actor" / "src"
@@ -111,7 +114,7 @@ def modules() -> dict[str, list[Path]]:
     found: dict[str, list[Path]] = {}
     for entry in sorted(KERNEL.iterdir()):
         if entry.is_dir():
-            found[entry.name] = sorted(entry.rglob("*.rs"))
+            found[entry.name] = sorted(rust_files(entry))
         elif entry.suffix == ".rs" and entry.name != "lib.rs":
             found[entry.stem] = [entry]
     return found

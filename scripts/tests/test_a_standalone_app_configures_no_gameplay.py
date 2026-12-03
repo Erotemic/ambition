@@ -25,6 +25,10 @@ is what a contributor writes when the setting "belongs to this demo".
 
 import pathlib
 import re
+from pathlib import Path
+import sys
+sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "lib"))
+from repo_walk import files_under  # noqa: E402
 
 REPO = pathlib.Path(__file__).resolve().parents[2]
 
@@ -73,7 +77,7 @@ def _sources(crate):
     ⇒ What remains is what a player actually runs: `main.rs`, `lib.rs` and the
     modules they compose.
     """
-    for path in sorted((REPO / crate / "src").rglob("*.rs")):
+    for path in sorted(files_under(REPO / crate / "src", ".rs")):
         if path.name == "tests.rs" or path.stem.endswith("_tests"):
             continue
         if "/tools/" in str(path) or "/bin/" in str(path):

@@ -70,6 +70,10 @@ def declaration_kinds(source_by_file: dict[str, str], ty: str) -> list[str]:
     pat = re.compile(rf"((?:#\[[^\]]*\]\s*)*)pub (?:struct|enum) {re.escape(ty)}\b")
     kinds = []
     for text in source_by_file.values():
+        # The leading optional group gives `re` no literal to skip to, so it
+        # tries every position of every file; a file without the name cannot match.
+        if ty not in text:
+            continue
         for match in pat.finditer(text):
             attrs = match.group(1)
             kind = []
@@ -152,6 +156,16 @@ def workspace_source() -> tuple[list[str], list[str]]:
     return tracked, blob
 
 
+#: `struct|enum|trait|type|fn <name>`. A lookahead, so a match cannot hide the next.
+DEFINITION = re.compile(r"(?=\b(?:struct|enum|trait|type|fn)\s+(\w+))")
+
+
+def defined_names(source: str) -> set[str]:
+    """Each name `source` defines, in one pass. Asking the corpus once per cited
+    name searched all of it 715 times (50 s)."""
+    return set(DEFINITION.findall(source))
+
+
 def main() -> int:
     ledger = json.loads(LEDGER.read_text(encoding="utf-8"))
     items = ledger["items"]
@@ -182,11 +196,11 @@ def main() -> int:
             if match.group(1) not in EXTERNAL and match.group(1) not in DELETED:
                 cited_names.setdefault(match.group(1), set()).add(item["id"])
     generated = set(GENERATOR.findall(source))
+    defined = defined_names(source)
     unresolved = [
         (name, sorted(ids))
         for name, ids in cited_names.items()
-        if name not in generated
-        and not re.search(rf"\b(struct|enum|trait|type|fn)\s+{name}\b", source)
+        if name not in generated and name not in defined
     ]
     # ⛔ THE EXEMPTION, CHECKED IN THE DIRECTION THAT CAN SURPRISE YOU. A
     # suppression list is only honest while its premise holds, and this one's
@@ -194,7 +208,7 @@ def main() -> int:
     resurrected = sorted(
         (name, sha)
         for name, sha in DELETED.items()
-        if re.search(rf"\b(struct|enum|trait|type|fn)\s+{name}\b", source)
+        if name in defined
     )
     if resurrected:
         print(f"⛔ {len(resurrected)} name(s) exempted as DELETED are defined again:")

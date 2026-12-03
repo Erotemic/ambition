@@ -83,6 +83,7 @@ REPO = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(REPO / "scripts" / "lib"))
 from rust_source import strip_comments  # noqa: E402
 from test_paths import is_test_path, strip_test_modules  # noqa: E402
+from rust_source import rust_files  # noqa: E402
 
 BASELINE = REPO / "game/ambition_app/tests/rollback_schema_baseline.txt"
 
@@ -437,7 +438,7 @@ def component_definitions(crates: list[str]) -> dict[str, str]:
         # `crate` is repository-relative (`crates/foo`, `game/foo`) — see
         # [`registering_crates`] for what assuming `crates/` used to cost.
         src = REPO / crate / "src"
-        for path in sorted(src.rglob("*.rs")):
+        for path in sorted(rust_files(src)):
             rel = path.relative_to(REPO).as_posix()
             text = path.read_text(errors="replace")
             if is_test_path(path, text):
@@ -474,7 +475,7 @@ def filter_sites() -> dict[str, list[str]]:
     """
     sites: dict[str, list[str]] = {}
     for root in ("crates", "game"):
-        for path in sorted((REPO / root).rglob("*.rs")):
+        for path in sorted(rust_files(REPO / root)):
             rel = path.relative_to(REPO)
             if any(part == "target" for part in rel.parts):
                 continue

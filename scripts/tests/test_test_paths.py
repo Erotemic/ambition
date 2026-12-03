@@ -21,6 +21,8 @@ from lib.test_paths import (  # noqa: E402
     file_is_test_only,
     is_test_path,
 )
+sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "lib"))
+from repo_walk import files_under  # noqa: E402
 
 
 def named_as_test(path: Path) -> bool:
@@ -34,7 +36,7 @@ SOURCE_ROOTS = ("crates", "game")
 
 
 def sources() -> list[Path]:
-    return [path for root in SOURCE_ROOTS for path in (REPO / root).rglob("*.rs")]
+    return [path for root in SOURCE_ROOTS for path in files_under(REPO / root, ".rs")]
 
 
 def test_a_module_level_attribute_after_docs_compiles_the_file_out() -> None:
@@ -116,7 +118,7 @@ def declaration(src: Path) -> tuple[Path | None, str | None]:
     pathed = re.compile(
         r'#\[path\s*=\s*"' + re.escape(src.name) + r'"\]\s*\n\s*(?:pub(?:\([^)]*\))?\s+)?mod\s+\w+\s*;'
     )
-    for parent in sorted(_crate_src(src).rglob("*.rs")):
+    for parent in files_under(_crate_src(src), ".rs"):
         if parent == src or parent.parent != src.parent:
             continue
         text = parent.read_text(errors="replace")
@@ -187,7 +189,7 @@ def test_the_test_support_feature_never_reaches_a_shipping_build() -> None:
     admits a non-test build by itself. It is test-only because every crate that
     turns the feature on does so from `[dev-dependencies]`."""
     enabled: list[str] = []
-    for manifest in sorted(REPO.rglob("Cargo.toml")):
+    for manifest in sorted(files_under(REPO, "Cargo.toml")):
         if "target" in manifest.parts:
             continue
         section = ""

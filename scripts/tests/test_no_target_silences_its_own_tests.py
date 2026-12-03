@@ -22,6 +22,10 @@ from __future__ import annotations
 
 import pathlib
 import re
+from pathlib import Path
+import sys
+sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "lib"))
+from repo_walk import files_under  # noqa: E402
 
 REPO = pathlib.Path(__file__).resolve().parent.parent.parent
 
@@ -55,7 +59,7 @@ def _scan() -> tuple[int, int, list[tuple[str, str, int]]]:
     seen = 0
     silencing = 0
     silenced: list[tuple[str, str, int]] = []
-    for manifest in sorted(REPO.rglob("Cargo.toml")):
+    for manifest in sorted(files_under(REPO, "Cargo.toml")):
         parts = manifest.parts
         # ⚠ WORKTREES ARE OTHER AGENTS' CHECKOUTS, not this tree's contract.
         if "target" in parts or ".worktrees" in parts:

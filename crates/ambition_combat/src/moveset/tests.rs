@@ -2,7 +2,7 @@ use super::*;
 use crate::brain::fighter::decision::tick_fighter;
 // Named here because this is where they are used.
 use crate::events::HitEvent;
-use crate::hitbox::{apply_hitbox_damage, Hitbox};
+use crate::hitbox::{apply_hitbox_damage, Hitbox, HitboxAnchor};
 use ambition_characters::brain::action_set::MeleeActionSpec;
 use ambition_entity_catalog::{
     CancelCondition, ChargeSustain, ClipBinding, EffectRef, HitVolume, MoveEvent, MoveWindow,

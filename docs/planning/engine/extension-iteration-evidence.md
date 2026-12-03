@@ -209,6 +209,13 @@ customer exists, with the same contract and hidden-state tests.
 - Open: entering the two large functions (about 3k fuel with nothing
   between the probes but the call), the trigger decode, and the load's
   key compare and check (1.7k).
+  - The entry cost is wasmi zeroing the callee's locals (inlining gives
+    `invoke_inner` and `turret` many).
+  - The bake-off's lock has wasmi 2.0.3, which charges fuel for that
+    (`bump_fuel_for_locals`). The game's lock has 2.0.0, which does not.
+  - So the game's fuel for a call is lower than these figures, though
+    the zeroing still takes its time. The two locks meter differently
+    until they agree.
 
 ### M1 results: the native shared-library arm (2026-11-28, release, agent machine)
 

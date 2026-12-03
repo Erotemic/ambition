@@ -930,6 +930,156 @@
         "foreground": "none"
       }
     },
+    "climate_storm_coast": {
+      "base": "cove",
+      "layers": {
+        "sky": "climate_storm_sea",
+        "far_backplate": "cove_islands",
+        "near_background": "cove_rocky_shelves",
+        "foreground_atmosphere": "none",
+        "foreground": "none"
+      }
+    },
+    "climate_foggy_coast": {
+      "base": "cove",
+      "layers": {
+        "sky": "climate_storm_sea",
+        "far_backplate": "cove_islands",
+        "near_background": "cove_rocky_shelves",
+        "foreground_atmosphere": "climate_sea_fog",
+        "foreground": "none"
+      }
+    },
+    "climate_rainy_city": {
+      "base": "hub",
+      "layers": {
+        "sky": "climate_rain_overcast",
+        "far_backplate": "hub_dense_skyline",
+        "near_background": "hub_service_blocks",
+        "foreground_atmosphere": "none",
+        "foreground": "none"
+      }
+    },
+    "climate_misty_city": {
+      "base": "hub",
+      "layers": {
+        "sky": "climate_rain_overcast",
+        "far_backplate": "hub_dense_skyline",
+        "near_background": "hub_service_blocks",
+        "foreground_atmosphere": "climate_valley_mist",
+        "foreground": "none"
+      }
+    },
+    "climate_storm_woodland": {
+      "base": "forest",
+      "layers": {
+        "sky": "climate_storm_front",
+        "far_backplate": "forest",
+        "near_background": "forest_broadleaf_trees",
+        "foreground_atmosphere": "none",
+        "foreground": "none"
+      }
+    },
+    "climate_misty_woodland": {
+      "base": "forest",
+      "layers": {
+        "sky": "climate_rain_overcast",
+        "far_backplate": "forest",
+        "near_background": "forest_broadleaf_trees",
+        "foreground_atmosphere": "climate_valley_mist",
+        "foreground": "none"
+      }
+    },
+    "climate_high_mountains": {
+      "base": "mountain_pass",
+      "layers": {
+        "sky": "climate_winter_overcast",
+        "far_backplate": "climate_alpine_massifs",
+        "near_background": "climate_snowdrift_banks",
+        "foreground_atmosphere": "none",
+        "foreground": "none"
+      }
+    },
+    "climate_snow_forest": {
+      "base": "forest",
+      "layers": {
+        "sky": "climate_winter_overcast",
+        "far_backplate": "climate_snowy_ridges",
+        "near_background": "climate_snow_firs",
+        "foreground_atmosphere": "none",
+        "foreground": "none"
+      }
+    },
+    "climate_alpine_forest": {
+      "base": "mountain_pass",
+      "layers": {
+        "sky": "climate_winter_overcast",
+        "far_backplate": "climate_alpine_massifs",
+        "near_background": "climate_snow_firs",
+        "foreground_atmosphere": "none",
+        "foreground": "none"
+      }
+    },
+    "climate_alpine_mist": {
+      "base": "mountain_pass",
+      "layers": {
+        "sky": "climate_winter_overcast",
+        "far_backplate": "climate_alpine_massifs",
+        "near_background": "climate_snow_firs",
+        "foreground_atmosphere": "climate_valley_mist",
+        "foreground": "none"
+      }
+    },
+    "climate_winter_open": {
+      "base": "history_ice_age",
+      "layers": {
+        "sky": "climate_winter_overcast",
+        "far_backplate": "climate_snowy_ridges",
+        "near_background": "climate_snowdrift_banks",
+        "foreground_atmosphere": "none",
+        "foreground": "none"
+      }
+    },
+    "climate_open_dunes": {
+      "base": "stardune",
+      "layers": {
+        "sky": "climate_dust_sky",
+        "far_backplate": "climate_dune_sea",
+        "near_background": "none",
+        "foreground_atmosphere": "none",
+        "foreground": "none"
+      }
+    },
+    "climate_arid_scrub": {
+      "base": "stardune",
+      "layers": {
+        "sky": "climate_dust_sky",
+        "far_backplate": "climate_dune_sea",
+        "near_background": "climate_dry_scrub",
+        "foreground_atmosphere": "none",
+        "foreground": "none"
+      }
+    },
+    "climate_dusty_frontier": {
+      "base": "frontier",
+      "layers": {
+        "sky": "climate_dust_sky",
+        "far_backplate": "climate_dune_sea",
+        "near_background": "climate_dry_scrub",
+        "foreground_atmosphere": "climate_windblown_dust",
+        "foreground": "none"
+      }
+    },
+    "climate_cloudsea": {
+      "base": "skybridge",
+      "layers": {
+        "sky": "climate_rain_overcast",
+        "far_backplate": "skybridge",
+        "near_background": "none",
+        "foreground_atmosphere": "climate_sea_fog",
+        "foreground": "none"
+      }
+    },
     "foundry_quiet_hall": {
       "base": "basement",
       "layers": {

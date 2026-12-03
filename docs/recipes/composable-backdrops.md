@@ -179,6 +179,52 @@ Publish the sixteen single-slot `art_stacks_*`, `art_resonance_*`,
 `art_stage_*` and `art_forge_*` sources registered in `LAYER_SOURCES`,
 not the recipe names. Retain each room's existing `parallax_theme`.
 
+### Shared atmospheric and climatic scenery kit
+
+The fourteen dimension-neutral `climate_*` sources separate weather skies,
+snow-covered and arid terrain, and transparent background air. Use the sky
+or atmosphere alone with existing compositions. For example, set a room's
+`backdrop_foreground_atmosphere` to `climate_valley_mist` without changing
+its sky, far, near, or placed foreground scenery. `climate_sea_fog` is a
+broader cool veil; `climate_windblown_dust` is a warm, low veil. Set the
+slot to `none` for clear air. These cards use the existing atmosphere slot
+behind gameplay, not the gameplay darkness/lighting effect. Do not use them
+as evidence of weather, visibility, precipitation or collision state.
+
+`climatic_landscape.py` provides parameterized `cloud_deck`,
+`sea_surface`, `suspended_haze`, `snowy_massifs`, `snowy_woodland`, `snowdrift_banks`,
+`dune_sea`, and `dry_scrub` primitives. Cloud and air palettes, coverage,
+height and density are separate from terrain material and geometry. The
+existing `fir` painter accepts optional `snow` and `snow_cover` arguments;
+without those arguments its artwork is unchanged. Alpine faces reuse the
+existing mountain-plane painter. All skies are landmark-free. The storm-sea sky preserves the coastal
+waterline and uses the same cloud painter as the land sky. Atmosphere
+cards deliberately use fractional alpha; the existing solid-card contract
+still requires binary alpha before publication. Rain curtains are diffuse
+background color, not individual falling rain streaks. Dynamic precipitation,
+lightning, and wind-driven movement belong in the engine. No gates or
+ladders are baked into the scenery. Existing room definitions are unchanged.
+
+| Recipe | Sky | Far | Near | Atmosphere |
+| --- | --- | --- | --- | --- |
+| `climate_storm_coast` | `climate_storm_sea` | `cove_islands` | `cove_rocky_shelves` | `none` |
+| `climate_foggy_coast` | `climate_storm_sea` | `cove_islands` | `cove_rocky_shelves` | `climate_sea_fog` |
+| `climate_rainy_city` | `climate_rain_overcast` | `hub_dense_skyline` | `hub_service_blocks` | `none` |
+| `climate_misty_city` | `climate_rain_overcast` | `hub_dense_skyline` | `hub_service_blocks` | `climate_valley_mist` |
+| `climate_storm_woodland` | `climate_storm_front` | `forest` | `forest_broadleaf_trees` | `none` |
+| `climate_misty_woodland` | `climate_rain_overcast` | `forest` | `forest_broadleaf_trees` | `climate_valley_mist` |
+| `climate_high_mountains` | `climate_winter_overcast` | `climate_alpine_massifs` | `climate_snowdrift_banks` | `none` |
+| `climate_snow_forest` | `climate_winter_overcast` | `climate_snowy_ridges` | `climate_snow_firs` | `none` |
+| `climate_alpine_forest` | `climate_winter_overcast` | `climate_alpine_massifs` | `climate_snow_firs` | `none` |
+| `climate_alpine_mist` | `climate_winter_overcast` | `climate_alpine_massifs` | `climate_snow_firs` | `climate_valley_mist` |
+| `climate_winter_open` | `climate_winter_overcast` | `climate_snowy_ridges` | `climate_snowdrift_banks` | `none` |
+| `climate_open_dunes` | `climate_dust_sky` | `climate_dune_sea` | `none` | `none` |
+| `climate_arid_scrub` | `climate_dust_sky` | `climate_dune_sea` | `climate_dry_scrub` | `none` |
+| `climate_dusty_frontier` | `climate_dust_sky` | `climate_dune_sea` | `climate_dry_scrub` | `climate_windblown_dust` |
+| `climate_cloudsea` | `climate_rain_overcast` | `skybridge` | `none` | `climate_sea_fog` |
+
+Publish the fourteen new `climate_*` source IDs, not recipe IDs.
+
 ### City and underground infrastructure
 
 These recipes preserve the complete legacy `hub`, `undertown` and `basement`

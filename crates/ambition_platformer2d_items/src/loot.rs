@@ -216,7 +216,7 @@ pub fn drop_room_pickup(
             FeatureId::new(id.clone()),
             FeatureName::new(name),
             CenteredAabb::from_center_size(pos, ae::Vec2::splat(12.0)),
-            PickupFeature::new(ambition_interaction::Pickup::new(id, kind)),
+            PickupFeature::new(ambition_interaction::Pickup::new(id, kind)).with_room_owned_reward(),
             crate::pickup_toss::PickupToss::new(sequence),
             crate::pickups::PickupMagnet::classic(),
         ),

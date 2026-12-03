@@ -107,7 +107,9 @@ Set `break_banner` only when a break must show a message. Use
 For a deposit, use `max_hp: 3`, `fracture_progress: Depletion`,
 `respawn: OnRoomReload`, `reward: ByDamageCurrency`, and `reward_amount: 5`.
 Hits release shares of five coins. A room that remains live keeps the
-current health. A new room instance starts at full health.
+current health. A new room instance starts at full health. A checkpoint
+restore that rebuilds the room also takes back grants from the abandoned
+attempt. Grants already in the checkpoint stay in the wallet.
 
 For authored cuts, add polygons in `look_patterns` and use `AuthoredCuts`
 in `look_styles` or the placement's `fracture_style`. The corners of the

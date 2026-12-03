@@ -64,59 +64,83 @@ fn currency_from(app: &mut App, source: &str) -> Vec<(String, i32, ae::Vec2, boo
 
 #[test]
 fn a_lab_deposit_releases_each_share_through_native_pickup_collection() {
-    const DEPOSIT: &str = "lab_silver_deposit";
     let mut app = a_session_in(SECRET);
-    let before = wallet(&mut app);
-    assert_eq!(health(&mut app, DEPOSIT), 3);
-    go_to(&mut app, ae::Vec2::new(354.0, 200.0), "the edge of the silver deposit");
+    harvest_lab_deposit(&mut app);
+}
+
+fn harvest_lab_deposit(app: &mut App) -> Vec<(i32, ae::Vec2, ae::Vec2, i32)> {
+    const DEPOSIT: &str = "lab_silver_deposit";
+    let before = wallet(app);
+    assert_eq!(health(app, DEPOSIT), 3);
+    go_to(app, ae::Vec2::new(354.0, 200.0), "the edge of the silver deposit");
 
     let mut total = 0;
     let mut grants = std::collections::BTreeSet::new();
-    while health(&mut app, DEPOSIT) > 0 {
-        let old_hp = health(&mut app, DEPOSIT);
-        let mut keys = Keys::new(&mut app);
+    let mut samples = Vec::new();
+    while health(app, DEPOSIT) > 0 {
+        let old_hp = health(app, DEPOSIT);
+        let mut keys = Keys::new(app);
         keys.step(Press { axis: -1.0, ..Press::default() });
         keys.step(Press { attack: true, ..Press::default() });
         drop(keys);
         for _ in 0..18 {
-            if health(&mut app, DEPOSIT) != old_hp {
+            if health(app, DEPOSIT) != old_hp {
                 break;
             }
             app.update();
         }
-        let hp = health(&mut app, DEPOSIT);
+        let hp = health(app, DEPOSIT);
         assert!(hp < old_hp, "the swing reached the deposit");
         assert!(hp > 0 || total > 0, "the first swing leaves ore");
         let expected = 5 * (3 - hp) / 3 - 5 * (3 - old_hp) / 3;
-        let drops = currency_from(&mut app, DEPOSIT);
+        let drops = currency_from(app, DEPOSIT);
         assert_eq!(drops.len(), 1, "one new drop");
         let (id, amount, initial, locked) = &drops[0];
         assert_eq!(*amount, expected);
         assert!(grants.insert(id.clone()), "each damage interval has its own drop");
         assert!(*locked);
-        assert_eq!(wallet(&mut app), before + total);
+        assert_eq!(wallet(app), before + total);
         for _ in 0..4 {
             app.update();
         }
-        let in_flight = currency_from(&mut app, DEPOSIT);
+        let in_flight = currency_from(app, DEPOSIT);
         assert!(in_flight[0].2.y < initial.y, "the coin travels up while locked");
-        go_to(&mut app, ae::Vec2::new(296.0, 200.0), "the silver coins");
+        go_to(app, ae::Vec2::new(296.0, 200.0), "the silver coins");
         for _ in 0..28 {
             app.update();
         }
         total += expected;
-        assert_eq!(wallet(&mut app), before + total);
-        assert!(currency_from(&mut app, DEPOSIT).is_empty());
+        assert_eq!(wallet(app), before + total);
+        assert!(currency_from(app, DEPOSIT).is_empty());
+        samples.push((hp, *initial, in_flight[0].2, total));
         if hp > 0 {
-            go_to(&mut app, ae::Vec2::new(354.0, 200.0), "the rest of the silver deposit");
+            go_to(app, ae::Vec2::new(354.0, 200.0), "the rest of the silver deposit");
         }
     }
     assert_eq!(total, 5);
-    go(&mut app, LAB, Some("secret_west"));
-    go(&mut app, SECRET, Some("lab_east"));
-    assert_eq!(health(&mut app, DEPOSIT), 3);
-    assert_eq!(wallet(&mut app), before + total);
-    assert!(currency_from(&mut app, DEPOSIT).is_empty());
+    go(app, LAB, Some("secret_west"));
+    go(app, SECRET, Some("lab_east"));
+    assert_eq!(health(app, DEPOSIT), 3);
+    assert_eq!(wallet(app), before + total);
+    assert!(currency_from(app, DEPOSIT).is_empty());
+    samples
+}
+
+#[cfg(feature = "physics_debris")]
+#[test]
+fn the_deposit_keeps_its_native_toss_with_rigid_debris_enabled() {
+    use ambition_platformer2d::persistence::settings::{UserSettings, VisualQualityProfile};
+    use ambition_platformer2d::world::physics::{AmbitionPhysicsPlugin, motion::enable_rigid_debris};
+
+    let mut swept = a_session_in(SECRET);
+    swept.world_mut().resource_mut::<UserSettings>().video.quality.profile = VisualQualityProfile::Low;
+    let expected = harvest_lab_deposit(&mut swept);
+
+    let mut rigid = a_session_in(SECRET);
+    assert!(rigid.is_plugin_added::<AmbitionPhysicsPlugin>());
+    rigid.world_mut().resource_mut::<UserSettings>().video.quality.profile = VisualQualityProfile::High;
+    enable_rigid_debris(&mut rigid);
+    assert_eq!(harvest_lab_deposit(&mut rigid), expected);
 }
 
 #[test]

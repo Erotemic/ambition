@@ -2950,44 +2950,6 @@ fn afford_meter(
     ambition_platformer2d_core::resources::can_pay(bank, &spec.gates.costs)
 }
 
-/// The move a press actually gets: the one resolved, or the variant its author
-/// named for when it is refused.
-///
-/// ⛔⛔ A REFUSED PRESS WITH NOTHING BEHIND IT IS A DEAD BUTTON, and a player
-/// cannot tell one from a dropped input. The gates are right to REFUSE rather
-/// than no-op — `MoveGates`' own doc calls a rule enforced after acceptance "a
-/// silent failure with a comment" — but refusing is only half an answer. This is
-/// the other half, and it is AUTHORED: a move that costs something may say what
-/// happens when the body cannot pay.
-///
-/// ⭐ ONE PREDICATE, BOTH ROADS, WHICH IS THE POINT OF THE FUNCTION EXISTING.
-/// The trigger road and the cancel road each ask the same four affordances, and
-/// a gate enforced on one of two entry paths is a gate somebody walks around
-/// without meaning to — the cancel road's own comments say so twice. Passing the
-/// predicate in means the fallback cannot drift between the two the way the
-/// checks themselves once did.
-///
-/// ⚠ ONE HOP. The variant's own `when_refused` is not followed: that bounds a
-/// cycle without a visited-set and keeps the authored meaning legible. The
-/// variant faces the SAME affordances, so a fallback is not a back door around
-/// the gates — if it is refused too, the press is refused, which is the dead
-/// button the author asked for.
-fn accepted_or_variant(
-    spec: ambition_entity_catalog::MoveSpec,
-    contract: &ambition_entity_catalog::MovesetContract,
-    affordable: impl Fn(&ambition_entity_catalog::MoveSpec) -> bool,
-) -> Option<ambition_entity_catalog::MoveSpec> {
-    if affordable(&spec) {
-        return Some(spec);
-    }
-    spec.gates
-        .when_refused
-        .as_deref()
-        .and_then(|id| contract.move_by_id(id))
-        .filter(|variant| affordable(variant))
-        .cloned()
-}
-
 /// What a body can pay for a move start, read without spending anything
 /// (ACT1). The trigger accepts with it and a brain's attack kit is offered
 /// from it, so the forecast and the acceptance answer one question: the body's
@@ -3026,6 +2988,14 @@ impl MoveAdmission<'_> {
     /// itself, its authored `when_refused` variant, or `None` when the body
     /// would refuse the press. Nothing is reserved or spent, and a later
     /// request is accepted only against the facts of its own tick.
+    ///
+    /// The trigger's two roads (a fresh start and a cancel) accept with this,
+    /// and a brain's attack kit is offered from it, so the fallback cannot
+    /// drift between them. A move that costs something may author what a
+    /// refused press gets instead; with nothing authored the press is refused,
+    /// never silently dropped. One hop: the variant's own `when_refused` is
+    /// not followed, which bounds a cycle without a visited set, and the
+    /// variant faces the same affordances, so it is no way around the gates.
     pub fn offer<'c>(
         &self,
         spec: &'c ambition_entity_catalog::MoveSpec,
@@ -3269,6 +3239,66 @@ pub(crate) fn locomotion_escape_spent(
         }),
         _ => false,
     }
+}
+
+/// Whether the playing move's cancel windows let a request start `move_id`
+/// now: a window names the request's own cancel names (its verb's) or the
+/// move itself, under its hit-state condition. The trigger's cancel road
+/// starts a move only on this answer, and a brain's attack kit marks a
+/// binding startable by it.
+pub fn playback_admits(playback: &MovePlayback, cancel_names: &[&str], move_id: &str) -> bool {
+    let mut names: Vec<&str> = cancel_names.to_vec();
+    names.push(move_id);
+    playback.spec.cancel_permits(playback.t, playback.contact(), &names)
+}
+
+/// One press, resolved without spending anything (ACT1): the move it asks
+/// for, whether the playing move lets it start, and what the body would
+/// start for it now.
+#[derive(Clone, Copy, Debug)]
+pub struct ResolvedPress<'m> {
+    /// The selected move, or the playing string's successor in its place.
+    pub pressed: &'m MoveSpec,
+    /// The playing move's cancel windows admit `pressed` ([`playback_admits`]);
+    /// `true` when nothing is playing.
+    pub playback_admits: bool,
+    /// `pressed`, its authored refused-variant, or `None` when the body would
+    /// refuse the press ([`MoveAdmission::offer`]). `pressed` itself when no
+    /// admission is asked.
+    pub offered: Option<&'m MoveSpec>,
+}
+
+/// Resolve a press the way the trigger accepts it: the playing string's
+/// successor replaces the selected move, the playing move's cancel windows
+/// are asked about that move with the request's own cancel names, and the
+/// admission offers it or its refused-variant. The trigger's cancel road and
+/// a brain's attack kit both resolve through this, so the forecast is the
+/// acceptance's own answer under unchanged facts; acceptance still reads its
+/// facts again and alone spends.
+///
+/// `request` is `None` for a press with no [`MoveRequest`] (taunt, ranged),
+/// whose only continuation is a held neutral string. `None` when the press
+/// selects no move.
+pub fn resolve_press<'m>(
+    moveset: &'m MovesetContract,
+    request: Option<&MoveRequest>,
+    selected: Option<&'m MoveSpec>,
+    cancel_names: &[&str],
+    playback: Option<&MovePlayback>,
+    held_string: bool,
+    admission: Option<&MoveAdmission<'_>>,
+) -> Option<ResolvedPress<'m>> {
+    let successor = playback.and_then(|pb| match request {
+        Some(request) => request.continuation(moveset, pb, selected, held_string),
+        None => held_string.then(|| chain_successor(moveset, pb, None)).flatten(),
+    });
+    let pressed = successor.or(selected)?;
+    let admits = playback.is_none_or(|pb| playback_admits(pb, cancel_names, &pressed.id));
+    let offered = match admission {
+        Some(admission) => admission.offer(pressed, moveset),
+        None => Some(pressed),
+    };
+    Some(ResolvedPress { pressed, playback_admits: admits, offered })
 }
 
 /// Start an authored move from the body's control frame. Capture the facing
@@ -4183,33 +4213,6 @@ pub fn trigger_moveset_moves(
                     intent.direction == AttackDir::Neutral
                         && intent.strength != AttackStrength::Smash
                 });
-            let successor = match attack_request {
-                Some(request) => request.continuation(&moveset.0, &pb, spec.as_ref(), held_string),
-                None => held_string.then(|| chain_successor(&moveset.0, &pb, None)).flatten(),
-            }
-            .cloned();
-            let Some(spec) = successor.or(spec) else {
-                continue;
-            };
-            // ⛔⛔ THE CANCEL WINDOW IS ASKED ABOUT THE PRESS, NOT ABOUT THE
-            // VARIANT — and this is BEFORE the affordances for that reason.
-            // An author writes `cancelable into ["limit_dive"]` about the move
-            // the player is reaching for; whether the body can afford it, and
-            // therefore which of the two specs actually starts, is the gates'
-            // business and not the window's. Asked the other way round, a
-            // fighter whose meter was short would find the cancel itself refused
-            // because the window had never heard of the fallback's id.
-            //
-            // ⚠ SCOPED, so the borrow of `spec.id` ends before `spec` moves into
-            // the acceptance below.
-            {
-                let mut names: Vec<&str> = verb_names.to_vec();
-                names.push(spec.id.as_str());
-                if !pb.spec.cancel_permits(pb.t, pb.contact(), &names) {
-                    continue;
-                }
-            }
-
             // ⛔ ASKED BEFORE THE TEARDOWN BELOW. Refusing a move the body cannot
             // afford AFTER cancelling the one it was playing would leave it with
             // neither, which is worse than the free recovery this prevents.
@@ -4230,7 +4233,28 @@ pub fn trigger_moveset_moves(
                 live_shots,
                 bank: cancel_bank,
             };
-            let Some(spec) = accepted_or_variant(spec, &moveset.0, |candidate| admission.affords(candidate)) else {
+            // ⛔⛔ THE CANCEL WINDOW IS ASKED ABOUT THE PRESS, NOT ABOUT THE
+            // VARIANT. An author writes `cancelable into ["limit_dive"]` about
+            // the move the player is reaching for; whether the body can afford
+            // it, and therefore which of the two specs actually starts, is the
+            // gates' business and not the window's. Asked the other way round,
+            // a fighter whose meter was short would find the cancel itself
+            // refused because the window had never heard of the fallback's id.
+            let Some(resolved) = resolve_press(
+                &moveset.0,
+                attack_request.as_ref(),
+                spec.as_ref(),
+                verb_names,
+                Some(&pb),
+                held_string,
+                Some(&admission),
+            ) else {
+                continue;
+            };
+            if !resolved.playback_admits {
+                continue;
+            }
+            let Some(spec) = resolved.offered.cloned() else {
                 continue;
             };
 
@@ -4375,8 +4399,7 @@ pub fn trigger_moveset_moves(
             live_shots,
             bank,
         };
-        let affordable = |candidate: &ambition_entity_catalog::MoveSpec| admission.affords(candidate);
-        if let Some(spec) = spec.and_then(|spec| accepted_or_variant(spec, &moveset.0, affordable))
+        if let Some(spec) = spec.and_then(|spec| admission.offer(&spec, &moveset.0).cloned())
         {
             // ⭐⭐ THE ACCEPTED SPECIAL-TURN, and this is its ONE commit point on
             // this road. Proposed where the special was resolved; applied here,

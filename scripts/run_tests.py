@@ -74,6 +74,7 @@ ABORT_FREE_GB = 6.0
 sys.path.insert(0, str(REPO / "scripts" / "lib"))
 import lane_ledger  # noqa: E402
 import measurement_paths  # noqa: E402
+import test_cost  # noqa: E402
 from cargo_output import strip_ansi  # noqa: E402
 from cargo_package import package_name  # noqa: E402
 
@@ -2139,7 +2140,7 @@ class FailureEvidence:
         return list(self._lines)
 
 
-def run_job_streaming(job: "Job", env: dict) -> tuple[int, float | None, str | None, list[str]]:
+def run_job_streaming(job: "Job", env: dict, times: "test_cost.TestTimes | None" = None) -> tuple[int, float | None, str | None, list[str]]:
     """Run one job, echoing its output live, and total libtest's own runtime.
 
     The third element is a PRECONDITION remedy when the job could not run at all
@@ -2212,6 +2213,8 @@ def run_job_streaming(job: "Job", env: dict) -> tuple[int, float | None, str | N
             sys.stderr.write(line)
             stderr_tail.append(line)
             stderr_evidence.feed(line)
+            if times is not None:
+                times.feed(line)
         sys.stderr.flush()
 
     stderr_pump = threading.Thread(target=pump_stderr, daemon=True)
@@ -2220,6 +2223,8 @@ def run_job_streaming(job: "Job", env: dict) -> tuple[int, float | None, str | N
         sys.stdout.write(line)
         tail.append(line)
         evidence.feed(line)
+        if times is not None:
+            times.feed(line)
         match = LIBTEST_DURATION.search(line) or NEXTEST_DURATION.search(line)
         if match:
             executed = (executed or 0.0) + float(match.group(1))
@@ -2379,6 +2384,34 @@ def lane_name(exhaustive: bool, filtered: bool, rust_only: bool,
         else "exhaustive" if exhaustive
         else "full gate"
     )
+
+
+def append_test_cost_ledger(test_times: list[tuple[str, dict]], filtered: bool, *,
+                            job_limit: int | None = None,
+                            scope: "RunScope | None" = None) -> Path | None:
+    """Append the time of each test of this run (`scripts/lib/test_cost.py`).
+
+    The same refusals as [`append_cost_ledger`]: no row for a narrowed run, an
+    absent submodule, or a run under pytest. A run whose jobs recorded no
+    test (libtest prints no time for each test) writes no row.
+    """
+    if scope is not None and scope.narrowed:
+        return None
+    ledger = Path(os.environ.get("RUN_TESTS_TEST_LEDGER", measurement_paths.TEST_LEDGER))
+    if measurement_paths.unavailable_reason(ledger):
+        return None
+    if os.environ.get("PYTEST_CURRENT_TEST") and not os.environ.get(COST_LEDGER_TEST_WRITES_ENV):
+        return None
+    entry = test_cost.row(telemetry_envelope(), scope.label() if scope else "", filtered,
+                          job_limit, test_times)
+    if entry is None:
+        return None
+    try:
+        test_cost.append(ledger, entry)
+    except OSError as error:
+        print(f"  (test times NOT recorded: {error})")
+        return None
+    return ledger
 
 
 def append_cost_ledger(results: list[JobResult], exhaustive: bool,
@@ -2833,6 +2866,8 @@ def run(jobs: list[Job], list_only: bool, timings_json: str | None = None,
     if sprites_stale:
         print(f"\033[33m  note: {sprites_stale}\033[0m")
     results: list[JobResult] = []
+    #: Each job's tests and their times (nextest only), for `test_cost.jsonl`.
+    test_times: list[tuple[str, dict]] = []
     # `free_gb` travels in the status file so a long autonomous run can WATCH
     # the headroom fall instead of discovering it at zero.
     base = {"pid": os.getpid(), "started": time.time(), "jobs": len(jobs),
@@ -2908,7 +2943,9 @@ def run(jobs: list[Job], list_only: bool, timings_json: str | None = None,
                                   "current_started": time.time(),
                                   "completed": completed_rows(results)})
             tree_before = lane_ledger.tested_tree(REPO) if records_evidence else None
-            rc, executed, blocked, evidence = run_job_streaming(j, env)
+            times = test_cost.TestTimes()
+            rc, executed, blocked, evidence = run_job_streaming(j, env, times)
+            test_times.append((j.name, times.tests))
             results.append(
                 JobResult(j.name, j.argv, rc == 0, time.monotonic() - start,
                           executed, blocked, evidence))
@@ -2987,6 +3024,10 @@ def run(jobs: list[Job], list_only: bool, timings_json: str | None = None,
     )
     if ledger:
         print(f"  cost appended to {ledger.relative_to(REPO) if ledger.is_relative_to(REPO) else ledger}")
+    tests_ledger = append_test_cost_ledger(test_times, filtered, job_limit=job_limit, scope=scope)
+    if tests_ledger:
+        print(f"  test times appended to {tests_ledger.relative_to(REPO) if tests_ledger.is_relative_to(REPO) else tests_ledger}"
+              f"  (report: scripts/measure/test_cost_report.py)")
 
     # Report disk delta because the selected build graph can materially change target usage.
     free_after = free_gb_on_target()

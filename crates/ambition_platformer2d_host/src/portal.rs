@@ -845,6 +845,11 @@ mod host_adapter {
             let Some(followed) = subject.and_then(|s| s.0).or(focus) else {
                 continue;
             };
+            // An anchor holds one body's screen offset; framing another body
+            // by it would jump the view (portal PV2 rebinding).
+            if state.anchored_body.is_some_and(|body| body != followed) {
+                state.clear();
+            }
             let Some(world_frame) = frames.of(followed).map(|placement| placement.frame) else {
                 continue;
             };
@@ -917,6 +922,10 @@ mod host_adapter {
                 }
                 camera_world = returned;
             }
+            // The chart turns with each transfer as the camera's centre does:
+            // after a quarter-turn pair and back in one frame the anchor is
+            // unrolled, not rolled by the return alone.
+            let mut composed_roll = 0.0_f32;
             for ev in crossings.iter().filter(|ev| ev.body == followed) {
                 let exit_channel = ev.transfer.exit_channel;
                 let enter_channel = ev.transfer.entry_channel;
@@ -969,6 +978,7 @@ mod host_adapter {
                     // Drop any previous screen-anchor: the seam it was
                     // preserving is no longer the seam being crossed.
                     state.clear();
+                    composed_roll = 0.0;
                     continue;
                 }
 
@@ -990,7 +1000,14 @@ mod host_adapter {
                     gravity_dir,
                     convention,
                 );
-                let roll = if raw_roll.abs() <= config.roll_epsilon_radians { 0.0 } else { raw_roll };
+                let step_roll = if raw_roll.abs() <= config.roll_epsilon_radians { 0.0 } else { raw_roll };
+                composed_roll = (composed_roll + step_roll + std::f32::consts::PI)
+                    .rem_euclid(std::f32::consts::TAU)
+                    - std::f32::consts::PI;
+                if composed_roll.abs() <= config.roll_epsilon_radians {
+                    composed_roll = 0.0;
+                }
+                let roll = composed_roll;
 
                 // Debug the exact screen-space invariant.
                 let body_after = ev.transfer.exit_pos;
@@ -1089,7 +1106,7 @@ mod host_adapter {
                         camera_ease.live_target_world = target;
                     }
                 }
-                state.start_screen_anchor(desired_camera_world, body_screen_offset_world, roll);
+                state.start_screen_anchor(ev.body, desired_camera_world, body_screen_offset_world, roll);
                 // The camera moves through the pair on this frame; the
                 // foreground does not jump with it. Carried from the camera
                 // before this transfer, so before it is moved on.

@@ -550,6 +550,28 @@ offered per binding through `MoveAdmission::offer` (step 2).
 Run with this change: combat lib 908, actor lib 595 and smash demo 310
 passed.
 
+*One fallback, the same day.* The trigger's fresh-start and cancel roads
+accepted through `accepted_or_variant`, a second copy of the one-hop
+`when_refused` fallback the kit asks through `MoveAdmission::offer`. Both
+roads now call `offer` (their admission is never `locked`, so the answer
+is the same), and the copy is deleted. The cancel check is one function
+too: `playback_admits` (the request's cancel names plus the move's id
+against the playing move's windows) serves the trigger's cancel road and
+the kit's `legality_of`.
+
+*One resolver, the same day (step 3).* `ambition_combat::moveset::resolve_press`
+takes a selected press and returns, without spending, the move it asks for
+(the playing string's successor or the selection), whether the playing
+move's windows admit it, and what `MoveAdmission::offer` would start. The
+trigger's cancel road, the kit's attack rows and `capture_candidate` all
+resolve through it; the kit's `legality_of` and its own continuation and
+offer composition are deleted. The kit's legality is read off the result:
+blocked by playback, else refused when nothing is offered, else now.
+Acceptance still builds its admission from that tick's facts and alone
+tears down, spends and starts. Not yet probed: the fallback-with-different-
+timing and blocked-first cases, and a bank change between observation and
+execution (the witness below).
+
 **Implementation:**
 
 1. Extract the contextual selector beside combat's existing admission.

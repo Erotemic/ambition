@@ -335,6 +335,10 @@ pub struct PortalCameraContinuityState {
     /// preventing room clamps from snapping the freshly mapped chart back to the
     /// old room edge.
     pub clamp_padding_center_world: Option<Vec2>,
+    /// The body whose crossing began the screen anchor. The offset above is
+    /// that body's: a view rebound to another body drops the anchor rather
+    /// than frame the new body by it.
+    pub anchored_body: Option<Entity>,
 }
 
 impl Default for PortalCameraContinuityState {
@@ -345,6 +349,7 @@ impl Default for PortalCameraContinuityState {
             target_camera_world: None,
             body_screen_offset_world: None,
             clamp_padding_center_world: None,
+            anchored_body: None,
         }
     }
 }
@@ -354,6 +359,7 @@ impl PortalCameraContinuityState {
         self.target_camera_world = None;
         self.body_screen_offset_world = None;
         self.roll_radians = 0.0;
+        self.anchored_body = None;
     }
 
     pub fn clear_clamp_padding(&mut self) {
@@ -367,6 +373,7 @@ impl PortalCameraContinuityState {
 
     pub fn start_screen_anchor(
         &mut self,
+        body: Entity,
         target_camera_world: Vec2,
         body_screen_offset_world: Vec2,
         roll_radians: f32,
@@ -375,6 +382,7 @@ impl PortalCameraContinuityState {
         self.body_screen_offset_world = Some(body_screen_offset_world);
         self.clamp_padding_center_world = Some(target_camera_world);
         self.roll_radians = roll_radians;
+        self.anchored_body = Some(body);
     }
 
     pub fn active_weight(&self) -> f32 {

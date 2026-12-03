@@ -228,12 +228,33 @@ incremental = true
 
 # Third-party dependencies (Bevy, wgpu, codecs) remain optimized for
 # playable runtime and cache reuse, at the cost of slower cold builds.
-# Workspace crates use opt-level 0; dependency checks below are disabled.
+# Workspace crates use opt-level 0, except the art metadata crates below;
+# dependency checks below are disabled.
 [profile.dev.package."*"]
 opt-level = 3
 debug = false
 debug-assertions = false
 overflow-checks = false
+
+# The crates that read and decode the published art metadata when an app is
+# built. Each test and each dev run builds an app, so these crates are
+# optimized like a dependency. The serde, bincode and RON code that they call
+# is compiled into them, so the optimization of the dependency does not apply.
+# Measured 2026-12-02 (one app, `gameplay_presentation_profiles`): opt-level
+# 0 used 21.2 s wall and 15.2 s CPU; opt-level 3 used 10.3 s wall and 4.0 s
+# CPU. A clean compile of the four crates at opt-level 3 takes 105 s, with
+# `ambition_sprite_sheet` at 56 s.
+[profile.dev.package.ambition_sprite_sheet]
+opt-level = 3
+
+[profile.dev.package.ambition_sprite_part_format]
+opt-level = 3
+
+[profile.dev.package.ambition_asset_manager]
+opt-level = 3
+
+[profile.dev.package.ambition_content_pack]
+opt-level = 3
 
 # Separate cheap codegen for build scripts and proc macros.
 [profile.dev.build-override]

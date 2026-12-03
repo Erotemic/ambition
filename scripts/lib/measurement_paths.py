@@ -31,6 +31,11 @@ UNIT_LEDGER = MEASUREMENTS / "compile_units.jsonl"
 GRAPH_LEDGER = MEASUREMENTS / "compile_graph.jsonl"
 SCENARIO_LEDGER = MEASUREMENTS / "compile_cost.jsonl"
 JOBS_LEDGER = MEASUREMENTS / "run_tests_cost.jsonl"
+#: The time of each test, one row per `run_tests.py` run. `scripts/lib/test_cost.py`
+#: writes it, `scripts/measure/test_cost_report.py` reads it. Not in `LEDGERS`
+#: below: `compile_report.py` renders each member of that set, and this ledger
+#: has its own report.
+TEST_LEDGER = MEASUREMENTS / "test_cost.jsonl"
 CARVE_LEDGER = MEASUREMENTS / "carve_lineage.jsonl"
 #: Runtime frame cost, one row per profiling bundle.
 #: `scripts/lib/profile_bundle_to_history.py` writes it,

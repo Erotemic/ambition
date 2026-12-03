@@ -2410,9 +2410,7 @@ fn legality_of(
     // The request's own cancel names (`RequestedMove::cancel_names`) plus the
     // move id, as the trigger asks: a window authored `into: ["any_attack"]`
     // names the class, not twenty-six ids.
-    let mut names: Vec<&str> = cancel_names.to_vec();
-    names.push(move_id);
-    if pb.spec.cancel_permits(pb.t, pb.contact(), &names) {
+    if ambition_combat::moveset::playback_admits(pb, cancel_names, move_id) {
         ActionLegality::Now
     } else {
         ActionLegality::BlockedByPlayback

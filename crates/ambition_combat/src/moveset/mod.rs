@@ -2950,44 +2950,6 @@ fn afford_meter(
     ambition_platformer2d_core::resources::can_pay(bank, &spec.gates.costs)
 }
 
-/// The move a press actually gets: the one resolved, or the variant its author
-/// named for when it is refused.
-///
-/// ⛔⛔ A REFUSED PRESS WITH NOTHING BEHIND IT IS A DEAD BUTTON, and a player
-/// cannot tell one from a dropped input. The gates are right to REFUSE rather
-/// than no-op — `MoveGates`' own doc calls a rule enforced after acceptance "a
-/// silent failure with a comment" — but refusing is only half an answer. This is
-/// the other half, and it is AUTHORED: a move that costs something may say what
-/// happens when the body cannot pay.
-///
-/// ⭐ ONE PREDICATE, BOTH ROADS, WHICH IS THE POINT OF THE FUNCTION EXISTING.
-/// The trigger road and the cancel road each ask the same four affordances, and
-/// a gate enforced on one of two entry paths is a gate somebody walks around
-/// without meaning to — the cancel road's own comments say so twice. Passing the
-/// predicate in means the fallback cannot drift between the two the way the
-/// checks themselves once did.
-///
-/// ⚠ ONE HOP. The variant's own `when_refused` is not followed: that bounds a
-/// cycle without a visited-set and keeps the authored meaning legible. The
-/// variant faces the SAME affordances, so a fallback is not a back door around
-/// the gates — if it is refused too, the press is refused, which is the dead
-/// button the author asked for.
-fn accepted_or_variant(
-    spec: ambition_entity_catalog::MoveSpec,
-    contract: &ambition_entity_catalog::MovesetContract,
-    affordable: impl Fn(&ambition_entity_catalog::MoveSpec) -> bool,
-) -> Option<ambition_entity_catalog::MoveSpec> {
-    if affordable(&spec) {
-        return Some(spec);
-    }
-    spec.gates
-        .when_refused
-        .as_deref()
-        .and_then(|id| contract.move_by_id(id))
-        .filter(|variant| affordable(variant))
-        .cloned()
-}
-
 /// What a body can pay for a move start, read without spending anything
 /// (ACT1). The trigger accepts with it and a brain's attack kit is offered
 /// from it, so the forecast and the acceptance answer one question: the body's
@@ -3026,6 +2988,14 @@ impl MoveAdmission<'_> {
     /// itself, its authored `when_refused` variant, or `None` when the body
     /// would refuse the press. Nothing is reserved or spent, and a later
     /// request is accepted only against the facts of its own tick.
+    ///
+    /// The trigger's two roads (a fresh start and a cancel) accept with this,
+    /// and a brain's attack kit is offered from it, so the fallback cannot
+    /// drift between them. A move that costs something may author what a
+    /// refused press gets instead; with nothing authored the press is refused,
+    /// never silently dropped. One hop: the variant's own `when_refused` is
+    /// not followed, which bounds a cycle without a visited set, and the
+    /// variant faces the same affordances, so it is no way around the gates.
     pub fn offer<'c>(
         &self,
         spec: &'c ambition_entity_catalog::MoveSpec,
@@ -3269,6 +3239,17 @@ pub(crate) fn locomotion_escape_spent(
         }),
         _ => false,
     }
+}
+
+/// Whether the playing move's cancel windows let a request start `move_id`
+/// now: a window names the request's own cancel names (its verb's) or the
+/// move itself, under its hit-state condition. The trigger's cancel road
+/// starts a move only on this answer, and a brain's attack kit marks a
+/// binding startable by it.
+pub fn playback_admits(playback: &MovePlayback, cancel_names: &[&str], move_id: &str) -> bool {
+    let mut names: Vec<&str> = cancel_names.to_vec();
+    names.push(move_id);
+    playback.spec.cancel_permits(playback.t, playback.contact(), &names)
 }
 
 /// Start an authored move from the body's control frame. Capture the facing
@@ -4203,9 +4184,7 @@ pub fn trigger_moveset_moves(
             // ⚠ SCOPED, so the borrow of `spec.id` ends before `spec` moves into
             // the acceptance below.
             {
-                let mut names: Vec<&str> = verb_names.to_vec();
-                names.push(spec.id.as_str());
-                if !pb.spec.cancel_permits(pb.t, pb.contact(), &names) {
+                if !playback_admits(&pb, verb_names, &spec.id) {
                     continue;
                 }
             }
@@ -4230,7 +4209,7 @@ pub fn trigger_moveset_moves(
                 live_shots,
                 bank: cancel_bank,
             };
-            let Some(spec) = accepted_or_variant(spec, &moveset.0, |candidate| admission.affords(candidate)) else {
+            let Some(spec) = admission.offer(&spec, &moveset.0).cloned() else {
                 continue;
             };
 
@@ -4375,8 +4354,7 @@ pub fn trigger_moveset_moves(
             live_shots,
             bank,
         };
-        let affordable = |candidate: &ambition_entity_catalog::MoveSpec| admission.affords(candidate);
-        if let Some(spec) = spec.and_then(|spec| accepted_or_variant(spec, &moveset.0, affordable))
+        if let Some(spec) = spec.and_then(|spec| admission.offer(&spec, &moveset.0).cloned())
         {
             // ⭐⭐ THE ACCEPTED SPECIAL-TURN, and this is its ONE commit point on
             // this road. Proposed where the special was resolved; applied here,

@@ -550,6 +550,17 @@ offered per binding through `MoveAdmission::offer` (step 2).
 Run with this change: combat lib 908, actor lib 595 and smash demo 310
 passed.
 
+*One fallback, the same day.* The trigger's fresh-start and cancel roads
+accepted through `accepted_or_variant`, a second copy of the one-hop
+`when_refused` fallback the kit asks through `MoveAdmission::offer`. Both
+roads now call `offer` (their admission is never `locked`, so the answer
+is the same), and the copy is deleted. The cancel check is one function
+too: `playback_admits` (the request's cancel names plus the move's id
+against the playing move's windows) serves the trigger's cancel road and
+the kit's `legality_of`. Still separate: the trigger and the kit each
+compose selection, continuation, cancel check and offer from these shared
+parts; one resolver that returns all four is the remaining step.
+
 **Implementation:**
 
 1. Extract the contextual selector beside combat's existing admission.

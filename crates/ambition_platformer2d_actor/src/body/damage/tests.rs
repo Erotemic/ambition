@@ -1365,9 +1365,20 @@ fn player_slash_shatters_a_breakable() {
     use ambition_combat::moveset::{MovePlayback, SimpleMeleeParams, simple_melee};
     use ambition_platformer2d_shared_tangle::lifecycle::LiveRoomInstance;
     use ambition_sfx::{OwnedSfxMessage, SfxId, SfxMessage};
+    use ambition_platformer2d_world::scoped_rules::{DeclareRulesExt as _, RulesScope};
+    use ambition_vfx::fracture_material::FractureMaterials;
     use ambition_vfx::vfx::{BreakCause, FractureSource};
 
     let mut app = App::new();
+    let materials: FractureMaterials = ron::from_str(r#"(
+        profiles: {"stone": (
+            tuning: (dust: (101, 102, 103), bounce: 0.2, spin: 3.0),
+            light: Some("world.rock.hit"),
+            destroyed: Some("world.rock.break"),
+        )},
+        look_defaults: {"stone_fixture": "stone"},
+    )"#).unwrap();
+    app.declare_rules(RulesScope::EveryRoom, materials);
     app.insert_resource(ambition_sprite_sheet::test_support::shared_sprites());
     app.insert_resource(GameplayBanner::default());
     app.insert_resource(ambition_characters::actor::character_catalog::CharacterCatalog::empty());
@@ -1388,7 +1399,7 @@ fn player_slash_shatters_a_breakable() {
             ambition_platformer2d_shared_tangle::sim_id::SimId::placement("crate"),
             CenteredAabb::from_center_size(aabb.center(), aabb.half_size() * 2.0),
             BreakableFeature::new(ambition_interaction::Breakable::new("crate", 2))
-                .with_look(Some("wood_fixture".into())),
+                .with_look(Some("stone_fixture".into())),
         ))
         .id();
     assert!(!app
@@ -1447,7 +1458,9 @@ fn player_slash_shatters_a_breakable() {
         }
     }).collect();
     assert_eq!(fractures.len(), 2);
-    assert_eq!(fractures[0].look.as_deref(), Some("wood_fixture"));
+    assert_eq!(fractures[0].look.as_deref(), Some("stone_fixture"));
+    assert_eq!(fractures[0].material.dust, (101, 102, 103));
+    assert_eq!(fractures[0].material, fractures[1].material);
     assert_eq!(fractures[0].bounds, aabb);
     assert!(matches!(fractures[0].motion, BreakMotion::Strike { .. }));
     assert_eq!(fractures[0].pattern_seed, fractures[1].pattern_seed);
@@ -1468,7 +1481,7 @@ fn player_slash_shatters_a_breakable() {
             _ => None,
         })
         .collect();
-    assert_eq!(sounds, [strike_sfx, ambition_sfx::ids::WORLD_CRATE_BREAK]);
+    assert_eq!(sounds, [strike_sfx, ambition_sfx::ids::WORLD_ROCK_BREAK]);
 
     // Shattering a crate drops one collectible coin.
     let mut q = app.world_mut().query::<&PickupFeature>();

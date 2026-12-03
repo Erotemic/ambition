@@ -7,6 +7,9 @@ use ambition_platformer2d_construction::{
 use ambition_platformer2d_core as ae;
 use ambition_platformer2d_shared_tangle::{lifecycle::*, sim_id::SimId};
 use ambition_platformer2d_world::placements::PlacementRecord;
+use ambition_platformer2d_world::governing_rules::RulesOf;
+use ambition_vfx::fracture_material::FractureMaterials;
+use bevy::ecs::system::SystemState;
 use bevy::prelude::*;
 use std::collections::{BTreeMap, BTreeSet};
 
@@ -38,9 +41,13 @@ pub fn create_breakables<Initialization: RuntimeInitialization>(
         return Err("The breakable count exceeds the room's batch bound.".into());
     }
     let context = RuntimeConstruction::prepare(world, caller, objects.len())?;
+    let mut material_state = SystemState::<RulesOf<FractureMaterials>>::new(world);
+    let material_rules = material_state.get(world).map_err(|error| error.to_string())?;
+    let materials = material_rules.in_live_room(Some(context.room()));
     let mut keys = BTreeSet::new();
     for object in objects {
         let spec = &object.spec;
+        super::construction::validate_material(spec, materials)?;
         if object.key.is_empty() || object.key.len() > 128 || !keys.insert(&object.key) {
             return Err("Breakable keys must be nonempty, unique and at most 128 bytes.".into());
         }

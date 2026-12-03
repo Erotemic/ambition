@@ -157,6 +157,14 @@ impl Plugin for AmbitionContentPlugin {
         }
 
         {
+            use ambition_platformer2d_world::scoped_rules::{DeclareRulesExt as _, RulesScope};
+            use ambition_vfx::fracture_material::{FractureMaterials, SCHEMA};
+            if let Some(materials) = ambition_content_pack::lowered_rules::<FractureMaterials>(&pack, SCHEMA) {
+                app.declare_rules(RulesScope::UntaggedRooms, materials.clone());
+            }
+        }
+
+        {
             use ambition_platformer2d_shared_tangle::action_results::{ActionDeliveryPolicy, ACTION_DELIVERY_RULES_SCHEMA};
             use ambition_platformer2d_world::scoped_rules::{DeclareRulesExt as _, RulesScope};
             if let Some(policy) = pack.lowered::<ActionDeliveryPolicy>(

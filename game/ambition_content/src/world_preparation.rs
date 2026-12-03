@@ -85,6 +85,7 @@ fn read_ambition_world(
         return Err(report.errors);
     }
     let room_set = project.to_room_set(manifest, &ldtk_vocabulary())?;
+    validate_fracture_profiles(&room_set, crate::pack::selected(world))?;
     let geometry = ambition_platformer2d::engine_core::RoomGeometry(room_set.activation_spec().world.clone());
     // `with_world` carries the old index forward, so a format that reloaded
     // its own index states the replacement.
@@ -96,6 +97,26 @@ fn read_ambition_world(
 /// The world did not load or did not validate; the diagnostics are above.
 fn preparation_failed() -> ! {
     panic!("Ambition's world failed preparation; see diagnostics above");
+}
+
+fn validate_fracture_profiles(
+    rooms: &ambition_platformer2d::world::rooms::RoomSet,
+    pack: Option<&ambition_content_pack::PreparedContentPack>,
+) -> Result<(), Vec<String>> {
+    use ambition_entity_catalog::placements::PlacementSchema;
+    use ambition_vfx::fracture_material::{FractureMaterials, SCHEMA};
+    let materials = pack.and_then(|pack| ambition_content_pack::lowered_rules::<FractureMaterials>(pack, SCHEMA));
+    let mut errors = Vec::new();
+    for room in &rooms.rooms {
+        for placement in &room.placements {
+            if let PlacementSchema::Breakable(spec) = &placement.schema {
+                if let Err(error) = ambition_platformer2d::breakables::construction::validate_material(spec, materials) {
+                    errors.push(format!("Room '{}' placement '{}'. {error}", room.id, placement.id.as_str()));
+                }
+            }
+        }
+    }
+    if errors.is_empty() { Ok(()) } else { Err(errors) }
 }
 
 /// Prepare Ambition's world from the asset catalog the host built, and
@@ -156,6 +177,12 @@ pub(crate) fn prepare_ambition_world(app: &mut App) {
                 preparation_failed();
             }
         };
+    if let Err(errors) = validate_fracture_profiles(&room_set, Some(&selected_pack)) {
+        for error in errors {
+            eprintln!("{error}");
+        }
+        preparation_failed();
+    }
     // Room construction checks whether the world can run. Report graph findings for that world.
     let content_report = crate::content_validation::validate_content_graph(&sprite_content,
         &selected_pack,

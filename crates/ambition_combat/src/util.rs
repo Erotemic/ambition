@@ -330,6 +330,15 @@ pub fn resolve_strike_sfx(
     let Some(strike) = strike_sfx else {
         return hurt.sfx;
     };
+    resolve_strike_sound(strike, hurt.material, damage, weight)
+}
+
+pub fn resolve_strike_sound(
+    strike: ambition_sfx::SfxId,
+    material: ambition_vfx::ImpactMaterial,
+    damage: i32,
+    weight: Option<crate::strike_weight::StrikeWeightRules>,
+) -> ambition_sfx::SfxId {
     // THE TIERS: a move that names a family root, or the cast's generic
     // `player.hit`, gets the family's tier for the hit's strength over the
     // room's heavy line (a jab is a tick, a smash a thump, a charged smash
@@ -348,7 +357,7 @@ pub fn resolve_strike_sfx(
         return strike;
     }
     let deep = crate::strike_weight::StrikeWeightRules::is_heavy(weight, damage);
-    match hurt.material {
+    match material {
         ambition_vfx::ImpactMaterial::Flesh if deep => {
             ambition_sfx::ids::PLAYER_ROBOT_SLASH_IMPACT_FLESH_DEEP
         }
@@ -362,6 +371,7 @@ pub fn resolve_strike_sfx(
         ambition_vfx::ImpactMaterial::Metal => {
             ambition_sfx::ids::PLAYER_ROBOT_SLASH_IMPACT_METAL_CHINK
         }
+        ambition_vfx::ImpactMaterial::Solid => IMPACT_TIERS[strike_tier(weight, damage)],
     }
 }
 

@@ -1,0 +1,105 @@
+//! Authored response profiles for fracture effects.
+
+use std::collections::BTreeMap;
+
+use ambition_entity_catalog::placements::FractureProfileId;
+use ambition_sfx::{SfxId, ids};
+use serde::Deserialize;
+
+#[derive(Clone, Copy, Debug, PartialEq, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct FragmentTuning {
+    pub dust: (u8, u8, u8),
+    pub bounce: f32,
+    pub spin: f32,
+}
+
+impl Default for FragmentTuning {
+    fn default() -> Self {
+        Self { dust: (166, 160, 148), bounce: 0.22, spin: 5.0 }
+    }
+}
+
+impl FragmentTuning {
+    pub fn dust_color(self) -> [f32; 4] {
+        let (r, g, b) = self.dust;
+        [f32::from(r) / 255.0, f32::from(g) / 255.0, f32::from(b) / 255.0, 0.63]
+    }
+}
+
+#[derive(Clone, Debug, Deserialize)]
+#[serde(deny_unknown_fields)]
+struct FractureProfile {
+    tuning: FragmentTuning,
+    light: Option<String>,
+    heavy: Option<String>,
+    destroyed: Option<String>,
+}
+
+#[derive(Clone, Copy, Debug, Default)]
+pub struct ResolvedFractureMaterial {
+    pub tuning: FragmentTuning,
+    pub light: Option<SfxId>,
+    pub heavy: Option<SfxId>,
+    pub destroyed: Option<SfxId>,
+}
+
+impl FractureProfile {
+    fn resolve(&self) -> ResolvedFractureMaterial {
+        ResolvedFractureMaterial {
+            tuning: self.tuning,
+            light: self.light.as_deref().map(SfxId::new),
+            heavy: self.heavy.as_deref().map(SfxId::new),
+            destroyed: self.destroyed.as_deref().map(SfxId::new),
+        }
+    }
+}
+
+/// The profiles and look defaults installed by a room's provider.
+#[derive(Clone, Debug, Default, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct FractureMaterials {
+    profiles: BTreeMap<FractureProfileId, FractureProfile>,
+    #[serde(default)]
+    look_defaults: BTreeMap<String, FractureProfileId>,
+}
+
+pub const SCHEMA: &str = "fracture_materials";
+
+impl FractureMaterials {
+    pub fn resolve(
+        &self,
+        profile: Option<&FractureProfileId>,
+        look: Option<&str>,
+    ) -> Option<ResolvedFractureMaterial> {
+        let profile = profile.or_else(|| self.look_defaults.get(look?))?;
+        self.profiles.get(profile).map(FractureProfile::resolve)
+    }
+}
+
+pub fn problems(materials: &FractureMaterials) -> Vec<String> {
+    let mut problems = Vec::new();
+    for (id, row) in &materials.profiles {
+        if !id.is_valid() {
+            problems.push(format!("Invalid fracture profile ID '{}'.", id.as_str()));
+        }
+        if !(0.0..=1.0).contains(&row.tuning.bounce) || !(0.0..=20.0).contains(&row.tuning.spin) {
+            problems.push(format!("Fracture profile '{}' has bounce or spin outside its range.", id.as_str()));
+        }
+        for cue in [&row.light, &row.heavy, &row.destroyed].into_iter().flatten() {
+            if cue.is_empty() || cue.len() > 128 || cue.bytes().any(|b| {
+                !(b.is_ascii_lowercase() || b.is_ascii_digit() || b == b'_' || b == b'.')
+            }) {
+                problems.push(format!("Fracture profile '{}' has invalid sound ID '{cue}'.", id.as_str()));
+            }
+        }
+    }
+    for (look, profile) in &materials.look_defaults {
+        if look.is_empty() || !materials.profiles.contains_key(profile) {
+            problems.push(format!("Look '{look}' names unknown fracture profile '{}'.", profile.as_str()));
+        }
+    }
+    problems
+}
+
+pub const DEFAULT_DESTROYED: SfxId = ids::HIT_IMPACT_HEAVY;

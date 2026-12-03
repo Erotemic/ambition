@@ -313,7 +313,6 @@ pub fn vfx_spawn_messages(sprite_content: bevy::prelude::Res<ambition_sprite_she
     mut heart_image: Local<Option<Handle<Image>>>,
     time: Res<Time>,
     mut fault_episodes: Local<portal_fault::FaultEpisodes>,
-    prop_sheets: Option<Res<ambition_sprite_sheet::prop_sheets::PropSheets>>,
     quality: Option<Res<ambition_persistence::settings::ResolvedVisualQuality>>,
     mut defeat_accents: Local<std::collections::BTreeMap<(ambition_platformer2d_shared_tangle::lifecycle::LiveRoomInstance, i32, i32), f64>>,
 ) {
@@ -356,12 +355,9 @@ pub fn vfx_spawn_messages(sprite_content: bevy::prelude::Res<ambition_sprite_she
                 }
             }
             VfxMessage::Fracture(fracture) => {
-                let material = fracture.look.as_deref()
-                    .and_then(|look| prop_sheets.as_ref()?.fracture(look))
-                    .unwrap_or_default();
                 let origin = fracture.dust_origin();
                 let toward = fracture.direction();
-                let color = material.dust_color();
+                let color = fracture.material.dust_color();
                 let stamp = Some(FractureVisual(RoomWrite { room, tick: fracture.tick }));
                 let (dust, chips) = if fracture.breaks_apart() { (12.0, 5.0) } else { (3.0, 2.0) };
                 let dust = ((dust * dust_scale).ceil() as usize).min(dust_left);

@@ -7,6 +7,20 @@ use ambition_combat::components::{
 use ambition_entity_catalog::placements::PlacementSchema;
 use ambition_platformer2d_shared_tangle::construction::RootScope;
 use ambition_platformer2d_shared_tangle::lifecycle::RoomVisual;
+use ambition_vfx::fracture_material::FractureMaterials;
+
+/// Check an explicit profile before the feature is built.
+pub fn validate_material(
+    spec: &ambition_entity_catalog::placements::BreakableSpec,
+    materials: Option<&FractureMaterials>,
+) -> Result<(), String> {
+    if let Some(id) = &spec.material {
+        if !id.is_valid() || !materials.is_some_and(|materials| materials.resolve(Some(id), None).is_some()) {
+            return Err(format!("Unknown fracture profile '{}'.", id.as_str()));
+        }
+    }
+    Ok(())
+}
 
 fn breakable_collision_from_spec(
     collision: ambition_platformer2d_world::rooms::BreakableCollisionSpec,
@@ -113,7 +127,8 @@ pub fn spawn_breakable_into(
         breakable.health.current = 0;
         breakable.state = ambition_interaction::BreakableState::Broken;
     }
-    let breakable = &breakable;
+    let mut feature = BreakableFeature::new(breakable.clone()).with_look(authored.payload.look.clone());
+    feature.material = authored.payload.material.clone();
     scope.insert_room_in_session((
         Name::new(format!("Feature breakable: {}", authored.name)),
         FeatureSimEntity,
@@ -121,7 +136,7 @@ pub fn spawn_breakable_into(
         FeatureId::new(authored.id.clone()),
         FeatureName::new(authored.name.clone()),
         feature_aabb,
-        BreakableFeature::new(breakable.clone()).with_look(authored.payload.look.clone()),
+        feature,
         DamageableVolumes::default(),
         PogoPolicy::FromDamageable,
         StandTimer(0.0),

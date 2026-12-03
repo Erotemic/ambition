@@ -10,7 +10,7 @@ use ambition_platformer2d_shared_tangle::{
     lifecycle::{BrokenCommitted, LiveObjects, SessionScopedEntity, SessionScopeId, SessionSpawnScope},
     sim_id::SimId,
 };
-use ambition_sfx::{PresentationSourceId, SfxId, SfxMessage, SfxWriter, ids};
+use ambition_sfx::{PresentationSourceId, SfxGroup, SfxId, SfxMessage, SfxWriter, ids};
 use ambition_vfx::fracture_material::{DEFAULT_DESTROYED, FractureMaterials};
 use ambition_vfx::vfx::{BreakCause, BreakMotion, BreakableImpact, Fracture, FractureSource, ImpactMaterial};
 use ambition_platformer2d_world::governing_rules::RulesOf;
@@ -474,7 +474,10 @@ impl BreakResponses<'_, '_> {
         };
         let mut sfx = sfx.in_space(vfx.sfx_space());
         if accepted.broke() {
-            sfx.write(SfxMessage::Play {
+            sfx.with_group(SfxGroup {
+                id: SfxId::from_static("breakable-destruction"),
+                priority: u8::from(blow.heavy),
+            }).write(SfxMessage::Play {
                 id: material.destroyed.unwrap_or(DEFAULT_DESTROYED),
                 emitter: fracture.dust_origin().into(),
             });

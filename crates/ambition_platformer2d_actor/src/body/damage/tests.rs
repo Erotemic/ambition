@@ -1484,11 +1484,14 @@ fn player_slash_shatters_a_breakable() {
     let sounds: Vec<_> = app.world().resource::<bevy::ecs::message::Messages<OwnedSfxMessage>>()
         .iter_current_update_messages()
         .filter_map(|row| match row.request {
-            SfxMessage::Play { id, .. } => Some(id),
+            SfxMessage::Play { id, .. } => Some((id, row.group.map(|group| group.id))),
             _ => None,
         })
         .collect();
-    assert_eq!(sounds, [strike_sfx, ambition_sfx::ids::WORLD_ROCK_BREAK]);
+    assert_eq!(sounds, [
+        (strike_sfx, None),
+        (ambition_sfx::ids::WORLD_ROCK_BREAK, Some(SfxId::from_static("breakable-destruction"))),
+    ]);
 
     // Shattering a crate drops one collectible coin.
     let mut q = app.world_mut().query::<&PickupFeature>();

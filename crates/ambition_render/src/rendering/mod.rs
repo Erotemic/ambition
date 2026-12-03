@@ -134,6 +134,7 @@ pub mod tether;
 pub mod limb_trail;
 pub mod gate_portal_audio;
 pub mod gate_portal_visuals;
+pub mod door_lock_visuals;
 pub mod set_pieces;
 pub mod launched;
 pub mod passage_visuals;

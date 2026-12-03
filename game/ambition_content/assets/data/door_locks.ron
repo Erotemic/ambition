@@ -1,0 +1,12 @@
+// The locks on Ambition's doors (schema `door_locks`, owned by the world
+// capability), by the loading zone each one holds
+// (docs/planning/engine/door-locks.md). A lock goes on any zone: a door
+// refuses its press until it opens, and a side exit or a walk zone is a wall
+// until then.
+//
+//   "zone_id": Bars(until: "<condition line>"),  // a bare word is a world flag
+//   "zone_id": Key(key: "<item dialog id>"),     // a held key opens it for good
+//
+// An edit here is played at the next start, with no Rust build.
+{
+}

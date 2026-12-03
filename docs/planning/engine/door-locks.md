@@ -113,7 +113,11 @@ engine owns the rule's resource; the developer tools only set it.
 
 ## Slices
 
-Done 2026-12-03: DL3's simulation (a press on a locked door reaches the
+Done 2026-12-03: the default look (`ambition_render`
+`rendering/door_lock_visuals.rs`): plain iron bars that slide up into the
+lintel with `world.gate.rise` and drop with `world.gate.fall`, and two chains
+in an X with a brass padlock that draw back and drop away; Ambition loads its
+pack's `data/door_locks.ron` (empty so far). DL3's simulation (a press on a locked door reaches the
 game as `DoorLockPressed`; `answer_door_lock_presses` in the runtime spends
 one key from the bag for a key lock and sets its flag, with `world.lock.open`,
 or rattles; the "Unlock" wording of the prompt is still to come), DL4 (the Developer page's "Bypass door locks" row, on

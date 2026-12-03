@@ -568,9 +568,25 @@ resolve through it; the kit's `legality_of` and its own continuation and
 offer composition are deleted. The kit's legality is read off the result:
 blocked by playback, else refused when nothing is offered, else now.
 Acceptance still builds its admission from that tick's facts and alone
-tears down, spends and starts. Not yet probed: the fallback-with-different-
-timing and blocked-first cases, and a bank change between observation and
-execution (the witness below).
+tears down, spends and starts.
+
+*Witness, the same day.* Two temporary probes (not kept) crossed the kit
+and the trigger on one moveset each:
+- **Fallback with different timing:** `jab` costs a meter the body lacks
+  and names `jab_weak` (0.9 s against 0.4 s). The kit's neutral row was
+  `jab_weak`, `Now`, with `jab_weak`'s 0.9 s frame data; the trigger
+  started `jab_weak` for the same press.
+- **Blocked first, permitted later, common fallback:** `jab` and `ftilt`
+  both fall back to `weak`; the playing move's window branches into
+  `ftilt` for a forward press only. The kit bound `weak` to the forward
+  press as `Now` (the neutral press, enumerated first, is blocked); the
+  trigger left the neutral press blocked and started `weak` for the
+  forward one.
+The running grab was probed the same morning (above). A bank change between
+observation and execution needs no probe of its own: acceptance builds its
+admission from its own tick's queries and never reads the kit, so the
+first probe's trigger refused `jab` with no bank whatever the kit said.
+Still open: the out-of-shield gate (below).
 
 **Implementation:**
 

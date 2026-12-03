@@ -673,7 +673,7 @@ fn a_grab_edge_plays_the_authored_grab() {
 
 /// ⭐⭐ **CAN THE BRAIN SEE A CANCEL THE TRIGGER WOULD ACCEPT?**
 ///
-/// ⛔⛤ **IT COULD NOT, AND `legality_of`'s OWN DOC ASKED FOR THE THING THE CODE
+/// ⛔⛤ **IT COULD NOT, AND THE KIT'S LEGALITY CHECK'S OWN DOC ASKED FOR THE THING THE CODE
 /// DID NOT DO.** It said *"the name list must match `trigger_moveset_moves`
 /// exactly: the verb the press resolves through, plus the resolved move id. That
 /// is the one cancel namespace, and asking with a different list would make this
@@ -751,7 +751,7 @@ fn the_brain_can_see_an_any_attack_cancel_the_trigger_would_accept() {
 }
 
 /// ⛔ AND THE CONTROL, because "nothing is blocked" is also what a
-/// `legality_of` that always answered `Now` would say. OUTSIDE the cancel
+/// kit legality that always answered `Now` would say. OUTSIDE the cancel
 /// window, every candidate is blocked.
 #[test]
 fn outside_the_cancel_window_the_brain_is_told_the_body_is_busy() {

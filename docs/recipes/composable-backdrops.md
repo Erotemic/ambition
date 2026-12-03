@@ -817,6 +817,61 @@ plant forms are not a precise reconstruction of prehistoric ecosystems.
 
 Publish the fourteen new `aquatic_*` source IDs, not the recipe IDs.
 
+### Shared astronomical and orbital scenery kit
+
+The `space_*` cards are reusable across dimensions. The original `orbital`,
+`orbital_truss`, and Frontier painters are unchanged. The new starfield and
+nebula contain no large planetary landmarks. `space_ringed_giant` and
+`space_rocky_moon` are transparent far-backplate landmarks; choose one with
+any compatible sky. `space_ringed_giant_sky` uses the same giant geometry
+in the sky so the far slot is free for terrain. `space_planet_horizon` is
+an orbital view of a generic ocean-bearing world. These are fictional
+worlds, not new canon locations or accurate astronomical maps.
+
+Use the disc-free starfield or nebula for repeating scrolling rooms. Avoid
+repeating the giant, moon or orbital horizon when a single fixed body is
+intended. A body and its rings belong to the same layer so front/back
+occlusion cannot drift with parallax. A room still has one source per slot.
+The selectable ringed giant is not a replacement for the established
+Western gas giant; the existing `frontier_planet_sky` can also be paired
+with airless terrain or other cards if that earlier pack is installed.
+
+`astronomical_landscape.py` contains independent `SpaceStyle`,
+`PlanetStyle`, `SurfaceStyle`, and `StationStyle` palettes. `starfield`,
+`planet_body`, `planet_horizon`, `crater`, `airless_landscape`, `beam`,
+`truss`, `solar_panel`, `pressure_module`, `solar_trusses`, `station_spar`,
+`pressure_deck`, `service_trusses`, and `observation_ports` can be reused
+by future authors. The planet painter exposes center, radius, illumination,
+ring inclination and materials. Solar wings, pressure vessels and frame
+bays are parameterized separately from their materials. Observation ports
+have real transparent openings. Their view comes from the selected sky
+and far backplate, not a painted view inside the window.
+
+These are static background cards, not orbital mechanics, radiation,
+lighting simulation, terrain collisions, or new room definitions. No gates,
+ladders, people or playable objects are painted in. Use the room's own
+`parallax_theme` to choose terrain and motes; the recipes set only art.
+
+| Recipe | Sky | Far | Near |
+| --- | --- | --- | --- |
+| `space_open_starfield` | `space_starfield` | `none` | `none` |
+| `space_nebula_view` | `space_nebula` | `none` | `none` |
+| `space_gas_giant_view` | `space_nebula` | `space_ringed_giant` | `none` |
+| `space_moon_view` | `space_starfield` | `space_rocky_moon` | `none` |
+| `space_regolith_country` | `space_starfield` | `space_airless_ridges` | `space_regolith_shelves` |
+| `space_giant_over_regolith` | `space_ringed_giant_sky` | `space_airless_ridges` | `space_regolith_shelves` |
+| `space_ice_country` | `space_nebula` | `space_ice_ridges` | `space_ice_fractures` |
+| `space_surface_outpost` | `space_ringed_giant_sky` | `space_airless_ridges` | `space_pressure_modules` |
+| `space_orbital_horizon` | `space_planet_horizon` | `none` | `none` |
+| `space_orbital_solar_farm` | `space_planet_horizon` | `space_distant_station` | `space_solar_trusses` |
+| `space_orbital_service_deck` | `space_planet_horizon` | `space_distant_station` | `space_service_trusses` |
+| `space_orbital_observation` | `space_planet_horizon` | `none` | `space_observation_ports` |
+| `space_nebula_observation` | `space_nebula` | `none` | `space_observation_ports` |
+| `space_gas_giant_observation` | `space_starfield` | `space_ringed_giant` | `space_observation_ports` |
+| `space_ice_outpost` | `space_starfield` | `space_ice_ridges` | `space_pressure_modules` |
+
+Publish the fifteen new `space_*` source IDs, not the recipe IDs.
+
 ### Coastal scenery
 
 The legacy `cove` and `water` backdrops are unchanged. Select one of these

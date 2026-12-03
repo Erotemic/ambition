@@ -1913,6 +1913,156 @@
         "foreground": "none"
       }
     },
+    "space_open_starfield": {
+      "base": "orbital_truss",
+      "layers": {
+        "sky": "space_starfield",
+        "far_backplate": "none",
+        "near_background": "none",
+        "foreground_atmosphere": "none",
+        "foreground": "none"
+      }
+    },
+    "space_nebula_view": {
+      "base": "orbital_truss",
+      "layers": {
+        "sky": "space_nebula",
+        "far_backplate": "none",
+        "near_background": "none",
+        "foreground_atmosphere": "none",
+        "foreground": "none"
+      }
+    },
+    "space_gas_giant_view": {
+      "base": "orbital_truss",
+      "layers": {
+        "sky": "space_nebula",
+        "far_backplate": "space_ringed_giant",
+        "near_background": "none",
+        "foreground_atmosphere": "none",
+        "foreground": "none"
+      }
+    },
+    "space_moon_view": {
+      "base": "orbital_truss",
+      "layers": {
+        "sky": "space_starfield",
+        "far_backplate": "space_rocky_moon",
+        "near_background": "none",
+        "foreground_atmosphere": "none",
+        "foreground": "none"
+      }
+    },
+    "space_regolith_country": {
+      "base": "orbital_truss",
+      "layers": {
+        "sky": "space_starfield",
+        "far_backplate": "space_airless_ridges",
+        "near_background": "space_regolith_shelves",
+        "foreground_atmosphere": "none",
+        "foreground": "none"
+      }
+    },
+    "space_giant_over_regolith": {
+      "base": "orbital_truss",
+      "layers": {
+        "sky": "space_ringed_giant_sky",
+        "far_backplate": "space_airless_ridges",
+        "near_background": "space_regolith_shelves",
+        "foreground_atmosphere": "none",
+        "foreground": "none"
+      }
+    },
+    "space_ice_country": {
+      "base": "orbital_truss",
+      "layers": {
+        "sky": "space_nebula",
+        "far_backplate": "space_ice_ridges",
+        "near_background": "space_ice_fractures",
+        "foreground_atmosphere": "none",
+        "foreground": "none"
+      }
+    },
+    "space_surface_outpost": {
+      "base": "orbital_truss",
+      "layers": {
+        "sky": "space_ringed_giant_sky",
+        "far_backplate": "space_airless_ridges",
+        "near_background": "space_pressure_modules",
+        "foreground_atmosphere": "none",
+        "foreground": "none"
+      }
+    },
+    "space_orbital_horizon": {
+      "base": "orbital_truss",
+      "layers": {
+        "sky": "space_planet_horizon",
+        "far_backplate": "none",
+        "near_background": "none",
+        "foreground_atmosphere": "none",
+        "foreground": "none"
+      }
+    },
+    "space_orbital_solar_farm": {
+      "base": "orbital_truss",
+      "layers": {
+        "sky": "space_planet_horizon",
+        "far_backplate": "space_distant_station",
+        "near_background": "space_solar_trusses",
+        "foreground_atmosphere": "none",
+        "foreground": "none"
+      }
+    },
+    "space_orbital_service_deck": {
+      "base": "orbital_truss",
+      "layers": {
+        "sky": "space_planet_horizon",
+        "far_backplate": "space_distant_station",
+        "near_background": "space_service_trusses",
+        "foreground_atmosphere": "none",
+        "foreground": "none"
+      }
+    },
+    "space_orbital_observation": {
+      "base": "orbital",
+      "layers": {
+        "sky": "space_planet_horizon",
+        "far_backplate": "none",
+        "near_background": "space_observation_ports",
+        "foreground_atmosphere": "none",
+        "foreground": "none"
+      }
+    },
+    "space_nebula_observation": {
+      "base": "orbital",
+      "layers": {
+        "sky": "space_nebula",
+        "far_backplate": "none",
+        "near_background": "space_observation_ports",
+        "foreground_atmosphere": "none",
+        "foreground": "none"
+      }
+    },
+    "space_gas_giant_observation": {
+      "base": "orbital",
+      "layers": {
+        "sky": "space_starfield",
+        "far_backplate": "space_ringed_giant",
+        "near_background": "space_observation_ports",
+        "foreground_atmosphere": "none",
+        "foreground": "none"
+      }
+    },
+    "space_ice_outpost": {
+      "base": "orbital_truss",
+      "layers": {
+        "sky": "space_starfield",
+        "far_backplate": "space_ice_ridges",
+        "near_background": "space_pressure_modules",
+        "foreground_atmosphere": "none",
+        "foreground": "none"
+      }
+    },
     "water_reef_garden": {
       "base": "water",
       "layers": {

@@ -1001,6 +1001,48 @@ collision, or animated topology. No gates, ladders, or actors are included.
 
 Publish the fourteen new `abstract_*` source IDs, not recipe IDs.
 
+### Shared interior architecture kit
+
+Fourteen dimension-neutral `interior_*` source cards: four opaque wall
+finishes, four open architectural elevations and six furniture groups.
+`interior_landscape.py` separates material from geometry and reuses masonry,
+arch profiles, voussoirs and columns from `architectural_landscape.py`.
+The shared architecture source pack is a dependency. No new scene-specific
+geometry or published card is required to reuse these presets in another
+dimension. Each example sets every slot explicitly; its base selects the
+existing room look, not a new location. No existing rooms are modified.
+
+Sash and lancet window walls have actual alpha apertures and include their
+frames, muntins and sills in the same far-backplate card. Select any compatible
+sky behind them. To change an entire view, select a sky with a distant vista;
+the single far slot cannot simultaneously hold another far-backplate card.
+Ceiling cards leave the space below open and are alternatives to window
+walls, not a second independent far plane. Furniture is static, background
+scale scenery, not a substitute for placeable interactive props. Do not
+bake gates, ladders, or traversal geometry into these cards. The furniture
+and walls move independently in parallax and are not a collision floor.
+
+| Recipe | Sky | Far | Near |
+| --- | --- | --- | --- |
+| `interior_empty_plaster` | `interior_plaster_wall` | `none` | `none` |
+| `interior_domestic_room` | `interior_plaster_wall` | `none` | `interior_residential_furnishings` |
+| `interior_timber_lodging` | `interior_wainscot_wall` | `interior_timber_ceiling` | `interior_residential_furnishings` |
+| `interior_library` | `interior_wainscot_wall` | `none` | `interior_bookcases` |
+| `interior_vaulted_library` | `interior_ashlar_wall` | `interior_vaulted_bays` | `interior_bookcases` |
+| `interior_reading_hall` | `interior_wainscot_wall` | `interior_timber_ceiling` | `interior_reading_desks` |
+| `interior_vaulted_hall` | `interior_ashlar_wall` | `interior_vaulted_bays` | `none` |
+| `interior_timber_workshop` | `interior_plaster_wall` | `interior_timber_ceiling` | `interior_workbenches` |
+| `interior_stone_workshop` | `interior_ashlar_wall` | `none` | `interior_workbenches` |
+| `interior_plain_service_room` | `interior_enamel_wall` | `none` | `none` |
+| `interior_records_office` | `interior_enamel_wall` | `none` | `interior_cabinet_banks` |
+| `interior_waiting_room` | `interior_enamel_wall` | `none` | `interior_waiting_benches` |
+| `interior_sash_night_room` | `hub_night_sky` | `interior_sash_windows` | `interior_residential_furnishings` |
+| `interior_lancet_reading_room` | `open_sky` | `interior_lancet_windows` | `interior_reading_desks` |
+| `interior_coastal_windows` | `cove_moonlit_sea` | `interior_sash_windows` | `none` |
+| `interior_lancet_gallery` | `forest` | `interior_lancet_windows` | `none` |
+
+Publish the fourteen new `interior_*` source IDs, not recipe IDs.
+
 ### Coastal scenery
 
 The legacy `cove` and `water` backdrops are unchanged. Select one of these

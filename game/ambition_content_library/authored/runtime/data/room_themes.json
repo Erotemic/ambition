@@ -240,6 +240,166 @@
         "foreground": "none"
       }
     },
+    "interior_empty_plaster": {
+      "base": "creator_workshop",
+      "layers": {
+        "sky": "interior_plaster_wall",
+        "far_backplate": "none",
+        "near_background": "none",
+        "foreground_atmosphere": "none",
+        "foreground": "none"
+      }
+    },
+    "interior_domestic_room": {
+      "base": "creator_workshop",
+      "layers": {
+        "sky": "interior_plaster_wall",
+        "far_backplate": "none",
+        "near_background": "interior_residential_furnishings",
+        "foreground_atmosphere": "none",
+        "foreground": "none"
+      }
+    },
+    "interior_timber_lodging": {
+      "base": "frontier_interior",
+      "layers": {
+        "sky": "interior_wainscot_wall",
+        "far_backplate": "interior_timber_ceiling",
+        "near_background": "interior_residential_furnishings",
+        "foreground_atmosphere": "none",
+        "foreground": "none"
+      }
+    },
+    "interior_library": {
+      "base": "math_interior",
+      "layers": {
+        "sky": "interior_wainscot_wall",
+        "far_backplate": "none",
+        "near_background": "interior_bookcases",
+        "foreground_atmosphere": "none",
+        "foreground": "none"
+      }
+    },
+    "interior_vaulted_library": {
+      "base": "math_interior",
+      "layers": {
+        "sky": "interior_ashlar_wall",
+        "far_backplate": "interior_vaulted_bays",
+        "near_background": "interior_bookcases",
+        "foreground_atmosphere": "none",
+        "foreground": "none"
+      }
+    },
+    "interior_reading_hall": {
+      "base": "art_stacks",
+      "layers": {
+        "sky": "interior_wainscot_wall",
+        "far_backplate": "interior_timber_ceiling",
+        "near_background": "interior_reading_desks",
+        "foreground_atmosphere": "none",
+        "foreground": "none"
+      }
+    },
+    "interior_vaulted_hall": {
+      "base": "math_interior",
+      "layers": {
+        "sky": "interior_ashlar_wall",
+        "far_backplate": "interior_vaulted_bays",
+        "near_background": "none",
+        "foreground_atmosphere": "none",
+        "foreground": "none"
+      }
+    },
+    "interior_timber_workshop": {
+      "base": "creator_workshop",
+      "layers": {
+        "sky": "interior_plaster_wall",
+        "far_backplate": "interior_timber_ceiling",
+        "near_background": "interior_workbenches",
+        "foreground_atmosphere": "none",
+        "foreground": "none"
+      }
+    },
+    "interior_stone_workshop": {
+      "base": "frontier_interior",
+      "layers": {
+        "sky": "interior_ashlar_wall",
+        "far_backplate": "none",
+        "near_background": "interior_workbenches",
+        "foreground_atmosphere": "none",
+        "foreground": "none"
+      }
+    },
+    "interior_plain_service_room": {
+      "base": "authority_hall",
+      "layers": {
+        "sky": "interior_enamel_wall",
+        "far_backplate": "none",
+        "near_background": "none",
+        "foreground_atmosphere": "none",
+        "foreground": "none"
+      }
+    },
+    "interior_records_office": {
+      "base": "business_office",
+      "layers": {
+        "sky": "interior_enamel_wall",
+        "far_backplate": "none",
+        "near_background": "interior_cabinet_banks",
+        "foreground_atmosphere": "none",
+        "foreground": "none"
+      }
+    },
+    "interior_waiting_room": {
+      "base": "authority_hall",
+      "layers": {
+        "sky": "interior_enamel_wall",
+        "far_backplate": "none",
+        "near_background": "interior_waiting_benches",
+        "foreground_atmosphere": "none",
+        "foreground": "none"
+      }
+    },
+    "interior_sash_night_room": {
+      "base": "frontier_interior",
+      "layers": {
+        "sky": "hub_night_sky",
+        "far_backplate": "interior_sash_windows",
+        "near_background": "interior_residential_furnishings",
+        "foreground_atmosphere": "none",
+        "foreground": "none"
+      }
+    },
+    "interior_lancet_reading_room": {
+      "base": "math_interior",
+      "layers": {
+        "sky": "open_sky",
+        "far_backplate": "interior_lancet_windows",
+        "near_background": "interior_reading_desks",
+        "foreground_atmosphere": "none",
+        "foreground": "none"
+      }
+    },
+    "interior_coastal_windows": {
+      "base": "pirate_port",
+      "layers": {
+        "sky": "cove_moonlit_sea",
+        "far_backplate": "interior_sash_windows",
+        "near_background": "none",
+        "foreground_atmosphere": "none",
+        "foreground": "none"
+      }
+    },
+    "interior_lancet_gallery": {
+      "base": "math_interior",
+      "layers": {
+        "sky": "forest",
+        "far_backplate": "interior_lancet_windows",
+        "near_background": "none",
+        "foreground_atmosphere": "none",
+        "foreground": "none"
+      }
+    },
     "hub_metropolitan": {
       "base": "hub",
       "layers": {

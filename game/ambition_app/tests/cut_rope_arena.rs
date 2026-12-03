@@ -270,9 +270,8 @@ fn slashing_the_rope_publishes_the_gate_the_encounter_script_waits_on() {
 /// sparks, so it cannot share the cut's run.
 #[test]
 fn the_landing_plays_the_show_its_rules_state() {
-    use ambition_platformer2d::vfx::{
-        DebrisBurstMessage, FireworksRequest, FxRequest, PhysicsDebrisCue, VfxInRoom, VfxMessage,
-    };
+    use ambition_platformer2d::vfx::vfx::{DebrisBurstMessage, PhysicsDebrisCue};
+    use ambition_platformer2d::vfx::{FireworksRequest, FxRequest, VfxInRoom, VfxMessage};
     let mut sim = cut_rope_sim();
     for _ in 0..10 {
         sim.step(AgentAction::default());

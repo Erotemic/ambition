@@ -98,10 +98,13 @@ class Digests:
             self.cache = json.loads(path.read_text())
         except (OSError, ValueError):
             self.cache = {}
+        self.paths: dict[Path, str] = {}
         self.seen: dict[str, str | None] = {}
 
     def file(self, path: Path) -> str | None:
-        key = str(path.resolve())
+        key = self.paths.get(path)
+        if key is None:
+            key = self.paths[path] = str(path.resolve())
         if key in self.seen:
             return self.seen[key]
         try:

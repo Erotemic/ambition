@@ -13,6 +13,7 @@ import threading
 import time
 from concurrent.futures import ThreadPoolExecutor
 from http.server import ThreadingHTTPServer
+from io import BytesIO
 from pathlib import Path
 from urllib.parse import unquote
 from urllib.request import Request, urlopen
@@ -238,6 +239,70 @@ def _png(path: Path, size=(32, 16), color=(200, 40, 40, 255)) -> None:
 
 def _sha(path: Path) -> str:
     return hashlib.sha256(path.read_bytes()).hexdigest()
+
+
+def test_a_new_publication_and_its_replacement_reach_the_served_gallery(tmp_path, monkeypatch):
+    from lib.art_publication import Store
+
+    monkeypatch.delenv("AMBITION_ART_STORE", raising=False)
+    store = Store((tmp_path / ASSETS).parent / "art_publication")
+    source = tmp_path / "sprocket.png"
+    logical = "sprites/props/sprocket.png"
+    asset_id = f"image:{logical}"
+
+    def publish(color, base):
+        _png(source, color=color)
+        key = store.accept("target:sprocket", {logical: (source, "runtime", "full")}, None)
+        return store.publish({"target:sprocket": key}, base)
+
+    editor = Path(__file__).resolve().parents[1]
+    setup = (f"import sys; sys.path.insert(0, {str(editor)!r}); "
+             "from pathlib import Path; from asset_index.build import build; "
+             "repo = Path.cwd(); out = repo / 'inspector'; "
+             "build_index = lambda log=print: build(repo, out, targets={}, jobs=1, log=log); ")
+    refresh = [sys.executable, "-c", setup + "build_index()"]
+    command = setup + ("from asset_index.server import serve; "
+                       f"serve(repo, out, host='localhost', port=0, build=build_index, refresh_command={refresh!r})")
+    log_path = tmp_path / "inspector.log"
+    with log_path.open("w") as log, subprocess.Popen([sys.executable, "-u", "-c", command], cwd=tmp_path,
+                                                       stdout=subprocess.PIPE, stderr=log, text=True) as process:
+        try:
+            for line in process.stdout:
+                if line.startswith("Ambition Editor: http://"):
+                    base = line.split()[2].rstrip("/")
+                    break
+            else:
+                pytest.fail(log_path.read_text())
+
+            def read(route):
+                with urlopen(base + route, timeout=2) as response:
+                    return response.read()
+
+            def gallery():
+                index = json.loads(read("/inspector/catalog-index.js").decode().removeprefix(catalog_page.PREFIX).strip().removesuffix(";"))
+                return json.loads(read(f"/inspector/catalog-data/{index['chunks']['images']}.js").decode().split(",", 1)[1].removesuffix(");\n"))
+
+            def get_cover(selection):
+                deadline = time.monotonic() + 10
+                while time.monotonic() < deadline:
+                    status = json.loads(read("/api/build-status"))
+                    assert status["state"] != "failed", status
+                    if status["state"] == "done" and status.get("generation") == selection["generation"]:
+                        path = gallery()[asset_id]["cover"]
+                        with Image.open(BytesIO(read("/inspector/" + path))) as cover:
+                            return path, cover.getpixel((0, 0))
+                    time.sleep(0.05)
+                pytest.fail(f"The gallery did not load {selection['generation']}: {status}")
+
+            assert asset_id not in gallery()
+            first = publish((240, 0, 0, 255), None)
+            first_cover, red = get_cover(first)
+            second = publish((0, 0, 240, 255), first)
+            second_cover, blue = get_cover(second)
+            assert first_cover != second_cover and red[0] > red[2] and blue[2] > blue[0]
+        finally:
+            process.terminate()
+            process.wait(timeout=5)
 
 
 @pytest.fixture(scope="module")

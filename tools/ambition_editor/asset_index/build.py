@@ -59,22 +59,26 @@ def build(
 
     forget_roots()
     hashes = HashCache(out / "hash_cache.json", deep=deep)
-    # The renderer's product report is a separate process; let it run while the scan does.
+    step("scanning the art roots")
+    art_roots = roots(repo)
     from concurrent.futures import ThreadPoolExecutor
-    pool = ThreadPoolExecutor(max_workers=2)
-    early = pool.submit(sources.products, repo, python, deep=deep) if targets is None else None
+    pool = ThreadPoolExecutor(max_workers=3)
+    product_report = pool.submit(sources.products, repo, python, deep=deep) if targets is None else None
+    prepared = pool.submit(sources.content, repo, profile, out, binary, cargo=cargo, log=log) if targets is None else None
     family_report = pool.submit(kinds.family_status, repo)
     pool.shutdown(wait=False)
-    step("scanning the art roots")
-    products = scan(roots(repo), hashes)
+    products = scan(art_roots, hashes)
     # Keep the digests now: a later failure must not make the next build rehash every file.
     hashes.save()
     step(f"{len(products)} files; reading the generators")
     warnings: list[str] = []
     inspection = None
-    if targets is None:
-        inspection = inventory.collect(repo, out, profile=profile, python=python, binary=binary, deep=deep, runtime_path=runtime_path,
-                                       product_report=early.result(), cargo=cargo, dates=True, log=log)
+    if product_report is not None and prepared is not None:
+        report = product_report.result()
+        if not prepared.done():
+            step("waiting for the content check")
+        inspection = inventory.collect(repo, out, profile=profile, runtime_path=runtime_path, product_report=report,
+                                       prepared=prepared.result(), dates=True)
         if inspection["profile"]["state"] != "available":
             # The art, generators and lineages still index; the page names the problem and its fix.
             problem = inspection["profile"].get("warnings") or ["The content inspection tool is unavailable."]

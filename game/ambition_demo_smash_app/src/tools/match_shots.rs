@@ -212,7 +212,9 @@ pub fn run(args: MatchShotsArgs) {
         app.update();
     }
     let characters = [shots.character.as_str(), shots.character.as_str()];
-    let roster = ambition_demo_smash::smash_roster_at_levels(characters, &[5, 5]);
+    let pack = ambition_demo_smash::smash_pack::PACK.prepared();
+    let roster = ambition_demo_smash::smash_roster_at_levels(&pack, characters, &[5, 5]);
+    let countdown = roster.rules.opening_countdown_ticks;
     app.world_mut().insert_resource(roster);
     app.world_mut()
         .write_message(ambition_platformer2d::game_shell::ShellCommand::GoTo(
@@ -224,9 +226,6 @@ pub fn run(args: MatchShotsArgs) {
     // the count from the ruleset. This binary needs
     // `required-features = ["visible", "capture"]`, so ordinary checks and
     // test runs do not build it.
-    let countdown = ambition_demo_smash::smash_roster(characters)
-        .rules
-        .opening_countdown_ticks;
     for _ in 0..(countdown as u32 + shots.after) {
         app.update();
     }

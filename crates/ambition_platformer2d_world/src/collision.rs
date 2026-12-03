@@ -623,13 +623,8 @@ impl<'a> RoomCollision<'a> {
             .unwrap_or_default()
     }
 
-    /// The physical collision world: authored room, moving platforms and ECS
-    /// solids. Material queries use it directly. Readers that need a body's
-    /// portal holes and imported geometry use [`Self::solids_for`].
-    ///
-    /// Borrows the base geometry on the no-dynamics fast path so the common
-    /// case never clones.
-    pub fn solids(self) -> Option<Cow<'a, ae::World>> {
+    /// Get the authored solids when there are no live changes to compose.
+    pub fn authored_solids(&self) -> Option<&'a ae::World> {
         let overlay_empty = self.overlay.map_or(true, |o| {
             o.blocks.is_empty()
                 && o.chains.is_empty()
@@ -638,8 +633,14 @@ impl<'a> RoomCollision<'a> {
                 && o.climbable_carves.is_empty()
                 && o.water_regions.is_empty()
         });
-        if self.platforms.is_empty() && overlay_empty {
-            return Some(Cow::Borrowed(&self.geometry.0));
+        (self.platforms.is_empty() && overlay_empty).then_some(&self.geometry.0)
+    }
+
+    /// The physical collision world for body-neutral queries.
+    /// Use [`Self::solids_for`] for a body's portal holes and imported geometry.
+    pub fn solids(self) -> Option<Cow<'a, ae::World>> {
+        if let Some(authored) = self.authored_solids() {
+            return Some(Cow::Borrowed(authored));
         }
         let compose = || {
             let default_overlay = FeatureEcsWorldOverlay::default();

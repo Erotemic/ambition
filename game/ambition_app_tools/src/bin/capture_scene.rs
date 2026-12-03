@@ -161,6 +161,7 @@ struct SceneCaptureConfig {
     /// up, a crawl, a guard, a swing in a slow fall) is photographed.
     player_holds: Vec<(HeldControls, u64)>,
     fractures: Vec<fracture_preview::Preview>,
+    rigid_fracture: bool,
     /// Portal shots to fire, each on its sim tick
     /// (`--portal-shot TICK:X,Y:DX,DY[:b]`), so a portal that is placed
     /// and a portal that is replaced can be filmed.
@@ -483,8 +484,9 @@ OPTIONS:
     --fracture TICK:LOOK:X,Y,W,H:SEED[:STYLE]
                         preview a break from the given center and size.
                         STYLE can be auto, cuts, authored, or particles.
-                        Use a room that loads LOOK and set AMBITION_QUALITY_PROFILE
-                        to choose the preview quality.
+                        Use a room that loads LOOK, or use - for neutral pieces.
+                        Set AMBITION_QUALITY_PROFILE to choose the preview quality.
+    --rigid-fracture    allow Avian motion for eligible pieces (physics_debris build)
     --dump-targets-at TICK
                         save private RGBA camera targets beside the output
     --portal-at TICK:INDEX:X,Y:NX,NY:HALF_LENGTH
@@ -1826,6 +1828,10 @@ fn draw_no_limbs(
 
 /// The systems a room capture adds on top of [`build_capture_app`].
 fn install_room_capture(app: &mut App) {
+    if app.world().resource::<SceneCaptureConfig>().rigid_fracture {
+        #[cfg(feature = "physics_debris")]
+        ambition_platformer2d::world::physics::motion::enable_rigid_debris(app);
+    }
     if app.world().resource::<SceneCaptureConfig>().portal_effect_off {
         app.add_systems(Update, |mut selection: ResMut<ambition_platformer2d::portal_presentation::PortalEffectSelection>| {
             selection.active = ambition_platformer2d::portal_presentation::PortalVisualEffect::Off;
@@ -2131,6 +2137,7 @@ impl SceneCaptureConfig {
         let mut seam: Option<SeamCheck> = None;
         let mut player_holds: Vec<(HeldControls, u64)> = Vec::new();
         let mut fractures = Vec::new();
+        let mut rigid_fracture = false;
         let mut body_warp = None;
         let mut i = 0usize;
         while i < args.len() {
@@ -2535,6 +2542,13 @@ impl SceneCaptureConfig {
                     fractures.push(fracture_preview::Preview::parse(value)?);
                     2
                 }
+                "--rigid-fracture" => {
+                    if !cfg!(feature = "physics_debris") {
+                        return Err("--rigid-fracture requires the physics_debris feature".into());
+                    }
+                    rigid_fracture = true;
+                    1
+                }
                 "--dump-targets-at" => {
                     dump_targets_at = Some(args.get(i+1).ok_or("--dump-targets-at requires a tick")?
                         .parse().map_err(|_|"--dump-targets-at requires a tick")?);
@@ -2829,7 +2843,7 @@ impl SceneCaptureConfig {
             return Err("select --geometry-overlay or --combat-overlay".into());
         }
         if let Some(route) = route.clone() {
-            if !fractures.is_empty() {
+            if !fractures.is_empty() || rigid_fracture {
                 return Err("--fracture requires a room".into());
             }
             // Classify positionals instead of counting them, so an unexpected
@@ -2891,6 +2905,7 @@ impl SceneCaptureConfig {
                 seam: None,
                 player_holds,
                 fractures: Vec::new(),
+                rigid_fracture: false,
                 portal_shots: Vec::new(),
                 portal_placements: Vec::new(),
                 shots,
@@ -3008,6 +3023,7 @@ impl SceneCaptureConfig {
             seam,
             player_holds,
             fractures,
+            rigid_fracture,
             portal_shots,
             portal_placements,
             shots,

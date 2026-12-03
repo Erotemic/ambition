@@ -10,7 +10,8 @@ description = "Observation views for simulation ticks and rendered frames."
 crate-type = ["rlib"]
 
 [features]
-default = []
+default = ["simulation"]
+simulation = ["dep:ambition_breakables", "dep:ambition_platformer2d_actor", "dep:ambition_platformer2d_session"]
 # The blink-preview fact reads device actions, so it exists only with the
 # input layer; forwarded so a mismatched combination is a compile error.
 input = ["ambition_input/input"]
@@ -18,10 +19,10 @@ input = ["ambition_input/input"]
 # No source file in this crate names `ambition_portal2d`; the portal types this
 # view reads arrive through the monolith. The `dep:` was a second edge to the
 # same crate with no user, and the feature keeps its meaning without it.
-portal = ["ambition_platformer2d_actor/portal"]
+portal = ["ambition_platformer2d_actor?/portal"]
 # The dialogue read model (`DialogView`): what a dialogue box shows, from the
 # conversation and the dialogue runner. A game without dialogue links neither.
-dialogue = ["dep:ambition_dialog", "dep:ambition_conversation", "ambition_platformer2d_actor/dialogue"]
+dialogue = ["dep:ambition_dialog", "dep:ambition_conversation", "ambition_platformer2d_actor?/dialogue"]
 
 [dependencies]
 ambition_world_port = { path = "../ambition_world_port" }
@@ -29,12 +30,12 @@ ambition_extension_host = { path = "../ambition_extension_host" }
 ambition_extension_sdk = { path = "../ambition_extension_sdk" }
 ambition_platformer2d_interaction = { path = "../ambition_platformer2d_interaction" }
 ambition_platformer2d_items = { path = "../ambition_platformer2d_items" }
-ambition_breakables = { path = "../ambition_breakables" }
-ambition_platformer2d_session = { path = "../ambition_platformer2d_session" }
+ambition_breakables = { path = "../ambition_breakables", optional = true }
+ambition_platformer2d_session = { path = "../ambition_platformer2d_session", optional = true }
 ambition_abilities = { path = "../ambition_abilities" }
 # The sim this crate observes (Tier 3 → Tier 4 arrow; render depends on THIS
 # crate for views instead of querying the sim heart).
-ambition_platformer2d_actor = { path = "../ambition_platformer2d_actor", default-features = false, features = [] }
+ambition_platformer2d_actor = { path = "../ambition_platformer2d_actor", default-features = false, optional = true }
 # `ProjectedCharacterKit`, the kernel's record of which prepared character a
 # body's geometry was granted from — what `BodyPoseView::geometry` reads.
 ambition_platformer2d_actor_spawn = { path = "../ambition_platformer2d_actor_spawn" }

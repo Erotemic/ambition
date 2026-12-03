@@ -13,6 +13,7 @@ use ambition_combat::components::ActorIdentity;
 use ambition_combat::components::ActorRenderSize;
 use ambition_combat::components::DeathBeat;
 use ambition_combat::components::BossPhase;
+#[cfg(feature = "simulation")]
 use ambition_breakables::BreakableFeature;
 use ambition_world_items::containers::ChestFeature;
 use ambition_platformer2d_items::pickups::Collected;
@@ -257,6 +258,7 @@ pub fn rebuild_feature_view_index(
     live: ambition_platformer2d_shared_tangle::lifecycle::LiveRooms,
     pickups: Query<(Entity, &FeatureId, &CenteredAabb, Option<&Collected>), With<PickupFeature>>,
     chests: Query<(Entity, &FeatureId, &CenteredAabb, Option<&Opened>), With<ChestFeature>>,
+    #[cfg(feature = "simulation")]
     breakables: Query<(Entity, &FeatureId, &CenteredAabb, &BreakableFeature)>,
     save: Res<ambition_persistence::save::AmbitionGameSave>,
     switches: Query<(Entity, &FeatureId, &CenteredAabb, &SwitchFeature)>,
@@ -412,6 +414,7 @@ pub fn rebuild_feature_view_index(
             },
         );
     }
+    #[cfg(feature = "simulation")]
     for (entity, id, aabb, breakable) in &breakables {
         index.insert_if_absent(
             id.as_str(),

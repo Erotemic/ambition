@@ -12,12 +12,13 @@ mod anim_index;
 mod attack_vfx_view;
 pub mod camera_policy;
 pub mod camera_snapshot;
-#[cfg(test)]
+#[cfg(all(test, feature = "simulation"))]
 mod camera_scenarios;
 mod combat_geometry_view;
 pub mod combat_geometry_observer;
 mod body_geometry_observer;
 pub mod geometry_inspection;
+#[cfg(feature = "simulation")]
 pub mod interaction_reach_observer;
 mod control_prompt;
 mod defense_view;
@@ -32,7 +33,9 @@ pub mod presented_pose;
 mod rollback_registration;
 mod view_index;
 mod trail_snapshot;
-pub use trail_snapshot::{snapshot_emitted_trails, TrailSnapshot, TrailStrip, TrailStripState};
+pub use trail_snapshot::{TrailSnapshot, TrailStrip, TrailStripState};
+#[cfg(feature = "simulation")]
+pub use trail_snapshot::snapshot_emitted_trails;
 
 pub use anim_index::{
     rebuild_boss_frame_index, ActorAnimFrame, ActorAnimIndex, BossFrameIndex, BossFrameView,
@@ -56,9 +59,10 @@ pub use camera_snapshot::{local_view_facts, CameraViewState, PresentedViewState}
 pub use defense_view::{defense_cue_causes, DefenseCueCauses};
 #[cfg(feature = "dialogue")]
 pub use dialog_view::{
-    rebuild_cutscene_line_views, rebuild_dialog_view, rebuild_slot_dialog_views, CutsceneLineView, DialogControls, DialogView,
-    SlotDialogView,
+    rebuild_dialog_view, rebuild_slot_dialog_views, CutsceneLineView, DialogControls, DialogView, SlotDialogView,
 };
+#[cfg(all(feature = "dialogue", feature = "simulation"))]
+pub use dialog_view::rebuild_cutscene_line_views;
 #[cfg(feature = "dialogue")]
 pub use ambition_dialog::DialogConfirmAction;
 
@@ -67,12 +71,15 @@ pub use ambition_dialog::DialogConfirmAction;
 pub struct DialogViewSync;
 pub use facts::*;
 pub use local_view::{
-    compose_local_views, resolve_view_subjects, AdaptiveSplit, spawn_local_view, split_views_by_live_room,
+    compose_local_views, resolve_view_subjects, AdaptiveSplit, spawn_local_view,
     the_only_view, BoundLocalView, LocalView, LocalViewId, PlacedByLiveRoomSplit,
     PresentedForView, PresentsView, ResolvedViewSubject, SplitForLiveRoom, ViewParticipant,
     ViewPlacement, ViewSubject, ViewsOnHand,
 };
+#[cfg(feature = "simulation")]
+pub use local_view::split_views_by_live_room;
 pub use passage_view::{PassageLookView, PassageViews};
+#[cfg(feature = "simulation")]
 use passage_view::rebuild_passage_views;
 pub use pose_view::{StopClock, TurnClock};
 pub use pose_view::{
@@ -86,10 +93,12 @@ pub use presented_pose::{
 /// What a conductor stages around its boss, as [`BossRenderView::stage`] carries it.
 pub use ambition_boss_encounter::BossStage;
 pub use view_index::{
-    rebuild_actor_render_index, rebuild_boss_render_index, rebuild_feature_view_index,
+    rebuild_actor_render_index, rebuild_boss_render_index,
     rebuild_nameplate_index, ActorRenderIndex, ActorRenderView, BossRenderIndex, BossRenderView,
     FeatureView, FeatureViewIndex, OrderBlock, NameplateFact, NameplateIndex,
 };
+
+pub use view_index::rebuild_feature_view_index;
 
 /// Publish observation views on their readers' clocks. Keep tick observations
 /// and animation clocks in the simulation.
@@ -130,7 +139,12 @@ impl bevy::prelude::Plugin for FeatureViewSyncSchedulePlugin {
         {
             app.init_resource::<DialogView>();
             app.add_systems(bevy::prelude::Update,
-                (rebuild_dialog_view, rebuild_slot_dialog_views, rebuild_cutscene_line_views).in_set(DialogViewSync)
+                (
+                    rebuild_dialog_view,
+                    rebuild_slot_dialog_views,
+                    #[cfg(feature = "simulation")]
+                    rebuild_cutscene_line_views,
+                ).in_set(DialogViewSync)
                     .after(ambition_dialog::DialogFrameSet::Narrative));
         }
         app.init_resource::<ControlPrompt>();
@@ -139,6 +153,7 @@ impl bevy::prelude::Plugin for FeatureViewSyncSchedulePlugin {
         // What F1 and headless inspection read of it (GOBS-1).
         combat_geometry_observer::install(app);
         body_geometry_observer::install(app);
+        #[cfg(feature = "simulation")]
         interaction_reach_observer::install(app);
         // The frontend half of the prompt: while a startup/launcher context
         // owns the participant's actions, the owning surface's cue labels the
@@ -192,16 +207,21 @@ impl bevy::prelude::Plugin for FeatureViewSyncSchedulePlugin {
                 // rebuilds the pose snapshot (§A9 ordering, preserved). The
                 // overlay ADVANCE mutates sim components, so it stays defined
                 // in the sim heart; this plugin only schedules it.
+                #[cfg(feature = "simulation")]
                 (
                     ambition_platformer2d_actor::body::advance_body_anim_overlay_clocks,
                     anim_index::advance_actor_anim_poses,
                 )
                     .chain(),
+                #[cfg(feature = "simulation")]
                 pose_view::advance_body_pose_history
                     .after(ambition_platformer2d_actor::body::advance_body_anim_overlay_clocks),
+                #[cfg(not(feature = "simulation"))]
+                (anim_index::advance_actor_anim_poses, pose_view::advance_body_pose_history).chain(),
                 mark_bodies_the_death_look_took,
                 // A body in a passage draws what its passage says, over the
                 // pose the rebuild picked.
+                #[cfg(feature = "simulation")]
                 rebuild_passage_views
                     .after(pose_view::advance_body_pose_history)
                     .after(anim_index::advance_actor_anim_poses),

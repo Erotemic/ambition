@@ -1541,6 +1541,7 @@ dependencies = [
  "ambition_persistence",
  "ambition_platformer2d_core",
  "ambition_platformer2d_shared_tangle",
+ "ambition_platformer2d_world",
  "ambition_sprite_sheet",
  "ambition_time",
  "ambition_vfx",
@@ -1918,6 +1919,7 @@ dependencies = [
  "ambition_cutscene",
  "ambition_dev_tools",
  "ambition_entity_catalog",
+ "ambition_geometry",
  "ambition_geometry_observation",
  "ambition_input",
  "ambition_persistence",
@@ -2147,6 +2149,7 @@ dependencies = [
  "ambition_platformer2d_core",
  "ambition_platformer2d_shared_tangle",
  "ambition_sfx",
+ "ambition_time",
  "bevy",
  "serde",
 ]

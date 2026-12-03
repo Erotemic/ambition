@@ -295,6 +295,7 @@ pub(crate) fn apply_boss_hit(
             room,
             pos: boss.kin.pos,
             cue: PhysicsDebrisCue::BossRagdoll,
+            tick: writers.vfx.tick(),
         });
         // The boss dies in its own voice (G1), like every other body.
         writers.sfx.in_space(ambition_vfx::sfx_space(room)).write_for_body(

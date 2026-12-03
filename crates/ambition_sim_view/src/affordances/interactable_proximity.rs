@@ -10,12 +10,18 @@
 use bevy::prelude::*;
 
 use super::variants::InteractVariant;
+#[cfg(feature = "simulation")]
 use ambition_combat::{ActorDisposition, ActorInteraction};
+#[cfg(feature = "simulation")]
 use ambition_encounter::switches::SwitchFeature;
+#[cfg(feature = "simulation")]
 use ambition_platformer2d_core::CenteredAabb;
+#[cfg(feature = "simulation")]
 use ambition_platformer2d_shared_tangle::lifecycle::FeatureSimEntity;
 use ambition_platformer2d_shared_tangle::markers::ControlledSubject;
+#[cfg(feature = "simulation")]
 use ambition_world_items::containers::ChestFeature;
+#[cfg(feature = "simulation")]
 use ambition_world_items::containers::Opened;
 
 /// Resource: the nearest live interactable overlapping the controlled
@@ -52,6 +58,7 @@ impl NearestInteractable {
 /// the population the press talks to, with what [`talk_refusal`] reads.
 ///
 /// [`talk_refusal`]: ambition_combat::util::talk_refusal
+#[cfg(feature = "simulation")]
 pub(crate) type Talkers<'w, 's> = Query<
     'w,
     's,
@@ -70,6 +77,7 @@ pub(crate) type Talkers<'w, 's> = Query<
 >;
 
 /// The chests the reach observer explains.
+#[cfg(feature = "simulation")]
 pub(crate) type Chests<'w, 's> = Query<
     'w,
     's,
@@ -83,6 +91,7 @@ pub(crate) type Chests<'w, 's> = Query<
 >;
 
 /// The switches the reach observer explains.
+#[cfg(feature = "simulation")]
 pub(crate) type Switches<'w, 's> = Query<
     'w,
     's,
@@ -95,6 +104,7 @@ pub(crate) type Switches<'w, 's> = Query<
 >;
 
 /// A body's kinematics, last step and frame: what its reach is built from.
+#[cfg(feature = "simulation")]
 pub(crate) type Reaching = (
     &'static ambition_platformer2d_core::BodyKinematics,
     Option<&'static ambition_platformer2d_core::SweepSample>,

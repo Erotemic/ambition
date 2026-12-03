@@ -2664,6 +2664,7 @@ impl bevy::prelude::Plugin for CameraObservationPlugin {
                 apply_camera_reference_frame_setting,
                 // A view per seat while the seats are in different live
                 // rooms (V5). A view it opens is resolved from the next frame.
+                #[cfg(feature = "simulation")]
                 crate::local_view::split_views_by_live_room,
                 // WHO EACH VIEW IS WATCHING, before anything frames one.
                 // Chained, so the resolve below reads a fact rather than
@@ -2673,6 +2674,7 @@ impl bevy::prelude::Plugin for CameraObservationPlugin {
                 crate::facts::rebuild_view_hud_facts,
                 ambition_extension_host::collect_view_observations,
                 resolve_camera_observation,
+                #[cfg(feature = "simulation")]
                 crate::facts::rebuild_party_return_prompts,
             )
                 .chain()

@@ -517,6 +517,7 @@ impl ActorAnimIndex {
         self.rows.is_empty()
     }
 
+    #[cfg(feature = "simulation")]
     pub(crate) fn apply_passage(
         &mut self,
         body: Entity,

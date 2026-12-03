@@ -22,6 +22,12 @@ pub fn validate_presentation(
             return Err("Set the look in the prop appearance.".into());
         }
     }
+    if spec.fracture_style == Some(ambition_entity_catalog::placements::FractureStyle::AuthoredCuts)
+        && !materials.and_then(|materials| materials.pattern_for_look(spec.look()))
+            .is_some_and(ambition_vfx::fracture_pattern::FracturePattern::has_cuts)
+    {
+        return Err("AuthoredCuts requires a look with a fracture partition.".into());
+    }
     if let Some(id) = &spec.material {
         if !id.is_valid() || !materials.is_some_and(|materials| materials.resolve(Some(id), None).is_some()) {
             return Err(format!("Unknown fracture profile '{}'.", id.as_str()));

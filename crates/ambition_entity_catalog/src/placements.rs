@@ -296,6 +296,7 @@ impl FractureProfileId {
 pub enum FractureStyle {
     #[default]
     Automatic,
+    AuthoredCuts,
     AuthoredPresentation,
     ParticlesOnly,
 }

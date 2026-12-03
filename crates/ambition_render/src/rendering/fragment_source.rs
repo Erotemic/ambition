@@ -1,5 +1,6 @@
 //! Sample a sprite for subdivision into planar pieces.
 
+use ambition_geometry::polygon::clip_half_plane;
 use ambition_platformer2d_physics_debris::partition::PiecePolygon;
 use ambition_sprite_fx::{anchored_quad_corners, sprite_frame_basis};
 use bevy::asset::RenderAssetUsages;
@@ -10,13 +11,59 @@ use bevy::sprite_render::{AlphaMode2d, ColorMaterial};
 
 /// One drawable quad with the presentation data of its displayed frame.
 pub(crate) struct SourcePatch {
-    origin: Vec3,
-    across: Vec3,
-    down: Vec3,
+    pub(crate) frame: SourceFrame,
     uv_origin: Vec2,
     uv_span: Vec2,
     image: Option<Handle<Image>>,
     tint: Color,
+}
+
+/// The logical plane of one patch or an assembly of patches.
+#[derive(Clone, Copy)]
+pub(crate) struct SourceFrame {
+    origin: Vec3,
+    across: Vec3,
+    down: Vec3,
+}
+
+impl SourceFrame {
+    pub(crate) fn around(patches: &[(SourcePatch, Option<u16>)]) -> Self {
+        let basis = patches[0].0.frame;
+        if patches.len() == 1 {
+            return basis;
+        }
+        let mut min = Vec2::ZERO;
+        let mut max = Vec2::ONE;
+        for (patch, _) in &patches[1..] {
+            for corner in [Vec2::ZERO, Vec2::X, Vec2::ONE, Vec2::Y] {
+                let projected = basis.coordinates(patch.point(corner));
+                min = min.min(projected);
+                max = max.max(projected);
+            }
+        }
+        Self {
+            origin: basis.point(min),
+            across: basis.across * (max.x - min.x),
+            down: basis.down * (max.y - min.y),
+        }
+    }
+
+    pub(crate) fn size(self) -> Vec2 {
+        Vec2::new(self.across.length(), self.down.length())
+    }
+
+    pub(crate) fn point(self, uv: Vec2) -> Vec3 {
+        self.origin + self.across * uv.x + self.down * uv.y
+    }
+
+    fn coordinates(self, point: Vec3) -> Vec2 {
+        Mat2::from_cols(self.across.truncate(), self.down.truncate()).inverse()
+            * (point - self.origin).truncate()
+    }
+
+    fn winding(self) -> f32 {
+        self.across.truncate().perp_dot(self.down.truncate())
+    }
 }
 
 impl SourcePatch {
@@ -62,19 +109,15 @@ impl SourcePatch {
             uv_origin.y = uv_max.y;
             uv_span.y = -uv_span.y;
         }
-        Some(Self { origin, across, down, uv_origin, uv_span, image, tint: sprite.color })
+        Some(Self { frame: SourceFrame { origin, across, down }, uv_origin, uv_span, image, tint: sprite.color })
     }
 
     pub(crate) fn flips(&self) -> (bool, bool) {
         (self.uv_span.x < 0.0, self.uv_span.y < 0.0)
     }
 
-    pub(crate) fn size(&self) -> Vec2 {
-        Vec2::new(self.across.length(), self.down.length())
-    }
-
     pub(crate) fn point(&self, uv: Vec2) -> Vec3 {
-        self.origin + self.across * uv.x + self.down * uv.y
+        self.frame.point(uv)
     }
 
     pub(crate) fn material(&self) -> ColorMaterial {
@@ -86,12 +129,31 @@ impl SourcePatch {
         }
     }
 
+    #[cfg(test)]
     pub(crate) fn mesh(&self, piece: &PiecePolygon) -> Mesh {
-        let pivot = self.point(piece.centroid);
-        let positions: Vec<_> = piece.boundary.iter().map(|&uv| (self.point(uv) - pivot).to_array()).collect();
-        let uvs: Vec<_> = piece.boundary.iter().map(|&uv| (self.uv_origin + uv * self.uv_span).to_array()).collect();
-        let count = piece.boundary.len();
-        let flip_winding = self.across.truncate().perp_dot(self.down.truncate()) < 0.0;
+        self.mesh_at(&piece.boundary, self.point(piece.centroid))
+    }
+
+    pub(crate) fn clip_mesh(&self, frame: SourceFrame, piece: &PiecePolygon, pivot: Vec3) -> Option<Mesh> {
+        let mut a: Vec<_> = piece.boundary.iter().map(|&uv| self.frame.coordinates(frame.point(uv))).collect();
+        let mut b = Vec::with_capacity(a.len() + 4);
+        clip_half_plane(&a, |p| p.x, &mut b);
+        clip_half_plane(&b, |p| 1.0 - p.x, &mut a);
+        clip_half_plane(&a, |p| p.y, &mut b);
+        clip_half_plane(&b, |p| 1.0 - p.y, &mut a);
+        if frame.winding().signum() != self.frame.winding().signum() {
+            a.reverse();
+        }
+        let anchor = *a.first()?;
+        let area: f32 = a[1..].windows(2).map(|edge| (edge[0] - anchor).perp_dot(edge[1] - anchor)).sum();
+        (area > 1.0e-7).then(|| self.mesh_at(&a, pivot))
+    }
+
+    pub(crate) fn mesh_at(&self, boundary: &[Vec2], pivot: Vec3) -> Mesh {
+        let positions: Vec<_> = boundary.iter().map(|&uv| (self.point(uv) - pivot).to_array()).collect();
+        let uvs: Vec<_> = boundary.iter().map(|&uv| (self.uv_origin + uv * self.uv_span).to_array()).collect();
+        let count = boundary.len();
+        let flip_winding = self.frame.winding() < 0.0;
         let mut indices = Vec::with_capacity(3 * (count - 2));
         for i in 1..count as u32 - 1 {
             let triangle = if flip_winding { [0, i + 1, i] } else { [0, i, i + 1] };
@@ -144,7 +206,7 @@ mod tests {
         let patch = SourcePatch::from_sprite(&sprite, anchor, &placed, &layouts, &images).unwrap();
         assert_eq!(patch.material().texture.as_ref(), Some(&image));
         assert_eq!(patch.material().color, color);
-        let piece = partition_rect(patch.size(), 1, 17).remove(0);
+        let piece = partition_rect(patch.frame.size(), 1, 17).remove(0);
         let mesh = patch.mesh(&piece);
         let Some(VertexAttributeValues::Float32x2(uvs)) = mesh.attribute(Mesh::ATTRIBUTE_UV_0) else {
             panic!("the mesh has no texture coordinates");

@@ -18,35 +18,7 @@ pub fn primary_player_entity(primary: &Query<Entity, PrimaryPlayerOnly>) -> Opti
         .filter(|_| primary.iter().count() == 1)
 }
 
-/// Resolve the unique body carrying `DrivingParticipant(slot)`.
-///
-/// Zero or multiple holders resolve to `None`; query order must never choose an
-/// arbitrary body for an ambiguous control identity. Multiple holders are logged
-/// as an invariant violation so possession/vacate ownership can be repaired.
-pub fn body_driving_seat(
-    drivers: &Query<(Entity, &ambition_characters::control::DrivingParticipant)>,
-    slot: PlayerSlot,
-) -> Option<Entity> {
-    let mut holders = drivers
-        .iter()
-        .filter(|(_, driver)| driver.0 == slot)
-        .map(|(entity, _)| entity);
-    let first = holders.next();
-    let extra = holders.count();
-    if extra > 0 {
-        // Keep invariant handling identical in debug and release: log and
-        // refuse ambiguous control authority.
-        bevy::log::error!(
-            "control invariant: {} entities hold DrivingParticipant({slot:?}); \
-             refusing ambiguous authority, so this seat drives nothing until one \
-             of them vacates",
-            extra + 1,
-        );
-        // Ambiguous control identity drives no body this tick.
-        return None;
-    }
-    first
-}
+pub use ambition_characters::control::body_driving_seat;
 
 /// THIS SEAT'S INPUT FOR THIS TICK, whichever clock the composition runs on.
 ///

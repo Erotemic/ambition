@@ -40,6 +40,10 @@ pub struct FracturePattern {
 }
 
 impl FracturePattern {
+    pub fn has_cuts(&self) -> bool {
+        self.cuts.is_some()
+    }
+
     pub fn problems(&self) -> Result<(), &'static str> {
         if let Some(cuts) = &self.cuts {
             validate_cuts(cuts)?;

@@ -70,6 +70,7 @@ pub struct DebrisBurstMessage {
     pub room: Option<LiveRoomInstance>,
     pub pos: ae::Vec2,
     pub cue: PhysicsDebrisCue,
+    pub tick: u64,
 }
 
 /// A particle burst thrown off when a strike lands on a body (CM8). `Copy` so it
@@ -302,9 +303,14 @@ pub struct VfxInRoom {
 #[derive(bevy::ecs::system::SystemParam)]
 pub struct VfxWriter<'w> {
     messages: MessageWriter<'w, VfxInRoom>,
+    tick: Option<bevy::prelude::Res<'w, ambition_time::SimTick>>,
 }
 
 impl<'w> VfxWriter<'w> {
+    pub fn tick(&self) -> u64 {
+        self.tick.as_deref().map_or(0, |tick| tick.get())
+    }
+
     /// Write `vfx` for the live room `room`. A producer with a body passes the
     /// body's room by the rule of `LiveRooms::of`, so a body and its effect
     /// agree on the room. `None` is an unroomed row; see [`VfxInRoom`]. There
@@ -329,6 +335,10 @@ pub struct VfxForRoom<'a, 'w> {
 }
 
 impl VfxForRoom<'_, '_> {
+    pub fn tick(&self) -> u64 {
+        self.writer.tick()
+    }
+
     /// Write `vfx` for this writer's room.
     pub fn write(&mut self, vfx: VfxMessage) {
         self.writer.write_in(self.room, vfx);
@@ -387,6 +397,8 @@ pub struct BreakableImpact {
 #[derive(Clone, Debug)]
 pub enum FractureSource {
     Breakable(BreakableImpact),
+    /// The ID of an existing prop visual in the effect's room.
+    Prop(String),
     Synthetic,
 }
 
@@ -398,6 +410,7 @@ pub struct Fracture {
     pub bounds: ae::Aabb,
     pub motion: BreakMotion,
     pub down: ae::Vec2,
+    pub depth_lane: i8,
     pub material: FragmentTuning,
     pub style: FractureStyle,
     pub pattern_seed: u64,
@@ -425,6 +438,7 @@ impl Fracture {
             down: ae::Vec2::Y,
             material: FragmentTuning::default(),
             style: FractureStyle::Automatic,
+            depth_lane: 0,
             pattern_seed: seed,
             launch_seed: seed,
             tick,
@@ -439,7 +453,7 @@ impl Fracture {
     pub fn breaks_apart(&self) -> bool {
         match &self.source {
             FractureSource::Breakable(impact) => impact.new_hp == 0,
-            FractureSource::Synthetic => true,
+            FractureSource::Prop(_) | FractureSource::Synthetic => true,
         }
     }
 

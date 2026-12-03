@@ -74,7 +74,7 @@ fn break_the_platform(sim: &mut Platformer2dSimHarness) {
             .expect("the room authors the breakable platform");
         let mut state = feature.state().clone();
         let max = state.health.max;
-        assert!(state.apply_damage(max), "the platform breaks");
+        assert!(state.apply_damage(max).is_some(), "the platform breaks");
         *feature = BreakableFeature::new(state);
     }
     for _ in 0..3 {

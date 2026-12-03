@@ -2587,8 +2587,10 @@ and does not block the rest of PV2);
 landed 2026-11-30 (one ranking for live and new window demand). The
 remainders above are acceptance runs and small cuts; PV2's camera across an
 unequal (scaling) pair keeps its screen position through the crossing and,
-since 2026-11-30, eases instead of popping when the anchor clears; its
-reflected-landmark and rebinding witnesses remain. Rewind receipts landed
+since 2026-11-30, eases instead of popping when the anchor clears. A view
+rebound to another body drops the anchor, which held the first body's
+screen offset (2026-12-02; a probe kept the old offset with the drop off).
+The reflected-landmark witness waits on Q189. Rewind receipts landed
 2026-11-30: a resimulated crossing is not folded twice, and an abandoned one
 is given back ([R6](engine/portal-implementation-review.md#r6--present-one-selected-chart-sample)).
 

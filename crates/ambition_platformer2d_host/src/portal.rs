@@ -845,6 +845,11 @@ mod host_adapter {
             let Some(followed) = subject.and_then(|s| s.0).or(focus) else {
                 continue;
             };
+            // An anchor holds one body's screen offset; framing another body
+            // by it would jump the view (portal PV2 rebinding).
+            if state.anchored_body.is_some_and(|body| body != followed) {
+                state.clear();
+            }
             let Some(world_frame) = frames.of(followed).map(|placement| placement.frame) else {
                 continue;
             };
@@ -1101,7 +1106,7 @@ mod host_adapter {
                         camera_ease.live_target_world = target;
                     }
                 }
-                state.start_screen_anchor(desired_camera_world, body_screen_offset_world, roll);
+                state.start_screen_anchor(ev.body, desired_camera_world, body_screen_offset_world, roll);
                 // The camera moves through the pair on this frame; the
                 // foreground does not jump with it. Carried from the camera
                 // before this transfer, so before it is moved on.

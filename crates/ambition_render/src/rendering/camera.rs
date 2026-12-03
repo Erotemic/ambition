@@ -623,7 +623,7 @@ mod two_views_one_simulation_tests {
         let center = ae::Vec2::new(400.0, 300.0);
         let view = spawn_view(&mut world, 0, center, 1.0);
         let mut continuity = PortalCameraContinuityState::default();
-        continuity.start_screen_anchor(center.into(), Vec2::new(40.0, 0.0), 0.0);
+        continuity.start_screen_anchor(Entity::PLACEHOLDER, center.into(), Vec2::new(40.0, 0.0), 0.0);
         world.entity_mut(view).insert(continuity);
         let camera = world
             .spawn((

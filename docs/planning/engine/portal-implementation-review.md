@@ -519,6 +519,13 @@ the frame's transfer rolls add, wrapped to (−π, π], so a quarter-turn pair
 and back in one frame leaves the anchor unrolled; a skipped entry restarts
 the sum with the anchor it clears.
 
+**Landed 2026-12-02 (rebinding).** The anchor names the body whose crossing
+began it (`PortalCameraContinuityState::anchored_body`); a view that now
+follows another body clears it, since the render camera frames the view's
+current subject by that offset. A temporary probe (not kept) rebound a view
+from a crossed body to another body still in its aperture: weight 0 with the
+clear, and the first body's anchor (weight 1) without it.
+
 **Landed 2026-11-30 (actor material).** `CrossingLeg` carries the leg's body
 material (from its sweep record) and `PresentedPose::material` returns the
 material of the leg it is drawn on, so the actor transform's turn, scale and

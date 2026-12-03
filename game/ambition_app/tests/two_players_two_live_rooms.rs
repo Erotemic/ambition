@@ -1753,6 +1753,7 @@ fn a_boss_fires_beside_bob(
     from: &str,
     arena: &str,
     behavior: &str,
+    cross: fn(&mut Platformer2dSimHarness, &str) -> String,
     prepare: fn(&mut ambition_platformer2d::characters::actor::BodyHealth),
     shot: fn(&str, ambition_platformer2d::engine_core::Vec2) -> bool,
     place: fn(ambition_platformer2d::engine_core::Vec2) -> ambition_platformer2d::engine_core::Vec2,
@@ -1762,7 +1763,7 @@ fn a_boss_fires_beside_bob(
         from,
         arena,
         Some(ambition_platformer2d::characters::control::PlayerSlot(1)),
-        walk_through_the_door_to,
+        cross,
     );
     let second = first.next();
     assert_eq!(
@@ -1842,15 +1843,23 @@ fn a_boss_fires_beside_bob(
     (rooms, second)
 }
 
-/// OW1 cut 7n: GNU-ton's apple rain falls in the scholar's own live room
-/// while another room is live. When the spawner read the sole live room's
-/// width, it did not run with two rooms live, and no apple fell.
+/// The rain's projectiles stay in the live instance that holds the trees.
 #[test]
 fn gnu_ton_s_apple_rain_falls_in_its_own_live_room() {
+    fn cross_approach(sim: &mut Platformer2dSimHarness, target: &str) -> String {
+        let feet = sim.observation().player_size.1 * 0.5;
+        sim.teleport_player((1184.0, 352.0 - feet));
+        for _ in 0..90 {
+            let room = sim.step(ambition_app::AgentAction { move_x: 1.0, ..base() }).active_room;
+            if room == target { return room; }
+        }
+        panic!("Alice did not cross the edge to {target}");
+    }
     let (rooms, second) = a_boss_fires_beside_bob(
-        GNU_TON_APPROACH,
-        "gnu_ton_arena",
+        "gnu_ton_works_approach",
+        "gnu_ton_shoulders",
         "gnu_ton_rider",
+        cross_approach,
         // The apple rain is a move of phase 2 (the fists as bodies of their
         // own), and phase 1 ends at a part of his health
         // (`gnu_ton_rider.ron`). Half is under that and over the enrage.
@@ -1906,6 +1915,7 @@ fn the_overflow_flood_fills_its_own_live_room() {
         "hall_of_bosses",
         "overflow_arena",
         "overflow_boss",
+        walk_through_the_door_to,
         // The flood is a phase-2 move, and phase 2 starts below two thirds
         // of the boss's health.
         |health| {

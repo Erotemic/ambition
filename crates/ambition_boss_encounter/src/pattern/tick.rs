@@ -158,8 +158,7 @@ const MAX_CURSOR_STEPS_PER_TICK: u32 = 64;
 /// Advance the resolved scripted-pattern timeline.
 ///
 /// Interrupts run before cursor movement, stance markers are control-flow jumps,
-/// and reaching the end either returns from a stance or re-resolves the phase so
-/// `Select` choices are rolled once per loop pass.
+/// The cursor resolves a selection when it reaches that selection.
 fn advance_scripted(
     cfg: &BossPatternCfg,
     state: &mut BossPatternState,
@@ -168,7 +167,7 @@ fn advance_scripted(
     phase_entered: Option<BossEncounterPhase>,
 ) {
     let pattern = match cfg.pattern.pattern_for(ctx.encounter_phase) {
-        Some(pattern) if !pattern.steps.is_empty() => pattern.clone(),
+        Some(pattern) if !pattern.steps.is_empty() => pattern,
         _ => {
             attack_intent.clear();
             return;
@@ -177,7 +176,7 @@ fn advance_scripted(
     let mut rng = PatternRng::seeded(cfg, state);
 
     if state.timeline.is_empty() {
-        state.timeline = control_flow::resolve_timeline(&pattern.steps, ctx, &mut || rng.unit());
+        state.timeline.clone_from(&pattern.steps);
         state.step_index = 0;
         state.step_elapsed = 0.0;
     }
@@ -202,7 +201,7 @@ fn advance_scripted(
         // pulled out of a telegraph returns to that telegraph, so the punish
         // window the player was reading stays where it was.
         let resume = (state.step_index, state.step_elapsed);
-        control_flow::enter_stance(&pattern, state, ctx, &enter, resume, &mut || rng.unit());
+        control_flow::enter_stance(pattern, state, ctx, &enter, resume, &mut || rng.unit());
     }
 
     // ONE CLOCK FOR THE BEAT. A Telegraph step's clock does not run while the
@@ -227,9 +226,20 @@ fn advance_scripted(
             break;
         }
         match state.timeline.get(state.step_index).cloned() {
+            Some(step @ BossPatternStep::Select { .. }) => {
+                if ctx.live_attack.is_some() {
+                    state.step_elapsed = 0.0;
+                    break;
+                }
+                let chosen = control_flow::resolve_timeline(&[step], ctx, &mut || rng.unit());
+                state.timeline.splice(state.step_index..=state.step_index, chosen);
+                if state.timeline.is_empty() {
+                    break;
+                }
+            }
             Some(BossPatternStep::Stance { id }) => {
                 let resume = (state.step_index + 1, 0.0);
-                if !control_flow::enter_stance(&pattern, state, ctx, &id, resume, &mut || {
+                if !control_flow::enter_stance(pattern, state, ctx, &id, resume, &mut || {
                     rng.unit()
                 }) {
                     // Unknown or empty stance: step over the marker. The
@@ -254,8 +264,7 @@ fn advance_scripted(
                 if control_flow::leave_stance(state) {
                     continue;
                 }
-                state.timeline =
-                    control_flow::resolve_timeline(&pattern.steps, ctx, &mut || rng.unit());
+                state.timeline.clone_from(&pattern.steps);
                 state.step_index = 0;
                 if state.timeline.is_empty() {
                     attack_intent.clear();

@@ -6,7 +6,6 @@
 
 | Module | Its ONE concern (from the module's own `//!` header) |
 |---|---|
-| [`apple_rain`](src/apple_rain.rs) | Apple rain: while the boss presses the key, an apple falls every interval of gameplay time, its lane spread across the boss's room by a golden-ratio sequence and moved out from under the boss. |
 | [`beam`](src/beam.rs) | Focus Beam: Attack while holding the beam fires a short line of damage along the aim, snapped to the body's horizontal or vertical axis. |
 | [`blink`](src/blink.rs) | Blink: Attack while holding the blink moves the body at once up to [`DISTANCE`] along the aim, walls permitting, and strikes where it arrives. |
 | [`bossofthegame`](src/bossofthegame.rs) | The final boss's techniques: the bossofthegame and Full Stack, the giant amp-stack robot he stands on (`docs/planning/game/final-boss.md`). |

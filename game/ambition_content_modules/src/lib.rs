@@ -10,7 +10,6 @@
 //! fast-iteration I4, not the no-relink loop: a change here still rebuilds the
 //! host. The same descriptors are what a loaded module will declare (I6/I7).
 
-pub mod apple_rain;
 pub mod beam;
 pub mod blink;
 pub mod bossofthegame;
@@ -52,7 +51,6 @@ pub const PROVIDER: &str = "ambition";
 /// Every module this crate provides, as constructors: a loaded call builds
 /// only the module it runs.
 pub const MODULES: &[fn() -> ambition_extension_sdk::ModuleDescriptor] = &[
-    apple_rain::module,
     beam::module,
     blink::module,
     bossofthegame::module,

@@ -17,7 +17,7 @@
     phase1_to_transition_hp: 0.64,
     phase2_to_enrage_hp: 0.28,
     intro_seconds: 2.8,
-    transition_seconds: 2.0,
+    transition_seconds: 2.75,
     // The launch into space before phase 3 (`choreography::space::LEN`): he
     // powers up, a well of gravity pulls the hall into its own portals, and
     // the sky goes to space.

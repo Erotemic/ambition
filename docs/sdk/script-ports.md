@@ -128,7 +128,7 @@ Port `ambition.boss.drive@1`, request: `this.requests.push(request("<alias>", #{
 
 ## `mount`
 
-Port `ambition.boss.mount@5`, observation: read as `this.observe.<alias>`.
+Port `ambition.boss.mount@6`, observation: read as `this.observe.<alias>`.
 
 | field | value | meaning |
 |---|---|---|
@@ -137,6 +137,7 @@ Port `ambition.boss.mount@5`, observation: read as `this.observe.<alias>`.
 | `size` | [x, y] | Full body width and height. |
 | `facing` | number | Body facing sign. |
 | `unmirrored` | bool | The art keeps its authored facing. |
+| `saddle` | [x, y] or () | Rider center at the saddle, if available. |
 | `back` | list of number or () | Back box [min x, min y, max x, max y], when available. |
 | `ledges` | list of list of number | Standing ledges as [left x, left y, right x, right y]. |
 | `hall` | { floor: number, left: number, right: number } or () | Floor and side walls in this live room, when available. |

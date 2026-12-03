@@ -181,15 +181,8 @@ pub enum BossPatternStep {
     },
     /// No volume. Pure breathing room so the player can reposition or punish.
     Rest { duration: f32 },
-    /// BD1 — conditional selection. Roll ONCE, the moment the timeline is
-    /// resolved, and splice the winning arm's steps in place of this one. Arms
-    /// with a `when` bucket that does not hold this tick are ineligible; among the
-    /// rest the roll is weighted. Zero duration: control flow, not a beat.
-    ///
-    /// The roll happens at RESOLUTION, not at the cursor, so a fight's timeline is
-    /// a concrete list of beats before the first tick of it runs. That is what
-    /// lets BD5's validator integrate a pass's threat, and what keeps the ticker's
-    /// cursor arithmetic honest — a zero-duration step at the cursor is a foot-gun.
+    /// Select an arm with the current situation when the phase cursor reaches this step.
+    /// Insert the selected arm's steps in the timeline. This step has zero duration.
     Select { table: Vec<WeightedArm> },
     /// BD1 — stance entry. Jump to the named stance's steps, remembering where
     /// to come back to. Zero duration. Reaching the end of a stance returns to the

@@ -856,7 +856,8 @@ const RIDER_DETOUR_MAX_PX: f32 = 160.0;
 
 pub fn steer_mount_from_rider(
     riders: Query<
-        (Entity, &RidingOn, &ambition_characters::control::ActorControl, Option<&ae::BodyKinematics>),
+        (Entity, &RidingOn, &ambition_characters::control::ActorControl, Option<&ae::BodyKinematics>,
+            bevy::prelude::Has<ambition_characters::control::CommandedVelocity>),
         (With<Mounted>, Without<MountSlot>),
     >,
     // The saddles, so only an active ride steers (`active_mount`).
@@ -877,7 +878,10 @@ pub fn steer_mount_from_rider(
     // fixture without a session steers exactly as before.
     rooms: ambition_platformer2d_shared_tangle::lifecycle::LiveRoomOf<'_, '_, ae::RoomGeometry>,
 ) {
-    for (rider, riding, rider_control, rider_kin) in &riders {
+    for (rider, riding, rider_control, rider_kin, independent_drive) in &riders {
+        if independent_drive {
+            continue;
+        }
         if active_mount(rider, Some(riding), |mount| slots.get(mount).ok().copied()).is_none() {
             continue;
         }
@@ -1045,6 +1049,7 @@ pub fn sync_riders_to_mounts(
             &mut ae::BodyKinematics,
             &mut ae::BodyGroundState,
             &ambition_characters::actor::BodyHealth,
+            Option<&ae::PoseOwnedExternally>,
             // The travelled path the saddle pin ends.
             Option<&mut ae::SweepSample>,
         ),
@@ -1070,6 +1075,7 @@ pub fn sync_riders_to_mounts(
         mut rider_kin,
         mut rider_ground,
         rider_health,
+        holds,
         mut rider_sweep,
     ) in &mut riders
     {
@@ -1082,6 +1088,10 @@ pub fn sync_riders_to_mounts(
             continue;
         }
         if !mount_health.alive() || !rider_health.alive() {
+            continue;
+        }
+        // The saddle writes only while it has the only pose hold.
+        if holds.copied() != Some(ae::PoseOwnedExternally::only(ae::PoseHold::Ride)) {
             continue;
         }
         // Sky-rider size: keep the authored rider footprint stable while the
@@ -3382,6 +3392,7 @@ mod footprint_tests {
             .spawn((
                 RidingOn { mount },
                 Mounted,
+                ae::PoseOwnedExternally::only(ae::PoseHold::Ride),
                 CenteredAabb::new(START, half),
                 body(START, RIDER),
                 ae::BodyGroundState::default(),
@@ -3408,6 +3419,28 @@ mod footprint_tests {
             footprint.half_size, half,
             "{what}: the size of a footprint is the rule's to state, and this writer must leave it"
         );
+    }
+
+    #[test]
+    fn a_conducted_rider_keeps_its_pose_until_the_conductor_releases_it() {
+        let mut app = App::new();
+        app.add_message::<RiderDismounted>();
+        app.add_systems(Update, sync_riders_to_mounts);
+        let (rider, mount) = pair(&mut app, TURNED_HALF, ResolvedMotionFrame::default(), true);
+        let before = *app.world().get::<ae::BodyKinematics>(rider).unwrap();
+        let sweep = ae::SweepSample::at_tick_end(before, Vec2::Y);
+        let mut holds = ae::PoseOwnedExternally::only(ae::PoseHold::Ride);
+        holds.claim(ae::PoseHold::Conductor);
+        app.world_mut().entity_mut(rider).insert((holds, sweep));
+
+        app.update();
+        assert_eq!(*app.world().get::<ae::BodyKinematics>(rider).unwrap(), before);
+        assert_eq!(*app.world().get::<ae::SweepSample>(rider).unwrap(), sweep);
+        assert_eq!(app.world().get::<MountSlot>(mount).unwrap().rider, Some(rider));
+
+        ae::release_pose_hold_on(&mut app.world_mut().entity_mut(rider), ae::PoseHold::Conductor);
+        app.update();
+        assert_ne!(app.world().get::<ae::BodyKinematics>(rider).unwrap().pos, before.pos);
     }
 
     #[test]

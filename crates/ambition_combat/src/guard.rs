@@ -301,6 +301,7 @@ pub fn publish_guard_volumes(
         Option<&ambition_characters::actor::BodyHealth>,
         Option<&GuardState>,
         Option<&mut GuardVolumes>,
+        Option<&ambition_sprite_sheet::character::PinnedRow>,
     )>,
 ) {
     selected.clear();
@@ -316,7 +317,7 @@ pub fn publish_guard_volumes(
         selected.dedup();
     }
     let mut bodies = bodies.iter_many_mut(selected.iter().copied());
-    while let Some((body, worn, kin, feet, health, state, volumes)) = bodies.fetch_next() {
+    while let Some((body, worn, kin, feet, health, state, volumes, row)) = bodies.fetch_next() {
         let guards = guards_of(characters.get(), Some(worn));
         if guards.is_empty() {
             if let Some(mut volumes) = volumes.filter(|volumes| !volumes.pieces.is_empty()) {
@@ -328,19 +329,27 @@ pub fn publish_guard_volumes(
         let up = health.is_none_or(|health| health.alive()) && !state.is_some_and(GuardState::broken);
         let mut pieces = Vec::with_capacity(guards.len());
         for (index, spec) in guards.iter().enumerate().filter(|_| up) {
-            let Some((rect, clip)) = landmarks.part_box(body, spec.part, spec.inset_px) else {
-                continue;
+            let domain = if let Some(part) = spec.part {
+                let Some((rect, clip)) = landmarks.part_box(body, part, spec.inset_px) else {
+                    continue;
+                };
+                if spec.lowered_in.contains(&clip) {
+                    continue;
+                }
+                let corners = [rect.min, ae::Vec2::new(rect.max.x, rect.min.y), ae::Vec2::new(rect.min.x, rect.max.y), rect.max]
+                    .map(|corner| crate::body_rig::BodyRigPose::to_body(feet + corner, kin.facing, ae::Vec2::Y));
+                let min = corners.iter().copied().reduce(ae::Vec2::min).unwrap_or(kin.pos);
+                let max = corners.iter().copied().reduce(ae::Vec2::max).unwrap_or(kin.pos);
+                ae::Aabb { min, max }
+            } else {
+                if row.and_then(|row| row.rows.first()).is_some_and(|clip| spec.lowered_in.contains(clip)) {
+                    continue;
+                }
+                ae::Aabb::new(ae::Vec2::ZERO, kin.canonical_size * 0.5)
             };
-            if spec.lowered_in.iter().any(|row| *row == clip) {
-                continue;
-            }
-            let corners = [rect.min, ae::Vec2::new(rect.max.x, rect.min.y), ae::Vec2::new(rect.min.x, rect.max.y), rect.max]
-                .map(|corner| crate::body_rig::BodyRigPose::to_body(feet + corner, kin.facing, ae::Vec2::Y));
-            let min = corners.iter().copied().reduce(ae::Vec2::min).unwrap_or(kin.pos);
-            let max = corners.iter().copied().reduce(ae::Vec2::max).unwrap_or(kin.pos);
             pieces.push(GuardPiece {
                 guard: index as u8,
-                domain: ae::Aabb { min, max },
+                domain,
                 material: kin.material_map(),
                 faces: spec.faces,
                 facing: if kin.facing < 0.0 { -1.0 } else { 1.0 },

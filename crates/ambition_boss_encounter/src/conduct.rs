@@ -224,6 +224,15 @@ pub fn mount_of(world: &World, scope: Entity) -> Option<ambition_boss_special_po
     let mount = world.get::<ambition_mount::RidingOn>(scope)?.mount;
     let kin = world.get::<ae::BodyKinematics>(mount)?;
     let unmirrored = world.get::<ae::Unmirrored>(mount).is_some();
+    let saddle = world.get::<ambition_mount::Mountable>(mount).and_then(|mountable| {
+        let mut rider = *world.get::<ae::BodyKinematics>(scope)?;
+        if let Some(size) = world.get::<ambition_mount::MountedSize>(scope) {
+            rider.canonical_size = size.0;
+        }
+        ambition_mount::rider_position_in_saddle(mountable, kin, unmirrored, &rider)
+            .ok()
+            .map(|point| point.to_array())
+    });
     let back_ledge = world.get::<ambition_mount::BackLedge>(mount);
     let back = back_ledge.map(|back| {
         let b = back.aabb(kin, unmirrored);
@@ -280,6 +289,7 @@ pub fn mount_of(world: &World, scope: Entity) -> Option<ambition_boss_special_po
         size: [kin.size().x, kin.size().y],
         facing: kin.facing,
         unmirrored,
+        saddle,
         back,
         ledges,
         hall,
@@ -753,11 +763,14 @@ pub fn drain_boss_drives(
 /// already holds is changed in place.
 pub fn drive_bosses(
     In(requests): In<Vec<ambition_extension_host::Submitted<ambition_boss_special_port::BossDrive>>>,
-    mut bosses: Query<Option<&mut ambition_characters::control::CommandedVelocity>, With<BossConfig>>,
+    mut bosses: Query<(
+        Option<&mut ambition_characters::control::CommandedVelocity>,
+        Has<ambition_mount::Mounted>,
+    ), With<BossConfig>>,
     mut commands: Commands,
 ) {
     for submitted in requests {
-        let Ok(held) = bosses.get_mut(submitted.scope) else {
+        let Ok((held, mounted)) = bosses.get_mut(submitted.scope) else {
             warn!("extension entry {} asked to drive {:?}, which is not a boss; refused", submitted.entry, submitted.scope);
             continue;
         };
@@ -769,12 +782,18 @@ pub fn drive_bosses(
                 }
             }
             (Some(v), None) => {
+                if mounted {
+                    ae::release_pose_hold(&mut commands, submitted.scope, ae::PoseHold::Ride);
+                }
                 commands
                     .entity(submitted.scope)
                     .try_insert(ambition_characters::control::CommandedVelocity { velocity: ae::Vec2::from(v) });
             }
             (None, Some(_)) => {
                 commands.entity(submitted.scope).try_remove::<ambition_characters::control::CommandedVelocity>();
+                if mounted {
+                    ae::claim_pose_hold(&mut commands, submitted.scope, ae::PoseHold::Ride);
+                }
             }
             (None, None) => {}
         }
@@ -1280,6 +1299,7 @@ mod mount_view_tests {
                 size: [439.0, 414.0],
                 facing: -1.0,
                 unmirrored: true,
+                saddle: None,
                 back: Some([drawn.min.x, drawn.min.y, drawn.max.x, drawn.max.y]),
                 ledges: Vec::new(),
                 slope: Vec::new(),

@@ -143,6 +143,8 @@ ambition_extension_sdk::port_record! {
         facing: f32,
         /// The art keeps its authored facing.
         unmirrored: bool,
+        /// Rider center at the saddle, if available.
+        saddle: Option<[f32; 2]>,
         /// Back box [min x, min y, max x, max y], when available.
         back: Option<[f32; 4]>,
         /// Standing ledges as [left x, left y, right x, right y].

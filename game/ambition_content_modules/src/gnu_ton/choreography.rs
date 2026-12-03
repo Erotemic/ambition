@@ -509,90 +509,6 @@ pub fn shake_the_tree(stage: &Stage, latch: &Latch, fist: Fist, t: f32) -> Pose 
     Pose::idle(arrive(latch.from[fist.index()], up, t, 0.4) + shake)
 }
 
-/// The catching portals of the apple rain: each pair is a mouth in the floor
-/// and a mouth in the air, one right over where the player stood when the
-/// rain was called and one beside it, clear of the giant. An apple
-/// that misses falls into the floor and out over the player, as fast as it
-/// went in.
-pub mod catch {
-    use super::*;
-
-    /// Half the length of each mouth.
-    pub const HALF: f32 = 96.0;
-    /// How far over the floor the air mouths are.
-    pub const OVER_FLOOR: f32 = 540.0;
-    /// The telegraph opens them over this long.
-    pub const OPEN_EASE: f32 = 0.5;
-    /// After the rain they stay open this long, for the apples still falling,
-    /// and close over `CLOSE_EASE`.
-    pub const LINGER: f32 = 1.7;
-    pub const CLOSE_EASE: f32 = 0.4;
-    /// Room left beside the giant for the scholar's eureka landing, and
-    /// between two mouths.
-    pub const BESIDE_GIANT: f32 = 110.0;
-    pub const GAP: f32 = 40.0;
-    /// The places along the floor a floor mouth is chosen from.
-    const PLACES: usize = 64;
-
-    /// The pairs of the rain in `hall`, each as (floor mouth, air mouth) by
-    /// its middle's x: the floor mouths as far from `aim_x` as the hall lets
-    /// them be, never under the giant (whose body spans `giant_x ± giant_half`)
-    /// nor where the scholar lands beside it, and never under an air mouth.
-    /// An apple that comes out of the air would otherwise fall back in.
-    pub fn pairs(hall: Hall, aim_x: f32, giant_x: f32, giant_half: f32) -> Vec<(f32, f32)> {
-        let lo = hall.left + HALF;
-        let hi = (hall.right - HALF).max(lo);
-        let over = aim_x.clamp(lo, hi);
-        let step = HALF * 2.0 + GAP;
-        // The other air mouth is beside it, on the side away from the giant:
-        // an apple out of the air over the giant's back falls on the giant.
-        let away = if over < giant_x { -step } else { step };
-        let beside = [over + away, over - away]
-            .into_iter()
-            .find(|&x| (lo..=hi).contains(&x) && (x - giant_x).abs() >= giant_half + HALF);
-        let airs = match beside {
-            Some(x) => vec![over.min(x), over.max(x)],
-            None => vec![over],
-        };
-        let clear = |x: f32| {
-            (x - giant_x).abs() >= giant_half + BESIDE_GIANT + HALF
-                && airs.iter().all(|air| (x - air).abs() >= HALF * 2.0 + GAP)
-        };
-        let mut places: Vec<f32> = (0..PLACES)
-            .map(|i| lo + (hi - lo) * i as f32 / (PLACES - 1) as f32)
-            .filter(|&x| clear(x))
-            .collect();
-        // The farthest first; a tie goes to the left, so the choice is the
-        // same on every peer.
-        places.sort_by(|a, b| (b - aim_x).abs().total_cmp(&(a - aim_x).abs()).then(a.total_cmp(b)));
-        let mut floors: Vec<f32> = Vec::new();
-        for x in places {
-            if floors.len() == airs.len() {
-                break;
-            }
-            if floors.iter().all(|f| (x - f).abs() >= HALF * 2.0 + GAP) {
-                floors.push(x);
-            }
-        }
-        floors.sort_by(f32::total_cmp);
-        // One floor mouth sends its apples down over the player's place.
-        let airs = if floors.len() == 1 { &[over][..] } else { &airs[..] };
-        floors.into_iter().zip(airs.iter().copied()).collect()
-    }
-
-    /// How open the pairs are: they open over the rain's telegraph, stay
-    /// open through it, and close after it (`since_rain` seconds into the
-    /// eureka that follows).
-    pub fn open(telegraph_t: Option<f32>, raining: bool, since_rain: Option<f32>) -> f32 {
-        if raining {
-            return 1.0;
-        }
-        if let Some(t) = telegraph_t {
-            return ease(t / OPEN_EASE);
-        }
-        since_rain.map_or(0.0, |t| 1.0 - ease((t - LINGER) / CLOSE_EASE))
-    }
-}
 
 /// What each body is DRAWN as through the fight: the named sheet rows the
 /// conductor pins (`PinnedRow`). `None` is "whatever the body is doing".
@@ -868,7 +784,7 @@ pub mod arms {
     /// it). For the rest he has his book up: a blow on his guard does nothing.
     /// So the way to hurt him is the way to hurt a fighter: make him miss, and
     /// strike before the book comes up.
-    pub const DUEL_MOVES: [(&str, f32, f32); 8] = [
+    pub const DUEL_MOVES: [(&str, f32, f32); 11] = [
         ("jab", 0.7, 0.46),
         ("tilt_forward", 0.9, 0.62),
         ("tilt_up", 0.9, 0.62),
@@ -879,6 +795,9 @@ pub mod arms {
         ("jab_3", 0.95, 0.66),
         // Out of his run (`DASH_ATTACK`).
         ("gnu_ton_dash_attack", 1.05, 0.76),
+        ("air_neutral", 0.56, 0.5),
+        ("air_forward", 0.57, 0.5),
+        ("air_down", 0.67, 0.6),
     ];
     /// The jab is a string of three. With the player still at his elbow
     /// this long after a jab started, the next of the string starts (when
@@ -908,24 +827,6 @@ pub mod arms {
     /// After he lands from a launch, or the giant throws, he does not swing
     /// for this long.
     pub const DUEL_STAGGER: f32 = 0.28;
-
-    /// The move he chooses (a place in `DUEL_MOVES`) for a player at
-    /// `to_player` from him, at his `turn`th choice. `None`: out of reach.
-    pub fn duel_choice(to_player: Vec2, turn: u32) -> Option<usize> {
-        let reach = to_player.x.abs();
-        if to_player.y < -44.0 && reach < 70.0 {
-            // Over him: the flourish over his head.
-            Some(2)
-        } else if reach <= 64.0 {
-            // At his elbow: the jab, and each third time the sweep.
-            Some(if turn % 3 == 2 { 3 } else { 0 })
-        } else if reach <= 124.0 {
-            // At the quill's length: the thrust, and each fourth time the book.
-            Some(if turn % 4 == 3 { 4 } else { 1 })
-        } else {
-            None
-        }
-    }
 
     /// How far the lines come open when he is dazed (0 is tight): his spell
     /// has no hold, and they flicker.
@@ -969,10 +870,11 @@ pub mod arms {
     /// `SNAP` they are tight, and the giant flinches (its row `hit`) for
     /// `FLINCH`. `CLAMP` is all of it; the encounter's beat between its phases
     /// (`transition_seconds`) is longer.
-    pub const CLAMP_THROUGH: f32 = 0.45;
-    pub const SQUEEZE: f32 = 0.85;
-    pub const SNAP: f32 = 1.05;
-    pub const FLINCH: f32 = 0.48;
+    pub const CLAMP_TELL: f32 = 0.48;
+    pub const CLAMP_THROUGH: f32 = CLAMP_TELL + 0.45;
+    pub const SQUEEZE: f32 = CLAMP_THROUGH + 0.52;
+    pub const SNAP: f32 = SQUEEZE + 0.25;
+    pub const FLINCH: f32 = 0.62;
     pub const CLAMP: f32 = SNAP + FLINCH;
 
     /// How tight the lines are on the arms `clamp` seconds into the clamp
@@ -1446,17 +1348,9 @@ pub mod blows {
         }
     }
 
-    /// The limb is out of its far line and can be met (`clash`): from when it
-    /// comes through, for the clash's window. It hurts after that.
-    pub fn meetable(limb: &Limb, part: Part) -> bool {
-        let through = through_time(limb);
-        strike_time(limb, part).is_some_and(|t| (through..through + super::clash::WINDOW).contains(&t))
-    }
-
-    /// The limb hurts: from the middle of its blow through its hold, and not
-    /// while it can still be met.
+    /// The strike starts after the limb clears its aperture.
     pub fn hurts(limb: &Limb, part: Part) -> bool {
-        harmful(limb, part) && strike_time(limb, part).is_some_and(|t| t >= through_time(limb) + super::clash::WINDOW)
+        harmful(limb, part) && strike_time(limb, part).is_some_and(|t| t >= through_time(limb) + 0.09)
     }
 
     /// The blow is full between these two times of the strike: it lands, or
@@ -1498,11 +1392,7 @@ pub mod blows {
     /// A far line is no nearer the giant's body than this, past its half
     /// length.
     pub const CLEAR: f32 = 26.0;
-    /// Through the tell the far line follows the player this fast (a player
-    /// runs at 270), while the pair is shut and until the last `LOCK` of it:
-    /// then it stays, and the player has a thing to step out from under, and
-    /// a way that is open. A portal that has begun to open never moves.
-    pub const TRACK_SPEED: f32 = 360.0;
+    /// Stop tracking before the portal opens.
     pub const LOCK: f32 = 0.3;
     /// A blow whose tell starts this soon after the last one ended is the next
     /// of a combination: the other arm throws it (the one-two). The pattern
@@ -1577,59 +1467,46 @@ pub mod blows {
         let mut at = end - way * l.reach();
         // In the hall: between its walls, over its floor.
         let along = Vec2::new(-way.y, way.x).abs() * l.half;
-        at.x = at.x.clamp(stage.hall.left + along.x + 8.0, stage.hall.right - along.x - 8.0);
-        at.y = at.y.min(stage.hall.floor - along.y - 6.0);
+        let left = stage.hall.left + along.x + 12.0;
+        let right = (stage.hall.right - along.x - 12.0).max(left);
+        at.x = at.x.clamp(left, right);
+        at.y = at.y.min(stage.hall.floor - along.y - 10.0);
         (at, way)
     }
 
-    /// The far line of a blow `blow` with exit `exit` to the side `side`, for
-    /// a player at `target`: its middle and its normal (the way the limb comes
-    /// out). It is in the hall, over its floor, and clear of the giant.
-    pub fn far_end(stage: &Stage, giant: Vec2, giant_size: Vec2, blow: Blow, exit: Exit, side: f32, target: Vec2) -> (Vec2, Vec2) {
-        let (mut at, way) = far_end_unclear(stage, blow, exit, side, target);
-        if in_giant(giant, giant_size, blow, exit, at) {
-            let half = limb(blow).half;
-            let clear = giant_size.x * 0.5 + half * way.y.abs() + CLEAR + 1.0;
-            let to = if at.x < giant.x { -1.0 } else { 1.0 };
-            at.x = giant.x + to * clear;
-        }
-        (at, way)
+    /// Find an outlet that clears the walls, floor, giant, and the other end.
+    /// The return value is absent if the aperture cannot fit.
+    pub fn far_end(stage: &Stage, giant: Vec2, giant_size: Vec2, blow: Blow, exit: Exit, side: f32, target: Vec2, facing: f32)
+        -> Option<(Vec2, Vec2)>
+    {
+        let (want, way) = far_end_unclear(stage, blow, exit, side, target);
+        let limb = limb(blow);
+        let along = way.perp() * limb.half;
+        let near = giant + Vec2::new(limb.line.x * facing, limb.line.y);
+        let near_along = Vec2::new(limb.normal.x * facing, limb.normal.y).perp().normalize_or_zero() * limb.half;
+        let edge = along.abs();
+        let lo = stage.hall.left + edge.x + 12.0;
+        let hi = stage.hall.right - edge.x - 12.0;
+        let bottom = stage.hall.floor - edge.y - 10.0;
+        let clear = |at: Vec2| {
+            (lo..=hi).contains(&at.x) && (edge.y + 24.0..=bottom).contains(&at.y)
+                && !in_giant(giant, giant_size, blow, exit, at)
+                && segment_distance(at - along, at + along, near - near_along, near + near_along) >= LINES_APART
+        };
+        std::iter::once(want)
+            .chain((1..=44).flat_map(|step| {
+                let d = step as f32 * 12.0;
+                [want + d * Vec2::X, want - d * Vec2::X, want - d * Vec2::Y, want + d * Vec2::Y]
+            }))
+            .find(|at| clear(*at))
+            .map(|at| (at, way))
     }
 
-    /// How far apart the two lines of a pair are kept, at their nearest. The
-    /// portal domain fizzles a pair whose ends overlap
-    /// (`PlacedPortal::opening_overlaps`): its own lines never come so near.
-    pub const LINES_APART: f32 = 24.0;
-
-    /// The far line at `far` (normal `way`) moved along itself, the least it
-    /// takes, until it is [`LINES_APART`] from the near line at `near`
-    /// (normal `near_normal`); both are `half` long each way. A far line
-    /// clear of the near line is where it was.
-    pub fn off_the_near_line(far: Vec2, way: Vec2, near: Vec2, near_normal: Vec2, half: f32) -> Vec2 {
-        let ends = |at: Vec2, normal: Vec2| {
-            let along = Vec2::new(-normal.y, normal.x).normalize_or_zero() * half;
-            (at - along, at + along)
-        };
-        let (c, d) = ends(near, near_normal);
-        let apart = |at: Vec2| {
-            let (a, b) = ends(at, way);
-            segment_distance(a, b, c, d) >= LINES_APART
-        };
-        if apart(far) {
-            return far;
-        }
-        let along = Vec2::new(-way.y, way.x).normalize_or_zero();
-        // The nearer of the two ways along the line that clears it.
-        (1..=64)
-            .map(|k| k as f32 * 8.0)
-            .flat_map(|step| [far + along * step, far - along * step])
-            .find(|at| apart(*at))
-            .unwrap_or(far)
-    }
+    const LINES_APART: f32 = 24.0;
 
     /// The least distance between the segments `a..b` and `c..d` (0 when they
     /// cross).
-    fn segment_distance(a: Vec2, b: Vec2, c: Vec2, d: Vec2) -> f32 {
+    pub(super) fn segment_distance(a: Vec2, b: Vec2, c: Vec2, d: Vec2) -> f32 {
         let cross = |o: Vec2, p: Vec2, q: Vec2| (p - o).perp_dot(q - o);
         if cross(a, b, c) * cross(a, b, d) < 0.0 && cross(c, d, a) * cross(c, d, b) < 0.0 {
             return 0.0;
@@ -1729,67 +1606,6 @@ pub mod stride {
         } else {
             &["look_back", "rest"]
         }
-    }
-}
-
-/// Two blows that meet (Newton's third law: every action has an equal and
-/// opposite reaction). A blow of the player's on the giant's limb just as it
-/// comes out of the far line, before it hurts, stops the limb and throws both
-/// back: the limb goes back into its line, the player is thrown the way the
-/// limb came, and the giant rocks back. The force of the blow goes up the arm
-/// to its rider: the blow passes to him. Each is thrown as hard as the blow
-/// pushed (the same force on both) over its mass (the second law): the player
-/// far, the giant a little.
-pub mod clash {
-    use super::blows::Blow;
-
-    /// The seconds after the limb comes out of the far line that it can be
-    /// met: it hurts after them.
-    pub const WINDOW: f32 = 0.09;
-    /// The masses of the two bodies (the giant's catalog `mass`; the player
-    /// is the reference body).
-    pub const PLAYER_MASS: f32 = 1.0;
-    pub const GIANT_MASS: f32 = 8.0;
-    /// The giant is held still this long after a clash, and the camera shakes
-    /// this hard.
-    pub const FREEZE: f32 = 0.14;
-    pub const SHAKE: f32 = 24.0;
-
-    /// The impulse each body takes (world units a second, at mass 1): the
-    /// heavier blow pushes harder.
-    pub fn impulse(blow: Blow) -> f32 {
-        match blow {
-            Blow::Hammer | Blow::LeftHammer => 1100.0,
-            Blow::Upper | Blow::LeftUpper => 950.0,
-            Blow::Kick => 900.0,
-            Blow::Jab | Blow::LeftHook => 760.0,
-        }
-    }
-
-    /// How fast a body of `mass` is thrown by the impulse of `blow`.
-    pub fn speed(blow: Blow, mass: f32) -> f32 {
-        impulse(blow) / mass.max(0.1)
-    }
-
-    /// The player's launch: along the way the limb came (`way`, from the far
-    /// line), and up. A limb that came down throws him off it along the floor
-    /// (the floor takes the rest): away from the fist, `from_fist` the way
-    /// from it to him.
-    pub fn foe_launch(blow: Blow, way: bevy_math::Vec2, from_fist: bevy_math::Vec2) -> [f32; 2] {
-        let way = way.normalize_or_zero();
-        let dir = if way.y > 0.5 {
-            let side = if from_fist.x.abs() < 1.0 { 1.0 } else { from_fist.x.signum() };
-            bevy_math::Vec2::new(side, -0.45).normalize()
-        } else {
-            (way + bevy_math::Vec2::new(0.0, -0.35)).normalize_or_zero()
-        };
-        let v = dir * speed(blow, PLAYER_MASS);
-        [v.x, v.y]
-    }
-
-    /// The giant's: away from the player, on the floor.
-    pub fn giant_recoil(blow: Blow, away_x: f32) -> [f32; 2] {
-        [away_x.signum() * speed(blow, GIANT_MASS), -40.0]
     }
 }
 
@@ -2242,29 +2058,6 @@ pub fn perform(stage: &Stage, latch: &Latch, fist: Fist, cue: &Cue) -> Pose {
 
 #[cfg(test)]
 mod tests {
-    #[test]
-    fn the_rains_catching_mouths_never_feed_one_another_or_the_giant() {
-        use super::catch::{pairs, HALF};
-        let hall = Hall { floor: 1248.0, left: 16.0, right: 1776.0 };
-        let (giant_x, giant_half) = (896.0, 315.0);
-        for aim in [40.0, 300.0, 560.0, 1300.0, 1500.0, 1760.0] {
-            let found = pairs(hall, aim, giant_x, giant_half);
-            assert!(!found.is_empty(), "no pair for a player at {aim}");
-            // Beside a 630-wide giant in the middle of the hall, a player by a
-            // wall has both pairs; one by the giant has room for one air mouth.
-            if !(100.0..1700.0).contains(&aim) {
-                assert_eq!(found.len(), 2, "the pairs for a player at {aim}: {found:?}");
-            }
-            assert!(found.iter().any(|&(_, air)| (air - aim.clamp(112.0, 1680.0)).abs() < 1e-3), "none over {aim}");
-            for &(floor, _) in &found {
-                assert!((floor - giant_x).abs() >= giant_half + HALF, "a floor mouth at {floor} is under the giant");
-                for &(_, air) in &found {
-                    assert!((floor - air).abs() >= HALF * 2.0, "the air mouth at {air} is over the floor's at {floor}");
-                }
-            }
-        }
-    }
-
     use super::*;
 
     fn stage() -> Stage {
@@ -2431,70 +2224,36 @@ mod tests {
     /// The giant of the arena, as the tests' stage has it: its middle and size.
     const GIANT: (Vec2, Vec2) = (Vec2::new(896.0, 1016.0), Vec2::new(630.0, 464.0));
 
-    /// Each exit brings the limb at the player: at the full blow the middle of
-    /// the fist (the hoof) is where the player is (on the floor under them for
-    /// a blow down), the far line is clear of the giant, and over the floor.
     #[test]
-    fn a_blows_far_line_brings_the_limb_at_the_player() {
+    fn portal_attacks_clear_the_two_frames() {
         let s = stage();
-        let (giant, size) = GIANT;
-        for (exit, arm) in blows::Exit::ALL.into_iter().flat_map(|e| [(e, blows::Arm::Left), (e, blows::Arm::Right)]) {
-            let blow = exit.blow(arm);
-            for target in [Vec2::new(250.0, 1200.0), Vec2::new(1550.0, 1000.0), Vec2::new(1450.0, 700.0)] {
-                let side = blows::side(&s, giant, size, blow, exit, target);
-                let (at, way) = blows::far_end(&s, giant, size, blow, exit, side, target);
-                let limb = blows::limb(blow);
-                let fist = at + way * limb.reach();
-                let want = match exit {
-                    blows::Exit::Down => Vec2::new(target.x, s.on_floor(target.x).y),
-                    blows::Exit::Diagonal => Vec2::new(target.x, target.y.min(s.on_floor(target.x).y)),
-                    _ => target,
-                };
-                assert!((way.length() - 1.0).abs() < 1e-4, "{exit:?}: the line's normal is a unit");
-                assert!(at.y < s.hall.floor, "{exit:?} at {target}: the far line {at} is over the floor");
-                let clear = (at.x - giant.x).abs() >= size.x * 0.5 || at.y < giant.y - size.y * 0.5;
-                assert!(clear, "{exit:?} at {target}: the far line {at} is in the giant");
-                // Where nothing moved the line, the limb comes to the player.
-                if (fist - want).length() > 1.0 {
-                    assert!(
-                        matches!(exit, blows::Exit::Up | blows::Exit::Sweep) || (at.x - giant.x).abs() < size.x,
-                        "{exit:?} at {target}: the limb comes to {fist}, not to {want}"
-                    );
-                }
-            }
-        }
-    }
-
-    /// The far line of a blow is never on its near line (the portal domain
-    /// would fizzle the pair): for each blow, on each side of a giant turned
-    /// either way, with the player anywhere over the hall, the far line kept
-    /// off the near line is apart from it, and one that was apart is where it
-    /// was.
-    #[test]
-    fn a_blows_far_line_is_kept_off_its_near_line() {
-        let s = stage();
-        let (giant, size) = GIANT;
-        let mut moved = 0;
-        for (exit, arm) in blows::Exit::ALL.into_iter().flat_map(|e| [(e, blows::Arm::Left), (e, blows::Arm::Right)]) {
-            let blow = exit.blow(arm);
-            let limb = blows::limb(blow);
-            for turn in [1.0f32, -1.0] {
-                let near = giant + Vec2::new(limb.line.x * turn, limb.line.y);
-                let near_normal = Vec2::new(limb.normal.x * turn, limb.normal.y);
-                for x in (0..=24).map(|k| s.hall.left + (s.hall.right - s.hall.left) * k as f32 / 24.0) {
-                    for y in [s.hall.floor - 40.0, giant.y - size.y * 0.5 - 60.0, near.y, near.y - 120.0] {
-                        let target = Vec2::new(x, y);
-                        let side = blows::side(&s, giant, size, blow, exit, target);
-                        let (at, way) = blows::far_end(&s, giant, size, blow, exit, side, target);
-                        let kept = blows::off_the_near_line(at, way, near, near_normal, limb.half);
-                        assert_eq!(blows::off_the_near_line(kept, way, near, near_normal, limb.half), kept,
-                                   "{blow:?} {exit:?} turned {turn} at {target}: the far line {kept} is on the near line {near}");
-                        moved += usize::from(kept != at);
+        let (_, size) = GIANT;
+        for giant_x in [s.hall.left + size.x * 0.5, 896.0, s.hall.right - size.x * 0.5] {
+            let giant = Vec2::new(giant_x, s.hall.floor - size.y * 0.5);
+            for exit in blows::Exit::ALL {
+                for arm in [blows::Arm::Left, blows::Arm::Right] {
+                    let blow = exit.blow(arm);
+                    let limb = blows::limb(blow);
+                    for turn in [-1.0, 1.0] {
+                        let near = giant + Vec2::new(limb.line.x * turn, limb.line.y);
+                        let near_tangent = Vec2::new(limb.normal.x * turn, limb.normal.y).perp().normalize() * limb.half;
+                        for x in [s.hall.left + 10.0, giant_x - 100.0, giant_x, s.hall.right - 10.0] {
+                            for y in [24.0, near.y, s.hall.floor - 36.0] {
+                                let target = Vec2::new(x, y);
+                                let side = blows::side(&s, giant, size, blow, exit, target);
+                                let (at, normal) = blows::far_end(&s, giant, size, blow, exit, side, target, turn)
+                                    .unwrap_or_else(|| panic!("no outlet for {exit:?} at {target}"));
+                                let tangent = normal.perp() * limb.half;
+                                for end in [at - tangent, at + tangent] {
+                                    assert!((s.hall.left..s.hall.right).contains(&end.x) && (0.0..s.hall.floor).contains(&end.y));
+                                }
+                                assert!(blows::segment_distance(at - tangent, at + tangent, near - near_tangent, near + near_tangent) >= 24.0);
+                            }
+                        }
                     }
                 }
             }
         }
-        assert!(moved > 0, "no far line was ever on its near line: the check is not reached");
     }
 
     /// Each exit of an arm is a blow of that arm, and the arm of a blow is the
@@ -2528,39 +2287,6 @@ mod tests {
             assert_eq!(through.len(), 1, "{blow:?}: {through:?}");
             assert!(through[0] <= l.strike * blows::STRIKE_FULL + dt, "{blow:?}: through at {}, full at {}", through[0], l.strike * blows::STRIKE_FULL);
         }
-    }
-
-    /// A limb that comes out of its far line can be met for the clash's
-    /// window, at the time its line is crossed, and hurts only after it.
-    #[test]
-    fn a_limb_out_of_its_line_can_be_met_before_it_hurts() {
-        for blow in [blows::Blow::Hammer, blows::Blow::Jab, blows::Blow::LeftUpper, blows::Blow::Kick] {
-            let l = blows::limb(blow);
-            let through = blows::through_time(&l);
-            let dt = 1.0 / 60.0;
-            let crossed = (1..200).map(|k| k as f32 * dt).find(|t| blows::comes_through(&l, t - dt, *t)).unwrap();
-            assert!((crossed - through).abs() <= dt, "{blow:?}: crossed at {crossed}, through at {through}");
-            let at = |t: f32| if t < l.strike { blows::Part::Strike(t) } else { blows::Part::Hold(t - l.strike) };
-            assert!(!blows::meetable(&l, at(through - dt)), "{blow:?}: met before it is through");
-            assert!(blows::meetable(&l, at(through + 0.01)), "{blow:?}: not met as it comes through");
-            assert!(!blows::hurts(&l, at(through + 0.01)), "{blow:?}: it hurts while it can be met");
-            assert!(blows::hurts(&l, at(through + clash::WINDOW + 0.01)), "{blow:?}: it does not hurt after");
-            assert!(!blows::meetable(&l, at(through + clash::WINDOW + 0.01)));
-        }
-    }
-
-    /// The same impulse throws the light player far and the heavy giant a
-    /// little; the hammer pushes hardest.
-    #[test]
-    fn a_clash_throws_each_body_by_its_mass() {
-        // A hammer down throws him off along the floor (and up); a jab
-        // across throws him the way it came.
-        let hammer = clash::foe_launch(blows::Blow::Hammer, Vec2::new(0.0, 1.0), Vec2::new(-30.0, 0.0));
-        let jab = clash::foe_launch(blows::Blow::Jab, Vec2::new(-1.0, 0.0), Vec2::new(-30.0, 0.0));
-        assert!(hammer[0] < -500.0 && hammer[1] < 0.0 && jab[0] < -500.0, "{hammer:?} {jab:?}");
-        let giant = clash::giant_recoil(blows::Blow::Hammer, 1.0);
-        assert!(giant[0] > 0.0 && giant[0] * clash::GIANT_MASS <= clash::impulse(blows::Blow::Hammer) + 1.0);
-        assert!(clash::speed(blows::Blow::Hammer, 1.0) > clash::speed(blows::Blow::Jab, 1.0));
     }
 
     /// Between blows the giant comes on at a player far from it and backs off

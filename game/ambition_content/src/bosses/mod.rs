@@ -206,6 +206,10 @@ pub fn register_rollback_state(
     registrar: &mut impl ambition_platformer2d_core::snapshot::RollbackRegistrar,
 ) {
     registrar
+        .rollback_component_cursor::<gnu_ton::duel::GnuTonDuel>(
+            "ambition_content::bosses",
+            "content.gnu_ton_duel",
+        )
         // Checksummed, not presence-only: the value decides which prop the cycle
         // chose, and `reset_cut_rope_boss_arena_on_room_reset` advances it on the
         // sim schedule.
@@ -259,6 +263,27 @@ impl Plugin for AmbitionBossContentPlugin {
         // data into this App. The same provider fragment serves standalone and
         // multi-game hosts without process-global install order.
         register(app);
+        use ambition_extension_host::ExtensionAppExt as _;
+        app.install_extension_context_observation::<ambition_content_modules::gnu_ton::conductor::AppleTreesPort>(
+            ambition_content_modules::gnu_ton::conductor::CONDUCT_PHASE,
+            "ambition_content",
+            gnu_ton::conductor::apple_trees,
+        );
+        app.install_extension_context_observation::<ambition_content_modules::gnu_ton::conductor::EscortBackPort>(
+            ambition_content_modules::gnu_ton::conductor::CONDUCT_PHASE,
+            "ambition_content",
+            gnu_ton::conductor::escort_back,
+        );
+        app.install_extension_observation::<ambition_content_modules::gnu_ton::conductor::DuelChoicePort>(
+            ambition_content_modules::gnu_ton::conductor::CONDUCT_PHASE,
+            "ambition_content",
+            gnu_ton::duel::duel_choices,
+        );
+        app.install_extension_observation::<ambition_content_modules::gnu_ton::conductor::EscapeTransitPort>(
+            ambition_content_modules::gnu_ton::conductor::CONDUCT_PHASE,
+            "ambition_content",
+            gnu_ton::conductor::escape_transit,
+        );
         // Its one death: the moon. With the other fights' authored kills,
         // after this tick's hits are resolved; the blow lands on the next.
         use ambition_platformer2d::runtime::ScopedSystemsAppExt as _;
@@ -274,6 +299,7 @@ impl Plugin for AmbitionBossContentPlugin {
 
         app.insert_resource(ambition_boss_encounter::BossEncounterRegistry::default());
         app.add_systems(Update, inugami::frame_the_pursuit.before(ambition_sim_view::camera_snapshot::CameraObservationSet));
+        app.add_systems(Update, gnu_ton::conductor::frame_exhibition.before(ambition_sim_view::camera_snapshot::CameraObservationSet));
 
         // Cut-rope arena state is CONTENT state — owned and initialized here,
         // never by the host's sim plugin (anti-god rule 5).

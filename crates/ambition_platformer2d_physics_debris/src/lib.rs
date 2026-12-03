@@ -1,33 +1,20 @@
-//! Avian2D physics for fragments and other short effects.
+//! Motion and optional Avian2D contacts for cosmetic debris.
 //! The platformer simulation owns gameplay collision.
 
-use ambition_platformer2d_core as ae;
 #[cfg(any(feature = "secondary_motion", feature = "physics_debris"))]
 pub mod recipe;
 #[cfg(feature = "physics_debris")]
-use recipe::debris_recipe;
-#[cfg(feature = "physics_debris")]
-mod fracture;
+mod rigid;
 #[cfg(feature = "secondary_motion")]
 pub mod partition;
 #[cfg(feature = "secondary_motion")]
 pub mod motion;
 
 #[cfg(feature = "physics_debris")]
-use ambition_persistence::settings::VisualQualityProfile;
-#[cfg(feature = "physics_debris")]
-use ambition_sprite_sheet::game_assets::GameAssets;
-#[cfg(feature = "physics_debris")]
-use ambition_vfx::vfx::{FractureStyle, FractureVisual, VfxInRoom, VfxMessage};
-#[cfg(feature = "physics_debris")]
 use bevy::color::Alpha;
 
 #[cfg(feature = "physics_debris")]
-use ambition_platformer2d_core::AabbExt;
-#[cfg(feature = "physics_debris")]
-use ambition_platformer2d_shared_tangle::lifecycle::{
-    ActiveSessionScope, AnimatedWorldSpriteTint, RoomWrite, SessionSpawnScope, SpawnSessionScopedExt,
-};
+use ambition_platformer2d_shared_tangle::lifecycle::AnimatedWorldSpriteTint;
 use ambition_platformer2d_shared_tangle::physics::PhysicsSandboxSettings;
 #[cfg(feature = "physics_debris")]
 use avian2d::prelude::*;
@@ -35,17 +22,9 @@ use avian2d::prelude::*;
 use bevy::math::Vec2 as BVec2;
 use bevy::prelude::*;
 
-#[cfg(feature = "physics_debris")]
-use ambition_platformer2d_core::config::{world_to_bevy, WORLD_Z_BLOCK, WORLD_Z_DUMMY};
-#[cfg(feature = "physics_debris")]
-use ambition_platformer2d_shared_tangle::lifecycle::RoomVisual;
 
 #[cfg(feature = "physics_debris")]
 const SANDBOX_GRAVITY: f32 = 1250.0;
-#[cfg(feature = "physics_debris")]
-const STATIC_COLLIDER_Z: f32 = WORLD_Z_BLOCK - 1.0;
-#[cfg(feature = "physics_debris")]
-const DEBRIS_Z: f32 = WORLD_Z_DUMMY - 1.0;
 #[cfg(feature = "physics_debris")]
 const PHYSICS_DESPAWN_GRACE: f32 = 0.25;
 #[cfg(feature = "physics_debris")]
@@ -65,13 +44,12 @@ pub struct PendingPhysicsDespawn {
     pub timer: f32,
 }
 
-/// A static Avian collider that mirrors a block of one live room: the floor
-/// and the walls that debris of that room lands on.
+/// The compound collider for one live room's supported floor and walls.
 #[cfg(feature = "physics_debris")]
 #[derive(Component, Clone, Copy, Debug)]
 pub struct PhysicsRoomFloor;
 
-/// A short-lived body for a fragment or impact effect.
+/// A test or profiler body without a fracture plan.
 #[cfg(feature = "physics_debris")]
 #[derive(Component, Clone, Copy, Debug)]
 #[require(AnimatedWorldSpriteTint)]
@@ -79,164 +57,12 @@ pub struct PhysicsDebris {
     pub lifetime: f32,
 }
 
-// The Avian subscriber below stays here (the adapter half).
-#[cfg(feature = "physics_debris")]
-use ambition_vfx::vfx::{DebrisBurstMessage, PhysicsDebrisCue};
-
-/// Install rigid debris effects for a host with supported block floors.
-#[cfg(feature = "physics_debris")]
-pub fn install_rigid_debris_effects(app: &mut App) {
-    app.init_resource::<PhysicsSandboxSettings>()
-        .add_message::<DebrisBurstMessage>()
-        .add_message::<VfxInRoom>()
-        .add_systems(Update, physics_spawn_debris_messages);
-}
-
-/// Draw fracture events and physics debris cues in their live room.
-///
-/// Each burst is placed by the geometry of the live room its message names,
-/// and each piece carries that room's stamp, so the room retires its own
-/// debris. A message that names no room is thrown in the sole live room, and
-/// is dropped while two rooms are live.
-///
-/// The first burst in a live room also builds that room's floor: a static
-/// collider for each of its blocks, with the room's stamp, so the room
-/// retires its floor with it and `OneRoomContacts` keeps another room's debris
-/// off it. It is built on the first burst and not when the room goes live,
-/// because a static body keeps avian awake, and a room with no debris must
-/// not pay for the physics engine (`pause_physics_when_no_debris_exists`).
-#[cfg(feature = "physics_debris")]
-#[allow(clippy::too_many_arguments)]
-fn physics_spawn_debris_messages(
-    mut commands: Commands,
-    mut messages: MessageReader<DebrisBurstMessage>,
-    mut effects: MessageReader<VfxInRoom>,
-    assets: Option<Res<GameAssets>>,
-    geometry: ambition_platformer2d_shared_tangle::lifecycle::LiveRoomOf<
-        ambition_platformer2d_core::RoomGeometry,
-    >,
-    rooms: ambition_platformer2d_shared_tangle::lifecycle::LiveRooms,
-    settings: Res<PhysicsSandboxSettings>,
-    active_session: Option<Res<ActiveSessionScope>>,
-    floors: Query<&ambition_platformer2d_shared_tangle::lifecycle::InRoomInstance, With<PhysicsRoomFloor>>,
-    // The tier's particle budget: how many pieces a burst throws, and how many
-    // may live at once. Debris is the only thing that wakes avian, so on a low
-    // tier fewer pieces is less solver.
-    quality: Option<Res<ambition_persistence::settings::ResolvedVisualQuality>>,
-    // A retired piece (hidden, disabled, despawned after a grace) is not live
-    // debris: it takes no place in the budget.
-    live: Query<(), (With<PhysicsDebris>, Without<PendingPhysicsDespawn>)>,
-) {
-    let Some(session_scope) =
-        SessionSpawnScope::for_optional_active_session(active_session.as_deref())
-    else {
-        messages.clear();
-        effects.clear();
-        return;
-    };
-    if !settings.debris_enabled || settings.swept_presentation {
-        messages.clear();
-        effects.clear();
-        return;
-    }
-    // The floors built this frame: their spawns are not applied yet, so the
-    // query does not see them.
-    let mut floored: Vec<ambition_platformer2d_shared_tangle::lifecycle::LiveRoomInstance> = Vec::new();
-    let budget = quality.as_deref().map(|quality| &quality.budget.particles);
-    let mut alive = live.iter().count() as u32;
-    let fractures = effects.read().filter_map(|effect| match &effect.vfx {
-        VfxMessage::Fracture(fracture)
-            if fracture.style == FractureStyle::AuthoredPresentation && fracture.breaks_apart() => Some((
-            effect.room, fracture.bounds.center(), PhysicsDebrisCue::Breakable, Some(fracture),
-        )),
-        _ => None,
-    });
-    let cues = messages.read();
-    let cues = cues.map(|message| (message.room, message.pos, message.cue, None));
-
-    for (room, pos, cue, source) in fractures.chain(cues) {
-        let Some(room) = room.or_else(|| rooms.sole()) else {
-            continue;
-        };
-        let Some(world) = geometry.in_room(room) else {
-            continue;
-        };
-        let prepared = if let Some(event) = source {
-            let count = match quality.as_ref().map(|quality| quality.profile) {
-                Some(VisualQualityProfile::Potato) => continue,
-                Some(VisualQualityProfile::Low) => 2,
-                Some(VisualQualityProfile::Medium) => 4,
-                _ => 6,
-            };
-            let room_left = 24u32.min(budget.map_or(u32::MAX, |budget| budget.max_particles))
-                .saturating_sub(alive);
-            let count = count.min(room_left as usize);
-            if count == 0 { continue; }
-            let prepared = event.look.as_deref().and_then(|look| {
-                let asset = assets.as_ref()?.characters.prop_asset_for_kind(look)?;
-                fracture::prepare(asset, event, count)
-            });
-            Some((count as u32, prepared))
-        } else {
-            None
-        };
-        let pieces = match &prepared {
-            Some((_, Some(pieces))) => pieces.len() as u32,
-            Some((count, None)) => *count,
-            None => debris_pieces(debris_recipe(cue).count as u32, budget, alive),
-        };
-        if pieces == 0 {
-            continue;
-        }
-        alive += pieces;
-        if !floored.contains(&room) && !floors.iter().any(|stamp| stamp.0 == room) {
-            floored.push(room);
-            for block in &world.0.blocks {
-                spawn_static_collider_for_block(
-                    &mut commands,
-                    session_scope.in_room(Some(room)),
-                    &world.0,
-                    block,
-                    *settings,
-                );
-            }
-        }
-        let scope = session_scope.in_room(Some(room));
-        let origin = source.map(|event| FractureVisual(RoomWrite { room, tick: event.tick }));
-        if let Some((_, Some(prepared))) = prepared {
-            for piece in prepared {
-                spawn_debris_piece(&mut commands, scope, &world.0, piece, origin);
-            }
-        } else {
-            spawn_debris_burst(&mut commands, scope, &world.0, pos, cue, pieces, *settings, origin);
-        }
-    }
-}
-
-/// How many of a burst's `count` pieces the particle budget allows, with
-/// `alive` pieces already in the world: `count` scaled by the spawn rate,
-/// at least one, and no more than the room left under the cap. With no
-/// budget installed, every piece.
-#[cfg(feature = "physics_debris")]
-fn debris_pieces(
-    count: u32,
-    budget: Option<&ambition_persistence::settings::ParticleBudget>,
-    alive: u32,
-) -> u32 {
-    let Some(budget) = budget else {
-        return count;
-    };
-    let scaled = ((count as f32 * budget.spawn_rate_scale.clamp(0.0, 1.0)).round() as u32).max(1);
-    scaled.min(budget.max_particles.saturating_sub(alive))
-}
-
 /// Two colliders meet only when they are in one live room.
 ///
 /// Avian has one space, and the live rooms are placed in it by their own
 /// geometry, so two live rooms overlap there. Without this, debris of Bob's
 /// room bounced on debris of Alice's room at the same position. A collider
-/// with no room stamp is in every room's world, as unscoped work is in every
-/// session's (`TransactionRooms`).
+/// with no room stamp can meet other unscoped colliders in a stand-alone test.
 #[cfg(feature = "physics_debris")]
 #[derive(bevy::ecs::system::SystemParam)]
 pub struct OneRoomContacts<'w, 's> {
@@ -248,7 +74,8 @@ impl avian2d::collision::hooks::CollisionHooks for OneRoomContacts<'_, '_> {
     fn filter_pairs(&self, collider1: Entity, collider2: Entity, _commands: &mut Commands) -> bool {
         match (self.stamps.get(collider1), self.stamps.get(collider2)) {
             (Ok(first), Ok(second)) => first.0 == second.0,
-            _ => true,
+            (Err(_), Err(_)) => true,
+            _ => false,
         }
     }
 }
@@ -267,7 +94,7 @@ fn pause_physics_when_no_debris_exists(
     // of its room, and it has nothing to solve without debris on it. A
     // retired piece is disabled and waits only for its despawn, which runs in
     // `Update` while avian is paused.
-    debris: Query<(), (With<PhysicsDebris>, Without<PendingPhysicsDespawn>)>,
+    debris: Query<(), (Or<(With<PhysicsDebris>, With<rigid::RigidPiece>)>, Without<PendingPhysicsDespawn>)>,
     mut physics_time: ResMut<Time<avian2d::schedule::Physics>>,
 ) {
     use avian2d::schedule::PhysicsTime as _;
@@ -297,20 +124,6 @@ pub struct AmbitionPhysicsPlugin;
 #[cfg(feature = "physics_debris")]
 impl Plugin for AmbitionPhysicsPlugin {
     fn build(&self, app: &mut App) {
-        ambition_platformer2d_shared_tangle::lifecycle::register_room_write_retractor(
-            app,
-            "presentation.fracture_bodies",
-            |world, room, tick| {
-                let mut pieces = world.query_filtered::<(Entity, &FractureVisual), (With<PhysicsDebris>, Without<PendingPhysicsDespawn>)>();
-                let retired: Vec<_> = pieces.iter(world)
-                    .filter_map(|(entity, stamp)| stamp.0.retracted_by(room, tick).then_some(entity))
-                    .collect();
-                for entity in retired {
-                    retire_physics_entity(&mut world.commands(), entity);
-                }
-                world.flush();
-            },
-        );
         app.init_resource::<PhysicsSandboxSettings>()
             .insert_resource(Gravity(BVec2::new(0.0, -SANDBOX_GRAVITY)))
             // No body here is interpolated (avian's default interpolates none),
@@ -396,6 +209,7 @@ impl Plugin for AmbitionPhysicsPlugin {
                 )
                     .chain(),
             );
+        rigid::install(app);
     }
 }
 
@@ -461,136 +275,6 @@ pub fn retire_physics_entity(commands: &mut Commands, entity: Entity) {
 
 #[cfg(not(feature = "physics_debris"))]
 pub fn retire_physics_entity(_commands: &mut Commands, _entity: Entity) {}
-
-/// Add an Avian static collider mirroring a room block so dynamic debris can
-/// bounce against the level. Player collision does not use these bodies.
-/// No-op without the `physics_debris` feature.
-#[cfg(feature = "physics_debris")]
-pub fn spawn_static_collider_for_block(
-    commands: &mut Commands,
-    session_scope: SessionSpawnScope,
-    world: &ae::World,
-    block: &ae::Block,
-    settings: PhysicsSandboxSettings,
-) {
-    if !settings.static_room_colliders || !block_accepts_dynamic_debris(block.kind) {
-        return;
-    }
-    let size = block.aabb.half_size() * 2.0;
-    if size.x <= 0.0 || size.y <= 0.0 {
-        return;
-    }
-    commands.spawn_session_scoped(
-        session_scope,
-        (
-            RigidBody::Static,
-            Collider::rectangle(size.x, size.y),
-            CollisionLayers::from_bits(FLOOR_LAYER, PIECE_LAYER),
-            Transform::from_translation(world_to_bevy(
-                world,
-                block.aabb.center(),
-                STATIC_COLLIDER_Z,
-            )),
-            Name::new(format!("Physics collider: {}", block.name)),
-            RoomVisual,
-            PhysicsRoomEntity,
-            PhysicsRoomFloor,
-            // See `OneRoomContacts`.
-            ActiveCollisionHooks::FILTER_PAIRS,
-        ),
-    );
-}
-
-#[cfg(not(feature = "physics_debris"))]
-pub fn spawn_static_collider_for_block(
-    _commands: &mut Commands,
-    _session_scope: ambition_platformer2d_shared_tangle::lifecycle::SessionSpawnScope,
-    _world: &ae::World,
-    _block: &ae::Block,
-    _settings: PhysicsSandboxSettings,
-) {
-}
-
-/// Spawn a deterministic burst of dynamic bodies at an Ambition world-space
-/// position. `cue` chooses count, size, color, lifetime, and impulse.
-#[cfg(feature = "physics_debris")]
-fn spawn_debris_burst(
-    commands: &mut Commands,
-    session_scope: SessionSpawnScope,
-    world: &ae::World,
-    pos: ae::Vec2,
-    cue: PhysicsDebrisCue,
-    pieces: u32,
-    settings: PhysicsSandboxSettings,
-    origin: Option<FractureVisual>,
-) {
-    if !settings.debris_enabled {
-        return;
-    }
-    let spec = debris_recipe(cue);
-    let count = spec.count.min(pieces as usize);
-    for index in 0..count {
-        let chip = spec.chip(index, count, pos, BVec2::Y, settings.default_lifetime);
-        spawn_debris_piece(commands, session_scope, world, DebrisPiece {
-            position: pos,
-            size: chip.size,
-            sprite: Sprite::from_color(spec.color, chip.size),
-            velocity: BVec2::new(chip.velocity.x, -chip.velocity.y),
-            spin: -chip.spin,
-            bounce: 0.16,
-            lifetime: chip.lifetime,
-        }, origin);
-    }
-}
-
-#[cfg(feature = "physics_debris")]
-struct DebrisPiece {
-    position: ae::Vec2,
-    size: BVec2,
-    sprite: Sprite,
-    velocity: BVec2,
-    spin: f32,
-    bounce: f32,
-    lifetime: f32,
-}
-
-#[cfg(feature = "physics_debris")]
-fn spawn_debris_piece(
-    commands: &mut Commands,
-    session_scope: SessionSpawnScope,
-    world: &ae::World,
-    piece: DebrisPiece,
-    origin: Option<FractureVisual>,
-) {
-    let mut entity = commands.spawn_session_scoped(
-        session_scope,
-        (
-            piece.sprite,
-            Transform::from_translation(world_to_bevy(world, piece.position, DEBRIS_Z)),
-            RigidBody::Dynamic,
-            Collider::rectangle(piece.size.x.max(1.0), piece.size.y.max(1.0)),
-            CollisionLayers::from_bits(PIECE_LAYER, FLOOR_LAYER),
-            Restitution::new(piece.bounce),
-            LinearVelocity(piece.velocity),
-            AngularVelocity(piece.spin),
-            PhysicsDebris { lifetime: piece.lifetime },
-            Name::new("Physics debris"),
-            RoomVisual,
-            PhysicsRoomEntity,
-            // See `OneRoomContacts`.
-            ActiveCollisionHooks::FILTER_PAIRS,
-        ),
-    );
-    if let Some(origin) = origin {
-        entity.insert(origin);
-    }
-}
-
-#[cfg(feature = "physics_debris")]
-fn block_accepts_dynamic_debris(kind: ae::BlockKind) -> bool {
-    ae::collision_semantics::is_support_surface(kind)
-}
-
 
 #[cfg(test)]
 mod tests {
@@ -780,213 +464,6 @@ mod tests {
         assert_eq!(count(&app, "bevy_transform_interpolation::"), 0, "avian installs transform-interpolation systems");
     }
 
-    /// ⚠ This witness is built only with the `physics_debris` feature, as
-    /// the reader is.
-    #[cfg(feature = "physics_debris")]
-    #[test]
-    fn each_debris_burst_is_thrown_in_the_live_room_its_message_names() {
-        use ambition_platformer2d_shared_tangle::lifecycle::{
-            InRoomInstance, LiveRoomInstance, RoomInstanceRoot,
-        };
-        let mut app = App::new();
-        install_rigid_debris_effects(&mut app);
-        let rooms = [LiveRoomInstance::ACTIVATION, LiveRoomInstance::ACTIVATION.next()];
-        for (room, height) in rooms.into_iter().zip([600.0, 1000.0]) {
-            app.world_mut().spawn((
-                RoomInstanceRoot,
-                room,
-                ambition_platformer2d_core::RoomGeometry(ae::World::new(
-                    "room",
-                    ae::Vec2::new(1000.0, height),
-                    ae::Vec2::ZERO,
-                    Vec::new(),
-                )),
-            ));
-        }
-        let pos = ae::Vec2::new(100.0, 100.0);
-        let cue = PhysicsDebrisCue::Impact;
-        for room in [Some(rooms[0]), Some(rooms[1]), None] {
-            app.world_mut().write_message(DebrisBurstMessage { room, pos, cue, tick: 0 });
-        }
-        app.update();
-        let mut pieces = app
-            .world_mut()
-            .query_filtered::<(Option<&InRoomInstance>, &Transform, Option<&ActiveCollisionHooks>), With<PhysicsDebris>>();
-        let thrown: std::collections::BTreeSet<_> = pieces
-            .iter(app.world())
-            .map(|(stamp, at, hooks)| {
-                (
-                    stamp.map(|stamp| stamp.0),
-                    at.translation.y as i32,
-                    hooks.is_some_and(|hooks| hooks.contains(ActiveCollisionHooks::FILTER_PAIRS)),
-                )
-            })
-            .collect();
-        assert_eq!(
-            thrown,
-            [(Some(rooms[0]), 200, true), (Some(rooms[1]), 400, true)].into_iter().collect(),
-            "(the room each debris piece is stamped for, its height on screen, whether \
-             `OneRoomContacts` filters its contacts): one burst in each of two live rooms at one \
-             position, and one burst that names no room"
-        );
-    }
-
-    #[cfg(feature = "physics_debris")]
-    #[test]
-    fn a_fracture_rewind_retires_pieces_from_one_room() {
-        use ambition_platformer2d_shared_tangle::lifecycle::{
-            LiveRoomInstance, RoomInstanceRoot, retract_room_writes,
-        };
-        use ambition_vfx::vfx::{BreakMotion, Fracture};
-
-        let mut app = App::new();
-        app.add_plugins((
-            MinimalPlugins,
-            bevy::transform::TransformPlugin,
-            bevy::asset::AssetPlugin::default(),
-            bevy::mesh::MeshPlugin,
-            AmbitionPhysicsPlugin,
-        ));
-        install_rigid_debris_effects(&mut app);
-        app.finish();
-        app.cleanup();
-
-        let first = LiveRoomInstance::ACTIVATION;
-        let second = first.next();
-        for room in [first, second] {
-            app.world_mut().spawn((
-                RoomInstanceRoot,
-                room,
-                ambition_platformer2d_core::RoomGeometry(ae::World::new(
-                    "room", ae::Vec2::new(640.0, 480.0), ae::Vec2::ZERO, Vec::new(),
-                )),
-            ));
-        }
-        let burst = |room, tick| VfxInRoom {
-            room: Some(room),
-            vfx: VfxMessage::Fracture(Fracture::synthetic(
-                None,
-                ae::Aabb::new(ae::Vec2::splat(100.0), ae::Vec2::splat(20.0)),
-                BreakMotion::Collapse,
-                tick,
-                tick,
-            ).with_style(FractureStyle::AuthoredPresentation)),
-        };
-        for event in [burst(first, 9), burst(first, 10), burst(second, 10)] {
-            app.world_mut().write_message(event);
-        }
-        app.update();
-        let world = app.world_mut();
-        retract_room_writes(world, first, 9);
-        let mut pieces = world.query_filtered::<(&FractureVisual, Has<PendingPhysicsDespawn>), With<PhysicsDebris>>();
-        let pieces: std::collections::BTreeSet<_> = pieces.iter(world)
-            .map(|(stamp, retired)| (stamp.0.room, stamp.0.tick, retired))
-            .collect();
-        assert_eq!(pieces, [(first, 9, false), (first, 10, true), (second, 10, false)].into_iter().collect());
-    }
-
-    /// The tier's particle budget sets how many pieces a burst throws and how
-    /// many may live at once. The legacy burst emits one piece on Potato.
-    /// At the cap it emits no pieces and does not build a floor.
-    #[cfg(feature = "physics_debris")]
-    #[test]
-    fn a_burst_throws_what_the_particle_budget_allows() {
-        use ambition_persistence::settings::{ResolvedVisualQuality, VisualQualityBudget, VisualQualityProfile};
-        use ambition_platformer2d_shared_tangle::lifecycle::{LiveRoomInstance, RoomInstanceRoot};
-        let room = LiveRoomInstance::ACTIVATION;
-        let thrown = |quality: Option<VisualQualityProfile>, alive: u32, retired: bool| {
-            let mut app = App::new();
-            if let Some(profile) = quality {
-                app.insert_resource(ResolvedVisualQuality { profile, budget: VisualQualityBudget::for_profile(profile) });
-            }
-            install_rigid_debris_effects(&mut app);
-            app.world_mut().spawn((
-                RoomInstanceRoot,
-                room,
-                ambition_platformer2d_core::RoomGeometry(ae::World::new(
-                    "room",
-                    ae::Vec2::new(1000.0, 600.0),
-                    ae::Vec2::ZERO,
-                    vec![ae::Block::solid("floor", ae::Vec2::new(0.0, 500.0), ae::Vec2::new(1000.0, 100.0))],
-                )),
-            ));
-            for _ in 0..alive {
-                let piece = app.world_mut().spawn(PhysicsDebris { lifetime: 10.0 }).id();
-                if retired {
-                    app.world_mut().entity_mut(piece).insert(PendingPhysicsDespawn { timer: PHYSICS_DESPAWN_GRACE });
-                }
-            }
-            app.world_mut().write_message(DebrisBurstMessage {
-                room: Some(room),
-                pos: ae::Vec2::new(100.0, 100.0),
-                cue: PhysicsDebrisCue::Breakable,
-                tick: 0,
-            });
-            app.update();
-            let world = app.world_mut();
-            let pieces = world.query_filtered::<(), With<PhysicsDebris>>().iter(world).count() as u32 - alive;
-            let floors = world.query_filtered::<(), With<PhysicsRoomFloor>>().iter(world).count();
-            (pieces, floors > 0)
-        };
-        assert_eq!(thrown(None, 0, false), (9, true), "a break throws its full count when no budget is set");
-        assert_eq!(thrown(Some(VisualQualityProfile::Potato), 0, false), (1, true), "on Potato a break throws one piece");
-        let cap = VisualQualityBudget::for_profile(VisualQualityProfile::Potato).particles.max_particles;
-        assert_eq!(thrown(Some(VisualQualityProfile::Potato), cap, false), (0, false), "at the cap a burst throws nothing and builds no floor");
-        assert_eq!(
-            thrown(Some(VisualQualityProfile::Potato), cap, true),
-            (1, true),
-            "a full cap of retired pieces (waiting for their despawn) took the place of live debris"
-        );
-    }
-
-    /// A fracture builds floor colliders only when it can spawn rigid pieces.
-    #[cfg(feature = "physics_debris")]
-    #[test]
-    fn a_dust_only_fracture_builds_no_floor() {
-        use ambition_platformer2d_shared_tangle::lifecycle::{LiveRoomInstance, RoomInstanceRoot};
-        use ambition_persistence::settings::{ResolvedVisualQuality, VisualQualityBudget};
-        use ambition_vfx::vfx::{BreakMotion, Fracture};
-
-        let floors = |enabled: bool, swept_presentation: bool, profile: VisualQualityProfile| {
-            let mut app = App::new();
-            app.insert_resource(PhysicsSandboxSettings {
-                debris_enabled: enabled,
-                swept_presentation,
-                ..Default::default()
-            });
-            app.insert_resource(ResolvedVisualQuality { profile, budget: VisualQualityBudget::for_profile(profile) });
-            install_rigid_debris_effects(&mut app);
-            let room = LiveRoomInstance::ACTIVATION;
-            app.world_mut().spawn((
-                RoomInstanceRoot,
-                room,
-                ambition_platformer2d_core::RoomGeometry(ae::World::new(
-                    "room",
-                    ae::Vec2::new(1000.0, 600.0),
-                    ae::Vec2::ZERO,
-                    vec![ae::Block::solid("floor", ae::Vec2::new(0.0, 500.0), ae::Vec2::new(1000.0, 100.0))],
-                )),
-            ));
-            app.world_mut().write_message(VfxInRoom {
-                room: Some(room),
-                vfx: VfxMessage::Fracture(Fracture::synthetic(
-                    None,
-                    ae::Aabb::new(ae::Vec2::splat(100.0), ae::Vec2::splat(20.0)),
-                    BreakMotion::Script,
-                    1,
-                    1,
-                ).with_style(FractureStyle::AuthoredPresentation)),
-            });
-            app.update();
-            let world = app.world_mut();
-            world.query_filtered::<(), With<PhysicsRoomFloor>>().iter(world).count()
-        };
-        assert_eq!(floors(true, false, VisualQualityProfile::High), 1);
-        assert_eq!(floors(false, false, VisualQualityProfile::High), 0);
-        assert_eq!(floors(true, true, VisualQualityProfile::High), 0);
-        assert_eq!(floors(true, false, VisualQualityProfile::Potato), 0);
-    }
-
     /// Avian pauses when the only debris left is retired: hidden, disabled,
     /// and waiting for its despawn. The control: one live piece keeps it awake.
     #[cfg(feature = "physics_debris")]
@@ -1009,105 +486,4 @@ mod tests {
         assert!(!paused(1, 3), "control: a live piece keeps avian awake");
         assert!(paused(0, 3), "retired debris kept avian awake");
     }
-
-    /// Debris lands on the floor of its own live room. The first burst in a
-    /// room builds that room's floor (a static collider per block, with the
-    /// room's stamp), so a piece thrown above the floor is still above it a
-    /// second later. Before, no system built the floor and every piece fell
-    /// out of the room. The control is a room that authors no floor: its
-    /// pieces fall past where the floor would be. A second burst in the same
-    /// room builds no second floor.
-    ///
-    /// ⚠ Built only with the `physics_debris` feature, as the reader is.
-    #[cfg(feature = "physics_debris")]
-    #[test]
-    fn debris_lands_on_the_floor_of_its_own_live_room() {
-        use ambition_platformer2d_shared_tangle::lifecycle::{
-            InRoomInstance, LiveRoomInstance, RoomInstanceRoot,
-        };
-        use ambition_vfx::vfx::{BreakMotion, Fracture};
-        const FLOOR_TOP: f32 = 500.0;
-        let after = |floor: bool| -> (f32, usize, Vec<Option<LiveRoomInstance>>, bool) {
-            let mut app = App::new();
-            app.add_plugins((
-                bevy::MinimalPlugins,
-                bevy::transform::TransformPlugin,
-                bevy::asset::AssetPlugin::default(),
-                bevy::mesh::MeshPlugin,
-                AmbitionPhysicsPlugin,
-            ));
-            app.insert_resource(bevy::time::TimeUpdateStrategy::ManualDuration(
-                std::time::Duration::from_millis(16),
-            ));
-            install_rigid_debris_effects(&mut app);
-            app.finish();
-            app.cleanup();
-            let blocks = if floor {
-                vec![ae::Block::solid("floor", ae::Vec2::new(0.0, FLOOR_TOP), ae::Vec2::new(1000.0, 100.0))]
-            } else {
-                Vec::new()
-            };
-            let world = ae::World::new("room", ae::Vec2::new(1000.0, 600.0), ae::Vec2::ZERO, blocks);
-            let room = LiveRoomInstance::ACTIVATION;
-            app.world_mut().spawn((
-                RoomInstanceRoot,
-                room,
-                ambition_platformer2d_core::RoomGeometry(world.clone()),
-            ));
-            for tick in 0..2 {
-                app.world_mut().write_message(VfxInRoom {
-                    room: Some(room),
-                    vfx: VfxMessage::Fracture(Fracture::synthetic(
-                        None,
-                        ae::Aabb::new(ae::Vec2::new(500.0, 400.0), ae::Vec2::splat(20.0)),
-                        BreakMotion::Collapse,
-                        tick,
-                        tick,
-                    ).with_style(FractureStyle::AuthoredPresentation)),
-                });
-            }
-            for _ in 0..60 {
-                app.update();
-            }
-            let floor_top = world_to_bevy(&world, ae::Vec2::new(500.0, FLOOR_TOP), 0.0).y;
-            let lowest = app
-                .world_mut()
-                .query_filtered::<&Transform, With<PhysicsDebris>>()
-                .iter(app.world())
-                .map(|at| at.translation.y - floor_top)
-                .fold(f32::INFINITY, f32::min);
-            let stamps = app
-                .world_mut()
-                .query_filtered::<Option<&InRoomInstance>, With<PhysicsRoomFloor>>()
-                .iter(app.world())
-                .map(|stamp| stamp.map(|stamp| stamp.0))
-                .collect::<Vec<_>>();
-            // Avian pauses after the fragments leave.
-            for _ in 0..180 {
-                app.update();
-            }
-            use avian2d::schedule::PhysicsTime as _;
-            let paused = app.world().resource::<Time<avian2d::schedule::Physics>>().is_paused();
-            (lowest, stamps.len(), stamps, paused)
-        };
-        let (lowest, floors, _, _) = after(false);
-        assert!(
-            lowest < -50.0 && floors == 0,
-            "control: with no floor authored the lowest piece is {lowest} from where the floor \
-             would be, and {floors} floors were built"
-        );
-        let (lowest, floors, stamps, paused) = after(true);
-        assert!(
-            lowest > -8.0,
-            "the lowest piece is {lowest} from the floor's top, a second after it was thrown \
-             above it: debris fell through the floor of its room"
-        );
-        assert_eq!(
-            (floors, stamps),
-            (1, vec![Some(LiveRoomInstance::ACTIVATION)]),
-            "one floor collider for the room's one block, stamped with the room, for two bursts"
-        );
-        assert!(paused, "the debris is gone and avian still runs: the room's floor keeps it awake");
-    }
-
 }

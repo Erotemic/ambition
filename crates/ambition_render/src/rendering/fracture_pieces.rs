@@ -194,8 +194,8 @@ fn spawn_pieces(
     if !settings.debris_enabled {
         events.clear();
         cues.clear();
-        for (entity, _) in &live_pieces {
-            commands.entity(entity).despawn();
+        for (entity, piece) in &live_pieces {
+            piece.retire(&mut commands, entity);
         }
         return;
     }
@@ -204,8 +204,8 @@ fn spawn_pieces(
     if alive > budget.living {
         let mut oldest: Vec<_> = live_pieces.iter().collect();
         oldest.sort_by(|(a, pa), (b, pb)| pa.remaining.total_cmp(&pb.remaining).then(a.cmp(b)));
-        for (entity, _) in oldest.into_iter().take(alive - budget.living) {
-            commands.entity(entity).despawn();
+        for (entity, piece) in oldest.into_iter().take(alive - budget.living) {
+            piece.retire(&mut commands, entity);
         }
     }
     let mut available = budget.new.min(budget.living.saturating_sub(alive));

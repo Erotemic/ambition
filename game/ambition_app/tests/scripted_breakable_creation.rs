@@ -29,7 +29,8 @@ const LIBRARY: &str = r#"
 const WIDTH = 96.0;
 fn block(key, at, mode) {
     #{key: key, at: at, size: [global::WIDTH, 16.0], health: 2,
-      collision: mode, look: "cracked_stone"}
+      collision: mode, look: "cracked_stone",
+      material: (), progress: "none", reward: "none", reward_amount: 1}
 }
 fn memory(key) {
     #{key: key, fields: [
@@ -74,10 +75,10 @@ fn tick() {
     for body in this.trigger.bodies { if body.driven { p = body.position; } }
     let a = blocks::block("bridge", [p[0] + 180.0, p[1] - 100.0], "one_way");
     let b = blocks::block("wall", [p[0] + 380.0, p[1] - 100.0], "solid");
-    b.insert("material", "stone");
-    b.insert("progress", "cracks");
-    b.insert("reward", "currency");
-    b.insert("reward_amount", 3);
+    b.material = "stone";
+    b.progress = "cracks";
+    b.reward = "currency";
+    b.reward_amount = 3;
     let batch = #{reply: #{request: 1, selector: "prop_room_probe::bridge/result"}, objects: [a, b]};
     this.requests.push(request("create_breakables", batch));
     this.requests.push(request("create_breakables", batch));
@@ -163,7 +164,9 @@ fn memory<'a>(
 ) -> &'a extension::sdk::Record {
     world
         .get::<BodyRecords>(entity)
-        .unwrap()
+        .unwrap_or_else(|| panic!(
+            "the factory did not commit its records: {:?}", world.resource::<ExtensionFaults>(),
+        ))
         .get(&SchemaKey::new(provider, "memory", 1))
         .unwrap()
 }

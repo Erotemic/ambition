@@ -122,6 +122,10 @@ fn a_lab_deposit_releases_each_share_through_native_pickup_collection() {
 #[test]
 fn a_timed_barrel_pays_again_after_it_returns() {
     const BARREL: &str = "lab_timed_barrel";
+    use ambition_platformer2d::characters::control::PlayerSlot;
+    use crate::common::world::live_room;
+    use crate::neighbor_prefetch_prepares_rooms::{alice, cross};
+
     let mut app = a_session_in(SECRET);
     go(&mut app, LAB, Some("secret_west"));
     let before = wallet(&mut app);
@@ -130,13 +134,18 @@ fn a_timed_barrel_pays_again_after_it_returns() {
         go_to(app, ae::Vec2::new(871.0, 200.0), "the barrel's coins");
         crate::common::world::settle(app);
     };
+    let change_room = |app: &mut App, room| {
+        let player = alice(app);
+        cross(app, player, PlayerSlot(0), room);
+        assert_eq!(live_room(app), room);
+    };
     strike(&mut app);
     assert_eq!(wallet(&mut app), before + 2);
-    go(&mut app, SECRET, Some("lab_east"));
-    go(&mut app, LAB, Some("secret_west"));
+    change_room(&mut app, SECRET);
+    change_room(&mut app, LAB);
     assert_eq!(health(&mut app, BARREL), 0);
     assert!(currency_from(&mut app, BARREL).is_empty());
-    go(&mut app, SECRET, Some("lab_east"));
+    change_room(&mut app, SECRET);
     for _ in 0..270 {
         app.update();
     }

@@ -18,8 +18,10 @@ Run `./scripts/asset_inspector.py` with no arguments. It opens the last index
 in a browser at once and refreshes it in the background, in a separate process
 at low priority, so the page stays responsive while it runs. The page offers a
 reload when the refresh is done. The first run builds before it opens.
-When an open page detects a new art publication or a change to the game pack's
-sources, the server refreshes the index and the page shows the Reload button.
+When a sprite publication changes, **Published sprites** shows the new previews
+from the selected bundles. The server updates the catalog in the background.
+The page shows the Reload button when the new catalog is ready. Changes to
+the game pack's sources also start a catalog update.
 The supported launcher is `scripts/asset_inspector.py`.
 
 The overview loads a small catalog with counts and status. Each view loads

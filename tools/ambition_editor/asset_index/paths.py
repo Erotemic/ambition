@@ -56,11 +56,15 @@ def library_path(repo: Path) -> Path:
     return repo / os.environ.get("AMBITION_CONTENT_LIBRARY", "game/ambition_content_library/library.json")
 
 
-def publication_file(repo: Path) -> Path | None:
+def publication_store(repo: Path):
     from lib.art_publication import store
 
     manifest = library_path(repo)
-    publication = store(manifest) if manifest.is_file() else None
+    return store(manifest) if manifest.is_file() else None
+
+
+def publication_file(repo: Path) -> Path | None:
+    publication = publication_store(repo)
     return publication.root / "published.json" if publication else None
 
 

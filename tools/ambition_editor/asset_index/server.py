@@ -17,7 +17,7 @@ from urllib.parse import parse_qs, urlsplit
 
 import yaml
 
-from . import catalog_page, edit_content, page, paths, reference_art, reviews, sources
+from . import catalog_page, edit_content, page, paths, published_art, reference_art, reviews, sources
 from .scan import listed_files
 
 #: What the page says when this server runs older code than the page it serves.
@@ -351,7 +351,9 @@ def serve(repo: Path, out: Path, *, host="all", port=8767, open_browser=False, b
         print(f"Port {port} is in use by {'another asset inspector' if ours else 'another program'} (pid {holder}). "
               + ("Rerun with --kill to replace it, or use --port." if ours else "Use --port to choose another."), flush=True)
         return 1
-    publication = paths.publication_file(repo) if refresh_command else None
+    store = paths.publication_store(repo) if refresh_command else None
+    publication = store.root / "published.json" if store else None
+    live_art = published_art.LivePreviews(store, out) if store else None
 
     def publication_stamp():
         if publication is not None:
@@ -388,7 +390,14 @@ def serve(repo: Path, out: Path, *, host="all", port=8767, open_browser=False, b
                  for file, real, st in listed_files(repo / reference_art.DIRECTORY)}
                 | {repo / reference_art.METADATA: sources._stamp(repo / reference_art.METADATA)})
 
+    def live_previews(stamp):
+        try:
+            return live_art.read(stamp) if live_art is not None else []
+        except (OSError, ValueError, KeyError):
+            return []
+
     seen_publication = publication_stamp()
+    live_previews(seen_publication)
     seen_content = content_stamps() if refresh_command else {}
     seen_concepts = concept_stamps() if refresh_command else {}
     if refresh_command:
@@ -431,8 +440,8 @@ def serve(repo: Path, out: Path, *, host="all", port=8767, open_browser=False, b
     def refresh_status(force=False):
         nonlocal seen_publication, seen_content, seen_concepts
         with refresh_lock:
+            current = publication_stamp()
             if refresh_command and status["state"] != "building":
-                current = publication_stamp()
                 content = content_stamps()
                 concepts = concept_stamps()
                 if force or current != seen_publication or content != seen_content or concepts != seen_concepts:
@@ -441,7 +450,7 @@ def serve(repo: Path, out: Path, *, host="all", port=8767, open_browser=False, b
                     seen_concepts = concepts
                     status.update(state="building", step="starting")
                     threading.Thread(target=refresh, args=(current is not None,), daemon=True).start()
-            return dict(status)
+            return dict(status, published_sprites=live_previews(current))
 
     def stop(_signum, _frame):  # `--kill` from another run: take the refresh down too
         for child in child_box:

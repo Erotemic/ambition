@@ -21,7 +21,7 @@ from collections import Counter, defaultdict
 from pathlib import Path
 from typing import Any
 
-from . import SCHEMA, assets as assets_mod, catalog_page, categories, character_sounds, diagnostics, generators, kinds, lineage, reference_art, related, thumbs, usage, inventory, reviews, sheets, sources
+from . import SCHEMA, assets as assets_mod, catalog_page, categories, character_sounds, diagnostics, generators, kinds, lineage, published_art, reference_art, related, thumbs, usage, inventory, reviews, sheets, sources
 from .paths import forget_roots, library_path, relative_url, replace_generated_file, repo_root, roots
 from .scan import HashCache, scan
 from .page import copy as copy_page
@@ -166,6 +166,9 @@ def build(
     text = text.replace("<", "\\u003c").replace("\u2028", "\\u2028").replace("\u2029", "\\u2029")
     replace_generated_file(out / "catalog.js", f"window.ART_CATALOG = {text};\n".encode())
     catalog_page.write(out, saved_catalog, prune=prune)
+    selection = (inspection or {}).get("publication", {})
+    if "bundles" in selection:
+        published_art.write_indexed(out, selection)
     copy_page(out)
     from .workbench import write_tools
     write_tools(repo, out)

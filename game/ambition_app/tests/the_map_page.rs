@@ -11,7 +11,7 @@ use ambition_platformer2d::menu::map::browser::{MapAccess, MapAction, MapAtlas, 
 use ambition_platformer2d::menu::map::view::{map_view, region};
 use ambition_platformer2d::menu::map::{map_room_node, MapMenuState};
 
-use crate::the_pirate_port::a_session_in;
+use crate::common::world::a_session_in;
 
 fn authored_map() -> MapMenuState {
     let app = a_session_in("pirate_port_waterfront");

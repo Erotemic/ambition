@@ -6,12 +6,13 @@
 //! forest, and back east out to the pass. In the forest, Moriyama the
 //! charcoal burner talks at his kiln.
 
-use crate::the_pirate_port::{a_session_in, go, talk};
+use crate::common::world::{a_session_in, go, talk};
 
 const PASS: &str = "ninja_bamboo_pass";
 const FOREST: &str = "ninja_village_forest";
 
 #[test]
+#[ignore = "dev check: change the rooms or people of the Bamboo Pass"]
 fn the_bamboo_pass_lies_east_of_the_cedar_forest_by_its_side_exit() {
     let mut app = a_session_in(PASS);
     go(&mut app, FOREST, Some("pass_west"));
@@ -19,6 +20,7 @@ fn the_bamboo_pass_lies_east_of_the_cedar_forest_by_its_side_exit() {
 }
 
 #[test]
+#[ignore = "dev check: change the rooms or people of the Bamboo Pass"]
 fn moriyama_burns_charcoal_in_the_cedar_forest() {
     let mut app = a_session_in(FOREST);
     talk(&mut app, "npc_village_moriyama", "What are you burning?");
@@ -26,6 +28,7 @@ fn moriyama_burns_charcoal_in_the_cedar_forest() {
 
 /// Matsuda referees the pass by his tally board, before the first bout.
 #[test]
+#[ignore = "dev check: change the rooms or people of the Bamboo Pass"]
 fn the_pass_referee_keeps_the_count() {
     let mut app = a_session_in(PASS);
     talk(&mut app, "npc_village_matsuda", "What is the board for?");

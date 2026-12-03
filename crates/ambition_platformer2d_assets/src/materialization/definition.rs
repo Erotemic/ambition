@@ -20,17 +20,36 @@ pub(crate) use ambition_characters::prepared::{
 /// Preparation remains a pure function of its inputs. This function lives above
 /// `ambition_characters` because the concrete vocabularies come from
 /// `ambition_sprite_sheet`, which already depends on `ambition_characters`.
-pub fn with_engine_vocabularies(sprite_content: &ambition_sprite_sheet::SpriteContent, mut bindings: CharacterBindings) -> CharacterBindings {
-    if !bindings.has_sheet_vocabulary() {
-        bindings = bindings.with_available_sheets(
-            ambition_sprite_sheet::character::sheets::available_sheet_keys(&sprite_content),
-        );
+///
+/// The vocabularies of one sprite generation are built once and shared: a
+/// composition registers hundreds of characters, each vocabulary holds
+/// thousands of ids, and a build for each character cost about one second
+/// for each App in a debug build.
+pub fn with_engine_vocabularies(sprite_content: &ambition_sprite_sheet::SpriteContent, bindings: CharacterBindings) -> CharacterBindings {
+    if bindings.has_sheet_vocabulary() && bindings.has_portrait_vocabulary() {
+        return bindings;
     }
-    if !bindings.has_portrait_vocabulary() {
-        bindings =
-            bindings.with_available_portraits(ambition_sprite_sheet::available_portrait_targets(&sprite_content));
+    bindings.with_missing_art_vocabularies_from(&engine_vocabularies(sprite_content))
+}
+
+/// The engine's sheet and portrait vocabularies of `sprite_content`. A
+/// generation is immutable and is equal only to itself, so the vocabularies of
+/// the last generation asked for are kept. The kept clone holds the generation,
+/// so its identity cannot pass to a later one.
+fn engine_vocabularies(sprite_content: &ambition_sprite_sheet::SpriteContent) -> CharacterBindings {
+    static LAST: std::sync::Mutex<Option<(ambition_sprite_sheet::SpriteContent, CharacterBindings)>> =
+        std::sync::Mutex::new(None);
+    let mut last = LAST.lock().unwrap_or_else(std::sync::PoisonError::into_inner);
+    if let Some((content, vocabularies)) = last.as_ref() {
+        if content == sprite_content {
+            return vocabularies.clone();
+        }
     }
-    bindings
+    let vocabularies = CharacterBindings::default()
+        .with_available_sheets(ambition_sprite_sheet::character::sheets::available_sheet_keys(sprite_content))
+        .with_available_portraits(ambition_sprite_sheet::available_portrait_targets(sprite_content));
+    *last = Some((sprite_content.clone(), vocabularies.clone()));
+    vocabularies
 }
 
 pub trait CharacterDefinitionAppExt {

@@ -15,7 +15,7 @@
 
 use ambition_platformer2d::engine_core as ae;
 
-use crate::the_pirate_port::{a_session_in, break_the_wall, go, live_room, talk};
+use crate::common::world::{a_session_in, break_the_wall, go, live_room, talk};
 use crate::neighbor_prefetch_prepares_rooms::alice as primary_body;
 
 const GARDEN: &str = "magical_gate_garden";
@@ -35,6 +35,7 @@ const WASTES: &str = "magical_void_wastes";
 const HEIGHTS: &str = "magical_starlight_heights";
 
 #[test]
+#[ignore = "dev check: change the rooms or people of the Magical dimension"]
 fn the_square_the_hollow_and_the_garden_are_a_loop() {
     let mut app = a_session_in(SQUARE);
     go(&mut app, HOLLOW, Some("square_well"));
@@ -43,6 +44,7 @@ fn the_square_the_hollow_and_the_garden_are_a_loop() {
 }
 
 #[test]
+#[ignore = "dev check: change the rooms or people of the Magical dimension"]
 fn the_dune_road_lies_east_of_the_square() {
     let mut app = a_session_in(SQUARE);
     go(&mut app, ROAD, Some("square_east"));
@@ -53,6 +55,7 @@ fn the_dune_road_lies_east_of_the_square() {
 /// The baker, the lamplighter, and Mary-O's Solid Snake and snake plant, off duty
 /// (`dialogue/sandbox/magical.yarn`).
 #[test]
+#[ignore = "dev check: change the rooms or people of the Magical dimension"]
 fn the_squares_people_talk() {
     let mut app = a_session_in(SQUARE);
     talk(&mut app, "npc_magical_celeste", "What do you bake?");
@@ -63,6 +66,7 @@ fn the_squares_people_talk() {
 }
 
 #[test]
+#[ignore = "dev check: change the rooms or people of the Magical dimension"]
 fn the_void_castle_is_a_loop_and_its_lizard_talks() {
     let mut app = a_session_in(ROAD);
     go(&mut app, KEEP, Some("road_east"));
@@ -75,6 +79,7 @@ fn the_void_castle_is_a_loop_and_its_lizard_talks() {
 
 /// Mary-O is in the world: by the gate, where the robot comes through.
 #[test]
+#[ignore = "dev check: change the rooms or people of the Magical dimension"]
 fn mary_o_meets_the_robot_at_the_gate() {
     let mut app = a_session_in(GARDEN);
     talk(&mut app, "mary_o_tall", "Where's the void?");
@@ -84,6 +89,7 @@ fn mary_o_meets_the_robot_at_the_gate() {
 /// the falls' shelf, down the falls to the heart, up the heart's shaft into
 /// the gallery again; its curator and its elder talk.
 #[test]
+#[ignore = "dev check: change the rooms or people of the Magical dimension"]
 fn the_void_is_walked_round_and_its_stars_talk() {
     let mut app = a_session_in(BRIDGE);
     go(&mut app, RIFT, Some("bridge_east"));
@@ -98,6 +104,7 @@ fn the_void_is_walked_round_and_its_stars_talk() {
 /// The heart's secret: its west wall breaks, and behind it is the nursery,
 /// where a star goes the first time it goes out; its nurse talks.
 #[test]
+#[ignore = "dev check: change the rooms or people of the Magical dimension"]
 fn the_hearts_west_wall_breaks_into_the_nursery() {
     let mut app = a_session_in(HEART);
     break_the_wall(&mut app, "heart_nursery_wall", ae::Vec2::new(96.0, 560.0), -1.0);
@@ -108,6 +115,7 @@ fn the_hearts_west_wall_breaks_into_the_nursery() {
 /// The rift's pool: the way east to the falls crosses it, high on a ledge
 /// over it or low on shards that crumble under a body and come back.
 #[test]
+#[ignore = "dev check: change the rooms or people of the Magical dimension"]
 fn the_rift_is_crossed_over_its_pool_to_the_falls() {
     let mut app = a_session_in(RIFT);
     go(&mut app, FALLS, Some("rift_down_east"));
@@ -117,6 +125,7 @@ fn the_rift_is_crossed_over_its_pool_to_the_falls() {
 /// the broken ledges, down into the ring, west across the wastes to the
 /// falls' foot.
 #[test]
+#[ignore = "dev check: change the rooms or people of the Magical dimension"]
 fn the_unlit_is_a_loop_from_the_rift_back_to_the_falls() {
     let mut app = a_session_in(RIFT);
     go(&mut app, LEDGES, Some("rift_east"));
@@ -131,6 +140,7 @@ fn the_unlit_is_a_loop_from_the_rift_back_to_the_falls() {
 /// the star spring beside it to be thrown back up. With the square-to-road
 /// exit that is a loop, and no step of it is one way.
 #[test]
+#[ignore = "dev check: change the rooms or people of the Magical dimension"]
 fn the_heights_join_the_square_and_the_road_two_different_ways() {
     let mut app = a_session_in(SQUARE);
     go(&mut app, HEIGHTS, Some("square_beanstalk"));

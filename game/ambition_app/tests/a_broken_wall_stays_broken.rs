@@ -16,7 +16,7 @@ use ambition_platformer2d::persistence::save_data::AmbitionGameSaveData;
 use bevy::prelude::App;
 
 use crate::common::walk::{Keys, Press, Walker};
-use crate::the_pirate_port::{a_session_in, go, go_to};
+use crate::common::world::{a_session_in, go, go_to};
 
 const LAB: &str = "breakable_wall_lab";
 const SECRET: &str = "breakable_wall_lab_secret";

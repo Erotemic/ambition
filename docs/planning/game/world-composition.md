@@ -78,7 +78,7 @@ Jon, 2026-11-04: "we need to make sure we know what data is the truth... What ha
   desk. A jump also connects the two platforms. The strike fund and the
   Clubman are on the floor.
 - **Doors left:** the front door (forest to gatehouse), and the great hall to the throne room. The throne room is the Wolfenstein/Inugami fight and its chase; a boss cannot cross rooms, so it stays one room, under the castle.
-- **Tests:** `game/ambition_app/tests/the_castle_kitchens.rs`.
+- **Tests:** `game/ambition_app/tests/dev_checks/the_castle_kitchens.rs`.
 
 ## The Evil outdoors (the second)
 
@@ -124,7 +124,7 @@ conscript starts on the wall. The spectral wolf starts on the road.
   On Gallows Hill, hold Up at either foot of the terrace to take the
   stone walk. The old wall gives access from the footpath. The Spectral
   Wolf starts on the terrace.
-- **Tests:** `game/ambition_app/tests/the_searchlight_moor.rs`.
+- **Tests:** `game/ambition_app/tests/dev_checks/the_searchlight_moor.rs`.
 
 ## The Pirate Port (the third)
 
@@ -144,7 +144,7 @@ conscript starts on the wall. The spectral wolf starts on the road.
 - **Secret:** the plank wall at the tunnel's east end; the hoard behind it.
 - **Reef:** jump from the stern to the bow, or swim across the gap. A ladder
   on each hull connects the water to its deck.
-- **Tests:** `game/ambition_app/tests/the_wreckers_reef.rs`.
+- **Tests:** `game/ambition_app/tests/dev_checks/the_wreckers_reef.rs`.
 
 ## The Ninja Village (the fourth)
 
@@ -162,7 +162,7 @@ conscript starts on the wall. The spectral wolf starts on the road.
   training gallery gives visitors a raised route, with a jump over the
   nightingale floor below. The savings chest is next to the weapons rack
   on the east gallery.
-- **Tests:** `game/ambition_app/tests/the_ninja_village.rs`.
+- **Tests:** `game/ambition_app/tests/dev_checks/the_ninja_village.rs`.
 
 ## The primeval trail (the fifth)
 
@@ -177,7 +177,7 @@ conscript starts on the wall. The spectral wolf starts on the road.
 - **Over:** the rangers' rope ladder up the great tree in the run, out of its top into the treetops (bridges, the abandoned canopy research station, a pterosaur's nest); a gap in the leaves at the east end drops into the rookery.
 - **Under:** the ridge road's sinkhole down to the fossil beds.
 - **Truth:** `dinosaur.ldtk`; every room is LDtk-owned (`dinosaur.generated.json`). The primeval scripts that first wrote them (`make_specs.py`, `treetops.py`, `side_exits.py`, `tar_pits.py`) were older than their rooms and were deleted for LEVEL-TRUTH; the last version is at `a910d3952e`.
-- **Tests:** `game/ambition_app/tests/the_tar_pits.rs`.
+- **Tests:** `game/ambition_app/tests/dev_checks/the_tar_pits.rs`.
 
 ## Eureka (the sixth)
 
@@ -230,7 +230,7 @@ conscript starts on the wall. The spectral wolf starts on the road.
 ```
 
 - **Under:** down the mine shaft from the woods, west on the mine's floor into the roots of the great fractal tree, up through a knot of them (shut until the lever under it is pulled) into the woods again.
-- **Tests:** `game/ambition_app/tests/the_zeno_aqueduct.rs`.
+- **Tests:** `game/ambition_app/tests/dev_checks/the_zeno_aqueduct.rs`.
 
 ## Not yet
 

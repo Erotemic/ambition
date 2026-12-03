@@ -67,6 +67,7 @@ fn walk(sim: &mut Platformer2dSimHarness, target: &str) {
 
 /// Walk the decks in both directions. Customs has opened the freight lane.
 #[test]
+#[ignore = "dev check: change the rooms or people of the Orbital Station"]
 fn the_station_is_one_loop_of_walked_decks() {
     let mut sim = room_with(DOCK, with_flags(&["orbital_consignment_cleared"]));
     for target in [HAB, SERVICE, HAB, VIEW, BAY, TERMINUS, BAY, DOCK] {
@@ -79,6 +80,7 @@ fn the_station_is_one_loop_of_walked_decks() {
 
 /// The open hatch connects the service deck to the spur's safe end.
 #[test]
+#[ignore = "dev check: change the rooms or people of the Orbital Station"]
 fn the_service_deck_leads_to_the_spur() {
     let mut sim = room_with(SERVICE, with_flags(&["orbital_spur_pass"]));
     walk(&mut sim, SPUR);
@@ -89,6 +91,7 @@ fn the_service_deck_leads_to_the_spur() {
 /// in the bay) stand until customs clears consignment 0447; cleared, the
 /// lane is a short way from the gate deck to the bay.
 #[test]
+#[ignore = "dev check: change the rooms or people of the Orbital Station"]
 fn the_freight_lane_opens_when_customs_clears_the_crate() {
     let mut held = room(DOCK);
     assert!(stands(&mut held, "dock_quarantine_gate"), "{:?}", standing(&mut held));
@@ -104,6 +107,7 @@ fn the_freight_lane_opens_when_customs_clears_the_crate() {
 
 /// THE SPUR'S HATCH stands until customs gives the pass.
 #[test]
+#[ignore = "dev check: change the rooms or people of the Orbital Station"]
 fn the_spur_hatch_opens_with_the_pass() {
     let mut shut = room(SERVICE);
     assert!(stands(&mut shut, "service_spur_hatch"), "{:?}", standing(&mut shut));
@@ -121,6 +125,7 @@ fn the_spur_hatch_opens_with_the_pass() {
 /// hostile and alive, its gaps have live cable in them, and its breaker is a
 /// lever whose press is a fact of the save.
 #[test]
+#[ignore = "dev check: change the rooms or people of the Orbital Station"]
 fn the_damaged_spur_has_foes_and_a_breaker() {
     use ambition_platformer2d::characters::actor::{BodyHealth, CharacterForm};
     let mut sim = room_with(SPUR, with_flags(&["orbital_spur_pass"]));
@@ -215,6 +220,7 @@ fn ride_tram(sim: &mut Platformer2dSimHarness, from: f32, to: f32) {
 
 /// Ride the tram in both directions between the orchard and the station.
 #[test]
+#[ignore = "dev check: change the rooms or people of the Orbital Station"]
 fn the_tram_joins_the_station_to_the_orchard() {
     let mut sim = room(ORCHARD);
     walk(&mut sim, SPOKE);
@@ -246,6 +252,7 @@ fn the_tram_joins_the_station_to_the_orchard() {
 /// it is the zone of the dock's ring, whose terminal stands beside it. The
 /// way home through it is dialed (`the_gate_network`).
 #[test]
+#[ignore = "dev check: change the rooms or people of the Orbital Station"]
 fn the_gate_deck_receives_the_arrival_and_goes_home() {
     let mut sim = room(DOCK);
     let arrival = {

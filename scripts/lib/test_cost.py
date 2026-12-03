@@ -1,8 +1,10 @@
 """The time of each test, so that the growth of the suites can be seen.
 
 `run_tests.py` gives each job a [`TestTimes`] and feeds it every output line.
-nextest prints one status line when a test ends, with its duration; libtest
-prints none, so a job that libtest runs records no tests. After the run, one
+nextest prints one status line when a test ends, with its duration. libtest
+prints a duration only with `-Z unstable-options --report-time`
+(`test NAME ... ok <1.250s>`), which a job that libtest runs must ask for, or
+it records no tests. After the run, one
 row goes to `dev/ambition_dev_measurements/test_cost.jsonl`
 (`measurement_paths.TEST_LEDGER`). `scripts/measure/test_cost_report.py`
 reads the rows: how many tests each binary has, how long they take, which
@@ -39,6 +41,15 @@ STATUS_LINE = re.compile(
     r"(?:\(\s*\d+/\d+\)\s+)?(?P<binary>\S+)\s+(?P<test>\S+)\s*$"
 )
 
+#: `test a::b ... ok <1.250s>`: libtest's result line with `--report-time`.
+LIBTEST_LINE = re.compile(r"^test (?P<test>\S+) \.\.\. (?P<status>ok|FAILED|ignored)\s+<(?P<seconds>[0-9]+(?:\.[0-9]+)?)s>\s*$")
+LIBTEST_STATUS = {"ok": "PASS", "FAILED": "FAIL"}
+
+#: `     Running tests/app_it.rs (target/debug/deps/app_it-1a2b)`, or
+#: `     Running unittests src/lib.rs (target/debug/deps/ambition_geometry-1a2b)`:
+#: cargo names the binary that libtest runs next.
+RUNNING_LINE = re.compile(r"^\s*Running (?P<kind>unittests )?\S+ \((?:.*/)?(?P<stem>[A-Za-z0-9_]+)-[0-9a-f]+\)\s*$")
+
 #: Terminal colour codes; a run on a terminal can colour its status lines.
 ANSI = re.compile(r"\x1b\[[0-9;]*m")
 
@@ -59,21 +70,42 @@ def module_of(test: str) -> str:
 
 class TestTimes:
     """The tests that ended in one job. Two threads feed it: the job's stdout
-    and its stderr (nextest writes its status lines to stderr)."""
+    and its stderr (nextest writes its status lines to stderr).
 
-    def __init__(self) -> None:
+    A libtest line does not name its binary. Cargo names it on stderr before
+    it runs it, and the job's `binary` names it before that line is read: a
+    job that runs one test binary gives it, so that the order of the two
+    streams cannot matter. An integration binary is named as nextest names it,
+    `<package>::<binary>`, when the job gives its `package`."""
+
+    def __init__(self, binary: str | None = None, package: str | None = None) -> None:
         self._lock = threading.Lock()
+        self._package = package
+        self._binary = binary or "?"
         #: `(binary, test) -> (seconds, status)`. A retried test keeps its
         #: last result.
         self.tests: dict[tuple[str, str], tuple[float, str]] = {}
 
     def feed(self, line: str) -> None:
+        line = ANSI.sub("", line)
         parsed = parse_status_line(line)
-        if parsed is None:
+        if parsed is not None:
+            binary, test, seconds, status = parsed
+            with self._lock:
+                self.tests[(binary, test)] = (seconds, status)
             return
-        binary, test, seconds, status = parsed
-        with self._lock:
-            self.tests[(binary, test)] = (seconds, status)
+        running = RUNNING_LINE.match(line)
+        if running:
+            stem = running.group("stem")
+            integration = not running.group("kind") and self._package
+            with self._lock:
+                self._binary = f"{self._package}::{stem}" if integration else stem
+            return
+        result = LIBTEST_LINE.match(line)
+        if result and result.group("status") in LIBTEST_STATUS:
+            with self._lock:
+                self.tests[(self._binary, result.group("test"))] = (
+                    float(result.group("seconds")), LIBTEST_STATUS[result.group("status")])
 
     def __len__(self) -> int:
         return len(self.tests)

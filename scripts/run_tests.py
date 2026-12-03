@@ -163,6 +163,36 @@ def cargo_test(args: list[str], libtest: list[str]) -> list[str]:
             filters.append(flag)
     return [CARGO, "nextest", "run", *args, *translated, *filters]
 
+#: The app's aggregate test binary. Its tests run under libtest even when
+#: nextest is present: nextest runs each test in a new process, and an app
+#: test pays then for the preparation that one process shares between its
+#: tests (the content pack, the art metadata, the parsed dialogue). Measured
+#: 2026-12-02 on 59 app tests: 2435 s of test time under nextest, 1867 s under
+#: libtest, with six threads each.
+APP_IT = "app_it"
+APP_IT_BINARY = "ambition_app::app_it"
+#: libtest prints the time of each test only with an unstable flag, and only
+#: when `RUSTC_BOOTSTRAP` is set where the test binary runs. A runner sets it
+#: for the binary and not for rustc, so no crate is compiled again.
+LIBTEST_TIMES = (["--config", 'target.x86_64-unknown-linux-gnu.runner=["env", "RUSTC_BOOTSTRAP=1"]'],
+                 ["-Z", "unstable-options", "--report-time"])
+
+
+def nextest_split(args: list[str], libtest: list[str], name: str) -> list["Job"]:
+    """The jobs of one `cargo test` over `args`: under nextest, every binary
+    but `app_it` in one job, and `app_it` under libtest in a second job.
+    `args` stays the same in both, so cargo unifies the same features and
+    builds each crate once."""
+    if not NEXTEST:
+        return [Job(name, cargo_test(args, libtest))]
+    config, report = LIBTEST_TIMES
+    rest = cargo_test([*args, "-E", f"not binary_id({APP_IT_BINARY})"], libtest)
+    app = [CARGO, "test", *args, "--test", APP_IT, *config, "--", *report, *libtest]
+    return [Job(name, rest),
+            Job(f"{APP_IT_BINARY} (libtest: one process for its tests)", app,
+                test_binary=APP_IT_BINARY, test_package="ambition_app")]
+
+
 # Features that cannot run on a headless desktop test host: other-platform
 # selectors, wasm/web, and static-asset embedding (needs generated assets).
 # Everything else (visible, input, ui, audio, kira, portal*, dev_tools,
@@ -324,6 +354,11 @@ class Job:
     # default for safety and the right one for honesty: anything else would
     # silently claim knowledge about jobs nobody has classified.
     builds: bool = False
+    #: The test binary that this job runs, and its package, when the job runs
+    #: one binary under libtest: libtest's result lines do not name their
+    #: binary (`test_cost.TestTimes`).
+    test_binary: str | None = None
+    test_package: str | None = None
     #: Set when the plan already knows this job cannot run on this machine (a
     #: missing toolchain target): the remedy. The job is not executed, and it is
     #: recorded as `unrunnable`, so the run is NOT RUN for it and not `done`.
@@ -767,9 +802,11 @@ def build_jobs(only: list[str], heavy: bool, libtest_args: list[str],
         for crate in members:
             package = package_name(crate)
             if package in only:
-                jobs.append(Job(f"{package} (default features)",
-                                cargo_test(["-p", package, *PACKAGE_FEATURES.get(package, [])],
-                                           list(libtest_args))))
+                package_args = ["-p", package, *PACKAGE_FEATURES.get(package, [])]
+                if package == "ambition_app":
+                    jobs.extend(nextest_split(package_args, list(libtest_args), f"{package} (default features)"))
+                else:
+                    jobs.append(Job(f"{package} (default features)", cargo_test(package_args, list(libtest_args))))
                 # A package with no library has no doctests: `cargo test
                 # --doc` exits 101 ("no library targets found"), and the job
                 # failed a run whose tests all passed.
@@ -780,8 +817,8 @@ def build_jobs(only: list[str], heavy: bool, libtest_args: list[str],
                     print(f"run_tests: {package} has no library target, so no doctest job",
                           file=sys.stderr)
     else:
-        jobs.append(Job("workspace (default features)",
-                        cargo_test(["--workspace", *WORKSPACE_FEATURES], list(libtest_args))))
+        jobs.extend(nextest_split(["--workspace", *WORKSPACE_FEATURES], list(libtest_args),
+                                  "workspace (default features)"))
         if NEXTEST:
             jobs.append(Job("workspace doctests",
                             [CARGO, "test", "--workspace", "--doc"]))
@@ -1155,10 +1192,14 @@ def build_jobs(only: list[str], heavy: bool, libtest_args: list[str],
         # cost is accepted in the plan whose whole job is to run everything.
         # `scripts/tests/test_probe_tests_are_named_probe.py` keeps the naming
         # honest, so this `--skip` cannot quietly stop matching.
-        jobs.append(Job("workspace (+ ignored, probes skipped, serial)",
+        # Dev checks (`ambition_app/tests/dev_checks/`) are run by hand when
+        # their subject changes, never by a suite; `app_it_sync` keeps each
+        # of them ignored and under that module path.
+        jobs.append(Job("workspace (+ ignored, probes and dev checks skipped, serial)",
                         cargo_test(["--workspace", *WORKSPACE_FEATURES],
                                    list(libtest_args)
                                    + ["--include-ignored", "--skip", "probe_",
+                                      "--skip", "dev_checks::",
                                       "--test-threads=1"])))
         jobs.append(Job("acceptance: headless cycle",
                         ["./run_game.sh", "--", "--headless-acceptance-cycle"]))
@@ -2943,7 +2984,7 @@ def run(jobs: list[Job], list_only: bool, timings_json: str | None = None,
                                   "current_started": time.time(),
                                   "completed": completed_rows(results)})
             tree_before = lane_ledger.tested_tree(REPO) if records_evidence else None
-            times = test_cost.TestTimes()
+            times = test_cost.TestTimes(j.test_binary, j.test_package)
             rc, executed, blocked, evidence = run_job_streaming(j, env, times)
             test_times.append((j.name, times.tests))
             results.append(

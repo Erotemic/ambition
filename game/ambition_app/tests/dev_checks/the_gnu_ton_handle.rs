@@ -140,6 +140,7 @@ fn cross_edge(sim: &mut Platformer2dSimHarness, target: &str, action: AgentActio
 /// Travel between each pair of rooms in both directions. The arena has a
 /// door to the hub.
 #[test]
+#[ignore = "dev check: change the rooms or portals of the Gnu-ton Handle"]
 fn the_handle_is_one_road_from_the_hub_to_gnu_ton_and_home() {
     let mut save = ambition_platformer2d::session::AmbitionGameSaveData::default();
     save.set_boss(PLACEMENT, ambition_platformer2d::persistence::save_data::PersistedEncounterState::Cleared);
@@ -177,6 +178,7 @@ fn the_handle_is_one_road_from_the_hub_to_gnu_ton_and_home() {
 
 /// Climb from each pit floor to the east path.
 #[test]
+#[ignore = "dev check: change the rooms or portals of the Gnu-ton Handle"]
 fn the_orchard_service_ladders_reach_the_east_banks() {
     let mut sim = room(ORCHARD);
     for bank in [1504.0, 2464.0] {
@@ -207,6 +209,7 @@ fn the_orchard_service_ladders_reach_the_east_banks() {
 /// the ceiling and puts it down on the floor past the tree; the bridge tree
 /// lifts it over the first chasm and puts it down on the middle bank.
 #[test]
+#[ignore = "dev check: change the rooms or portals of the Gnu-ton Handle"]
 fn the_orchards_trees_lift_the_robot_and_put_it_down_past_them() {
     let mut sim = room(ORCHARD);
     let mut seen = Vec::new();
@@ -242,6 +245,7 @@ fn the_orchards_trees_lift_the_robot_and_put_it_down_past_them() {
 /// middle bank, and carries it over the second chasm while it walks with
 /// the tree on the ceiling; it walks out over the east bank.
 #[test]
+#[ignore = "dev check: change the rooms or portals of the Gnu-ton Handle"]
 fn the_swinging_tree_carries_a_robot_that_walks_with_it() {
     let mut sim = room(ORCHARD);
     stand(&mut sim, 1860.0, 704.0);
@@ -272,6 +276,7 @@ fn the_swinging_tree_carries_a_robot_that_walks_with_it() {
 
 /// Cross both walls and the ceiling, then climb to Conservation Hall.
 #[test]
+#[ignore = "dev check: change the rooms or portals of the Gnu-ton Handle"]
 fn the_vector_well_falls_four_ways_to_its_upper_shaft() {
     let mut sim = room(WELL);
     let mut ways = vec![gravity(&mut sim)];
@@ -330,6 +335,7 @@ fn the_vector_well_falls_four_ways_to_its_upper_shaft() {
 /// The floor portal leads to the shelf. The basin portal sends the robot
 /// out of the pillar and over the pit.
 #[test]
+#[ignore = "dev check: change the rooms or portals of the Gnu-ton Handle"]
 fn the_halls_portals_lift_the_robot_and_fling_it_over_the_pit() {
     let mut sim = room(HALL);
     let on_shelf = until(&mut sim, 200, |_| axis(1.0, 0.0), |sim| {
@@ -349,6 +355,7 @@ fn the_halls_portals_lift_the_robot_and_fling_it_over_the_pit() {
 /// portal comes up out of the gallery's floor, falls up onto its ceiling,
 /// and walks out of the field down to the passage.
 #[test]
+#[ignore = "dev check: change the rooms or portals of the Gnu-ton Handle"]
 fn the_gallery_is_entered_by_falling_up_out_of_its_floor() {
     let mut sim = room(HALL);
     stand(&mut sim, 2400.0, 896.0);
@@ -379,6 +386,7 @@ fn the_gallery_is_entered_by_falling_up_out_of_its_floor() {
 /// over; the lever on the ceiling over it turns it back; and the first works
 /// again after that.
 #[test]
+#[ignore = "dev check: change the rooms or portals of the Gnu-ton Handle"]
 fn the_gallerys_levers_turn_it_over_and_back() {
     let mut sim = room(GALLERY);
     stand(&mut sim, 332.0, 896.0);
@@ -398,6 +406,7 @@ fn the_gallerys_levers_turn_it_over_and_back() {
 /// The robot walks across the ceiling and through the portal over the
 /// gap. It falls toward the east passage and walks into the Approach.
 #[test]
+#[ignore = "dev check: change the rooms or portals of the Gnu-ton Handle"]
 fn the_inversion_gallery_is_crossed_on_its_ceiling() {
     let mut sim = room(GALLERY);
     stand(&mut sim, 332.0, 896.0);
@@ -435,6 +444,7 @@ fn the_inversion_gallery_is_crossed_on_its_ceiling() {
 /// and GNU2's) is recorded. GNU2 escorts him (`escort`) and falls with him,
 /// so his record brings GNU2's.
 #[test]
+#[ignore = "dev check: change the rooms or portals of the Gnu-ton Handle"]
 fn gnu_ton_waits_at_the_end_and_his_defeat_opens_the_way_home() {
     use ambition_platformer2d::boss_encounter::BossConfig;
     use ambition_platformer2d::characters::actor::BodyHealth;
@@ -479,6 +489,7 @@ fn gnu_ton_waits_at_the_end_and_his_defeat_opens_the_way_home() {
 /// THE SHOULDERS. The fight is the hall's: his intro ends, and his first
 /// punch opens his pair of portals in this room.
 #[test]
+#[ignore = "dev check: change the rooms or portals of the Gnu-ton Handle"]
 fn his_fight_here_opens_his_portals() {
     use ambition_platformer2d::characters::actor::BodyHealth;
     use ambition_platformer2d::portal::extension::HeldPortalOf;
@@ -504,6 +515,7 @@ fn his_fight_here_opens_his_portals() {
 /// The robot climbs the tower, follows GNU-ton out through the passage,
 /// and drops from the entry pad into the arena.
 #[test]
+#[ignore = "dev check: change the rooms or portals of the Gnu-ton Handle"]
 fn the_approach_leads_to_gnu_tons_arena() {
     use ambition_platformer2d::characters::actor::BodyHealth;
     use ambition_platformer2d::combat::components::ActorIdentity;
@@ -565,6 +577,7 @@ fn the_approach_leads_to_gnu_tons_arena() {
 /// the orchard. Its gate in the spoke stands until it is let go from the
 /// lift's side; then the spoke, the orchard and the approach are one loop.
 #[test]
+#[ignore = "dev check: change the rooms or portals of the Gnu-ton Handle"]
 fn the_lift_from_the_approach_is_let_go_from_inside() {
     let mut sim = room(APPROACH);
     assert_eq!(walk_through_the_door_to(&mut sim, SPOKE), SPOKE, "the approach's lift goes down to the spoke");

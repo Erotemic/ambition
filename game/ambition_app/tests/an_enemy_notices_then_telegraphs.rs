@@ -19,15 +19,15 @@ use ambition_platformer2d::platformer::markers::PrimaryPlayerOnly;
 use ambition_platformer2d::sprite_sheet::character::PinnedRow;
 use bevy::prelude::World;
 
-const RAPTOR: &str = "noticing_raptor";
+pub(crate) const RAPTOR: &str = "noticing_raptor";
 
-fn player_pos(world: &mut World) -> ae::Vec2 {
+pub(crate) fn player_pos(world: &mut World) -> ae::Vec2 {
     let mut q = world.query_filtered::<&BodyKinematics, PrimaryPlayerOnly>();
     q.single(world).expect("primary player").pos
 }
 
 /// The row the raptor is pinned to this tick, and whether it is swinging.
-fn raptor(world: &mut World) -> Option<(Option<String>, bool)> {
+pub(crate) fn raptor(world: &mut World) -> Option<(Option<String>, bool)> {
     let mut q = world.query::<(&FeatureId, Option<&PinnedRow>, MeleeSwingQuery)>();
     q.iter(world).find(|(id, ..)| id.as_str() == RAPTOR).map(|(_, pin, swing)| {
         (pin.filter(|pin| pin.is_pinned()).and_then(|pin| pin.rows.first().cloned()), swing.swing().is_some())
@@ -35,7 +35,7 @@ fn raptor(world: &mut World) -> Option<(Option<String>, bool)> {
 }
 
 #[test]
-fn the_raptor_notices_the_player_then_winds_up_before_it_strikes() {
+pub(crate) fn the_raptor_notices_the_player_then_winds_up_before_it_strikes() {
     let mut sim = Platformer2dSimHarness::new_with_options(crate::common::sandbox_options().with_timestep(TimestepMode::fixed_60hz())).expect("sandbox sim builds");
     let p = player_pos(sim.world_mut());
     sim.spawn_enemy_character_at(
@@ -75,7 +75,7 @@ fn the_raptor_notices_the_player_then_winds_up_before_it_strikes() {
 /// windup row held, the telegraph), then rushes at the player head down with
 /// its strike live, far faster than it walks.
 #[test]
-fn the_pachycephalosaurus_stands_through_its_windup_then_charges() {
+pub(crate) fn the_pachycephalosaurus_stands_through_its_windup_then_charges() {
     const PACHY: &str = "charging_pachy";
     let mut sim = Platformer2dSimHarness::new_with_options(crate::common::sandbox_options().with_timestep(TimestepMode::fixed_60hz())).expect("sandbox sim builds");
     let p = player_pos(sim.world_mut());
@@ -133,7 +133,7 @@ fn the_pachycephalosaurus_stands_through_its_windup_then_charges() {
 /// running attack (`movesets/raptor_stalker.ron`): it plants for its crouch,
 /// then leaves the ground at the player claws first, and comes down after.
 #[test]
-fn the_raptor_pounces_off_the_ground_at_its_strike() {
+pub(crate) fn the_raptor_pounces_off_the_ground_at_its_strike() {
     const POUNCER: &str = "pouncing_raptor";
     let mut sim = Platformer2dSimHarness::new_with_options(crate::common::sandbox_options().with_timestep(TimestepMode::fixed_60hz())).expect("sandbox sim builds");
     let p = player_pos(sim.world_mut());
@@ -174,7 +174,7 @@ fn the_raptor_pounces_off_the_ground_at_its_strike() {
 /// The dilophosaurus telegraphs its spit: before each volley it holds its
 /// windup row (coiled, jaws wide) for the volley's windup.
 #[test]
-fn the_dilophosaurus_coils_before_it_spits() {
+pub(crate) fn the_dilophosaurus_coils_before_it_spits() {
     const SPITTER: &str = "spitting_dilophosaurus";
     let mut sim = Platformer2dSimHarness::new_with_options(crate::common::sandbox_options().with_timestep(TimestepMode::fixed_60hz())).expect("sandbox sim builds");
     let p = player_pos(sim.world_mut());
@@ -203,7 +203,7 @@ fn the_dilophosaurus_coils_before_it_spits() {
 /// A flyer telegraphs its dive: lined up over the player, the parrot hangs
 /// still for its tell (its windup row pinned) before it dives.
 #[test]
-fn the_parrot_notices_then_hangs_for_its_tell_before_it_dives() {
+pub(crate) fn the_parrot_notices_then_hangs_for_its_tell_before_it_dives() {
     const PARROT: &str = "telling_parrot";
     let mut sim = Platformer2dSimHarness::new_with_options(crate::common::sandbox_options().with_timestep(TimestepMode::fixed_60hz())).expect("sandbox sim builds");
     let p = player_pos(sim.world_mut());
@@ -241,7 +241,7 @@ fn the_parrot_notices_then_hangs_for_its_tell_before_it_dives() {
 /// `movesets/evil_attack_hound.ron`): a crouch, then a low long spring at the
 /// player that covers ground.
 #[test]
-fn the_attack_hound_lunges_from_a_run() {
+pub(crate) fn the_attack_hound_lunges_from_a_run() {
     const HOUND: &str = "lunging_hound";
     let mut sim = Platformer2dSimHarness::new_with_options(crate::common::sandbox_options().with_timestep(TimestepMode::fixed_60hz())).expect("sandbox sim builds");
     let p = player_pos(sim.world_mut());
@@ -277,7 +277,7 @@ fn the_attack_hound_lunges_from_a_run() {
 /// `movesets/evil_failed_prototype.ron`): it rears back, then throws itself
 /// at the player across the floor.
 #[test]
-fn the_failed_prototype_lurches_from_a_run() {
+pub(crate) fn the_failed_prototype_lurches_from_a_run() {
     const PROTO: &str = "lurching_prototype";
     let mut sim = Platformer2dSimHarness::new_with_options(crate::common::sandbox_options().with_timestep(TimestepMode::fixed_60hz())).expect("sandbox sim builds");
     let p = player_pos(sim.world_mut());
@@ -313,7 +313,7 @@ fn the_failed_prototype_lurches_from_a_run() {
 /// plays as it first sees the player, and its swing cue as its strike comes
 /// out, in place of the engine's whoosh.
 #[test]
-fn the_raptor_is_heard_noticing_then_striking() {
+pub(crate) fn the_raptor_is_heard_noticing_then_striking() {
     use ambition_platformer2d::sfx::{OwnedSfxMessage, SfxId, SfxMessage};
     use bevy::ecs::message::Messages;
     const HEARD: &str = "heard_raptor";
@@ -351,73 +351,3 @@ fn the_raptor_is_heard_noticing_then_striking() {
     assert!(notice < swing, "it is heard noticing ({notice}) before it strikes ({swing})");
 }
 
-/// The crew and the dojo's blades (ENEMY-NOTICE) each stand a beat in their
-/// `notice` row on first sight, with their cue, before they wind up: the
-/// skirmishers (the raider, Iron Mary, the lookout and the navigator) to
-/// fire, the melee crew (the quartermaster, the cutlass viper, Broadside Bess
-/// and Salt Annet), the duelists (the Shadow Duelist and the Blue Scarf) and
-/// the dojo's heavies (the Ninja Heavy, the Bruiser and the Wrestler) to cut
-/// or club. The pirates hail (their heavies bellow); the duelists' alert is
-/// the shadow oni's; the dojo heavies grunt. A melee body is placed nearer,
-/// inside its sight.
-#[test]
-fn the_crew_and_the_duelists_are_seen_and_heard_noticing_before_they_wind_up() {
-    use ambition_platformer2d::sfx::{OwnedSfxMessage, SfxId, SfxMessage};
-    use bevy::ecs::message::Messages;
-    for (character, cue, apart) in [
-        ("npc_pirate_raider", "enemy.pirate.notice", 200.0),
-        ("npc_pirate_heavy_iron_mary", "enemy.pirate_heavy.notice", 200.0),
-        ("npc_pirate_lookout", "enemy.pirate.notice", 200.0),
-        ("npc_pirate_navigator", "enemy.pirate.notice", 200.0),
-        ("npc_pirate_quartermaster", "enemy.pirate.notice", 150.0),
-        ("npc_pirate_cutlass_viper", "enemy.pirate.notice", 150.0),
-        ("npc_pirate_heavy_broadside_bess", "enemy.pirate_heavy.notice", 150.0),
-        ("npc_pirate_heavy_salt_annet", "enemy.pirate_heavy.notice", 150.0),
-        ("npc_ninja_shadow_duelist", "enemy.shadow_oni.alert", 150.0),
-        ("npc_ninja_shadow_duelist_blue_scarf", "enemy.shadow_oni.alert", 150.0),
-        ("npc_ninja_heavy", "enemy.ninja_heavy.notice", 150.0),
-        ("npc_ninja_heavy_eye_band", "enemy.ninja_heavy.notice", 150.0),
-        ("npc_ninja_heavy_bare_arms", "enemy.ninja_heavy.notice", 150.0),
-    ] {
-        let id = format!("noticing_{character}");
-        let notice_cue = SfxId::new(cue);
-        let mut sim = Platformer2dSimHarness::new_with_options(crate::common::sandbox_options().with_timestep(TimestepMode::fixed_60hz())).expect("sandbox sim builds");
-        let p = player_pos(sim.world_mut());
-        sim.spawn_enemy_character_at(&id, character, (p.x + apart, p.y), (16.0, 32.0), CharacterBrain::Custom(character.to_string()), character);
-        let mut cursor = sim.world().resource::<Messages<OwnedSfxMessage>>().get_cursor();
-        let (mut seen, mut heard, mut aimed) = (None, None, None);
-        for tick in 0..900 {
-            sim.step(AgentAction::default());
-            let messages = sim.world().resource::<Messages<OwnedSfxMessage>>();
-            for message in cursor.read(messages) {
-                if matches!(&message.request, SfxMessage::Play { id, .. } if *id == notice_cue) {
-                    heard.get_or_insert(tick);
-                }
-            }
-            let world = sim.world_mut();
-            let mut q = world.query::<(&FeatureId, Option<&PinnedRow>)>();
-            let row = q
-                .iter(world)
-                .find(|(feature, _)| feature.as_str() == id)
-                .and_then(|(_, pin)| pin.filter(|pin| pin.is_pinned()).and_then(|pin| pin.rows.first().cloned()));
-            match row.as_deref() {
-                Some("notice") => {
-                    seen.get_or_insert(tick);
-                }
-                // The brain's own tell pins `brain_windup` first, falling
-                // back to `windup` on a sheet without it: either is the
-                // telegraph.
-                Some("windup" | "brain_windup") => {
-                    aimed.get_or_insert(tick);
-                    break;
-                }
-                _ => {}
-            }
-        }
-        let seen = seen.unwrap_or_else(|| panic!("{character} never stood in its notice row"));
-        let heard = heard.unwrap_or_else(|| panic!("{character}'s notice cue `{cue}` never played"));
-        let aimed = aimed.unwrap_or_else(|| panic!("{character} never held its windup row"));
-        println!("[notice] {character}: seen at {seen}, heard at {heard}, aimed at {aimed}");
-        assert!(seen < aimed && heard < aimed, "{character} is seen ({seen}) and heard ({heard}) noticing before it aims ({aimed})");
-    }
-}

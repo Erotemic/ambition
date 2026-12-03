@@ -16,7 +16,7 @@ use ambition_platformer2d::ldtk_map::ActiveLdtkProject;
 use ambition_platformer2d::menu::map::view::region;
 use ambition_platformer2d::menu::map::{map_room_node, MapMenuState};
 
-use crate::the_pirate_port::{a_session_in, go, talk};
+use crate::common::world::{a_session_in, go, talk};
 
 const KITCHENS: &str = "castle_godwin_kitchens";
 const GATEHOUSE: &str = "castle_godwin_gatehouse";
@@ -28,6 +28,7 @@ const WORKSHOP: &str = "castle_godwin_workshop";
 /// The staff talk in the kitchens; the stair goes up through the ceiling to
 /// the gatehouse, and back down.
 #[test]
+#[ignore = "dev check: change the rooms or people of Castle Godwin's lower floor"]
 fn the_castle_staff_talk_in_the_kitchens_under_the_gatehouse() {
     let mut app = a_session_in(KITCHENS);
     talk(&mut app, "npc_castle_osgood", "What do you do here?");
@@ -41,6 +42,7 @@ fn the_castle_staff_talk_in_the_kitchens_under_the_gatehouse() {
 /// 4,117), the cells (Ambrose Quill, the trusty), and into the lab tower
 /// partway up, and back.
 #[test]
+#[ignore = "dev check: change the rooms or people of Castle Godwin's lower floor"]
 fn the_lower_floor_runs_from_the_kitchens_through_the_cells_into_the_tower() {
     let mut app = a_session_in(KITCHENS);
     go(&mut app, COMPLAINTS, Some("kitchens_east"));
@@ -55,6 +57,7 @@ fn the_lower_floor_runs_from_the_kitchens_through_the_cells_into_the_tower() {
 /// The Prototype Workshop, off the lab tower's foot: Dr. Gideon Sprocket
 /// talks, and the tower is back west.
 #[test]
+#[ignore = "dev check: change the rooms or people of Castle Godwin's lower floor"]
 fn the_castle_engineer_talks_in_the_prototype_workshop() {
     let mut app = a_session_in(WORKSHOP);
     talk(&mut app, "npc_castle_sprocket", "What do you make here?");
@@ -65,6 +68,7 @@ fn the_castle_engineer_talks_in_the_prototype_workshop() {
 /// The castle is one region of the map: every room inside it joined to the
 /// others by edges, the forest outside its front door not.
 #[test]
+#[ignore = "dev check: change the rooms or people of Castle Godwin's lower floor"]
 fn castle_godwin_is_one_connected_region() {
     let app = a_session_in(KITCHENS);
     let project = app.world().resource::<ActiveLdtkProject>();
@@ -81,6 +85,7 @@ fn castle_godwin_is_one_connected_region() {
 /// in the barracks' floor over the cells, and the ladder goes up through it
 /// to the barracks and back down. Before the lever, the stone is whole.
 #[test]
+#[ignore = "dev check: change the rooms or people of Castle Godwin's lower floor"]
 fn the_lever_in_the_cells_opens_the_trapdoor_up_to_the_barracks() {
     use crate::alices_reading_reaches_bob::tap;
     use ambition_platformer2d::engine_core as ae;
@@ -94,7 +99,7 @@ fn the_lever_in_the_cells_opens_the_trapdoor_up_to_the_barracks() {
     };
     let mut app = a_session_in(CELLS);
     assert!(!lever(&app), "control: the lever is not pulled");
-    crate::the_pirate_port::go_to(&mut app, ae::Vec2::new(612.0, 560.0), "the trapdoor lever");
+    crate::common::world::go_to(&mut app, ae::Vec2::new(612.0, 560.0), "the trapdoor lever");
     tap(&mut app, KeyCode::KeyF);
     for _ in 0..30 {
         app.update();
@@ -109,6 +114,7 @@ fn the_lever_in_the_cells_opens_the_trapdoor_up_to_the_barracks() {
 /// chest; a meeting in session, off the clock: the clubman talks), and back. The map does not show the room behind it until it is
 /// found.
 #[test]
+#[ignore = "dev check: change the rooms or people of Castle Godwin's lower floor"]
 fn a_false_wall_in_the_kitchens_hides_the_guild_room() {
     use ambition_platformer2d::menu::map::view::map_view;
 

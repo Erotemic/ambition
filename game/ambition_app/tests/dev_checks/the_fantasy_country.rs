@@ -15,6 +15,7 @@ use crate::common::walk::{Pad, Press, Walker as _, fight, the_player, walk_throu
 use crate::common::{base, fixed_60hz_room_sim};
 
 #[test]
+#[ignore = "dev check: change the rooms, people or fights of the Fantasy country"]
 fn the_gate_stack_service_ladder_reaches_pirate_sky_and_back() {
     const STACK: &str = "gate_stack_lower";
     const ARENA: &str = "pirate_sky_arena";
@@ -50,6 +51,7 @@ fn the_gate_stack_service_ladder_reaches_pirate_sky_and_back() {
 }
 
 #[test]
+#[ignore = "dev check: change the rooms, people or fights of the Fantasy country"]
 fn both_pirate_sky_lookout_platforms_can_be_reached_from_the_floor() {
     let mut sim = fixed_60hz_room_sim("pirate_sky_arena");
     sim.step_n(base(), 30);
@@ -81,6 +83,7 @@ fn gate_stands(world: &mut World, gate: &str) -> bool {
 }
 
 #[test]
+#[ignore = "dev check: change the rooms, people or fights of the Fantasy country"]
 fn the_high_road_goes_to_brackenford_and_back_after_the_stair_opens() {
     let mut sim = fixed_60hz_room_sim("intro_hobford_lane");
     sim.step_n(base(), 30);
@@ -113,6 +116,7 @@ fn the_high_road_goes_to_brackenford_and_back_after_the_stair_opens() {
 }
 
 #[test]
+#[ignore = "dev check: change the rooms, people or fights of the Fantasy country"]
 fn the_old_watch_gives_scout_room_to_see_the_treant_before_it_attacks() {
     use ambition_platformer2d::characters::{actor::BodyHealth, brain::Brain};
     use ambition_platformer2d::combat::{hitbox::ResolvedBodyHit, moveset::MovePlayback};
@@ -166,6 +170,7 @@ fn the_old_watch_gives_scout_room_to_see_the_treant_before_it_attacks() {
 }
 
 #[test]
+#[ignore = "dev check: change the rooms, people or fights of the Fantasy country"]
 fn the_moor_spearman_attacks_an_idle_player() {
     use ambition_platformer2d::combat::{
         components::ActorTarget, events::HitSource, hitbox::ResolvedBodyHit,
@@ -207,6 +212,7 @@ fn the_moor_spearman_attacks_an_idle_player() {
 }
 
 #[test]
+#[ignore = "dev check: change the rooms, people or fights of the Fantasy country"]
 fn the_small_mounds_link_the_moor_and_the_burial_vaults() {
     let mut sim = fixed_60hz_room_sim("intro_moor");
     sim.step_n(base(), 30);
@@ -239,6 +245,7 @@ fn use_at(pad: &mut Pad<'_>, x: f32, floor: f32) {
 }
 
 #[test]
+#[ignore = "dev check: change the rooms, people or fights of the Fantasy country"]
 fn the_barrow_keys_and_wheels_lead_to_the_king_and_back() {
     const VAULT: &str = "intro_barrow_tally_vault";
     const WORKS: &str = "intro_barrow_wheelworks";
@@ -305,6 +312,7 @@ fn the_barrow_keys_and_wheels_lead_to_the_king_and_back() {
 }
 
 #[test]
+#[ignore = "dev check: change the rooms, people or fights of the Fantasy country"]
 fn the_barrow_king_approaches_and_opens_the_treasury_when_defeated() {
     let mut sim = fixed_60hz_room_sim("intro_barrow_royal_tomb");
     sim.step_n(base(), 30);

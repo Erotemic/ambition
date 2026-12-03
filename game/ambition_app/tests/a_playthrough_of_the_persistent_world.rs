@@ -29,24 +29,24 @@ use crate::alices_reading_reaches_bob::{
 
 /// The rooms from the hub to Alice, each through an exit of the room before:
 /// she is in the lane outside the workshop.
-const ROUTE_TO_ALICE: &[&str] = &["intro_wake_room", ALICE];
+pub(crate) const ROUTE_TO_ALICE: &[&str] = &["intro_wake_room", ALICE];
 /// Alice's room and Bob's.
-const ALICE: &str = "intro_hobford_lane";
-const BOB: &str = "intro_woods";
+pub(crate) const ALICE: &str = "intro_hobford_lane";
+pub(crate) const BOB: &str = "intro_woods";
 /// From Alice to Bob: down the bank path to the millstream, through Hobford,
 /// into the woods; and back.
-const TO_BOB: &[&str] = &["intro_millstream", "intro_hobford", BOB];
-const BACK_TO_ALICE: &[&str] = &["intro_hobford", "intro_millstream", ALICE];
+pub(crate) const TO_BOB: &[&str] = &["intro_millstream", "intro_hobford", BOB];
+pub(crate) const BACK_TO_ALICE: &[&str] = &["intro_hobford", "intro_millstream", ALICE];
 
 /// The Blink lying in the hub's basement: a held item, so it has one identity
 /// and one custody wherever it goes.
-const BLINK: &str = "ground_blink";
+pub(crate) const BLINK: &str = "ground_blink";
 
-type Custody = ambition_platformer2d::held_items::ItemCustody;
+pub(crate) type Custody = ambition_platformer2d::held_items::ItemCustody;
 
 /// Every live occurrence of `id`, and its custody. A count, not a lookup: a
 /// copy and a loss are both failures.
-fn occurrences(app: &mut App, id: &SimId) -> Vec<(Entity, Custody)> {
+pub(crate) fn occurrences(app: &mut App, id: &SimId) -> Vec<(Entity, Custody)> {
     let world = app.world_mut();
     world
         .query::<(Entity, &SimId, &Custody)>()
@@ -57,14 +57,14 @@ fn occurrences(app: &mut App, id: &SimId) -> Vec<(Entity, Custody)> {
 }
 
 /// Does the player hold the one occurrence of `id`?
-fn the_player_holds(app: &mut App, id: &SimId) -> bool {
+pub(crate) fn the_player_holds(app: &mut App, id: &SimId) -> bool {
     let player = primary_body(app);
     matches!(occurrences(app, id).as_slice(), [(_, Custody::Held { holder })] if *holder == player)
 }
 
 /// Walk to the Blink by keys and press Attack until it is in hand. Answers
 /// where it lay.
-fn take(app: &mut App, id: &SimId) -> ae::Vec2 {
+pub(crate) fn take(app: &mut App, id: &SimId) -> ae::Vec2 {
     let at = {
         let world = app.world_mut();
         let found: Vec<ae::Vec2> = world
@@ -89,7 +89,7 @@ fn take(app: &mut App, id: &SimId) -> ae::Vec2 {
 }
 
 /// How far one Attack, aimed along the facing, carries the standing player.
-fn attack_travel(app: &mut App) -> f32 {
+pub(crate) fn attack_travel(app: &mut App) -> f32 {
     let body = primary_body(app);
     for _ in 0..30 {
         app.update();
@@ -107,7 +107,7 @@ fn attack_travel(app: &mut App) -> f32 {
 /// that does not carry the body.
 #[test]
 #[ignore = "playtest: the distances are the Blink's and the strike's tuning, which move as they are tuned"]
-fn the_blink_carries_the_body_where_a_strike_does_not() {
+pub(crate) fn the_blink_carries_the_body_where_a_strike_does_not() {
     let mut app = the_shipped_session();
     let blink = SimId::placement(BLINK);
     let control = attack_travel(&mut app);
@@ -122,16 +122,16 @@ fn the_blink_carries_the_body_where_a_strike_does_not() {
 /// The survey line across the ridge path above Alice's station
 /// (`intro_hobford_lane`): it comes down when Bob has moved his camp and
 /// closed his end of the survey (`gated_by`).
-const RETURN_LOCK: &str = "alice_survey_line";
+pub(crate) const RETURN_LOCK: &str = "alice_survey_line";
 
 /// Is a conversation or a cutscene holding the player?
-fn a_scene_holds_the_player(app: &App) -> bool {
+pub(crate) fn a_scene_holds_the_player(app: &App) -> bool {
     let world = app.world();
     world.get_resource::<ambition_platformer2d::dialog::DialogState>().is_some_and(|dialog| dialog.active())
         || world.get_resource::<ambition_platformer2d::cutscene::ActiveCutscene>().is_some_and(|scene| scene.is_playing())
 }
 
-fn live_room(app: &mut App) -> String {
+pub(crate) fn live_room(app: &mut App) -> String {
     let body = primary_body(app);
     room_of(app, body).expect("the player is in a live room")
 }
@@ -139,7 +139,7 @@ fn live_room(app: &mut App) -> String {
 /// Leave the live room through its exit to `target`: the player walks there
 /// by keys, the way a player at the keyboard does (`common::walk`), and a
 /// door takes Interact. The crossing is the shipped room transition.
-fn go_through(app: &mut App, target: &str) {
+pub(crate) fn go_through(app: &mut App, target: &str) {
     let from = live_room(app);
     if from == "intro_wake_room" && !flag(app, "intro_creator_fragment_seen") {
         // With the Blink in hand, Attack is a blink and strikes nothing, and
@@ -195,14 +195,14 @@ fn go_through(app: &mut App, target: &str) {
 }
 
 /// [`go_through`] each room of `rooms` in turn.
-fn go_route(app: &mut App, rooms: &[&str]) {
+pub(crate) fn go_route(app: &mut App, rooms: &[&str]) {
     for room in rooms {
         go_through(app, room);
     }
 }
 
 /// Is `block` a standing gate solid of the live room?
-fn gate_stands(app: &App, block: &str) -> bool {
+pub(crate) fn gate_stands(app: &App, block: &str) -> bool {
     ambition_platformer2d::platformer::lifecycle::sole_live_room_component::<
         ambition_platformer2d::world::FeatureEcsWorldOverlay,
     >(app.world())
@@ -218,7 +218,7 @@ fn gate_stands(app: &App, block: &str) -> bool {
 /// process reads that file with all of it: the bag, the flags, the quest step,
 /// and the open wall at the end of the route.
 #[test]
-fn the_note_reaches_bob_and_opens_alices_return() {
+pub(crate) fn the_note_reaches_bob_and_opens_alices_return() {
     let mut app = the_shipped_session();
     let start = live_room(&mut app);
     assert_eq!(start, "central_hub_complex", "the shipped game starts in the hub");
@@ -290,7 +290,7 @@ fn the_note_reaches_bob_and_opens_alices_return() {
 ///
 /// The root is the App's own resource, cloned: an isolated root is removed
 /// with its last holder, and this one must be there after the App is dropped.
-fn the_save_file(
+pub(crate) fn the_save_file(
     app: &mut App,
 ) -> (ambition_platformer2d::persistence::PersistenceRoot, ambition_platformer2d::persistence::save_data::AmbitionGameSaveData) {
     use ambition_platformer2d::persistence::save;
@@ -316,7 +316,7 @@ fn the_save_file(
 /// The shipped game with a render app: `OffscreenGpu`, a real wgpu backend
 /// (a software adapter is enough) and no window. `NoWindow` has no render
 /// app, so nothing in it is drawn.
-fn a_rendered_shipped_session() -> App {
+pub(crate) fn a_rendered_shipped_session() -> App {
     let mut app = crate::shell_host_rendered::rendered_app_with(
         ambition_app::app::VisibleRenderMode::OffscreenGpu,
     );
@@ -326,41 +326,10 @@ fn a_rendered_shipped_session() -> App {
     the_player_enters(app, false)
 }
 
-/// ⭐ PLAYABLE WHERE IT IS DRAWN. The same capability, route and hand-over in
-/// the composition with a render app, and the same facts: the Blink in the
-/// hand at Alice, the reading to Bob, and Alice's survey line open. The render
-/// app runs on its own thread after `cleanup` (pipelined rendering), so the
-/// test holds the wgpu device that the render app was given; a pixel of the
-/// lock is `capture_scene`'s question. The control is `NoWindow`, which has
-/// no device and no render app.
-#[test]
-fn the_playthrough_runs_in_the_composition_that_draws_it() {
-    let mut app = a_rendered_shipped_session();
-    assert!(
-        app.world().contains_resource::<bevy::render::renderer::RenderDevice>(),
-        "this composition has no wgpu device, so nothing in it is drawn"
-    );
-    assert_eq!(live_room(&mut app), "central_hub_complex");
-    let blink = SimId::placement(BLINK);
-    take(&mut app, &blink);
-    for room in ROUTE_TO_ALICE {
-        go_through(&mut app, room);
-    }
-    assert!(the_player_holds(&mut app, &blink), "the Blink did not come along to Alice");
-    talk_and_choose(&mut app, "npc_alice", ALICE_CHOICE);
-    go_route(&mut app, TO_BOB);
-    talk_and_choose(&mut app, "npc_bob", BOB_CHOICE);
-    go_route(&mut app, BACK_TO_ALICE);
-    assert!(
-        flag(&app, SURVEY_FLAG) && !gate_stands(&app, RETURN_LOCK),
-        "in the drawn game, the survey was handed over and Alice's survey line still stands"
-    );
-}
-
 /// A new App, in this process, whose persistence root is `root`: its Startup
 /// reads the save file there (`load_save_at_startup`), before the gameplay
 /// route starts.
-fn a_session_loaded_from(root: &ambition_platformer2d::persistence::PersistenceRoot) -> App {
+pub(crate) fn a_session_loaded_from(root: &ambition_platformer2d::persistence::PersistenceRoot) -> App {
     use ambition_app::app::{build_visible_app_with, VisibleRenderMode};
     use ambition_platformer2d::game_shell::{ShellCommand, ShellRouteId};
     let mut app = build_visible_app_with(VisibleRenderMode::NoWindow, true, crate::common::in_the_sandbox_hub);
@@ -376,11 +345,11 @@ fn a_session_loaded_from(root: &ambition_platformer2d::persistence::PersistenceR
 }
 
 /// The seat a second participant joins on.
-const SECOND_SEAT: ambition_platformer2d::characters::control::PlayerSlot =
+pub(crate) const SECOND_SEAT: ambition_platformer2d::characters::control::PlayerSlot =
     ambition_platformer2d::characters::control::PlayerSlot(1);
 
 /// The body seat `SECOND_SEAT` drives, if it has one.
-fn the_second_body(app: &mut App) -> Option<Entity> {
+pub(crate) fn the_second_body(app: &mut App) -> Option<Entity> {
     use ambition_platformer2d::characters::control::DrivingParticipant;
     let world = app.world_mut();
     world
@@ -391,7 +360,7 @@ fn the_second_body(app: &mut App) -> Option<Entity> {
 }
 
 /// The second seat presses Start until it has a body (the Q153 join gesture).
-fn join_the_second_seat(app: &mut App) -> Entity {
+pub(crate) fn join_the_second_seat(app: &mut App) -> Entity {
     let start = ae::ControlFrame {
         start_pressed: true,
         ..ae::ControlFrame::default()
@@ -412,7 +381,7 @@ fn join_the_second_seat(app: &mut App) -> Entity {
 
 /// The live rooms by id, each with whether `block` stands as a gate solid in
 /// it. One row per live room, so a room live twice is visible.
-fn gates_by_live_room(app: &mut App, block: &str) -> Vec<(String, bool)> {
+pub(crate) fn gates_by_live_room(app: &mut App, block: &str) -> Vec<(String, bool)> {
     use ambition_platformer2d::platformer::lifecycle::RoomInstanceRoot;
     use ambition_platformer2d::world::rooms::LiveRoomDefinition;
     let world = app.world_mut();
@@ -437,7 +406,7 @@ fn gates_by_live_room(app: &mut App, block: &str) -> Vec<(String, bool)> {
 /// room, while the two rooms are live at once and neither body moves between
 /// them.
 #[test]
-fn the_hand_over_opens_the_wall_in_the_other_participants_room() {
+pub(crate) fn the_hand_over_opens_the_wall_in_the_other_participants_room() {
     // The setting on, so the session holds a seat for a second player.
     let mut app = crate::alices_reading_reaches_bob::the_shipped_session_accepting_joins(true);
     for room in ROUTE_TO_ALICE {
@@ -477,7 +446,7 @@ fn the_hand_over_opens_the_wall_in_the_other_participants_room() {
 
 /// The player dies (a hazard), and the death beat runs until the body is back
 /// in play.
-fn die(app: &mut App) {
+pub(crate) fn die(app: &mut App) {
     use ambition_platformer2d::combat::death_rules::{ActorDiedMessage, DeathCause, OutOfPlay};
     let body = primary_body(app);
     let pos = app.world().get::<ae::BodyKinematics>(body).expect("a body").pos;
@@ -518,7 +487,7 @@ fn die(app: &mut App) {
 /// no checkpoint, a load starts in the hub), which is where the Blink's place
 /// is kept.
 #[test]
-fn a_death_sends_the_blink_back_to_where_it_lay() {
+pub(crate) fn a_death_sends_the_blink_back_to_where_it_lay() {
     let mut app = the_shipped_session();
     let blink = SimId::placement(BLINK);
     let found_at = take(&mut app, &blink);
@@ -564,7 +533,7 @@ fn a_death_sends_the_blink_back_to_where_it_lay() {
 }
 
 /// The passage the player is in, and whether its control is held.
-fn passage(app: &mut App) -> Option<(ambition_platformer2d::session::rooms::passage::ZonePassage, bool)> {
+pub(crate) fn passage(app: &mut App) -> Option<(ambition_platformer2d::session::rooms::passage::ZonePassage, bool)> {
     let body = primary_body(app);
     let world = app.world();
     let held = world
@@ -575,7 +544,7 @@ fn passage(app: &mut App) -> Option<(ambition_platformer2d::session::rooms::pass
 
 /// Through `target`'s door: the player comes out of the far door in its
 /// passage, with the door open, and then is free, the door shut behind it.
-fn come_out_of_the_door_to(app: &mut App, target: &str) {
+pub(crate) fn come_out_of_the_door_to(app: &mut App, target: &str) {
     use ambition_platformer2d::session::rooms::passage::{PassageKind, PassageStage};
     if let Err(why) = crate::common::walk::walk_through(&mut crate::common::walk::Keys::new(app), target) {
         panic!("the player did not walk through to `{target}`: {why}");

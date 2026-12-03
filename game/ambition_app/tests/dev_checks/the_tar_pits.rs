@@ -8,7 +8,7 @@
 //! the seep are a loop. Over the ridge: the canopy, up a vine, and the
 //! Smoking Mountain rising east of the canopy. Each join is walked by keys.
 
-use crate::the_pirate_port::{a_session_in, go, talk};
+use crate::common::world::{a_session_in, go, talk};
 
 const PITS: &str = "primeval_tar_pits";
 const CANOPY: &str = "primeval_canopy";
@@ -19,6 +19,7 @@ const BEDS: &str = "primeval_fossil_beds";
 /// Under the ridge road, a loop: down the sinkhole to the fossil beds, east
 /// under the ridge to the tar pits, and up the tar seep to the ridge again.
 #[test]
+#[ignore = "dev check: change the rooms or people of the Tar Pits"]
 fn the_ridge_the_fossil_beds_and_the_tar_pits_are_a_loop() {
     let mut app = a_session_in(RIDGE);
     go(&mut app, BEDS, Some("ridge_sinkhole"));
@@ -30,6 +31,7 @@ fn the_ridge_the_fossil_beds_and_the_tar_pits_are_a_loop() {
 
 /// Over the ridge road: up the vine to the canopy, and back down it.
 #[test]
+#[ignore = "dev check: change the rooms or people of the Tar Pits"]
 fn a_vine_climbs_from_the_ridge_road_to_the_canopy() {
     let mut app = a_session_in(RIDGE);
     go(&mut app, CANOPY, Some("ridge_vine"));
@@ -39,6 +41,7 @@ fn a_vine_climbs_from_the_ridge_road_to_the_canopy() {
 /// The trail's people talk: the ranger at the trailhead, the paleontologist
 /// at the tar pits' dig camp (`dialogue/sandbox/primeval.yarn`).
 #[test]
+#[ignore = "dev check: change the rooms or people of the Tar Pits"]
 fn the_ranger_and_the_paleontologist_talk() {
     let mut app = a_session_in("primeval_trailhead");
     talk(&mut app, "npc_primeval_brandvold", "The chickens?");
@@ -50,6 +53,7 @@ fn the_ranger_and_the_paleontologist_talk() {
 /// player starts at the mountain's foot, walks west into the canopy, and
 /// back east.
 #[test]
+#[ignore = "dev check: change the rooms or people of the Tar Pits"]
 fn the_smoking_mountain_rises_east_of_the_canopy() {
     let mut app = a_session_in("primeval_smoking_mountain");
     go(&mut app, CANOPY, Some("mountain_west"));
@@ -59,6 +63,7 @@ fn the_smoking_mountain_rises_east_of_the_canopy() {
 /// Professor Tock keeps the meteor watch on the Smoking Mountain's rim: the
 /// player climbs the shelves by keys to him (`primeval.yarn`).
 #[test]
+#[ignore = "dev check: change the rooms or people of the Tar Pits"]
 fn the_meteor_watch_is_kept_on_the_rim() {
     let mut app = a_session_in("primeval_smoking_mountain");
     talk(&mut app, "npc_primeval_tock", "Listening for what?");
@@ -67,6 +72,7 @@ fn the_meteor_watch_is_kept_on_the_rim() {
 /// Mildred Twitchell watches the rookery's birds from her hide (`primeval.yarn`
 /// `primeval_twitchell`), past the penguins and the shoebill.
 #[test]
+#[ignore = "dev check: change the rooms or people of the Tar Pits"]
 fn the_birdwatcher_counts_the_rookerys_penguins() {
     let mut app = a_session_in("primeval_rookery");
     talk(&mut app, "npc_primeval_twitchell", "What are you watching?");
@@ -76,6 +82,7 @@ fn the_birdwatcher_counts_the_rookerys_penguins() {
 /// its door; Ranger Dlamini talks on the radio (`primeval.yarn`
 /// `primeval_dlamini`), and out again.
 #[test]
+#[ignore = "dev check: change the rooms or people of the Tar Pits"]
 fn the_ranger_station_is_inside_the_trailheads_hut() {
     let mut app = a_session_in("primeval_trailhead");
     go(&mut app, "primeval_ranger_station", Some("trailhead_ranger_door"));
@@ -88,6 +95,7 @@ fn the_ranger_station_is_inside_the_trailheads_hut() {
 /// (`primeval.yarn` `primeval_stratton`); the ladder goes up to the ridge
 /// road and back down. (Up first, as the Mobius Mine's test.)
 #[test]
+#[ignore = "dev check: change the rooms or people of the Tar Pits"]
 fn the_fossil_beds_lie_under_the_ridge_road() {
     let mut app = a_session_in("primeval_fossil_beds");
     talk(&mut app, "npc_primeval_stratton", "What is wrong with upstairs?");
@@ -99,6 +107,7 @@ fn the_fossil_beds_lie_under_the_ridge_road() {
 /// tree's rope ladder out of the run, east along the canopy, and down
 /// through the gap in the leaves into the rookery; and back down the tree.
 #[test]
+#[ignore = "dev check: change the rooms or people of the Tar Pits"]
 fn the_treetops_run_over_the_trail_from_the_great_tree_to_the_rookery() {
     let mut app = a_session_in("primeval_run");
     go(&mut app, "primeval_treetops", Some("run_great_tree"));
@@ -110,10 +119,11 @@ fn the_treetops_run_over_the_trail_from_the_great_tree_to_the_rookery() {
 /// The fossil beds' cracked wall at their west end (a breakable: hit it),
 /// amber in the crack: the amber vault behind it, and back.
 #[test]
+#[ignore = "dev check: change the rooms or people of the Tar Pits"]
 fn a_cracked_wall_in_the_fossil_beds_hides_the_amber_vault() {
     use ambition_platformer2d::engine_core as ae;
     let mut app = a_session_in("primeval_fossil_beds");
-    crate::the_pirate_port::break_the_wall(&mut app, "primeval_fossil_cracked_wall", ae::Vec2::new(110.0, 560.0), -1.0);
+    crate::common::world::break_the_wall(&mut app, "primeval_fossil_cracked_wall", ae::Vec2::new(110.0, 560.0), -1.0);
     go(&mut app, "primeval_amber_vault", Some("secret_fossils_west"));
     go(&mut app, "primeval_fossil_beds", Some("secret_amber_east"));
 }

@@ -103,6 +103,7 @@ fn a_session_loaded_from(root: &ambition_platformer2d::persistence::PersistenceR
 /// a new App reads the save and finds the errand done and its consequences
 /// in place.
 #[test]
+#[ignore = "dev check: change the consignment errand or the rooms it crosses"]
 fn consignment_0447_is_cleared_across_two_dimensions_and_remembered() {
     let mut app = the_shipped_session();
     assert_eq!(step_of(&app), Some((0, false)), "the errand is open from the start, at its first step");

@@ -18,7 +18,7 @@ use bevy::prelude::KeyCode;
 
 use crate::common::walk::{Keys, Press, Walker};
 use crate::alices_reading_reaches_bob::{dialog_active, flag, npc, tap};
-use crate::the_pirate_port::{a_session_in, clear_the_foes, go, go_to, live_room, talk};
+use crate::common::world::{a_session_in, clear_the_foes, go, go_to, live_room, talk};
 
 const STREET: &str = "math_town_street";
 const LOBBY: &str = "math_hotel_lobby";
@@ -39,6 +39,7 @@ fn protect_the_walker(app: &mut bevy::prelude::App) {
 }
 
 #[test]
+#[ignore = "dev check: change the rooms, people or show of Hylbert's Hotel"]
 fn the_haunted_wing_is_walkable_and_its_service_lift_opens_from_the_far_end() {
     use ambition_platformer2d::characters::actor::CharacterForm;
     let mut app = a_session_in(CORRIDOR);
@@ -68,6 +69,7 @@ fn the_haunted_wing_is_walkable_and_its_service_lift_opens_from_the_far_end() {
 }
 
 #[test]
+#[ignore = "dev check: change the rooms, people or show of Hylbert's Hotel"]
 fn the_haunted_guests_can_hurt_a_body_in_the_gallery() {
     use ambition_platformer2d::characters::actor::BodyHealth;
     let mut app = a_session_in("math_hotel_eigen_gallery");
@@ -85,6 +87,7 @@ fn the_haunted_guests_can_hurt_a_body_in_the_gallery() {
 }
 
 #[test]
+#[ignore = "dev check: change the rooms, people or show of Hylbert's Hotel"]
 fn defeating_the_gram_reaper_opens_the_treasury_and_keeps_it_open() {
     use ambition_platformer2d::boss_encounter::{BossConfig, BossEncounter};
     use ambition_platformer2d::combat::events::{HitEvent, HitMode, HitSource, HitTarget};
@@ -133,6 +136,7 @@ fn defeating_the_gram_reaper_opens_the_treasury_and_keeps_it_open() {
 }
 
 #[test]
+#[ignore = "dev check: change the rooms, people or show of Hylbert's Hotel"]
 fn the_corridor_of_hylberts_hotel_always_has_one_more_room() {
     let mut app = a_session_in(LOBBY);
     go(&mut app, STREET, Some("math_hotel_lobby_door"));
@@ -167,6 +171,7 @@ fn the_corridor_of_hylberts_hotel_always_has_one_more_room() {
 /// The lift only goes up: its car carries the rider out of the top of the
 /// shaft, the top comes back in at the bottom, and the car is waiting there.
 #[test]
+#[ignore = "dev check: change the rooms, people or show of Hylbert's Hotel"]
 fn hylberts_lift_only_goes_up() {
     let mut app = a_session_in(LOBBY);
     go(&mut app, LIFT, Some("math_hotel_lobby_lift"));
@@ -215,6 +220,7 @@ fn hylberts_lift_only_goes_up() {
 /// The corridor's guests talk: the barber, Furrier and Python Goras, each at
 /// a door (`math.yarn`'s `hotel_*`).
 #[test]
+#[ignore = "dev check: change the rooms, people or show of Hylbert's Hotel"]
 fn the_guests_of_hylberts_hotel_talk() {
     let mut app = a_session_in(CORRIDOR);
     talk(&mut app, "npc_paradox_barber", "Do you shave the guests?");
@@ -433,6 +439,7 @@ fn the_show_goes_on(app: &mut bevy::prelude::App) {
 /// wrong (2 times in 3) and staying exactly when it was right. The car is
 /// not always behind one door, and the prize case is open only after a win.
 #[test]
+#[ignore = "dev check: change the rooms, people or show of Hylbert's Hotel"]
 fn monty_opens_a_goat_and_switching_wins_when_the_first_pick_was_wrong() {
     let mut app = a_session_in(LOBBY);
     go(&mut app, BALLROOM, Some("math_hotel_lobby_ballroom"));
@@ -461,6 +468,7 @@ fn monty_opens_a_goat_and_switching_wins_when_the_first_pick_was_wrong() {
 /// a goat behind the host's door, and the prize case open: its chest gives
 /// its money.
 #[test]
+#[ignore = "dev check: change the rooms, people or show of Hylbert's Hotel"]
 fn a_winner_finds_the_car_and_takes_the_prize() {
     let mut app = a_session_in(LOBBY);
     go(&mut app, BALLROOM, Some("math_hotel_lobby_ballroom"));

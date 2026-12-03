@@ -50,6 +50,35 @@ def test_a_line_printed_while_a_test_runs_is_not_an_end():
     assert test_cost.parse_status_line("test duel_arena::a_fight ... ok") is None
 
 
+def test_a_libtest_job_records_each_timed_result_under_the_binary_cargo_named():
+    """The app's tests run under libtest (`run_tests.nextest_split`). Its
+    result lines do not name a binary; cargo names it before it runs it."""
+    times = test_cost.TestTimes("ambition_app::app_it", "ambition_app")
+    times.feed("test duel_arena::a_fight ... ok <12.500s>")
+    times.feed("     Running unittests src/lib.rs (target/debug/deps/ambition_geometry-0a1b2c)")
+    times.feed("test hull::a_test ... FAILED <0.010s>")
+    times.feed("     Running tests/app_it.rs (target/debug/deps/app_it-3d4e5f)")
+    times.feed("test the_gate_network::a_dial ... ok <3.000s>")
+    times.feed("test probe_only ... ignored")
+    times.feed("test untimed ... ok")
+    assert times.tests == {
+        ("ambition_app::app_it", "duel_arena::a_fight"): (12.5, "PASS"),
+        ("ambition_geometry", "hull::a_test"): (0.01, "FAIL"),
+        ("ambition_app::app_it", "the_gate_network::a_dial"): (3.0, "PASS"),
+    }
+
+
+def test_the_app_tests_run_under_libtest_with_their_times_when_nextest_runs_the_rest(monkeypatch):
+    monkeypatch.setattr(run_tests, "NEXTEST", True)
+    rest, app = run_tests.nextest_split(["--workspace"], ["a_filter"], "workspace")
+    assert "nextest" in rest.argv and f"not binary_id({run_tests.APP_IT_BINARY})" in rest.argv
+    assert app.argv[:4] == [run_tests.CARGO, "test", "--workspace", "--test"]
+    assert "--report-time" in app.argv and app.test_binary == run_tests.APP_IT_BINARY
+    monkeypatch.setattr(run_tests, "NEXTEST", False)
+    (only,) = run_tests.nextest_split(["--workspace"], [], "workspace")
+    assert "nextest" not in only.argv
+
+
 def test_a_job_records_the_tests_that_nextest_reports_on_stderr():
     """nextest writes its status lines to stderr. A collector fed from stdout
     only would record no test, and the ledger would have no row."""

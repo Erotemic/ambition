@@ -5,12 +5,13 @@
 //! The player starts on the reef's shore, walks by keys west onto the docks,
 //! and back east along the shore to the reef.
 
-use crate::the_pirate_port::{a_session_in, go, talk};
+use crate::common::world::{a_session_in, go, talk};
 
 const REEF: &str = "pirate_wreckers_reef";
 const DOCKS: &str = "pirate_port_docks";
 
 #[test]
+#[ignore = "dev check: change the rooms or people of the Wreckers' Reef"]
 fn the_reef_lies_east_of_the_docks_along_the_shore() {
     let mut app = a_session_in(REEF);
     go(&mut app, DOCKS, Some("reef_west"));
@@ -19,14 +20,16 @@ fn the_reef_lies_east_of_the_docks_along_the_shore() {
 
 /// Nell Brine beachcombs the reef's shore (`pirate_port.yarn`).
 #[test]
+#[ignore = "dev check: change the rooms or people of the Wreckers' Reef"]
 fn the_beachcomber_sells_authentic_salvage() {
     let mut app = a_session_in(REEF);
-    crate::the_pirate_port::talk(&mut app, "npc_port_brine", "What do you sell?");
+    crate::common::world::talk(&mut app, "npc_port_brine", "What do you sell?");
 }
 
 /// The Lighthouse Point, east of the reef by a side exit at its east rocks:
 /// Ezra Lamplugh talks by his cottage, and the reef is back west.
 #[test]
+#[ignore = "dev check: change the rooms or people of the Wreckers' Reef"]
 fn the_lighthouse_point_lies_east_of_the_reef() {
     let mut app = a_session_in("pirate_lighthouse_point");
     talk(&mut app, "npc_port_lamplugh", "Why do the wreckers want your light out?");
@@ -37,6 +40,7 @@ fn the_lighthouse_point_lies_east_of_the_reef() {
 /// The sail loft, in at its door in the net loft on the waterfront: Tamsin
 /// Bolt sews flags to order (`pirate_port.yarn` `pirate_port_bolt`).
 #[test]
+#[ignore = "dev check: change the rooms or people of the Wreckers' Reef"]
 fn the_sail_loft_sews_flags_to_order() {
     let mut app = a_session_in("pirate_port_waterfront");
     go(&mut app, "pirate_sail_loft", Some("waterfront_loft_door"));
@@ -50,6 +54,7 @@ fn the_sail_loft_sews_flags_to_order() {
 /// shaft to the plaza, and back down. (Up first, as the Mobius Mine's test:
 /// the walker takes the well's ladder down from it, not from the floor.)
 #[test]
+#[ignore = "dev check: change the rooms or people of the Wreckers' Reef"]
 fn the_cellars_under_customs_lie_down_the_plazas_well() {
     let mut app = a_session_in("pirate_customs_cellars");
     talk(&mut app, "npc_port_slipp", "What is all this?");
@@ -63,6 +68,7 @@ fn the_cellars_under_customs_lie_down_the_plazas_well() {
 /// and back down: the port's loop under it. The plank wall at the tunnel's
 /// east end is false (the hoard behind it).
 #[test]
+#[ignore = "dev check: change the rooms or people of the Wreckers' Reef"]
 fn the_smugglers_tunnel_loops_the_cellars_to_the_waterfront() {
     use crate::alices_reading_reaches_bob::tap;
     use ambition_platformer2d::engine_core as ae;
@@ -79,7 +85,7 @@ fn the_smugglers_tunnel_loops_the_cellars_to_the_waterfront() {
     go(&mut app, "pirate_smugglers_hoard", Some("secret_tunnel_east"));
     go(&mut app, "pirate_smugglers_tunnel", Some("secret_hoard_west"));
     assert!(!lever(&app), "control: the drain's lever is not pulled");
-    crate::the_pirate_port::go_to(&mut app, ae::Vec2::new(1812.0, 560.0), "the drain's lever");
+    crate::common::world::go_to(&mut app, ae::Vec2::new(1812.0, 560.0), "the drain's lever");
     tap(&mut app, KeyCode::KeyF);
     for _ in 0..30 {
         app.update();

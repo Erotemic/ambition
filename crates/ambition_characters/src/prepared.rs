@@ -1545,8 +1545,10 @@ fn derive_presentation_dependencies(
 #[derive(Default, Clone)]
 pub struct CharacterBindings {
     cues: Option<Resolver<SfxCueId>>,
-    sheets: Option<Resolver<SheetTarget>>,
-    portraits: Option<Resolver<PortraitTarget>>,
+    /// Shared: a composition registers each of its characters against the
+    /// same art vocabulary, and a vocabulary holds thousands of ids.
+    sheets: Option<std::sync::Arc<Resolver<SheetTarget>>>,
+    portraits: Option<std::sync::Arc<Resolver<PortraitTarget>>>,
     vfx: Option<Resolver<VfxTag>>,
 }
 
@@ -1567,7 +1569,7 @@ impl CharacterBindings {
         I: IntoIterator<Item = S>,
         S: Into<String>,
     {
-        self.sheets = Some(Resolver::new(targets));
+        self.sheets = Some(std::sync::Arc::new(Resolver::new(targets)));
         self
     }
 
@@ -1587,7 +1589,20 @@ impl CharacterBindings {
         I: IntoIterator<Item = S>,
         S: Into<String>,
     {
-        self.portraits = Some(Resolver::new(targets));
+        self.portraits = Some(std::sync::Arc::new(Resolver::new(targets)));
+        self
+    }
+
+    /// Take each art vocabulary (sheets, portraits) that these bindings do not
+    /// have from `shared`. The resolvers are shared, not copied: a caller
+    /// builds `shared` once and registers each of its characters with it.
+    pub fn with_missing_art_vocabularies_from(mut self, shared: &CharacterBindings) -> Self {
+        if self.sheets.is_none() {
+            self.sheets = shared.sheets.clone();
+        }
+        if self.portraits.is_none() {
+            self.portraits = shared.portraits.clone();
+        }
         self
     }
 

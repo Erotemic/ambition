@@ -19,7 +19,7 @@ use ambition_platformer2d::platformer::markers::PrimaryPlayerOnly;
 use bevy::prelude::Entity;
 
 /// The rooms of the trail, in the order a player walks them.
-const TRAIL: [&str; 7] = [
+pub(crate) const TRAIL: [&str; 7] = [
     "central_hub_complex",
     "primeval_trailhead",
     "primeval_run",
@@ -29,7 +29,7 @@ const TRAIL: [&str; 7] = [
     "primeval_tyrant_hall",
 ];
 
-fn room(id: &str) -> Platformer2dSimHarness {
+pub(crate) fn room(id: &str) -> Platformer2dSimHarness {
     let mut sim = Platformer2dSimHarness::new_with_options(fixed_60hz_room_options(id)).unwrap_or_else(|e| panic!("`{id}` builds: {e}"));
     for _ in 0..30 {
         sim.step(base());
@@ -38,20 +38,20 @@ fn room(id: &str) -> Platformer2dSimHarness {
 }
 
 /// Where each living body that wears catalog character `id` is.
-fn wearing(sim: &mut Platformer2dSimHarness, id: &str) -> Vec<ae::Vec2> {
+pub(crate) fn wearing(sim: &mut Platformer2dSimHarness, id: &str) -> Vec<ae::Vec2> {
     let world = sim.world_mut();
     let mut q = world.query::<(&CharacterForm, &BodyHealth, &ae::BodyKinematics)>();
     q.iter(world).filter(|(worn, health, _)| worn.id() == id && health.alive()).map(|(_, _, kin)| kin.pos).collect()
 }
 
-fn player(sim: &mut Platformer2dSimHarness) -> ae::Vec2 {
+pub(crate) fn player(sim: &mut Platformer2dSimHarness) -> ae::Vec2 {
     let world = sim.world_mut();
     let mut q = world.query_filtered::<&ae::BodyKinematics, PrimaryPlayerOnly>();
     q.iter(world).next().expect("the room has a player").pos
 }
 
 #[test]
-fn the_rooms_of_the_trail_are_a_row_with_a_door_each_way() {
+pub(crate) fn the_rooms_of_the_trail_are_a_row_with_a_door_each_way() {
     let manifest = ambition_content::worlds::world_manifest();
     let project = LdtkProject::load_default_for_dev(&manifest).expect("the world loads");
     let rooms = project.to_room_set(&manifest, &ambition_app::composed_ldtk_vocabulary()).expect("the world composes");
@@ -64,7 +64,7 @@ fn the_rooms_of_the_trail_are_a_row_with_a_door_each_way() {
 }
 
 /// The cast each room places: the kinds, and how many of each.
-const CAST: [(&str, &[(&str, usize)]); 5] = [
+pub(crate) const CAST: [(&str, &[(&str, usize)]); 5] = [
     ("primeval_trailhead", &[("kiwi", 2), ("chicken", 1), ("chicken_hen", 1), ("compsognathus", 3)]),
     (
         "primeval_run",
@@ -105,25 +105,10 @@ const CAST: [(&str, &[(&str, usize)]); 5] = [
     ),
 ];
 
-#[test]
-fn each_room_places_its_cast_and_its_coconuts() {
-    for (id, cast) in CAST {
-        let mut sim = room(id);
-        for (kind, count) in cast {
-            let here = wearing(&mut sim, kind);
-            assert_eq!(here.len(), *count, "`{id}` places {count} `{kind}`; it has {here:?}");
-        }
-        let world = sim.world_mut();
-        let mut items = world.query::<&ambition_platformer2d::held_items::GroundItem>();
-        let coconuts = items.iter(world).filter(|item| item.spec.id == "coconut").count();
-        assert_eq!(coconuts, 2, "`{id}` has two coconuts: to throw, and for a swallow to carry");
-    }
-}
-
 /// A palm grows its coconut again (`regrow_seconds`): once nothing of its
 /// kind lies at the placement, a fresh one grows there, and only one.
 #[test]
-fn a_palm_grows_a_taken_coconut_again() {
+pub(crate) fn a_palm_grows_a_taken_coconut_again() {
     use ambition_platformer2d::held_items::{GroundItem, ItemCustody};
     use ambition_platformer2d::platformer::sim_id::SimId;
     let mut sim = room("primeval_trailhead");
@@ -156,7 +141,7 @@ fn a_palm_grows_a_taken_coconut_again() {
 
 /// Takes the trailhead's first coconut from inside the rewinding schedule, so
 /// a replay takes it on the same tick.
-fn take_the_first_coconut_at_tick_60(
+pub(crate) fn take_the_first_coconut_at_tick_60(
     tick: bevy::prelude::Res<ambition_platformer2d::time::SimTick>,
     mut items: bevy::prelude::Query<(&ambition_platformer2d::platformer::sim_id::SimId, &mut ae::BodyKinematics)>,
 ) {
@@ -175,7 +160,7 @@ fn take_the_first_coconut_at_tick_60(
 /// frame is rewound and replayed: the wait's schedule record and the grown
 /// item must come back with a rewind, or the replayed world differs.
 #[test]
-fn a_palm_grows_its_coconut_the_same_under_a_rewind() {
+pub(crate) fn a_palm_grows_its_coconut_the_same_under_a_rewind() {
     use ambition_platformer2d::held_items::GroundItem;
     use ambition_platformer2d::platformer::sim_id::SimId;
     use ambition_platformer2d::sim::SimScheduleExt;
@@ -219,7 +204,7 @@ fn a_palm_grows_its_coconut_the_same_under_a_rewind() {
 /// takes it, carries it over a player who stands still, and lets it go from
 /// high enough to hurt.
 #[test]
-fn an_african_swallow_takes_a_coconut_and_lets_it_go_over_the_player() {
+pub(crate) fn an_african_swallow_takes_a_coconut_and_lets_it_go_over_the_player() {
     use ambition_content::primeval::COCONUT;
     use ambition_platformer2d::held_items::{GroundItem, ItemCustody};
 
@@ -267,7 +252,7 @@ fn an_african_swallow_takes_a_coconut_and_lets_it_go_over_the_player() {
 /// A placed bird hunts: the kiwis and the chickens of the trailhead come for a
 /// player who stands still at its door.
 #[test]
-fn the_birds_of_the_trailhead_come_for_the_player() {
+pub(crate) fn the_birds_of_the_trailhead_come_for_the_player() {
     let mut sim = room("primeval_trailhead");
     let mut closest = f32::MAX;
     for _ in 0..60 * 12 {
@@ -283,7 +268,7 @@ fn the_birds_of_the_trailhead_come_for_the_player() {
 }
 
 #[test]
-fn the_tyrant_is_in_his_hall_at_the_end_of_the_trail() {
+pub(crate) fn the_tyrant_is_in_his_hall_at_the_end_of_the_trail() {
     let mut sim = room("primeval_tyrant_hall");
     for _ in 0..60 {
         sim.step(base());
@@ -301,7 +286,7 @@ fn the_tyrant_is_in_his_hall_at_the_end_of_the_trail() {
 
 /// The authored pair uses the real movement, custody, and falling-item systems.
 #[test]
-fn european_swallows_carry_one_coconut_together_and_drop_it_over_the_player() {
+pub(crate) fn european_swallows_carry_one_coconut_together_and_drop_it_over_the_player() {
     use ambition_platformer2d::held_items::{GroundItem, ItemCustody, SupportedCarry};
     use ambition_platformer2d::combat::held_items::HeldItem;
     let mut sim = room("primeval_run");
@@ -344,7 +329,7 @@ fn european_swallows_carry_one_coconut_together_and_drop_it_over_the_player() {
     assert!(dropped, "the pair did not release the load over the player");
 }
 
-fn bring_player_into_swallow_range(sim: &mut Platformer2dSimHarness) {
+pub(crate) fn bring_player_into_swallow_range(sim: &mut Platformer2dSimHarness) {
     let world = sim.world_mut();
     let mut player = world.query_filtered::<(&mut ae::BodyKinematics, &mut BodyHealth), PrimaryPlayerOnly>();
     let (mut kin, mut health) = player.single_mut(world).unwrap();
@@ -354,7 +339,7 @@ fn bring_player_into_swallow_range(sim: &mut Platformer2dSimHarness) {
 
 /// The same pair and coconut survive GGRS save, load, and replay.
 #[test]
-fn rollback_european_sling_replays_pickup_and_release() {
+pub(crate) fn rollback_european_sling_replays_pickup_and_release() {
     use ambition_platformer2d::held_items::{GroundItem, ItemCustody, SupportedCarry};
     use ambition_platformer2d::platformer::sim_id::SimId;
     let mut sim = Platformer2dSimHarness::new_with_options(
@@ -399,8 +384,8 @@ fn rollback_european_sling_replays_pickup_and_release() {
 /// the room lists its tagged members and its items, and each member is named
 /// by its identity in its `steer`. It steers only when it sees the room's two
 /// coconuts, so the items' list is part of what it reads.
-const KEEP_AWAY: &str = r#"
-fn declare() {
+pub(crate) const KEEP_AWAY: &str = r#"
+pub(crate) fn declare() {
     #{
         provider: "drill",
         key: "keep_away",
@@ -413,7 +398,7 @@ fn declare() {
     }
 }
 
-fn flock() {
+pub(crate) fn flock() {
     let room = this.trigger;
     let coconuts = room.items.filter(|item| item.kind == "coconut");
     if coconuts.len() != 2 { return; }
@@ -431,7 +416,7 @@ fn flock() {
 /// `the_birds_of_the_trailhead_come_for_the_player`: with no module they come
 /// within 70.
 #[test]
-fn a_script_steers_the_birds_of_the_trailhead_as_one_group() {
+pub(crate) fn a_script_steers_the_birds_of_the_trailhead_as_one_group() {
     let dir = std::path::Path::new(env!("CARGO_MANIFEST_DIR"))
         .join(format!("../../target/extension-modules/script_test_{}_keep_away", std::process::id()));
     let _ = std::fs::remove_dir_all(&dir);
@@ -463,8 +448,8 @@ fn a_script_steers_the_birds_of_the_trailhead_as_one_group() {
 /// room, each tick, near or not (the item owner refuses a take out of reach,
 /// and a second take of one item in a tick); a bird holding one throws it
 /// up every second and a half.
-const FETCH: &str = r#"
-fn declare() {
+pub(crate) const FETCH: &str = r#"
+pub(crate) fn declare() {
     #{
         provider: "drill",
         key: "fetch",
@@ -477,7 +462,7 @@ fn declare() {
     }
 }
 
-fn flock() {
+pub(crate) fn flock() {
     let room = this.trigger;
     let coconuts = room.items.filter(|item| item.kind == "coconut");
     for member in room.members {
@@ -503,7 +488,7 @@ fn flock() {
 /// through every rewind of a sync-test session. The premise: on some tick two
 /// birds were within reach of one coconut lying in the room.
 #[test]
-fn a_script_takes_and_throws_a_coconut_through_the_item_owner() {
+pub(crate) fn a_script_takes_and_throws_a_coconut_through_the_item_owner() {
     use ambition_platformer2d::combat::held_items::HeldItem;
     use ambition_platformer2d::held_items::{GroundItem, ItemCustody, ReleasedAs, Release};
 
@@ -572,8 +557,8 @@ fn a_script_takes_and_throws_a_coconut_through_the_item_owner() {
 /// A declared module that keeps the trailhead's flock in a record of the
 /// room: its members and the coconut it would go for, by reference (each a
 /// simulation identity), and how many ticks it has kept them.
-const ROLL: &str = r#"
-fn declare() {
+pub(crate) const ROLL: &str = r#"
+pub(crate) fn declare() {
     #{
         provider: "drill",
         key: "roll",
@@ -593,7 +578,7 @@ fn declare() {
     }
 }
 
-fn flock() {
+pub(crate) fn flock() {
     let roll = this.state.flock;
     roll.members = this.trigger.members.map(|member| member.id);
     let coconuts = this.trigger.items.filter(|item| item.kind == "coconut");
@@ -608,7 +593,7 @@ fn flock() {
 /// coconut's simulation identities, through every rewind of a sync-test
 /// session.
 #[test]
-fn a_room_record_keeps_its_flock_by_reference() {
+pub(crate) fn a_room_record_keeps_its_flock_by_reference() {
     use ambition_platformer2d::extension::sdk::{FieldRef, SchemaKey, Value};
     use ambition_platformer2d::extension::BodyRecords;
     use ambition_platformer2d::held_items::GroundItem;
@@ -661,7 +646,7 @@ fn a_room_record_keeps_its_flock_by_reference() {
 /// the supporting swallow, the pair is no longer whole, and the bird holding
 /// the coconut lets it go at once, dropped, not thrown, and the sling ends.
 #[test]
-fn a_european_pair_drops_its_coconut_when_a_partner_is_driven() {
+pub(crate) fn a_european_pair_drops_its_coconut_when_a_partner_is_driven() {
     use ambition_platformer2d::characters::control::{DrivingParticipant, PlayerSlot};
     use ambition_platformer2d::held_items::{GroundItem, ItemCustody, Release, ReleasedAs, SupportedCarry};
     let mut sim = room("primeval_run");
@@ -701,7 +686,7 @@ fn a_european_pair_drops_its_coconut_when_a_partner_is_driven() {
 /// minted extent, whatever the palm grew.
 #[cfg(feature = "rl_sim")]
 #[test]
-fn a_regrown_coconut_keeps_its_extent_through_both_reconstructions() {
+pub(crate) fn a_regrown_coconut_keeps_its_extent_through_both_reconstructions() {
     use ambition_platformer2d::held_items::{GroundItem, ItemCustody, MINTED_ITEM_HALF_EXTENT};
     use ambition_platformer2d::platformer::sim_id::SimId;
     use crate::breakable_respawn_across_rooms::cross_to;

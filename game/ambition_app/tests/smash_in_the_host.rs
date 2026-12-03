@@ -3517,7 +3517,7 @@ fn a_crawler_crawls_and_a_noncrawler_is_planted_at_spawn_and_after_a_respawn() {
 }
 
 /// Open the lobby from the title screen.
-fn open_the_lobby() -> App {
+pub(crate) fn open_the_lobby() -> App {
     let mut app = shell_host_app();
     settle(&mut app);
     launch_row(&mut app, "Smash Siblings");
@@ -6396,7 +6396,7 @@ mod launched {
 /// ⚠ AND THE MOVE IS FULLY STALE, which is the honest worst case rather than a
 /// rare one: at 700% the jab is exactly the move that has been thrown all
 /// match. Nine recent landings put `stale_scale` on its floor (0.55).
-mod ring_out {
+pub(crate) mod ring_out {
     use super::*;
     use ambition_platformer2d::characters::actor::{BodyHealth, CharacterForm};
     use ambition_platformer2d::characters::brain::Brain;
@@ -6409,7 +6409,7 @@ mod ring_out {
     use ambition_platformer2d::actor::BodyKinematics;
 
     /// The move under test, by the id its own table authors it under.
-    const JAB: &str = "jab";
+    pub(crate) const JAB: &str = "jab";
 
     /// Nine recent landings of the same move — the genre's queue length, and
     /// what puts `stale_scale` on its authored floor.
@@ -6417,7 +6417,7 @@ mod ring_out {
 
     /// Which authored table a cell's move is read from.
     #[derive(Clone, Copy, Debug, PartialEq)]
-    enum Table {
+    pub(crate) enum Table {
         George,
         /// The shared stand-in table both robots wear — the REFERENCE body's
         /// kit, whose jab is the matrix's reference-weight arm.
@@ -6443,23 +6443,23 @@ mod ring_out {
     /// alternative is one test per cell, each free to differ from its
     /// neighbours in ways the report cannot see.
     #[derive(Clone, Debug)]
-    struct Cell {
+    pub(crate) struct Cell {
         /// Roster id worn by the fighter throwing the move.
-        attacker: &'static str,
+        pub(crate) attacker: &'static str,
         /// Roster id worn by the fighter taking it.
-        victim: &'static str,
-        table: Table,
-        move_id: &'static str,
+        pub(crate) victim: &'static str,
+        pub(crate) table: Table,
+        pub(crate) move_id: &'static str,
         /// Index into the move's Active volumes IN AUTHORED ORDER. `0` is the
         /// first-authored volume, and for a spaced smash that is the TIP —
         /// George's f-smash authors the tip first precisely because order IS
         /// priority, then pushes the weaker base in behind it.
-        volume: usize,
-        percent: i32,
-        stale: bool,
+        pub(crate) volume: usize,
+        pub(crate) percent: i32,
+        pub(crate) stale: bool,
         /// Re-declare the ruleset's percent scale for this cell, or `None` to
         /// measure whatever the demo itself declares.
-        scale: Option<f32>,
+        pub(crate) scale: Option<f32>,
     }
 
     /// Re-declare the percent scale on the LIVE ruleset, and CONFIRM IT LANDED.
@@ -6512,11 +6512,11 @@ mod ring_out {
 
     /// What one strike did, in the terms the acceptance matrix is written in.
     #[derive(Debug)]
-    struct RingOut {
+    pub(crate) struct RingOut {
         /// The stage's own verdict: a `BodyKnockedOut` naming this victim with
         /// `LeftTheWorld`. This is the claim, and it is not derived from a
         /// position this test interprets.
-        left_the_world: bool,
+        pub(crate) left_the_world: bool,
         /// Did the body leave through the SIDE, as distinct from leaving at all.
         /// A stage has four blast boundaries and this reports one of them.
         ///
@@ -6534,7 +6534,7 @@ mod ring_out {
         /// ⇒ A knockout is a knockout. Calibrate on stock loss, the tumble
         /// threshold and resolved launch magnitude; read this only to describe
         /// WHICH boundary a launch crossed.
-        crossed_the_side_line: bool,
+        pub(crate) crossed_the_side_line: bool,
         /// ⛔ THE AUTHORITATIVE RESOLVED LAUNCH, in px/s, read off the
         /// `HitEvent` the engine emitted — never recomputed here. A test that
         /// re-derives `base + growth × scale × percent / weight` only proves it
@@ -6542,12 +6542,12 @@ mod ring_out {
         ///
         /// `None` means no `LaunchSpeed` knockback reached this victim, which
         /// is a fixture failure rather than a measurement of zero.
-        resolved_launch: Option<f32>,
+        pub(crate) resolved_launch: Option<f32>,
         /// The ATTACKER's percent at the moment of the strike, which is what
         /// `rage_scale` reads. Reported so "rage was 1.0" is a measurement this
         /// fixture makes rather than a claim a comment makes — it was false for
         /// the entire sweep that selected the shipped constant.
-        attacker_damage_taken: i32,
+        pub(crate) attacker_damage_taken: i32,
         /// ⛔⛔ **THE FASTEST THE BODY EVER WENT, WHICH IS NOT ITS LAUNCH
         /// SPEED.** A maximum of `vel.length()` over the whole post-hit
         /// window, so GRAVITY is in it: a 0% jab resolves to exactly its
@@ -6560,12 +6560,12 @@ mod ring_out {
         /// ⇒ Use [`Self::resolved_launch`] for any claim about the knockback
         /// law. This is honest only for trajectory questions: how fast the
         /// body was travelling, not how hard it was hit.
-        peak_body_speed: f32,
+        pub(crate) peak_body_speed: f32,
         /// Furthest the victim got from where it was struck, along the stage's
         /// lateral axis.
-        peak_lateral: f32,
+        pub(crate) peak_lateral: f32,
         /// How far it had to get. Read off the REAL stage rather than restated.
-        lateral_needed: f32,
+        pub(crate) lateral_needed: f32,
         /// The weight the knockback law actually DIVIDED by, read off the
         /// seated body's `CombatTuning` rather than restated from a catalog.
         ///
@@ -6574,7 +6574,7 @@ mod ring_out {
         /// bodies, and a fixture that hardcodes which one is heavier passes
         /// just as happily when the two are equal — or when the authored
         /// weights swap and the assertion is then backwards.
-        victim_weight: f32,
+        pub(crate) victim_weight: f32,
     }
 
     /// Centre of the fighting platform and the lateral distance from there to
@@ -6773,7 +6773,7 @@ mod ring_out {
         )
     }
 
-    fn measure_cell(app: &mut App, cell: &Cell) -> RingOut {
+    pub(crate) fn measure_cell(app: &mut App, cell: &Cell) -> RingOut {
         let (percent, stale) = (cell.percent, cell.stale);
         let (attacker, victim) = two_seated_fighters_of(app, cell.attacker, cell.victim);
         if let Some(scale) = cell.scale {
@@ -7190,7 +7190,7 @@ mod ring_out {
     }
 
     /// A George mirror cell, since most of the matrix is one.
-    fn george_cell(move_id: &'static str, volume: usize, percent: i32, stale: bool) -> Cell {
+    pub(crate) fn george_cell(move_id: &'static str, volume: usize, percent: i32, stale: bool) -> Cell {
         Cell {
             attacker: ambition_demo_smash::SMASH_GEORGE_BOOUL,
             victim: ambition_demo_smash::SMASH_GEORGE_BOOUL,
@@ -7201,111 +7201,6 @@ mod ring_out {
             stale,
             scale: None,
         }
-    }
-
-    /// THE SWEEP, AND THE PIN ON ITS RESULT.
-    ///
-    /// ⭐⭐ THE SMALLEST PASSING VALUE, NOT A VALUE THAT PASSES. Jon's
-    /// instruction was explicit that `2x` is "the right region to investigate"
-    /// and NOT an acceptance criterion, so this walks the range upward and
-    /// takes the FIRST value that clears both ends of the curve at once. Any
-    /// larger value would also clear the kill bar, which is precisely why
-    /// "it passes" is not evidence that it is the right number.
-    ///
-    /// ⭐ `1.0` IS A LIVE CANDIDATE, NOT A BEFORE-WITNESS THAT MUST FAIL. It
-    /// used to be asserted as the unrepaired law, on the premise that the
-    /// percent curve was independently too shallow. That premise is not
-    /// established: `stale_knockback_influence` alone lifts this exact cell
-    /// from ~327px/s to ~521px/s, past the 500px/s tumble threshold, and the
-    /// simulation produced a knockout at `1.00` which the old side-line gate
-    /// discarded. If 1.0 converts, 1.0 is the answer and the second repair was
-    /// never needed.
-    #[test]
-    fn the_declared_percent_scale_is_the_smallest_value_that_clears_the_bar() {
-        let candidates = [1.0f32, 1.25, 1.5, 1.75, 2.0, 2.25, 2.5];
-        let mut rows: Vec<String> = Vec::new();
-        let mut smallest_passing: Option<f32> = None;
-        let mut rage_leaks: Vec<(f32, i32, i32)> = Vec::new();
-        let mut unrepaired: Option<(bool, bool)> = None;
-        for scale in candidates {
-            let mut kill_cell = george_cell(JAB, 0, 700, true);
-            kill_cell.scale = Some(scale);
-            let kill = {
-                let mut app = open_the_lobby();
-                measure_cell(&mut app, &kill_cell)
-            };
-            let mut poke_cell = george_cell(JAB, 0, 0, false);
-            poke_cell.scale = Some(scale);
-            let poke = {
-                let mut app = open_the_lobby();
-                measure_cell(&mut app, &poke_cell)
-            };
-            rows.push(format!(
-                "  scale {scale:>4.2} | 700% stale: {:<5} launch {:>7.1}px/s \
-                 (body peak {:>7.1}, lateral {:>6.1} of {:.0}, side {}) \
-                 | 0% fresh: {:<4} launch {:>6.1}px/s",
-                if kill.left_the_world { "KO" } else { "ALIVE" },
-                kill.resolved_launch.unwrap_or(f32::NAN),
-                kill.peak_body_speed,
-                kill.peak_lateral,
-                kill.lateral_needed,
-                kill.crossed_the_side_line,
-                if poke.left_the_world { "KO" } else { "poke" },
-                poke.resolved_launch.unwrap_or(f32::NAN),
-            ));
-            if (kill.attacker_damage_taken, poke.attacker_damage_taken) != (0, 0) {
-                rage_leaks.push((scale, kill.attacker_damage_taken, poke.attacker_damage_taken));
-            }
-            if scale == 1.0 {
-                unrepaired = Some((kill.left_the_world, poke.left_the_world));
-            }
-            // ⭐ THE STAGE'S OWN VERDICT. A knockout is a knockout, through
-            // whichever of the four blast boundaries the launch reaches: this
-            // gate used to demand a SIDE exit and so rejected real kills from a
-            // move that launches ~36° upward, which is what drove the constant
-            // to 1.5. The 0% cell must stay survivable, so the repair is a
-            // percent term and not a flat knockback buff.
-            if kill.left_the_world && !poke.left_the_world && smallest_passing.is_none() {
-                smallest_passing = Some(scale);
-            }
-        }
-        let table = rows.join("\n");
-        println!("PERCENT-SCALE SWEEP (fresh attacker, stage centre, neutral input)\n{table}");
-        assert!(
-            rage_leaks.is_empty(),
-            "rage leaked into these readings (scale, 700% attacker meter, 0% \
-             attacker meter), so they are not about the percent curve: \
-             {rage_leaks:?}\n{table}"
-        );
-        // ⭐⭐ THE PREMISE THE SHIPPED MULTIPLIER RESTS ON: at `1.0`, the percent
-        // term exactly as first written, a fully stale 700% jab leaves the
-        // stock standing (under `launch_decay` it travels about 247 px), and a
-        // 0% jab is a poke, so the 1.0 row can witness anything at all. The
-        // 1.0 row goes RED exactly when `1.0` starts ending the stock, the one
-        // moment anybody needs telling: the multiplier is then unearned.
-        let (kill_at_one, poke_at_one) =
-            unrepaired.expect("the sweep measures the unrepaired scale 1.0");
-        assert!(
-            !poke_at_one,
-            "a 0% jab killed at scale 1.0, so the 1.0 row cannot witness \
-             anything.\n{table}"
-        );
-        assert!(
-            !kill_at_one,
-            "at scale 1.00 a fully stale 700% jab ENDED THE STOCK. The base \
-             scale carries the percent curve to a knockout again, so Smash's \
-             `victim_percent_knockback_scale` is unearned and should return to \
-             1.0.\n{table}"
-        );
-        assert_eq!(
-            smallest_passing,
-            ambition_demo_smash::smash_combat_rules().victim_percent_knockback_scale,
-            "the DECLARED percent scale is not the smallest swept value that both \
-             converts at 700% and stays a poke at 0%.\n{table}\n\
-             ⇒ Set `victim_percent_knockback_scale` in Smash's `room_rules.ron` to the smallest passing \
-             value above. If nothing passed, the percent curve is not the whole \
-             defect and raising this knob further is the wrong repair."
-        );
     }
 
     /// THE CURVE, END TO END: a jab is a poke at 0% and a kill threat at 300%.

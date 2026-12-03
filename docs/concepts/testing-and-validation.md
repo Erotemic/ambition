@@ -39,7 +39,7 @@ Useful modes:
 ./run_tests.sh --list                 # inspect the generated job plan
 ./run_tests.sh -p ambition_platformer2d_world      # restrict to an owning crate
 ./run_tests.sh -k room_transition     # libtest name substring across jobs
-./run_tests.sh --heavy                # ignored (probes skipped, serial) + acceptance cycles
+./run_tests.sh --heavy                # ignored (probes, dev checks skipped; serial) + acceptance cycles
 ./run_tests.sh -- --nocapture         # forward args to libtest
 ```
 
@@ -134,6 +134,17 @@ marginal. A suite that takes hours hinders more than it helps.
   needs no permanent slot unless the witness's premise is fragile.
 - **Marginal behaviour gets no test.** Tuned values, presentation details and
   one-step glue are settled by reading and running the game, not pinned.
+- **A check of one subject is a dev check.** A test that walks or plays one
+  part of the content (one world's rooms, one scene), or that repeats a suite
+  test in a second composition, goes to `game/ambition_app/tests/dev_checks/`
+  with `#[ignore = "dev check: <when to run it>"]`. It compiles with the suite,
+  and you run it when you change its subject:
+  `./run_tests.sh -p ambition_app -k dev_checks::<module> -- --ignored`. No
+  lane runs it, `--heavy` included. Its `mod.rs` lists when to run each.
+- **Watch the cost.** `run_tests.py` records the time of each test that nextest
+  runs in `dev/ambition_dev_measurements/test_cost.jsonl`;
+  `scripts/measure/test_cost_report.py` shows the costliest modules and tests
+  and what grew since an earlier run.
 - **Run the cheapest sufficient lane.** Run the tests that can see the change
   ([cheapest sufficient check](../recipes/cheapest-sufficient-check.md#the-matrix));
   the full suite belongs at a milestone, not at every edit.

@@ -66,7 +66,7 @@ peaceful car unchanged. Do not register a second copy of the art.
 
 Existing sources: `math.yarn` (`hotel_monty_carlo__deal` and `__reveal`),
 `math_town/make_specs.py` (`hotel_ballroom`, `hotel_closet`),
-`game/ambition_app/tests/hylberts_hotel.rs`. The dialogue currently exposes the
+`game/ambition_app/tests/dev_checks/hylberts_hotel.rs`. The dialogue currently exposes the
 actual car on both wins and losses and opens the money case only on a win.
 A 480-wide closet is cramped for a 200-wide car, so expand the winning space
 or use one separate arena reachable only from the winning closet. Prefer a

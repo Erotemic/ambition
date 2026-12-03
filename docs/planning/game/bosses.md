@@ -1098,7 +1098,7 @@ and his arena `gnu_ton_shoulders`. The arena is the hall's arena as it is,
 with his placement `gnu_ton_handle.gnu_ton`. A `LockWall` gated on
 `boss.cleared gnu_ton_handle.gnu_ton` opens the door home. Room by room:
 `game/ambition_map_assets/ambition_content/generators/gnu_ton_gravity/README.md`. Proof:
-`game/ambition_app/tests/the_gnu_ton_handle.rs`. Recorded follow-up: verify whether the Hall copy is now `practice`; the
+`game/ambition_app/tests/dev_checks/the_gnu_ton_handle.rs`. Recorded follow-up: verify whether the Hall copy is now `practice`; the
 2026-10-23 pass reported that GNU-ton, T-rex and FSM were not. Do not infer
 current state from that dated observation.
 

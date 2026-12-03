@@ -56,6 +56,7 @@ fn platform_position(world: &mut World, id: &str) -> Vec2 {
 }
 
 #[test]
+#[ignore = "dev check: change the rooms, people or fight of the Elemental Mine"]
 fn the_relief_lever_opens_the_deep_works_and_the_service_stair_returns_to_the_yard() {
     let mut sim = fixed_60hz_room_sim(YARD);
     sim.step_n(base(), 30);
@@ -101,6 +102,7 @@ fn the_relief_lever_opens_the_deep_works_and_the_service_stair_returns_to_the_ya
 }
 
 #[test]
+#[ignore = "dev check: change the rooms, people or fight of the Elemental Mine"]
 fn the_cracked_stope_has_a_breakable_seam_and_a_sample_locker() {
     use ambition_platformer2d::breakables::BreakableFeature;
     let mut sim = fixed_60hz_room_sim(POCKET);
@@ -134,6 +136,7 @@ fn the_cracked_stope_has_a_breakable_seam_and_a_sample_locker() {
 }
 
 #[test]
+#[ignore = "dev check: change the rooms, people or fight of the Elemental Mine"]
 fn the_ore_shuttle_carries_a_rider_over_the_pool() {
     let mut sim = fixed_60hz_room_sim(BASIN);
     sim.step_n(base(), 30);
@@ -166,6 +169,7 @@ fn the_ore_shuttle_carries_a_rider_over_the_pool() {
 }
 
 #[test]
+#[ignore = "dev check: change the rooms, people or fight of the Elemental Mine"]
 fn mother_lode_warns_before_hazards_and_opens_the_sample_chest_after_the_fight() {
     let mut sim = fixed_60hz_room_sim(CAVERN);
     sim.step_n(base(), 25);

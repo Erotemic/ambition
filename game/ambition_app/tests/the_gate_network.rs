@@ -18,20 +18,20 @@ use ambition_platformer2d::world::rooms::{
 use crate::common::walk::{walk_to, Pad};
 use crate::common::{base, finish_passages, fixed_60hz_room_options};
 
-const HUB: &str = "central_hub_complex";
-const HUB_RING: &str = "hub_public_gate_zone";
-const HUB_TERMINAL: &str = "hub_public_terminal";
-const CAPITAL: &str = "authority_concourse";
-const CAPITAL_RING: &str = "authority_concourse_gate";
-const CAPITAL_TERMINAL: &str = "authority_gate_terminal";
-const MATH: &str = "math_gate_hall";
-const MATH_RING: &str = "math_gate_return_zone";
-const MATH_TERMINAL: &str = "math_gate_terminal";
-const RING7: &str = "math_gate_home_zone";
-const RING7_TERMINAL: &str = "ring7_terminal";
-const RING7_BREAKER: &str = "math_gate_switch";
+pub(crate) const HUB: &str = "central_hub_complex";
+pub(crate) const HUB_RING: &str = "hub_public_gate_zone";
+pub(crate) const HUB_TERMINAL: &str = "hub_public_terminal";
+pub(crate) const CAPITAL: &str = "authority_concourse";
+pub(crate) const CAPITAL_RING: &str = "authority_concourse_gate";
+pub(crate) const CAPITAL_TERMINAL: &str = "authority_gate_terminal";
+pub(crate) const MATH: &str = "math_gate_hall";
+pub(crate) const MATH_RING: &str = "math_gate_return_zone";
+pub(crate) const MATH_TERMINAL: &str = "math_gate_terminal";
+pub(crate) const RING7: &str = "math_gate_home_zone";
+pub(crate) const RING7_TERMINAL: &str = "ring7_terminal";
+pub(crate) const RING7_BREAKER: &str = "math_gate_switch";
 
-fn room_with(id: &str, save: ambition_platformer2d::session::AmbitionGameSaveData) -> Platformer2dSimHarness {
+pub(crate) fn room_with(id: &str, save: ambition_platformer2d::session::AmbitionGameSaveData) -> Platformer2dSimHarness {
     let mut sim = Platformer2dSimHarness::new_with_options(fixed_60hz_room_options(id).with_save(save))
         .unwrap_or_else(|e| panic!("`{id}` builds: {e}"));
     for _ in 0..30 {
@@ -40,15 +40,15 @@ fn room_with(id: &str, save: ambition_platformer2d::session::AmbitionGameSaveDat
     sim
 }
 
-fn room(id: &str) -> Platformer2dSimHarness {
+pub(crate) fn room(id: &str) -> Platformer2dSimHarness {
     room_with(id, Default::default())
 }
 
-fn network(sim: &mut Platformer2dSimHarness) -> GateNetworkState {
+pub(crate) fn network(sim: &mut Platformer2dSimHarness) -> GateNetworkState {
     sim.world().resource::<GateNetworkState>().clone()
 }
 
-fn save(sim: &mut Platformer2dSimHarness) -> ambition_platformer2d::session::AmbitionGameSaveData {
+pub(crate) fn save(sim: &mut Platformer2dSimHarness) -> ambition_platformer2d::session::AmbitionGameSaveData {
     sim.world()
         .resource::<ambition_platformer2d::persistence::save::AmbitionGameSave>()
         .data()
@@ -56,7 +56,7 @@ fn save(sim: &mut Platformer2dSimHarness) -> ambition_platformer2d::session::Amb
 }
 
 /// The box of the zone `id` in the live room.
-fn zone(sim: &mut Platformer2dSimHarness, id: &str) -> ae::Aabb {
+pub(crate) fn zone(sim: &mut Platformer2dSimHarness, id: &str) -> ae::Aabb {
     let world = sim.world_mut();
     let definition = ambition_platformer2d::world::rooms::sole_live_room_definition(world).expect("one live room");
     let rooms = ambition_platformer2d::platformer::lifecycle::session_world_component::<
@@ -73,7 +73,7 @@ fn zone(sim: &mut Platformer2dSimHarness, id: &str) -> ae::Aabb {
 }
 
 /// The centre of the switch `id` in the live room.
-fn switch_at(sim: &mut Platformer2dSimHarness, id: &str) -> ae::Vec2 {
+pub(crate) fn switch_at(sim: &mut Platformer2dSimHarness, id: &str) -> ae::Vec2 {
     let world = sim.world_mut();
     world
         .query::<(
@@ -86,12 +86,12 @@ fn switch_at(sim: &mut Platformer2dSimHarness, id: &str) -> ae::Vec2 {
         .unwrap_or_else(|| panic!("the live room has no switch `{id}`"))
 }
 
-fn room_id(sim: &mut Platformer2dSimHarness) -> String {
+pub(crate) fn room_id(sim: &mut Platformer2dSimHarness) -> String {
     sim.observation().active_room.clone()
 }
 
 /// Walk to the switch `id` with the player's own input and press Interact.
-fn press_switch(sim: &mut Platformer2dSimHarness, id: &str) {
+pub(crate) fn press_switch(sim: &mut Platformer2dSimHarness, id: &str) {
     let at = switch_at(sim, id);
     walk_to(&mut Pad::new(sim), at).unwrap_or_else(|e| panic!("to the switch `{id}`: {e}"));
     sim.step(AgentAction { interact: true, interact_held: true, ..base() });
@@ -100,7 +100,7 @@ fn press_switch(sim: &mut Platformer2dSimHarness, id: &str) {
     }
 }
 
-fn terminal_subject(sim: &mut Platformer2dSimHarness) -> ambition_platformer2d::platformer::lifecycle::LiveBodyId {
+pub(crate) fn terminal_subject(sim: &mut Platformer2dSimHarness) -> ambition_platformer2d::platformer::lifecycle::LiveBodyId {
     let world = sim.world_mut();
     let entity = world.query_filtered::<bevy::prelude::Entity,
         bevy::prelude::With<ambition_platformer2d::platformer::markers::PrimaryPlayer>>()
@@ -111,7 +111,7 @@ fn terminal_subject(sim: &mut Platformer2dSimHarness) -> ambition_platformer2d::
 /// Walk to the terminal `id` and open it: the network names its ring open.
 /// A press that a blow takes (the wildlife at the primeval trailhead bites)
 /// is pressed again, as a player does.
-fn open_terminal(sim: &mut Platformer2dSimHarness, id: &str, ring: &str) {
+pub(crate) fn open_terminal(sim: &mut Platformer2dSimHarness, id: &str, ring: &str) {
     for _ in 0..6 {
         press_switch(sim, id);
         if network(sim).terminals.get(&terminal_subject(sim)).map(String::as_str) == Some(ring) {
@@ -126,7 +126,7 @@ fn open_terminal(sim: &mut Platformer2dSimHarness, id: &str, ring: &str) {
 
 /// Send one request to the open terminal of `ring`, as its panel does, and let
 /// the simulation take it.
-fn ask(sim: &mut Platformer2dSimHarness, ring: &str, action: GateTerminalAction) {
+pub(crate) fn ask(sim: &mut Platformer2dSimHarness, ring: &str, action: GateTerminalAction) {
     let subject = terminal_subject(sim);
     ambition_platformer2d::platformer::host_intents::write_host_intent(
         sim.world_mut(),
@@ -138,20 +138,20 @@ fn ask(sim: &mut Platformer2dSimHarness, ring: &str, action: GateTerminalAction)
 }
 
 /// The chevrons the word `word` spells on the network's rings.
-fn spell(sim: &Platformer2dSimHarness, word: &str) -> Vec<u8> {
+pub(crate) fn spell(sim: &Platformer2dSimHarness, word: &str) -> Vec<u8> {
     let words = sim.world().resource::<ambition_content::gate_network::GateWordsResource>();
     words.0.spell(word).unwrap_or_else(|letter| panic!("`{word}` has '{letter}', on no chevron"))
 }
 
 /// Dial the word `address` at the open terminal of `ring`; the answer's kind
 /// (`"link"` or the refusal's kind).
-fn dial(sim: &mut Platformer2dSimHarness, ring: &str, address: &str) -> String {
+pub(crate) fn dial(sim: &mut Platformer2dSimHarness, ring: &str, address: &str) -> String {
     let chevrons = spell(sim, address);
     dial_chevrons(sim, ring, &chevrons)
 }
 
 /// Dial the chevrons `address` at the open terminal of `ring`.
-fn dial_chevrons(sim: &mut Platformer2dSimHarness, ring: &str, address: &[u8]) -> String {
+pub(crate) fn dial_chevrons(sim: &mut Platformer2dSimHarness, ring: &str, address: &[u8]) -> String {
     ask(sim, ring, GateTerminalAction::Dial(address.to_vec()));
     let report = network(sim).report_for(&terminal_subject(sim), ring).cloned().expect("the dial is answered");
     match report.outcome {
@@ -160,13 +160,13 @@ fn dial_chevrons(sim: &mut Platformer2dSimHarness, ring: &str, address: &[u8]) -
     }
 }
 
-fn portal_on(sim: &mut Platformer2dSimHarness, ring: &str) -> bool {
+pub(crate) fn portal_on(sim: &mut Platformer2dSimHarness, ring: &str) -> bool {
     sim.world().resource::<GatePortalPhases>().allows_traversal(ring)
 }
 
 /// Walk into the ring `ring` and press Interact until the room changes.
 /// Returns the room the traveller is in after the passage.
-fn go_through(sim: &mut Platformer2dSimHarness, ring: &str) -> String {
+pub(crate) fn go_through(sim: &mut Platformer2dSimHarness, ring: &str) -> String {
     let from = room_id(sim);
     let opening = zone(sim, ring);
     // A ring on a plinth (the Math gate's cradle) stands on a walk line the
@@ -211,7 +211,7 @@ fn go_through(sim: &mut Platformer2dSimHarness, ring: &str) -> String {
 
 /// Dial from the terminal of `ring`, leave the terminal, wait for the ring to
 /// open, and go through. Returns the room the traveller arrives in.
-fn travel(sim: &mut Platformer2dSimHarness, terminal: &str, ring: &str, address: &str) -> String {
+pub(crate) fn travel(sim: &mut Platformer2dSimHarness, terminal: &str, ring: &str, address: &str) -> String {
     open_terminal(sim, terminal, ring);
     assert_eq!(dial(sim, ring, address), "link", "`{address}` answers from `{ring}`");
     ask(sim, ring, GateTerminalAction::Close);
@@ -231,12 +231,12 @@ fn travel(sim: &mut Platformer2dSimHarness, terminal: &str, ring: &str, address:
 /// in front of the far ring (`GATE_LANDING`, 34 px), past the edge of an
 /// arch's narrow opening: in front of an arch is within its half width
 /// (66 px, the narrower arch's) of its middle.
-fn landed_at(sim: &mut Platformer2dSimHarness, arch: &str) -> bool {
+pub(crate) fn landed_at(sim: &mut Platformer2dSimHarness, arch: &str) -> bool {
     let opening = zone(sim, arch);
     (sim.observation().player_pos.0 - opening.center().x).abs() <= 66.0
 }
 
-fn standing_in(sim: &mut Platformer2dSimHarness, ring: &str) -> bool {
+pub(crate) fn standing_in(sim: &mut Platformer2dSimHarness, ring: &str) -> bool {
     let opening = zone(sim, ring);
     let at = sim.observation().player_pos;
     (opening.min.x..=opening.max.x).contains(&at.0)
@@ -248,7 +248,7 @@ fn standing_in(sim: &mut Platformer2dSimHarness, ring: &str) -> bool {
 /// without a known address: the Math terminal posts LEGAL, the capital's
 /// ring (Q185), and the capital's terminal posts the sandbox hub.
 #[test]
-fn a_fresh_save_dials_tangent_reaches_math_town_and_comes_home() {
+pub(crate) fn a_fresh_save_dials_tangent_reaches_math_town_and_comes_home() {
     let mut sim = room(HUB);
     let flag = gate_address_known_flag("TANGENT");
     assert!(!save(&mut sim).flag(&flag), "a fresh save knows no address");
@@ -272,34 +272,6 @@ fn a_fresh_save_dials_tangent_reaches_math_town_and_comes_home() {
     assert!(standing_in(&mut reloaded, HUB_RING), "the traveller comes home out of the public gate");
 }
 
-/// Acceptance 2: each public address reaches its arrival from a fresh save
-/// with nothing known, and the arrival's terminal takes the traveller to the
-/// capital by the address written on it (LEGAL; the capital posts home). ASCENT starts the gravity trail, not GNU-ton's
-/// arena; CITADEL lands in the forest outside Castle Godwin, not its throne.
-#[test]
-fn each_destination_is_reached_from_the_hub_and_its_terminal_leads_to_the_capital() {
-    for (address, room_id, ring, terminal) in [
-        ("GENESIS", "primeval_trailhead", "primeval_trailhead_gate", "primeval_gate_terminal"),
-        ("CITADEL", "evil_gate_forest", "evil_gate_return_zone", "evil_gate_terminal"),
-        ("ASCENT", "gnu_ton_orchard", "orchard_gate", "orchard_gate_terminal"),
-        ("GALACTIC", "orbital_station_gate_dock", "orbital_station_gate_arrival", "orbital_station_gate_terminal"),
-        ("SAILING", "pirate_port_gate_plaza", "pirate_port_gate_arrival", "pirate_port_gate_terminal"),
-        ("SILENT", "ninja_village_gate_shrine", "ninja_village_gate_arrival", "ninja_village_gate_terminal"),
-        ("ALDENTE", "noodle_village_square", "noodle_village_gate", "noodle_village_gate_terminal"),
-        ("DESTINY", "magical_gate_garden", "magical_gate_zone", "magical_gate_terminal"),
-        ("EASEL", "art_painters_plaza", "art_plaza_gate", "art_gate_terminal"),
-        ("DYNASTIC", "history_cradle", "history_cradle_gate", "history_gate_terminal"),
-        ("ANTILLES", "history_haitian_revolution", "history_ayiti_gate", "history_ayiti_terminal"),
-        ("TILLAGE", "intro_gate_clearing", "hobford_gate_zone", "hobford_gate_terminal"),
-    ] {
-        let mut sim = room(HUB);
-        assert_eq!(travel(&mut sim, HUB_TERMINAL, HUB_RING, address), room_id, "`{address}`");
-        assert!(standing_in(&mut sim, ring), "`{address}` comes out of `{ring}`");
-        assert_eq!(travel(&mut sim, terminal, ring, "LEGAL"), CAPITAL, "LEGAL from `{address}`");
-        assert!(standing_in(&mut sim, CAPITAL_RING), "out of the capital's ring from `{address}`");
-    }
-}
-
 /// GATE-REDIAL (Jon 2026-11-12): a new address at an open ring closes the
 /// open wormhole, then opens one to the new address. Dialled TANGENT and
 /// open, the ring is dialled GENESIS: its phase passes through Closing and
@@ -307,7 +279,7 @@ fn each_destination_is_reached_from_the_hub_and_its_terminal_leads_to_the_capita
 /// nobody through until it is On), and then it routes to GENESIS. Before, the phase stayed On and only the route
 /// (and its colour) changed.
 #[test]
-fn a_redial_closes_the_open_wormhole_and_opens_a_new_one() {
+pub(crate) fn a_redial_closes_the_open_wormhole_and_opens_a_new_one() {
     let mut sim = room(HUB);
     open_terminal(&mut sim, HUB_TERMINAL, HUB_RING);
     assert_eq!(dial(&mut sim, HUB_RING, "TANGENT"), "link");
@@ -344,7 +316,7 @@ fn a_redial_closes_the_open_wormhole_and_opens_a_new_one() {
 /// The hidden short address NEST reaches the rookery's old survey ring, part
 /// way up the primeval trail, though it is in no directory.
 #[test]
-fn a_hidden_address_is_dialed_like_any_other() {
+pub(crate) fn a_hidden_address_is_dialed_like_any_other() {
     let mut sim = room(HUB);
     assert_eq!(travel(&mut sim, HUB_TERMINAL, HUB_RING, "nest"), "primeval_rookery");
     assert!(standing_in(&mut sim, "primeval_rookery_gate"));
@@ -354,7 +326,7 @@ fn a_hidden_address_is_dialed_like_any_other() {
 /// no knowledge. A dial matches the exact chevrons: TANGENT with its plain Τ
 /// twice is no address (its second Τ is the ringed one).
 #[test]
-fn each_failed_dial_says_why_and_opens_nothing() {
+pub(crate) fn each_failed_dial_says_why_and_opens_nothing() {
     let mut sim = room(HUB);
     open_terminal(&mut sim, HUB_TERMINAL, HUB_RING);
     let mut wrong_tau = spell(&sim, "TANGENT");
@@ -378,7 +350,7 @@ fn each_failed_dial_says_why_and_opens_nothing() {
 /// Cancel is safe and a redial works: leaving a terminal opens nothing, a
 /// hangup shuts the ring, and a second dial replaces the first.
 #[test]
-fn a_terminal_can_be_left_hung_up_and_dialed_again() {
+pub(crate) fn a_terminal_can_be_left_hung_up_and_dialed_again() {
     let mut sim = room(HUB);
     open_terminal(&mut sim, HUB_TERMINAL, HUB_RING);
     ask(&mut sim, HUB_RING, GateTerminalAction::Close);
@@ -404,7 +376,7 @@ fn a_terminal_can_be_left_hung_up_and_dialed_again() {
 /// Acceptance 5: an opening ring takes nobody; the traveller crosses once,
 /// by one confirmed transition, and the connection stays open for a return.
 #[test]
-fn an_opening_ring_takes_nobody_and_an_open_one_takes_the_traveller_once() {
+pub(crate) fn an_opening_ring_takes_nobody_and_an_open_one_takes_the_traveller_once() {
     let mut sim = room(HUB);
     open_terminal(&mut sim, HUB_TERMINAL, HUB_RING);
     let opening = zone(&mut sim, HUB_RING);
@@ -438,7 +410,7 @@ fn an_opening_ring_takes_nobody_and_an_open_one_takes_the_traveller_once() {
 }
 
 #[test]
-fn a_second_participant_can_follow_the_connection_and_return_without_a_dial() {
+pub(crate) fn a_second_participant_can_follow_the_connection_and_return_without_a_dial() {
     use ambition_platformer2d::characters::control::PlayerSlot;
     use crate::two_players_two_live_rooms::{bob_beside_alice, put_bob_at, where_they_are, live_rooms};
     let mut sim = Platformer2dSimHarness::new_with_options(
@@ -485,45 +457,12 @@ fn a_second_participant_can_follow_the_connection_and_return_without_a_dial() {
     assert!(sim.rollback_health().is_ok());
 }
 
-/// Acceptance 4: a source ring answers by its own rules. Ring 7 of the gate
-/// stack has no power until its breaker is thrown and never dials its own
-/// facility (ring 1 of the stack); a ring in a link is busy for another.
-#[test]
-fn ring_seven_answers_by_its_power_and_its_facility() {
-    let mut sim = room("gate_stack_lower");
-    open_terminal(&mut sim, RING7_TERMINAL, RING7);
-    assert_eq!(dial(&mut sim, RING7, "TANGENT"), "offline", "no power yet");
-    ask(&mut sim, RING7, GateTerminalAction::Close);
-    press_switch(&mut sim, RING7_BREAKER);
-    open_terminal(&mut sim, RING7_TERMINAL, RING7);
-    // Ring 1 is in ring 7's facility, the gate stack: a walk, not a dial.
-    let ring1 = {
-        let catalog = sim.world().resource::<ambition_platformer2d::world::rooms::GateNetworkCatalog>();
-        catalog.ring("intro_portal_zone").map(|ring| ring.address.clone()).expect("ring 1 has an address")
-    };
-    assert_eq!(dial_chevrons(&mut sim, RING7, &ring1), "same_facility");
-    assert_eq!(dial(&mut sim, RING7, "TANGENT"), "link");
-    // The Math ring is in ring 7's link: the public gate finds it busy.
-    let state = network(&mut sim);
-    let catalog = sim.world().resource::<ambition_platformer2d::world::rooms::GateNetworkCatalog>().clone();
-    let facts = ambition_platformer2d::world::rooms::GateFacts {
-        switch_on: &|_: &str| true,
-        flag: &|_: &str| false,
-        zone_exists: &|_: &str, _: &str| true,
-        distance: &|_: &str, _: &str| None,
-        fits: &ambition_content::gate_inscription::address_fits,
-    };
-    let tangent = spell(&sim, "TANGENT");
-    let busy = ambition_platformer2d::world::rooms::resolve_dial(&catalog, &state, HUB_RING, &tangent, &facts);
-    assert_eq!(busy.map(|ring| ring.zone.clone()).unwrap_err().kind(), "busy");
-}
-
 /// Acceptance 7: the fully composed visible app builds its Update schedule
 /// with no cycle and runs a frame of the Ambition route with the network's
 /// systems in it. A cycle (as a door-visual change once made, which no unit
 /// test saw) panics at the first update of the schedule.
 #[test]
-fn the_visible_app_builds_its_update_schedule_with_the_gate_network() {
+pub(crate) fn the_visible_app_builds_its_update_schedule_with_the_gate_network() {
     let mut app = ambition_app::app::build_visible_app_with(ambition_app::app::VisibleRenderMode::NoWindow, true, crate::common::in_the_sandbox_hub);
     use bevy::prelude::*;
     app.insert_resource(bevy::time::TimeUpdateStrategy::ManualDuration(
@@ -581,7 +520,7 @@ fn the_visible_app_builds_its_update_schedule_with_the_gate_network() {
 
 #[cfg(all(feature = "kaleidoscope_menu", feature = "bevy_ui_menu"))]
 #[test]
-fn contextual_input_preserves_the_gate_in_both_menu_backends() {
+pub(crate) fn contextual_input_preserves_the_gate_in_both_menu_backends() {
     use bevy::prelude::*;
     use ambition_content::gate_terminal::{TerminalFocus, TerminalUi, WheelSlot};
     use ambition_platformer2d::{input::{InputParticipant, ParticipantId, KeyboardPreset,
@@ -674,24 +613,24 @@ fn contextual_input_preserves_the_gate_in_both_menu_backends() {
     }
 }
 
-const TOWER: &str = "military_tower";
-const ANNEX: &str = "military_gate_annex";
-const ANNEX_RING: &str = "military_gate_zone";
-const ANNEX_TERMINAL: &str = "military_gate_terminal";
-const CLEARANCE: &str = "gate.clearance.military";
+pub(crate) const TOWER: &str = "military_tower";
+pub(crate) const ANNEX: &str = "military_gate_annex";
+pub(crate) const ANNEX_RING: &str = "military_gate_zone";
+pub(crate) const ANNEX_TERMINAL: &str = "military_gate_terminal";
+pub(crate) const CLEARANCE: &str = "gate.clearance.military";
 /// The checkpoint wall of the annex, `x` from its west face to its east face
 /// (`specs/gate_network/make_gates.py`).
-const CHECKPOINT: (f32, f32) = (448.0, 512.0);
+pub(crate) const CHECKPOINT: (f32, f32) = (448.0, 512.0);
 
 /// The annex, entered from the General's tower by its door.
-fn into_the_annex(save: ambition_platformer2d::session::AmbitionGameSaveData) -> Platformer2dSimHarness {
+pub(crate) fn into_the_annex(save: ambition_platformer2d::session::AmbitionGameSaveData) -> Platformer2dSimHarness {
     let mut sim = room_with(TOWER, save);
     assert_eq!(go_through(&mut sim, "military_tower_annex_door"), ANNEX, "the tower's door leads to the annex");
     sim
 }
 
 /// Hold `action` up to `frames` frames, until `done` holds.
-fn hold_until(
+pub(crate) fn hold_until(
     sim: &mut Platformer2dSimHarness,
     action: AgentAction,
     frames: usize,
@@ -706,64 +645,10 @@ fn hold_until(
     done(&sim.observation())
 }
 
-/// Item 7, the early way: without clearance the annex's checkpoint stops a
-/// standing traveller, and the maintenance crawlway under it takes a
-/// crouching one. The military ring dials its survey ring (TESLA). No faction
-/// refuses a dial (Jon, 2026-10-24): the public gate dials both military
-/// addresses too, and the crawlway grants no clearance.
-#[test]
-fn the_military_gate_is_reached_early_by_the_crawlway() {
-    let mut sim = into_the_annex(Default::default());
-    let walk = AgentAction { move_x: 1.0, ..base() };
-    let past = |o: &ambition_app::AgentObservation| o.player_pos.0 > CHECKPOINT.1 + 20.0;
-    assert!(!hold_until(&mut sim, walk.clone(), 240, past), "a standing traveller walked through the checkpoint");
-    assert!(sim.observation().player_pos.0 < CHECKPOINT.0, "the checkpoint stops a standing traveller at its face");
-    // Back off the face, then crouch and walk the crawlway.
-    hold_until(&mut sim, AgentAction { move_x: -1.0, ..base() }, 30, |o| o.player_pos.0 < CHECKPOINT.0 - 80.0);
-    let crawl = AgentAction { move_x: 1.0, move_y: 1.0, ..base() };
-    assert!(
-        hold_until(&mut sim, crawl, 600, past),
-        "a crouching traveller goes under the checkpoint by the crawlway (at {:?}, {})",
-        sim.observation().player_pos,
-        sim.observation().body_mode,
-    );
-    assert!(!save(&mut sim).flag(CLEARANCE), "the crawlway grants no clearance");
-    // Stand up past the checkpoint before the walk to the terminal.
-    for _ in 0..20 {
-        sim.step(base());
-    }
-
-    assert_eq!(travel(&mut sim, ANNEX_TERMINAL, ANNEX_RING, "TESLA"), "gnu_ton_works_approach");
-    assert!(standing_in(&mut sim, "trail_survey_gate"), "the traveller comes out of the survey ring");
-
-    let mut hub = room_with(HUB, save(&mut sim));
-    open_terminal(&mut hub, HUB_TERMINAL, HUB_RING);
-    assert_eq!(dial(&mut hub, HUB_RING, "SENTINEL"), "link", "no faction refuses the public gate");
-    assert_eq!(dial(&mut hub, HUB_RING, "TESLA"), "link");
-}
-
-/// Item 7, the later way: the clearance (the General gives it once Castle
-/// Godwin's dog is down) opens the checkpoint for a standing traveller who
-/// came by the public gate.
-#[test]
-fn the_military_clearance_opens_the_checkpoint() {
-    let mut cleared = ambition_platformer2d::session::AmbitionGameSaveData::default();
-    cleared.set_flag(CLEARANCE, true);
-    let mut sim = room_with(HUB, cleared);
-    assert_eq!(travel(&mut sim, HUB_TERMINAL, HUB_RING, "SENTINEL"), ANNEX);
-    assert!(standing_in(&mut sim, ANNEX_RING));
-    let walk_west = AgentAction { move_x: -1.0, ..base() };
-    assert!(
-        hold_until(&mut sim, walk_west, 600, |o| o.player_pos.0 < CHECKPOINT.0 - 40.0),
-        "the checkpoint is open with the clearance (at {:?})",
-        sim.observation().player_pos,
-    );
-}
-
 /// The crossing under a rollback session: the sync test replays each tick,
 /// and the dial, the link and the crossing come out the same.
 #[test]
-fn a_dial_and_a_crossing_hold_under_rollback() {
+pub(crate) fn a_dial_and_a_crossing_hold_under_rollback() {
     let mut sim = Platformer2dSimHarness::new_with_options(
         fixed_60hz_room_options(HUB).with_sync_test_rollback_settings(4, 10),
     )
@@ -775,84 +660,3 @@ fn a_dial_and_a_crossing_hold_under_rollback() {
     assert!(standing_in(&mut sim, MATH_RING));
 }
 
-/// Magical's local arches (WORLD-LAYERS MG-2), played: from the heights' arch
-/// a gate address is the wrong kind and the heart's arch is out of reach; the
-/// keep's arch answers and the traveller comes out of it in the Void Castle;
-/// from there the heart's arch answers, so the heart is two hops from the
-/// heights.
-#[test]
-fn magicals_arches_hop_within_their_reach_and_chain_past_it() {
-    const HEIGHTS_ARCH: &str = "magical_heights_arch";
-    const KEEP_ARCH: &str = "magical_keep_arch";
-    let mut sim = room("magical_starlight_heights");
-    open_terminal(&mut sim, "magical_heights_arch_terminal", HEIGHTS_ARCH);
-    assert_eq!(dial(&mut sim, HEIGHTS_ARCH, "DESTINY"), "wrong_kind", "an arch does not dial a gate");
-    assert_eq!(dial(&mut sim, HEIGHTS_ARCH, "CANDLE"), "out_of_reach", "the heart is farther than the heights' arch reaches");
-    ask(&mut sim, HEIGHTS_ARCH, GateTerminalAction::Close);
-    assert_eq!(travel(&mut sim, "magical_heights_arch_terminal", HEIGHTS_ARCH, "CASTLE"), "magical_void_keep");
-    assert!(landed_at(&mut sim, KEEP_ARCH), "the traveller comes out of the keep's arch");
-    // The keep's arch is still the open end of the link the traveller came
-    // by, so this dial is a redial: the old wormhole closes before the new
-    // one opens (GATE-REDIAL), longer than `travel` waits.
-    open_terminal(&mut sim, "magical_keep_arch_terminal", KEEP_ARCH);
-    assert_eq!(dial(&mut sim, KEEP_ARCH, "CANDLE"), "link", "the keep's arch reaches the heart's");
-    ask(&mut sim, KEEP_ARCH, GateTerminalAction::Close);
-    for _ in 0..300 {
-        if portal_on(&mut sim, KEEP_ARCH) && network(&mut sim).route_from(KEEP_ARCH).is_some() {
-            break;
-        }
-        sim.step(base());
-    }
-    assert_eq!(go_through(&mut sim, KEEP_ARCH), "magical_void_heart");
-    assert!(landed_at(&mut sim, "magical_heart_arch"), "and out of the heart's arch");
-}
-
-/// The Jungle's arches (WORLD-LAYERS JL-2), played from the trailhead.
-/// Opening an arch's terminal attunes it, and the arch down the chain is
-/// not yet known. A gate address is the wrong kind, and the canopy's arch is
-/// out of the trailhead's reach. The treetops' arch answers, and the
-/// traveller comes out of it on the branch. From there the dig camp's arch is
-/// out of reach and the canopy's answers, and from the canopy the dig camp's
-/// does: the trail's far end is three hops from the trailhead.
-#[test]
-fn the_jungles_arches_chain_along_the_trail() {
-    const TRAILHEAD_ARCH: &str = "primeval_trailhead_arch";
-    const TREETOPS_ARCH: &str = "primeval_treetops_arch";
-    const CANOPY_ARCH: &str = "primeval_canopy_arch";
-    let knows = |sim: &mut Platformer2dSimHarness, address: &str| save(sim).flag(&gate_address_known_flag(address));
-    let mut sim = room("primeval_trailhead");
-    open_terminal(&mut sim, "primeval_trailhead_arch_terminal", TRAILHEAD_ARCH);
-    assert!(knows(&mut sim, "GIANTS"), "opening an arch's terminal attunes it");
-    assert!(!knows(&mut sim, "TALLEST"), "an arch nobody visited is not known");
-    assert_eq!(dial(&mut sim, TRAILHEAD_ARCH, "GENESIS"), "wrong_kind", "an arch does not dial a gate");
-    assert_eq!(dial(&mut sim, TRAILHEAD_ARCH, "LIANAS"), "out_of_reach", "the canopy is farther than the trailhead's arch reaches");
-    ask(&mut sim, TRAILHEAD_ARCH, GateTerminalAction::Close);
-    assert_eq!(travel(&mut sim, "primeval_trailhead_arch_terminal", TRAILHEAD_ARCH, "TALLEST"), "primeval_treetops");
-    assert!(landed_at(&mut sim, TREETOPS_ARCH), "the traveller comes out of the treetops' arch");
-    assert!(knows(&mut sim, "TALLEST"), "the address the traveller went by is known");
-    // A redial from the end of the link the traveller came by: the old
-    // wormhole closes before the new one opens (GATE-REDIAL).
-    open_terminal(&mut sim, "primeval_treetops_arch_terminal", TREETOPS_ARCH);
-    assert_eq!(dial(&mut sim, TREETOPS_ARCH, "DIGSITE"), "out_of_reach", "the dig camp is farther than the treetops' arch reaches");
-    assert_eq!(dial(&mut sim, TREETOPS_ARCH, "LIANAS"), "link", "the treetops' arch reaches the canopy's");
-    ask(&mut sim, TREETOPS_ARCH, GateTerminalAction::Close);
-    for _ in 0..300 {
-        if portal_on(&mut sim, TREETOPS_ARCH) && network(&mut sim).route_from(TREETOPS_ARCH).is_some() {
-            break;
-        }
-        sim.step(base());
-    }
-    assert_eq!(go_through(&mut sim, TREETOPS_ARCH), "primeval_canopy");
-    assert!(landed_at(&mut sim, CANOPY_ARCH), "and out of the canopy's arch");
-    open_terminal(&mut sim, "primeval_canopy_arch_terminal", CANOPY_ARCH);
-    assert_eq!(dial(&mut sim, CANOPY_ARCH, "DIGSITE"), "link", "the canopy's arch reaches the dig camp's");
-    ask(&mut sim, CANOPY_ARCH, GateTerminalAction::Close);
-    for _ in 0..300 {
-        if portal_on(&mut sim, CANOPY_ARCH) && network(&mut sim).route_from(CANOPY_ARCH).is_some() {
-            break;
-        }
-        sim.step(base());
-    }
-    assert_eq!(go_through(&mut sim, CANOPY_ARCH), "primeval_tar_pits");
-    assert!(landed_at(&mut sim, "primeval_tar_pits_arch"), "and out of the dig camp's arch");
-}

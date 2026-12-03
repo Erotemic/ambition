@@ -64,14 +64,17 @@ pub fn yarn_files() -> &'static [ambition_content_schemas::yarn_dialogue::YarnFi
 /// Registers Yarn Spinner with the game's dialogue set as IN-MEMORY sources
 /// (no folder scan, no asset-root dependency — identical on desktop, web,
 /// and Android).
+///
+/// `YarnFile::new` parses its text to build the string table. The sources are
+/// the shipped pack's, fixed for the process, so each file is parsed once and
+/// each App gets a copy: a parse for each App cost about one second in a debug
+/// build.
 #[cfg(feature = "ui")]
 pub fn yarn_spinner_plugin() -> bevy_yarnspinner::prelude::YarnSpinnerPlugin {
     use bevy_yarnspinner::prelude::{YarnFile, YarnFileSource, YarnSpinnerPlugin};
-    YarnSpinnerPlugin::with_yarn_sources(
-        yarn_sources()
-            .iter()
-            .map(|(name, text)| YarnFileSource::InMemory(YarnFile::new(*name, *text))),
-    )
+    static FILES: std::sync::OnceLock<Vec<YarnFile>> = std::sync::OnceLock::new();
+    let files = FILES.get_or_init(|| yarn_sources().iter().map(|(name, text)| YarnFile::new(*name, *text)).collect());
+    YarnSpinnerPlugin::with_yarn_sources(files.iter().cloned().map(YarnFileSource::InMemory))
 }
 
 /// The flags a `<<command "world.set_flag" "<id>" true>>` in the game's Yarn

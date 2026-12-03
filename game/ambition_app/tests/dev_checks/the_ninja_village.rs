@@ -15,7 +15,7 @@ use bevy::prelude::App;
 use crate::common::walk::{fight, Keys};
 use crate::neighbor_prefetch_prepares_rooms::alice as primary_body;
 use crate::alices_reading_reaches_bob::flag;
-use crate::the_pirate_port::{a_session_in, go, go_to, quest_completed, talk};
+use crate::common::world::{a_session_in, go, go_to, quest_completed, talk};
 
 const SHRINE: &str = "ninja_village_gate_shrine";
 const STREET: &str = "ninja_village_street";
@@ -39,6 +39,7 @@ fn feet_y(app: &mut App) -> f32 {
 /// done, the rival declares herself); the forest's door goes to the Shadow
 /// Dojo and back; the branches and the roofs are the road home.
 #[test]
+#[ignore = "dev check: change the rooms or people of the Ninja Village"]
 fn the_ninja_village_is_walked_round_its_loop_and_its_exam_is_passed() {
     let mut app = a_session_in(SHRINE);
 
@@ -100,6 +101,7 @@ fn the_ninja_village_is_walked_round_its_loop_and_its_exam_is_passed() {
 /// Ume's tea house: in at its door under the noren, a word with Tsuru the
 /// medicine seller, and back out to the street.
 #[test]
+#[ignore = "dev check: change the rooms or people of the Ninja Village"]
 fn umes_tea_house_has_a_guest() {
     let mut app = a_session_in(STREET);
     go(&mut app, "ninja_village_tea_room", Some("street_tea_door"));
@@ -112,6 +114,7 @@ fn umes_tea_house_has_a_guest() {
 /// in the shrine's floor is shut until the lever under it is pulled; then
 /// up into the shrine, and back down.
 #[test]
+#[ignore = "dev check: change the rooms or people of the Ninja Village"]
 fn the_hidden_way_runs_from_a_loose_board_to_the_shrines_slab() {
     use crate::alices_reading_reaches_bob::tap;
     use ambition_platformer2d::engine_core as ae;
@@ -123,16 +126,16 @@ fn the_hidden_way_runs_from_a_loose_board_to_the_shrines_slab() {
             .data()
             .switch("ninja_village_slab_lever")
     };
-    let mut app = crate::the_pirate_port::a_session_in("ninja_village_street");
-    crate::the_pirate_port::go(&mut app, "ninja_village_hidden_way", Some("secret_street_board"));
+    let mut app = crate::common::world::a_session_in("ninja_village_street");
+    crate::common::world::go(&mut app, "ninja_village_hidden_way", Some("secret_street_board"));
     assert!(!lever(&app), "control: the slab's lever is not pulled");
-    crate::the_pirate_port::go_to(&mut app, ae::Vec2::new(412.0, 496.0), "the slab's lever");
+    crate::common::world::go_to(&mut app, ae::Vec2::new(412.0, 496.0), "the slab's lever");
     tap(&mut app, KeyCode::KeyF);
     for _ in 0..30 {
         app.update();
     }
     assert!(lever(&app), "the slab's lever is pulled");
-    crate::the_pirate_port::go(&mut app, "ninja_village_gate_shrine", Some("way_shrine"));
-    crate::the_pirate_port::go(&mut app, "ninja_village_hidden_way", Some("shrine_slab"));
-    crate::the_pirate_port::go(&mut app, "ninja_village_street", Some("secret_way_street"));
+    crate::common::world::go(&mut app, "ninja_village_gate_shrine", Some("way_shrine"));
+    crate::common::world::go(&mut app, "ninja_village_hidden_way", Some("shrine_slab"));
+    crate::common::world::go(&mut app, "ninja_village_street", Some("secret_way_street"));
 }

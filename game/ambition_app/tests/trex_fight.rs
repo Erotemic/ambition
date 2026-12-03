@@ -15,9 +15,9 @@ use ambition_platformer2d::engine_core as ae;
 use ambition_platformer2d::platformer::markers::PrimaryPlayerOnly;
 use bevy::prelude::*;
 
-const ARENA: &str = "trex_arena";
+pub(crate) const ARENA: &str = "trex_arena";
 
-fn arena() -> Platformer2dSimHarness {
+pub(crate) fn arena() -> Platformer2dSimHarness {
     let opts = crate::common::sandbox_options()
         .with_timestep(TimestepMode::fixed_60hz())
         // ⚠ REQUIRED: the tolerant road falls back to the start room, which has
@@ -30,7 +30,7 @@ fn arena() -> Platformer2dSimHarness {
     sim
 }
 
-fn place_player(sim: &mut Platformer2dSimHarness, at: ae::Vec2) {
+pub(crate) fn place_player(sim: &mut Platformer2dSimHarness, at: ae::Vec2) {
     let world = sim.world_mut();
     let mut q = world.query_filtered::<(ae::BodyClusterQueryData, &mut ambition_platformer2d::actor::MotionModel), PrimaryPlayerOnly>();
     let (mut clusters, mut model) = q.iter_mut(world).next().expect("the player");
@@ -38,14 +38,14 @@ fn place_player(sim: &mut Platformer2dSimHarness, at: ae::Vec2) {
     ae::movement::transit_body(&mut model, &mut clusters, at, ae::movement::TransitVelocity::Zero);
 }
 
-fn player(sim: &mut Platformer2dSimHarness) -> (ae::BodyKinematics, i32) {
+pub(crate) fn player(sim: &mut Platformer2dSimHarness) -> (ae::BodyKinematics, i32) {
     let world = sim.world_mut();
     let mut q = world.query_filtered::<(&ae::BodyKinematics, &BodyHealth), PrimaryPlayerOnly>();
     let (kin, health) = q.iter(world).next().expect("the player");
     (kin.clone(), health.current())
 }
 
-fn untouchable_player(sim: &mut Platformer2dSimHarness, untouchable: bool) {
+pub(crate) fn untouchable_player(sim: &mut Platformer2dSimHarness, untouchable: bool) {
     let world = sim.world_mut();
     let mut q = world.query_filtered::<&mut BodyHealth, PrimaryPlayerOnly>();
     for mut health in q.iter_mut(world) {
@@ -54,13 +54,13 @@ fn untouchable_player(sim: &mut Platformer2dSimHarness, untouchable: bool) {
 }
 
 #[derive(Debug)]
-struct Rex {
-    kin: ae::BodyKinematics,
-    side: f32,
-    view: TrexView,
+pub(crate) struct Rex {
+    pub(crate) kin: ae::BodyKinematics,
+    pub(crate) side: f32,
+    pub(crate) view: TrexView,
 }
 
-fn rex(sim: &mut Platformer2dSimHarness) -> Rex {
+pub(crate) fn rex(sim: &mut Platformer2dSimHarness) -> Rex {
     let world = sim.world_mut();
     let (entity, kin, side) = world
         .query::<(Entity, &BossConfig, &ae::BodyKinematics, &ambition_platformer2d::boss_encounter::conduct::ConductedFacing)>()
@@ -74,7 +74,7 @@ fn rex(sim: &mut Platformer2dSimHarness) -> Rex {
 
 /// Wound him to `fraction` of his health: past phase 1 at a half, enraged
 /// near the end.
-fn wound(sim: &mut Platformer2dSimHarness, fraction: f32) {
+pub(crate) fn wound(sim: &mut Platformer2dSimHarness, fraction: f32) {
     let world = sim.world_mut();
     let mut q = world.query::<(&BossConfig, &mut BodyHealth)>();
     let (_, mut health) = q
@@ -84,13 +84,13 @@ fn wound(sim: &mut Platformer2dSimHarness, fraction: f32) {
     health.health.current = (health.max() as f32 * fraction).ceil() as i32;
 }
 
-fn rocks(sim: &mut Platformer2dSimHarness) -> Vec<ae::Vec2> {
+pub(crate) fn rocks(sim: &mut Platformer2dSimHarness) -> Vec<ae::Vec2> {
     let world = sim.world_mut();
     let mut q = world.query::<(&ambition_platformer2d::projectiles::ProjectileVisualId, &ae::BodyKinematics)>();
     q.iter(world).filter(|(id, _)| id.0 == "trex_rock").map(|(_, kin)| kin.pos).collect()
 }
 
-fn step_until(
+pub(crate) fn step_until(
     sim: &mut Platformer2dSimHarness,
     frames: usize,
     what: &str,
@@ -107,7 +107,7 @@ fn step_until(
 
 /// He stands on the floor: his drawn feet on it, every tick, walking or not.
 #[test]
-fn the_tyrant_stands_on_the_floor() {
+pub(crate) fn the_tyrant_stands_on_the_floor() {
     let mut sim = arena();
     let floor = rex(&mut sim).view.hall.expect("he measured his hall").floor;
     for _ in 0..120 {
@@ -120,7 +120,7 @@ fn the_tyrant_stands_on_the_floor() {
 
 /// Between moves he turns to you and stalks toward you.
 #[test]
-fn he_stalks_you_between_moves() {
+pub(crate) fn he_stalks_you_between_moves() {
     let mut sim = arena();
     untouchable_player(&mut sim, true);
     let r = rex(&mut sim);
@@ -145,7 +145,7 @@ fn he_stalks_you_between_moves() {
 /// The charge runs the hall and cannot stop: his snout meets the wall, and he
 /// lies stunned there — the long punish window.
 #[test]
-fn a_charge_runs_into_the_wall_and_leaves_him_stunned() {
+pub(crate) fn a_charge_runs_into_the_wall_and_leaves_him_stunned() {
     let mut sim = arena();
     untouchable_player(&mut sim, true);
     step_until(&mut sim, 60 * 30, "him to charge", |sim| rex(sim).view.charging);
@@ -164,7 +164,7 @@ fn a_charge_runs_into_the_wall_and_leaves_him_stunned() {
 
 /// His trunk hurts to touch: standing in him is not a hiding place.
 #[test]
-fn his_trunk_hurts_to_touch() {
+pub(crate) fn his_trunk_hurts_to_touch() {
     let mut sim = arena();
     let r = rex(&mut sim);
     let (trunk, _) = module::trunk();
@@ -175,7 +175,7 @@ fn his_trunk_hurts_to_touch() {
 
 /// The bite comes down under his chin: the place below his head is not safe.
 #[test]
-fn the_bite_reaches_under_his_chin() {
+pub(crate) fn the_bite_reaches_under_his_chin() {
     let mut sim = arena();
     untouchable_player(&mut sim, true);
     step_until(&mut sim, 60 * 30, "a bite's tell", |sim| {
@@ -193,17 +193,17 @@ fn the_bite_reaches_under_his_chin() {
 }
 
 /// The arena's left ledge (the `trex_arena` room): its top, and its middle.
-const LEDGE_TOP: f32 = 464.0;
-const LEDGE_X: f32 = 112.0;
+pub(crate) const LEDGE_TOP: f32 = 464.0;
+pub(crate) const LEDGE_X: f32 = 112.0;
 
-fn stand_on_the_ledge(sim: &mut Platformer2dSimHarness) {
+pub(crate) fn stand_on_the_ledge(sim: &mut Platformer2dSimHarness) {
     let (kin, _) = player(sim);
     place_player(sim, ae::Vec2::new(LEDGE_X, LEDGE_TOP - kin.size().y * 0.5 - 1.0));
 }
 
 /// The ledge is a refuge from the charge: his lowered head runs under it.
 #[test]
-fn a_ledge_is_a_refuge_from_the_charge() {
+pub(crate) fn a_ledge_is_a_refuge_from_the_charge() {
     let mut sim = arena();
     untouchable_player(&mut sim, true);
     step_until(&mut sim, 60 * 30, "him to charge", |sim| rex(sim).view.charging);
@@ -217,7 +217,7 @@ fn a_ledge_is_a_refuge_from_the_charge() {
 
 /// Standing on a ledge is answered: he snaps up at it.
 #[test]
-fn standing_on_a_ledge_is_answered() {
+pub(crate) fn standing_on_a_ledge_is_answered() {
     let mut sim = arena();
     stand_on_the_ledge(&mut sim);
     let (_, before) = player(&mut sim);
@@ -242,7 +242,7 @@ fn standing_on_a_ledge_is_answered() {
 /// Wounded, he stomps: a shock runs the floor both ways from his foot, and
 /// the ceiling sheds rocks over where you stand.
 #[test]
-fn wounded_he_stomps_a_shock_along_the_floor_and_the_ceiling_comes_down() {
+pub(crate) fn wounded_he_stomps_a_shock_along_the_floor_and_the_ceiling_comes_down() {
     let mut sim = arena();
     untouchable_player(&mut sim, true);
     wound(&mut sim, 0.5);
@@ -272,7 +272,7 @@ fn wounded_he_stomps_a_shock_along_the_floor_and_the_ceiling_comes_down() {
 /// The rocks fall where the dust trickled: from under the ceiling, one over
 /// where you stood when he stamped.
 #[test]
-fn the_rocks_fall_from_the_ceiling_over_where_you_stood() {
+pub(crate) fn the_rocks_fall_from_the_ceiling_over_where_you_stood() {
     let mut sim = arena();
     untouchable_player(&mut sim, true);
     wound(&mut sim, 0.5);
@@ -293,7 +293,7 @@ fn the_rocks_fall_from_the_ceiling_over_where_you_stood() {
 /// Enraged, his charge turns once at the wall and comes back before it ends
 /// in the other wall.
 #[test]
-fn enraged_his_charge_turns_once_and_comes_back() {
+pub(crate) fn enraged_his_charge_turns_once_and_comes_back() {
     let mut sim = arena();
     untouchable_player(&mut sim, true);
     wound(&mut sim, 0.15);
@@ -309,7 +309,7 @@ fn enraged_his_charge_turns_once_and_comes_back() {
 
 /// Enraged, he leaps at where you stood and lands there, with a quake.
 #[test]
-fn enraged_he_leaps_at_where_you_stood() {
+pub(crate) fn enraged_he_leaps_at_where_you_stood() {
     let mut sim = arena();
     untouchable_player(&mut sim, true);
     wound(&mut sim, 0.15);
@@ -338,7 +338,7 @@ fn enraged_he_leaps_at_where_you_stood() {
 
 /// Enraged, he opens with a roar that blows you off him.
 #[test]
-fn enraged_he_roars_you_off_him() {
+pub(crate) fn enraged_he_roars_you_off_him() {
     let mut sim = arena();
     untouchable_player(&mut sim, true);
     wound(&mut sim, 0.15);
@@ -363,7 +363,7 @@ fn enraged_he_roars_you_off_him() {
 /// His crash into the wall shakes the camera: the conductor's shake reaches
 /// the presentation's request channel the tick he hits.
 #[test]
-fn the_crash_shakes_the_camera() {
+pub(crate) fn the_crash_shakes_the_camera() {
     use ambition_platformer2d::platformer::camera_ease::CameraShakeRequest;
     let mut sim = arena();
     untouchable_player(&mut sim, true);
@@ -381,7 +381,7 @@ fn the_crash_shakes_the_camera() {
 /// from the row he is drawn with. The air over his back and under his chin,
 /// inside the old single box, is not him.
 #[test]
-fn he_is_hit_through_his_parts_not_a_box() {
+pub(crate) fn he_is_hit_through_his_parts_not_a_box() {
     let mut sim = arena();
     untouchable_player(&mut sim, true);
     for _ in 0..30 {
@@ -421,7 +421,7 @@ fn he_is_hit_through_his_parts_not_a_box() {
 /// His parts are posed from the row he is drawn with: stunned against the
 /// wall, his head hangs, and the part you hit it through hangs with it.
 #[test]
-fn his_parts_follow_the_row_he_is_drawn_with() {
+pub(crate) fn his_parts_follow_the_row_he_is_drawn_with() {
     let mut sim = arena();
     untouchable_player(&mut sim, true);
     // The bottom of his front-most part (his head), from his position.
@@ -460,7 +460,7 @@ fn his_parts_follow_the_row_he_is_drawn_with() {
 
 /// Stand in front of him (on the floor, just beyond his snout) every tick,
 /// until `until` says so: the jaw grab is a near move.
-fn stand_in_front_until(
+pub(crate) fn stand_in_front_until(
     sim: &mut Platformer2dSimHarness,
     frames: usize,
     what: &str,
@@ -480,7 +480,7 @@ fn stand_in_front_until(
     panic!("waited {frames} frames for {what}; last: {:?}", rex(sim));
 }
 
-fn held(sim: &mut Platformer2dSimHarness) -> bool {
+pub(crate) fn held(sim: &mut Platformer2dSimHarness) -> bool {
     let world = sim.world_mut();
     let mut q = world.query_filtered::<&ambition_platformer2d::combat::capture::CapturedBy, PrimaryPlayerOnly>();
     q.iter(world).next().is_some()
@@ -489,7 +489,7 @@ fn held(sim: &mut Platformer2dSimHarness) -> bool {
 /// Wounded, he grabs you in his jaws, thrashes you, and flings you across the
 /// hall.
 #[test]
-fn wounded_he_grabs_you_thrashes_you_and_flings_you() {
+pub(crate) fn wounded_he_grabs_you_thrashes_you_and_flings_you() {
     let mut sim = arena();
     untouchable_player(&mut sim, true);
     wound(&mut sim, 0.5);
@@ -529,7 +529,7 @@ fn wounded_he_grabs_you_thrashes_you_and_flings_you() {
 }
 
 /// The body rig he has now.
-fn his_rig(sim: &mut Platformer2dSimHarness) -> std::sync::Arc<ambition_platformer2d::characters::actor::PreparedBodyRig> {
+pub(crate) fn his_rig(sim: &mut Platformer2dSimHarness) -> std::sync::Arc<ambition_platformer2d::characters::actor::PreparedBodyRig> {
     use ambition_platformer2d::combat::body_rig::BodyRig;
     let world = sim.world_mut();
     world
@@ -545,7 +545,7 @@ fn his_rig(sim: &mut Platformer2dSimHarness) -> std::sync::Arc<ambition_platform
 /// facts (its joints in that frame, the point on its jaw joint, his feet from
 /// his centre, his facing): not read from his conductor, and not read from
 /// the points the engine keeps for the pose.
-fn jaw_from_him(sim: &mut Platformer2dSimHarness, rig: &ambition_platformer2d::characters::actor::PreparedBodyRig) -> ae::Vec2 {
+pub(crate) fn jaw_from_him(sim: &mut Platformer2dSimHarness, rig: &ambition_platformer2d::characters::actor::PreparedBodyRig) -> ae::Vec2 {
     use ambition_platformer2d::combat::body_rig::{BodyRigPose, RigFeetOffset};
     let world = sim.world_mut();
     world
@@ -565,7 +565,7 @@ fn jaw_from_him(sim: &mut Platformer2dSimHarness, rig: &ambition_platformer2d::c
 
 /// Give him a rig whose `jaw` attachment is `along` sheet pixels farther
 /// along his jaw: what a redraw that moves the point publishes.
-fn move_the_jaw_of_his_rig(sprite_content: &ambition_platformer2d::sprite_sheet::SpriteContent, sim: &mut Platformer2dSimHarness, along: f32) {
+pub(crate) fn move_the_jaw_of_his_rig(sprite_content: &ambition_platformer2d::sprite_sheet::SpriteContent, sim: &mut Platformer2dSimHarness, along: f32) {
     use ambition_platformer2d::combat::body_rig::BodyRig;
     let text = ambition_platformer2d::sprite_sheet::baked_body_rigs::baked_body_rig(&sprite_content, "trex_enemy_gameplay").expect("his published gameplay rig (`bosses::trex::body_rig`)");
     let mut rig = ambition_platformer2d::characters::actor::BodyRigDefinition::from_published_ron(text).expect("his rig parses");
@@ -591,7 +591,7 @@ fn move_the_jaw_of_his_rig(sprite_content: &ambition_platformer2d::sprite_sheet:
 /// THAT tick. Then the point is moved in the RIG, and the body follows it: no
 /// line of his conductor names where his jaw is.
 #[test]
-fn the_body_in_his_jaws_is_where_his_rig_says_his_jaw_is() {
+pub(crate) fn the_body_in_his_jaws_is_where_his_rig_says_his_jaw_is() {
     let sprite_content = ambition_platformer2d::sprite_sheet::test_support::shared_sprites();
     let mut sim = arena();
     untouchable_player(&mut sim, true);
@@ -653,7 +653,7 @@ fn the_body_in_his_jaws_is_where_his_rig_says_his_jaw_is() {
 
 /// Mash, and you break out of his jaws before the fling.
 #[test]
-fn mashing_breaks_his_jaw_grab() {
+pub(crate) fn mashing_breaks_his_jaw_grab() {
     let mut sim = arena();
     untouchable_player(&mut sim, true);
     wound(&mut sim, 0.5);
@@ -684,7 +684,7 @@ fn mashing_breaks_his_jaw_grab() {
 }
 
 /// The bodies wearing catalog character `id`, alive: where each is.
-fn kin(sim: &mut Platformer2dSimHarness, id: &str) -> Vec<ae::Vec2> {
+pub(crate) fn kin(sim: &mut Platformer2dSimHarness, id: &str) -> Vec<ae::Vec2> {
     let world = sim.world_mut();
     let mut q = world.query::<(&ambition_platformer2d::characters::actor::CharacterForm, &BodyHealth, &ae::BodyKinematics)>();
     q.iter(world)
@@ -696,7 +696,7 @@ fn kin(sim: &mut Platformer2dSimHarness, id: &str) -> Vec<ae::Vec2> {
 /// Wounded, he calls his kin: stochastic parrots come down from the high
 /// corners of the hall.
 #[test]
-fn wounded_he_calls_parrots_from_the_high_corners() {
+pub(crate) fn wounded_he_calls_parrots_from_the_high_corners() {
     let mut sim = arena();
     untouchable_player(&mut sim, true);
     wound(&mut sim, 0.5);
@@ -717,7 +717,7 @@ fn wounded_he_calls_parrots_from_the_high_corners() {
 /// Enraged, his call brings raptors along the floor too, and he calls no more
 /// than four of his kin alive at once.
 #[test]
-fn enraged_his_call_brings_raptors_and_no_more_than_four() {
+pub(crate) fn enraged_his_call_brings_raptors_and_no_more_than_four() {
     let mut sim = arena();
     untouchable_player(&mut sim, true);
     wound(&mut sim, 0.15);
@@ -745,7 +745,7 @@ fn enraged_his_call_brings_raptors_and_no_more_than_four() {
 /// kind flies in from the high corners. This restates `FLOCK` of his
 /// conductor on purpose: a kind that the conductor loses or reorders is a
 /// change to the fight, and this is where it is seen.
-const HIS_FLOCK: [([&str; 2], bool); 12] = [
+pub(crate) const HIS_FLOCK: [([&str; 2], bool); 12] = [
     (["stochastic_parrot", "stochastic_parrot"], true),
     (["chicken", "chicken_hen"], false),
     (["owl", "owl"], true),
@@ -761,7 +761,7 @@ const HIS_FLOCK: [([&str; 2], bool); 12] = [
 ];
 
 /// Every catalog character his call can bring.
-fn his_kin() -> Vec<&'static str> {
+pub(crate) fn his_kin() -> Vec<&'static str> {
     let mut ids: Vec<&str> = HIS_FLOCK.iter().flat_map(|(pair, _)| *pair).collect();
     ids.push("npc_raptor_stalker");
     ids.sort_unstable();
@@ -773,14 +773,14 @@ fn his_kin() -> Vec<&'static str> {
 /// and a capture ends when the held body takes a hit from any body
 /// (`release_interrupted_captures`): a chicken that pecks the player out of
 /// his jaws is the law of the hold, and it is not what that test measures.
-fn alone_with_him(sim: &mut Platformer2dSimHarness) {
+pub(crate) fn alone_with_him(sim: &mut Platformer2dSimHarness) {
     for id in his_kin() {
         end_kin(sim, id);
     }
 }
 
 /// End every living body that wears catalog character `id`.
-fn end_kin(sim: &mut Platformer2dSimHarness, id: &str) {
+pub(crate) fn end_kin(sim: &mut Platformer2dSimHarness, id: &str) {
     let world = sim.world_mut();
     let mut q = world.query::<(&ambition_platformer2d::characters::actor::CharacterForm, &mut BodyHealth)>();
     for (worn, mut health) in q.iter_mut(world) {
@@ -792,7 +792,7 @@ fn end_kin(sim: &mut Platformer2dSimHarness, id: &str) {
 
 /// Step to the shriek of his next call, and through the ticks its kin take to
 /// stand in the hall.
-fn step_to_his_next_call(sim: &mut Platformer2dSimHarness) {
+pub(crate) fn step_to_his_next_call(sim: &mut Platformer2dSimHarness) {
     step_until(sim, 60 * 40, "the tell of his call", |sim| matches!(rex(sim).view.performing, Some((Move::Call, false))));
     step_until(sim, 60 * 3, "the shriek of his call", |sim| matches!(rex(sim).view.performing, Some((Move::Call, true))));
     for _ in 0..4 {
@@ -800,64 +800,9 @@ fn step_to_his_next_call(sim: &mut Platformer2dSimHarness) {
     }
 }
 
-/// Each call brings the next kind of his flock: the flyers from the high
-/// corners, the runners along the floor, and a cock and a hen where a kind has
-/// both. After the last kind he starts again.
-#[test]
-fn each_call_brings_the_next_kind_of_his_flock() {
-    let mut sim = arena();
-    untouchable_player(&mut sim, true);
-    wound(&mut sim, 0.5);
-    for (pair, flies) in HIS_FLOCK.iter().chain(HIS_FLOCK.iter().take(1)) {
-        step_to_his_next_call(&mut sim);
-        let hall = rex(&mut sim).view.hall.expect("hall");
-        let mid = (hall.left + hall.right) * 0.5;
-        for (id, at_left) in [(pair[0], true), (pair[1], false)] {
-            let here: Vec<ae::Vec2> = kin(&mut sim, id).into_iter().filter(|p| (p.x < mid) == at_left).collect();
-            assert_eq!(here.len(), 1, "this call brings one {id} at the {} end; it brought {here:?}", if at_left { "left" } else { "right" });
-            if *flies {
-                assert!(here[0].y < hall.floor - 300.0, "a {id} flies, and it came in at {:?}, not high", here[0]);
-            } else {
-                assert!(here[0].y > hall.floor - 120.0, "a {id} is a ground bird, and it came in at {:?}", here[0]);
-            }
-        }
-        alone_with_him(&mut sim);
-    }
-}
-
-/// His kin hunt you: each kind of his flock closes on a player in the open,
-/// far across the hall (as his parrots do, `his_parrots_come_for_you`).
-#[test]
-fn every_kind_of_his_flock_comes_for_you() {
-    let mut sim = arena();
-    untouchable_player(&mut sim, true);
-    wound(&mut sim, 0.5);
-    for (pair, _) in HIS_FLOCK {
-        alone_with_him(&mut sim);
-        step_to_his_next_call(&mut sim);
-        let hall = rex(&mut sim).view.hall.expect("hall");
-        let mut closest = f32::MAX;
-        for _ in 0..60 * 8 {
-            let (pk, _) = player(&mut sim);
-            // Out in the open, mid-hall, away from him.
-            let r = rex(&mut sim);
-            let x = if r.kin.pos.x > (hall.left + hall.right) * 0.5 { hall.left + 400.0 } else { hall.right - 400.0 };
-            place_player(&mut sim, ae::Vec2::new(x, hall.floor - pk.size().y * 0.5 - 1.0));
-            sim.step(AgentAction::default());
-            let p = player(&mut sim).0.pos;
-            for id in pair {
-                for at in kin(&mut sim, id) {
-                    closest = closest.min(at.distance(p));
-                }
-            }
-        }
-        assert!(closest < 100.0, "his {pair:?} came no nearer than {closest} to a player in the open");
-    }
-}
-
 /// What he has said since `cursor` last listened: the ids of the open-ended
 /// cues played, as their names.
-fn heard(sim: &mut Platformer2dSimHarness, cursor: &mut bevy::ecs::message::MessageCursor<ambition_platformer2d::sfx::OwnedSfxMessage>) -> Vec<&'static str> {
+pub(crate) fn heard(sim: &mut Platformer2dSimHarness, cursor: &mut bevy::ecs::message::MessageCursor<ambition_platformer2d::sfx::OwnedSfxMessage>) -> Vec<&'static str> {
     use ambition_platformer2d::sfx::SfxMessage;
     let mut every: Vec<&'static str> = module::VOICE.to_vec();
     every.extend(EVERY_TELL_CUE);
@@ -875,7 +820,7 @@ fn heard(sim: &mut Platformer2dSimHarness, cursor: &mut bevy::ecs::message::Mess
 }
 
 /// Every cue his pattern's tells name (`boss_profiles.ron`).
-const EVERY_TELL_CUE: [&str; 12] = [
+pub(crate) const EVERY_TELL_CUE: [&str; 12] = [
     "boss.trex.growl_snarl_a",
     "boss.trex.growl_snarl_b",
     "boss.trex.growl_low_a",
@@ -893,7 +838,7 @@ const EVERY_TELL_CUE: [&str; 12] = [
 /// Into phase 2 he rears and SCREAMS, holding his ground through the beat
 /// between the phases (the encounter's transition lock).
 #[test]
-fn wounded_he_screams_into_phase_two() {
+pub(crate) fn wounded_he_screams_into_phase_two() {
     let mut sim = arena();
     untouchable_player(&mut sim, true);
     let mut cursor = Default::default();
@@ -917,7 +862,7 @@ fn wounded_he_screams_into_phase_two() {
 /// His tells are voiced: a fight's worth of phase 1 has him growl, snarl,
 /// huff and wind up, not one sound over and over.
 #[test]
-fn his_tells_and_his_stalking_are_voiced() {
+pub(crate) fn his_tells_and_his_stalking_are_voiced() {
     let mut sim = arena();
     untouchable_player(&mut sim, true);
     let mut cursor = Default::default();
@@ -931,7 +876,7 @@ fn his_tells_and_his_stalking_are_voiced() {
 
 /// Kill him with a real hit, the road the game's defeats take (setting his HP
 /// to 0 does not kill him: his encounter phases on to its enrage).
-fn kill_him(sim: &mut Platformer2dSimHarness) {
+pub(crate) fn kill_him(sim: &mut Platformer2dSimHarness) {
     let placement = {
         let world = sim.world_mut();
         world.query::<&BossConfig>().iter(world).find(|c| c.behavior.id == TREX_ID).map(|c| c.id.clone()).expect("the T-rex")
@@ -945,7 +890,7 @@ fn kill_him(sim: &mut Platformer2dSimHarness) {
 
 /// He dies wailing, once.
 #[test]
-fn he_dies_with_one_wail() {
+pub(crate) fn he_dies_with_one_wail() {
     let mut sim = arena();
     untouchable_player(&mut sim, true);
     let mut cursor = Default::default();
@@ -962,14 +907,11 @@ fn he_dies_with_one_wail() {
     assert_eq!(wails, 1, "he wailed {wails} times dying");
 }
 
-
-
-
 /// Enraged, his raptors run you down: called in at the walls, they come
 /// along the floor for a player in the open (they hunt by a profile of their
 /// own; with none, a body notices nobody and stands where it was put).
 #[test]
-fn his_raptors_run_you_down() {
+pub(crate) fn his_raptors_run_you_down() {
     let mut sim = arena();
     untouchable_player(&mut sim, true);
     wound(&mut sim, 0.15);
@@ -994,7 +936,7 @@ fn his_raptors_run_you_down() {
 /// Walking back in on him dead is silent: the death wail sounds when he
 /// dies, not each time you enter a room where he lies dead (Jon, 2026-10-06).
 #[test]
-fn walking_back_in_on_him_dead_is_silent() {
+pub(crate) fn walking_back_in_on_him_dead_is_silent() {
     let mut sim = arena();
     untouchable_player(&mut sim, true);
     kill_him(&mut sim);

@@ -16,7 +16,7 @@ use crate::common::{base, fixed_60hz_room_sim};
 use ambition_platformer2d::characters::actor::{RecharacterizeBody, CharacterForm};
 use bevy::prelude::{Entity, Name};
 
-fn wearers(sim: &mut ambition_app::Platformer2dSimHarness, character: &str) -> Vec<Entity> {
+pub(crate) fn wearers(sim: &mut ambition_app::Platformer2dSimHarness, character: &str) -> Vec<Entity> {
     let world = sim.world_mut();
     let mut query = world.query::<(Entity, &CharacterForm)>();
     query
@@ -26,7 +26,7 @@ fn wearers(sim: &mut ambition_app::Platformer2dSimHarness, character: &str) -> V
         .collect()
 }
 
-fn ask(sim: &mut ambition_app::Platformer2dSimHarness, body: Entity, character: &str) {
+pub(crate) fn ask(sim: &mut ambition_app::Platformer2dSimHarness, body: Entity, character: &str) {
     let id = ambition_platformer2d::platformer::lifecycle::LiveBodyId::of_entity(sim.world(), body)
         .expect("a placed body has a SimId");
     sim.world_mut()
@@ -37,7 +37,7 @@ fn ask(sim: &mut ambition_app::Platformer2dSimHarness, body: Entity, character: 
 }
 
 #[test]
-fn the_parrots_first_generation_keeps_the_same_gameplay_body() {
+pub(crate) fn the_parrots_first_generation_keeps_the_same_gameplay_body() {
     use ambition_platformer2d::characters::actor::{BodyHealth, WornSkin};
     use ambition_platformer2d::combat::hurtbox_resolution::ResolvedHurtboxes;
     use ambition_platformer2d::engine_core::BodyKinematics;
@@ -103,7 +103,7 @@ fn the_parrots_first_generation_keeps_the_same_gameplay_body() {
 }
 
 #[test]
-fn the_hall_seats_a_character_once_and_a_transform_puts_each_look_on_that_body() {
+pub(crate) fn the_hall_seats_a_character_once_and_a_transform_puts_each_look_on_that_body() {
     let mut sim = fixed_60hz_room_sim("hall_of_characters");
     sim.step_n(base(), 10);
 
@@ -160,7 +160,7 @@ fn the_hall_seats_a_character_once_and_a_transform_puts_each_look_on_that_body()
 /// armor transform should look like a manifold shrinkwrapping over to 'fit'
 /// his body"). The sheet he wears with no armor has no `transform` row.
 #[test]
-fn a_look_with_a_transform_row_plays_it_when_the_body_changes_into_it() {
+pub(crate) fn a_look_with_a_transform_row_plays_it_when_the_body_changes_into_it() {
     use ambition_platformer2d::actors::body::transform_beat::TransformBeat;
     use ambition_platformer2d::sprite_sheet::character::CharacterAnim;
 
@@ -189,7 +189,7 @@ fn a_look_with_a_transform_row_plays_it_when_the_body_changes_into_it() {
 }
 
 #[test]
-fn the_bull_and_train_robber_play_both_directions_of_their_transform() {
+pub(crate) fn the_bull_and_train_robber_play_both_directions_of_their_transform() {
     use ambition_platformer2d::actors::body::transform_beat::TransformBeat;
     use ambition_platformer2d::sprite_sheet::character::CharacterAnim;
 
@@ -220,61 +220,19 @@ fn the_bull_and_train_robber_play_both_directions_of_their_transform() {
     }
 }
 
-/// The host witness: the shipped presentation app in the Hall, and real key
-/// presses. Interact opens his conversation, the arrow keys go to the choice
-/// "Put the armor on.", and Enter takes it.
-///
-/// The two tests above write the `WearRequested` themselves. This one proves
-/// the road to it: the choice in `hall.yarn`, its `<<transform>>` command, and
-/// the request (REVIEW-1013 item 2).
-#[test]
-fn the_armor_choice_of_his_hall_conversation_puts_the_armor_on_him() {
-    use crate::alices_reading_reaches_bob::npc;
-    use ambition_platformer2d::actors::body::transform_beat::TransformBeat;
-
-    let mut app = app_in_room("hall_of_characters");
-    let hinter = npc(&mut app, "npc_jeff_hinter");
-    choose_form_in_conversation(&mut app, hinter, "Put the armor on.");
-
-    let worn = app.world().get::<CharacterForm>(hinter).expect("the body stays").id();
-    assert_eq!(worn, "npc_jeff_hinter_armored");
-    assert!(app.world().get::<TransformBeat>(hinter).is_some());
-}
-
-#[test]
-fn the_bull_and_train_robber_offer_their_forms_in_the_frontier() {
-    use crate::alices_reading_reaches_bob::{dialog_active, npc};
-    use ambition_platformer2d::actors::body::transform_beat::TransformBeat;
-
-    for (room, character, other_form, open, close) in [
-        ("frontier_livery", "mechanical_bull", "mechanical_bull_minotaur", "Show me the minotaur.", "Show me the bull."),
-        ("frontier_sprocket_row", "train_robber", "train_robber_robot", "Show me the robot.", "Show me the locomotive."),
-    ] {
-        let mut app = app_in_room(room);
-        let body = npc(&mut app, character);
-        for (choice, form) in [(open, other_form), (close, character)] {
-            choose_form_in_conversation(&mut app, body, choice);
-            let worn = app.world().get::<CharacterForm>(body).expect("the body stays").id();
-            assert_eq!(worn, form);
-            assert!(app.world().get::<TransformBeat>(body).is_some());
-            assert!(!dialog_active(&app), "the conversation stays open after {choice}");
-        }
-    }
-}
-
 #[test]
 #[ignore = "requires a GPU or a software graphics adapter"]
-fn the_train_robbers_shared_page_lives_as_long_as_either_form() {
+pub(crate) fn the_train_robbers_shared_page_lives_as_long_as_either_form() {
     check_shared_part_page("frontier_sprocket_row", "train_robber", "train_robber_robot", 110.0);
 }
 
 #[test]
 #[ignore = "requires a GPU or a software graphics adapter"]
-fn the_mechanical_bulls_shared_page_lives_as_long_as_either_form() {
+pub(crate) fn the_mechanical_bulls_shared_page_lives_as_long_as_either_form() {
     check_shared_part_page("frontier_livery", "mechanical_bull", "mechanical_bull_minotaur", 65.0);
 }
 
-fn check_shared_part_page(room: &str, first: &str, second: &str, player_offset_x: f32) {
+pub(crate) fn check_shared_part_page(room: &str, first: &str, second: &str, player_offset_x: f32) {
     use ambition_app::app::VisibleRenderMode;
     use ambition_platformer2d::actors::body::{WearRequested, transform_beat::TransformBeat};
     use ambition_platformer2d::asset_manager::image_stages::AppGpuPreparedImages;
@@ -383,7 +341,7 @@ fn check_shared_part_page(room: &str, first: &str, second: &str, player_offset_x
     }
 }
 
-fn app_in_room(room: &str) -> bevy::prelude::App {
+pub(crate) fn app_in_room(room: &str) -> bevy::prelude::App {
     use ambition_app::app::{build_visible_app_with, VisibleRenderMode};
     let mut app = build_visible_app_with(VisibleRenderMode::NoWindow, false, |app| {
         app.insert_resource(ambition_app::app::StartRoomOverride(room.to_owned()));
@@ -395,7 +353,7 @@ fn app_in_room(room: &str) -> bevy::prelude::App {
     app
 }
 
-fn choose_form_in_conversation(app: &mut bevy::prelude::App, body: Entity, choice: &str) {
+pub(crate) fn choose_form_in_conversation(app: &mut bevy::prelude::App, body: Entity, choice: &str) {
     use crate::alices_reading_reaches_bob::{dialog_active, put_body_at, tap};
     use ambition_platformer2d::dialog::DialogState;
     use ambition_platformer2d::engine_core::BodyKinematics;
@@ -452,7 +410,7 @@ fn choose_form_in_conversation(app: &mut bevy::prelude::App, body: Entity, choic
 /// configuration (its verbs, its flight, no gravity, aerial tuning), and worn
 /// as a sheep again takes back the configuration it was built with.
 #[test]
-fn the_sheep_worn_as_a_cloud_flies_and_worn_as_a_sheep_again_walks() {
+pub(crate) fn the_sheep_worn_as_a_cloud_flies_and_worn_as_a_sheep_again_walks() {
     use ambition_platformer2d::engine_core::body_clusters::{AbilityBase, ActorSurfaceState, BodyFlightState};
     let mut sim = fixed_60hz_room_sim("hall_of_characters");
     sim.step_n(base(), 10);

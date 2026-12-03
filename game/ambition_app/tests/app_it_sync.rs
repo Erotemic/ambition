@@ -11,18 +11,29 @@
 //!
 //! It also fails on the reverse mistakes: a `mod` with no source file, or a
 //! duplicate `mod` line.
+//!
+//! `tests/dev_checks/` is one module of the aggregate, and its `mod.rs` includes
+//! its files in the same way, so the same check applies to it. Each test in it
+//! must also be ignored as a dev check (`#[ignore = "dev check: ..."]`): a dev
+//! check that is not ignored runs in every suite, which is the cost that the
+//! directory exists to remove.
 
 use std::collections::BTreeSet;
 use std::fs;
 use std::path::Path;
 
-/// Parse the top-level `mod <name>;` declarations from `app_it.rs`.
-fn declared_modules(app_it_src: &str) -> Vec<String> {
+/// The directory of dev checks, and the prefix of each reason to ignore one.
+const DEV_CHECKS: &str = "dev_checks";
+const DEV_CHECK_REASON: &str = "#[ignore = \"dev check: ";
+
+/// Parse the module declarations `mod <name>;` and `pub(crate) mod <name>;` of
+/// an aggregate source. Inline modules (`mod x { .. }`) and commented lines are
+/// not includes.
+fn declared_modules(aggregate_src: &str) -> Vec<String> {
     let mut out = Vec::new();
-    for raw in app_it_src.lines() {
+    for raw in aggregate_src.lines() {
         let line = raw.trim();
-        // Only plain top-level module declarations. `pub mod`, `mod x { .. }`
-        // inline modules, and commented lines are not aggregate includes.
+        let line = line.strip_prefix("pub(crate) ").unwrap_or(line);
         if let Some(rest) = line.strip_prefix("mod ") {
             if let Some(name) = rest.strip_suffix(';') {
                 let name = name.trim();
@@ -35,17 +46,17 @@ fn declared_modules(app_it_src: &str) -> Vec<String> {
     out
 }
 
-/// Every module source on disk: top-level `tests/<name>.rs` (except the aggregate
-/// entrypoint itself) and directory modules `tests/<name>/mod.rs` (e.g. `common`).
+/// Every module source in `dir`: each `<name>.rs` (except `skip`, the aggregate
+/// itself) and each directory module `<name>/mod.rs` (e.g. `common`).
 /// Data-only subdirectories with no `mod.rs` (e.g. `fixtures`) are not modules.
-fn source_modules(tests_dir: &Path) -> BTreeSet<String> {
+fn source_modules(dir: &Path, skip: &str) -> BTreeSet<String> {
     let mut out = BTreeSet::new();
-    for entry in fs::read_dir(tests_dir).expect("read tests/ directory") {
-        let path = entry.expect("tests/ dir entry").path();
+    for entry in fs::read_dir(dir).unwrap_or_else(|e| panic!("read {}: {e}", dir.display())) {
+        let path = entry.expect("directory entry").path();
         if path.is_file() {
             if path.extension().and_then(|e| e.to_str()) == Some("rs") {
                 let stem = path.file_stem().and_then(|s| s.to_str()).unwrap();
-                if stem != "app_it" {
+                if stem != skip {
                     out.insert(stem.to_string());
                 }
             }
@@ -57,31 +68,68 @@ fn source_modules(tests_dir: &Path) -> BTreeSet<String> {
     out
 }
 
-#[test]
-fn app_it_aggregate_matches_tests_directory() {
-    let tests_dir = Path::new(env!("CARGO_MANIFEST_DIR")).join("tests");
-    let app_it_src = fs::read_to_string(tests_dir.join("app_it.rs")).expect("read tests/app_it.rs");
+/// The aggregate `dir/entry.rs` declares each module source of `dir` once,
+/// and nothing else.
+fn assert_aggregate_matches(dir: &Path, entry: &str) {
+    let src_path = dir.join(format!("{entry}.rs"));
+    let src = fs::read_to_string(&src_path).unwrap_or_else(|e| panic!("read {}: {e}", src_path.display()));
+    let shown = src_path.display();
 
-    let declared = declared_modules(&app_it_src);
+    let declared = declared_modules(&src);
     let declared_set: BTreeSet<String> = declared.iter().cloned().collect();
-    assert_eq!(
-        declared.len(),
-        declared_set.len(),
-        "app_it.rs declares a duplicate `mod`: {declared:?}"
-    );
+    assert_eq!(declared.len(), declared_set.len(), "{shown} declares a duplicate `mod`: {declared:?}");
 
-    let sources = source_modules(&tests_dir);
+    let sources = source_modules(dir, entry);
 
     let missing_include: Vec<&String> = sources.difference(&declared_set).collect();
     assert!(
         missing_include.is_empty(),
-        "tests/ source(s) not `mod`-included in app_it.rs (autotests=false ⇒ their \
+        "source(s) not `mod`-included in {shown} (autotests=false ⇒ their \
          tests are SILENTLY skipped): {missing_include:?}. Add a `mod <name>;` line."
     );
 
     let dangling_mod: Vec<&String> = declared_set.difference(&sources).collect();
+    assert!(dangling_mod.is_empty(), "{shown} declares `mod`(s) with no matching source: {dangling_mod:?}");
+}
+
+#[test]
+fn app_it_aggregate_matches_tests_directory() {
+    let tests_dir = Path::new(env!("CARGO_MANIFEST_DIR")).join("tests");
+    assert_aggregate_matches(&tests_dir, "app_it");
+    assert_aggregate_matches(&tests_dir.join(DEV_CHECKS), "mod");
+}
+
+/// Each `#[test]` under `tests/dev_checks/` is ignored with a dev-check reason.
+/// The attributes between `#[test]` and its `fn` are read; a test whose
+/// attributes do not include the reason is named.
+#[test]
+fn every_dev_check_is_ignored_as_a_dev_check() {
+    let dir = Path::new(env!("CARGO_MANIFEST_DIR")).join("tests").join(DEV_CHECKS);
+    let mut not_ignored = Vec::new();
+    let mut tests = 0;
+    for entry in fs::read_dir(&dir).expect("read tests/dev_checks") {
+        let path = entry.expect("directory entry").path();
+        if path.extension().and_then(|e| e.to_str()) != Some("rs") {
+            continue;
+        }
+        let src = fs::read_to_string(&path).expect("read a dev check");
+        let lines: Vec<&str> = src.lines().map(str::trim).collect();
+        for (at, line) in lines.iter().enumerate() {
+            if *line != "#[test]" {
+                continue;
+            }
+            tests += 1;
+            let attributes = lines[at + 1..].iter().take_while(|l| l.starts_with("#[") || l.starts_with("//"));
+            if !attributes.clone().any(|l| l.starts_with(DEV_CHECK_REASON)) {
+                not_ignored.push(format!("{}:{}", path.file_name().unwrap().to_string_lossy(), at + 1));
+            }
+        }
+    }
     assert!(
-        dangling_mod.is_empty(),
-        "app_it.rs declares `mod`(s) with no matching tests/ source: {dangling_mod:?}"
+        not_ignored.is_empty(),
+        "these dev checks are not ignored, so every suite runs them; give each \
+         `{DEV_CHECK_REASON}<when to run it>\")]`: {not_ignored:?}"
     );
+    // The control: the scan reads the directory that holds the dev checks.
+    assert!(tests > 0, "no `#[test]` found under {}: the scan reads nothing", dir.display());
 }

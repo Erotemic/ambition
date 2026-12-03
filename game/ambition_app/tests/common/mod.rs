@@ -8,6 +8,7 @@
 
 pub mod smash;
 pub mod walk;
+pub mod world;
 
 use ambition_app::rl_sim::TimestepMode;
 use ambition_app::AmbitionSim;

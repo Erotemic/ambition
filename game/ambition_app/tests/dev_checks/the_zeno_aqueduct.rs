@@ -7,12 +7,13 @@
 
 use ambition_platformer2d::engine_core as ae;
 
-use crate::the_pirate_port::{a_session_in, go};
+use crate::common::world::{a_session_in, go};
 
 const ZENO: &str = "math_zeno_aqueduct";
 const STREET: &str = "math_town_street";
 
 #[test]
+#[ignore = "dev check: change the rooms or people of the Zeno Aqueduct"]
 fn the_aqueduct_runs_from_town_out_to_zenos_reservoir_and_back() {
     let mut app = a_session_in(ZENO);
     go(&mut app, STREET, Some("math_zeno_aqueduct_east"));
@@ -22,6 +23,7 @@ fn the_aqueduct_runs_from_town_out_to_zenos_reservoir_and_back() {
 /// The Fractal Woods: out of town east of the summit. The player starts at
 /// the woods' west end, walks by keys west onto the summit, and back east.
 #[test]
+#[ignore = "dev check: change the rooms or people of the Zeno Aqueduct"]
 fn the_fractal_woods_lie_east_of_the_summit() {
     let mut app = a_session_in("math_fractal_woods");
     go(&mut app, STREET, Some("math_fractal_woods_west"));
@@ -30,26 +32,29 @@ fn the_fractal_woods_lie_east_of_the_summit() {
 
 /// Ivo keeps the Fractal Woods (`math.yarn` `woods_ivo`).
 #[test]
+#[ignore = "dev check: change the rooms or people of the Zeno Aqueduct"]
 fn the_groundskeeper_of_the_fractal_woods_talks() {
     let mut app = a_session_in("math_fractal_woods");
-    crate::the_pirate_port::talk(&mut app, "npc_math_ivo", "What do you do here?");
+    crate::common::world::talk(&mut app, "npc_math_ivo", "What do you do here?");
 }
 
 /// Zeno, halfway along the aqueduct's deck, talks (`math.yarn`
 /// `zeno_halfway`): from the deck's town end, past the mite and the owl.
 #[test]
+#[ignore = "dev check: change the rooms or people of the Zeno Aqueduct"]
 fn zeno_is_halfway_to_the_reservoir() {
     let mut app = a_session_in(ZENO);
-    crate::the_pirate_port::talk(&mut app, "npc_math_zeno", "How far have you got?");
+    crate::common::world::talk(&mut app, "npc_math_zeno", "How far have you got?");
 }
 
 /// The Mobius Mine under the woods: Felix Kleinbottle talks (`math.yarn`
 /// `mine_kleinbottle`); up the shaft's ladder to the woods, and back down
 /// the ladder in their hole.
 #[test]
+#[ignore = "dev check: change the rooms or people of the Zeno Aqueduct"]
 fn the_mobius_mine_lies_under_the_fractal_woods() {
     let mut app = a_session_in("math_mobius_mine");
-    crate::the_pirate_port::talk(&mut app, "npc_math_kleinbottle", "What do you mine?");
+    crate::common::world::talk(&mut app, "npc_math_kleinbottle", "What do you mine?");
     go(&mut app, "math_fractal_woods", Some("math_mobius_mine_shaft"));
     go(&mut app, "math_mobius_mine", Some("math_fractal_woods_shaft"));
 }
@@ -57,9 +62,10 @@ fn the_mobius_mine_lies_under_the_fractal_woods() {
 /// The Tower of Hanoi, west of the gate hall by a side exit: Brother Lucas
 /// keeps the count (`math.yarn` `hanoi_lucas`), and the hall is back east.
 #[test]
+#[ignore = "dev check: change the rooms or people of the Zeno Aqueduct"]
 fn the_tower_of_hanoi_lies_west_of_the_gate_hall() {
     let mut app = a_session_in("math_tower_of_hanoi");
-    crate::the_pirate_port::talk(&mut app, "npc_math_lucas", "What happens when the last disk is moved?");
+    crate::common::world::talk(&mut app, "npc_math_lucas", "What happens when the last disk is moved?");
     go(&mut app, "math_gate_hall", Some("math_tower_of_hanoi_east"));
     go(&mut app, "math_tower_of_hanoi", Some("math_gate_hall_west"));
 }
@@ -69,6 +75,7 @@ fn the_tower_of_hanoi_lies_west_of_the_gate_hall() {
 /// on one of the three needles, stacked with no gap, and never a larger on a
 /// smaller. The player jumps from the floor onto the top disk.
 #[test]
+#[ignore = "dev check: change the rooms or people of the Zeno Aqueduct"]
 fn the_tower_of_hanoi_has_sixty_four_disks_never_a_larger_on_a_smaller() {
     use ambition_app::AgentAction;
     use ambition_platformer2d::platformer::lifecycle::session_world_component;
@@ -142,9 +149,10 @@ fn the_tower_of_hanoi_has_sixty_four_disks_never_a_larger_on_a_smaller() {
 /// level: Farmer Fibbs talks by his counting board (`math.yarn`
 /// `meadow_fibbs`), and the woods are back west.
 #[test]
+#[ignore = "dev check: change the rooms or people of the Zeno Aqueduct"]
 fn the_fibonacci_meadow_lies_east_of_the_woods() {
     let mut app = a_session_in("math_fibonacci_meadow");
-    crate::the_pirate_port::talk(&mut app, "npc_math_fibbs", "How many rabbits do you have?");
+    crate::common::world::talk(&mut app, "npc_math_fibbs", "How many rabbits do you have?");
     go(&mut app, "math_fractal_woods", Some("math_fibonacci_meadow_west"));
     go(&mut app, "math_fibonacci_meadow", Some("math_fractal_woods_east"));
 }
@@ -153,6 +161,7 @@ fn the_fibonacci_meadow_lies_east_of_the_woods() {
 /// The knot of them over the hole up into the woods is shut until the lever
 /// under it is pulled; then up into the woods, and back down: a loop.
 #[test]
+#[ignore = "dev check: change the rooms or people of the Zeno Aqueduct"]
 fn the_roots_loop_the_mine_back_up_into_the_woods() {
     use crate::alices_reading_reaches_bob::tap;
     use ambition_platformer2d::engine_core as ae;
@@ -164,43 +173,46 @@ fn the_roots_loop_the_mine_back_up_into_the_woods() {
             .data()
             .switch("math_roots_knot_lever")
     };
-    let mut app = crate::the_pirate_port::a_session_in("math_mobius_mine");
-    crate::the_pirate_port::go(&mut app, "math_fractal_roots", Some("math_mobius_mine_west"));
+    let mut app = crate::common::world::a_session_in("math_mobius_mine");
+    crate::common::world::go(&mut app, "math_fractal_roots", Some("math_mobius_mine_west"));
     assert!(!lever(&app), "control: the knot's lever is not pulled");
-    crate::the_pirate_port::go_to(&mut app, ae::Vec2::new(324.0, 560.0), "the knot's lever");
+    crate::common::world::go_to(&mut app, ae::Vec2::new(324.0, 560.0), "the knot's lever");
     tap(&mut app, KeyCode::KeyF);
     for _ in 0..30 {
         app.update();
     }
     assert!(lever(&app), "the knot's lever is pulled");
-    crate::the_pirate_port::go(&mut app, "math_fractal_woods", Some("math_fractal_roots_knot"));
-    crate::the_pirate_port::go(&mut app, "math_fractal_roots", Some("math_fractal_woods_roots"));
+    crate::common::world::go(&mut app, "math_fractal_woods", Some("math_fractal_roots_knot"));
+    crate::common::world::go(&mut app, "math_fractal_roots", Some("math_fractal_woods_roots"));
 }
 
 /// The roots' cracked wall at their west end (a breakable: hit it), chalk
 /// dust in the crack: the conjectures behind it (Pierre de Fermette keeps
 /// them, `math.yarn` `conjectures_fermette`), and back.
 #[test]
+#[ignore = "dev check: change the rooms or people of the Zeno Aqueduct"]
 fn a_cracked_wall_in_the_roots_hides_the_conjectures() {
     let mut app = a_session_in("math_fractal_roots");
-    crate::the_pirate_port::break_the_wall(&mut app, "math_roots_cracked_wall", ae::Vec2::new(110.0, 560.0), -1.0);
+    crate::common::world::break_the_wall(&mut app, "math_roots_cracked_wall", ae::Vec2::new(110.0, 560.0), -1.0);
     go(&mut app, "math_conjectures", Some("secret_math_fractal_roots_west"));
-    crate::the_pirate_port::talk(&mut app, "npc_math_fermette", "A margin?");
+    crate::common::world::talk(&mut app, "npc_math_fermette", "A margin?");
     go(&mut app, "math_fractal_roots", Some("secret_math_conjectures_east"));
 }
 
 /// The Observatory on the summit: Johannes Kepplar at the telescope
 /// (`math.yarn` `observatory_kepplar`).
 #[test]
+#[ignore = "dev check: change the rooms or people of the Zeno Aqueduct"]
 fn kepplar_keeps_the_observatory() {
     let mut app = a_session_in("math_observatory");
-    crate::the_pirate_port::talk(&mut app, "npc_math_kepplar", "What are you looking at?");
+    crate::common::world::talk(&mut app, "npc_math_kepplar", "What are you looking at?");
 }
 
 /// The gate hall: the snakes on a Cartesian plane, come through from Mary-O's
 /// land, hover over the west gallery (`math.yarn` `hall_cartesian_snakes`).
 #[test]
+#[ignore = "dev check: change the rooms or people of the Zeno Aqueduct"]
 fn the_cartesian_snakes_hover_in_the_gate_hall() {
     let mut app = a_session_in("math_gate_hall");
-    crate::the_pirate_port::talk(&mut app, "npc_snakes_on_a_cartesian_plane", "How is it?");
+    crate::common::world::talk(&mut app, "npc_snakes_on_a_cartesian_plane", "How is it?");
 }

@@ -32,6 +32,7 @@ struct Rider {
 /// by its own shark (MEASURED with that push restored: every rider ~630 px
 /// above the player, against 170-215 px) — and none rides inside solid.
 #[test]
+#[ignore = "dev check: change the cove's sky lookout or its crew"]
 fn the_cove_crew_fights_together_and_nobody_rides_inside_the_ceiling() {
     let mut sim = fixed_60hz_room_sim(ROOM);
     let solids: Vec<ae::Aabb> = {
@@ -131,6 +132,7 @@ fn defeat(sim: &mut ambition_app::Platformer2dSimHarness, bodies: &[(Entity, ae:
 /// placement. The room now authors its enemy ZONE's policy once
 /// (`enemy_respawn: OnRoomReenter`); a placement may still state its own.
 #[test]
+#[ignore = "dev check: change the cove's sky lookout or its crew"]
 fn defeat_the_crew_leave_and_come_back_and_riders_and_mounts_are_all_back() {
     let mut sim = fixed_60hz_room_sim(ROOM);
     sim.step_n(crate::common::base(), 60);
@@ -196,6 +198,7 @@ fn defeat_the_crew_leave_and_come_back_and_riders_and_mounts_are_all_back() {
 /// a rider's soles rest (`Mountable::seat`), so any rider stands on it on its own
 /// feet; the shark's row authors its drawn saddle, ~7 wu above its centre.
 #[test]
+#[ignore = "dev check: change the cove's sky lookout or its crew"]
 fn every_rider_stands_in_its_sharks_saddle() {
     let mut sim = fixed_60hz_room_sim(ROOM);
     sim.step_n(crate::common::base(), 30);
@@ -229,6 +232,7 @@ fn every_rider_stands_in_its_sharks_saddle() {
 /// scale (a raider walks: 1.0) stays as authored for the whole ride, so a
 /// dismount has nothing to restore.
 #[test]
+#[ignore = "dev check: change the cove's sky lookout or its crew"]
 fn a_ride_holds_its_rider_without_writing_its_gravity() {
     use ambition_platformer2d::platformer::frame_env::ResolvedMotionFrame;
     let mut sim = fixed_60hz_room_sim(ROOM);
@@ -273,6 +277,7 @@ fn a_ride_holds_its_rider_without_writing_its_gravity() {
 /// once the brain has counted it down, so a tick after one that was noticing
 /// is the look too.
 #[test]
+#[ignore = "dev check: change the cove's sky lookout or its crew"]
 fn a_rider_on_a_flying_mount_steers_in_flight_from_the_first_tick() {
     let mut sim = fixed_60hz_room_sim(ROOM);
     let mut still: BTreeMap<Entity, (String, usize)> = BTreeMap::new();
@@ -312,6 +317,7 @@ fn a_rider_on_a_flying_mount_steers_in_flight_from_the_first_tick() {
 /// the prompt offers the ride and the press boards it. The cove's crew is the
 /// shipped road to a riderless shark (MOUNT-RIDER-CUSTOMER).
 #[test]
+#[ignore = "dev check: change the cove's sky lookout or its crew"]
 fn a_raider_s_shark_is_the_protagonist_s_once_the_raider_is_down() {
     use ambition_app::AgentAction;
     use ambition_platformer2d::sim_view::affordances::{InteractVariant, NearestInteractable};

@@ -9,6 +9,64 @@ pub use ambition_content_modules::gnu_ton::choreography::blows::{Arm, Blow, Exit
 pub use ambition_content_modules::gnu_ton::choreography::Move;
 pub use ambition_content_modules::gnu_ton::conductor::GNU_TON_ID;
 
+/// Read the release points and landing surfaces from the live room's placements.
+pub(in crate::bosses) fn apple_trees(world: &World, scholar: Entity) -> Option<Vec<ambition_content_modules::gnu_ton::conductor::AppleTree>> {
+    use ambition_content_modules::gnu_ton::conductor::AppleTree;
+    use ambition_platformer2d_world::rooms::live_room_spec_of;
+
+    if world.get::<ambition_boss_encounter::BossConfig>(scholar)?.behavior.id != GNU_TON_ID {
+        return None;
+    }
+    let room = live_room_spec_of(world, scholar)?;
+    let mut trees = Vec::new();
+    for tree in room.props.iter().filter(|prop| prop.kind.starts_with("shoulders_apple_tree_")) {
+        let bounds = ae::Aabb::new(tree.pos, tree.size * 0.5);
+        let branch = room.ground_items.iter().filter(|apple| {
+            apple.held_item == "apple" && bounds.min.cmple(apple.pos).all() && apple.pos.cmple(bounds.max).all()
+        }).min_by(|a, b| (a.pos.x - tree.pos.x).abs().total_cmp(&(b.pos.x - tree.pos.x).abs()));
+        let Some(branch) = branch else { continue };
+        let platform = room.world.blocks.iter().filter(|block| {
+            block.kind == ae::BlockKind::OneWay
+                && block.aabb.min.x + 80.0 <= branch.pos.x && branch.pos.x <= block.aabb.max.x - 80.0
+                && block.aabb.min.y >= branch.pos.y + 58.0 && block.aabb.min.y <= bounds.max.y
+        }).min_by(|a, b| a.aabb.min.y.total_cmp(&b.aabb.min.y));
+        if let Some(platform) = platform {
+            trees.push(AppleTree { branch: branch.pos.to_array(), platform_y: platform.aabb.min.y });
+        }
+    }
+    Some(trees)
+}
+
+/// Read the escort's live shoulder surfaces when it is in the arena.
+pub(in crate::bosses) fn escort_back(world: &World, scholar: Entity) -> Option<ambition_content_modules::gnu_ton::conductor::EscortBack> {
+    use ambition_content_modules::{gnu2, gnu_ton::conductor::EscortBack};
+    use ambition_platformer2d_shared_tangle::lifecycle::InRoomInstance;
+    let config = world.get::<ambition_boss_encounter::BossConfig>(scholar)?;
+    let room = world.get::<InRoomInstance>(scholar)?;
+    let escort = world.iter_entities().find(|entity| {
+        entity.get::<ambition_boss_encounter::BossConfig>().is_some_and(|escort| {
+            escort.behavior.id == gnu2::GNU2_ID && escort.wakes_after.as_ref() == Some(&config.id)
+        }) && entity.get::<InRoomInstance>() == Some(room)
+    })?;
+    let records = escort.get::<ambition_extension_host::BodyRecords>()?;
+    let conductor = gnu2::Conductor::from_record(records.get(&gnu2::Conductor::KEY)?).ok()?;
+    if !conductor.has_arrived() {
+        return None;
+    }
+    let kin = escort.get::<ae::BodyKinematics>()?;
+    let ledge = escort.get::<ambition_mount::BackLedge>()?;
+    let unmirrored = escort.contains::<ae::Unmirrored>();
+    let back = ledge.aabb(kin, unmirrored);
+    let ledges: Vec<_> = ledge.drawn_lines(kin, unmirrored)
+        .map(|([a, b], ..)| [a.x, a.y, b.x, b.y]).collect();
+    let right = ledges.iter().max_by(|a, b| a[0].total_cmp(&b[0]))?;
+    Some(EscortBack {
+        center: [(right[0] + right[2]) * 0.5, (right[1] + right[3]) * 0.5],
+        back: [back.min.x, back.min.y, back.max.x, back.max.y],
+        ledges,
+    })
+}
+
 /// The state the scholar is built with: his drawn row. His conductor's memory
 /// is the module's record, which the module writes when it first conducts.
 /// See [`ambition_boss_encounter::BossBirthKit`].
@@ -29,12 +87,10 @@ pub struct GnuTonView {
     /// The blow whose portal pair is open, and whether it landed on a body.
     pub blow: Option<(Exit, bool)>,
     /// The limb of that blow (which arm, or the leg), and whether its fist
-    /// is in the floor and an opening (a hammer's punish window).
+    /// hit the floor.
     pub blow_limb: Option<(Blow, bool)>,
     /// Where the giant walks to between its blows (none: it stands).
     pub walk_to: Option<f32>,
-    /// A blow of the player's met its limb as it came out of its far line.
-    pub clashed: bool,
     /// Seconds into the end of the fight, once he is beaten.
     pub finale: Option<f32>,
 }
@@ -52,7 +108,46 @@ pub fn conductor_of(world: &World, scholar: Entity) -> Option<GnuTonView> {
         blow: c.blow(),
         blow_limb: c.blow_limb(),
         walk_to: c.walk_to(),
-        clashed: c.clashed(),
         finale: c.finale(),
     })
 }
+
+/// Include the giants in the room's views during the clamp and the entrance.
+pub(in crate::bosses) fn frame_exhibition(
+    mut commands: Commands,
+    bosses: Query<(Entity, &ambition_boss_encounter::BossConfig, &ambition_extension_host::BodyRecords, Option<&ambition_mount::RidingOn>)>,
+    frames: Query<Entity, With<GnuExhibitionFrame>>,
+) {
+    use ambition_content_modules::{gnu2, gnu_ton::conductor::Conductor};
+    use ambition_sim_view::camera_snapshot::FrameAlongside;
+    let mut subjects = Vec::new();
+    for (boss, config, records, riding) in &bosses {
+        match config.behavior.id.as_str() {
+            GNU_TON_ID if records.get(&Conductor::KEY)
+                .and_then(|record| Conductor::from_record(record).ok()).is_some_and(|c| c.exhibition()) =>
+            {
+                subjects.push(boss);
+                subjects.extend(riding.map(|riding| riding.mount));
+            }
+            gnu2::GNU2_ID if records.get(&gnu2::Conductor::KEY)
+                .and_then(|record| gnu2::Conductor::from_record(record).ok()).is_some_and(|c| c.entry_pair().is_some()) =>
+            {
+                subjects.push(boss);
+            }
+            _ => {}
+        }
+    }
+    for &entity in &subjects {
+        if !frames.contains(entity) {
+            commands.entity(entity).try_insert((GnuExhibitionFrame, FrameAlongside { subject: None, max_distance: 1500.0 }));
+        }
+    }
+    for entity in &frames {
+        if !subjects.contains(&entity) {
+            commands.entity(entity).try_remove::<(GnuExhibitionFrame, FrameAlongside)>();
+        }
+    }
+}
+
+#[derive(Component)]
+pub(in crate::bosses) struct GnuExhibitionFrame;

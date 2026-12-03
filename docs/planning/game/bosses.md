@@ -910,291 +910,52 @@ practice policy should be applied per placement, not per archetype.
 
 ## GNU-ton — a giant with arms, and portals (proposed 2026-10-11, Jon)
 
-**Current shape.** The GNU-ton fight has received several reworks through
-2026-10-24: an on-foot scholar duel, a mobile giant with grounded mount
-surfaces, portal punches, a clamp phase with separate fists, and a
-space-launch phase built around Newton's laws. The old 2026-10-11
-"fight below is NOT built" note and its port-missing audit were superseded
-by these implementations. This section keeps the gameplay contract; the
-technical debts remain in [`gnu-ton-fight-debts.md`](gnu-ton-fight-debts.md),
-and placement in the Science gravity works is specified in
-`game/ambition_map_assets/ambition_content/generators/gnu_ton_gravity/README.md`.
+GNU-ton fights on the shoulders of the giants. In the Science world, fight him
+in `gnu_ton_shoulders`. The entry ledge and the tree platforms are in `science.ldtk`.
+The Sandbox has a test arena at `gnu_ton_arena`.
 
-**The body.** A giant like a gnu, almost a centaur: a beast on four long
-legs, a chest that stands up at its front, two arms to two fists, a gnu's
-horns. Its back is a low hump from the rump to the foot of an upright,
-centaur-like torso; the torso leans over the hump and the hump does not lean
-with it (Jon, 2026-10-25). The hump ends under the left shoulder, about 93 under
-the shoulders' top: a double jump goes up through the one-way shoulders
-(`gnu_ton_fight::a_body_walks_up_the_giants_hump_and_jumps_to_his_shoulders`).
-It has two stances: on all fours, and reared up (the hump steeper, the
-shoulders higher). A trim (a gold rail with studs over a crimson band with
-gilt points) shows where an actor can stand: the hump, the level part of each
-horn, and the top of each epaulet. The surfaces are a fact of the body: they
-are ground ridden or not, so the Hall's giant (`npc_giant_gnu_whole`, no
-mount) has them too.
+- **Attached arms.** The first hammer shows an outlet that the player can jump
+  into. The return path puts the player near the right shoulder. Later blows
+  select the exit from the target's position. The arm and its hit volume use
+  the same portal pair. The outlet clears the other aperture, the walls, the
+  floor, and the giant's body.
+- **Clamp.** Both openings appear before the giant extends its arms. The lines
+  close around the arms, the giant reacts, and the first detached strike shows
+  how the fists can move away from it. The room's views frame the giant during
+  the change. The fight music decreases in level during the clamp.
+- **Detached arms.** Pendulum, fluxions, and Newton's cradle give different
+  paths to evade. A hoof stomp sends a wave toward the target. Jump over the
+  wave and enter the portal behind it to board the giant. The giant's walk
+  and buck keep its body on the floor. Its animated back moves with its pose.
+- **Apple rain.** Each source mouth is above a tree platform and below a branch
+  with authored apples. The projectiles fall through these mouths and leave
+  the outlets above the target. The outlets stay open after the last wave.
+  Jump into one to land on the tree platform. The west platform is also near
+  the giant's hump. The Sandbox arena has no orchard. The first completed rain
+  can trigger GNU-ton's golden apple and his fall to the floor.
+- **The duel.** Attack GNU-ton directly. The fists carry attacks and do not
+  share his health. Detached fists turn strikes aside and can lift the fighter
+  who strikes them. The scholar uses the fighter move table for strikes and
+  uses its strike coverage to choose a move. He can walk along a shoulder,
+  roll, jump the neck, and strike while crossing it. When he opens an upright
+  portal, he drives his body through it. The player can follow through the
+  same pair before it closes.
+- **GNU2.** After the call, the second giant walks through the entrance pair
+  from its cell. It takes a position beside the first giant. The stomp route
+  can board it, and GNU-ton can change giants during a duel. Both giants are
+  standing surfaces. GNU-ton's defeat clears the encounter and opens the way
+  home.
 
-**Encounter loop.** Phase 1 teaches a useful portal pair: the scholar
-opens an entry beside the giant and an exit over the targeted player,
-then punches down through it. The exit is both a telegraphed threat and
-a route for a player to reach the giant's shoulders and strike the scholar.
-The arm and the punch are one physical event on both sides of the pair.
-After enough damage, the scholar clamps the portals onto the giant's arms;
-those become look-only lines around autonomous fists during phase 2,
-while authored kicks can still use real portals. At the enrage, the fight
-**does not** use the old proposed one-arm-return sequence: the built
-encounter launches the room into space (Round 3 below). The portal
-surfaces remain ordinary engine portals and are never painted into the
-sprite. Avoid accidental collision/clip at the pair, but keep the arm
-**rigid**: the initial stretchy-arm concept was rejected in the Oct 24
-rework. Player access to the hump, epaulets and horns must be physical,
-not a stand-under-feet exploit.
+The mount exposes the saddle position through `MountView`. It writes the rider
+pose only when the saddle has the sole pose hold. The encounter can keep the
+mount relation for its limbs while the rider moves through a portal on his own.
+Portal pairs, projectile bodies, encounter clocks, and duel choices are included
+in rollback state. Camera framing uses the presented body positions and the
+live room of each view.
 
-**Built architecture, superseding the first-cut proposal.** The conductor
-`ambition_content_modules::gnu_ton` requests actual held portal pairs
-(`ambition.portal.held_pair`) and look-only portal lines
-(`ambition.portal.light_line`), so the engine owns their lifetimes. A
-phase-1 fist is a posed limb/body that **really** transits a portal; its
-hitbox emerges at the far aperture and the arm visual is clipped by that
-same pair (`PortalHostReach`), rather than rendering two imitation fists.
-The near-line and arm/limb geometry are intended to be art-driven, although
-some line placements remain manually encoded (see the debt owner).
-The portal punch tests cover the route from floor through the far line to
-GNU-ton's back. On clamp the real pair closes about the arms, after which
-look-only lines accompany independently acting fists. The later
-2026-10-24 implementation expanded this to both arms and kicks, with
-aim/telegraphs determined by player position and staged punish windows.
-
-**Remaining debts from the early versions (validate on HEAD).** The original
-plan called for repeated blows, active scholar reactions, authored barks,
-short location-responsive phase-2 cycles, and a clear reward for taking
-the portal route onto the back. Later work added both arms and the third
-space phase, so the earlier proposed arm-return enrage should **not** be
-implemented over the built launch-to-space transition. Check the
-current fight for gaps rather than restoring the first-cut pattern:
-
-- The limb trail must disappear when its fist is on the arm and follow the
-  proper line when separated. The old hall-of-characters representation
-  could show cut arms with invisible lines.
-- Limb/portal line placement must follow the actual animated rig during
-  bucking and rearing; the hand-enter/exit bounds and clipped part visuals
-  require GPU-speed inspection. The dedicated debt owner records this.
-- Verify phase-1 route tests, fight timing/damage tuning and the scholar's
-  barks/reactions across the full encounter. The 2026-10-11 test report
-  did not itself play phase 1, but later tests may now cover that.
-- Check the real portal's clear opening against fist size and giant stance,
-  whether the player can walk the hump and shoulders as intended, and whether
-  the scholar's current shoulder and the fists' rest poses agree with the
-  art. These were open visual/gameplay decisions in the 2026-10-11 plan.
-
-**Aimed blows, a kick, and their weight (built 2026-10-24; Jon, 2026-10-23:
-"it should track where the player is ... down diagonal, horizontal, or up ...
-sometimes its a kick with a leg ... it should feel dangerous").** Where:
-`choreography::blows` (the module), the conductor, the rows `punch_*`,
-`jab_*`, `upper_*`, `kick_*`, `armed_kick_*` (`giant_art.BLOWS`), and the
-pattern in `boss_profiles.ron`.
-
-- Each blow goes into a near line that is fixed to the giant, square to it,
-  and comes out of a far line by the player. Four limbs: the hammer (down
-  from over the right shoulder), the jab (straight out), the uppercut (up in
-  front of the chest), the kick (the near fore leg, forward and low). The
-  far line is at an angle when the blow needs it: the pair turns the limb.
-- The conductor chooses the exit by where the player is: down or at 45
-  degrees onto a player on the floor (at a slant near the giant's flank),
-  across or up at a player off the floor, a sweep along the floor or a hoof
-  down from over the head for a kick. No blow is the one before it. The first
-  punch is straight down: it shows the way up.
-- `portal_kick` is a move of its own, in phase 1 and in phase 2: with the
-  arms in their lines, the hoof keeps a real pair in the fight, and the way
-  up to the back. The hoof is a limb body (`hoof_right`, from
-  `CharacterHands::more`) that the giant's picture draws.
-- Tell: the pair eases open over the first 0.4 s of the tell and closed at
-  the end of the strike; the windup row plays over the tell and ends cocked
-  and trembling (the lock); a dotted line shows the way the limb will come.
-  Each tell has its own length in the pattern.
-- Weight: the strike that lands (`ambition.boss.mount` v3 `struck`) shakes the
-  camera hard, holds the limb and the giant still for 0.11 s, and throws a
-  flash, sparks and shards; the launch is 2.2 to 2.6 of the standard one. A
-  blow that misses hits the floor (dust, a boom, a shake) or the air. Sounds
-  (`boss.gnu_ton.blow_*`, `hoof_kick`, `portal_open`) are generated; the
-  candidates are in `untracked/sfx-candidates/gnu_ton_blows/`.
-- Not done: a recoil row of its own after a land (the hold row jolts); the
-  giant's own picture through the far line is cut at the frame's edge if a
-  limb goes farther than the jab does.
-
-**Two arms, a heavier hammer, a fight in three parts, and a giant drawn from
-pieces (built 2026-10-24; Jon: "the size of the sheet should be able to be
-mitigated by part based rendering ... is it always with the canvas-right arm?
-... the hammer isn't visually forceful enough").** What changed and why:
-
-- *The giant is drawn from pieces.* The giant's drawing (`giant_art.scene_for`,
-  `_pieces.py`) is now pieces, each painted once: the bones of the legs and
-  the arms (stretched along the bone), the barrel of the beast (it turns about
-  its rump to the stance), the chest, the head (one face for each
-  expression, turned by its tilt), the ears, the tail. The arm of a blow, one
-  curve, is a chain of eight bones; the ink of each is drawn before the fill
-  of any, so the chain reads as one tube. The giant publishes a part
-  flipbook (`giant_gnu_parts.ron`) and the game draws it from that and loads
-  no baked page. MEASURED in the arena (`capture_scene`, the `[image]`
-  census): the giant's texture was 89.1 MP (10558 x 8443, 356 MB) at `high`
-  and 23.1 MP (two pages, 92 MB) at `low`. After: one page of pieces,
-  1.0 MP (1020 x 983, 4 MB) at `high` and 0.26 MP (512 x 501, 1 MB) at
-  `low` (MEASURED, the same census). A row costs no texels now, so the rows
-  are dense. The giant is read as one image (through a portal, in a hit
-  flash) from the largest impostor cell (1152 px); near its rest length the
-  barrel is painted as drawn, so that its quad stays in that cell.
-- *Both arms throw.* Each arm has a blow down (the HAMMER), one across (the
-  right JAB, the left HOOK out behind, over the slope of the back) and one up
-  (the UPPERCUT). The arm on the player's side of the giant throws; a blow
-  whose tell starts less than 0.5 s after another ended is the next of a
-  combination and the OTHER arm throws it (the one-two). Each blow has its own
-  windup and body (the hammer rears up with the fist over the head and slams
-  with the whole body; the jab is cocked by the jaw and lunges; the hook is
-  wound across the chest and twists out; the uppercut crouches with the fist
-  by the knee and rises), its own follow-through (the other arm braces or
-  swings back) and its own recovery (the hammer drags its arm out of the
-  floor; the jab snaps back). So the tell says which blow comes, and the side
-  of the arm says from where.
-- *The hitch.* Each windup is set on its line and trembles, then draws back
-  the last of the way (`giant_art.SET_AT`, `HITCH_AT`) with a star at the far
-  line (`gnu_blow_glint`): the blow goes NOW. The face flares with it.
-- *The hammer lands.* Its strike is 0.24 s (was 0.35) and the fist is out of
-  the far line in its last 0.07 s; lines of speed come out with it
-  (`gnu_blow_streak`, turned to the line's normal). Into the floor it quakes
-  (`gnu_hammer_quake`: cracks, a flat ring of dust, a plume, stones), shakes
-  the camera 22 (was 11) and holds the giant still 0.07 s. On a body it
-  bursts (`gnu_blow_impact`), shakes 32 and holds 0.16 s, and deals 3. The
-  effects are an authored sheet (`gnu_ton_blow_fx`) that the giant OWNS (its
-  record names `npc_giant_gnu`): it is decoded with the giant. The effect port
-  turns an effect (`ambition.feedback.effect` v2, `angle`) and is offered in
-  `boss_conduct`.
-- *A punish window on the floor.* A hammer's fist in the floor is an opening
-  while it is held there: its first blow passes to him, as a stuck fist's does
-  in phase 2. So phase 1 has two answers: strike the fist from the floor (safe,
-  one blow), or go up through the pair to fight him on the back (more blows,
-  more danger).
-- *Phase 1 in three parts* (`boss_profiles.ron`). Fresh: one blow at a time
-  with a long tell, after the slow first hammer (its fist stays about 1.5 s
-  in the floor: the lesson). Under 86%: the one-two, a kick then an arm, and each
-  hammer into the floor sends a shock along it each way (jump it). Under 74%:
-  three blows in a row, the arms in turn, the last one slow to come out of
-  the floor.
-- Tests: the arms, their blows and their lines; a blow comes through its line
-  once (module); a player on the left is struck by the left arm and both arms
-  throw once he is hurt; a hammer in the floor is an opening that passes one
-  blow (app). Art: renderer (the pieces, the rows, the effects).
-
-The left-arm hook is implemented in the both-arms pass above (not an open
-left-jab proposal). Remaining presentation review: the eight-bone chain has
-visible joints instead of a continuously smooth arm, and the new effect
-rows require observation at GPU speed.
-
-**Placed in the main game (2026-10-23).** Jon asked for a gravity and
-portal puzzle level with GNU-ton at its end. The level is the GNU-ton
-gravity handle, the gravity works of the Science dimension (`science.ldtk`;
-Jon, 2026-10-24: GNU-ton lives in the Science dimension, with its orbital station):
-four puzzle rooms (up fields; side fields; portals; a room that turns over)
-and his arena `gnu_ton_shoulders`. The arena is the hall's arena as it is,
-with his placement `gnu_ton_handle.gnu_ton`. A `LockWall` gated on
-`boss.cleared gnu_ton_handle.gnu_ton` opens the door home. Room by room:
-`game/ambition_map_assets/ambition_content/generators/gnu_ton_gravity/README.md`. Proof:
-`game/ambition_app/tests/dev_checks/the_gnu_ton_handle.rs`. Recorded follow-up: verify whether the Hall copy is now `practice`; the
-2026-10-23 pass reported that GNU-ton, T-rex and FSM were not. Do not infer
-current state from that dated observation.
-
-### Round 3: the whole encounter (built 2026-10-24)
-
-Jon (2026-10-24): *"the mount should be able to move around the room. We
-should avoid too many platforms in the room, because the mechanism to get
-onto the boss should be the shoulders, back and portals. The mount should
-feel like a character in its own right, and if you defeat the scholar, it
-needs to have an appropriate reaction. The fight sort of ends
-anticlimactically ... a phase 3 where everyone blasts off into space ...
-I want the fight to feel like it goes through newtons laws."* And later the
-same day: *"I really don't like the bendy arm. We can place the entrance
-portals wherever we need to to make the fight work, and such that a punch
-moves through the portal cleanly without clipping in the upper part of the
-giant's arms."*
-
-**The script of the beats.**
-
-1. **Prelude, the duel.** In the room before the hall (`gnu_ton_approach`
-   in the sandbox, `gnu_ton_works_approach` in the Science world) GNU-ton
-   waits on his own feet: the fighter `npc_gnu_ton` (ten hearts), with his
-   own moves and his laws. Beaten down to three hearts he cannot be hurt,
-   says *"Enough! A body in motion... stays in MOTION!"*, and runs out by
-   the door to his hall (`bosses/gnu_ton/prelude.rs`).
-2. **The chase and the arrival.** The player follows him in by the hall's
-   top door. As the hall wakes he is on the ledge by that door (*"You'll not
-   catch me! GNU, ARISE!"*); he leaps down onto his giant's shoulders, calls
-   his power (`gnu_power_up`), and the giant roars (`choreography::arrival`,
-   in the encounter's intro).
-3. **Phase 1.** The giant's arms are on it. It walks the hall between its
-   blows (a mark a stride from the player, never from under a player on
-   its back) and looks round at a player on its back. Its blows go through
-   a real portal pair. The hall has only its two low steps by the walls:
-   the ways onto the giant are its back, its shoulders and the pair.
-4. **The clamp and phase 2,** as before: two lines take the arms, and the
-   fists are bodies of their own.
-**Steps 5 and 6 were retired 2026-11-19 (GNUTON-GNU2-FINALE step 7).**
-In the beat before the enrage he now calls GNU2, which walks into the hall
-through its own pair and fights beside him
-([owner](boss-cinematics-gnu2-and-motion.md#gnu2s-finale-gnuton-gnu2-finale)).
-The well, the sky in space, the tides and the helmets are gone from the
-conductor, and `presentation/gnu_ton_sky.rs` is deleted. The space helmet
-stays a worn-gear row. Items 5 and 6 below record what was built.
-
-5. **The launch: the well.** At the enrage the encounter holds a beat
-   (`enrage_seconds`, 3.6). He powers up (*"Every body pulls on every
-   body..."*). A huge pair of portals eases open: one in the floor of the
-   hall, wider than the giant, and one high over it. A well of gravity at
-   the floor's portal (`ambition.world.held_force` v2, `well`: the same
-   acceleration on every mass) pulls every body into the floor (*"...and
-   MINE pulls hardest!"*). The giant, the scholar on it and the player fall
-   through the floor and out of the portal over it, still falling, as the
-   sky goes to space (authored art, `gnu_ton_space`;
-   `presentation/gnu_ton_sky.rs`). The pair eases shut and the well lets
-   go; a body keeps the fall it came out with and lands light on the floor
-   of the hall in space. The scholar and the giant put on space helmets.
-   It is one fall through, not a loop: each fall through the pair is faster
-   than the one before (MEASURED: 1000, 2300, then 3000 px/s, and at 3000
-   the giant went through the floor and out of the hall). Test:
-   `gnu_ton_fight::the_well_pulls_the_hall_through_its_portals_into_space`.
-6. **Phase 3, in space.** Each body has two fifths of its weight. Every ten
-   seconds a tide comes, told first (*"The tide turns!"*, *"Gravity... is
-   optional!"*): a push to the right, then to the left, then up. The pair
-   and the fists go on as in phase 2.
-7. **The end.** Beaten, he falls, and the giant gathers him in its arms. It grieves, then roars in
-   rage and the hall shakes. A golden apple falls on his head
-   (*"...Eureka?"*), and he wakes on its shoulder:
-   *"I yield. A body at rest stays at rest."*
-
-**Newton's laws, as mechanics.**
-
-- *First law.* In space a body keeps the most part of its speed: a launch
-  goes far. The field is `ambition.world.held_force` (`lift` 0.6).
-- *Second law.* A tide is a FORCE: a body of mass `m` takes `force / m`. The
-  player (mass 1) is pushed eight times as hard as the giant (mass 8). A
-  heavier blow (the hammer) throws the player farther in a clash.
-- *Third law.* A blow of the player's that meets the giant's fist as it
-  comes out of its far line is a clash (*"Equal! And opposite!"*): each
-  body is thrown back by its mass. In space every blow that lands on him
-  pushes the player back.
-
-**The arms are rigid, and the near lines come from them.** Each arm is an
-upper arm and a forearm, joined at the shoulder, the elbow and the wrist,
-with their lengths fixed. Only the forearm and the fist go through a near
-line, square to it; the upper arm and the hair at the elbow stay on the
-giant's side of its plane. Each near line is derived from the arm of its
-blow (`giant_art._derive_lines`), and the game types the same places
-(`choreography::blows::limb`). The pair opens in the tell only once the
-arm is out of the place of its opening (`open_from`), and is closed before
-the arm goes home through it (`close_at`). `tests/test_gnu_ton_giant_blows.py`
-in the renderer checks this on the posed parts of every frame of every
-blow. A limb in a pair takes only its own parts through
-(`rigged::LimbTwin`), so the back slope does not show at the far line.
-
-**Gear.** The helmets are the first worn gear (`docs/systems/worn-gear.md`).
+See [encounter debts](gnu-ton-fight-debts.md) for work on the art and its
+attachment points. The defeat sequence retains the giant's response, the
+last apple, and its return of the scholar to the saddle.
 
 ## The Smirking Behemoth — its eye beam (2026-10-13, Jon)
 

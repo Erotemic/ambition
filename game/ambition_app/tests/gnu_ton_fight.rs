@@ -23,11 +23,15 @@ use bevy::prelude::*;
 const ARENA: &str = "gnu_ton_arena";
 
 fn arena() -> Platformer2dSimHarness {
+    arena_in(ARENA)
+}
+
+fn arena_in(room: &str) -> Platformer2dSimHarness {
     let opts = crate::common::sandbox_options()
         .with_timestep(TimestepMode::fixed_60hz())
         // ⚠ REQUIRED: the tolerant road falls back to the start room, which has
         // no GNU-ton, and every assertion below would be vacuous.
-        .with_required_start_room(ARENA);
+        .with_required_start_room(room);
     let mut sim = Platformer2dSimHarness::new_with_options(opts).expect("the gnu-ton arena builds headlessly");
     // The hall wakes with the room, and he arrives: from the ledge by its top
     // door he leaps onto the giant's shoulders (`ch::arrival`, 2.6 s, in the
@@ -236,17 +240,6 @@ fn saddle(s: &Scene) -> ae::Vec2 {
         - ae::Vec2::new(0.0, s.scholar.size().y * 0.5)
 }
 
-/// The move his PATTERN has live (telegraph or strike), by key — what the
-/// brain asked for, which the conductor may decline to perform.
-fn pattern_move(sim: &mut Platformer2dSimHarness) -> Option<String> {
-    let world = sim.world_mut();
-    let mut q = world.query::<(&BossConfig, &BossAttackState)>();
-    let (_, state) = q.iter(world).find(|(config, _)| config.behavior.id == "gnu_ton_rider")?;
-    let key = |p: &BossAttackProfile| match p {
-        BossAttackProfile::Strike(key) | BossAttackProfile::Special(key) => key.clone(),
-    };
-    state.active_profile.as_ref().or(state.telegraph_profile.as_ref()).map(key)
-}
 
 /// Stand beside `at`, facing it, and swing once; `true` when he lost health.
 fn strike_him_from(sim: &mut Platformer2dSimHarness, stand: ae::Vec2, toward: f32) -> bool {
@@ -570,9 +563,9 @@ fn scholar_health_to(sim: &mut Platformer2dSimHarness, fraction: f32) {
 }
 
 /// A demonstration hovers over the player, falls where they stood, hurts them,
-/// and stays in the floor; a blow to the stuck fist lands on the scholar.
+/// and stays in the floor. Its attack and its bond remain active.
 #[test]
-fn a_slam_lands_where_you_stood_and_the_stuck_fist_carries_your_blow_to_him() {
+fn a_slam_lands_where_you_stood_and_a_struck_fist_spares_the_rider() {
     let mut sim = arena_with_free_fists();
     place_player(&mut sim, ae::Vec2::new(400.0, 1200.0));
     let (_, hp_before) = player(&mut sim);
@@ -624,8 +617,7 @@ fn a_slam_lands_where_you_stood_and_the_stuck_fist_carries_your_blow_to_him() {
     let (_, hp_after) = player(&mut sim);
     assert!(hp_after < hp_before, "and it hurt them: {hp_before} -> {hp_after}");
 
-    // Stand beside the stuck fist, facing it, and hit it — twice, while it is
-    // still stuck.
+    // Stand next to the fist and strike it while it is in the floor.
     untouchable_player(&mut sim);
     place_player(&mut sim, ae::Vec2::new(stuck.pos.x + stuck.size().x * 0.5 + 18.0, 1200.0));
     // A body turns once it has landed: lean toward the fist until it does.
@@ -638,6 +630,12 @@ fn a_slam_lands_where_you_stood_and_the_stuck_fist_carries_your_blow_to_him() {
     sim.step(AgentAction::default());
     let (me, _) = player(&mut sim);
     assert_eq!(me.facing, -1.0, "the premise: the player faces the stuck fist");
+    let deflects = |sim: &mut Platformer2dSimHarness| {
+        let world = sim.world_mut();
+        world.query::<(&Limb, &ambition_platformer2d::combat::guard::GuardState)>().iter(world)
+            .filter(|(limb, _)| is_fist(limb)).map(|(_, guard)| guard.deflects).sum::<u32>()
+    };
+    let before_deflects = deflects(&mut sim);
     let scholar_before = scene(&mut sim).scholar_hp;
     let swing = |frame: usize, at: usize| AgentAction {
         attack: frame == at,
@@ -647,26 +645,12 @@ fn a_slam_lands_where_you_stood_and_the_stuck_fist_carries_your_blow_to_him() {
     for frame in 0..12 {
         sim.step(swing(frame, 1));
     }
+    assert!(deflects(&mut sim) > before_deflects, "the strike met the fist");
     let s = scene(&mut sim);
-    let after_first = s.scholar_hp;
-    assert!(
-        after_first < scholar_before,
-        "a blow to his stuck fist lands on him: {scholar_before} -> {after_first}"
-    );
+    assert_eq!(s.scholar_hp, scholar_before, "striking a fist changed GNU-ton's health");
     for (_, hp, max) in &s.fists {
-        assert_eq!(hp, max, "and the fist itself is whole again");
+        assert_eq!(hp, max, "the fist lost health");
     }
-    // One blow per stick: the second reaches nobody. A stuck fist carried every
-    // blow, and one pair slam took most of a phase.
-    for frame in 0..12 {
-        sim.step(swing(frame, 1));
-    }
-    let s = scene(&mut sim);
-    assert!(
-        s.fists.iter().any(|(fist, ..)| on_floor(fist, s.floor) && (fist.pos.x - stuck.pos.x).abs() < 1.0),
-        "the premise: the fist is still stuck for the second blow"
-    );
-    assert_eq!(s.scholar_hp, after_first, "a second blow to the same stuck fist does not land on him");
 }
 
 /// His hands are his: nothing he throws lands on him.
@@ -685,7 +669,7 @@ fn his_own_fists_never_hurt_him() {
 /// The gnu's back is ground — the way to reach him in the saddle — and when he
 /// bucks it throws whoever is standing there.
 #[test]
-fn you_can_stand_on_the_giants_shoulders_until_it_bucks() {
+fn you_can_stand_on_the_giants_shoulders_after_the_clamp() {
     let mut sim = arena_with_free_fists();
     untouchable_player(&mut sim);
     let s = scene(&mut sim);
@@ -712,15 +696,7 @@ fn you_can_stand_on_the_giants_shoulders_until_it_bucks() {
     let feet = kin.pos.y + kin.size().y * 0.5;
     assert!((feet - back.min.y).abs() < 2.0, "standing on the gnu's back ({}): feet at {feet}", back.min.y);
 
-    step_until(&mut sim, 1500, "the gnu to buck", |sim| pattern_move(sim).as_deref() == Some("buck"));
-    let (kin, _) = player(&mut sim);
-    assert!(
-        ((kin.pos.y + kin.size().y * 0.5) - back.min.y).abs() < 2.0,
-        "the premise: still standing on the gnu's back when it bucks"
-    );
-    touchable_player(&mut sim);
-    step_until(&mut sim, 120, "the buck to strike", |sim| scene(sim).performing == Some(("buck", true)));
-    thrown_off_the_back(&mut sim, back, 8);
+    assert!(on_floor(&scene(&mut sim).giant, s.floor));
 }
 
 /// Where the giant's art has its trim, a body can stand: the hump of its back
@@ -1190,38 +1166,6 @@ fn the_scholar_hops_the_neck_to_the_other_shoulder() {
     assert!(landed, "he did not land on the left shoulder: he is at {:?}", s.scholar.pos);
 }
 
-/// Hit him from the gnu's back and the gnu answers at once: it throws you off.
-///
-/// The back is the way to reach him, and a buck came once a cycle, on a roll: a
-/// scripted swinger stood there and took all 42 of his HP (`fight_discovery`:
-/// every hit "from raised ground", 15.5 s). His pattern cannot answer faster —
-/// a strike already live commits, so its buck waited out up to a whole strike
-/// (0.55 s in the measured climb, which took 15 HP). The gnu's own REFLEX does:
-/// hurt its rider while you stand on its back and it rears and throws you.
-#[test]
-fn hit_him_from_the_gnus_back_and_it_bucks_you_off() {
-    // The fists are bodies of their own: the first blow starts the throw.
-    // (With the giant's arms on it, the third does: the test after this.)
-    let mut sim = arena_with_free_fists();
-    untouchable_player(&mut sim);
-    // His first move, well before the pattern's own buck.
-    step_until(&mut sim, 600, "his first move", |sim| scene(sim).performing.is_some());
-    let s = scene(&mut sim);
-    let back = s.giant_back.aabb(&s.giant, s.giant_unmirrored);
-    assert_ne!(pattern_move(&mut sim).as_deref(), Some("buck"), "the premise: no buck due yet");
-
-    let stand = ae::Vec2::new(s.scholar.pos.x - 45.0, back.min.y - 40.0);
-    assert!(strike_him_from(&mut sim, stand, 1.0), "the premise: a blow from his shoulders lands");
-    let (kin, _) = player(&mut sim);
-    assert!(
-        ((kin.pos.y + kin.size().y * 0.5) - back.min.y).abs() < 2.0,
-        "the premise: the blow was struck standing on the gnu's back"
-    );
-    touchable_player(&mut sim);
-    // Its rear-up is 0.35 s (21 frames): thrown within it and a few frames more.
-    thrown_off_the_back(&mut sim, back, 28);
-}
-
 /// A blow on him from the giant's back, when his book is not up. He moves on
 /// the back and guards, so this tries from beside him until a blow lands; the
 /// player is put on the side of him that has more of the back.
@@ -1268,6 +1212,11 @@ fn with_its_arms_on_a_blow_launches_him_and_the_third_blow_throws() {
     land_a_blow_on_him(&mut sim, back);
     touchable_player(&mut sim);
     thrown_off_the_back(&mut sim, back, 28);
+    for _ in 0..60 {
+        sim.step(AgentAction::default());
+        let current = scene(&mut sim);
+        assert!(on_floor(&current.giant, current.floor), "the buck took the giant off the floor");
+    }
 }
 
 /// A blow that throws him off the back does not end him there: he comes back
@@ -1449,85 +1398,65 @@ fn eureka_puts_him_on_the_floor_and_he_climbs_back() {
     });
 }
 
-/// APPLE-PORTALS (Jon, 2026-11-12): in the apple rain he holds pairs of
-/// portals, a mouth in the floor and one in the air over the player. An apple
-/// that falls into the floor comes out of the air, still falling as fast as it
-/// went in, and hurts as it did.
+/// An apple passes from a tree branch to the air above the floor.
 #[test]
-fn an_apple_that_falls_into_a_floor_mouth_falls_out_over_the_player_and_hurts() {
+fn a_tree_apple_keeps_its_body_and_falls_through_the_outlet() {
+    use ambition_platformer2d::portal::extension::HeldPortalPairs;
+    use ambition_platformer2d::portal::PlacedPortal;
     use ambition_platformer2d::projectiles::ProjectileVisualId;
     use ambition_platformer2d::platformer::projectile::ProjectileGameplay;
     use std::collections::HashMap;
 
     fn apples(sim: &mut Platformer2dSimHarness) -> HashMap<Entity, (ae::Vec2, ae::Vec2, i32)> {
         let world = sim.world_mut();
-        world
-            .query::<(Entity, &ProjectileVisualId, &ae::BodyKinematics, &ProjectileGameplay)>()
+        world.query::<(Entity, &ProjectileVisualId, &ae::BodyKinematics, &ProjectileGameplay)>()
             .iter(world)
             .filter(|(_, id, ..)| id.as_str() == "apple")
             .map(|(entity, _, kin, gameplay)| (entity, (kin.pos, kin.vel, gameplay.damage)))
             .collect()
     }
 
-    let mut sim = arena_with_free_fists();
+    let mut sim = free_fists(arena_in("gnu_ton_shoulders"));
     untouchable_player(&mut sim);
     scholar_health_to(&mut sim, 0.45);
-    let floor = scene(&mut sim).floor;
-    // Open floor, with no ledge over it: the one-way ledge over x 176..336
-    // catches whatever falls there.
-    place_player(&mut sim, ae::Vec2::new(560.0, 1200.0));
-    let mut before = apples(&mut sim);
-    let mut seen = 0usize;
-    let mut through = None;
+    place_player(&mut sim, ae::Vec2::new(620.0, 1200.0));
+    let mut previous = apples(&mut sim);
+    let mut transfer = None;
     for _ in 0..3000 {
         sim.step(AgentAction::default());
         let now = apples(&mut sim);
-        seen += now.keys().filter(|apple| !before.contains_key(apple)).count();
-        through = now.iter().find_map(|(apple, &(pos, vel, damage))| {
-            let (was, was_vel, was_damage) = *before.get(apple)?;
-            // Out of the air mouth: far over where it was a tick ago.
-            (pos.y < was.y - 200.0).then_some((*apple, was, was_vel, was_damage, pos, vel, damage))
-        });
-        before = now;
-        if through.is_some() {
-            break;
-        }
-    }
-    let Some((apple, was, was_vel, was_damage, pos, vel, damage)) = through else {
-        panic!("no apple of {seen} came out of a catching portal; last scene: {:?}", scene(&mut sim));
-    };
-    assert!(
-        (was.y - floor).abs() < 60.0 && floor - pos.y > 300.0,
-        "the apple went into the floor at {was:?} (floor {floor}) and came out of the air at {pos:?}"
-    );
-    assert!(
-        vel.y > 0.0 && (vel.length() - was_vel.length()).abs() < was_vel.length() * 0.1,
-        "the apple went in at {was_vel:?} and came out at {vel:?}: its momentum is carried"
-    );
-    assert_eq!(damage, was_damage, "the apple hurts as it did");
-
-    // Put the player just under it, touchable: it falls on them and hurts.
-    touchable_player(&mut sim);
-    let (kin, health) = player(&mut sim);
-    let now = apples(&mut sim)[&apple].0;
-    place_player(&mut sim, now + ae::Vec2::new(0.0, kin.size().y * 0.5 + 40.0));
-    // The hit is read in the tick after the apple is spent on the body.
-    let mut gone_for = 0;
-    let mut hurt = false;
-    for _ in 0..60 {
-        sim.step(AgentAction::default());
-        if player(&mut sim).1 < health {
-            hurt = true;
-            break;
-        }
-        if !apples(&mut sim).contains_key(&apple) {
-            gone_for += 1;
-            if gone_for > 4 {
-                break;
+        let world = sim.world_mut();
+        let pairs = world.query::<(&BossConfig, &HeldPortalPairs)>().iter(world)
+            .find(|(boss, _)| boss.behavior.id == GNU_TON_ID)
+            .map(|(_, pairs)| pairs.0.clone()).unwrap_or_default();
+        for pair in pairs.iter().filter(|pair| [2, 3].contains(&pair.slot)) {
+            let [source, outlet] = pair.ends.map(|end| world.get::<PlacedPortal>(end).map(|portal| portal.pos));
+            let (Some(source), Some(outlet)) = (source, outlet) else { continue };
+            for (id, &(pos, vel, damage)) in &now {
+                let Some(&(was, incoming, old_damage)) = previous.get(id) else { continue };
+                if (pos - was).length() > 80.0 && (pos - outlet).length() < 40.0 && (was - source).length() < 40.0 {
+                    transfer = Some((*id, source, outlet, vel, incoming, damage, old_damage));
+                    break;
+                }
             }
         }
+        previous = now;
+        if transfer.is_some() { break }
     }
-    assert!(hurt, "the apple that came out of the portal fell on the player at x {} and did not hurt", pos.x);
+    let (apple, source, outlet, vel, incoming, damage, old_damage) = transfer.expect("an apple traverses its tree pair");
+    let room = ambition_platformer2d::world::rooms::sole_live_room_spec(sim.world()).expect("science arena");
+    assert!(room.world.blocks.iter().any(|block| block.kind == ae::BlockKind::OneWay
+        && block.aabb.min.x < source.x && source.x < block.aabb.max.x
+        && (30.0..45.0).contains(&(block.aabb.min.y - source.y))), "the source is above a tree platform: {source:?}");
+    assert!(vel.y > 0.0 && (vel.length() - incoming.length()).abs() < 16.0);
+    assert_eq!(damage, old_damage);
+
+    touchable_player(&mut sim);
+    let (kin, health) = player(&mut sim);
+    let apple_position = apples(&mut sim)[&apple].0;
+    place_player(&mut sim, apple_position + ae::Vec2::new(0.0, kin.size().y * 0.5 + 35.0));
+    step_until(&mut sim, 60, "the same apple hits the player", |sim| player(sim).1 < health);
+    assert!(outlet.y > source.y || (outlet.x - source.x).abs() > 80.0);
 }
 
 /// The scholar turns to face you; the gnu under him has no left/right variant,
@@ -2423,7 +2352,7 @@ fn a_kick_hurts_where_the_hoof_comes_out_of_the_pair() {
 /// of the giant, and once he is hurt the blows come in pairs, one from each
 /// arm: from one spot, both arms throw.
 #[test]
-fn his_arms_throw_from_the_players_side_and_a_pair_of_blows_is_both_arms() {
+fn the_training_hammer_boards_the_right_shoulder_and_combinations_use_both_arms() {
     use ambition_content::bosses::gnu_ton::Arm;
     let mut sim = arena();
     untouchable_player(&mut sim);
@@ -2439,7 +2368,7 @@ fn his_arms_throw_from_the_players_side_and_a_pair_of_blows_is_both_arms() {
             break;
         }
     }
-    assert_eq!(first, Some(Arm::Left), "a player on the giant's left is struck by its left arm");
+    assert_eq!(first, Some(Arm::Right), "the first hammer makes a route to the right shoulder");
 
     // Hurt, from the same spot: the pairs of blows bring the other arm.
     scholar_health_to(&mut sim, 0.8);
@@ -2464,10 +2393,9 @@ fn his_arms_throw_from_the_players_side_and_a_pair_of_blows_is_both_arms() {
     assert_eq!(arms.len(), 2, "from one side both arms throw once he is hurt: {arms:?}");
 }
 
-/// A hammer that goes into the floor stays there a moment: its fist is an
-/// opening, its first blow passes to him, and a second does not.
+/// Strike the hammer while it is in the floor.
 #[test]
-fn a_hammer_in_the_floor_is_an_opening_and_its_first_blow_passes_to_him() {
+fn a_hammer_in_the_floor_does_not_pass_damage_to_the_rider() {
     let mut sim = arena();
     untouchable_player(&mut sim);
     let spot = ae::Vec2::new(300.0, 1200.0);
@@ -2476,7 +2404,7 @@ fn a_hammer_in_the_floor_is_an_opening_and_its_first_blow_passes_to_him() {
     // strike, so it goes into the floor and not into the player.
     step_until(&mut sim, 900, "the strike of the first blow", |sim| scene(sim).performing == Some(("portal_punch", true)));
     place_player(&mut sim, ae::Vec2::new(spot.x + 260.0, 1200.0));
-    step_until(&mut sim, 60, "the hammer's fist in the floor, an opening", |sim| {
+    step_until(&mut sim, 60, "the hammer's fist in the floor", |sim| {
         blow_limb(sim).is_some_and(|(blow, open)| blow.is_hammer() && open)
     });
     let (far, normal) = far_end(&mut sim).expect("the pair is open");
@@ -2484,14 +2412,8 @@ fn a_hammer_in_the_floor_is_an_opening_and_its_first_blow_passes_to_him() {
     let s = scene(&mut sim);
     // Beside the fist, on the floor, facing it.
     let stand = ae::Vec2::new(far.x + 90.0, s.floor - 30.0);
-    let before = s.scholar_hp;
-    assert!(strike_him_from(&mut sim, stand, -1.0), "a blow on the hammer's fist in the floor did not reach him");
-    let after = scene(&mut sim).scholar_hp;
-    assert!(after < before);
-    assert!(
-        !blow_limb(&mut sim).is_some_and(|(_, open)| open),
-        "after its blow passed, the fist is no longer an opening"
-    );
+    assert!(!strike_him_from(&mut sim, stand, -1.0), "a strike against the hammer hurt GNU-ton");
+    assert_eq!(scene(&mut sim).scholar_hp, s.scholar_hp);
 }
 
 /// The giant walks (round 3: "the mount should be able to move around the
@@ -2532,48 +2454,6 @@ fn the_giant_walks_to_a_player_far_from_it_between_blows() {
 
 /// Two blows that meet (round 3, Newton's third law): a blow on the fist as
 /// it comes out of the far line, before it hurts, sends it back into its
-/// line, throws the player the way it came, and passes to the scholar.
-#[test]
-fn a_blow_that_meets_the_fist_as_it_comes_out_throws_both_back() {
-    let mut sim = arena();
-    untouchable_player(&mut sim);
-    place_player(&mut sim, ae::Vec2::new(300.0, 1200.0));
-    step_until(&mut sim, 900, "the strike of the first blow", |sim| scene(sim).performing == Some(("portal_punch", true)));
-    let before = scene(&mut sim).scholar_hp;
-    let slot = match blow_limb(&mut sim).and_then(|(blow, _)| blow.arm()) {
-        Some(ambition_content::bosses::gnu_ton::Arm::Left) => LimbSlot::HAND_LEFT,
-        _ => LimbSlot::HAND_RIGHT,
-    };
-    // The player's blow on the fist, each tick of the strike: only the tick it
-    // can be met counts (on the others it is turned aside).
-    let mut met = false;
-    let mut thrown = 0.0_f32;
-    for _ in 0..40 {
-        {
-            let world = sim.world_mut();
-            let mut q = world.query::<(&Limb, &mut BodyHealth)>();
-            for (limb, mut health) in q.iter_mut(world) {
-                if limb.slot == slot && health.current() == health.health.max {
-                    health.health.current -= 1;
-                }
-            }
-        }
-        sim.step(AgentAction::default());
-        let world = sim.world_mut();
-        let scholar = world
-            .query::<(Entity, &BossConfig)>()
-            .iter(world)
-            .find(|(_, config)| config.behavior.id == GNU_TON_ID)
-            .map(|(entity, _)| entity)
-            .unwrap();
-        met |= conductor_of(world, scholar).is_some_and(|view| view.clashed);
-        thrown = thrown.max(player(&mut sim).0.vel.length());
-    }
-    assert!(met, "the blow met the fist as it came out");
-    assert!(scene(&mut sim).scholar_hp < before, "the force went up the arm to him");
-    assert!(thrown > 400.0, "the player was thrown back: {thrown}");
-}
-
 /// GNU2's body and its encounter's phase.
 fn gnu2(sim: &mut Platformer2dSimHarness) -> (ae::BodyKinematics, ambition_platformer2d::boss_encounter::BossEncounterPhase, i32) {
     let world = sim.world_mut();

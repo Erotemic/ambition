@@ -261,7 +261,7 @@ One entry can legally write `left.cooldown` and `right.cooldown`, each with a
 `ticks: u32` field. Values 3 and 9 become one `this.state.cooldown` value; a
 no-op roundtrip can write that one value back to both full-key records. Equal
 field shapes allow this without a conversion fault. Existing multi-record
-entries such as [Apple Rain](../../../game/ambition_content_modules/src/apple_rain.rs)
+entries such as [GNU-ton](../../../game/ambition_content_modules/src/gnu_ton/conductor.rs)
 demonstrate the need for separate records, though their current names do not
 collide. Authoring should not depend on globally distinctive display suffixes.
 

@@ -3,9 +3,8 @@
 // It waits in a containment cell under GNU-ton's arena, asleep: it wakes
 // after GNU-ton (`wakes_after`), and GNU-ton calls his successors at his
 // enrage (`successors_wake: Enraged` in `gnu_ton_rider.ron`), through a pair
-// of portals from the cell's floor to the air over the hall. It fights in
-// one phase: it walks the hall, stomps, and bucks a body off its back. See
-// the `gnu2` row in `boss_profiles.ron`.
+// of portals from the cell to the hall. It takes a position beside the first
+// giant. Both fighters can stand on its back.
 //
 // It escorts GNU-ton (`escort`): no hit lands on it and it shows no health
 // bar, and it falls when he is cleared. The fight is the rider; the giants

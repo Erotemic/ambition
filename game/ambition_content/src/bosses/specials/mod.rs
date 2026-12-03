@@ -48,8 +48,6 @@ pub(crate) fn actors_firing(
 }
 
 #[cfg(test)]
-mod apple_rain_reference_tests;
-#[cfg(test)]
 mod echo_fan_reference_tests;
 #[cfg(test)]
 mod eye_beam_reference_tests;

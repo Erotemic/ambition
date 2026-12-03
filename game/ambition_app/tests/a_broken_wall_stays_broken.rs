@@ -254,6 +254,45 @@ fn a_timed_barrel_pays_again_after_it_returns() {
     assert_eq!(wallet(&mut app), before + 4);
 }
 
+#[cfg(feature = "rl_sim")]
+#[test]
+fn the_lab_has_a_pogo_target_and_a_timed_collapse() {
+    use ambition_app::AgentAction;
+    use ambition_platformer2d::combat::components::FeatureName;
+
+    let mut sim = crate::common::fixed_60hz_room_sim(LAB);
+    sim.step_n(AgentAction::default(), 30);
+    let pogo_health = |sim: &mut ambition_app::Platformer2dSimHarness| {
+        let world = sim.world_mut();
+        world.query::<(&FeatureName, &BreakableFeature)>().iter(world)
+            .find(|(name, _)| name.0.as_str() == "lab_breakable_pogo")
+            .map(|(_, orb)| {
+                assert!(orb.look().is_some());
+                orb.state().health.current
+            }).unwrap()
+    };
+    assert_eq!(pogo_health(&mut sim), 2);
+    sim.teleport_player((73.0, 165.0));
+    let mut rebounded = false;
+    for _ in 0..40 {
+        let state = sim.step(AgentAction { pogo: true, ..AgentAction::default() });
+        if state.player_vel.1 < -400.0 {
+            rebounded = true;
+            break;
+        }
+    }
+    assert!(rebounded);
+    assert_eq!(pogo_health(&mut sim), 1);
+
+    const STAND: &str = "lab_stand_platform";
+    assert_eq!(health(sim.app_mut(), STAND), 1);
+    sim.teleport_player((589.0, 127.0));
+    sim.step_n(AgentAction::default(), 65);
+    assert_eq!(health(sim.app_mut(), STAND), 0);
+    sim.step_n(AgentAction::default(), 190);
+    assert_eq!(health(sim.app_mut(), STAND), 1);
+}
+
 /// Walk by keys to the wall and hit it, facing it, until it breaks.
 fn break_the_wall(app: &mut App) {
     go_to(app, BEFORE_THE_WALL, "the cracked wall");

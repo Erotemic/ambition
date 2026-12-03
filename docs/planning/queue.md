@@ -832,10 +832,11 @@ is empty), and a game's own look per lock kind (DL5). Read 2026-12-03: the
 barrow's two seals (`barrow_gate` in `generators/intro/make_specs.py`) are
 mid-room `LockWall`s with their own seal art, not zones; only the crown seal
 stands before an exit (the tally vault's east edge), and moving it onto that
-edge would trade its seal art for the default chains until DL5. So the first
-room is a lab (a door with bars on a lever, a key door with its key on a
-pedestal, a barred side exit), the way `switch_lab` shows switches; the
-barrow's crown seal can follow once a game's own look exists. The default look is
+edge would trade its seal art for the default chains until DL5. The first
+room is the sandbox's `door_lock_lab` (2026-12-03, generators/door_lock_lab):
+a lever-barred door, a chained key door with the bronze ward key on a shelf,
+and a barred way east; the barrow's crown seal can follow once a game's own
+look exists. The default look is
 done (drawn shapes, no game art). The Developer page's "Bypass door
 locks" row (DL4) is done.
 

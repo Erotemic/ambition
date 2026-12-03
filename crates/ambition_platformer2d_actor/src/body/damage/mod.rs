@@ -21,7 +21,7 @@ use bevy::prelude::{
 use super::BodyCombat;
 use ambition_combat::components::{
     ActorDisposition, CenteredAabb, FeatureId, FeatureName};
-use ambition_combat::events::{GameplayBanner, HitEvent, HitSource, SetFlagsRequested};
+use ambition_combat::events::{GameplayBanner, HitEvent, HitSource, HitTarget, SetFlagsRequested};
 use ambition_combat::util::approximately_same_aabb;
 // Only the exploding-mite blast test pins this drop tuning constant; the drop
 // tests query `PickupFeature` directly. Both are test-only now that the drop
@@ -670,10 +670,6 @@ pub fn apply_feature_hit_events(
             // a push, as the hitbox's staling keeps it (CR1).
             event.damage = ambition_combat::hitbox::scale_authored_damage(event.damage, outgoing_melee_scale);
         }
-        // PogoBounce hits target only the breakable whose AABB
-        // approximately matches the orb volume the engine reported.
-        // Skip the actor / boss / broadcast-breakable scans entirely;
-        // jump straight to the orb-match loop at the bottom.
         // The live room the hit is in (`HitEvent::live_room`). A hit that
         // names no victim reaches only that room's bodies, bosses and
         // breakables, and two instances of one room have the same crates at
@@ -696,7 +692,12 @@ pub fn apply_feature_hit_events(
                 if rooms.of(entity) != event_room {
                     continue;
                 }
-                if !approximately_same_aabb(aabb.aabb(), event.volume.bounds()) {
+                let matches = match event.target {
+                    HitTarget::Feature(victim) => victim == entity,
+                    HitTarget::OrbMatch => approximately_same_aabb(aabb.aabb(), event.volume.bounds()),
+                    _ => false,
+                };
+                if !matches {
                     continue;
                 }
                 let origin = StrikeOrigin {

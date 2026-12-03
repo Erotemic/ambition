@@ -18,12 +18,14 @@
 //! a path that lives here. The one dependency it brought is
 //! `ambition_platformer2d_world`, a clean downward edge.
 
-use bevy::prelude::{Entity, Query, Res};
+use bevy::prelude::{Entity, MessageWriter, Query, Res, With};
 
 use ambition_characters::actor::control::ActorControlFrame;
 use ambition_platformer2d_core::{self as ae, AabbExt};
 
 use crate::BodyMelee;
+use crate::components::{FeatureId, PogoTargetContributor};
+use crate::events::{HitEvent, HitMode, HitSource, HitTarget};
 
 use crate::feel::FeelTuning;
 use ambition_platformer2d_shared_tangle::frame_env as physics;
@@ -278,21 +280,17 @@ pub fn clear_ranged_refire_on_restart(
     }
 }
 
-fn pogo_target_for_attack_hitbox(world: &ae::World, attack: ae::Aabb) -> Option<ae::Aabb> {
+fn pogo_target_for_attack_hitbox(world: &ae::World, attack: ae::Aabb) -> Option<&ae::Block> {
     world
         .blocks
         .iter()
         .find(|block| block.kind.is_pogo_target() && attack.strict_intersects(block.aabb))
-        .map(|block| block.aabb)
 }
 
 /// World-surface pogo for moveset down-airs.
 ///
-/// This path is deliberately ONLY for genuine collision-world `PogoOrb` /
-/// `Rebound` surfaces, which have no victim entity. Body contacts travel through
-/// `LandedBodyHit` -> `dispatch_landed_hit_effects` -> `apply_pogo_bounce` and
-/// never enter the block world. Keeping those domains separate preserves body
-/// identity and makes self-pogo through an anonymous body projection impossible.
+/// Use the collision geometry in the owner's room to rebound. A feature
+/// that supplies the selected geometry can receive the pogo hit.
 ///
 /// The surface is one of the striker's own live room (OW1 cut 7p). This read
 /// the sole live room, so while two rooms were live no down-air bounced off an
@@ -311,6 +309,8 @@ pub fn pogo_moveset_off_world_orbs(
         &mut ae::BodyKinematics,
         &mut ambition_platformer2d_core::BodyGroundState,
     )>,
+    features: Query<(Entity, &FeatureId), With<PogoTargetContributor>>,
+    mut hit_events: MessageWriter<HitEvent>,
     mut sfx: ambition_sfx::BodySfxWriter,
 ) {
     // A world surface has no victim Entity, so it cannot use `HitboxHits`'
@@ -337,13 +337,12 @@ pub fn pogo_moveset_off_world_orbs(
         return;
     }
     for (hb_entity, owner, world_box, rise, cue) in pogo {
-        let room = live.of(owner).map(ambition_platformer2d_shared_tangle::lifecycle::InRoomInstance);
-        let Some(assembled) = collision.room(room.as_ref()).and_then(|room| room.solids()) else {
+        let room = live.of(owner);
+        let stamp = room.map(ambition_platformer2d_shared_tangle::lifecycle::InRoomInstance);
+        let Some(assembled) = collision.room(stamp.as_ref()).and_then(|room| room.solids()) else {
             continue;
         };
-        if pogo_target_for_attack_hitbox(&assembled, world_box).is_none() {
-            continue;
-        }
+        let Some(surface) = pogo_target_for_attack_hitbox(&assembled, world_box) else { continue };
         let Ok((resolved_frame, mut kin, mut ground)) = owners.get_mut(owner) else {
             continue;
         };
@@ -353,9 +352,33 @@ pub fn pogo_moveset_off_world_orbs(
         let pos = kin.pos;
         ae::movement::set_jump_velocity(&mut kin.vel, gdir, rise);
         ground.on_ground = false;
+        if let ae::GeoSource::Placement(placement) = &surface.id.source {
+            if let Some((feature, _)) = features.iter().find(|(entity, id)| {
+                id.as_str() == placement.as_str() && live.of(*entity) == room
+            }) {
+                hit_events.write(HitEvent {
+                    origin: None,
+                    properties: Default::default(),
+                    contact: None,
+                    volume: surface.aabb.into(),
+                    pieces: Vec::new(),
+                    damage: 1,
+                    source: HitSource::Pogo,
+                    attacker: Some(owner),
+                    room,
+                    target: HitTarget::Feature(feature),
+                    mode: HitMode::Knockback,
+                    knockback: None,
+                    status: None,
+                    ignored_targets: Vec::new(),
+                    strike_sfx: None,
+                    attacker_move_instance: None,
+                });
+            }
+        }
         // The bounce is the OWNER's technique, so it is the owner's cue (G1) —
         // both the authored override and the generic pogo.
-        sfx.in_space(ambition_vfx::sfx_space(live.of(owner))).write_for(
+        sfx.in_space(ambition_vfx::sfx_space(room)).write_for(
             owner,
             match cue {
                 Some(id) => SfxMessage::Play { id, emitter: (pos).into() },
@@ -384,8 +407,10 @@ mod tests {
         use bevy::prelude::*;
         let mut app = App::new();
         app.add_message::<ambition_sfx::OwnedSfxMessage>();
+        app.add_message::<HitEvent>();
         let live = [LiveRoomInstance::ACTIVATION, LiveRoomInstance::ACTIVATION.next()];
         let orb = ae::Block {
+            id: ae::GeoId::placement(ae::PlacementId::new("orb"), 0),
             kind: ae::BlockKind::PogoOrb,
             ..ae::Block::solid("orb", ae::Vec2::new(90.0, 140.0), ae::Vec2::new(20.0, 20.0))
         };
@@ -396,6 +421,9 @@ mod tests {
                 ae::RoomGeometry(ae::World::new("pogo", ae::Vec2::new(400.0, 400.0), ae::Vec2::new(16.0, 16.0), blocks)),
             ));
         }
+        let targets = live.map(|room| app.world_mut().spawn((
+            FeatureId::new("orb"), PogoTargetContributor, InRoomInstance(room),
+        )).id());
         let center = ae::Vec2::new(100.0, 100.0);
         let striker = app
             .world_mut()
@@ -436,7 +464,15 @@ mod tests {
         ));
         app.add_systems(Update, pogo_moveset_off_world_orbs);
         app.update();
-        app.world().get::<ae::BodyKinematics>(striker).unwrap().vel.y < -1.0
+        let bounced = app.world().get::<ae::BodyKinematics>(striker).unwrap().vel.y < -1.0;
+        let hits: Vec<_> = app.world().resource::<bevy::ecs::message::Messages<HitEvent>>().iter_current_update_messages()
+            .map(|event| event.target).collect();
+        if bounced {
+            assert_eq!(hits, [HitTarget::Feature(targets[1])]);
+        } else {
+            assert!(hits.is_empty());
+        }
+        bounced
     }
 
     /// OW1 cut 7p: a down-air bounces off an orb of the striker's own live
@@ -602,7 +638,7 @@ mod tests {
             ],
         );
 
-        assert_eq!(pogo_target_for_attack_hitbox(&world, attack), None);
+        assert!(pogo_target_for_attack_hitbox(&world, attack).is_none());
     }
 
     #[test]
@@ -625,7 +661,7 @@ mod tests {
         );
 
         assert_eq!(
-            pogo_target_for_attack_hitbox(&world, attack),
+            pogo_target_for_attack_hitbox(&world, attack).map(|block| block.aabb),
             Some(orb.aabb)
         );
     }

@@ -9,4 +9,10 @@
 //
 // An edit here is played at the next start, with no Rust build.
 {
+    // The sandbox's door-lock lab (generators/door_lock_lab): the barred door
+    // and the barred way east open while the lever is on; the chained door
+    // takes the bronze ward key from the shelf between them.
+    "lab_barred_door": Bars(until: "world.switch_on door_lock_lab_lever"),
+    "lab_key_door": Key(key: "barrowwardkey"),
+    "lab_east": Bars(until: "world.switch_on door_lock_lab_lever"),
 }

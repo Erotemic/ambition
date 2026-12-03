@@ -24,8 +24,8 @@ fn declare() {
             trigger: #{ port: "boss_conduct", selector: "mother_lode" },
             writes: ["mother_lode.beat", "mother_lode.seam"],
             requests: ["attack_mark", "held_damage_box", "drawn_row", "projectile",
-                       "sound", "burst", "camera_shake"],
-            limit: 14,
+                       "sound", "burst", "camera_shake", "effect"],
+            limit: 26,
         }],
     }
 }
@@ -78,6 +78,24 @@ fn rows_for(key) {
     }
 }
 
+// What the hammer and the split look like where they land (`beats::boxes_with`).
+fn look(key) {
+    switch key {
+        "lode_hammer" => #{ strike: [
+            beats::style(["hit_metal", "brass_spark", "hit_hard"], "center", 70.0, 3, 1.0, 1.35, 0.0, 0.5, 0.0),
+            beats::style(["sand_burst", "smoke_burst"], "floor", 80.0, 3, 0.95, 1.3, 0.0, 0.2, 4.0),
+        ] },
+        "lode_split" => #{
+            warn: [beats::style(["four_point_glint", "pickup_twinkle"], "floor", 70.0, 4, 0.5, 0.75, 0.0, 0.0, 10.0)],
+            strike: [
+                beats::style(["ice_shatter"], "floor", 60.0, 4, 0.8, 1.15, 0.0, 0.35, 14.0),
+                beats::style(["shockwave", "sand_whorl"], "base", 1.0, 1, 1.1, 1.4, 0.0, 0.0, 6.0),
+            ],
+        },
+        _ => (),
+    }
+}
+
 fn minerals(at, count, speed, color) {
     request("burst", #{ at: at, count: count, speed: speed, color: color, kind: "spark" })
 }
@@ -116,6 +134,12 @@ fn fault(frame, regions, anchor) {
                 visual_id: "lode_fault_wave",
             }));
             requests.push(minerals(start, 13, 145.0, [0.45, 0.98, 0.77, 1.0]));
+            requests.push(request("effect", #{
+                at: [start[0], anchor[1] - 8.0],
+                fx: if beats::vary(frame.beat.generation, side.to_int() + 2) < 0.5 { "sand_burst" } else { "sand_whorl" },
+                scale: 0.9 + 0.3 * beats::vary(frame.beat.generation, side.to_int() + 5),
+                angle: 0.0,
+            }));
         }
         requests.push(request("sound", #{ cue: "boss.gnu_ton.stomp", at: anchor }));
         requests.push(request("camera_shake", #{ amplitude_px: 3.0 }));
@@ -132,10 +156,25 @@ fn shed(frame, regions, dt) {
         let at = [lane.center[0], lane.center[1] - lane.half[1]];
         let delay = if i == 1 { 0.0 } else { global::DROP_DELAY };
         let launched = !warning && age >= delay;
-        // Show the column through its fall. The center crystal falls first.
-        if warning || age < delay + 0.63 {
-            let progress = if warning { frame.progress } else { max(0.0, min(1.0, (age - delay) / 0.63)) };
-            requests.push(beats::show_box(i, lane, progress, launched));
+        // Warn over the column until its crystal falls; the center falls first.
+        if warning || !launched {
+            let progress = if warning { frame.progress } else { 1.0 };
+            requests.push(beats::show_box(i, lane, progress, false));
+        }
+        // The crystal shatters where it lands.
+        let lands = delay + 0.6;
+        if !warning && age >= lands && age - dt < lands {
+            let floor = lane.center[1] + lane.half[1];
+            let seed = frame.beat.generation * 7 + i;
+            requests.push(request("effect", #{
+                at: [lane.center[0], floor - 14.0], fx: "ice_shatter",
+                scale: 0.9 + 0.35 * beats::vary(seed, 1), angle: (beats::vary(seed, 2) - 0.5) * 0.6,
+            }));
+            requests.push(request("effect", #{
+                at: [lane.center[0], floor - 4.0],
+                fx: if beats::vary(seed, 3) < 0.5 { "sand_burst" } else { "smoke_burst" },
+                scale: 0.7 + 0.3 * beats::vary(seed, 4), angle: 0.0,
+            }));
         }
         if launched && ((frame.entered && delay == 0.0) || age - dt < delay) {
             requests.push(request("projectile", #{
@@ -144,6 +183,7 @@ fn shed(frame, regions, dt) {
                 visual_id: "lode_falling_crystal",
             }));
             requests.push(minerals(at, 12, 120.0, [0.78, 0.48, 1.0, 1.0]));
+            requests.push(request("effect", #{ at: at, fx: "four_point_glint", scale: 0.8, angle: 0.0 }));
         }
     }
     if !warning && frame.entered {
@@ -183,7 +223,8 @@ fn perform() {
             "lode_shed" => { requests += shed(frame, seam.regions, this.dt); }
             _ => {
                 let split = beat.key == "lode_split";
-                let boxes = beats::boxes(frame, seam.regions, false, if split { 3 } else { 2 }, 0.76);
+                let boxes = beats::boxes_with(frame, seam.regions, false, if split { 3 } else { 2 }, 0.76,
+                                              look(beat.key));
                 requests += boxes.requests;
                 if boxes.fired != () {
                     requests += floor_impact(seam.regions, seam.anchor, split);

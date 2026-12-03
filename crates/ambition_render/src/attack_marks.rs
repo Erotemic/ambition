@@ -104,10 +104,13 @@ fn quad(tris: &mut Tris, low: Vec2, high: Vec2, color: [f32; 4]) {
 fn area_mesh(owner: Entity, center: Vec2, half: Vec2, progress: f32, active: bool) -> FoldedMesh {
     let low = center - half;
     let high = center + half;
+    // A live strike is drawn by its own effects (a boss beat's look); its mark
+    // is only a faint outline of the struck area, fading as the strike ends.
     let (fill, edge) = if active {
+        let fade = 1.0 - progress.clamp(0.0, 1.0);
         (
-            [0.09, 0.015, 0.22, 0.38 - 0.14 * progress],
-            [0.61, 0.30, 0.94, 0.47],
+            [0.09, 0.015, 0.22, 0.08 * fade],
+            [0.61, 0.30, 0.94, 0.12 + 0.22 * fade],
         )
     } else {
         (
@@ -133,9 +136,7 @@ fn area_mesh(owner: Entity, center: Vec2, half: Vec2, progress: f32, active: boo
         edge,
     );
 
-    if active {
-        strike_streak(&mut tris, center, half, progress);
-    } else {
+    if !active {
         let corner = half.min_element().min(14.0);
         for x in [low.x, high.x - corner] {
             quad(
@@ -167,40 +168,5 @@ fn area_mesh(owner: Entity, center: Vec2, half: Vec2, progress: f32, active: boo
         // Scenery and actors can cover a warning if it uses the terrain depth.
         z: if active { WORLD_Z_FX - 1.0 } else { WORLD_Z_PLAYER + 1.0 },
         composite: Composite::Blend,
-    }
-}
-
-fn strike_streak(tris: &mut Tris, center: Vec2, half: Vec2, progress: f32) {
-    let (along, across) = if half.x >= half.y {
-        (Vec2::X * half.x, Vec2::Y * half.y)
-    } else {
-        (Vec2::Y * half.y, Vec2::X * half.x)
-    };
-    let outer = [0.45, 0.12, 0.91, 0.0];
-    let core = [0.96, 0.82, 1.0, 0.96 - 0.31 * progress];
-    let point = |x: f32| {
-        let taper = 1.0 - x.abs();
-        let height = (0.24 + 0.36 * taper) * (1.0 - 0.63 * progress);
-        let travel = (x * 17.0 - progress * 12.0).sin() * 0.19 * taper;
-        (
-            center + along * x + across * travel,
-            across * height * taper.sqrt(),
-        )
-    };
-    const STEPS: u32 = 16;
-    let mut vertex = point(-1.0);
-    for step in 1..=STEPS {
-        let next = point(2.0 * step as f32 / STEPS as f32 - 1.0);
-        let (a, wa) = vertex;
-        let (b, wb) = next;
-        for sign in [-1.0, 1.0] {
-            tris.polygon(&[
-                (a, core),
-                (b, core),
-                (b + sign * wb, outer),
-                (a + sign * wa, outer),
-            ]);
-        }
-        vertex = next;
     }
 }

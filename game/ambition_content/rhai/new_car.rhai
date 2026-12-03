@@ -840,10 +840,19 @@ fn perform() {
             damage: damage_(), knockback: 1.3, lifetime_s: 0.08 }));
         requests.push(request("attack_mark", #{ slot: 1, center: ring.center, half_extent: ring.half,
                                                 progress: min(1.0, car.t / 1.7), active: true }));
+        // The ring is its smoke: a puff at each edge, never the same twice.
         if car.puff_t <= 0.0 {
-            let side = if (car.t * 7.0).floor() % 2.0 == 0.0 { 1.0 } else { -1.0 };
-            requests.push(puff("smoke_burst", [x + side * half * 0.7, floor - 18.0], 1.1));
-            car.puff_t = 0.14;
+            let n = (car.t * 10.0).floor().to_int();
+            for side in [-1.0, 1.0] {
+                let k = n * 2 + if side < 0.0 { 0 } else { 1 };
+                let fx = switch (beats::vary(car.gen, k) * 3.0).floor().to_int() {
+                    0 => "smoke_burst", 1 => "skid_puff", _ => "smoke_puff",
+                };
+                let edge = x + side * (half + 20.0 + 18.0 * beats::vary(car.gen, k + 40));
+                let lift = 10.0 + (h * 0.6) * beats::vary(car.gen, k + 80);
+                requests.push(puff(fx, [edge, floor - lift], 0.9 + 0.5 * beats::vary(car.gen, k + 120)));
+            }
+            car.puff_t = 0.1;
         }
         if beat.stage != "strike" {
             car.mode = "dizzy";

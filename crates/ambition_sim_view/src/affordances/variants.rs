@@ -61,6 +61,10 @@ pub enum InteractVariant {
     Ride(Cow<'static, str>),
     /// The body is riding — the press gets off.
     Dismount,
+    /// A door with a shut key lock: the press tries the key.
+    Unlock,
+    /// A door with its bars down: the press rattles them.
+    Locked,
     /// Authored prompt override: the interactable's own prompt
     /// string. Use sparingly — prefer the typed variants above so the
     /// HUD can swap icons / locales coherently.
@@ -80,6 +84,8 @@ impl VariantLabel for InteractVariant {
             InteractVariant::ModeSwitch => "Mode Switch",
             InteractVariant::Ride(_) => "Ride",
             InteractVariant::Dismount => "Dismount",
+            InteractVariant::Unlock => "Unlock",
+            InteractVariant::Locked => "Locked",
             // `&'static str` return forces typed-variant text. Custom
             // prompts are rendered via [`InteractVariant::display`] so
             // the HUD path can borrow either source uniformly.
@@ -97,6 +103,8 @@ impl VariantLabel for InteractVariant {
             InteractVariant::ModeSwitch => "interact.mode_switch",
             InteractVariant::Ride(_) => "interact.ride",
             InteractVariant::Dismount => "interact.dismount",
+            InteractVariant::Unlock => "interact.unlock",
+            InteractVariant::Locked => "interact.locked",
             InteractVariant::Custom(_) => "interact.custom",
         }
     }

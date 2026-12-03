@@ -618,6 +618,16 @@ impl<'w, 's> LiveRoomSpecs<'w, 's> {
         body: ae::Aabb,
         at: ae::Vec2,
     ) -> Option<f32> {
+        self.nearest_door_zone_under(entity, body, at).map(|(_, distance)| distance)
+    }
+
+    /// [`Self::nearest_door_under`], naming the door's zone too.
+    pub fn nearest_door_zone_under(
+        &self,
+        entity: bevy_ecs::entity::Entity,
+        body: ae::Aabb,
+        at: ae::Vec2,
+    ) -> Option<(&LoadingZone, f32)> {
         use ae::AabbExt as _;
         self.spec_of(entity)?
             .loading_zones
@@ -625,8 +635,8 @@ impl<'w, 's> LiveRoomSpecs<'w, 's> {
             .filter(|zone| {
                 matches!(zone.activation, LoadingZoneActivation::Door) && body.strict_intersects(zone.aabb)
             })
-            .map(|zone| door_distance(zone.aabb, at))
-            .min_by(f32::total_cmp)
+            .map(|zone| (zone, door_distance(zone.aabb, at)))
+            .min_by(|a, b| a.1.total_cmp(&b.1))
     }
 
     /// Which live room an entity is in, by the rule every reader here uses.

@@ -127,13 +127,16 @@ pub fn select_interactions(
     // The portal openings that cut a body: a switch or a chest is touched by
     // the body's admitted material.
     geometry: Option<Res<ambition_platformer2d_shared_tangle::body::geometry::BodyGeometry>>,
+    // A locked door's press is offered as what it does: "Unlock" or "Locked".
+    admission: ambition_platformer2d_world::rooms::CrossingAdmission,
     mut out: ResMut<InteractSelection>,
 ) {
     let selected_for = |body: Entity| -> Option<InteractSelected> {
         let (kin, step, frame) = bodies.get(body).ok()?;
         let room = rooms.as_ref().and_then(|rooms| rooms.live().of(body));
         let reach = InteractReach::of(kin, step, frame, room, geometry.as_deref().and_then(|geometry| geometry.motion_for(body, room)));
-        let door = rooms.as_ref().and_then(|rooms| rooms.nearest_door_under(body, reach.collision_box(), reach.pos()));
+        let door_zone = rooms.as_ref().and_then(|rooms| rooms.nearest_door_zone_under(body, reach.collision_box(), reach.pos()));
+        let door = door_zone.map(|(_, distance)| distance);
         let target = targets
             .chosen(body, &reach, door)
             .map(|(entity, kind)| InteractSelected { operation: kind.into(), target: Some(entity) });
@@ -141,7 +144,15 @@ pub fn select_interactions(
             let mount = ambition_mount::nearest_commandeerable(body, kin, &board, mounts.iter(), &[])?;
             Some(InteractSelected { operation: InteractOperation::Ride, target: Some(mount) })
         };
-        let use_door = || door.map(|_| InteractSelected { operation: InteractOperation::Use, target: None });
+        let use_door = || {
+            let (zone, _) = door_zone?;
+            let operation = match admission.refusing_lock(&zone.id) {
+                None => InteractOperation::Use,
+                Some(ambition_platformer2d_world::rooms::DoorLockKind::Key { .. }) => InteractOperation::Unlock,
+                Some(ambition_platformer2d_world::rooms::DoorLockKind::Bars { .. }) => InteractOperation::Locked,
+            };
+            Some(InteractSelected { operation, target: None })
+        };
         if rides.mount_of(body).is_some() {
             target
                 .or_else(use_door)

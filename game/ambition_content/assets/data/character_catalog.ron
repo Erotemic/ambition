@@ -7281,6 +7281,7 @@
             cast: (importance: Background, roles: {"ecology": ["wildlife"]}),
             barks: (idle: ["*twitches its bushy tail*"], hall: ["*twitches its bushy tail*"]),
             hall_dialogue_id: Some("hall_squirrel"),
+            max_health: Some(2),
         ),
         "raccoon": (
             display_name: "Raccoon",
@@ -7295,6 +7296,7 @@
             cast: (importance: Background, roles: {"ecology": ["wildlife"]}),
             barks: (idle: ["*inspects its paws*"], hall: ["*inspects its paws*"]),
             hall_dialogue_id: Some("hall_raccoon"),
+            max_health: Some(2),
         ),
         "beaver": (
             display_name: "Beaver",
@@ -7309,6 +7311,7 @@
             cast: (importance: Background, roles: {"ecology": ["wildlife"]}),
             barks: (idle: ["*gnaws thoughtfully*"], hall: ["*gnaws thoughtfully*"]),
             hall_dialogue_id: Some("hall_beaver"),
+            max_health: Some(2),
         ),
         "wild_frog": (
             display_name: "Wild Frog",

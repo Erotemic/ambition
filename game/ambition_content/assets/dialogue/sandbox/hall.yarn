@@ -6649,3 +6649,18 @@ title: hall_npc_robot_runner
 ---
 Robot Runner: I can carry a message over the platforms before the bridge comes down.
 ===
+
+title: hall_squirrel
+---
+Gray Squirrel: *twitches its bushy tail*
+===
+
+title: hall_raccoon
+---
+Raccoon: *inspects its paws*
+===
+
+title: hall_beaver
+---
+Beaver: *gnaws thoughtfully*
+===

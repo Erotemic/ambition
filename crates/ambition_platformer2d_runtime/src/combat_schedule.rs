@@ -827,9 +827,8 @@ impl Plugin for CombatSchedulePlugin {
                 ambition_combat::on_hit::apply_pogo_bounce
                     .run_if(ambition_platformer2d_core::a_message_waits::<ambition_combat::on_hit::OnHitEffectMessage>)
                     .in_set(GameplayGated),
-                // Genuine WORLD pogo surfaces have no victim entity, so they stay a
-                // separate collision-world contact path. ECS bodies are never projected
-                // into this world-surface representation.
+                // Resolve the rebound in room geometry before applying
+                // damage to the feature that supplies the geometry.
                 ambition_combat::attack_support::pogo_moveset_off_world_orbs.in_set(GameplayGated),
                 ambition_combat::hitbox::tick_and_despawn_hitboxes
                     .run_if(bevy::prelude::any_with_component::<ambition_combat::hitbox::Hitbox>),

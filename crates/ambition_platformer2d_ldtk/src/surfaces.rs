@@ -8,7 +8,7 @@
 use ambition_platformer2d_core as ae;
 
 use super::fields::{field_f32, field_i32, field_string};
-use super::project::LdtkEntityInstance;
+use super::project::{field_value, LdtkEntityInstance};
 
 /// Collision behavior of an LDtk-authored `Surface`.
 ///
@@ -260,7 +260,6 @@ pub(super) fn parse_surface_spec(
                 other => return Err(format!("invalid BreakablePlatform trigger '{other}'")),
             };
             spec.respawn = parse_timed_respawn(entity)?;
-            spec.max_hp = field_i32(entity, "max_hp").unwrap_or(3);
             if let Some(id) = field_string(entity, "id")
                 .map(|id| id.trim().to_string())
                 .filter(|id| !id.is_empty())
@@ -276,7 +275,6 @@ pub(super) fn parse_surface_spec(
             spec.breakability = SurfaceBreakability::BreakOnHit;
             spec.contact = SurfaceContact::PogoRefresh;
             spec.respawn = parse_timed_respawn(entity)?;
-            spec.max_hp = field_i32(entity, "max_hp").unwrap_or(3);
         }
         other => {
             return Err(format!(
@@ -286,6 +284,7 @@ pub(super) fn parse_surface_spec(
     }
 
     if spec.breakability != SurfaceBreakability::Indestructible {
+        spec.max_hp = parse_breakable_hp(entity)?;
         spec.look = field_string(entity, "look")
             .map(|look| look.trim().to_string())
             .filter(|look| !look.is_empty());
@@ -296,6 +295,16 @@ pub(super) fn parse_surface_spec(
         spec.break_banner = crate::fields::field_bool(entity, "break_banner").unwrap_or(false);
     }
     Ok(spec)
+}
+
+fn parse_breakable_hp(entity: &LdtkEntityInstance) -> Result<i32, String> {
+    let Some(value) = field_value(&entity.field_instances, "max_hp").filter(|value| !value.is_null()) else {
+        return Ok(3);
+    };
+    let hp = value.as_f64().or_else(|| value.as_str()?.parse().ok());
+    hp.filter(|hp| hp.fract() == 0.0 && (f64::from(i32::MIN)..=f64::from(i32::MAX)).contains(hp))
+        .map(|hp| hp as i32)
+        .ok_or_else(|| format!("Breakable max_hp must be a whole number in the i32 range, got {value}."))
 }
 
 pub(crate) fn parse_breakable_reward(
@@ -583,5 +592,39 @@ fn compile_static_surface_block(spec: &LdtkSurfaceSpec) -> Result<Option<ae::Blo
             "Surface {} has unsupported collision/contact combination ({:?} + {:?})",
             spec.iid, collision, contact
         )),
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::project::LdtkFieldInstance;
+    use serde_json::json;
+
+    #[test]
+    fn breakable_health_accepts_whole_numbers_in_ldtk_float_fields() {
+        for kind in ["BreakablePlatform", "BreakablePogoOrb"] {
+            let mut entity = LdtkEntityInstance {
+                iid: "sample".into(),
+                identifier: kind.into(),
+                pivot: Vec::new(),
+                px: [0, 0],
+                width: 16,
+                height: 16,
+                field_instances: vec![LdtkFieldInstance {
+                    identifier: "max_hp".into(),
+                    value: json!(2.0),
+                    real_editor_values: Vec::new(),
+                }],
+            };
+            let parse = |entity: &LdtkEntityInstance| {
+                parse_surface_spec(entity, ae::Vec2::ZERO, ae::Vec2::splat(16.0), "sample".into())
+            };
+            assert_eq!(parse(&entity).unwrap().max_hp, 2);
+            entity.field_instances[0].value = json!(2.5);
+            assert!(parse(&entity).is_err());
+            entity.field_instances[0].value = json!(null);
+            assert_eq!(parse(&entity).unwrap().max_hp, 3);
+        }
     }
 }

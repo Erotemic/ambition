@@ -50,10 +50,7 @@ impl ParticleKind {
     }
 }
 
-/// High-level physics-debris recipe a gameplay event handler emits
-/// (breakable shatter, ragdoll burst). Pure data — the physics adapter owns
-/// the subscriber that spawns actual debris bodies
-/// (`ambition_platformer2d_physics_debris::physics_spawn_debris_messages`); headless builds omit it.
+/// The kind of debris to emit at an impact or a destruction.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum PhysicsDebrisCue {
     Impact,

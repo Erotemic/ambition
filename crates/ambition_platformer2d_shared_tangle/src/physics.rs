@@ -11,6 +11,8 @@ use bevy::prelude::Resource;
 #[derive(Resource, Clone, Copy, Debug)]
 pub struct PhysicsSandboxSettings {
     pub debris_enabled: bool,
+    /// The swept presentation owns debris admission in this app.
+    pub swept_presentation: bool,
     pub static_room_colliders: bool,
     pub default_lifetime: f32,
 }
@@ -19,6 +21,7 @@ impl Default for PhysicsSandboxSettings {
     fn default() -> Self {
         Self {
             debris_enabled: true,
+            swept_presentation: false,
             static_room_colliders: true,
             default_lifetime: 4.2,
         }

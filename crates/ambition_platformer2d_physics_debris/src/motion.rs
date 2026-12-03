@@ -119,14 +119,12 @@ impl DebrisMotion {
 #[derive(SystemSet, Clone, Debug, PartialEq, Eq, Hash)]
 pub struct DebrisMotionSet;
 
-/// The presentation composition owns debris admission.
-#[derive(Resource)]
-pub struct CheapDebrisInstalled;
-
 /// Install updates and retraction for the cheap motion backend.
 pub fn install_debris_motion(app: &mut App) {
+    use ambition_platformer2d_shared_tangle::physics::PhysicsSandboxSettings;
     use ambition_platformer2d_shared_tangle::schedule::Platformer2dSimulationPhase;
-    app.insert_resource(CheapDebrisInstalled);
+    app.init_resource::<PhysicsSandboxSettings>();
+    app.world_mut().resource_mut::<PhysicsSandboxSettings>().swept_presentation = true;
     app.add_systems(
         Update,
         advance

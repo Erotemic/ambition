@@ -39,7 +39,7 @@ pub fn spawn_dynamic_feature_visuals(
     assets: Option<Res<GameAssets>>,
     prop_sheets: Option<Res<PropSheets>>,
     #[cfg(feature = "fracture")]
-    damage_enabled: Option<Res<ambition_platformer2d_physics_debris::motion::CheapDebrisInstalled>>,
+    debris_settings: Option<Res<ambition_platformer2d_shared_tangle::physics::PhysicsSandboxSettings>>,
     active_session: Option<Res<ActiveSessionScope>>,
     existing: Query<(
         Entity, &FeatureVisual, Has<UnclaimedBodyPlaceholder>, Option<&super::primitives::PropVisual>,
@@ -52,6 +52,8 @@ pub fn spawn_dynamic_feature_visuals(
     else {
         return;
     };
+    #[cfg(feature = "fracture")]
+    let damage_enabled = debris_settings.is_some_and(|settings| settings.swept_presentation);
     // A diagnostic placeholder does not count as a claim.
     let mut known = std::collections::HashSet::new();
     let mut placeholders = std::collections::HashMap::new();
@@ -117,7 +119,7 @@ pub fn spawn_dynamic_feature_visuals(
             let mut entity = commands.entity(entity);
             entity.insert(DynamicFeatureVisual);
             #[cfg(feature = "fracture")]
-            if damage_enabled.is_some() && !fact.fracture_progress.is_none() {
+            if damage_enabled && !fact.fracture_progress.is_none() {
                 entity.insert(super::fracture_damage::DamageAppearance::new(fact));
             }
             if let Some(object) = &fact.object {
@@ -166,7 +168,7 @@ pub fn spawn_dynamic_feature_visuals(
             entity.insert(FractureSpriteOwner(object.clone()));
         }
         #[cfg(feature = "fracture")]
-        if damage_enabled.is_some() && !fact.fracture_progress.is_none() {
+        if damage_enabled && !fact.fracture_progress.is_none() {
             entity.insert(super::fracture_damage::DamageAppearance::new(fact));
         }
         if let Some(animation) = animation {

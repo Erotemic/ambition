@@ -118,22 +118,7 @@ fn insert_host_resources(
     let active_tuning =
         ambition_platformer2d::engine_core::ActiveMovementTuning(sandbox_data.tuning);
     app
-        // `PhysicsSandboxSettings` must exist before the plugins that would
-        // otherwise provide it: where Ambition's provider installs
-        // `AmbitionPhysicsPlugin` (the App presents) it re-inserts the default
-        // (harmless — same default), but headless does not load that plugin.
-        //
-        // ⚠ THE READER NAMED HERE WAS `setup_simulation_system`, DELETED IN
-        // `d3135def0`, AND THE COMMENT KEPT CITING IT UNTIL 2026-09-19. The
-        // live readers are `dev_runtime`'s editable panel and
-        // `ambition_render`'s platformer presentation. ⛔ Which means the
-        // NECESSITY above is no longer derived from anything measured: both of
-        // those also `init_resource` it, and so does the engine group
-        // (`sim_core_resources.rs`), so whether this insert is still load-
-        // bearing for a headless composition is an open question rather than
-        // the settled fact the old sentence read as. Left in place — removing
-        // it is a change that needs a headless run, not a prose repair.
-        .insert_resource(physics::PhysicsSandboxSettings::default())
+        .init_resource::<physics::PhysicsSandboxSettings>()
         .insert_resource(sandbox_data)
         .insert_resource(DeveloperTools::default())
         .insert_resource(EditablePlayerStats::default())

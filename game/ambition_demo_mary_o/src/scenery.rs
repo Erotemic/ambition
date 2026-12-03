@@ -64,6 +64,7 @@ pub fn prop_over(id: &str, kind: &str, min: ae::Vec2, size: ae::Vec2) -> PropSpe
         size,
         flip_y: false,
         draw: PropDraw::Decoration,
+        draw_order: None,
     }
 }
 
@@ -79,6 +80,7 @@ pub fn pipe_prop(id: &str, kind: &str, min: ae::Vec2, size: ae::Vec2, flip_y: bo
     PropSpec {
         flip_y,
         draw: PropDraw::Enclosure,
+        draw_order: None,
         ..prop_over(id, kind, min, size)
     }
 }
@@ -93,6 +95,7 @@ pub fn pipe_prop(id: &str, kind: &str, min: ae::Vec2, size: ae::Vec2, flip_y: bo
 pub fn structure_prop(id: &str, kind: &str, min: ae::Vec2, size: ae::Vec2) -> PropSpec {
     PropSpec {
         draw: PropDraw::Structure,
+        draw_order: None,
         ..prop_over(id, kind, min, size)
     }
 }

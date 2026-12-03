@@ -4,13 +4,17 @@
 use ambition_platformer2d_core as ae;
 #[cfg(feature = "physics_debris")]
 mod fracture;
+#[cfg(feature = "secondary_motion")]
+pub mod partition;
+#[cfg(feature = "secondary_motion")]
+pub mod motion;
 
 #[cfg(feature = "physics_debris")]
 use ambition_persistence::settings::VisualQualityProfile;
 #[cfg(feature = "physics_debris")]
 use ambition_sprite_sheet::game_assets::GameAssets;
 #[cfg(feature = "physics_debris")]
-use ambition_vfx::vfx::{FractureVisual, VfxInRoom, VfxMessage};
+use ambition_vfx::vfx::{FractureStyle, FractureVisual, VfxInRoom, VfxMessage};
 #[cfg(feature = "physics_debris")]
 use bevy::color::Alpha;
 
@@ -72,7 +76,7 @@ pub struct PhysicsDebris {
 }
 
 // The Avian subscriber below stays here (the adapter half).
-#[cfg(any(test, feature = "physics_debris"))]
+#[cfg(feature = "physics_debris")]
 use ambition_vfx::vfx::{DebrisBurstMessage, PhysicsDebrisCue};
 
 /// Draw fracture events and physics debris cues in their live room.
@@ -129,7 +133,8 @@ pub fn physics_spawn_debris_messages(
     let budget = quality.as_deref().map(|quality| &quality.budget.particles);
     let mut alive = live.iter().count() as u32;
     let fractures = effects.read().filter_map(|effect| match &effect.vfx {
-        VfxMessage::Fracture(fracture) if fracture.breaks_apart() => Some((
+        VfxMessage::Fracture(fracture)
+            if fracture.style == FractureStyle::AuthoredPresentation && fracture.breaks_apart() => Some((
             effect.room, fracture.bounds.center(), PhysicsDebrisCue::Breakable, Some(fracture),
         )),
         _ => None,
@@ -924,7 +929,7 @@ mod tests {
                 BreakMotion::Collapse,
                 tick,
                 tick,
-            )),
+            ).with_style(FractureStyle::AuthoredPresentation)),
         };
         for event in [burst(first, 9), burst(first, 10), burst(second, 10)] {
             app.world_mut().write_message(event);
@@ -1027,7 +1032,7 @@ mod tests {
                     BreakMotion::Script,
                     1,
                     1,
-                )),
+                ).with_style(FractureStyle::AuthoredPresentation)),
             });
             app.update();
             let world = app.world_mut();
@@ -1115,7 +1120,7 @@ mod tests {
                         BreakMotion::Collapse,
                         tick,
                         tick,
-                    )),
+                    ).with_style(FractureStyle::AuthoredPresentation)),
                 });
             }
             for _ in 0..60 {

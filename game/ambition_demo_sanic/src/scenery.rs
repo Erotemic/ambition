@@ -90,6 +90,7 @@ pub fn dress_goal(rules: &crate::rules::SanicRules, sprite_content: &ambition_pl
         flip_y: false,
         // Built world, behind the runner.
         draw: PropDraw::Structure,
+        draw_order: None,
     });
 }
 

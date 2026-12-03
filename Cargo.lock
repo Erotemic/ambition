@@ -1537,10 +1537,12 @@ dependencies = [
 name = "ambition_platformer2d_physics_debris"
 version = "0.1.0"
 dependencies = [
+ "ambition_geometry",
  "ambition_persistence",
  "ambition_platformer2d_core",
  "ambition_platformer2d_shared_tangle",
  "ambition_sprite_sheet",
+ "ambition_time",
  "ambition_vfx",
  "avian2d",
  "bevy",
@@ -1920,6 +1922,7 @@ dependencies = [
  "ambition_input",
  "ambition_persistence",
  "ambition_platformer2d_core",
+ "ambition_platformer2d_physics_debris",
  "ambition_platformer2d_shared_tangle",
  "ambition_platformer2d_world",
  "ambition_portal2d_presentation",

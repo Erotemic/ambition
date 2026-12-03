@@ -188,6 +188,7 @@ impl LdtkProject {
         let mut camera_zones: Vec<CameraZoneSpec> = Vec::new();
         let mut kinematic_paths: Vec<KinematicPathSpec> = Vec::new();
         let mut props: Vec<PropSpec> = Vec::new();
+        let mut prop_order = 0_u32;
         let mut structures = Vec::new();
         let mut ground_items: Vec<ambition_platformer2d_world::rooms::GroundItemSpec> = Vec::new();
         let mut shrines: Vec<ambition_platformer2d_world::rooms::ShrineSpec> = Vec::new();
@@ -309,7 +310,22 @@ impl LdtkProject {
                         moving_platforms.extend(emission.moving_platforms);
                         camera_zones.extend(emission.camera_zones);
                         kinematic_paths.extend(emission.kinematic_paths);
-                        props.extend(emission.props);
+                        for mut prop in emission.props {
+                            if prop_order as usize != props.len() {
+                                prop.draw_order = Some(prop_order);
+                            }
+                            props.push(prop);
+                            prop_order += 1;
+                        }
+                        for placement in &mut emission.placements {
+                            use ambition_entity_catalog::placements::PlacementSchema;
+                            if let PlacementSchema::Breakable(spec) = &mut placement.schema {
+                                if let Some(appearance) = &mut spec.appearance {
+                                    appearance.order = prop_order;
+                                    prop_order += 1;
+                                }
+                            }
+                        }
                         ground_items.extend(emission.ground_items);
                         shrines.extend(emission.shrines);
                         gravity_zones.extend(emission.gravity_zones);
@@ -1178,6 +1194,46 @@ mod tests {
                 }],
             }],
         }
+    }
+
+    #[test]
+    fn enabling_a_prop_keeps_its_appearance_and_the_order_of_the_next_prop() {
+        use ambition_entity_catalog::placements::{HazardRespawn, PlacementSchema};
+        use ambition_platformer2d_core::AabbExt;
+        let build = |breakable| {
+            let prop = entity_at("Prop", [112, 100], [48, 60], &[
+                ("kind", Value::from("fixture")),
+                ("breakable", Value::from(breakable)),
+                ("flip_y", Value::from(true)),
+                ("draw", Value::from("Enclosure")),
+                ("max_hp", Value::from(3)),
+                ("respawn", Value::from("OnRoomReload")),
+                ("material", Value::from("wood")),
+            ]);
+            let neighbor = entity_at("Prop", [120, 100], [48, 60], &[("kind", Value::from("neighbor"))]);
+            synthetic_level(vec![prop, neighbor])
+                .to_room_set_with_entry("registry_lab", &LdtkVocabulary::engine())
+                .unwrap()
+        };
+        let inert = build(false);
+        let enabled = build(true);
+        let inert = &inert.rooms[0];
+        let enabled = &enabled.rooms[0];
+        assert_eq!(inert.props.len(), 2);
+        assert_eq!(enabled.props.len(), 1);
+        assert!(inert.placements.is_empty());
+        assert_eq!(enabled.placements.len(), 1);
+        let record = &enabled.placements[0];
+        let PlacementSchema::Breakable(spec) = &record.schema else {
+            panic!("the prop has no breakable capability");
+        };
+        assert_eq!(inert.props[0].id, record.id.as_str());
+        assert_eq!(inert.props[0].pos, record.aabb.center());
+        assert_eq!(&inert.props[0].appearance(0), spec.appearance.as_ref().unwrap());
+        assert_eq!(inert.props[1].appearance(1), enabled.props[0].appearance(0));
+        assert_eq!(spec.health_max, 3);
+        assert_eq!(spec.respawn, HazardRespawn::OnRoomReload);
+        assert_eq!(spec.material.as_ref().unwrap().as_str(), "wood");
     }
 
     /// A level field the same synthetic project can carry, so the round-trip

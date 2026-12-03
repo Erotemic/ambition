@@ -359,7 +359,7 @@ fn prop_sheets_follow_room_and_live_feature_demand() {
     let mut far = room("far");
     for kind in ["requested", "other_scenery"] {
         far.props.push(PropSpec {id: kind.into(), name: kind.into(), kind: kind.into(),
-            pos: ae::Vec2::ZERO, size: ae::Vec2::new(32.0, 16.0), flip_y: false, draw: Default::default()});
+            pos: ae::Vec2::ZERO, size: ae::Vec2::new(32.0, 16.0), flip_y: false, draw: Default::default(), draw_order: None});
     }
     let session = insert_room_set(app.world_mut(), RoomSet::from_parts_or_panic("here", vec![here, far], vec![]));
     app.world_mut().entity_mut(session).insert(
@@ -403,6 +403,7 @@ fn prop_sheets_follow_room_and_live_feature_demand() {
     assert!(manifest.len() > 0, "the incoming room has a pickup image to wait for");
 
     app.world_mut().resource_mut::<DynamicFeatureViews>().0.push(DynamicFeatureFact {
+        object: None,
         id: "created".into(), label: "created".into(), family: "Breakable",
         pos: ae::Vec2::ZERO, size: ae::Vec2::new(32.0, 16.0), visual_kind: FeatureVisualKind::Breakable,
         fighting: false, sprite_key: None, sheet: Some(FeatureSheet::Structure("requested".into())),

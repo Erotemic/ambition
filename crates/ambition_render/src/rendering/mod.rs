@@ -4,6 +4,13 @@
 //! presentation, labels, parallax, and debug visualization. Simulation authority
 //! remains outside the render crate.
 
+#[cfg(feature = "fracture")]
+mod fragment_source;
+#[cfg(feature = "fracture")]
+mod fracture_pieces;
+#[cfg(feature = "fracture")]
+pub use fracture_pieces::FracturePresentationPlugin;
+
 /// All systems that can decide an actor sprite's handle, tint, or visibility.
 ///
 /// Dev-tool sprite overrides run after this set. Any new sprite-authority pass

@@ -16,7 +16,10 @@ use ambition_platformer2d_shared_tangle::gameplay_presentation::ActorEntrance;
 use ambition_platformer2d_shared_tangle::lifecycle::{
     ActiveSessionScope, LiveRoomInstance, SessionSpawnScope, SpawnSessionScopedExt,
 };
+use super::world::FeaturePropPlacement;
+use ambition_platformer2d_shared_tangle::sim_id::SimId;
 use ambition_sim_view::{DynamicFeatureViews, FeatureSheet};
+use ambition_sprite_sheet::prop_sheets::PropSheets;
 use ambition_sprite_sheet::game_assets::{entity_sprite_or_color, GameAssets};
 
 /// Spawn missing visuals for the live feature discovery feed.
@@ -34,8 +37,12 @@ pub fn spawn_dynamic_feature_visuals(
         ambition_platformer2d_core::RoomGeometry,
     >,
     assets: Option<Res<GameAssets>>,
+    prop_sheets: Option<Res<PropSheets>>,
     active_session: Option<Res<ActiveSessionScope>>,
-    existing: Query<(Entity, &FeatureVisual, Has<UnclaimedBodyPlaceholder>, Option<&super::primitives::PropVisual>)>,
+    existing: Query<(
+        Entity, &FeatureVisual, Has<UnclaimedBodyPlaceholder>, Option<&super::primitives::PropVisual>,
+        Option<&FeaturePropPlacement>, Option<&FractureSpriteOwner>,
+    )>,
     dynamic: Res<DynamicFeatureViews>,
 ) {
     let Some(session_scope) =
@@ -47,23 +54,32 @@ pub fn spawn_dynamic_feature_visuals(
     let mut known = std::collections::HashSet::new();
     let mut placeholders = std::collections::HashMap::new();
     let mut looks = std::collections::HashMap::new();
-    for (entity, visual, is_placeholder, prop) in &existing {
+    for (entity, visual, is_placeholder, prop, placement, owner) in &existing {
         let key = (rooms.room_of(entity), visual.id.as_str());
         if is_placeholder {
             placeholders.insert(key, entity);
         } else {
             known.insert(key);
-            looks.insert(key, (entity, prop.map(|prop| prop.kind.as_str())));
+            looks.insert(key, (entity, prop.map(|prop| prop.kind.as_str()),
+                placement.map(|prop| &prop.appearance), owner.map(|owner| &owner.0)));
         }
     }
     let assets_ref = assets.as_deref();
     for fact in &dynamic.0 {
         let key = (fact.room, fact.id.as_str());
         if known.contains(&key) {
-            let requested = match &fact.sheet {Some(FeatureSheet::Structure(look)) => Some(look.as_str()), _ => None};
+            let requested = fact.sheet.as_ref().map(FeatureSheet::look);
+            let appearance = match &fact.sheet {
+                Some(FeatureSheet::Prop(appearance)) => Some(appearance),
+                _ => None,
+            };
             let replace = fact.visual_kind == ambition_platformer2d_shared_tangle::feature_kind::FeatureVisualKind::Breakable
-                && looks.get(&key).is_some_and(|(_, current)| *current != requested);
-            if !replace { continue; }
+                && looks.get(&key).is_some_and(|(_, current, current_appearance, owner)| {
+                    *current != requested || *current_appearance != appearance || *owner != fact.object.as_ref()
+                });
+            if !replace {
+                continue;
+            }
             commands.entity(looks.remove(&key).unwrap().0).try_despawn();
             known.remove(&key);
         }
@@ -82,12 +98,25 @@ pub fn spawn_dynamic_feature_visuals(
             commands.entity(*placeholder).try_despawn();
         }
         known.insert(key);
-        if let Some(FeatureSheet::Structure(look)) = &fact.sheet {
-            let entity = super::world::spawn_feature_look(&mut commands, scope, &world.0,
-                &fact.id, &fact.label, ambition_platformer2d_core::Aabb::new(fact.pos, fact.size * 0.5),
-                fact.visual_kind, look, fact.sprite_key.unwrap_or(ambition_sprite_sheet::game_assets::EntitySprite::BreakableIntact),
-                assets_ref);
-            commands.entity(entity).insert(DynamicFeatureVisual);
+        let named = match &fact.sheet {
+            Some(FeatureSheet::Prop(appearance)) => Some(super::world::spawn_feature_prop(
+                &mut commands, scope, &world.0, fact, appearance, assets_ref, prop_sheets.as_deref(),
+            )),
+            Some(FeatureSheet::Structure(look)) => Some(super::world::spawn_feature_look(
+                &mut commands, scope, &world.0, &fact.id, &fact.label,
+                ambition_platformer2d_core::Aabb::new(fact.pos, fact.size * 0.5),
+                fact.visual_kind, look,
+                fact.sprite_key.unwrap_or(ambition_sprite_sheet::game_assets::EntitySprite::BreakableIntact),
+                assets_ref,
+            )),
+            _ => None,
+        };
+        if let Some(entity) = named {
+            let mut entity = commands.entity(entity);
+            entity.insert(DynamicFeatureVisual);
+            if let Some(object) = &fact.object {
+                entity.insert(FractureSpriteOwner(object.clone()));
+            }
             continue;
         }
         let render = BVec2::new(fact.size.x, fact.size.y);
@@ -127,6 +156,9 @@ pub fn spawn_dynamic_feature_visuals(
             scope,
             (sprite, transform, name, visual, RoomVisual, DynamicFeatureVisual),
         );
+        if let Some(object) = &fact.object {
+            entity.insert(FractureSpriteOwner(object.clone()));
+        }
         if let Some(animation) = animation {
             entity.insert(animation);
         }
@@ -145,6 +177,9 @@ pub fn spawn_dynamic_feature_visuals(
 /// index is not built yet.
 #[derive(Component)]
 pub struct DynamicFeatureVisual;
+
+#[derive(Component)]
+pub struct FractureSpriteOwner(pub SimId);
 
 /// Despawn the visual of a dynamic feature that the sim no longer has.
 ///
@@ -385,6 +420,7 @@ mod tests {
 
     fn a_fact(id: &str) -> DynamicFeatureFact {
         DynamicFeatureFact {
+            object: None,
             id: id.to_string(),
             label: id.to_string(),
             family: "probe",
@@ -424,6 +460,7 @@ mod tests {
             );
         app.world_mut().resource_mut::<DynamicFeatureViews>().0 = vec![
             DynamicFeatureFact {
+            object: None,
                 entrance: Some(ActorEntrance::FadeIn),
                 ..a_fact("arrival")
             },

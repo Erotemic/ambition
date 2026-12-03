@@ -15,6 +15,7 @@ use bevy::prelude::*;
 
 use crate::fx::FxId;
 use crate::fracture_material::FragmentTuning;
+pub use ambition_entity_catalog::placements::FractureStyle;
 use ambition_platformer2d_shared_tangle::lifecycle::{LiveRoomInstance, SessionScopeId};
 use ambition_platformer2d_shared_tangle::sim_id::SimId;
 
@@ -372,6 +373,7 @@ pub enum BreakCause {
 #[derive(Clone, Debug)]
 pub struct BreakableImpact {
     pub feature: String,
+    pub appearance: Option<ambition_entity_catalog::prop_appearance::PropAppearance>,
     pub object: SimId,
     pub session: Option<SessionScopeId>,
     pub ordinal: u64,
@@ -397,6 +399,7 @@ pub struct Fracture {
     pub motion: BreakMotion,
     pub down: ae::Vec2,
     pub material: FragmentTuning,
+    pub style: FractureStyle,
     pub pattern_seed: u64,
     pub launch_seed: u64,
     pub tick: u64,
@@ -421,10 +424,16 @@ impl Fracture {
             motion,
             down: ae::Vec2::Y,
             material: FragmentTuning::default(),
+            style: FractureStyle::Automatic,
             pattern_seed: seed,
             launch_seed: seed,
             tick,
         }
+    }
+
+    pub fn with_style(mut self, style: FractureStyle) -> Self {
+        self.style = style;
+        self
     }
 
     pub fn breaks_apart(&self) -> bool {
@@ -434,8 +443,12 @@ impl Fracture {
         }
     }
 
+    pub fn gravity_dir(&self) -> ae::Vec2 {
+        self.down.try_normalize().unwrap_or(ae::Vec2::Y)
+    }
+
     pub fn direction(&self) -> ae::Vec2 {
-        let down = self.down.try_normalize().unwrap_or(ae::Vec2::Y);
+        let down = self.gravity_dir();
         match self.motion {
             BreakMotion::Strike { inward, .. } => inward.try_normalize().unwrap_or(-down),
             BreakMotion::Collapse => down,

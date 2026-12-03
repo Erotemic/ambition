@@ -358,6 +358,7 @@ mod tests {
             size: ae::Vec2::new(16.0, 16.0),
             flip_y: false,
             draw: Default::default(),
+            draw_order: None,
         }
     }
 

@@ -48,4 +48,8 @@
         "roots_cracked_wall": "stone",
         "void_crack_wall": "stone",
     },
+    look_styles: {
+        "breakable_wood_crate": AuthoredPresentation,
+        "mine_seam_wall": AuthoredPresentation,
+    },
 )

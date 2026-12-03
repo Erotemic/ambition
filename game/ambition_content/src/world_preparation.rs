@@ -110,7 +110,7 @@ fn validate_fracture_profiles(
     for room in &rooms.rooms {
         for placement in &room.placements {
             if let PlacementSchema::Breakable(spec) = &placement.schema {
-                if let Err(error) = ambition_platformer2d::breakables::construction::validate_material(spec, materials) {
+                if let Err(error) = ambition_platformer2d::breakables::construction::validate_presentation(spec, materials) {
                     errors.push(format!("Room '{}' placement '{}'. {error}", room.id, placement.id.as_str()));
                 }
             }

@@ -3,6 +3,7 @@
 //! `spawn_room_visuals` is the entry point called once per room
 //! load.
 
+use ambition_entity_catalog::prop_appearance::PropAppearance;
 use ambition_platformer2d_core as ae;
 use ambition_platformer2d_core::AabbExt;
 use bevy::math::Vec2 as BVec2;
@@ -486,54 +487,10 @@ pub fn spawn_room_prop(
     assets: Option<&GameAssets>,
     prop_sheets: Option<&PropSheets>,
 ) {
-    // Built world draws in front, so a body inside it is hidden; scenery sits
-    // behind the cast, in the room's order.
-    // A prop over bodies draws in the room's order too, so a header listed
-    // after a panel hides the top of it.
-    use ambition_sprite_sheet::prop_sheets::PropOver;
-    let over = prop_sheets.map_or(PropOver::Nothing, |sheets| sheets.over(&prop.kind));
-    let z = if prop.draw.occludes_bodies() || over == PropOver::Cast {
-        WORLD_Z_PLAYER + super::BODY_DEPTH_BAND + SCENERY_Z_STEP * index as f32
-    } else if over == PropOver::BackdropBodies {
-        (OVER_BACKDROP_BODIES_Z + SCENERY_Z_STEP * index as f32).min(OVER_BACKDROP_BODIES_Z_FRONT)
-    } else if prop_sheets.is_some_and(|sheets| sheets.is_backdrop(&prop.kind)) {
-        (BACKDROP_Z_BACK + SCENERY_Z_STEP * index as f32).min(BACKDROP_Z_FRONT)
-    } else {
-        (SCENERY_Z_BACK + SCENERY_Z_STEP * index as f32).min(SCENERY_Z_FRONT)
-    };
+    let depth = prop_depth(&prop.kind, prop.draw, prop.draw_order.map_or(index, |index| index as usize), prop_sheets);
     let mut spawn = |x: f32, width: f32, tile: Option<PropTile>| {
-        let translation = world_to_bevy(world, ae::Vec2::new(x, prop.pos.y), z);
-        let size = BVec2::new(width, prop.size.y);
-        let mut entity = commands.spawn_session_scoped(
-            session_scope,
-            (
-                Transform::from_translation(translation),
-                Name::new(format!("Prop: {}", prop.name)),
-                RoomVisual,
-                PropVisual {
-                    id: prop.id.clone(),
-                    kind: prop.kind.clone(),
-                    name: prop.name.clone(),
-                    size,
-                    draw: prop.draw,
-                    flip_y: prop.flip_y,
-                },
-            ),
-        );
-        if let Some(tile) = tile {
-            entity.insert(tile);
-        }
-        if let Some(asset) = assets.and_then(|a| a.characters.prop_asset_for_kind(&prop.kind)) {
-            let mut bundle = prop_sprite_bundle(prop.draw, prop.flip_y, asset, size);
-            if let Some(tile) = tile {
-                tile.fit(&mut bundle, size);
-            }
-            entity.insert(bundle);
-        } else if !prop_sheets.is_some_and(|sheets| sheets.contains(&prop.kind) || sheets.is_presented_elsewhere(&prop.kind)) {
-            // Declared sheets wait for the loader; another presenter draws
-            // its own kinds.
-            entity.insert(Sprite::from_color(Color::srgba(0.55, 0.45, 0.85, 0.55), size));
-        }
+        let translation = world_to_bevy(world, ae::Vec2::new(x, prop.pos.y), depth);
+        spawn_prop_visual(commands, session_scope, prop, translation, width, tile, assets, prop_sheets);
     };
     if let Some(period) = prop_sheets.and_then(|sheets| sheets.repeat_width(&prop.kind)) {
         let half_width = prop.size.x * 0.5;
@@ -546,6 +503,102 @@ pub fn spawn_room_prop(
     } else {
         spawn(prop.pos.x, prop.size.x, None);
     }
+}
+
+pub(super) fn prop_depth(look: &str, draw: PropDraw, index: usize, sheets: Option<&PropSheets>) -> f32 {
+    use ambition_sprite_sheet::prop_sheets::PropOver;
+    let offset = SCENERY_Z_STEP * index as f32;
+    let over = sheets.map_or(PropOver::Nothing, |sheets| sheets.over(look));
+    if draw.occludes_bodies() || over == PropOver::Cast {
+        WORLD_Z_PLAYER + super::BODY_DEPTH_BAND + offset
+    } else if over == PropOver::BackdropBodies {
+        (OVER_BACKDROP_BODIES_Z + offset).min(OVER_BACKDROP_BODIES_Z_FRONT)
+    } else if sheets.is_some_and(|sheets| sheets.is_backdrop(look)) {
+        (BACKDROP_Z_BACK + offset).min(BACKDROP_Z_FRONT)
+    } else {
+        (SCENERY_Z_BACK + offset).min(SCENERY_Z_FRONT)
+    }
+}
+
+pub(super) fn prop_fallback(size: BVec2) -> Sprite {
+    Sprite::from_color(Color::srgba(0.55, 0.45, 0.85, 0.55), size)
+}
+
+fn spawn_prop_visual(
+    commands: &mut Commands,
+    scope: SessionSpawnScope,
+    prop: &PropSpec,
+    translation: Vec3,
+    width: f32,
+    tile: Option<PropTile>,
+    assets: Option<&GameAssets>,
+    sheets: Option<&PropSheets>,
+) -> Entity {
+    let size = BVec2::new(width, prop.size.y);
+    let mut entity = commands.spawn_session_scoped(
+        scope,
+        (
+            Transform::from_translation(translation),
+            Name::new(format!("Prop: {}", prop.name)),
+            RoomVisual,
+            PropVisual {
+                id: prop.id.clone(),
+                kind: prop.kind.clone(),
+                name: prop.name.clone(),
+                size,
+                draw: prop.draw,
+                flip_y: prop.flip_y,
+            },
+        ),
+    );
+    if let Some(tile) = tile {
+        entity.insert(tile);
+    }
+    if let Some(asset) = assets.and_then(|assets| assets.characters.prop_asset_for_kind(&prop.kind)) {
+        let mut bundle = prop_sprite_bundle(prop.draw, prop.flip_y, asset, size);
+        if let Some(tile) = tile {
+            tile.fit(&mut bundle, size);
+        }
+        entity.insert(bundle);
+    } else if !sheets.is_some_and(|sheets| sheets.contains(&prop.kind) || sheets.is_presented_elsewhere(&prop.kind)) {
+        entity.insert(prop_fallback(size));
+    }
+    entity.id()
+}
+
+#[derive(Component)]
+pub struct FeaturePropPlacement {
+    pub appearance: PropAppearance,
+    pub depth: f32,
+}
+
+pub(super) fn spawn_feature_prop(
+    commands: &mut Commands,
+    scope: SessionSpawnScope,
+    world: &ae::World,
+    fact: &ambition_sim_view::DynamicFeatureFact,
+    appearance: &PropAppearance,
+    assets: Option<&GameAssets>,
+    sheets: Option<&PropSheets>,
+) -> Entity {
+    let depth = prop_depth(&appearance.look, appearance.draw, appearance.order as usize, sheets);
+    let prop = PropSpec {
+        id: fact.id.clone(),
+        name: fact.label.clone(),
+        kind: appearance.look.clone(),
+        pos: fact.pos + BVec2::from_array(appearance.center_offset),
+        size: BVec2::from_array(appearance.size),
+        flip_y: appearance.flip_y,
+        draw: appearance.draw,
+        draw_order: Some(appearance.order),
+    };
+    let translation = world_to_bevy(world, prop.pos, depth);
+    let entity = spawn_prop_visual(commands, scope, &prop, translation, prop.size.x, None, assets, sheets);
+    commands.entity(entity).insert((
+        FeatureVisual { id: fact.id.clone() },
+        FeaturePropPlacement { appearance: appearance.clone(), depth },
+    ));
+    entity
 }
 
 /// Backdrop depth: after all regular parallax (-18 through -15), before

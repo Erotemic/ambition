@@ -949,10 +949,21 @@ pub fn rebuild_projectile_views(
 pub enum FeatureSheet {
     Animated(String),
     Structure(String),
+    Prop(ambition_entity_catalog::prop_appearance::PropAppearance),
+}
+
+impl FeatureSheet {
+    pub fn look(&self) -> &str {
+        match self {
+            Self::Animated(look) | Self::Structure(look) => look,
+            Self::Prop(appearance) => &appearance.look,
+        }
+    }
 }
 
 #[derive(Clone, Debug)]
 pub struct DynamicFeatureFact {
+    pub object: Option<ambition_platformer2d_shared_tangle::sim_id::SimId>,
     pub id: String,
     /// Display label for the visual's debug `Name`.
     pub label: String,
@@ -1029,7 +1040,7 @@ pub fn rebuild_dynamic_feature_views(
     >,
     breakables: Query<(Entity, &ambition_combat::components::FeatureId,
         &ambition_combat::components::FeatureName, &ambition_combat::components::CenteredAabb,
-        &ambition_breakables::BreakableFeature), With<ambition_platformer2d_shared_tangle::lifecycle::FeatureSimEntity>>,
+        &ambition_breakables::BreakableFeature, Option<&ambition_platformer2d_shared_tangle::sim_id::SimId>), With<ambition_platformer2d_shared_tangle::lifecycle::FeatureSimEntity>>,
     // Loot the running simulation MINTED — Sanic's scattered rings, and every
     // future drop. Selected by construction PROVENANCE (`SpawnOrigin::Dynamic`)
     // rather than a per-game marker: "this pickup was not in the room spec" is
@@ -1058,6 +1069,7 @@ pub fn rebuild_dynamic_feature_views(
             continue;
         };
         view.0.push(DynamicFeatureFact {
+            object: None,
             id: id.as_str().to_string(),
             label: identity.name.clone(),
             family: if encounter_mob { "Encounter mob" } else { "Staged actor" },
@@ -1087,6 +1099,7 @@ pub fn rebuild_dynamic_feature_views(
             }
         };
         view.0.push(DynamicFeatureFact {
+            object: None,
             id: id.as_str().to_string(),
             label: name.0.clone(),
             family: "Post-boss NPC",
@@ -1102,6 +1115,7 @@ pub fn rebuild_dynamic_feature_views(
     }
     for (entity, id, aabb, chest) in &ecs_reward_chests {
         view.0.push(DynamicFeatureFact {
+            object: None,
             id: id.as_str().to_string(),
             label: id.as_str().to_string(),
             family: "Reward chest",
@@ -1115,12 +1129,15 @@ pub fn rebuild_dynamic_feature_views(
             room: live.of(entity),
         });
     }
-    for (entity, id, name, aabb, feature) in &breakables {
+    for (entity, id, name, aabb, feature, object) in &breakables {
+        let sheet = feature.appearance().cloned().map(FeatureSheet::Prop)
+            .or_else(|| feature.look().map(|look| FeatureSheet::Structure(look.into())));
         view.0.push(DynamicFeatureFact {
+            object: Some(object.cloned().unwrap_or_else(|| ambition_platformer2d_shared_tangle::sim_id::SimId::placement(id.as_str()))),
             id: id.as_str().into(), label: name.0.clone(), family: "Breakable",
             pos: aabb.center, size: aabb.size(), visual_kind: FeatureVisualKind::Breakable,
             fighting: false, sprite_key: Some(game_assets::breakable_state_sprite(feature.state().state)),
-            sheet: feature.look().map(|look| FeatureSheet::Structure(look.into())),
+            sheet,
             entrance: None,
             room: live.of(entity),
         });
@@ -1133,6 +1150,7 @@ pub fn rebuild_dynamic_feature_views(
             continue;
         }
         view.0.push(DynamicFeatureFact {
+            object: None,
             id: id.as_str().to_string(),
             label: name.0.clone(),
             family: "Dropped pickup",

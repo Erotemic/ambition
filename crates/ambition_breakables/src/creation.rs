@@ -47,7 +47,7 @@ pub fn create_breakables<Initialization: RuntimeInitialization>(
     let mut keys = BTreeSet::new();
     for object in objects {
         let spec = &object.spec;
-        super::construction::validate_material(spec, materials)?;
+        super::construction::validate_presentation(spec, materials)?;
         if object.key.is_empty() || object.key.len() > 128 || !keys.insert(&object.key) {
             return Err("Breakable keys must be nonempty, unique and at most 128 bytes.".into());
         }

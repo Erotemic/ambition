@@ -353,6 +353,7 @@ pub fn sync_visuals(
             // the sheet is its picture, so no state sprite is swapped in, and
             // its tint is written here.
             Option<&mut super::primitives::PropTint>,
+            Option<&super::world::FeaturePropPlacement>,
         ),
         Without<PlayerVisual>,
     >,
@@ -565,7 +566,7 @@ pub fn sync_visuals(
         }
     }
 
-    for (entity, visual, mut transform, mut sprite, mut visibility, look_tint) in &mut feature_query {
+    for (entity, visual, mut transform, mut sprite, mut visibility, look_tint, prop) in &mut feature_query {
         // Each write below is of a change only: a written component is marked
         // changed, and a changed `Transform` is propagated and extracted again.
         let Some(view) = feature_views.get_in(&visual.id, rooms.room_of(entity)) else {
@@ -577,6 +578,15 @@ pub fn sync_visuals(
         let Some(world) = rooms.of(entity) else {
             continue;
         };
+        if let Some(prop) = prop {
+            let pos = view.pos + BVec2::from_array(prop.appearance.center_offset);
+            let translation = world_to_bevy(&world.0, pos, prop.depth);
+            if transform.translation != translation {
+                transform.translation = translation;
+            }
+            visibility.set_if_neq(if view.visible { Visibility::Visible } else { Visibility::Hidden });
+            continue;
+        }
         // Moving features use the frame clock, like the player. The quad centre
         // is the body centre plus the sheet's per-pose art offset, if any.
         let draw_pos = presented_features.presented(&visual.id, view.room, view.pos)

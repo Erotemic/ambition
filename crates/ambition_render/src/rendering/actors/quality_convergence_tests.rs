@@ -586,6 +586,77 @@ fn an_actor_without_a_character_id_does_not_bind_by_its_display_name() {
     );
 }
 
+#[test]
+fn enabling_a_prop_keeps_its_intact_sheet_and_foreground_order() {
+    use ambition_platformer2d_core as ae;
+    use ambition_platformer2d_shared_tangle::lifecycle::SessionSpawnScope;
+    use ambition_platformer2d_world::rooms::{PropDraw, PropSpec};
+    use ambition_sim_view::{DynamicFeatureFact, DynamicFeatureViews, FeatureSheet};
+    use bevy::sprite::Anchor;
+    use crate::rendering::primitives::PropVisual;
+
+    let mut app = asset_app();
+    let art = a_pending_realization(&mut app, TextureResolutionScale::Full);
+    let image = art.texture.id();
+    the_image_lands(&mut app, &art);
+    let mut assets = GameAssets::default();
+    assets.characters.props.insert("fixture".into(), art);
+    let room = ae::World::new("prop_probe", ae::Vec2::splat(400.0), ae::Vec2::ZERO, vec![]);
+    let prop = PropSpec {
+        id: "inert".into(), name: "Fixture".into(), kind: "fixture".into(),
+        pos: ae::Vec2::new(120.0, 110.0), size: ae::Vec2::new(37.0, 52.0),
+        flip_y: true, draw: PropDraw::Enclosure, draw_order: Some(4),
+    };
+    crate::rendering::world::spawn_room_prop(
+        &mut app.world_mut().commands(), SessionSpawnScope::UNSCOPED, &room, &prop, 0, Some(&assets), None,
+    );
+    use ambition_platformer2d_shared_tangle::lifecycle::{LiveRoomInstance, RoomInstanceRoot};
+    let live = LiveRoomInstance::ACTIVATION;
+    app.world_mut().spawn((RoomInstanceRoot, live, ae::RoomGeometry(room)));
+    let active = DynamicFeatureFact {
+        object: None,
+        id: "enabled".into(), label: prop.name.clone(), family: "Breakable",
+        pos: prop.pos, size: prop.size, visual_kind: FeatureVisualKind::Breakable,
+        fighting: false, sprite_key: None, sheet: Some(FeatureSheet::Prop(prop.appearance(0))),
+        entrance: None, room: Some(live),
+    };
+    let mut view = a_feature_view();
+    view.pos = prop.pos;
+    view.size = prop.size;
+    view.kind = FeatureVisualKind::Breakable;
+    view.room = Some(live);
+    let make_index = |view| ambition_sim_view::FeatureViewIndex::from_rows([("enabled".into(), view)]);
+    app.insert_resource(make_index(view.clone()));
+    app.init_resource::<ambition_sim_view::PresentedFeaturePoses>();
+    app.insert_resource(assets);
+    app.insert_resource(DynamicFeatureViews(vec![active]));
+    app.add_systems(Update, (crate::rendering::features::spawn_dynamic_feature_visuals, super::sync_visuals).chain());
+    app.update();
+
+    let world = app.world_mut();
+    let mut props = world.query::<(Entity, &PropVisual, &Sprite, &Transform, &Anchor)>();
+    let (_, _, sprite, transform, anchor) = props.iter(world).find(|row| row.1.id == "inert").unwrap();
+    assert_eq!(sprite.image.id(), image);
+    assert!(sprite.flip_y);
+    assert!(transform.translation.z > ae::config::WORLD_Z_PLAYER);
+    let (active_entity, _, active, placed, active_anchor) =
+        props.iter(world).find(|row| row.1.id == "enabled").unwrap();
+    assert_eq!(active.image, sprite.image);
+    assert_eq!(active.texture_atlas, sprite.texture_atlas);
+    assert_eq!(active.color, sprite.color);
+    assert_eq!(active.rect, sprite.rect);
+    assert_eq!(active.custom_size, sprite.custom_size);
+    assert_eq!(active.flip_y, sprite.flip_y);
+    assert_eq!(active_anchor.0, anchor.0);
+    assert_eq!(placed, transform);
+    assert_eq!(props.iter(world).count(), 2);
+
+    view.visible = false;
+    app.insert_resource(make_index(view));
+    app.update();
+    assert_eq!(app.world().get::<Visibility>(active_entity), Some(&Visibility::Hidden));
+}
+
 /// A registered prop waits for its image without drawing the unknown-kind marker.
 #[test]
 fn a_declared_prop_waits_for_its_sheet_then_binds_on_the_same_entity() {
@@ -611,7 +682,7 @@ fn a_declared_prop_waits_for_its_sheet_then_binds_on_the_same_entity() {
         let prop = PropSpec {
             id: kind.into(), name: kind.into(), kind: kind.into(),
             pos: ae::Vec2::new(64.0, 64.0), size: ae::Vec2::new(32.0, 64.0),
-            flip_y: false, draw: PropDraw::default(),
+            flip_y: false, draw: PropDraw::default(), draw_order: None,
         };
         crate::rendering::world::spawn_room_prop(
             &mut app.world_mut().commands(), SessionSpawnScope::UNSCOPED,
@@ -678,7 +749,7 @@ fn adjacent_props_share_a_horizontal_repeat_at_each_quality() {
         let prop = PropSpec {
             id: index.to_string(), name: "paper".into(), kind: "paper".into(),
             pos: ae::Vec2::new((left + right) * 0.5, 90.0), size: ae::Vec2::new(right - left, 120.0),
-            flip_y: false, draw: PropDraw::Decoration,
+            flip_y: false, draw: PropDraw::Decoration, draw_order: None,
         };
         crate::rendering::world::spawn_room_prop(
             &mut app.world_mut().commands(), SessionSpawnScope::UNSCOPED,

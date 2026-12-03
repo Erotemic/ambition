@@ -243,6 +243,9 @@ fn install_ambition_game(app: &mut App) {
         if !app.is_plugin_added::<crate::items::AmbitionItemRosterPlugin>() {
             app.add_plugins(crate::items::AmbitionItemRosterPlugin);
         }
+        if !app.is_plugin_added::<ambition_render::rendering::FracturePresentationPlugin>() {
+            app.add_plugins(ambition_render::rendering::FracturePresentationPlugin);
+        }
         // Breakables and some authored effects throw Avian debris. It is a look
         // (ADR 0007: the bodies stay kinematic), so a composition with no
         // presentation does not pay for the physics engine.

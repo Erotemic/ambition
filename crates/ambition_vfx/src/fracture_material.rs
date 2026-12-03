@@ -2,7 +2,7 @@
 
 use std::collections::BTreeMap;
 
-use ambition_entity_catalog::placements::FractureProfileId;
+use ambition_entity_catalog::placements::{FractureProfileId, FractureStyle};
 use ambition_sfx::{SfxId, ids};
 use serde::Deserialize;
 
@@ -62,11 +62,17 @@ pub struct FractureMaterials {
     profiles: BTreeMap<FractureProfileId, FractureProfile>,
     #[serde(default)]
     look_defaults: BTreeMap<String, FractureProfileId>,
+    #[serde(default)]
+    look_styles: BTreeMap<String, FractureStyle>,
 }
 
 pub const SCHEMA: &str = "fracture_materials";
 
 impl FractureMaterials {
+    pub fn style_for_look(&self, look: Option<&str>) -> Option<FractureStyle> {
+        self.look_styles.get(look?).copied()
+    }
+
     pub fn resolve(
         &self,
         profile: Option<&FractureProfileId>,
@@ -98,6 +104,9 @@ pub fn problems(materials: &FractureMaterials) -> Vec<String> {
         if look.is_empty() || !materials.profiles.contains_key(profile) {
             problems.push(format!("Look '{look}' names unknown fracture profile '{}'.", profile.as_str()));
         }
+    }
+    if materials.look_styles.keys().any(|look| look.is_empty()) {
+        problems.push("A fracture style requires a look ID.".into());
     }
     problems
 }

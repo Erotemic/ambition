@@ -829,7 +829,10 @@ rattle on a refused press, and bars that rise and drop with their condition.
 
 **Next action:** the prompt's "Unlock" wording for a body that holds the
 key, a padlock-fall sound, a first lock in a real room (`data/door_locks.ron`
-is empty), and a game's own look per lock kind (DL5). The default look is
+is empty; the natural first is the intro barrow's ward wall, a `LockWall`
+`gated_by: inventory.holds barrowwardkey` in `intro.ldtk`, which becomes a
+key lock on its door: a map-submodule edit), and a game's own look per lock
+kind (DL5). The default look is
 done (drawn shapes, no game art). The Developer page's "Bypass door
 locks" row (DL4) is done.
 

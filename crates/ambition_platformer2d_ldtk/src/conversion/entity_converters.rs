@@ -474,24 +474,49 @@ pub(super) fn convert_kinematic_path(ctx: &LdtkEntityCtx<'_>) -> Result<RoomEmis
 
 pub(super) fn convert_prop(ctx: &LdtkEntityCtx<'_>) -> Result<RoomEmission, String> {
     let (entity, name, min, size) = ctx.parts();
-    // Decorative-only entity. It renders a sprite through `PropRegistry` but gets
-    // no `Interactable` or `RoomObject`, so it has no prompt and the engine does
-    // not see it.
-    let kind = field_string(entity, "kind").unwrap_or_default();
-    if kind.trim().is_empty() {
-        return Err("Prop requires non-empty `kind` field".to_string());
-    }
-    Ok(RoomEmission::prop(PropSpec {
-        id: entity.iid.clone(),
+    use ambition_entity_catalog::placements::BreakableSpec;
+    use ambition_platformer2d_world::rooms::PropDraw;
+    use crate::surfaces::{parse_fracture_profile, parse_timed_respawn};
+    let kind = field_text(entity, "kind")
+        .ok_or_else(|| "Prop requires a non-empty kind.".to_string())?;
+    let draw = match field_string(entity, "draw").as_deref().map(str::trim) {
+        None | Some("" | "Decoration") => PropDraw::Decoration,
+        Some("Structure") => PropDraw::Structure,
+        Some("Enclosure") => PropDraw::Enclosure,
+        Some(draw) => return Err(format!("Unknown prop draw policy '{draw}'.")),
+    };
+    let prop = PropSpec {
+        id: field_text(entity, "id").unwrap_or_else(|| entity.iid.clone()),
         name,
-        kind: kind.trim().to_string(),
+        kind,
         pos: min + size * 0.5,
         size,
-        // LDtk props are plain decoration: unmirrored, character-sized,
-        // behind the cast.
-        flip_y: false,
-        draw: Default::default(),
-    }))
+        flip_y: field_bool(entity, "flip_y").unwrap_or(false),
+        draw,
+        draw_order: None,
+    };
+    if !field_bool(entity, "breakable").unwrap_or(false) {
+        return Ok(RoomEmission::prop(prop));
+    }
+    let hp = field_i32(entity, "max_hp").unwrap_or(1);
+    if hp < 1 {
+        return Err("A breakable prop requires positive max_hp.".into());
+    }
+    let mut spec = BreakableSpec::new(hp);
+    spec.material = parse_fracture_profile(entity)?;
+    spec.respawn = parse_timed_respawn(entity)?.into();
+    let appearance = prop.appearance(0);
+    if !appearance.is_valid() {
+        return Err("A breakable prop requires a positive appearance size.".into());
+    }
+    spec.appearance = Some(appearance);
+    let mut record = ambition_platformer2d_world::placements::PlacementRecord::new(
+        prop.id,
+        PlacementSchema::Breakable(spec),
+        object_aabb(min, size),
+    );
+    record.name = prop.name;
+    Ok(RoomEmission::placement(record))
 }
 
 pub(super) fn convert_npc_spawn(ctx: &LdtkEntityCtx<'_>) -> Result<RoomEmission, String> {

@@ -85,6 +85,7 @@ use serde::{Deserialize, Serialize};
 pub mod action_scheme;
 pub mod brain_profile_ref;
 pub mod placements;
+pub mod prop_appearance;
 
 pub use brain_profile_ref::{BrainProfileId, BrainProfileRef};
 

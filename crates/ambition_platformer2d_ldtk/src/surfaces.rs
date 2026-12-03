@@ -277,15 +277,37 @@ pub(super) fn parse_surface_spec(
     }
 
     if spec.breakability != SurfaceBreakability::Indestructible {
-        if let Some(material) = field_string(entity, "material").filter(|value| !value.trim().is_empty()) {
-            let id = ambition_entity_catalog::placements::FractureProfileId(material.trim().to_owned());
-            if !id.is_valid() {
-                return Err(format!("Invalid fracture profile ID '{}'.", id.as_str()));
-            }
-            spec.material = Some(id);
-        }
+        spec.material = parse_fracture_profile(entity)?;
     }
     Ok(spec)
+}
+
+pub(crate) fn parse_fracture_profile(
+    entity: &LdtkEntityInstance,
+) -> Result<Option<ambition_entity_catalog::placements::FractureProfileId>, String> {
+    let Some(material) = field_string(entity, "material") else {
+        return Ok(None);
+    };
+    let material = material.trim();
+    if material.is_empty() {
+        return Ok(None);
+    }
+    let id = ambition_entity_catalog::placements::FractureProfileId(material.to_owned());
+    if !id.is_valid() {
+        return Err(format!("Invalid fracture profile ID '{}'.", id.as_str()));
+    }
+    Ok(Some(id))
+}
+
+impl From<SurfaceRespawn> for ambition_entity_catalog::placements::HazardRespawn {
+    fn from(respawn: SurfaceRespawn) -> Self {
+        match respawn {
+            SurfaceRespawn::Never => Self::Never,
+            SurfaceRespawn::OnRoomReload => Self::OnRoomReload,
+            SurfaceRespawn::AfterSeconds(seconds) => Self::AfterSeconds(seconds),
+            SurfaceRespawn::Persistent => Self::Persistent,
+        }
+    }
 }
 
 /// Parse the `respawn` field and its companion `respawn_seconds` of a
@@ -417,18 +439,7 @@ pub fn compile_surface(spec: &LdtkSurfaceSpec) -> Result<SurfaceCompiled, String
                 }
                 SurfaceBreakability::Indestructible => unreachable!(),
             };
-            breakable.respawn = match spec.respawn {
-                SurfaceRespawn::Never => ambition_entity_catalog::placements::HazardRespawn::Never,
-                SurfaceRespawn::OnRoomReload => {
-                    ambition_entity_catalog::placements::HazardRespawn::OnRoomReload
-                }
-                SurfaceRespawn::AfterSeconds(seconds) => {
-                    ambition_entity_catalog::placements::HazardRespawn::AfterSeconds(seconds)
-                }
-                SurfaceRespawn::Persistent => {
-                    ambition_entity_catalog::placements::HazardRespawn::Persistent
-                }
-            };
+            breakable.respawn = spec.respawn.into();
             breakable.pogo_refresh = pogo_orb_combo;
             breakable.look = spec.look.clone();
             breakable.material = spec.material.clone();

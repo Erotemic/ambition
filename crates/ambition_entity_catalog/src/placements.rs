@@ -320,6 +320,9 @@ pub struct BreakableSpec {
     pub material: Option<FractureProfileId>,
     #[serde(default)]
     pub fracture_style: Option<FractureStyle>,
+    /// The draw policy for a prop with an enabled breakable capability.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub appearance: Option<crate::prop_appearance::PropAppearance>,
 }
 
 impl BreakableSpec {
@@ -336,7 +339,12 @@ impl BreakableSpec {
             look: None,
             material: None,
             fracture_style: None,
+            appearance: None,
         }
+    }
+
+    pub fn look(&self) -> Option<&str> {
+        self.appearance.as_ref().map(|appearance| appearance.look.as_str()).or(self.look.as_deref())
     }
 }
 

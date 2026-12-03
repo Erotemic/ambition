@@ -330,6 +330,7 @@ impl BreakResponses<'_, '_> {
         let fracture = Fracture {
             source: FractureSource::Breakable(BreakableImpact {
                 feature: feature_id.clone(),
+                appearance: feature.appearance().cloned(),
                 object,
                 session: effect.session,
                 ordinal: accepted.ordinal,

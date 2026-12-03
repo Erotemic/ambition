@@ -119,6 +119,7 @@ pub fn dress_monitors(sprite_content: &ambition_platformer2d::sprite_sheet::Spri
             // The frame is drawn exactly over its box: built world, behind the
             // runner.
             draw: ambition_platformer2d::world::rooms::PropDraw::Structure,
+            draw_order: None,
         });
     }
 }

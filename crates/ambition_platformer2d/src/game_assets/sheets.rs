@@ -57,7 +57,7 @@ pub(crate) fn room_prop_kinds(room: &ambition_platformer2d_world::rooms::RoomSpe
         .chain(room.placements.iter().filter_map(|placement| match &placement.schema {
             PlacementSchema::Pickup(pickup) => pickup.sprite.as_deref(),
             PlacementSchema::Chest(chest) => chest.look.as_deref(),
-            PlacementSchema::Breakable(breakable) => breakable.look.as_deref(),
+            PlacementSchema::Breakable(breakable) => breakable.look(),
             _ => None,
         }))
 }
@@ -142,10 +142,7 @@ pub fn load_the_prop_sheets_in_reach(sprite_content: bevy::prelude::Res<ambition
     far.sort();
     far.dedup();
     let requested: std::collections::BTreeSet<&str> = dynamic.iter().flat_map(|rows| rows.0.iter())
-        .filter_map(|row| match &row.sheet {
-            Some(ambition_sim_view::FeatureSheet::Animated(kind) | ambition_sim_view::FeatureSheet::Structure(kind)) => Some(kind.as_str()),
-            None => None,
-        }).collect();
+        .filter_map(|row| row.sheet.as_ref().map(ambition_sim_view::FeatureSheet::look)).collect();
     let signature = (reach, far, requested.iter().map(|kind| (*kind).to_owned()).collect(), provider.map(str::to_owned));
     if seen.as_ref() == Some(&signature)
         && pending.is_empty()

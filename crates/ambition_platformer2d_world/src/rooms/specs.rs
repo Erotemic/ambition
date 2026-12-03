@@ -37,42 +37,25 @@ pub struct PropSpec {
     /// Whether this prop is scenery or part of the built world. See [`PropDraw`].
     #[serde(default)]
     pub draw: PropDraw,
+    /// Draw order when a feature occupies a position in the prop list.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub draw_order: Option<u32>,
 }
 
-/// What kind of thing a prop is, which decides how it is drawn.
-///
-/// Character art overflows its collision box and hangs from a feet anchor.
-/// Built-world art must align with the geometry a body stands on, to the
-/// pixel.
-#[derive(Clone, Copy, Debug, Default, PartialEq, Eq, serde::Serialize, serde::Deserialize)]
-pub enum PropDraw {
-    /// Scenery. Sized and anchored like a character — the art may overflow the
-    /// authored box — and drawn BEHIND the cast. Every LDtk prop is this.
-    #[default]
-    Decoration,
-    /// Part of the built world: a flagpole shaft, a girder, a fixture. The art
-    /// fills the authored box exactly, because that box is the collider a body
-    /// stands on or climbs. It draws behind the cast, so a body on it stays
-    /// visible.
-    Structure,
-    /// Built world a body goes INSIDE: a warp pipe. Fills its box like
-    /// [`Self::Structure`], but draws in FRONT of the cast, so a body within it
-    /// is swallowed rather than pasted on top of it.
-    Enclosure,
-}
-
-impl PropDraw {
-    /// Whether the art must fill the authored box exactly, rather than being
-    /// sized like a character (which overflows its box on purpose).
-    pub fn fills_box(self) -> bool {
-        matches!(self, Self::Structure | Self::Enclosure)
-    }
-
-    /// Whether the prop draws in FRONT of the cast.
-    pub fn occludes_bodies(self) -> bool {
-        matches!(self, Self::Enclosure)
+impl PropSpec {
+    pub fn appearance(&self, index: u32) -> ambition_entity_catalog::prop_appearance::PropAppearance {
+        ambition_entity_catalog::prop_appearance::PropAppearance {
+            look: self.kind.clone(),
+            size: self.size.to_array(),
+            center_offset: [0.0; 2],
+            flip_y: self.flip_y,
+            draw: self.draw,
+            order: self.draw_order.unwrap_or(index),
+        }
     }
 }
+
+pub use ambition_entity_catalog::prop_appearance::PropDraw;
 
 /// What a piece of a built structure is: its theme draws each kind its own
 /// way (a timber post, a steel column, an iron railing).

@@ -9,11 +9,19 @@ use ambition_platformer2d_shared_tangle::construction::RootScope;
 use ambition_platformer2d_shared_tangle::lifecycle::RoomVisual;
 use ambition_vfx::fracture_material::FractureMaterials;
 
-/// Check an explicit profile before the feature is built.
-pub fn validate_material(
+/// Check the appearance and profile before the feature is built.
+pub fn validate_presentation(
     spec: &ambition_entity_catalog::placements::BreakableSpec,
     materials: Option<&FractureMaterials>,
 ) -> Result<(), String> {
+    if let Some(appearance) = &spec.appearance {
+        if !appearance.is_valid() {
+            return Err("The prop appearance requires a look, positive size, and finite offset.".into());
+        }
+        if spec.look.is_some() {
+            return Err("Set the look in the prop appearance.".into());
+        }
+    }
     if let Some(id) = &spec.material {
         if !id.is_valid() || !materials.is_some_and(|materials| materials.resolve(Some(id), None).is_some()) {
             return Err(format!("Unknown fracture profile '{}'.", id.as_str()));
@@ -128,6 +136,7 @@ pub fn spawn_breakable_into(
         breakable.state = ambition_interaction::BreakableState::Broken;
     }
     let mut feature = BreakableFeature::new(breakable.clone()).with_look(authored.payload.look.clone());
+    feature.appearance = authored.payload.appearance.clone();
     feature.material = authored.payload.material.clone();
     feature.fracture_style = authored.payload.fracture_style;
     scope.insert_room_in_session((

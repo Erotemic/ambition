@@ -19,6 +19,7 @@ const BREAK_ON_STAND_SECONDS: f32 = 0.85;
 pub struct BreakableFeature {
     breakable: ambition_interaction::Breakable,
     look: Option<String>,
+    appearance: Option<ambition_entity_catalog::prop_appearance::PropAppearance>,
     material: Option<ambition_entity_catalog::placements::FractureProfileId>,
     fracture_style: Option<ambition_entity_catalog::placements::FractureStyle>,
     accepted_impacts: u64,
@@ -26,7 +27,7 @@ pub struct BreakableFeature {
 
 impl BreakableFeature {
     pub fn new(breakable: ambition_interaction::Breakable) -> Self {
-        Self { breakable, look: None, material: None, fracture_style: None, accepted_impacts: 0 }
+        Self { breakable, look: None, appearance: None, material: None, fracture_style: None, accepted_impacts: 0 }
     }
 
     /// The current destructible state.
@@ -39,7 +40,13 @@ impl BreakableFeature {
         self
     }
 
-    pub fn look(&self) -> Option<&str> { self.look.as_deref() }
+    pub fn appearance(&self) -> Option<&ambition_entity_catalog::prop_appearance::PropAppearance> {
+        self.appearance.as_ref()
+    }
+
+    pub fn look(&self) -> Option<&str> {
+        self.appearance().map(|appearance| appearance.look.as_str()).or(self.look.as_deref())
+    }
 
     pub fn broken(&self) -> bool {
         self.breakable.state == ambition_interaction::BreakableState::Broken

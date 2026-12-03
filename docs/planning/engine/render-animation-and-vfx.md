@@ -421,8 +421,10 @@ The [procedural fracture plan](procedural-fracture-and-breakable-props.md)
 specifies the next implementation and verification steps for breakable props.
 Accepted hits, stand collapse, and paid consumption now publish the health
 change and source in one room effect. Material profiles in the content pack
-set the sound and the fragment tuning. The renderer still uses the baked
-fragment rows for the crate and seam.
+set the sound and the fragment tuning. A Prop placement can enable breakage
+and keep its sprite, flip, and position in the prop draw order. Automatic
+pieces sample the displayed image. The crate and seam still use baked
+fragment rows.
 
 **First slice implemented in `04ccd04f8`.** The Goblin Mob Lab kept each
 death pose for the life of the room and ordinary deaths added rigid debris.

@@ -850,6 +850,7 @@ fn scenery_for_authored_room(room: &RoomSpec) -> Vec<PropSpec> {
                 size: ae::Vec2::splat(1.5 * T),
                 flip_y: false,
                 draw: Default::default(),
+                draw_order: None,
             }),
             _ => {}
         }

@@ -5,6 +5,7 @@ use bevy::sprite_render::ColorMaterial;
 use ambition_platformer2d::vfx::vfx::{BreakMotion, Fracture, FractureStyle, FractureVisual, VfxMessage, VfxWriter};
 use ambition_platformer2d::vfx::fracture_material::FractureMaterials;
 use ambition_platformer2d::world::governing_rules::RulesOf;
+use ambition_platformer2d::world::physics::motion::DebrisMotion;
 use bevy::prelude::*;
 
 #[derive(Clone, Debug)]
@@ -53,7 +54,7 @@ impl Preview {
             tick,
             style,
             fracture: Fracture::synthetic(
-                Some(look.to_owned()),
+                (look != "-").then(|| look.to_owned()),
                 ae::Aabb::new(center, ae::Vec2::new(width, height) * 0.5),
                 BreakMotion::Strike {
                     contact: center - ae::Vec2::X * width * 0.5,
@@ -96,7 +97,7 @@ pub(super) fn publish(
 
 #[derive(Default)]
 pub(super) struct Measurement {
-    max_legacy: usize,
+    max_rigid: usize,
     max_planar: usize,
     max_accents: usize,
     max_floor: usize,
@@ -113,16 +114,14 @@ pub(super) fn measure_live_draws(
     paint: Res<Assets<ColorMaterial>>,
     pieces: Query<(
         &FractureVisual,
-        Has<ambition_platformer2d::world::physics::PhysicsRoomEntity>,
+        Option<&DebrisMotion>,
         Option<&PreparedPlanarMesh<ColorMaterial>>,
     )>,
     #[cfg(feature = "physics_debris")]
     floor: Query<(), With<ambition_platformer2d::world::physics::PhysicsRoomFloor>>,
     mut measurement: Local<Measurement>,
 ) {
-    let Some(start) = config.fractures.iter().map(|preview| preview.tick).min() else {
-        return;
-    };
+    let start = config.fractures.iter().map(|preview| preview.tick).min().unwrap_or(1);
     if measurement.last == Some(tick.0) {
         return;
     }
@@ -131,15 +130,16 @@ pub(super) fn measure_live_draws(
         measurement.assets_before = (images.len(), meshes.len(), paint.len());
         return;
     }
-    let (mut legacy, mut planar, mut accents) = (0, 0, 0);
+    let (mut rigid, mut planar, mut accents) = (0, 0, 0);
     let mut materials = std::collections::HashSet::new();
-    for (stamp, rigid, draw) in &pieces {
+    for (stamp, motion, draw) in &pieces {
         if stamp.0.tick < start {
             continue;
         }
-        if rigid {
-            legacy += 1;
-        } else if let Some(draw) = draw {
+        if motion.is_some_and(DebrisMotion::is_rigid) {
+            rigid += 1;
+        }
+        if let Some(draw) = draw {
             planar += 1;
             materials.insert(draw.material.id());
         } else {
@@ -150,19 +150,19 @@ pub(super) fn measure_live_draws(
     let floor_count = floor.iter().count();
     #[cfg(not(feature = "physics_debris"))]
     let floor_count = 0;
-    if legacy + planar > 0 && measurement.first.is_none() {
+    if planar > 0 && measurement.first.is_none() {
         measurement.first = Some(tick.0);
     }
-    let previous = (measurement.max_legacy, measurement.max_planar, measurement.max_accents, measurement.max_floor);
-    measurement.max_legacy = measurement.max_legacy.max(legacy);
+    let previous = (measurement.max_rigid, measurement.max_planar, measurement.max_accents, measurement.max_floor);
+    measurement.max_rigid = measurement.max_rigid.max(rigid);
     measurement.max_planar = measurement.max_planar.max(planar);
     measurement.max_accents = measurement.max_accents.max(accents);
     measurement.max_floor = measurement.max_floor.max(floor_count);
-    let peak = (measurement.max_legacy, measurement.max_planar, measurement.max_accents, measurement.max_floor);
+    let peak = (measurement.max_rigid, measurement.max_planar, measurement.max_accents, measurement.max_floor);
     if peak != previous || config.at_tick == Some(tick.0) {
         eprintln!(
             "fracture capture tick={} first_live={:?} rigid={} meshes={} materials={} accents={} floor={} peak={:?} assets_before={:?} assets_now={:?} (images, meshes, materials)",
-            tick.0, measurement.first, legacy, planar, materials.len(), accents, floor_count, peak,
+            tick.0, measurement.first, rigid, planar, materials.len(), accents, floor_count, peak,
             measurement.assets_before, (images.len(), meshes.len(), paint.len()),
         );
     }

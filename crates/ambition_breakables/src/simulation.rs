@@ -7,10 +7,10 @@ use ambition_combat::{strike_weight::StrikeWeightRules, util::player_is_standing
 use ambition_interaction::AcceptedBreakableDamage;
 use ambition_platformer2d_shared_tangle::{
     gravity::GravityCtx,
-    lifecycle::{SessionScopedEntity, SessionScopeId},
+    lifecycle::{BrokenCommitted, LiveObjects, SessionScopedEntity, SessionScopeId, SessionSpawnScope},
     sim_id::SimId,
 };
-use ambition_sfx::{PresentationSourceId, SfxId, SfxMessage, SfxWriter, ids};
+use ambition_sfx::{PresentationSourceId, SfxGroup, SfxId, SfxMessage, SfxWriter, ids};
 use ambition_vfx::fracture_material::{DEFAULT_DESTROYED, FractureMaterials};
 use ambition_vfx::vfx::{BreakCause, BreakMotion, BreakableImpact, Fracture, FractureSource, ImpactMaterial};
 use ambition_platformer2d_world::governing_rules::RulesOf;
@@ -46,6 +46,7 @@ pub fn update_ecs_breakables(
     mut vfx: VfxWriter,
     tick: Option<Res<ambition_time::SimTick>>,
     responses: BreakResponses,
+    objects: LiveObjects,
     // A body stands only on a breakable of its own live room: two live
     // rooms can hold one at the same position. The effects of a breakable are
     // drawn in its own live room.
@@ -93,7 +94,13 @@ pub fn update_ecs_breakables(
             stand_timer.0 += dt;
             if stand_timer.0 >= BREAK_ON_STAND_SECONDS {
                 let damage = feature.breakable.health.current;
-                if let Some(outcome) = strike(&mut commands, entity, &mut feature, damage, StrikeCause::Stand) {
+                let origin = StrikeOrigin {
+                    bounds: aabb.aabb(),
+                    object,
+                    scope: SessionSpawnScope::new(session.map(|session| session.0)).in_room(room),
+                    notice: room.and_then(|room| objects.reference(entity).map(|object| BrokenCommitted { object, room })),
+                };
+                if let Some(outcome) = strike(&mut commands, entity, &mut feature, damage, StrikeCause::Stand, &origin) {
                     let effect = BreakEffect {
                         bounds: aabb.aabb(),
                         motion: BreakMotion::Collapse,
@@ -250,34 +257,141 @@ mod breakable_tests {
         assert_eq!(broken, [false, true]);
         assert_eq!(effects, [(Some(rooms[1]), center, ae::Vec2::Y)]);
     }
+
+    #[test]
+    fn admitted_rewards_keep_their_origin_when_the_source_retires() {
+        use ambition_entity_catalog::PickupKind;
+        use ambition_entity_catalog::placements::{BreakRewardTrigger, BreakableReward};
+        use ambition_platformer2d_items::pickups::PickupFeature;
+        use ambition_platformer2d_shared_tangle::{construction::SpawnOrigin, lifecycle::{
+            InRoomInstance, LiveRoomInstance, RoomInstanceRoot, ensure_object_occurrence, object_reference,
+        }};
+        use bevy::ecs::message::Messages;
+
+        let mut world = World::new();
+        world.init_resource::<Messages<BrokenCommitted>>();
+        let rooms = [LiveRoomInstance::ACTIVATION, LiveRoomInstance::ACTIVATION.next()];
+        let session = SessionScopeId(7);
+        let parent = SimId::placement("jar");
+        let bounds = CenteredAabb::from_center_size(ae::Vec2::new(30.0, 40.0), ae::Vec2::splat(20.0));
+        for room in rooms {
+            world.spawn((RoomInstanceRoot, room, SessionScopedEntity(session)));
+            let entity = world.spawn((parent.clone(), bounds.clone(), InRoomInstance(room), SessionScopedEntity(session))).id();
+            ensure_object_occurrence(&mut world, entity).unwrap();
+            let mut feature = BreakableFeature::new(Breakable::new("jar", 1))
+                .with_reward(BreakableReward::OnBreak {
+                    pickup: PickupKind::Currency { amount: 2 },
+                    trigger: BreakRewardTrigger::Hit,
+                });
+            let origin = StrikeOrigin {
+                bounds: bounds.aabb(),
+                object: Some(&parent),
+                scope: SessionSpawnScope::scoped(session).in_room(Some(room)),
+                notice: Some(BrokenCommitted { object: object_reference(&world, entity).unwrap(), room }),
+            };
+            let mut commands = world.commands();
+            commands.entity(entity).despawn();
+            assert!(strike(&mut commands, entity, &mut feature, 5, StrikeCause::Hit, &origin).unwrap().broke());
+            assert!(strike(&mut commands, entity, &mut feature, 5, StrikeCause::Hit, &origin).is_none());
+            world.flush();
+            assert!(world.get_entity(entity).is_err());
+        }
+        let mut drops = world.query::<(&InRoomInstance, &SessionScopedEntity, &CenteredAabb, &SpawnOrigin, &PickupFeature)>();
+        let mut found = Vec::new();
+        for (room, owner, position, spawn, pickup) in drops.iter(&world) {
+            assert_eq!(owner.0, session);
+            assert_eq!(position.center, bounds.center);
+            assert_eq!(*spawn, SpawnOrigin::Dynamic { parent: parent.clone(), sequence: 0 });
+            assert_eq!(*pickup.kind(), PickupKind::Currency { amount: 2 });
+            found.push(room.0);
+        }
+        found.sort();
+        assert_eq!(found, rooms);
+        let breaks: Vec<_> = world.resource::<Messages<BrokenCommitted>>()
+            .iter_current_update_messages().collect();
+        assert_eq!(breaks.iter().map(|event| event.room).collect::<Vec<_>>(), rooms);
+        assert_ne!(breaks[0].object, breaks[1].object);
+    }
+
+    #[test]
+    fn a_reward_preparation_refusal_leaves_health_and_ordinal_intact() {
+        use ambition_entity_catalog::placements::{BreakRewardTrigger, BreakableReward};
+        let mut world = World::new();
+        let entity = world.spawn_empty().id();
+        let mut feature = BreakableFeature::new(Breakable::new("jar", 1))
+            .with_reward(BreakableReward::OnBreak {
+                pickup: ambition_entity_catalog::PickupKind::Custom("invalid".into()),
+                trigger: BreakRewardTrigger::Hit,
+            });
+        let origin = StrikeOrigin {
+            bounds: ae::Aabb::new(ae::Vec2::ZERO, ae::Vec2::splat(20.0)),
+            object: None,
+            scope: SessionSpawnScope::UNSCOPED,
+            notice: None,
+        };
+        assert!(strike(&mut world.commands(), entity, &mut feature, 1, StrikeCause::Hit, &origin).is_none());
+        assert_eq!(feature.state().health.current, 1);
+        assert!(!feature.broken());
+        assert_eq!(feature.accepted_impacts, 0);
+    }
+
+    #[test]
+    fn a_timed_return_keeps_uncollected_drops_distinct() {
+        use ambition_entity_catalog::PickupKind;
+        use ambition_entity_catalog::placements::{BreakRewardTrigger, BreakableReward, HazardRespawn};
+        use ambition_platformer2d_items::pickups::PickupFeature;
+        use ambition_platformer2d_shared_tangle::construction::SpawnOrigin;
+
+        let mut app = app();
+        let block = stand_breakable(&mut app, ae::Vec2::new(100.0, 100.0), THRESHOLD);
+        player_at(&mut app, ae::Vec2::new(100.0, 65.0));
+        let mut feature = app.world_mut().get_mut::<BreakableFeature>(block).unwrap();
+        feature.breakable.respawn = HazardRespawn::AfterSeconds(0.08);
+        feature.reward = BreakableReward::OnBreak {
+            pickup: PickupKind::Currency { amount: 2 },
+            trigger: BreakRewardTrigger::Stand,
+        };
+        app.update();
+        assert!(app.world().get::<BreakableFeature>(block).unwrap().broken());
+        app.update();
+        assert!(!app.world().get::<BreakableFeature>(block).unwrap().broken());
+        app.world_mut().get_mut::<StandTimer>(block).unwrap().0 = THRESHOLD;
+        app.update();
+
+        let world = app.world_mut();
+        let mut drops = world.query::<(&SpawnOrigin, &PickupFeature)>();
+        let mut sequences = Vec::new();
+        for (origin, pickup) in drops.iter(world) {
+            let SpawnOrigin::Dynamic { parent, sequence } = origin else {
+                panic!("the reward requires a parent");
+            };
+            assert_eq!(*parent, SimId::placement("brk"));
+            assert_eq!(*pickup.kind(), PickupKind::Currency { amount: 2 });
+            sequences.push(*sequence);
+        }
+        sequences.sort();
+        assert_eq!(sequences, [0, 1]);
+    }
 }
 
-/// Schedule a broken breakable for respawn if its policy allows.
-///
-/// Called from both `apply_feature_hit_events` (typed damage path) and
-/// `update_ecs_breakables` (stand-to-break path), so it lives here as a
-/// `pub(super)` helper rather than duplicating the policy check.
-fn begin_ecs_breakable_respawn(
+fn commit_destruction(
     commands: &mut Commands,
     entity: Entity,
     breakable: &ambition_interaction::Breakable,
+    notice: Option<BrokenCommitted>,
 ) {
     if let ambition_entity_catalog::placements::HazardRespawn::AfterSeconds(seconds) =
         breakable.respawn
     {
-        commands.entity(entity).insert(RespawnTimer(seconds));
+        commands.entity(entity).try_insert(RespawnTimer(seconds));
     }
-    // Every road that breaks one comes here: the break is a fact a script can
-    // subscribe to (`object_broken`), named while the object is still there.
-    commands.queue(move |world: &mut World| {
-        use ambition_platformer2d_shared_tangle::lifecycle::{BrokenCommitted, InRoomInstance, object_reference};
-        let (Some(object), Some(room)) = (object_reference(world, entity), world.get::<InRoomInstance>(entity).map(|room| room.0)) else {
-            return;
-        };
-        if world.contains_resource::<bevy::ecs::message::Messages<BrokenCommitted>>() {
-            world.write_message(BrokenCommitted { object, room });
-        }
-    });
+    if let Some(notice) = notice {
+        commands.queue(move |world: &mut World| {
+            if let Some(mut messages) = world.get_resource_mut::<bevy::ecs::message::Messages<BrokenCommitted>>() {
+                messages.write(notice);
+            }
+        });
+    }
 }
 
 /// Source facts captured at the accepted impact.
@@ -360,7 +474,10 @@ impl BreakResponses<'_, '_> {
         };
         let mut sfx = sfx.in_space(vfx.sfx_space());
         if accepted.broke() {
-            sfx.write(SfxMessage::Play {
+            sfx.with_group(SfxGroup {
+                id: SfxId::from_static("breakable-destruction"),
+                priority: u8::from(blow.heavy),
+            }).write(SfxMessage::Play {
                 id: material.destroyed.unwrap_or(DEFAULT_DESTROYED),
                 emitter: fracture.dust_origin().into(),
             });
@@ -403,14 +520,22 @@ fn commit_impact(
     feature: &mut BreakableFeature,
     damage: AcceptedBreakableDamage,
     cause: BreakCause,
+    notice: Option<BrokenCommitted>,
 ) -> AcceptedImpact {
     let ordinal = feature.accepted_impacts;
     feature.accepted_impacts += 1;
     if damage.broke() {
-        begin_ecs_breakable_respawn(commands, entity, &feature.breakable);
+        commit_destruction(commands, entity, &feature.breakable, notice);
     }
-    super::reward::queue_reward(commands, entity, &feature.reward, damage, cause, ordinal);
     AcceptedImpact { damage, cause, ordinal }
+}
+
+/// Bounds and ownership of the struck feature when the hit was admitted.
+pub struct StrikeOrigin<'a> {
+    pub bounds: ae::Aabb,
+    pub object: Option<&'a SimId>,
+    pub scope: SessionSpawnScope,
+    pub notice: Option<BrokenCommitted>,
 }
 
 #[derive(Clone, Copy, Debug)]
@@ -438,17 +563,36 @@ pub fn strike(
     feature: &mut BreakableFeature,
     damage: i32,
     cause: StrikeCause,
+    origin: &StrikeOrigin<'_>,
 ) -> Option<AcceptedImpact> {
     if !cause.applies_to(feature) {
         return None;
     }
-    let damage = feature.breakable.apply_damage(damage)?;
+    if feature.accepted_impacts == u64::MAX {
+        warn!("Breakable {:?} has no impact ordinals left.", feature.breakable.id);
+        return None;
+    }
     let cause = match cause {
         StrikeCause::Hit => BreakCause::Hit,
         StrikeCause::Pogo => BreakCause::Pogo,
         StrikeCause::Stand => BreakCause::Stand,
     };
-    Some(commit_impact(commands, entity, feature, damage, cause))
+    let reward = &feature.reward;
+    let (damage, reward) = feature.breakable.apply_damage_with(damage, |before, damage| {
+        match super::reward::prepare(origin, &before.id, reward, damage, cause) {
+            Ok(prepared) => Some(prepared),
+            Err(reason) => {
+                warn!("Could not prepare reward for {:?}. {reason}", before.id);
+                None
+            }
+        }
+    })?;
+    let notice = damage.broke().then(|| origin.notice.clone()).flatten();
+    let impact = commit_impact(commands, entity, feature, damage, cause, notice);
+    if let Some(reward) = reward {
+        reward.queue(commands, impact.ordinal);
+    }
+    Some(impact)
 }
 
 pub(super) struct PreparedConsumption {
@@ -459,6 +603,7 @@ pub(super) struct PreparedConsumption {
 pub(super) fn prepare_consumption(feature: &BreakableFeature)
     -> Result<PreparedConsumption, &'static str> {
     if feature.broken() { return Err("object_already_consumed"); }
+    if feature.accepted_impacts == u64::MAX { return Err("object_impact_limit"); }
     if matches!(feature.reward, ambition_entity_catalog::placements::BreakableReward::ByDamage { .. }) {
         return Err("object_resource_deposit");
     }
@@ -472,7 +617,8 @@ pub(super) fn commit_consumption(
     entity: Entity,
     feature: &mut BreakableFeature,
     prepared: PreparedConsumption,
+    notice: Option<BrokenCommitted>,
 ) -> AcceptedImpact {
     feature.breakable = prepared.next;
-    commit_impact(commands, entity, feature, prepared.damage, BreakCause::Consumption)
+    commit_impact(commands, entity, feature, prepared.damage, BreakCause::Consumption, notice)
 }

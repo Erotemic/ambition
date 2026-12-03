@@ -204,20 +204,17 @@ WAIVERS = {
     # Avian debris, 2026-10-04. Avian is a cosmetic physics engine here:
     # Ambition's own bodies collide in `GgrsSchedule` and are never avian bodies.
     "PhysicsDebris": (
-        "one site, `pause_physics_when_no_debris_exists`, registered in `Update` "
-        "in `AmbitionPhysicsPlugin`; it pauses avian while no debris piece exists, "
-        "and debris is a presentation effect a rewind does not replay"
+        "`pause_physics_when_no_debris_exists` in Update and the Smash "
+        "profiler's sample count read the profiler's cosmetic bodies"
     ),
     "PhysicsRoomFloor": (
-        "one site, `physics_spawn_debris_messages`, registered in `Update` (after "
-        "`CoreSimulation`, by the app's physics install); it builds a room's static "
-        "debris floor once, on the first debris burst in that room"
+        "`measure_live_draws` in PostUpdate counts floor proxies in the "
+        "capture tool. Gameplay uses the room collision geometry"
     ),
     "PendingPhysicsDespawn": (
-        "two sites, `physics_spawn_debris_messages` and "
-        "`pause_physics_when_no_debris_exists`, both in `Update`; a retired debris "
-        "piece takes no budget place and does not keep avian awake, and debris is "
-        "a presentation effect a rewind does not replay"
+        "the Avian pause, fade, and pose-copy systems in Update, and the floor "
+        "and body checks in PostUpdate and FixedPostUpdate, skip disabled "
+        "presentation bodies while they wait for removal"
     ),
     # ⭐⛤ THE `game/*` ARRIVALS, 2026-09-18. These became visible when
     # `registering_crates` stopped assuming every registering crate lives under

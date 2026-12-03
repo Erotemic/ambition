@@ -1,6 +1,6 @@
 //! Release a native pickup from the damage an object accepts.
 
-use ambition_combat::components::{CenteredAabb, FeatureId};
+use super::{StrikeOrigin, ae::AabbExt};
 use ambition_entity_catalog::PickupKind;
 use ambition_entity_catalog::placements::{
     BreakableReward, BreakableSpec, BreakableStateSpec, BreakableTriggerSpec, BreakRewardTrigger,
@@ -8,9 +8,7 @@ use ambition_entity_catalog::placements::{
 };
 use ambition_interaction::AcceptedBreakableDamage;
 use ambition_items::{ItemCatalog, ItemCategory};
-use ambition_platformer2d_shared_tangle::lifecycle::{
-    InRoomInstance, SessionScopedEntity, SessionSpawnScope,
-};
+use ambition_platformer2d_shared_tangle::lifecycle::SessionSpawnScope;
 use ambition_platformer2d_shared_tangle::sim_id::SimId;
 use ambition_vfx::vfx::BreakCause;
 use bevy::prelude::*;
@@ -82,8 +80,8 @@ fn released(reward: &BreakableReward, damage: AcceptedBreakableDamage, cause: Br
             _ => None,
         },
         BreakableReward::ByDamage { currency } if cause == BreakCause::Hit && damage.max_hp > 0 => {
-            let paid = |hp| {
-                let taken = damage.max_hp - hp;
+            let paid = |hp: i32| {
+                let taken = damage.max_hp - hp.clamp(0, damage.max_hp);
                 i64::from(*currency) * i64::from(taken) / i64::from(damage.max_hp)
             };
             let amount = (paid(damage.new_hp) - paid(damage.old_hp)) as i32;
@@ -93,55 +91,85 @@ fn released(reward: &BreakableReward, damage: AcceptedBreakableDamage, cause: Br
     }
 }
 
-pub(super) fn queue_reward(
-    commands: &mut Commands, entity: Entity, reward: &BreakableReward,
-    damage: AcceptedBreakableDamage, cause: BreakCause, ordinal: u64,
-) {
-    let Some(pickup) = released(reward, damage, cause) else { return; };
-    commands.queue(move |world: &mut World| {
-        let Some(bounds) = world.get::<CenteredAabb>(entity) else { return; };
-        let pos = bounds.center;
-        let id = world.get::<FeatureId>(entity).map(FeatureId::as_str);
-        let Some(parent) = world.get::<SimId>(entity).cloned().or_else(|| id.map(SimId::placement)) else { return; };
-        let room = world.get::<InRoomInstance>(entity).map(|stamp| stamp.0);
-        let scope = world.get::<SessionScopedEntity>(entity).map_or(
-            SessionSpawnScope::UNSCOPED, |owner| SessionSpawnScope::scoped(owner.0),
-        ).in_room(room);
-        let name = match &pickup {
-            PickupKind::Health { .. } => "Health".to_owned(),
-            PickupKind::Currency { .. } => "Coin".to_owned(),
-            PickupKind::Item { item_id } => world.get_resource::<ItemCatalog>()
-                .and_then(|items| items.meta(items.item_by_dialog_id(item_id)?))
-                .map_or_else(|| item_id.clone(), |item| item.display_name.clone()),
-            _ => return,
-        };
-        ambition_platformer2d_items::loot::drop_room_pickup(
-            &mut world.commands(), scope, &parent, ordinal, pos, name, pickup,
-        );
-    });
+pub(super) struct PreparedReward {
+    pickup: PickupKind,
+    name: String,
+    parent: SimId,
+    scope: SessionSpawnScope,
+    pos: Vec2,
+}
+
+pub(super) fn prepare(
+    source: &StrikeOrigin<'_>,
+    feature_id: &str,
+    reward: &BreakableReward,
+    damage: AcceptedBreakableDamage,
+    cause: BreakCause,
+) -> Result<Option<PreparedReward>, &'static str> {
+    let Some(pickup) = released(reward, damage, cause) else { return Ok(None); };
+    let name = match &pickup {
+        PickupKind::Health { .. } => "Health".to_owned(),
+        PickupKind::Currency { .. } => "Coin".to_owned(),
+        PickupKind::Item { item_id } => item_id.clone(),
+        _ => return Err("This pickup kind is not a breakable reward."),
+    };
+    Ok(Some(PreparedReward {
+        pickup,
+        name,
+        parent: source.object.cloned().unwrap_or_else(|| SimId::placement(feature_id)),
+        scope: source.scope,
+        pos: source.bounds.center(),
+    }))
+}
+
+impl PreparedReward {
+    pub(super) fn queue(self, commands: &mut Commands, ordinal: u64) {
+        commands.queue(move |world: &mut World| {
+            let mut name = self.name;
+            if let PickupKind::Item { item_id } = &self.pickup {
+                if let Some(item) = world.get_resource::<ItemCatalog>()
+                    .and_then(|items| items.meta(items.item_by_dialog_id(item_id)?))
+                {
+                    name.clone_from(&item.display_name);
+                }
+            }
+            ambition_platformer2d_items::loot::drop_room_pickup(
+                &mut world.commands(), self.scope, &self.parent, ordinal, self.pos, name, self.pickup,
+            );
+        });
+    }
 }
 
 #[cfg(test)]
 mod tests {
     use super::*;
 
-    fn damage(old_hp: i32, new_hp: i32) -> AcceptedBreakableDamage {
-        AcceptedBreakableDamage { old_hp, new_hp, max_hp: 9 }
+    fn damage(max_hp: i32, old_hp: i32, new_hp: i32) -> AcceptedBreakableDamage {
+        AcceptedBreakableDamage { old_hp, new_hp, max_hp }
     }
 
     #[test]
     fn staged_damage_and_overkill_release_the_same_total() {
-        let reward = BreakableReward::ByDamage { currency: 5 };
-        let amount = |delta| match released(&reward, delta, BreakCause::Hit) {
-            Some(PickupKind::Currency { amount }) => amount,
-            None => 0,
-            _ => panic!("a deposit yielded a different pickup"),
-        };
-        assert_eq!(amount(damage(9, 8)), 0);
-        assert_eq!(amount(damage(9, 0)), 5);
-        assert_eq!((1..=9).map(|hp| amount(damage(hp, hp - 1))).sum::<i32>(), 5);
-        assert!(released(&reward, damage(9, 0), BreakCause::Consumption).is_none());
-        assert!(released(&reward, damage(9, 0), BreakCause::Stand).is_none());
+        for (hp, total, cuts, expected) in [
+            (9, 5, &[9, 8, 5, 0][..], &[0, 2, 3][..]),
+            (7, 11, &[7, 6, 5, 4, 3, 2, 1, 0], &[1, 2, 1, 2, 1, 2, 2]),
+            (7, 11, &[7, 5, 2, 0], &[3, 4, 4]),
+            (7, 11, &[7, 0], &[11]),
+            (7, 999, &[7, 5, 2, 0], &[285, 428, 286]),
+        ] {
+            let reward = BreakableReward::ByDamage { currency: total };
+            let amounts: Vec<_> = cuts.windows(2).map(|cut| {
+                match released(&reward, damage(hp, cut[0], cut[1]), BreakCause::Hit) {
+                    Some(PickupKind::Currency { amount }) => amount,
+                    None => 0,
+                    _ => panic!("a deposit yielded a different pickup"),
+                }
+            }).collect();
+            assert_eq!(amounts, expected);
+            assert_eq!(amounts.iter().sum::<i32>(), i32::from(total));
+            assert!(released(&reward, damage(hp, hp, 0), BreakCause::Consumption).is_none());
+            assert!(released(&reward, damage(hp, hp, 0), BreakCause::Stand).is_none());
+        }
     }
 
     #[test]

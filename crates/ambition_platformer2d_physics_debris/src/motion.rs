@@ -14,7 +14,7 @@ use bevy::prelude::*;
 const STEP: f32 = 1.0 / 120.0;
 const MAX_STEPS: usize = 6;
 const MAX_CONTACTS: usize = 3;
-const GRAVITY: f32 = 1250.0;
+pub(crate) const GRAVITY: f32 = 1250.0;
 const SKIN: f32 = 0.12;
 const REST_SKIN: f32 = 0.025;
 
@@ -26,10 +26,11 @@ pub struct DebrisMotion {
     pub angle: f32,
     pub angular_speed: f32,
     pub remaining: f32,
-    radius: f32,
-    restitution: f32,
-    depth_lane: i8,
+    pub(crate) radius: f32,
+    pub(crate) restitution: f32,
+    pub(crate) depth_lane: i8,
     remainder: f32,
+    pub(crate) rigid_body: Option<Entity>,
 }
 
 impl DebrisMotion {
@@ -44,6 +45,7 @@ impl DebrisMotion {
             restitution: 0.16,
             depth_lane: 0,
             remainder: 0.0,
+            rigid_body: None,
         }
     }
 
@@ -73,11 +75,23 @@ impl DebrisMotion {
             restitution: fracture.material.bounce.clamp(0.0, 0.65),
             depth_lane: fracture.depth_lane,
             remainder: 0.0,
+            rigid_body: None,
         }
     }
 
     pub fn opacity(&self) -> f32 {
         (self.remaining / 0.28).clamp(0.0, 1.0)
+    }
+
+    pub fn is_rigid(&self) -> bool {
+        self.rigid_body.is_some()
+    }
+
+    pub fn retire(&self, commands: &mut Commands, entity: Entity) {
+        if let Some(body) = self.rigid_body {
+            crate::retire_physics_entity(commands, body);
+        }
+        commands.entity(entity).try_despawn();
     }
 
     fn step(&mut self, room: &ambition_platformer2d_core::World, down: Vec2, sim_dt: f32) {
@@ -108,16 +122,20 @@ impl DebrisMotion {
                 break;
             }
         }
-        self.remaining -= STEP;
-        let limit = Vec2::splat(120.0);
-        if self.pos.cmplt(-limit).any() || self.pos.cmpgt(room.size + limit).any() {
-            self.remaining = self.remaining.min(0.12);
-        }
     }
 }
 
 #[derive(SystemSet, Clone, Debug, PartialEq, Eq, Hash)]
 pub struct DebrisMotionSet;
+
+/// Enable rigid motion for an app with the optional physics plugin.
+#[cfg(feature = "physics_debris")]
+pub fn enable_rigid_debris(app: &mut App) {
+    app.init_resource::<ambition_platformer2d_shared_tangle::physics::PhysicsSandboxSettings>()
+        .init_resource::<ambition_time::ClockState>();
+    app.world_mut().resource_mut::<ambition_platformer2d_shared_tangle::physics::PhysicsSandboxSettings>()
+        .rigid_debris = true;
+}
 
 /// Install updates and retraction for the cheap motion backend.
 pub fn install_debris_motion(app: &mut App) {
@@ -133,14 +151,18 @@ pub fn install_debris_motion(app: &mut App) {
             .run_if(any_with_component::<DebrisMotion>),
     );
     register_room_write_retractor(app, "presentation.debris_motion", |world, room, tick| {
-        let mut pieces = world.query_filtered::<(Entity, &FractureVisual), With<DebrisMotion>>();
+        let mut pieces = world.query::<(Entity, &FractureVisual, &DebrisMotion)>();
         let removed: Vec<_> = pieces.iter(world)
-            .filter(|(_, stamp)| stamp.0.retracted_by(room, tick))
-            .map(|(entity, _)| entity)
+            .filter(|(_, stamp, _)| stamp.0.retracted_by(room, tick))
+            .map(|(entity, _, motion)| (entity, motion.rigid_body))
             .collect();
-        for entity in removed {
+        for (entity, body) in removed {
+            if let Some(body) = body {
+                crate::retire_physics_entity(&mut world.commands(), body);
+            }
             world.despawn(entity);
         }
+        world.flush();
     });
 }
 
@@ -160,23 +182,31 @@ fn advance(
     let sim_dt = simulation_time.as_deref().map_or(1.0 / 60.0, WorldTime::sim_dt).max(1.0e-4);
     let mut rooms = ComposedRooms::default();
     for (entity, room, mut piece) in &mut pieces {
+        let Some(solids) = rooms.solids(&collision, Some(room)) else {
+            piece.retire(&mut commands, entity);
+            continue;
+        };
         let dt = frame_dt * pace.scale_of(entity);
         if dt <= 0.0 {
             continue;
         }
-        let Some(solids) = rooms.solids(&collision, Some(room)) else {
-            commands.entity(entity).despawn();
-            continue;
-        };
         piece.remainder = (piece.remainder + dt).min(MAX_STEPS as f32 * STEP);
         let steps = (piece.remainder / STEP) as usize;
-        for _ in 0..steps {
-            let down = gravity.dir_at(Some(room.0), piece.pos);
-            piece.step(solids, down, sim_dt);
+        if piece.rigid_body.is_none() {
+            for _ in 0..steps {
+                let down = gravity.dir_at(Some(room.0), piece.pos);
+                piece.step(solids, down, sim_dt);
+            }
         }
-        piece.remainder -= steps as f32 * STEP;
+        let elapsed = steps as f32 * STEP;
+        piece.remainder -= elapsed;
+        piece.remaining -= elapsed;
+        let margin = Vec2::splat(120.0);
+        if piece.pos.cmplt(-margin).any() || piece.pos.cmpgt(solids.size + margin).any() {
+            piece.remaining = piece.remaining.min(0.12);
+        }
         if piece.remaining <= 0.0 {
-            commands.entity(entity).despawn();
+            piece.retire(&mut commands, entity);
         }
     }
 }
@@ -189,7 +219,7 @@ mod tests {
     fn piece(pos: Vec2, velocity: Vec2, depth_lane: i8) -> DebrisMotion {
         DebrisMotion {
             pos, velocity, angle: 0.0, angular_speed: 7.0, remaining: 1.15,
-            radius: 4.0, restitution: 0.32, depth_lane, remainder: 0.0,
+            radius: 4.0, restitution: 0.32, depth_lane, remainder: 0.0, rigid_body: None,
         }
     }
 
@@ -290,11 +320,21 @@ mod tests {
         assert!((130.0..=141.0).contains(&pos(&app, a_piece)));
         assert!((82.0..=96.0).contains(&pos(&app, b_piece)));
         let before_pause = [pos(&app, a_piece), pos(&app, b_piece)];
+        let age = |app: &App| app.world().get::<DebrisMotion>(a_piece).unwrap().remaining;
+        let before_step = age(&app);
         app.world_mut().resource_mut::<ClockState>().time_scale = 0.0;
         for _ in 0..8 {
             app.update();
         }
         assert_eq!([pos(&app, a_piece), pos(&app, b_piece)], before_pause);
+        assert_eq!(age(&app), before_step);
+        app.world_mut().resource_mut::<ClockState>().time_scale = 1.0;
+        app.update();
+        let after_step = age(&app);
+        assert!(after_step < before_step && before_step - after_step <= 3.0 * STEP);
+        app.world_mut().resource_mut::<ClockState>().time_scale = 0.0;
+        app.update();
+        assert_eq!(age(&app), after_step);
         app.world_mut().resource_mut::<ClockState>().time_scale = 1.0;
         app.world_mut().get_mut::<FeatureEcsWorldOverlay>(first).unwrap().blocks.clear();
         for _ in 0..14 {

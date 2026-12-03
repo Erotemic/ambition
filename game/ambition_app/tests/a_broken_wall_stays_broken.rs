@@ -26,6 +26,7 @@ use crate::common::world::{a_session_in, go, go_to};
 const LAB: &str = "breakable_wall_lab";
 const SECRET: &str = "breakable_wall_lab_secret";
 const WALL: &str = "breakable_wall_lab_wall";
+const DEPOSIT: &str = "lab_silver_deposit";
 /// West of the wall's face (x 640), on the corridor's floor (y 224).
 const BEFORE_THE_WALL: ae::Vec2 = ae::Vec2::new(600.0, 200.0);
 
@@ -64,59 +65,157 @@ fn currency_from(app: &mut App, source: &str) -> Vec<(String, i32, ae::Vec2, boo
 
 #[test]
 fn a_lab_deposit_releases_each_share_through_native_pickup_collection() {
-    const DEPOSIT: &str = "lab_silver_deposit";
     let mut app = a_session_in(SECRET);
-    let before = wallet(&mut app);
-    assert_eq!(health(&mut app, DEPOSIT), 3);
-    go_to(&mut app, ae::Vec2::new(354.0, 200.0), "the edge of the silver deposit");
+    harvest_lab_deposit(&mut app);
+}
+
+fn harvest_lab_deposit(app: &mut App) -> Vec<(i32, ae::Vec2, ae::Vec2, i32)> {
+    let before = wallet(app);
+    assert_eq!(health(app, DEPOSIT), 3);
+    go_to(app, ae::Vec2::new(354.0, 200.0), "the edge of the silver deposit");
 
     let mut total = 0;
     let mut grants = std::collections::BTreeSet::new();
-    while health(&mut app, DEPOSIT) > 0 {
-        let old_hp = health(&mut app, DEPOSIT);
-        let mut keys = Keys::new(&mut app);
+    let mut samples = Vec::new();
+    while health(app, DEPOSIT) > 0 {
+        let old_hp = health(app, DEPOSIT);
+        let mut keys = Keys::new(app);
         keys.step(Press { axis: -1.0, ..Press::default() });
         keys.step(Press { attack: true, ..Press::default() });
         drop(keys);
         for _ in 0..18 {
-            if health(&mut app, DEPOSIT) != old_hp {
+            if health(app, DEPOSIT) != old_hp {
                 break;
             }
             app.update();
         }
-        let hp = health(&mut app, DEPOSIT);
+        let hp = health(app, DEPOSIT);
         assert!(hp < old_hp, "the swing reached the deposit");
         assert!(hp > 0 || total > 0, "the first swing leaves ore");
         let expected = 5 * (3 - hp) / 3 - 5 * (3 - old_hp) / 3;
-        let drops = currency_from(&mut app, DEPOSIT);
+        let drops = currency_from(app, DEPOSIT);
         assert_eq!(drops.len(), 1, "one new drop");
         let (id, amount, initial, locked) = &drops[0];
         assert_eq!(*amount, expected);
         assert!(grants.insert(id.clone()), "each damage interval has its own drop");
         assert!(*locked);
-        assert_eq!(wallet(&mut app), before + total);
+        assert_eq!(wallet(app), before + total);
         for _ in 0..4 {
             app.update();
         }
-        let in_flight = currency_from(&mut app, DEPOSIT);
+        let in_flight = currency_from(app, DEPOSIT);
         assert!(in_flight[0].2.y < initial.y, "the coin travels up while locked");
-        go_to(&mut app, ae::Vec2::new(296.0, 200.0), "the silver coins");
+        go_to(app, ae::Vec2::new(296.0, 200.0), "the silver coins");
         for _ in 0..28 {
             app.update();
         }
         total += expected;
-        assert_eq!(wallet(&mut app), before + total);
-        assert!(currency_from(&mut app, DEPOSIT).is_empty());
+        assert_eq!(wallet(app), before + total);
+        assert!(currency_from(app, DEPOSIT).is_empty());
+        samples.push((hp, *initial, in_flight[0].2, total));
         if hp > 0 {
-            go_to(&mut app, ae::Vec2::new(354.0, 200.0), "the rest of the silver deposit");
+            go_to(app, ae::Vec2::new(354.0, 200.0), "the rest of the silver deposit");
         }
     }
     assert_eq!(total, 5);
-    go(&mut app, LAB, Some("secret_west"));
-    go(&mut app, SECRET, Some("lab_east"));
-    assert_eq!(health(&mut app, DEPOSIT), 3);
-    assert_eq!(wallet(&mut app), before + total);
-    assert!(currency_from(&mut app, DEPOSIT).is_empty());
+    go(app, LAB, Some("secret_west"));
+    go(app, SECRET, Some("lab_east"));
+    assert_eq!(health(app, DEPOSIT), 3);
+    assert_eq!(wallet(app), before + total);
+    assert!(currency_from(app, DEPOSIT).is_empty());
+    samples
+}
+
+#[cfg(feature = "rl_sim")]
+fn collect_first_share(sim: &mut ambition_app::Platformer2dSimHarness) -> i32 {
+    use ambition_app::AgentAction;
+
+    let old_hp = health(sim.app_mut(), DEPOSIT);
+    let before = wallet(sim.app_mut());
+    sim.teleport_player((354.0, 200.0));
+    sim.step(AgentAction { move_x: -1.0, ..AgentAction::default() });
+    sim.step(AgentAction { attack: true, ..AgentAction::default() });
+    for _ in 0..18 {
+        if health(sim.app_mut(), DEPOSIT) < old_hp {
+            break;
+        }
+        sim.step(AgentAction::default());
+    }
+    let hp = health(sim.app_mut(), DEPOSIT);
+    assert!(hp > 0 && hp < old_hp, "the hit leaves a partially harvested deposit");
+    let share = 5 * (3 - hp) / 3;
+    sim.teleport_player((296.0, 200.0));
+    sim.step_n(AgentAction::default(), 40);
+    assert_eq!(wallet(sim.app_mut()), before + share);
+    hp
+}
+
+#[cfg(feature = "rl_sim")]
+#[test]
+fn partial_harvest_refills_on_reconstruction_and_stays_in_a_held_room() {
+    use ambition_app::AgentAction;
+    use ambition_platformer2d::characters::control::PlayerSlot;
+    use crate::breakable_respawn_across_rooms::cross_to;
+    use crate::two_players_two_live_rooms::{bob_beside_alice, live_rooms};
+
+    for held in [false, true] {
+        let mut sim = crate::common::fixed_60hz_room_sim(SECRET);
+        sim.step_n(AgentAction::default(), 30);
+        let original = live_rooms(&mut sim).into_iter().find(|(_, id)| id == SECRET).unwrap().0;
+        let hp = collect_first_share(&mut sim);
+        let after = wallet(sim.app_mut());
+        if held {
+            bob_beside_alice(&mut sim, SECRET, Some(PlayerSlot(1)));
+        }
+        assert_eq!(cross_to(&mut sim, LAB), LAB);
+        assert_eq!(live_rooms(&mut sim).iter().any(|(room, _)| *room == original), held);
+        assert_eq!(cross_to(&mut sim, SECRET), SECRET);
+        assert_eq!(health(sim.app_mut(), DEPOSIT), if held { hp } else { 3 });
+        assert_eq!(wallet(sim.app_mut()), after);
+        assert!(currency_from(sim.app_mut(), DEPOSIT).is_empty());
+    }
+}
+
+#[cfg(feature = "rl_sim")]
+#[test]
+fn checkpoint_restore_retracts_the_partial_harvest_and_its_grant() {
+    use ambition_app::AgentAction;
+    use crate::death_restores_the_checkpoint::{commit_a_checkpoint, die, waive_the_death_fee};
+
+    let mut sim = crate::common::fixed_60hz_room_sim(SECRET);
+    sim.step_n(AgentAction::default(), 30);
+    waive_the_death_fee(&mut sim);
+    commit_a_checkpoint(&mut sim);
+    let before = wallet(sim.app_mut());
+    let hp = collect_first_share(&mut sim);
+    die(&mut sim);
+    let outcomes = ambition_platformer2d::platformer::lifecycle::session_world_component::<
+        ambition_platformer2d::session::checkpoint::SessionCheckpointOutcomes,
+    >(sim.world()).unwrap();
+    assert!(matches!(outcomes.latest(), Some(
+        ambition_platformer2d::session::checkpoint::CheckpointRestoreOutcome::Committed { .. }
+    )));
+    assert_eq!(health(sim.app_mut(), DEPOSIT), 3);
+    assert_eq!(wallet(sim.app_mut()), before);
+    assert!(currency_from(sim.app_mut(), DEPOSIT).is_empty());
+    assert_eq!(collect_first_share(&mut sim), hp);
+}
+
+#[cfg(feature = "physics_debris")]
+#[test]
+fn the_deposit_keeps_its_native_toss_with_rigid_debris_enabled() {
+    use ambition_platformer2d::persistence::settings::{UserSettings, VisualQualityProfile};
+    use ambition_platformer2d::world::physics::{AmbitionPhysicsPlugin, motion::enable_rigid_debris};
+
+    let mut swept = a_session_in(SECRET);
+    swept.world_mut().resource_mut::<UserSettings>().video.quality.profile = VisualQualityProfile::Low;
+    let expected = harvest_lab_deposit(&mut swept);
+
+    let mut rigid = a_session_in(SECRET);
+    assert!(rigid.is_plugin_added::<AmbitionPhysicsPlugin>());
+    rigid.world_mut().resource_mut::<UserSettings>().video.quality.profile = VisualQualityProfile::High;
+    enable_rigid_debris(&mut rigid);
+    assert_eq!(harvest_lab_deposit(&mut rigid), expected);
 }
 
 #[test]
@@ -153,6 +252,42 @@ fn a_timed_barrel_pays_again_after_it_returns() {
     assert_eq!(health(&mut app, BARREL), 1);
     strike(&mut app);
     assert_eq!(wallet(&mut app), before + 4);
+}
+
+#[cfg(feature = "rl_sim")]
+#[test]
+fn the_lab_has_a_pogo_target_and_a_timed_collapse() {
+    use ambition_app::AgentAction;
+    use ambition_platformer2d::combat::components::FeatureName;
+
+    let mut sim = crate::common::fixed_60hz_room_sim(LAB);
+    sim.step_n(AgentAction::default(), 30);
+    let pogo_health = |sim: &mut ambition_app::Platformer2dSimHarness| {
+        let world = sim.world_mut();
+        world.query::<(&FeatureName, &BreakableFeature)>().iter(world)
+            .find(|(name, _)| name.0.as_str() == "lab_breakable_pogo")
+            .map(|(_, orb)| {
+                assert!(orb.look().is_some());
+                orb.state().health.current
+            }).unwrap()
+    };
+    assert_eq!(pogo_health(&mut sim), 2);
+    sim.teleport_player((73.0, 165.0));
+    let mut rebounded = false;
+    for _ in 0..40 {
+        let state = sim.step(AgentAction { pogo: true, ..AgentAction::default() });
+        rebounded |= state.player_vel.1 < -400.0;
+    }
+    assert!(rebounded);
+    assert!(pogo_health(&mut sim) < 2);
+
+    const STAND: &str = "lab_stand_platform";
+    assert_eq!(health(sim.app_mut(), STAND), 1);
+    sim.teleport_player((589.0, 127.0));
+    sim.step_n(AgentAction::default(), 65);
+    assert_eq!(health(sim.app_mut(), STAND), 0);
+    sim.step_n(AgentAction::default(), 190);
+    assert_eq!(health(sim.app_mut(), STAND), 1);
 }
 
 /// Walk by keys to the wall and hit it, facing it, until it breaks.

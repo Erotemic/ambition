@@ -2,14 +2,14 @@
 
 <!-- BEGIN generated module map (scripts/measure/modules_md.py) -->
 
-**ambition_platformer2d_physics_debris** — Avian2D physics for fragments and other short effects.
+**ambition_platformer2d_physics_debris** — Motion and optional Avian2D contacts for cosmetic debris.
 
 | Module | Its ONE concern (from the module's own `//!` header) |
 |---|---|
-| [`fracture`](src/fracture.rs) | A fracture's debris pieces, cut from the `fracture` row of the broken thing's sheet. |
 | [`motion`](src/motion.rs) | Room-owned motion for short-lived pieces. |
 | [`partition`](src/partition.rs) | Partition a visual surface into bounded pieces. |
 | [`recipe`](src/recipe.rs) | Draw and launch data for generic debris. |
+| [`rigid`](src/rigid.rs) | Move admitted debris with bounded Avian contacts in eligible rooms. |
 
 _4 crate-root modules. Regenerate: `python scripts/measure/modules_md.py --write`._
 

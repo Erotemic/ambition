@@ -60,7 +60,7 @@ pub fn build_demo_app() -> App {
             )
             // Startup binding precedes activation, so the theme comes from the
             // authored stage.
-            .with_room(ambition_demo_smash::smash_stage().metadata.clone()),
+            .with_room(ambition_demo_smash::smash_stage(&ambition_demo_smash::smash_pack::PACK.prepared()).metadata),
         );
         app.add_plugins(ambition_platformer2d::presentation::PlatformerPresentationPlugin);
     }
@@ -98,7 +98,7 @@ pub fn build_windowed_demo_app(display: ambition_platformer2d::app::Display) -> 
         ambition_platformer2d::game_assets::PlatformerAssetsPlugin::for_experience(
             ambition_demo_smash::SMASH_EXPERIENCE,
         )
-        .with_room(ambition_demo_smash::smash_stage().metadata.clone()),
+        .with_room(ambition_demo_smash::smash_stage(&ambition_demo_smash::smash_pack::PACK.prepared()).metadata),
     );
     app.add_plugins(ambition_platformer2d::presentation::PlatformerPresentationPlugin);
     // One `update()` is exactly one sim tick, as in `build_demo_app`.

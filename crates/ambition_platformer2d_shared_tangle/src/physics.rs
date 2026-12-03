@@ -11,8 +11,10 @@ use bevy::prelude::Resource;
 #[derive(Resource, Clone, Copy, Debug)]
 pub struct PhysicsSandboxSettings {
     pub debris_enabled: bool,
-    /// The swept presentation owns debris admission in this app.
+    /// The fracture renderer owns debris admission in this app.
     pub swept_presentation: bool,
+    /// Permit an installed Avian backend to move eligible fragments.
+    pub rigid_debris: bool,
     pub static_room_colliders: bool,
     pub default_lifetime: f32,
 }
@@ -22,6 +24,7 @@ impl Default for PhysicsSandboxSettings {
         Self {
             debris_enabled: true,
             swept_presentation: false,
+            rigid_debris: false,
             static_room_colliders: true,
             default_lifetime: 4.2,
         }

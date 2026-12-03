@@ -1415,7 +1415,8 @@ fn player_slash_shatters_a_breakable() {
 
     let mut playback = MovePlayback::new(simple_melee(&SimpleMeleeParams::default()), 1.0);
     playback.instance = 7;
-    let attacker = app.world_mut().spawn(playback).id();
+    let attacker = app.world_mut().spawn(playback.clone()).id();
+    let second_attacker = app.world_mut().spawn(playback).id();
     let strike_sfx = SfxId::from_static("test.strike");
     let slash = HitEvent {
         status: None,
@@ -1440,7 +1441,8 @@ fn player_slash_shatters_a_breakable() {
         HitEvent { damage: 0, ..slash.clone() },
         slash.clone(),
         slash.clone(),
-        HitEvent { attacker: None, attacker_move_instance: None, ..slash.clone() },
+        HitEvent { attacker: Some(second_attacker), ..slash.clone() },
+        HitEvent { attacker: Some(second_attacker), ..slash.clone() },
         slash,
     ] {
         app.world_mut().write_message(event);
@@ -1482,11 +1484,14 @@ fn player_slash_shatters_a_breakable() {
     let sounds: Vec<_> = app.world().resource::<bevy::ecs::message::Messages<OwnedSfxMessage>>()
         .iter_current_update_messages()
         .filter_map(|row| match row.request {
-            SfxMessage::Play { id, .. } => Some(id),
+            SfxMessage::Play { id, .. } => Some((id, row.group.map(|group| group.id))),
             _ => None,
         })
         .collect();
-    assert_eq!(sounds, [strike_sfx, ambition_sfx::ids::WORLD_ROCK_BREAK]);
+    assert_eq!(sounds, [
+        (strike_sfx, None),
+        (ambition_sfx::ids::WORLD_ROCK_BREAK, Some(SfxId::from_static("breakable-destruction"))),
+    ]);
 
     // Shattering a crate drops one collectible coin.
     let mut q = app.world_mut().query::<&PickupFeature>();

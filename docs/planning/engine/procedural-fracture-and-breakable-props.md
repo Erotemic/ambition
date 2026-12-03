@@ -480,6 +480,8 @@ Before removing the old path, collect a small baseline from the current checkout
 ### 9.3 Milestone order and dependency cuts
 
 Proceed without waiting for maintainer choices on ordinary implementation details. The suggested order is intentional; avoid one giant untestable migration.
+The implementing agent runs the route, the capture sequence, and the
+acceptance checks. Use maintainer play sessions as optional feedback.
 
 1. **F0 baseline**: verify current source/changes from the cited snapshot, map census, assets, and one real old break. Record the existing owner/dependency graph and minimal capability/view/renderer compositions (§2.1–2.4); choose the existing seams before implementing. Register the plan in docs. Add or locate focused witnesses and capture the old baseline; if the old art is absent, record it and continue pure work.
 2. **F1 domain outcome + material resolution**: preserve old reward behavior temporarily through explicit migration config or a narrow migration bridge scheduled for removal in F5. Do not add pilot content with the implicit bounty still active; keep new authoring behind explicit policy until F5. Establish typed accepted damage and event facts, route material and feedback once. Keep all existing gameplay guards. Commit.
@@ -495,17 +497,23 @@ Proceed without waiting for maintainer choices on ordinary implementation detail
 - [x] The agent can mark an already drawn prop breakable, with no extra raster work. The actual visible sprite becomes recognizable textured pieces without texture copies or new image assets; authored polygon and custom destruction overrides are both supported.
 - [x] The composition/removal and reuse witnesses in §2.1–2.2 pass. Ordinary props do not acquire mandatory breakability/fragment state or costs; generic debris has a real non-breakable consumer; the same intact look and appearance resolution work when the capability is absent. Actual dependency tree and any pre-existing full-facade linkage blocker are recorded. No new reverse dependency, duplicate owner, or new global framework.
 - [x] The view/renderer witnesses in §2.3–2.4 pass: one burst and one motion state independent of active views; same/different rooms, dynamic view changes, portal and 2D/card simultaneous outputs including retirement. 2D-only has no new PBR requirements. An optional 2.5D enhancement is either visually justified or left as a small documented extension; no separate solver/asset pipeline. No ``works with split screen'' claim based only on compiling or a single view screenshot.
-- [ ] Default cheap motion uses the live room's relevant geometry and local gravity, works without Avian and preserves headless boundaries. Optional rigid pieces use the same plan, lifecycle and budgets and do not collide with phantom surfaces or other rooms. No room-sized static copy is built for ordinary cheap fragments. Dormant and stress results are measured.
+- [x] Default cheap motion uses the live room's relevant geometry and local gravity, works without Avian and preserves headless boundaries. Optional rigid pieces use the same plan, lifecycle and budgets and do not collide with phantom surfaces or other rooms. No room-sized static copy is built for ordinary cheap fragments. Dormant and stress results are measured.
 - [x] Nonfatal feedback and progressive depletion are coherent, HP-derived, and restore correctly. Ordinary clutter has no mandatory reward or UI interruption; materials read as different objects through shape, movement and audio.
 - [x] Optional pot reward and progressive deposit conserve the authored amount under the explicit return matrix in §7.1. They use real pickups and ordinary collection, not visual debris. No duplicate grants or unintentional refill on replay, quality change, same-live-room reuse or a persistent object's return attempt. Deliberate full `OnRoomReload` renewal is distinguished from accidental partial/timed/persistent renewal; unsupported progressive policies reject at authoring/runtime admission. Paid consumption and progression walls still work.
 - [x] Crate/seam no longer require baked duplicate fracture frames for their chosen geometry mode. New art is limited to reusable intact targets. Actual texture/publication/memory measurements and fallback limitations are recorded.
 - [x] Authoring fields work through the native, LDtk generator/editor and runtime paths, and are validated; docs show exact commands and examples. The lab and real exploration pilot are playable and captured, with material sounds and real loot.
 - [ ] The affected fast tests, negative controls, feature matrix, assembled app checks, and required verification lanes are run and reported; no ignored failures disguised as green. Visual QA performed, known hardware gaps stated. Root and submodule commits contain correct model trailers and only task changes.
 
-The pilot uses swept motion for all production pieces. The optional rigid
-adapter has an isolated room and floor test. A production rigid effect
-requires a supported contact policy and a measured benefit before it can
-be selected. The existing card renderer draws the shared planar meshes.
+The swept backend is the default. The optional Avian adapter moves up to
+four pieces from the same plan. The room must have at most eight static
+solid boxes. Live changes to the room geometry or to the clock return the
+pieces to swept motion. The same planar meshes go to the plane and card
+renderers.
+
+The breakable prepares the pickup position, source identity, and room
+before it changes health. The normal pickup system applies collection.
+A checkpoint restore takes back grants from a room it rebuilds. See the
+[pilot measurements and capture index](../../../dev/ambition_dev_measurements/summaries/2026-12-03-procedural-fracture-pilot.md).
 
 **Final self-review before declaring done.** Trace one ordinary decorative pot from the one authored record through lowering, accepted hit, native outcome/reward, view-side source snapshot, bounded plan/admission, one motion pose, shared 2D/card realization and retirement. Trace a second non-breakable producer and a progressive partial hit through the same appropriate seams. Trace the omitted-capability path. List every newly introduced dependency and every legacy path removed or deliberately retained. If adding a material/prop requires changes across unrelated subsystems, if two owners can mint the same effect/reward, if dormant costs scale with ordinary scenery, or if the feature-off witness only works by replacing production rendering with a test mock, fix it before handoff. If F0 discovers the baseline has changed since this archive, revise the relevant seam and witness in this plan or record the correction with the implementation; do not reintroduce the obsolete path simply because this document named it.
 

@@ -2764,11 +2764,9 @@ ADJUDICATED: dict[str, str] = {
     "PhysicsSandboxSettings": (
         "CORRECT — COMPOSITION-TIME SETTINGS, NO SIMULATION WRITER (read "
         "2026-12-03). `install_debris_motion` (`physics_debris/src/motion.rs`) "
-        "turns `swept_presentation` on once while the cheap debris backend is "
-        "installed, and `smash_match_profile` (a measurement tool's own App) "
-        "sets `debris_enabled` and `default_lifetime` after composition for "
-        "its run. No system writes it while a session plays, so no tick can "
-        "read two answers."
+        "selects swept motion. `enable_rigid_debris` selects rigid motion. "
+        "`set_profile_debris` sets the debris switches for the Smash profiler. "
+        "These writes occur before the App runs its simulation."
     ),
     "DoorLockPhasesInRooms": (
         "CORRECT — ONE RECORDER AND ITS RETRACTOR (DOOR-LOCKS, 2026-12-03), the "

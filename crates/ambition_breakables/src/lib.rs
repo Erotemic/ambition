@@ -91,7 +91,7 @@ mod reward;
 pub use reward::validate_reward;
 mod simulation;
 pub use simulation::{
-    AcceptedImpact, BreakEffect, BreakResponses, BreakStrike, StrikeCause, strike,
+    AcceptedImpact, BreakEffect, BreakResponses, BreakStrike, StrikeCause, StrikeOrigin, strike,
     update_ecs_breakables,
 };
 mod returns;

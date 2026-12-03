@@ -103,11 +103,19 @@ give a quantity for a health pickup. For a catalog item, use `reward: Item`
 and set `reward_item` to a stackable consumable ID such as `healthcell`.
 Set `break_banner` only when a break must show a message. Use
 `reward_trigger: Stand` or `Either` for a surface that accepts those causes.
+Set `look` on a `BreakablePogoOrb` to select its intact sprite in the Sandbox.
 
 For a deposit, use `max_hp: 3`, `fracture_progress: Depletion`,
 `respawn: OnRoomReload`, `reward: ByDamageCurrency`, and `reward_amount: 5`.
 Hits release shares of five coins. A room that remains live keeps the
-current health. A new room instance starts at full health.
+current health. A new room instance starts at full health. A checkpoint
+restore that rebuilds the room also takes back grants from the abandoned
+attempt. Grants already in the checkpoint stay in the wallet.
+
+In the Sandbox Breakable Wall Lab, use the floor for pottery, glass, the
+fern, and the pogo target. Jump to the shelf for metal, woven bags, crystal,
+and the platform that drops a heart when you stand on it. The cracked wall
+leads to the wooden crate, timed barrel, and the room with both deposits.
 
 For authored cuts, add polygons in `look_patterns` and use `AuthoredCuts`
 in `look_styles` or the placement's `fracture_style`. The corners of the
@@ -145,6 +153,17 @@ AMBITION_QUALITY_PROFILE=medium cargo run -p ambition_app_tools --features captu
 
 The preview uses the room's effect handlers and leaves the breakable state
 unchanged. Frame a clear part of the room to see the pieces on their own.
+
+Use `--rigid-fracture` with a `physics_debris` capture build to inspect
+rigid motion in the secret room of the Sandbox lab. The `-` look uses
+neutral pieces. Remove `--rigid-fracture` for a swept capture of the same
+preview.
+
+```bash
+AMBITION_QUALITY_PROFILE=medium cargo run -p ambition_app_tools --features game \
+    --bin capture_scene -- breakable_wall_lab_secret 296,178 /tmp/rigid.png \
+    --rigid-fracture --fracture 62:-:320,174,80,70:181 --at-tick 61 --frames 10 --stride 8
+```
 
 ## Runtime loading and packaging
 

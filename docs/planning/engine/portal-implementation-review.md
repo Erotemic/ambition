@@ -514,7 +514,10 @@ through a frame's transfers: each maps the camera the one before it left, the
 anchor is the last result, and the view's last camera is the composed one. A
 temporary probe (not kept) crossed a quarter-turn pair and back in one frame
 from C=(300,500): the target is H2(H1(C))=(300,500), where the old loop gave
-H2(C)=(−100,−700). Roll still takes the last transfer's, not a composed one.
+H2(C)=(−100,−700). The anchor's roll is composed the same way (2026-12-02):
+the frame's transfer rolls add, wrapped to (−π, π], so a quarter-turn pair
+and back in one frame leaves the anchor unrolled; a skipped entry restarts
+the sum with the anchor it clears.
 
 **Landed 2026-11-30 (actor material).** `CrossingLeg` carries the leg's body
 material (from its sweep record) and `PresentedPose::material` returns the

@@ -2579,8 +2579,8 @@ narrower opening asked over a body), read by the Rhai witness.
 landed its ordered camera fold, drawn-sample material for actors and
 features, the drawn-body viewer, and the camera's chart cursor (a transfer
 waits until the body is drawn past it) and per-room camera and window rules
-2026-11-30 (composed roll remains; a chain past four legs is an explicit
-cut; the reflection policy
+2026-11-30, and the composed roll 2026-12-02 (a chain past four legs is an
+explicit cut; the reflection policy
 waits on [Q189](awaiting-maintainer-decision.md#q189--after-a-reflecting-portal-pair-does-the-camera-show-the-mirrored-world-or-cut-back-to-an-unmirrored-one)
 and does not block the rest of PV2);
 [R7](engine/portal-implementation-review.md#r7--admit-all-desired-windows-before-reusing-rigs)

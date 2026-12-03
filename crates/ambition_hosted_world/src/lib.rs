@@ -1306,8 +1306,12 @@ mod seating_tests {
         let mut seats = [app.world().get::<GuestSeat>(first).unwrap().0, app.world().get::<GuestSeat>(second).unwrap().0];
         seats.sort();
         assert_eq!(seats, [PlayerSlot(2), PlayerSlot(3)]);
-        for seat in 4..ambition_characters::control::SlotControls::MAX_SLOTS {
-            app.world_mut().get_mut::<SessionParticipants>(root).unwrap().admit(PlayerSlot(seat as u8));
+        // Fill every seat the guests did not take (none while there are four).
+        for seat in 0..ambition_characters::control::SlotControls::MAX_SLOTS {
+            let mut members = app.world_mut().get_mut::<SessionParticipants>(root).unwrap();
+            if !members.contains(PlayerSlot(seat as u8)) {
+                members.admit(PlayerSlot(seat as u8));
+            }
         }
         let waiting = app.world_mut().spawn(AuthorizedClient).id();
         app.update();

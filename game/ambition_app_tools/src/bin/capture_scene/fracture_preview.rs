@@ -2,7 +2,7 @@ use ambition_platformer2d::engine_core as ae;
 use ambition_platformer2d::platformer::lifecycle::LiveRooms;
 use ambition_platformer2d::render::rendering::planar_mesh::PreparedPlanarMesh;
 use bevy::sprite_render::ColorMaterial;
-use ambition_platformer2d::vfx::vfx::{BreakMotion, Fracture, FractureStyle, VfxMessage, VfxWriter};
+use ambition_platformer2d::vfx::vfx::{BreakMotion, Fracture, FractureStyle, FractureVisual, VfxMessage, VfxWriter};
 use ambition_platformer2d::vfx::fracture_material::FractureMaterials;
 use ambition_platformer2d::world::governing_rules::RulesOf;
 use bevy::prelude::*;
@@ -112,9 +112,10 @@ pub(super) fn measure_live_draws(
     meshes: Res<Assets<Mesh>>,
     paint: Res<Assets<ColorMaterial>>,
     pieces: Query<(
+        &FractureVisual,
         Has<ambition_platformer2d::world::physics::PhysicsRoomEntity>,
         Option<&PreparedPlanarMesh<ColorMaterial>>,
-    ), With<ambition_platformer2d::vfx::vfx::FractureVisual>>,
+    )>,
     #[cfg(feature = "physics_debris")]
     floor: Query<(), With<ambition_platformer2d::world::physics::PhysicsRoomFloor>>,
     mut measurement: Local<Measurement>,
@@ -132,7 +133,10 @@ pub(super) fn measure_live_draws(
     }
     let (mut legacy, mut planar, mut accents) = (0, 0, 0);
     let mut materials = std::collections::HashSet::new();
-    for (rigid, draw) in &pieces {
+    for (stamp, rigid, draw) in &pieces {
+        if stamp.0.tick < start {
+            continue;
+        }
         if rigid {
             legacy += 1;
         } else if let Some(draw) = draw {

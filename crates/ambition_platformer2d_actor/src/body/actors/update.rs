@@ -765,7 +765,8 @@ pub fn tick_actor_brains(
                             Some(&*body.shield),
                             Some(body.jump.recovery_charges),
                             body.resources.as_deref(),
-                            action_set.and_then(|actions| actions.ranged.as_ref()),
+                            action_set,
+                            motion_model.shield_tuning().out_of_shield,
                         ),
                         admission_reads.held_melee(this_actor_entity),
                     );
@@ -2164,10 +2165,15 @@ pub(super) fn attack_kit_of(
                 continue;
             };
             use ambition_characters::brain::attack_kit::ActionLegality;
+            // A press a raised guard holds back is not started, then or after
+            // the drop lag (`out_of_shield_admits`), so it is refused here.
+            let guarded = admission
+                .and_then(|admission| admission.out_of_shield)
+                .is_some_and(|guard| !guard.admits(request.verb, direction, &moveset.0, grounded));
             let (spec, legality) = match (resolved.playback_admits, resolved.offered) {
                 (false, offered) => (offered.unwrap_or(resolved.pressed), ActionLegality::BlockedByPlayback),
-                (true, Some(offered)) => (offered, ActionLegality::Now),
-                (true, None) => (resolved.pressed, ActionLegality::Refused),
+                (true, Some(offered)) if !guarded => (offered, ActionLegality::Now),
+                (true, offered) => (offered.unwrap_or(resolved.pressed), ActionLegality::Refused),
             };
             // One entry per (move, press). A base-only moveset answers all five
             // directions with the same move, and the NEUTRAL press is the
@@ -2468,8 +2474,14 @@ fn capture_candidate(
         },
         legality: match (resolved.playback_admits, resolved.offered) {
             (false, _) => ambition_characters::brain::attack_kit::ActionLegality::BlockedByPlayback,
-            (true, Some(_)) => ambition_characters::brain::attack_kit::ActionLegality::Now,
-            (true, None) => ambition_characters::brain::attack_kit::ActionLegality::Refused,
+            (true, Some(_))
+                if !admission.and_then(|admission| admission.out_of_shield).is_some_and(|guard| {
+                    !guard.admits(ambition_combat::moveset::RequestedVerb::Grab, AttackDir::Neutral, &moveset.0, grounded)
+                }) =>
+            {
+                ambition_characters::brain::attack_kit::ActionLegality::Now
+            }
+            (true, _) => ambition_characters::brain::attack_kit::ActionLegality::Refused,
         },
         // Filled by the caller, which is the layer holding the stale ring.
         wear: ambition_characters::brain::attack_kit::MoveWear::FRESH,

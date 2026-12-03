@@ -481,9 +481,10 @@ G1–G6 work.
    request selector the trigger and the attack/grab forecast share,
    including running stance, smash fallback and string continuation; the
    running grab, grab fallback and blocked-first merge are fixed, and the
-   forecast reads a held item. Still open: the out-of-shield gate, which
-   needs a "startable when the guard drops" legality rather than a
-   refusal ([why](engine/body-action-execution.md#act1-follow-through--resolve-the-request-before-spending)).
+   forecast reads a held item. The kit reads the out-of-shield gate since
+   2026-12-02: a press a raised guard holds back is lost (drop lag outlasts
+   the buffer, measured), so it is offered as refused
+   ([why](engine/body-action-execution.md#act1-follow-through--resolve-the-request-before-spending)).
    The witness (fallback timing, blocked-first) agreed in temporary probes
    2026-12-02. The non-spending resolver (`resolve_press`: selection,
    continuation, cancel check and offer) serves the trigger's cancel road

@@ -11108,6 +11108,7 @@ fn an_offer_names_the_move_the_trigger_would_start_and_spends_nothing() {
             body_ranged: None,
             live_shots: 0,
             bank: Some(bank),
+            out_of_shield: None,
         }
         .offer(priced, &contract)
         .map(|offered| offered.id.clone())

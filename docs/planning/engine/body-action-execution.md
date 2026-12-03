@@ -558,12 +558,22 @@ the default `action_buffer_s` (0.1667 s), so a non-up attack pressed on the
 tick the guard comes down may expire before the lock ends: by the numbers,
 the press is lost by about one tick, not delayed. Tick order (trigger
 against movement, buffer decrement against lock decrement) decides it, so
-this is unmeasured. Next: a live smash stage that holds a seat's guard,
-then releases it with a jab press on one tick, and records whether and
-when the jab starts. If it is lost, the truthful kit row for a non-up
-attack while the guard is held is `Refused` (with up attack, up special,
-grab and jump still offered out of shield); if it starts after the lag,
-the row is delayed by the lag, not refused.
+this is unmeasured.
+
+*Measured, and the gate read by the kit (2026-12-02).* A temporary probe (not
+kept) on a live smash stage held seat 0's guard, then released it with a jab
+press on one tick. The drop lag and the attack buffer both read 0.1667 s
+after that tick and fell together; the lock still held 1e-8 s on the tick
+the buffer emptied, and the jab never started. So a press the raised guard
+holds back is lost, not delayed. `MoveAdmissionReads::admission` now also
+reads the body's out-of-shield rule (`MoveAdmission::out_of_shield`, an
+`OutOfShieldForecast` of the guard's gate and action set), and the kit
+offers a row the gate holds back as `Refused` through
+`out_of_shield_admits`, built from the trigger's own pieces: a grab by the
+grab permission, a special if it rises or is the guard special, an attack or
+smash if it rises. The trigger's own arms are unchanged. Combat lib 908,
+actor lib 595, smash demo 310, smash_it 63 (6 ignored) and the app filters
+grab/brain/fighter/kit/shield 102 (4 ignored) passed.
 Run with this change: combat lib 908, actor lib 595 and smash demo 310
 passed.
 

@@ -1483,6 +1483,166 @@
         "foreground": "none"
       }
     },
+    "primeval_shared_shield_country": {
+      "base": "primeval",
+      "layers": {
+        "sky": "terrain_volcanic_haze",
+        "far_backplate": "terrain_shield_ridges",
+        "near_background": "terrain_broken_basalt",
+        "foreground_atmosphere": "none",
+        "foreground": "none"
+      }
+    },
+    "primeval_shared_horsetail_marsh": {
+      "base": "primeval",
+      "layers": {
+        "sky": "terrain_humid_haze",
+        "far_backplate": "terrain_flooded_lowlands",
+        "near_background": "terrain_horsetail_marsh",
+        "foreground_atmosphere": "none",
+        "foreground": "none"
+      }
+    },
+    "primeval_shared_scale_wood": {
+      "base": "primeval",
+      "layers": {
+        "sky": "terrain_humid_haze",
+        "far_backplate": "terrain_flooded_lowlands",
+        "near_background": "terrain_scale_tree_swamp",
+        "foreground_atmosphere": "none",
+        "foreground": "none"
+      }
+    },
+    "primeval_shared_stratified_valley": {
+      "base": "primeval",
+      "layers": {
+        "sky": "terrain_humid_haze",
+        "far_backplate": "terrain_sedimentary_escarpments",
+        "near_background": "terrain_horsetail_marsh",
+        "foreground_atmosphere": "none",
+        "foreground": "none"
+      }
+    },
+    "hobford_shared_rocky_valley": {
+      "base": "hobford",
+      "layers": {
+        "sky": "terrain_humid_haze",
+        "far_backplate": "terrain_sedimentary_escarpments",
+        "near_background": "forest_broadleaf_trees",
+        "foreground_atmosphere": "none",
+        "foreground": "none"
+      }
+    },
+    "forest_shared_floodplain": {
+      "base": "forest",
+      "layers": {
+        "sky": "terrain_humid_haze",
+        "far_backplate": "terrain_flooded_lowlands",
+        "near_background": "forest_bamboo_culms",
+        "foreground_atmosphere": "none",
+        "foreground": "none"
+      }
+    },
+    "forest_shared_mossy_cliffs": {
+      "base": "forest",
+      "layers": {
+        "sky": "terrain_humid_haze",
+        "far_backplate": "terrain_basalt_cliffs",
+        "near_background": "terrain_sediment_shelves",
+        "foreground_atmosphere": "none",
+        "foreground": "none"
+      }
+    },
+    "mountain_pass_shared_thermal_pools": {
+      "base": "mountain_pass",
+      "layers": {
+        "sky": "terrain_volcanic_haze",
+        "far_backplate": "terrain_shield_ridges",
+        "near_background": "terrain_travertine_pools",
+        "foreground_atmosphere": "none",
+        "foreground": "none"
+      }
+    },
+    "frontier_shared_redstone_valley": {
+      "base": "frontier",
+      "layers": {
+        "sky": "frontier",
+        "far_backplate": "terrain_sandstone_mesas",
+        "near_background": "terrain_redstone_shelves",
+        "foreground_atmosphere": "none",
+        "foreground": "none"
+      }
+    },
+    "stardune_shared_sandstone_country": {
+      "base": "stardune",
+      "layers": {
+        "sky": "terrain_volcanic_haze",
+        "far_backplate": "terrain_sandstone_mesas",
+        "near_background": "terrain_redstone_shelves",
+        "foreground_atmosphere": "none",
+        "foreground": "none"
+      }
+    },
+    "pirate_shared_basalt_headland": {
+      "base": "pirate_headland",
+      "layers": {
+        "sky": "cove_moonlit_sea",
+        "far_backplate": "terrain_basalt_cliffs",
+        "near_background": "cove_rocky_shelves",
+        "foreground_atmosphere": "none",
+        "foreground": "none"
+      }
+    },
+    "cove_shared_columnar_shore": {
+      "base": "cove",
+      "layers": {
+        "sky": "terrain_humid_haze",
+        "far_backplate": "cove_islands",
+        "near_background": "terrain_broken_basalt",
+        "foreground_atmosphere": "none",
+        "foreground": "none"
+      }
+    },
+    "eureka_shared_geologic_field": {
+      "base": "eureka",
+      "layers": {
+        "sky": "terrain_humid_haze",
+        "far_backplate": "terrain_sedimentary_escarpments",
+        "near_background": "terrain_travertine_pools",
+        "foreground_atmosphere": "none",
+        "foreground": "none"
+      }
+    },
+    "history_shared_volcanic_lake": {
+      "base": "history_budj_bim",
+      "layers": {
+        "sky": "terrain_humid_haze",
+        "far_backplate": "terrain_flooded_lowlands",
+        "near_background": "terrain_broken_basalt",
+        "foreground_atmosphere": "none",
+        "foreground": "none"
+      }
+    },
+    "history_shared_ancient_wetland": {
+      "base": "history_green_sahara",
+      "layers": {
+        "sky": "terrain_humid_haze",
+        "far_backplate": "terrain_flooded_lowlands",
+        "near_background": "terrain_sediment_shelves",
+        "foreground_atmosphere": "none",
+        "foreground": "none"
+      }
+    },
+    "history_shared_sandstone_country": {
+      "base": "history_sahul",
+      "layers": {
+        "sky": "terrain_volcanic_haze",
+        "far_backplate": "terrain_sandstone_mesas",
+        "near_background": "terrain_redstone_shelves",
+        "foreground_atmosphere": "none",
+        "foreground": "none"
+      }
+    },
     "cove_archipelago": {
       "base": "cove",
       "layers": {

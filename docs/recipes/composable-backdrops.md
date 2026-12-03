@@ -711,6 +711,60 @@ slot is supported by the current runtime.
 
 Publish the thirteen new `maritime_*` and `industry_*` source IDs, not the recipe IDs.
 
+### Shared geology and ancient wetland kit
+
+The neutral `terrain_*` sources are available to every dimension. Deep-time
+History and Primeval are examples, not owners of the library. These cards add
+shield volcano slopes, sedimentary escarpments, basalt columns, flooded
+lowlands, erosion-shaped mesas, horsetail and lycopsid-inspired wetlands,
+loose rock shelves and mineral pools. They complement rather than replace
+existing primeval tree-fern, cycad and araucaria sources. Neither sky has a
+baked landmark. No fauna, people, gates or playable terrain are painted.
+
+`geologic_landscape.py` separates `RockStyle` and `WetlandStyle` from geometry.
+`stratified_face` accepts a profile and bed elevations; `shield_slopes`
+accepts a set of peak centres, heights and widths; `basalt_column` and
+`basalt_bank` accept sizes, joint counts and group layouts; `flooded_lowlands`
+and `marsh` accept water palettes and patch counts/arrangements. The
+`horsetail`, `scale_tree` and `fern_understory` plant primitives can be
+painted in other assemblies without importing the published card bindings.
+`mineral_terraces` and `sediment_shelves` are material-parameterized panels.
+`geology_cards.py` chooses presets and registers specific source cards.
+Changing the combination of published IDs costs no extra texture storage;
+new palette/geometry bindings require publication of only that card.
+
+The registered example recipes below require only the base scenery library
+and these new cards. Further combinations can use optional cards such as
+`primeval_tree_ferns`, `primeval_cycad_groves`, `primeval_araucaria_woods`,
+`hobford_fair_sky`, `frontier_planet_sky`, and `stardune_oasis_groves` if
+installed. Match the apparent horizon height and water level, and keep
+attached plants, mineral rims and their water patches on one depth plane.
+Water and rock surfaces are static, not interactive; use independently
+placed gameplay geometry for collision and liquid simulation. The current
+runtime allows one source per depth slot. Plant morphology is illustrative,
+not an assertion of contemporaneous species in an exact historical era.
+
+| Recipe | Sky | Far | Near |
+| --- | --- | --- | --- |
+| `primeval_shared_shield_country` | `terrain_volcanic_haze` | `terrain_shield_ridges` | `terrain_broken_basalt` |
+| `primeval_shared_horsetail_marsh` | `terrain_humid_haze` | `terrain_flooded_lowlands` | `terrain_horsetail_marsh` |
+| `primeval_shared_scale_wood` | `terrain_humid_haze` | `terrain_flooded_lowlands` | `terrain_scale_tree_swamp` |
+| `primeval_shared_stratified_valley` | `terrain_humid_haze` | `terrain_sedimentary_escarpments` | `terrain_horsetail_marsh` |
+| `hobford_shared_rocky_valley` | `terrain_humid_haze` | `terrain_sedimentary_escarpments` | `forest_broadleaf_trees` |
+| `forest_shared_floodplain` | `terrain_humid_haze` | `terrain_flooded_lowlands` | `forest_bamboo_culms` |
+| `forest_shared_mossy_cliffs` | `terrain_humid_haze` | `terrain_basalt_cliffs` | `terrain_sediment_shelves` |
+| `mountain_pass_shared_thermal_pools` | `terrain_volcanic_haze` | `terrain_shield_ridges` | `terrain_travertine_pools` |
+| `frontier_shared_redstone_valley` | `frontier` | `terrain_sandstone_mesas` | `terrain_redstone_shelves` |
+| `stardune_shared_sandstone_country` | `terrain_volcanic_haze` | `terrain_sandstone_mesas` | `terrain_redstone_shelves` |
+| `pirate_shared_basalt_headland` | `cove_moonlit_sea` | `terrain_basalt_cliffs` | `cove_rocky_shelves` |
+| `cove_shared_columnar_shore` | `terrain_humid_haze` | `cove_islands` | `terrain_broken_basalt` |
+| `eureka_shared_geologic_field` | `terrain_humid_haze` | `terrain_sedimentary_escarpments` | `terrain_travertine_pools` |
+| `history_shared_volcanic_lake` | `terrain_humid_haze` | `terrain_flooded_lowlands` | `terrain_broken_basalt` |
+| `history_shared_ancient_wetland` | `terrain_humid_haze` | `terrain_flooded_lowlands` | `terrain_sediment_shelves` |
+| `history_shared_sandstone_country` | `terrain_volcanic_haze` | `terrain_sandstone_mesas` | `terrain_redstone_shelves` |
+
+Publish the thirteen new `terrain_*` source IDs, not the recipe IDs.
+
 ### Coastal scenery
 
 The legacy `cove` and `water` backdrops are unchanged. Select one of these

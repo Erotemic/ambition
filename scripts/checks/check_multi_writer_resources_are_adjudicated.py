@@ -816,6 +816,10 @@ BASELINE: dict[str, tuple[str, ...]] = {
         "crates/ambition_platformer2d_session/src/teardown.rs",
         "crates/ambition_time/src/lib.rs",
     ),
+    "DoorLockPhases": (
+        "crates/ambition_platformer2d_session/src/rooms/systems.rs",
+        "crates/ambition_platformer2d_session/src/teardown.rs",
+    ),
     "GatePortalPhases": (
         "crates/ambition_platformer2d_session/src/teardown.rs",
         "crates/ambition_platformer2d_session/src/rooms/systems.rs",
@@ -2742,6 +2746,18 @@ ADJUDICATED: dict[str, str] = {
         "`a_new_session_starts_at_the_neutral_pace_with_an_empty_clock_bus` "
         "reads `(0.0, 0.42)` at the activation of a session that replaced one in "
         "a hitstop."
+    ),
+    "DoorLockPhases": (
+        "CORRECT — ONE IN-SESSION OWNER PLUS THE SESSION BOUNDARY, the shape of "
+        "`GatePortalPhases` (DOOR-LOCKS, 2026-12-03). "
+        "`tick_door_lock_phases_system` (`session/rooms/systems.rs`) moves each "
+        "lock's phase toward the answer `ask_door_lock_conditions` published "
+        "this tick, through `DoorLockPhases::phase_mut`; "
+        "`SessionScopedResources::reset` (`teardown.rs`) empties the map at the "
+        "session edge so a following session's locks settle from their own "
+        "conditions, as a fresh host's do. The room retractor "
+        "(`retract_room_door_lock_phases`, `world/rooms/door_lock.rs`) puts back "
+        "a rewound room's phases from `DoorLockPhasesInRooms` before its replay."
     ),
     "GatePortalPhases": (
         "CORRECT — ONE IN-SESSION OWNER PLUS THE SESSION BOUNDARY, the shape of "

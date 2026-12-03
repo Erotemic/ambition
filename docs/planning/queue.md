@@ -821,9 +821,15 @@ participant coordinator's single-operation slot.
 
 **Owner:** [door locks](engine/door-locks.md) (Jon, 2026-12-03).
 
-**Next action:** DL1, the lock state on a door zone and its refusal at the
-crossing; then bars (DL2), the key lock (DL3), the developer bypass (DL4)
-and a game's own look (DL5).
+**Done (2026-12-03):** DL1 and the simulation half of DL2: a game's
+`door_locks` rows, each lock's phase (rollback state, rewound with its room),
+one `CrossingAdmission` for players, party votes and NPC errands, the
+rattle on a refused press, and bars that rise and drop with their condition.
+
+**Next action:** DL3, the key lock's Unlock interaction (spend the key, set
+the lock's flag); then the default art and sounds of the bars and the
+chains, the developer switch's toggle (DL4; the engine's `DoorLockBypass`
+exists), and a game's own look (DL5).
 
 **Acceptance:** as the owner page states.
 

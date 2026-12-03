@@ -1,4 +1,4 @@
-ggrs-rollback-schema-v562
+ggrs-rollback-schema-v563
 ability.bomb_fuse	component-clone	BombFuse	bevy_ggrs clone snapshot; value-probed for localization, not in the session checksum
 ability.cooldown	component-clone	AbilityCooldown	bevy_ggrs clone snapshot; value-probed for localization, not in the session checksum
 ability.gravity_grenade_fuse	component-clone	GravityGrenadeFuse	bevy_ggrs clone snapshot; value-probed for localization, not in the session checksum
@@ -555,6 +555,8 @@ resource.clock_state	resource-canonical	ClockState	bevy_ggrs canonical codec sna
 resource.conversations_in_rooms	resource-clone	ConversationsInRooms	bevy_ggrs clone snapshot; entity SET remapped and probed through the targets' stable sim identities, mixed with a projection of the value's non-entity fields
 resource.custody_baseline	component-clone-custom-checksum	CustodyBaseline	bevy_ggrs clone snapshot + entity-free remembered-custody checksum projection
 resource.day_clock	resource-canonical	DayClock	bevy_ggrs canonical codec snapshot + identical canonical checksum projection
+resource.door_lock_phases	resource-clone-custom-checksum	DoorLockPhases	bevy_ggrs clone snapshot + key-ordered lock phase/elapsed checksum projection
+resource.door_lock_phases_in_rooms	resource-clone-custom-checksum	DoorLockPhasesInRooms	bevy_ggrs clone snapshot + room-write log of replaced lock phases, write-ordered checksum projection
 resource.encounter_clears_in_rooms	resource-clone-custom-checksum	EncounterClearsInRooms	bevy_ggrs clone snapshot + the wave encounters rooms cleared within the rewind horizon, with the switches each greened and what they were, which a room rewind puts back (ISL-2d)
 resource.faction_relations	resource-clone	FactionRelations	bevy_ggrs clone snapshot; not in the session checksum
 resource.facts_baseline	component-clone-custom-checksum	FactsBaseline	bevy_ggrs clone snapshot + the save's flags and quest steps at the last checkpoint, which a death puts back

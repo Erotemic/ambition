@@ -590,7 +590,7 @@ pub fn gate_sense(authored: &str) -> (bool, &str) {
 ///
 /// A gate opens on yes, and a gate turned round opens on no. An answer that
 /// could not be given opens neither.
-fn opens(gated_by: &str, outcome: &ConditionOutcome) -> bool {
+pub(crate) fn opens(gated_by: &str, outcome: &ConditionOutcome) -> bool {
     match gate_sense(gated_by).0 {
         false => outcome.is_satisfied(),
         true => matches!(outcome, ConditionOutcome::NotSatisfied(_)),

@@ -168,6 +168,12 @@ impl Plugin for SimCoreResourcesPlugin {
             // The gate network's live links and open terminal: rollback state
             // (`resource.gate_network_state`) that commands the dialed rings.
             .init_resource::<ambition_platformer2d_world::rooms::GateNetworkState>()
+            // Door locks: the authored locks, their live phase (rollback state,
+            // `resource.door_lock_phases`), and the developer bypass.
+            .init_resource::<ambition_platformer2d_world::rooms::DoorLockRegistry>()
+            .init_resource::<ambition_platformer2d_world::rooms::DoorLockPhases>()
+            .init_resource::<ambition_platformer2d_world::rooms::DoorLockBypass>()
+            .init_resource::<ambition_platformer2d_world::rooms::DoorLockWants>()
             // `CameraEaseState` is NOT here any more: it is per-VIEW state and
             // lives on the local view entity, spawned by `CameraObservationPlugin`.
             // The tuning below stays global — it is authored feel, one game-wide
@@ -259,6 +265,15 @@ impl Plugin for SimCoreResourcesPlugin {
             app,
             "resource.gate_portal_phases_in_rooms",
             ambition_platformer2d_world::rooms::retract_room_gate_portal_phases,
+        );
+        // …and the door-lock phases its locks changed.
+        ambition_platformer2d_shared_tangle::lifecycle::register_room_write_log::<
+            ambition_platformer2d_world::rooms::DoorLockPhasesInRooms,
+        >(app);
+        ambition_platformer2d_shared_tangle::lifecycle::register_room_write_retractor(
+            app,
+            "resource.door_lock_phases_in_rooms",
+            ambition_platformer2d_world::rooms::retract_room_door_lock_phases,
         );
 
         // The engine's closed actor construction recipes. `init_resource` above

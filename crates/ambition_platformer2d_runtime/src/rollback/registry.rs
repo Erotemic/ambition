@@ -447,7 +447,9 @@ use crate::content_identity::SnapshotSchemaFingerprint;
 // 561 -> 562: a scripted lift's occurrence (`entity.mechanism_lift`) saves
 // the platform row it names, so a restore that recreates the entity can
 // retire its lift again.
-pub const GGRS_ROLLBACK_SCHEMA_VERSION: u32 = 562;
+// 562 -> 563: door locks. Each lock's phase (`resource.door_lock_phases`):
+// locked, open, or opening or closing with its elapsed time.
+pub const GGRS_ROLLBACK_SCHEMA_VERSION: u32 = 563;
 
 pub use ambition_platformer2d_core::rollback_kind::RollbackEntryKind;
 

@@ -1,6 +1,6 @@
 {
   "peer_checksum_schema": {
-    "version": "ggrs-rollback-schema-v562",
+    "version": "ggrs-rollback-schema-v563",
     "rows": [
       "actions.mailbox\tcomponent-canonical\tActionMailbox",
       "actor.active_combatant\tcomponent-canonical\tActiveCombatant",
@@ -141,6 +141,8 @@
       "resource.clock_state\tresource-canonical\tClockState\tbevy_ggrs canonical codec snapshot + identical canonical checksum projection",
       "resource.custody_baseline\tcomponent-clone-custom-checksum\tCustodyBaseline\tbevy_ggrs clone snapshot + entity-free remembered-custody checksum projection",
       "resource.day_clock\tresource-canonical\tDayClock\tbevy_ggrs canonical codec snapshot + identical canonical checksum projection",
+      "resource.door_lock_phases\tresource-clone-custom-checksum\tDoorLockPhases\tbevy_ggrs clone snapshot + key-ordered lock phase/elapsed checksum projection",
+      "resource.door_lock_phases_in_rooms\tresource-clone-custom-checksum\tDoorLockPhasesInRooms\tbevy_ggrs clone snapshot + room-write log of replaced lock phases, write-ordered checksum projection",
       "resource.encounter_clears_in_rooms\tresource-clone-custom-checksum\tEncounterClearsInRooms\tbevy_ggrs clone snapshot + the wave encounters rooms cleared within the rewind horizon, with the switches each greened and what they were, which a room rewind puts back (ISL-2d)",
       "resource.facts_baseline\tcomponent-clone-custom-checksum\tFactsBaseline\tbevy_ggrs clone snapshot + the save's flags and quest steps at the last checkpoint, which a death puts back",
       "resource.flag_writes_in_rooms\tresource-clone-custom-checksum\tFlagWritesInRooms\tbevy_ggrs clone snapshot + the save-flag writes rooms made within the rewind horizon, with what each replaced, which a room rewind puts back (ISL-2d)",

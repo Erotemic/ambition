@@ -1,10 +1,7 @@
-// The lights of a room at one pixel (`lamps.rs`): the same sum the CPU light
-// map makes per texel (`darkness::lamp_texels`), per pixel.
+// Radial falloff and terrain shadows for room lights.
 #define_import_path ambition_render::lamps
 
 const MAX_LAMPS: u32 = 64u;
-// Where a light's falloff starts, as a part of its radius (`darkness::LIGHT_CORE`).
-const LIGHT_CORE: f32 = 0.35;
 // How far into the solid a light still shows, and how soft its shadow's edge
 // is (`occlusion::FACE`, `occlusion::SOFT`: a grid cell).
 const FACE: f32 = 16.0;
@@ -49,20 +46,18 @@ fn lit_part(reach: texture_2d<f32>, n: u32, rays: u32, at: vec2<f32>, p: vec2<f3
     return clamp((limit + FACE - distance) / SOFT, 0.0, 1.0);
 }
 
-// How much of the darkness light `n` (`lamp`: x, y, radius, intensity; its
-// reach row `rays` long, 0 unshadowed) takes away at `p`: all of its
-// intensity inside `core` (a part of its radius: a dark room's lamp fills a
-// pool, `LIGHT_CORE`; a night window's light falls off from its glass, 0),
-// none past its radius, none past its reach. Each shader sums its lights
-// itself (a uniform cannot be passed by pointer): the darkness left is the
-// product of what each leaves, the light their sum.
-fn light_of(lamp: vec4<f32>, rays: u32, n: u32, reach: texture_2d<f32>, p: vec2<f32>, core: f32) -> f32 {
+// Inside `core` the lamp gives its full intensity.
+fn radial_light(lamp: vec4<f32>, p: vec2<f32>, core: f32) -> f32 {
     let d = distance(p, lamp.xy) / max(lamp.z, 1.0);
     if d >= 1.0 {
         return 0.0;
     }
     let s = clamp((d - core) / (1.0 - core), 0.0, 1.0);
-    var light = lamp.w * (1.0 - s * s * (3.0 - 2.0 * s));
+    return lamp.w * (1.0 - s * s * (3.0 - 2.0 * s));
+}
+
+fn light_of(lamp: vec4<f32>, rays: u32, n: u32, reach: texture_2d<f32>, p: vec2<f32>, core: f32) -> f32 {
+    var light = radial_light(lamp, p, core);
     if rays > 0u && light > 0.0 {
         light *= lit_part(reach, n, rays, lamp.xy, p);
     }

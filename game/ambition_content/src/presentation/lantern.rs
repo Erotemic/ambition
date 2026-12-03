@@ -6,7 +6,7 @@ use ambition_items::{Item, ItemCatalogRead, OwnedItems};
 use ambition_platformer2d::persistence::settings::UserSettings;
 use ambition_platformer2d::presentation::PlayerLight;
 
-/// How far a player's light reaches with the lantern (without it, 200).
+/// The range of the Lantern in world units.
 const LANTERN_RADIUS: f32 = 360.0;
 /// The lantern's flame, sRGB.
 const LANTERN_COLOR: [f32; 3] = [1.0, 0.78, 0.48];
@@ -26,10 +26,13 @@ fn carry_the_lantern(
         && items.get().dialog_id(Item::Lantern).is_some_and(|id| {
             settings.as_deref().is_none_or(|settings| settings.presentation_item_enabled(id))
         });
-    let wanted =
-        if enabled { PlayerLight { radius: LANTERN_RADIUS, color: Some(LANTERN_COLOR) } } else { PlayerLight::default() };
-    if light.as_deref() != Some(&wanted) {
-        commands.insert_resource(wanted);
+    let wanted = enabled.then_some(PlayerLight { radius: LANTERN_RADIUS, color: Some(LANTERN_COLOR) });
+    if light.as_deref().copied() != wanted {
+        if let Some(wanted) = wanted {
+            commands.insert_resource(wanted);
+        } else {
+            commands.remove_resource::<PlayerLight>();
+        }
     }
 }
 
@@ -45,7 +48,7 @@ mod tests {
         app.insert_resource(ambition_items::test_item_catalog().clone());
         install(&mut app);
         app.update();
-        assert_eq!(*app.world().resource::<PlayerLight>(), PlayerLight::default());
+        assert!(!app.world().contains_resource::<PlayerLight>());
         app.world_mut().resource_mut::<OwnedItems>().grant(ambition_items::test_item_catalog(), Item::Lantern, 1);
         app.update();
         let light = *app.world().resource::<PlayerLight>();
@@ -53,13 +56,13 @@ mod tests {
         assert_eq!(light.color, Some(LANTERN_COLOR));
         app.world_mut().resource_mut::<UserSettings>().toggle_presentation_item("lantern");
         app.update();
-        assert_eq!(*app.world().resource::<PlayerLight>(), PlayerLight::default());
+        assert!(!app.world().contains_resource::<PlayerLight>());
         assert!(app.world().resource::<OwnedItems>().has(Item::Lantern));
         app.world_mut().resource_mut::<UserSettings>().toggle_presentation_item("lantern");
         app.update();
         assert_eq!(app.world().resource::<PlayerLight>().radius, LANTERN_RADIUS);
         app.insert_resource(OwnedItems::default());
         app.update();
-        assert_eq!(*app.world().resource::<PlayerLight>(), PlayerLight::default(), "a bag without it gives it back");
+        assert!(!app.world().contains_resource::<PlayerLight>());
     }
 }

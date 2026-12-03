@@ -1,0 +1,31 @@
+(
+    id: "dark_room_dim",
+    level_id: "dark_room_dim",
+    world_x: 2288,
+    world_y: 1088,
+    px_wid: 768,
+    px_hei: 576,
+    fill_collision: "empty",
+    bg_color: "#14141c",
+    biome: "cave",
+    parallax_theme: "cave",
+    darkness: 55,
+    ambient: "#0a0a12",
+    entities: [
+        (type: "Solid", px: [0, 0], size: [768, 32], fields: {}),
+        (type: "Solid", px: [0, 496], size: [768, 80], fields: {}),
+        (type: "Solid", px: [0, 32], size: [32, 464], fields: {}),
+        (type: "Solid", px: [736, 32], size: [32, 336], fields: {}),
+        (type: "OneWayPlatform", px: [240, 416], size: [176, 16], fields: {}),
+        (type: "OneWayPlatform", px: [432, 352], size: [144, 16], fields: {}),
+        (type: "PlayerStart", px: [660, 450], size: [28, 46], fields: (name: "dark_room_dim_start")),
+        (type: "DebugLabel", px: [288, 272], size: [160, 24], fields: (name: "dark_room_dim_label", category: "Room", text: "Dim Room")),
+        (
+            type: "LoadingZone", px: [736, 368], size: [32, 128],
+            fields: (
+                id: "dark_room_dim_east", name: "Dark Room", activation: "EdgeExit",
+                target_room: "dark_room", target_zone: "dark_room_west", bidirectional: true,
+            ),
+        ),
+    ],
+)

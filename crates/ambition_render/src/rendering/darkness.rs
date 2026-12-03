@@ -3,6 +3,8 @@
 //! Each view has one mask. Soft pools reveal the art under the mask. Room
 //! lamps, player lights, and glowing actors can supply these pools. Actor
 //! halos and painted lamp glow have their own appearance.
+//! Without a lamp, players see less as room darkness increases. A room at
+//! 100 percent darkness needs a light source to reveal the world.
 //!
 //! Potato uses only ambient darkness, with a cap for readability. Low and
 //! Medium use one player light. High and Ultra also use the room's lights.
@@ -283,8 +285,6 @@ pub(crate) fn darken_the_room(
         return;
     };
     let quality = quality.map_or(DarknessQuality::default(), |q| q.budget.glow.darkness);
-    let player_light = player_light.map_or(PlayerLight::default(), |light| *light);
-
     for (view, (frame, bounds)) in dark {
         let Some(spec) = rooms.definition_in(frame.room).map(|definition| rooms.rooms().spec(definition)) else {
             continue;
@@ -298,8 +298,12 @@ pub(crate) fn darken_the_room(
         let ambient = Vec4::new(rgba.red, rgba.green, rgba.blue,
             if quality == DarknessQuality::Flat { rgba.alpha.min(FLAT_CAP) } else { rgba.alpha });
 
+        let player_light = player_light.as_deref().copied().unwrap_or_else(|| PlayerLight {
+            radius: PlayerLight::default().radius * (1.0 - rgba.alpha),
+            color: None,
+        });
         let player_positions = || players.iter()
-            .filter(|(entity, _, _)| live.of(*entity) == Some(frame.room))
+            .filter(|(entity, _, _)| player_light.radius > 0.0 && live.of(*entity) == Some(frame.room))
             .map(|(entity, pose, presented)| {
                 (entity, world_to_bevy(&spec.world, draw_pos(pose, presented), 0.0).truncate())
             });
@@ -408,7 +412,10 @@ mod tests {
             spec.metadata.visual_profile.darkness_pct = darkness;
             spec
         };
-        insert_room_set(world, RoomSet::from_parts_or_panic("east", vec![room("east", Some(25)), room("west", Some(75)), room("yard", None)], Vec::new()));
+        let mut blackout = room("west", Some(100));
+        blackout.metadata.visual_profile.ambient = Some("#000000".into());
+        insert_room_set(world, RoomSet::from_parts_or_panic("east", vec![room("east", Some(25)), blackout, room("yard", None)], Vec::new()));
+        world.insert_resource(PlayerLight::default());
         let east = LiveRoomInstance::ACTIVATION;
         let west = east.next();
         let yard = west.next();
@@ -433,7 +440,7 @@ mod tests {
             .iter(world).map(|(layers, source)| (layers.clone(), source.material.clone())).collect::<Vec<_>>();
         assert_eq!(material_rows.len(), 2);
         let materials = world.resource::<Assets<DarknessMaterial>>();
-        for (slot, (dark, x)) in [(0.25, -80.0), (0.75, 120.0)].into_iter().enumerate() {
+        for (slot, (dark, x)) in [(0.25, -80.0), (1.0, 120.0)].into_iter().enumerate() {
             let (layers, material) = material_rows.iter().find(|(layers, _)| layers.intersects(&outputs[slot])).unwrap();
             assert!(!layers.intersects(&outputs[1 - slot]));
             let material = materials.get(material).unwrap();
@@ -443,6 +450,17 @@ mod tests {
         }
 
         app.insert_resource(quality(VisualQualityProfile::Medium));
+        app.world_mut().remove_resource::<PlayerLight>();
+        app.update();
+        let materials = app.world().resource::<Assets<DarknessMaterial>>();
+        for (slot, expected_count) in [1, 0].into_iter().enumerate() {
+            let (_, material) = material_rows.iter().find(|(layers, _)| layers.intersects(&outputs[slot])).unwrap();
+            let material = materials.get(material).unwrap();
+            assert_eq!(material.lamps.count, expected_count);
+            if expected_count == 0 {
+                assert_eq!(material.veil, Vec4::W);
+            }
+        }
         *app.world_mut().resource_mut::<PresentedViewFrames>().of_mut(second).unwrap() = frame(yard);
         app.update();
         let world = app.world_mut();

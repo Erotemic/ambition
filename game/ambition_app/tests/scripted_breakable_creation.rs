@@ -64,7 +64,7 @@ import "lib/blocks.rhai" as blocks;
 fn declare() {
     #{provider: "prop_room_probe", key: "bridge", schemas: [blocks::memory("memory")], entries: [
         #{key: "tick", phase: "actor_think", trigger: #{port: "story_tick", selector: "intro_wake_room"},
-          writes: ["memory"], requests: ["create_breakables", "create_actors"], limit: 6},
+          writes: ["memory"], requests: ["create_breakables", "create_actors"], limit: 4},
         #{key: "result", phase: "actor_think", trigger: #{port: "action_result", selector: "result"}, writes: ["memory"]},
     ]}
 }
@@ -85,6 +85,13 @@ fn tick() {
     b.health = 0;
     this.requests.push(request("create_breakables", #{
         reply: #{request: 2, selector: "prop_room_probe::bridge/result"}, objects: [a, b]}));
+    this.requests.push(request("create_actors", #{
+        reply: #{request: 1, selector: "prop_room_probe::bridge/result"},
+        actors: [#{key: "room_actor", character: "practice_sandbag", at: [p[0] + 600.0, p[1] - 200.0]}]}));
+}
+fn result() { this = blocks::created(this); }
+"#;
+const INVALID_ROOM_BREAKABLES: &str = r#"
     b.health = 2;
     b.reward_amount = -1;
     this.requests.push(request("create_breakables", #{
@@ -93,11 +100,6 @@ fn tick() {
     b.material = "no_such_material";
     this.requests.push(request("create_breakables", #{
         reply: #{request: 4, selector: "prop_room_probe::bridge/result"}, objects: [a, b]}));
-    this.requests.push(request("create_actors", #{
-        reply: #{request: 1, selector: "prop_room_probe::bridge/result"},
-        actors: [#{key: "room_actor", character: "practice_sandbag", at: [p[0] + 600.0, p[1] - 200.0]}]}));
-}
-fn result() { this = blocks::created(this); }
 "#;
 const BODY: &str = r#"
 import "lib/blocks.rhai" as blocks;
@@ -212,7 +214,12 @@ fn collider_present(sim: &mut Platformer2dSimHarness, entity: Entity) -> bool {
 
 #[test]
 fn room_factories_build_props_and_actors_with_one_rewound_source_counter() {
-    let (dir, file) = files("room", ROOM);
+    let actor_request = "    this.requests.push(request(\"create_actors\", #{";
+    let script = ROOM.replace("limit: 4", "limit: 6").replace(
+        actor_request,
+        &format!("{INVALID_ROOM_BREAKABLES}{actor_request}"),
+    );
+    let (dir, file) = files("room", &script);
     let mut sim = Platformer2dSimHarness::new_with_options(
         options(file).with_sync_test_rollback_settings(4, 12),
     )
@@ -250,6 +257,12 @@ fn room_factories_build_props_and_actors_with_one_rewound_source_counter() {
         let feature = sim.world().get::<BreakableFeature>(entity).unwrap();
         assert_eq!(feature.state().health.current, 2);
         assert_eq!(feature.look(), Some("cracked_stone"));
+        if index == 1 {
+            assert_eq!(
+                feature.fracture_progress(),
+                ambition_platformer2d::entity_catalog::placements::FractureProgress::Cracks
+            );
+        }
         assert!(
             matches!(sim.world().get::<SpawnOrigin>(entity), Some(SpawnOrigin::Dynamic {sequence, ..}) if *sequence == start + index as u64 + 1)
         );
@@ -493,7 +506,12 @@ fn editing_the_factory_changes_new_geometry_without_rebuilding_existing_props() 
     );
     let after = objects(sim.world(), root, "prop_room_probe");
     assert_eq!(after.len(), 2);
-    assert!(after.iter().all(|id| !before.contains(id)));
+    assert!(
+        after.iter().all(|id| !before.contains(id)),
+        "record={:?}, faults={:?}",
+        memory(sim.world(), root, "prop_room_probe"),
+        sim.world().resource::<ExtensionFaults>()
+    );
     let all_ids: Vec<_> = before.iter().chain(&after).cloned().collect();
     for (ids, width) in [(before, 96.0), (after, 160.0)] {
         for id in ids {
@@ -587,7 +605,7 @@ fn authored_batch_and_population_limits_refuse_without_partial_props() {
             memory(sim.world(), root, "prop_room_probe")
                 .get(FieldRef(2))
                 .unwrap(),
-            &Value::U32(4)
+            &Value::U32(2)
         );
         assert!(objects(sim.world(), root, "prop_room_probe").is_empty());
         assert_eq!(

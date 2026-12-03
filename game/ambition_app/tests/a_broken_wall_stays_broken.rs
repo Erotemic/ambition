@@ -213,6 +213,10 @@ fn the_save_file_written_after(broken: bool) -> AmbitionGameSaveData {
 
 /// The wall after a load of `file` in a fresh session in the lab.
 fn the_wall_after_a_load(file: &AmbitionGameSaveData) -> Option<bool> {
+    the_wall(&mut app_after_load(file))
+}
+
+fn app_after_load(file: &AmbitionGameSaveData) -> App {
     let mut app = a_session_in(LAB);
     app.world_mut().resource_mut::<AmbitionGameSave>().0 = file.clone();
     app.world_mut().resource_mut::<ambition_platformer2d::platformer::lifecycle::SaveRestored>().0 = false;
@@ -223,7 +227,7 @@ fn the_wall_after_a_load(file: &AmbitionGameSaveData) -> Option<bool> {
         app.world().resource::<ambition_platformer2d::platformer::lifecycle::SaveRestored>().0,
         "precondition: the load landed"
     );
-    the_wall(&mut app)
+    app
 }
 
 /// Save, quit, load: a fresh session loaded from a file written after the
@@ -239,4 +243,36 @@ fn a_wall_broken_in_play_is_broken_after_its_save_file_is_loaded() {
         (Some(false), Some(true)),
         "(a file written with the wall whole, one written after it broke): the wall after the load"
     );
+}
+
+#[test]
+fn a_persistent_wall_keeps_its_collected_item_across_a_save_and_load() {
+    use ambition_platformer2d::entity_catalog::placements::{BreakableReward, BreakRewardTrigger};
+    use ambition_platformer2d::items::{ItemCatalog, OwnedItems};
+
+    let mut app = a_session_in(LAB);
+    let item = app.world().resource::<ItemCatalog>().item_by_dialog_id("healthcell").unwrap();
+    let before = app.world().resource::<OwnedItems>().count(item);
+    {
+        let world = app.world_mut();
+        let mut features = world.query::<(&FeatureId, &mut BreakableFeature)>();
+        let (_, mut wall) = features.iter_mut(world).find(|(id, _)| id.as_str() == WALL).unwrap();
+        *wall = wall.clone().with_reward(BreakableReward::OnBreak {
+            pickup: PickupKind::Item { item_id: "healthcell".into() },
+            trigger: BreakRewardTrigger::Hit,
+        });
+    }
+    break_the_wall(&mut app);
+    go_to(&mut app, ae::Vec2::new(672.0, 200.0), "the item from the cracked wall");
+    crate::common::world::settle(&mut app);
+    assert_eq!(app.world().resource::<OwnedItems>().count(item), before + 1);
+
+    let save = app.world().resource::<AmbitionGameSave>().0.clone();
+    let mut loaded = app_after_load(&save);
+    assert_eq!(the_wall(&mut loaded), Some(true));
+    let mut pickups = loaded.world_mut().query_filtered::<(&PickupFeature, &SpawnOrigin), Without<Collected>>();
+    assert!(pickups.iter(loaded.world()).all(|(_, origin)| {
+        !matches!(origin, SpawnOrigin::Dynamic { parent, .. } if parent.placement_key().as_deref() == Some(WALL))
+    }));
+    assert_eq!(loaded.world().resource::<OwnedItems>().count(item), before + 1);
 }

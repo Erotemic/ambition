@@ -56,6 +56,7 @@ impl LdtkLevel {
                 sky_scroll_px_s: self.field_i32("sky_scroll").filter(|px_s| *px_s != 0),
                 // A percent: out of range is clamped, not refused, as a slider is.
                 darkness_pct: self.field_i32("darkness").filter(|pct| *pct > 0).map(|pct| pct.min(100) as u8),
+                unaided_light_radius: self.field_i32("unaided_light_radius").and_then(|px| u32::try_from(px).ok()),
                 ambient: take("ambient"),
             },
             nameplate_policy: ambition_platformer2d_world::rooms::RoomNameplatePolicy {
@@ -97,6 +98,21 @@ impl LdtkLevel {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn room_darkness_reads_the_unaided_radius_including_zero() {
+        let level: LdtkLevel = serde_json::from_value(serde_json::json!({
+            "identifier": "blackout", "iid": "fixture", "worldX": 0, "worldY": 0,
+            "pxWid": 640, "pxHei": 360,
+            "fieldInstances": [
+                {"__identifier": "darkness", "__value": 100},
+                {"__identifier": "unaided_light_radius", "__value": 0}
+            ]
+        })).unwrap();
+        let profile = level.level_metadata().visual_profile;
+        assert_eq!(profile.darkness_pct, Some(100));
+        assert_eq!(profile.unaided_light_radius, Some(0));
+    }
 
     #[test]
     fn level_fields_select_individual_backdrop_sources() {

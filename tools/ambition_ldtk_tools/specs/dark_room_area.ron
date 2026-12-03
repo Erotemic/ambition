@@ -1,7 +1,7 @@
 (
     id: "dark_room",
     level_id: "dark_room",
-    world_x: 3056,
+    world_x: 3440,
     world_y: 1088,
     px_wid: 1856,
     px_hei: 576,
@@ -9,8 +9,9 @@
     bg_color: "#14141c",
     biome: "cave",
     parallax_theme: "cave",
-    darkness: 82,
-    ambient: "#0a0a12",
+    darkness: 90,
+    unaided_light_radius: 44,
+    ambient: "#000000",
     connect_to: [
         (
             target_room: "central_hub_dev_wing",
@@ -26,8 +27,22 @@
     entities: [
         (type: "Solid", px: [0, 0], size: [1856, 32], fields: {}),
         (type: "Solid", px: [0, 496], size: [1856, 80], fields: {}),
-        (type: "Solid", px: [0, 32], size: [32, 464], fields: {}),
-        (type: "Solid", px: [1824, 32], size: [32, 464], fields: {}),
+        (type: "Solid", px: [0, 32], size: [32, 336], fields: {}),
+        (type: "Solid", px: [1824, 32], size: [32, 336], fields: {}),
+        (
+            type: "LoadingZone", px: [0, 368], size: [32, 128],
+            fields: (
+                id: "dark_room_west", name: "Dimmer Room", activation: "EdgeExit",
+                target_room: "dark_room_dimmer", target_zone: "dark_room_dimmer_east", bidirectional: true,
+            ),
+        ),
+        (
+            type: "LoadingZone", px: [1824, 368], size: [32, 128],
+            fields: (
+                id: "dark_room_east", name: "Darker Room", activation: "EdgeExit",
+                target_room: "dark_room_darker", target_zone: "dark_room_darker_west", bidirectional: true,
+            ),
+        ),
         (
             type: "LoadingZone", px: [48, 400], size: [48, 96],
             fields: (
@@ -36,7 +51,7 @@
             ),
         ),
         (type: "PlayerStart", px: [112, 450], size: [28, 46], fields: (name: "dark_room_start")),
-        (type: "PickupSpawn", px: [200, 456], size: [24, 24], fields: (name: "dark_room_lantern", kind: "ability:lantern", respawn: "Persistent")),
+        (type: "PickupSpawn", px: [200, 456], size: [24, 24], fields: (name: "dark_room_lantern", kind: "item:lantern", respawn: "Persistent")),
         (type: "DebugLabel", px: [160, 320], size: [288, 24], fields: (name: "dark_room_player_only", category: "Room", text: "Player light only")),
 
         (type: "DebugLabel", px: [688, 192], size: [288, 24], fields: (name: "dark_room_overlap", category: "Room", text: "Overlapping lamps")),

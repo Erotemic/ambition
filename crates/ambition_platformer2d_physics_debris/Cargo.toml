@@ -10,11 +10,14 @@ description = "Secondary physics for cosmetic debris: the Avian2D install (pause
 crate-type = ["rlib"]
 
 [features]
+secondary_motion = ["dep:ambition_geometry", "dep:ambition_time"]
 # The Avian adapter. Off: `PhysicsRoomEntity` and a no-op
 # `retire_physics_entity`, which room transitions call unconditionally.
 physics_debris = ["dep:avian2d", "dep:ambition_sprite_sheet"]
 
 [dependencies]
+ambition_geometry = { path = "../ambition_geometry", optional = true }
+ambition_time = { path = "../ambition_time", optional = true }
 ambition_platformer2d_core = { path = "../ambition_platformer2d_core" }
 # Session scopes, live rooms and the sandbox settings.
 ambition_platformer2d_shared_tangle = { path = "../ambition_platformer2d_shared_tangle" }

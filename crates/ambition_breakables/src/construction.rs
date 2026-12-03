@@ -129,6 +129,7 @@ pub fn spawn_breakable_into(
     }
     let mut feature = BreakableFeature::new(breakable.clone()).with_look(authored.payload.look.clone());
     feature.material = authored.payload.material.clone();
+    feature.fracture_style = authored.payload.fracture_style;
     scope.insert_room_in_session((
         Name::new(format!("Feature breakable: {}", authored.name)),
         FeatureSimEntity,

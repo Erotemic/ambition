@@ -23,8 +23,10 @@ portal_render = ["dep:ambition_portal2d_presentation"]
 # RV2: the optional orthographic 3D card view (`rendering::card_view`). It
 # needs Bevy's PBR meshes and materials, which a 2D-only build does not link.
 card_view = ["bevy/bevy_pbr"]
+fracture = ["dep:ambition_platformer2d_physics_debris"]
 
 [dependencies]
+ambition_platformer2d_physics_debris = { path = "../ambition_platformer2d_physics_debris", optional = true, features = ["secondary_motion"] }
 ambition_geometry_observation = { path = "../ambition_geometry_observation" }
 ambition_input = { path = "../ambition_input" }
 fontique = { version = "0.9", default-features = false }

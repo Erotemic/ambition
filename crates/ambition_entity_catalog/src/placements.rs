@@ -291,6 +291,15 @@ impl FractureProfileId {
     }
 }
 
+/// The visible pieces a break produces.
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
+pub enum FractureStyle {
+    #[default]
+    Automatic,
+    AuthoredPresentation,
+    ParticlesOnly,
+}
+
 /// Authored breakable health, collision, trigger, and respawn behavior.
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
 pub struct BreakableSpec {
@@ -309,6 +318,8 @@ pub struct BreakableSpec {
     /// The material override. Omit to use the default for the look.
     #[serde(default)]
     pub material: Option<FractureProfileId>,
+    #[serde(default)]
+    pub fracture_style: Option<FractureStyle>,
 }
 
 impl BreakableSpec {
@@ -324,6 +335,7 @@ impl BreakableSpec {
             pogo_refresh: false,
             look: None,
             material: None,
+            fracture_style: None,
         }
     }
 }

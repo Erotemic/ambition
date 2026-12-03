@@ -20,12 +20,13 @@ pub struct BreakableFeature {
     breakable: ambition_interaction::Breakable,
     look: Option<String>,
     material: Option<ambition_entity_catalog::placements::FractureProfileId>,
+    fracture_style: Option<ambition_entity_catalog::placements::FractureStyle>,
     accepted_impacts: u64,
 }
 
 impl BreakableFeature {
     pub fn new(breakable: ambition_interaction::Breakable) -> Self {
-        Self { breakable, look: None, material: None, accepted_impacts: 0 }
+        Self { breakable, look: None, material: None, fracture_style: None, accepted_impacts: 0 }
     }
 
     /// The current destructible state.

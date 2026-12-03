@@ -480,8 +480,9 @@ OPTIONS:
                         A button the hold before did not have down is pressed
                         on TICK and held after it. Repeat for a sequence; the
                         last hold that started applies
-    --fracture TICK:LOOK:X,Y,W,H:SEED
+    --fracture TICK:LOOK:X,Y,W,H:SEED[:STYLE]
                         preview a break from the given center and size.
+                        STYLE can be auto, authored, or particles.
                         Use a room that loads LOOK and set AMBITION_QUALITY_PROFILE
                         to choose the preview quality.
     --dump-targets-at TICK

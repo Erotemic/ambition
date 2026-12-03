@@ -25,6 +25,7 @@ card_view = ["render", "ambition_render/card_view"]
 # same game and publishes nothing a renderer reads, and links no renderer.
 render = [
     "dep:ambition_render",
+    "ambition_render/fracture",
     "dep:ambition_sprite_fx",
     "ambition_platformer2d/ambition_render",
     "ambition_platformer2d/ambition_inventory_ui",

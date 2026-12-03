@@ -61,7 +61,7 @@ fn launch(event: &Fracture, index: usize, pivot: BVec2, spin: f32) -> (BVec2, f3
     let directed = direction * (130.0 + 100.0 * jitter);
     let velocity = match event.motion {
         BreakMotion::Collapse => directed * 0.65 + BVec2::new(scatter.x * 1.45, scatter.y * 0.25),
-        _ => directed + scatter - event.down * 108.0,
+        _ => directed + scatter - event.gravity_dir() * 108.0,
     };
     let omega = (0.48 + noise(event.launch_seed, index, 1) * 0.8) * spin;
     let spin = if (index % 2 == 0) ^ (direction.x < 0.0) {

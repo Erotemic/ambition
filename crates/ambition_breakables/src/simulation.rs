@@ -310,7 +310,8 @@ impl BreakResponses<'_, '_> {
     ) {
         use ambition_platformer2d_core::AabbExt;
         use ambition_platformer2d_core::sim_random::{sim_random, sim_salt_for_name};
-        let material = self.materials.in_live_room(vfx.room())
+        let profiles = self.materials.in_live_room(vfx.room());
+        let material = profiles
             .and_then(|catalog| catalog.resolve(feature.material.as_ref(), feature.look()))
             .unwrap_or_default();
         let damage = effect.strike.as_ref().map_or(accepted.damage.amount(), |strike| strike.damage);
@@ -343,6 +344,9 @@ impl BreakResponses<'_, '_> {
             motion: effect.motion,
             down: self.gravity.dir_at(vfx.room(), effect.bounds.center()),
             material: material.tuning,
+            style: feature.fracture_style
+                .or_else(|| profiles?.style_for_look(feature.look()))
+                .unwrap_or_default(),
             pattern_seed,
             launch_seed,
             tick: effect.tick,

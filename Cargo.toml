@@ -274,6 +274,16 @@ opt-level = 3
 [profile.dev.package.ambition_platformer2d_ldtk]
 opt-level = 3
 
+# The rollback adapter instantiates bevy_ggrs's snapshot, restore and
+# checksum code once for each registered rollback type, so that generic code
+# compiles here, and each saved or restored frame runs it. Measured 2026-12-03
+# on the four `desync_canary` sync tests, two runs of each binary: 107-110 s at
+# opt-level 0, 95-97 s at opt-level 1, 88-94 s at opt-level 3. Clean compile of
+# this crate (CARGO_INCREMENTAL=0): about 58 s at 0, 134 s at 1, 218 s at 3.
+# An incremental edit recompiles only the codegen units it changes.
+[profile.dev.package.ambition_platformer2d_rollback_ggrs]
+opt-level = 3
+
 # Separate cheap codegen for build scripts and proc macros.
 [profile.dev.build-override]
 opt-level = 0

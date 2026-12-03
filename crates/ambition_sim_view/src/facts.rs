@@ -964,6 +964,8 @@ impl FeatureSheet {
 #[derive(Clone, Debug)]
 pub struct DynamicFeatureFact {
     pub object: Option<ambition_platformer2d_shared_tangle::sim_id::SimId>,
+    pub fracture_progress: ambition_entity_catalog::placements::FractureProgress,
+    pub fracture_style: Option<ambition_entity_catalog::placements::FractureStyle>,
     pub id: String,
     /// Display label for the visual's debug `Name`.
     pub label: String,
@@ -1071,6 +1073,8 @@ pub fn rebuild_dynamic_feature_views(
         };
         view.0.push(DynamicFeatureFact {
             object: None,
+            fracture_progress: Default::default(),
+            fracture_style: None,
             id: id.as_str().to_string(),
             label: identity.name.clone(),
             family: if encounter_mob { "Encounter mob" } else { "Staged actor" },
@@ -1101,6 +1105,8 @@ pub fn rebuild_dynamic_feature_views(
         };
         view.0.push(DynamicFeatureFact {
             object: None,
+            fracture_progress: Default::default(),
+            fracture_style: None,
             id: id.as_str().to_string(),
             label: name.0.clone(),
             family: "Post-boss NPC",
@@ -1117,6 +1123,8 @@ pub fn rebuild_dynamic_feature_views(
     for (entity, id, aabb, chest) in &ecs_reward_chests {
         view.0.push(DynamicFeatureFact {
             object: None,
+            fracture_progress: Default::default(),
+            fracture_style: None,
             id: id.as_str().to_string(),
             label: id.as_str().to_string(),
             family: "Reward chest",
@@ -1136,9 +1144,15 @@ pub fn rebuild_dynamic_feature_views(
             .or_else(|| feature.look().map(|look| FeatureSheet::Structure(look.into())));
         view.0.push(DynamicFeatureFact {
             object: Some(object.cloned().unwrap_or_else(|| ambition_platformer2d_shared_tangle::sim_id::SimId::placement(id.as_str()))),
+            fracture_progress: feature.fracture_progress(),
+            fracture_style: feature.fracture_style(),
             id: id.as_str().into(), label: name.0.clone(), family: "Breakable",
             pos: aabb.center, size: aabb.size(), visual_kind: FeatureVisualKind::Breakable,
-            fighting: false, sprite_key: Some(game_assets::breakable_state_sprite(feature.state().state)),
+            fighting: false, sprite_key: Some(if feature.fracture_progress().is_none() {
+                game_assets::breakable_state_sprite(feature.state().state)
+            } else {
+                game_assets::EntitySprite::BreakableIntact
+            }),
             sheet,
             entrance: None,
             room: live.of(entity),
@@ -1153,6 +1167,8 @@ pub fn rebuild_dynamic_feature_views(
         }
         view.0.push(DynamicFeatureFact {
             object: None,
+            fracture_progress: Default::default(),
+            fracture_style: None,
             id: id.as_str().to_string(),
             label: name.0.clone(),
             family: "Dropped pickup",

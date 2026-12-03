@@ -2,9 +2,15 @@
     profiles: {
         "ceramic": (
             tuning: (dust: (207, 158, 121), bounce: 0.29, spin: 8.0),
+            light: Some("world.ceramic.hit"),
+            destroyed: Some("world.ceramic.break.01"),
+            destroyed_alternates: ["world.ceramic.break.02", "world.ceramic.break.03"],
         ),
         "glass": (
             tuning: (dust: (194, 226, 235), bounce: 0.36, spin: 9.4),
+            light: Some("world.glass.hit"),
+            destroyed: Some("world.glass.break.01"),
+            destroyed_alternates: ["world.glass.break.02", "world.glass.break.03"],
         ),
         "wood": (
             tuning: (dust: (194, 145, 94), bounce: 0.30, spin: 8.0),
@@ -20,9 +26,8 @@
         ),
         "crystal": (
             tuning: (dust: (145, 174, 178), bounce: 0.13, spin: 3.1),
-            light: Some("world.rock.hit"),
-            heavy: Some("world.rock.hit"),
-            destroyed: Some("world.rock.break"),
+            light: Some("world.crystal.hit"),
+            destroyed: Some("world.crystal.break"),
         ),
         "metal": (
             tuning: (dust: (169, 158, 137), bounce: 0.33, spin: 4.8),
@@ -32,9 +37,11 @@
         ),
         "vegetation": (
             tuning: (dust: (133, 162, 105), bounce: 0.13, spin: 6.0),
+            destroyed: Some("world.vegetation.break"),
         ),
         "fabric": (
             tuning: (dust: (161, 146, 147), bounce: 0.03, spin: 3.0),
+            destroyed: Some("world.fabric.break"),
         ),
     },
     look_defaults: {
@@ -42,7 +49,15 @@
         "castle_cracked_wall": "stone",
         "catacombs_cracked_wall": "stone",
         "fossil_cracked_wall": "stone",
+        "fracture_glass_flask": "glass",
+        "fracture_olive_jar": "ceramic",
+        "fracture_stave_barrel": "wood",
+        "history_flame_pot": "ceramic",
+        "history_lapita_pot": "ceramic",
+        "jungle_fern_clump": "vegetation",
+        "mine_falling_crystal": "crystal",
         "mine_seam_wall": "crystal",
+        "mine_silver_vein": "stone",
         "plant_bricked_door": "stone",
         "rift_shard": "crystal",
         "roots_cracked_wall": "stone",
@@ -69,6 +84,9 @@
                 [(0.6500, 0.5500), (1.0000, 0.4400), (1.0000, 1.0000), (0.6500, 1.0000)],
             ]),
         ),
+        "fracture_glass_flask": (
+            coverage: Some((version: 1, frame: 0, rows: (0x0ff8, 0x0ff0, 0x0ff0, 0x0ff0, 0x0ff0, 0x0ff0, 0x0ff0, 0x1ff8, 0x3ffc, 0x7ffe, 0xffff, 0xffff, 0xffff, 0xffff, 0xffff, 0xffff))),
+        ),
         "history_lapita_pot": (
             coverage: Some((version: 1, frame: 0, rows: (0x3ffc, 0x3ffc, 0x3ffc, 0x3ffc, 0x7ffe, 0xffff, 0xffff, 0xffff, 0xffff, 0xffff, 0xffff, 0xffff, 0x7ffe, 0x3ffc, 0x3ffc, 0x3ffc))),
         ),
@@ -78,6 +96,7 @@
     },
     look_styles: {
         "breakable_wood_crate": AuthoredCuts,
+        "jungle_fern_clump": ParticlesOnly,
         "mine_seam_wall": AuthoredCuts,
     },
 )

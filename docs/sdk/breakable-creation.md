@@ -59,7 +59,20 @@ Each object has these fields:
 | `respawn_after` | Optional positive, finite delay in seconds after consumption. Omitted means no timed respawn. |
 | `pogo_refresh` | Native pogo refresh policy. Defaults to false. |
 | `look` | Optional prop sheet identity, at most 128 UTF-8 bytes. Missing or unavailable art uses the ordinary breakable fallback. |
+| `material` | Optional profile ID from the room's fracture catalog. |
+| `fracture` | Optional `automatic`, `authored_cuts`, `authored_presentation`, or `particles_only`. Omit it to use the look's style. |
+| `progress` | `none` (default), `cracks`, or `depletion`. |
+| `reward` | `none` (default), `currency`, `health`, or `item`. |
+| `reward_amount` | Currency or health quantity from 1 to 999. Defaults to 1. |
+| `reward_item` | Catalog ID of one stackable consumable when `reward` is `item`. |
+| `reward_trigger` | `hit` (default), `stand`, or `either`. Match the native break trigger. |
+| `break_banner` | Show a message when the prop breaks. Defaults to false. |
 | `bindings` | Private behavior instances. Defaults to an empty list. |
+
+A reward uses the game's usual pickups. A scripted consumption uses its
+exchange terms. Progressive currency rewards require an authored
+`OnRoomReload` placement. Use [the prop recipe](../recipes/adding-an-asset.md#breakable-prop-sheets)
+to author a deposit.
 
 A prop uses the same [behavior binding records](object-behaviors.md) as an actor.
 The native transaction validates every method, seed and binding bound before it

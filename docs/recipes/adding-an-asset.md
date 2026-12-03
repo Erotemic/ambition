@@ -62,10 +62,61 @@ meshes that sample the frame on screen. In
 bounce, spin, and sound cues. Use `material` to select a different profile
 for one placement.
 
+Use one LDtk placement for the visual and the damage volume. These fields
+make a pot with one health point. It returns when the room loads and gives
+three coins when a hit breaks it.
+
+```yaml
+level_id: breakable_wall_lab
+entities:
+  - type: Prop
+    px: [245, 181]
+    size: [32, 43]
+    fields:
+      id: example_pot
+      kind: history_flame_pot
+      breakable: true
+      respawn: OnRoomReload
+      reward: Currency
+      reward_amount: 3
+```
+
+Save the example as `/tmp/prop.yaml`. Use a copy of the room to try the edit.
+
+```bash
+PYTHONPATH=tools/ambition_ldtk_tools python -m ambition_ldtk_tools \
+    entity add /tmp/prop.yaml --ldtk /tmp/sandbox.ldtk --in-place
+```
+
+The Sandbox has the fields in its entity definitions. To add a breakable
+prop with no reward to a project that has only the base `Prop` fields, add
+the `id` and `breakable` fields first.
+
+```bash
+PYTHONPATH=tools/ambition_ldtk_tools python -m ambition_ldtk_tools \
+    def update-entity Prop /tmp/sandbox.ldtk --in-place \
+    --add-field id:String --add-field breakable:Bool
+```
+
+For an empty vessel, omit the reward fields. Set `reward` to `Health` and
+give a quantity for a health pickup. For a catalog item, use `reward: Item`
+and set `reward_item` to a stackable consumable ID such as `healthcell`.
+Set `break_banner` only when a break must show a message. Use
+`reward_trigger: Stand` or `Either` for a surface that accepts those causes.
+
+For a deposit, use `max_hp: 3`, `fracture_progress: Depletion`,
+`respawn: OnRoomReload`, `reward: ByDamageCurrency`, and `reward_amount: 5`.
+Hits release shares of five coins. A room that remains live keeps the
+current health. A new room instance starts at full health.
+
 For authored cuts, add polygons in `look_patterns` and use `AuthoredCuts`
-in `look_styles`. The corners of the sampled frame are (0, 0) and (1, 1).
+in `look_styles` or the placement's `fracture_style`. The corners of the
+sampled frame are (0, 0) and (1, 1).
 Use convex cuts with positive signed area. Their shared edges must cover
-the frame. Set `ParticlesOnly` for a dust burst.
+the frame. Set `ParticlesOnly` for a dust burst. Set `fracture_progress` to `Cracks` to
+show the seams as health decreases. Set it to `Depletion` to remove pieces
+in order from the top. Set it to `None` to keep the intact frame until the
+last hit.
 
 For a sparse sprite, use the rect of its canonical idle frame from the
 Full sheet record. Run the tool with the Python environment of the sprite
@@ -79,14 +130,15 @@ python scripts/regen/fracture_coverage.py <page.png> --rect <x> <y> <w> <h>
 To use a baked `fracture` row, set the look's style to
 `AuthoredPresentation` in `look_styles`. Use the intact frame's logical
 canvas for the pieces and put the large pieces first. Frame trim sets the
-size and pivot of each piece.
+size and pivot of each piece. The pieces use the same swept motion as
+automatic cuts. If the row is absent, the renderer cuts the intact frame.
 
 Publish the sheet and its quality variants with the sprite tools. In
 `capture_scene`, use a room that loads the look. This example applies
 the authored cuts to the mine seam.
 
 ```bash
-AMBITION_QUALITY_PROFILE=medium cargo run -p ambition_app_tools --features game \
+AMBITION_QUALITY_PROFILE=medium cargo run -p ambition_app_tools --features capture \
     --bin capture_scene -- science_mine_pocket 534,424 /tmp/stone.png \
     --fracture 60:mine_seam_wall:534,424,48,112:17:cuts --at-tick 60 --frames 24
 ```

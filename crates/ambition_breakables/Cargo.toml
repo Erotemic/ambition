@@ -16,6 +16,7 @@ ambition_platformer2d_core = { path = "../ambition_platformer2d_core" }
 ambition_platformer2d_shared_tangle = { path = "../ambition_platformer2d_shared_tangle" }
 ambition_platformer2d_world = { path = "../ambition_platformer2d_world" }
 ambition_platformer2d_items = { path = "../ambition_platformer2d_items" }
+ambition_items = { path = "../ambition_items" }
 ambition_world_returns = { path = "../ambition_world_returns" }
 ambition_time = { path = "../ambition_time" }
 ambition_sfx = { path = "../ambition_sfx" }

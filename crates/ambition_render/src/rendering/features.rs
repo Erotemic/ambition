@@ -38,6 +38,8 @@ pub fn spawn_dynamic_feature_visuals(
     >,
     assets: Option<Res<GameAssets>>,
     prop_sheets: Option<Res<PropSheets>>,
+    #[cfg(feature = "fracture")]
+    damage_enabled: Option<Res<ambition_platformer2d_physics_debris::motion::CheapDebrisInstalled>>,
     active_session: Option<Res<ActiveSessionScope>>,
     existing: Query<(
         Entity, &FeatureVisual, Has<UnclaimedBodyPlaceholder>, Option<&super::primitives::PropVisual>,
@@ -114,6 +116,10 @@ pub fn spawn_dynamic_feature_visuals(
         if let Some(entity) = named {
             let mut entity = commands.entity(entity);
             entity.insert(DynamicFeatureVisual);
+            #[cfg(feature = "fracture")]
+            if damage_enabled.is_some() && !fact.fracture_progress.is_none() {
+                entity.insert(super::fracture_damage::DamageAppearance::new(fact));
+            }
             if let Some(object) = &fact.object {
                 entity.insert(FractureSpriteOwner(object.clone()));
             }
@@ -158,6 +164,10 @@ pub fn spawn_dynamic_feature_visuals(
         );
         if let Some(object) = &fact.object {
             entity.insert(FractureSpriteOwner(object.clone()));
+        }
+        #[cfg(feature = "fracture")]
+        if damage_enabled.is_some() && !fact.fracture_progress.is_none() {
+            entity.insert(super::fracture_damage::DamageAppearance::new(fact));
         }
         if let Some(animation) = animation {
             entity.insert(animation);
@@ -421,6 +431,8 @@ mod tests {
     fn a_fact(id: &str) -> DynamicFeatureFact {
         DynamicFeatureFact {
             object: None,
+            fracture_progress: Default::default(),
+            fracture_style: None,
             id: id.to_string(),
             label: id.to_string(),
             family: "probe",
@@ -460,7 +472,9 @@ mod tests {
             );
         app.world_mut().resource_mut::<DynamicFeatureViews>().0 = vec![
             DynamicFeatureFact {
-            object: None,
+                object: None,
+                fracture_progress: Default::default(),
+                fracture_style: None,
                 entrance: Some(ActorEntrance::FadeIn),
                 ..a_fact("arrival")
             },

@@ -45,9 +45,13 @@ fn fracture_uses_the_room_source_and_retracts_only_that_rooms_pieces() {
 
     for room in [first, second] {
         let mut event = Fracture::synthetic(None, bounds, BreakMotion::Collapse, 65, 12);
+        if room == first {
+            event.style = FractureStyle::AuthoredPresentation;
+        }
         event.source = FractureSource::Breakable(BreakableImpact {
             feature: "crate".into(),
             appearance: None,
+            progress: Default::default(),
             object: SimId::placement("crate"),
             session: None,
             ordinal: 0,
@@ -98,7 +102,7 @@ fn ordinary_sprites_share_one_fracture_pose_across_two_atlas_pages() {
     app.add_message::<VfxInRoom>();
     app.add_plugins(FracturePresentationPlugin);
     super::super::planar_mesh::install_planar_mesh_2d::<ColorMaterial>(&mut app);
-    app.world_mut().spawn((Camera2d, RenderLayers::layer(0)));
+    let first_camera = app.world_mut().spawn((Camera2d, RenderLayers::layer(0))).id();
     app.world_mut().spawn(SessionRoot(SessionScopeId(0)));
 
     let room = LiveRoomInstance::ACTIVATION;
@@ -188,6 +192,34 @@ fn ordinary_sprites_share_one_fracture_pose_across_two_atlas_pages() {
     }
     for area in areas {
         assert!((area - nominal.x * nominal.y).abs() < 0.01, "wrong area {area}");
+    }
+    let before: BTreeMap<_, _> = parents.iter(world)
+        .map(|(id, motion, _)| (id, (motion.pos, motion.remaining))).collect();
+    let second_camera = world.spawn((Camera2d, RenderLayers::layer(0))).id();
+    app.update();
+    assert_eq!(parents.iter(app.world()).count(), before.len());
+    let world = app.world_mut();
+    world.get_mut::<Camera>(first_camera).unwrap().is_active = false;
+    world.get_mut::<Camera>(second_camera).unwrap().is_active = false;
+    app.update();
+    assert_eq!(draws.iter(app.world()).count(), 0);
+    app.world_mut().get_mut::<Camera>(second_camera).unwrap().is_active = true;
+    app.update();
+    assert!(draws.iter(app.world()).count() >= before.len());
+    assert_eq!(before, parents.iter(app.world())
+        .map(|(id, motion, _)| (id, (motion.pos, motion.remaining))).collect());
+
+    let shard = *before.keys().next().unwrap();
+    app.world_mut().get_mut::<DebrisMotion>(shard).unwrap().remaining = 0.14;
+    app.update();
+    let world = app.world();
+    let materials = world.resource::<Assets<ColorMaterial>>();
+    for (id, _, _) in parents.iter(world) {
+        let paint = world.get::<PiecePaint>(id).unwrap();
+        let expected = if id == shard { 0.5 } else { 1.0 };
+        for patch in &paint.patches {
+            assert_eq!(materials.get(&patch.material).unwrap().color.alpha(), expected);
+        }
     }
 }
 

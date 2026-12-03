@@ -83,7 +83,7 @@ pub(super) fn publish(
     {
         let mut fracture = preview.fracture.clone();
         if let Some(materials) = materials.in_live_room(Some(room)) {
-            if let Some(material) = materials.resolve(None, fracture.look.as_deref()) {
+            if let Some(material) = materials.resolve(None, fracture.look.as_deref(), fracture.launch_seed) {
                 fracture.material = material.tuning;
             }
         }
@@ -100,7 +100,7 @@ pub(super) struct Measurement {
     max_planar: usize,
     max_accents: usize,
     max_floor: usize,
-    source_images: usize,
+    assets_before: (usize, usize, usize),
     first: Option<u64>,
     last: Option<u64>,
 }
@@ -109,10 +109,13 @@ pub(super) fn measure_live_draws(
     config: Res<super::SceneCaptureConfig>,
     tick: Res<ambition_platformer2d::time::SimTick>,
     images: Res<Assets<Image>>,
+    meshes: Res<Assets<Mesh>>,
+    paint: Res<Assets<ColorMaterial>>,
     pieces: Query<(
         Has<ambition_platformer2d::world::physics::PhysicsRoomEntity>,
         Option<&PreparedPlanarMesh<ColorMaterial>>,
     ), With<ambition_platformer2d::vfx::vfx::FractureVisual>>,
+    #[cfg(feature = "physics_debris")]
     floor: Query<(), With<ambition_platformer2d::world::physics::PhysicsRoomFloor>>,
     mut measurement: Local<Measurement>,
 ) {
@@ -124,7 +127,7 @@ pub(super) fn measure_live_draws(
     }
     measurement.last = Some(tick.0);
     if tick.0 < start {
-        measurement.source_images = images.len();
+        measurement.assets_before = (images.len(), meshes.len(), paint.len());
         return;
     }
     let (mut legacy, mut planar, mut accents) = (0, 0, 0);
@@ -139,7 +142,10 @@ pub(super) fn measure_live_draws(
             accents += 1;
         }
     }
+    #[cfg(feature = "physics_debris")]
     let floor_count = floor.iter().count();
+    #[cfg(not(feature = "physics_debris"))]
+    let floor_count = 0;
     if legacy + planar > 0 && measurement.first.is_none() {
         measurement.first = Some(tick.0);
     }
@@ -151,9 +157,9 @@ pub(super) fn measure_live_draws(
     let peak = (measurement.max_legacy, measurement.max_planar, measurement.max_accents, measurement.max_floor);
     if peak != previous || config.at_tick == Some(tick.0) {
         eprintln!(
-            "fracture capture tick={} first_live={:?} rigid={} meshes={} materials={} accents={} floor={} peak={:?} images_before={} images_now={}",
+            "fracture capture tick={} first_live={:?} rigid={} meshes={} materials={} accents={} floor={} peak={:?} assets_before={:?} assets_now={:?} (images, meshes, materials)",
             tick.0, measurement.first, legacy, planar, materials.len(), accents, floor_count, peak,
-            measurement.source_images, images.len(),
+            measurement.assets_before, (images.len(), meshes.len(), paint.len()),
         );
     }
 }

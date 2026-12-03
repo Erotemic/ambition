@@ -40,6 +40,9 @@
     "rescue_parcel_prop": (scale: 1.4),
     "breakable_wood_crate": (),
     "mine_seam_wall": (),
+    "fracture_olive_jar": (),
+    "fracture_glass_flask": (),
+    "fracture_stave_barrel": (),
     // The Noodly Temple's keys, one for each sauce. A key is drawn a little
     // larger than its box, as a pickup is.
     "temple_key_marinara": (scale: 1.4),

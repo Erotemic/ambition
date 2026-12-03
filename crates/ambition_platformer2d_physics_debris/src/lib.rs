@@ -133,6 +133,12 @@ pub fn physics_spawn_debris_messages(
         effects.clear();
         return;
     }
+    #[cfg(feature = "secondary_motion")]
+    if cheap.is_some() {
+        messages.clear();
+        effects.clear();
+        return;
+    }
     // The floors built this frame: their spawns are not applied yet, so the
     // query does not see them.
     let mut floored: Vec<ambition_platformer2d_shared_tangle::lifecycle::LiveRoomInstance> = Vec::new();
@@ -145,9 +151,6 @@ pub fn physics_spawn_debris_messages(
         )),
         _ => None,
     });
-    #[cfg(feature = "secondary_motion")]
-    let cues = messages.read().filter(|_| cheap.is_none());
-    #[cfg(not(feature = "secondary_motion"))]
     let cues = messages.read();
     let cues = cues.map(|message| (message.room, message.pos, message.cue, None));
 

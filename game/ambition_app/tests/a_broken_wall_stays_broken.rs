@@ -9,11 +9,16 @@
 //! corridor 160 high shut by the wall, and the room behind it.
 
 use ambition_platformer2d::breakables::BreakableFeature;
-use ambition_platformer2d::combat::components::FeatureId;
+use ambition_platformer2d::characters::actor::BodyWallet;
+use ambition_platformer2d::combat::components::{CenteredAabb, FeatureId};
 use ambition_platformer2d::engine_core as ae;
+use ambition_platformer2d::interaction::PickupKind;
+use ambition_platformer2d::item_runtime::pickups::{Collected, PickupCollectLock, PickupFeature};
 use ambition_platformer2d::persistence::save::AmbitionGameSave;
 use ambition_platformer2d::persistence::save_data::AmbitionGameSaveData;
-use bevy::prelude::App;
+use ambition_platformer2d::platformer::construction::SpawnOrigin;
+use ambition_platformer2d::platformer::markers::PrimaryPlayerOnly;
+use bevy::prelude::{App, Without};
 
 use crate::common::walk::{Keys, Press, Walker};
 use crate::common::world::{a_session_in, go, go_to};
@@ -29,6 +34,116 @@ fn the_wall(app: &mut App) -> Option<bool> {
     let world = app.world_mut();
     let mut walls = world.query::<(&FeatureId, &BreakableFeature)>();
     walls.iter(world).find(|(id, _)| id.as_str() == WALL).map(|(_, wall)| wall.broken())
+}
+
+fn health(app: &mut App, feature_id: &str) -> i32 {
+    let world = app.world_mut();
+    world.query::<(&FeatureId, &BreakableFeature)>().iter(world)
+        .find(|(id, _)| id.as_str() == feature_id).unwrap().1.state().health.current
+}
+
+fn wallet(app: &mut App) -> i32 {
+    let world = app.world_mut();
+    world.query_filtered::<&BodyWallet, PrimaryPlayerOnly>().single(world).unwrap().balance
+}
+
+fn currency_from(app: &mut App, source: &str) -> Vec<(String, i32, ae::Vec2, bool)> {
+    let world = app.world_mut();
+    world.query_filtered::<
+        (&FeatureId, &PickupFeature, &CenteredAabb, &SpawnOrigin, Option<&PickupCollectLock>),
+        Without<Collected>,
+    >()
+        .iter(world)
+        .filter_map(|(id, feature, bounds, origin, lock)| match (&feature.pickup.kind, origin) {
+            (PickupKind::Currency { amount }, SpawnOrigin::Dynamic { parent, .. })
+                if parent.placement_key().as_deref() == Some(source) =>
+                Some((id.as_str().to_owned(), *amount, bounds.center, lock.is_some())),
+            _ => None,
+        }).collect()
+}
+
+#[test]
+fn a_lab_deposit_releases_each_share_through_native_pickup_collection() {
+    const DEPOSIT: &str = "lab_silver_deposit";
+    let mut app = a_session_in(SECRET);
+    let before = wallet(&mut app);
+    assert_eq!(health(&mut app, DEPOSIT), 3);
+    go_to(&mut app, ae::Vec2::new(354.0, 200.0), "the edge of the silver deposit");
+
+    let mut total = 0;
+    let mut grants = std::collections::BTreeSet::new();
+    while health(&mut app, DEPOSIT) > 0 {
+        let old_hp = health(&mut app, DEPOSIT);
+        let mut keys = Keys::new(&mut app);
+        keys.step(Press { axis: -1.0, ..Press::default() });
+        keys.step(Press { attack: true, ..Press::default() });
+        drop(keys);
+        for _ in 0..18 {
+            if health(&mut app, DEPOSIT) != old_hp {
+                break;
+            }
+            app.update();
+        }
+        let hp = health(&mut app, DEPOSIT);
+        assert!(hp < old_hp, "the swing reached the deposit");
+        assert!(hp > 0 || total > 0, "the first swing leaves ore");
+        let expected = 5 * (3 - hp) / 3 - 5 * (3 - old_hp) / 3;
+        let drops = currency_from(&mut app, DEPOSIT);
+        assert_eq!(drops.len(), 1, "one new drop");
+        let (id, amount, initial, locked) = &drops[0];
+        assert_eq!(*amount, expected);
+        assert!(grants.insert(id.clone()), "each damage interval has its own drop");
+        assert!(*locked);
+        assert_eq!(wallet(&mut app), before + total);
+        for _ in 0..4 {
+            app.update();
+        }
+        let in_flight = currency_from(&mut app, DEPOSIT);
+        assert!(in_flight[0].2.y < initial.y, "the coin travels up while locked");
+        go_to(&mut app, ae::Vec2::new(296.0, 200.0), "the silver coins");
+        for _ in 0..28 {
+            app.update();
+        }
+        total += expected;
+        assert_eq!(wallet(&mut app), before + total);
+        assert!(currency_from(&mut app, DEPOSIT).is_empty());
+        if hp > 0 {
+            go_to(&mut app, ae::Vec2::new(354.0, 200.0), "the rest of the silver deposit");
+        }
+    }
+    assert_eq!(total, 5);
+    go(&mut app, LAB, Some("secret_west"));
+    go(&mut app, SECRET, Some("lab_east"));
+    assert_eq!(health(&mut app, DEPOSIT), 3);
+    assert_eq!(wallet(&mut app), before + total);
+    assert!(currency_from(&mut app, DEPOSIT).is_empty());
+}
+
+#[test]
+fn a_timed_barrel_pays_again_after_it_returns() {
+    const BARREL: &str = "lab_timed_barrel";
+    let mut app = a_session_in(SECRET);
+    go(&mut app, LAB, Some("secret_west"));
+    let before = wallet(&mut app);
+    let strike = |app: &mut App| {
+        crate::common::world::break_the_wall(app, BARREL, ae::Vec2::new(916.0, 200.0), -1.0);
+        go_to(app, ae::Vec2::new(871.0, 200.0), "the barrel's coins");
+        crate::common::world::settle(app);
+    };
+    strike(&mut app);
+    assert_eq!(wallet(&mut app), before + 2);
+    go(&mut app, SECRET, Some("lab_east"));
+    go(&mut app, LAB, Some("secret_west"));
+    assert_eq!(health(&mut app, BARREL), 0);
+    assert!(currency_from(&mut app, BARREL).is_empty());
+    go(&mut app, SECRET, Some("lab_east"));
+    for _ in 0..270 {
+        app.update();
+    }
+    go(&mut app, LAB, Some("secret_west"));
+    assert_eq!(health(&mut app, BARREL), 1);
+    strike(&mut app);
+    assert_eq!(wallet(&mut app), before + 4);
 }
 
 /// Walk by keys to the wall and hit it, facing it, until it breaks.

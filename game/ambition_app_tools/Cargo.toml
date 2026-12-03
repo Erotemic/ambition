@@ -57,6 +57,7 @@ description = "Ambition's non-game binaries: headless/RL drivers, trace replay, 
 # match or opens a menu requires `game`, which includes `sim`. Selecting both
 # (any workspace lane) unions them, as Cargo always does.
 default = []
+physics_debris = ["ambition_app/physics_debris", "dep:avian2d"]
 sim = [
     "dep:ambition_app",
     "ambition_app/rl_sim",
@@ -69,7 +70,9 @@ sim = [
     "dep:bevy",
     "dep:ambition_content",
 ]
-game = [
+game = ["capture", "physics_debris"]
+# Build the scene capture tool without the isolated Avian profiling arm.
+capture = [
     "sim",
     "ambition_app/desktop_dev",
     "ambition_app/card_view",
@@ -81,9 +84,6 @@ game = [
     "ambition_demo_smash/render",
     "dep:ambition_demo_smash_app",
     "dep:image",
-    # Only `smash_match_profile` names Avian, and its defaults bring the
-    # renderer (`debug-plugin`), so it is not in `sim`.
-    "dep:avian2d",
 ]
 #
 # An instrument adds itself to the command's own services and selects only
@@ -174,7 +174,7 @@ test = false
 
 [[bin]]
 name = "capture_scene"
-required-features = ["game"]
+required-features = ["capture"]
 path = "src/bin/capture_scene.rs"
 bench = false
 

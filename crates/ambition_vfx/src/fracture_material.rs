@@ -36,6 +36,8 @@ struct FractureProfile {
     light: Option<String>,
     heavy: Option<String>,
     destroyed: Option<String>,
+    #[serde(default)]
+    destroyed_alternates: Vec<String>,
 }
 
 #[derive(Clone, Copy, Debug, Default)]
@@ -47,12 +49,15 @@ pub struct ResolvedFractureMaterial {
 }
 
 impl FractureProfile {
-    fn resolve(&self) -> ResolvedFractureMaterial {
+    fn resolve(&self, sound_seed: u64) -> ResolvedFractureMaterial {
+        let variant = (sound_seed % (self.destroyed_alternates.len() as u64 + 1)) as usize;
+        let destroyed = variant.checked_sub(1)
+            .and_then(|index| self.destroyed_alternates.get(index)).or(self.destroyed.as_ref());
         ResolvedFractureMaterial {
             tuning: self.tuning,
             light: self.light.as_deref().map(SfxId::new),
             heavy: self.heavy.as_deref().map(SfxId::new),
-            destroyed: self.destroyed.as_deref().map(SfxId::new),
+            destroyed: destroyed.map(|name| SfxId::new(name)),
         }
     }
 }
@@ -73,6 +78,10 @@ pub struct FractureMaterials {
 pub const SCHEMA: &str = "fracture_materials";
 
 impl FractureMaterials {
+    pub fn has_profile(&self, profile: &FractureProfileId) -> bool {
+        self.profiles.contains_key(profile)
+    }
+
     pub fn pattern_for_look(&self, look: Option<&str>) -> Option<&FracturePattern> {
         self.look_patterns.get(look?)
     }
@@ -85,9 +94,10 @@ impl FractureMaterials {
         &self,
         profile: Option<&FractureProfileId>,
         look: Option<&str>,
+        sound_seed: u64,
     ) -> Option<ResolvedFractureMaterial> {
         let profile = profile.or_else(|| self.look_defaults.get(look?))?;
-        self.profiles.get(profile).map(FractureProfile::resolve)
+        self.profiles.get(profile).map(|profile| profile.resolve(sound_seed))
     }
 }
 
@@ -100,7 +110,9 @@ pub fn problems(materials: &FractureMaterials) -> Vec<String> {
         if !(0.0..=1.0).contains(&row.tuning.bounce) || !(0.0..=20.0).contains(&row.tuning.spin) {
             problems.push(format!("Fracture profile '{}' has bounce or spin outside its range.", id.as_str()));
         }
-        for cue in [&row.light, &row.heavy, &row.destroyed].into_iter().flatten() {
+        for cue in [&row.light, &row.heavy, &row.destroyed].into_iter().flatten()
+            .chain(&row.destroyed_alternates)
+        {
             if cue.is_empty() || cue.len() > 128 || cue.bytes().any(|b| {
                 !(b.is_ascii_lowercase() || b.is_ascii_digit() || b == b'_' || b == b'.')
             }) {

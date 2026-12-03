@@ -21,6 +21,11 @@ pub fn register_rollback_state<R: RollbackRegistrar>(registrar: &mut R) {
         OWNER,
         "feature.pickup_collect_lock",
     );
+    registrar.rollback_component_clone_probed::<crate::pickup_toss::PickupToss>(
+        OWNER,
+        "feature.pickup_toss",
+        crate::pickup_toss::PickupToss::probe,
+    );
     registrar.rollback_component_clone::<crate::pickups::PickupArt>(OWNER, "feature.pickup_art");
     registrar.rollback_component_clone::<crate::pickups::ReturnedCoins>(OWNER, "feature.returned_coins");
     registrar.rollback_component_clone_probed::<crate::pickups::PickupMagnet>(

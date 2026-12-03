@@ -418,7 +418,7 @@ missing implementation nor proof that these other costs are small.
 ### R9 - debris with material and shape
 
 The [procedural fracture plan](procedural-fracture-and-breakable-props.md)
-specifies the next implementation and verification steps for breakable props.
+specifies the proof for native breakage and its presentation.
 Accepted hits, stand collapse, and paid consumption now publish the health
 change and source in one room effect. Material profiles in the content pack
 set the sound and the fragment tuning. A Prop placement can enable breakage
@@ -432,25 +432,26 @@ Ordinary deaths now use a short accent with a budget for each floor area.
 The goblin and raider cast use the `Fade` corpse rule. The renderer draws
 remains behind the live cast.
 
-A break publishes the source look, box, contact or collapse, tick and seed
-in one room-scoped event. The Sandbox crate and the Elemental Mine seam
-use the [breakable prop sheet recipe](../../recipes/adding-an-asset.md#breakable-prop-sheets).
-The intact sprite and its fragments share one sheet. High uses up to six
-rigid pieces, Medium up to four and Low up to two. Potato uses dust. The
-ordinary room loaders select the texture tier. Fragments fade after they
-settle and only touch the room surfaces. A rewind can remove fragments
-and dust made after the saved tick in its room.
+A break publishes the source, contact, tick, and seed in one room effect.
+The Sandbox crate and the Elemental Mine seam use the
+[breakable prop sheet recipe](../../recipes/adding-an-asset.md#breakable-prop-sheets).
+Automatic cuts and authored fragments share the world-space motion and
+the texture tier of the prop. The room supplies the current collision
+geometry and gravity. A rewind removes pieces and dust made after the
+saved tick in that room. The optional `physics_debris` feature installs
+the Avian sandbox adapter for hosts that use it.
 
-Desktop captures cover the Sandbox crate and the mine seam on High and
-Potato. Both sheets were visible before their first strike. The Mob Lab
-reached wave three with a clear floor between defeats. The dense-melee
-run reached 201 bodies including the player. The change census showed
-at most two changed debris sprites in a sample on Low.
+| Owner | Data |
+| --- | --- |
+| `ambition_breakables` | Accepted damage, return policy, and the amount a pickup carries. |
+| `ambition_platformer2d_items` | Pickup provenance, launch, and collection. |
+| `ambition_render::rendering::fracture_pieces` | Source texture samples, admission by room, and mesh bindings. |
+| `ambition_platformer2d_physics_debris::motion` | Fragment position, rotation, fade, and retirement. |
+| `PreparedPlanarMesh` | The same world geometry for plane and card views. |
 
-**Open verification.** Record peak live counts, first and repeated burst
-cost, and a portal view of a fracture. Compare a change of quality during
-play. Keep the player's motion and the break result the same across this
-comparison.
+The Breakable Props Lab starts in `breakable_wall_lab`. The Votive Mound
+has ceramic vessels. The Old Sample Stope has a silver deposit. These
+placements use the normal strike, room return, and pickup systems.
 
 **Follow-up.** Use Mother Lode's shell when it needs separately authored
 plates. Compare live support queries with the static room copy if an effect

@@ -615,6 +615,8 @@ fn enabling_a_prop_keeps_its_intact_sheet_and_foreground_order() {
     app.world_mut().spawn((RoomInstanceRoot, live, ae::RoomGeometry(room)));
     let active = DynamicFeatureFact {
         object: None,
+        fracture_progress: Default::default(),
+        fracture_style: None,
         id: "enabled".into(), label: prop.name.clone(), family: "Breakable",
         pos: prop.pos, size: prop.size, visual_kind: FeatureVisualKind::Breakable,
         fighting: false, sprite_key: None, sheet: Some(FeatureSheet::Prop(prop.appearance(0))),
@@ -1409,4 +1411,115 @@ fn an_actor_is_not_bound_its_art_from_a_body_whose_geometry_is_pending() {
         Some(own_image),
         "the control: the same actor binds its art once its geometry settles"
     );
+}
+
+#[cfg(feature = "fracture")]
+#[test]
+fn depletion_keeps_the_same_chunks_for_consecutive_hits_and_restore() {
+    use ambition_entity_catalog::placements::FractureProgress;
+    use ambition_platformer2d_core as ae;
+    use ambition_platformer2d_physics_debris::motion::DebrisMotion;
+    use ambition_platformer2d_shared_tangle::lifecycle::{
+        InRoomInstance, LiveRoomInstance, RoomInstanceRoot, SessionRoot, SessionScopeId, retract_room_writes,
+    };
+    use ambition_platformer2d_shared_tangle::sim_id::SimId;
+    use ambition_sim_view::DynamicFeatureFact;
+    use ambition_vfx::fracture_pattern::source_seed;
+    use ambition_vfx::vfx::{
+        BreakCause, BreakMotion, BreakableImpact, Fracture, FractureSource, ImpactBlow, VfxInRoom, VfxMessage,
+    };
+    use bevy::time::TimeUpdateStrategy;
+    use crate::rendering::features::FractureSpriteOwner;
+    use crate::rendering::fracture_damage::DamageAppearance;
+
+    let mut app = App::new();
+    app.add_plugins((MinimalPlugins, bevy::transform::TransformPlugin));
+    app.insert_resource(TimeUpdateStrategy::ManualDuration(std::time::Duration::ZERO));
+    app.init_resource::<ambition_time::ClockState>();
+    app.init_resource::<Assets<Mesh>>();
+    app.init_resource::<Assets<Image>>();
+    app.init_resource::<Assets<TextureAtlasLayout>>();
+    app.init_resource::<Assets<bevy::sprite_render::ColorMaterial>>();
+    app.add_message::<VfxInRoom>();
+    app.add_plugins(crate::rendering::FracturePresentationPlugin);
+    app.init_resource::<ambition_sim_view::PresentedFeaturePoses>();
+    app.add_systems(Update, super::sync_visuals
+        .in_set(ambition_platformer2d_shared_tangle::schedule::Platformer2dSimulationPhase::PresentationVisualSync));
+
+    let live = LiveRoomInstance::ACTIVATION;
+    let room = ae::World::new("room", Vec2::splat(320.0), Vec2::ZERO, Vec::new());
+    let pos = Vec2::new(140.0, 110.0);
+    let size = Vec2::new(45.0, 38.0);
+    let placement = ae::config::world_to_bevy(&room, pos, 6.0);
+    let object = SimId::placement("deposit");
+    let fact = DynamicFeatureFact {
+        object: Some(object.clone()), fracture_progress: FractureProgress::Depletion, fracture_style: None,
+        id: "deposit".into(), family: "Breakable", label: "Deposit".into(), pos, size,
+        visual_kind: FeatureVisualKind::Breakable, fighting: false, sprite_key: None,
+        sheet: None, entrance: None, room: Some(live),
+    };
+    app.world_mut().spawn(SessionRoot(SessionScopeId(0)));
+    app.world_mut().spawn((RoomInstanceRoot, live, ae::RoomGeometry(room)));
+    let image = app.world_mut().resource_mut::<Assets<Image>>().add(Image::default());
+    let source = app.world_mut().spawn((
+        FeatureVisual { id: fact.id.clone() }, FractureSpriteOwner(object.clone()), DamageAppearance::new(&fact),
+        InRoomInstance(live), Transform::from_translation(placement),
+        Sprite { image, custom_size: Some(size), ..Default::default() },
+    )).id();
+    let publish_health = |app: &mut App, hp| {
+        let mut view = a_feature_view();
+        view.pos = pos;
+        view.size = size;
+        view.kind = FeatureVisualKind::Breakable;
+        view.hp_current = hp;
+        view.hp_max = 3;
+        view.visible = hp > 0;
+        view.room = Some(live);
+        app.insert_resource(ambition_sim_view::FeatureViewIndex::from_rows([("deposit".into(), view)]));
+    };
+    let impact = |app: &mut App, old_hp, new_hp, tick| {
+        let mut event = Fracture::synthetic(
+            None, ae::Aabb::new(pos, size * 0.5), BreakMotion::Collapse, source_seed(&object, None), tick,
+        );
+        event.source = FractureSource::Breakable(BreakableImpact {
+            feature: fact.id.clone(), object: object.clone(), session: None, appearance: None,
+            progress: FractureProgress::Depletion, ordinal: tick, cause: BreakCause::Hit,
+            old_hp, new_hp, max_hp: 3, blow: ImpactBlow::PLAIN,
+        });
+        app.world_mut().write_message(VfxInRoom { room: Some(live), vfx: VfxMessage::Fracture(event) });
+    };
+    let pieces = |app: &mut App| {
+        let world = app.world_mut();
+        world.query::<&DebrisMotion>().iter(world).count()
+    };
+
+    publish_health(&mut app, 3);
+    app.update();
+    assert!(app.world().get::<Children>(source).is_none());
+
+    publish_health(&mut app, 2);
+    impact(&mut app, 3, 2, 10);
+    app.update();
+    assert_eq!(pieces(&mut app), 2);
+    assert_eq!(app.world().get::<Children>(source).unwrap().len(), 1);
+    assert_eq!(app.world().get::<Visibility>(source), Some(&Visibility::Hidden));
+
+    publish_health(&mut app, 0);
+    impact(&mut app, 2, 1, 11);
+    impact(&mut app, 1, 0, 11);
+    app.update();
+    assert_eq!(pieces(&mut app), 6);
+    assert!(app.world().get::<Children>(source).is_none_or(|children| children.is_empty()));
+
+    retract_room_writes(app.world_mut(), live, 9);
+    publish_health(&mut app, 3);
+    app.update();
+    assert_eq!(pieces(&mut app), 0);
+    assert_eq!(app.world().get::<Visibility>(source), Some(&Visibility::Visible));
+    assert_eq!(app.world().resource::<Assets<Image>>().len(), 1);
+
+    publish_health(&mut app, 0);
+    impact(&mut app, 3, 0, 12);
+    app.update();
+    assert_eq!(pieces(&mut app), 6);
 }

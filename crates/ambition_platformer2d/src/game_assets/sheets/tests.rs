@@ -404,6 +404,8 @@ fn prop_sheets_follow_room_and_live_feature_demand() {
 
     app.world_mut().resource_mut::<DynamicFeatureViews>().0.push(DynamicFeatureFact {
         object: None,
+        fracture_progress: Default::default(),
+        fracture_style: None,
         id: "created".into(), label: "created".into(), family: "Breakable",
         pos: ae::Vec2::ZERO, size: ae::Vec2::new(32.0, 16.0), visual_kind: FeatureVisualKind::Breakable,
         fighting: false, sprite_key: None, sheet: Some(FeatureSheet::Structure("requested".into())),

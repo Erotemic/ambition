@@ -85,7 +85,7 @@ fn read_ambition_world(
         return Err(report.errors);
     }
     let room_set = project.to_room_set(manifest, &ldtk_vocabulary())?;
-    validate_fracture_profiles(&room_set, crate::pack::selected(world))?;
+    validate_breakable_placements(&room_set, crate::pack::selected(world))?;
     let geometry = ambition_platformer2d::engine_core::RoomGeometry(room_set.activation_spec().world.clone());
     // `with_world` carries the old index forward, so a format that reloaded
     // its own index states the replacement.
@@ -99,18 +99,21 @@ fn preparation_failed() -> ! {
     panic!("Ambition's world failed preparation; see diagnostics above");
 }
 
-fn validate_fracture_profiles(
+fn validate_breakable_placements(
     rooms: &ambition_platformer2d::world::rooms::RoomSet,
     pack: Option<&ambition_content_pack::PreparedContentPack>,
 ) -> Result<(), Vec<String>> {
     use ambition_entity_catalog::placements::PlacementSchema;
     use ambition_vfx::fracture_material::{FractureMaterials, SCHEMA};
     let materials = pack.and_then(|pack| ambition_content_pack::lowered_rules::<FractureMaterials>(pack, SCHEMA));
+    let items = pack.and_then(ambition_items::content_schema::lowered_item_catalog);
     let mut errors = Vec::new();
     for room in &rooms.rooms {
         for placement in &room.placements {
             if let PlacementSchema::Breakable(spec) = &placement.schema {
-                if let Err(error) = ambition_platformer2d::breakables::construction::validate_presentation(spec, materials) {
+                let result = ambition_platformer2d::breakables::construction::validate_presentation(spec, materials)
+                    .and_then(|()| ambition_platformer2d::breakables::validate_reward(spec, items, false));
+                if let Err(error) = result {
                     errors.push(format!("Room '{}' placement '{}'. {error}", room.id, placement.id.as_str()));
                 }
             }
@@ -177,7 +180,7 @@ pub(crate) fn prepare_ambition_world(app: &mut App) {
                 preparation_failed();
             }
         };
-    if let Err(errors) = validate_fracture_profiles(&room_set, Some(&selected_pack)) {
+    if let Err(errors) = validate_breakable_placements(&room_set, Some(&selected_pack)) {
         for error in errors {
             eprintln!("{error}");
         }

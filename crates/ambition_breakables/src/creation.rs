@@ -48,6 +48,7 @@ pub fn create_breakables<Initialization: RuntimeInitialization>(
     for object in objects {
         let spec = &object.spec;
         super::construction::validate_presentation(spec, materials)?;
+        super::validate_reward(spec, world.get_resource::<ambition_items::ItemCatalog>(), true)?;
         if object.key.is_empty() || object.key.len() > 128 || !keys.insert(&object.key) {
             return Err("Breakable keys must be nonempty, unique and at most 128 bytes.".into());
         }

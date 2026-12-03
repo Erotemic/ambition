@@ -157,7 +157,9 @@ impl bevy::prelude::Plugin for FeatureCollectionSchedulePlugin {
         app.add_systems(
             sim,
             (
-                // Pull nearby loot toward the player, then collect on overlap.
+                ambition_platformer2d_items::pickup_toss::advance_pickup_tosses
+                    .run_if(any_with_component::<ambition_platformer2d_items::pickup_toss::PickupToss>),
+                // Apply the magnet to pickups that can be collected.
                 magnetize_pickups.in_set(PickupMagnetize),
                 collect_ecs_pickups.in_set(PickupCollect),
                 // ActorResources is rollback state. Refill it in the simulation schedule.

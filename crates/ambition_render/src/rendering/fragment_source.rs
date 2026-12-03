@@ -150,15 +150,27 @@ impl SourcePatch {
     }
 
     pub(crate) fn mesh_at(&self, boundary: &[Vec2], pivot: Vec3) -> Mesh {
-        let positions: Vec<_> = boundary.iter().map(|&uv| (self.point(uv) - pivot).to_array()).collect();
-        let uvs: Vec<_> = boundary.iter().map(|&uv| (self.uv_origin + uv * self.uv_span).to_array()).collect();
-        let count = boundary.len();
+        self.mesh_of(std::iter::once(boundary), pivot)
+    }
+
+    pub(crate) fn mesh_of<'a>(&self, polygons: impl IntoIterator<Item = &'a [Vec2]>, pivot: Vec3) -> Mesh {
+        let mut positions = Vec::new();
+        let mut uvs = Vec::new();
+        let mut indices = Vec::new();
         let flip_winding = self.frame.winding() < 0.0;
-        let mut indices = Vec::with_capacity(3 * (count - 2));
-        for i in 1..count as u32 - 1 {
-            let triangle = if flip_winding { [0, i + 1, i] } else { [0, i, i + 1] };
-            indices.extend(triangle);
+        for boundary in polygons {
+            if boundary.len() < 3 {
+                continue;
+            }
+            let first = positions.len() as u32;
+            positions.extend(boundary.iter().map(|&uv| (self.point(uv) - pivot).to_array()));
+            uvs.extend(boundary.iter().map(|&uv| (self.uv_origin + uv * self.uv_span).to_array()));
+            for i in first + 1..first + boundary.len() as u32 - 1 {
+                let triangle = if flip_winding { [first, i + 1, i] } else { [first, i, i + 1] };
+                indices.extend(triangle);
+            }
         }
+        let count = positions.len();
         Mesh::new(PrimitiveTopology::TriangleList, RenderAssetUsages::default())
             .with_inserted_attribute(Mesh::ATTRIBUTE_POSITION, positions)
             .with_inserted_attribute(Mesh::ATTRIBUTE_NORMAL, vec![[0.0, 0.0, 1.0]; count])

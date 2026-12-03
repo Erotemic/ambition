@@ -84,7 +84,6 @@ visible = [
     "input",
     "audio",
     "ui",
-    "physics_debris",
     "portal",
     "portal_render",
     "frame_pacing",

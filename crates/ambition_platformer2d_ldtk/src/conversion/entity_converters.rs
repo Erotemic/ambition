@@ -474,9 +474,12 @@ pub(super) fn convert_kinematic_path(ctx: &LdtkEntityCtx<'_>) -> Result<RoomEmis
 
 pub(super) fn convert_prop(ctx: &LdtkEntityCtx<'_>) -> Result<RoomEmission, String> {
     let (entity, name, min, size) = ctx.parts();
-    use ambition_entity_catalog::placements::BreakableSpec;
+    use ambition_entity_catalog::placements::{BreakableSpec, FractureProgress};
     use ambition_platformer2d_world::rooms::PropDraw;
-    use crate::surfaces::{parse_fracture_profile, parse_timed_respawn};
+    use crate::surfaces::{
+        parse_breakable_reward, parse_fracture_profile, parse_fracture_progress,
+        parse_fracture_style, parse_timed_respawn,
+    };
     let kind = field_text(entity, "kind")
         .ok_or_else(|| "Prop requires a non-empty kind.".to_string())?;
     let draw = match field_string(entity, "draw").as_deref().map(str::trim) {
@@ -504,7 +507,12 @@ pub(super) fn convert_prop(ctx: &LdtkEntityCtx<'_>) -> Result<RoomEmission, Stri
     }
     let mut spec = BreakableSpec::new(hp);
     spec.material = parse_fracture_profile(entity)?;
+    spec.fracture_style = parse_fracture_style(entity)?;
+    spec.fracture_progress = parse_fracture_progress(entity)?
+        .unwrap_or(if hp > 1 { FractureProgress::Cracks } else { FractureProgress::None });
     spec.respawn = parse_timed_respawn(entity)?.into();
+    spec.reward = parse_breakable_reward(entity)?;
+    spec.break_banner = field_bool(entity, "break_banner").unwrap_or(false);
     let appearance = prop.appearance(0);
     if !appearance.is_valid() {
         return Err("A breakable prop requires a positive appearance size.".into());

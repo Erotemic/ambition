@@ -28,13 +28,17 @@ BASELINE = os.path.join(REPO, "dev", "zone_name_ratchet_baseline.json")
 ID_SHAPED = re.compile(r"^[a-z0-9]+(_[a-z0-9]+)+$")
 
 WORLD_ROOT = os.path.join(REPO, "game")
+sys.path.insert(0, os.path.join(REPO, "scripts", "lib"))
+from repo_walk import PRUNED_DIRECTORIES  # noqa: E402
 
 
 def world_files() -> list[str]:
     """Every distinct `.ldtk`, deduped by real path (they are symlinked)."""
 
     seen: dict[str, str] = {}
-    for root, _dirs, files in os.walk(WORLD_ROOT):
+    for root, dirs, files in os.walk(WORLD_ROOT):
+        # `.ldtk` is in `repo_walk.PRUNABLE_SUFFIXES`: no world lives in build output.
+        dirs[:] = [name for name in dirs if name not in PRUNED_DIRECTORIES]
         if os.sep + ".git" in root:
             continue
         for name in files:

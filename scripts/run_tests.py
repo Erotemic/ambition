@@ -2706,7 +2706,7 @@ def coverage_notice(
         notices.append(
             f"\n  ⚠ this was {scope}, which does NOT cover:\n"
             "      - tests behind an OPT-IN #[cfg(feature = \"...\")] — MEASURED\n"
-            "        2026-12-03 by `scripts/measure/feature_gated_tests.py`, 744 tests\n"
+            "        2026-12-03 by `scripts/measure/feature_gated_tests.py`, 756 tests\n"
             "        across 38 crates, the largest single omission this\n"
             "        footer names — though the scanner counts `#[cfg(feature)]`\n"
             "        STATICALLY, and a feature another workspace member turns on\n"

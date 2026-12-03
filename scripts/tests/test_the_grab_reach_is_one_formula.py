@@ -24,9 +24,12 @@ instead of quietly.
 
 import pathlib
 import re
+import sys
 
 REPO = pathlib.Path(__file__).resolve().parents[2]
 HOME = REPO / "crates/ambition_entity_catalog/src/smash_capture.rs"
+sys.path.insert(0, str(REPO / "scripts" / "lib"))
+from repo_walk import files_under  # noqa: E402
 
 # The sum, however the receiver is spelled: `attempt.offset.0 + attempt.half_extents.0`,
 # `offset.x + half.x`, `params.offset.0 + params.half_extents.0`.
@@ -101,7 +104,7 @@ def _exempt_span(rel: str, text: str) -> range:
 
 def _rust_sources():
     for root in ("crates", "game"):
-        for path in sorted(REPO.glob(f"{root}/**/*.rs")):
+        for path in files_under(REPO / root, ".rs"):
             if "/target/" in str(path):
                 continue
             text = path.read_text()

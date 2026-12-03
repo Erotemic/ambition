@@ -30,6 +30,7 @@ REPO_ROOT = Path(__file__).resolve().parent.parent.parent
 sys.path.insert(0, str(REPO_ROOT / 'scripts'))
 
 from scripts.measure import audio_levels as al  # noqa: E402
+from scripts.lib.repo_walk import files_under  # noqa: E402
 
 
 def _soundfile():
@@ -105,7 +106,8 @@ def _provider_files_that_author_specs() -> list[Path]:
     neither a cue nor an id. Sounds are authored by providers.
     """
     found = []
-    for rs in sorted((REPO_ROOT / 'game').rglob('src/**/*.rs')):
+    for rs in [p for p in files_under(REPO_ROOT / 'game', '.rs')
+               if 'src' in p.relative_to(REPO_ROOT / 'game').parts[:-1]]:
         if rs.name == 'tests.rs':
             continue
         text = al._strip_test_modules(al.strip_comments(rs.read_text(errors='replace')))

@@ -12,6 +12,7 @@ import sys
 from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "lib"))
 from rust_source import rust_files  # noqa: E402
+from repo_walk import files_under  # noqa: E402
 
 REPO_ROOT = Path(__file__).resolve().parent.parent.parent
 CRATE_ROOTS = ('crates', 'game')
@@ -41,7 +42,7 @@ MOD_DECL = re.compile(r'\bmod\s+[a-zA-Z0-9_]+\s*[;{]')
 def crate_dirs() -> list[Path]:
     found = []
     for root in CRATE_ROOTS:
-        for cargo in sorted((REPO_ROOT / root).rglob('Cargo.toml')):
+        for cargo in files_under(REPO_ROOT / root, 'Cargo.toml'):
             if '/target/' in str(cargo) or '/.claude/' in str(cargo):
                 continue
             found.append(cargo.parent)

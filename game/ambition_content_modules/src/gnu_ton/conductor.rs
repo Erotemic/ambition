@@ -65,6 +65,7 @@ pub struct EscortBack {
     pub center: [f32; 2],
     pub back: [f32; 4],
     pub ledges: Vec<[f32; 4]>,
+    pub speed_x: f32,
 }
 
 ambition_extension_sdk::port_record! {
@@ -72,13 +73,14 @@ ambition_extension_sdk::port_record! {
         center: [f32; 2],
         back: [f32; 4],
         ledges: Vec<[f32; 4]>,
+        speed_x: f32,
     }
 }
 
 pub struct EscortBackPort;
 
 impl Port for EscortBackPort {
-    const KEY: ambition_extension_sdk::PortKey = ambition_extension_sdk::PortKey::new("ambition.gnu_ton.escort_back", 1);
+    const KEY: ambition_extension_sdk::PortKey = ambition_extension_sdk::PortKey::new("ambition.gnu_ton.escort_back", 2);
     const ROLE: ambition_extension_sdk::PortRole = ambition_extension_sdk::PortRole::Observation;
     type Value = EscortBack;
 
@@ -433,7 +435,6 @@ record! {
     97 escape_driving: bool,
     98 escape_ready_at: f32,
     99 on_escort: bool,
-    100 escape_from_escort: bool,
     101 escape_to_escort: bool,
     102 escort_anchor: Option<[f32; 2]>,
     103 stomp_route: Option<f32>,
@@ -441,6 +442,7 @@ record! {
     105 eureka_seen: bool,
     106 rain_follow: f32,
     108 escape_crossed: bool,
+    109 stomp_upper: [f32; 2],
 }
 
 /// What he does on the giant's back when he is not in his saddle.
@@ -932,17 +934,22 @@ fn buck(inv: &mut Invocation<'_>, scholar: Vec2, back: Option<[f32; 4]>) -> Resu
     let Some([min_x, min_y, max_x, _]) = back else {
         return Ok(());
     };
-    let center = Vec2::new((min_x + max_x) * 0.5, min_y - BUCK_REACH * 0.5);
-    inv.submit::<RidingHitboxPort>(RidingHitbox {
-        offset: a(center - scholar),
-        half_extent: [(max_x - min_x) * 0.5, BUCK_REACH * 0.5],
-        circle_radius: None,
-        damage: BUCK_DAMAGE,
-        knockback: RidingKnockback::LaunchSpeed { base: BUCK_THROW_SPEED, growth: None },
-        launch_dir: Some(ambition_combat_port::LaunchDirection::AwayFromSource(BUCK_THROW_DIR)),
-        lifetime_s: BUCK_WINDOW,
-        name: "gnu_ton_buck_throw".into(),
-    })
+    let middle = (min_x + max_x) * 0.5;
+    let half = Vec2::new((max_x - min_x) * 0.25, BUCK_REACH * 0.5);
+    for side in [-1.0, 1.0] {
+        let center = Vec2::new(middle + side * half.x, min_y - half.y);
+        inv.submit::<RidingHitboxPort>(RidingHitbox {
+            offset: a(center - scholar),
+            half_extent: a(half),
+            circle_radius: None,
+            damage: BUCK_DAMAGE,
+            knockback: RidingKnockback::LaunchSpeed { base: BUCK_THROW_SPEED, growth: None },
+            launch_dir: Some(ambition_combat_port::LaunchDirection::World([side * 0.9, -0.45])),
+            lifetime_s: BUCK_WINDOW,
+            name: "gnu_ton_buck_throw".into(),
+        })?;
+    }
+    Ok(())
 }
 
 fn conduct(inv: &mut Invocation<'_>) -> Result<(), Fault> {
@@ -970,8 +977,8 @@ fn conduct(inv: &mut Invocation<'_>) -> Result<(), Fault> {
         // not asked for in a tick is closed.
         hold_punch_pair(inv, &c)?;
         hold_apple_pairs(inv, &c)?;
-        hold_escape_pair(inv, &c, primary_saddle)?;
-        hold_stomp_route(inv, &c, primary_saddle)?;
+        hold_escape_pair(inv, &c)?;
+        hold_stomp_route(inv, &c)?;
         if !scholar.alive {
             return Ok(());
         }
@@ -1194,6 +1201,7 @@ fn conduct(inv: &mut Invocation<'_>) -> Result<(), Fault> {
                                 c.wave_generation[slot] = c.wave_generation[slot].wrapping_add(1);
                             }
                             c.stomp_x = (start + dir * 124.0).clamp(hall.left + 68.0, hall.right - 68.0);
+                            c.stomp_upper = c.escort_anchor.unwrap_or(a(primary_saddle));
                             c.stomp_route = Some(STOMP_ROUTE_S);
                             inv.submit::<CameraShakePort>(CameraShake { amplitude_px: 17.0 })?;
                             play(inv, SFX_STOMP, feet)?;
@@ -2100,8 +2108,8 @@ fn conduct(inv: &mut Invocation<'_>) -> Result<(), Fault> {
     hold_punch_pair(inv, &c)?;
     hold_apple_pairs(inv, &c)?;
     release_apples(inv, &mut c)?;
-    hold_escape_pair(inv, &c, primary_saddle)?;
-    hold_stomp_route(inv, &c, primary_saddle)?;
+    hold_escape_pair(inv, &c)?;
+    hold_stomp_route(inv, &c)?;
     hold_look_lines(inv, &c)?;
     bond_fists(inv, &c, &giant)?;
     c.store(inv)
@@ -2193,13 +2201,13 @@ fn hold_punch_pair(inv: &mut Invocation<'_>, c: &Conductor) -> Result<(), Fault>
 
 const STOMP_ROUTE_S: f32 = 2.05;
 
-fn hold_stomp_route(inv: &mut Invocation<'_>, c: &Conductor, saddle: Vec2) -> Result<(), Fault> {
+fn hold_stomp_route(inv: &mut Invocation<'_>, c: &Conductor) -> Result<(), Fault> {
     let Some(left) = c.stomp_route else { return Ok(()) };
     let half = 54.0 * ch::ease((STOMP_ROUTE_S - left) / 0.33) * ch::ease(left / 0.25);
     if half <= 0.0 {
         return Ok(());
     }
-    let upper = c.escort_anchor.map_or(saddle, v);
+    let upper = v(c.stomp_upper);
     inv.submit::<HeldPortalPairPort>(HeldPortalPair {
         slot: 5,
         ends: [
@@ -2216,10 +2224,8 @@ const ESCAPE_TELL: f32 = 0.36;
 const ESCAPE_TIMEOUT: f32 = 0.95;
 const ESCAPE_LENGTH: f32 = 1.95;
 
-fn hold_escape_pair(inv: &mut Invocation<'_>, c: &Conductor, saddle: Vec2) -> Result<(), Fault> {
+fn hold_escape_pair(inv: &mut Invocation<'_>, c: &Conductor) -> Result<(), Fault> {
     let Some(t) = c.escape_t else { return Ok(()) };
-    let from = v(c.escort_anchor.filter(|_| c.escape_from_escort).unwrap_or(a(saddle)));
-    let to = v(c.escort_anchor.filter(|_| c.escape_to_escort).unwrap_or(a(saddle)));
     let half = 67.0 * ch::ease(t / 0.26) * ch::ease((ESCAPE_LENGTH - t) / 0.26);
     if half <= 0.0 {
         return Ok(());
@@ -2227,8 +2233,8 @@ fn hold_escape_pair(inv: &mut Invocation<'_>, c: &Conductor, saddle: Vec2) -> Re
     inv.submit::<HeldPortalPairPort>(HeldPortalPair {
         slot: ESCAPE_PAIR_SLOT,
         ends: [
-            PortalEnd { at: a(from + v(c.escape_from)), normal: [-c.escape_dir, 0.0], half_length: half, half_thickness: None },
-            PortalEnd { at: a(to + v(c.escape_to)), normal: [c.escape_dir, 0.0], half_length: half, half_thickness: None },
+            PortalEnd { at: c.escape_from, normal: [-c.escape_dir, 0.0], half_length: half, half_thickness: None },
+            PortalEnd { at: c.escape_to, normal: [c.escape_dir, 0.0], half_length: half, half_thickness: None },
         ],
         looks: [24, 25],
         closes_on_use: false,
@@ -2260,8 +2266,7 @@ fn shoulder_escape(
     if let Some(t) = c.escape_t {
         let t = t + dt;
         c.escape_t = (t < ESCAPE_LENGTH && !scholar.between_phases).then_some(t);
-        let destination = c.escort_anchor.filter(|_| c.escape_to_escort).map_or(primary, v);
-        let exit = destination + v(c.escape_to);
+        let exit = v(c.escape_to);
         let actual = v(scholar.position);
         if c.escape_driving {
             c.escape_crossed |= match inv.observe::<EscapeTransitPort>() {
@@ -2300,6 +2305,8 @@ fn shoulder_escape(
     }
     if !foe_over_back || scholar.between_phases || scholar.driven || c.clamp.is_some() || c.reflex.is_some()
         || c.clock < c.escape_ready_at || c.duel_turn < 2 || c.duel_wait > dt
+        || giant.velocity[0].abs() > ch::stride::STANDING
+        || c.on_escort && escort.is_some_and(|back| back.speed_x.abs() > ch::stride::STANDING)
         || !matches!(c.footing(), Footing::Stand | Footing::Walk) || shoulders.0.len() != 2
     {
         return Ok(false);
@@ -2313,7 +2320,8 @@ fn shoulder_escape(
     if !(left..=right).contains(&from_x) {
         return Ok(false);
     }
-    let other_giant = escort.is_some() && (c.on_escort || (c.duel_turn % 3 != 0));
+    let other_giant = escort.is_some_and(|back| back.speed_x.abs() <= ch::stride::STANDING)
+        && (c.on_escort || (c.duel_turn % 3 != 0));
     let (destination, ledges, back) = if other_giant && !c.on_escort {
         let escort = escort.expect("the second giant is in the arena");
         (c.escort_anchor.map_or(primary, v), escort.ledges.as_slice(), Some(escort.back))
@@ -2333,16 +2341,15 @@ fn shoulder_escape(
     let exit_x = if dir > 0.0 { exit_left } else { exit_right };
     let x = destination.x + exit_x;
     let exit_y = shoulder_top(ledges, back, x).unwrap_or(destination.y + scholar.size[1] * 0.5);
-    c.escape_from = [from_x, at.y - saddle.y];
-    c.escape_to = [exit_x, exit_y - scholar.size[1] * 0.5 - destination.y - 1.0];
-    c.escape_from_escort = c.on_escort;
+    c.escape_from = [saddle.x + from_x, at.y];
+    c.escape_to = [x, exit_y - scholar.size[1] * 0.5 - 1.0];
     c.escape_to_escort = c.on_escort != other_giant;
     c.escape_dir = dir;
     c.escape_t = Some(0.0);
     c.escape_crossed = false;
     c.escape_ready_at = c.clock + 7.0;
     c.off = Some(a(at - saddle));
-    play(inv, SFX_PORTAL_OPEN, saddle + v(c.escape_from))?;
+    play(inv, SFX_PORTAL_OPEN, v(c.escape_from))?;
     Ok(true)
 }
 

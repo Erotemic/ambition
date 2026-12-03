@@ -908,7 +908,7 @@ progression rules before changing `practice` metadata. Hall-only bosses
 remain genuine encounters until they acquire story placements. The
 practice policy should be applied per placement, not per archetype.
 
-## GNU-ton — a giant with arms, and portals (proposed 2026-10-11, Jon)
+## GNU-ton — Standing on Shoulders
 
 GNU-ton fights on the shoulders of the giants. In the Science world, fight him
 in `gnu_ton_shoulders`. The entry ledge and the tree platforms are in `science.ldtk`.
@@ -937,9 +937,10 @@ The Sandbox has a test arena at `gnu_ton_arena`.
   share his health. Detached fists turn strikes aside and can lift the fighter
   who strikes them. The scholar uses the fighter move table for strikes and
   uses its strike coverage to choose a move. He can walk along a shoulder,
-  roll, jump the neck, and strike while crossing it. When he opens an upright
-  portal, he drives his body through it. The player can follow through the
-  same pair before it closes.
+  roll, jump the neck, and strike while crossing it. The giant stops for a
+  pursuit portal. GNU-ton opens the pair and drives his body through it. A
+  strike during the tell can stop the maneuver. The player can follow before
+  the pair closes.
 - **GNU2.** After the call, the second giant walks through the entrance pair
   from its cell. It takes a position beside the first giant. The stomp route
   can board it, and GNU-ton can change giants during a duel. Both giants are

@@ -1246,8 +1246,9 @@ fn install_capture_controls(app: &mut App) {
         sim,
         hold_player_controls
             .in_set(ambition_platformer2d::sim::Platformer2dSimulationPhase::PlayerInput)
-            .after(ambition_platformer2d::runtime::input::publish_latched_slot_controls)
-            .after(ambition_platformer2d::actors::control::publish_seat_controls_when_nobody_else_does)
+            // After every seat's controls are committed (the latched slot
+            // controls are published before that set).
+            .after(ambition_platformer2d::characters::control::PrimarySlotInputCommit)
             .before(ambition_platformer2d::runtime::input::mirror_primary_slot_to_control_frame),
     );
 }

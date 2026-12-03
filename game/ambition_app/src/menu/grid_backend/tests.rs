@@ -1390,7 +1390,7 @@ fn wheel_scrolls_only_the_visible_menu_under_the_mouse() {
 
 #[test]
 fn each_menu_publishes_and_refreshes_its_owners_rebind_rows() {
-    use ambition_platformer2d::input::{BindingRecipe, BindingOverride, BindingSources, KeyboardPreset, OverrideControl, ParticipantId, SeatBindings};
+    use ambition_platformer2d::input::{BindingRecipe, BindingOverride, BindingSources, OverrideControl, ParticipantId, SeatBindings};
     use ambition_platformer2d::inventory_ui::{InventoryMenu, InventoryUiState};
     let mut app = render_app();
     app.init_resource::<SeatBindings>();

@@ -5,8 +5,7 @@
 PLANNED. The 2026-11-29 capture review adds REL5/REL6 (both landed
 2026-12-01) and refines AC3. The
 later mount review adds REL7 and refines REL2's existing licence limit at
-engine source `c903d99e8c2e3be689d4225fe466911cf995afa7`, with planning through
-`457e45c83a77`. Findings are from source/test-source inspection and small
+engine source `c903d99e8c2e3be689d4225fe466911cf995afa7`. Findings are from source/test-source inspection and small
 branch models; no native gameplay, replay or timing run is claimed.
 
 The [cross-room review](cross-room-travel-and-custody.md), at engine

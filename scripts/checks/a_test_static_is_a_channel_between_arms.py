@@ -167,6 +167,12 @@ ADJUDICATED: dict[tuple[str, str], str] = {
     "to, and no arm holds a handle that could change it",
     (
         "crates/ambition_platformer2d_publication/src/construction/fixtures.rs",
+        "BOSSES",
+    ): "the empty boss catalog that `replacement_mechanics` is frozen with, "
+    "once-built by `get_or_init(Default::default)` and read only afterwards: "
+    "it is `'static` for the same borrow as MECHANICS, and no arm can change it",
+    (
+        "crates/ambition_platformer2d_publication/src/construction/fixtures.rs",
         "CANDIDATE_INSERTIONS",
     ): "a single-arm recorder, reset at entry to each phase. ⚠ LATENT: a second "
     "arm touching it inherits the defect this checker exists for",

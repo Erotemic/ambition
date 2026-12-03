@@ -19,6 +19,11 @@ pub use ambition_persistence::settings::ResolvedVisualQuality;
 /// Idempotent, so asset preparation and visual presentation can share it.
 pub struct VisualQualityPlugin;
 
+/// The set that holds `sync_resolved_visual_quality`. A system that reads
+/// `ResolvedVisualQuality` in the same frame orders itself after this set.
+#[derive(SystemSet, Debug, Clone, Copy, PartialEq, Eq, Hash)]
+pub struct VisualQualitySet;
+
 /// Present once [`VisualQualityPlugin`] has built.
 #[derive(Resource)]
 struct VisualQualityInstalled;
@@ -45,11 +50,13 @@ impl Plugin for VisualQualityPlugin {
         app.add_systems(PostStartup, seed_visual_quality_from_adapter);
         app.add_systems(
             Update,
-            sync_resolved_visual_quality.run_if(
-                |settings: Option<Res<UserSettings>>, resolved: Res<ResolvedVisualQuality>| {
-                    settings.is_some_and(|settings| settings.is_changed()) || resolved.is_changed()
-                },
-            ),
+            sync_resolved_visual_quality
+                .in_set(VisualQualitySet)
+                .run_if(
+                    |settings: Option<Res<UserSettings>>, resolved: Res<ResolvedVisualQuality>| {
+                        settings.is_some_and(|settings| settings.is_changed()) || resolved.is_changed()
+                    },
+                ),
         );
         // Update creates window cameras. Give each camera the shared sample
         // count before camera preparation and render extraction.

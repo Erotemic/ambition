@@ -625,10 +625,17 @@ def test_the_schedule_map_gap_is_measured_not_assumed():
     `end_separated_rides`, `fetch`, `lower_struck_seizes`,
     `publish_body_transfer`, `release_retreating_boss` and `ship_case`. One
     left: `commit_body_transfer`.
+
+    **81** on 2026-12-03, all POPULATION: the same scan reads 79 on the last
+    2026-11-28 tree (`b9fa8926a`). Two joined: `launch`, an authored command of
+    `body/direction.rs` beside `release`, `send` and `shove` (`BrainCommand`),
+    and `show_captions`, the boss conduct's caption lowering, installed as the
+    tail of `drain_captions.pipe(show_captions)` (`VfxMessage::Caption`).
     """
     unlocated = guard.unlocated_message_systems()
-    assert 34 <= len(unlocated) <= 80, (
-        f"{len(unlocated)} unlocated message systems; 80 on 2026-11-28 (seven joined, "
+    assert 34 <= len(unlocated) <= 81, (
+        f"{len(unlocated)} unlocated message systems; 81 on 2026-12-03 (two joined since "
+        "2026-11-28, all population); 80 on 2026-11-28 (seven joined, "
         "one left since 2026-11-20, all population); 74 on 2026-11-20 (nine joined, "
         "three left since 2026-11-13, all population); 68 on 2026-11-13 (the banner "
         "drain behind a function returning its configs); 67 that morning (six joined, "

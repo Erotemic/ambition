@@ -2745,7 +2745,7 @@ fn game_cube_configuration_overlays_the_live_world_camera() {
 /// wait for the settle boundary.
 #[test]
 fn arming_a_rebind_does_not_capture_the_key_that_armed_it() {
-    use ambition_platformer2d::input::{InputParticipant, KeyboardPreset, SeatBindings};
+    use ambition_platformer2d::input::{InputParticipant, SeatBindings};
     use bevy::input::ButtonInput;
     use bevy::prelude::KeyCode;
 
@@ -3492,7 +3492,7 @@ fn wheel_scrolls_only_the_visible_menu_under_the_mouse() {
 
 #[test]
 fn each_menu_publishes_and_refreshes_its_owners_rebind_rows() {
-    use ambition_platformer2d::input::{BindingRecipe, BindingOverride, BindingSources, KeyboardPreset, OverrideControl, ParticipantId, SeatBindings};
+    use ambition_platformer2d::input::{BindingRecipe, BindingOverride, BindingSources, OverrideControl, ParticipantId, SeatBindings};
     use ambition_platformer2d::inventory_ui::{InventoryMenu, InventoryUiState};
     let mut app = base_kaleidoscope_test_app();
     app.init_resource::<SeatBindings>();

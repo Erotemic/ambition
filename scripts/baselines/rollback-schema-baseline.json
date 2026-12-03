@@ -1,6 +1,6 @@
 {
   "peer_checksum_schema": {
-    "version": "ggrs-rollback-schema-v555",
+    "version": "ggrs-rollback-schema-v562",
     "rows": [
       "actions.mailbox\tcomponent-canonical\tActionMailbox",
       "actor.active_combatant\tcomponent-canonical\tActiveCombatant",
@@ -100,6 +100,7 @@
       "encounter.script\tcomponent-clone-custom-checksum\tEncounterScript\tbevy_ggrs clone snapshot + cursor and beat-elapsed bits",
       "encounter.waves\tcomponent-clone-resolved\tEncounterWaves",
       "entity.mechanism_door\tcomponent-canonical\tMechanismDoor",
+      "entity.mechanism_lift\tcomponent-canonical\tMechanismLift",
       "entity.sim_id\tcomponent-canonical\tSimId",
       "entity.spawn_origin\tcomponent-canonical\tSpawnOrigin",
       "entity:fighter_eliminated\tcomponent-canonical\tFighterEliminated",

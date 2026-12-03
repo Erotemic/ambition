@@ -226,6 +226,7 @@ pub use label_layout::{
     StaticWorldLabel,
     WorldLabel,
     WorldLabelFamily,
+    WorldLabelCopySet,
     WorldLabelLayoutPlugin,
     WorldLabelLayoutSet,
     WorldLabelLayoutSettings,
@@ -240,6 +241,8 @@ pub use nameplates::{
 pub use parallax::sync_portal_capture_parallax_layers;
 pub use parallax::{
     ensure_active_room_parallax_theme,
+    BackdropSelectionSet,
+    ParallaxLayerPlacementSet,
     ParallaxPresentationSet,
     present_live_room_parallax,
     sync_parallax_layers,

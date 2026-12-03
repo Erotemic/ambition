@@ -65,6 +65,18 @@ CENSUS = {
         "NOT a body: its `source` is a portal rig's parallax layer. Excluded "
         "after reading it, not after matching the field name."
     ),
+    "ViewCopy": (
+        "NOT a body: its `source` is the drawing a view copies, and only scenery "
+        "follows each view (ambient motes, parallax layers, cell backdrops)"
+    ),
+    "FinishRevision": (
+        "NOT a component: a plain row of the rigged impostor's readiness that "
+        "names the impostor source whose revision finished"
+    ),
+    "ReaderBinding": (
+        "NOT a component: a cache inside a rig's `PartSetDraws` that records "
+        "which rigged root it was bound for, so a change of root rebinds it"
+    ),
 }
 
 

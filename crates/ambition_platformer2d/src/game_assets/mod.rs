@@ -105,8 +105,8 @@ pub fn install_effect_sheet_convergence(app: &mut App) {
     app.init_resource::<sheets::PendingFxSheets>().add_systems(
         Update,
         sheets::converge_effect_sheets
-            .after(ambition_render::quality::sync_resolved_visual_quality)
-            .before(ambition_render::fx::vfx_spawn_messages),
+            .after(ambition_render::quality::VisualQualitySet)
+            .before(ambition_render::fx::VfxSpawnSet),
     );
 }
 

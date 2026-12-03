@@ -35,6 +35,7 @@
 | [`input_sampling`](src/input_sampling.rs) | Local input sources that read the body before each new input tick. |
 | [`input_stream`](src/input_stream.rs) | Input-stream capture (netcode N0.2) — the one place a session's input is recorded. |
 | [`ldtk_world`](src/ldtk_world.rs) | Opt-in host composition for games that use an LDtk world. |
+| [`live_presence`](src/live_presence.rs) | A placement whose `present_when` changes while its room is live arrives or leaves then. |
 | [`mechanism_creation`](src/mechanism_creation.rs) | Correlated native mechanism creation in every body request phase: lifts the platform domain moves, doors, and switches that send a lift or open a door, made together. |
 | [`menu_pause`](src/menu_pause.rs) | Publish the pause roster from session admission and simulation authority. |
 | [`mode_scope`](src/mode_scope.rs) | Scoped game-mode runtime for hosted demos/rulesets. |
@@ -65,6 +66,7 @@
 | [`sim_identity`](src/sim_identity.rs) | Stable simulation identity maintenance and construction diagnostics. |
 | [`stocks_match`](src/stocks_match.rs) | Resolve match outcomes and sudden-death entry. |
 | [`story_script`](src/story_script.rs) | Room story scripts read simulation facts and request domain actions. |
+| [`technique_link`](src/technique_link.rs) | A body's technique binding needs an execution route: a native system that reads its edge ([`NativeTechniqueRoutes`]) or a selected module entry on `technique_use` with its id as the selector. |
 | [`verdict_census`](src/verdict_census.rs) | Diagnostic summary of the existing authored-verdict ring. |
 | [`world_facts`](src/world_facts.rs) | Authored-logic domain for durable world flags. |
 | [`world_gating`](src/world_gating.rs) | The roads into `gate_solids`, registered in one place. |
@@ -74,7 +76,7 @@
 | [`world_schedule`](src/world_schedule.rs) | Cross-domain simulation assembly for world objects, matches, and gameplay effects. |
 | [`world_values`](src/world_values.rs) | Named world values: state the durable save keeps and every room reads. |
 
-_67 crate-root modules. Regenerate: `python scripts/measure/modules_md.py --write`._
+_69 crate-root modules. Regenerate: `python scripts/measure/modules_md.py --write`._
 
 <!-- END generated module map -->
 

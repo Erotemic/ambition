@@ -1,7 +1,7 @@
 # Item recipes and live continuity
 
 **State:** IR1–IR4 done (2026-11-24), rechecked at source `c903d99e8c2e`,
-2026-11-29, against planning base `402c48b0`. Preserve those receipts. The
+2026-11-29. Preserve those receipts. The
 one bounded follow-up below, that a rebuilt creator must not reuse the
 sequence of an item retained after its last checkpoint, landed 2026-11-30;
 its crossed-road acceptance has not been run.

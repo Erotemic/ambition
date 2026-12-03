@@ -3775,9 +3775,10 @@ ADJUDICATED: dict[str, str] = {
         "reader exists. Measured by CalculexAmbition, 2026-09-18."
     ),
     "DirectCrossingCuts": (
-        "CORRECT -- XR4 (2026-12-01). The two direct crossing systems only "
-        "insert the rooms a crossing touched (a set union, order-free); the "
-        "hosted room-rollback host only drains the set at its live cut and "
+        "CORRECT -- XR4 (2026-12-01). The two direct crossing systems "
+        "(`leave_through_zones`, `cross_on_errands`) only insert the rooms a "
+        "crossing touched (a set union, order-free); the hosted room-rollback "
+        "host (`follow_the_live_cut`) only drains the set at its live cut and "
         "retires those rooms' histories. The writers add, the reader takes: "
         "no two of them decide a value, and the crossings do not run during "
         "a room replay."

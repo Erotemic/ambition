@@ -382,7 +382,7 @@ fn a_trimmed_character_is_geometry_complete_on_its_first_drawable_frame() {
     // A character still published as a packed, trimmed sheet. The player
     // characters are published as parts (PART-FIRST), so their sheets are
     // no longer trimmed; a frame-drawn animal still is.
-    const TRIMMED: &str = "andean_condor";
+    const TRIMMED: &str = "steppe_wolf";
 
     let sprite_content = ambition_sprite_sheet::test_support::shared_sprites();
     let mut app = App::new();

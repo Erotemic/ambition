@@ -2,7 +2,7 @@
 
 **State:** source audit and bounded planning update, 2026-11-29. Engine
 source: `fd607443742ce6550e8cdd2370e3260e85831802`. Planning starts after
-`e3440f047049fa81ee002db937be55f318221d11`, the scripted-travel review.
+the scripted-travel review.
 This pass read production code and test source. It ran no native simulation,
 replay or performance witness. The [queue](../queue.md) keeps its product
 order.

@@ -48,7 +48,10 @@ pub(super) fn install(app: &mut App) {
         Update,
         flash_shocked_bodies
             .in_set(ActorOverlaySet)
-            .in_set(BodyOwnedDrawableSync),
+            .in_set(BodyOwnedDrawableSync)
+            // The catalog says whose bones to draw. A composition with no
+            // cast has no body to shock.
+            .run_if(resource_exists::<CharacterCatalog>),
     );
 }
 
@@ -70,7 +73,7 @@ fn flash_shocked_bodies(
         Option<&BodyPoseView>,
     )>,
     landmarks: BodyLandmarks,
-    catalog: Option<Res<CharacterCatalog>>,
+    catalog: Res<CharacterCatalog>,
     assets: Option<Res<AssetServer>>,
     atlases: Option<Res<Assets<BoneAtlas>>>,
     mut atlas_handle: Local<Option<Handle<BoneAtlas>>>,
@@ -104,7 +107,7 @@ fn flash_shocked_bodies(
         let center = presented.map_or(kin.pos, |pose| pose.presented());
         let size = kin.size();
         let bones = atlas.and_then(|atlas| {
-            let entry = catalog.as_ref()?.get(form?.id())?;
+            let entry = catalog.get(form?.id())?;
             let profile = atlas.profile(entry)?;
             if pose.is_some_and(body_presentation_hidden) {
                 return None;

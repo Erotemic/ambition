@@ -1303,12 +1303,7 @@ mod tests {
     /// constructor that substitutes defaults cannot pass by coincidence.
     #[test]
     fn a_character_first_body_paces_and_targets_by_its_profile() {
-    let sprite_content = ambition_sprite_sheet::test_support::shared_sprites();
-        const CATALOG: &str = r#"(
-            brain_presets: { "idle": StandStill },
-            action_set_presets: { "peaceful": (move_style: Walk) },
-            characters: {},
-        )"#;
+        let sprite_content = ambition_sprite_sheet::test_support::shared_sprites();
         let authored = ambition_sprite_sheet::character::sheets::AuthoredSheets::default();
         let locomotion = ambition_characters::actor::CharacterLocomotion {
             run_speed: 200.0,

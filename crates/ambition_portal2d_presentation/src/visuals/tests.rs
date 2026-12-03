@@ -84,7 +84,7 @@ fn a_portals_frame_draws_under_the_exit_slice_and_the_window_and_over_the_world(
         assert_eq!(parts.len(), 4, "a line and a label for each of two portals, got {parts:?}");
         for (name, at) in &parts {
             assert!(
-                at.z < crate::PORTAL_EXIT_COPY_Z && at.z < crate::PORTAL_WINDOW_Z,
+                at.z < crate::PORTAL_EXIT_COPY_Z.min(crate::PORTAL_WINDOW_Z),
                 "{name} must draw under the exit slice and the window (viewer: {viewer}), z={}",
                 at.z
             );

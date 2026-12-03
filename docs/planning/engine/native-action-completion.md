@@ -2,8 +2,8 @@
 
 **State:** AC1 and AC2 LANDED (receipts below); AC3's first step LANDED
 2026-12-01, the rest PLANNED. Capture review
-2026-11-29 at engine source `c903d99e8c2e3be689d4225fe466911cf995afa7`,
-with documentation through `a1798abb6afa`. This pass inspected source and
+2026-11-29 at engine source `c903d99e8c2e3be689d4225fe466911cf995afa7`.
+This pass inspected source and
 existing test source, with small branch models. It ran no native gameplay,
 replay or performance witness.
 **Selection:** [ARCHITECTURE-COMPOSITION](../queue.md#architecture-composition--link-owned-facts-and-preserve-causal-boundaries).

@@ -937,10 +937,30 @@ def _apply_to_dedicated_ldtk(ldtk_path: Path, spec: dict[str, Any]) -> bool:
     if rc != 0:
         print(f"error: area create into {ldtk_path} failed (rc={rc})", file=sys.stderr)
         return False
+    _reclaim_replaced_uids(ldtk_path)
     from ambition_ldtk_tools import generated_record
 
     generated_record.record(ldtk_path, [spec["level_id"]])
     return True
+
+
+def _reclaim_replaced_uids(ldtk_path: Path) -> None:
+    """Bring `nextUid` back to one above the uids in use.
+
+    `--replace-existing` deletes the old level and builds it again with new
+    uids, so the old level's uids are free and the counter stays above them.
+    This world is the generator's own, and nothing outside it names a uid of
+    its levels, so the freed range can be used again
+    (`scripts/checks/check_ldtk_uid_leak.py` refuses the gap).
+    """
+    from ambition_ldtk_tools.ldtk.io import uids_in_use, write_project
+
+    text = ldtk_path.read_text()
+    project = json.loads(text)
+    highest = max(uids_in_use(project, text), default=0)
+    if int(project.get("nextUid", 1)) > highest + 1:
+        project["nextUid"] = highest + 1
+        write_project(ldtk_path, project)
 
 
 if __name__ == "__main__":

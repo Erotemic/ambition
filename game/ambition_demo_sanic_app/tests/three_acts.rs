@@ -168,11 +168,17 @@ fn run_into_portal(app: &mut App, start: Vec2, entrance: PortalChannelColor) -> 
 }
 
 /// Exit through the floor of the east road and stand upright without pressing jump.
+///
+/// The rift turns his run along the vault into a rise out of the road's floor,
+/// with almost no speed along the road. With only Right held he falls back
+/// into the same rift (a floor portal is a hole in the floor), goes through the
+/// pair once more, and the second rise carries him clear onto the road. That
+/// takes about 125 frames, so the window is 240.
 fn through_the_vault_rift(app: &mut App) {
     let arrived = run_into_portal(app, Vec2::new(11700.0, 1290.0), PortalChannelColor::Teal);
     assert!(arrived.pos.x > 21000.0 && arrived.vel.y < 0.0,
         "the vault rift launches Sanic above the east road: {arrived:?}");
-    for _ in 0..120 {
+    for _ in 0..240 {
         let (kin, motion) = body(app);
         if matches!(motion, Some(ae::SurfaceMotion::Riding { .. }))
             && kin.pos.x > 22080.0 && kin.pos.y < 1160.0

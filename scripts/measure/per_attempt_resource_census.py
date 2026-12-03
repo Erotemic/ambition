@@ -89,6 +89,7 @@ NOT_PER_ATTEMPT = {
     "VersusMatch": "per-MATCH scoreboard, and its own doc says it is rollback state",
     # Presentation caches that re-seed themselves when their subject changes.
     "FrontFields": "the hub look's per-room front-field images, made with the room's look and retired with it",
+    "CellFieldBook": "the pack's cell-field and backdrop recipes, read from content; a death does not change the pack",
     # Catalogs and registries: authored data, must SURVIVE a death.
     "AmbitionDialogPortraitCatalog": "authored catalog",
     "YarnSourceWatch": (

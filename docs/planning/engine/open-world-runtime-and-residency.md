@@ -18,8 +18,7 @@ semantics. Construction, custody, spatial facts and rollback keep their owners.
 
 ## World-object lifecycle and consumption review
 
-**Source reviewed at `c903d99e8c2e`, 2026-11-29, after planning base
-`402c48b0`.** The breakable owner already covers construction, hit/stand/script
+**Source reviewed at `c903d99e8c2e`, 2026-11-29.** The breakable owner already covers construction, hit/stand/script
 transitions, return state, volume publication and rollback. Native object
 consumption commits its checked transition with the item/wallet exchange.
 [A7 accounting](item-custody-and-accounting.md#native-object-consumption-and-exchange)

@@ -1274,7 +1274,7 @@ mod tests {
     /// to prevent, reintroduced one layer up by a cache.
     #[test]
     fn the_prompt_carries_the_binding_and_a_rebind_moves_it() {
-        use ambition_input::{KeyboardPreset, SeatBindings};
+        use ambition_input::SeatBindings;
         use leafwing_input_manager::prelude::InputMap;
 
         let mut app = app();

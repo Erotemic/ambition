@@ -290,7 +290,7 @@ fn install_presentation_resources_and_subplugins(app: &mut App) {
             // transition re-demands, and a re-demand that ran first would
             // prove the old ones (A7).
             reload_visual_quality_assets_on_scale_change
-                .after(ambition_platformer2d::render::quality::sync_resolved_visual_quality)
+                .after(ambition_platformer2d::render::quality::VisualQualitySet)
                 .before(ambition_platformer2d::world_flow::RoomArtReadinessSet)
                 .before(ambition_platformer2d::game_assets::PropSheetDemandSet),
             // Its own early return, as a condition: the handles move only with the assets.
@@ -551,8 +551,6 @@ fn install_fx_and_hud_systems(app: &mut App) {
             // where a rewind resimulates it.
             ambition_platformer2d::render::hud::spawn_player_hud,
             ambition_platformer2d::render::hud::update_player_hud,
-            // The caption over each view (a boss's last word).
-            ambition_platformer2d::render::hud::show_view_captions,
             // Ambition's built-in HP/MP/$ row hides whenever the active game
             // declared its OWN HUD (Sanic rings, Mary-O score), so vitals never
             // overlay a game that has no health/mana.
@@ -560,7 +558,7 @@ fn install_fx_and_hud_systems(app: &mut App) {
             // Consumes THIS frame's resolved HUD regions, so a profile that
             // reserves surround for HUD actually gets the HUD put there.
             ambition_platformer2d::render::hud::place_player_hud.after(
-                ambition_platformer2d_shared_tangle::gameplay_presentation::GameplayPresentationSet,
+                ambition_platformer2d::platformer::gameplay_presentation::GameplayPresentationSet,
             ),
         )
             .chain()

@@ -421,11 +421,11 @@ def test_a_change_to_the_ldtk_tool_requires_its_tests() -> None:
     assert requirements_for("tools/ambition_ldtk_tools/README.md", {}) == {Job(REPO_TOOLING_JOB)}
 
 
-def test_a_change_to_the_sprite_tree_requires_its_embedded_road() -> None:
+def test_a_change_to_the_embedded_library_requires_its_embedded_road() -> None:
     from required_checks import SPRITE_TREE_EMBEDDED_JOB, requirements_for
 
-    members = {"crates/ambition_sprite_sheet": "ambition_sprite_sheet"}
-    assert Job(SPRITE_TREE_EMBEDDED_JOB) in requirements_for("crates/ambition_sprite_sheet/build.rs", members)
+    members = {"game/ambition_content_library": "ambition_content_library"}
+    assert Job(SPRITE_TREE_EMBEDDED_JOB) in requirements_for("game/ambition_content_library/build.rs", members)
     # Control: another crate's change does not require it.
     assert Job(SPRITE_TREE_EMBEDDED_JOB) not in requirements_for("crates/other/src/lib.rs", {"crates/other": "other"})
 

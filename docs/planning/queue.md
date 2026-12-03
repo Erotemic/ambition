@@ -827,10 +827,10 @@ participant coordinator's single-operation slot.
 one `CrossingAdmission` for players, party votes and NPC errands, the
 rattle on a refused press, and bars that rise and drop with their condition.
 
-**Next action:** the default art of the bars and the chains (renderer
-targets, drawn from the lock's phase), the prompt's "Unlock" wording for a
-body that holds the key, a padlock-fall sound, a first lock in a real room,
-and a game's own look (DL5). The Developer page's "Bypass door
+**Next action:** the prompt's "Unlock" wording for a body that holds the
+key, a padlock-fall sound, a first lock in a real room (`data/door_locks.ron`
+is empty), and a game's own look per lock kind (DL5). The default look is
+done (drawn shapes, no game art). The Developer page's "Bypass door
 locks" row (DL4) is done.
 
 **Acceptance:** as the owner page states.

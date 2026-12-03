@@ -62,6 +62,7 @@ STATUS_NAME = "run_tests_status.json"
 NESTED_ENV = "AMBITION_RUN_TESTS_OUTER_PID"
 # Share the repository disk-headroom policy rather than duplicating it in this runner.
 from scripts.checks.check_disk_headroom import MIN_FREE_GB, free_gb_on_target, target_dir  # noqa: E402
+from scripts.measure.slow_tier import TIER, read_tier  # noqa: E402
 
 # The floor for ABANDONING a run in progress, as opposed to refusing to
 # start one. Deliberately far below `MIN_FREE_GB`: dipping under the
@@ -178,19 +179,49 @@ LIBTEST_TIMES = (["--config", 'target.x86_64-unknown-linux-gnu.runner=["env", "R
                  ["-Z", "unstable-options", "--report-time"])
 
 
-def nextest_split(args: list[str], libtest: list[str], name: str) -> list["Job"]:
+def nextest_split(args: list[str], libtest: list[str], name: str,
+                  skip: list[tuple[str, str]] = ()) -> list["Job"]:
     """The jobs of one `cargo test` over `args`: under nextest, every binary
     but `app_it` in one job, and `app_it` under libtest in a second job.
     `args` stays the same in both, so cargo unifies the same features and
-    builds each crate once."""
+    builds each crate once.
+
+    `skip` is (binary id, test) pairs the jobs do not run: the slow tier. Each
+    pair matches one test exactly; libtest gets `--exact`, so a skip does not
+    also take a test whose name contains it."""
+    app_skip = [test for binary, test in skip if binary == APP_IT_BINARY]
+    rest_skip = [(binary, test) for binary, test in skip if binary != APP_IT_BINARY]
     if not NEXTEST:
-        return [Job(name, cargo_test(args, libtest))]
+        names = [test for _, test in skip]
+        return [Job(name, cargo_test(args, [*libtest, *libtest_skips(names)]))]
     config, report = LIBTEST_TIMES
-    rest = cargo_test([*args, "-E", f"not binary_id({APP_IT_BINARY})"], libtest)
-    app = [CARGO, "test", *args, "--test", APP_IT, *config, "--", *report, *libtest]
+    expression = f"not binary_id({APP_IT_BINARY})"
+    if rest_skip:
+        tier = " | ".join(f"(binary_id({binary}) & test(={test}))" for binary, test in rest_skip)
+        expression += f" and not ({tier})"
+    rest = cargo_test([*args, "-E", expression], libtest)
+    app = [CARGO, "test", *args, "--test", APP_IT, *config, "--", *report, *libtest,
+           *libtest_skips(app_skip)]
     return [Job(name, rest),
             Job(f"{APP_IT_BINARY} (libtest: one process for its tests)", app,
                 test_binary=APP_IT_BINARY, test_package="ambition_app")]
+
+
+def libtest_skips(names: list[str]) -> list[str]:
+    """libtest arguments that skip each of `names` and no other test."""
+    if not names:
+        return []
+    return ["--exact", *[arg for test in names for arg in ("--skip", test)]]
+
+
+def slow_tier_skipped(jobs: list["Job"]) -> int:
+    """How many tests the plan skips as the slow tier, counted in the jobs' own arguments."""
+    count = 0
+    for job in jobs:
+        if "--exact" in job.argv:
+            count += job.argv.count("--skip")
+        count += sum(arg.count("& test(=") for arg in job.argv if arg.startswith("not binary_id("))
+    return count
 
 
 # Features that cannot run on a headless desktop test host: other-platform
@@ -758,10 +789,12 @@ def slow_python_checker_jobs() -> list[Job]:
 def build_jobs(only: list[str], heavy: bool, libtest_args: list[str],
                everything: bool = False,
                include_python_tooling: bool = True,
-               include_slow_python_checkers: bool = True) -> list[Job]:
+               include_slow_python_checkers: bool = True,
+               skip: list[tuple[str, str]] = ()) -> list[Job]:
     """Plan the run; the default is the focused backbone.
 
     The exhaustive plan is opt-in. See `docs/recipes/cheapest-sufficient-check.md`.
+    `skip` is the slow tier the unfiltered backbone leaves out; `main` passes it.
     """
     jobs: list[Job] = []
     members = selected_members(only)
@@ -818,7 +851,8 @@ def build_jobs(only: list[str], heavy: bool, libtest_args: list[str],
                           file=sys.stderr)
     else:
         jobs.extend(nextest_split(["--workspace", *WORKSPACE_FEATURES], list(libtest_args),
-                                  "workspace (default features)"))
+                                  "workspace (default features)",
+                                  skip=[] if everything else list(skip)))
         if NEXTEST:
             jobs.append(Job("workspace doctests",
                             [CARGO, "test", "--workspace", "--doc"]))
@@ -2581,6 +2615,7 @@ def coverage_notice(
     # shadows a parameter of that name — the failure surfaces as an
     # AttributeError on a str, nowhere near the definition.
     run_scope: "RunScope | None" = None,
+    slow_skipped: int = 0,
 ) -> str:
     """State the intentionally omitted validation lanes out loud.
 
@@ -2684,6 +2719,11 @@ def coverage_notice(
             "        ⛔ A GREEN DEFAULT RUN IS SILENT ABOUT ALL OF THEM: the union\n"
             "        job that executes them lives inside `if not only and\n"
             "        everything`, so nothing here even attempts them.\n"
+            + (
+                f"      - the slow tier: {slow_skipped} test(s) of 60 s or more, listed in\n"
+                "        scripts/baselines/slow_tests.txt. `--with-slow` runs them.\n"
+                if slow_skipped else ""
+            ) +
             "      - the external-consumer fixtures (own workspace + lockfile, so\n"
             "        an umbrella API break stays invisible to a workspace build)\n"
             + (
@@ -2762,6 +2802,7 @@ def run(jobs: list[Job], list_only: bool, timings_json: str | None = None,
             rust_alone=rust_alone,
             web_check_planned=any("web build check" in j.name and not j.missing for j in jobs),
             run_scope=scope,
+            slow_skipped=slow_tier_skipped(jobs),
         ))
         return 0
 
@@ -3048,6 +3089,7 @@ def run(jobs: list[Job], list_only: bool, timings_json: str | None = None,
         rust_alone=rust_alone,
         web_check_planned=any("web build check" in j.name and not j.missing for j in jobs),
         run_scope=scope,
+        slow_skipped=slow_tier_skipped(jobs),
     )
     if notice:
         print(notice)
@@ -3204,6 +3246,10 @@ def main() -> int:
     # Compatibility flag: the backbone is now the default, so `--fast` is a reported no-op.
     ap.add_argument("--fast", action="store_true",
                     help="DEPRECATED no-op: the backbone is the default now")
+    ap.add_argument("--with-slow", action="store_true",
+                    help="also run the slow tier (scripts/baselines/slow_tests.txt), "
+                         "which the default backbone skips; --heavy and the "
+                         "exhaustive plan always run it")
     ap.add_argument("--rust", action="store_true",
                     help="run the Rust/Cargo lane plus the 43s repo-coupled "
                          "pytest guard set; skip the slower Python checkers")
@@ -3291,10 +3337,18 @@ def main() -> int:
               "The exhaustive plan is "
               "--run-everything-you-probably-dont-need-this.")
 
+    # The slow tier leaves only the unfiltered backbone. A `-k` or `-p` run asked
+    # for its tests by name, and `--heavy` and the exhaustive plan run everything.
+    skip_slow = not (args.with_slow or args.k or args.package or args.heavy or args.run_everything)
+    slow = read_tier() if skip_slow else []
     jobs = build_jobs(args.package, args.heavy, libtest_args,
                       everything=args.run_everything,
                       include_python_tooling=not args.rust_alone,
-                      include_slow_python_checkers=not (args.rust or args.rust_alone))
+                      include_slow_python_checkers=not (args.rust or args.rust_alone),
+                      skip=slow)
+    if slow:
+        print(f"run_tests: the slow tier is skipped: {len(slow)} test(s) listed in "
+              f"{TIER.relative_to(REPO)}. `--with-slow` runs them.")
     if args.rust:
         # ⭐ 43.6s MEASURED against a Rust lane of ~894s -- 4.9%, which is noise.
         # `--rust` used to drop this too, and the rollback ratchet, the codec

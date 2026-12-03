@@ -1376,6 +1376,7 @@ dependencies = [
  "ambition_platformer2d_core",
  "ambition_platformer2d_shared_tangle",
  "ambition_sfx",
+ "ambition_time",
  "bevy",
  "serde",
 ]

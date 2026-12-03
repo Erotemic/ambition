@@ -54,6 +54,8 @@ impl Plugin for AmbitionContentPlugin {
 
         // The gate portals its rooms hold (`data/gate_portals.ron`).
         super::gate_portals::register(app);
+        // The locks on its doors (`data/door_locks.ron`).
+        super::door_locks::register(app);
         // The gate network its rings form (`data/gate_network.ron`).
         super::gate_network::register(app);
         // The gate terminal's local state and its input claim.

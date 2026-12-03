@@ -877,6 +877,9 @@ rabbit
 jackalope
 wild_frog
 wild_toad
+squirrel
+raccoon
+beaver
 warthog
 wild_boar
 

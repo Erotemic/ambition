@@ -278,7 +278,7 @@ fn the_intro_world_authors_the_flag_that_opens_each_gated_wall() {
             ("alice_survey_line", "bob_field_survey_received"),
             ("barrow_bronze_seal", "inventory.holds barrowwardkey"),
             ("barrow_crown_seal", "inventory.holds barrowcrownkey"),
-            ("fantasy_high_trail_gate", "fantasy_high_trail_open"),
+            ("cistern_royal_grille", "boss.cleared intro_barrow_king_vigil"),
             ("hobford_barrier", "world.flag_set hobford_barrier_lifted"),
             ("intro_yard_gate", "world.flag_set intro_creator_fragment_seen"),
             ("reliquary_screen", "encounter.cleared intro_barrow_reliquary_watch"),

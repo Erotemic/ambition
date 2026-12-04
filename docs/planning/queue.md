@@ -811,7 +811,10 @@ use and complete cohort, allow pre-cut corrections, and retain its
 published footprint until the host consumes it before late-input restore.
 The current participant implementation remains done. Keep the live NPC
 fast path and unrelated histories; do not route every NPC through the
-participant coordinator's single-operation slot.
+participant coordinator's single-operation slot. **Landed 2026-12-04:** a direct crossing
+under a room-rewinding host commits only once its deciding tick is
+confirmed (`DepartureDecided`, schema v568); left: bind the destination
+instance at the decision, keep the destination's history across an import.
 
 ### DOOR-LOCKS — lock a door until a condition or a key
 

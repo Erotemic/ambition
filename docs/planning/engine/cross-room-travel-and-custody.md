@@ -25,7 +25,7 @@ input, room construction, asset readiness or a new global travel queue.
 | A room-resident NPC carries an item through a live exit | First step landed 2026-12-01: a live crossing takes its members' held items and writes their `Placed` row. The crossing had read residency custody, which omits this native held-item relation | [XR1](#xr1--derive-the-cohort-from-native-custody), [A7](item-custody-and-accounting.md#autonomous-travel-with-a-held-occurrence), [REL3](relationship-endpoints-and-transitions.md#rel3--prepare-a-transfer-cohort-and-native-relation-dispositions) |
 | A direction resolves and enters a destination | First step landed 2026-12-01: direction reads gate passability and the dialed route, and waits on several live instances. Closed gates, an already dialed route and ambiguous live instances had different meanings on the direct and participant roads | [XR2](#xr2--resolve-and-admit-the-actual-destination), [navigation](platformer-navigation-and-reachability.md#autonomous-crossing-admission) |
 | A body leaves for a dormant room | First step landed 2026-12-01: an unsupported group (held item, ride, limbs) is refused with a reason and stays whole. A root booking had not settled every member of the actual carried group | [XR3](#xr3--settle-dormant-departure-before-retirement), [custody](item-custody-and-accounting.md#autonomous-travel-with-a-held-occurrence), [construction](construction-and-reconstitution.md#autonomous-transfer-and-dormant-admission) |
-| An autonomous transfer joins independently rewinding rooms | First step landed 2026-12-01: direct crossings publish `DirectCrossingCuts`, which the host retires. No recorded transfer had told the host to retire the affected pre-crossing histories | [XR4](#xr4--publish-the-room-history-cut), [ISL-3](island-rollback-and-compact-peer-input.md#autonomous-travel-must-publish-through-the-same-history-cut) |
+| An autonomous transfer joins independently rewinding rooms | Landed 2026-12-01 and 2026-12-04: direct crossings publish `DirectCrossingCuts`, which the host retires, and under a room-rewinding host a crossing commits only once the tick that decided it is confirmed. No recorded transfer had told the host to retire the affected pre-crossing histories | [XR4](#xr4--publish-the-room-history-cut), [ISL-3](island-rollback-and-compact-peer-input.md#autonomous-travel-must-publish-through-the-same-history-cut) |
 
 These are source-derived findings. The existing dog, mount and participant
 crossing fixtures remain evidence for the paths they execute. They are not
@@ -305,8 +305,9 @@ Still open:
   (`lets_through`), resolve the destination, admit the arrival and move
   the cohort in one call of one system, so nothing changes between the
   permission and the mutation. A body that is refused or waiting asks
-  again on its next tick from current facts. What remains is a crossing
-  held for confirmation, which only the hosted road has (XR4). The errand
+  again on its next tick from current facts. The one crossing held for
+  confirmation, on the hosted road (XR4), asks all of them again on the
+  tick it commits. The errand
   road plans through the static room graph (`transition_through`) and
   does not read a dialed ring route, as the direction road does; a ring
   zone with no static edge refuses the errand as `NoRoute`.
@@ -503,9 +504,42 @@ differing from the used one, then reached the host.
 The source-replay arm and an item carried through the same case were not
 driven.
 
+*Second step landed 2026-12-04 (a decision waits for confirmation).* Under
+a host that rewinds rooms alone, a direct crossing no longer commits on the
+tick it is decided. The first tick on which `leave_through_zones` or
+`cross_on_errands` would move a body (it is at its zone and the gate lets it
+through) records `DepartureDecided { zone, on }` on the body (rollback
+component `actor.departure_decided`, schema v568). The crossing commits on a
+later live tick, once `ConfirmedFrameBoundary.confirmed` has reached `on`,
+and then reads gate, destination and arrival again from current facts.
+- A source correction withdraws an undecided departure. The record is a
+  rollback component, so a rewind to before `on` removes it, and the replay
+  decides again from the corrected facts. A body that is no longer at its
+  zone, whose gate has shut, or whose crossing now names another zone,
+  drops the record.
+- Both systems now run during a `RoomReplay`, so a replay records the same
+  decision on the same tick. They commit only on a live tick, where the
+  destination is visible. Without that, a host whose guest is always late
+  re-decided on every rewind and never committed (the first probe below).
+- The gate holds only on the hosted road: `DirectCrossingCuts` present and a
+  `ConfirmedFrameBoundary` that is current (`current >= now`). GGRS is not
+  gated. Its confirmed frame depends on the network, so peers would commit
+  on different ticks and desync.
+
+A temporary native probe (not kept) booted the hosted host with Alice in the
+switch lab and Bob in the hub. It sent the hub's narrowest NPC
+(`npc_kernel_guide`) through `switch_lab_door`; the companion dog, 93 px
+wide, does not fit at that door's arrival and is refused `NoRoomToArrive`.
+- Without `RewindsGuestRooms`: decided and crossed at tick 111.
+- With it, inputs on time: decided at 111, crossed at 112.
+- With it, Alice's input ten frames late (17 rewinds of her room): decided
+  once at 111, crossed at 122. One body, in the lab.
+- Before replay could decide, the late arm re-decided on every rewind
+  (111, 121, 122, … 170) and never crossed.
+
 Still open:
-- Binding the accepted travel operation's identity before mutation.
-- Withdrawing an undecided departure on a source correction.
+- Binding the destination instance at the decision. The record binds the
+  zone and the tick; the destination is resolved again at the commit.
 - Keeping the destination's history across an import.
 
 Run with this change (2026-12-01): `ambition_platformer2d_actor` lib 595,

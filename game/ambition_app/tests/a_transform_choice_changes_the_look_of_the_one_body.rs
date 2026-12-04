@@ -161,7 +161,7 @@ pub(crate) fn the_hall_seats_a_character_once_and_a_transform_puts_each_look_on_
 /// his body"). The sheet he wears with no armor has no `transform` row.
 #[test]
 pub(crate) fn a_look_with_a_transform_row_plays_it_when_the_body_changes_into_it() {
-    use ambition_platformer2d::actors::body::transform_beat::TransformBeat;
+    use ambition_platformer2d::combat::transform_beat::TransformBeat;
     use ambition_platformer2d::sprite_sheet::character::CharacterAnim;
 
     let mut sim = fixed_60hz_room_sim("hall_of_characters");
@@ -190,7 +190,7 @@ pub(crate) fn a_look_with_a_transform_row_plays_it_when_the_body_changes_into_it
 
 #[test]
 pub(crate) fn the_bull_and_train_robber_play_both_directions_of_their_transform() {
-    use ambition_platformer2d::actors::body::transform_beat::TransformBeat;
+    use ambition_platformer2d::combat::transform_beat::TransformBeat;
     use ambition_platformer2d::sprite_sheet::character::CharacterAnim;
 
     let mut sim = fixed_60hz_room_sim("hall_of_characters");
@@ -234,7 +234,8 @@ pub(crate) fn the_mechanical_bulls_shared_page_lives_as_long_as_either_form() {
 
 pub(crate) fn check_shared_part_page(room: &str, first: &str, second: &str, player_offset_x: f32) {
     use ambition_app::app::VisibleRenderMode;
-    use ambition_platformer2d::actors::body::{WearRequested, transform_beat::TransformBeat};
+    use ambition_platformer2d::actors::body::WearRequested;
+    use ambition_platformer2d::combat::transform_beat::TransformBeat;
     use ambition_platformer2d::asset_manager::image_stages::AppGpuPreparedImages;
     use ambition_platformer2d::combat::components::FeatureId;
     use ambition_platformer2d::engine_core::BodyKinematics;

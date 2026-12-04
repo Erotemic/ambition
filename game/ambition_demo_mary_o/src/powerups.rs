@@ -909,7 +909,7 @@ pub fn sync_grown_form(sprite_content: bevy::prelude::Res<ambition_platformer2d:
         // The transformation MOMENT, in BOTH directions. The shrink clip is about the form, so it gets
         // the same beat the growth does. Same shape as the cue above: the transition picks it.
         commands.entity(body).try_insert(
-            ambition_platformer2d::actors::body::transform_beat::TransformBeatRequested(
+            ambition_platformer2d::combat::transform_beat::TransformBeatRequested(
                 transform_beat_policy(forms, rules, &sprite_content,
                     catalog.as_deref(),
                     authored.as_deref(),
@@ -948,7 +948,7 @@ fn transform_beat_policy(forms: &crate::forms::MaryOForms, rules: &crate::rules:
     target_id: &str,
     from_tier: u8,
     to_tier: u8,
-) -> ambition_platformer2d::actors::body::transform_beat::TransformBeatPolicy {
+) -> ambition_platformer2d::combat::transform_beat::TransformBeatPolicy {
     let anim = transition_anim(forms, from_tier, to_tier);
     // A step UP is a moment to savour, so it ASKS the regime to slow the world
     // (`ClockScaleRequest`; a regime with a second participant may refuse). A
@@ -959,7 +959,7 @@ fn transform_beat_policy(forms: &crate::forms::MaryOForms, rules: &crate::rules:
     } else {
         1.0
     };
-    ambition_platformer2d::actors::body::transform_beat::TransformBeatPolicy {
+    ambition_platformer2d::combat::transform_beat::TransformBeatPolicy {
         duration: clip_seconds(&sprite_content, catalog, authored, target_id, anim) / clock_scale,
         anim,
         clock_scale,

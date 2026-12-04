@@ -2135,8 +2135,10 @@ records why `perception` stays with the brain dispatch. `fade_rows` and
 
 `beat_cues` stays: it reads the body's decision frames. The
 [inventory](engine/actor-monolith-decomposition.md#residual-body-inventory-measured-2026-11-20)
-pass is complete; `transform_beat` is the one module left with no sibling read,
-and it waits on an owner for its rollback rows.
+pass is complete. **K41 (2026-12-04):** `transform_beat`, the one module
+left with no sibling read, is `ambition_combat::transform_beat` beside the
+death beat, with its rollback rows under the same keys
+([K41](engine/actor-monolith-decomposition.md#k41--the-transform-beat-at-combat--done-2026-12-04)).
 
 **Acceptance:** each cut moves state, behaviour and installation together and
 deletes the old edge; `python3 scripts/measure/measure_kernel_module_graph.py --scc --cuts --edges 80`

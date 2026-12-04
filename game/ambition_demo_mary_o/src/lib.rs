@@ -1751,10 +1751,10 @@ impl Plugin for MaryORulesPlugin {
             self.scope,
             (
                 cosmic::toggle_cosmic_form,
-                cosmic::update_cosmic_return_clip.run_if(bevy::prelude::any_with_component::<ambition_platformer2d::actors::body::transform_beat::TransformBeat>),
+                cosmic::update_cosmic_return_clip.run_if(bevy::prelude::any_with_component::<ambition_platformer2d::combat::transform_beat::TransformBeat>),
                 // Only a body whose form is changing has a beat.
                 cosmic::come_back_from_the_form
-                    .run_if(bevy::prelude::any_with_component::<ambition_platformer2d::actors::body::transform_beat::TransformBeat>),
+                    .run_if(bevy::prelude::any_with_component::<ambition_platformer2d::combat::transform_beat::TransformBeat>),
             )
                 .chain()
                 .in_set(ambition_platformer2d::platformer::schedule::Platformer2dSimulationPhase::WorldPrep)

@@ -601,7 +601,7 @@ impl PluginGroup for PlatformerEnginePlugins {
             .add(PlayerSchedulePlugin)
             // Room-transition detection + per-room feature reset; the host's
             // transition APPLY (the composition tier) slots in between.
-            .add(ambition_platformer2d_actor::body::transform_beat::TransformBeatPlugin)
+            .add(ambition_combat::transform_beat::TransformBeatPlugin)
             // The empowerment LIFECYCLE — the clock that ends a timed grant and
             // the release that follows the component out of the world. Both are
             // invariants of what `Empowered::for_seconds(…, 2.0)` means, not

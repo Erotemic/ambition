@@ -31,11 +31,6 @@ where
 
     }
 
-    registrar.require_rollback::<crate::body::transform_beat::TransformBeat>(
-        OWNER,
-        "entity:transform_beat",
-    );
-
     registrar.rollback_resource_clone_entity_set_probed::<crate::control::possession::PossessionState>(
             OWNER,
             "resource.possession_state",
@@ -99,19 +94,6 @@ where
                 ^ (u64::from(hold.raw.y.to_bits()) << 8)
                 ^ (u64::from(hold.slot.0) << 56)
                 ^ (mode << 60)
-        },
-    );
-    registrar.rollback_component_clone_probed::<crate::body::transform_beat::TransformBeat>(
-        OWNER,
-        "actor.transform_beat",
-        |beat| u64::from(beat.remaining.to_bits()) ^ beat.policy.probe().rotate_left(17),
-    );
-    // Probed by value: the request carries the policy of the beat it asks for.
-    registrar.rollback_component_clone_probed::<crate::body::transform_beat::TransformBeatRequested>(
-        OWNER,
-        "actor.transform_beat_requested",
-        |request| {
-            request.0.probe()
         },
     );
 

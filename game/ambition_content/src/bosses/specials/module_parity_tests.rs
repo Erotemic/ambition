@@ -115,7 +115,7 @@ const SADDLE_POINT: Technique = Technique {
 };
 
 /// Every migrated technique.
-const ALL: [&Technique; 10] = [
+const ALL: [&Technique; 9] = [
     &ECHO_FAN,
     &EYE_BEAM,
     &GRADIENT_CASCADE,

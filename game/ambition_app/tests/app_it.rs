@@ -67,6 +67,7 @@ mod a_second_seat_joins_the_session;
 mod a_seat_leaves_the_session;
 mod the_screen_splits_when_two_players_drift_apart;
 mod a_ready_room_shows_no_loading_screen;
+mod a_key_lock_locks_again_at_its_switch;
 mod a_lever_left_on_is_on_when_you_come_back;
 mod a_room_look_undresses_when_its_budget_goes;
 mod a_room_occupant_belongs_to_the_live_room;

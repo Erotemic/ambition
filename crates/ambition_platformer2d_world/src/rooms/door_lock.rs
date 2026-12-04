@@ -23,7 +23,8 @@ pub enum DoorLockKind {
     /// `gated_by` (a bare word is a world flag).
     Bars { until: String },
     /// Two chains in an X with a padlock: a body holding the item `key`
-    /// spends one to open it, and it stays open.
+    /// spends one to open it, and it stays open until a reset switch clears
+    /// its flag.
     Key { key: String },
 }
 
@@ -158,10 +159,10 @@ impl DoorLockKind {
         }
     }
 
-    /// Bars drop again when their condition stops holding; a key lock that
-    /// has opened stays open.
+    /// A lock closes again when its condition stops holding: bars drop, and
+    /// a key lock whose flag a reset switch cleared puts its chains back.
     fn closes(&self) -> bool {
-        matches!(self, Self::Bars { .. })
+        true
     }
 }
 
@@ -400,9 +401,10 @@ mod tests {
     }
 
     /// Bars rise while their condition holds and drop when it stops, from
-    /// the point they had reached; a key lock that opened stays open.
+    /// the point they had reached; a key lock stays open while its flag holds
+    /// and closes when a reset clears it.
     #[test]
-    fn bars_rise_and_drop_and_a_key_lock_stays_open() {
+    fn bars_rise_and_drop_and_a_key_lock_closes_only_when_reset() {
         let bars = DoorLockKind::Bars { until: "lever_pulled".into() };
         let mut phase = DoorLockPhase::Locked;
         // The tick that leaves `Locked` starts the rise at zero.
@@ -420,7 +422,10 @@ mod tests {
         tick_door_lock_phase(&mut phase, &key, true, 0.0);
         tick_door_lock_phase(&mut phase, &key, true, KEY_LOCK_OPEN_SECS);
         assert_eq!(phase, DoorLockPhase::Open);
-        tick_door_lock_phase(&mut phase, &key, false, 1.0);
-        assert_eq!(phase, DoorLockPhase::Open, "a key lock never closes");
+        tick_door_lock_phase(&mut phase, &key, true, 1.0);
+        assert_eq!(phase, DoorLockPhase::Open, "it stays open while its flag holds");
+        tick_door_lock_phase(&mut phase, &key, false, 0.0);
+        tick_door_lock_phase(&mut phase, &key, false, BARS_DROP_SECS);
+        assert_eq!(phase, DoorLockPhase::Locked, "a reset locks it again");
     }
 }

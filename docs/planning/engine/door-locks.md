@@ -116,7 +116,14 @@ engine owns the rule's resource; the developer tools only set it.
 
 Done 2026-12-03: the first locks in real rooms, the sandbox's
 `door_lock_lab` (map generator `generators/door_lock_lab`; its rows in
-Ambition's `data/door_locks.ron`). The prompt at a locked door says what the press does
+Ambition's `data/door_locks.ron`). The lab's door is on the hub's ground floor
+(`central_hub_main`, `door_lock_lab_door`). Its key comes back three seconds
+after it is taken, and a switch with the action `ResetDoorLocks` locks key
+locks again: those its `target_encounter` names (comma-separated zones), or,
+with none, every key lock in the switch's room. It clears each lock's flag,
+and a key lock's phase follows its flag both ways. The lab has one by the
+chained door and one in the room behind it (witness:
+`a_key_lock_locks_again_at_its_switch`). The prompt at a locked door says what the press does
 (`InteractOperation::Unlock` for a key lock, `Locked` for bars; the crossing
 takes all three door operations). The default look (`ambition_render`
 `rendering/door_lock_visuals.rs`): plain iron bars that slide up into the

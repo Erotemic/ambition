@@ -19,7 +19,7 @@ use ambition_extension_sdk::phases::MODULE_ENTITY_TICK;
 use ambition_extension_sdk::Port;
 use ambition_platformer2d_core as ae;
 use ambition_platformer2d_shared_tangle::lifecycle::{
-    FeatureSimEntity, SessionScopedEntity, SessionSpawnScope, SpawnSessionScopedExt,
+    FeatureSimEntity, RoomFreeze, SessionScopedEntity, SessionSpawnScope, SpawnSessionScopedExt,
 };
 use ambition_platformer2d_shared_tangle::sim_id::{SimId, SimIdCounter};
 use ambition_platformer2d_shared_tangle::sim_selection::winner_by;
@@ -163,9 +163,8 @@ pub fn lower_module_entity_spawns<L: LowersIn>(
     }
 }
 
-/// Age every module entity by this tick's gameplay step, remove the ones whose
-/// lifetime is over, and queue one tick for each living entity of a bound
-/// kind.
+/// Age module entities by their room's gameplay step. Expire them before
+/// queuing ticks for living entities of bound kinds.
 ///
 /// Every module entity ages, bound or not: an entity whose module was taken
 /// away by a reload still goes at the end of its lifetime.
@@ -180,7 +179,7 @@ pub fn queue_module_entity_ticks(
     mut touchers_table: ResMut<ModuleEntityTouchers>,
     mut commands: Commands,
     mut entities: Query<(Entity, &mut ModuleEntity, Option<&SimId>)>,
-    rooms: ambition_platformer2d_shared_tangle::lifecycle::LiveRooms,
+    freeze: RoomFreeze,
     bodies: Query<
         (
             Entity,
@@ -199,10 +198,8 @@ pub fn queue_module_entity_ticks(
     >,
 ) {
     touchers_table.0.clear();
-    let dt = world_time.sim_dt();
-    if dt <= 0.0 {
-        return;
-    }
+    let shared_dt = world_time.sim_dt();
+    let scale_of = freeze.for_bodies();
     let bound: Vec<&str> = admitted
         .0
         .entries
@@ -212,6 +209,10 @@ pub fn queue_module_entity_ticks(
         .collect();
     let mut living = Vec::new();
     for (entity, mut module_entity, id) in &mut entities {
+        let dt = shared_dt * scale_of(entity);
+        if dt <= 0.0 {
+            continue;
+        }
         module_entity.remaining_s -= dt;
         module_entity.age_s += dt;
         if module_entity.remaining_s <= 0.0 {
@@ -242,7 +243,7 @@ pub fn queue_module_entity_ticks(
             ambition_combat::targeting::effective_faction(**side, *driver) == ActorFaction::Enemy
                 && !ambition_combat::util::body_is_untouchable(*health, *out_of_play, *plane)
         })
-        .map(|(body, aabb, _, _, _, id, _, _)| (aabb.center, id, rooms.of(body)))
+        .map(|(body, aabb, _, _, _, id, _, _)| (aabb.center, id, freeze.of(body)))
         .collect();
     // The bodies that can touch an entity: any side, and not untouchable. In
     // identity order, so a rewind gives a module the same first toucher.
@@ -251,7 +252,7 @@ pub fn queue_module_entity_ticks(
         .filter(|(_, _, _, health, (out_of_play, plane), _, _, _)| {
             !ambition_combat::util::body_is_untouchable(*health, *out_of_play, *plane)
         })
-        .map(|(body, aabb, _, _, _, id, _, kin)| (id.cloned(), body, aabb.center, aabb.half_size, kin.map(|k| k.vel), rooms.of(body)))
+        .map(|(body, aabb, _, _, _, id, _, kin)| (id.cloned(), body, aabb.center, aabb.half_size, kin.map(|k| k.vel), freeze.of(body)))
         .collect();
     touchable.sort_by(|a, b| a.0.cmp(&b.0).then_with(|| a.1.cmp(&b.1)));
     for (pos, remaining_s, _, entity) in living {
@@ -263,7 +264,7 @@ pub fn queue_module_entity_ticks(
         // Nearest, with a named tie-break: equidistant bodies are common, and
         // query order must not decide. Only a body in the entity's own live
         // room: two entities meet only when they are in one room.
-        let room = rooms.of(entity);
+        let room = freeze.of(entity);
         let nearest_enemy = winner_by(
             enemies.iter().filter(|(_, _, body_room)| *body_room == room),
             |(center, _, _)| center.distance_squared(pos),
@@ -558,14 +559,14 @@ pub fn lower_module_entity_ends(
 
 /// Lower `ambition.world.pull_bodies`: each pull, in request order, moves
 /// every reached body toward its centre (see the port card). Runs on the
-/// gameplay step, so bullet-time slows the pull with everything else.
+/// gameplay step of the room that owns the pull.
 ///
 /// Two pulls do not commute (each closes a fraction of ITS gap), so the
 /// request order decides; it is the module-entity tick's order.
 pub fn lower_body_pulls(
     mut outbox: ResMut<ExtensionOutbox>,
     world_time: Res<ambition_time::WorldTime>,
-    rooms: ambition_platformer2d_shared_tangle::lifecycle::LiveRooms,
+    freeze: RoomFreeze,
     mut bodies: Query<
         (
             Entity,
@@ -583,18 +584,19 @@ pub fn lower_body_pulls(
     >,
 ) {
     let pulls = outbox.drain::<PullBodiesPort>(&ambition_extension_sdk::phases::MODULE_ENTITY_TICK);
-    let dt = world_time.sim_dt();
-    if dt <= 0.0 {
-        return;
-    }
+    let shared_dt = world_time.sim_dt();
     for submitted in pulls {
+        let room = freeze.of(submitted.scope);
+        let dt = shared_dt * freeze.scale_in(room);
+        if dt <= 0.0 {
+            continue;
+        }
         let pull = submitted.value;
         let center = ae::Vec2::from(pull.center);
         let factor = (pull.rate * dt).min(1.0);
         // Only bodies in the puller's own live room.
-        let room = rooms.of(submitted.scope);
         for (body, mut kin, mut sweep, side, health, (out_of_play, plane), driver) in &mut bodies {
-            if rooms.of(body) != room {
+            if freeze.of(body) != room {
                 continue;
             }
             // The effective side: a possessed NPC keeps `ActorFaction::Enemy`

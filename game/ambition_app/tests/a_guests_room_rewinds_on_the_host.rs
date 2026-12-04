@@ -933,3 +933,208 @@ fn a_late_correction_takes_back_a_crossing_the_host_guessed() {
     assert!(stats.crossings_retracted > 0, "the corrected replay did not take the guessed crossing back");
     assert_eq!(late_room, Some(hub), "a crossing the corrected inputs do not make changed Alice's room");
 }
+
+/// A held well must keep its lifetime, script record, and target still while
+/// the other room takes a normal step. Rewind from the hold into the resume.
+#[test]
+fn module_entities_use_their_room_step_during_hosted_replay() {
+    use ambition_platformer2d::platformer::lifecycle::{LiveRoomInstance, RoomPace};
+    use ambition_platformer2d::time::{ProperTimeScale, SimTick, WorldTime};
+
+    let (mut host, apart) = host_with_rooms(Alice::Apart);
+    assert!(apart);
+    let (hub, lab) = where_they_are(&mut host);
+    let slow_room = hub.unwrap();
+    let other_room = lab.flatten().unwrap();
+    let slow = RoomModuleProbe::spawn(&mut host, slow_room, "slow");
+    let other = RoomModuleProbe::spawn(&mut host, other_room, "other");
+    host.world_mut().entity_mut(slow.target).insert(ProperTimeScale(0.5));
+    let start = host.world().resource::<SimTick>().0;
+    let until = start + 4;
+    seed_room_pace(&mut host, slow.root, until);
+    host.world_mut().insert_resource(RewindsGuestRooms);
+    let client = host.world_mut().spawn(GuestSeat(PlayerSlot(0))).id();
+
+    let initial = slow.read(&host);
+    assert!(initial.cadence.is_none() && initial.well.is_none());
+    let before_other = other.read(&host);
+    host.app_mut().update();
+    assert_eq!(slow.read(&host), initial, "the held room must age, invoke, and pull by zero");
+    let first_other_step = host.world().resource::<WorldTime>().sim_dt();
+    let pull_per_second = before_other.pull_fraction(other.read(&host)) / first_other_step;
+    assert!(pull_per_second > 0.0, "the well in the other room must pull");
+    assert_module_step(before_other, other.read(&host), first_other_step, pull_per_second);
+
+    for _ in 0..2 {
+        host.app_mut().update();
+        assert_eq!(slow.read(&host), initial);
+    }
+    let rewind_from = host.world().resource::<SimTick>().0;
+    assert_eq!(rewind_from + 1, until);
+    host.app_mut().update();
+    let after_resume = slow.read(&host);
+    host.app_mut().update();
+    let slow_before = slow.read(&host);
+    let other_before = other.read(&host);
+    assert!(slow_before.sentry_age > 0.0 && slow_before.sentry_age < other_before.sentry_age);
+    assert!(slow_before.cadence.is_some() && slow_before.well.is_some());
+    assert!(slow_before.target_x < initial.target_x);
+    let pace = host.world().get::<RoomPace>(slow.root).unwrap().clock_scale;
+    assert!(pace > 0.0 && pace < 1.0);
+    let dt = host.world().resource::<WorldTime>().sim_dt();
+    assert_module_step(after_resume, slow_before, dt * pace, pull_per_second);
+
+    // The late stick input changes the real guest's prediction. The target
+    // and modules are away from the guest, so they have the same inputs.
+    host.world_mut().write_message(FromClient {
+        client_id: ClientId::Client(client),
+        message: GuestInput { sequence: rewind_from, tick: rewind_from, frame: ControlFrame {
+            axis_x: -1.0,
+            ..Default::default()
+        } },
+    });
+    host.app_mut().update();
+    let stats = host.world().resource::<RoomRollbackStats>();
+    assert_eq!(stats.rewinds, 1);
+    assert_eq!(stats.last_rewound_from, Some(rewind_from));
+    assert!(stats.replayed >= 2);
+    let dt = host.world().resource::<WorldTime>().sim_dt();
+    assert_module_step(slow_before, slow.read(&host), dt * pace, pull_per_second);
+    assert_module_step(other_before, other.read(&host), dt, pull_per_second);
+
+    drop(host);
+    // In a single room the shared clock carries the slowdown.
+    let mut host = boot_host(ROOM);
+    let only = RoomModuleProbe::spawn(&mut host, LiveRoomInstance::ACTIVATION, "only");
+    seed_room_pace(&mut host, only.root, 0);
+    host.app_mut().update();
+    let before = only.read(&host);
+    host.app_mut().update();
+    let time = host.world().resource::<WorldTime>();
+    assert!(time.sim_dt() > 0.0 && time.sim_dt() < time.wall_dt());
+    assert_module_step(before, only.read(&host), time.sim_dt(), pull_per_second);
+}
+
+const MODULE_PROBE_X: f32 = 1200.0;
+
+struct RoomModuleProbe {
+    root: bevy::prelude::Entity,
+    sentry: bevy::prelude::Entity,
+    vortex: bevy::prelude::Entity,
+    target: bevy::prelude::Entity,
+}
+
+impl RoomModuleProbe {
+    fn spawn(
+        host: &mut Platformer2dSimHarness,
+        room: ambition_platformer2d::platformer::lifecycle::LiveRoomInstance,
+        name: &str,
+    ) -> Self {
+        use ambition_platformer2d::abilities::module_entity::{ModuleEntity, Spawner, spawn_module_entity};
+        use ambition_platformer2d::actor::ActorFaction;
+        use ambition_platformer2d::engine_core::{BodyKinematics, CenteredAabb, Vec2};
+        use ambition_platformer2d::platformer::lifecycle::{
+            FeatureSimEntity, InRoomInstance, LiveRoomInstance, RoomInstanceRoot, SessionScopedEntity, SessionSpawnScope,
+            live_session_scope,
+        };
+        use bevy::prelude::{Entity, With};
+
+        let world = host.world_mut();
+        let session = live_session_scope(world).unwrap();
+        let root = world.query_filtered::<(Entity, &LiveRoomInstance), With<RoomInstanceRoot>>().iter(world)
+            .find(|(_, at)| **at == room).unwrap().0;
+        let center = Vec2::new(MODULE_PROBE_X, -400.0);
+        let pos = center + Vec2::new(100.0, 0.0);
+        let target = world.spawn((
+            FeatureSimEntity, ActorFaction::Enemy, BodyKinematics { pos, ..Default::default() },
+            CenteredAabb { center: pos, half_size: Vec2::splat(12.0) },
+            SimId::placement(&format!("{name}_pull_target")),
+            InRoomInstance(room), SessionScopedEntity(session),
+        )).id();
+        let mut commands = world.commands();
+        let mut spawn = |kind| spawn_module_entity(&mut commands, ModuleEntity::point(kind, center, 1.0), Spawner {
+            scope: SessionSpawnScope::new(Some(session)).in_room(Some(room)),
+            side: ActorFaction::Player,
+            team: None,
+            presentation: None,
+            id: SimId::placement(&format!("{name}_{kind}")),
+        });
+        let (sentry, vortex) = (spawn("sentry"), spawn("vortex"));
+        world.flush();
+        Self { root, sentry, vortex, target }
+    }
+
+    fn read(&self, host: &Platformer2dSimHarness) -> ModuleProbeState {
+        use ambition_platformer2d::abilities::module_entity::ModuleEntity;
+        use ambition_platformer2d::engine_core::BodyKinematics;
+        use ambition_platformer2d::extension::{BodyRecords, sdk::{FieldRef, SchemaKey, Value}};
+        const CADENCE: SchemaKey = SchemaKey::new("ambition", "sentry.cadence", 1);
+        const WELL: SchemaKey = SchemaKey::new("ambition", "vortex.well", 1);
+
+        let world = host.world();
+        let clock = |entity, key| {
+            let record = world.get::<BodyRecords>(entity)?.get(key)?;
+            let Value::F32(seconds) = record.get(FieldRef(1)).unwrap() else { panic!("expected a timer") };
+            Some(*seconds)
+        };
+        let sentry = world.get::<ModuleEntity>(self.sentry).unwrap();
+        let vortex = world.get::<ModuleEntity>(self.vortex).unwrap();
+        ModuleProbeState {
+            sentry_age: sentry.age_s,
+            sentry_left: sentry.remaining_s,
+            cadence: clock(self.sentry, &CADENCE),
+            vortex_age: vortex.age_s,
+            vortex_left: vortex.remaining_s,
+            well: clock(self.vortex, &WELL),
+            target_x: world.get::<BodyKinematics>(self.target).unwrap().pos.x,
+        }
+    }
+}
+
+#[derive(Clone, Copy, Debug, PartialEq)]
+struct ModuleProbeState {
+    sentry_age: f32,
+    sentry_left: f32,
+    cadence: Option<f32>,
+    vortex_age: f32,
+    vortex_left: f32,
+    well: Option<f32>,
+    target_x: f32,
+}
+
+impl ModuleProbeState {
+    fn pull_fraction(self, after: Self) -> f32 {
+        (self.target_x - after.target_x) / (self.target_x - MODULE_PROBE_X)
+    }
+}
+
+fn seed_room_pace(
+    host: &mut Platformer2dSimHarness,
+    root: bevy::prelude::Entity,
+    held_until: u64,
+) {
+    use ambition_platformer2d::combat::feel::FeelTuning;
+    use ambition_platformer2d::platformer::lifecycle::RoomPace;
+
+    let world = host.world_mut();
+    world.entity_mut(root).insert(RoomPace { held_until, clock_scale: 0.25 });
+    world.resource_mut::<FeelTuning>().time_ramp_up_rate = 0.0;
+}
+
+fn assert_module_step(before: ModuleProbeState, after: ModuleProbeState, dt: f32, pull_per_second: f32) {
+    for (what, elapsed) in [
+        ("sentry age", after.sentry_age - before.sentry_age),
+        ("sentry lifetime", before.sentry_left - after.sentry_left),
+        ("vortex age", after.vortex_age - before.vortex_age),
+        ("vortex lifetime", before.vortex_left - after.vortex_left),
+    ] {
+        assert!((elapsed - dt).abs() < 1e-6, "{what}: expected {dt}, advanced {elapsed}");
+    }
+    if let Some(before) = before.cadence {
+        assert!((before - after.cadence.unwrap() - dt).abs() < 1e-6, "sentry cadence");
+    }
+    if let Some(before) = before.well {
+        assert!((before - after.well.unwrap() - dt).abs() < 1e-6, "vortex script timer");
+    }
+    assert!((before.pull_fraction(after) - pull_per_second * dt).abs() < 1e-5, "vortex pull");
+}

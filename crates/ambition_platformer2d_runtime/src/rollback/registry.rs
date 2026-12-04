@@ -452,7 +452,8 @@ use crate::content_identity::SnapshotSchemaFingerprint;
 // 563 -> 564: Save the launch velocity and time of a released pickup.
 // 564 -> 565: Save pending boss selections and the GNU-ton duel cursor.
 // 565 -> 566: Save the surface contact from the last conducted limb pose.
-pub const GGRS_ROLLBACK_SCHEMA_VERSION: u32 = 566;
+// 566 -> 567: Tick module entities and apply their pulls on their room's clock.
+pub const GGRS_ROLLBACK_SCHEMA_VERSION: u32 = 567;
 
 pub use ambition_platformer2d_core::rollback_kind::RollbackEntryKind;
 

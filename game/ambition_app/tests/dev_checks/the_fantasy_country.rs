@@ -157,6 +157,44 @@ fn the_high_road_goes_to_brackenford_and_back() {
 }
 
 #[test]
+#[ignore = "dev check: traverse and open the High Pass service gallery"]
+fn the_high_pass_winch_opens_the_lower_route_on_return_visits() {
+    const PASS: &str = "fantasy_mountain_pass";
+    const RIDGE: &str = "fantasy_mountain_ascent";
+    const GATES: [&str; 2] = ["high_pass_gallery_west", "high_pass_gallery_east"];
+    let mut sim = fixed_60hz_room_sim(PASS);
+    sim.step_n(base(), 30);
+    let mut pad = Pad::new(&mut sim);
+    for gate in GATES {
+        assert!(gate_stands(pad.world_mut(), gate));
+    }
+
+    walk_to(&mut pad, Vec2::new(1640.0, 560.0)).expect("drop from the shelves into the closed gallery");
+    walk_to(&mut pad, Vec2::new(668.0, 224.0)).expect("use the recovery ledge to reach the summit winch");
+    pad.step(Press { interact: true, ..Press::default() });
+    for _ in 0..40 {
+        pad.step(Press::default());
+    }
+    for gate in GATES {
+        assert!(!gate_stands(pad.world_mut(), gate), "{gate} opens at the winch");
+    }
+
+    walk_to(&mut pad, Vec2::new(412.0, 384.0)).expect("enter the west end of the gallery");
+    walk_to(&mut pad, Vec2::new(1110.0, 560.0)).expect("take the gallery steps to its long floor");
+    let crossed = (0..240).any(|_| {
+        pad.step(Press { axis: 1.0, ..Press::default() });
+        pad.sim.observation().player_pos.0 >= 1756.0
+    });
+    assert!(crossed, "run under the east shelves and through the open shutter");
+    walk_through(&mut pad, RIDGE).expect("leave the pass");
+    walk_through(&mut pad, PASS).expect("return to the pass");
+    for gate in GATES {
+        assert!(!gate_stands(pad.world_mut(), gate), "{gate} stays open");
+    }
+    walk_to(&mut pad, Vec2::new(412.0, 384.0)).expect("return through the lower route");
+}
+
+#[test]
 #[ignore = "dev check: walk Hobford's street doors"]
 fn each_hobford_street_door_can_be_entered_and_left() {
     let mut sim = fixed_60hz_room_sim("intro_hobford");

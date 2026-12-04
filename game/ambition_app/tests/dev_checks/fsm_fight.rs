@@ -162,7 +162,7 @@ fn strike_at(sim: &mut Platformer2dSimHarness, center: ae::Vec2, half: ae::Vec2)
 /// The god takes over its own pose, and swims BESIDE you, not over you: its
 /// bell well clear of your head and off to one side.
 #[test]
-#[ignore = "playtest: how far beside and above the player the god swims is fight tuning"]
+#[ignore = "dev check: change the Flying Spaghetti Monster's fight"]
 fn the_god_swims_beside_you_with_its_noodles_over_your_head() {
     let mut sim = arena();
     untouchable_player(&mut sim, true);
@@ -191,7 +191,7 @@ fn the_god_swims_beside_you_with_its_noodles_over_your_head() {
 /// The noodles sting: jump up into the curtain under the bell and it hurts;
 /// the same jump beside it does not.
 #[test]
-#[ignore = "playtest: where the noodles sting is fight feel for one boss"]
+#[ignore = "dev check: change the Flying Spaghetti Monster's fight"]
 fn jumping_into_the_noodles_under_the_bell_stings() {
     let mut sim = arena();
     fight_started(&mut sim);
@@ -219,7 +219,7 @@ fn jumping_into_the_noodles_under_the_bell_stings() {
 /// Its body is the BELL: a blow into the noodles hanging under it does not
 /// reach the god; the same blow into the bell does.
 #[test]
-#[ignore = "playtest: one boss's hurtbox design"]
+#[ignore = "dev check: change the Flying Spaghetti Monster's fight"]
 fn a_blow_to_the_noodles_misses_and_a_blow_to_the_bell_lands() {
     let mut sim = arena();
     untouchable_player(&mut sim, true);
@@ -243,7 +243,7 @@ fn a_blow_to_the_noodles_misses_and_a_blow_to_the_bell_lands() {
 /// The dive comes down where you stood, and leaves the god lying on the
 /// floor — its bell in reach from the ground — until its next move lifts it.
 #[test]
-#[ignore = "playtest: the dive's landing and its 80-tick punish window are fight tuning"]
+#[ignore = "dev check: change the Flying Spaghetti Monster's fight"]
 fn the_dive_lands_on_you_and_leaves_it_stranded_in_reach() {
     let mut sim = arena();
     untouchable_player(&mut sim, true);
@@ -308,6 +308,7 @@ fn shocks(sim: &mut Platformer2dSimHarness) -> Vec<(Entity, f32)> {
 /// The dive lands with a shock each way along the floor. The shocks live past
 /// the landing tick, roll outward, and end with the god.
 #[test]
+#[ignore = "dev check: change the Flying Spaghetti Monster's fight"]
 fn the_landing_shocks_roll_outward_and_end_with_the_god() {
     let mut sim = arena();
     untouchable_player(&mut sim, true);
@@ -371,6 +372,7 @@ fn place_body(sim: &mut Platformer2dSimHarness, body: Entity, at: ae::Vec2) {
 /// A participant who drives the god steers it, both ways; released, the
 /// conductor flies it again.
 #[test]
+#[ignore = "dev check: change the Flying Spaghetti Monster's fight"]
 fn a_driven_god_goes_where_it_is_steered_and_swims_again_when_released() {
     let mut sim = arena();
     untouchable_player(&mut sim, true);
@@ -424,6 +426,7 @@ fn a_driven_god_goes_where_it_is_steered_and_swims_again_when_released() {
 /// the home avatar. A participant drives another body on one side of the god;
 /// the home avatar stands at the far wall on the other side.
 #[test]
+#[ignore = "dev check: change the Flying Spaghetti Monster's fight"]
 fn the_god_aims_at_the_foe_its_target_names_not_the_home_avatar() {
     use ambition_platformer2d::combat::components::{ActorTarget, FeatureId};
     const DRIVEN: &str = "fsm_driven_foe";
@@ -512,7 +515,7 @@ fn the_god_aims_at_the_foe_its_target_names_not_the_home_avatar() {
 /// A move keeps the side it chose when its tell began: the god is drawn facing
 /// where its move goes, even when you cross under it.
 #[test]
-#[ignore = "playtest: a presentation choice for one boss"]
+#[ignore = "dev check: change the Flying Spaghetti Monster's fight"]
 fn a_move_keeps_the_side_its_tell_chose_when_you_cross_under() {
     let mut sim = arena();
     untouchable_player(&mut sim, true);
@@ -534,7 +537,7 @@ fn a_move_keeps_the_side_its_tell_chose_when_you_cross_under() {
 
 /// The volley throws MEATBALLS: its shots wear the meatball.
 #[test]
-#[ignore = "playtest: the volley's projectile art and count are content tuning"]
+#[ignore = "dev check: change the Flying Spaghetti Monster's fight"]
 fn the_volley_throws_meatballs() {
     let mut sim = arena();
     untouchable_player(&mut sim, true);
@@ -548,7 +551,7 @@ fn the_volley_throws_meatballs() {
 
 /// Caught by the grasp, you are dragged TOWARD the god and up into its noodles.
 #[test]
-#[ignore = "playtest: one move's feel"]
+#[ignore = "dev check: change the Flying Spaghetti Monster's fight"]
 fn the_grasp_drags_you_toward_the_god() {
     let mut sim = arena();
     step_until(&mut sim, 1200, "a grasp's strike", |sim| god(sim).performing == Some((Move::Grasp, true)));
@@ -570,6 +573,7 @@ fn the_grasp_drags_you_toward_the_god() {
 
 /// Wounded, it sends noodlings.
 #[test]
+#[ignore = "dev check: change the Flying Spaghetti Monster's fight"]
 fn wounded_it_sends_noodlings() {
     let mut sim = arena();
     untouchable_player(&mut sim, true);
@@ -605,6 +609,7 @@ fn wounded_it_sends_noodlings() {
 /// A god staged by code is built with what its conductor needs on the frame
 /// that builds it, as the arena's placement is (checked by `arena()`).
 #[test]
+#[ignore = "dev check: change the Flying Spaghetti Monster's fight"]
 fn a_staged_god_is_built_with_its_conductor() {
     let mut staged = Platformer2dSimHarness::new_with_options(crate::common::sandbox_options().with_timestep(TimestepMode::fixed_60hz())).expect("the sandbox builds");
     assert_eq!(conducted(&mut staged), None, "the premise: no god before it is staged");

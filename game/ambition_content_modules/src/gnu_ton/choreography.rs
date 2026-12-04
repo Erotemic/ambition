@@ -1330,14 +1330,7 @@ pub mod blows {
 
     /// The strike starts after the limb clears its aperture.
     pub fn hurts(limb: &Limb, part: Part) -> bool {
-        harmful(limb, part) && strike_time(limb, part).is_some_and(|t| t >= through_time(limb) + 0.09)
-    }
-
-    /// The blow is full between these two times of the strike: it lands, or
-    /// it misses.
-    pub fn lands(limb: &Limb, before: f32, now: f32) -> bool {
-        let at = limb.strike * STRIKE_FULL;
-        before < at && now >= at
+        harmful(limb, part) && strike_time(limb, part).is_some_and(|t| t >= through_time(limb))
     }
 
     /// The end of the limb crosses its near line between these two times of
@@ -2147,13 +2140,12 @@ mod tests {
     }
 
     #[test]
-    fn eureka_drops_him_to_the_floor_and_brings_him_back() {
+    fn eureka_drops_him_to_the_floor_and_holds_him_there() {
         let saddle = Vec2::new(850.0, 970.0);
         let landing = Vec2::new(700.0, 1200.0);
-        let dur = 3.4;
-        assert_eq!(eureka::scholar(saddle, landing, 0.1, dur), saddle);
-        assert_eq!(eureka::scholar(saddle, landing, 1.5, dur), landing, "dazed on the floor");
-        assert!((eureka::scholar(saddle, landing, dur, dur) - saddle).length() < 0.5);
+        assert_eq!(eureka::scholar(saddle, landing, 0.1), saddle);
+        assert_eq!(eureka::scholar(saddle, landing, 1.5), landing);
+        assert_eq!(eureka::scholar(saddle, landing, 3.4), landing);
     }
 
     fn cue(mv: Move, striking: bool, t: f32, dur: f32) -> Cue {
@@ -2362,7 +2354,6 @@ mod tests {
             assert!((full - l.deep).abs() < 1e-3, "{blow:?}: full at its depth, {full}");
             assert!(at(blows::Part::Hold(l.hold * 0.25)).unwrap() < l.deep, "{blow:?}: it gives in its hold");
             assert!(at(blows::Part::Recover(l.recover * 0.5)).is_none(), "{blow:?}: out of the line on the way back");
-            assert!(blows::lands(&l, l.strike * 0.79, l.strike * 0.81));
             // The strike of a pattern: its parts in order.
             let dur = 1.2;
             assert_eq!(blows::part(&l, 0.1, dur - 0.1), blows::Part::Strike(0.1));

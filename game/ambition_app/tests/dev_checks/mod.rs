@@ -109,5 +109,26 @@ pub(crate) mod a_transform_choice_changes_the_look_of_the_one_body;
 /// Run when you change the rooms, cast or coconuts of the Primeval Trail.
 pub(crate) mod the_primeval_trail;
 
-/// Run when you change the kinds of the T-rex's flock.
+/// Run when you change the T-rex's fight or his flock.
 pub(crate) mod trex_fight;
+
+/// Run when you change the Mockingbird's fight or its sky.
+pub(crate) mod mockingbird_fight;
+
+/// Run when you change Wolfenstein's fight.
+pub(crate) mod wolfenstein_fight;
+
+/// Run when you change Hunny's fight.
+pub(crate) mod hunny_fight;
+
+/// Run when you change the Inugami's fight.
+pub(crate) mod inugami_fight;
+
+/// Run when you change the Flying Spaghetti Monster's fight.
+pub(crate) mod fsm_fight;
+
+/// Run when you change the Supreme Leader's fight.
+pub(crate) mod supreme_leader_fight;
+
+/// Run when you change the void's fighters or their kits.
+pub(crate) mod void_fighters;

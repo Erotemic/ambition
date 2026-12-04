@@ -117,7 +117,7 @@ pub(crate) fn kill_boss_with_a_real_hit(
         {
             // A conductor's guard (the Mockingbird out at its side) turns a
             // blow; these tests are about what a defeat leaves, not how to
-            // get through a guard (`mockingbird_fight` is), so the blow lands
+            // get through a guard (`dev_checks::mockingbird_fight` is), so the blow lands
             // in a moment the guard is down.
             lower_guard(sim.world_mut(), placement_id);
             let at = boss_pos(sim.world_mut(), placement_id)

@@ -301,6 +301,11 @@ impl PortalPlacement {
 #[derive(Component)]
 pub struct PortalSceneBody;
 
+/// Room scenery that stays in its room. Portal views can see it, but a portal
+/// does not cut it into carried pieces.
+#[derive(Component)]
+pub struct PortalFixedScenery;
+
 /// Host seam: marks the body whose portal AFFORDANCES draw — the held gun and
 /// the disorientation indicator.
 ///

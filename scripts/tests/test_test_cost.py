@@ -68,12 +68,41 @@ def test_a_libtest_job_records_each_timed_result_under_the_binary_cargo_named():
     }
 
 
-def test_the_app_tests_run_under_libtest_with_their_times_when_nextest_runs_the_rest(monkeypatch):
+def test_a_unit_test_cut_by_its_stderr_name_lands_under_the_binary_libtest_started():
+    """The unit-test job runs every crate's binary in turn. Cargo names each on
+    stderr and libtest starts it on stdout; two threads read the two, so a name
+    can arrive before the last results of the binary before it."""
+    times = test_cost.TestTimes()
+    times.feed("     Running unittests src/lib.rs (target/debug/deps/ambition_geometry-0a1b2c)")
+    times.feed("running 2 tests")
+    times.feed("test hull::a_test ... ok <0.500s>")
+    times.feed("     Running unittests src/lib.rs (target/debug/deps/ambition_combat-3d4e5f)")
+    times.feed("test hull::late ... FAILED <0.010s>")
+    times.feed("running 1 tests")
+    times.feed("test hits::a_test ... ok <2.000s>")
+    assert times.tests == {
+        ("ambition_geometry", "hull::a_test"): (0.5, "PASS"),
+        ("ambition_geometry", "hull::late"): (0.01, "FAIL"),
+        ("ambition_combat", "hits::a_test"): (2.0, "PASS"),
+    }
+
+
+def test_unit_and_app_tests_run_under_libtest_with_their_times_when_nextest_runs_the_rest(monkeypatch):
     monkeypatch.setattr(run_tests, "NEXTEST", True)
-    rest, app = run_tests.nextest_split(["--workspace"], ["a_filter"], "workspace")
-    assert "nextest" in rest.argv and f"not binary_id({run_tests.APP_IT_BINARY})" in rest.argv
+    skip = [("ambition_combat", "hits::slow"), ("ambition_app::app_it", "fight::slow"),
+            ("ambition_content::content_it", "boss::slow")]
+    rest, units, app = run_tests.nextest_split(["--workspace"], ["a_filter"], "workspace", skip=skip)
+    expression = rest.argv[rest.argv.index("-E") + 1]
+    assert "nextest" in rest.argv and "not kind(lib)" in expression
+    assert f"not binary_id({run_tests.APP_IT_BINARY})" in expression
+    assert "test(=boss::slow)" in expression and "hits::slow" not in expression
+    assert units.argv[:4] == [run_tests.CARGO, "test", "--workspace", "--lib"]
+    assert "--report-time" in units.argv and units.argv[-2:] == ["--skip", "hits::slow"]
     assert app.argv[:4] == [run_tests.CARGO, "test", "--workspace", "--test"]
     assert "--report-time" in app.argv and app.test_binary == run_tests.APP_IT_BINARY
+    assert app.argv[-2:] == ["--skip", "fight::slow"]
+    (rest, units) = run_tests.nextest_split(["-p", "ambition_combat"], [], "combat", app_it=False)
+    assert "--lib" in units.argv and "app_it" not in " ".join(rest.argv + units.argv)
     monkeypatch.setattr(run_tests, "NEXTEST", False)
     (only,) = run_tests.nextest_split(["--workspace"], [], "workspace")
     assert "nextest" not in only.argv

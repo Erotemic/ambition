@@ -19,7 +19,7 @@
 
 use ambition_boss_special_port::{BossConduct, BossConductPort, BossWalkPort, DrawnPart, DrawnRow, DrawnRowPort,
     LimbHold, LimbPose, LimbPosePort, LimbStrike, LimbStrikePort, MountView, MountViewPort, MountWalk, RoomHall};
-use ambition_combat_port::{BodySound, BodySoundPort, Burst, BurstPort, CameraShake, CameraShakePort, Place};
+use ambition_combat_port::{BodySound, BodySoundPort, Burst, BurstPort, CameraShake, CameraShakePort, EffectPort, Place};
 use ambition_extension_sdk::{
     phases::BOSS_CONDUCT, record, CodeIdentity, EntryCode, EntryDescriptor, Fault, IdlePolicy, Invocation, Limits,
     ModuleDescriptor, ModuleKey, Port, SchemaKey, TriggerBinding, API_VERSION,
@@ -27,6 +27,7 @@ use ambition_extension_sdk::{
 use ambition_portal_port::{HeldPortalPair, HeldPortalPairPort, PortalEnd};
 use bevy_math::Vec2;
 use crate::gnu_ton::choreography::{Cue, Hall, Move, Stage, blows::{self, Arm, Exit}};
+use crate::gnu_ton::conductor::{SFX_LAND, SFX_WHOOSH, outlet_contact, surface_impact};
 
 /// The behaviour id of the boss it conducts.
 pub const GNU2_ID: &str = "gnu2";
@@ -93,6 +94,7 @@ record! {
     31 punch_way: [f32; 2],
     32 punch_generation: u32,
     33 last_fist: Option<[f32; 2]>,
+    34 punch_contact: bool,
 }
 
 /// GNU-ton can give the escort a turn to attack.
@@ -163,6 +165,7 @@ pub fn module() -> ModuleDescriptor {
                 CameraShakePort::KEY,
                 BurstPort::KEY,
                 BodySoundPort::KEY,
+                EffectPort::KEY,
                 LimbPosePort::KEY,
                 LimbStrikePort::KEY,
             ],
@@ -406,6 +409,7 @@ fn perform_punch(inv: &mut Invocation<'_>, c: &mut Conductor, b: &BossConduct, r
         c.punch_outlet = outlet.to_array();
         c.punch_way = way.to_array();
         c.punch_generation = c.punch_generation.wrapping_add(1);
+        c.punch_contact = false;
         play(inv, "boss.gnu_ton.blow_windup", b.position)?;
         play(inv, SFX_PORTAL_OPEN, c.punch_outlet)?;
     }
@@ -447,11 +451,22 @@ fn perform_punch(inv: &mut Invocation<'_>, c: &mut Conductor, b: &BossConduct, r
         c.last_fist = depth.map(|_| pos.to_array());
         if part.is_some_and(|part| blows::hurts(&limb, part)) {
             inv.submit::<LimbStrikePort>(LimbStrike { slot: limb.slot.into(), generation: c.punch_generation,
-                half_extent: limb.strike_half.to_array(), damage: limb.damage, knockback: limb.knockback })?;
+                half_extent: limb.strike_half.to_array(), damage: limb.damage, knockback: limb.knockback,
+                hit_sfx: Some(SFX_LAND.into()) })?;
+            let way = Vec2::from_array(c.punch_way);
+            c.punch_contact |= body.struck > 0;
+            if !c.punch_contact {
+                if let Some(at) = outlet_contact(body, Vec2::from_array(c.punch_outlet), way, limb.half) {
+                    c.punch_contact = true;
+                    surface_impact(inv, at, way, (at.y - hall.floor).abs() <= 2.0, false, false)?;
+                }
+            }
         }
     }
-    if t - dt < PUNCH_TELL && striking {
-        play(inv, "boss.gnu_ton.blow_whoosh", c.punch_outlet)?;
+    if let Some(blows::Part::Strike(elapsed)) = part {
+        if blows::comes_through(&limb, elapsed - dt, elapsed) {
+            play(inv, SFX_WHOOSH, c.punch_outlet)?;
+        }
     }
     c.punch_t = Some(t + dt);
     Ok(true)

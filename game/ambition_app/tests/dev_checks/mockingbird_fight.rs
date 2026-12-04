@@ -187,6 +187,7 @@ fn heard(sim: &mut Platformer2dSimHarness, cursor: &mut bevy::ecs::message::Mess
 /// at the sheet's `collision_scale`, over its frame. A module PX that drifted
 /// from either would put its bite and its missiles off its art.
 #[test]
+#[ignore = "dev check: change the Mockingbird's fight or its sky"]
 fn the_mockingbird_is_drawn_at_the_scale_its_volumes_are_measured() {
     let sprite_content = ambition_platformer2d::sprite_sheet::test_support::shared_sprites();
     let world_manifest = ambition_content::worlds::world_manifest();
@@ -208,6 +209,7 @@ fn the_mockingbird_is_drawn_at_the_scale_its_volumes_are_measured() {
 /// The sky never stops: its backdrop scrolls, and its sharks fly left in
 /// their lanes and come back in at the right.
 #[test]
+#[ignore = "dev check: change the Mockingbird's fight or its sky"]
 fn the_sky_scrolls_and_its_sharks_fly_and_wrap() {
     let mut sim = sky();
     let spec_scroll = {
@@ -242,6 +244,7 @@ fn the_sky_scrolls_and_its_sharks_fly_and_wrap() {
 /// A player who falls is caught by a shark and carried back up into the
 /// fight: no death, no restart.
 #[test]
+#[ignore = "dev check: change the Mockingbird's fight or its sky"]
 fn a_falling_player_is_caught_by_a_shark_and_carried_back_up() {
     let mut sim = sky();
     let room = bird(&mut sim).view.room.expect("its room");
@@ -279,6 +282,7 @@ fn a_falling_player_is_caught_by_a_shark_and_carried_back_up() {
 /// Out at its side, its hull turns every blow; winded after its dive's bite,
 /// the same blow hurts it. That is the fight's punish window.
 #[test]
+#[ignore = "dev check: change the Mockingbird's fight or its sky"]
 fn out_at_its_side_its_hull_turns_blows_and_after_its_dive_it_is_open() {
     let mut sim = sky();
     step_until(&mut sim, 60 * 6, "it to hold its side, guarded", |sim| {
@@ -295,6 +299,7 @@ fn out_at_its_side_its_hull_turns_blows_and_after_its_dive_it_is_open() {
 /// It dives across the sky at you, bites at the end, hangs winded where it
 /// bit, and then flies home and raises its guard.
 #[test]
+#[ignore = "dev check: change the Mockingbird's fight or its sky"]
 fn it_dives_at_you_bites_hangs_winded_and_flies_home() {
     let mut sim = sky();
     step_until(&mut sim, 60 * 20, "it to dive", |sim| matches!(bird(sim).view.performing, Some((Move::Dive, true))));
@@ -321,6 +326,7 @@ fn it_dives_at_you_bites_hangs_winded_and_flies_home() {
 /// From its side it fires: a missile off its wingtip at you, and a fan of
 /// fireballs from its throat.
 #[test]
+#[ignore = "dev check: change the Mockingbird's fight or its sky"]
 fn it_fires_missiles_and_fireballs_at_you() {
     let mut sim = sky();
     let mut seen = std::collections::BTreeMap::<String, usize>::new();
@@ -346,6 +352,7 @@ fn it_fires_missiles_and_fireballs_at_you() {
 /// Wounded, it screeches into phase 2: its missiles come in salvoes and its
 /// dive turns and comes again.
 #[test]
+#[ignore = "dev check: change the Mockingbird's fight or its sky"]
 fn wounded_it_screeches_and_then_fires_salvoes_and_dives_twice() {
     let mut sim = sky();
     let mut cursor = Default::default();
@@ -369,6 +376,7 @@ fn wounded_it_screeches_and_then_fires_salvoes_and_dives_twice() {
 /// raining fire on the flock, and back low under it. Its fire is cold by
 /// then, so the rain is cold fire.
 #[test]
+#[ignore = "dev check: change the Mockingbird's fight or its sky"]
 fn enraged_it_strafes_the_top_of_the_sky_raining_fire() {
     let mut sim = sky();
     wound(&mut sim, 0.2);
@@ -416,6 +424,7 @@ fn step_held(
 /// On fire (phase 2), it spits burning lightsabers from its mouth: three, in
 /// a fan at you, that fly out and come back the way they went.
 #[test]
+#[ignore = "dev check: change the Mockingbird's fight or its sky"]
 fn on_fire_it_spits_burning_lightsabers_that_fly_out_and_come_back() {
     let mut sim = sky();
     wound(&mut sim, 0.5);
@@ -438,6 +447,7 @@ fn on_fire_it_spits_burning_lightsabers_that_fly_out_and_come_back() {
 /// window is the punish window:
 /// `out_at_its_side_its_hull_turns_blows_and_after_its_dive_it_is_open`.)
 #[test]
+#[ignore = "dev check: change the Mockingbird's fight or its sky"]
 fn its_fire_goes_cold_the_sky_climbs_into_space_and_no_blow_hurts_it() {
     let mut sim = sky();
     assert_eq!((bird(&mut sim).view.phase, bird(&mut sim).view.ascent), (0, 0.0), "premise: it starts in the sky, not on fire");
@@ -466,6 +476,7 @@ fn its_fire_goes_cold_the_sky_climbs_into_space_and_no_blow_hurts_it() {
 /// The control comes first: with the player held far under the moon's lane,
 /// the moon crosses twice, the Mockingbird dives in that time, and it lives.
 #[test]
+#[ignore = "dev check: change the Mockingbird's fight or its sky"]
 fn the_moon_strikes_it_when_its_dive_is_lured_into_the_moons_path() {
     let mut sim = sky();
     wound(&mut sim, 0.2);
@@ -505,6 +516,7 @@ fn the_moon_strikes_it_when_its_dive_is_lured_into_the_moons_path() {
 /// Shot down, it falls out of the sky, and its treasure is not left falling
 /// through it: the shore below hosts it.
 #[test]
+#[ignore = "dev check: change the Mockingbird's fight or its sky"]
 fn shot_down_it_falls_out_of_the_sky_leaving_no_chest_there() {
     let mut sim = sky();
     crate::boss_lifecycle::kill_boss_with_a_real_hit(&mut sim, PLACEMENT, 60 * 10);
@@ -523,6 +535,7 @@ fn shot_down_it_falls_out_of_the_sky_leaving_no_chest_there() {
 /// Its treasure falls onto the shore: a cleared Mockingbird's chest drops in
 /// from the top of the room below its sky and lands on the floor.
 #[test]
+#[ignore = "dev check: change the Mockingbird's fight or its sky"]
 fn its_treasure_falls_onto_the_shore() {
     let mut sim = boot(SHORE);
     sim.world_mut()
@@ -552,6 +565,7 @@ fn its_treasure_falls_onto_the_shore() {
 
 /// Once it is dead, a fall is a fall: the sky's bottom drops you to the shore.
 #[test]
+#[ignore = "dev check: change the Mockingbird's fight or its sky"]
 fn after_it_is_dead_a_fall_drops_you_to_the_shore() {
     for ((shore, sky, placement), fraction) in CHASES.into_iter().zip([0.1, 0.9]) {
         let mut sim = boot(sky);
@@ -589,6 +603,7 @@ fn after_it_is_dead_a_fall_drops_you_to_the_shore() {
 /// and it carries you up through the gap into the sky, where another catches
 /// you.
 #[test]
+#[ignore = "dev check: change the Mockingbird's fight or its sky"]
 fn the_shore_shark_carries_you_up_into_the_sky() {
     for (shore, sky, _) in CHASES {
         let mut sim = boot(shore);
@@ -641,6 +656,7 @@ fn the_shore_shark_carries_you_up_into_the_sky() {
 /// reader for this boss on any road. That fails the premise above, not the
 /// equality.
 #[test]
+#[ignore = "dev check: change the Mockingbird's fight or its sky"]
 fn its_path_is_its_conductors_and_a_hold_on_its_brain_changes_nothing() {
     use ambition_platformer2d::characters::control::{ActorControl, ControlHold, ControlHolds};
     const FRAMES: usize = 300;
@@ -697,7 +713,8 @@ fn its_path_is_its_conductors_and_a_hold_on_its_brain_changes_nothing() {
 /// ticks (`a_moving_platform_is_drawn_between_its_ticks`); this hitch is the
 /// kernel's, filed in `docs/planning/queue.md`.
 #[test]
-#[ignore = "known red: one double carry on the shore shark (queue: kernel lift double carry)"]
+// Known red: one double carry on the shore shark (queue: kernel lift double carry).
+#[ignore = "dev check: change the Mockingbird's fight or its sky"]
 fn a_rider_rises_with_the_shore_shark_without_bouncing() {
     let mut sim = boot(SHORE);
     untouchable_player(&mut sim, true);

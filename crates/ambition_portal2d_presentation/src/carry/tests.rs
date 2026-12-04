@@ -306,6 +306,33 @@ fn each_body_keeps_its_piece_policy_with_another_body_on_the_same_link() {
 }
 
 #[test]
+fn a_portal_does_not_carry_fixed_scenery_at_sprite_depth() {
+    let mut app = warm_app();
+    let mut sprite = || {
+        app.world_mut()
+            .spawn((
+                Sprite::from_color(Color::WHITE, Vec2::splat(48.0)),
+                bevy::sprite::Anchor::default(),
+                Transform::from_translation(
+                    PortalWorldFrame { size: WORLD }.to_render(Vec2::new(498.0, 320.0), 10.7),
+                ),
+            ))
+            .id()
+    };
+    let free = sprite();
+    let scenery = sprite();
+    app.world_mut()
+        .entity_mut(scenery)
+        .insert(crate::PortalFixedScenery);
+    app.update();
+
+    assert!(outcome(&mut app, free).active_capture);
+    let fixed = outcome(&mut app, scenery);
+    assert!(fixed.on_world);
+    assert!(!fixed.active_capture && fixed.pieces.is_empty());
+}
+
+#[test]
 fn a_free_drawable_keeps_the_room_policy_beside_a_body_with_its_own_policy() {
     let scene = |with_body: bool| {
         let mut app = warm_app();

@@ -180,31 +180,58 @@ LIBTEST_TIMES = (["--config", 'target.x86_64-unknown-linux-gnu.runner=["env", "R
 
 
 def nextest_split(args: list[str], libtest: list[str], name: str,
-                  skip: list[tuple[str, str]] = ()) -> list["Job"]:
-    """The jobs of one `cargo test` over `args`: under nextest, every binary
-    but `app_it` in one job, and `app_it` under libtest in a second job.
-    `args` stays the same in both, so cargo unifies the same features and
-    builds each crate once.
+                  skip: list[tuple[str, str]] = (), *, app_it: bool = True,
+                  lib: bool = True) -> list["Job"]:
+    """The jobs of one `cargo test` over `args`. Under nextest: the unit-test
+    binaries (`--lib`) in one libtest job, `app_it` (when `app_it`) in a second
+    libtest job, and every other binary under nextest. `args` stays the same in
+    each, so cargo unifies the same features and builds each crate once.
+
+    A unit-test binary runs under libtest because nextest starts a process for
+    each test, and each process loads the shared art metadata again (about 8 s,
+    `ambition_sprite_sheet::test_support::shared_sprites`). Measured 2026-12-04:
+    the 595 tests of `ambition_platformer2d_actor` took 2792 s of test time
+    under nextest and 15 s of wall time in one libtest process with six threads.
 
     `skip` is (binary id, test) pairs the jobs do not run: the slow tier. Each
     pair matches one test exactly; libtest gets `--exact`, so a skip does not
-    also take a test whose name contains it."""
+    also take a test whose name contains it. A libtest skip has no binary, so a
+    unit test of the same path in another crate is skipped too."""
+    def is_lib(binary: str) -> bool:
+        return "::" not in binary
     app_skip = [test for binary, test in skip if binary == APP_IT_BINARY]
-    rest_skip = [(binary, test) for binary, test in skip if binary != APP_IT_BINARY]
+    lib_skip = [test for binary, test in skip if is_lib(binary)]
+    rest_skip = [(binary, test) for binary, test in skip
+                 if binary != APP_IT_BINARY and not is_lib(binary)]
     if not NEXTEST:
         names = [test for _, test in skip]
         return [Job(name, cargo_test(args, [*libtest, *libtest_skips(names)]))]
     config, report = LIBTEST_TIMES
-    expression = f"not binary_id({APP_IT_BINARY})"
+    excluded = ["kind(lib)", "kind(proc-macro)"] if lib else []
+    if app_it:
+        excluded.append(f"binary_id({APP_IT_BINARY})")
+    expression = " and ".join(f"not {term}" for term in excluded) or "all()"
     if rest_skip:
         tier = " | ".join(f"(binary_id({binary}) & test(={test}))" for binary, test in rest_skip)
         expression += f" and not ({tier})"
-    rest = cargo_test([*args, "-E", expression], libtest)
-    app = [CARGO, "test", *args, "--test", APP_IT, *config, "--", *report, *libtest,
-           *libtest_skips(app_skip)]
-    return [Job(name, rest),
-            Job(f"{APP_IT_BINARY} (libtest: one process for its tests)", app,
-                test_binary=APP_IT_BINARY, test_package="ambition_app")]
+    # The one command the parts stand for: every test of `args` but the tier.
+    tier = " | ".join(f"(binary_id({binary}) & test(={test}))" for binary, test in skip)
+    whole = cargo_test([*args, *(["-E", f"not ({tier})"] if tier else [])], libtest)
+    # A package whose tests are all unit tests leaves nextest nothing to run.
+    jobs = [Job(name, cargo_test([*args, "--no-tests=warn", "-E", expression], libtest))]
+    if lib:
+        jobs.append(Job(f"{name} unit tests (libtest: one process per crate)",
+                        [CARGO, "test", *args, "--lib", *config, "--", *report, *libtest,
+                         *libtest_skips(lib_skip)]))
+    if app_it:
+        # The group's name is in the job's, so `--only-job` on it selects every part.
+        jobs.append(Job(f"{name} {APP_IT_BINARY} (libtest: one process for its tests)",
+                        [CARGO, "test", *args, "--test", APP_IT, *config, "--", *report, *libtest,
+                         *libtest_skips(app_skip)],
+                        test_binary=APP_IT_BINARY, test_package="ambition_app"))
+    for job in jobs:
+        job.group, job.whole, job.parts = name, whole, len(jobs)
+    return jobs
 
 
 def libtest_skips(names: list[str]) -> list[str]:
@@ -220,7 +247,8 @@ def slow_tier_skipped(jobs: list["Job"]) -> int:
     for job in jobs:
         if "--exact" in job.argv:
             count += job.argv.count("--skip")
-        count += sum(arg.count("& test(=") for arg in job.argv if arg.startswith("not binary_id("))
+        count += sum(expression.count("& test(=")
+                     for flag, expression in zip(job.argv, job.argv[1:]) if flag == "-E")
     return count
 
 
@@ -390,6 +418,13 @@ class Job:
     #: binary (`test_cost.TestTimes`).
     test_binary: str | None = None
     test_package: str | None = None
+    #: The parts of one `cargo test` that `nextest_split` runs as several jobs
+    #: share a `group`, and each carries `whole`: the single command they
+    #: stand for. When every part of a group has run, the lane ledger gets a
+    #: row for `whole`, which is what `scripts/required_checks.py` reads.
+    group: str | None = None
+    whole: list[str] | None = None
+    parts: int = 1
     #: Set when the plan already knows this job cannot run on this machine (a
     #: missing toolchain target): the remedy. The job is not executed, and it is
     #: recorded as `unrunnable`, so the run is NOT RUN for it and not `done`.
@@ -836,10 +871,10 @@ def build_jobs(only: list[str], heavy: bool, libtest_args: list[str],
             package = package_name(crate)
             if package in only:
                 package_args = ["-p", package, *PACKAGE_FEATURES.get(package, [])]
-                if package == "ambition_app":
-                    jobs.extend(nextest_split(package_args, list(libtest_args), f"{package} (default features)"))
-                else:
-                    jobs.append(Job(f"{package} (default features)", cargo_test(package_args, list(libtest_args))))
+                jobs.extend(nextest_split(package_args, list(libtest_args),
+                                          f"{package} (default features)",
+                                          app_it=package == "ambition_app",
+                                          lib=has_lib_target(crate)))
                 # A package with no library has no doctests: `cargo test
                 # --doc` exits 101 ("no library targets found"), and the job
                 # failed a run whose tests all passed.
@@ -2975,6 +3010,8 @@ def run(jobs: list[Job], list_only: bool, timings_json: str | None = None,
     # A job dropped before the loop is the same fact as a job the loop refused
     # to start: the plan did not fully run. One vocabulary for both.
     aborted_on_disk: str | None = dropped_for_disk[0] if dropped_for_disk else None
+    # What the parts of each split `cargo test` did so far.
+    groups: dict[str, dict] = {}
     try:
         for j in jobs:
             if j.missing:
@@ -3044,6 +3081,18 @@ def run(jobs: list[Job], list_only: bool, timings_json: str | None = None,
                 lane_ledger.record(REPO, tree_before, j.name, j.argv, rc == 0, blocked,
                                    tree_after=tree_after, failure_evidence=evidence,
                                    environment=sprites_stale)
+                if j.group is not None and j.whole is not None:
+                    part = groups.setdefault(j.group, {"tree": tree_before, "ok": True,
+                                                       "blocked": None, "ran": 0, "evidence": []})
+                    part["ok"] = part["ok"] and rc == 0
+                    part["blocked"] = part["blocked"] or blocked
+                    part["ran"] += 1
+                    part["evidence"] += evidence or []
+                    if part["ran"] == j.parts:
+                        lane_ledger.record(REPO, part["tree"], f"{j.group}: every part", j.whole, part["ok"],
+                                           part["blocked"], tree_after=tree_after,
+                                           failure_evidence=part["evidence"],
+                                           environment=sprites_stale)
             if blocked:
                 print(f"\033[33m    INCOMPLETE ({j.name}) — {blocked}\033[0m")
             elif rc != 0:

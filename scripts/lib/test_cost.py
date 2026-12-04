@@ -50,6 +50,9 @@ LIBTEST_STATUS = {"ok": "PASS", "FAILED": "FAIL"}
 #: cargo names the binary that libtest runs next.
 RUNNING_LINE = re.compile(r"^\s*Running (?P<kind>unittests )?\S+ \((?:.*/)?(?P<stem>[A-Za-z0-9_]+)-[0-9a-f]+\)\s*$")
 
+#: `running 12 tests`: libtest starts a binary.
+STARTED_LINE = re.compile(r"^running \d+ tests?\s*$")
+
 #: Terminal colour codes; a run on a terminal can colour its status lines.
 ANSI = re.compile(r"\x1b\[[0-9;]*m")
 
@@ -72,19 +75,26 @@ class TestTimes:
     """The tests that ended in one job. Two threads feed it: the job's stdout
     and its stderr (nextest writes its status lines to stderr).
 
-    A libtest line does not name its binary. Cargo names it on stderr before
-    it runs it, and the job's `binary` names it before that line is read: a
-    job that runs one test binary gives it, so that the order of the two
-    streams cannot matter. An integration binary is named as nextest names it,
-    `<package>::<binary>`, when the job gives its `package`."""
+    A libtest line does not name its binary. Cargo names each binary on stderr
+    before it runs it, and libtest starts each one with `running N tests` on
+    stdout. A job can run many binaries (the unit tests of every crate), and
+    the two streams are read by two threads, so a result is filed under the
+    binary that libtest STARTED (its count of `running` lines) and is named by
+    the binary cargo named in the same place of its order. A job that runs one
+    test binary gives it, for a run with no cargo line. An integration binary
+    is named as nextest names it, `<package>::<binary>`, when the job gives its
+    `package`."""
 
     def __init__(self, binary: str | None = None, package: str | None = None) -> None:
         self._lock = threading.Lock()
         self._package = package
-        self._binary = binary or "?"
-        #: `(binary, test) -> (seconds, status)`. A retried test keeps its
-        #: last result.
-        self.tests: dict[tuple[str, str], tuple[float, str]] = {}
+        self._given = binary or "?"
+        #: The binaries cargo named, in the order it ran them.
+        self._named: list[str] = []
+        #: How many binaries libtest has started.
+        self._started = 0
+        #: `(binary or start index, test) -> (seconds, status)`.
+        self._results: dict[tuple[str | int, str], tuple[float, str]] = {}
 
     def feed(self, line: str) -> None:
         line = ANSI.sub("", line)
@@ -92,23 +102,40 @@ class TestTimes:
         if parsed is not None:
             binary, test, seconds, status = parsed
             with self._lock:
-                self.tests[(binary, test)] = (seconds, status)
+                self._results[(binary, test)] = (seconds, status)
             return
         running = RUNNING_LINE.match(line)
         if running:
             stem = running.group("stem")
             integration = not running.group("kind") and self._package
             with self._lock:
-                self._binary = f"{self._package}::{stem}" if integration else stem
+                self._named.append(f"{self._package}::{stem}" if integration else stem)
+            return
+        if STARTED_LINE.match(line):
+            with self._lock:
+                self._started += 1
             return
         result = LIBTEST_LINE.match(line)
         if result and result.group("status") in LIBTEST_STATUS:
             with self._lock:
-                self.tests[(self._binary, result.group("test"))] = (
+                # With no `running` line yet, the binary is the last one named.
+                where: str | int = (self._started - 1 if self._started
+                                    else (self._named[-1] if self._named else self._given))
+                self._results[(where, result.group("test"))] = (
                     float(result.group("seconds")), LIBTEST_STATUS[result.group("status")])
 
+    @property
+    def tests(self) -> dict[tuple[str, str], tuple[float, str]]:
+        """`(binary, test) -> (seconds, status)`. A retried test keeps its last result."""
+        with self._lock:
+            def name(where: str | int) -> str:
+                if isinstance(where, str):
+                    return where
+                return self._named[where] if where < len(self._named) else self._given
+            return {(name(where), test): value for (where, test), value in self._results.items()}
+
     def __len__(self) -> int:
-        return len(self.tests)
+        return len(self._results)
 
 
 def summarize(job: str, tests: dict[tuple[str, str], tuple[float, str]]) -> list[dict]:

@@ -20,13 +20,14 @@ impl BodyPoseAdmission<'_, '_> {
         kinematics: &mut ambition_platformer2d_core::BodyKinematics,
         sweep: Option<&mut ambition_platformer2d_core::SweepSample>,
         desired: ambition_platformer2d_core::BodyKinematics,
-    ) -> Result<(), Refusal> {
+    ) -> Result<Option<ambition_platformer2d_core::Vec2>, Refusal> {
         let carried = self.acceleration.get(body).ok()
             .map_or(&[][..], |acceleration| std::slice::from_ref(&acceleration.0));
-        ambition_platformer2d_core::movement::prepare_body_translation(world, kinematics, sweep.as_deref(), desired,
-            self.geometry.as_deref().and_then(|geometry| geometry.motion_for(body, self.live.of(body))), carried)?
-            .commit(kinematics, sweep);
-        Ok(())
+        let pose = ambition_platformer2d_core::movement::prepare_body_translation(world, kinematics, sweep.as_deref(), desired,
+            self.geometry.as_deref().and_then(|geometry| geometry.motion_for(body, self.live.of(body))), carried)?;
+        let contact = pose.surface_contact();
+        pose.commit(kinematics, sweep);
+        Ok(contact)
     }
 
     pub fn constrain(

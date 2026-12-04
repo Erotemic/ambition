@@ -79,6 +79,7 @@ record! {
     23 entry_t: f32,
     24 arrival_t: f32,
     25 flank: f32,
+    26 in_formation: bool,
 }
 
 impl Conductor {
@@ -87,9 +88,9 @@ impl Conductor {
         self.arena_known.then_some(RoomHall { floor: self.arena_floor, left: self.arena_left, right: self.arena_right })
     }
 
-    /// Whether it has come into the arena, for tests and inspectors.
-    pub fn has_arrived(&self) -> bool {
-        self.arrived
+    /// GNU2 has reached its first standing position in the arena.
+    pub fn in_formation(&self) -> bool {
+        self.in_formation
     }
 
     /// The entrance still has a portal or a landing pose in the hall.
@@ -285,8 +286,10 @@ fn conduct(inv: &mut Invocation<'_>) -> Result<(), Fault> {
         && (scholar.position[0] - x).abs() < w * 0.5 + 20.0 && scholar.position[1] < y);
     let has_boarder = b.target_body.is_some_and(|body| (body.position[0] - x).abs() < w * 0.5 + 20.0
         && body.position[1] + body.size[1] * 0.5 < feet - 70.0);
+    c.in_formation |= mark.is_some_and(|mark| (mark - x).abs() <= WALK_MIN);
+    let carries_fighter = c.in_formation && (has_rider || has_boarder);
     match mark {
-        Some(mark) if !has_rider && !has_boarder && (mark - x).abs() > WALK_MIN => walk(inv, mark, WALK_SPEED)?,
+        Some(mark) if !carries_fighter && (mark - x).abs() > WALK_MIN => walk(inv, mark, WALK_SPEED)?,
         _ => stand(inv)?,
     }
     if b.velocity[0].abs() > WALKING {

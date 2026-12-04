@@ -64,7 +64,7 @@ pub(in crate::bosses) fn escort_back(world: &World, context: ObservationContext<
     })?;
     let records = escort.get::<ambition_extension_host::BodyRecords>()?;
     let conductor = gnu2::Conductor::from_record(records.get(&gnu2::Conductor::KEY)?).ok()?;
-    if !conductor.has_arrived() {
+    if !conductor.in_formation() {
         return None;
     }
     let kin = escort.get::<ae::BodyKinematics>()?;

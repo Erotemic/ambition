@@ -933,8 +933,8 @@ apples, and one-way platforms from the Science arena.
 - **Apple rain.** Each source mouth is above a tree platform and below a branch
   with authored apples. The projectiles fall through these mouths and leave
   the outlets above the target. The outlets stay open after the last wave.
-  Jump into one to land on the tree platform. The west platform is also near
-  the giant's hump. The first completed rain
+  Jump into one to land on a tree platform above the giants. Drop from the
+  island as a giant passes below to reach its back. The first completed rain
   can trigger GNU-ton's golden apple and his fall to the floor.
 - **The duel.** Attack GNU-ton directly. The fists carry attacks and do not
   share his health. Detached fists turn strikes aside and can lift the fighter

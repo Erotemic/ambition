@@ -367,6 +367,13 @@ with its own interior. The mill and watch house have upper floors that
 Scout can reach by jumping. A door opens at the physical threshold in
 each building.
 
+Town interiors use the `fantasy_timber_interior` skin. It shares the
+workshop timber tiles for solids and one-way decks. The tile renderer
+draws each deck from its collision bounds. Wall
+panels draw behind the tiles. Place deck edges on the 16-unit collision
+grid. Posts reach the floor. Set the feet of each prop on the deck or on
+the top of its furniture.
+
 ### Choices
 
 From the lane the player can, in any order or not at all: talk to Alice and

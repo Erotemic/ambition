@@ -695,9 +695,9 @@ overlay wrapper and repeated ambiguity reducers as their callers migrate.
 ### BUILD-BOUNDARIES — share implementation after typed selection
 
 **State:** CB1–CB3 and CB4's base command/harness/provider/app cuts are landed.
-The base `sim` product excludes rendering. CB4's diagnostic feature edge and
-Android CLI adapter remain open, as does the conditional curved-search
-experiment. The owner's reported `sim`/`game` build comparison has one sample
+The base `sim` product excludes rendering. CB4's diagnostic feature edge
+(2026-12-01) and the Android CLI adapter (2026-12-04) are landed; the
+conditional curved-search experiment remains. The owner's reported `sim`/`game` build comparison has one sample
 per selection; CB2/CB3 emitted-code savings remain unmeasured.
 
 **Failure / customer:** `ambition_app_tools` features `causal`, `profile` and
@@ -712,10 +712,11 @@ The owner's CB4 receipt retains the real harness consumer and graph evidence.
 **Next action:** [CB4 diagnostics retain the selected command family](engine/compiler-boundaries-and-build-products.md#cb4-follow-up--diagnostics-retain-the-selected-command-family)
 landed 2026-12-01: `causal`, `profile` and `perf_probe` select `sim`, a
 `sim` instrument resolves no renderer, and the causal walker records. The
-visible `game,profile` control was resolved and type-checked, not drawn. Keep the
+visible `game,profile` control was resolved and type-checked, not drawn. The
 [Android CLI adapter audit](engine/compiler-boundaries-and-build-products.md#preserve-the-native-validator-scope-android-separately)
-separate from the intentionally shipped desktop content command. Do not move
-tool binaries back into app integration-test builds.
+landed 2026-12-04: the content command is desktop-only, and an Android
+dependency tree no longer reaches `ambition_content_cli`. No Android build ran
+on this VM. Do not move tool binaries back into app integration-test builds.
 
 **Acceptance:** the selected offline/simulation command, including its
 requested instrument, excludes unrelated visible/capture features. Shared

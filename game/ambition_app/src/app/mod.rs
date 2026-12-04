@@ -35,7 +35,7 @@ pub mod hub_games;
 pub mod hosted_launch;
 mod plugins;
 pub mod project;
-#[cfg(not(target_arch = "wasm32"))]
+#[cfg(not(any(target_arch = "wasm32", target_os = "android")))]
 pub mod content_check;
 #[cfg(not(target_arch = "wasm32"))]
 pub mod source_pairing;

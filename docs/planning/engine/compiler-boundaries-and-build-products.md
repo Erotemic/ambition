@@ -113,6 +113,30 @@ that claim.
 
 ### Preserve the native validator; scope Android separately
 
+**Android audit done 2026-12-04.** The packaging entry is
+`build_for_android.sh`. It runs `cargo ndk … rustc -p ambition_app --lib
+--crate-type cdylib`, so Android ships the library and no binary. The
+library's only Android entry, `android_main`, calls `run_visible()` and reads
+no arguments. No other Android entry uses the command.
+
+The adapter is now selected for desktop only. The manifest's `content_check`
+facade feature and its `ambition_content_schemas` edge, the `app::content_check`
+module, and the binary's dispatch are gated on
+`not(any(target_arch = "wasm32", target_os = "android"))`. An Android build of
+the binary target gets a `main` that runs the game.
+
+`cargo tree --target aarch64-linux-android -p ambition_app -i
+ambition_content_cli` printed the facade path before and prints nothing now.
+For `x86_64-unknown-linux-gnu` it still prints the path, and
+`ambition_game_bin --schema-identity` answers `schemas-4bf20346e3168d07`.
+`ambition_content_schemas` still reaches Android through `ambition_content`:
+it is the game's own schema set, which normal content preparation keeps.
+
+Not done: no Android target is installed on this VM, so no Android build or
+launch was run. No APK byte change is claimed.
+
+The audit as written:
+
 [The app manifest](../../../game/ambition_app/Cargo.toml) explicitly enables
 facade `content_check` on non-wasm targets. The
 [desktop main](../../../game/ambition_app/src/bin/ambition_game_bin.rs) calls

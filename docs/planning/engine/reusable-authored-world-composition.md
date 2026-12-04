@@ -417,8 +417,9 @@ established.
 
 ### W4 — admit a door that would occupy a body's space
 
-**State:** first slice landed 2026-12-02 (below); the source review at
-`c903d99e8c2e` found the operation missing. First customer: the existing scripted mechanism.
+**State:** complete. The operation, the script request and construction
+landed 2026-12-02, and the proof's last two cases on 2026-12-04 (below). The
+source review at `c903d99e8c2e` had found the operation missing. First customer: the existing scripted mechanism.
 An author must be able to request a door close only when its new solid fits.
 The native operation decides and returns the result. A script-side query
 followed by a separate toggle cannot own that decision at the mutation cut.

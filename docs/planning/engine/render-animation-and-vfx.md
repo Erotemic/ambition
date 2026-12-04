@@ -419,6 +419,9 @@ missing implementation nor proof that these other costs are small.
 
 The [procedural fracture plan](procedural-fracture-and-breakable-props.md)
 specifies the proof for native breakage and its presentation.
+The open [breakable feel and severing follow-up](breakable-feel-and-severing.md)
+extends the pilot with common portal/fracture/cut geometry, severable
+vegetation and signs, and improved motion, budgets, sound and damage feedback.
 Accepted hits, stand collapse, and paid consumption now publish the health
 change and source in one room effect. Material profiles in the content pack
 set the sound and the fragment tuning. A Prop placement can enable breakage

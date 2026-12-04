@@ -362,7 +362,10 @@ links to.
 - [`engine/render-animation-and-vfx.md`](engine/render-animation-and-vfx.md) —
   presentation ownership and body-owned drawables.
 - [`engine/procedural-fracture-and-breakable-props.md`](engine/procedural-fracture-and-breakable-props.md)
-  — selected work for breakable props, shared debris motion, and optional rewards.
+  — pilot for breakable props, shared debris motion, and optional rewards.
+- [`engine/breakable-feel-and-severing.md`](engine/breakable-feel-and-severing.md)
+  — open follow-up for textured subdivision, severable vegetation and signs,
+  material response, and measured debris polish.
 - [`engine/contact-driven-hit-presentation.md`](engine/contact-driven-hit-presentation.md)
   — impact placement and recoil from accepted contacts.
 - [`engine/directional-anatomy-and-chirality.md`](engine/directional-anatomy-and-chirality.md)

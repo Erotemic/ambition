@@ -82,7 +82,7 @@ fn the_fantasy_overworld_opens_the_barrows_as_a_separate_map() {
     let mut browser = MapBrowser::default();
     browser.apply(&atlas, access, 1.7, MapAction::Fit);
     let overworld = browser.view(&atlas, access, 1.7);
-    assert_eq!(overworld.title, "Fantasy Dimension");
+    assert_eq!(overworld.title, "Fantasy");
     let entrance = overworld.entries.iter().find(|entry| entry.title == "The Barrows").unwrap();
     assert_eq!(entrance.kind, MapEntryKind::Landmark);
     assert_eq!(entrance.pieces.len(), 3);
@@ -90,7 +90,7 @@ fn the_fantasy_overworld_opens_the_barrows_as_a_separate_map() {
     browser.apply(&atlas, access, 1.7, MapAction::Open(entrance.id));
     let dungeon = browser.view(&atlas, access, 1.7);
     assert_eq!(dungeon.title, "The Barrows");
-    assert_eq!(dungeon.parent_title.as_deref(), Some("Fantasy Dimension"));
+    assert_eq!(dungeon.parent_title.as_deref(), Some("Fantasy"));
     assert_eq!(dungeon.entries.len(), 7);
     assert!(dungeon.entries.iter().any(|entry| entry.title == "THE WHEELWORKS"));
     assert!(dungeon.links.len() >= 6);
@@ -125,7 +125,7 @@ fn the_elemental_mine_opens_from_the_science_overworld() {
     let mut browser = MapBrowser::default();
     browser.apply(&atlas, access, 1.7, MapAction::Fit);
     let overworld = browser.view(&atlas, access, 1.7);
-    assert_eq!(overworld.title, "Science Dimension");
+    assert_eq!(overworld.title, "Science");
     let mine = overworld.entries.iter().find(|entry| entry.title == "The Elemental Mine").unwrap();
     assert_eq!(mine.kind, MapEntryKind::Landmark);
     assert!(overworld.entries.iter().any(|entry| entry.here && entry.title.contains("ORE YARD")));
@@ -134,7 +134,7 @@ fn the_elemental_mine_opens_from_the_science_overworld() {
     browser.apply(&atlas, access, 1.7, MapAction::Open(mine.id));
     let dungeon = browser.view(&atlas, access, 1.7);
     assert_eq!(dungeon.title, "The Elemental Mine");
-    assert_eq!(dungeon.parent_title.as_deref(), Some("Science Dimension"));
+    assert_eq!(dungeon.parent_title.as_deref(), Some("Science"));
     assert_eq!(dungeon.entries.len(), 7);
     assert!(dungeon.entries.iter().any(|entry| entry.title == "THE LISTENING CAVERN"));
     assert!(dungeon.links.len() >= 7);

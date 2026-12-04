@@ -4,6 +4,10 @@
 The [pilot record](../../../dev/ambition_dev_measurements/summaries/2026-12-03-procedural-fracture-pilot.md)
 lists the lab, the field placements, the measured results, and the open checks.
 
+**Follow-up (2026-12-04):** [Breakable feel and severing](breakable-feel-and-severing.md)
+owns the next pass on game feel, shared portal subdivision, sign cutting,
+vegetation, and material debris. The pilot receipt below remains unchanged.
+
 **Baseline:** Ambition source archive `ambition-agent-source-20261203T133927Z-0b703d221386`, superproject `0b703d221386e000ff49adcdd5fcb3f9d1affdd2`. Sprite renderer pin `7791ead30acf9d09aa5946c687e736ac65a4aa65`, SFX renderer pin `8743db5b11dcdaa822cf5244a39faa50adc3bf28`, map assets pin `2fabb83df5d81abe8ba63a9269a0934d8a296e44`. The archive contains committed source, not local generated binary art or uncommitted changes. The current source at execution time wins over this census. The snapshot uses Bevy 0.19.1 and Avian2D 0.7 in the debris crate. Do not assume the older Bevy 0.18 APIs.
 
 **Execution baseline.** The live room collapse test passed on `6f897cda250b`.

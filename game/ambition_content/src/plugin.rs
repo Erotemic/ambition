@@ -25,6 +25,8 @@ impl Plugin for AmbitionContentPlugin {
         // The ballroom's game show, on stage (`math.yarn` deals the rounds).
         ambition_platformer2d::extension::add_shipped_script(app,
             "game/ambition_content/rhai/monty_show.rhai", include_str!("../rhai/monty_show.rhai"));
+        ambition_platformer2d::extension::add_shipped_script(app,
+            "game/ambition_content/rhai/barrow_wheelworks.rhai", include_str!("../rhai/barrow_wheelworks.rhai"));
 
         // Named projectile presentation used by Ambition content.
         super::projectiles::register(app);

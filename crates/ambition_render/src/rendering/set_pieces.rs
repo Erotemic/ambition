@@ -9,7 +9,10 @@ use ambition_platformer2d_world::rooms::RoomSetPieces;
 
 /// Where a set piece's prop was spawned: its offset is added to this.
 #[derive(Component, Clone, Copy, Debug)]
-pub struct SetPieceHome(pub Vec3);
+pub struct SetPieceHome {
+    translation: Vec3,
+    rotation: Quat,
+}
 
 /// Put each set piece's props where their room's set pieces say.
 pub fn pose_set_pieces(
@@ -22,18 +25,23 @@ pub fn pose_set_pieces(
             continue;
         };
         let home = match home {
-            Some(home) => home.0,
+            Some(home) => *home,
             None => {
                 // `try_insert`: room teardown can despawn the prop before
                 // this deferred write lands.
-                commands.entity(entity).try_insert(SetPieceHome(transform.translation));
-                transform.translation
+                let home = SetPieceHome { translation: transform.translation, rotation: transform.rotation };
+                commands.entity(entity).try_insert(home);
+                home
             }
         };
         let [dx, dy] = piece.offset();
-        let at = home + Vec3::new(dx, -dy, 0.0);
+        let at = home.translation + Vec3::new(dx, -dy, 0.0);
         if transform.translation != at {
             transform.translation = at;
+        }
+        let rotation = home.rotation * Quat::from_rotation_z(-piece.angle().to_radians());
+        if transform.rotation != rotation {
+            transform.rotation = rotation;
         }
         let shown = if piece.shown() { Visibility::Inherited } else { Visibility::Hidden };
         if *visibility != shown {

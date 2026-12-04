@@ -98,7 +98,13 @@ pub(super) fn publish(
 #[derive(Default)]
 pub(super) struct Measurement {
     max_rigid: usize,
+    max_active: usize,
+    max_resting: usize,
+    max_voices: usize,
     max_planar: usize,
+    max_meshes: usize,
+    max_materials: usize,
+    max_pages: usize,
     max_accents: usize,
     max_floor: usize,
     assets_before: (usize, usize, usize),
@@ -112,16 +118,21 @@ pub(super) fn measure_live_draws(
     images: Res<Assets<Image>>,
     meshes: Res<Assets<Mesh>>,
     paint: Res<Assets<ColorMaterial>>,
+    voices: Option<Res<ambition_platformer2d::audio::spatial::SfxOneShots>>,
+    playback: Option<Res<ambition_platformer2d::audio::SfxPlaybackState>>,
     pieces: Query<(
         &FractureVisual,
         Option<&DebrisMotion>,
         Option<&PreparedPlanarMesh<ColorMaterial>>,
+        Option<&Children>,
     )>,
+    child_draws: Query<&PreparedPlanarMesh<ColorMaterial>>,
     #[cfg(feature = "physics_debris")]
     floor: Query<(), With<ambition_platformer2d::world::physics::PhysicsRoomFloor>>,
     mut measurement: Local<Measurement>,
 ) {
-    let start = config.fractures.iter().map(|preview| preview.tick).min().unwrap_or(1);
+    let start = config.measure_from
+        .or_else(|| config.fractures.iter().map(|preview| preview.tick).min()).unwrap_or(1);
     if measurement.last == Some(tick.0) {
         return;
     }
@@ -130,21 +141,32 @@ pub(super) fn measure_live_draws(
         measurement.assets_before = (images.len(), meshes.len(), paint.len());
         return;
     }
-    let (mut rigid, mut planar, mut accents) = (0, 0, 0);
+    let (mut rigid, mut planar, mut accents, mut active, mut resting) = (0, 0, 0, 0, 0);
+    let mut geometry = std::collections::HashSet::new();
     let mut materials = std::collections::HashSet::new();
-    for (stamp, motion, draw) in &pieces {
+    let mut source_pages = std::collections::HashSet::new();
+    for (stamp, motion, draw, children) in &pieces {
         if stamp.0.tick < start {
             continue;
         }
-        if motion.is_some_and(DebrisMotion::is_rigid) {
-            rigid += 1;
+        if let Some(motion) = motion {
+            rigid += usize::from(motion.is_rigid());
+            resting += usize::from(motion.is_resting());
+            active += usize::from(!motion.is_resting());
         }
-        if let Some(draw) = draw {
+        let draws = draw.into_iter().chain(children.into_iter().flat_map(|children| {
+            children.into_iter().filter_map(|&child| child_draws.get(child).ok())
+        }));
+        let before = planar;
+        for draw in draws {
             planar += 1;
+            geometry.insert(draw.mesh.id());
             materials.insert(draw.material.id());
-        } else {
-            accents += 1;
+            if let Some(page) = paint.get(&draw.material).and_then(|entry| entry.texture.as_ref()) {
+                source_pages.insert(page.id());
+            }
         }
+        accents += usize::from(motion.is_none() && planar == before);
     }
     #[cfg(feature = "physics_debris")]
     let floor_count = floor.iter().count();
@@ -153,16 +175,28 @@ pub(super) fn measure_live_draws(
     if planar > 0 && measurement.first.is_none() {
         measurement.first = Some(tick.0);
     }
-    let previous = (measurement.max_rigid, measurement.max_planar, measurement.max_accents, measurement.max_floor);
+    let voices = voices.as_ref().map_or(0, |voices| voices.active_voice_count());
+    let peaks = |state: &Measurement| (
+        state.max_rigid, state.max_planar, state.max_accents, state.max_floor, state.max_active,
+        state.max_resting, state.max_voices, state.max_meshes, state.max_materials, state.max_pages,
+    );
+    let previous = peaks(&measurement);
     measurement.max_rigid = measurement.max_rigid.max(rigid);
     measurement.max_planar = measurement.max_planar.max(planar);
     measurement.max_accents = measurement.max_accents.max(accents);
     measurement.max_floor = measurement.max_floor.max(floor_count);
-    let peak = (measurement.max_rigid, measurement.max_planar, measurement.max_accents, measurement.max_floor);
+    measurement.max_active = measurement.max_active.max(active);
+    measurement.max_resting = measurement.max_resting.max(resting);
+    measurement.max_voices = measurement.max_voices.max(voices);
+    measurement.max_meshes = measurement.max_meshes.max(geometry.len());
+    measurement.max_materials = measurement.max_materials.max(materials.len());
+    measurement.max_pages = measurement.max_pages.max(source_pages.len());
+    let peak = peaks(&measurement);
     if peak != previous || config.at_tick == Some(tick.0) {
         eprintln!(
-            "fracture capture tick={} first_live={:?} rigid={} meshes={} materials={} accents={} floor={} peak={:?} assets_before={:?} assets_now={:?} (images, meshes, materials)",
-            tick.0, measurement.first, rigid, planar, materials.len(), accents, floor_count, peak,
+            "fracture capture tick={} first_live={:?} rigid={} draws={} meshes={} materials={} pages={} accents={} floor={} active={} resting={} voices={} playbacks={:?} peak={:?} assets_before={:?} assets_now={:?} (images, meshes, materials)",
+            tick.0, measurement.first, rigid, planar, geometry.len(), materials.len(), source_pages.len(), accents, floor_count,
+            active, resting, voices, playback.as_ref().map(|state| state.accepted_playbacks), peak,
             measurement.assets_before, (images.len(), meshes.len(), paint.len()),
         );
     }

@@ -37,7 +37,7 @@
         (id: "military_gate_annex", name: "Military Gate Annex", dimension: "home"),
         // Level 1's ring, in the clearing above Hobford: the hill country was
         // joined to the network last year (`docs/planning/game/level-1.md`).
-        (id: "hobford_ring", name: "Hobford Gate", dimension: "hobford"),
+        (id: "hobford_ring", name: "Hobford Gate", dimension: "fantasy"),
         (id: "math_town_gate_hall", name: "Math Town Gate Hall", dimension: "math"),
         (id: "primeval_trailhead_ring", name: "Primeval Trailhead Ring", dimension: "jungle"),
         (id: "primeval_rookery_ring", name: "Rookery Survey Ring", dimension: "jungle"),

@@ -47,14 +47,17 @@ pub(super) fn crop_in_chart(trim: ambition_sprite_sheet::FrameTrim, (flip_x, fli
     ambition_sprite_fx::source_frame::logical_crop(trim.logical, trim.trimmed, trim.offset, (flip_x, flip_y))
 }
 
-fn cut_plane(chart: SourceFrame, contact: Vec3, direction: Vec3) -> (Vec2, Vec2) {
+fn cut_plane(chart: SourceFrame, occupied: Rect, contact: Vec3, direction: Vec3) -> (Vec2, Vec2) {
     let at = chart.coordinates(contact);
     let along = chart.coordinates(contact + direction) - at;
     // A melee box supplies an overlap and an approach. Limit the tilt of the
     // cut so a near-vertical approach does not remove all of a narrow post.
     let tilt = (along.y / along.x.abs().max(0.005)).clamp(-0.45, 0.45)
         * if along.x < 0.0 { -1.0 } else { 1.0 };
-    (at.clamp(Vec2::new(0.0, 0.12), Vec2::new(1.0, 0.87)), Vec2::new(-tilt, 1.0))
+    // The contact box can extend past the plant tips. Keep the cut within the ink.
+    let min = occupied.min + Vec2::Y * (occupied.height() * 0.18);
+    let max = occupied.max - Vec2::Y * (occupied.height() * 0.13);
+    (at.clamp(min, max), Vec2::new(-tilt, 1.0))
 }
 
 pub(super) fn spawn(
@@ -64,18 +67,30 @@ pub(super) fn spawn(
 ) -> Option<(usize, bool)> {
     let BreakMotion::Cut { contact, inward } = fracture.motion else { return None; };
     let asset = images.assets.as_ref()?.characters.prop_asset_for_kind(fracture.look.as_deref()?)?;
-    let crop = |trim| crop_in_chart(trim, source.flips());
+    let flips = source.flips();
+    let chart_point = |mut point: Vec2| {
+        if flips.0 { point.x = 1.0 - point.x; }
+        if flips.1 { point.y = 1.0 - point.y; }
+        point
+    };
+    let crop = |trim| crop_in_chart(trim, flips);
     let intact = crop(asset.spec.frame_trim(CharacterAnim::Idle, usize::from(idle)));
     let logical = source.frame.untrim(intact);
     let depth = source.point(Vec2::ZERO).z;
     let center = world_to_bevy(&geometry.0, contact, depth);
-    let (at, normal) = cut_plane(logical, center, Vec3::new(inward.x, -inward.y, 0.0));
+    let (at, normal) = cut_plane(logical, intact, center, Vec3::new(inward.x, -inward.y, 0.0));
     let mut components = Vec::new();
     if fracture.style == FractureStyle::SeverParts {
         let slot = asset.spec.clip_slot(["sever_parts"])?;
         let count = asset.spec.frame_count_at(slot).min(MAX_COMPONENTS);
         for index in 0..count {
-            let rect = crop(asset.spec.frame_trim_at(slot, index));
+            let trim = asset.spec.frame_trim_at(slot, index);
+            let rect = crop(trim);
+            let anchor = asset.spec.frame_anchors(slot, index)
+                .and_then(|anchors| anchors.get("root"))
+                .map(|root| Vec2::new(root.x, root.y) / trim.logical.as_vec2().max(Vec2::ONE))
+                .filter(|point| point.is_finite())
+                .map(chart_point);
             let page = asset.pages.get(asset.spec.page_of_at(slot, index) as usize)?;
             let frame = logical.subframe(rect);
             let sprite = Sprite {
@@ -91,23 +106,19 @@ pub(super) fn spawn(
                 ..Default::default()
             };
             let patch = SourcePatch::from_frame(&sprite, frame, &images.layouts, &images.images)?;
-            components.push((rect, patch));
+            components.push((rect, patch, anchor));
         }
     } else {
-        components.push((intact, source.clone()));
+        components.push((intact, source.clone(), None));
     }
-    let post_root = post.map(|post| {
-        let (flip_x, flip_y) = source.flips();
-        let x = (post.left + post.right) * 0.5;
-        Vec2::new(if flip_x { 1.0 - x } else { x }, if flip_y { 1.0 - post.foot } else { post.foot })
-    });
+    let post_root = post.map(|post| chart_point(Vec2::new((post.left + post.right) * 0.5, post.foot)));
     let stamp = FractureVisual(RoomWrite { room, tick: fracture.tick });
     let root_origin = logical.point(Vec2::ZERO);
     let mut root_pages = Vec::<(ColorMaterial, TexturedMesh)>::new();
     let mut detached = Vec::new();
-    for (index, (rect, patch)) in components.into_iter().enumerate() {
-        let root = post_root.unwrap_or_else(|| {
-            Vec2::new(rect.center().x, if source.flips().1 { rect.min.y } else { rect.max.y })
+    for (index, (rect, patch, anchor)) in components.into_iter().enumerate() {
+        let root = anchor.or(post_root).unwrap_or_else(|| {
+            Vec2::new(rect.center().x, if flips.1 { rect.min.y } else { rect.max.y })
         });
         let local_normal = normal * rect.size();
         let plane = HalfPlane::through(((at - rect.min) / rect.size()).as_dvec2(), local_normal.as_dvec2());

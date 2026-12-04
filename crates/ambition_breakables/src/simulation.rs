@@ -481,6 +481,11 @@ impl BreakResponses<'_, '_> {
             (FractureStyle::SeverParts, _) => FractureStyle::ParticlesOnly,
             _ => style,
         };
+        let severing = matches!(style, FractureStyle::Sever | FractureStyle::SeverParts);
+        let motion = match (severing, effect.motion) {
+            (false, BreakMotion::Cut { contact, inward }) => BreakMotion::Strike { contact, inward },
+            _ => effect.motion,
+        };
         let fracture = Fracture {
             source: FractureSource::Breakable(BreakableImpact {
                 feature: feature_id.clone(),
@@ -497,7 +502,7 @@ impl BreakResponses<'_, '_> {
             }),
             look: feature.look().map(str::to_owned),
             bounds: effect.bounds,
-            motion: effect.motion,
+            motion,
             down: self.gravity.dir_at(vfx.room(), effect.bounds.center()),
             depth_lane: 0,
             material: material.tuning,
@@ -513,8 +518,8 @@ impl BreakResponses<'_, '_> {
                 id: SfxId::from_static("breakable-destruction"),
                 priority: u8::from(blow.heavy),
             }).write(SfxMessage::Play {
-                id: matches!(style, FractureStyle::Sever | FractureStyle::SeverParts)
-                    .then_some(material.cut).flatten().or(material.destroyed).unwrap_or(DEFAULT_DESTROYED),
+                id: (if severing { material.cut } else { None })
+                    .or(material.destroyed).unwrap_or(DEFAULT_DESTROYED),
                 emitter: fracture.dust_origin().into(),
             });
         } else if let Some(strike) = effect.strike {

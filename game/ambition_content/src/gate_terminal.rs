@@ -649,6 +649,15 @@ mod tests {
         assert_eq!(ui.entered.len(), ADDRESS_FIELD_LEN);
     }
 
+    #[test]
+    fn hobford_gate_is_listed_under_fantasy() {
+        let catalog = catalog();
+        let words = words();
+        let known = [words.spell("TILLAGE").unwrap()];
+        let rows = TerminalUi::default().list(&catalog, &words, &GateNetworkState::default(), &known);
+        assert!(rows.iter().any(|row| matches!(row, ListRow::Dimension { id, name, .. } if id == "fantasy" && name == "Fantasy")));
+    }
+
     /// Dimension selection changes only the page. A gate selection dials its address.
     #[test]
     fn the_list_dials_known_and_recent_addresses() {

@@ -595,6 +595,7 @@ OPTIONS:
                         so when a tier scales them to nothing.
 
 QUALITY:
+    Set AMBITION_CAPTURE_AUDIO_DEVICE=1 to route capture audio to the device.
     The default visual quality profile is `medium`. Set
     `AMBITION_QUALITY_PROFILE` to use another profile. Use `potato` only for
     performance measurements. It removes the backdrop and screen shaders.
@@ -774,6 +775,9 @@ fn build_capture_app(config: &SceneCaptureConfig) -> App {
         // what `--direct` and every `--start-room` alias mean).
         config.route.is_some(),
         |app| {
+            if std::env::var("AMBITION_CAPTURE_AUDIO_DEVICE").as_deref() == Ok("1") {
+                app.insert_resource(ambition_platformer2d::audio::AudioOutputMode::Device);
+            }
             if let Some(path) = &config.library {
                 ambition_platformer2d::content::libraries::install(
                     app.world_mut(), std::path::Path::new("."), std::slice::from_ref(path), None,
@@ -1860,7 +1864,7 @@ fn install_room_capture(app: &mut App) {
     );
     let capture = app.world().resource::<SceneCaptureConfig>();
     let preview_fractures = !capture.fractures.is_empty();
-    let measure_fractures = preview_fractures || capture.rigid_fracture;
+    let measure_fractures = preview_fractures || capture.rigid_fracture || capture.measure_from.is_some();
     if preview_fractures {
         app.add_systems(sim, fracture_preview::publish
             .in_set(ambition_platformer2d::sim::Platformer2dSimulationPhase::CoreSimulation));

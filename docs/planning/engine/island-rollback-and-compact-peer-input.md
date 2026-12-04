@@ -350,9 +350,15 @@ Witnesses (`a_guests_room_rewinds_on_the_host`):
   arrives, the hub replays, the crossing is retracted and not made again, and
   she stays in the hub.
 
-Not done: the custody-owner check across a split capture at the cut (the
-footprint includes custody's rooms, but no witness holds a capture through
-a crossing), and ISL-3b's scoped finality.
+- `a_captive_crossing_from_a_kept_room_ends_its_hold_once_through_rewinds`
+  (2026-12-04): the split capture across the cut. Both seats are guests.
+  The shaft's enemy holds Alice, and a walk-in exit takes her to the hub
+  while Bob's late inputs keep rewinding the shaft, which he keeps. The
+  held crossing is retracted and made again with the hold intact. The cut
+  ends the hold once, and 33 later rewinds never restore it
+  ([REL3 receipt](relationship-endpoints-and-transitions.md#rel3--prepare-a-transfer-cohort-and-native-relation-dispositions)).
+
+Not done: ISL-3b's scoped finality.
 
 ### Autonomous travel must publish through the same history cut
 

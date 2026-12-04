@@ -66,8 +66,9 @@ relation before removal applies; a grant followed by release cannot
 find its new endpoint; and a held body can spend a buffered maneuver despite
 blank control. AC3 and REL5/REL6 retain existing capture, body-step and native
 result owners. REL1/REL2, A1/A2, native REL3, summon/cancel completion and
-ISL-3a history scoping remain credited. The remaining hosted split-capture
-witness is narrower than those completed roads. No native run was made.
+ISL-3a history scoping remain credited. The hosted split-capture witness
+landed 2026-12-04 (`a_captive_crossing_from_a_kept_room_ends_its_hold_once_through_rewinds`).
+This review made no native run.
 
 The [mount and possession authority review](control-authority-and-ai-policy.md#mount-and-possession-authority-review)
 at the same source finds two additional transition gaps. Competing revivals

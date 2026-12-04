@@ -251,6 +251,11 @@ Roam acceptance run is not done.
 its rollout from approach to landing. The follower adds its walk to the
 approach point and its recovery margin. Changes in pace adjust the remaining
 approach time. The committed leg uses the full input of the rollout.
+The High Meadow integration test gives goals to the authored dog's Roam
+brain. It walks onto the grade, stops, reverses and replans to the upper
+surface. The published body pose agrees with the accepted position and
+pitch. A route from the grade uses a flat exit. Continuous destinations
+on a slope remain open.
 
 ### Admit grounded motion before the lateral obstruction decision
 
@@ -297,6 +302,9 @@ height law ends the leg. The sweep records the accepted prefix and the
 contact. The ceiling lip and the solid 45-degree ramp both failed before
 this change. The core witnesses also cover a compound hill in both
 directions, the exposed step and a flat walk beside distant slope geometry.
+The [flat-cost control](../../../dev/ambition_dev_measurements/summaries/environmental-collision-flat-cost-20261204.md)
+compares the same walk before and after the change. The final pose and
+velocity agree. The timing samples cover the debug build under load.
 
 ### One support eligibility rule at every contact reader
 

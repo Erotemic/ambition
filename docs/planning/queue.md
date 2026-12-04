@@ -1213,6 +1213,14 @@ grade by its footprint on the piece's real line (the
 partial landing). A leg's time budget now includes its own travel at the
 body's pace, so a long slope is no longer given up after six seconds.
 
+**Done 2026-12-04 (ECP1, ECP2, ECP4 and ECP5 slope recognition and timing).**
+The walker admits the supported path before lateral collision (`4523ea7fb1`).
+Navigation reads native support and rollout time (`539bb1f868`). The body
+definition carries the collision profile (`3fb4459df6`). The dog uses two
+foot contacts and a swept torso (`09aed23351`). The High Meadow Roam test
+stops, reverses and replans on the grade. Grounding across moving supports
+and continuous slope destinations remain open in the [owner](engine/environmental-collision-profiles.md).
+
 **LEVEL-1-KIT (done 2026-11-14 for verbs):** each level-1 room withholds the
 kit past run, one jump, drop through and the strike (the level field
 `withheld_verbs`, written into a player's body each tick as the ceiling

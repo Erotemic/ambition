@@ -295,7 +295,9 @@ Dimension map. The chart shows the passages between known rooms.
 
 The family graves lead east to the Votive Mound. A breakable stone coffer
 sits below the slab in the first pit. The Bronze Ward Key rests on a shelf
-above the Votive offerings. Cracked masonry hides a separate offering.
+above the Votive offerings. Break the fallen masonry to reach the Bone
+Choir. The upper gallery leads past the bronze bells. The lower aisle
+passes the burial niches. Both routes reach the offerings.
 A shaft with stone ledges leads from the family graves to the Tally Vault.
 The Watch Mound connects to the west end of the vault by a service passage.
 Ledges on both sides of the Watch Mound's fallen lintel lead to its cache.
@@ -320,7 +322,10 @@ stay above a tremor. At lower health, the king marks tall areas with his
 lamp. Step out of a marked area before it flares. In the last phase, one
 sceptre strike sends two tremors in sequence, one on each side. Strike
 while the king recovers. When he falls, the grille opens to a chest with
-30 coins. The Hall of Bosses has a practice copy with its own defeat record.
+30 coins. His defeat also opens the dry passage from the Bell Cistern back
+to the treasury. A shaft with corbels connects the cistern to the Reliquary.
+Stone piers across the pool lead to a separate warden's box. The Hall of
+Bosses has a practice copy with its own defeat record.
 
 The watch mound has a sheltered alcove for a possible encounter with Bob.
 Bob's existing survey encounter remains in Hobford Woods. His rescue,
@@ -328,13 +333,14 @@ possible outcomes, and effects on later scenes are open decisions.
 
 ### The High Road
 
-A short stair in Hobford Lane leads to a closed grille above the workshop.
-When Scout reports that Bob is moving his camp, Alice opens the High Road.
-The room kit still withholds the air jump.
+Stone steps lead up the west side of Hobford Lane. The last step is 144
+units below the road above the workshop. Scout can use the air jump in the
+lane. The road continues across the room boundary at the same height.
 
 Beyond the stair the road climbs from the Workshop Ridge to the High Pass.
 A door at the divide leads into a storm shelter. The Alder Descent reaches
-Brackenford, where travelers can meet the residents. The old watch
+Brackenford. The outfitter, cooperage, and Alder Arms have working doors.
+The inn stair leads to a loft door onto the roofwalk. The old watch
 road leads to Bellback's pen and an optional toll box. The roads and shelter
 have return routes. The Workshop Ridge has a small imp. A greater imp guards
 the pass. A gargoyle and manticore hold separate terraces on the descent.
@@ -350,6 +356,16 @@ in Hobford and Brackenford. These residents talk to Scout and defend
 themselves when provoked. The Trail Centaur, shelter faerie, and Brackenford
 residents warn Scout about the enemies and point out the toll box.
 Scout can find oil in the storm shelter and at the Brackenford trail.
+
+### Town interiors
+
+Hobford's lower street opens into the cottage, Gate Goods, and the Plough.
+The upper street opens into the weather house, guild office, and watch
+house. The guild's top gallery has its own entrance to the trophy room.
+The road also passes the mill, shepherd's bothy, and gate office, each
+with its own interior. The mill and watch house have upper floors that
+Scout can reach by jumping. A door opens at the physical threshold in
+each building.
 
 ### Choices
 

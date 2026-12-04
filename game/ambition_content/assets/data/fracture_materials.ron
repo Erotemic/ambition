@@ -51,6 +51,10 @@
         ),
     },
     look_defaults: {
+        "fantasy_burial_bell": "metal",
+        "fantasy_workshop_barn_door": "wood",
+        "fantasy_moor_sedge": "vegetation",
+        "fantasy_rye_grass": "vegetation",
         "art_forge_firing_pot": "ceramic",
         "barrow_ash_urn": "ceramic",
         "barrow_bone_pile": "bone",
@@ -174,6 +178,8 @@
         ),
     },
     look_styles: {
+        "fantasy_moor_sedge": ParticlesOnly,
+        "fantasy_rye_grass": ParticlesOnly,
         "barrow_bone_pile": AuthoredPresentation,
         "barrow_long_bone_heap": AuthoredPresentation,
         "barrow_ossuary_heap": AuthoredPresentation,

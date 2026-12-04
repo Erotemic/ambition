@@ -84,22 +84,61 @@ fn gate_stands(world: &mut World, gate: &str) -> bool {
 }
 
 #[test]
-#[ignore = "dev check: change the rooms, people or fights of the Fantasy country"]
-fn the_high_road_goes_to_brackenford_and_back_after_the_stair_opens() {
-    let mut sim = fixed_60hz_room_sim("intro_hobford_lane");
+fn only_an_air_jump_reaches_the_road_above_the_workshop() {
+    const LANE: &str = "intro_hobford_lane";
+    const RIDGE: &str = "fantasy_mountain_ascent";
+    let mut sim = fixed_60hz_room_sim(LANE);
     sim.step_n(base(), 30);
-    assert!(gate_stands(sim.world_mut(), "fantasy_high_trail_gate"));
 
-    sim.world_mut()
-        .resource_mut::<AmbitionGameSave>()
-        .data_mut()
-        .set_flag("alice_heard_bob_moved", true);
-    sim.step_n(base(), 60);
-    assert!(!gate_stands(sim.world_mut(), "fantasy_high_trail_gate"));
+    {
+        let mut pad = Pad::new(&mut sim);
+        walk_to(&mut pad, Vec2::new(225.0, 352.0)).expect("climb to the last stone step from the lane");
+    }
+    let standing_height = sim.observation().player_size.1 * 0.5;
+    let after_climb = sim.observation().player_pos;
+    assert!((after_climb.1 + standing_height - 352.0).abs() < 4.0,
+        "the climb ends on the takeoff step at {after_climb:?}");
+    let takeoff = (214.0, 352.0 - standing_height);
+    sim.teleport_player(takeoff);
+    sim.step_n(base(), 10);
+    assert!(sim.observation().on_ground);
+    let mut highest_feet = sim.observation().player_pos.1 + standing_height;
+    for n in 0..46 {
+        let obs = sim.step(AgentAction { jump: n == 0, jump_held: true, ..base() });
+        assert_eq!(obs.active_room, LANE);
+        highest_feet = highest_feet.min(obs.player_pos.1 + standing_height);
+    }
+    assert!(highest_feet > 208.0, "a jump in place reaches y={highest_feet}");
 
+    sim.teleport_player(takeoff);
+    sim.step_n(base(), 10);
+    for n in 0..55 {
+        let obs = sim.step(AgentAction { move_x: -1.0, jump: n == 0, jump_held: true, ..base() });
+        assert_eq!(obs.active_room, LANE, "one running jump must stay below the ridge");
+    }
+
+    sim.teleport_player(takeoff);
+    sim.step_n(base(), 10);
+    let mut reached = false;
+    for n in 0..72 {
+        let obs = sim.step(AgentAction { move_x: -1.0, jump: n == 0 || n == 15, jump_held: n != 14, ..base() });
+        if obs.active_room == RIDGE {
+            reached = true;
+            break;
+        }
+    }
+    assert!(reached, "two jumps reach the continuous road: {:?}", sim.observation().player_pos);
+    let mut pad = Pad::new(&mut sim);
+    walk_through(&mut pad, LANE).expect("walk back off the ridge onto the steps");
+}
+
+#[test]
+#[ignore = "dev check: traverse both directions of the high road"]
+fn the_high_road_goes_to_brackenford_and_back() {
+    let mut sim = fixed_60hz_room_sim("fantasy_mountain_ascent");
+    sim.step_n(base(), 30);
     let mut pad = Pad::new(&mut sim);
     for room in [
-        "fantasy_mountain_ascent",
         "fantasy_mountain_pass",
         "fantasy_mountain_shelter",
         "fantasy_mountain_pass",
@@ -114,6 +153,38 @@ fn the_high_road_goes_to_brackenford_and_back_after_the_stair_opens() {
     ] {
         walk_through(&mut pad, room).unwrap_or_else(|why| panic!("walk to {room}: {why}"));
     }
+}
+
+#[test]
+fn each_hobford_street_door_can_be_entered_and_left() {
+    let mut sim = fixed_60hz_room_sim("intro_hobford");
+    sim.step_n(base(), 30);
+    let mut pad = Pad::new(&mut sim);
+    for interior in ["hobford_cottage", "hobford_gate_goods", "hobford_plough",
+                     "hobford_weather_house", "hobford_guild_reception", "hobford_watch_house",
+                     "intro_guild_trophy_room"] {
+        walk_through(&mut pad, interior).unwrap_or_else(|why| panic!("enter {interior}: {why}"));
+        walk_through(&mut pad, "intro_hobford").unwrap_or_else(|why| panic!("leave {interior}: {why}"));
+    }
+}
+
+#[test]
+fn the_town_doors_join_the_street_and_the_inn_roofwalk() {
+    use crate::common::walk::walk_through_zone;
+
+    let mut sim = fixed_60hz_room_sim("fantasy_brackenford");
+    sim.step_n(base(), 30);
+    let mut pad = Pad::new(&mut sim);
+    for interior in ["brackenford_cooperage", "brackenford_cottage"] {
+        walk_through(&mut pad, interior).unwrap_or_else(|why| panic!("enter {interior}: {why}"));
+        walk_through(&mut pad, "fantasy_brackenford").expect("return to the same street");
+    }
+    walk_through_zone(&mut pad, "brackenford_inn", "brackenford_inn_entry").expect("enter from the street");
+    walk_through_zone(&mut pad, "fantasy_brackenford", "brackenford_inn_balcony_out")
+        .expect("climb through the inn and come out on the roofwalk");
+    walk_through_zone(&mut pad, "brackenford_inn", "brackenford_inn_balcony").expect("return from the roofwalk");
+    walk_through_zone(&mut pad, "fantasy_brackenford", "brackenford_inn_return")
+        .expect("come back out on the street");
 }
 
 #[test]
@@ -243,6 +314,54 @@ fn use_at(pad: &mut Pad<'_>, x: f32, floor: f32) {
     for _ in 0..20 {
         pad.step(Press::default());
     }
+}
+
+#[test]
+fn the_votive_rubble_opens_the_bone_choir() {
+    use ambition_platformer2d::breakables::BreakableFeature;
+    use ambition_platformer2d::combat::components::FeatureId;
+
+    let mut sim = fixed_60hz_room_sim("intro_barrow_votive");
+    sim.step_n(base(), 30);
+    let rubble_is_broken = |sim: &mut ambition_app::Platformer2dSimHarness| {
+        let world = sim.world_mut();
+        world.query::<(&FeatureId, &BreakableFeature)>().iter(world)
+            .find(|(id, _)| id.as_str() == "barrow_votive_rubble").unwrap().1.broken()
+    };
+    assert!(!rubble_is_broken(&mut sim));
+    sim.teleport_player((965.0, 391.0));
+    sim.step(AgentAction { move_x: 1.0, ..base() });
+    for _ in 0..4 {
+        sim.step(AgentAction { attack: true, ..base() });
+        sim.step_n(base(), 32);
+        if rubble_is_broken(&mut sim) {
+            break;
+        }
+    }
+    assert!(rubble_is_broken(&mut sim), "Scout can clear the rubble with ordinary strikes");
+    let mut pad = Pad::new(&mut sim);
+    walk_through(&mut pad, "intro_barrow_bone_choir").expect("walk under the broken wall into the choir");
+    walk_through(&mut pad, "intro_barrow_votive").expect("return to the mound");
+}
+
+#[test]
+fn the_bell_cistern_stays_separate_from_the_royal_treasury_until_the_king_falls() {
+    let mut sim = fixed_60hz_room_sim("intro_barrow_cistern");
+    sim.step_n(base(), 30);
+    assert!(gate_stands(sim.world_mut(), "cistern_royal_grille"));
+    {
+        let mut pad = Pad::new(&mut sim);
+        walk_through(&mut pad, "intro_barrow_reliquary").expect("descend from the pool to the reliquary");
+        walk_through(&mut pad, "intro_barrow_cistern").expect("climb the corbels back to the pool");
+    }
+    assert!(gate_stands(sim.world_mut(), "cistern_royal_grille"));
+    sim.world_mut().resource_mut::<AmbitionGameSave>()
+        .data_mut().set_boss("intro_barrow_king_vigil", PersistedEncounterState::Cleared);
+    sim.step_n(base(), 4);
+    assert!(!gate_stands(sim.world_mut(), "cistern_royal_grille"));
+    let mut pad = Pad::new(&mut sim);
+    walk_through(&mut pad, "intro_barrow_royal_tomb").expect("take the dry return into the treasury");
+    walk_through(&mut pad, "intro_barrow_cistern").expect("leave the treasury by the same passage");
 }
 
 #[test]

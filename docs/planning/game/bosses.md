@@ -791,10 +791,9 @@ after more damage it triggers phase 3 where the red fire turns into blue fire
 to shoot lightsabers from its mouth, which are also on fire. And it turns out
 that the only way to kill a mockingbird is by hitting it with the moon."
 
-- **Phase 2 (60% HP): it lights itself on fire.** Red flames come off its own
-  drawn body (`presentation/mockingbird_sky.rs`, `mockingbird_fire.wgsl`: a
-  quad over its sprite that asks, for each pixel, whether there is body below
-  it and downwind). New move `mockingbird_lightsabers`: three burning
+- **Phase 2 (60% HP): it lights itself on fire.** The conductor's phase
+  selects red [ignition](../engine/ignition-presentation.md) on the current
+  body frame. New move `mockingbird_lightsabers`: three burning
   lightsabers spat from its mouth in a fan. They spin, fly out and come back
   (`ProjectileSpawn::boomerang_return_s`). Prop sheet
   `mockingbird_lightsaber`, rows `fly` and `fly_cold`. The spin showed an

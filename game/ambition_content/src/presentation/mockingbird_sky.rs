@@ -13,15 +13,7 @@
 
 use std::collections::HashMap;
 
-use bevy::{
-    image::TextureAtlasLayout,
-    prelude::*,
-    reflect::TypePath,
-    render::render_resource::AsBindGroup,
-    shader::ShaderRef,
-    sprite::{Anchor, SpriteImageMode},
-    sprite_render::{AlphaMode2d, Material2d, Material2dPlugin},
-};
+use bevy::{prelude::*, sprite::SpriteImageMode};
 
 use ambition_boss_encounter::BossConfig;
 use ambition_combat::FeatureId;
@@ -30,27 +22,15 @@ use ambition_extension_host::BodyRecords;
 use ambition_platformer2d::characters::actor::BodyHealth;
 use ambition_platformer2d_core::config::world_to_bevy;
 use ambition_platformer2d_shared_tangle::lifecycle::{
-    ActiveSessionScope, InRoomInstance, LiveRoomInstance, LiveRooms, PresentationOf, SessionScopeSet, SessionScopedEntity,
-    SessionSpawnScope, SpawnSessionScopedExt,
+    ActiveSessionScope, InRoomInstance, LiveRoomInstance, LiveRooms, SessionScopeSet, SessionSpawnScope, SpawnSessionScopedExt,
 };
 use ambition_platformer2d_world::rooms::LiveRoomSpecs;
-use ambition_render::rendering::planar_mesh::{install_planar_mesh_2d, PlanarUnitQuad, PreparedPlanarMesh};
 use ambition_render::rendering::{BossOverlaySet, FeatureVisual, RoomVisual};
 use ambition_sprite_sheet::boss::BossAnimator;
+use ambition_vfx::ignition::{IgnitionIntent, IgnitionLook, IgnitionSource, IgnitionSources};
 
 use crate::bosses::mockingbird::{view_of, MockingbirdView};
 
-/// The flames' quad, as a multiple of the body's sprite: the room the flames
-/// have to rise and trail in.
-const FLAME_SPREAD: f32 = 1.9;
-/// In front of the body's sprite, behind the renderer's hit-flash overlay
-/// (1.5), so a hit still flashes over the flames.
-const FLAME_Z_BIAS: f32 = 0.7;
-/// How fast the flames come up when it ignites and go out when it dies, per
-/// second.
-const FLAME_EASE: f32 = 1.6;
-/// How fast red fire turns to cold fire, per second.
-const COLD_EASE: f32 = 1.1;
 /// Above the parallax panels (`-18.0..=-15.0`) and the room look's backdrop
 /// (`-14.5`), below the blocks: the parts of space are between this and
 /// 0.2 above it.
@@ -61,26 +41,12 @@ pub fn install(app: &mut App) {
     if app.world().get_resource::<bevy::asset::io::embedded::EmbeddedAssetRegistry>().is_none() {
         return;
     }
-    ambition_platformer2d::content_asset!(app, "src/presentation/shaders/mockingbird_fire.wgsl");
-    // The material plugins install render-world state: they need an app that
-    // renders.
-    if app.get_sub_app(bevy::render::RenderApp).is_some() && app.world().contains_resource::<Assets<Mesh>>() {
-        app.add_plugins(Material2dPlugin::<FlameMaterial>::default());
-        app.init_resource::<PlanarUnitQuad>();
-        install_planar_mesh_2d::<FlameMaterial>(app);
-        #[cfg(feature = "card_view")]
-        ambition_render::rendering::card_view::install_card_mesh_material::<FlameMaterial>(app);
-    }
     app.add_systems(
         Update,
         (
-            // Each one acts on a boss visual or on its own overlay: with
-            // neither (no boss in the room, e.g. in another game), it has no work.
-            (attach_flames, sync_flames, cleanup_flames)
-                .chain()
+            publish_ignition
                 .in_set(BossOverlaySet)
-                .run_if(resource_exists::<Assets<FlameMaterial>>)
-                .run_if(any_with_component::<BossAnimator>.or_else(any_with_component::<FlameOverlay>)),
+                .run_if(any_with_component::<BossAnimator>),
             present_space
                 .in_set(SessionScopeSet::Presentation)
                 .run_if(resource_exists::<AssetServer>)
@@ -90,52 +56,6 @@ pub fn install(app: &mut App) {
 }
 
 // ── The fire on its body ──
-
-/// `uv_rect`: the body's cell in its page. `control`: `x` how high the flames
-/// are (0 none), `y` the x-flip, `z` how cold the fire is (0 red, 1 blue),
-/// `w` the time. `shape`: `x` the quad as a multiple of the sprite, `y` the
-/// sprite's width over its height.
-#[derive(Asset, AsBindGroup, TypePath, Debug, Clone, PartialEq)]
-pub struct FlameMaterial {
-    #[uniform(0)]
-    pub uv_rect: Vec4,
-    #[uniform(1)]
-    pub control: Vec4,
-    #[uniform(2)]
-    pub shape: Vec4,
-    #[texture(3)]
-    #[sampler(4)]
-    pub body_texture: Handle<Image>,
-}
-
-#[cfg(feature = "card_view")]
-impl ambition_render::rendering::card_view::CardMaterialSource for FlameMaterial {}
-
-impl Material2d for FlameMaterial {
-    fn fragment_shader() -> ShaderRef {
-        "embedded://ambition_content/presentation/shaders/mockingbird_fire.wgsl".into()
-    }
-
-    fn alpha_mode(&self) -> AlphaMode2d {
-        AlphaMode2d::Blend
-    }
-}
-
-/// On the Mockingbird's sprite: its flame sibling.
-#[derive(Component, Debug, Clone, Copy)]
-pub struct FlameSource {
-    overlay: Entity,
-}
-
-/// On the sibling quad: whose flames they are, and where their two eases are.
-#[derive(Component, Debug, Clone, Copy)]
-pub struct FlameOverlay {
-    source: Entity,
-    /// How high the flames are: 0 none, 1 its second phase, more in its third.
-    pub height: f32,
-    /// How cold the fire is: 0 red, 1 blue.
-    pub cold: f32,
-}
 
 /// How high the flames of a Mockingbird in `phase` are, and how cold: none
 /// before it is angry, and none on a dead one.
@@ -160,123 +80,32 @@ fn birds_by_id<'a>(
         .collect()
 }
 
-/// A flame sibling for each Mockingbird's sprite.
-pub fn attach_flames(
+fn publish_ignition(
     mut commands: Commands,
-    quad: Res<PlanarUnitQuad>,
-    mut materials: ResMut<Assets<FlameMaterial>>,
     rooms: LiveRooms,
     birds: Query<(Entity, &FeatureId, &BossConfig, &BodyRecords, Option<&BodyHealth>)>,
-    candidates: Query<
-        (Entity, &FeatureVisual, &Transform, &Sprite, Option<&SessionScopedEntity>, Option<&InRoomInstance>),
-        (With<BossAnimator>, Without<FlameSource>),
-    >,
+    mut visuals: Query<(Entity, &FeatureVisual, Option<&mut IgnitionSources>), With<BossAnimator>>,
 ) {
-    if candidates.is_empty() {
-        return;
-    }
     let birds = birds_by_id(birds.iter(), &rooms);
-    for (source, visual, transform, sprite, session_owner, room) in &candidates {
-        if !birds.contains_key(&(rooms.of(source), visual.id.as_str())) {
-            continue;
-        }
-        let material = materials.add(FlameMaterial {
-            uv_rect: Vec4::ZERO,
-            control: Vec4::ZERO,
-            shape: Vec4::new(FLAME_SPREAD, 1.0, 0.0, 0.0),
-            body_texture: sprite.image.clone(),
-        });
-        let overlay = commands
-            .spawn_session_scoped(
-                super::overlay_scope_of(session_owner, room),
-                (
-                    quad.prepare(material),
-                    *transform,
-                    // Hidden until it is angry.
-                    Visibility::Hidden,
-                    FlameOverlay { source, height: 0.0, cold: 0.0 },
-                    PresentationOf(source),
-                    RoomVisual,
-                    Name::new(format!("Flames: {}", visual.id)),
-                ),
-            )
-            .id();
-        commands.entity(source).insert(FlameSource { overlay });
-    }
-}
-
-/// Draw the flames off the cell the Mockingbird is drawn at, as high and as
-/// cold as its phase says.
-pub fn sync_flames(
-    time: ambition_time::PresentationTime,
-    mut elapsed: Local<f32>,
-    layouts: Res<Assets<TextureAtlasLayout>>,
-    images: Res<Assets<Image>>,
-    rooms: LiveRooms,
-    birds: Query<(Entity, &FeatureId, &BossConfig, &BodyRecords, Option<&BodyHealth>)>,
-    sources: Query<
-        (Entity, &FeatureVisual, &Transform, &Sprite, Option<&Anchor>, &FlameSource, Option<&Visibility>),
-        Without<FlameOverlay>,
-    >,
-    mut overlays: Query<(&mut Transform, &mut Visibility, &PreparedPlanarMesh<FlameMaterial>, &mut FlameOverlay)>,
-    mut materials: ResMut<Assets<FlameMaterial>>,
-) {
-    let dt = time.scaled_dt();
-    *elapsed = (*elapsed + dt).rem_euclid(3600.0);
-    if sources.is_empty() {
-        return;
-    }
-    let birds = birds_by_id(birds.iter(), &rooms);
-    for (entity, visual, transform, sprite, anchor, source, source_visibility) in &sources {
-        let Ok((mut overlay_transform, mut overlay_visibility, draw, mut flames)) = overlays.get_mut(source.overlay)
-        else {
-            continue;
-        };
+    for (entity, visual, sources) in &mut visuals {
         let (phase, alive) = birds
             .get(&(rooms.of(entity), visual.id.as_str()))
             .map_or((0, false), |(view, alive)| (view.map_or(0, |view| view.phase), *alive));
-        let (height, cold) = flames_of(phase, alive);
-        flames.height = ease(flames.height, height, FLAME_EASE * dt);
-        flames.cold = ease(flames.cold, cold, COLD_EASE * dt);
-        let hidden = matches!(source_visibility, Some(v) if *v == Visibility::Hidden);
-        let basis = ambition_sprite_fx::sprite_frame_basis(sprite, &layouts, &images);
-        let (Some(render_size), Some(ambition_sprite_fx::SpriteFrameBasis { uv_rect, .. }), false, true) =
-            (sprite.custom_size, basis, hidden, flames.height > 0.01)
-        else {
-            *overlay_visibility = Visibility::Hidden;
+        if sources.is_none() && phase == 0 {
             continue;
-        };
-        *overlay_transform = super::deep_dream::sibling_quad_transform(
-            transform,
-            anchor.map(|a| a.0),
-            render_size,
-            FLAME_Z_BIAS,
-        );
-        overlay_transform.scale *= Vec2::splat(FLAME_SPREAD).extend(1.0);
-        *overlay_visibility = Visibility::Visible;
-        if let Some(mut material) = materials.get_mut(&draw.material) {
-            material.uv_rect = uv_rect;
-            material.control = Vec4::new(flames.height, if sprite.flip_x { 1.0 } else { 0.0 }, flames.cold, *elapsed);
-            material.shape = Vec4::new(FLAME_SPREAD, render_size.x / render_size.y.max(1.0), 0.0, 0.0);
-            if material.body_texture != sprite.image {
-                material.body_texture = sprite.image.clone();
-            }
+        }
+        let (intensity, cold) = flames_of(phase, alive);
+        let source = IgnitionSource { producer: "ambition.mockingbird".into(), key: "anger".into() };
+        let look = if cold > 0.0 { IgnitionLook::COLD_FIRE } else { IgnitionLook::FIRE };
+        let intent = IgnitionIntent { look, intensity };
+        if let Some(mut sources) = sources {
+            sources.set(source, intent);
+        } else if intensity > 0.0 {
+            let mut sources = IgnitionSources::default();
+            sources.set(source, intent);
+            commands.entity(entity).try_insert(sources);
         }
     }
-}
-
-/// A flame sibling whose Mockingbird is gone goes with it.
-pub fn cleanup_flames(mut commands: Commands, sources: Query<(), With<FlameSource>>, overlays: Query<(Entity, &FlameOverlay)>) {
-    for (overlay, of) in &overlays {
-        if sources.get(of.source).is_err() {
-            commands.entity(overlay).despawn();
-        }
-    }
-}
-
-/// `from` moved toward `to` by at most `step`.
-fn ease(from: f32, to: f32, step: f32) -> f32 {
-    from + (to - from).clamp(-step, step)
 }
 
 // ── Space, and the moon ──
@@ -717,10 +546,4 @@ mod tests {
         }
     }
 
-    #[test]
-    fn an_ease_moves_by_its_step_and_stops_at_its_goal() {
-        assert_eq!(ease(0.0, 1.0, 0.25), 0.25);
-        assert_eq!(ease(0.9, 1.0, 0.25), 1.0);
-        assert_eq!(ease(1.0, 0.0, 0.25), 0.75);
-    }
 }

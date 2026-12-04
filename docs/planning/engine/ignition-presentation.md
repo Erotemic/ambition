@@ -41,7 +41,7 @@ Not in scope:
 
 | Current implementation | Useful evidence and limit |
 | --- | --- |
-| [Mockingbird presentation](../../../game/ambition_content/src/presentation/mockingbird_sky.rs), `FlameMaterial`, `flames_of`, `attach_flames`, `sync_flames` | A working game-specific silhouette effect. Phase 0 is off, phase 1 is red at height 1, phase 2 and later are blue at height 1.35. The body being dead selects zero height. The presentation eases height and color, uses the current sprite frame, and retires its sibling quad. The phase policy and boss identity are game rules, not properties of fire. |
+| [Mockingbird presentation](../../../game/ambition_content/src/presentation/mockingbird_sky.rs), `flames_of` | Phase 0 is off. Phase 1 selects red at strength 1. Phase 2 and later select blue at strength 1.35. Death selects zero. The shared ignition renderer now uses the frame the rig draws. |
 | Original Mockingbird shader (`d9091a8a05`) | Its 18 search steps, reach of 0.42 sprite heights at strength 1, lean of −0.85, and two color ramps are the visual reference. The original quad is 1.9 times the sprite size. |
 | [Boss conductor](../../../game/ambition_content_modules/src/mockingbird.rs) | Owns the actual phase progression. The existing fire follows its record; do not replace that policy with a generic health threshold. The fight's space scenery, attacks and movement must remain independent. |
 | [Sprite FX](../../../crates/ambition_sprite_fx/src/lib.rs) and [quad placement](../../../crates/ambition_sprite_fx/src/quad.rs) | `sprite_frame_basis` and `place_anchored_quad` are reusable sources for image UVs, size and anchoring. Use the current animation frame, not a canonical preview or a second pose calculation. |
@@ -418,6 +418,13 @@ enough to inspect the art after each packet.
 | I2 — data and Rhai | Register validated named looks, the short scoped request, and one authored always-on binding. Wire `boss_conduct` through the existing extension composition; use the actual conductor's phase, not sample thresholds, for the migrated boss. Add a small Rhai boss fixture using health thresholds and an alternate game look. Confirm headless admission and no gameplay change. Add `technique_execution` after its access/timing witness. |
 | I3 — rigged art | Demonstrate generic fire on an animated parts-only body, then a hybrid. Compare the candidate coverage/attachment approaches with visual captures and cost. Support optional authored-region selection so the burning shark and equine fire do not double. Keep their existing generated art unless a measured change is useful. |
 | I4 — quality and authoring | Finish cheap tiers, real portal/multiview tests, live reload, look discovery, preview and a concise creator recipe. Measure desktop and an available low-capacity/mobile target, and validate web/Android builds. Select limits from evidence. Record any untested device or renderer rather than call it supported. |
+
+I1 verified the native red and blue phases at Medium, the fade after the
+killing blow, and the same effect on the Sandbox breakables lab crate. The
+old mesh could be visible while its source root had no picture. The shared
+renderer asks the existing rig compositor for the current body frame. The
+first rig pass put bands of fire above thin blades. The shader now gives
+thin parts shorter tongues. I3 retains the thin-part quality and cost checks.
 
 ### Required behavior and visual witnesses
 

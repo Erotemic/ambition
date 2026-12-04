@@ -111,6 +111,7 @@
         "lode_split": ["split"],
         "barrow_reap": ["reap"],
         "barrow_sceptre": ["sceptre_slam"],
+        "barrow_aftershock": ["sceptre_slam"],
         "barrow_brand": ["brand"],
         "barrow_sentence": ["sentence"],
         // The Supreme Leader: each move's row on his sheet.

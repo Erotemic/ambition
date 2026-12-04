@@ -316,12 +316,21 @@ commit.
 **Hosted progress and remaining proof.**
 [ISL-3a](island-rollback-and-compact-peer-input.md#isl-3a--retain-the-transfer-footprint-and-its-membership-cut)
 landed history scoping and its membership cut on 2026-11-25. Do not keep the
-whole host implementation open under this receipt. Its specific split-capture
-witness remains: combine the retained-source automatic exit with late-input
-correction, then read both histories, memberships, native pair/control claims
-and next accepted motion. A successful cut must not recreate the ended pair;
-a refused/held crossing must not end it on that crossing's behalf. Existing
-mapper, anchor and resolver tests do not by themselves prove that host case.
+whole host implementation open under this receipt. **Its split-capture
+witness landed 2026-12-04:**
+`a_captive_crossing_from_a_kept_room_ends_its_hold_once_through_rewinds`
+(`a_guests_room_rewinds_on_the_host`). It runs the retained-source automatic
+exit on the room rollback host. Both seats are guests, and Bob's inputs in
+the shaft arrive ten frames late and change every three.
+- The crossing waited 12 frames for confirmation. In that time a shaft
+  rewind took the guessed crossing back (`crossings_retracted` 1) and the
+  replay made it again. Alice stayed `CapturedBy` the captor on every frame
+  before the cut.
+- At the cut the hold ended once. Alice arrived free with her control back,
+  and the captor stayed a member of the shaft, holding nobody.
+- The 33 rewinds after the cut never brought the pair or the control hold
+  back. Bob's five samples from before the cut were not rewound.
+- There is one Alice, and her first input after the cut moved her 472 px.
 
 That landing applies to recorded lifecycle operations. Direct direction
 and errand travel do not record the transfer the host watches.

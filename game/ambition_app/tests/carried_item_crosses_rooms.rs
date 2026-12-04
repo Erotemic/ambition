@@ -21,12 +21,12 @@ use crate::common::{
 const SOURCE_ROOM: &str = "blink_run";
 const TARGET_ROOM: &str = "portal_bridge";
 
-fn body_room(sim: &Platformer2dSimHarness, body: Entity) -> String {
+pub(crate) fn body_room(sim: &Platformer2dSimHarness, body: Entity) -> String {
     ambition_platformer2d::world::rooms::live_room_spec_of(sim.world(), body)
         .expect("the recorded body is in a live room").id.clone()
 }
 
-fn door_for_body(
+pub(crate) fn door_for_body(
     sim: &Platformer2dSimHarness,
     body: Entity,
     target: &str,
@@ -120,7 +120,7 @@ fn apart(a: (f32, f32), b: (f32, f32)) -> f32 {
 
 /// `vertical_shaft`'s authored enemy, with its placement identity, after
 /// 20 frames settling.
-fn the_authored_enemy(sim: &mut Platformer2dSimHarness) -> (Entity, SimId) {
+pub(crate) fn the_authored_enemy(sim: &mut Platformer2dSimHarness) -> (Entity, SimId) {
     use ambition_platformer2d::characters::brain::Brain;
     use ambition_platformer2d::engine_core::BodyKinematics;
     settle(sim, 20);
@@ -133,7 +133,7 @@ fn the_authored_enemy(sim: &mut Platformer2dSimHarness) -> (Entity, SimId) {
 }
 
 /// A living actor that the possession hold's scuffle cannot kill.
-fn make_invulnerable(sim: &mut Platformer2dSimHarness, actor: Entity) {
+pub(crate) fn make_invulnerable(sim: &mut Platformer2dSimHarness, actor: Entity) {
     let mut health = sim.world_mut().get_mut::<ambition_platformer2d::actor::BodyHealth>(actor).unwrap();
     assert!(health.alive(), "the travelling fixture starts with a living actor");
     health.health.invulnerable.set(ambition_platformer2d::characters::actor::Invulnerability::SCRIPTED, true);

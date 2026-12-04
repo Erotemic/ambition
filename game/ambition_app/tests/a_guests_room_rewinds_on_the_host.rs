@@ -1609,3 +1609,157 @@ fn a_lift_recreated_by_a_room_restore_takes_its_row_when_retired() {
     assert!(differing(&control_hub, &late_hub).is_empty(), "the hub, which advanced alone, differs from the forward-only run: {:?}",
         differing(&control_hub, &late_hub));
 }
+
+/// REL3 / ISL-3a, the hosted split-capture witness. Bob keeps
+/// `vertical_shaft`; its enemy seizes Alice, and a walk-in exit under her
+/// takes her to the hub with no press. Both seats are guests and Bob's inputs
+/// reach the host ten frames late, changing every three, so the shaft
+/// rewinds while the crossing waits for confirmation and again after it.
+/// While the crossing is held, the hold stands: a held or retracted crossing
+/// ends nothing. At the cut it ends once: Alice arrives free, her control
+/// back, the captor a member of the shaft holding nobody. No later rewind of
+/// either room brings the pair back, and her next input moves her.
+#[test]
+fn a_captive_crossing_from_a_kept_room_ends_its_hold_once_through_rewinds() {
+    use ambition_platformer2d::characters::control::{ControlHold, ControlHolds};
+    use ambition_platformer2d::combat::capture::CapturedBy;
+    use ambition_platformer2d::engine_core::{Aabb, BodyKinematics, Vec2};
+    use ambition_platformer2d::platformer::lifecycle::InRoomInstance;
+    use ambition_platformer2d::platformer::markers::PrimaryPlayerOnly;
+    use ambition_platformer2d::world::rooms::{LoadingZoneActivation, RoomSet};
+    use crate::carried_item_crosses_rooms::{body_room, door_for_body, make_invulnerable, the_authored_enemy};
+    use ambition_platformer2d::engine_core::AabbExt as _;
+    const HOME: &str = "vertical_shaft";
+    const AWAY: &str = "central_hub_complex";
+    const LATE: i32 = 10;
+
+    let mut host = boot_host(HOME);
+    crate::common::doors_cross_at_once(&mut host);
+    let shaft = bob_beside_alice(&mut host, HOME, Some(PlayerSlot(1)));
+    let (captor, _) = the_authored_enemy(&mut host);
+    let alice = {
+        let world = host.world_mut();
+        world.query_filtered::<bevy::prelude::Entity, PrimaryPlayerOnly>().single(world).expect("one body for Alice")
+    };
+    make_invulnerable(&mut host, captor);
+    make_invulnerable(&mut host, alice);
+    {
+        let world = host.world_mut();
+        let mut state = bevy::ecs::system::SystemState::<bevy::prelude::Commands>::new(world);
+        let mut commands = state.get_mut(world).expect("commands");
+        ambition_platformer2d::combat::capture::systems::begin_capture(
+            &mut commands, captor, alice, Vec2::new(24.0, 0.0), None, 60.0, None, false,
+        );
+        state.apply(world);
+    }
+    for _ in 0..4 {
+        host.step(crate::common::base());
+    }
+    let held = |host: &Platformer2dSimHarness| host.world().get::<CapturedBy>(alice).map(|held| held.captor);
+    let controlled = |host: &Platformer2dSimHarness| {
+        !host.world().get::<ControlHolds>(alice).is_some_and(|holds| holds.holds(ControlHold::Relationship))
+    };
+    let captor_holds = |host: &mut Platformer2dSimHarness| {
+        let world = host.world_mut();
+        world.query::<&CapturedBy>().iter(world).any(|held| held.captor == captor)
+    };
+    assert_eq!(held(&host), Some(captor), "setup: the shaft's enemy never took hold of Alice");
+
+    // The door to the hub, turned into a walk-in exit under the captive.
+    let at = host.world().get::<BodyKinematics>(alice).expect("Alice has kinematics").pos;
+    let door = door_for_body(&host, alice, AWAY);
+    {
+        let world = host.world_mut();
+        let mut q = world.query::<&mut RoomSet>();
+        let mut set = q.iter_mut(world).next().expect("a room set");
+        // Without change detection: a changed `RoomSet` reloads its rooms.
+        let set = bevy::ecs::change_detection::DetectChangesMut::bypass_change_detection(&mut set);
+        let home = set.rooms.iter_mut().find(|spec| spec.id == HOME).expect("the shaft's spec");
+        let under = Aabb::new(at, Vec2::splat(120.0));
+        for zone in home.loading_zones.iter_mut() {
+            if zone.id == door.id {
+                zone.activation = LoadingZoneActivation::Walk;
+                zone.aabb = Aabb::new(at, zone.aabb.half_size());
+            } else if zone.aabb.min.x < under.max.x
+                && zone.aabb.max.x > under.min.x
+                && zone.aabb.min.y < under.max.y
+                && zone.aabb.max.y > under.min.y
+            {
+                zone.aabb = Aabb::new(Vec2::splat(-100_000.0), zone.aabb.half_size());
+            }
+        }
+    }
+
+    host.world_mut().insert_resource(RewindsGuestRooms);
+    let clients = [0, 1].map(|seat| host.world_mut().spawn(GuestSeat(PlayerSlot(seat))).id());
+    let mut in_flight: VecDeque<(i32, GuestInput)> = VecDeque::new();
+    let room = |host: &Platformer2dSimHarness, body: bevy::prelude::Entity| host.world().get::<InRoomInstance>(body).map(|at| at.0);
+    let (mut crossed, mut arrived_at) = (None::<i32>, Vec2::ZERO);
+    let (mut held_while_pending, mut rewinds_while_pending, mut ended_before_the_cut) = (0, 0, Vec::new());
+    let (mut rewinds_after, mut recreated) = (0, Vec::new());
+    for frame in 1..=120 {
+        let tick = host.world().resource::<ambition_platformer2d::time::SimTick>().0 + 1;
+        // Alice, on time: still until she has arrived, then walking.
+        let alice_walks = crossed.is_some();
+        host.world_mut().write_message(FromClient {
+            client_id: ClientId::Client(clients[0]),
+            message: GuestInput { sequence: tick, tick, frame: ControlFrame { axis_x: if alice_walks { 1.0 } else { 0.0 }, ..Default::default() } },
+        });
+        let bob = ControlFrame { axis_x: if (frame / 3) % 2 == 0 { 1.0 } else { -1.0 }, ..Default::default() };
+        in_flight.push_back((frame, GuestInput { sequence: tick, tick, frame: bob }));
+        while in_flight.front().is_some_and(|(sent, _)| *sent <= frame - LATE) {
+            let (_, input) = in_flight.pop_front().expect("checked");
+            host.world_mut().write_message(FromClient { client_id: ClientId::Client(clients[1]), message: input });
+        }
+        let before = host.world().resource::<RoomRollbackStats>().rewinds;
+        host.app_mut().update();
+        let rewound = host.world().resource::<RoomRollbackStats>().rewinds > before;
+        let pending = a_crossing_is_pending(&host);
+        match crossed {
+            None if body_room(&host, alice) == AWAY => {
+                crossed = Some(frame);
+                arrived_at = host.world().get::<BodyKinematics>(alice).expect("Alice").pos;
+                assert_eq!(held(&host), None, "Alice arrived in '{AWAY}' still held by a body in '{HOME}'");
+                assert!(controlled(&host), "the hold ended but Alice's control is still claimed by it");
+                assert_eq!(room(&host, captor), Some(shaft), "the captor left the shaft with the body it no longer holds");
+                assert!(!captor_holds(&mut host), "the captor still holds somebody after the cut");
+            }
+            None => {
+                if pending {
+                    held_while_pending += 1;
+                    rewinds_while_pending += u32::from(rewound);
+                }
+                if held(&host) != Some(captor) {
+                    ended_before_the_cut.push((frame, pending));
+                }
+            }
+            Some(_) => {
+                rewinds_after += u32::from(rewound);
+                if held(&host).is_some() || captor_holds(&mut host) || !controlled(&host) {
+                    recreated.push(frame);
+                }
+            }
+        }
+    }
+    let stats = *host.world().resource::<RoomRollbackStats>();
+    let alices = {
+        let world = host.world_mut();
+        world.query_filtered::<bevy::prelude::Entity, PrimaryPlayerOnly>().iter(world).count()
+    };
+    let now = host.world().get::<BodyKinematics>(alice).expect("Alice").pos;
+    println!(
+        "[split capture] crossed on frame {crossed:?}; pending {held_while_pending} frames with {rewinds_while_pending} rewinds; \
+         {rewinds_after} rewinds after the cut; {stats:?}; Alice moved {:.1} px after arriving",
+        now.x - arrived_at.x
+    );
+    let crossed = crossed.expect("the captive never crossed the walk-in exit to the hub");
+    assert!(held_while_pending > 0 && rewinds_while_pending > 0, "premise: the shaft rewound while the crossing waited");
+    assert!(stats.crossings_retracted > 0, "premise: a rewind took back the crossing it had guessed, which the replay made again");
+    assert!(rewinds_after > 0, "premise: a room rewound after the cut");
+    assert!(ended_before_the_cut.is_empty(), "the hold ended before the cut (frame, pending): {ended_before_the_cut:?}");
+    assert!(recreated.is_empty(), "a rewind after the cut on frame {crossed} brought the pair back on frames {recreated:?}");
+    assert_eq!(alices, 1, "one Alice after the crossing");
+    assert_eq!(body_room(&host, alice), AWAY, "Alice did not stay in the hub");
+    assert_eq!(room(&host, captor), Some(shaft), "the captor is not a member of the shaft Bob keeps");
+    assert!(now.x - arrived_at.x > 32.0, "Alice's input after the cut did not move her: {arrived_at:?} -> {now:?}");
+}

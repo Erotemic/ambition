@@ -379,8 +379,9 @@ G1–G6 work.
    followed by release is seen by the release.
    [REL6](engine/unified-movement-kernel.md#capture-owns-displacement-during-the-held-body-step)
    landed 2026-12-01: capture claims `PoseHold::Capture`, and weak and strong
-   hit release keep their travel at the actual cuts. Keep the specific hosted split-hold
-   witness under ISL-3a; native REL3 is done.
+   hit release keep their travel at the actual cuts. The hosted split-hold
+   witness landed 2026-12-04 (a captive's crossing ends its hold once
+   through rewinds); native REL3 is done.
    [REL7](engine/relationship-endpoints-and-transitions.md#rel7--rearm-only-the-accepted-saddle-grant)
    landed 2026-12-01: one revival per empty saddle wins (least `SimId`), and
    only the winner is given `Mounted` and the Ride hold (a unit probe). Its

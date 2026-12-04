@@ -5,7 +5,7 @@ mod tests;
 
 use super::features::FractureSpriteOwner;
 use super::fracture_damage::{DamageAppearance, progressive_plan, sync_damage_meshes};
-use super::fragment_source::{SourceFrame, SourcePatch};
+use ambition_sprite_fx::source_frame::{SourceFrame, SourcePatch};
 use super::planar_mesh::{PlanarUnitQuad, PreparedPlanarMesh};
 use super::primitives::{FeatureVisual, PropVisual, feature_z};
 use std::collections::{BTreeMap, VecDeque};

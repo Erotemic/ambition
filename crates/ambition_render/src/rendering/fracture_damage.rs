@@ -1,6 +1,6 @@
 //! Draw the damage shown by a source at its current health.
 
-use super::fragment_source::SourcePatch;
+use ambition_sprite_fx::source_frame::SourcePatch;
 use super::planar_mesh::PreparedPlanarMesh;
 use super::primitives::{FeatureVisual, GeneratedDamage};
 use ambition_entity_catalog::placements::{FractureProgress, FractureStyle};

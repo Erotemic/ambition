@@ -395,7 +395,7 @@
                             Strike(profile: Special("portal_punch"), duration: 2.05),
                             Rest(duration: 0.65),
                         ]),
-                        (weight: 0.8, when: Some(PlayerNear), steps: [
+                        (weight: 1.4, when: None, steps: [
                             Telegraph(profile: Special("portal_kick"), duration: 0.95,
                                 telegraph: Some((pose: Some("rest"), cue: Some("boss.gnu_ton.blow_windup")))),
                             Strike(profile: Special("portal_kick"), duration: 1.7),

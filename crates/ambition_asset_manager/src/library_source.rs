@@ -38,6 +38,13 @@ impl LibraryAssets {
         LibrarySnapshot { libraries: state.libraries.clone(), files: state.files.clone() }
     }
 
+    /// The snapshot these readers serve when they serve `selected`; otherwise
+    /// `selected` captured now. The first reads no directory.
+    pub fn admitted(&self, selected: &ContentLibraries) -> Result<LibrarySnapshot, String> {
+        let admitted = self.snapshot();
+        if admitted.libraries.same_selection(selected) { Ok(admitted) } else { selected.snapshot() }
+    }
+
     fn files(&self) -> Arc<BTreeMap<String, LibraryFile>> {
         Arc::clone(&self.0.lock().unwrap_or_else(std::sync::PoisonError::into_inner).files)
     }

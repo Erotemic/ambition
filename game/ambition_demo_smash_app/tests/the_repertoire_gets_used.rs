@@ -685,8 +685,7 @@ mod the_decision_log {
 /// third as often is NOT known: the rollout models a hit with the default
 /// diagonal, not with the authored direction, and was not changed.
 ///
-/// The streams are independent matches, so they run on threads: 34 in turn
-/// take five minutes.
+/// Run one match at a time. Each match builds a full app.
 ///
 /// Strict on whether, weak on when: pinning a charge percentage or a tech
 /// position would pin demo tuning.
@@ -698,30 +697,18 @@ fn the_cpu_charges_a_smash_and_techs_a_landing_in_some_match() {
     const WINDOW: usize = 5400;
     const STREAMS: u64 = 34;
 
-    let matches: Vec<(f32, usize, usize)> = std::thread::scope(|scope| {
-        let streams: Vec<_> = (0..STREAMS)
-            .map(|stream| scope.spawn(move || watch_the_vocabulary(WINDOW, 0x5F37_7A11 * (stream + 1))))
-            .collect();
-        streams
-            .into_iter()
-            .map(|stream| stream.join().expect("a match panicked"))
-            .collect()
-    });
-
     let mut charged_in = 0usize;
     let mut teched_in = 0usize;
     let mut tumbled_in = 0usize;
     let mut best_charge = 0.0f32;
-    for (charge, techs, tumbles) in matches {
+    for stream in 1..=STREAMS {
+        let (charge, techs, tumbles) = watch_the_vocabulary(WINDOW, 0x5F37_7A11 * stream);
         best_charge = best_charge.max(charge);
-        if charge > 0.0 {
-            charged_in += 1;
-        }
-        if techs > 0 {
-            teched_in += 1;
-        }
-        if tumbles > 0 {
-            tumbled_in += 1;
+        charged_in += usize::from(charge > 0.0);
+        teched_in += usize::from(techs > 0);
+        tumbled_in += usize::from(tumbles > 0);
+        if charged_in > 0 && teched_in > 0 && tumbled_in > 0 {
+            break;
         }
     }
 

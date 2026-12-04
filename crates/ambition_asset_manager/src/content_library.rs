@@ -114,6 +114,25 @@ pub struct LibrarySnapshot {
 }
 
 impl LibrarySnapshot {
+    /// Point each catalog entry this snapshot supplies at its library file.
+    pub fn bind_catalog(&self, catalog: &mut crate::AssetManifest) {
+        let files = self.files.as_ref();
+        let replacements = catalog.iter().map(|(_, entry)| {
+            let mut entry = entry.clone();
+            let file = files.get(&entry.logical_path);
+            if let Some(file) = file {
+                entry.logical_path = format!("content://{}/{}", file.library, file.logical);
+                if matches!(file.data, LibraryFileData::Embedded(Some(_))) {
+                    let path = entry.logical_path.clone();
+                    entry = entry.with_location(crate::AssetSourceProfile::EmbeddedBinary,
+                        crate::AssetLocation::BevyPath(path));
+                }
+            }
+            entry
+        }).collect::<Vec<_>>();
+        for entry in replacements { catalog.insert(entry); }
+    }
+
     /// Import a default only when its identity has no selected library.
     pub fn import_native(&mut self, path: &Path) -> Result<(), String> {
         let declaration = LibraryManifest::read(path)?;
@@ -212,6 +231,12 @@ impl LibraryManifest {
 }
 
 impl ContentLibrary {
+    /// The same choice: one declaration, read from one root.
+    pub fn same_choice(&self, other: &Self) -> bool {
+        self.root == other.root && self.manifest == other.manifest
+            && self.catalog == other.catalog && self.embedded == other.embedded
+    }
+
     pub fn read(path: impl AsRef<Path>) -> Result<Self, String> {
         let path = path.as_ref();
         let manifest = LibraryManifest::read(path)?;
@@ -365,8 +390,7 @@ impl ContentLibraries {
 
     pub fn insert(&mut self, library: ContentLibrary) -> Result<(), String> {
         if let Some(previous) = self.libraries.get(&library.manifest.id) {
-            if previous.root == library.root && previous.manifest == library.manifest
-                && previous.catalog == library.catalog && previous.embedded == library.embedded {
+            if previous.same_choice(&library) {
                 return Ok(());
             }
             return Err(format!("Library `{}` has two selections: {} and {}", library.manifest.id,
@@ -399,22 +423,15 @@ impl ContentLibraries {
     }
 
     pub fn bind_catalog(&self, catalog: &mut crate::AssetManifest) -> Result<(), String> {
-        let files = self.files()?;
-        let replacements = catalog.iter().map(|(_, entry)| {
-            let mut entry = entry.clone();
-            let file = files.get(&entry.logical_path);
-            if let Some(file) = file {
-                entry.logical_path = format!("content://{}/{}", file.library, file.logical);
-                if matches!(file.data, LibraryFileData::Embedded(Some(_))) {
-                    let path = entry.logical_path.clone();
-                    entry = entry.with_location(crate::AssetSourceProfile::EmbeddedBinary,
-                        crate::AssetLocation::BevyPath(path));
-                }
-            }
-            entry
-        }).collect::<Vec<_>>();
-        for entry in replacements { catalog.insert(entry); }
+        self.snapshot()?.bind_catalog(catalog);
         Ok(())
+    }
+
+    /// The same selection: the same libraries, read from the same roots.
+    pub fn same_selection(&self, other: &Self) -> bool {
+        self.libraries.len() == other.libraries.len()
+            && self.libraries.iter().zip(&other.libraries)
+                .all(|((id, mine), (other_id, theirs))| id == other_id && mine.same_choice(theirs))
     }
 
     /// Resolve qualified identities. Unqualified references must have one owner.

@@ -1217,6 +1217,7 @@ pub fn spawn_boss_with_overrides_into(sprite_content: &ambition_sprite_sheet::Sp
         prepared.generation(),
         crate::character_body::KitOwnership::CallerResolved,
     );
+    attach_character_mount_role(sprite_content, &mut scope.entity_scope(), character, built_body.size());
     // The shared body phase publishes this coarse envelope as `CenteredAabb`.
     // The collision box stays in `BodyKinematics`.
     scope.insert(boss_render_envelope);

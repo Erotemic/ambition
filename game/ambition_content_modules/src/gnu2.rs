@@ -93,10 +93,10 @@ impl Conductor {
         self.in_formation
     }
 
-    /// The entrance still has a portal or a landing pose in the hall.
+    /// GNU2 is in view and still approaching its place in the hall.
     pub fn exhibition(&self, y: f32) -> bool {
         self.arena().is_some_and(|hall| y < hall.floor)
-            && (self.pair_open || (self.arrived && self.arrival_t < ARRIVAL_POSE))
+            && (self.pair_open || (self.arrived && !self.in_formation))
     }
 
     /// The pair's ends while it is open, for tests and inspectors.

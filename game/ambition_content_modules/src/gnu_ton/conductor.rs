@@ -28,7 +28,7 @@ use ambition_combat_port::{
     Place, RidingHitbox,
     RidingHitboxPort, RidingKnockback, SpeechBubble, SpeechBubblePort,
 };
-use ambition_portal_port::{HeldPortalPair, HeldPortalPairPort, LightLine, LightLinePort, LineOnLimb, PortalEnd};
+use ambition_portal_port::{HeldPairOutcome, HeldPortalPair, HeldPortalPairPort, HeldPortalPairsPort, LightLine, LightLinePort, LineOnLimb, PortalEnd};
 use ambition_extension_sdk::{
     phases::BOSS_CONDUCT, record, CodeIdentity, EntryCode, EntryDescriptor, Fault, IdlePolicy, Invocation, Limits,
     ModuleDescriptor, ModuleKey, Port, SchemaKey, TriggerBinding, API_VERSION,
@@ -727,7 +727,7 @@ pub fn module() -> ModuleDescriptor {
             key: "conduct".into(),
             phase: BOSS_CONDUCT,
             trigger: TriggerBinding { port: BossConductPort::KEY, selector: GNU_TON_ID.into() },
-            reads: vec![MountViewPort::KEY, AppleTreesPort::KEY, EscortBackPort::KEY, DuelChoicePort::KEY, EscapeTransitPort::KEY],
+            reads: vec![MountViewPort::KEY, AppleTreesPort::KEY, EscortBackPort::KEY, DuelChoicePort::KEY, EscapeTransitPort::KEY, HeldPortalPairsPort::KEY],
             writes: vec![Conductor::KEY],
             requests: vec![
                 ConductedPosePort::KEY,
@@ -1201,7 +1201,9 @@ fn conduct(inv: &mut Invocation<'_>) -> Result<(), Fault> {
                                 c.wave_generation[slot] = c.wave_generation[slot].wrapping_add(1);
                             }
                             c.stomp_x = (start + dir * 124.0).clamp(hall.left + 68.0, hall.right - 68.0);
-                            c.stomp_upper = c.escort_anchor.unwrap_or(a(primary_saddle));
+                            let upper = c.escort_anchor.map_or(primary_saddle, v);
+                            let head_clearance = (scholar_size.y * 0.5).max(ESCAPE_PORTAL_HALF) + 12.0;
+                            c.stomp_upper = a(upper - Vec2::Y * head_clearance);
                             c.stomp_route = Some(STOMP_ROUTE_S);
                             inv.submit::<CameraShakePort>(CameraShake { amplitude_px: 17.0 })?;
                             play(inv, SFX_STOMP, feet)?;
@@ -2207,11 +2209,10 @@ fn hold_stomp_route(inv: &mut Invocation<'_>, c: &Conductor) -> Result<(), Fault
     if half <= 0.0 {
         return Ok(());
     }
-    let upper = v(c.stomp_upper);
     inv.submit::<HeldPortalPairPort>(HeldPortalPair {
         slot: 5,
         ends: [
-            PortalEnd { at: [upper.x, upper.y + 8.0], normal: [0.0, -1.0], half_length: half, half_thickness: None },
+            PortalEnd { at: c.stomp_upper, normal: [0.0, -1.0], half_length: half, half_thickness: None },
             PortalEnd { at: [c.stomp_x, c.hall_floor - 112.0], normal: [0.0, 1.0], half_length: half, half_thickness: None },
         ],
         looks: [24, 25],
@@ -2220,13 +2221,14 @@ fn hold_stomp_route(inv: &mut Invocation<'_>, c: &Conductor) -> Result<(), Fault
 }
 
 pub const ESCAPE_PAIR_SLOT: u32 = 4;
+const ESCAPE_PORTAL_HALF: f32 = 67.0;
 const ESCAPE_TELL: f32 = 0.36;
 const ESCAPE_TIMEOUT: f32 = 0.95;
 const ESCAPE_LENGTH: f32 = 1.95;
 
 fn hold_escape_pair(inv: &mut Invocation<'_>, c: &Conductor) -> Result<(), Fault> {
     let Some(t) = c.escape_t else { return Ok(()) };
-    let half = 67.0 * ch::ease(t / 0.26) * ch::ease((ESCAPE_LENGTH - t) / 0.26);
+    let half = ESCAPE_PORTAL_HALF * ch::ease(t / 0.26) * ch::ease((ESCAPE_LENGTH - t) / 0.26);
     if half <= 0.0 {
         return Ok(());
     }
@@ -2298,6 +2300,17 @@ fn shoulder_escape(
             return Ok(false);
         }
         if t - dt < ESCAPE_TELL && t >= ESCAPE_TELL {
+            let open = match inv.observe::<HeldPortalPairsPort>() {
+                Ok(held) => held.pairs.iter().any(|pair| pair.slot == ESCAPE_PAIR_SLOT
+                    && pair.module == "ambition::gnu_ton" && pair.outcome == HeldPairOutcome::Open),
+                Err(Fault::MissingObservation(_)) => false,
+                Err(fault) => return Err(fault),
+            };
+            if !open {
+                c.escape_t = None;
+                c.escape_ready_at = c.clock + 0.7;
+                return Ok(false);
+            }
             inv.submit::<BossDrivePort>(BossDrive { velocity: Some([c.escape_dir * 215.0, 0.0]) })?;
             c.escape_driving = true;
         }
@@ -2307,7 +2320,7 @@ fn shoulder_escape(
         || c.clock < c.escape_ready_at || c.duel_turn < 2 || c.duel_wait > dt
         || giant.velocity[0].abs() > ch::stride::STANDING
         || c.on_escort && escort.is_some_and(|back| back.speed_x.abs() > ch::stride::STANDING)
-        || !matches!(c.footing(), Footing::Stand | Footing::Walk) || shoulders.0.len() != 2
+        || !matches!(c.footing(), Footing::Stand | Footing::Walk) || shoulders.0.is_empty()
     {
         return Ok(false);
     }
@@ -2320,8 +2333,10 @@ fn shoulder_escape(
     if !(left..=right).contains(&from_x) {
         return Ok(false);
     }
-    let other_giant = escort.is_some_and(|back| back.speed_x.abs() <= ch::stride::STANDING)
-        && (c.on_escort || (c.duel_turn % 3 != 0));
+    let other_giant = escort.is_some_and(|back| back.speed_x.abs() <= ch::stride::STANDING);
+    if !other_giant && shoulders.0.len() != 2 {
+        return Ok(false);
+    }
     let (destination, ledges, back) = if other_giant && !c.on_escort {
         let escort = escort.expect("the second giant is in the arena");
         (c.escort_anchor.map_or(primary, v), escort.ledges.as_slice(), Some(escort.back))

@@ -2576,14 +2576,29 @@ fn gnu2(sim: &mut Platformer2dSimHarness) -> (ae::BodyKinematics, ambition_platf
 /// his escort: unhit and with no bar of its own.
 #[test]
 fn at_his_enrage_gnu2_walks_into_the_hall_through_its_pair() {
+    gnu2_entrance_and_pursuit(ARENA);
+}
+
+#[test]
+fn in_science_gnu2_walks_into_the_hall_and_carries_the_scholar() {
+    gnu2_entrance_and_pursuit("gnu_ton_shoulders");
+}
+
+fn gnu2_entrance_and_pursuit(room: &str) {
     use ambition_content::bosses::gnu_ton::conductor::ESCAPE_PAIR_SLOT;
     use ambition_platformer2d::boss_encounter::BossEncounterPhase;
+    use ambition_platformer2d::characters::actor::LimbBondStart;
     use ambition_platformer2d::portal::extension::{HeldPortalOf, HeldPortalPairs};
     use ambition_platformer2d::portal::{PlacedPortal, PortalBodyTransited};
-    let mut sim = arena_with_free_fists();
+    let mut sim = arena_in(room);
     untouchable_player(&mut sim);
-    step_until(&mut sim, 600, "the free fists", |sim| scene(sim).fists.len() == 2);
     place_player(&mut sim, ae::Vec2::new(900.0, 1200.0));
+    scholar_health_to(&mut sim, 0.5);
+    step_until(&mut sim, 600, "the clamp has connected both fists", |sim| {
+        let world = sim.world_mut();
+        world.query::<(&Limb, &LimbBondStart)>().iter(world)
+            .filter(|(limb, bond)| is_fist(limb) && bond.0.is_some()).count() == 2
+    });
     let floor = scene(&mut sim).floor;
     let (asleep, phase, _) = gnu2(&mut sim);
     assert_eq!(phase, BossEncounterPhase::Dormant, "the premise: GNU2 sleeps while he fights");
@@ -2623,12 +2638,13 @@ fn at_his_enrage_gnu2_walks_into_the_hall_through_its_pair() {
     // It escorts him (`escort`): no hit lands on it, and it is not the
     // fight, so it takes no health bar.
     let world = sim.world_mut();
-    let mut q = world.query::<(&BossConfig, &ambition_platformer2d::boss_encounter::BossEncounter, &FeatureId)>();
-    let (invulnerable, id) = q
+    let mut q = world.query::<(Entity, &BossConfig, &ambition_platformer2d::boss_encounter::BossEncounter, &FeatureId, Option<&BackLedge>)>();
+    let (escort_body, invulnerable, id, back) = q
         .iter(world)
-        .find(|(config, ..)| config.behavior.id == "gnu2")
-        .map(|(_, status, id)| (status.encounter.as_ref().is_some_and(|state| state.boss_invulnerable()), id.as_str().to_string()))
+        .find(|(_, config, ..)| config.behavior.id == "gnu2")
+        .map(|(body, _, status, id, back)| (body, status.encounter.as_ref().is_some_and(|state| state.boss_invulnerable()), id.as_str().to_string(), back))
         .expect("GNU2");
+    assert_eq!(back.expect("GNU2's body has the standing surfaces of its character").drawn_lines(&kin, true).count(), 2);
     assert!(invulnerable, "its health stands at {before}: no hit lands on an escort");
     let fought = world.resource::<ambition_platformer2d::sim_view::BossRenderIndex>().get(&id).map(|view| view.fighting);
     assert_eq!(fought, Some(false), "an escort is not the fight and shows no bar");
@@ -2637,31 +2653,40 @@ fn at_his_enrage_gnu2_walks_into_the_hall_through_its_pair() {
         .find_map(|(e, config)| (config.behavior.id == GNU_TON_ID).then_some(e)).unwrap();
     let mut transfers = bevy::ecs::message::MessageCursor::<PortalBodyTransited>::default();
     let mut opened = Vec::new();
+    let mut outcomes = Vec::new();
     let mut crossed = Vec::new();
-    for _ in 0..1200 {
+    let mut swings = 0;
+    let mut trail = Vec::new();
+    for tick in 0..1200 {
         let s = scene(&mut sim);
-        let near = shoulders(&s).into_iter().find(|ledge| (ledge.min.x..=ledge.max.x).contains(&s.scholar.pos.x));
-        let side = near.map_or(-1.0, |ledge| if s.scholar.pos.x < (ledge.min.x + ledge.max.x) * 0.5 { 1.0 } else { -1.0 });
-        place_player(&mut sim, s.scholar.pos + ae::Vec2::new(side * 43.0, -10.0));
+        let back = s.giant_back.aabb(&s.giant, s.giant_unmirrored);
+        let at = ae::Vec2::new(s.scholar.pos.x - 43.0, back.min.y - 40.0);
+        place_player(&mut sim, at);
         sim.step(AgentAction::default());
         let escort = gnu2(&mut sim).0;
+        swings += usize::from(his_guard_and_move(&mut sim).1.is_some_and(|name| name.starts_with("gnu_duel_")));
+        if tick % 120 == 0 {
+            trail.push((s.scholar.pos, at, s.giant.pos, escort.pos, s.performing));
+        }
         let world = sim.world();
         let Some(pair) = world.get::<HeldPortalPairs>(scholar)
             .and_then(|pairs| pairs.0.iter().find(|pair| pair.slot == ESCAPE_PAIR_SLOT)) else { continue };
+        if !outcomes.contains(&pair.outcome) { outcomes.push(pair.outcome); }
         let Some(outlet) = world.get::<PlacedPortal>(pair.ends[1]) else { continue };
         if opened.last() != Some(&outlet.pos) { opened.push(outlet.pos); }
         for event in transfers.read(world.resource::<Messages<PortalBodyTransited>>()) {
             if event.body == scholar && event.transfer.exit_channel == outlet.channel {
                 crossed.push((outlet.pos, s.giant.pos, escort.pos));
-                if (outlet.pos.x - escort.pos.x).abs() < escort.size().x * 0.5
-                    && (outlet.pos.x - s.giant.pos.x).abs() > s.giant.size().x * 0.5
-                {
+                let over_escort = world.get::<BackLedge>(escort_body).unwrap().drawn_lines(&escort, true)
+                    .any(|([a, b], ..)| (a.x..=b.x).contains(&outlet.pos.x));
+                let over_first = shoulders(&s).iter().any(|ledge| (ledge.min.x..=ledge.max.x).contains(&outlet.pos.x));
+                if over_escort && !over_first {
                     return;
                 }
             }
         }
     }
-    panic!("GNU-ton did not cross to GNU2 during the duel, exits {opened:?}, crossings {crossed:?}, giant {:?}, GNU2 {:?}", scene(&mut sim).giant.pos, gnu2(&mut sim).0.pos);
+    panic!("GNU-ton did not cross to GNU2 during the duel, portal outcomes {outcomes:?}, exits {opened:?}, crossings {crossed:?}, move ticks {swings}, trail {trail:?}");
 }
 
 /// The scholar's drawn row and its clock, when one is pinned.

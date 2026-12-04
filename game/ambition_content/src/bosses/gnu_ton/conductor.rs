@@ -130,13 +130,17 @@ pub fn conductor_of(world: &World, scholar: Entity) -> Option<GnuTonView> {
 /// Include the giants in the room's views during the clamp and the entrance.
 pub(in crate::bosses) fn frame_exhibition(
     mut commands: Commands,
-    bosses: Query<(Entity, &ambition_boss_encounter::BossConfig, &ambition_extension_host::BodyRecords, &ae::BodyKinematics, Option<&ambition_mount::RidingOn>)>,
+    bosses: Query<(Entity, &ambition_boss_encounter::BossConfig, &ambition_extension_host::BodyRecords,
+        &ambition_characters::actor::BodyHealth, &ae::BodyKinematics, Option<&ambition_mount::RidingOn>)>,
     frames: Query<Entity, With<GnuExhibitionFrame>>,
 ) {
     use ambition_content_modules::{gnu2, gnu_ton::conductor::Conductor};
     use ambition_sim_view::camera_snapshot::FrameAlongside;
     let mut subjects = Vec::new();
-    for (boss, config, records, kin, riding) in &bosses {
+    for (boss, config, records, health, kin, riding) in &bosses {
+        if !health.alive() {
+            continue;
+        }
         match config.behavior.id.as_str() {
             GNU_TON_ID if records.get(&Conductor::KEY)
                 .and_then(|record| Conductor::from_record(record).ok()).is_some_and(|c| c.exhibition()) =>

@@ -918,15 +918,17 @@ The Sandbox has a test arena at `gnu_ton_arena`.
   into. The return path puts the player near the right shoulder. Later blows
   select the exit from the target's position. The arm and its hit volume use
   the same portal pair. The outlet clears the other aperture, the walls, the
-  floor, and the giant's body.
+  floor, and the giant's body. Punches and kicks are available against targets
+  on the floor. See the [phase 1 playtest](../../../dev/ambition_dev_measurements/summaries/gnu-ton-encounter-2026-12-04.md).
 - **Clamp.** Both openings appear before the giant extends its arms. The lines
   close around the arms, the giant reacts, and the first detached strike shows
   how the fists can move away from it. The room's views frame the giant during
   the change. The fight music decreases in level during the clamp.
 - **Detached arms.** Pendulum, fluxions, and Newton's cradle give different
   paths to evade. A hoof stomp sends a wave toward the target. Jump over the
-  wave and enter the portal behind it to board the giant. The giant's walk
-  and buck keep its body on the floor. Its animated back moves with its pose.
+  wave and enter the portal behind it to board the giant. The return mouth
+  opens above the fighters on the shoulder. The giant's walk and buck keep
+  its body on the floor. Its animated back moves with its pose.
 - **Apple rain.** Each source mouth is above a tree platform and below a branch
   with authored apples. The projectiles fall through these mouths and leave
   the outlets above the target. The outlets stay open after the last wave.
@@ -938,9 +940,9 @@ The Sandbox has a test arena at `gnu_ton_arena`.
   who strikes them. The scholar uses the fighter move table for strikes and
   uses its strike coverage to choose a move. He can walk along a shoulder,
   roll, jump the neck, and strike while crossing it. The giant stops for a
-  pursuit portal. GNU-ton opens the pair and drives his body through it. A
-  strike during the tell can stop the maneuver. The player can follow before
-  the pair closes.
+  pursuit portal. GNU-ton drives his body through after the portal system
+  confirms the pair is open. A strike during the tell can stop the maneuver.
+  The player can follow before the pair closes.
 - **GNU2.** After the call, the second giant walks through the entrance pair
   from its cell. It takes a position beside the first giant. The stomp route
   can board it, and GNU-ton can change giants during a duel. Both giants are

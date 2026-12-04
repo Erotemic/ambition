@@ -424,7 +424,7 @@ adds shared source subdivision, a severable cider sign, and separate
 components for five plants. Contact drives the debris motion. Long pieces
 use a swept capsule proxy and rest on room collision. The
 [measurement and capture record](../../../dev/ambition_dev_measurements/summaries/2026-12-04-breakable-feel.md)
-lists the desktop evidence and the open acceptance checks.
+lists the desktop evidence and the open listening check.
 Accepted hits, stand collapse, and paid consumption now publish the health
 change and source in one room effect. Material profiles in the content pack
 set the sound and the fragment tuning. A Prop placement can enable breakage

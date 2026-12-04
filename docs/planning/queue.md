@@ -907,7 +907,8 @@ and letting go blinks behind it. The slow is a technique request
 (`ambition.body.observer_slow`), held on the body as rollback state
 ([loadout, open 1](game/ability-loadout.md#open)).
 
-**Next action:** the laser's own sound waits for an SFX bank republish.
+**Next action:** the laser has its own sound since 2026-12-03
+(`ability.eye_laser.ignite`, [loadout, open 5](game/ability-loadout.md#open)).
 Precision Blink's one press-hold-release (Q179) is built 2026-11-29: a short
 blink waits out `blink_min_preparation` (0.05 s) after an early release,
 with the release and its direction in rollback state (schema 556), and the

@@ -79,7 +79,7 @@ fn dormant_boss_floats_and_does_not_fall() {
 /// Over a longer run a woken boss must (a) still be afloat — never plummeting far below its
 /// spawn — and (b) actually MOVE. The Mockingbird's conductor owns its pose, so the
 /// path is the conductor's: with the conductor off the bird moves 0.0 px, whatever its
-/// brain writes (`mockingbird_fight::its_path_is_its_conductors_and_a_hold_on_its_brain_changes_nothing`).
+/// brain writes (`dev_checks::mockingbird_fight::its_path_is_its_conductors_and_a_hold_on_its_brain_changes_nothing`).
 #[test]
 fn woken_boss_moves_and_stays_afloat() {
     const FRAMES: usize = 300;

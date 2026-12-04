@@ -2006,7 +2006,7 @@ blinks from 266 and 586; it passes. Also red in the same lane, environmental:
 ("the match seats a first fighter", the Smash start).
 
 **Kernel lift double carry (found 2026-11-11, Jon's "the shark up to the
-Mockingbird vibrates"):** `mockingbird_fight::a_rider_rises_with_the_shore_shark_without_bouncing`
+Mockingbird vibrates"):** `dev_checks::mockingbird_fight::a_rider_rises_with_the_shore_shark_without_bouncing`
 (ignored, known red) rides the shore shark (`mockingbird_arena_lift`, 300
 px/s, a one-way lift). Of 122 carried ticks, one carries the rider twice: at
 the shark's top 485 (tick 69) its feet go 490 to 480 and stay at 480 the

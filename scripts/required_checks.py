@@ -169,7 +169,7 @@ def demo_app_of(path: str) -> str | None:
 #: its own tests check little more than its wire. What a module DOES is
 #: measured where it is composed: the parity and reference harnesses of
 #: `ambition_content` compare a module with its native reference, and the
-#: `app_it` arms below run it in the game. Measured 2026-10-10: a port
+#: `app_it` arms and boss dev checks below run it in the game. Measured 2026-10-10: a port
 #: version bump moved three boss modules (fsm, trex, mockingbird), and the
 #: change was certified on the module crate's 18 tests alone.
 MODULE_CRATE_DIR = "game/ambition_content_modules"
@@ -177,7 +177,7 @@ MODULE_HARNESS_PACKAGE = "ambition_content"
 #: Each `app_it` arm that names the module crate
 #: (`test_every_app_arm_that_names_the_modules_is_held` holds this), and the
 #: arms that run module code through content and do not name the crate:
-#: `fsm_fight` (the fsm module) and `gnu_ton_fight` (GNU-ton's choreography).
+#: `gnu_ton_fight` (GNU-ton's choreography).
 #: ⚠ An arm that runs a module and does not name the crate is held only when
 #: it is in this list.
 MODULE_ARMS = (
@@ -185,16 +185,33 @@ MODULE_ARMS = (
     "a_loaded_module_keeps_session_state",
     "a_script_module_runs_without_a_build",
     "edit_to_play_through_the_shell",
-    "fsm_fight",
     "gnu_ton_fight",
-    "hunny_fight",
-    "inugami_fight",
-    "mockingbird_fight",
-    "supreme_leader_fight",
     "the_behemoth_shoots_from_its_eyes",
-    "trex_fight",
-    "wolfenstein_fight",
 )
+#: A boss's fight is a dev check (`game/ambition_app/tests/dev_checks/`): the
+#: boss's own module file requires that boss's checks, and any other file of
+#: the module crate requires every boss's, as when they were suite arms.
+#: `{dev check module: the module files of its boss}`.
+MODULE_DEV_CHECK_ARMS = {
+    "fsm_fight": ("fsm.rs",),
+    "hunny_fight": ("hunny.rs",),
+    "inugami_fight": ("inugami.rs", "inugami/"),
+    "mockingbird_fight": ("mockingbird.rs",),
+    "supreme_leader_fight": ("supreme_leader.rs",),
+    "trex_fight": ("trex.rs",),
+    "wolfenstein_fight": ("wolfenstein.rs",),
+}
+
+
+def module_dev_checks(path: str) -> set["CargoTestNamed"]:
+    """The boss dev checks a change to `path` in the module crate requires."""
+    source = path.removeprefix(MODULE_CRATE_DIR + "/src/")
+    owners = [arm for arm, files in MODULE_DEV_CHECK_ARMS.items()
+              if any(source == f or (f.endswith("/") and source.startswith(f)) for f in files)]
+    owned_by_another = any(source == f or (f.endswith("/") and source.startswith(f))
+                           for files in MODULE_DEV_CHECK_ARMS.values() for f in files)
+    arms = owners if owned_by_another else list(MODULE_DEV_CHECK_ARMS)
+    return {CargoTestNamed(APP_PACKAGE, f"dev_checks::{arm}", ignored=True) for arm in arms}
 
 #: The workspace policies (`tests/ambition_workspace_policy`) read sources
 #: across these trees and the root manifest: a file a policy names, a line a
@@ -241,13 +258,15 @@ class Job:
 @dataclass(frozen=True)
 class CargoTestNamed:
     """The tests of `package` whose names contain `name`: what
-    `cargo test -p <package> -- <name>` runs."""
+    `cargo test -p <package> -- <name>` runs. `ignored` names dev checks
+    (`#[ignore = "dev check: ..."]`), which only a run of ignored tests runs."""
 
     package: str
     name: str
+    ignored: bool = False
 
     def label(self) -> str:
-        return f"cargo test -p {self.package} -- {self.name}"
+        return f"cargo test -p {self.package} -- {self.name}" + (" --include-ignored" if self.ignored else "")
 
 
 Requirement = CargoTest | CargoTestNamed | Job
@@ -415,6 +434,7 @@ def requirements_for(path: str, members: dict[str, str], repo: Path = REPO) -> s
     if path.startswith(MODULE_CRATE_DIR + "/"):
         required.add(CargoTest(MODULE_HARNESS_PACKAGE))
         required.update(CargoTestNamed(APP_PACKAGE, arm) for arm in MODULE_ARMS)
+        required.update(module_dev_checks(path))
     if any(fnmatch.fnmatch(path, pattern) for pattern in ROLLBACK_REGISTRATION_PATHS):
         required.update({CargoTestNamed(APP_PACKAGE, "rollback_"), Job(REPO_TOOLING_JOB), Job(UNION_FEATURE_JOB)})
     if holds_gated_test(path, members, repo):
@@ -515,14 +535,23 @@ def covers(row: dict, requirement: Requirement) -> bool:
             # The same filter as a bare word; a filter expression is not read.
             if any(arg in ("-E", "--filterset", "--filter-expr", "--partition") for arg in after):
                 return False
-            if any(a == "--run-ignored" and b == "only" for a, b in zip(after, after[1:])):
+            ignored = {b for a, b in zip(after, after[1:]) if a == "--run-ignored"}
+            if "only" in ignored and not requirement.ignored:
                 return False
+            ran_ignored = bool(ignored & {"all", "only"})
             filters = nextest_filters(after)
+        else:
+            ran_ignored = bool({"--ignored", "--include-ignored"} & set(libtest))
         # libtest runs a test when ANY filter is in its name, so a filter
         # that is part of `name` runs every test whose name holds `name`.
         if filters and not any(f in requirement.name for f in filters):
             return False
-        if {"--exact", "--skip", "--ignored"} & set(libtest):
+        if {"--exact", "--skip"} & set(libtest):
+            return False
+        # A dev check runs only in a run of ignored tests, and `--ignored` runs no other test.
+        if requirement.ignored and not ran_ignored:
+            return False
+        if not requirement.ignored and "--ignored" in libtest:
             return False
     # A positional libtest argument is a name filter: some of the tests ran.
     elif filters or "--ignored" in libtest:
@@ -649,7 +678,8 @@ def remedy_commands(missing: list[Requirement]) -> list[list[str]]:
     # `-k` takes one filter, so each named check is a run of its own.
     for requirement in named:
         commands.append(
-            ["./run_tests.sh", "-p", requirement.package, "-k", requirement.name, "--only-job", "(default features)"]
+            ["./run_tests.sh", "-p", requirement.package, "-k", requirement.name, "--only-job", "(default features)",
+             *(["--", "--include-ignored"] if requirement.ignored else [])]
         )
     for job in jobs:
         lane = ["--tool-tests"] if job in DETACHED_TOOL_JOBS else []

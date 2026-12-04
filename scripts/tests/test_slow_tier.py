@@ -16,7 +16,7 @@ TIER = [("ambition_app::app_it", "two_peers::slow"), ("demo::demo_it", "lap::slo
 
 
 def _argv(jobs, name):
-    return next(job.argv for job in jobs if job.name.startswith(name))
+    return next(job.argv for job in jobs if name in job.name)
 
 
 def test_the_default_backbone_skips_each_tier_test_exactly():
@@ -28,7 +28,7 @@ def test_the_default_backbone_skips_each_tier_test_exactly():
         return
     app =_argv(jobs, run_tests.APP_IT_BINARY)
     assert app[app.index("--exact"):] == ["--exact", "--skip", "two_peers::slow"]
-    rest = " ".join(_argv(jobs, "workspace (default features)"))
+    rest = " ".join(next(job.argv for job in jobs if job.name == "workspace (default features)"))
     assert "(binary_id(demo::demo_it) & test(=lap::slow))" in rest
     assert "two_peers::slow" not in rest
 

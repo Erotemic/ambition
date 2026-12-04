@@ -141,8 +141,15 @@ marginal. A suite that takes hours hinders more than it helps.
   and you run it when you change its subject:
   `./run_tests.sh -p ambition_app -k dev_checks::<module> -- --ignored`. No
   lane runs it, `--heavy` included. Its `mod.rs` lists when to run each.
-- **Watch the cost.** `run_tests.py` records the time of each test that nextest
-  runs in `dev/ambition_dev_measurements/test_cost.jsonl`;
+- **A boss's fight is a dev check.** Each boss's fight file is in `dev_checks/`;
+  a change to that boss's module in `ambition_content_modules` requires its
+  checks (`scripts/required_checks.py`).
+- **Unit tests and `app_it` run under libtest.** nextest starts a process for
+  each test, and each process loads the shared content and art again (about
+  8 s); `run_tests.py` runs each crate's unit tests, and `app_it`, in one
+  libtest process, and nextest runs the other binaries.
+- **Watch the cost.** `run_tests.py` records the time of each test it runs in
+  `dev/ambition_dev_measurements/test_cost.jsonl`;
   `scripts/measure/test_cost_report.py` shows the costliest modules and tests
   and what grew since an earlier run.
 - **Run the cheapest sufficient lane.** Run the tests that can see the change

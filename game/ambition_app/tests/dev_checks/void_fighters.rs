@@ -94,6 +94,7 @@ fn a_void_fighter(character: &str, half_size: (f32, f32), offset: f32) -> Platfo
 /// Far from the player it stands idle; brought near, it notices, then
 /// strikes the player with a move of its own kit, for a few points of health.
 #[test]
+#[ignore = "dev check: change the void's fighters or their kits"]
 fn each_void_fighter_notices_the_player_then_strikes_it_with_its_kit() {
     for (character, half_size) in VOID_FIGHTERS {
         let mut sim = a_void_fighter(character, half_size, 260.0);
@@ -158,6 +159,7 @@ fn each_void_fighter_notices_the_player_then_strikes_it_with_its_kit() {
 /// The player can kill each void fighter: it walks at it and swings until it
 /// falls.
 #[test]
+#[ignore = "dev check: change the void's fighters or their kits"]
 fn the_player_can_kill_each_void_fighter() {
     for (character, half_size) in VOID_FIGHTERS {
         let mut sim = a_void_fighter(character, half_size, 120.0);
@@ -212,6 +214,7 @@ fn facing_of_fighter(sim: &mut Platformer2dSimHarness) -> f32 {
 /// sight, a void fighter turns to the foe and comes for it: a hit is a
 /// notice of its own.
 #[test]
+#[ignore = "dev check: change the void's fighters or their kits"]
 fn a_void_fighter_struck_by_a_foe_it_cannot_see_turns_to_it_and_comes() {
     use ambition_platformer2d::combat::events::{HitEvent, HitMode, HitSource, HitTarget};
     let mut sim = a_void_fighter("void_pugnacious_polygon", (16.0, 34.0), 260.0);
@@ -259,6 +262,7 @@ fn a_void_fighter_struck_by_a_foe_it_cannot_see_turns_to_it_and_comes() {
 /// In a long fight every blow a void fighter lands costs the player 1 to 3
 /// health, whatever the blow: a strike, a throw, a mine, a shot.
 #[test]
+#[ignore = "dev check: change the void's fighters or their kits"]
 fn every_blow_a_void_fighter_lands_costs_the_player_a_few_points() {
     use ambition_platformer2d::combat::hitbox::ResolvedBodyHit;
     use bevy::ecs::message::Messages;

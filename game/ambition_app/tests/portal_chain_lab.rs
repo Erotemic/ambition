@@ -100,7 +100,7 @@ fn station(max_hops: u8) {
                     continue;
                 }
             };
-            let domain = body.canonical_box().unwrap();
+            let domain = body.canonical_material().unwrap();
             let feet = geometry.body_pieces(ae::frame::thread::MaterialPrimitive {
                 domain: &domain, to_world: body.material_map().unwrap() }, player, Some(room)).unwrap();
             let third = strikes.iter().find(|piece| piece.path.len() == 3);

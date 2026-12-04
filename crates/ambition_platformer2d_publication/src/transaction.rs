@@ -967,7 +967,7 @@ fn arrival_violations(
                     pos: arrival.arrival, material, canonical_size: body.base_size.base_size,
                     ..*body.kinematics
                 };
-                if desired.canonical_box().and_then(|domain| ambition_platformer2d_core::frame::thread::map_volume(
+                if desired.canonical_material().and_then(|domain| ambition_platformer2d_core::frame::thread::map_volume(
                     &domain, &desired.material_map()?)).is_err() {
                     violations.push(StagedWorldViolation::SubjectCannotArrive { subject });
                 }

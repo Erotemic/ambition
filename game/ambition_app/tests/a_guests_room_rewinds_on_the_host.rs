@@ -732,7 +732,9 @@ fn a_crossing_is_pending(host: &Platformer2dSimHarness) -> bool {
 /// arriving in `switch_lab`, which the crossing does not touch. Bob's room
 /// rewinds through the whole crossing and ends where the run with his inputs
 /// on time ends. Before, any crossing refused every room's rewind and dropped
-/// every room's history, so Bob's turn applied late.
+/// every room's history, so Bob's turn applied late. An armed two-seat
+/// recorder records through the crossing's cut what the on-time host records
+/// (IN1).
 #[test]
 fn an_unrelated_room_rewinds_while_another_room_crosses() {
     let run = |arrival: Arrival| {
@@ -744,6 +746,7 @@ fn an_unrelated_room_rewinds_while_another_room_crosses() {
         host.teleport_player(door);
         let client = host.world_mut().spawn(GuestSeat(PlayerSlot(1))).id();
         host.world_mut().insert_resource(RewindsGuestRooms);
+        host.world_mut().resource_mut::<ambition_platformer2d::runtime::InputStreamRecorder>().arm(60, 2);
         let mut in_flight: VecDeque<(i32, GuestInput)> = VecDeque::new();
         let deliver = |host: &mut Platformer2dSimHarness, input: GuestInput| {
             host.world_mut()
@@ -780,16 +783,27 @@ fn an_unrelated_room_rewinds_while_another_room_crosses() {
         host.app_mut().update();
         let alice_now = where_they_are(&mut host).0;
         let stats = *host.world().resource::<RoomRollbackStats>();
-        (bodies(&mut host, Some(lab)), stats, during, hub, alice_now)
+        let recorded = host.world_mut().resource_mut::<ambition_platformer2d::runtime::InputStreamRecorder>().finish();
+        (bodies(&mut host, Some(lab)), stats, during, hub, alice_now, recorded.expect("the recorder was armed"))
     };
-    let (on_time, _, _, hub, alice_on_time) = run(Arrival::OnTime);
-    let (late, stats, during, _, alice_late) = run(Arrival::Late);
+    let (on_time, _, _, hub, alice_on_time, on_time_recording) = run(Arrival::OnTime);
+    let (late, stats, during, _, alice_late, late_recording) = run(Arrival::Late);
     println!("[ISL-3a] late: {stats:?}, rewinds while Alice's crossing was pending: {during}");
     assert!(alice_on_time != hub && alice_late != hub, "premise: Alice crossed in both runs");
     assert!(during > 0, "premise: Bob's room rewound while Alice's crossing was pending");
     assert_eq!(stats.not_rewound, 0, "a crossing that is not Bob's refused his room's rewind");
     assert!(differing(&on_time, &late).is_empty(), "Bob's room did not end where it ends on time: {:?}",
         differing(&on_time, &late));
+    let wrong: Vec<_> = on_time_recording
+        .frames
+        .iter()
+        .zip(&late_recording.frames)
+        .filter(|(on_time, late)| on_time != late)
+        .map(|(on_time, late)| format!("tick {}: on time {:?}, late {:?}", on_time.tick, on_time.slots, late.slots))
+        .take(4)
+        .collect();
+    assert!(wrong.is_empty(), "the recording through the crossing is not the on-time recording: {wrong:?}");
+    assert_eq!(late_recording, on_time_recording, "the recordings differ in length, rate or version");
 }
 
 /// ISL-3a: the cut. Both seats are guests; Bob (seat 1) goes through his
@@ -932,4 +946,447 @@ fn a_late_correction_takes_back_a_crossing_the_host_guessed() {
     assert!(late_guessed, "premise: the host's prediction walked Alice into the exit");
     assert!(stats.crossings_retracted > 0, "the corrected replay did not take the guessed crossing back");
     assert_eq!(late_room, Some(hub), "a crossing the corrected inputs do not make changed Alice's room");
+}
+
+/// A held well must keep its lifetime, script record, and target still while
+/// the other room takes a normal step. Rewind from the hold into the resume.
+#[test]
+fn module_entities_use_their_room_step_during_hosted_replay() {
+    use ambition_platformer2d::platformer::lifecycle::{LiveRoomInstance, RoomPace};
+    use ambition_platformer2d::time::{ProperTimeScale, SimTick, WorldTime};
+
+    let (mut host, apart) = host_with_rooms(Alice::Apart);
+    assert!(apart);
+    let (hub, lab) = where_they_are(&mut host);
+    let slow_room = hub.unwrap();
+    let other_room = lab.flatten().unwrap();
+    let slow = RoomModuleProbe::spawn(&mut host, slow_room, "slow");
+    let other = RoomModuleProbe::spawn(&mut host, other_room, "other");
+    host.world_mut().entity_mut(slow.target).insert(ProperTimeScale(0.5));
+    let start = host.world().resource::<SimTick>().0;
+    let until = start + 4;
+    seed_room_pace(&mut host, slow.root, until);
+    host.world_mut().insert_resource(RewindsGuestRooms);
+    let client = host.world_mut().spawn(GuestSeat(PlayerSlot(0))).id();
+
+    let initial = slow.read(&host);
+    assert!(initial.cadence.is_none() && initial.well.is_none());
+    let before_other = other.read(&host);
+    host.app_mut().update();
+    assert_eq!(slow.read(&host), initial, "the held room must age, invoke, and pull by zero");
+    let first_other_step = host.world().resource::<WorldTime>().sim_dt();
+    let pull_per_second = before_other.pull_fraction(other.read(&host)) / first_other_step;
+    assert!(pull_per_second > 0.0, "the well in the other room must pull");
+    assert_module_step(before_other, other.read(&host), first_other_step, pull_per_second);
+
+    for _ in 0..2 {
+        host.app_mut().update();
+        assert_eq!(slow.read(&host), initial);
+    }
+    let rewind_from = host.world().resource::<SimTick>().0;
+    assert_eq!(rewind_from + 1, until);
+    host.app_mut().update();
+    let after_resume = slow.read(&host);
+    host.app_mut().update();
+    let slow_before = slow.read(&host);
+    let other_before = other.read(&host);
+    assert!(slow_before.sentry_age > 0.0 && slow_before.sentry_age < other_before.sentry_age);
+    assert!(slow_before.cadence.is_some() && slow_before.well.is_some());
+    assert!(slow_before.target_x < initial.target_x);
+    let pace = host.world().get::<RoomPace>(slow.root).unwrap().clock_scale;
+    assert!(pace > 0.0 && pace < 1.0);
+    let dt = host.world().resource::<WorldTime>().sim_dt();
+    assert_module_step(after_resume, slow_before, dt * pace, pull_per_second);
+
+    // The late stick input changes the real guest's prediction. The target
+    // and modules are away from the guest, so they have the same inputs.
+    host.world_mut().write_message(FromClient {
+        client_id: ClientId::Client(client),
+        message: GuestInput { sequence: rewind_from, tick: rewind_from, frame: ControlFrame {
+            axis_x: -1.0,
+            ..Default::default()
+        } },
+    });
+    host.app_mut().update();
+    let stats = host.world().resource::<RoomRollbackStats>();
+    assert_eq!(stats.rewinds, 1);
+    assert_eq!(stats.last_rewound_from, Some(rewind_from));
+    assert!(stats.replayed >= 2);
+    let dt = host.world().resource::<WorldTime>().sim_dt();
+    assert_module_step(slow_before, slow.read(&host), dt * pace, pull_per_second);
+    assert_module_step(other_before, other.read(&host), dt, pull_per_second);
+
+    drop(host);
+    // In a single room the shared clock carries the slowdown.
+    let mut host = boot_host(ROOM);
+    let only = RoomModuleProbe::spawn(&mut host, LiveRoomInstance::ACTIVATION, "only");
+    seed_room_pace(&mut host, only.root, 0);
+    host.app_mut().update();
+    let before = only.read(&host);
+    host.app_mut().update();
+    let time = host.world().resource::<WorldTime>();
+    assert!(time.sim_dt() > 0.0 && time.sim_dt() < time.wall_dt());
+    assert_module_step(before, only.read(&host), time.sim_dt(), pull_per_second);
+}
+
+const MODULE_PROBE_X: f32 = 1200.0;
+
+struct RoomModuleProbe {
+    root: bevy::prelude::Entity,
+    sentry: bevy::prelude::Entity,
+    vortex: bevy::prelude::Entity,
+    target: bevy::prelude::Entity,
+}
+
+impl RoomModuleProbe {
+    fn spawn(
+        host: &mut Platformer2dSimHarness,
+        room: ambition_platformer2d::platformer::lifecycle::LiveRoomInstance,
+        name: &str,
+    ) -> Self {
+        use ambition_platformer2d::abilities::module_entity::{ModuleEntity, Spawner, spawn_module_entity};
+        use ambition_platformer2d::actor::ActorFaction;
+        use ambition_platformer2d::engine_core::{BodyKinematics, CenteredAabb, Vec2};
+        use ambition_platformer2d::platformer::lifecycle::{
+            FeatureSimEntity, InRoomInstance, LiveRoomInstance, RoomInstanceRoot, SessionScopedEntity, SessionSpawnScope,
+            live_session_scope,
+        };
+        use bevy::prelude::{Entity, With};
+
+        let world = host.world_mut();
+        let session = live_session_scope(world).unwrap();
+        let root = world.query_filtered::<(Entity, &LiveRoomInstance), With<RoomInstanceRoot>>().iter(world)
+            .find(|(_, at)| **at == room).unwrap().0;
+        let center = Vec2::new(MODULE_PROBE_X, -400.0);
+        let pos = center + Vec2::new(100.0, 0.0);
+        let target = world.spawn((
+            FeatureSimEntity, ActorFaction::Enemy, BodyKinematics { pos, ..Default::default() },
+            CenteredAabb { center: pos, half_size: Vec2::splat(12.0) },
+            SimId::placement(&format!("{name}_pull_target")),
+            InRoomInstance(room), SessionScopedEntity(session),
+        )).id();
+        let mut commands = world.commands();
+        let mut spawn = |kind| spawn_module_entity(&mut commands, ModuleEntity::point(kind, center, 1.0), Spawner {
+            scope: SessionSpawnScope::new(Some(session)).in_room(Some(room)),
+            side: ActorFaction::Player,
+            team: None,
+            presentation: None,
+            id: SimId::placement(&format!("{name}_{kind}")),
+        });
+        let (sentry, vortex) = (spawn("sentry"), spawn("vortex"));
+        world.flush();
+        Self { root, sentry, vortex, target }
+    }
+
+    fn read(&self, host: &Platformer2dSimHarness) -> ModuleProbeState {
+        use ambition_platformer2d::abilities::module_entity::ModuleEntity;
+        use ambition_platformer2d::engine_core::BodyKinematics;
+        use ambition_platformer2d::extension::{BodyRecords, sdk::{FieldRef, SchemaKey, Value}};
+        const CADENCE: SchemaKey = SchemaKey::new("ambition", "sentry.cadence", 1);
+        const WELL: SchemaKey = SchemaKey::new("ambition", "vortex.well", 1);
+
+        let world = host.world();
+        let clock = |entity, key| {
+            let record = world.get::<BodyRecords>(entity)?.get(key)?;
+            let Value::F32(seconds) = record.get(FieldRef(1)).unwrap() else { panic!("expected a timer") };
+            Some(*seconds)
+        };
+        let sentry = world.get::<ModuleEntity>(self.sentry).unwrap();
+        let vortex = world.get::<ModuleEntity>(self.vortex).unwrap();
+        ModuleProbeState {
+            sentry_age: sentry.age_s,
+            sentry_left: sentry.remaining_s,
+            cadence: clock(self.sentry, &CADENCE),
+            vortex_age: vortex.age_s,
+            vortex_left: vortex.remaining_s,
+            well: clock(self.vortex, &WELL),
+            target_x: world.get::<BodyKinematics>(self.target).unwrap().pos.x,
+        }
+    }
+}
+
+#[derive(Clone, Copy, Debug, PartialEq)]
+struct ModuleProbeState {
+    sentry_age: f32,
+    sentry_left: f32,
+    cadence: Option<f32>,
+    vortex_age: f32,
+    vortex_left: f32,
+    well: Option<f32>,
+    target_x: f32,
+}
+
+impl ModuleProbeState {
+    fn pull_fraction(self, after: Self) -> f32 {
+        (self.target_x - after.target_x) / (self.target_x - MODULE_PROBE_X)
+    }
+}
+
+fn seed_room_pace(
+    host: &mut Platformer2dSimHarness,
+    root: bevy::prelude::Entity,
+    held_until: u64,
+) {
+    use ambition_platformer2d::combat::feel::FeelTuning;
+    use ambition_platformer2d::platformer::lifecycle::RoomPace;
+
+    let world = host.world_mut();
+    world.entity_mut(root).insert(RoomPace { held_until, clock_scale: 0.25 });
+    world.resource_mut::<FeelTuning>().time_ramp_up_rate = 0.0;
+}
+
+fn assert_module_step(before: ModuleProbeState, after: ModuleProbeState, dt: f32, pull_per_second: f32) {
+    for (what, elapsed) in [
+        ("sentry age", after.sentry_age - before.sentry_age),
+        ("sentry lifetime", before.sentry_left - after.sentry_left),
+        ("vortex age", after.vortex_age - before.vortex_age),
+        ("vortex lifetime", before.vortex_left - after.vortex_left),
+    ] {
+        assert!((elapsed - dt).abs() < 1e-6, "{what}: expected {dt}, advanced {elapsed}");
+    }
+    if let Some(before) = before.cadence {
+        assert!((before - after.cadence.unwrap() - dt).abs() < 1e-6, "sentry cadence");
+    }
+    if let Some(before) = before.well {
+        assert!((before - after.well.unwrap() - dt).abs() < 1e-6, "vortex script timer");
+    }
+    assert!((before.pull_fraction(after) - pull_per_second * dt).abs() < 1e-5, "vortex pull");
+}
+
+/// IN1 follow-through: an armed two-seat recorder on a host that rewinds a
+/// guest's room records what the on-time host records, and the recording is
+/// sufficient. Alice (the host's seat, in the hub) turns and jumps on her own
+/// rhythm; Bob's inputs arrive late in `switch_lab`. A replay of his room
+/// re-records only his column; hers keeps the values and edges her live ticks
+/// admitted. The recorder is armed after the run starts, so the first rewinds
+/// replay ticks it does not hold, and leave the recording as it is. The
+/// decoded recording, driven through the seats from the same start, ends
+/// where the on-time run ends.
+#[test]
+fn a_recording_through_room_rewinds_is_the_on_time_recording() {
+    use ambition_platformer2d::engine_core::InputStream;
+    use ambition_platformer2d::runtime::InputStreamRecorder;
+    /// The frame the recorder is armed on: before Bob's first late inputs.
+    const ARMED: i32 = 2;
+    fn alices(frame: i32) -> ControlFrame {
+        ControlFrame {
+            axis_x: if (frame / 9) % 2 == 0 { -1.0 } else { 1.0 },
+            jump_pressed: frame % 17 == 0,
+            jump_held: frame % 17 < 4,
+            attack_pressed: frame % 23 == 0,
+            ..Default::default()
+        }
+    }
+    let record = |arrival: Arrival| {
+        let (mut host, apart) = host_with_rooms(Alice::Apart);
+        assert!(apart, "premise: Alice and Bob are in two rooms");
+        let client = host.world_mut().spawn(GuestSeat(PlayerSlot(1))).id();
+        host.world_mut().insert_resource(RewindsGuestRooms);
+        let deliver = |host: &mut Platformer2dSimHarness, input: GuestInput| {
+            host.world_mut()
+                .resource_mut::<Messages<FromClient<GuestInput>>>()
+                .write(FromClient { client_id: ClientId::Client(client), message: input });
+        };
+        let mut in_flight: VecDeque<(i32, GuestInput)> = VecDeque::new();
+        let (mut armed_on, mut before_the_recording) = (u64::MAX, 0);
+        for frame in 1..=FRAMES {
+            let tick = host.world().resource::<ambition_platformer2d::time::SimTick>().0 + 1;
+            if frame == ARMED {
+                host.world_mut().resource_mut::<InputStreamRecorder>().arm(60, 2);
+                armed_on = tick;
+            }
+            in_flight.push_back((frame, GuestInput { sequence: tick, tick, frame: bobs(frame) }));
+            let due = if arrival == Arrival::OnTime { frame } else { frame - LATENCY };
+            while in_flight.front().is_some_and(|(sent, _)| *sent <= due) {
+                let (_, input) = in_flight.pop_front().expect("checked");
+                deliver(&mut host, input);
+            }
+            host.drive_seat(0, alices(frame));
+            let rewinds = host.world().get_resource::<RoomRollbackStats>().map_or(0, |stats| stats.rewinds);
+            host.app_mut().update();
+            let stats = host.world().resource::<RoomRollbackStats>();
+            if stats.rewinds > rewinds && stats.last_rewound_from.is_some_and(|from| from < armed_on) {
+                before_the_recording += 1;
+            }
+        }
+        for (_, input) in in_flight.drain(..) {
+            deliver(&mut host, input);
+        }
+        host.drive_seat(0, ControlFrame::default());
+        host.app_mut().update();
+        let stats = *host.world().resource::<RoomRollbackStats>();
+        let stream = host.world_mut().resource_mut::<InputStreamRecorder>().finish().expect("the recorder was armed");
+        (stream, bodies(&mut host, None), where_they_are(&mut host), stats, armed_on, before_the_recording)
+    };
+    let (on_time, on_time_ending, on_time_rooms, _, armed_on, _) = record(Arrival::OnTime);
+    let (late, late_ending, _, stats, _, before_the_recording) = record(Arrival::Late);
+    println!("[IN1] late recording: {stats:?}, {before_the_recording} rewinds from before it was armed; {} ticks", late.len());
+    assert!(stats.rewinds > 0, "premise: Bob's room rewound");
+    assert!(before_the_recording > 0, "premise: a rewind replayed ticks from before the recording");
+    assert_eq!(late.start_tick(), Some(armed_on), "a replay from before the recording restarted it");
+    for seat in [0u8, 1] {
+        let column: Vec<ControlFrame> = (0..late.len() as u64).map(|at| late.control(armed_on + at, seat)).collect();
+        assert!(column.iter().any(|frame| frame.jump_pressed), "premise: seat {seat} recorded a press edge");
+        assert!(column.iter().any(|frame| frame.axis_x > 0.0) && column.iter().any(|frame| frame.axis_x < 0.0),
+            "premise: seat {seat} recorded both held directions");
+    }
+    let wrong: Vec<_> = on_time
+        .frames
+        .iter()
+        .zip(&late.frames)
+        .filter(|(on_time, late)| on_time != late)
+        .map(|(on_time, late)| format!("tick {}: on time {:?}, late {:?}", on_time.tick, on_time.slots, late.slots))
+        .take(4)
+        .collect();
+    assert!(wrong.is_empty(), "the late recording is not the on-time recording: {wrong:?}");
+    assert_eq!(late, on_time, "the recordings differ in length, rate or version");
+    assert!(differing(&on_time_ending, &late_ending).is_empty(), "premise: the late host ends where the on-time host ends");
+
+    // The artifact, decoded and driven through both seats from the same start.
+    let decoded: InputStream = serde_json::from_str(&serde_json::to_string(&late).expect("the stream encodes")).expect("and decodes");
+    assert_eq!(decoded, late);
+    let (mut replay, _) = host_with_rooms(Alice::Apart);
+    for frame in 1..ARMED {
+        replay.drive_seat(0, alices(frame));
+        replay.drive_seat(1, bobs(frame));
+        replay.app_mut().update();
+    }
+    replay.world_mut().resource_mut::<InputStreamRecorder>().arm(60, 2);
+    for recorded in &decoded.frames {
+        assert_eq!(replay.world().resource::<ambition_platformer2d::time::SimTick>().0 + 1, recorded.tick, "the replay runs the recorded tick");
+        replay.drive_seat(0, recorded.slots[0]);
+        replay.drive_seat(1, recorded.slots[1]);
+        replay.app_mut().update();
+    }
+    let rerecorded = replay.world_mut().resource_mut::<InputStreamRecorder>().finish().expect("armed");
+    assert_eq!(rerecorded, decoded, "the seats admitted other input than the recording drove");
+    let replayed = bodies(&mut replay, None);
+    let wrong = differing(&on_time_ending, &replayed);
+    assert!(wrong.is_empty(), "the decoded recording does not end where the on-time run ends: {wrong:?}");
+    assert_eq!(where_they_are(&mut replay), on_time_rooms, "the decoded recording left the players in other rooms");
+}
+
+/// IN1 follow-through: a host seat driven by fixed autoplay through the
+/// autopilot's Press orders is sampled once per new tick, and a room replay
+/// gives it the frame its live tick admitted. Bob's inputs arrive late; Alice
+/// is either beside him (her seat replays with his room) or in the hub (a
+/// correction in a foreign room). The recorder re-records a replayed seat's
+/// column from what the host retained, so a late recording equal to the
+/// on-time one is the retained rows equal to the admitted ones; the sample
+/// counts show a replay asks the source nothing.
+/// IN1 follow-through, on the production fixed-tick hosted composition
+/// (`compose_hosted_world` selects `Fixed60Hz`): a host seat driven by fixed
+/// autoplay through the autopilot's Press orders is sampled once per new
+/// tick, and a room replay gives it the frame its live tick admitted. Bob's
+/// inputs arrive late; Alice is either beside him (her seat replays with his
+/// room) or in the hub (a correction in a foreign room). The recorder
+/// re-records a replayed seat's column from what the host retained, so a late
+/// recording equal to the on-time one is the retained rows equal to the
+/// admitted ones; the sample counts show a replay asks the source nothing.
+#[test]
+fn a_host_seats_autoplay_is_sampled_once_through_room_rewinds() {
+    use ambition_platformer2d::autopilot::AutopilotOrder;
+    use ambition_platformer2d::runtime::input_sampling::LocalInputClock;
+    use ambition_platformer2d::runtime::InputStreamRecorder;
+    use ambition_platformer2d::scripted_input::{install_autoplay, ScriptedControlsObserved};
+    /// Never neutral, so every sample is counted: Alice turns every eleven
+    /// frames, and presses, holds and releases jump on her own rhythm.
+    fn alices(frame: i32) -> ControlFrame {
+        let beat = frame % 19;
+        ControlFrame {
+            axis_x: if (frame / 11) % 2 == 0 { 1.0 } else { -1.0 },
+            jump_pressed: beat == 0,
+            jump_held: beat < 5,
+            jump_released: beat == 5,
+            ..Default::default()
+        }
+    }
+    /// A new order only when it changes, so the autopilot passes its edges.
+    fn order(host: &mut Platformer2dSimHarness, frame: ControlFrame) {
+        let mut order = host.world_mut().resource_mut::<AutopilotOrder>();
+        if *order != AutopilotOrder::Press(frame) {
+            *order = AutopilotOrder::Press(frame);
+        }
+    }
+    let run = |alice: Alice, arrival: Arrival| {
+        let mut host = Platformer2dSimHarness::build(fixed_60hz_room_options(ROOM), |app, options| {
+            use ambition_platformer2d::runtime::SimulationHostAppExt as _;
+            app.set_simulation_host(ambition_platformer2d::runtime::SimulationHost::Fixed60Hz);
+            ambition_app::rl_sim::ambition_sim_composition(app, options)?;
+            app.add_plugins((RepliconPlugins.set(ServerPlugin::new(PostUpdate)), HostedWorldPlugin { role: HostedRole::Host }));
+            app.finish();
+            app.cleanup();
+            Ok(())
+        })
+        .expect("the room boots");
+        install_autoplay(host.app_mut(), "in1_witness");
+        bob_beside_alice(&mut host, ROOM, Some(PlayerSlot(1)));
+        if alice == Alice::Apart {
+            alice_on_the_hub_door(&mut host);
+            for frame in 1..=60 {
+                order(&mut host, alice_leaves(frame));
+                host.drive_seat(1, ControlFrame::default());
+                host.app_mut().update();
+            }
+        }
+        let (hub, lab) = where_they_are(&mut host);
+        assert_eq!(hub.is_some() && hub != lab.flatten(), alice == Alice::Apart, "premise: Alice is where the case puts her");
+        let client = host.world_mut().spawn(GuestSeat(PlayerSlot(1))).id();
+        host.world_mut().insert_resource(RewindsGuestRooms);
+        host.world_mut().resource_mut::<InputStreamRecorder>().arm(60, 2);
+        let deliver = |host: &mut Platformer2dSimHarness, input: GuestInput| {
+            host.world_mut()
+                .resource_mut::<Messages<FromClient<GuestInput>>>()
+                .write(FromClient { client_id: ClientId::Client(client), message: input });
+        };
+        let samples = |host: &Platformer2dSimHarness| {
+            (host.world().resource::<ScriptedControlsObserved>().requested, host.world().resource::<LocalInputClock>().now)
+        };
+        let before = samples(&host);
+        let mut in_flight: VecDeque<(i32, GuestInput)> = VecDeque::new();
+        for frame in 1..=FRAMES {
+            let tick = host.world().resource::<ambition_platformer2d::time::SimTick>().0 + 1;
+            in_flight.push_back((frame, GuestInput { sequence: tick, tick, frame: bobs(frame) }));
+            let due = if arrival == Arrival::OnTime { frame } else { frame - LATENCY };
+            while in_flight.front().is_some_and(|(sent, _)| *sent <= due) {
+                let (_, input) = in_flight.pop_front().expect("checked");
+                deliver(&mut host, input);
+            }
+            order(&mut host, alices(frame));
+            host.app_mut().update();
+        }
+        for (_, input) in in_flight.drain(..) {
+            deliver(&mut host, input);
+        }
+        order(&mut host, alices(FRAMES + 1));
+        host.app_mut().update();
+        let after = samples(&host);
+        let stats = *host.world().resource::<RoomRollbackStats>();
+        let stream = host.world_mut().resource_mut::<InputStreamRecorder>().finish().expect("the recorder was armed");
+        (stream, bodies(&mut host, None), stats, (after.0 - before.0, after.1 - before.1))
+    };
+    for alice in [Alice::Beside, Alice::Apart] {
+        let case = if alice == Alice::Beside { "beside Bob" } else { "in the hub" };
+        let (on_time, on_time_ending, _, on_time_sampled) = run(alice, Arrival::OnTime);
+        let (late, late_ending, stats, late_sampled) = run(alice, Arrival::Late);
+        println!("[IN1] autoplay {case}: {stats:?}; samples on time {on_time_sampled:?}, late {late_sampled:?}");
+        assert!(stats.rewinds > 0, "premise ({case}): Bob's room rewound");
+        let column: Vec<ControlFrame> = late.frames.iter().map(|frame| frame.slots[0]).collect();
+        assert!(column.iter().any(|frame| frame.jump_pressed) && column.iter().any(|frame| frame.jump_released),
+            "premise ({case}): Alice's admitted column has her press and release edges");
+        assert_eq!(on_time_sampled.0, FRAMES as u32 + 1, "premise ({case}): autoplay is sampled once a live tick on time");
+        assert_eq!(late_sampled, on_time_sampled, "({case}) a replay sampled the external source or advanced its clock");
+        let wrong: Vec<_> = on_time
+            .frames
+            .iter()
+            .zip(&late.frames)
+            .filter(|(on_time, late)| on_time != late)
+            .map(|(on_time, late)| format!("tick {}: on time {:?}, late {:?}", on_time.tick, on_time.slots, late.slots))
+            .take(4)
+            .collect();
+        assert!(wrong.is_empty(), "({case}) the host replayed other rows than its live ticks admitted: {wrong:?}");
+        assert_eq!(late, on_time);
+        let wrong = differing(&on_time_ending, &late_ending);
+        assert!(wrong.is_empty(), "({case}) the late host does not end where the on-time host ends: {wrong:?}");
+    }
 }

@@ -660,7 +660,7 @@ pub fn carry_or_wake_settled_items(
                     if all.is_empty() { return Ok(None); }
                     let numeric = |reason| ae::frame::thread::Refusal { path: vec![], link: None,
                         reason: ae::frame::thread::RefusalReason::Numeric(reason) };
-                    let domain = before.canonical_box().map_err(numeric)?;
+                    let domain = before.canonical_material().map_err(numeric)?;
                     let cast = record.material_cast(&domain)?;
                     let backside = portals.backside.get(entity).ok().copied();
                     let Some(crossing) = ambition_portal2d::first_portal_crossing_through(&cast, all, backside, 1.0)

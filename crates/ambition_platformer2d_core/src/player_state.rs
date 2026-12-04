@@ -381,7 +381,7 @@ pub fn resize_feet_planted(
     candidate.canonical_size = new_size;
     let new_extent = candidate.projected_half_extent(down)?;
     candidate.pos = Sim2::IDENTITY.point_from_wide(kinematics.pos.as_dvec2() + down * (old_extent-new_extent))?;
-    crate::frame::thread::map_volume(&candidate.canonical_box()?, &candidate.material_map()?)?;
+    crate::frame::thread::map_volume(&candidate.canonical_material()?, &candidate.material_map()?)?;
     *kinematics = candidate;
     Ok(())
 }

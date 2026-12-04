@@ -23,7 +23,7 @@ fn body(center: Vec2, size: Vec2) -> BodyKinematics {
 /// The first rim the body meets moving by `delta`, through the same query
 /// a movement system asks of its room.
 fn first_rim(body: BodyKinematics, delta: Vec2, links: &[PortalLink]) -> Option<(RimObstacle, MaterialCastHit)> {
-    let domain = body.canonical_box().unwrap();
+    let domain = body.canonical_material().unwrap();
     let cast = MaterialCast::new(MaterialPrimitive { domain: &domain, to_world: body.material_map().unwrap() },
         body.pos, delta, 0.0..1.0);
     let admission = MotionAdmission { span: Default::default(), links, first: None,

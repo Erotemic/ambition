@@ -285,6 +285,7 @@ mod tests {
             takeoff: HERE,
             land: THERE,
             land_span: [360.0, 440.0],
+            admitted_s: None,
         };
         let landed_at = |x: f32| {
             let mut snapshot = standing(5.0);
@@ -296,6 +297,7 @@ mod tests {
             leg: Some(leg),
             phase: LegPhase::Air,
             time_left: 100.0,
+            approach_pace: 0.0,
             misses,
         };
         let mut out = ActorControlFrame::neutral();
@@ -334,6 +336,7 @@ mod tests {
             takeoff: HERE,
             land: THERE,
             land_span: [THERE.x - 40.0, THERE.x + 40.0],
+            admitted_s: None,
         };
         let mut answered = standing(3.1);
         answered.navigation.goal = Some(THERE);

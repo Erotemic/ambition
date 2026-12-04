@@ -778,23 +778,21 @@ transport, and does not promote networking or Smash polish in product order.
 
 **Open replay-consumer follow-through, reviewed at `c903d99e8c2e`, 2026-11-29:**
 [IN1](engine/participant-action-system.md#in1-follow-through--scoped-replay-and-local-sampling)
-must capture host-local history at the admitted cut and consume it without
-fixed-autoplay reacquisition. Its recorder correction must retain foreign
-columns during partial replay. The
+is done (2026-12-04): the armed recorder and fixed hosted autoplay pass their
+native acceptance in `a_guests_room_rewinds_on_the_host`. Autoplay under
+`RenderFrame` still publishes after the admitted cut; no production
+composition records or rewinds it. The
 [lift continuation](engine/construction-and-reconstitution.md#native-continuation-after-destructive-restore)
 must add the missing native value needed after a saved entity is recreated.
 Run these through the production room replay road. Keep existing replay,
 external-effect stream, writer census and GGRS receipts at their tested
 scope; the source models in this review are not native acceptance.
 
-**Native module-clock completion, open at `f41218979625`:**
-[ISL-1b](engine/island-rollback-and-compact-peer-input.md#isl-1b-completion--one-room-step-for-module-owned-work)
-uses the module entity's room step for native age/lifetime, positive-step Tick
-eligibility and pull integration. The host's `ScopePace` already covers the
-script side. Use Sentry/Vortex through the actual two-room schedule, including
-hold/resume and rewind. Preserve discrete zero-dt operations, one-room
-slowdown and the existing session/presentation clock policies. This is a
-bounded completion of the clock contract, not a new time framework.
+**Done 2026-12-04 (ISL-1b, native module clock, `5098c5170b`):** native age,
+expiry and Vortex pull now use the same room step as the script. Continuous
+module ticks require a positive room step. The hosted Sentry/Vortex test
+covers a hold, a slow resume, rollback across both, and the one-room clock.
+[Result](engine/island-rollback-and-compact-peer-input.md#isl-1b-completion--one-room-step-for-module-owned-work).
 
 **ISL-3 refinement, source `34b4ab0b7f4f`:** the
 [history-membership cut](engine/island-rollback-and-compact-peer-input.md#isl-3-refinement--history-membership-and-scoped-transfer-cuts)
@@ -814,7 +812,10 @@ use and complete cohort, allow pre-cut corrections, and retain its
 published footprint until the host consumes it before late-input restore.
 The current participant implementation remains done. Keep the live NPC
 fast path and unrelated histories; do not route every NPC through the
-participant coordinator's single-operation slot.
+participant coordinator's single-operation slot. **Landed 2026-12-04:** a direct crossing
+under a room-rewinding host commits only once its deciding tick is
+confirmed (`DepartureDecided`, schema v568); left: bind the destination
+instance at the decision, keep the destination's history across an import.
 
 ### DOOR-LOCKS — lock a door until a condition or a key
 
@@ -1212,6 +1213,14 @@ grade by its footprint on the piece's real line (the
 [owner's](engine/environmental-collision-profiles.md#support-recognition-must-use-the-native-footprint)
 partial landing). A leg's time budget now includes its own travel at the
 body's pace, so a long slope is no longer given up after six seconds.
+
+**Done 2026-12-04 (ECP1, ECP2, ECP4 and ECP5 slope recognition and timing).**
+The walker admits the supported path before lateral collision (`4523ea7fb1`).
+Navigation reads native support and rollout time (`539bb1f868`). The body
+definition carries the collision profile (`3fb4459df6`). The dog uses two
+foot contacts and a swept torso (`09aed23351`). The High Meadow Roam test
+stops, reverses and replans on the grade. Grounding across moving supports
+and continuous slope destinations remain open in the [owner](engine/environmental-collision-profiles.md).
 
 **LEVEL-1-KIT (done 2026-11-14 for verbs):** each level-1 room withholds the
 kit past run, one jump, drop through and the strike (the level field
@@ -2270,8 +2279,9 @@ match items have identity and no provenance.
    set a carried item's fallback to its holder's place, never zero. The
    handoff drain resolves the exact holder or a successor in the published
    room, and an orphan is admitted against current geometry before it is
-   put down (2026-12-01). Open: the checkpoint's bare-ID custodian lookup,
-   which needs a durable scoped address in `CustodyBaseline`. Keep same-room
+   put down (2026-12-01). The checkpoint's custodian lookup is scoped since
+   2026-12-04: a baseline row names its custodian's live room, and a
+   restore resolves it within the rooms it rebuilds and spares. Keep same-room
    return-where-taken behavior, bind-time material and actual release admission.
    Scope resolution to the selected population and preserve A10's receipt
    ownership and refusal behavior. No per-tick hand-pose mirror is needed.

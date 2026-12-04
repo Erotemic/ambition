@@ -526,6 +526,7 @@ pub fn drive_autopilot(
             approach: graph.approach_law(),
         },
         walk_speed: graph.run_speed,
+        run_speed: graph.run_speed,
         answer: pilot.follower.needs_route().map(|goal| (goal, graph.next(feet, goal))),
     };
     let step = pilot.follower.step(&facts);

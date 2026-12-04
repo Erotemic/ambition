@@ -200,6 +200,13 @@ native rule, not the native support query/result; the advisor's lower-flat
 substitution is unchanged when no piece is found; and the stop/reverse/replan
 acceptance above is not run.
 
+**Native result, 2026-12-04.** The advisor reads the segment selected by the
+same support query as the walker. A slope exit uses that segment's source
+range. If no surface or source matches, the advisor has no route from that
+point. The rollout starts with the leading edge outside the grade at both
+ends of its approach tolerance. The meadow's 91.6-pixel footprint exposed
+that requirement.
+
 ### A validated leg retains its time budget
 
 [`NavGraph::rollout_from`](../../../crates/ambition_platformer2d_world/src/navigation/graph.rs)
@@ -240,6 +247,16 @@ distance at the pace the leg starts with, not from the rollout's admitted
 duration. A pace change mid-leg does not re-derive it, and the real-room
 Roam acceptance run is not done.
 
+**Native result, 2026-12-04.** A route answer carries the seconds admitted by
+its rollout from approach to landing. The follower adds its walk to the
+approach point and its recovery margin. Changes in pace adjust the remaining
+approach time. The committed leg uses the full input of the rollout.
+The High Meadow integration test gives goals to the authored dog's Roam
+brain. It walks onto the grade, stops, reverses and replans to the upper
+surface. The published body pose agrees with the accepted position and
+pitch. A route from the grade uses a flat exit. Continuous destinations
+on a slope remain open.
+
 ### Admit grounded motion before the lateral obstruction decision
 
 The current walker reads entry support, performs its lateral sweep, performs
@@ -279,6 +296,16 @@ valley, the ceiling-lip case and a real exposed step. Verify the actual
 recorded path and contact events as well as arrival. Preserve lateral-speed,
 jump/drop and momentum-policy differences.
 
+**Native result, 2026-12-04.** The rectangular walker admits a straight
+support leg before its side sweep near a static grade. A change in support
+height law ends the leg. The sweep records the accepted prefix and the
+contact. The ceiling lip and the solid 45-degree ramp both failed before
+this change. The core witnesses also cover a compound hill in both
+directions, the exposed step and a flat walk beside distant slope geometry.
+The [flat-cost control](../../../dev/ambition_dev_measurements/summaries/environmental-collision-flat-cost-20261204.md)
+compares the same walk before and after the change. The final pose and
+velocity agree. The timing samples cover the debug build under load.
+
 ### One support eligibility rule at every contact reader
 
 [`material_lines`](../../../crates/ambition_platformer2d_core/src/walkable_lines.rs)
@@ -305,6 +332,11 @@ with 45/55/65-degree controls, drop-through and a moving source. A rejected
 ground surface cannot grant support or silently cancel falling. Closed solid
 obstacles retain their collision response.
 
+**Native result, 2026-12-04.** Open-line landing, retention, settlement
+and standing tests use the same face limit. An open 55-degree ramp caught a
+fall before the change. The native test covers open grades at 45, 55, and
+65 degrees, with and without source motion.
+
 ### Support queries use the accepted interval
 
 SUP1 already records changing material and its point motion. Remaining
@@ -325,6 +357,12 @@ Full-tick, static and no-portal operations keep their current simple inputs.
 place and one real portal-interrupted rider. Compare the accepted subinterval
 poses/contact times with the same whole motion where the policies agree.
 This continuation does not block the first static ramp/navigation repairs.
+
+**Native result, 2026-12-04.** Entry and settlement use the start and end of
+the accepted window. A line carries the same material place between those
+times. The split-window test covers translation and a change in segment
+length. A translating line that moves ten pixels carries five pixels during
+its first half-window. The existing portal and moving-line witnesses pass.
 
 ## Related work and choices
 
@@ -635,6 +673,18 @@ A stable flat-ground pose needs no pitch solve. Use explicit fallback for
 unreachable contacts or invalid orientation. Do not simulate four independent
 rigid legs.
 
+**Dog profile.** The catalog supplies its foot span, torso and pitch limit.
+The movement candidate checks actual foot points and sweeps the torso. When
+a grade blocks the paired pose, a foot can hold the dog while its torso
+pivots clear. With no foot contact the body leaves support. The accepted
+root and material pitch supply the pose to presentation and combat. The
+native controls cover a grade, two crests, a valley, ledge release, ceiling
+clearance, and jump and land.
+
+The pilot finds foot contacts on static surfaces in the root chart.
+Moving support and feet through an aperture need their own contact proof.
+The torso uses the existing portal material casts.
+
 ### Dynamic ECB rules
 
 After fixed profiles are useful, admit state-dependent changes before fully
@@ -737,6 +787,26 @@ See [world geometry](world-geometry-and-spatial-semantics.md),
 in a live world that requires an unimplemented physical query. A bounded
 prototype may reject unsupported operations with a diagnostic. Do not silently
 switch its physical shape to a rectangle in another subsystem.
+
+### Profile geometry in the current body
+
+The character catalog prepares the selected profile with the other body
+facts. The seed puts the profile in the body's material record. The
+similarity map carries scale, turn and parity. It preserves the separate
+profile selection when it carries the body through a portal. The material
+record saves both facts.
+
+| Reader | Geometry it uses |
+| --- | --- |
+| World sweep, repair, materialization, obstruction and portal partition | Canonical occupancy in the accepted material map |
+| Walker support | The rectangular footprint or the paired contact anchors |
+| Broad phase, room exits and interaction reach | Body bounds and authored trigger regions |
+| Body push and combat | The push envelope and the resolved combat volumes |
+| Projectile material, geometry inspection and portal clips | Canonical occupancy and its actual cast |
+
+The rectangle keeps its axis sweeps and its box primitive. The paired
+definition supplies a torso and two foot anchors. The torso takes part in
+material casts. A foot anchor supplies ground contact.
 
 ## Authoring and inspection
 

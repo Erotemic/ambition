@@ -47,7 +47,7 @@ pub(super) fn step_through_crossings(
     let entering = clusters.kinematics.vel;
     let (candidate, sweep, result) = candidate_motion(model, clusters, ctx, retained_down)?;
     let crossing = if hops < admission.budget.max_hops && end > start {
-        let domain = clusters.kinematics.canonical_box().map_err(numeric)?;
+        let domain = clusters.kinematics.canonical_material().map_err(numeric)?;
         first_root_crossing(admission, reroot, &sweep, &domain)?
     } else {
         None

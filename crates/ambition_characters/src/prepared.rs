@@ -233,6 +233,7 @@ pub struct CharacterBodyBlueprint<'a> {
     /// disagree: for Mary-O's Solid Snake the seed said 108x48 (the catalog's
     /// default `Standard` standing height) and the sheet said 21.3x9.5.
     pub body: Option<&'a crate::actor::definition::BodySource>,
+    pub environmental_profile: ambition_platformer2d_core::frame::EnvironmentalProfile,
     /// The sheet target [`Self::body`] is resolved against. Carried beside it
     /// because `BodySource::SpriteAuthored` names a SCALE and the sheet names
     /// the rectangles that scale applies to — neither answers alone. This crate
@@ -347,6 +348,7 @@ impl PreparedCharacterDefinition {
             abilities: self.actor_abilities,
             ranged_vfx: self.ranged_vfx.as_deref(),
             body: self.body.as_ref(),
+            environmental_profile: self.environmental_profile,
             sheet: self.sheet.as_deref(),
             sheet_sizing: self.sheet_sizing,
             mechanical: self.mechanical,
@@ -1324,6 +1326,7 @@ pub struct PreparedCharacterDefinition {
     /// The boxes of the body's ordinary smaller forms, from the catalog row
     /// (`forms`). `None`: the engine's.
     pub forms: Option<ambition_platformer2d_core::BodyForms>,
+    pub environmental_profile: ambition_platformer2d_core::frame::EnvironmentalProfile,
     /// See [`CharacterDefinition::carries`]. Every road that grants this
     /// character's body inserts them in the same batch.
     pub carries: Vec<ambition_platformer2d_core::CarriedComponent>,
@@ -2262,6 +2265,7 @@ fn finalize_character(
         unmirrored,
         mechanical,
         forms,
+        environmental_profile: catalog_row.map_or(Default::default(), |row| row.environmental_profile),
         carries,
         hands,
         authored_moveset,

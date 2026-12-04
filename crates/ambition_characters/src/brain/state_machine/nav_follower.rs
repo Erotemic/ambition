@@ -56,6 +56,7 @@ impl DriveFollower for NavFollower {
                 approach: None,
             },
             walk_speed: pace(false),
+            run_speed: snapshot.max_run_speed,
             // The advisor answers the goal it read at the start of the tick.
             answer: advice.goal.map(|goal| (goal, advice.next)),
         };

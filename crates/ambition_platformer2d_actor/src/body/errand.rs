@@ -274,8 +274,14 @@ pub fn cross_on_errands(
         Option<&ambition_platformer2d_shared_tangle::construction::SpawnOrigin>,
         ae::BodyClusterQueryData,
         &mut ae::movement::MotionModel,
+        Option<&super::crossing::DepartureDecided>,
     )>,
     mut occurrences: Option<bevy::prelude::ResMut<ambition_platformer2d_shared_tangle::lifecycle::AuthoredOccurrences>>,
+    // When a crossing under a room-rewinding host may be made (XR4). A
+    // replay hides the other rooms, so a destination would read as dormant:
+    // a replay only decides (again) and the crossing waits for a live tick.
+    replay: Option<bevy::prelude::Res<ambition_platformer2d_shared_tangle::lifecycle::RoomReplay>>,
+    (tick, boundary): (Res<ambition_time::SimTick>, Option<Res<ae::ConfirmedFrameBoundary>>),
     admission: ambition_platformer2d_world::rooms::CrossingAdmission,
     // The rooms each crossing touched, for a host that rewinds rooms alone.
     mut cuts: Option<bevy::prelude::ResMut<ambition_platformer2d_shared_tangle::lifecycle::DirectCrossingCuts>>,
@@ -287,8 +293,9 @@ pub fn cross_on_errands(
         return;
     };
     let mut edges: Option<Vec<(Entity, Entity)>> = None;
-    for (body, mut errand, sim_id, config, origin, mut cluster, mut model) in &mut bodies {
+    for (body, mut errand, sim_id, config, origin, mut cluster, mut model, decided) in &mut bodies {
         if errand.outcome != ErrandOutcome::Pending || !matches!(advice.of(body).errand, ErrandSight::Door(_)) {
+            super::crossing::forget_departure(&mut commands, body, decided);
             continue;
         }
         let Some(body_room) = specs.live().of(body) else {
@@ -302,11 +309,21 @@ pub fn cross_on_errands(
         };
         // The reach of the body is its collision box, as for a take.
         if !cluster.kinematics.aabb().strict_intersects(crossing.zone) {
+            super::crossing::forget_departure(&mut commands, body, decided);
             continue;
         }
         if !admission.lets_through(&crossing.zone_id) {
+            super::crossing::forget_departure(&mut commands, body, decided);
             continue;
         }
+        // Under a host that rewinds rooms alone, made only once the tick that
+        // decided it is confirmed (XR4).
+        if !super::crossing::departure_due(&mut commands, body, decided, &crossing.zone_id, tick.0, boundary.as_deref(), cuts.is_some())
+            || replay.is_some()
+        {
+            continue;
+        }
+        super::crossing::forget_departure(&mut commands, body, decided);
         let edges = edges.get_or_insert_with(|| cohort.edges());
         let moving = ambition_platformer2d_shared_tangle::lifecycle::custody_closure([body], edges);
         let into = match crossing.into {

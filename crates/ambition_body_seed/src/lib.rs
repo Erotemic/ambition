@@ -646,6 +646,7 @@ impl ActorClusterSeed {
             abilities,
             ranged_vfx,
             body: body_source,
+            environmental_profile,
             sheet,
             sheet_sizing,
             death_traits,
@@ -731,7 +732,7 @@ impl ActorClusterSeed {
         // AND recorded on the baseline a reset restores.
         let gravity_scale = form.gravity_scale();
         Self {
-            kin: BodyKinematics { material: Default::default(),
+            kin: BodyKinematics { material: ae::frame::BodyMaterial::IDENTITY.with_profile(environmental_profile),
                 pos,
                 vel: ae::Vec2::ZERO,
                 canonical_size: collision_size,
@@ -886,6 +887,7 @@ pub fn fixture_body_blueprint(
         abilities: ae::AbilitySet::classic_actor(),
         ranged_vfx: None,
         body: None,
+        environmental_profile: Default::default(),
         sheet: None,
         sheet_sizing: None,
         mechanical: false,
@@ -991,6 +993,7 @@ mod tests {
             abilities: ae::AbilitySet::classic_actor(),
             ranged_vfx: None,
             body: None,
+            environmental_profile: Default::default(),
             sheet: None,
             sheet_sizing: None,
             mechanical: false,

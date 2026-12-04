@@ -686,6 +686,9 @@ pub struct CharacterCatalogEntry {
     /// engine's too, so a row states only the form it changes.
     #[serde(default)]
     pub forms: Option<ambition_platformer2d_core::BodyForms>,
+    /// The body's canonical material and environmental contact features.
+    #[serde(default)]
+    pub environmental_profile: ambition_platformer2d_core::frame::EnvironmentalProfile,
     /// Optional layered composition (multi-part sprites). `None` for
     /// single-part characters.
     #[serde(default)]

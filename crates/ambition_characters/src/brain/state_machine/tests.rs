@@ -1601,6 +1601,7 @@ mod route_pursuit_tests {
             takeoff: FEET,
             land: BESIDE_TARGET,
             land_span: [BESIDE_TARGET.x - 40.0, BESIDE_TARGET.x + 40.0],
+            admitted_s: None,
         };
         snapshot.navigation.goal = Some(BESIDE_TARGET);
         snapshot.navigation.next = NavNext::Leg(leg);

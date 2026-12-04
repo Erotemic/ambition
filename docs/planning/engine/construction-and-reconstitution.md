@@ -93,6 +93,29 @@ population change without introducing a second construction transaction.
 
 ## Native continuation after destructive restore
 
+**DONE 2026-12-04: native acceptance**
+(`a_lift_recreated_by_a_room_restore_takes_its_row_when_retired`, in
+[`a_guests_room_rewinds_on_the_host`](../../../game/ambition_app/tests/a_guests_room_rewinds_on_the_host.rs)).
+A room script in Bob's guest room makes two lifts through `create_mechanism`
+and retires the first through `retire_creation`. On tick 130 its occurrence
+is despawned and its platform row leaves; the sibling stays. Bob's inputs
+reach the host ten frames late. His direction at tick 128 rewinds the room
+from 128, before the retirement, and a second sample for 128 rewinds it from
+128 again. The second restore uses the snapshot the first replay saved.
+- Each restore recreates the retired lift, and each replay retires it
+  again. An observer on `MechanismLift` removal during the replay reads the
+  recreated occurrence's key, which names the first lift's row. The row
+  leaves; the sibling's occurrence and row stay.
+- Rewinds from 134 and 135, after the retirement, restore the sibling in
+  place and retire nothing.
+- A forward-only run with the same final inputs and no rewinds ends with the
+  same occurrences and platform rows in Bob's room, and the same bodies in
+  the hub, which advanced alone.
+
+The restore runs before `RoomReplay` is in scope, so the key is observed at
+the replay's retirement rather than at its insertion. The GGRS mechanism
+fixture (`scripted_mechanism`) remains the separate backend receipt.
+
 **Lift row landed 2026-12-01.** `MechanismLift` now implements
 `SnapshotState` (its `platform` key), and the world registration adds
 `rollback_component_canonical` (`entity.mechanism_lift`) beside its

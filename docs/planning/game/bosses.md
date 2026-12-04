@@ -918,7 +918,8 @@ The Sandbox has a test arena at `gnu_ton_arena`.
   into. The return path puts the player near the right shoulder. Later blows
   select the exit from the target's position. The arm and its hit volume use
   the same portal pair. The outlet clears the other aperture, the walls, the
-  floor, and the giant's body.
+  floor, and the giant's body. Punches and kicks are available against targets
+  on the floor. See the [phase 1 playtest](../../../dev/ambition_dev_measurements/summaries/gnu-ton-encounter-2026-12-04.md).
 - **Clamp.** Both openings appear before the giant extends its arms. The lines
   close around the arms, the giant reacts, and the first detached strike shows
   how the fists can move away from it. The room's views frame the giant during

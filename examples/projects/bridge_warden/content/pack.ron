@@ -6,6 +6,7 @@
     sources: [
         (path: "cutscenes.ron", schema: "cutscene_library", version: 1),
         (path: "characters.ron", schema: "character_catalog", version: 1),
+        (path: "ignition.ron", schema: "ignition_looks", version: 1),
         (path: "../../../../game/ambition_content/assets/data/items.ron", schema: "item_catalog", version: 1),
         (path: "../../../../game/ambition_content/assets/data/room_rules.ron", schema: "room_rules", version: 1),
         (path: "../../../../game/ambition_content/assets/data/dialogue_voiceprints.ron", schema: "dialogue_voiceprints", version: 1),

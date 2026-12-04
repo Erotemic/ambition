@@ -1,0 +1,16 @@
+(
+    looks: {
+        "bridge_warden.green_fire": (
+            palette: (
+                edge: (0.05, 0.23, 0.14),
+                middle: (0.21, 0.73, 0.26),
+                core: (0.80, 1.0, 0.60),
+            ),
+            reach: 0.29,
+            lean: -0.32,
+        ),
+    },
+    characters: {
+        "bridge_runner": (look: Some("bridge_warden.green_fire"), intensity: 0.84),
+    },
+)

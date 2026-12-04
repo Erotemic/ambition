@@ -183,32 +183,43 @@ pub struct FeatureView {
     pub room: Option<ambition_platformer2d_shared_tangle::lifecycle::LiveRoomInstance>,
 }
 
-impl LiveRoomRow for FeatureView {
-    fn room(&self) -> Option<LiveRoomInstance> {
-        self.room
-    }
-}
-
 /// Per-frame snapshot of each feature occurrence.
 #[derive(Resource, Default, Clone, Debug)]
 pub struct FeatureViewIndex {
-    rows: LiveRoomRows<FeatureView>,
+    rows: LiveRoomRows<PublishedFeature>,
+}
+
+#[derive(Clone, Debug)]
+struct PublishedFeature {
+    source: Option<Entity>,
+    view: FeatureView,
+}
+
+impl LiveRoomRow for PublishedFeature {
+    fn room(&self) -> Option<LiveRoomInstance> {
+        self.view.room
+    }
 }
 
 impl FeatureViewIndex {
     /// Return the sole occurrence of this identity.
     pub fn get(&self, id: &str) -> Option<&FeatureView> {
-        self.rows.get(id)
+        self.rows.get(id).map(|row| &row.view)
     }
 
     /// Read this identity in its exact live room.
     pub fn get_in(&self, id: &str, room: Option<LiveRoomInstance>) -> Option<&FeatureView> {
-        self.rows.get_in(id, room)
+        self.rows.get_in(id, room).map(|row| &row.view)
+    }
+
+    /// The live entity that supplied the feature's current visual facts.
+    pub fn source_in(&self, id: &str, room: Option<LiveRoomInstance>) -> Option<Entity> {
+        self.rows.get_in(id, room)?.source
     }
 
     /// Read every feature occurrence.
     pub fn iter(&self) -> impl Iterator<Item = (&str, &FeatureView)> {
-        self.rows.iter()
+        self.rows.iter().map(|(id, row)| (id, &row.view))
     }
 
     pub fn is_empty(&self) -> bool {
@@ -223,7 +234,7 @@ impl FeatureViewIndex {
     pub fn from_rows(entries: impl IntoIterator<Item = (String, FeatureView)>) -> Self {
         let mut index = Self::default();
         for (id, view) in entries {
-            index.rows.insert(&id, view);
+            index.rows.insert(&id, PublishedFeature { source: None, view });
         }
         index
     }
@@ -237,8 +248,8 @@ impl FeatureViewIndex {
     }
 
     /// Keep the first write for each occurrence to preserve family priority.
-    fn insert_if_absent(&mut self, id: &str, view: FeatureView) {
-        self.rows.insert_first(id, view);
+    fn insert_if_absent(&mut self, id: &str, source: Option<Entity>, view: FeatureView) {
+        self.rows.insert_first(id, PublishedFeature { source, view });
     }
 }
 
@@ -346,6 +357,7 @@ pub fn rebuild_feature_view_index(
     for (entity, id, aabb, collected) in &pickups {
         index.insert_if_absent(
             id.as_str(),
+            Some(entity),
             FeatureView {
                 pos: aabb.center,
                 size: aabb.size(),
@@ -383,6 +395,7 @@ pub fn rebuild_feature_view_index(
     for (entity, id, aabb, opened) in &chests {
         index.insert_if_absent(
             id.as_str(),
+            Some(entity),
             FeatureView {
                 pos: aabb.center,
                 size: aabb.size(),
@@ -421,6 +434,7 @@ pub fn rebuild_feature_view_index(
     for (entity, id, aabb, breakable) in &breakables {
         index.insert_if_absent(
             id.as_str(),
+            Some(entity),
             FeatureView {
                 pos: aabb.center,
                 size: aabb.size(),
@@ -459,6 +473,7 @@ pub fn rebuild_feature_view_index(
         let action = ambition_encounter::switches::SwitchAction::parse(&switch.activation.action);
         index.insert_if_absent(
             id.as_str(),
+            Some(entity),
             FeatureView {
                 pos: aabb.center,
                 size: aabb.size(),
@@ -559,6 +574,7 @@ pub fn rebuild_feature_view_index(
         let combat_state = combat.unwrap_or(&default_combat);
         index.insert_if_absent(
             id.as_str(),
+            Some(entity),
             FeatureView {
                 pos: aabb.center,
                 size: render_size,
@@ -643,6 +659,7 @@ pub fn rebuild_feature_view_index(
     for (entity, id, aabb, hazard) in &hazards {
         index.insert_if_absent(
             id.as_str(),
+            Some(entity),
             FeatureView {
                 pos: hazard.hazard.pos,
                 size: aabb.size(),
@@ -688,6 +705,7 @@ pub fn rebuild_feature_view_index(
             || phase.is_some_and(|p| p.is_active());
         index.insert_if_absent(
             id.as_str(),
+            Some(entity),
             FeatureView {
                 pos: boss.kin.pos,
                 size: boss.render_size(),
@@ -1266,15 +1284,19 @@ mod view_index_tests {
         let (a, b) = (Some(LiveRoomInstance::ACTIVATION), Some(LiveRoomInstance::from_ordinal(27)));
         let mut left = view(true); left.room = a; left.pos.x = 10.0;
         let mut right = view(false); right.room = b; right.pos.x = 70.0;
+        let left_source = Entity::from_raw_u32(1).unwrap();
+        let right_source = Entity::from_raw_u32(2).unwrap();
         let mut index = FeatureViewIndex::default();
         index.begin_rebuild();
-        index.insert_if_absent("shared", left);
-        index.insert_if_absent("shared", right.clone());
+        index.insert_if_absent("shared", Some(left_source), left);
+        index.insert_if_absent("shared", Some(right_source), right.clone());
         index.end_rebuild();
         assert_eq!(index.len(), 2);
         assert!(index.get("shared").is_none());
         assert!(index.get_in("shared", a).unwrap().visible);
         assert!(!index.get_in("shared", b).unwrap().visible);
+        assert_eq!(index.source_in("shared", a), Some(left_source));
+        assert_eq!(index.source_in("shared", b), Some(right_source));
         let mut app = bevy::prelude::App::new();
         app.insert_resource(index).init_resource::<ambition_time::SimTick>()
             .init_resource::<crate::PresentationPhase>().init_resource::<crate::PresentedFeaturePoses>()
@@ -1284,9 +1306,10 @@ mod view_index_tests {
         assert_eq!(poses.presented("shared", a, ae::Vec2::ZERO).x, 10.0);
         assert_eq!(poses.presented("shared", b, ae::Vec2::ZERO).x, 70.0);
         let mut index = app.world_mut().resource_mut::<FeatureViewIndex>();
-        index.begin_rebuild();index.insert_if_absent("shared", right);index.end_rebuild();
+        index.begin_rebuild();index.insert_if_absent("shared", Some(right_source), right);index.end_rebuild();
         assert_eq!(index.len(), 1);
         assert!(index.get_in("shared", a).is_none());
+        assert!(index.source_in("shared", a).is_none());
         assert_eq!(index.get("shared").unwrap().room, b);
         app.update();
         let poses = app.world().resource::<crate::PresentedFeaturePoses>();
@@ -1321,7 +1344,7 @@ mod view_index_tests {
             for id in ["goblin", "control"] {
                 let mut row = view(true);
                 row.pos = ae::Vec2::new(x, 0.0);
-                index.insert_if_absent(id, row);
+                index.insert_if_absent(id, None, row);
             }
             index.end_rebuild();
             app.insert_resource(index);
@@ -1465,9 +1488,9 @@ mod view_index_tests {
     #[test]
     fn insert_if_absent_keeps_the_first_write_for_a_colliding_id() {
         let mut idx = FeatureViewIndex::default();
-        idx.insert_if_absent("dup", view(true)); // first family wins
-        idx.insert_if_absent("dup", view(false)); // later family dropped
-        idx.insert_if_absent("other", view(false));
+        idx.insert_if_absent("dup", None, view(true)); // first family wins
+        idx.insert_if_absent("dup", None, view(false)); // later family dropped
+        idx.insert_if_absent("other", None, view(false));
         assert_eq!(idx.len(), 2);
         assert!(!idx.is_empty());
         assert!(
@@ -1483,8 +1506,8 @@ mod view_index_tests {
         let mut idx = FeatureViewIndex::default();
         // Frame 1: two features present.
         idx.begin_rebuild();
-        idx.insert_if_absent("a", view(true));
-        idx.insert_if_absent("b", view(true));
+        idx.insert_if_absent("a", None, view(true));
+        idx.insert_if_absent("b", None, view(true));
         idx.end_rebuild();
         assert_eq!(idx.len(), 2);
 
@@ -1492,7 +1515,7 @@ mod view_index_tests {
         // (not re-inserted) — the sweep must drop it, exactly like the old
         // clear()+rebuild did.
         idx.begin_rebuild();
-        idx.insert_if_absent("a", view(false));
+        idx.insert_if_absent("a", None, view(false));
         idx.end_rebuild();
         assert_eq!(idx.len(), 1, "the despawned 'b' is swept");
         assert!(idx.get("b").is_none(), "'b' is gone");
@@ -1504,8 +1527,8 @@ mod view_index_tests {
 
         // First-wins still holds *within* a generation across rebuilds.
         idx.begin_rebuild();
-        idx.insert_if_absent("a", view(true)); // first this frame wins
-        idx.insert_if_absent("a", view(false)); // dropped
+        idx.insert_if_absent("a", None, view(true)); // first this frame wins
+        idx.insert_if_absent("a", None, view(false)); // dropped
         idx.end_rebuild();
         assert_eq!(idx.get("a").map(|v| v.visible), Some(true));
     }

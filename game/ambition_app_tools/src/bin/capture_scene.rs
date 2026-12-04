@@ -1872,10 +1872,8 @@ fn install_room_capture(app: &mut App) {
     let preview_fractures = !capture.fractures.is_empty();
     let measure_fractures = preview_fractures || capture.rigid_fracture || capture.measure_from.is_some();
     if preview_ignition {
-        use ambition_platformer2d::render::rendering::{BodyOwnedDrawableSync, BossOverlaySet};
-        use ambition_platformer2d::sprite_sheet::character::rigged::ComposedBodyDemandSet;
-        app.add_systems(Update, ignition_preview::publish.after(BossOverlaySet)
-            .before(ComposedBodyDemandSet).before(BodyOwnedDrawableSync));
+        use ambition_platformer2d::render::rendering::{BossOverlaySet, IgnitionProjectionSet};
+        app.add_systems(Update, ignition_preview::publish.after(BossOverlaySet).before(IgnitionProjectionSet));
     }
     if preview_fractures {
         app.add_systems(sim, fracture_preview::publish

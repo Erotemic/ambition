@@ -112,7 +112,10 @@ impl Default for IgnitionLook {
 #[serde(default, deny_unknown_fields)]
 pub struct IgnitionLooks {
     pub default: Option<String>,
+    #[serde(deserialize_with = "unique_map")]
     pub looks: BTreeMap<String, IgnitionLook>,
+    #[serde(deserialize_with = "unique_map")]
+    pub characters: BTreeMap<String, IgnitionBinding>,
 }
 
 impl IgnitionLooks {
@@ -124,6 +127,61 @@ impl IgnitionLooks {
             _ => None,
         })
     }
+}
+
+#[derive(Clone, Debug, Deserialize)]
+#[serde(default, deny_unknown_fields)]
+pub struct IgnitionBinding {
+    pub look: Option<String>,
+    pub intensity: f32,
+}
+
+impl Default for IgnitionBinding {
+    fn default() -> Self {
+        Self {
+            look: None,
+            intensity: 1.0,
+        }
+    }
+}
+
+fn unique_map<'de, D, T>(deserializer: D) -> Result<BTreeMap<String, T>, D::Error>
+where
+    D: serde::Deserializer<'de>,
+    T: Deserialize<'de>,
+{
+    use serde::de::{Error, MapAccess, Visitor};
+    use std::{fmt, marker::PhantomData};
+
+    struct Unique<T>(PhantomData<T>);
+
+    impl<'de, T: Deserialize<'de>> Visitor<'de> for Unique<T> {
+        type Value = BTreeMap<String, T>;
+
+        fn expecting(&self, formatter: &mut fmt::Formatter<'_>) -> fmt::Result {
+            formatter.write_str("a map with unique names")
+        }
+
+        fn visit_map<A: MapAccess<'de>>(self, mut entries: A) -> Result<Self::Value, A::Error> {
+            let mut result = BTreeMap::new();
+            while let Some((name, value)) = entries.next_entry::<String, T>()? {
+                match result.entry(name) {
+                    std::collections::btree_map::Entry::Vacant(slot) => {
+                        slot.insert(value);
+                    }
+                    std::collections::btree_map::Entry::Occupied(slot) => {
+                        return Err(A::Error::custom(format!(
+                            "Duplicate ignition name '{}'.",
+                            slot.key()
+                        )));
+                    }
+                }
+            }
+            Ok(result)
+        }
+    }
+
+    deserializer.deserialize_map(Unique(PhantomData))
 }
 
 pub fn valid_key(value: &str) -> bool {
@@ -155,6 +213,22 @@ pub fn problems(looks: &IgnitionLooks) -> Vec<String> {
             problems.push(format!("Unknown default ignition look '{name}'."));
         }
     }
+    for (character, binding) in &looks.characters {
+        if !valid_intensity(binding.intensity) || binding.intensity == 0.0 {
+            problems.push(format!(
+                "Invalid 'intensity' for ignition on '{character}'."
+            ));
+        }
+        if let Some(name) = binding
+            .look
+            .as_ref()
+            .filter(|name| looks.resolve(Some(name)).is_none())
+        {
+            problems.push(format!(
+                "Unknown ignition look '{name}' in the binding for '{character}'."
+            ));
+        }
+    }
     problems
 }
 
@@ -172,13 +246,37 @@ pub struct IgnitionSource {
     pub key: String,
 }
 
+impl IgnitionSource {
+    pub fn priority(
+        &self,
+        intensity: f32,
+        other: &Self,
+        other_intensity: f32,
+    ) -> std::cmp::Ordering {
+        intensity
+            .total_cmp(&other_intensity)
+            .then_with(|| other.cmp(self))
+    }
+}
+
 /// Desired inputs for one occurrence, at the presentation cut.
 #[derive(Component, Clone, Debug, Default)]
-pub struct IgnitionSources(BTreeMap<IgnitionSource, IgnitionIntent>);
+pub struct IgnitionSources(
+    BTreeMap<IgnitionSource, (std::borrow::Cow<'static, str>, IgnitionIntent)>,
+);
 
 impl IgnitionSources {
     /// Change one source. Invalid requests leave its previous input in place.
     pub fn set(&mut self, source: IgnitionSource, intent: IgnitionIntent) -> bool {
+        self.set_named(source, "native", intent)
+    }
+
+    pub fn set_named(
+        &mut self,
+        source: IgnitionSource,
+        name: impl Into<std::borrow::Cow<'static, str>>,
+        intent: IgnitionIntent,
+    ) -> bool {
         if !valid_key(&source.key) || !valid_intensity(intent.intensity) {
             return false;
         }
@@ -191,18 +289,25 @@ impl IgnitionSources {
         {
             return false;
         }
-        self.0.insert(source, intent);
+        self.0.insert(source, (name.into(), intent));
         true
     }
 
     pub fn winner(&self) -> Option<(&IgnitionSource, IgnitionIntent)> {
+        self.named_winner()
+            .map(|(source, _, intent)| (source, intent))
+    }
+
+    pub fn named_winner(&self) -> Option<(&IgnitionSource, &str, IgnitionIntent)> {
         self.0
             .iter()
-            .max_by(|(left, a), (right, b)| {
-                a.intensity
-                    .total_cmp(&b.intensity)
-                    .then_with(|| right.cmp(left))
+            .max_by(|(left, (_, a)), (right, (_, b))| {
+                left.priority(a.intensity, right, b.intensity)
             })
-            .map(|(source, &intent)| (source, intent))
+            .map(|(source, (name, intent))| (source, name.as_ref(), *intent))
+    }
+
+    pub fn is_empty(&self) -> bool {
+        self.0.is_empty()
     }
 }

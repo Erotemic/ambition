@@ -30,8 +30,13 @@ open on a later run.
 | `content/worlds.ron` | the world manifest: `warden.ldtk`, entry room `warden_yard` |
 | `worlds/yard.json`, `worlds/bridge.json` | the two rooms as area specs; `python3 author_world.py` writes `worlds/warden.ldtk` from them |
 | `modules/bridge_warden.rhai` | the whole mechanism |
+| `content/ignition.ron` | the runner's fire palette and intensity |
 
 ## Edit it while it runs
+
+The runner uses `bridge_warden.green_fire` from `content/ignition.ron`. Change
+the palette to change the color of the fire. The palette uses linear RGB. The
+binding sets the appearance and intensity without changing the runner's moves.
 
 `fn posts_to_lower() { 2 }` in `modules/bridge_warden.rhai` is how many
 fallen posts lower the bridge. Change it to `1` and save while the game runs:

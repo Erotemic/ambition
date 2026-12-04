@@ -16,20 +16,18 @@ use std::collections::HashMap;
 use bevy::{prelude::*, sprite::SpriteImageMode};
 
 use ambition_boss_encounter::BossConfig;
-use ambition_combat::FeatureId;
 use ambition_content_modules::mockingbird::{moon_lane, MOCKINGBIRD_ID, MOON_RADIUS};
 use ambition_extension_host::BodyRecords;
 use ambition_platformer2d::characters::actor::BodyHealth;
 use ambition_platformer2d_core::config::world_to_bevy;
 use ambition_platformer2d_shared_tangle::lifecycle::{
-    ActiveSessionScope, InRoomInstance, LiveRoomInstance, LiveRooms, SessionScopeSet, SessionSpawnScope, SpawnSessionScopedExt,
+    ActiveSessionScope, InRoomInstance, SessionScopeSet, SessionSpawnScope, SpawnSessionScopedExt,
 };
 use ambition_platformer2d_world::rooms::LiveRoomSpecs;
-use ambition_render::rendering::{BossOverlaySet, FeatureVisual, RoomVisual};
-use ambition_sprite_sheet::boss::BossAnimator;
-use ambition_vfx::ignition::{IgnitionIntent, IgnitionLook, IgnitionSource, IgnitionSources};
+use ambition_render::rendering::{BossOverlaySet, RoomVisual};
+use ambition_vfx::ignition::{IgnitionIntent, IgnitionLook, IgnitionSource, IgnitionSources, COLD_LOOK, DEFAULT_LOOK};
 
-use crate::bosses::mockingbird::{view_of, MockingbirdView};
+use crate::bosses::mockingbird::view_of;
 
 /// Above the parallax panels (`-18.0..=-15.0`) and the room look's backdrop
 /// (`-14.5`), below the blocks: the parts of space are between this and
@@ -46,7 +44,7 @@ pub fn install(app: &mut App) {
         (
             publish_ignition
                 .in_set(BossOverlaySet)
-                .run_if(any_with_component::<BossAnimator>),
+                .run_if(any_with_component::<BossConfig>),
             present_space
                 .in_set(SessionScopeSet::Presentation)
                 .run_if(resource_exists::<AssetServer>)
@@ -67,43 +65,32 @@ pub fn flames_of(phase: u32, alive: bool) -> (f32, f32) {
     }
 }
 
-/// Look up each bird in its live room.
-fn birds_by_id<'a>(
-    birds: impl Iterator<Item = (Entity, &'a FeatureId, &'a BossConfig, &'a BodyRecords, Option<&'a BodyHealth>)>,
-    rooms: &LiveRooms,
-) -> HashMap<(Option<LiveRoomInstance>, &'a str), (Option<MockingbirdView>, bool)> {
-    birds
-        .filter(|(_, _, config, ..)| config.behavior.id == MOCKINGBIRD_ID)
-        .map(|(entity, id, _, records, health)| {
-            ((rooms.of(entity), id.0.as_str()), (view_of(records), health.is_none_or(|h| h.alive())))
-        })
-        .collect()
-}
-
 fn publish_ignition(
     mut commands: Commands,
-    rooms: LiveRooms,
-    birds: Query<(Entity, &FeatureId, &BossConfig, &BodyRecords, Option<&BodyHealth>)>,
-    mut visuals: Query<(Entity, &FeatureVisual, Option<&mut IgnitionSources>), With<BossAnimator>>,
+    mut birds: Query<(Entity, &BossConfig, &BodyRecords, Option<&BodyHealth>, Option<&mut IgnitionSources>)>,
 ) {
-    let birds = birds_by_id(birds.iter(), &rooms);
-    for (entity, visual, sources) in &mut visuals {
-        let (phase, alive) = birds
-            .get(&(rooms.of(entity), visual.id.as_str()))
-            .map_or((0, false), |(view, alive)| (view.map_or(0, |view| view.phase), *alive));
-        if sources.is_none() && phase == 0 {
+    for (body, config, records, health, sources) in &mut birds {
+        if config.behavior.id != MOCKINGBIRD_ID {
             continue;
         }
+        let phase = view_of(records).map_or(0, |view| view.phase);
+        let alive = health.is_none_or(|health| health.alive());
         let (intensity, cold) = flames_of(phase, alive);
+        if intensity == 0.0 && sources.is_none() {
+            continue;
+        }
         let source = IgnitionSource { producer: "ambition.mockingbird".into(), key: "anger".into() };
-        let look = if cold > 0.0 { IgnitionLook::COLD_FIRE } else { IgnitionLook::FIRE };
+        let (name, look) = if cold > 0.0 { (COLD_LOOK, IgnitionLook::COLD_FIRE) } else { (DEFAULT_LOOK, IgnitionLook::FIRE) };
         let intent = IgnitionIntent { look, intensity };
         if let Some(mut sources) = sources {
-            sources.set(source, intent);
-        } else if intensity > 0.0 {
+            sources.set_named(source, name, intent);
+            if sources.is_empty() {
+                commands.entity(body).try_remove::<IgnitionSources>();
+            }
+        } else {
             let mut sources = IgnitionSources::default();
-            sources.set(source, intent);
-            commands.entity(entity).try_insert(sources);
+            sources.set_named(source, name, intent);
+            commands.entity(body).try_insert(sources);
         }
     }
 }

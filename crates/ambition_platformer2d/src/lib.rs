@@ -111,6 +111,18 @@ pub mod content {
         ambition_engine_schemas::engine_schemas()
     }
 
+    /// Publish this provider's prepared ignition looks for its rooms.
+    pub fn publish_ignition_looks(
+        world: &mut bevy::prelude::World,
+        scope: crate::world::scoped_rules::RulesScope,
+        pack: &PreparedContentPack,
+    ) {
+        use ambition_vfx::ignition::{IgnitionLooks, SCHEMA};
+        use crate::world::scoped_rules::DeclaredRules;
+        world.get_resource_or_init::<DeclaredRules<IgnitionLooks>>()
+            .restate(scope, lowered_rules::<IgnitionLooks>(pack, SCHEMA).cloned());
+    }
+
     /// A game's own pack, with its manifest and sources compiled into the
     /// binary.
     ///

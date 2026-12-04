@@ -148,6 +148,8 @@ mod health;
 /// sits in `BodyOwnedDrawableSync`.
 pub mod hit_flash;
 mod ignition;
+mod ignition_crop;
+mod ignition_projection;
 mod item_visuals;
 pub mod label_layout;
 pub mod knockout;
@@ -317,6 +319,10 @@ pub struct ActorOverlaySet;
 /// and cannot give this order. The set has the same session gate.
 #[derive(bevy::prelude::SystemSet, Debug, Clone, Copy, PartialEq, Eq, Hash)]
 pub struct BossOverlaySet;
+
+/// Select the current ignition sources before choosing which bodies to compose.
+#[derive(bevy::prelude::SystemSet, Debug, Clone, Copy, PartialEq, Eq, Hash)]
+pub struct IgnitionProjectionSet;
 
 /// Presentation systems below use session-created resources and entities.
 /// During startup, loading, and the launcher there is no gameplay session, so

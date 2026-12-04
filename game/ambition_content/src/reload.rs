@@ -728,6 +728,12 @@ struct PackDerivedFamily {
 /// at the boundary.
 const PACK_DERIVED_FAMILIES: &[PackDerivedFamily] = &[
     PackDerivedFamily {
+        domain: ambition_vfx::ignition::SCHEMA,
+        publish: |world, pack| ambition_platformer2d::content::publish_ignition_looks(
+            world, ambition_platformer2d_world::scoped_rules::RulesScope::UntaggedRooms, pack,
+        ),
+    },
+    PackDerivedFamily {
         domain: ambition_platformer2d_shared_tangle::action_results::ACTION_DELIVERY_RULES_SCHEMA,
         publish: publish_action_delivery_rules,
     },

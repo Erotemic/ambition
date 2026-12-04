@@ -76,6 +76,7 @@ pub fn install_ports(app: &mut App) {
     // boss_conduct: the boss-domain ports first (the pose, the drawn row, a
     // burst, a summon), then the swung volumes, the throws and the sounds.
     ambition_boss_encounter::extension::install_conduct(app);
+    crate::ignition::install(app);
     ambition_combat::extension::install_for_boss_conduct(app);
     ambition_combat::projectile_spawn::extension::install_for_boss_conduct(app);
     ambition_abilities::extension::install_for_boss_conduct(app);
@@ -400,6 +401,7 @@ pub fn script_ports() -> ambition_extension_sdk::script::ScriptPorts {
         .add::<ambition_combat_port::HeldRayPort>("held_ray")
         .add::<ambition_combat_port::LightningPort>("lightning")
         .add::<ambition_combat_port::LightningAuraPort>("lightning_aura")
+        .add::<ambition_world_port::ignition::IgnitionPort>("ignition")
         .add::<ambition_combat_port::TechniqueUsePort>("technique_use")
         .add::<ambition_combat_port::WieldedUsePort>("wielded_use")
         .add::<ambition_combat_port::WieldedAlternatePort>("wielded_alternate")

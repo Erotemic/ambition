@@ -14,5 +14,5 @@
     // takes the bronze ward key from the shelf between them.
     "lab_barred_door": Bars(until: "world.switch_on door_lock_lab_lever"),
     "lab_key_door": Key(key: "barrowwardkey"),
-    "lab_east": Bars(until: "world.switch_on door_lock_lab_lever"),
+    "door_lock_lab_east": Bars(until: "world.switch_on door_lock_lab_lever"),
 }

@@ -43,6 +43,7 @@ pub fn engine_schemas_without(omitted: &[&str]) -> SchemaRegistry {
         actor_creation_rules_schema(),
         breakable_creation_rules_schema(),
         fracture_materials_schema(),
+        ignition_looks_schema(),
         action_delivery_rules_schema(),
         object_behavior_rules_schema(),
         // Capability schemas remain owned by the capability that can interpret them.
@@ -89,6 +90,49 @@ pub fn fracture_materials_schema() -> ambition_content_pack::SchemaRegistration 
         "Material responses, sound cues, and default profiles for prop looks.",
         problems,
     )
+}
+
+/// Palettes, direction, and timing for ignition presentation.
+pub fn ignition_looks_schema() -> ambition_content_pack::SchemaRegistration {
+    use ambition_content_pack::{CapabilityId, RuntimeDisposition, SchemaId, SchemaRegistration, SchemaVersion};
+    use ambition_vfx::ignition::SCHEMA;
+    SchemaRegistration {
+        id: SchemaId::new(SCHEMA),
+        version: SchemaVersion(1),
+        capability: CapabilityId::new("vfx"),
+        disposition: RuntimeDisposition::Runtime,
+        doc: "Named fire looks and character bindings. Colors use linear RGB. Easing uses presentation seconds.",
+        handler: std::sync::Arc::new(IgnitionSchema),
+    }
+}
+
+struct IgnitionSchema;
+
+impl ambition_content_pack::ContentSchemaHandler for IgnitionSchema {
+    fn check(&self, facet: &ambition_content_pack::FacetSource<'_>, out: &mut ambition_content_pack::FacetOutcome) {
+        use ambition_characters::actor::character_catalog::CHARACTER_SCHEMA;
+        use ambition_content_pack::{DiagnosticCode, PendingRef, SchemaId};
+        use ambition_vfx::ignition::{IgnitionLooks, SCHEMA, problems};
+        let looks = match facet.parse::<IgnitionLooks>() {
+            Ok(looks) => looks,
+            Err(diagnostic) => {
+                out.report(diagnostic);
+                return;
+            }
+        };
+        let id = facet.content_id_in(SCHEMA, "rules");
+        for problem in problems(&looks) {
+            out.report(facet.diagnostic(DiagnosticCode::MalformedSource, problem).about(id.clone()));
+        }
+        if out.failed() {
+            return;
+        }
+        out.define(id.clone(), format!("{looks:?}"));
+        for character in looks.characters.keys() {
+            out.refer(PendingRef::new(SchemaId::new(CHARACTER_SCHEMA), character, "character", id.clone(), "characters"));
+        }
+        out.lower(looks);
+    }
 }
 
 /// The `gate_portals` schema: a game's gate portals, by the loading zone each

@@ -17,3 +17,5 @@ pub mod behavior;
 pub mod object_target;
 
 pub mod camera;
+
+pub mod ignition;

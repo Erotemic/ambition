@@ -10,6 +10,7 @@ pub mod vfx;
 pub mod fracture_material;
 pub mod fracture_pattern;
 pub mod ignition;
+pub mod ignition_leases;
 pub use fx::FxId;
 pub use lightning::{LightningEnd, LightningKey, LightningLook};
 pub use vfx::{

@@ -158,7 +158,11 @@ pub struct RulesOf<'w, 's, T: std::fmt::Debug + Send + Sync + 'static> {
 impl<T: std::fmt::Debug + Send + Sync + 'static> RulesOf<'_, '_, T> {
     /// Whether any live room has a declaration of this rule.
     pub fn any_live_declaration(&self) -> bool {
-        self.rules.room.any_live(|room| self.rules.in_room(room).is_some())
+        self.any_live_declaration_matching(|_| true)
+    }
+
+    pub fn any_live_declaration_matching(&self, mut matches: impl FnMut(&T) -> bool) -> bool {
+        self.rules.room.any_live(|room| self.rules.in_room(room).is_some_and(&mut matches))
     }
 
     /// The rules in force for the live room `entity` is in.

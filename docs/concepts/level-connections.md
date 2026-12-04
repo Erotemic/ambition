@@ -53,6 +53,8 @@ must arrive on the west side of the next room, on the same path.
 Use ladders sparingly. A ladder gives the player one way to go up. Platforms
 give the player a choice of where to jump and where to land. Use a ladder
 only when its position and use have a specific purpose in that room.
+Use flat landings between jumps as the default for outdoor climbs. Keep a
+slope where its continuous grade serves a specific purpose.
 
 Run `python3 tools/ambition_ldtk_tools/specs/check_flat_map.py <world.ldtk>`
 after the layout changes. Check the new routes in both directions with the

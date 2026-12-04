@@ -167,6 +167,9 @@ impl Plugin for AmbitionContentPlugin {
                 app.declare_rules(RulesScope::UntaggedRooms, materials.clone());
             }
         }
+        ambition_platformer2d::content::publish_ignition_looks(
+            app.world_mut(), ambition_platformer2d_world::scoped_rules::RulesScope::UntaggedRooms, &pack,
+        );
 
         {
             use ambition_platformer2d_shared_tangle::action_results::{ActionDeliveryPolicy, ACTION_DELIVERY_RULES_SCHEMA};

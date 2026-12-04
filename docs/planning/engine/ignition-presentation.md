@@ -57,8 +57,7 @@ Make the common use short. A creator must be able to select an existing look
 and set its strength without knowing texture sizes, atlas UVs, emitter counts,
 shader uniforms, render entities, or the body's sprite implementation.
 
-Proposed Rhai example (the `ignition` alias and payload below are **not yet
-installed**):
+Rhai example for the `ignition` alias:
 
 ```rhai
 fn declare() {
@@ -86,10 +85,9 @@ fn fire() {
 }
 ```
 
-The health thresholds and selection are examples, not Mockingbird's actual
-phase logic. The script is a desired API witness, not executable against the
-current engine. The existing `BossConduct.health` is an integer current-health
-field; this example does not assume a maximum-health field that it lacks.
+The example uses integer current health. The Mockingbird uses its conductor's
+phase record. The example needs a boss with the selector `my_boss` and a
+prepared look named `my_game.cold_fire`.
 
 A native game plugin must be able to submit the same typed visual intent.
 An authored always-burning body or scenery object should select a prepared
@@ -425,6 +423,13 @@ old mesh could be visible while its source root had no picture. The shared
 renderer asks the existing rig compositor for the current body frame. The
 first rig pass put bands of fire above thin blades. The shader now gives
 thin parts shorter tongues. I3 retains the thin-part quality and cost checks.
+
+I2 verified Rhai fire on the boss trigger and on the press and release cuts
+of an ordinary move. Headless gameplay traces match with and without the
+request on each host. The Bridge Warden project prepares its own palette and
+character binding. Invalid palettes, duplicate look names and unknown
+characters fail content preparation. The render test for the authored
+binding remains with the preview checks.
 
 ### Required behavior and visual witnesses
 

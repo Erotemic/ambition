@@ -3,7 +3,10 @@
 > Status update (2026-05-14): this document is historical. The active sandbox
 > implementation has since migrated feature families out of `FeatureRuntime`
 > and into ECS entities/components. Use it for migration context, not as a
-> description of current runtime ownership.
+> description of current runtime ownership or dependency selection. Crate
+> recommendations and deferrals record the decisions at the time of writing.
+> Read the current manifests and workspace `Cargo.lock`, and check upstream
+> compatibility before you evaluate any of these crates.
 
 Date: 2026-05-13
 Context: notes from a design conversation about Ambition's Bevy architecture, event/message buses, ECS/data-driven thinking, and crates that might prevent reinventing wheels.
@@ -416,7 +419,7 @@ Recommended approach:
 - keep old runtime/state mirror until tests prove equivalence;
 - use existing state vocabulary in `ambition_engine::state_machines`.
 
-Note: checked current docs.rs while writing this note: latest `seldom_state` docs currently show 0.15.0 depending on Bevy 0.17.x, while this repo currently uses `seldom_state = 0.16` and Bevy 0.18.1. Re-check crate compatibility before changing versions.
+Check `seldom_state` compatibility with the resolved Bevy version before you change dependencies.
 
 ### TODO 6: Lean harder on `bevy_ecs_ldtk` where practical
 
@@ -474,7 +477,7 @@ If message counts get high, consider:
 
 ## Crates and wheels to consider
 
-### Keep / expand current dependencies
+### Dependencies considered for continued use (historical)
 
 #### `seldom_state`
 
@@ -482,7 +485,7 @@ Purpose: component-based state machines for Bevy entities.
 
 Recommendation: use more fully for per-entity state, especially once features become ECS entities.
 
-Risk: confirm version compatibility against Bevy 0.18.1 before upgrading. The repo currently uses `seldom_state = 0.16`; docs.rs latest visible page checked during this brainstorm showed 0.15.0 with Bevy 0.17.x dependencies.
+Risk: confirm compatibility with the resolved Bevy version before you upgrade.
 
 #### `bevy_ecs_ldtk`
 
@@ -510,15 +513,11 @@ Purpose: GPU particle system for Bevy.
 
 Recommendation: consider if CPU sprite particles become heavy or VFX authoring becomes central. Keep the `VfxMessage` API stable so the backend can change later.
 
-Current docs.rs check: latest visible `bevy_hanabi` is 0.18.0 and depends on Bevy 0.18, so it appears version-aligned with the repo's Bevy 0.18.1.
-
 #### `bevy-persistent`
 
 Purpose: persistent Bevy resources across sessions.
 
 Recommendation: consider for settings, keybindings, window/audio/debug preferences, or simple resource persistence. Use caution for core save-game data if explicit migrations/versioning matter.
-
-Current docs.rs check: latest visible `bevy-persistent` is 0.10.0 and depends on Bevy 0.18.
 
 #### `moonshine_save`
 
@@ -526,7 +525,7 @@ Purpose: selective Bevy world save/load.
 
 Recommendation: consider later, after more gameplay state lives as ECS entities. Its philosophy of separating saved model state from view entities matches Ambition's likely direction, but adopting it too early could add complexity.
 
-Current docs.rs check: latest visible `moonshine-save` is 0.6.1 and depends on Bevy 0.18. Its docs explicitly emphasize selective world saving and model/view separation, and also state it does not provide built-in backwards compatibility/versioning/validation.
+At the time of this brainstorm, its documentation emphasized selective world saving and model/view separation, but did not provide built-in backwards compatibility, versioning, or validation. Check these limitations again before adoption.
 
 #### `bevy_tnua`
 
@@ -547,8 +546,6 @@ Recommendation: only revisit if Kira/FunDSP/audio routing becomes a bottleneck. 
 Purpose: bridge Bevy messages/events to external brokers like Kafka/Redis.
 
 Decision: reject for local gameplay bus needs. It is useful for distributed/external eventing, telemetry, dashboards, tools, or multi-process architecture. It is not a replacement for Bevy's in-process `Message` system.
-
-Current docs.rs check: latest visible `bevy_event_bus` is 1.1.4, depends on Bevy 0.17.3, and describes itself as connecting Bevy events to external message brokers like Kafka.
 
 Possible future use case:
 

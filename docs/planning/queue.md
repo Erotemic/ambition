@@ -778,9 +778,10 @@ transport, and does not promote networking or Smash polish in product order.
 
 **Open replay-consumer follow-through, reviewed at `c903d99e8c2e`, 2026-11-29:**
 [IN1](engine/participant-action-system.md#in1-follow-through--scoped-replay-and-local-sampling)
-must capture host-local history at the admitted cut and consume it without
-fixed-autoplay reacquisition. Its recorder correction must retain foreign
-columns during partial replay. The
+is done (2026-12-04): the armed recorder and fixed hosted autoplay pass their
+native acceptance in `a_guests_room_rewinds_on_the_host`. Autoplay under
+`RenderFrame` still publishes after the admitted cut; no production
+composition records or rewinds it. The
 [lift continuation](engine/construction-and-reconstitution.md#native-continuation-after-destructive-restore)
 must add the missing native value needed after a saved entity is recreated.
 Run these through the production room replay road. Keep existing replay,

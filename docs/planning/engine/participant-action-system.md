@@ -253,8 +253,11 @@ peer-wire compatibility owner.
 
 #### IN1 follow-through — scoped replay and local sampling
 
-**State:** both halves LANDED 2026-12-01 (bounded source findings at
-`c903d99e8c2e`, 2026-11-29); their full native acceptance is open.
+**State:** DONE 2026-12-04. Both halves landed 2026-12-01 (bounded source
+findings at `c903d99e8c2e`, 2026-11-29); their native acceptance is kept in
+[`a_guests_room_rewinds_on_the_host`](../../../game/ambition_app/tests/a_guests_room_rewinds_on_the_host.rs)
+since 2026-12-04. One gap found on the way, below, has no production
+customer.
 The capture-stage receipt above stays DONE. Two consumers of the admitted
 cut still assume more than the hosted room replay supplies. This plan owns
 input acquisition and the recorded artifact;
@@ -283,6 +286,24 @@ Not run: the decode-and-drive replay of the result, one-shot edges, a
 transfer cut, and the recording-start boundary. Core 986 and runtime 285
 pass, as do 117 input-stream, host-rewind, room-rewind, replay and
 recording app tests.
+
+**Native acceptance, 2026-12-04**
+(`a_recording_through_room_rewinds_is_the_on_time_recording`). An armed
+two-seat recorder runs on the hosted fixture with the rooms apart. Alice,
+the host's seat in the hub, turns every nine frames and presses jump and
+attack; Bob's inputs arrive three frames late (22 rewinds, 66 replayed
+ticks). The recorder is armed on the second frame, so one rewind replays
+ticks from before it.
+- The late recording equals the on-time recording at all 150 ticks, both
+  columns, with the same start tick.
+- Encoded to JSON and decoded, it drives both seats of a fresh host from the
+  same start. The replay records the same stream again and ends where the
+  on-time run ends: every body, and both players' rooms.
+
+The transfer-cut case arms the recorder in
+`an_unrelated_room_rewinds_while_another_room_crosses`. There Alice crosses
+to a third room while Bob's room rewinds (13 rewinds), and the late
+recording equals the on-time one.
 
 The review that opened the case follows.
 
@@ -362,6 +383,36 @@ composition with the autopilot, a second room whose input changes during
 the window, and the recording-start boundary. Hosted world 10 and runtime
 285 pass, as do 139 host-rewind, hosted, input-stream, autoplay, autopilot,
 room-rewind, two-player and guest app tests.
+
+**Native acceptance, 2026-12-04**
+(`a_host_seats_autoplay_is_sampled_once_through_room_rewinds`). The test
+boots the host with `Fixed60Hz`, as `compose_hosted_world` does, and installs
+autoplay. Alice's seat is driven by autopilot `Press` orders: she turns every
+eleven frames and presses, holds and releases jump. Bob's inputs arrive
+three frames late (22 rewinds, 66 replayed ticks). The test runs with Alice
+beside Bob, and with Alice in the hub as the foreign-room control.
+- In both cases the source is sampled 151 times on time and late, and
+  `LocalInputClock` advances equally.
+- The late recording equals the on-time one. A replay re-records a seat's
+  column from the row the host retained, so the retained rows are the
+  admitted ones.
+- Every body ends where the on-time run ends.
+
+**Found on the way: autoplay under `RenderFrame` publishes after the
+admitted cut.** The test first booted the ordinary harness, whose host is
+`RenderFrame` with the simulation in `Update`. There
+[`install_autoplay`](../../../crates/ambition_platformer2d/src/scripted_input.rs)
+orders sampling and publication after `InputSet::Route`. `Route` holds
+simulation systems inside `PlayerInputSet::Device`, which is after
+`AdmittedSeatInput`. So at the admitted cut the seat still holds the
+previous sample. The recorder and the host's retained row both took it, and
+a replay gave each tick the frame of the tick before. Alice lost a tick of
+motion at the first rewind. The `Fixed60Hz` branch publishes before
+`LocalInputPublication` and is correct. No production composition combines
+`RenderFrame`, autoplay and a recorder or a rewinding host, so this has no
+customer. A `RenderFrame` recording of an autoplay session would replay one
+tick late. The fix is to publish `RenderFrame` autoplay inside
+`LocalInputPublication`, which needs its device-routing order checked first.
 
 The review that opened the case follows.
 

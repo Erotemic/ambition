@@ -356,6 +356,7 @@ mod tests {
             kind: kind.to_string(),
             pos: ae::Vec2::new(0.0, 0.0),
             size: ae::Vec2::new(16.0, 16.0),
+            rotation_radians: 0.0,
             flip_y: false,
             draw: Default::default(),
             draw_order: None,

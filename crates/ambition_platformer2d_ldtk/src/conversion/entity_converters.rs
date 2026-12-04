@@ -493,13 +493,18 @@ pub(super) fn convert_prop(ctx: &LdtkEntityCtx<'_>) -> Result<RoomEmission, Stri
         name,
         kind,
         pos: min + size * 0.5,
+        rotation_radians: 0.0,
         size,
         flip_y: field_bool(entity, "flip_y").unwrap_or(false),
         draw,
         draw_order: None,
     };
+    let grounding = super::PropGrounding::parse(field_text(entity, "support_surface"), field_text(entity, "support_base"))?;
     if !field_bool(entity, "breakable").unwrap_or(false) {
-        return Ok(RoomEmission::prop(prop));
+        return Ok(RoomEmission { prop_grounding: grounding, ..RoomEmission::prop(prop) });
+    }
+    if grounding.is_some() {
+        return Err("surface support requires a decorative prop".into());
     }
     let hp = field_i32(entity, "max_hp").unwrap_or(1);
     if hp < 1 {

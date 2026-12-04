@@ -7,6 +7,7 @@ from __future__ import annotations
 import gzip
 import hashlib
 import json
+import shutil
 import subprocess
 import sys
 import threading
@@ -424,6 +425,36 @@ def test_concept_art_lists_each_image_and_links_to_the_source(built):
     assert study["reference"]["folder"] == "x"
     assert study["reference"]["notes"] == "Compare the silhouettes."
     assert study["tags"] == ["pose study"]
+
+
+def test_reference_art_browses_one_folder_at_a_time(built):
+    playwright = pytest.importorskip("playwright.sync_api")
+    _repo, out, _catalog = built
+    with playwright.sync_playwright() as driver:
+        executable = shutil.which("chromium") or driver.chromium.executable_path
+        if not Path(executable).is_file():
+            pytest.skip("Playwright Chromium is unavailable")
+        browser = driver.chromium.launch(executable_path=executable)
+        try:
+            page = browser.new_page()
+            page.goto((out / "index.html").as_uri() + "#cat/reference")
+            cards = page.locator("#app .card")
+            playwright.expect(cards).to_have_count(4)
+            page.get_by_role("link", name="Folders", exact=True).click()
+            playwright.expect(cards).to_have_count(0)
+            page.get_by_role("link", name="x 4", exact=True).click()
+            playwright.expect(cards).to_have_count(3)
+            page.get_by_role("link", name="nested 1", exact=True).click()
+            playwright.expect(cards).to_have_count(1)
+            cards.first.click()
+            page.get_by_role("link", name="‹ Reference art", exact=True).click()
+            playwright.expect(cards).to_have_count(1)
+            page.get_by_role("link", name="x", exact=True).click()
+            playwright.expect(cards).to_have_count(3)
+            page.get_by_role("link", name="Everything", exact=True).click()
+            playwright.expect(cards).to_have_count(4)
+        finally:
+            browser.close()
 
 
 def test_a_sheet_is_one_asset_with_its_animations_tiers_and_previews(built):

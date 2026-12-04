@@ -17,7 +17,7 @@
   const PARALLAX = { sky: 0.10, far_backplate: 0.20, near_background: 0.42, foreground_atmosphere: 0.60, foreground: 1.0 };
   const {assets, products} = C;
   let assetList = [], byTarget = {}, gens = {};
-  const state = { q: "", family: new Set(), conf: new Set(), tag: new Set(), use: "", rel: "", sort: "name", page: 0, card: 150, lastList: [], folder: "" };
+  const state = { q: "", family: new Set(), conf: new Set(), tag: new Set(), use: "", rel: "", sort: "name", page: 0, card: 150, lastList: [], folder: null };
   async function loadImages() {
     if (assetList.length) return;
     Object.assign(assets, await Catalog.load("images"));
@@ -79,32 +79,44 @@
   const PAGE = 240;
   // A category tab (`#cat/props`) is this gallery over one category, without tier copies.
   const CATS = C.categories || {};
-  const referenceHref = (folder = "") => "#cat/reference" + (folder ? "/" + enc(folder) : "");
+  const referenceHref = (folder = null) => "#cat/reference" + (folder === null ? "" : "/" + enc(folder));
   const inFolder = (folder, path) => !folder || path === folder || path?.startsWith(folder + "/");
+  function referenceViews() {
+    return `<nav class="bar reference-views" aria-label="Reference art views">
+      <a href="${referenceHref()}"${state.folder === null ? ' aria-current="page"' : ""}>Everything</a>
+      <a href="${referenceHref("")}"${state.folder !== null ? ' aria-current="true"' : ""}>Folders</a>
+    </nav>`;
+  }
+  function referencePath(folder) {
+    if (!folder) return "";
+    const segments = folder.split("/");
+    return `<nav class="bar reference-path" aria-label="Concept art folder">
+      <a href="${referenceHref("")}">Concept art</a>
+      ${segments.map((segment, i) => `<span aria-hidden="true">/</span>${i === segments.length - 1
+        ? `<span aria-current="page">${esc(segment)}</span>`
+        : `<a href="${referenceHref(segments.slice(0, i + 1).join("/"))}">${esc(segment)}</a>`}`).join("")}
+    </nav>`;
+  }
   function referenceFolders(rows) {
     const folder = state.folder;
     const segments = folder ? folder.split("/") : [];
     const children = new Map();
     for (const a of rows) {
       const path = a.reference?.folder;
-      if (!path || path === folder || !inFolder(folder, path)) continue;
+      if (!path || path === folder) continue;
       const child = path.split("/")[segments.length];
       children.set(child, (children.get(child) || 0) + 1);
     }
-    const crumb = (label, path, here) => here ? `<span aria-current="page">${esc(label)}</span>`
-      : `<a href="${referenceHref(path)}">${esc(label)}</a>`;
-    return `<nav class="bar reference-path" aria-label="Concept art folder">
-      ${crumb("All folders", "", !folder)}
-      ${segments.map((segment, i) => `<span aria-hidden="true">/</span>${crumb(segment, segments.slice(0, i + 1).join("/"), i === segments.length - 1)}`).join("")}
-    </nav>${children.size ? `<nav class="bar reference-folders" aria-label="Subfolders">
+    return children.size ? `<nav class="bar reference-folders" aria-label="Subfolders">
       ${[...children].sort(([a], [b]) => a.localeCompare(b)).map(([child, count]) =>
         `<a href="${referenceHref([...segments, child].join("/"))}">${esc(child)} <small>${fmt(count)}</small></a>`).join("")}
-    </nav>` : ""}`;
+    </nav>` : "";
   }
   function gallery() {
     const reference = state.category === "reference";
+    const byFolder = reference && state.folder !== null;
     const categoryAssets = assetList.filter((a) => !state.category || (a.category === state.category && (state.tiers || !a.tier_copy)));
-    const pool0 = categoryAssets.filter(a => matches(a) && (!reference || inFolder(state.folder, a.reference?.folder)));
+    const pool0 = categoryAssets.filter(a => matches(a) && (!byFolder || inFolder(state.folder, a.reference?.folder)));
     const count = (key, fn) => { const m = new Map(); pool.forEach((a) => { const k = fn(a); m.set(k, (m.get(k) || 0) + 1); }); return m; };
     const group = relGroup(state.rel);
     const pool = group ? pool0.filter((a) => group.ids.has(a.id)) : pool0;
@@ -113,6 +125,10 @@
     let list = pool.filter((a) => (!state.family.size || state.family.has(a.family)) && (!state.conf.size || state.conf.has(a.confidence))
       && (!state.tag.size || [...state.tag].every((t) => (a.tags || []).includes(t)))
       && (!state.use || (state.use === "used" ? a.used : state.use === "unused" ? !a.used : a.findings > 0)));
+    const folders = byFolder ? referenceFolders(list) : "";
+    const total = byFolder ? pool0.filter(a => a.reference?.folder === state.folder).length
+      : state.category ? pool0.length : assetList.length;
+    if (byFolder) list = list.filter(a => a.reference?.folder === state.folder);
     // Of two sheets of one character, the one the game draws comes first.
     const older = (a) => (a.game_use === "referenced" ? 0 : 1);
     const byName = (a, b) => a.display.localeCompare(b.display) || older(a) - older(b);
@@ -148,13 +164,14 @@
       <div>
         ${group ? `<div class="bar relbar">Related to ${assetLink(group.asset.id)}: <b>${esc(group.title)}</b> <button id="unrel" type="button" class="copy">show all assets</button></div>` : ""}
         ${state.category ? `<h1>${esc(CATS[state.category]?.label || state.category)}${reference ? "" : ` <small>${fmt(CATS[state.category]?.used || 0)} used by the game</small>`}</h1>` : ""}
-        ${reference ? referenceFolders(categoryAssets) : ""}
-        <div class="bar">${fmt(list.length)} of ${fmt(state.category ? pool0.length : assetList.length)} assets
+        ${reference ? referenceViews() : ""}
+        ${byFolder ? referencePath(state.folder) + folders : ""}
+        ${byFolder && !total ? "" : `<div class="bar">${fmt(list.length)} of ${fmt(total)} assets
           ${state.category && CATS[state.category]?.tier_copies ? `<label><input id="tiers" type="checkbox"${state.tiers ? " checked" : ""}> include ${fmt(CATS[state.category].tier_copies)} reduced-tier copies</label>` : ""}
           <label>sort <select id="sort">${Object.keys(sorts).map((k) => `<option${k === state.sort ? " selected" : ""}>${k}</option>`).join("")}</select></label>
           <label>size <input id="cardsize" type="range" min="100" max="260" value="${state.card}"></label>
-        </div>
-        ${shown.length ? `<div class="grid" style="--card:${state.card}px">${shown.map(card).join("")}</div>` : '<p class="empty">No matching assets.</p>'}
+        </div>`}
+        ${shown.length ? `<div class="grid" style="--card:${state.card}px">${shown.map(card).join("")}</div>` : folders ? "" : '<p class="empty">No matching assets.</p>'}
         ${pages > 1 ? `<div class="pager"><button id="prev" type="button"${state.page ? "" : " disabled"}>‹ prev</button> page ${state.page + 1} of ${pages} <button id="next" type="button"${state.page < pages - 1 ? "" : " disabled"}>next ›</button></div>` : ""}
       </div></div>`;
     app.querySelectorAll("[data-facet]").forEach((el) => el.addEventListener("click", () => {
@@ -165,10 +182,10 @@
     }));
     const unrel = app.querySelector("#unrel");
     if (unrel) unrel.addEventListener("click", () => { state.rel = ""; state.page = 0; location.hash = "#gallery"; });
-    app.querySelector("#sort").addEventListener("change", (e) => { state.sort = e.target.value; gallery(); });
+    app.querySelector("#sort")?.addEventListener("change", (e) => { state.sort = e.target.value; gallery(); });
     const tiers = app.querySelector("#tiers");
     if (tiers) tiers.onchange = () => { state.tiers = tiers.checked; state.page = 0; gallery(); };
-    app.querySelector("#cardsize").addEventListener("input", (e) => { state.card = +e.target.value; app.querySelector(".grid")?.style.setProperty("--card", state.card + "px"); });
+    app.querySelector("#cardsize")?.addEventListener("input", (e) => { state.card = +e.target.value; app.querySelector(".grid")?.style.setProperty("--card", state.card + "px"); });
     const prev = app.querySelector("#prev"), next = app.querySelector("#next");
     if (prev) prev.addEventListener("click", () => { state.page--; gallery(); window.scrollTo(0, 0); });
     if (next) next.addEventListener("click", () => { state.page++; gallery(); window.scrollTo(0, 0); });
@@ -238,7 +255,7 @@
       ${a.reference.notes ? `<p class="reference-notes">${esc(a.reference.notes)}</p>` : ""}`;
   }
   function referenceNotes(a) {
-    return `<section class="box"><div class="bar"><a href="${referenceHref(a.reference.folder)}">${esc(a.reference.folder || "All folders")}</a>
+    return `<section class="box"><div class="bar"><a href="${referenceHref(a.reference.folder)}">${esc(a.reference.folder || "Concept art")}</a>
       ${window.AssetEdits.served ? '<button id="edit-reference" type="button">Edit tags and notes</button>' : ""}</div>
       <div data-reference-notes="${esc(a.id)}">${referenceSummary(a)}</div></section>`;
   }
@@ -666,14 +683,15 @@
   // holds this asset, else the asset's family by name.
   function navList(a) {
     if (state.lastList.includes(a.id)) return { ids: state.lastList, label: state.rel ? "in the related list" : "in the gallery list" };
-    const rows = a.reference ? assetList.filter(x => x.reference && inFolder(a.reference.folder, x.reference.folder))
+    const rows = a.reference ? assetList.filter(x => x.reference?.folder === a.reference.folder)
       : assetList.filter(x => x.family === a.family);
     return { ids: rows.sort((x, y) => x.display.localeCompare(y.display)).map(x => x.id), label: a.reference ? "in this folder" : `in ${a.family}` };
   }
   function navBar(a) {
     const nav = navList(a), i = nav.ids.indexOf(a.id), n = nav.ids.length;
     const prev = nav.ids[(i - 1 + n) % n], next = nav.ids[(i + 1) % n];
-    const back = a.reference ? referenceHref(state.category === "reference" ? state.folder : a.reference.folder) : "#gallery";
+    const fromReference = state.category === "reference" && state.lastList.includes(a.id);
+    const back = a.reference ? referenceHref(fromReference ? state.folder : a.reference.folder) : "#gallery";
     return `<div class="bar"><a href="${back}">‹ ${a.reference ? "Reference art" : "gallery"}</a> · <a id="navprev" href="#asset/${enc(prev)}" title="${esc(assets[prev].display)} (←)">‹ prev</a>
       ${fmt(i + 1)} of ${fmt(n)} ${esc(nav.label)} <a id="navnext" href="#asset/${enc(next)}" title="${esc(assets[next].display)} (→)">next ›</a></div>`;
   }
@@ -1000,7 +1018,7 @@
     else if (KIND_OF_VIEW[view]) window.AssetItems.list(KIND_OF_VIEW[view]);
     else if (view === "item") window.AssetItems.detail(id);
     else if (view === "cat") {
-      const folder = category === "reference" ? id.slice(category.length + 1) : "";
+      const folder = id.startsWith("reference/") ? id.slice(category.length + 1) : null;
       if (state.category !== category) {
         if (category === "reference" || state.category === "reference") {
           state.tag.clear(); state.conf.clear(); state.use = ""; state.rel = "";

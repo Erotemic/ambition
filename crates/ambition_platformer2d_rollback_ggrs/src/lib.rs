@@ -174,6 +174,11 @@ impl Plugin for GgrsBackendPlugin {
                 .after(LoadWorldSystems::EntityFlush)
                 .before(LoadWorldSystems::Data),
         )
+        .add_systems(
+            LoadWorld,
+            ambition_platformer2d_runtime::ignition::clear_on_restore
+                .in_set(AmbitionLoadWorldSet::Reconcile),
+        )
         // The witness pass of `first_run_witness` runs the checksum half of
         // `SaveWorld` only. It is not a save: no snapshot, no save census.
         .init_resource::<FirstRunWitness>()

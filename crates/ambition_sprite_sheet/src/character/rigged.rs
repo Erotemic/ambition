@@ -1228,8 +1228,13 @@ impl RiggedSpriteAsset {
     /// sheet has no trimmed frame rects, so this is its silhouette's extent.
     /// `None` when `row` is not a part clip or the frame draws nothing.
     pub fn frame_extent(&self, row: &str, index: usize) -> Option<bevy::math::Rect> {
+        self.draw_extent(self.frame(row, index)?)
+    }
+
+    /// The box of already sampled draws, in pixels from the frame's top left.
+    pub fn draw_extent(&self, draws: &[PartDraw]) -> Option<bevy::math::Rect> {
         let mut extent: Option<bevy::math::Rect> = None;
-        for draw in self.frame(row, index)? {
+        for draw in draws {
             let Some(part) = self.parts.get(usize::from(draw.part)) else { continue };
             let (c, s) = (draw.rotation.cos(), draw.rotation.sin());
             for corner in part_corners(part) {

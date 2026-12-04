@@ -8,19 +8,24 @@ use ambition_sprite_fx::{place_anchored_quad, sprite_frame_basis};
 use ambition_sprite_sheet::character::rigged::{
     ComposedBodyDemand, ComposedBodyDemandSet, FrameInSprite,
 };
-use ambition_vfx::ignition::{FlameDirection, FlamePalette, IgnitionLook, IgnitionSources};
+use ambition_vfx::{
+    ignition::{FlameDirection, FlamePalette, IgnitionLook},
+    ignition_leases::IgnitionLeases,
+};
 use bevy::{
     image::TextureAtlasLayout,
     prelude::*,
     reflect::TypePath,
-    render::{RenderApp, render_resource::AsBindGroup},
+    render::{render_resource::AsBindGroup, RenderApp},
     shader::ShaderRef,
     sprite::Anchor,
     sprite_render::{AlphaMode2d, Material2d, Material2dPlugin},
 };
 
-use super::actors::rigged::RiggedPresentedBy;
-use super::planar_mesh::{PlanarUnitQuad, PreparedPlanarMesh, install_planar_mesh_2d};
+use super::actors::rigged::{RiggedLocalSample, RiggedPresentation, RiggedPresentedBy};
+use super::ignition_crop::{composed_body_bounds, crop};
+use super::ignition_projection::{project, IgnitionProjection};
+use super::planar_mesh::{install_planar_mesh_2d, PlanarUnitQuad, PreparedPlanarMesh};
 
 const BODY_RIM_DEPTH: f32 = 0.7;
 const _: () = assert!(BODY_RIM_DEPTH < super::hit_flash::FLASH_OVERLAY_Z_BIAS);
@@ -38,30 +43,31 @@ pub(super) fn install(app: &mut App) {
     super::card_view::install_card_mesh_material::<IgnitionMaterial>(app);
 
     use ambition_platformer2d_shared_tangle::schedule::Platformer2dSimulationPhase;
+    app.init_resource::<IgnitionProjection>().add_systems(
+        Update,
+        project
+            .after(super::BossOverlaySet)
+            .in_set(super::IgnitionProjectionSet)
+            .in_set(Platformer2dSimulationPhase::PresentationVisualSync),
+    );
     app.add_systems(
         Update,
         declare_ignition_demand
-            .after(super::BossOverlaySet)
+            .after(super::IgnitionProjectionSet)
             .in_set(ComposedBodyDemandSet)
             .in_set(Platformer2dSimulationPhase::PresentationVisualSync)
-            .run_if(
-                any_with_component::<IgnitionSources>
-                    .or_else(any_with_component::<IgnitionOverlay>),
-            ),
+            .run_if(ignition_is_wanted.or_else(any_with_component::<IgnitionOverlay>)),
     );
     app.add_systems(
         Update,
         sync_ignition
-            .after(super::BossOverlaySet)
+            .after(super::IgnitionProjectionSet)
             .after(super::ActorOverlaySet)
             .after(super::actors::animate_props)
             .after(super::actors::rigged::RiggedDriveSet)
             .in_set(super::BodyOwnedDrawableSync)
             .in_set(Platformer2dSimulationPhase::PresentationVisualSync)
-            .run_if(
-                any_with_component::<IgnitionSources>
-                    .or_else(any_with_component::<IgnitionOverlay>),
-            ),
+            .run_if(ignition_is_wanted.or_else(any_with_component::<IgnitionOverlay>)),
     );
 }
 
@@ -101,6 +107,7 @@ impl super::card_view::CardMaterialSource for IgnitionMaterial {}
 
 #[derive(Component)]
 struct IgnitionOverlay {
+    serial: u64,
     time: f32,
     intensity: f32,
     palette: FlamePalette,
@@ -108,8 +115,9 @@ struct IgnitionOverlay {
 }
 
 impl IgnitionOverlay {
-    fn new(look: IgnitionLook, seed: f32) -> Self {
+    fn new(look: IgnitionLook, seed: f32, serial: u64) -> Self {
         Self {
+            serial,
             time: seed,
             intensity: 0.0,
             palette: look.palette,
@@ -155,16 +163,21 @@ struct EmitterBody {
     owner: Option<&'static SessionScopedEntity>,
     room: Option<&'static InRoomInstance>,
     composed: Option<&'static FrameInSprite>,
+    rig: Option<&'static RiggedPresentedBy>,
+}
+
+fn ignition_is_wanted(projected: Res<IgnitionProjection>) -> bool {
+    !projected.0.is_empty()
 }
 
 fn declare_ignition_demand(
-    sources: Query<(Entity, &IgnitionSources), With<RiggedPresentedBy>>,
+    projected: Res<IgnitionProjection>,
     fading: Query<(&PresentationOf, &IgnitionOverlay)>,
     rigged: Query<(), With<RiggedPresentedBy>>,
     mut demand: ResMut<ComposedBodyDemand>,
 ) {
-    for (body, sources) in &sources {
-        if sources.winner().is_some() {
+    for &body in projected.0.keys() {
+        if rigged.contains(body) {
             demand.declare(body);
         }
     }
@@ -180,6 +193,7 @@ fn sample_sprite(
     flames: &IgnitionOverlay,
     layouts: &Assets<TextureAtlasLayout>,
     images: &Assets<Image>,
+    rigs: &Query<(&RiggedLocalSample, &RiggedPresentation)>,
 ) -> Option<(Transform, IgnitionMaterial)> {
     let sprite = body.sprite;
     let opacity = sprite.color.alpha();
@@ -190,6 +204,14 @@ fn sample_sprite(
         return None;
     }
     let basis = sprite_frame_basis(sprite, layouts, images)?;
+    let sprite_anchor = body.anchor.map_or(Vec2::ZERO, |anchor| anchor.0);
+    let composed_bounds = body.composed.and_then(|frame| {
+        let (sample, presentation) = rigs.get(body.rig?.owner()).ok()?;
+        composed_body_bounds(sample, presentation, frame)
+    });
+    let (basis, sprite_anchor) = composed_bounds.map_or((basis, sprite_anchor), |rect| {
+        crop(basis, sprite_anchor, sprite, rect)
+    });
     let physical = basis.size * body.transform.scale.truncate().abs();
     if !physical.is_finite() || physical.min_element() <= 0.0001 {
         return None;
@@ -204,17 +226,13 @@ fn sample_sprite(
         }
     };
     let right = Vec2::new(down.y, -down.x);
-    let visible_height = body
-        .composed
-        .map_or(1.0, |region| region.max.y - region.min.y);
-    let reach = flames.look.reach * flames.intensity * visible_height;
+    let reach = flames.look.reach * flames.intensity;
     let square_to_sprite = Vec2::new(1.0 / aspect, 1.0);
     let displaced = (-down + right * flames.look.lean) * reach * square_to_sprite;
     let margin = right.abs() * (0.092 * square_to_sprite);
     let lo = displaced.min(Vec2::ZERO) - margin;
     let hi = Vec2::ONE + displaced.max(Vec2::ZERO) + margin;
     let span = hi - lo;
-    let sprite_anchor = body.anchor.map_or(Vec2::ZERO, |anchor| anchor.0);
     let center = ((lo + hi) * 0.5 - Vec2::splat(0.5)) * Vec2::new(1.0, -1.0);
     let mut transform = place_anchored_quad(
         body.transform,
@@ -248,8 +266,10 @@ fn sample_sprite(
 
 fn sync_ignition(
     mut commands: Commands,
-    candidates: Query<(Entity, &IgnitionSources)>,
+    projected: Res<IgnitionProjection>,
+    leases: Option<Res<IgnitionLeases>>,
     bodies: Query<EmitterBody, Without<IgnitionOverlay>>,
+    rigs: Query<(&RiggedLocalSample, &RiggedPresentation)>,
     mut overlays: Query<(
         Entity,
         &PresentationOf,
@@ -259,6 +279,7 @@ fn sync_ignition(
         &mut Visibility,
     )>,
     clock: ambition_time::PresentationTime,
+    tick: Res<ambition_time::SimTick>,
     pace: RoomFreeze,
     layouts: Res<Assets<TextureAtlasLayout>>,
     images: Res<Assets<Image>>,
@@ -269,6 +290,11 @@ fn sync_ignition(
     drawn.clear();
     let room_scale = pace.for_bodies();
     let dt = clock.scaled_dt();
+    let serial_of = |body| {
+        leases
+            .as_ref()
+            .map_or(0, |leases| leases.restore_serial(pace.of(body)))
+    };
     for (entity, owner, draw, mut flames, mut transform, mut visibility) in &mut overlays {
         let Ok(body) = bodies.get(owner.0) else {
             materials.remove(draw.material.id());
@@ -276,11 +302,16 @@ fn sync_ignition(
             continue;
         };
         drawn.insert(owner.0);
-        let desired = candidates
-            .get(owner.0)
-            .ok()
-            .and_then(|(_, sources)| sources.winner())
-            .map(|(_, intent)| (intent.look, intent.intensity));
+        let desired = projected
+            .0
+            .get(&owner.0)
+            .map(|wanted| (wanted.intent.look, wanted.intent.intensity));
+        let serial = serial_of(owner.0);
+        if serial != flames.serial {
+            let (look, intensity) = desired.unwrap_or((flames.look, 0.0));
+            *flames = IgnitionOverlay::new(look, initial_time(owner.0, tick.0), serial);
+            flames.intensity = intensity;
+        }
         flames.advance(desired, dt * room_scale(owner.0));
         if desired.is_none() && flames.intensity < 0.001 {
             materials.remove(draw.material.id());
@@ -288,7 +319,7 @@ fn sync_ignition(
             continue;
         }
         let sample = (flames.intensity > 0.001)
-            .then(|| sample_sprite(&body, &flames, &layouts, &images))
+            .then(|| sample_sprite(&body, &flames, &layouts, &images, &rigs))
             .flatten();
         if let Some((placed, material)) = sample {
             transform.set_if_neq(placed);
@@ -302,20 +333,21 @@ fn sync_ignition(
             visibility.set_if_neq(Visibility::Hidden);
         }
     }
-    for (entity, sources) in &candidates {
+    for (&entity, wanted) in &projected.0 {
         if drawn.contains(&entity) {
             continue;
         }
-        let (Ok(body), Some((_, intent))) = (bodies.get(entity), sources.winner()) else {
+        let Ok(body) = bodies.get(entity) else {
             continue;
         };
-        let seed = (entity.index().index().wrapping_mul(0x9e3779b9) >> 16) as f32 / 521.0;
-        let mut flames = IgnitionOverlay::new(intent.look, seed);
+        let intent = wanted.intent;
+        let mut flames =
+            IgnitionOverlay::new(intent.look, initial_time(entity, tick.0), serial_of(entity));
         flames.advance(
             Some((intent.look, intent.intensity)),
             dt * room_scale(entity),
         );
-        let Some((transform, material)) = sample_sprite(&body, &flames, &layouts, &images) else {
+        let Some((transform, material)) = sample_sprite(&body, &flames, &layouts, &images, &rigs) else {
             continue;
         };
         let scope = SessionSpawnScope::new(body.owner.map(|owner| owner.0))
@@ -327,7 +359,7 @@ fn sync_ignition(
             flames,
             PresentationOf(entity),
             super::RoomVisual,
-            Name::new("Ignition"),
+            Name::new(format!("Ignition: {}", wanted.name)),
         );
         #[cfg(feature = "portal_render")]
         let drawable = (
@@ -336,4 +368,9 @@ fn sync_ignition(
         );
         commands.spawn_session_scoped(scope, drawable);
     }
+}
+
+fn initial_time(entity: Entity, tick: u64) -> f32 {
+    let seed = (entity.index().index().wrapping_mul(0x9e3779b9) >> 16) as f32 / 521.0;
+    seed + (tick % 216_000) as f32 / 60.0
 }

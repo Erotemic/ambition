@@ -57,6 +57,7 @@ pub mod durable_save_horizon;
 #[cfg(test)]
 mod executor_tests;
 pub mod extension_composition;
+pub mod ignition;
 pub mod story_script;
 mod action_replies;
 /// Holding external effects (audio, VFX) at the host's confirmed-frame boundary

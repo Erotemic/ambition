@@ -467,3 +467,31 @@ fn a_failed_file_keeps_the_whole_script_set_until_a_repaired_set_loads() {
     assert!(requests.iter().all(|r| (r.projectile.body.kin.vel.length() - 360.0).abs() < 0.01),
         "repairing only the bad file must also publish the valid edit held back with it");
 }
+
+#[test]
+fn ignition_feedback_is_current_on_the_technique_press_and_release_cuts() {
+    use ambition_platformer2d::vfx::ignition_leases::IgnitionLeases;
+
+    let spec = source().replace(
+        r#"requests: ["spend_mana", "spawn_module_entity"], limit: 2"#,
+        r#"requests: ["spend_mana", "spawn_module_entity", "ignition"], limit: 3"#,
+    ).replace("    let c = this.state.charge;", r#"    let c = this.state.charge;
+    let intensity = if this.trigger.released { 0.0 } else { 1.25 };
+    this.requests.push(request("ignition", #{key: "charge", intensity: intensity}));"#);
+    let project = ScratchProject::new("ignition", &spec);
+    let mut sim = project.sim(false);
+    ready(&mut sim);
+    let body = sim.world_mut().query_filtered::<Entity, PrimaryPlayerOnly>()
+        .single(sim.world()).unwrap();
+
+    charge(&mut sim, 1);
+    assert!(charged_seconds(&mut sim) > 0.0);
+    let (_, look, intent) = sim.world().resource::<IgnitionLeases>().winner(body).unwrap();
+    assert_eq!(look, "fire");
+    assert_eq!(intent.intensity, 1.25);
+
+    release(&mut sim);
+    assert_eq!(charged_seconds(&mut sim), 0.0);
+    assert!(sim.world().resource::<IgnitionLeases>().winner(body).is_none());
+    assert_eq!(sim.world().resource::<ExtensionFaults>().total, 0);
+}

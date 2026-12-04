@@ -17,6 +17,8 @@ fn the_high_meadow_dog_can_stop_reverse_and_replan_on_the_grade() {
     let kinematics = |sim: &ambition_app::Platformer2dSimHarness| {
         *sim.world().get::<BodyKinematics>(dog).unwrap()
     };
+    assert!(matches!(kinematics(&sim).material.profile(),
+        ambition_platformer2d::engine_core::frame::EnvironmentalProfile::Paired(_)));
     let shelf = kinematics(&sim).aabb();
     let shelf_goal = Vec2::new(kinematics(&sim).pos.x, shelf.max.y);
     let upper_goal = Vec2::new(2528.0, 672.0);
@@ -48,6 +50,10 @@ fn the_high_meadow_dog_can_stop_reverse_and_replan_on_the_grade() {
         assert!(on_ground(&sim));
     }
     assert!(kinematics(&sim).pos.x >= 1940.0, "{:?}", kinematics(&sim).pos);
+    assert!(kinematics(&sim).material.render_angle().abs() > 0.25);
+    let pose = sim.world().get::<ambition_platformer2d::actor::BodyPoseView>(dog).unwrap();
+    assert_eq!(pose.material, kinematics(&sim).material);
+    assert_eq!(pose.pos, kinematics(&sim).pos);
 
     navigate(&mut sim, None);
     sim.step_n(base(), 45);

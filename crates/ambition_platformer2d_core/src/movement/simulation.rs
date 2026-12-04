@@ -241,12 +241,7 @@ pub fn handle_jump_buffer_clusters(
     let can_ladder_jump = on_ladder && !ground.on_ground;
     if super::integration::wants_drop_through(input.local_axis().y, input.jump_pressed())
         && ground.on_ground
-        && crate::movement::collision::standing_on_one_way_aabb(
-            world,
-            kinematics.aabb(),
-            frame.down(),
-            crate::collision_semantics::ContactBands::of(kinematics.material),
-        )
+        && crate::movement::collision::standing_on_one_way(world, kinematics, frame.down())
     {
         begin_drop_through(state, ground);
         return;

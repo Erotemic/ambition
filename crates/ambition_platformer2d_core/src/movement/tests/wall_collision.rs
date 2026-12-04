@@ -1633,7 +1633,7 @@ fn portal_host_boundaries_do_not_gain_solid_area_after_chart_projection() {
         Block::solid("floor", Vec2::new(0.0, 896.0), Vec2::new(2816.0, 64.0)),
     ]);
     let values: [f64; 5] = [1.0, 0.41614693139425274, -0.9092973834181797, 0.9092973834181797, 0.41614693139425274];
-    let bytes: Vec<u8> = values.into_iter().flat_map(f64::to_le_bytes).collect();
+    let bytes: Vec<u8> = values.into_iter().flat_map(f64::to_le_bytes).chain(0_u64.to_le_bytes()).collect();
     let mut material: BodyMaterial = crate::snapshot::decode_state(&bytes).unwrap();
     for turn in 0..24 {
       for y in [871.25006, 878.75006, 879.37506, 883.12506, 886.87506, 890.62506] {

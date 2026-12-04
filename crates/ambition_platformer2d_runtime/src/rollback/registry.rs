@@ -455,7 +455,8 @@ use crate::content_identity::SnapshotSchemaFingerprint;
 // 566 -> 567: Tick module entities and apply their pulls on their room's clock.
 // 567 -> 568: A direct crossing's decision (`actor.departure_decided`) waits
 // for its tick to be confirmed under a room-rewinding host (XR4).
-pub const GGRS_ROLLBACK_SCHEMA_VERSION: u32 = 568;
+// 568 -> 569: Save the environmental profile and the route timing witness.
+pub const GGRS_ROLLBACK_SCHEMA_VERSION: u32 = 569;
 
 pub use ambition_platformer2d_core::rollback_kind::RollbackEntryKind;
 

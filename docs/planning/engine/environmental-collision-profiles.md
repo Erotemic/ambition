@@ -200,6 +200,13 @@ native rule, not the native support query/result; the advisor's lower-flat
 substitution is unchanged when no piece is found; and the stop/reverse/replan
 acceptance above is not run.
 
+**Native result, 2026-12-04.** The advisor reads the segment selected by the
+same support query as the walker. A slope exit uses that segment's source
+range. If no surface or source matches, the advisor has no route from that
+point. The rollout starts with the leading edge outside the grade at both
+ends of its approach tolerance. The meadow's 91.6-pixel footprint exposed
+that requirement.
+
 ### A validated leg retains its time budget
 
 [`NavGraph::rollout_from`](../../../crates/ambition_platformer2d_world/src/navigation/graph.rs)
@@ -239,6 +246,11 @@ ends at its budget. Still open: the budget is derived from straight-line
 distance at the pace the leg starts with, not from the rollout's admitted
 duration. A pace change mid-leg does not re-derive it, and the real-room
 Roam acceptance run is not done.
+
+**Native result, 2026-12-04.** A route answer carries the seconds admitted by
+its rollout from approach to landing. The follower adds its walk to the
+approach point and its recovery margin. Changes in pace adjust the remaining
+approach time. The committed leg uses the full input of the rollout.
 
 ### Admit grounded motion before the lateral obstruction decision
 
@@ -337,6 +349,12 @@ Full-tick, static and no-portal operations keep their current simple inputs.
 place and one real portal-interrupted rider. Compare the accepted subinterval
 poses/contact times with the same whole motion where the policies agree.
 This continuation does not block the first static ramp/navigation repairs.
+
+**Native result, 2026-12-04.** Entry and settlement use the start and end of
+the accepted window. A line carries the same material place between those
+times. The split-window test covers translation and a change in segment
+length. A translating line that moves ten pixels carries five pixels during
+its first half-window. The existing portal and moving-line witnesses pass.
 
 ## Related work and choices
 
@@ -646,6 +664,18 @@ support, then admit more complicated moving and branching cases with evidence.
 A stable flat-ground pose needs no pitch solve. Use explicit fallback for
 unreachable contacts or invalid orientation. Do not simulate four independent
 rigid legs.
+
+**Dog profile.** The catalog supplies its foot span, torso and pitch limit.
+The movement candidate checks actual foot points and sweeps the torso. When
+a grade blocks the paired pose, a foot can hold the dog while its torso
+pivots clear. With no foot contact the body leaves support. The accepted
+root and material pitch supply the pose to presentation and combat. The
+native controls cover a grade, two crests, a valley, ledge release, ceiling
+clearance, and jump and land.
+
+The pilot finds foot contacts on static surfaces in the root chart.
+Moving support and feet through an aperture need their own contact proof.
+The torso uses the existing portal material casts.
 
 ### Dynamic ECB rules
 

@@ -263,7 +263,7 @@ enum RepairStage { BeforeSweep, AfterSweep }
 /// physical point, the normal carried out of the root chart by the path's
 /// map, and the surface's own motion there. `None` for a contact met in the
 /// body's own chart, whose root facts are already where the surface is.
-fn met_through(collider: crate::world::MaterialCollider<'_>, hit: &crate::frame::material_cast::MaterialCastHit)
+pub(super) fn met_through(collider: crate::world::MaterialCollider<'_>, hit: &crate::frame::material_cast::MaterialCastHit)
     -> Option<crate::collision_semantics::MetThrough> {
     let link = *hit.path.first()?;
     Some(crate::collision_semantics::MetThrough {
@@ -279,7 +279,9 @@ pub(super) struct GroundedAdvance {
     pub start: Vec2,
     pub end: Vec2,
     pub travel: crate::LinearTravel,
-    pub support: Contact,
+    pub material: crate::frame::BodyMaterial,
+    pub turn: Option<crate::SourceTurn>,
+    pub supports: [Option<Contact>; 2],
     pub obstruction: Option<Contact>,
 }
 
@@ -348,7 +350,7 @@ pub(super) fn admit_grounded_path(
         })
     } else { None };
     Ok(GroundedAdvance { start: body.pos, end, travel: crate::LinearTravel::Prefix { delta: path.delta, until },
-        support: path.support(end), obstruction })
+        material: body.material, turn: None, supports: [Some(path.support(end)), None], obstruction })
 }
 
 #[allow(clippy::too_many_arguments)]
@@ -454,6 +456,13 @@ pub(super) fn material_support_at_rest(
     world: &World, clusters: &crate::body_clusters::BodyClustersMut<'_>, gravity_dir: Vec2,
     admission: Option<crate::frame::thread::MotionAdmission<'_>>,
 ) -> Result<bool, crate::frame::thread::Refusal> {
+    if let crate::frame::EnvironmentalProfile::Paired(profile) = clusters.kinematics.material.profile() {
+        let pose = super::paired_support::propose(world, clusters.kinematics, profile,
+            super::paired_support::FootQuery::standing(clusters.kinematics, gravity_dir))
+            .map_err(|fault| crate::frame::thread::Refusal { path: vec![], link: None,
+                reason: crate::frame::thread::RefusalReason::Numeric(fault) })?;
+        return Ok(!matches!(pose.support, super::paired_support::PairSupport::Unsupported));
+    }
     if crate::walkable_lines::stood_on_material_line(world, clusters.kinematics, gravity_dir, admission)?.is_some() {
         return Ok(true);
     }
@@ -601,6 +610,25 @@ pub fn standing_on_one_way_aabb(world: &World, body: Aabb, gravity_dir: Vec2, ba
     }) || crate::walkable_lines::standing_on_line(world, body, gravity_dir, bands).is_some_and(|line| {
         let chain = &world.chains[line.chain];
         !chain.closed || chain.kind != crate::world::SurfaceKind::Solid
+    })
+}
+
+pub(super) fn standing_on_one_way(world: &World, body: &crate::BodyKinematics, down: Vec2) -> bool {
+    let crate::frame::EnvironmentalProfile::Paired(profile) = body.material.profile() else {
+        return standing_on_one_way_aabb(world, body.aabb(), down, crate::collision_semantics::ContactBands::of(body.material));
+    };
+    let Ok(pose) = super::paired_support::propose(world, body, profile,
+        super::paired_support::FootQuery::standing(body, down)) else { return false; };
+    pose.support.contacts().into_iter().flatten().flatten().any(|contact| {
+        use crate::collision_semantics::ContactSource;
+        match contact.source {
+            ContactSource::Block { kind, .. } => kind == BlockKind::OneWay,
+            ContactSource::Chain { chain, .. } => {
+                let surface = &world.chains[chain as usize];
+                !surface.closed || surface.kind != crate::world::SurfaceKind::Solid
+            }
+            _ => false,
+        }
     })
 }
 
@@ -783,6 +811,36 @@ fn interior_of(hazard: Aabb) -> Option<Aabb> {
         max: hazard.max - inset,
     };
     (inside.min.x < inside.max.x && inside.min.y < inside.max.y).then_some(inside)
+}
+
+/// Use the occupied torso and its accepted motion for a profile with feet.
+pub(super) fn profiled_hazard_contact(
+    world: &World, body: &crate::BodyKinematics, sample: Option<&crate::SweepSample>,
+) -> bool {
+    use crate::frame::material_cast::InitialOverlap;
+    let Ok(domain) = body.canonical_material() else { return false; };
+    let Ok(map) = body.material_map() else { return false; };
+    let polygon = domain.polygon().expect("the material is a polygon");
+    let world_poly: Vec<_> = polygon.iter().filter_map(|p| map.point(*p).ok()).collect();
+    if world_poly.len() != polygon.len() {
+        return false;
+    }
+    let torso = crate::CombatVolume::convex(world_poly);
+    if world.blocks.near(torso.bounds()).into_iter().any(|b|
+        b.kind == BlockKind::Hazard && torso.intersects_aabb(b.aabb)) {
+        return true;
+    }
+    let Some(sample) = sample else { return false; };
+    let Ok(cast) = sample.material_cast(&domain) else { return false; };
+    let Ok(cells) = cast.with_initial_overlap(InitialOverlap::Report).cells(None) else { return false; };
+    let touched = cells.bounded_parts().any(|(part, bounds)| bounds.is_some_and(|bounds|
+        world.blocks.swept_near(bounds).any(|block| {
+            if block.kind != BlockKind::Hazard { return false; }
+            let Some(a) = interior_of(block.aabb) else { return false; };
+            let polygon = [a.min, Vec2::new(a.max.x, a.min.y), a.max, Vec2::new(a.min.x, a.max.y)];
+            cells.against(part, &polygon, block.velocity).is_ok_and(|hit| hit.is_some())
+        })));
+    touched
 }
 
 /// Rebound impulse lookup for a body AABB.

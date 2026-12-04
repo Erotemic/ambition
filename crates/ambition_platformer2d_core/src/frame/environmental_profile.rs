@@ -9,6 +9,20 @@ pub enum EnvironmentalProfile {
     Paired(PairedSupport),
 }
 
+/// The profile in the currently worn body definition.
+#[derive(bevy_ecs::component::Component, Clone, Copy, Debug, PartialEq, Eq)]
+pub struct EnvironmentalProfileRequest(pub EnvironmentalProfile);
+
+impl crate::snapshot::SnapshotState for EnvironmentalProfileRequest {
+    fn encode(&self, out: &mut Vec<u8>) {
+        crate::snapshot::put_u64(out, self.0.word());
+    }
+
+    fn decode(reader: &mut crate::snapshot::Reader<'_>) -> Option<Self> {
+        Some(Self(EnvironmentalProfile::from_word(reader.u64()?)?))
+    }
+}
+
 /// Two symmetric supports at the ends of the lower edge.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, serde::Serialize, serde::Deserialize)]
 #[serde(try_from = "PairedAuthoring")]

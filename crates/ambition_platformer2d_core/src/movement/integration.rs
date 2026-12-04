@@ -92,12 +92,7 @@ pub(super) fn platform_drop_requested(
     tuning.abilities.shield.platform_drop
         && ground.on_ground
         && wants_platform_drop(input.local_axis().y, input.shield_held, true)
-        && super::collision::standing_on_one_way_aabb(
-            world,
-            kinematics.aabb(),
-            frame.down(),
-            crate::collision_semantics::ContactBands::of(kinematics.material),
-        )
+        && super::collision::standing_on_one_way(world, kinematics, frame.down())
 }
 
 use super::dec;
@@ -128,7 +123,7 @@ pub(super) fn integrate_velocity_clusters(
     recovery_commitment_outstanding: bool,
     events: &mut FrameEvents,
     admission: Option<crate::frame::thread::MotionAdmission<'_>>,
-    travel: &mut Option<(Vec2, crate::LinearTravel)>,
+    travel: &mut Option<(Vec2, crate::LinearTravel, Option<crate::SourceTurn>)>,
 ) {
     let mut admission = admission;
     use crate::player_state::BodyMode;
@@ -224,8 +219,12 @@ pub(super) fn integrate_velocity_clusters(
     let drop_through = wants_drop_through(input.local_axis().y, input.jump_pressed())
         || state.drop_through_timer > 0.0;
 
+    let paired = match clusters.kinematics.material.profile() {
+        crate::frame::EnvironmentalProfile::Rectangle => None,
+        crate::frame::EnvironmentalProfile::Paired(profile) => Some(profile),
+    };
     let pos_before_side = clusters.kinematics.pos;
-    let entry_support = if clusters.ground.on_ground && !drop_through {
+    let entry_support = if clusters.ground.on_ground && !drop_through && paired.is_none() {
         match crate::walkable_lines::stood_on_material_line(world, clusters.kinematics, frame.down(), admission) {
             Ok(line) => line,
             Err(reason) => { events.motion_refusal = Some(reason); return; }
@@ -314,36 +313,58 @@ pub(super) fn integrate_velocity_clusters(
                 delta_along
             };
             let g = frame.down();
-            if axis == side_axis && clusters.ground.on_ground && !drop_through
-                && follows_terrain && clusters.kinematics.vel.dot(g) >= 0.0
+            let fall = clusters.kinematics.vel.dot(g) * dt;
+            if axis == side_axis && !drop_through && follows_terrain && fall >= 0.0
                 && clusters.kinematics.pos == pos_before_side
             {
-                let across = match axis {
+                let side = match axis {
                     crate::collision_semantics::Axis::X => Vec2::X,
                     crate::collision_semantics::Axis::Y => Vec2::Y,
-                } * delta_along;
+                };
+                let across = side * delta_along;
                 let up_held = input.local_axis().y < -crate::walkable_lines::BOARDING_UP;
-                if let Some(path) = super::grounded_path::propose(world, clusters.kinematics, g, across, entry_line, up_held) {
-                    match super::collision::admit_grounded_path(world, clusters.kinematics, g, path, clusters.carrier, admission) {
-                        Ok(step) => {
-                            clusters.kinematics.pos = step.end;
-                            if let Some(hit) = step.obstruction.as_ref() {
-                                super::collision::apply_side_contact(clusters.wall, hit.normal, g);
-                                let side = across.normalize_or_zero();
-                                clusters.kinematics.vel -= side * clusters.kinematics.vel.dot(side);
-                            }
-                            *advance = Some(step);
+                let grounded = clusters.ground.on_ground;
+                let proposed = if let Some(profile) = paired {
+                    let (fall, rise, reach) = if grounded {
+                        let bands = crate::collision_semantics::ContactBands::of(clusters.kinematics.material);
+                        let reach = crate::walkable_lines::walk_allowance(delta_along, bands.crossing);
+                        (0.0, reach, reach)
+                    } else {
+                        (fall, fall + 0.002, 0.002)
+                    };
+                    let query = super::paired_support::FootQuery {
+                        target: clusters.kinematics.pos + across + g * fall,
+                        down: g, rise, reach, up_held, grounded, pitch: super::paired_support::FootPitch::Solve,
+                    };
+                    super::paired_support::admit(world, clusters.kinematics, profile, query, dt, clusters.carrier, admission)
+                } else if grounded {
+                    super::grounded_path::propose(world, clusters.kinematics, g, across, entry_line, up_held)
+                        .map(|path| super::collision::admit_grounded_path(world, clusters.kinematics,
+                            g, path, clusters.carrier, admission)).transpose()
+                } else { Ok(None) };
+                match proposed {
+                    Ok(Some(step)) => {
+                        clusters.kinematics.pos = step.end;
+                        clusters.kinematics.material = step.material;
+                        if let Some(hit) = step.obstruction.as_ref() {
+                            super::collision::apply_side_contact(clusters.wall, hit.normal, g);
+                            clusters.kinematics.vel -= side * clusters.kinematics.vel.dot(side);
                         }
-                        Err(reason) => refusal = Some(reason),
+                        *advance = Some(step);
+                        return;
                     }
-                    return;
+                    Err(reason) => {
+                        refusal = Some(reason);
+                        return;
+                    }
+                    Ok(None) => {}
                 }
             }
             // A grounded move that stops at the floor's end holds the body's
             // middle over its floor (`InputState::holds_floor_edge`), and its
             // speed off the edge is spent: it does not slide off when the move
             // ends.
-            let delta_along = if axis == side_axis && clusters.ground.on_ground && input.holds_floor_edge {
+            let delta_along = if axis == side_axis && clusters.ground.on_ground && input.holds_floor_edge && paired.is_none() {
                 let unit = match axis {
                     crate::collision_semantics::Axis::X => crate::Vec2::X,
                     crate::collision_semantics::Axis::Y => crate::Vec2::Y,
@@ -422,14 +443,20 @@ pub(super) fn integrate_velocity_clusters(
     let contacts_before_fall = events.contacts.len();
     if let Some(step) = advance {
         let g = frame.down();
-        clusters.kinematics.vel -= g * clusters.kinematics.vel.dot(g).max(0.0);
+        let impact = clusters.kinematics.vel.dot(g).max(0.0);
+        clusters.kinematics.vel -= g * impact;
         clusters.ground.on_ground = true;
         if let Some(hit) = step.obstruction {
             clusters.ground.head_contact = hit.kind == crate::collision_semantics::ContactKind::Head;
             events.contacts.push(hit);
         }
-        events.contacts.push(step.support);
-        *travel = Some((step.start, step.travel));
+        events.contacts.extend(step.supports.into_iter().flatten().map(|mut support| {
+            if !was_grounded {
+                support.impact_speed = impact;
+            }
+            support
+        }));
+        *travel = Some((step.start, step.travel, step.turn));
     } else {
         sweep(
             clusters,
@@ -439,85 +466,90 @@ pub(super) fn integrate_velocity_clusters(
             &mut None,
         );
 
-        // ⛔ A SUPPORT THAT GOES DOWN TAKES ITS RIDER DOWN. A body at rest moves
-        // `g * dt * dt` toward its support each tick (0.6 px at 60 Hz), and the
-        // sweep is exact. A support that goes away from the feet faster than that
-        // (a lift that goes down at 60 px a second: 1 px a tick) left the body in
-        // the air, and it came down and landed again one tick in three: a landing
-        // sound and a puff of dust 20 times a second (Jon, 2026-10-11). So a body
-        // that stood, that did not leave, and that the sweep did not put on a
-        // surface is put on the surface it is within the contact slop of, when that
-        // surface moves toward the body's feet side. Static geometry does not move,
-        // so it does not take a body down a step or off a ledge.
-        if was_grounded && !clusters.ground.on_ground && state.drop_through_timer <= 0.0 {
-            let g = frame.down();
-            if clusters.kinematics.vel.dot(g) >= 0.0 {
-                let [_, end] = crate::frame::thread::step_window(admission);
-                let receding = match crate::walkable_lines::material_block_support(world, clusters.kinematics,
-                    g, crate::collision_semantics::ContactBands::of(clusters.kinematics.material).contact, true, end, admission) {
-                    Ok(support) => support,
-                    Err(reason) => { events.motion_refusal = Some(reason); return; }
-                };
-                if let Some((delta, contact)) = receding {
-                    clusters.kinematics.pos += delta;
-                    events.contacts.push(contact);
-                    let along = clusters.kinematics.vel.dot(g);
-                    clusters.kinematics.vel -= g * along;
-                    clusters.ground.on_ground = true;
+        if paired.is_some() {
+            clusters.ground.on_ground = false;
+            events.contacts.retain(|c| c.kind != crate::collision_semantics::ContactKind::Support);
+        } else {
+            // ⛔ A SUPPORT THAT GOES DOWN TAKES ITS RIDER DOWN. A body at rest moves
+            // `g * dt * dt` toward its support each tick (0.6 px at 60 Hz), and the
+            // sweep is exact. A support that goes away from the feet faster than that
+            // (a lift that goes down at 60 px a second: 1 px a tick) left the body in
+            // the air, and it came down and landed again one tick in three: a landing
+            // sound and a puff of dust 20 times a second (Jon, 2026-10-11). So a body
+            // that stood, that did not leave, and that the sweep did not put on a
+            // surface is put on the surface it is within the contact slop of, when that
+            // surface moves toward the body's feet side. Static geometry does not move,
+            // so it does not take a body down a step or off a ledge.
+            if was_grounded && !clusters.ground.on_ground && state.drop_through_timer <= 0.0 {
+                let g = frame.down();
+                if clusters.kinematics.vel.dot(g) >= 0.0 {
+                    let [_, end] = crate::frame::thread::step_window(admission);
+                    let receding = match crate::walkable_lines::material_block_support(world, clusters.kinematics,
+                        g, crate::collision_semantics::ContactBands::of(clusters.kinematics.material).contact, true, end, admission) {
+                        Ok(support) => support,
+                        Err(reason) => { events.motion_refusal = Some(reason); return; }
+                    };
+                    if let Some((delta, contact)) = receding {
+                        clusters.kinematics.pos += delta;
+                        events.contacts.push(contact);
+                        let along = clusters.kinematics.vel.dot(g);
+                        clusters.kinematics.vel -= g * along;
+                        clusters.ground.on_ground = true;
+                    }
                 }
             }
-        }
 
-        // A SLOPE IS GROUND. The room's surface lines are one-way floors for a body
-        // that walks: it lands on one, walks up and down it and over a crest with
-        // no tick in the air, and passes one from below or by dropping through
-        // (`walkable_lines`). After the boxes, because a line counts beside a box
-        // top only where it is higher.
-        {
-            let g = frame.down();
-            let step = crate::walkable_lines::WalkStep {
-                velocity: clusters.kinematics.vel,
-                prev_feet: feet_before_fall,
-                moved: moved_across,
-                was_grounded,
-                entry_line,
-                supported_by_block: clusters.ground.on_ground,
-                up_held: input.local_axis().y < -crate::walkable_lines::BOARDING_UP,
-                drop_through,
-            };
-            let settled = match crate::walkable_lines::settle_on_line(world, clusters.kinematics, g, step, admission) {
-                Ok(settled) => settled,
-                Err(reason) => { events.motion_refusal = Some(reason); return; }
-            };
-            if let Some((delta, step)) = settled {
-                clusters.kinematics.pos += delta;
-                let toward_feet = clusters.kinematics.vel.dot(g).max(0.0);
-                clusters.kinematics.vel -= g * toward_feet;
-                clusters.ground.on_ground = true;
-                let landed = matches!(step, crate::walkable_lines::LineStep::Landed(_));
-                let contact = match step {
-                    crate::walkable_lines::LineStep::Landed(line) | crate::walkable_lines::LineStep::Held(line) => {
-                        crate::collision_semantics::Contact { met: None,
-                            kind: crate::collision_semantics::ContactKind::Support,
-                            point: line.point,
-                            normal: line.normal,
-                            toi: 0.0,
-                            surface_velocity: line.velocity,
-                            impact_speed: if landed {
-                                toward_feet
-                            } else {
-                                0.0
-                            },
-                            involuntary: false,
-                            source: crate::collision_semantics::ContactSource::Chain {
-                                chain: line.chain as u32,
-                                segment: line.segment as u32,
-                            },
-                        }
-                    }
-                    crate::walkable_lines::LineStep::OntoBlock(contact) => contact,
+            // A SLOPE IS GROUND. The room's surface lines are one-way floors for a body
+            // that walks: it lands on one, walks up and down it and over a crest with
+            // no tick in the air, and passes one from below or by dropping through
+            // (`walkable_lines`). After the boxes, because a line counts beside a box
+            // top only where it is higher.
+            {
+                let g = frame.down();
+                let step = crate::walkable_lines::WalkStep {
+                    velocity: clusters.kinematics.vel,
+                    prev_feet: feet_before_fall,
+                    moved: moved_across,
+                    was_grounded,
+                    entry_line,
+                    supported_by_block: clusters.ground.on_ground,
+                    up_held: input.local_axis().y < -crate::walkable_lines::BOARDING_UP,
+                    drop_through,
                 };
-                events.contacts.push(contact);
+                let settled = match crate::walkable_lines::settle_on_line(world, clusters.kinematics, g, step, admission) {
+                    Ok(settled) => settled,
+                    Err(reason) => { events.motion_refusal = Some(reason); return; }
+                };
+                if let Some((delta, step)) = settled {
+                    clusters.kinematics.pos += delta;
+                    let toward_feet = clusters.kinematics.vel.dot(g).max(0.0);
+                    clusters.kinematics.vel -= g * toward_feet;
+                    clusters.ground.on_ground = true;
+                    let landed = matches!(step, crate::walkable_lines::LineStep::Landed(_));
+                    let contact = match step {
+                        crate::walkable_lines::LineStep::Landed(line) | crate::walkable_lines::LineStep::Held(line) => {
+                            crate::collision_semantics::Contact { met: None,
+                                kind: crate::collision_semantics::ContactKind::Support,
+                                point: line.point,
+                                normal: line.normal,
+                                toi: 0.0,
+                                surface_velocity: line.velocity,
+                                impact_speed: if landed {
+                                    toward_feet
+                                } else {
+                                    0.0
+                                },
+                                involuntary: false,
+                                source: crate::collision_semantics::ContactSource::Chain {
+                                    chain: line.chain as u32,
+                                    segment: line.segment as u32,
+                                },
+                            }
+                        }
+                        crate::walkable_lines::LineStep::OntoBlock(contact) => contact,
+                    };
+                    events.contacts.push(contact);
+                }
             }
         }
     }
@@ -532,7 +564,7 @@ pub(super) fn integrate_velocity_clusters(
     // sweep puts it on the corner again, this pushes it again, and it falls
     // when its box is clear of the edge.
     let mut teeters_by_balance = false;
-    if let Some(balance) = tuning.locomotion.balance.filter(|_| clusters.ground.on_ground) {
+    if let Some(balance) = tuning.locomotion.balance.filter(|_| clusters.ground.on_ground && paired.is_none()) {
         let g = frame.down();
         match crate::collision_semantics::footing(
             world,

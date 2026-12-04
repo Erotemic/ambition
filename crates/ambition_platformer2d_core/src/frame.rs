@@ -283,7 +283,7 @@ pub(crate) use motion::{rotation_at,rotation_ending_at,interval_center,rotation_
 mod material;
 pub use material::{BodyMaterial, BodyMaterialRecord};
 mod environmental_profile;
-pub use environmental_profile::{EnvironmentalProfile, PairedSupport};
+pub use environmental_profile::{EnvironmentalProfile, EnvironmentalProfileRequest, PairedSupport};
 
 pub mod thread;
 

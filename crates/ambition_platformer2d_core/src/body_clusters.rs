@@ -28,6 +28,7 @@ pub struct BodyClustersMut<'a> {
     /// This body's key for the lines it carries (`SurfaceChain::carrier`):
     /// its entity's bits, or `None` for a scratch body that carries none.
     pub carrier: Option<u64>,
+    pub profile_request: Option<crate::frame::EnvironmentalProfile>,
     pub abilities: &'a BodyAbilities,
     pub kinematics: &'a mut BodyKinematics,
     /// Per-tick motion record written by simulation. `Option` because a mover
@@ -64,6 +65,7 @@ pub struct BodyClustersMut<'a> {
 pub struct BodyClusterQueryData {
     pub entity: bevy_ecs::entity::Entity,
     pub settled: Option<&'static mut crate::movement::SettledMotion>,
+    pub profile_request: Option<&'static crate::frame::EnvironmentalProfileRequest>,
     pub abilities: &'static BodyAbilities,
     pub kinematics: &'static mut BodyKinematics,
     pub sweep: Option<&'static mut SweepSample>,
@@ -96,6 +98,7 @@ impl<'w, 's> BodyClusterQueryDataItem<'w, 's> {
             settled: self.settled.as_deref_mut(),
             grounding: Grounding::FromContacts,
             carrier: Some(self.entity.to_bits()),
+            profile_request: Some(self.profile_request.map_or(Default::default(), |request| request.0)),
             abilities: &*self.abilities,
             kinematics: &mut *self.kinematics,
             sweep: self.sweep.as_deref_mut(),
@@ -1669,6 +1672,7 @@ impl BodyClusterScratch {
             settled: None,
             grounding: Grounding::FromContacts,
             carrier: None,
+            profile_request: None,
             abilities: &self.abilities,
             kinematics: &mut self.kinematics,
             // Scratch is the non-ECS test scratchpad; it carries no sample
@@ -1718,6 +1722,7 @@ impl BodyClusterScratch {
             settled: None,
             grounding: Grounding::FromContacts,
             carrier: None,
+            profile_request: None,
             abilities: &self.abilities,
             kinematics: &mut self.kinematics,
             // Scratch is the non-ECS test scratchpad; it carries no sample

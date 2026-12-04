@@ -423,6 +423,33 @@ pub fn prepare_body_translation(
     Ok(PreparedBodyPose { body: accepted, sweep: sample, surface_contact })
 }
 
+/// Admit an authored profile at the current root. Its feet are contact
+/// features. Only occupied material can obstruct the change.
+pub(super) fn prepare_environmental_profile(
+    world: &crate::World, body: crate::BodyKinematics, profile: crate::frame::EnvironmentalProfile,
+    carrier: Option<u64>, admission: Option<crate::frame::thread::MotionAdmission<'_>>,
+) -> Result<Option<crate::frame::BodyMaterial>, crate::frame::thread::Refusal> {
+    use crate::frame::{material_cast::MaterialCast, thread::{MaterialPrimitive, Refusal, RefusalReason}};
+    use crate::world::MaterialCollider;
+
+    let numeric = |fault| Refusal { path: vec![], link: None, reason: RefusalReason::Numeric(fault) };
+    let desired = crate::BodyKinematics { material: body.material.with_profile(profile), ..body };
+    let domain = desired.canonical_material().map_err(numeric)?;
+    let [start, _] = crate::frame::thread::step_window(admission);
+    let cells = MaterialCast::new(MaterialPrimitive { domain: &domain,
+        to_world: desired.material_map().map_err(numeric)? }, body.pos, Vec2::ZERO, start..start)
+        .carried_by(carrier).cells(admission)?;
+    let occupied = world.material_axis_contacts(&cells, Vec2::Y)?.iter().any(|(collider, hit)| {
+        hit.displacement.abs() > 1.0e-6 && match collider {
+            MaterialCollider::Block(block) => crate::collision_semantics::is_full_collision_surface(block.kind),
+            MaterialCollider::Chain { chain, .. } => chain.closed && chain.kind == crate::world::SurfaceKind::Solid,
+            MaterialCollider::Rim(_) => true,
+        }
+    });
+    cells.admit_payloads(body.vel, &[])?;
+    Ok((!occupied).then_some(desired.material))
+}
+
 #[cfg(test)]
 mod translation_tests {
     use super::*;
@@ -430,6 +457,23 @@ mod translation_tests {
 
     fn aperture(x: f32, y: f32, normal: Vec2, half_length: f32) -> PortalAperture {
         PortalAperture { frame: PortalFrame::fixed(Vec2::new(x, y), normal), half_length }
+    }
+
+    #[test]
+    fn the_worn_profile_changes_only_where_its_material_fits() {
+        use crate::frame::{EnvironmentalProfile, PairedSupport};
+        let paired = EnvironmentalProfile::Paired(PairedSupport::new(66, 25, 50).unwrap());
+        let mut body = crate::BodyKinematics { canonical_size: Vec2::new(80.0, 40.0),
+            material: crate::frame::BodyMaterial::IDENTITY.with_profile(paired),
+            pos: Vec2::new(100.0, 100.0), ..Default::default() };
+        let world = crate::World::new("profile clearance", Vec2::splat(400.0), Vec2::ZERO,
+            vec![crate::Block::solid("step", Vec2::new(40.0, 115.0), Vec2::new(120.0, 60.0))]);
+        let request = EnvironmentalProfile::Rectangle;
+        assert!(prepare_environmental_profile(&world, body, request, None, None).unwrap().is_none());
+        body.pos.x = 300.0;
+        let accepted = prepare_environmental_profile(&world, body, request, None, None).unwrap().unwrap();
+        assert_eq!(accepted.profile(), request);
+        assert_eq!(accepted.at(body.pos), body.material.at(body.pos));
     }
 
     #[test]

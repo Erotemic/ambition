@@ -379,6 +379,21 @@ pub(crate) fn stood_on_material_line(
 pub fn standing_material_line(
     world: &World, body: &crate::BodyKinematics, down: Vec2,
 ) -> Result<Option<LineSupport>, crate::frame::thread::Refusal> {
+    if let crate::frame::EnvironmentalProfile::Paired(profile) = body.material.profile() {
+        use crate::collision_semantics::ContactSource;
+        use crate::movement::paired_support::{FootQuery, propose};
+        let pose = propose(world, body, profile, FootQuery::standing(body, down)).map_err(|fault|
+            crate::frame::thread::Refusal { path: vec![], link: None,
+                reason: crate::frame::thread::RefusalReason::Numeric(fault) })?;
+        return Ok(pose.support.contacts().into_iter().flatten().flatten().find_map(|contact| {
+            let ContactSource::Chain { chain, segment } = contact.source else { return None };
+            let (chain, segment) = (chain as usize, segment as usize);
+            let (a, b) = world.chains[chain].segment(segment);
+            Some(LineSupport { chain, segment, feet_coord: body.pos.dot(down) + body.size().y * 0.5,
+                point: contact.point, normal: contact.normal, ends: [a, b],
+                velocity: contact.surface_velocity, carry: Vec2::ZERO })
+        }));
+    }
     Ok(material_lines(world, body, down, ON_LINE_EPSILON, ContactBands::of(body.material).contact, 1.0, None)?
         .into_iter().min_by(|a, b| a.feet_coord.total_cmp(&b.feet_coord)))
 }

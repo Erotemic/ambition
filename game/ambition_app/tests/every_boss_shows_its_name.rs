@@ -2,7 +2,7 @@
 //! the encounter's. Each boss here is woken in its real room, and the card is
 //! read where the renderer reads it (`BossRenderIndex`): it comes up after the
 //! wake and goes again. Wolfenstein's and the Inugami's conducted cards are
-//! `wolfenstein_fight` and `inugami_fight`'s subject.
+//! `dev_checks::wolfenstein_fight` and `dev_checks::inugami_fight`'s subject.
 
 #![cfg(feature = "rl_sim")]
 

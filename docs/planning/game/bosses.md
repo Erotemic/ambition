@@ -162,7 +162,7 @@ Some birds arrive as a cock/hen pair. Each tell has its own creature-voice
 recipe (`boss.trex.*`), including phase scream, growls, tail whip, crash,
 roar and death; the latter plays only on an observed live death. The
 renderer is `npc_trex_enemy` / `trex_enemy_body_rig.ron` and the authored
-rig includes the held-jaw landmark. Tests: `game/ambition_app/tests/trex_fight.rs`
+rig includes the held-jaw landmark. Tests: `game/ambition_app/tests/dev_checks/trex_fight.rs`
 and `game/ambition_app/tests/the_trex_is_drawn_from_his_parts.rs`.
 
 Still open: `fight_discovery` tuning and Jon's playtest.
@@ -219,7 +219,7 @@ conducted module `ambition_content_modules::hunny` performs it; he wears his
 character's sheet (`boss_sheets.ron`, `parts: npc_hunny_horror_boss`) and is
 hit through his body box (no body rig). The balloon is its own picture
 (renderer `red_balloon`), drawn as a projectile that rises with him. Receipts:
-`game/ambition_app/tests/hunny_fight.rs`.
+`game/ambition_app/tests/dev_checks/hunny_fight.rs`.
 
 Open:
 - His voice and his sounds are borrowed cues (the bear mauler, a laugh, the
@@ -243,7 +243,7 @@ patterned boss." This section is the plan.
 
 **Built state.** The conductor (`ambition_content_modules::wolfenstein`)
 performs the authored `Select` patterns at phase-specific telegraph/strike
-lengths (`game/ambition_app/tests/wolfenstein_fight.rs`). The body was
+lengths (`game/ambition_app/tests/dev_checks/wolfenstein_fight.rs`). The body was
 scaled to 84 x 140, 110 HP, with thresholds currently recorded at 66% and
 33%. The 8.28 s throne-and-coil intro uses `ambition.boss.stage`; the
 serum enrage scales him by 1.3x through `ambition.boss.scale`, grants a
@@ -492,7 +492,7 @@ should mix without snapping. The body remains above the floor on the route;
 the pursuer does not jump across an obstacle via teleportation. The
 conductor `ambition_content_modules::inugami`, boss profile and part-based
 visuals own state; chase distance, ward, attack volumes, route and
-presentation are tested by `game/ambition_app/tests/inugami_fight.rs`.
+presentation are tested by `game/ambition_app/tests/dev_checks/inugami_fight.rs`.
 In a part-rendered boss, `RiggedSpriteAsset::face_as` overlays the `Hit`
 face without freezing the current action row. Player/NPC expression
 handling through the character animator is a separate unfinished
@@ -781,7 +781,7 @@ ceiling.
   5-ball fire fan. Shot down, it falls trailing smoke. New art rows: missile,
   dive, chomp, stunned and screech; a missile prop sheet; 12
   `boss.mockingbird.*` SFX.
-- **Tests:** `game/ambition_app/tests/mockingbird_fight.rs` (12).
+- **Tests:** `game/ambition_app/tests/dev_checks/mockingbird_fight.rs` (12).
 
 **Asked (Jon, 2026-10-09), built the same day: anger, cold fire, space and
 the moon.** "After enough damage the mockingbird needs to light itself on fire

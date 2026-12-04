@@ -327,6 +327,34 @@ def test_a_failed_job_keeps_its_evidence_in_the_lane_ledger_row(monkeypatch, rep
     assert "failure_evidence" not in rows["passing job"], "a passing row keeps the shape it had"
 
 
+def test_the_parts_of_a_split_cargo_test_certify_the_whole_only_together(monkeypatch, repo: Path) -> None:
+    """`nextest_split` runs one `cargo test` as a nextest job and libtest
+    jobs, and no part alone is the package's tests. When every part of the
+    group has run, the ledger gets one row for the command they stand for,
+    passed only when each part passed. A run that left a part out gets none."""
+    import run_tests
+
+    monkeypatch.setattr(run_tests, "REPO", repo)
+    monkeypatch.delenv(run_tests.NESTED_ENV, raising=False)
+    monkeypatch.setattr(run_tests, "free_gb_on_target", lambda: 500.0)
+    monkeypatch.setattr(run_tests, "append_cost_ledger", lambda *a, **k: None)
+    whole = ["cargo", "nextest", "run", "-p", "alpha"]
+
+    def part(name: str, code: int, group: str) -> "run_tests.Job":
+        return run_tests.Job(name, [sys.executable, "-c", f"raise SystemExit({code})"],
+                             group=group, whole=whole, parts=2)
+
+    run_tests.run([part("a nextest", 0, "a"), part("a units", 0, "a")], False)
+    run_tests.run([part("b nextest", 0, "b"), part("b units", 101, "b")], False)
+    rows = {row["job"]: row for row in lane_ledger.rows(repo)}
+    assert rows["a: every part"]["ok"] and rows["a: every part"]["argv"] == whole
+    assert covers(rows["a: every part"], CargoTest("alpha"))
+    assert not rows["b: every part"]["ok"], "a failed part fails the whole"
+    # A plan with one part of a group (`--only-job`) records no whole.
+    run_tests.run([part("c nextest", 0, "c"), part("c units", 0, "c")], False, only_job="c nextest")
+    assert "c: every part" not in {row["job"] for row in lane_ledger.rows(repo)}
+
+
 def test_a_failed_cargo_job_on_a_stale_sprite_set_says_so(monkeypatch, repo: Path, tmp_path: Path) -> None:
     """A stale sprite set fails the drawing composition's arms for the assets,
     and the row read like a code failure (2026-10-13: twice in one day). The
@@ -454,6 +482,16 @@ def test_each_job_a_rule_names_is_a_job_of_the_runner() -> None:
     assert "--tool-tests --only-job 'ldtk authoring tool tests'" in remedy([Job(LDTK_TOOLS_JOB)])
 
 
+def test_a_dev_check_is_covered_only_by_a_run_of_ignored_tests() -> None:
+    from required_checks import CargoTestNamed
+
+    check = CargoTestNamed("ambition_app", "dev_checks::trex_fight", ignored=True)
+    assert covers({"argv": ["cargo", "test", "-p", "ambition_app", "--", "dev_checks::trex_fight", "--ignored"]}, check)
+    assert covers({"argv": ["cargo", "nextest", "run", "-p", "ambition_app", "--run-ignored", "all", "trex_fight"]}, check)
+    assert not covers({"argv": ["cargo", "test", "-p", "ambition_app", "--", "dev_checks::trex_fight"]}, check)
+    assert not covers({"argv": ["cargo", "nextest", "run", "-p", "ambition_app"]}, check)
+
+
 @pytest.mark.parametrize(
     ("argv", "name", "expected"),
     [
@@ -468,6 +506,8 @@ def test_each_job_a_rule_names_is_a_job_of_the_runner() -> None:
         (["cargo", "test", "-p", "ambition_app", "--", "rollback_", "--exact"], "rollback_", False),
         (["cargo", "test", "-p", "ambition_app", "--", "rollback_", "--skip", "x"], "rollback_", False),
         (["cargo", "test", "-p", "ambition_app", "--lib", "--", "rollback_"], "rollback_", False),
+        (["cargo", "test", "-p", "ambition_app", "--", "rollback_", "--include-ignored"], "rollback_", True),
+        (["cargo", "test", "-p", "ambition_app", "--", "rollback_", "--ignored"], "rollback_", False),
         (["cargo", "test", "-p", "other", "--", "rollback_"], "rollback_", False),
         (["cargo", "nextest", "run", "-p", "ambition_app", "rollback_"], "rollback_", True),
         (["cargo", "nextest", "run", "-p", "ambition_app", "rollback_contact"], "rollback_", False),
@@ -584,22 +624,37 @@ def test_a_module_change_requires_the_harnesses_that_run_it() -> None:
     from required_checks import APP_PACKAGE, MODULE_ARMS, MODULE_HARNESS_PACKAGE, CargoTestNamed, requirements_for
 
     members = {"game/ambition_content_modules": "ambition_content_modules"}
-    required = requirements_for("game/ambition_content_modules/src/fsm.rs", members)
-    assert required == {
+    suite = {
         CargoTest("ambition_content_modules"),
         CargoTest(MODULE_HARNESS_PACKAGE),
         *(CargoTestNamed(APP_PACKAGE, arm) for arm in MODULE_ARMS),
     }
+    # A boss's own module asks for that boss's dev checks, and no other boss's.
+    assert requirements_for("game/ambition_content_modules/src/fsm.rs", members) == {
+        *suite, CargoTestNamed(APP_PACKAGE, "dev_checks::fsm_fight", ignored=True),
+    }
+    assert requirements_for("game/ambition_content_modules/src/inugami/head.rs", members) == {
+        *suite, CargoTestNamed(APP_PACKAGE, "dev_checks::inugami_fight", ignored=True),
+    }
+    # A file no boss owns asks for every boss's.
+    shared = requirements_for("game/ambition_content_modules/src/lib.rs", members)
+    assert CargoTestNamed(APP_PACKAGE, "dev_checks::trex_fight", ignored=True) in shared
+    assert CargoTestNamed(APP_PACKAGE, "dev_checks::fsm_fight", ignored=True) in shared
     # The control: a crate the modules do not live in asks only for its own tests.
     assert requirements_for("game/ambition_content_modules_x/src/a.rs", {}) == set()
 
 
 def test_every_app_arm_that_names_the_modules_is_held() -> None:
-    from required_checks import MODULE_ARMS
+    from required_checks import MODULE_ARMS, MODULE_DEV_CHECK_ARMS
 
     modules = (REPO / "game/ambition_app/tests/app_it.rs").read_text()
     for arm in MODULE_ARMS:
         assert f"mod {arm};" in modules, f"no app_it module `{arm}`"
+    dev_checks = (REPO / "game/ambition_app/tests/dev_checks/mod.rs").read_text()
+    for arm, files in MODULE_DEV_CHECK_ARMS.items():
+        assert f"mod {arm};" in dev_checks, f"no dev check module `{arm}`"
+        for file in files:
+            assert (REPO / "game/ambition_content_modules/src" / file).exists(), f"no module file `{file}`"
     naming = sorted(
         path.stem for path in (REPO / "game/ambition_app/tests").glob("*.rs")
         if "ambition_content_modules" in path.read_text(errors="replace") and f"mod {path.stem};" in modules

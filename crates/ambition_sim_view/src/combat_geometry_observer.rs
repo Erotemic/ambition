@@ -48,6 +48,47 @@ pub fn install(app: &mut App) {
         },
         move_previews,
     );
+    #[cfg(feature = "simulation")]
+    app.add_geometry_observer(
+        ObserverInfo {
+            name: "combat.breakables",
+            description: "the impact bounds of breakable features",
+            needs_subject: false,
+        },
+        breakable_bounds,
+    );
+}
+
+#[cfg(feature = "simulation")]
+fn breakable_bounds(
+    query: In<ObservationQuery>,
+    roots: Query<&LiveRoomInstance>,
+    live: LiveRooms,
+    features: Query<(Entity, &ambition_combat::components::FeatureId, &ae::CenteredAabb, &ambition_breakables::BreakableFeature)>,
+) -> Vec<GeometryObservation> {
+    use ambition_breakables::StrikeCause;
+
+    let room = observation_room(&query, &roots, &live);
+    features.iter().filter(|(entity, ..)| room.is_none() || live.of(*entity) == room)
+        .map(|(_, id, bounds, feature)| {
+            let mut roles = vec![Cow::Borrowed("breakable")];
+            for (cause, role) in [(StrikeCause::Hit, "strike"), (StrikeCause::Pogo, "pogo"), (StrikeCause::Stand, "stand")] {
+                if cause.applies_to(feature) {
+                    roles.push(Cow::Borrowed(role));
+                }
+            }
+            let bounds = bounds.aabb();
+            GeometryObservation {
+                key: id.as_str().to_owned(),
+                roles,
+                shape: ObservedShape::aabb(bounds.min.to_array(), bounds.max.to_array()),
+                state: if feature.broken() {
+                    ObservedState::Inactive { reason: Cow::Borrowed("broken") }
+                } else {
+                    ObservedState::Active
+                },
+            }
+        }).collect()
 }
 
 fn move_previews(

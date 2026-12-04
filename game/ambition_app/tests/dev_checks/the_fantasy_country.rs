@@ -8,6 +8,7 @@ use ambition_platformer2d::items::{ItemCatalog, OwnedItems};
 use ambition_platformer2d::persistence::save::AmbitionGameSave;
 use ambition_platformer2d::persistence::save_data::PersistedEncounterState;
 use ambition_platformer2d::platformer::lifecycle::sole_live_room_component;
+use ambition_platformer2d::world::rooms::RoomSetPieces;
 use ambition_platformer2d::world::FeatureEcsWorldOverlay;
 use bevy::prelude::World;
 
@@ -242,6 +243,44 @@ fn use_at(pad: &mut Pad<'_>, x: f32, floor: f32) {
     for _ in 0..20 {
         pad.step(Press::default());
     }
+}
+
+#[test]
+fn wheelworks_mechanism_follows_the_player_switches() {
+    let mut sim = fixed_60hz_room_sim("intro_barrow_wheelworks");
+    sim.step_n(base(), 30);
+    let mut pad = Pad::new(&mut sim);
+    let pieces = |world: &mut World| {
+        let faults = world.resource::<ambition_platformer2d::extension::ExtensionFaults>();
+        assert_eq!(faults.total, 0, "{:?}", faults.recent.first());
+        sole_live_room_component::<RoomSetPieces>(world).expect("the script posed the mechanism").clone()
+    };
+    let west_weight = |poses: &RoomSetPieces| poses.get("wheel_weight_west").unwrap().offset()[1];
+    assert_eq!(west_weight(&pieces(pad.world_mut())), 0.0);
+
+    use_at(&mut pad, 276.0, 512.0);
+    let moving = pieces(pad.world_mut());
+    let west = west_weight(&moving);
+    assert!((0.0..48.0).contains(&west) && west != 0.0);
+    assert_eq!(moving.get("wheel_weight_east").unwrap().offset()[1], -west);
+    assert!(moving.get("wheel_crank").unwrap().angle() < 0.0);
+    assert!(moving.get("wheel_sheave_west").unwrap().angle() < 0.0);
+    assert_ne!(moving.get("wheel_belt_west").unwrap().offset()[1], 0.0);
+    assert!(gate_stands(pad.world_mut(), "wheel_upper_gate"));
+    assert!(!gate_stands(pad.world_mut(), "wheel_lower_gate"));
+
+    use_at(&mut pad, 922.0, 512.0);
+    assert!(!gate_stands(pad.world_mut(), "wheel_sluice_bolt"));
+    assert_ne!(pieces(pad.world_mut()).get("wheel_sluice").unwrap().angle(), 0.0);
+    use_at(&mut pad, 276.0, 512.0);
+    for _ in 0..60 {
+        pad.step(Press::default());
+    }
+    let resting = pieces(pad.world_mut());
+    assert_eq!(west_weight(&resting), 0.0);
+    assert_eq!(resting.get("wheel_crank").unwrap().angle(), 0.0);
+    assert_eq!(resting.get("wheel_belt_west").unwrap().offset()[1], 0.0);
+    assert!(gate_stands(pad.world_mut(), "wheel_lower_gate"));
 }
 
 #[test]

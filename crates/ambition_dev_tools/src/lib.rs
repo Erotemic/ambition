@@ -338,7 +338,7 @@ pub fn force_combat_overlay(
     }
     let mut providers = Vec::new();
     if layers.hurtboxes {
-        providers.extend(["body.material", "combat.hurt"]);
+        providers.extend(["body.material", "combat.hurt", "combat.breakables"]);
     }
     if layers.strikes {
         providers.extend(["combat.strikes", "combat.move_preview", "combat.projectiles", "combat.contact"]);

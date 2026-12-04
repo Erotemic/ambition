@@ -384,9 +384,10 @@ G1–G6 work.
    through rewinds); native REL3 is done.
    [REL7](engine/relationship-endpoints-and-transitions.md#rel7--rearm-only-the-accepted-saddle-grant)
    landed 2026-12-01: one revival per empty saddle wins (least `SimId`), and
-   only the winner is given `Mounted` and the Ride hold (a unit probe). Its
-   native proof remains: competing authored InPlace revivals, a refused
-   rider's next free step and replay, with independent holds kept. At A4's control owner,
+   only the winner is given `Mounted` and the Ride hold. Its native proof
+   landed 2026-12-04 (`two_riders_revive_onto_one_saddle`): hit deaths and
+   authored InPlace revivals on one step, both identity orders, a refused
+   licence, an occupied saddle, and a room replay across the rearm cut. At A4's control owner,
    [scope possession maintenance](engine/control-authority-and-ai-policy.md#keep-foreign-possession-intact-during-room-replay)
    before false foreign endpoint loss can write claims during local replay.
    Keep local target-loss cleanup and prove the foreign actor still collects

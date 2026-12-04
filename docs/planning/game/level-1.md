@@ -337,9 +337,13 @@ Stone steps lead up the west side of Hobford Lane. The last step is 144
 units below the road above the workshop. Scout can use the air jump in the
 lane. The road continues across the room boundary at the same height.
 
-Beyond the stair the road climbs from the Workshop Ridge to the High Pass.
-A door at the divide leads into a storm shelter. The Alder Descent reaches
-Brackenford. The outfitter, cooperage, and Alder Arms have working doors.
+Beyond the stair, stone terraces climb from the Workshop Ridge to the High
+Pass. Scout jumps across the upper shelves to the storm shelter. A ledge
+below the east shelves gives Scout a way back up after a fall. The winch
+near the shelter opens both shutters of the lower service gallery. On
+return visits the gallery gives Scout a route around the upper gaps and
+the greater imp. The Alder Descent's terraces lead to Brackenford. The
+outfitter, cooperage, and Alder Arms have working doors.
 The inn stair leads to a loft door onto the roofwalk. The old watch
 road leads to Bellback's pen and an optional toll box. The roads and shelter
 have return routes. The Workshop Ridge has a small imp. A greater imp guards
@@ -355,7 +359,8 @@ Centaur archers watch the millstream and the Workshop Ridge. Minotaurs live
 in Hobford and Brackenford. These residents talk to Scout and defend
 themselves when provoked. The Trail Centaur, shelter faerie, and Brackenford
 residents warn Scout about the enemies and point out the toll box.
-Scout can find oil in the storm shelter and at the Brackenford trail.
+Scout can find oil on the pass lookout, in the storm shelter, and at the
+Brackenford trail.
 
 ### Town interiors
 

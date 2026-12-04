@@ -112,6 +112,10 @@ current health. A new room instance starts at full health. A checkpoint
 restore that rebuilds the room also takes back grants from the abandoned
 attempt. Grants already in the checkpoint stay in the wallet.
 
+In the Sandbox hub basement, take the **breakables** door on the bottom
+floor between **cutscene lab** and **switch lab**. The **Breakable Props
+Lab** door is just to the right of where you enter.
+
 In the Sandbox Breakable Wall Lab, use the floor for pottery, glass, the
 fern, and the pogo target. Jump to the shelf for metal, woven bags, crystal,
 and the platform that drops a heart when you stand on it. The cracked wall

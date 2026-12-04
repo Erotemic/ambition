@@ -1,5 +1,11 @@
 (
     profiles: {
+        "bone": (
+            tuning: (dust: (201, 186, 156), bounce: 0.27, spin: 6.0),
+            // Use the existing dry impact cues until a bone-specific cue is authored.
+            light: Some("hit.impact.light"),
+            destroyed: Some("world.rock.break"),
+        ),
         "ceramic": (
             tuning: (dust: (207, 158, 121), bounce: 0.29, spin: 8.0),
             light: Some("world.ceramic.hit"),
@@ -45,6 +51,22 @@
         ),
     },
     look_defaults: {
+        "barrow_ash_urn": "ceramic",
+        "barrow_bone_pile": "bone",
+        "barrow_bronze_censer": "metal",
+        "barrow_funeral_urn": "ceramic",
+        "barrow_long_bone_heap": "bone",
+        "barrow_loose_femur": "bone",
+        "barrow_loose_rib": "bone",
+        "barrow_loose_skull": "bone",
+        "barrow_loose_vertebra": "bone",
+        "barrow_offering_bowl": "ceramic",
+        "barrow_ossuary_heap": "bone",
+        "barrow_ossuary_jar": "ceramic",
+        "barrow_skull_cairn": "bone",
+        "barrow_stone_coffer": "stone",
+        "barrow_votive_candles": "ceramic",
+        "barrow_wood_reliquary": "wood",
         "breakable_wood_crate": "wood",
         "castle_cracked_wall": "stone",
         "catacombs_cracked_wall": "stone",
@@ -74,6 +96,42 @@
         "void_crack_wall": "stone",
     },
     look_patterns: {
+        "barrow_ash_urn": (
+            coverage: Some((version: 1, frame: 0, rows: (0x3ffc, 0x3ffc, 0x3ffc, 0x3ffc, 0x7ffe, 0xffff, 0xffff, 0xffff, 0xffff, 0xffff, 0xffff, 0xffff, 0xffff, 0x7ffe, 0x7ffe, 0x3ffc))),
+        ),
+        "barrow_bronze_censer": (
+            coverage: Some((version: 1, frame: 0, rows: (0x07e0, 0x0ff0, 0x3ffc, 0x7ffe, 0xfffe, 0xffff, 0xffff, 0xffff, 0xffff, 0xffff, 0xffff, 0xfffe, 0x3ffc, 0x7ffe, 0x7ffe, 0x7ffe))),
+        ),
+        "barrow_funeral_urn": (
+            coverage: Some((version: 1, frame: 0, rows: (0x0ff8, 0x7ffe, 0xffff, 0xffff, 0xffff, 0xffff, 0xffff, 0xffff, 0x7ffe, 0x7ffe, 0x7ffe, 0x7ffe, 0x3ffc, 0x1ff8, 0x1ff8, 0x1ff8))),
+        ),
+        "barrow_loose_femur": (
+            coverage: Some((version: 1, frame: 0, rows: (0xf80e, 0xf81e, 0xffff, 0xffff, 0xffff, 0xffff, 0xffff, 0xffff, 0xffff, 0xffff, 0xffff, 0xffff, 0xffff, 0xffff, 0xffff, 0xf07f))),
+        ),
+        "barrow_loose_rib": (
+            coverage: Some((version: 1, frame: 0, rows: (0x1fff, 0x3fff, 0x7fff, 0xffff, 0xffff, 0xffff, 0xff9f, 0xfc00, 0xfc00, 0xfe00, 0xfe00, 0xff00, 0xff00, 0xff00, 0x7f00, 0x3e00))),
+        ),
+        "barrow_loose_skull": (
+            coverage: Some((version: 1, frame: 0, rows: (0x1ff8, 0x3ffe, 0x7fff, 0xffff, 0xffff, 0xffff, 0xffff, 0xffff, 0xffff, 0xffff, 0xffff, 0x7fff, 0x7ffc, 0x7ffc, 0x3ffc, 0x1ff0))),
+        ),
+        "barrow_loose_vertebra": (
+            coverage: Some((version: 1, frame: 0, rows: (0x1fc0, 0x3ff8, 0x7ffe, 0xffff, 0xffff, 0xffff, 0xffff, 0xffff, 0xffff, 0xffff, 0xffff, 0xffff, 0xffff, 0x3fff, 0x1ffc, 0x07f8))),
+        ),
+        "barrow_offering_bowl": (
+            coverage: Some((version: 1, frame: 0, rows: (0xffff, 0xffff, 0xffff, 0xffff, 0xffff, 0xffff, 0xffff, 0xffff, 0x7ffe, 0x7ffe, 0x3ffc, 0x3ffc, 0x1ff8, 0x1ff8, 0x1ff8, 0x1ff8))),
+        ),
+        "barrow_ossuary_jar": (
+            coverage: Some((version: 1, frame: 0, rows: (0x7ffe, 0x7ffe, 0x7ffe, 0x7ffe, 0xffff, 0xffff, 0xffff, 0xffff, 0xffff, 0xffff, 0xffff, 0xffff, 0xffff, 0xffff, 0xffff, 0x7ffe))),
+        ),
+        "barrow_stone_coffer": (
+            coverage: Some((version: 1, frame: 0, rows: (0x7ffe, 0xffff, 0xffff, 0xffff, 0xffff, 0xffff, 0xffff, 0x7fff, 0x7fff, 0x7fff, 0x7fff, 0xffff, 0xffff, 0xffff, 0xffff, 0xffff))),
+        ),
+        "barrow_votive_candles": (
+            coverage: Some((version: 1, frame: 0, rows: (0x07f0, 0x07f0, 0x1ff0, 0x7ff0, 0x7ffe, 0x7ffe, 0x7ffe, 0x7ffe, 0x7ffe, 0x7ffe, 0x7ffe, 0xffff, 0xffff, 0xffff, 0xffff, 0xffff))),
+        ),
+        "barrow_wood_reliquary": (
+            coverage: Some((version: 1, frame: 0, rows: (0x7ffc, 0x7ffe, 0xffff, 0xffff, 0xffff, 0xffff, 0xffff, 0xffff, 0xffff, 0xffff, 0xffff, 0xffff, 0xffff, 0xffff, 0xffff, 0xffff))),
+        ),
         "breakable_wood_crate": (
             cuts: Some([
                 [(0.0000, 0.0000), (0.5300, 0.0000), (0.4100, 0.3200), (0.0000, 0.4000)],
@@ -105,6 +163,10 @@
         ),
     },
     look_styles: {
+        "barrow_bone_pile": AuthoredPresentation,
+        "barrow_long_bone_heap": AuthoredPresentation,
+        "barrow_ossuary_heap": AuthoredPresentation,
+        "barrow_skull_cairn": AuthoredPresentation,
         "breakable_wood_crate": AuthoredCuts,
         "jungle_fern_clump": ParticlesOnly,
         "mine_seam_wall": AuthoredCuts,

@@ -40,6 +40,8 @@ fn targets(boss, key) {
     switch key {
         "barrow_reap" => [band(x + side * 12.0, x + side * (shoulder + 100.0), floor, 63.0)],
         "barrow_sceptre" => [band(x - shoulder - 116.0, x + shoulder + 116.0, floor, 38.0)],
+        "barrow_aftershock" => [band(x, x + side * (shoulder + 186.0), floor, 44.0),
+                                band(x, x - side * (shoulder + 186.0), floor, 44.0)],
         "barrow_brand" => [band(mark - 41.0, mark + 41.0, floor, 190.0)],
         "barrow_sentence" => {
             // Keep both seals inside the arena and leave a gap between them.
@@ -56,6 +58,7 @@ fn rows(key) {
     switch key {
         "barrow_reap" => ["reap_tell", 0.70, "reap", 0.34, 3, "enemy.decomposing_specter.swing"],
         "barrow_sceptre" => ["sceptre_tell", 0.84, "sceptre_slam", 0.40, 4, "boss.gnu_ton.stomp"],
+        "barrow_aftershock" => ["sceptre_tell", 0.84, "sceptre_slam", 0.40, 4, "boss.gnu_ton.stomp"],
         "barrow_brand" => ["brand_tell", 0.99, "brand", 0.40, 3, "projectile.energy_orb.charge"],
         "barrow_sentence" => ["sentence_tell", 1.10, "sentence", 0.58, 4, "boss.gnu_ton.stomp"],
     }
@@ -72,7 +75,7 @@ fn look(key, side) {
             beats::style(["air_slice"], "center", 80.0, 2, 1.3, 1.7, back, 0.3, 0.0),
             beats::style(["shadow_wisp", "smoke_puff"], "floor", 70.0, 3, 0.95, 1.3, 0.0, 0.3, 6.0),
         ] },
-        "barrow_sceptre" => #{
+        "barrow_sceptre" | "barrow_aftershock" => #{
             warn: [beats::style(["skid_puff", "smoke_puff"], "floor", 120.0, 3, 0.5, 0.7, 0.0, 0.2, 2.0)],
             strike: [beats::style(["shockwave"], "base", 1.0, 1, 1.2, 1.5, 0.0, 0.0, 6.0), dust],
         },
@@ -121,7 +124,8 @@ fn perform() {
             }
             cast.pose_pinned = true;
             let side = if cast.boxes.len() > 0 && cast.boxes[0].center[0] < boss.position[0] { -1.0 } else { 1.0 };
-            let boxes = beats::boxes_with(frame, cast.boxes, beat.key == "barrow_sentence", animation[4], 0.67,
+            let in_order = beat.key == "barrow_sentence" || beat.key == "barrow_aftershock";
+            let boxes = beats::boxes_with(frame, cast.boxes, in_order, animation[4], 0.67,
                                           look(beat.key, side));
             requests += boxes.requests;
             if boxes.fired != () {
@@ -131,7 +135,7 @@ fn perform() {
                 requests.push(request("burst", #{
                     at: at, count: 13, speed: 136.0, color: [0.40, 0.98, 0.80, 1.0], kind: "spark",
                 }));
-                if beat.key == "barrow_sceptre" {
+                if beat.key == "barrow_sceptre" || beat.key == "barrow_aftershock" {
                     requests.push(request("camera_shake", #{ amplitude_px: 4.0 }));
                 }
             }

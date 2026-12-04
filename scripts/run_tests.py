@@ -76,6 +76,7 @@ sys.path.insert(0, str(REPO / "scripts" / "lib"))
 import lane_ledger  # noqa: E402
 import measurement_paths  # noqa: E402
 import test_cost  # noqa: E402
+import test_selection  # noqa: E402
 from cargo_output import strip_ansi  # noqa: E402
 from cargo_package import package_name  # noqa: E402
 
@@ -187,6 +188,9 @@ def nextest_split(args: list[str], libtest: list[str], name: str,
     libtest job, and every other binary under nextest. `args` stays the same in
     each, so cargo unifies the same features and builds each crate once.
 
+    `cargo test` stops at the first binary that fails; `--no-fail-fast` runs
+    the rest, as nextest does here (`.config/nextest.toml`).
+
     A unit-test binary runs under libtest because nextest starts a process for
     each test, and each process loads the shared art metadata again (about 8 s,
     `ambition_sprite_sheet::test_support::shared_sprites`). Measured 2026-12-04:
@@ -221,16 +225,69 @@ def nextest_split(args: list[str], libtest: list[str], name: str,
     jobs = [Job(name, cargo_test([*args, "--no-tests=warn", "-E", expression], libtest))]
     if lib:
         jobs.append(Job(f"{name} unit tests (libtest: one process per crate)",
-                        [CARGO, "test", *args, "--lib", *config, "--", *report, *libtest,
+                        [CARGO, "test", *args, "--no-fail-fast", "--lib", *config, "--", *report, *libtest,
                          *libtest_skips(lib_skip)]))
     if app_it:
         # The group's name is in the job's, so `--only-job` on it selects every part.
         jobs.append(Job(f"{name} {APP_IT_BINARY} (libtest: one process for its tests)",
-                        [CARGO, "test", *args, "--test", APP_IT, *config, "--", *report, *libtest,
+                        [CARGO, "test", *args, "--no-fail-fast", "--test", APP_IT, *config, "--", *report, *libtest,
                          *libtest_skips(app_skip)],
                         test_binary=APP_IT_BINARY, test_package="ambition_app"))
     for job in jobs:
         job.group, job.whole, job.parts = name, whole, len(jobs)
+    return jobs
+
+
+def changed_jobs(selection: "test_selection.Selection", libtest: list[str],
+                 skip: list[tuple[str, str]] = (), python: bool = True) -> list["Job"]:
+    """The jobs of `--changed`: the tests `selection` chose (`scripts/lib/test_selection.py`).
+
+    Every cargo job builds what the workspace run builds (`--workspace` and its
+    features) and narrows which tests run. Naming the crates to cargo instead
+    changes the features it unifies, and the shared dependencies were compiled
+    again for each new set of crates (`scripts/lib/unit_test_runner.py`).
+
+    - The selected crates' unit tests: one libtest job; the runner skips the
+      other crates' binaries.
+    - Their other integration binaries: nextest, filtered by package.
+    - `app_it`: the selected modules, as libtest filters (`module::`).
+      Without `--exact` a filter matches by substring, and so does a skip: a
+      slow-tier skip would also skip a test whose path contains that whole
+      path. None did on 2026-12-04.
+
+    Doctests, clippy and the slower Python checkers are left to the full run."""
+    jobs = [repo_coupled_python_job()] if python and (selection.tooling or selection.packages) else []
+    if not selection.packages:
+        return jobs
+    args = ["--workspace", *WORKSPACE_FEATURES]
+    config, report = LIBTEST_TIMES
+    packages = sorted(selection.packages)
+    in_selection = [(binary, test) for binary, test in skip if binary.split("::", 1)[0] in packages]
+    lib_skip = [test for binary, test in in_selection if "::" not in binary]
+    rest_skip = [(binary, test) for binary, test in in_selection
+                 if "::" in binary and binary != APP_IT_BINARY]
+    chosen = " | ".join(f"package(={package})" for package in packages)
+    expression = f"({chosen}) and not kind(lib) and not kind(proc-macro) and not binary_id({APP_IT_BINARY})"
+    if rest_skip:
+        tier = " | ".join(f"(binary_id({binary}) & test(={test}))" for binary, test in rest_skip)
+        expression += f" and not ({tier})"
+    jobs.append(Job("changed: integration tests of the selected crates",
+                    cargo_test([*args, "--no-tests=warn", "-E", expression], [])))
+    runner = ["--config", "target.x86_64-unknown-linux-gnu.runner="
+              + json.dumps([sys.executable, str(REPO / "scripts/lib/unit_test_runner.py"),
+                            ",".join(package.replace("-", "_") for package in packages)])]
+    jobs.append(Job("changed: unit tests of the selected crates (libtest: one process per crate)",
+                    [CARGO, "test", *args, "--no-fail-fast", "--lib", *runner, "--", *report, *libtest,
+                     *libtest_skips(lib_skip)]))
+    modules = sorted(selection.app_modules)
+    if test_selection.APP_PACKAGE in selection.packages and modules:
+        app_skip = [test for binary, test in in_selection
+                    if binary == APP_IT_BINARY and test.split("::", 1)[0] in modules]
+        jobs.append(Job(f"changed: {APP_IT_BINARY}, {len(modules)} module(s) (libtest)",
+                        [CARGO, "test", *args, "--no-fail-fast", "--test", APP_IT, *config, "--", *report, *libtest,
+                         *[f"{module}::" for module in modules],
+                         *[arg for test in app_skip for arg in ("--skip", test)]],
+                        test_binary=APP_IT_BINARY, test_package=test_selection.APP_PACKAGE))
     return jobs
 
 
@@ -3329,6 +3386,11 @@ def main() -> int:
                          "SUBSTR. Re-run one audit after fixing what it "
                          "reported, without paying for its four siblings. "
                          "Refuses when it matches nothing.")
+    ap.add_argument("--changed", nargs="?", const="origin/main", default=None, metavar="BASE",
+                    help="the routine check of a change: only the tests the change since "
+                         "BASE (default origin/main) selects, by the crate graph and what "
+                         "each app_it module names. `scripts/select_tests.py` explains "
+                         "the selection. A change the graph cannot see runs the default plan.")
     ap.add_argument("-k", metavar="SUBSTR", default=None,
                     help="only tests whose name contains SUBSTR (libtest filter)")
     ap.add_argument("-p", "--package", action="append", default=[],
@@ -3384,6 +3446,28 @@ def main() -> int:
     libtest_args = list(args.cargo_extra)
     if args.k:
         libtest_args.insert(0, args.k)
+
+    if args.changed is not None:
+        if args.package or args.k or args.heavy or args.run_everything or args.with_slow:
+            ap.error("--changed chooses its own tests; it does not take -p, -k, --heavy, "
+                     "--with-slow or the exhaustive plan")
+        paths = test_selection.changed_paths(REPO, args.changed)
+        selection = test_selection.select(REPO, paths)
+        if selection.everything is None:
+            jobs = changed_jobs(selection, libtest_args, skip=read_tier(),
+                                python=not args.rust_alone)
+            print(f"run_tests: --changed: {len(paths)} changed path(s) since {args.changed} select "
+                  f"{len(selection.packages)} crate(s) and {len(selection.app_modules)} app_it "
+                  "module(s); the slow tier, doctests, clippy and the slower Python checkers are "
+                  "left to the full run. `python3 scripts/select_tests.py` says why.")
+            if not jobs:
+                print("run_tests: --changed: nothing a test reads has changed.")
+                return 0
+            return run(jobs, args.list, timings_json=args.timings_json,
+                       status_json=args.status_json, filtered=True, rust_only=args.rust,
+                       rust_alone=args.rust_alone, job_limit=args.jobs, only_job=args.only_job)
+        print(f"run_tests: --changed selects everything: {selection.everything}. "
+              "Running the default plan.")
 
     if args.fast:
         print("run_tests: --fast is a no-op now — the backbone IS the default. "

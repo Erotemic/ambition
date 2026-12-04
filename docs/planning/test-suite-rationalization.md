@@ -47,6 +47,29 @@ libtest process. This is a performance change; it removes no coverage.
 Shared-process check: each failure in these runs was run alone as well, and
 failed the same way.
 
+Defect found later the same day: `cargo test` stops at the first binary that
+fails, so from `ae90a4385` on, one red crate's unit tests hid every crate
+after it in the run (17 of 124 binaries ran in the first `--changed` run).
+Every libtest job now passes `--no-fail-fast`, as nextest already did.
+
+### Selection: `./run_tests.sh --changed` (2026-12-04)
+
+The routine check of a change runs what the change selects
+(`scripts/lib/test_selection.py`; `scripts/select_tests.py` explains it): the
+changed crates and their dependents by the manifests; the `app_it` modules
+whose source names a changed crate, through umbrella aliases and re-exports;
+a smoke set of cheap `app_it` modules (mean of 10 s or less, 56 modules); for
+a submodule or tool, the crates with a symlink into it or a string literal
+naming it. A path no rule places selects the default plan.
+
+Every job builds what the workspace run builds (`--workspace` and its
+features) and narrows what runs: nextest by `package()`, unit tests by a
+cargo runner that skips the other crates' binaries
+(`scripts/lib/unit_test_runner.py`), `app_it` by module filters. Measured:
+naming two crates with `-p` after a warm workspace build compiled for 2 min,
+and `--workspace` with most crates excluded for 2.5 min, because cargo unifies
+features over the crates it is given. Excluding two crates compiled nothing.
+
 ### Removed: one boss's choreography (2026-12-04)
 
 The fight files of the T-rex, the Mockingbird, Wolfenstein, Hunny, the
@@ -160,6 +183,7 @@ CPUs fight is the Smash demo's own test.
    is checked only for existing in its current form.
 2. The world walks in `dev_checks/`: in use by the world authors; decide with
    them.
-3. Where app_it time goes; shared fixtures; concurrency.
-4. Tiers and dependency-based selection, with a tool that explains its choice.
-5. The authoring policy in `docs/concepts/testing-and-validation.md`.
+3. Where app_it time goes; shared fixtures; concurrency. The repo tooling
+   job took 1002 s in the 2026-12-03 full run.
+4. Validate the selection against history: commits that changed a crate and
+   an `app_it` test together, and the ledger's failure rows.

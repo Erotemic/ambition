@@ -62,6 +62,9 @@ profiles/
 # this line stays so an older bundle left at the repo root is still ignored.
 screenshots/
 traces/
+# A trace dump written with the repo root as its directory.
+/ambition_gameplay_trace_*
+/ambition_actor_trace_*
 
 # Temporary files
 tmp/

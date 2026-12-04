@@ -33,9 +33,29 @@ plan. The runner's coverage footer states the count.
 `python3 scripts/measure/feature_gated_tests.py` prints the per-crate figure, and
 `--verify <crate>` asks cargo for the exact pair.
 
+**The routine check of a change is `./run_tests.sh --changed`.** It runs the
+tests the change since `origin/main` (commits, edits and new files) selects:
+
+- the changed crates and every crate that depends on them, their unit tests and
+  integration binaries;
+- the `app_it` modules whose source names a changed crate (directly, through
+  an umbrella's alias, or through a crate that re-exports it), plus a smoke
+  set of cheap modules;
+- for a submodule or tool path, the crates that link into it or name it in a
+  string.
+
+A change it cannot place (the workspace manifest or lock, the app crate,
+`app_it`'s `tests/common`, an unknown path) runs the default plan.
+`python3 scripts/select_tests.py` prints the selection and why each part is in
+it (`--paths a b` for a hypothetical change). The selection is read from the
+manifests and sources (`scripts/lib/test_selection.py`); nobody keeps a list
+of paths. It leaves the slow tier, doctests, clippy and the slower Python
+checkers to the default plan, which runs at a handoff or milestone.
+
 Useful modes:
 
 ```bash
+./run_tests.sh --changed              # the routine check of this checkout's change
 ./run_tests.sh --list                 # inspect the generated job plan
 ./run_tests.sh -p ambition_platformer2d_world      # restrict to an owning crate
 ./run_tests.sh -k room_transition     # libtest name substring across jobs
@@ -89,7 +109,7 @@ list only says when to ask them:
 | Boundary | Run | Owner of the rule |
 | --- | --- | --- |
 | During implementation | The cheapest relevant check, when the changed behavior warrants it | [cheapest sufficient check](../recipes/cheapest-sufficient-check.md#the-matrix) |
-| Push | Inspect `python3 scripts/required_checks.py` for relevant outstanding coverage; use targeted checks first | `scripts/required_checks.py` reports but does not block the push (Q166) |
+| Push | `./run_tests.sh --changed`, and `python3 scripts/required_checks.py` for relevant outstanding coverage | `scripts/lib/test_selection.py`; `scripts/required_checks.py` reports but does not block the push (Q166) |
 | Handoff or milestone | Focused acceptance plus the default plan when justified by integration scope or requested by the maintainer | `scripts/run_tests.py`; its footer names what the plan does not cover |
 | Release, or a change to features, an SDK surface or the web path | `./run_tests.sh --run-everything-you-probably-dont-need-this` | the same footer |
 

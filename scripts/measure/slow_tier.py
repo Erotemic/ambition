@@ -47,12 +47,10 @@ HEADER = """\
 
 
 def last_full_row(ledger: Path) -> dict:
-    """The last row of a full, unfiltered run: a filtered run is not the size of the suite."""
-    rows = [row for row in test_cost.read(ledger)
-            if not row.get("filtered") and row.get("lane") == "full gate"]
-    if not rows:
+    row = test_cost.last_full_row(ledger)
+    if row is None:
         raise SystemExit(f"slow_tier: no full, unfiltered run in {ledger}")
-    return rows[-1]
+    return row
 
 
 def tier(row: dict, threshold: float,

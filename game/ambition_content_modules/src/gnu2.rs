@@ -34,6 +34,8 @@ pub const WALK_SPEED: f32 = 135.0;
 const WALK_MIN: f32 = 24.0;
 /// Its walk row is drawn while it moves faster than this.
 const WALKING: f32 = 20.0;
+/// Distance between the giants' bodies when they stand in formation.
+const FLANK_GAP: f32 = 144.0;
 
 /// The pair's slot, and how far each end reaches past its body's half height.
 const ENTRY_PAIR_SLOT: u32 = 0;
@@ -271,11 +273,13 @@ fn conduct(inv: &mut Invocation<'_>) -> Result<(), Fault> {
     let mark = arena.zip(b.predecessor).map(|(hall, scholar)| {
         let left = hall.left + w * 0.5 + 16.0;
         let right = (hall.right - w * 0.5 - 16.0).max(left);
+        let distance = w + FLANK_GAP;
         if c.flank == 0.0 {
-            c.flank = if scholar.position[0] - 830.0 >= left { -1.0 } else { 1.0 };
+            let room_left = scholar.position[0] - left;
+            let room_right = right - scholar.position[0];
+            c.flank = if room_left >= distance || room_left >= room_right { -1.0 } else { 1.0 };
         }
-        let offset = if c.flank < 0.0 { -830.0 } else { 390.0 };
-        (scholar.position[0] + offset).clamp(left, right)
+        (scholar.position[0] + c.flank * distance).clamp(left, right)
     });
     let has_rider = b.predecessor.is_some_and(|scholar| scholar.alive
         && (scholar.position[0] - x).abs() < w * 0.5 + 20.0 && scholar.position[1] < y);

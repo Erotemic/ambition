@@ -851,7 +851,7 @@ fn a_body_walks_up_the_giants_hump_and_jumps_to_his_shoulders() {
             let (kin, _) = player(&mut sim);
             let feet = kin.pos.y + kin.size().y * 0.5;
             highest = highest.min(feet);
-            if jump == 1 && player_on_ground(&mut sim) {
+            if jump == 1 && player_on_ground(&mut sim) && on_a_shoulder(&scene(&mut sim), &kin, 2.0) {
                 break;
             }
         }
@@ -1481,17 +1481,19 @@ fn a_tree_apple_keeps_its_body_and_falls_through_the_outlet() {
             .collect()
     }
 
-    let mut sim = free_fists(arena_in("gnu_ton_shoulders"));
+    let mut sim = arena_in("gnu_ton_shoulders");
     untouchable_player(&mut sim);
-    scholar_health_to(&mut sim, 0.45);
-    place_player(&mut sim, ae::Vec2::new(620.0, 1200.0));
+    place_player(&mut sim, ae::Vec2::new(300.0, 1200.0));
+    scholar_health_to(&mut sim, 0.5);
     let mut previous = apples(&mut sim);
     let mut transfer = None;
     let mut transfers = MessageCursor::<PortalBodyTransited>::default();
     let mut seen_apples = 0;
     let mut seen_pairs = Vec::new();
+    let mut moves = std::collections::BTreeSet::new();
     for _ in 0..3000 {
         sim.step(AgentAction::default());
+        if let Some((name, _)) = scene(&mut sim).performing { moves.insert(name); }
         let now = apples(&mut sim);
         let world = sim.world_mut();
         let pairs = world.query::<(&BossConfig, &HeldPortalPairs)>().iter(world)
@@ -1518,12 +1520,13 @@ fn a_tree_apple_keeps_its_body_and_falls_through_the_outlet() {
         if transfer.is_some() { break }
     }
     let (apple, source, outlet, vel, incoming, damage, old_damage) = transfer.unwrap_or_else(|| {
-        panic!("no apple traversed its pair: {seen_apples} projectiles, portal centers {seen_pairs:?}")
+        panic!("no apple traversed its pair: {seen_apples} projectiles, portal centers {seen_pairs:?}, moves {moves:?}")
     });
     let room = ambition_platformer2d::world::rooms::sole_live_room_spec(sim.world()).expect("science arena");
-    assert!(room.world.blocks.iter().any(|block| block.kind == ae::BlockKind::OneWay
+    let platform = room.world.blocks.iter().find(|block| block.kind == ae::BlockKind::OneWay
         && block.aabb.min.x < source.x && source.x < block.aabb.max.x
-        && (30.0..45.0).contains(&(block.aabb.min.y - source.y))), "the source is above a tree platform: {source:?}");
+        && (30.0..45.0).contains(&(block.aabb.min.y - source.y)))
+        .unwrap_or_else(|| panic!("the source is above a tree platform: {source:?}")).aabb;
     assert!(vel.y > 0.0 && (vel.length() - incoming.length()).abs() < 16.0);
     assert_eq!(damage, old_damage);
 
@@ -1533,6 +1536,31 @@ fn a_tree_apple_keeps_its_body_and_falls_through_the_outlet() {
     place_player(&mut sim, apple_position + ae::Vec2::new(0.0, kin.size().y * 0.5 + 35.0));
     step_until(&mut sim, 60, "the same apple hits the player", |sim| player(sim).1 < health);
     assert!(outlet.y > source.y || (outlet.x - source.x).abs() > 80.0);
+
+    let floor = scene(&mut sim).floor;
+    let floor_y = floor - kin.size().y * 0.5 - 1.0;
+    let side = if outlet.x < 400.0 { 1.0 } else { -1.0 };
+    place_player(&mut sim, ae::Vec2::new(outlet.x + side * 62.0, floor_y));
+    step_until(&mut sim, 180, "the apple rain ends", |sim| scene(sim).performing != Some(("apple_rain", true)));
+    place_player(&mut sim, ae::Vec2::new(outlet.x, floor_y));
+    let avatar = sim.world_mut().query_filtered::<Entity, PrimaryPlayerOnly>().single(sim.world()).unwrap();
+    let mut crossed = false;
+    let landing_x = source.x + side * 77.0;
+    for tick in 0..110 {
+        let (body, _) = player(&mut sim);
+        let steer = if crossed { ((landing_x - body.pos.x - body.vel.x * 0.10) / 28.0).clamp(-1.0, 1.0) } else { 0.0 };
+        sim.step(AgentAction { move_x: steer, jump: tick == 0 || tick == 17, jump_held: tick != 16, ..Default::default() });
+        crossed |= transfers.read(sim.world().resource::<Messages<PortalBodyTransited>>()).any(|event| {
+            event.body == avatar && event.transfer.enter.frame.origin == outlet && event.transfer.exit.frame.origin == source
+        });
+        let (body, _) = player(&mut sim);
+        if crossed && body.pos.x > platform.min.x && body.pos.x < platform.max.x
+            && (body.pos.y + body.size().y * 0.5 - platform.min.y).abs() < 2.0 && player_on_ground(&mut sim)
+        {
+            return;
+        }
+    }
+    panic!("the player did not board the tree through the held outlet, crossed: {crossed}, at {:?}", player(&mut sim).0.pos);
 }
 
 /// The scholar turns to face you; the gnu under him has no left/right variant,
@@ -2548,8 +2576,10 @@ fn gnu2(sim: &mut Platformer2dSimHarness) -> (ae::BodyKinematics, ambition_platf
 /// his escort: unhit and with no bar of its own.
 #[test]
 fn at_his_enrage_gnu2_walks_into_the_hall_through_its_pair() {
+    use ambition_content::bosses::gnu_ton::conductor::ESCAPE_PAIR_SLOT;
     use ambition_platformer2d::boss_encounter::BossEncounterPhase;
-    use ambition_platformer2d::portal::extension::HeldPortalOf;
+    use ambition_platformer2d::portal::extension::{HeldPortalOf, HeldPortalPairs};
+    use ambition_platformer2d::portal::{PlacedPortal, PortalBodyTransited};
     let mut sim = arena_with_free_fists();
     untouchable_player(&mut sim);
     step_until(&mut sim, 600, "the free fists", |sim| scene(sim).fists.len() == 2);
@@ -2602,6 +2632,36 @@ fn at_his_enrage_gnu2_walks_into_the_hall_through_its_pair() {
     assert!(invulnerable, "its health stands at {before}: no hit lands on an escort");
     let fought = world.resource::<ambition_platformer2d::sim_view::BossRenderIndex>().get(&id).map(|view| view.fighting);
     assert_eq!(fought, Some(false), "an escort is not the fight and shows no bar");
+
+    let scholar = world.query::<(Entity, &BossConfig)>().iter(world)
+        .find_map(|(e, config)| (config.behavior.id == GNU_TON_ID).then_some(e)).unwrap();
+    let mut transfers = bevy::ecs::message::MessageCursor::<PortalBodyTransited>::default();
+    let mut opened = Vec::new();
+    let mut crossed = Vec::new();
+    for _ in 0..1200 {
+        let s = scene(&mut sim);
+        let near = shoulders(&s).into_iter().find(|ledge| (ledge.min.x..=ledge.max.x).contains(&s.scholar.pos.x));
+        let side = near.map_or(-1.0, |ledge| if s.scholar.pos.x < (ledge.min.x + ledge.max.x) * 0.5 { 1.0 } else { -1.0 });
+        place_player(&mut sim, s.scholar.pos + ae::Vec2::new(side * 43.0, -10.0));
+        sim.step(AgentAction::default());
+        let escort = gnu2(&mut sim).0;
+        let world = sim.world();
+        let Some(pair) = world.get::<HeldPortalPairs>(scholar)
+            .and_then(|pairs| pairs.0.iter().find(|pair| pair.slot == ESCAPE_PAIR_SLOT)) else { continue };
+        let Some(outlet) = world.get::<PlacedPortal>(pair.ends[1]) else { continue };
+        if opened.last() != Some(&outlet.pos) { opened.push(outlet.pos); }
+        for event in transfers.read(world.resource::<Messages<PortalBodyTransited>>()) {
+            if event.body == scholar && event.transfer.exit_channel == outlet.channel {
+                crossed.push((outlet.pos, s.giant.pos, escort.pos));
+                if (outlet.pos.x - escort.pos.x).abs() < escort.size().x * 0.5
+                    && (outlet.pos.x - s.giant.pos.x).abs() > s.giant.size().x * 0.5
+                {
+                    return;
+                }
+            }
+        }
+    }
+    panic!("GNU-ton did not cross to GNU2 during the duel, exits {opened:?}, crossings {crossed:?}, giant {:?}, GNU2 {:?}", scene(&mut sim).giant.pos, gnu2(&mut sim).0.pos);
 }
 
 /// The scholar's drawn row and its clock, when one is pinned.
@@ -2792,6 +2852,7 @@ fn giant_motion(label: &str, mut sim: Platformer2dSimHarness) {
 
 fn gnu_ton_multiple_path_scene() -> (Platformer2dSimHarness, Vec<(Entity, Limb, ae::BodyKinematics,
     ambition_platformer2d::platformer::lifecycle::InRoomInstance)>) {
+    use ambition_platformer2d::characters::actor::LimbBondStart;
     use ambition_platformer2d::portal::{PlacedPortal, PortalChannel, PortalChannelColor, PortalHost,
         PortalConvention, PortalTuning, EditablePortalTuning, PortalGeometry};
     use ambition_platformer2d::platformer::lifecycle::InRoomInstance;
@@ -2803,10 +2864,10 @@ fn gnu_ton_multiple_path_scene() -> (Platformer2dSimHarness, Vec<(Entity, Limb, 
     untouchable_player(&mut sim);
     place_player(&mut sim, ae::Vec2::new(400.0, 1200.0));
     sim.rebase_rollback_history().unwrap();
-    step_until(&mut sim, 600, "two active fists clear of each other", |sim| {
+    step_until(&mut sim, 600, "two detached fists clear of each other", |sim| {
         let world = sim.world_mut();
-        let fists: Vec<_> = world.query::<(&Limb, &ae::BodyKinematics)>().iter(world)
-            .filter(|(limb, _)| is_fist(limb)).map(|(_, kin)| *kin).collect();
+        let fists: Vec<_> = world.query::<(&Limb, &ae::BodyKinematics, &LimbBondStart)>().iter(world)
+            .filter(|(limb, _, bond)| is_fist(limb) && bond.0.is_some()).map(|(_, kin, _)| *kin).collect();
         fists.len() == 2 && (fists[0].pos.x - fists[1].pos.x).abs()
             > (fists[0].half_extent().x + fists[1].half_extent().x) * 2.0
     });

@@ -2272,8 +2272,9 @@ match items have identity and no provenance.
    The [creator-sequence handoff](engine/item-recipes-and-live-continuity.md#reseed-a-rebuilt-creator-from-the-admitted-item-horizon)
    landed 2026-11-30: a new counter starts past the mints the session
    retains of its creator, and a live or restored counter is never raised
-   from them. Its crossed-road acceptance (possess, throw, release, unload,
-   rebuild, throw again) is not yet run.
+   from them. Its crossed-road acceptance passed 2026-12-04
+   (`a_rebuilt_creator_mints_past_the_child_its_room_kept`): the rebuilt
+   hub dog's next throw mints `/1` past its retained `/0`.
 2. [REL4](engine/relationship-endpoints-and-transitions.md#rel4--retain-exit-context-and-authorize-endpoint-succession)
    remains a separate exit-context and endpoint-succession follow-up. Its
    placement landed 2026-12-01: an accepted arrival and a checkpoint rebuild

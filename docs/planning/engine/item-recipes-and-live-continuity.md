@@ -411,6 +411,22 @@ already remembers the child, an unchanged live creator, another parent,
 constructor-reserved sequences and rewind-before-first-mint as controls.
 No new performance result or native acceptance is claimed here.
 
+**Crossed-road acceptance, 2026-12-04**
+([`a_rebuilt_creator_mints_past_the_child_its_room_kept`](../../../game/ambition_app/tests/a_rebuilt_creator_mints_past_its_retained_child.rs)).
+Alice possesses the hub's authored dog. Its hand is given a gun-sword by
+`ItemEquipRequested`, and the throw mints `placement:NpcSpawn-6889/0`, with
+no checkpoint since. She lets the dog go, and walks to the neighbouring room
+and back. The hub rebuilds the dog as a new entity with the same `SimId`,
+and rebuilds the child from its recipe as a new entity with its id and kind.
+- She possesses the rebuilt dog again, and it throws a portal gun from 160 px
+  away. The mint is `/1`: two semantic ids, two entities, and two retained
+  recipes, each of its own kind.
+- After another leave and return, the same two come back.
+
+Not driven natively: the controls the acceptance lists (a checkpoint that
+already remembers the child, an unchanged live creator, another parent,
+constructor-reserved sequences, a rewind before the first mint).
+
 **Landed 2026-11-30.** `start_counters_past_remembered_mints` still raises
 every counter from the checkpoint baseline when that changes. A new counter
 (a creator materialized again) now also starts past the mints

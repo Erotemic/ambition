@@ -670,7 +670,7 @@ mod tests {
         ui.open("hub_public_gate_zone", None);
         let known = [words.spell("GENESIS").unwrap()];
         let rows = ui.list(&catalog, &words, &state, &known);
-        assert!(matches!(&rows[0], ListRow::Dimension { id, destinations: 1, .. } if id == "jungle"));
+        assert!(matches!(&rows[0], ListRow::Dimension { id, destinations: 1, .. } if id == "dinosaur"));
         assert_eq!(rows.last(), Some(&ListRow::Close));
         assert_eq!(rows[rows.len() - 2], ListRow::Dial, "the dial is a row of the list, after the addresses");
         assert_eq!(ui.press_row(&rows[0]), TerminalEffect::None);

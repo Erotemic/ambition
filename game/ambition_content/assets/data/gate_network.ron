@@ -30,23 +30,23 @@
     // letter per chevron, fifteen chevrons, each its own glyph.
     inscription: "LEGALLYDISTINCT",
     facilities: [
-        (id: "home_gate_station", name: "Home Gate Station", dimension: "home"),
+        (id: "home_gate_station", name: "Home Gate Station", dimension: "sandbox"),
         // The old gate stack under the hub: its own facility, so the public
         // gate can dial its rings.
-        (id: "home_gate_stack", name: "Home Gate Stack", dimension: "home"),
-        (id: "military_gate_annex", name: "Military Gate Annex", dimension: "home"),
+        (id: "home_gate_stack", name: "Home Gate Stack", dimension: "fantasy"),
+        (id: "military_gate_annex", name: "Military Gate Annex", dimension: "sandbox"),
         // Level 1's ring, in the clearing above Hobford: the hill country was
         // joined to the network last year (`docs/planning/game/level-1.md`).
         (id: "hobford_ring", name: "Hobford Gate", dimension: "fantasy"),
         (id: "math_town_gate_hall", name: "Math Town Gate Hall", dimension: "math"),
-        (id: "primeval_trailhead_ring", name: "Primeval Trailhead Ring", dimension: "jungle"),
-        (id: "primeval_rookery_ring", name: "Rookery Survey Ring", dimension: "jungle"),
+        (id: "primeval_trailhead_ring", name: "Primeval Trailhead Ring", dimension: "dinosaur"),
+        (id: "primeval_rookery_ring", name: "Rookery Survey Ring", dimension: "dinosaur"),
         // The Jungle's local arches (WORLD-LAYERS JL-2): each its own
         // facility, so one arch can reach another.
-        (id: "primeval_trailhead_arch", name: "Trailhead Arch", dimension: "jungle"),
-        (id: "primeval_treetops_arch", name: "Treetops Arch", dimension: "jungle"),
-        (id: "primeval_canopy_arch", name: "Canopy Arch", dimension: "jungle"),
-        (id: "primeval_tar_pits_arch", name: "Tar Pits Arch", dimension: "jungle"),
+        (id: "primeval_trailhead_arch", name: "Trailhead Arch", dimension: "dinosaur"),
+        (id: "primeval_treetops_arch", name: "Treetops Arch", dimension: "dinosaur"),
+        (id: "primeval_canopy_arch", name: "Canopy Arch", dimension: "dinosaur"),
+        (id: "primeval_tar_pits_arch", name: "Tar Pits Arch", dimension: "dinosaur"),
         (id: "godwin_forest_ring", name: "Godwin Forest Ring", dimension: "evil"),
         (id: "gravity_trail_ring", name: "Gravity Trail Ring", dimension: "science"),
         (id: "gravity_trail_survey_ring", name: "Trail Survey Ring", dimension: "science"),

@@ -323,12 +323,12 @@ mod tests {
                 .collect()
         };
         for ring in catalog.rings.iter().filter(|ring| ring.terminal.is_some()) {
-            if dimension(&ring.zone) == "home" || ring.kind == ambition_platformer2d::world::rooms::RingKind::Portal {
+            if dimension(&ring.zone) == "sandbox" || ring.kind == ambition_platformer2d::world::rooms::RingKind::Portal {
                 continue;
             }
             let first = posted_rings(&ring.zone);
-            let home = first.iter().any(|zone| dimension(zone) == "home")
-                || first.iter().any(|zone| posted_rings(zone).iter().any(|far| dimension(far) == "home"));
+            let home = first.iter().any(|zone| dimension(zone) == "sandbox")
+                || first.iter().any(|zone| posted_rings(zone).iter().any(|far| dimension(far) == "sandbox"));
             assert!(home, "`{}` posts no way home within two dials: {:?}", ring.zone, directory.posted(&ring.zone));
         }
     }

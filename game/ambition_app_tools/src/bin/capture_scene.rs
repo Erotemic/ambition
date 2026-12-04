@@ -34,6 +34,8 @@ mod art_snapshot;
 mod frame_timing;
 #[path = "capture_scene/fracture_preview.rs"]
 mod fracture_preview;
+#[path = "capture_scene/ignition_preview.rs"]
+mod ignition_preview;
 #[path = "capture_scene/portal_fixture.rs"]
 mod portal_fixture;
 #[path = "capture_scene/target_dump.rs"]
@@ -161,6 +163,7 @@ struct SceneCaptureConfig {
     /// up, a crawl, a guard, a swing in a slow fall) is photographed.
     player_holds: Vec<(HeldControls, u64)>,
     fractures: Vec<fracture_preview::Preview>,
+    ignition: Vec<ignition_preview::Cue>,
     rigid_fracture: bool,
     /// Portal shots to fire, each on its sim tick
     /// (`--portal-shot TICK:X,Y:DX,DY[:b]`), so a portal that is placed
@@ -481,6 +484,8 @@ OPTIONS:
                         A button the hold before did not have down is pressed
                         on TICK and held after it. Repeat for a sequence; the
                         last hold that started applies
+    --ignition TARGET:LOOK:INTENSITY[@TICK]
+                        preview fire on a body ID, prop kind, or player
     --fracture TICK:LOOK:X,Y,W,H:SEED[:STYLE]
                         preview a break from the given center and size.
                         STYLE can be auto, cuts, authored, or particles.
@@ -1863,8 +1868,15 @@ fn install_room_capture(app: &mut App) {
         (hold_boss_health, blow_on_bosses, hold_player_flash, place_player_beside, place_player_at, place_the_second_player, kill_and_pay_the_player, squash_the_player, hang_the_player, record_flags, turn_on_switches, set_the_hour, ask_bodies_to_wear, put_on_gear, fire_portal_shots, fire_shots, throw_items, portal_fixture::place_portals),
     );
     let capture = app.world().resource::<SceneCaptureConfig>();
+    let preview_ignition = !capture.ignition.is_empty();
     let preview_fractures = !capture.fractures.is_empty();
     let measure_fractures = preview_fractures || capture.rigid_fracture || capture.measure_from.is_some();
+    if preview_ignition {
+        use ambition_platformer2d::render::rendering::{BodyOwnedDrawableSync, BossOverlaySet};
+        use ambition_platformer2d::sprite_sheet::character::rigged::ComposedBodyDemandSet;
+        app.add_systems(Update, ignition_preview::publish.after(BossOverlaySet)
+            .before(ComposedBodyDemandSet).before(BodyOwnedDrawableSync));
+    }
     if preview_fractures {
         app.add_systems(sim, fracture_preview::publish
             .in_set(ambition_platformer2d::sim::Platformer2dSimulationPhase::CoreSimulation));
@@ -2146,6 +2158,7 @@ impl SceneCaptureConfig {
         let mut seam: Option<SeamCheck> = None;
         let mut player_holds: Vec<(HeldControls, u64)> = Vec::new();
         let mut fractures = Vec::new();
+        let mut ignition = Vec::new();
         let mut rigid_fracture = false;
         let mut body_warp = None;
         let mut i = 0usize;
@@ -2546,6 +2559,11 @@ impl SceneCaptureConfig {
                     player_holds.push((HeldControls::parse(names)?, tick));
                     2
                 }
+                "--ignition" => {
+                    let value = args.get(i + 1).ok_or("--ignition needs TARGET:LOOK:INTENSITY[@TICK]")?;
+                    ignition.push(ignition_preview::Cue::parse(value)?);
+                    2
+                }
                 "--fracture" => {
                     let value = args.get(i + 1).ok_or("--fracture needs TICK:LOOK:X,Y,W,H:SEED")?;
                     fractures.push(fracture_preview::Preview::parse(value)?);
@@ -2852,6 +2870,9 @@ impl SceneCaptureConfig {
             return Err("select --geometry-overlay or --combat-overlay".into());
         }
         if let Some(route) = route.clone() {
+            if !ignition.is_empty() {
+                return Err("--ignition requires a room".into());
+            }
             if !fractures.is_empty() || rigid_fracture {
                 return Err("--fracture requires a room".into());
             }
@@ -2914,6 +2935,7 @@ impl SceneCaptureConfig {
                 seam: None,
                 player_holds,
                 fractures: Vec::new(),
+                ignition: Vec::new(),
                 rigid_fracture: false,
                 portal_shots: Vec::new(),
                 portal_placements: Vec::new(),
@@ -3032,6 +3054,7 @@ impl SceneCaptureConfig {
             seam,
             player_holds,
             fractures,
+            ignition,
             rigid_fracture,
             portal_shots,
             portal_placements,

@@ -147,6 +147,7 @@ mod health;
 /// Public so the shipped schedule can be asked, by type, whether its writer
 /// sits in `BodyOwnedDrawableSync`.
 pub mod hit_flash;
+mod ignition;
 mod item_visuals;
 pub mod label_layout;
 pub mod knockout;
@@ -672,6 +673,7 @@ impl bevy::prelude::Plugin for PresentationVisualAnimationPlugin {
             app.init_resource::<planar_mesh::PlanarUnitQuad>();
         }
         hit_flash::add_hit_flash_material_plugin(app);
+        ignition::install(app);
         actor_glow::add_actor_glow_material_plugin(app);
         // The live layer of the bubble shield: a shader, on Android as the hit
         // flash is (not there).

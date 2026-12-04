@@ -2647,12 +2647,11 @@ cross-island live portal. Preserve the authored lab and common-body work.
 
 ### IGNITION — body-owned fire presentation
 
-**State:** In progress. I0 captured the native Mockingbird and selected the port
-and renderer owners. See [generic ignition presentation](engine/ignition-presentation.md).
+**State:** In progress. I0 recorded the native baseline. I1 verified the
+Mockingbird colors and the ordinary crate. See [generic ignition presentation](engine/ignition-presentation.md).
 
-**Next action:** Verify the shared renderer on the original fight and an
-ordinary prop. Then implement the content and script bindings, followed by
-rigged art, authoring, and device checks.
+**Next action:** Verify the content and script bindings. Then finish the
+rigged appearance modes, authoring, portal and device checks.
 
 **Acceptance:** Meet the plan's visual, lifetime, authoring and cost witnesses.
 

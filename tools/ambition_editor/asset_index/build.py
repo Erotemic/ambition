@@ -21,7 +21,7 @@ from collections import Counter, defaultdict
 from pathlib import Path
 from typing import Any
 
-from . import SCHEMA, assets as assets_mod, catalog_page, categories, character_sounds, diagnostics, generators, kinds, lineage, published_art, reference_art, related, thumbs, usage, inventory, reviews, sheets, sources
+from . import SCHEMA, assets as assets_mod, breakable_sounds, catalog_page, categories, character_sounds, diagnostics, generators, kinds, lineage, published_art, reference_art, related, thumbs, usage, inventory, reviews, sheets, sources
 from .paths import forget_roots, library_path, relative_url, replace_generated_file, repo_root, roots
 from .scan import HashCache, scan
 from .page import copy as copy_page
@@ -148,12 +148,19 @@ def build(
     except Exception as error:  # noqa: BLE001 - the overview names it; the items still index
         families = {"libraries": [], "notice": f"{type(error).__name__}: {error}"}
     catalog["families"] = families
-    catalog.update(kinds.collect(repo, out, hashes, pack=sources.pack_dir(repo, profile), families=families, log=log))
+    pack = sources.pack_dir(repo, profile)
+    catalog.update(kinds.collect(repo, out, hashes, pack=pack, families=families, log=log))
+    procedural = character_sounds.procedural_sounds(pack, library_path(repo).parent)
+    try:
+        breakable_sounds.attach(repo, pack, catalog["assets"], catalog["items"], index, procedural)
+    except (OSError, ValueError, KeyError) as error:
+        worlds = catalog["kinds"].get("world")
+        if worlds:
+            worlds["notices"].append(f"Breakable sounds are unavailable: {error}")
+        log(f"NOTICE: breakable sounds are unavailable: {error}")
     if inspection is not None:
         step("the sounds of each character")
         try:
-            pack = sources.pack_dir(repo, profile)
-            procedural = character_sounds.procedural_sounds(pack, library_path(repo).parent)
             character_sounds.attach(repo, pack, inspection["identities"], catalog["items"], procedural)
         except (OSError, ValueError) as error:
             log(f"NOTICE: the sounds of the characters are unknown: {error}")

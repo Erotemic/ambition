@@ -32,7 +32,7 @@ from typing import Any, Callable
 
 import yaml
 
-from . import score_history
+from . import breakable_sounds, score_history
 from .paths import asset_root, library, library_path
 from .sheets import SidecarCache
 
@@ -518,7 +518,7 @@ def worlds(ctx: dict) -> list[dict]:
         item["sources"].append(_rel(repo, path))
         item["files"].append(_file(repo, out, path))
         try:
-            rooms = ctx["sidecars"].read(_ldtk_rooms, path)
+            rooms = ctx["sidecars"].read(_read_ldtk_rooms, path)
         except (OSError, ValueError) as error:
             item["reasons"].append(f"The world file does not read: {error}")
             rooms = []
@@ -539,7 +539,7 @@ def worlds(ctx: dict) -> list[dict]:
     return items
 
 
-def _ldtk_rooms(path: Path) -> list[dict]:
+def _read_ldtk_rooms(path: Path) -> list[dict]:
     document = json.loads(path.read_text())
     rooms = []
     linear = document.get("worldLayout") in ("LinearHorizontal", "LinearVertical")
@@ -552,6 +552,7 @@ def _ldtk_rooms(path: Path) -> list[dict]:
             x, y = (cursor, 0) if document["worldLayout"] == "LinearHorizontal" else (0, cursor)
             cursor += (width if document["worldLayout"] == "LinearHorizontal" else height) + 64
         rooms.append({"id": level.get("identifier"), "size": [width, height], "at": [x, y], "depth": level.get("worldDepth", 0),
+                      "_breakable_placements": breakable_sounds.placements(level),
                       **{k: v for k, v in fields.items() if v not in (None, "")}})
     return rooms
 

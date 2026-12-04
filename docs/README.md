@@ -35,6 +35,7 @@ That is normally enough to begin useful work.
 | Author-time tools | [`tools/`](tools/index.md) |
 | Submodule policy (main, pins, the history split) | [`submodules.md`](recipes/submodules.md) |
 | Current implementation fact | source, manifests, and tests |
+| Current dependency version and compatibility | relevant `Cargo.toml`, workspace `Cargo.lock`, then version-matched upstream documentation |
 | Localization | generated `.agent/` indexes |
 | Failure history and engineering lessons | [`../dev/`](../dev/README.md) |
 | Superseded evidence | git history |

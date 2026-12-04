@@ -395,18 +395,16 @@ pub fn advise_navigation(
         // there; a support under the piece (the floor under the cart's ramp)
         // is not where it stands.
         let toward = route_goal.or(pending_visit.map(|visit| visit.place)).unwrap_or(physical_feet);
-        let on_slope = (ground.on_ground && map.surface_at(physical_feet).is_none())
-            .then(|| map.slope_exit(physical_feet, toward))
-            .flatten();
-        let feet = if let Some((_, exit)) = on_slope {
-            exit
-        } else if ground.on_ground && map.surface_at(physical_feet).is_none() {
-            // A ramp can rise from a flat support. Native routes can start at that support.
-            map.surface_under(physical_feet, map.half.y * 2.0)
-                .map_or(physical_feet, |under| map.point_on(under, map.frame.along(physical_feet)))
-        } else {
-            physical_feet
-        };
+        let on_slope = if ground.on_ground && map.surface_at(physical_feet).is_none() {
+            match ae::walkable_lines::standing_material_line(world, kinematics, down) {
+                Ok(support) => support.and_then(|line| map.slope_exit(line, physical_feet, toward)),
+                Err(_) => {
+                    advice.by_body.insert(entity, waiting(RouteWait::Unsupported));
+                    continue;
+                }
+            }
+        } else { None };
+        let feet = on_slope.map_or(physical_feet, |(_, exit)| exit);
 
         let mut next = route_goal.and_then(|goal| map.walk(physical_feet, goal));
         let mut waypoints = request.destination_seed.and_then(|seed| {
@@ -480,6 +478,7 @@ pub fn advise_navigation(
                 takeoff: physical_feet,
                 land: exit,
                 land_span: [span.left - map.half.x, span.right + map.half.x],
+                admitted_s: None,
             }));
         }
         let (waypoints, waypoint_count) = waypoints.unwrap_or_default();

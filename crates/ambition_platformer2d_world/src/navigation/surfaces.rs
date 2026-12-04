@@ -98,10 +98,7 @@ pub struct GroundMap {
     pub half: Vec2,
     pub surfaces: Vec<StandSurface>,
     pub(super) slope_pieces: Vec<(Vec2, Vec2)>,
-    /// Each slope piece's own line, point by point (same order as
-    /// `slope_pieces`): a piece is its two ends for joins and plans, and
-    /// this for where a body on it stands.
-    pub(super) slope_lines: Vec<Vec<Vec2>>,
+    pub(super) slope_sources: Vec<SlopeSource>,
 }
 
 impl GroundMap {
@@ -110,7 +107,7 @@ impl GroundMap {
         let walks = chain_walks(world, frame, half * 2.0);
         let surfaces = standing_with_flats(world, frame, half * 2.0, walks.flats);
         let surfaces = split_at_touchdowns(surfaces, &walks.pieces, frame, half.x);
-        Some(Self { frame, half, surfaces, slope_pieces: walks.pieces, slope_lines: walks.lines })
+        Some(Self { frame, half, surfaces, slope_pieces: walks.pieces, slope_sources: walks.sources })
     }
 
     /// A grounded start within the clearance span of one continuous support.
@@ -134,7 +131,7 @@ impl GroundMap {
         }
         let span = &self.surfaces[surface];
         let land_span = [span.left - self.half.x, span.right + self.half.x];
-        NavNext::Leg(NavLeg { kind: NavLegKind::Walk, start: land, takeoff: land, land, land_span })
+        NavNext::Leg(NavLeg { kind: NavLegKind::Walk, start: land, takeoff: land, land, land_span, admitted_s: None })
     }
 
     /// Preserve the native destination choice when only one support exists.
@@ -234,37 +231,25 @@ impl GroundMap {
     /// the floor past its foot, or up it onto the cart). `None` when the feet
     /// are on no piece, or that end joins no surface.
     ///
-    /// The feet are on a piece as native support has them: an upright box
-    /// rests on the highest point of the line under its whole width, so its
-    /// centre-foot stands off the line by `grade × half-width` (18.5 px for
-    /// the 91.6-wide High Meadow dog). The piece is found by that highest
-    /// point, within a landing tolerance; [`SLOPE_END_REACH`] is only the
-    /// joining of a piece's end to a surface.
-    pub fn slope_exit(&self, feet: Vec2, toward: Vec2) -> Option<(usize, Vec2)> {
-        let (along, below) = (self.frame.along(feet), self.frame.below(feet));
-        let (lo, hi) = (along - self.half.x, along + self.half.x);
-        let piece = self.slope_pieces.iter().zip(&self.slope_lines).find(|(_, line)| {
-            // The highest point of the piece's line under the body's width.
-            let highest = line.windows(2).filter_map(|pair| {
-                let (p, q) = (pair[0], pair[1]);
-                let (a0, a1) = (self.frame.along(p), self.frame.along(q));
-                let (u0, u1) = (a0.min(a1).max(lo), a0.max(a1).min(hi));
-                if u1 < u0 || (a1 - a0).abs() < f32::EPSILON {
-                    return None;
-                }
-                let at = |u: f32| self.frame.below(p) + (u - a0) / (a1 - a0) * (self.frame.below(q) - self.frame.below(p));
-                Some(at(u0).min(at(u1)))
-            }).reduce(f32::min);
-            highest.is_some_and(|highest| (highest - below).abs() <= LAND_TOLERANCE)
-        }).map(|(piece, _)| piece)?;
+    /// Read the source segment selected by the native support query.
+    pub fn slope_exit(&self, support: ae::walkable_lines::LineSupport, feet: Vec2, toward: Vec2) -> Option<(usize, Vec2)> {
+        let along = self.frame.along(feet);
+        let source = self.slope_sources.iter().position(|source| source.contains(support))?;
+        let piece = self.slope_pieces[source];
         let direction = (self.frame.along(toward) - along).signum();
-        let end = if (self.frame.along(piece.1) - self.frame.along(piece.0)) * direction >= 0.0 { piece.1 } else { piece.0 };
-        let end_along = self.frame.along(end);
-        let ahead = |span: &StandSurface| if direction > 0.0 { span.right > end_along } else { span.left < end_along };
-        let surface = self.near_slope_end(end).find(|index| ahead(&self.surfaces[*index]))?;
-        let span = &self.surfaces[surface];
-        let onto = (self.half.x + 4.0).min(span.width() * 0.5);
-        Some((surface, self.point_on(surface, end_along + direction * onto)))
+        let exit = |direction: f32| {
+            let end = if (self.frame.along(piece.1) - self.frame.along(piece.0)) * direction >= 0.0 { piece.1 } else { piece.0 };
+            let end_along = self.frame.along(end);
+            let ahead = |span: &StandSurface| if direction > 0.0 { span.right > end_along } else { span.left < end_along };
+            let surface = self.near_slope_end(end).find(|index| ahead(&self.surfaces[*index]))?;
+            let span = &self.surfaces[surface];
+            let onto = (self.half.x + 4.0).min(span.width() * 0.5);
+            Some((surface, self.point_on(surface, end_along + direction * onto)))
+        };
+        if direction != 0.0 { exit(direction) } else {
+            [-1.0, 1.0].into_iter().filter_map(exit)
+                .min_by(|(_, a), (_, b)| a.distance_squared(feet).total_cmp(&b.distance_squared(feet)))
+        }
     }
 
     pub(super) fn near_slope_end(&self, point: Vec2) -> impl Iterator<Item = usize> + '_ {
@@ -287,8 +272,23 @@ pub(crate) struct ChainWalks {
     /// Each part of a chain between two flats, or between a flat and the
     /// chain's end, as its two end points (world).
     pub pieces: Vec<(Vec2, Vec2)>,
-    /// Each piece's points, from its first end to its last (world).
-    pub lines: Vec<Vec<Vec2>>,
+    sources: Vec<SlopeSource>,
+}
+
+/// Segment occurrence range in the world used to build the ground map.
+#[derive(Clone, Copy, Debug)]
+pub(super) struct SlopeSource {
+    chain: usize,
+    first: usize,
+    count: usize,
+    segments: usize,
+}
+
+impl SlopeSource {
+    fn contains(self, support: ae::walkable_lines::LineSupport) -> bool {
+        self.chain == support.chain && support.segment < self.segments
+            && (support.segment + self.segments - self.first) % self.segments < self.count
+    }
 }
 
 /// How level a chain segment is to count as flat, on the fall axis.
@@ -354,8 +354,8 @@ pub(crate) fn chain_walks(world: &World, frame: NavFrame, body: Vec2) -> ChainWa
         // body's width of it clear.
         covered <= FLAT_TOLERANCE || hi - lo - covered >= body.x
     };
-    let mut walks = ChainWalks { flats: Vec::new(), pieces: Vec::new(), lines: Vec::new() };
-    for chain in world.chains.iter() {
+    let mut walks = ChainWalks { flats: Vec::new(), pieces: Vec::new(), sources: Vec::new() };
+    for (index, chain) in world.chains.iter().enumerate() {
         let points = &chain.points;
         if points.len() < 2 || chain.moves() || chain.carrier.is_some() {
             continue;
@@ -381,7 +381,9 @@ pub(crate) fn chain_walks(world: &World, frame: NavFrame, body: Vec2) -> ChainWa
         };
         let mut piece_start = segment(first).0;
         let mut piece_start_n = 0usize;
-        let line = |from: usize, to: usize| -> Vec<Vec2> { (from..=to).map(|k| points[(first + k) % points.len()]).collect() };
+        let source = |from: usize, to: usize| SlopeSource {
+            chain: index, first: (first + from) % segments, count: to - from, segments,
+        };
         let mut runs: Vec<(Vec2, Vec2)> = Vec::new();
         let mut run_starts: Vec<usize> = Vec::new();
         let mut opening_piece: Option<(Vec2, Vec2)> = None;
@@ -406,7 +408,7 @@ pub(crate) fn chain_walks(world: &World, frame: NavFrame, body: Vec2) -> ChainWa
                     opening_end = n;
                 } else {
                     walks.pieces.push(piece);
-                    walks.lines.push(line(piece_start_n, n));
+                    walks.sources.push(source(piece_start_n, n));
                 }
             }
             runs.push((run_start, run_end));
@@ -420,15 +422,15 @@ pub(crate) fn chain_walks(world: &World, frame: NavFrame, body: Vec2) -> ChainWa
             // Round the closing join, from the last flat to the first.
             (true, Some((_, to))) => {
                 walks.pieces.push((piece_start, to));
-                walks.lines.push(line(piece_start_n, segments + opening_end));
+                walks.sources.push(source(piece_start_n, segments + opening_end));
             }
             (true, None) if !runs.is_empty() && piece_start != runs[0].0 => {
                 walks.pieces.push((piece_start, runs[0].0));
-                walks.lines.push(line(piece_start_n, segments + run_starts[0]));
+                walks.sources.push(source(piece_start_n, segments + run_starts[0]));
             }
             (false, _) if piece_start != end_point => {
                 walks.pieces.push((piece_start, end_point));
-                walks.lines.push(line(piece_start_n, segments));
+                walks.sources.push(source(piece_start_n, segments));
             }
             _ => {}
         }

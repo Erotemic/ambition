@@ -375,6 +375,14 @@ pub(crate) fn stood_on_material_line(
         .into_iter().min_by(|a,b| a.feet_coord.total_cmp(&b.feet_coord)))
 }
 
+/// Read the current support in a room without aperture clipping.
+pub fn standing_material_line(
+    world: &World, body: &crate::BodyKinematics, down: Vec2,
+) -> Result<Option<LineSupport>, crate::frame::thread::Refusal> {
+    Ok(material_lines(world, body, down, ON_LINE_EPSILON, ContactBands::of(body.material).contact, 1.0, None)?
+        .into_iter().min_by(|a, b| a.feet_coord.total_cmp(&b.feet_coord)))
+}
+
 /// How far a line may be above the feet of a body that stands on it: the
 /// feet are put exactly on the line, so this is rounding.
 const ON_LINE_EPSILON: f32 = 0.05;

@@ -200,6 +200,7 @@ fn a_measured_arc_estimates_clear_jumps_and_drops_without_room_rollouts() {
         takeoff: feet,
         land: goal,
         land_span: [652.0, 1298.0],
+        admitted_s: None,
     };
     graph.add_link(NavLink { from, to: across, leg: too_short, cost: 0.1, evidence: LinkEvidence::Envelope });
     assert_eq!(graph.next(feet, goal), NavNext::Leg(too_short));
@@ -808,6 +809,8 @@ fn a_body_walks_up_and_down_a_slope_between_two_floors() {
     assert_eq!(fixture.linked("low", "high"), Some(NavLegKind::Slope), "up the slope");
     assert_eq!(fixture.linked("high", "low"), Some(NavLegKind::Slope), "down the slope");
     let (low, high) = (fixture.middle("low"), fixture.middle("high"));
+    assert!(matches!(fixture.graph.next(low, high), NavNext::Leg(leg)
+        if leg.kind == NavLegKind::Slope && leg.admitted_s.is_some_and(|time| time > 0.0)));
     fixture.travel(low, high).unwrap_or_else(|why| panic!("up the hill path: {why}"));
     fixture.travel(high, low).unwrap_or_else(|why| panic!("down the hill path: {why}"));
 
@@ -828,6 +831,57 @@ fn a_body_walks_up_and_down_a_slope_between_two_floors() {
     let bare = World::new("no hill path", Vec2::new(4000.0, 3000.0), Vec2::ZERO, floors());
     let graph = NavGraph::build(&bare, &walker(), normal_frame()).expect("a walker has a graph");
     assert_eq!(graph.next(low, high), NavNext::NoRoute, "control: no slope, no road up");
+}
+
+#[test]
+fn a_compound_slope_exit_uses_the_native_support_of_each_footprint() {
+    let high = FLOOR - 360.0;
+    let world = World::new("compound hill", Vec2::new(4000.0, 3000.0), Vec2::ZERO, vec![
+        Block::solid("lower stand", Vec2::new(0.0, FLOOR), Vec2::new(1750.0, 64.0)),
+        Block::solid("upper stand", Vec2::new(1750.0, high), Vec2::new(800.0, 424.0)),
+    ]).with_chains(vec![ae::SurfaceChain::open("hill", vec![
+        Vec2::new(1000.0, FLOOR), Vec2::new(1280.0, FLOOR - 80.0),
+        Vec2::new(1490.0, FLOOR - 270.0), Vec2::new(1750.0, high),
+    ])]);
+    let frame = normal_frame();
+    let nav = NavFrame { side: Vec2::X, down: Vec2::Y };
+    for (width, scale) in [(26.0, 1.0), (91.6, 1.0), (48.0, 2.0)] {
+        let mut body = walker();
+        body.kinematics.pos = Vec2::new(1410.0, high - 100.0);
+        body.kinematics.canonical_size.x = width;
+        body.kinematics.material = ae::frame::BodyMaterial::new(scale, Default::default()).unwrap();
+        for _ in 0..120 {
+            assert!(!step(&mut body, &world, frame, 1.0 / 60.0, LegInput::default()));
+            if body.ground.on_ground { break; }
+        }
+        assert!(body.ground.on_ground);
+        let native = ae::walkable_lines::standing_material_line(&world, &body.kinematics, nav.down).unwrap().unwrap();
+        assert_eq!(native.segment, 1);
+        let feet = Vec2::new(body.kinematics.pos.x, native.feet_coord);
+        let map = GroundMap::build(&world, nav, body.kinematics.size()).unwrap();
+        assert!(map.surface_at(feet).is_none());
+        assert_eq!(map.slope_exit(native, feet, Vec2::X * 2000.0).unwrap().1.y, high);
+        assert_eq!(map.slope_exit(native, feet, Vec2::ZERO).unwrap().1.y, FLOOR);
+    }
+}
+
+#[test]
+fn a_wide_body_starts_a_slope_leg_before_its_footprint_enters_the_grade() {
+    let world = World::new("meadow join", Vec2::new(3104.0, 1408.0), Vec2::ZERO, vec![
+        Block::solid("shelf", Vec2::new(1152.0, 976.0), Vec2::new(608.0, 432.0)),
+        Block::solid("upper", Vec2::new(2512.0, 672.0), Vec2::new(592.0, 736.0)),
+    ]).with_chains(vec![ae::SurfaceChain::open("upper grade", vec![
+        Vec2::new(1728.0, 976.0), Vec2::new(1760.0, 976.0),
+        Vec2::new(2512.0, 672.0), Vec2::new(2544.0, 672.0),
+    ])]);
+    let mut body = walker();
+    body.kinematics.canonical_size = Vec2::new(91.6, 64.0);
+    let graph = NavGraph::build(&world, &body, normal_frame()).unwrap();
+    let answer = graph.next(Vec2::new(1680.0, 976.0), Vec2::new(2660.0, 672.0));
+    let NavNext::Leg(leg) = answer else { panic!("the rollout found {answer:?}") };
+    assert_eq!(leg.kind, NavLegKind::Slope);
+    assert!(leg.start.x + body.kinematics.size().x * 0.5 + ARRIVE_TOLERANCE <= 1760.0);
+    assert!(leg.admitted_s.is_some_and(|seconds| seconds > 0.0));
 }
 
 /// Painted ground (TN1): a region painted in the `Terrain` layer lowers to an
@@ -910,7 +964,7 @@ fn stated_graph(surfaces: &[(f32, f32, f32)], links: &[(usize, usize, f32, f32, 
             out[from].push(index);
             let (start, land) = (Vec2::new(start, surfaces[from].top), Vec2::new(land, surfaces[to].top));
             let land_span = [surfaces[to].left, surfaces[to].right];
-            NavLink { from, to, leg: NavLeg { kind: NavLegKind::Hop, start, takeoff: start, land, land_span }, cost, evidence: LinkEvidence::Native }
+            NavLink { from, to, leg: NavLeg { kind: NavLegKind::Hop, start, takeoff: start, land, land_span, admitted_s: None }, cost, evidence: LinkEvidence::Native }
         })
         .collect();
     NavGraph {
@@ -919,7 +973,7 @@ fn stated_graph(surfaces: &[(f32, f32, f32)], links: &[(usize, usize, f32, f32, 
             half: Vec2::splat(1.0),
             surfaces,
             slope_pieces: Vec::new(),
-            slope_lines: Vec::new(),
+            slope_sources: Vec::new(),
         }),
         run_speed: 1.0,
         braking: 0.0,
@@ -946,9 +1000,11 @@ fn a_landing_margin_changes_the_route_without_removing_a_feasible_leg() {
     );
     let feet = Vec2::new(120.0, 0.0);
     let destination = Vec2::new(402.0, 0.0);
-    assert_eq!(graph.next(feet, destination), NavNext::Leg(graph.links[0].leg));
-    assert_eq!(graph.next_with_landing_margin(feet, destination, 60.0), NavNext::Leg(graph.links[1].leg));
-    assert_eq!(graph.next_with_landing_margin(feet, destination, 0.0), NavNext::Leg(graph.links[0].leg));
+    let left = NavLeg { admitted_s: Some(10.0), ..graph.links[0].leg };
+    let right = NavLeg { admitted_s: Some(10.0), ..graph.links[1].leg };
+    assert_eq!(graph.next(feet, destination), NavNext::Leg(left));
+    assert_eq!(graph.next_with_landing_margin(feet, destination, 60.0), NavNext::Leg(right));
+    assert_eq!(graph.next_with_landing_margin(feet, destination, 0.0), NavNext::Leg(left));
 }
 
 /// What a route costs under the graph's model: each leg, the walk to each

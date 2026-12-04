@@ -636,6 +636,7 @@ impl NavGraph {
                 takeoff: Vec2::new(start, a.top),
                 land: Vec2::new(b.clamp(start), b.top),
                 land_span: [b.left - self.ground.half.x, b.right + self.ground.half.x],
+                admitted_s: None,
             })
             .collect()
     }
@@ -864,7 +865,11 @@ impl NavGraph {
 
     fn direct_link(&self, from: usize, to: usize) -> Option<NavLeg> {
         self.out[from].iter().map(|&link| &self.links[link])
-            .find(|link| link.to == to).map(|link| link.leg)
+            .find(|link| link.to == to).map(Self::admitted_leg)
+    }
+
+    fn admitted_leg(link: &NavLink) -> NavLeg {
+        NavLeg { admitted_s: (link.evidence == LinkEvidence::Native).then_some(link.cost), ..link.leg }
     }
 
     /// The surfaces a body on `from` can get to, `from` first, in the order
@@ -1006,8 +1011,11 @@ impl NavGraph {
                 return (self.next(feet, goal), work);
             };
             let link = &self.links[index];
-            if link.evidence == LinkEvidence::Native || tried.iter().any(|(known, _)| *known == index) {
-                return (NavNext::Leg(link.leg), work);
+            if link.evidence == LinkEvidence::Native {
+                return (NavNext::Leg(Self::admitted_leg(link)), work);
+            }
+            if let Some(seconds) = tried.iter().find_map(|(known, seconds)| (*known == index).then_some(*seconds)).flatten() {
+                return (NavNext::Leg(NavLeg { admitted_s: Some(seconds), ..link.leg }), work);
             }
             if work.attempted == limit {
                 return (NavNext::Waiting(RouteWait::Deferred), work);
@@ -1036,7 +1044,7 @@ impl NavGraph {
                 Some(self.links[index].cost + self.landing_penalty(index, preferred_margin))
             });
             if let Some(first) = route.as_ref().and_then(|route| route.first()) {
-                return NavNext::Leg(self.links[*first].leg);
+                return NavNext::Leg(Self::admitted_leg(&self.links[*first]));
             }
         }
         self.next(feet, goal)
@@ -1079,7 +1087,7 @@ impl NavGraph {
             })
             .min_by(|a, b| a.0.total_cmp(&b.0).then(a.1.cmp(&b.1)));
         match first {
-            Some((_, link)) => NavNext::Leg(self.links[link].leg),
+            Some((_, link)) => NavNext::Leg(Self::admitted_leg(&self.links[link])),
             None if self.coverage != Coverage::Native => NavNext::Waiting(RouteWait::Unsupported),
             None => NavNext::NoRoute,
         }
@@ -1233,7 +1241,10 @@ fn slope_proposals(pieces: &[(Vec2, Vec2)], frame: NavFrame, a: &StandSurface, b
             if !(behind(a, frame.along(from)) && ahead(b, frame.along(to))) {
                 continue;
             }
-            let start = Vec2::new(a.clamp(frame.along(from)), a.top);
+            // Start with the leading edge outside the grade at either end
+            // of the follower's approach tolerance.
+            let offset = direction * (half_width + ARRIVE_TOLERANCE);
+            let start = Vec2::new(a.clamp(frame.along(from) - offset), a.top);
             let onto = (half_width + 4.0).min(b.width() * 0.5);
             legs.push(NavLeg {
                 kind: NavLegKind::Slope,
@@ -1241,6 +1252,7 @@ fn slope_proposals(pieces: &[(Vec2, Vec2)], frame: NavFrame, a: &StandSurface, b
                 takeoff: start,
                 land: Vec2::new(b.clamp(frame.along(to) + direction * onto), b.top),
                 land_span: [b.left - half_width, b.right + half_width],
+                admitted_s: None,
             });
         }
     }
@@ -1275,6 +1287,7 @@ fn slope_proposals(pieces: &[(Vec2, Vec2)], frame: NavFrame, a: &StandSurface, b
                 takeoff: start,
                 land: Vec2::new(b.clamp(along + direction * onto), b.top),
                 land_span: [b.left - half_width, b.right + half_width],
+                admitted_s: None,
             });
         }
     }
@@ -1290,6 +1303,7 @@ fn proposals(a: &StandSurface, b: &StandSurface, half_width: f32, hop: bool, dro
         land: Vec2::new(b.clamp(land), b.top),
         // What `surface_at` takes for `b`: its ends, each a half body wider.
         land_span: [b.left - half_width, b.right + half_width],
+        admitted_s: None,
     };
     // How far onto a surface a landing aims, from the end the body comes by.
     let onto = (half_width + 4.0).min(b.width() * 0.5);

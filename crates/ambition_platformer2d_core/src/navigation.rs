@@ -100,6 +100,8 @@ pub struct NavLeg {
     /// body that comes down at the height of `land` and not in this span
     /// stands on another surface of the same height, and the leg has failed.
     pub land_span: [f32; 2],
+    /// The admitted duration after approach, in the body's gameplay seconds.
+    pub admitted_s: Option<f32>,
 }
 
 impl NavLeg {
@@ -568,8 +570,7 @@ pub fn mix(seed: u64) -> u64 {
     z ^ (z >> 31)
 }
 
-/// A leg is given up when it takes this much longer than its walk to the
-/// approach point and its own travel past it, both at the body's pace (s).
+/// Extra gameplay seconds after the approach and the committed travel budget.
 pub const LEG_TIME_MARGIN_S: f32 = 6.0;
 /// A goal is given up after this many legs failed in a row.
 pub const MISSES_PER_GOAL: u8 = 3;
@@ -590,6 +591,8 @@ pub struct RouteFollower {
     pub phase: LegPhase,
     /// The time left for the leg on the body's clock (s).
     pub time_left: f32,
+    /// The pace used for the approach part of the deadline.
+    pub approach_pace: f32,
     /// The legs that failed in a row on the way to this goal.
     pub misses: u8,
 }
@@ -617,6 +620,8 @@ pub struct FollowFacts {
     pub leg: LegFacts,
     /// The body's walk speed (px/s), for the time a leg may take.
     pub walk_speed: f32,
+    /// The speed of a committed walk at full input.
+    pub run_speed: f32,
     /// The route answer, and the goal it answers. Read only when the
     /// follower has no leg: see [`RouteFollower::needs_route`].
     pub answer: Option<(Vec2, NavNext)>,
@@ -681,6 +686,12 @@ impl RouteFollower {
             return going(None);
         }
         if let Some(leg) = self.leg {
+            let pace = facts.walk_speed.max(1.0);
+            if self.phase == LegPhase::Approach && self.approach_pace > 0.0 && pace != self.approach_pace {
+                let remaining = (approach_point(&leg) - facts.leg.feet).dot(facts.leg.side).abs();
+                self.time_left += remaining / pace - remaining / self.approach_pace;
+            }
+            self.approach_pace = pace;
             self.time_left -= facts.leg.dt;
             if self.time_left < 0.0 {
                 self.leg = None;
@@ -722,14 +733,13 @@ impl RouteFollower {
                 let (side, pace) = (facts.leg.side, facts.walk_speed.max(1.0));
                 let approach = approach_point(&leg);
                 let walk = (approach - facts.leg.feet).dot(side).abs() / pace;
-                // The leg's own travel past its approach point: a slope's
-                // whole run, which the margin alone does not cover (752 px of
-                // High Meadow grade is 6.3 s at 120 px/s). A walk's approach
-                // point is its landing, so it adds nothing there.
-                let travel = (leg.land - approach).length() / pace;
+                // A committed leg uses full input, as in the rollout.
+                let travel = leg.admitted_s.unwrap_or_else(||
+                    (leg.land - approach).dot(side).abs() / facts.run_speed.max(1.0));
                 self.leg = Some(leg);
                 self.phase = LegPhase::Approach;
                 self.time_left = walk + travel + LEG_TIME_MARGIN_S;
+                self.approach_pace = pace;
                 going(None)
             }
             NavNext::NoRoute => {
@@ -908,6 +918,35 @@ mod tests {
     }
 
     #[test]
+    fn follower_keeps_admitted_travel_and_updates_the_approach_budget() {
+        let leg = NavLeg {
+            kind: NavLegKind::Slope, start: Vec2::new(100.0, 0.0),
+            land: Vec2::new(400.0, -100.0), admitted_s: Some(20.0), ..Default::default()
+        };
+        let mut follower = RouteFollower::default();
+        follower.go_to(leg.land);
+        let mut input = FollowFacts {
+            leg: facts(Vec2::ZERO, Vec2::ZERO, true),
+            walk_speed: 20.0, run_speed: 150.0,
+            answer: Some((leg.land, NavNext::Leg(leg))),
+        };
+        input.leg.dt = 0.5;
+        follower.step(&input);
+        assert_eq!(follower.time_left, 20.0 + 5.0 + LEG_TIME_MARGIN_S);
+        input.leg.feet.x = 40.0;
+        input.walk_speed = 10.0;
+        follower.step(&input);
+        assert_eq!(follower.time_left, 20.0 + 5.0 + LEG_TIME_MARGIN_S + 3.0 - 0.5);
+        input.leg.feet = leg.start;
+        follower.step(&input);
+        assert_eq!(follower.phase, LegPhase::Commit);
+        let before = follower.time_left;
+        input.walk_speed = 100.0;
+        follower.step(&input);
+        assert_eq!(follower.time_left, before - 0.5);
+    }
+
+    #[test]
     fn a_hop_presses_the_jump_at_its_take_off_and_arrives_on_the_landing_top() {
         let leg = NavLeg {
             kind: NavLegKind::Hop,
@@ -915,6 +954,7 @@ mod tests {
             takeoff: Vec2::new(100.0, 0.0),
             land: Vec2::new(180.0, -40.0),
             land_span: [150.0, 300.0],
+            admitted_s: None,
         };
         let running = facts(Vec2::new(50.0, 0.0), Vec2::new(120.0, 0.0), true);
         let (input, progress) = follow_leg(&leg, LegPhase::Commit, &running);
@@ -940,6 +980,7 @@ mod tests {
             takeoff: Vec2::new(0.0, 100.0),
             land: Vec2::new(80.0, 60.0),
             land_span: [50.0, 200.0],
+            admitted_s: None,
         };
         let below_the_top = Vec2::new(60.0, 60.0 + LAND_TOLERANCE + 1.0);
         let falling = follow_leg(&leg, LegPhase::Air, &facts(below_the_top, Vec2::new(100.0, 50.0), false));
@@ -959,6 +1000,7 @@ mod tests {
             takeoff: Vec2::new(-60.0, 260.0),
             land: Vec2::new(200.0, 200.0),
             land_span: [180.0, 260.0],
+            admitted_s: None,
         };
         let on_the_near_one = facts(Vec2::new(40.0, 200.0), Vec2::ZERO, true);
         let on_the_far_one = facts(Vec2::new(190.0, 200.0), Vec2::ZERO, true);

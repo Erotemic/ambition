@@ -58,6 +58,10 @@ impl SfxOneShots {
         !self.voices.is_empty()
     }
 
+    pub fn active_voice_count(&self) -> usize {
+        self.voices.len()
+    }
+
     pub(crate) fn expire_starts(&mut self, owner: Option<AudioContextOwner>, now: Duration) {
         self.recent.retain(|start| {
             Some(start.owner) == owner && now.saturating_sub(start.at) < RETRIGGER_TIME

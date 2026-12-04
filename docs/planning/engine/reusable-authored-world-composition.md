@@ -511,7 +511,16 @@ door's box (1690–1706, 288–352). The pirate stood clear at x 1591.6. The
 `ToggleDoorIfClear` press left the door open. With the item moved 300 px
 away, the witness's later press shut the same door.
 
-Still open: the portal-carried part case of the proof.
+A part carried through a portal occupies a door where it is (2026-12-04).
+A temporary unit probe (not kept) called `occupant` on the straddle of
+`touch_through_openings_tests`: the root is 5 px in front of an entry at
+(500, 500) and 7 px of the body is out of an exit at (100, 200). The probe
+asked about two spaces: one at the far end, which only the carried part
+reaches, and one behind the entry, which only the cut-away root box covers.
+Without the pair, the far space was clear and the space behind was
+occupied. With the pair and the straddle in `BodyGeometry`, the far space
+was occupied by the body and the space behind was clear. The proof's
+stated cases are complete.
 
 **Current path.** [`toggle_door_from_switch`](../../../crates/ambition_encounter_features/src/systems.rs)
 finds the room's door and calls `MechanismDoor::toggle`. The

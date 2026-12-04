@@ -787,14 +787,11 @@ Run these through the production room replay road. Keep existing replay,
 external-effect stream, writer census and GGRS receipts at their tested
 scope; the source models in this review are not native acceptance.
 
-**Native module-clock completion, open at `f41218979625`:**
-[ISL-1b](engine/island-rollback-and-compact-peer-input.md#isl-1b-completion--one-room-step-for-module-owned-work)
-uses the module entity's room step for native age/lifetime, positive-step Tick
-eligibility and pull integration. The host's `ScopePace` already covers the
-script side. Use Sentry/Vortex through the actual two-room schedule, including
-hold/resume and rewind. Preserve discrete zero-dt operations, one-room
-slowdown and the existing session/presentation clock policies. This is a
-bounded completion of the clock contract, not a new time framework.
+**Done 2026-12-04 (ISL-1b, native module clock, `5098c5170b`):** native age,
+expiry and Vortex pull now use the same room step as the script. Continuous
+module ticks require a positive room step. The hosted Sentry/Vortex test
+covers a hold, a slow resume, rollback across both, and the one-room clock.
+[Result](engine/island-rollback-and-compact-peer-input.md#isl-1b-completion--one-room-step-for-module-owned-work).
 
 **ISL-3 refinement, source `34b4ab0b7f4f`:** the
 [history-membership cut](engine/island-rollback-and-compact-peer-input.md#isl-3-refinement--history-membership-and-scoped-transfer-cuts)

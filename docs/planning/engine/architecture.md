@@ -171,9 +171,9 @@ boundary discards a fact that its consumer still needs:
   makes offer checks and accepted shop/procedural exchanges share the same
   item-domain law. History retention stays with the native caller.
 - [ISL-1b module completion](island-rollback-and-compact-peer-input.md#isl-1b-completion--one-room-step-for-module-owned-work)
-  gives native lifetime, continuous Tick and pull integration the same room
-  step as script progress. The existing `ScopePace` receipt covers only the
-  invocation side of that boundary.
+  uses one room step for native lifetime, continuous ticks, pull integration
+  and script progress. The hosted test covers a room replay and the shared
+  clock in a single room.
 
 The [resource plan](composable-actor-resources.md#completion-customer-the-existing-charge-shot-resource)
 also includes the existing body's charge-shot ammunition. It is a separate

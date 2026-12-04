@@ -105,13 +105,37 @@ pub(crate) const CAST: [(&str, &[(&str, usize)]); 5] = [
     ),
 ];
 
+/// The palm's authored wait (30 s) is tuning, not the contract. The tests
+/// below shorten it in the room's own spec, so the real wait, its schedule
+/// record and the growth run; half a second still crosses many rollback windows.
+const REGROW_SECONDS: f32 = 0.5;
+const REGROW_TICKS: usize = 30;
+
+/// Shorten the first coconut's authored regrowth in the live session's rooms.
+pub(crate) fn shorten_the_first_coconuts_regrowth(sim: &mut Platformer2dSimHarness) {
+    let world = sim.world_mut();
+    let mut sets = world.query::<&mut ambition_platformer2d::world::rooms::RoomSet>();
+    let mut set = sets.single_mut(world).expect("one session room set");
+    let item = set
+        .rooms
+        .iter_mut()
+        .filter(|room| room.id == "primeval_trailhead")
+        .flat_map(|room| room.ground_items.iter_mut())
+        .find(|item| item.id == "primeval_trailhead_coconut_1")
+        .expect("the trailhead places its first coconut");
+    assert!(item.regrow_seconds.is_some(), "premise: the palm's coconut regrows");
+    item.regrow_seconds = Some(REGROW_SECONDS);
+}
+
 /// A palm grows its coconut again (`regrow_seconds`): once nothing of its
-/// kind lies at the placement, a fresh one grows there, and only one.
+/// kind lies at the placement, a fresh one grows there after the wait, and
+/// only one.
 #[test]
 pub(crate) fn a_palm_grows_a_taken_coconut_again() {
     use ambition_platformer2d::held_items::{GroundItem, ItemCustody};
     use ambition_platformer2d::platformer::sim_id::SimId;
     let mut sim = room("primeval_trailhead");
+    shorten_the_first_coconuts_regrowth(&mut sim);
     let placement = SimId::placement("primeval_trailhead_coconut_1");
     let grown = SimId::regrown(&placement, 1);
     let world = sim.world_mut();
@@ -121,7 +145,7 @@ pub(crate) fn a_palm_grows_a_taken_coconut_again() {
     // Taken: it lies far from its palm now.
     kin.pos.x += 600.0;
     let mut grew_at = None;
-    for tick in 0..60 * 40 {
+    for tick in 0..REGROW_TICKS * 8 {
         sim.step(AgentAction::default());
         let world = sim.world_mut();
         let mut items = world.query::<(&SimId, &ae::BodyKinematics, &GroundItem, &ItemCustody)>();
@@ -134,9 +158,13 @@ pub(crate) fn a_palm_grows_a_taken_coconut_again() {
         if grew_at.is_none() && near.first() == Some(&&grown) {
             grew_at = Some(tick);
         }
+        // A grown coconut fills the placement: nothing more grows after it.
+        if grew_at.is_some_and(|grew| tick >= grew + REGROW_TICKS * 3) {
+            break;
+        }
     }
-    let grew_at = grew_at.expect("the palm did not grow its coconut again in 40 s");
-    assert!(grew_at >= 60 * 29, "the coconut grew after {grew_at} ticks, before the authored 30 s");
+    let grew_at = grew_at.expect("the palm did not grow its coconut again");
+    assert!(grew_at + 1 >= REGROW_TICKS, "the coconut grew after {grew_at} ticks, before the authored wait");
 }
 
 /// Takes the trailhead's first coconut from inside the rewinding schedule, so
@@ -172,9 +200,11 @@ pub(crate) fn a_palm_grows_its_coconut_the_same_under_a_rewind() {
         Ok(())
     })
     .expect("the trailhead boots under a sync test");
+    shorten_the_first_coconuts_regrowth(&mut sim);
+    sim.rebase_rollback_history().expect("the shortened wait becomes the rollback baseline");
     let grown = SimId::regrown(&SimId::placement("primeval_trailhead_coconut_1"), 1);
     let mut grew = false;
-    for _ in 0..60 * 34 {
+    for _ in 0..60 + REGROW_TICKS * 8 {
         if sim.try_step(base()).is_err() {
             break;
         }
@@ -700,6 +730,7 @@ pub(crate) fn a_regrown_coconut_keeps_its_extent_through_both_reconstructions() 
     };
 
     let mut sim = room(TRAILHEAD);
+    shorten_the_first_coconuts_regrowth(&mut sim);
     let placement = SimId::placement("primeval_trailhead_coconut_1");
     let grown = SimId::regrown(&placement, 1);
     {
@@ -709,14 +740,14 @@ pub(crate) fn a_regrown_coconut_keeps_its_extent_through_both_reconstructions() 
         kin.pos.x += 600.0;
     }
     let mut minted = None;
-    for _ in 0..60 * 40 {
+    for _ in 0..REGROW_TICKS * 8 {
         sim.step(AgentAction::default());
         if let [(extent, ..)] = occurrence(&mut sim, &grown)[..] {
             minted = Some(extent);
             break;
         }
     }
-    let extent = minted.expect("the palm grew its coconut again in 40 s");
+    let extent = minted.expect("the palm did not grow its coconut again");
     assert_ne!(extent, MINTED_ITEM_HALF_EXTENT, "premise: the palm grows a coconut at its own extent, not the universal one");
 
     assert_eq!(cross_to(&mut sim, HUB), HUB);

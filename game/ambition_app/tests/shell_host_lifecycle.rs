@@ -1298,7 +1298,8 @@ fn two_hosts_with_different_route_histories() -> (App, App) {
 /// there, and a projection that lost the two rows whose provenance defects were
 /// actually found would fail the floor.
 #[test]
-fn two_local_histories_name_every_simulated_entity_identically() {
+fn two_local_histories_name_and_compute_the_same_world() {
+    const STEPS: usize = 120;
     let (mut first_launch, mut third_launch) = two_hosts_with_different_route_histories();
 
     // The comparison is only worth anything if the INPUT moved.
@@ -1333,6 +1334,74 @@ fn two_local_histories_name_every_simulated_entity_identically() {
              class of defect it exists to catch: {fresh:?}"
         );
     }
+
+    // The same pair, the values: a route's construction and its per tick
+    // motion may not depend on what the host visited first.
+    // ── The construction half: values a route builds and does not then move.
+    let fresh_items = ground_item_values(&mut first_launch);
+    let veteran_items = ground_item_values(&mut third_launch);
+    assert!(
+        fresh_items.len() >= 14,
+        "the ground-item census collapsed to {} rows, so it is reading a fragment \
+         of the world rather than the world",
+        fresh_items.len()
+    );
+    assert_eq!(
+        fresh_items, veteran_items,
+        "two hosts built the same route's ground items at different positions, \
+         sizes or velocities, decided by what each visited first \
+         ({fresh_tokens} vs {veteran_tokens})"
+    );
+
+    // ── The per-tick half.
+    let mut fresh_trace = Vec::with_capacity(STEPS);
+    let mut veteran_trace = Vec::with_capacity(STEPS);
+    for _ in 0..STEPS {
+        first_launch.update();
+        third_launch.update();
+        fresh_trace.push(animation_facts(&mut first_launch));
+        veteran_trace.push(animation_facts(&mut third_launch));
+    }
+
+    assert!(
+        fresh_trace.iter().all(|rows| rows.len() >= 2),
+        "the animation-fact census lost a carrier mid-window, so some steps \
+         compare fewer bodies than others"
+    );
+
+    // ⭐ THE MOTION FLOOR, AND IT IS THE ASSERTION THIS FILE'S SUBJECT MOST NEEDS.
+    // `simulation-authority-and-determinism.md` records the same trap one level
+    // down: a window chosen from a field name produced 36 clean comparisons of
+    // values that never left `0.000`, and a verdict about rest reads exactly like
+    // a verdict about motion. A census that takes ONE value across the whole
+    // window agrees with itself for free.
+    let distinct: std::collections::BTreeSet<&Vec<String>> = fresh_trace.iter().collect();
+    assert!(
+        distinct.len() > 1,
+        "the animation facts took ONE value across all {STEPS} steps, so the \
+         agreement below is about a world at rest"
+    );
+
+    // ⛔ THE FIRST DIVERGING STEP, NOT THE WHOLE TRACE. A bare `assert_eq!` over
+    // 120 steps prints both traces in full — hundreds of lines in which the one
+    // row that moved is invisible. A comparison this wide has to report where it
+    // broke, or its failure is unreadable and gets re-run rather than read.
+    let first_divergence = fresh_trace
+        .iter()
+        .zip(veteran_trace.iter())
+        .enumerate()
+        .find(|(_, (fresh_rows, veteran_rows))| fresh_rows != veteran_rows);
+    assert!(
+        first_divergence.is_none(),
+        "two hosts computed different animation facts for the same route from \
+         the same starting world, decided by what each visited first \
+         ({fresh_tokens} vs {veteran_tokens}). That is a value outside the peer \
+         checksum diverging on local history — S7's question answered as a \
+         defect.\n  step {}\n  fresh   {:?}\n  veteran {:?}",
+        first_divergence.map(|(step, _)| step).unwrap_or_default(),
+        first_divergence.map(|(_, (fresh_rows, _))| fresh_rows),
+        first_divergence.map(|(_, (_, veteran_rows))| veteran_rows),
+    );
 
     // The disagreement half: a different provider is named differently.
     let mut other_provider = shell_host_app();
@@ -1407,120 +1476,6 @@ fn ground_item_values(app: &mut App) -> Vec<String> {
     rows
 }
 
-/// ⭐⭐ **S7's ACCEPTANCE TEST HAS A SHAPE THAT CAN BE ASKED TODAY, AND
-/// `simulation-authority-and-determinism.md` SAID IT COULD NOT.**
-///
-/// That page ranks 25 rows that sit OUTSIDE the session checksum, are read by an
-/// unfiltered per-tick query, and carry a float. Two of them were measured clean
-/// under local resimulation, and the page then records the limit honestly: a
-/// value outside the peer checksum can be perfectly reproducible under one
-/// machine rewinding itself and still differ between two peers, *because nothing
-/// compares it between peers at all*. Its table answers *"do two peers agree
-/// about this value?"* with **"unmeasured, and unmeasurABLE here"**.
-///
-/// ⇒ The second half of that is too strong, and this arm is the counter-example.
-/// A P2P SESSION cannot be built — `SyncTestSession` is the only one this
-/// workspace constructs — but **two Apps with different local histories can**, and
-/// comparing what they compute is a different KIND of evidence from replaying one
-/// App against its own past. It does not replace N2: no transport, no input
-/// exchange, no interleaving. It answers the state half.
-///
-/// ⛔⛤ **AND THE FIRST VERSION OF THIS MEASUREMENT WAS VACUOUS, WHICH IS WHY THE
-/// CONTROL IS THE FIRST ASSERTION.** Two `Platformer2dSimHarness` instances built
-/// in one process were compared and agreed — and then the tokens were printed:
-/// both read `SessionScopeId(0)` at tick 1. A fresh App is a fresh counter, so a
-/// bare sim harness cannot CARRY a differing history; that comparison was one
-/// input against itself. The differing history has to live inside ONE App that
-/// has been somewhere first, which is what the shell host provides.
-///
-/// ⚠ **AND THE TWO HALVES BELOW ARE DIFFERENT CLAIMS, LABELLED SO NOBODY READS
-/// THE WEAKER ONE AS THE STRONGER.** The ground items are AT REST in this route
-/// — measured, not assumed: their census does not move across the window — so
-/// that half witnesses CONSTRUCTION agreement. The animation facts move, so that
-/// half witnesses PER-TICK agreement, and its motion is floored rather than
-/// hoped for.
-#[test]
-fn two_local_histories_compute_the_same_mechanical_values() {
-    const STEPS: usize = 120;
-
-    let (mut fresh, mut veteran) = two_hosts_with_different_route_histories();
-
-    // The control, first: without it every assertion below is one reading
-    // compared with itself.
-    let fresh_tokens = local_lifecycle_tokens(&mut fresh);
-    let veteran_tokens = local_lifecycle_tokens(&mut veteran);
-    assert_ne!(
-        fresh_tokens, veteran_tokens,
-        "the two hosts reached Ambition with the same local lifecycle state, so \
-         nothing below is about a host's history reaching its mechanics"
-    );
-
-    // ── The construction half: values a route builds and does not then move.
-    let fresh_items = ground_item_values(&mut fresh);
-    let veteran_items = ground_item_values(&mut veteran);
-    assert!(
-        fresh_items.len() >= 14,
-        "the ground-item census collapsed to {} rows, so it is reading a fragment \
-         of the world rather than the world",
-        fresh_items.len()
-    );
-    assert_eq!(
-        fresh_items, veteran_items,
-        "two hosts built the same route's ground items at different positions, \
-         sizes or velocities, decided by what each visited first \
-         ({fresh_tokens} vs {veteran_tokens})"
-    );
-
-    // ── The per-tick half.
-    let mut fresh_trace = Vec::with_capacity(STEPS);
-    let mut veteran_trace = Vec::with_capacity(STEPS);
-    for _ in 0..STEPS {
-        fresh.update();
-        veteran.update();
-        fresh_trace.push(animation_facts(&mut fresh));
-        veteran_trace.push(animation_facts(&mut veteran));
-    }
-
-    assert!(
-        fresh_trace.iter().all(|rows| rows.len() >= 2),
-        "the animation-fact census lost a carrier mid-window, so some steps \
-         compare fewer bodies than others"
-    );
-
-    // ⭐ THE MOTION FLOOR, AND IT IS THE ASSERTION THIS FILE'S SUBJECT MOST NEEDS.
-    // `simulation-authority-and-determinism.md` records the same trap one level
-    // down: a window chosen from a field name produced 36 clean comparisons of
-    // values that never left `0.000`, and a verdict about rest reads exactly like
-    // a verdict about motion. A census that takes ONE value across the whole
-    // window agrees with itself for free.
-    let distinct: std::collections::BTreeSet<&Vec<String>> = fresh_trace.iter().collect();
-    assert!(
-        distinct.len() > 1,
-        "the animation facts took ONE value across all {STEPS} steps, so the \
-         agreement below is about a world at rest"
-    );
-
-    // ⛔ THE FIRST DIVERGING STEP, NOT THE WHOLE TRACE. A bare `assert_eq!` over
-    // 120 steps prints both traces in full — hundreds of lines in which the one
-    // row that moved is invisible. A comparison this wide has to report where it
-    // broke, or its failure is unreadable and gets re-run rather than read.
-    let first_divergence = fresh_trace
-        .iter()
-        .zip(veteran_trace.iter())
-        .enumerate()
-        .find(|(_, (fresh_rows, veteran_rows))| fresh_rows != veteran_rows);
-    assert!(
-        first_divergence.is_none(),
-        "two hosts computed different animation facts for the same route from \
-         the same starting world, decided by what each visited first \
-         ({fresh_tokens} vs {veteran_tokens}). That is a value outside the peer \
-         checksum diverging on local history — S7's question answered as a \
-         defect.\n  step {}\n  fresh   {:?}\n  veteran {:?}",
-        first_divergence.map(|(step, _)| step).unwrap_or_default(),
-        first_divergence.map(|(_, (fresh_rows, _))| fresh_rows),
-        first_divergence.map(|(_, (_, veteran_rows))| veteran_rows),
-    );
-}
 
 /// ⭐⭐ **THE WHOLE PEER-VISIBLE SURFACE, ACROSS TWO LOCAL HISTORIES — THE
 /// HOSTILE VERSION OF THE ARM ABOVE, AND IT FOUND SOMETHING.**

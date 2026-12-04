@@ -2438,3 +2438,62 @@ fn the_death_envelope_is_the_room_plus_its_authored_margins() {
         "no rise margin: a body can rise forever"
     );
 }
+
+/// A body struck by a foe it never saw remembers that foe as hostile, where it
+/// stood: its brain then turns and pursues. A strike from nobody (a hazard, the
+/// blast zone) or from itself names no foe.
+#[test]
+fn a_resolved_hit_makes_an_unseen_striker_a_remembered_foe() {
+    use ambition_characters::actor::{BodyHealth, Health};
+    use ambition_combat::hitbox::ResolvedBodyHit;
+    use bevy::prelude::*;
+
+    let mut app = App::new();
+    app.add_message::<ResolvedBodyHit>();
+    app.add_systems(Update, remember_who_struck_it);
+    app.world_mut().spawn((
+        ambition_platformer2d_shared_tangle::lifecycle::SessionRoot(
+            ambition_platformer2d_shared_tangle::lifecycle::SessionScopeId(1),
+        ),
+        ambition_time::GameplayElapsed(2.0),
+    ));
+    let body = |id: &str, x: f32, faction: ActorFaction| {
+        (
+            ambition_combat::components::FeatureId::new(id),
+            ambition_platformer2d_core::BodyKinematics {
+                material: Default::default(),
+                pos: ae::Vec2::new(x, 20.0),
+                vel: ae::Vec2::ZERO,
+                canonical_size: ae::Vec2::new(14.0, 22.0),
+                facing: 1.0,
+            },
+            BodyHealth::new(Health::new(5)),
+            faction,
+        )
+    };
+    let victim = app.world_mut().spawn((body("fighter", 0.0, ActorFaction::Enemy), PerceptionMemory::default())).id();
+    let striker = app.world_mut().spawn(body("shooter", -900.0, ActorFaction::Player)).id();
+    let hit = |attacker| ResolvedBodyHit {
+        victim,
+        attacker,
+        hitlag_seconds: 0.0,
+        damage: 1,
+        source: ambition_combat::HitSource::Projectile,
+        attacker_move_instance: None,
+        interrupted_move: None,
+    };
+    let memory = |app: &App| app.world().get::<PerceptionMemory>(victim).unwrap().0.clone();
+
+    app.world_mut().write_message(hit(None));
+    app.world_mut().write_message(hit(Some(victim)));
+    app.update();
+    assert!(memory(&app).last_known_hostile().is_none(), "a strike from nobody or from itself named a foe");
+
+    app.world_mut().write_message(hit(Some(striker)));
+    app.update();
+    let remembered = memory(&app);
+    let row = remembered.get("shooter").expect("the unseen striker is remembered");
+    assert!(row.hostile_to_self, "the striker is not remembered as a foe");
+    assert_eq!(row.pos, ae::Vec2::new(-900.0, 20.0), "the striker is not remembered where it stood");
+    assert_eq!(remembered.last_known_hostile().map(|foe| foe.pos), Some(row.pos));
+}

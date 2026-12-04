@@ -147,6 +147,10 @@ fn the_bench_changes_hands_the_same_under_a_sync_test() {
         ambition_app::rl_sim::ambition_sim_composition(app, options)?;
         let mut cycle = *app.world().resource::<DayCycle>();
         cycle.start_hour = START_HOUR;
+        // A day four times as fast: the experiment that holds the bench ends in
+        // a quarter of the frames, and the claim, the contest and the handover
+        // run as they do at the authored pace.
+        cycle.day_length_s /= 4.0;
         app.insert_resource(cycle);
         Ok(())
     })

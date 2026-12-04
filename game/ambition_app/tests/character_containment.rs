@@ -56,7 +56,9 @@ fn no_registered_character_can_leave_a_plain_walled_room() {
          an empty population and would pass forever"
     );
 
-    let mut escapes = Vec::new();
+    // The probe's inputs are the motion spec and the body size; characters
+    // that share both share one probe, and a failure names all of them.
+    let mut groups: Vec<(ambition_platformer2d::engine_core::MotionModelSpec, Option<Vec2>, Vec<&String>)> = Vec::new();
     let mut sized = 0usize;
     for id in &ids {
         let spec = ambition_platformer2d::actors::avatar::motion_model_spec_for_character(
@@ -78,19 +80,26 @@ fn no_registered_character_can_leave_a_plain_walled_room() {
         if body.is_some() {
             sized += 1;
         }
+        match groups.iter_mut().find(|(other, size, _)| *other == spec && *size == body) {
+            Some((.., members)) => members.push(id),
+            None => groups.push((spec, body, vec![id])),
+        }
+    }
+    let mut escapes = Vec::new();
+    for (spec, body, members) in &groups {
         // BOTH directions.
         for (label, axes) in [
             ("right", LocalAxes::new(1.0, 0.0)),
             ("left", LocalAxes::new(-1.0, 0.0)),
         ] {
             let probe = match body {
-                Some(size) => ContainmentProbe::holding(axes).with_body_size(size),
+                Some(size) => ContainmentProbe::holding(axes).with_body_size(*size),
                 None => ContainmentProbe::holding(axes),
             };
-            let outcome = probe_containment(&world, spec, world.spawn, bounds, probe);
+            let outcome = probe_containment(&world, *spec, world.spawn, bounds, probe);
             if !outcome.contained() {
                 escapes.push(format!(
-                    "{id} holding {label}: left the room by {:.0}px (ended at \
+                    "{members:?} holding {label}: left the room by {:.0}px (ended at \
                      {:?})",
                     outcome.max_escape_px, outcome.final_pos
                 ));
@@ -99,9 +108,10 @@ fn no_registered_character_can_leave_a_plain_walled_room() {
     }
 
     eprintln!(
-        "[containment] {} characters x 2 directions ({sized} with authored body \
+        "[containment] {} characters in {} distinct probes x 2 directions ({sized} with authored body \
          sizes, the rest on the engine default)",
-        ids.len()
+        ids.len(),
+        groups.len()
     );
     assert!(
         sized * 2 > ids.len(),

@@ -57,7 +57,9 @@ fn finish_scene(sim: &mut Platformer2dSimHarness) {
 
 #[test]
 fn the_lesson_waits_for_a_landing_and_a_real_hit_under_rewinds() {
-    for rewind in [0, 4] {
+    // Rewinding four frames replays every step the lesson takes; a pass at
+    // zero ran the same lesson without the comparison.
+    for rewind in [4] {
         let mut sim = workshop(true, rewind);
         for attempt in 0..2 {
             sim.world_mut()

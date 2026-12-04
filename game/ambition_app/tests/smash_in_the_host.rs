@@ -1473,43 +1473,6 @@ fn the_smash_demos_cast_is_prepared_from_its_pack_as_the_rust_registration_built
     }
 }
 
-#[test]
-fn every_smash_roster_id_resolves_in_the_shipped_host() {
-    let roster = ambition_demo_smash::select::smash_roster_of(ambition_demo_smash::smash_pack::PACK.prepared());
-
-    let mut app = shell_host_app();
-    settle(&mut app);
-    // THE REGISTRY, NOT THE CATALOG — and this test asked the wrong one for five days. Nobody
-    // saw the third, because dropping is the SAFE behaviour and safe behaviour is silent.
-    let registry =
-        app.world()
-            .resource::<ambition_platformer2d::characters::prepared::PreparedCharacterRegistry>();
-
-    let missing: Vec<&str> = roster
-        .iter()
-        .map(String::as_str)
-        .filter(|id| registry.get(id).is_none())
-        .collect();
-    assert!(
-        missing.is_empty(),
-        "the smash roster names {} fighter(s) the SHIPPED host cannot SEAT: \
-         {missing:?}. `SmashRoster::assemble` filters on this same registry and \
-         drops them silently — the select grid comes up short and looks fine — so \
-         this is a typo, a provider that stopped registering the character, or a \
-         character with a catalog row that nobody ever registered.",
-        missing.len()
-    );
-    // and the roster must not be empty for a different reason than the one
-    // above: an import that resolved to an empty slice would satisfy every
-    // assertion here while proving nothing.
-    assert!(
-        roster.len() >= 8,
-        "the smash roster is down to {} entries, which is fewer than the eight \
-         Jon set it at — this check would pass over almost nothing",
-        roster.len()
-    );
-}
-
 /// A fighter you picked in Smash does not follow you into Ambition.
 ///
 /// match, quit to the title, enter Ambition — and the body you control is still

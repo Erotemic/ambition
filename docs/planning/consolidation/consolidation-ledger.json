@@ -3743,8 +3743,7 @@
             "game/ambition_app/tests/shell_host_lifecycle.rs"
           ],
           "arms": [
-            "two_local_histories_name_every_simulated_entity_identically",
-            "two_local_histories_compute_the_same_mechanical_values",
+            "two_local_histories_name_and_compute_the_same_world",
             "two_local_histories_agree_about_the_sharp_unchecksummed_rows",
             "two_local_histories_compute_the_same_ggrs_component_checksums"
           ]

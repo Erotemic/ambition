@@ -327,14 +327,14 @@ G1–G6 work.
    is complete: Warden children bind locally at birth; scripted lifts,
    switches and doors retain occurrence isolation and retirement. Preserve
    the Q188 room-instance decision and the existing witnesses.
-   **Next: [W4 close-if-clear](engine/reusable-authored-world-composition.md#w4--admit-a-door-that-would-occupy-a-bodys-space).**
-   Give native switches and scripts one desired-state door operation. At
-   publication, exact occupied material decides whether new solid may be
-   added; refusal leaves the door and occupants unchanged. Keep immediate
-   closure explicit and opening's support-loss behavior. Construction checks
-   after the final deferred-command flush and admits all required children
-   or none. Exercise an occupied door, later clearance and replay through
-   the existing mechanism witness; unchanged doors need no clearance scan.
+   [W4 close-if-clear](engine/reusable-authored-world-composition.md#w4--admit-a-door-that-would-occupy-a-bodys-space)
+   is complete (2026-12-02, proof 2026-12-04): switches, scripts and
+   construction share one desired-state door operation, refused while
+   exact occupied material (an NPC, a ground item or a portal-carried part)
+   stands in the door's space. **Next:**
+   [W3](engine/reusable-authored-world-composition.md#w3--expose-placement-and-reuse-through-existing-authoring-tools),
+   an LDtk placement that selects a prepared definition, when an authoring
+   customer asks for it.
 5. [Body anchors A1/A2](engine/body-anchor-bindings.md#delivery-packets-and-proof)
    replace private saddle/capture point conversion with two independently
    mapped endpoints, then bind sampled named points to their admitted rig.

@@ -177,6 +177,66 @@ is the instrument `scripts/measure/measure_duel_roster.py` and
 `measure_duel_rung_sensitivity.py` drive (they pass `--include-ignored`). That
 CPUs fight is the Smash demo's own test.
 
+## Worklist: the second audit pass (handoff of 2026-12-04)
+
+Jon handed over a source-grounded audit of `app_it` (groups A01-A09, B01-B09,
+C01-C09). Its rules: DELETE what is no longer a contract; MERGE observations
+of one scenario into one boot; REPLACE a long scenario with a narrow real
+fixture before retiring it, and show the fixture catches the defect; DEV ONLY
+only for a check someone uses. A move to `dev_checks` or a deletion is not a
+speedup of a test; report them apart. Status:
+
+| Group | Subject | Status |
+|---|---|---|
+| A01 | coconut regrowth: 2,400-tick timer walks | narrowed: the tests shorten the palm's authored wait in the room spec to 0.5 s; the real wait, record, growth and rewind run |
+| A02 | room-residency census over every character | open: REPLACE by construction path |
+| A03 | death reset runs all 2,400 frames | narrowed: stops 120 frames after the reset (check distance 4, prediction 10) |
+| A04 | persistent-world playthroughs (3 tests, 1,003 s) | the ignored Blink tuning witness deleted; the three walks open (slow tier) |
+| A05 | two scientists, one bench | narrowed: the sync test runs the day four times as fast; a generic contention fixture open |
+| A06 | void fighters | deleted 2026-12-04; the unaware-attacker contract is now an owner test (`a_resolved_hit_makes_an_unseen_striker_a_remembered_foe`) |
+| A07 | Mockingbird winded window | deleted 2026-12-04 |
+| A08 | final-boss encore, guitar rays | deleted 2026-12-04; the pending-attack cancellation remains |
+| A09 | GNU-ton generic portal contacts | waits: an agent edits `gnu_ton_fight` today |
+| B01 | Smash roster checks in separate boots | merged: five boots into `the_smash_grid_is_the_roster_the_shipped_host_can_seat`; the pinned unarmed list deleted |
+| B02 | Smash ring-out matrix | deleted 2026-12-04 |
+| B03 | ambient bark timing | deleted 2026-12-04 (`hall_barks`, the gallery cadence) |
+| B04 | two-room feature families | six per-boss and per-feature room tests deleted (GNU-ton's hall read repeated the FSM's); door and view merges open |
+| B05 | peer census over seven rooms | open: compact the census, keep the controls |
+| B06 | dog navigation rollback | open: already stops a second after the premise; the cost is the hub room |
+| B07 | T-rex | deleted 2026-12-04 |
+| B08 | extension host adapters | open: shorten, keep both adapter lifetimes |
+| B09 | bag-save probes | deleted 2026-12-04; `probe_what_a_rollback_frame_costs` deleted; the bisection helpers kept (the documented road when the oracle is red), the link-bytes measurement kept (cited by the netcode plan) |
+| C01 | character containment per id | grouped by identical probe input: 804 characters are 751 probes (bodies differ by authored size), 157.6 s to 138.0 s; an early stop at a sustained block is open |
+| C02 | tutorial lesson four times | narrowed: the rewind-0 pass dropped (rewind 4 runs the same lesson and compares) |
+| C03 | D71 census | probes deleted; the census stops a second after the first crossing and asserts a transaction for each room change |
+| C04 | loading screen, prefetch; a vacuous unit test | the unit test replaced by a test of the real gate (`a_ready_covered_transition_waits_for_its_cover`); the app tests open |
+| C05 | portal scale lab approach walks | narrowed: two round trips that end just past each door |
+| C06 | Versus duplicate boots | merged: the route check into the seating test, the KO cues into the two KO tests; HUD merges open |
+| C07 | Smash gravity cognition | deleted 2026-12-04 |
+| C08 | autoplay itineraries | the Primeval round trip is a dev check; Math Town stays the routine itinerary |
+| C09 | local-history determinism | merged: identity and values over one pair of hosts |
+
+### Narrowed and merged: the second pass (2026-12-04)
+
+Each change keeps its contract and removes waiting or a repeated boot.
+"Before" is the 2026-12-03 full gate (six threads, the whole suite running);
+"after" is one run of the thirteen changed tests at six threads. The loads
+differ, so read the ratio, not the seconds.
+
+| Test | Before | After | Change |
+|---|---:|---:|---|
+| `the_primeval_trail::a_palm_grows_its_coconut_the_same_under_a_rewind` | 424.9 s | 23.9 s | the palm's 30 s wait shortened to 0.5 s in the room spec |
+| `the_primeval_trail::a_palm_grows_a_taken_coconut_again` | 55.1 s | 8.7 s | the same; stops 1.5 s after the growth |
+| `the_primeval_trail::a_regrown_coconut_keeps_its_extent_through_both_reconstructions` | 48.4 s | 9.5 s | the same |
+| `rollback_lifecycle_reset::a_player_death_reset_survives_the_rollback_window` | 500.4 s | 70.1 s | stops 120 frames after the reset |
+| `two_scientists_share_one_bench::the_bench_changes_hands_the_same_under_a_sync_test` | 310.5 s | 77.7 s | a day four times as fast |
+| `d71_transaction_census::a_room_change_on_the_shipped_host_opens_a_readiness_transaction` | 213.4 s | 52.1 s | stops a second after the first crossing |
+| `portal_scale_lab::walking_back_and_forth_through_the_scaling_doors_halves_and_restores_the_upright_body` | 216.5 s | 103.5 s | two round trips ending past each door |
+| `intro_training::the_lesson_waits_for_a_landing_and_a_real_hit_under_rewinds` | 197.8 s | 122.3 s | the rewind-0 pass dropped |
+| `shell_host_lifecycle::two_local_histories_name_and_compute_the_same_world` | 76.0 s (two tests) | 59.0 s | one pair of hosts for both comparisons |
+| `smash_roster_movesets::the_smash_grid_is_the_roster_the_shipped_host_can_seat` | 5 tests, 5 boots | 33.9 s | one boot |
+| `versus_stage` route and KO cue checks | 3 boots | none extra | folded into the seating and KO tests |
+
 ## Next
 
 1. One feature's feel (one item, one character, one scene), and content that

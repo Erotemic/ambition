@@ -481,5 +481,5 @@ fn a_candidate_world_prepared_for_a_cannot_be_adopted_into_b() {
 }
 
 // The session root `SimId` must not carry `ShellActivationId`. That guard is
-// `two_local_histories_name_every_simulated_entity_identically` in
+// `two_local_histories_name_and_compute_the_same_world` in
 // `game/ambition_app/tests/shell_host_lifecycle.rs`.

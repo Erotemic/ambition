@@ -292,7 +292,11 @@ impl Plugin for AmbitionBossContentPlugin {
         // data into this App. The same provider fragment serves standalone and
         // multi-game hosts without process-global install order.
         register(app);
-        install_conduct_observations(app);
+        // The conductors' observations are extension ports; a host without
+        // the extension host runs no conductor module to observe them.
+        if app.is_plugin_added::<ambition_extension_host::ExtensionHostPlugin>() {
+            install_conduct_observations(app);
+        }
         // Its one death: the moon. With the other fights' authored kills,
         // after this tick's hits are resolved; the blow lands on the next.
         use ambition_platformer2d::runtime::ScopedSystemsAppExt as _;

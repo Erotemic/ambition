@@ -365,7 +365,7 @@ fn every_own_fighter_is_declared_by_this_demo() {
 }
 
 // The grid-filter test lives in `ambition_app` as
-// `smash_in_the_host::the_grid_offers_only_named_and_seatable_fighters`: the
+// `smash_roster_movesets::the_smash_grid_is_the_roster_the_shipped_host_can_seat`: the
 // filter needs a real `PreparedCharacterRegistry` (a composition), which this
 // crate cannot fill. It asserts both directions.
 

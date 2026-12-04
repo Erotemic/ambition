@@ -148,6 +148,7 @@ fn a_room_that_no_zone_leads_into_has_no_route() {
 /// The shipped policy opens terminals, dials, crosses the Trail, and comes
 /// home through ordinary simulation input and host intents.
 #[test]
+#[ignore = "full autoplay round trip over the gate network to the Primeval trail; Math Town is the routine itinerary"]
 fn autoplay_uses_the_gate_network_and_returns_from_the_primeval_trail() {
     use ambition_app::{AmbitionSim as _, Platformer2dSimHarness};
     use ambition_platformer2d::scripted_input::install_autoplay;

@@ -96,7 +96,13 @@ fn census(rollback: bool, frames: usize) -> Census {
     let mut deferred_intents = 0usize;
     let mut was_open = transaction_open(&sim);
     let mut was_pending = deferred_intent_pending(&sim);
-    for _ in 0..frames {
+    // The first crossing answers the question; a second of replays after it
+    // covers the commit, and the rest of the window crossed again for nothing.
+    let mut changed_at = None;
+    for frame in 0..frames {
+        if changed_at.is_some_and(|at| frame > at + 60) {
+            break;
+        }
         sim.step(interact());
         let open = transaction_open(&sim);
         if open && !was_open {
@@ -112,6 +118,7 @@ fn census(rollback: bool, frames: usize) -> Census {
         if now != room {
             room_changes += 1;
             room = now;
+            changed_at.get_or_insert(frame);
         }
     }
     Census {
@@ -122,23 +129,10 @@ fn census(rollback: bool, frames: usize) -> Census {
     }
 }
 
-/// THE ACCEPTANCE TARGET for readiness convergence, and it is RED by construction until that
-/// lands.
-///
-/// Unlike the two probes above this asserts rather than reports, and it asserts
-/// what a PLAYER gets: a room change on the host the shipped binary composes
-/// opens a readiness transaction, which is the thing the opaque cover is driven
-/// off. `drive_room_transition_presentation` returns immediately while
-/// `RoomTransitionLoadState::active` is `None`, so with zero transactions no
-/// cover is ever spawned — and `RoomConstructionPlan::prepare_from_parts` asks
-/// nothing about assets, so the destination theme's parallax is still loading when the room
-/// appears.
-///
-/// `#[ignore]`d deliberately, and this is the one shape that earns it. The
-/// convergence is a real slice in rollback-adjacent code; a target that fails the
-/// gate for the days that takes would be removed by whoever it inconveniences,
-/// which is how a known gap becomes an unknown one. Run it with `--ignored`; when
-/// it passes, DELETE the attribute rather than the test.
+/// A room change on the host the shipped binary composes opens a readiness
+/// transaction, which is what the opaque cover is driven off: with none,
+/// `drive_room_transition_presentation` spawns no cover and the destination
+/// is built before its assets exist. One transaction for each room change.
 #[test]
 fn a_room_change_on_the_shipped_host_opens_a_readiness_transaction() {
     let rollback = census(true, 900);
@@ -151,7 +145,7 @@ fn a_room_change_on_the_shipped_host_opens_a_readiness_transaction() {
         "precondition: the fixture must actually change rooms"
     );
     assert!(
-        rollback.transactions > 0,
+        rollback.transactions >= rollback.room_changes,
         "{} room changes opened {} readiness transactions and deferred {} intents. \
          Every one of those room changes was uncovered: the cover is driven off \
          `RoomTransitionLoadState::active`, which stays `None` on this route, and \

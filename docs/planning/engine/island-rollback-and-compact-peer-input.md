@@ -503,7 +503,7 @@ with a prior consumed edge as control, not a new transport campaign.
 
 ## ISL-1 result (2026-11-10): what has a room
 
-Fixture: `game/ambition_app/tests/room_rollback_census.rs`,
+Fixture: `room_rollback_census` (removed in the 2026-12-04 test rationalization, `docs/planning/test-suite-rationalization.md`),
 `probe_which_rollback_state_belongs_to_one_room` (ignored; a measurement). Run:
 
 ```
@@ -923,7 +923,7 @@ production (today the witnesses and the ISL-2e probe host
 ### ISL-2e, measured (2026-11-10): what room-level rollback costs a hosted world
 
 Probe `probe_what_room_rollback_costs_a_hosted_world`
-(`game/ambition_app/tests/room_rollback_host.rs`, ignored). The NA-2 scenes,
+(`room_rollback_host` (removed in the 2026-12-04 test rationalization, `docs/planning/test-suite-rationalization.md`), ignored). The NA-2 scenes,
 with a third topology: the host predicts the guest's input (his last arrived
 one), saves the guest's room every frame through `RoomSnapshotRows`, and when
 the real input for frame g arrives three frames late and differs, restores the

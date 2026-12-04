@@ -813,7 +813,7 @@ Links are unchanged in all 152 rows; kernel steps 1,263,906 to 988,461; the
 slowest build 184 to 112 ms; builds over 20 ms, 25 to 17. Rejected on
 measurement: a tighter envelope prefilter (lost links in 6 rooms), and "keep
 the first proposal that arrives" (total route cost +12.6 %). The census is
-`game/ambition_app/tests/nav_graph_census.rs` (`--ignored --nocapture`).
+`nav_graph_census` (removed in the 2026-12-04 test rationalization, `docs/planning/test-suite-rationalization.md`) (`--ignored --nocapture`).
 
 OPEN, cost:
 - 17 builds are still over 20 ms (the worst: `central_hub_complex` for the

@@ -1301,7 +1301,7 @@ three phases, `corpse: Stay`: he sits down), the module
 keystroke rain, backspace, subagents), the cutscenes `boss_vibe_kill` (the
 stage's entry) and `boss_retirement` (the green room), the music fallback
 (GNU-ton's adaptive cue) and the hall's practice copy
-`hall_bossofthegame_stage`. Witness: `the_final_boss_stands_on_full_stack`.
+`hall_bossofthegame_stage`. Witness: `the_final_boss_stands_on_full_stack` (removed 2026-12-04).
 The module's conductor draws Full Stack in its `strum`, `riff` and
 `feedback` rows on those moves, its `idle` strum between.
 
@@ -1478,6 +1478,9 @@ no duplicate Rust reader remains. Report edit-to-test time for the slice.
 
 **Owner:** [test consolidation action plan](test-suite-consolidation-action-plan-2026-10-26.md)
 and [test corpus evidence](test-corpus-static-audit-findings-2026-10-26.md).
+**Since 2026-12-04:** [test-suite rationalization](test-suite-rationalization.md)
+(Jon: too many tests, not only slow ones; routine verification under 20 minutes).
+It removes low-value tests by group, with the reasons and the coverage that remains.
 
 **Selected next action:** keep the lanes green. Steps 1 to 5 of the action
 plan are done, so what is left is the reds the lanes find; each is recorded
@@ -1846,7 +1849,8 @@ does, and still needs the spring to reach the island and a stomp on the lid.
 same way with the slice stashed.
 - `app_it`'s `gnu_ton_in_a_match::each_ground_strike_of_gnu_ton_hits_a_short_foe_beside_him`:
   "the match of special_patent_clerk and sandbag_infinite did not start", as
-  every live-round Smash arm here (below). Open.
+  every live-round Smash arm here (below). The test was removed on 2026-12-04
+  (one boss's moves); the Smash start is the open part.
 - Fixed 2026-11-19: `ambition_boss_encounter`'s giant record test asked for
   an alpha-trimmed page, but the giant mount has published page-less since
   PART-FIRST (2026-11-18): its record says `drawn_from_parts` with whole-frame
@@ -2007,7 +2011,7 @@ blinks from 266 and 586; it passes. Also red in the same lane, environmental:
 ("the match seats a first fighter", the Smash start).
 
 **Kernel lift double carry (found 2026-11-11, Jon's "the shark up to the
-Mockingbird vibrates"):** `dev_checks::mockingbird_fight::a_rider_rises_with_the_shore_shark_without_bouncing`
+Mockingbird vibrates"):** `dev_checks::kernel_lift_double_carry::a_rider_rises_with_the_shore_shark_without_bouncing`
 (ignored, known red) rides the shore shark (`mockingbird_arena_lift`, 300
 px/s, a one-way lift). Of 122 carried ticks, one carries the rider twice: at
 the shark's top 485 (tick 69) its feet go 490 to 480 and stay at 480 the

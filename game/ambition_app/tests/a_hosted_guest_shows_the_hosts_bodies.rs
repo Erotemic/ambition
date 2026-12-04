@@ -14,7 +14,7 @@ use ambition_hosted_world::bevy_replicon::test_app::ServerTestAppExt as _;
 use ambition_hosted_world::{HostedRole, HostedWorldPlugin};
 use bevy::prelude::{PluginGroup as _, PostUpdate};
 
-use crate::a_guest_app_applies_the_host::simulate_nothing;
+use crate::hosted_world::simulate_nothing;
 use crate::common::fixed_60hz_room_options;
 use crate::hosted_world::{alice_fights, bodies};
 use crate::two_players_two_live_rooms::{bob_beside_alice, ROOM};
@@ -527,7 +527,7 @@ fn seat_room(sim: &mut Platformer2dSimHarness, slot: u8) -> Option<(ambition_pla
             .find(|(driver, _)| driver.0 .0 == slot)
             .map(|(_, room)| room.0)?
     };
-    crate::a_guest_app_applies_the_host::live_room_ids(sim).into_iter().find(|(live, _)| *live == room)
+    crate::hosted_world::live_room_ids(sim).into_iter().find(|(live, _)| *live == room)
 }
 
 /// One run of Bob crossing to the hub, driven from the guest. With
@@ -566,7 +566,7 @@ fn bob_crosses_from_the_guest(
     on_the_door(&mut host);
     let mut guest = booted(HostedRole::Guest);
     on_the_door(&mut guest);
-    crate::a_guest_app_applies_the_host::simulate_nothing_but_room_changes(&mut guest);
+    crate::hosted_world::simulate_nothing_but_room_changes(&mut guest);
     if following {
         guest.world_mut().insert_resource(ambition_hosted_world::LocalSeat(bob_seat));
     }

@@ -165,7 +165,7 @@ def grid_ids() -> list[str]:
         [
             "cargo", "test", "-q", "-p", "ambition_app", "--test", "app_it",
             "--features", "rl_sim", "--",
-            "smash_cpus_damage_each_other::two_cpus", "--nocapture",
+            "smash_cpus_damage_each_other::two_cpus", "--include-ignored", "--nocapture",
         ],
         capture_output=True, text=True, cwd=REPO,
         env={**__import__("os").environ, "AMBITION_DUEL_FIGHTER": "__ask_the_grid__"},
@@ -192,7 +192,7 @@ def sweep(ids: list[str], runs: int) -> None:
                     [
                         "cargo", "test", "-q", "-p", "ambition_app", "--test", "app_it",
                         "--features", "rl_sim", "--",
-                        "smash_cpus_damage_each_other::two_cpus", "--nocapture",
+                        "smash_cpus_damage_each_other::two_cpus", "--include-ignored", "--nocapture",
                     ],
                     capture_output=True, text=True, cwd=REPO,
                     env={**os.environ, "AMBITION_DUEL_FIGHTER": fighter},

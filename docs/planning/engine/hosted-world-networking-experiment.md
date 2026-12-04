@@ -148,7 +148,7 @@ the late-applying host and 33–48 ms for each GGRS peer
 
 ### NA-2b, first measurement (2026-11-10): a guest App that simulates nothing
 
-Fixture: `game/ambition_app/tests/a_guest_app_applies_the_host.rs`,
+Fixture: `a_guest_app_applies_the_host` (removed in the 2026-12-04 test rationalization, `docs/planning/test-suite-rationalization.md`),
 `probe_what_a_guest_app_costs` (ignored; a measurement).
 
 The guest is a second App, booted to the same room with the same two seats,

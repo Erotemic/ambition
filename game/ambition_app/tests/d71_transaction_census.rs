@@ -122,69 +122,6 @@ fn census(rollback: bool, frames: usize) -> Census {
     }
 }
 
-/// The other half: is the SHIPPED app's host the rollback one? The harness above
-/// asks for a sync-test session explicitly; this asks the real composition.
-#[test]
-#[ignore = "PROBE, print-only: panics to report its census. Preserved mid-investigation \
-           (D71) when the run was paused; run explicitly with --ignored."]
-fn probe_d71_shipped_app_host() {
-    use ambition_app::app::{build_visible_app_with, VisibleRenderMode};
-    use ambition_platformer2d::game_shell::ShellCommand;
-
-    let mut app = build_visible_app_with(VisibleRenderMode::NoWindow, true, crate::common::in_the_sandbox_hub);
-    app.insert_resource(bevy::time::TimeUpdateStrategy::ManualDuration(
-        std::time::Duration::from_millis(16),
-    ));
-    for _ in 0..ambition_app::app::shared_host_startup_ticks(app.world_mut()) * 2 {
-        app.update();
-    }
-    app.world_mut().write_message(ShellCommand::GoTo(
-        ambition_content::provider::AMBITION_GAMEPLAY_ROUTE.into(),
-    ));
-    let mut boundary = false;
-    let mut ownership = String::from("<none>");
-    for _ in 0..900 {
-        app.update();
-        std::thread::sleep(std::time::Duration::from_millis(2));
-        boundary = app
-            .world()
-            .get_resource::<ambition_platformer2d::engine_core::ConfirmedFrameBoundary>()
-            .is_some();
-        if boundary {
-            ownership = format!(
-                "{:?}",
-                app.world()
-                    .get_resource::<ambition_platformer2d::rollback::RollbackSessionOwnership>()
-            );
-            break;
-        }
-    }
-    panic!("D71 SHIPPED HOST: ConfirmedFrameBoundary present={boundary} ownership={ownership}");
-}
-
-#[test]
-#[ignore = "PROBE, print-only: panics to report its census. Preserved mid-investigation \
-           (D71) when the run was paused; run explicitly with --ignored."]
-fn probe_d71_counts_room_changes_against_transactions() {
-    let eager = census(false, 120);
-    let roll = census(true, 360);
-    panic!(
-        "D71 CENSUS\n  \
-         fixed-tick host (ConfirmedFrameBoundary={}): \
-         room changes={} transactions={} deferred intents={}\n  \
-         ROLLBACK host  (ConfirmedFrameBoundary={}): \
-         room changes={} transactions={} deferred intents={}",
-        eager.boundary,
-        eager.room_changes,
-        eager.transactions,
-        eager.deferred_intents,
-        roll.boundary,
-        roll.room_changes,
-        roll.transactions,
-        roll.deferred_intents,
-    );
-}
-
 /// THE ACCEPTANCE TARGET for readiness convergence, and it is RED by construction until that
 /// lands.
 ///

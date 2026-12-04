@@ -51,9 +51,9 @@ composable within Bevy.
 | [Portal carry](../../../crates/ambition_portal2d_presentation/src/carry.rs) skips free drawables at z <= 9.5 as ground or carried copies | Numeric order also decides eligibility. Changing ranks alone can silently exclude a drawable from portal carry. |
 
 The cart's current local test checks row names and inequalities among z
-constants. The [cart gameplay fixture](../../../game/ambition_app/tests/the_cart_of_the_wake_room.rs)
-checks walking on its bed/ramp. Neither establishes final order of actual
-rig parts, held items and effects.
+constants. A cart gameplay fixture that checked walking on its bed and ramp
+was removed on 2026-12-04 ([rationalization](../test-suite-rationalization.md)).
+Neither established final order of actual rig parts, held items and effects.
 
 The engine also has a real mechanical
 [`DepthPlane`](../../../crates/ambition_platformer2d_core/src/body_clusters.rs).

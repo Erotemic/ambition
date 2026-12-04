@@ -49,19 +49,6 @@ fn walls(sim: &mut Platformer2dSimHarness) -> (Vec<Wall>, Vec<Wall>) {
         .expect("the probe system runs")
 }
 
-fn report(label: &str, drawn: &[Wall], met: &[Wall]) -> (usize, usize) {
-    let unoutlined: Vec<&Wall> = met.iter().filter(|wall| !drawn.contains(wall)).collect();
-    let phantom: Vec<&Wall> = drawn.iter().filter(|wall| !met.contains(wall)).collect();
-    println!("[f1] {label}: {} drawn, {} met", drawn.len(), met.len());
-    for wall in &unoutlined {
-        println!("[f1]   met, not outlined: {wall:?}");
-    }
-    for wall in &phantom {
-        println!("[f1]   outlined, not met: {wall:?}");
-    }
-    (unoutlined.len(), phantom.len())
-}
-
 /// Break the platform as its own break road does (zero health), and let the
 /// walls be composed again.
 fn break_the_platform(sim: &mut Platformer2dSimHarness) {
@@ -105,19 +92,3 @@ fn a_broken_platform_leaves_no_pogo_orb_behind() {
     assert!(left.is_empty(), "the broken platform left walls behind: {left:?}");
 }
 
-#[test]
-#[ignore = "probe: prints where F1's blocks layer and the collision walls differ; run with --ignored --nocapture"]
-fn probe_f1_blocks_against_the_walls_a_body_meets() {
-    let mut sim = Platformer2dSimHarness::new_with_options(fixed_60hz_room_options(ROOM)).expect("the room boots");
-    for _ in 0..5 {
-        sim.app_mut().update();
-    }
-    let (drawn, met) = walls(&mut sim);
-    let whole = report("the platform whole", &drawn, &met);
-
-    break_the_platform(&mut sim);
-    let (drawn_after, met_after) = walls(&mut sim);
-    let broken = report("the platform broken", &drawn_after, &met_after);
-    assert_ne!(met, met_after, "premise: breaking the platform changed the walls a body meets");
-    println!("[f1] differences (met not outlined, outlined not met): whole {whole:?}, broken {broken:?}");
-}

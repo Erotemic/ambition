@@ -588,7 +588,7 @@ fn over_a_real_link(alice: Alice, delay: std::time::Duration) -> LinkRun {
     host.world_mut().insert_resource(RewindsGuestRooms);
     let mut guest = boot_over_udp(ROOM, HostedRole::Guest);
     bob_beside_alice(&mut guest, ROOM, Some(bob));
-    crate::a_guest_app_applies_the_host::simulate_nothing(&mut guest);
+    crate::hosted_world::simulate_nothing(&mut guest);
     guest.world_mut().insert_resource(ambition_hosted_world::LocalSeat(bob));
 
     let socket = std::net::UdpSocket::bind("127.0.0.1:0").expect("the host binds");

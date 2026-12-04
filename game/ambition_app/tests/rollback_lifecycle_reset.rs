@@ -611,6 +611,7 @@ fn a_failed_preparation_is_ended_by_the_confirmed_host_too() {
                 lifecycle: Some(ambition_platformer2d::platformer::lifecycle::CheckpointRestoreInputs {
                     occurrences: Default::default(),
                     custody: Default::default(),
+                    spared: Vec::new(),
                 },
             ),
                 item: None,

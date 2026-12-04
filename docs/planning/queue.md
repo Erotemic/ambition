@@ -2270,8 +2270,9 @@ match items have identity and no provenance.
    set a carried item's fallback to its holder's place, never zero. The
    handoff drain resolves the exact holder or a successor in the published
    room, and an orphan is admitted against current geometry before it is
-   put down (2026-12-01). Open: the checkpoint's bare-ID custodian lookup,
-   which needs a durable scoped address in `CustodyBaseline`. Keep same-room
+   put down (2026-12-01). The checkpoint's custodian lookup is scoped since
+   2026-12-04: a baseline row names its custodian's live room, and a
+   restore resolves it within the rooms it rebuilds and spares. Keep same-room
    return-where-taken behavior, bind-time material and actual release admission.
    Scope resolution to the selected population and preserve A10's receipt
    ownership and refusal behavior. No per-tick hand-pose mirror is needed.

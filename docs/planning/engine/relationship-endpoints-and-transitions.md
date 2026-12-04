@@ -404,8 +404,28 @@ rather than adding a variant. It is the one remaining relation to an
 absent holder, and a dedicated pending placement is the next step if a
 refusal is ever observed.
 
-**Still open in this packet: the checkpoint's bare-`SimId` custodian
-lookup.** `restore_custody_to_checkpoint` maps every live body by `SimId`
+**Landed 2026-12-04: the custodian is addressed in its live room.**
+`CustodyBaseline` rows name the custodian as a `LiveBodyId`: its `SimId`
+and the live room it stood in (`None` for a session-level body and for a
+row a durable load adopted). The capture reads the body's `InRoomInstance`
+(`live_custody_rows`, which the save writer also uses, writing the `SimId`
+alone: the save form is unchanged). A restore pins the rooms it spares in
+`CheckpointRestoreInputs::spared`, and the kept rows of a spared room carry
+that room. `CustodyBaseline::resolve` reads a row against that population:
+a custodian that stood in a spared room is that instance's body and no
+other; any other custodian is the one body with its `SimId` outside every
+spared room (the rebuilt room, or session level). More than one such body
+is not guessed between. `restore_custody_to_checkpoint` resolves both its
+passes this way instead of a global `SimId → Entity` map. A temporary probe
+(not kept): with the guard in spared room A and rebuilt room C, a row
+captured in B (rebuilt as C) resolved to C, a row captured in A to A, a
+loaded row to C, the player to the player; with nothing spared and both
+candidates outside, it resolved to none. Limit: that last case (a restore
+that spares nothing while one room is live twice) neither reinstates nor
+guesses.
+
+*What the paragraph below described, kept for its reasoning:* the
+checkpoint's bare-`SimId` custodian lookup. `restore_custody_to_checkpoint` maps every live body by `SimId`
 (`by_identity`) and every live item by occurrence `SimId`. The pinned
 `CustodyBaseline` names custodians by bare `SimId`, both from the
 checkpoint's capture and from a spared room's kept rows (`living_on` in

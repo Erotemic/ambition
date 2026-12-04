@@ -199,25 +199,30 @@ pub fn restore_custody_to_checkpoint(
     // one.
     let minted = item_inputs.as_deref().map(|inputs| &inputs.minted);
 
-    // Bodies by identity, so a baseline row can name the hand it belongs to.
-    // a `BTreeMap` rather than the query's order: this drives despawns, and
-    // Bevy's iteration order is an archetype accident.
-    let by_identity: std::collections::BTreeMap<
+    // Bodies by identity, each with its live room, so a baseline row can name
+    // the hand it belongs to. One authored room can be live twice, so one
+    // `SimId` can name several bodies: the row's own address picks among them
+    // within this restore's population (`CustodyBaseline::resolve`), never a
+    // global map's last insert. A `BTreeMap` rather than the query's order:
+    // this drives despawns, and Bevy's iteration order is an archetype accident.
+    let mut by_identity: std::collections::BTreeMap<
         ambition_platformer2d_shared_tangle::sim_id::SimId,
-        Entity,
-    > = bodies
-        .iter()
-        .map(|(entity, sim_id, _)| (sim_id.clone(), entity))
-        .collect();
+        Vec<(Option<ambition_platformer2d_shared_tangle::lifecycle::LiveRoomInstance>, Entity)>,
+    > = std::collections::BTreeMap::new();
+    for (entity, sim_id, _) in bodies.iter() {
+        by_identity.entry(sim_id.clone()).or_default().push((stamps.get(entity).ok().map(|stamp| stamp.0), entity));
+    }
+    let custodian = |occurrence: &SimId| -> Option<Entity> {
+        let body = baseline.custodian_of(occurrence)?;
+        baseline.resolve(occurrence, &inputs.spared, by_identity.get(body).into_iter().flatten().copied())
+    };
 
     // Collected first: the loop below borrows `bodies` mutably, and an item's
     // decision needs the whole item view.
     let decisions: Vec<(Entity, Option<Entity>, HeldItemSpec)> = items
         .iter()
         .filter_map(|(entity, occurrence, ground, custody)| {
-            let wanted = baseline
-                .custodian_of(occurrence)
-                .and_then(|custodian| by_identity.get(custodian).copied());
+            let wanted = custodian(occurrence);
             let now = match *custody {
                 ItemCustody::Held { holder } => Some(holder),
                 ItemCustody::InWorld => None,
@@ -309,9 +314,7 @@ pub fn restore_custody_to_checkpoint(
         .filter(|(occurrence, _)| !live.contains(*occurrence))
         // A hand this world cannot find is not a hand to put anything back
         // into. The row stays in the baseline, so the next death tries again.
-        .filter_map(|(occurrence, custodian)| {
-            Some((occurrence.clone(), by_identity.get(custodian).copied()?))
-        })
+        .filter_map(|(occurrence, _)| Some((occurrence.clone(), custodian(occurrence)?)))
         .collect();
     //  the debt belongs to the ROOM BUILD, which already settles exactly this obligation —
     // `outlook.reinstatements` in `features/ecs/spawn`, relocating an authored record to where

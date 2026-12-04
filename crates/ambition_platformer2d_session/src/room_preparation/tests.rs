@@ -121,6 +121,7 @@ fn a_restore_uses_its_exact_key_and_never_falls_back_to_live_inputs() {
             lifecycle: Some(CheckpointRestoreInputs {
                 occurrences: baseline,
                 custody: Default::default(),
+                spared: Vec::new(),
             }),
             item: None,
             facts: None,

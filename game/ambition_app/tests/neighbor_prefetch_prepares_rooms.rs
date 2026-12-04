@@ -342,6 +342,7 @@ fn cross_into_a_cached_neighbour(as_checkpoint_restore: bool) -> bool {
                 lifecycle: Some(ambition_platformer2d::platformer::lifecycle::CheckpointRestoreInputs {
                     occurrences,
                     custody: Default::default(),
+                    spared: Vec::new(),
                 }),
                 item: None,
                 facts: None,

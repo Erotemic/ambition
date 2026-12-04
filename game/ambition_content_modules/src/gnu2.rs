@@ -34,6 +34,8 @@ pub const WALK_SPEED: f32 = 135.0;
 const WALK_MIN: f32 = 24.0;
 /// Its walk row is drawn while it moves faster than this.
 const WALKING: f32 = 20.0;
+/// Distance between the giants' bodies when they stand in formation.
+const FLANK_GAP: f32 = 144.0;
 
 /// The pair's slot, and how far each end reaches past its body's half height.
 const ENTRY_PAIR_SLOT: u32 = 0;
@@ -77,6 +79,7 @@ record! {
     23 entry_t: f32,
     24 arrival_t: f32,
     25 flank: f32,
+    26 in_formation: bool,
 }
 
 impl Conductor {
@@ -85,15 +88,15 @@ impl Conductor {
         self.arena_known.then_some(RoomHall { floor: self.arena_floor, left: self.arena_left, right: self.arena_right })
     }
 
-    /// Whether it has come into the arena, for tests and inspectors.
-    pub fn has_arrived(&self) -> bool {
-        self.arrived
+    /// GNU2 has reached its first standing position in the arena.
+    pub fn in_formation(&self) -> bool {
+        self.in_formation
     }
 
-    /// The entrance still has a portal or a landing pose in the hall.
+    /// GNU2 is in view and still approaching its place in the hall.
     pub fn exhibition(&self, y: f32) -> bool {
         self.arena().is_some_and(|hall| y < hall.floor)
-            && (self.pair_open || (self.arrived && self.arrival_t < ARRIVAL_POSE))
+            && (self.pair_open || (self.arrived && !self.in_formation))
     }
 
     /// The pair's ends while it is open, for tests and inspectors.
@@ -271,18 +274,22 @@ fn conduct(inv: &mut Invocation<'_>) -> Result<(), Fault> {
     let mark = arena.zip(b.predecessor).map(|(hall, scholar)| {
         let left = hall.left + w * 0.5 + 16.0;
         let right = (hall.right - w * 0.5 - 16.0).max(left);
+        let distance = w + FLANK_GAP;
         if c.flank == 0.0 {
-            c.flank = if scholar.position[0] - 830.0 >= left { -1.0 } else { 1.0 };
+            let room_left = scholar.position[0] - left;
+            let room_right = right - scholar.position[0];
+            c.flank = if room_left >= distance || room_left >= room_right { -1.0 } else { 1.0 };
         }
-        let offset = if c.flank < 0.0 { -830.0 } else { 390.0 };
-        (scholar.position[0] + offset).clamp(left, right)
+        (scholar.position[0] + c.flank * distance).clamp(left, right)
     });
     let has_rider = b.predecessor.is_some_and(|scholar| scholar.alive
         && (scholar.position[0] - x).abs() < w * 0.5 + 20.0 && scholar.position[1] < y);
     let has_boarder = b.target_body.is_some_and(|body| (body.position[0] - x).abs() < w * 0.5 + 20.0
         && body.position[1] + body.size[1] * 0.5 < feet - 70.0);
+    c.in_formation |= mark.is_some_and(|mark| (mark - x).abs() <= WALK_MIN);
+    let carries_fighter = c.in_formation && (has_rider || has_boarder);
     match mark {
-        Some(mark) if !has_rider && !has_boarder && (mark - x).abs() > WALK_MIN => walk(inv, mark, WALK_SPEED)?,
+        Some(mark) if !carries_fighter && (mark - x).abs() > WALK_MIN => walk(inv, mark, WALK_SPEED)?,
         _ => stand(inv)?,
     }
     if b.velocity[0].abs() > WALKING {

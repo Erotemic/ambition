@@ -45,6 +45,10 @@ must arrive on the west side of the next room, on the same path.
 5. Outside the Sandbox, name the threshold for each loading-zone `Door`.
    If both sides are rooms along one continuous route, lay out that route
    and join the rooms at their edges.
+6. Draw the frame and recess in the building art. Place the door at the
+   threshold so the game can open and close it. An open arch can be part
+   of the building art. Use a separate ladder fixture if the route needs
+   a ladder.
 
 Use ladders sparingly. A ladder gives the player one way to go up. Platforms
 give the player a choice of where to jump and where to land. Use a ladder

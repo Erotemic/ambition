@@ -2307,7 +2307,7 @@ fn shoulder_escape(
         || c.clock < c.escape_ready_at || c.duel_turn < 2 || c.duel_wait > dt
         || giant.velocity[0].abs() > ch::stride::STANDING
         || c.on_escort && escort.is_some_and(|back| back.speed_x.abs() > ch::stride::STANDING)
-        || !matches!(c.footing(), Footing::Stand | Footing::Walk) || shoulders.0.len() != 2
+        || !matches!(c.footing(), Footing::Stand | Footing::Walk) || shoulders.0.is_empty()
     {
         return Ok(false);
     }
@@ -2320,8 +2320,10 @@ fn shoulder_escape(
     if !(left..=right).contains(&from_x) {
         return Ok(false);
     }
-    let other_giant = escort.is_some_and(|back| back.speed_x.abs() <= ch::stride::STANDING)
-        && (c.on_escort || (c.duel_turn % 3 != 0));
+    let other_giant = escort.is_some_and(|back| back.speed_x.abs() <= ch::stride::STANDING);
+    if !other_giant && shoulders.0.len() != 2 {
+        return Ok(false);
+    }
     let (destination, ledges, back) = if other_giant && !c.on_escort {
         let escort = escort.expect("the second giant is in the arena");
         (c.escort_anchor.map_or(primary, v), escort.ledges.as_slice(), Some(escort.back))

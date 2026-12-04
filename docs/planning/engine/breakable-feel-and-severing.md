@@ -1,6 +1,6 @@
 # Breakable feel and severing
 
-**Status:** Implementation in place. S1 and S2 verified. Auditory review and an optimized frame-time comparison remain open.
+**Status:** Implementation in place. S1, S2, and S4 verified. S3's listening check remains open because the session cannot receive audio input.
 The [measurement and capture record](../../../dev/ambition_dev_measurements/summaries/2026-12-04-breakable-feel.md) lists the evidence and the open checks.
 **Source for the initial review:** superproject `02c512ba7c20` (source archive
 `ambition-agent-source-20261204T152618Z-02c512ba7c20`). Section 1 describes
@@ -348,7 +348,7 @@ co-author attribution. Follow repository push rules.
 - [ ] S3: directional material response, shape-aware contacts, inexpensive
   resting debris, bounded fair admission, audible contacts and local damage
   feedback implemented and tuned against the lab.
-- [ ] S4: inspect before/after clips for the real exploration route and lab;
+- [x] S4: inspect before/after clips for the real exploration route and lab;
   record measured counts, quality and cost, exact test commands/results,
   source commits, submodule pins and relevant composition/rollback checks.
 - [x] All applicable original native reward, progression, feature-off, room,

@@ -560,6 +560,20 @@
           "note": "Use a stable ID for a saved prop."
         },
         {
+          "name": "support_surface",
+          "presence": "optional",
+          "on_invalid": "open",
+          "sample": "terrain",
+          "note": "Give the name of a static surface or use terrain for a painted floor. This field seats the base of a decorative prop."
+        },
+        {
+          "name": "support_base",
+          "presence": "optional",
+          "on_invalid": "open",
+          "sample": "0.15,1;0.85,1",
+          "note": "Give two left-to-right points in the placement box. The default is the bottom edge."
+        },
+        {
           "name": "flip_y",
           "presence": "optional",
           "on_invalid": "open",

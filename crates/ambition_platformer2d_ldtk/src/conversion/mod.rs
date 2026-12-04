@@ -31,6 +31,9 @@ use ambition_platformer2d_world::rooms::{
     PropSpec, RoomLink, RoomSet, RoomSpec,
 };
 
+mod prop_grounding;
+pub use prop_grounding::PropGrounding;
+
 impl LdtkProject {
     /// Build the sandbox runtime room set from LDtk.
     ///
@@ -188,6 +191,7 @@ impl LdtkProject {
         let mut camera_zones: Vec<CameraZoneSpec> = Vec::new();
         let mut kinematic_paths: Vec<KinematicPathSpec> = Vec::new();
         let mut props: Vec<PropSpec> = Vec::new();
+        let mut grounded_props = Vec::new();
         let mut prop_order = 0_u32;
         let mut structures = Vec::new();
         let mut ground_items: Vec<ambition_platformer2d_world::rooms::GroundItemSpec> = Vec::new();
@@ -311,6 +315,9 @@ impl LdtkProject {
                         camera_zones.extend(emission.camera_zones);
                         kinematic_paths.extend(emission.kinematic_paths);
                         for mut prop in emission.props {
+                            if let Some(grounding) = emission.prop_grounding.take() {
+                                grounded_props.push((props.len(), grounding));
+                            }
                             if prop_order as usize != props.len() {
                                 prop.draw_order = Some(prop_order);
                             }
@@ -514,6 +521,12 @@ impl LdtkProject {
                 errors.push(format!("area '{area_id}' SurfaceLoop: {error}"));
             }
         }
+        for (index, grounding) in grounded_props {
+            let prop = &mut props[index];
+            if let Err(error) = grounding.fit(prop, &world) {
+                errors.push(format!("area '{area_id}' Prop `{}` ({}): {error}", prop.name, prop.id));
+            }
+        }
         if !errors.is_empty() {
             return Err(errors);
         }
@@ -595,6 +608,8 @@ pub struct RoomEmission {
     /// Decorative props. `Prop` emits one; most emit zero. Render-only; see
     /// [`PropSpec`].
     pub props: Vec<PropSpec>,
+    /// A base placement for the first prop emitted by this entity.
+    pub prop_grounding: Option<PropGrounding>,
     /// LDtk-authored ground held-items emitted by this entity. Most emit
     /// zero; `GroundItem` and `PortalGunSpawn` emit one. See
     /// [`ambition_platformer2d_world::rooms::GroundItemSpec`].
@@ -1194,6 +1209,70 @@ mod tests {
                 }],
             }],
         }
+    }
+
+    #[test]
+    fn a_props_authored_base_fits_both_directions_of_grade() {
+        for (points, origin, grade) in [("128,352;512,160", 352.0, -0.5), ("128,160;512,352", 160.0, 0.5)] {
+            let rock = entity_at("Prop", [288, 144], [64, 80], &[
+                ("kind", Value::from("rock")),
+                ("support_surface", Value::from("road")),
+                ("support_base", Value::from("0.2,0.8;0.8,0.9")),
+            ]);
+            let slope = entity_at("SurfaceChain", [128, 160], [16, 16], &[
+                ("name", Value::from("road")), ("points", Value::from(points)),
+            ]);
+            let room = synthetic_level(vec![rock, slope])
+                .to_room_set_with_entry("registry_lab", &LdtkVocabulary::engine()).unwrap();
+            let rock = &room.rooms[0].props[0];
+            let turn = ae::Vec2::from_angle(rock.rotation_radians);
+            let [a, b] = [ae::Vec2::new(0.2, 0.8), ae::Vec2::new(0.8, 0.9)]
+                .map(|p| rock.pos + turn.rotate((p - ae::Vec2::splat(0.5)) * rock.size));
+            for point in [a, b] {
+                assert!((point.y - (origin + (point.x - 128.0) * grade)).abs() < 0.001, "{point:?}");
+            }
+            assert!(((a.x + b.x) * 0.5 - 320.0).abs() < 0.001);
+            assert!(room.rooms[0].world.blocks.is_empty());
+        }
+    }
+
+    #[test]
+    fn a_props_base_cannot_bridge_a_crease_or_name_an_unknown_surface() {
+        let slope = entity_at("SurfaceChain", [128, 160], [16, 16], &[
+            ("name", Value::from("road")), ("points", Value::from("128,352;320,160;512,352")),
+        ]);
+        for (surface, expected) in [("road", "fits the entire base"), ("missing", "does not name a surface")] {
+            let rock = entity_at("Prop", [288, 120], [64, 80], &[
+                ("kind", Value::from("rock")), ("support_surface", Value::from(surface)),
+            ]);
+            let Err(errors) = synthetic_level(vec![rock, slope.clone()])
+                .to_room_set_with_entry("registry_lab", &LdtkVocabulary::engine()) else {
+                panic!("an unseated rock must refuse the room");
+            };
+            assert!(errors.iter().any(|error| error.contains(expected)), "{errors:?}");
+        }
+    }
+
+    #[test]
+    fn a_props_base_can_find_a_painted_floor() {
+        let rock = entity_at("Prop", [288, 240], [64, 64], &[
+            ("kind", Value::from("rock")), ("support_base", Value::from("0.25,1;0.75,1")),
+        ]);
+        let mut project = synthetic_level(vec![rock]);
+        let level = &mut project.levels[0];
+        let mut csv = vec![0; 40 * 30];
+        for y in 20..30 {
+            csv[y * 40 + 4..y * 40 + 36].fill(1);
+        }
+        level.layer_instances.push(LdtkLayerInstance {
+            identifier: "Terrain".into(), layer_type: "IntGrid".into(),
+            c_wid: 40, c_hei: 30, grid_size: 16, int_grid_csv: csv,
+            entity_instances: vec![], grid_tiles: vec![],
+        });
+        let room = project.to_room_set_with_entry("registry_lab", &LdtkVocabulary::engine()).unwrap();
+        let rock = &room.rooms[0].props[0];
+        assert!((rock.pos - ae::Vec2::new(320.0, 288.0)).length() < 0.001);
+        assert!(rock.rotation_radians.abs() < 1.0e-6);
     }
 
     #[test]

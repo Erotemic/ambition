@@ -13,6 +13,7 @@
 @group(#{MATERIAL_BIND_GROUP}) @binding(6) var<uniform> core: vec4<f32>;
 @group(#{MATERIAL_BIND_GROUP}) @binding(7) var body_texture: texture_2d<f32>;
 @group(#{MATERIAL_BIND_GROUP}) @binding(8) var body_sampler: sampler;
+@group(#{MATERIAL_BIND_GROUP}) @binding(9) var<uniform> sampling: vec4<f32>;
 
 const STEPS: i32 = 18;
 
@@ -44,13 +45,13 @@ fn body(point: vec2<f32>) -> f32 {
     let sprite_uv = select(point, vec2<f32>(1.0) - point, frame.zw > vec2<f32>(0.5));
     let half_texel = min(0.5 / vec2<f32>(textureDimensions(body_texture)), (uv_rect.zw - uv_rect.xy) * 0.5);
     let uv = clamp(mix(uv_rect.xy, uv_rect.zw, sprite_uv), uv_rect.xy + half_texel, uv_rect.zw - half_texel);
-    return textureSampleLevel(body_texture, body_sampler, uv, 0.0).a;
+    return min(1.0, textureSampleLevel(body_texture, body_sampler, uv, 0.0).a / sampling.y);
 }
 
 fn shade(in: MeshFragment) -> vec4<f32> {
     let t = flow.w;
     let down = flow.xy;
-    let right = vec2<f32>(down.y, -down.x);
+    let right = vec2<f32>(down.y, -down.x) * sampling.z;
     let aspect = frame.x;
     let sprite_units = vec2<f32>(1.0 / aspect, 1.0);
     let s = bounds.xy + in.uv * bounds.zw;
@@ -66,10 +67,11 @@ fn shade(in: MeshFragment) -> vec4<f32> {
     var near = 2.0;
     var support = 0.0;
     if (on_body < 1.0) {
+        let steps = i32(clamp(sampling.x, 1.0, f32(STEPS)));
         var previous_alpha = on_body;
         var previous_k = 0.0;
-        for (var i = 1; i <= STEPS; i = i + 1) {
-            let k = (f32(i) - offset) / f32(STEPS);
+        for (var i = 1; i <= steps; i = i + 1) {
+            let k = (f32(i) - offset) / f32(steps);
             let sway = sin(t * 6.0 + sq.y * 17.0 + k * 6.0) * 0.010;
             let under = s + (wind * reach + right * (sway + bend)) * k * sprite_units;
             let alpha = body(under);

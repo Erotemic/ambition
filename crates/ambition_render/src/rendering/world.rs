@@ -489,7 +489,12 @@ pub fn spawn_room_prop(
 ) {
     let depth = prop_depth(&prop.kind, prop.draw, prop.draw_order.map_or(index, |index| index as usize), prop_sheets);
     let mut spawn = |x: f32, width: f32, tile: Option<PropTile>| {
-        let translation = world_to_bevy(world, ae::Vec2::new(x, prop.pos.y), depth);
+        let center = if prop.rotation_radians == 0.0 {
+            ae::Vec2::new(x, prop.pos.y)
+        } else {
+            prop.pos + ae::Vec2::from_angle(prop.rotation_radians) * (x - prop.pos.x)
+        };
+        let translation = world_to_bevy(world, center, depth);
         let visual = spawn_prop_visual(commands, session_scope, prop, translation, width, tile, assets, prop_sheets);
         #[cfg(feature = "portal_render")]
         commands.entity(visual).insert(ambition_portal2d_presentation::PortalFixedScenery);
@@ -542,7 +547,7 @@ fn spawn_prop_visual(
     let mut entity = commands.spawn_session_scoped(
         scope,
         (
-            Transform::from_translation(translation),
+            Transform::from_translation(translation).with_rotation(Quat::from_rotation_z(-prop.rotation_radians)),
             Name::new(format!("Prop: {}", prop.name)),
             RoomVisual,
             PropVisual {
@@ -591,6 +596,7 @@ pub(super) fn spawn_feature_prop(
         name: fact.label.clone(),
         kind: appearance.look.clone(),
         pos: fact.pos + BVec2::from_array(appearance.center_offset),
+        rotation_radians: 0.0,
         size: BVec2::from_array(appearance.size),
         flip_y: appearance.flip_y,
         draw: appearance.draw,

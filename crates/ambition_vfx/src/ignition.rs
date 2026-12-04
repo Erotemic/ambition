@@ -4,6 +4,7 @@ use std::collections::BTreeMap;
 
 use bevy::prelude::Component;
 use serde::Deserialize;
+use crate::ignition_art::IgnitionRegions;
 
 pub const SCHEMA: &str = "ignition_looks";
 pub const DEFAULT_LOOK: &str = "fire";
@@ -134,6 +135,7 @@ impl IgnitionLooks {
 pub struct IgnitionBinding {
     pub look: Option<String>,
     pub intensity: f32,
+    pub regions: IgnitionRegions,
 }
 
 impl Default for IgnitionBinding {
@@ -141,6 +143,7 @@ impl Default for IgnitionBinding {
         Self {
             look: None,
             intensity: 1.0,
+            regions: IgnitionRegions::Generic,
         }
     }
 }
@@ -214,10 +217,13 @@ pub fn problems(looks: &IgnitionLooks) -> Vec<String> {
         }
     }
     for (character, binding) in &looks.characters {
-        if !valid_intensity(binding.intensity) || binding.intensity == 0.0 {
+        if !valid_intensity(binding.intensity) {
             problems.push(format!(
                 "Invalid 'intensity' for ignition on '{character}'."
             ));
+        }
+        if let Some(problem) = binding.regions.problem() {
+            problems.push(format!("Ignition regions on '{character}': {problem}"));
         }
         if let Some(name) = binding
             .look

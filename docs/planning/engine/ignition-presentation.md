@@ -428,8 +428,18 @@ I2 verified Rhai fire on the boss trigger and on the press and release cuts
 of an ordinary move. Headless gameplay traces match with and without the
 request on each host. The Bridge Warden project prepares its own palette and
 character binding. Invalid palettes, duplicate look names and unknown
-characters fail content preparation. The render test for the authored
-binding remains with the preview checks.
+characters fail content preparation. The native Bridge Warden capture also
+shows its authored binding on the player.
+
+I3 uses the current rig compositor cell at Medium and above. It limits the
+fire quad to the current pose bounds. Low and Potato can use one visible part
+with a shorter alpha search. A mixed look uses its named part and leaves
+the authored flame tracks in the regular pose. The native captures show the
+Mockingbird, the horse turning and walking on the floor, and the Bridge
+Warden's shark fixture with its authored red flames and generated green
+flame on the head. The shipped shark, unicorn and kelpie keep their existing
+flame art. The gravity checks cover the conversion from simulation space to
+the sprite sample.
 
 ### Required behavior and visual witnesses
 

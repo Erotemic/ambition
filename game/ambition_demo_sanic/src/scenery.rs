@@ -87,6 +87,7 @@ pub fn dress_goal(rules: &crate::rules::SanicRules, sprite_content: &ambition_pl
             ground + (frame.y * 0.5 - foot) * scale,
         ),
         size: frame * scale,
+        rotation_radians: 0.0,
         flip_y: false,
         // Built world, behind the runner.
         draw: PropDraw::Structure,

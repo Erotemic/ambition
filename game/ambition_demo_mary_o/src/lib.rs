@@ -848,6 +848,7 @@ fn scenery_for_authored_room(room: &RoomSpec) -> Vec<PropSpec> {
                 kind: scenery::FLAG_SPRITE.to_string(),
                 pos: min + ae::Vec2::new(T - size.x * 0.5, T - size.y * 0.5),
                 size: ae::Vec2::splat(1.5 * T),
+                rotation_radians: 0.0,
                 flip_y: false,
                 draw: Default::default(),
                 draw_order: None,

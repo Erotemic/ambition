@@ -115,9 +115,8 @@ does not dissolve yet. The text below is the case as found.
 
 ### 5. The fists are bodies when they are on the arms
 
-- In phase 1 a fist is in the giant's picture. Its body is still there: the
-  conductor holds it in the middle of the giant, pins the row `none` (a
-  frame of nothing in its sheet), and says it is no opening.
+- In phase 1 the giant's sprite shows the fist. Between strikes, the conductor
+  holds the fist body inside the giant and selects the transparent row `none`.
 - A fist is built at its limb's home, and the conductor first runs on the
   second tick of the room. For those ticks the two fists are at their homes
   (the arena test `entering_the_arena_the_fists_are_on_the_giants_arms`
@@ -408,20 +407,10 @@ transfer, healing requests, or spent openings. The first hammer, the stomp
 route, and the tree platforms give access to direct combat. The app tests
 strike an attached fist and a detached fist and check the scholar's health.
 
-## An order
+## Related work
 
-The native outcome work in debt 15 can proceed beside the art and portal
-work below. CR1 is the small shared publication correction; CR2 then changes
-the limb injury protocol. Use the existing conductor and real strike fixture.
-
-1. Determine the arena-terminal policy and record its source of truth (13).
-   The gate should not depend on a dead body's retained ECS entity.
-2. Correct the pair/line/trail occurrence identity (12). This blocks a
-   second instance of the encounter and is independent of later art work.
-2. The actor road reads `looping` (7). Small; one copy of a row goes.
-3. A person plays the way up (11), and its numbers get room.
-4. A limb "on its host" (5), and the trail (6).
-5. The port for a pair and a line (2), with the decision of 3 and the
-   occurrence contract of 12. Delete the interim reconciler.
-6. The lines from the sheet (4), with step 1 of the other document.
-7. The arm through the pair by the engine (1), with angled portals.
+- Correct the arena completion rule (13) and the identity of portal pairs,
+  lines, and trails in multiple encounter instances (12).
+- Review the animation loop settings (7) and test the climb into the arena (11).
+- Review how the game presents the attached fists (5) and their trails (6).
+- Use sprite attachment points to align the portal lines with the arms (4).

@@ -191,7 +191,7 @@ speedup of a test; report them apart. Status:
 | A01 | coconut regrowth: 2,400-tick timer walks | narrowed: the tests shorten the palm's authored wait in the room spec to 0.5 s; the real wait, record, growth and rewind run |
 | A02 | room-residency census over every character | open: REPLACE by construction path |
 | A03 | death reset runs all 2,400 frames | narrowed: stops 120 frames after the reset (check distance 4, prediction 10) |
-| A04 | persistent-world playthroughs (3 tests, 1,003 s) | the ignored Blink tuning witness deleted; the three walks open (slow tier) |
+| A04 | persistent-world playthroughs (3 tests, 1,003 s) | the ignored Blink tuning witness deleted; the three walks open (slow tier). What only they check, found 2026-12-04: the hub door's passage presentation (the door is open as the player comes out and shuts behind it: `come_out_of_the_door_to`, no other app test reads `PassageViews::door_open`); a death before any checkpoint taking back the survey flag while the survey line stands again (Q164, a flag REMOVED by a restore, where change detection fails); and a no-checkpoint death's item place reaching a new App through the save. Each needs a compact fixture before a walk goes |
 | A05 | two scientists, one bench | narrowed: the sync test runs the day four times as fast; a generic contention fixture open |
 | A06 | void fighters | deleted 2026-12-04; the unaware-attacker contract is now an owner test (`a_resolved_hit_makes_an_unseen_striker_a_remembered_foe`) |
 | A07 | Mockingbird winded window | deleted 2026-12-04 |
@@ -206,10 +206,10 @@ speedup of a test; report them apart. Status:
 | B07 | T-rex | deleted 2026-12-04 |
 | B08 | extension host adapters | narrowed: both rollback arms start the warden's cursor at the special's telegraph (`start_at_the_telegraph_of`) instead of waiting out its cycle; the saddle arm watches one turn past both ways, not two; the sentry's life is shortened to its last half second after the deploy checks. The plain-run volley test deleted: the wasm arm counts the same two strikes without rollback. The seven wielded items stay one test each: each is one boot and a few dozen ticks, and their ports differ |
 | B09 | bag-save probes | deleted 2026-12-04; `probe_what_a_rollback_frame_costs` deleted; the bisection helpers kept (the documented road when the oracle is red), the link-bytes measurement kept (cited by the netcode plan) |
-| C01 | character containment per id | grouped by identical probe input: 804 characters are 751 probes (bodies differ by authored size), 157.6 s to 138.0 s; an early stop at a sustained block is open |
+| C01 | character containment per id | grouped by identical probe input: 804 characters are 751 probes (bodies differ by authored size), 157.6 s to 138.0 s. Then the probe stops at an exact fixed point (a step that leaves the whole scratch body, clusters and motion model, as it found it; the input, world and `dt` are constant, so every later step would too, and the outcome is unchanged): 1,498 of 1,502 probes come to rest, 159,578 of 1,351,800 steps run, 142 s to 29 s alone. The doorway control in the core tests still sees a crawler leave |
 | C02 | tutorial lesson four times | narrowed: the rewind-0 pass dropped (rewind 4 runs the same lesson and compares) |
 | C03 | D71 census | probes deleted; the census stops a second after the first crossing and asserts a transaction for each room change |
-| C04 | loading screen, prefetch; a vacuous unit test | the unit test replaced by a test of the real gate (`a_ready_covered_transition_waits_for_its_cover`); the app tests open |
+| C04 | loading screen, prefetch; a vacuous unit test | the unit test replaced by a test of the real gate (`a_ready_covered_transition_waits_for_its_cover`); three prefetch tests that each booted the hub to read the startup neighbourhood (plans held, plans' outlooks, no preparation once settled) are one boot; the loading-screen tests and the small-graph ranking fixture open |
 | C05 | portal scale lab approach walks | narrowed: two round trips that end just past each door |
 | C06 | Versus duplicate boots | merged: the route check into the seating test, the KO cues into the two KO tests, the drawn-seat check into the 1v1 gauge test (and run in the 2v2 gauge test too) |
 | C07 | Smash gravity cognition | deleted 2026-12-04 |

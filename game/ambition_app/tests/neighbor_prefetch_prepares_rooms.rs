@@ -31,13 +31,21 @@ fn gameplay_after_startup() -> bevy::prelude::App {
     app
 }
 
+/// One boot of the hub: the neighbours prefetched at startup, what those
+/// plans remember, and a settled neighbourhood preparing nothing more.
 #[test]
-fn every_neighbour_of_the_starting_room_gets_a_prepared_plan() {
+fn the_starting_rooms_neighbours_are_prepared_once_with_plans_that_remember_nothing() {
     let mut app = gameplay_after_startup();
+    every_neighbour_of_the_starting_room_gets_a_prepared_plan(&mut app);
+    every_prefetched_plan_carries_an_empty_occurrence_outlook(&app);
+    a_settled_neighbourhood_stops_preparing_itself(&mut app);
+}
+
+fn every_neighbour_of_the_starting_room_gets_a_prepared_plan(app: &mut bevy::prelude::App) {
     // The prefetch ranks a room's neighbours nearest door first from where
     // the players stand (`RoomSet::neighbors_nearest_first`).
     let standing = {
-        let body = alice(&mut app);
+        let body = alice(app);
         app.world().get::<ambition_platformer2d::actor::BodyKinematics>(body).expect("Alice has a body").pos
     };
 
@@ -100,9 +108,7 @@ fn every_neighbour_of_the_starting_room_gets_a_prepared_plan() {
 /// Once neighbour prefetch settles, keeping the cache warm must not prepare the
 /// same neighbourhood every frame. Count preparations directly; promotion hit
 /// rate alone cannot distinguish a retained entry from one rebuilt moments ago.
-#[test]
-fn a_settled_neighbourhood_stops_preparing_itself() {
-    let mut app = gameplay_after_startup();
+fn a_settled_neighbourhood_stops_preparing_itself(app: &mut bevy::prelude::App) {
     // Let the neighbourhood finish its first pass, so what follows measures
     // steady state rather than the legitimate initial preparation.
     for _ in 0..30 {
@@ -156,9 +162,7 @@ fn a_settled_neighbourhood_stops_preparing_itself() {
 /// argument list that somebody could reasonably decide to fill in — to raise the
 /// cache's hit rate, which the source already notes an object left anywhere
 /// destroys. This fires first, and names the argument that dissolves.
-#[test]
-fn every_prefetched_plan_carries_an_empty_occurrence_outlook() {
-    let app = gameplay_after_startup();
+fn every_prefetched_plan_carries_an_empty_occurrence_outlook(app: &bevy::prelude::App) {
     let room_ids: Vec<String> = {
         let room_set = ambition_platformer2d::platformer::lifecycle::session_world_component::<
             ambition_platformer2d::world::rooms::RoomSet,

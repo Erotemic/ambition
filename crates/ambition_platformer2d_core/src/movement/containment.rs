@@ -75,6 +75,9 @@ pub struct ContainmentOutcome {
     /// of the world and is still falling are both "not moving right"; this
     /// tells them apart.
     pub grounded: bool,
+    /// The steps run: fewer than the probe's when the body came to rest
+    /// (see [`probe_containment`]).
+    pub steps_run: usize,
 }
 
 impl ContainmentOutcome {
@@ -89,6 +92,13 @@ impl ContainmentOutcome {
 /// room's interior. The probe reports the worst excursion rather than a bool so
 /// a failure message can say HOW far out it got, which is the difference
 /// between "clipped a corner by a pixel" and "left the world".
+///
+/// The probe ends early at a fixed point: a step that leaves the whole body
+/// (its clusters and its motion model) exactly as it found it. The input,
+/// world, frame and `dt` are the same every step and `step_motion` reads
+/// nothing else, so every later step would leave it there too and the outcome
+/// is the one the remaining steps would have given. A body that is still
+/// moving, or whose state still changes against a wall, runs every step.
 pub fn probe_containment(
     world: &World,
     spec: MotionModelSpec,
@@ -112,7 +122,10 @@ pub fn probe_containment(
     .expect("the default gravity is non-zero");
 
     let mut max_escape: f32 = 0.0;
+    let mut steps_run = 0;
     for _ in 0..probe.steps {
+        let before = scratch.clone();
+        steps_run += 1;
         let (model, mut clusters) = scratch.parts();
         step_motion(
             model,
@@ -143,12 +156,16 @@ pub fn probe_containment(
             .max(bounds.min.y - body.min.y)
             .max(body.max.y - bounds.max.y);
         max_escape = max_escape.max(escape);
+        if scratch == before {
+            break;
+        }
     }
 
     ContainmentOutcome {
         final_pos: scratch.kinematics.pos,
         max_escape_px: max_escape.max(0.0),
         grounded: scratch.ground.on_ground,
+        steps_run,
     }
 }
 

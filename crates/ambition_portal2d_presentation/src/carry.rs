@@ -374,6 +374,7 @@ pub fn carry_through_pairs(
             CarryablePicture,
             Without<ChildOf>,
             Without<PortalSceneBody>,
+            Without<crate::PortalFixedScenery>,
             Without<PortalDrawnWith>,
             Without<PortalBodyPiece>,
             Without<crate::PortalLightLine>,

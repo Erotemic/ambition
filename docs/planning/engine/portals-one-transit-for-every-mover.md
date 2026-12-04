@@ -280,7 +280,9 @@ observer-relative pane overlap, and pass/capture dependency. A local
 appearance's stable rank and occurrence tie must survive projection.
 Current carry compresses roots to an exit z band and collapses equal source
 z; its free-drawable loop also uses `z <= PORTAL_EXIT_COPY_TOP` to exclude
-ground/copies. Migrate eligibility as a source/pass role when changing rank
+ground/copies. Room props use `PortalFixedScenery`, which keeps them in the
+room's draw pass even when an aperture intersects their art. Migrate the
+remaining eligibility checks to source roles when changing rank
 lowering. It must not be inferred from the new order value.
 
 The current Sprite/Mesh2d/Text2d source recognition, Camera2d capture and

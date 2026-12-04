@@ -91,6 +91,18 @@ CONCEPTS over claims about spellings.
   cartoon models compared with Ambition's part renderer, equipment state,
   publication and storage constraints. Checked 2026-12-02.
 
+### Sustained agent-native development
+
+* [Sustained agent-native game development](sustained-agent-native-game-development.md)
+  — Levy Street's retrospective and World of ClaudeCraft as a sustained
+  agent-authored game: shared simulation, agent instructions, procedural assets,
+  automated players, generated reference docs, and limits of commit counts.
+  Checked 2026-12-04.
+* [Agent-scale verification, test selection, and integration](agent-scale-verification-and-test-selection.md)
+  — World of ClaudeCraft's selective QA gate, graph-invisible test dependencies,
+  shadow validation, balance sweeps, and CI performance lessons compared with
+  Ambition's test retention and measurement contracts. Checked 2026-12-04.
+
 ### Game-feel references
 
 * [Smash Ultimate fighter reference: movement, evades, grabs, knockback](smash-ultimate-fighter-reference.md)

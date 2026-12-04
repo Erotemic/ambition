@@ -286,12 +286,23 @@ impl DebrisMotion {
                 }
             }
             if settling && hit.surface_delta == Vec2::ZERO
-                && self.velocity.length_squared() < 10.0 * 10.0 && self.angular_speed.abs() < 0.6
+                && self.velocity.length_squared() < 24.0 * 24.0 && self.angular_speed.abs() < 3.2
             {
-                self.velocity = Vec2::ZERO;
-                self.angular_speed = 0.0;
-                self.rest = Some(Rest { down, check_in: REST_CHECK });
-                break;
+                let span = Vec2::from_angle(self.angle).rotate(self.support.ends[1] - self.support.ends[0]);
+                if arm != Vec2::ZERO && span.dot(hit.normal).abs() > 0.7 {
+                    // Give the unsupported end time to lower before the piece sleeps.
+                    let tangent = hit.normal.perp();
+                    let tangent = if tangent.dot(span) < 0.0 { -tangent } else { tangent };
+                    let correction = span.perp_dot(tangent).atan2(span.dot(tangent));
+                    self.angular_speed = (correction * 16.0).clamp(-3.0, 3.0);
+                    break;
+                }
+                if self.velocity.length_squared() < 10.0 * 10.0 && self.angular_speed.abs() < 0.6 {
+                    self.velocity = Vec2::ZERO;
+                    self.angular_speed = 0.0;
+                    self.rest = Some(Rest { down, check_in: REST_CHECK });
+                    break;
+                }
             }
             if time_left <= 1.0e-5 {
                 break;
@@ -476,7 +487,8 @@ mod tests {
                 .fold(0.0, f32::max);
             assert!(bone.pos.y + tip + bone.radius < 150.4);
         }
-        assert!(bone.is_resting());
+        assert!(bone.is_resting(), "position={:?}, angle={}, velocity={:?}, spin={}",
+            bone.pos, bone.angle, bone.velocity, bone.angular_speed);
         assert!(bone.pos.y > 144.0);
         let before = bone.pos;
         for _ in 0..18 {

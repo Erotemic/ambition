@@ -11,7 +11,6 @@
 [
     // Bob's survey sheet: the private marks of the woods.
     (when: "bob_field_survey_received", set: "map_private_marks_unlocked"),
-    (when: "alice_heard_bob_moved", set: "fantasy_high_trail_open"),
     // The system-boss reward records route memory.
     (when: "intro_p5_route_memory_received", set: "route_memory_received"),
     // Alice gives Scout a copy of her map with her message.

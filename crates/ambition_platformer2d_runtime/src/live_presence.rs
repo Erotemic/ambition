@@ -154,6 +154,12 @@ fn is_live(world: &mut World, room: LiveRoomInstance, id: &str) -> bool {
 fn retire(world: &mut World, room: LiveRoomInstance, ids: &[String]) {
     for id in ids {
         for body in bodies_of(world, room, id) {
+            if let Some(rig) = world.get::<ambition_characters::actor::LimbRig>(body) {
+                let limbs: Vec<_> = rig.limbs.values().copied().collect();
+                for limb in limbs {
+                    world.despawn(limb);
+                }
+            }
             world.despawn(body);
         }
     }
@@ -185,7 +191,9 @@ fn build(
         let mut only = spec.clone();
         only.enemy_spawns.clear();
         only.boss_spawns.retain(|boss| bosses.contains(&boss.id));
-        rows.extend(ambition_platformer2d_construction::authored_actor_requests(&only, &paths, cast.as_ref()));
+        let catalog = world.get_resource::<ambition_boss_encounter::ActiveSessionBosses>()
+            .ok_or("the boss catalog is missing")?;
+        rows.extend(ambition_platformer2d_construction::authored_actor_requests(&only, &paths, cast.as_ref(), &catalog.0));
     }
     if rows.is_empty() {
         return Ok(());

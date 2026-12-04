@@ -906,7 +906,7 @@ fn a_mount_link_with_an_incompatible_class_is_detected() {
 fn a_committed_giant_has_a_verified_two_hand_rig() {
     let sprite_content = ambition_sprite_sheet::test_support::shared_sprites();
     let requests =
-        ambition_platformer2d_construction::authored_actor_requests(&giant_room(), &[], Some(fixture_cast()),
+        ambition_platformer2d_construction::authored_actor_requests(&giant_room(), &[], Some(fixture_cast()), &ambition_boss_encounter::BossCatalog::default(),
     );
     let plan = ActorConstructionPlan::prepare(
         dynamic_scope(),
@@ -990,7 +990,7 @@ fn committed_giant(sprite_content: &ambition_sprite_sheet::SpriteContent) -> (
     TransactionBaseline,
 ) {
     let requests =
-        ambition_platformer2d_construction::authored_actor_requests(&giant_room(), &[], Some(fixture_cast()),
+        ambition_platformer2d_construction::authored_actor_requests(&giant_room(), &[], Some(fixture_cast()), &ambition_boss_encounter::BossCatalog::default(),
     );
     let plan = ActorConstructionPlan::prepare(
         dynamic_scope(),

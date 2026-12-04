@@ -79,7 +79,19 @@ pub(in crate::bosses) fn escort_back(world: &World, context: ObservationContext<
         back: [back.min.x, back.min.y, back.max.x, back.max.y],
         ledges,
         speed_x: kin.vel.x,
+        punching: conductor.punching(),
     })
+}
+
+pub(in crate::bosses) fn scholar_ready(world: &World, escort: Entity) -> Option<bool> {
+    use ambition_boss_encounter::BossConfig;
+    use ambition_content_modules::gnu_ton::conductor::Conductor;
+    use ambition_platformer2d_shared_tangle::lifecycle::InRoomInstance;
+    let id = world.get::<BossConfig>(escort)?.wakes_after.as_ref()?;
+    let room = world.get::<InRoomInstance>(escort)?;
+    let mut bosses = world.try_query::<(&BossConfig, &ambition_extension_host::BodyRecords, &InRoomInstance)>()?;
+    let (_, records, _) = bosses.iter(world).find(|(boss, _, live)| &boss.id == id && *live == room)?;
+    Some(Conductor::from_record(records.get(&Conductor::KEY)?).ok()?.allows_escort_punch())
 }
 
 /// The state the scholar is built with: his drawn row. His conductor's memory

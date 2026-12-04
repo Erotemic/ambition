@@ -221,10 +221,15 @@ fn limb_contact(world: &World, limb: Entity, kin: &ae::BodyKinematics) -> Option
 
 pub fn mount_of(world: &World, scope: Entity) -> Option<ambition_boss_special_port::MountView> {
     use ambition_boss_special_port::{MountLimb, MountView};
-    let mount = world.get::<ambition_mount::RidingOn>(scope)?.mount;
+    let ridden = world.get::<ambition_mount::RidingOn>(scope);
+    let mount = match ridden {
+        Some(riding) => riding.mount,
+        None => { world.get::<ambition_characters::actor::LimbRig>(scope)?; scope }
+    };
     let kin = world.get::<ae::BodyKinematics>(mount)?;
     let unmirrored = world.get::<ae::Unmirrored>(mount).is_some();
     let saddle = world.get::<ambition_mount::Mountable>(mount).and_then(|mountable| {
+        ridden?;
         let mut rider = *world.get::<ae::BodyKinematics>(scope)?;
         if let Some(size) = world.get::<ambition_mount::MountedSize>(scope) {
             rider.canonical_size = size.0;
@@ -299,14 +304,15 @@ pub fn mount_of(world: &World, scope: Entity) -> Option<ambition_boss_special_po
     })
 }
 
-/// The limb in `slot` of the rig of the mount `rider` rides.
-fn ridden_limb(
+/// Find the named limb on the ridden rig or the boss's own rig.
+fn conducted_limb(
     rider: Entity,
     slot: &str,
     riders: &Query<&ambition_mount::RidingOn>,
     rigs: &Query<&ambition_characters::actor::LimbRig>,
 ) -> Option<Entity> {
-    let rig = rigs.get(riders.get(rider).ok()?.mount).ok()?;
+    let host = riders.get(rider).map_or(rider, |riding| riding.mount);
+    let rig = rigs.get(host).ok()?;
     rig.limbs.iter().find(|(name, _)| name.as_str() == slot).map(|(_, &limb)| limb)
 }
 
@@ -340,9 +346,9 @@ pub fn pose_limbs(
     let mut composed = ambition_platformer2d_world::collision::ComposedRooms::default();
     for submitted in requests {
         let pose = submitted.value;
-        let Some(limb) = ridden_limb(submitted.scope, &pose.slot, &riders, &rigs) else {
+        let Some(limb) = conducted_limb(submitted.scope, &pose.slot, &riders, &rigs) else {
             warn!(
-                "extension entry {} asked to pose limb {:?} of the mount {:?} rides, which it does not have; refused",
+                "extension entry {} asked to pose limb {:?} of the rig for {:?}, which it does not have; refused",
                 submitted.entry, pose.slot, submitted.scope
             );
             continue;
@@ -355,9 +361,15 @@ pub fn pose_limbs(
             Some(hold) => {
                 let desired = ae::BodyKinematics { pos: ae::Vec2::from(hold.position),
                     vel: ae::Vec2::from(hold.velocity), facing: hold.facing, ..*kin };
-                let stamp = rooms.of(limb).map(ambition_platformer2d_shared_tangle::lifecycle::InRoomInstance);
-                let Some(world) = composed.physical_for(&collision, stamp.as_ref(), limb) else { continue; };
-                if poses.constrain_translation(&world, limb, &mut kin, sweep.as_deref_mut(), desired).is_err() { continue; }
+                if hold.stowed {
+                    // The host took the limb with it. There is no travel between those positions.
+                    let Ok(pose) = poses.prepare(limb, &kin, None, desired) else { continue; };
+                    pose.commit(&mut kin, sweep.as_deref_mut());
+                } else {
+                    let stamp = rooms.of(limb).map(ambition_platformer2d_shared_tangle::lifecycle::InRoomInstance);
+                    let Some(world) = composed.physical_for(&collision, stamp.as_ref(), limb) else { continue; };
+                    if poses.constrain_translation(&world, limb, &mut kin, sweep.as_deref_mut(), desired).is_err() { continue; }
+                }
                 if !held {
                     ae::claim_pose_hold(&mut commands, limb, ae::PoseHold::Conductor);
                 }
@@ -403,9 +415,9 @@ pub fn bond_limbs(
     let mut asked: Vec<Entity> = Vec::new();
     for submitted in requests {
         let bond = submitted.value;
-        let Some(limb) = ridden_limb(submitted.scope, &bond.slot, &riders, &rigs) else {
+        let Some(limb) = conducted_limb(submitted.scope, &bond.slot, &riders, &rigs) else {
             warn!(
-                "extension entry {} asked for the bond of limb {:?} of the mount {:?} rides, which it does not have; refused",
+                "extension entry {} asked for the bond of limb {:?} of the rig for {:?}, which it does not have; refused",
                 submitted.entry, bond.slot, submitted.scope
             );
             continue;
@@ -440,10 +452,10 @@ pub fn open_limbs(
 ) {
     for submitted in requests {
         let opening = submitted.value;
-        let Some(Ok(mut health)) = ridden_limb(submitted.scope, &opening.slot, &riders, &rigs).map(|limb| limbs.get_mut(limb))
+        let Some(Ok(mut health)) = conducted_limb(submitted.scope, &opening.slot, &riders, &rigs).map(|limb| limbs.get_mut(limb))
         else {
             warn!(
-                "extension entry {} asked to open limb {:?} of the mount {:?} rides, which it does not have; refused",
+                "extension entry {} asked to open limb {:?} of the rig for {:?}, which it does not have; refused",
                 submitted.entry, opening.slot, submitted.scope
             );
             continue;
@@ -498,9 +510,9 @@ pub fn strike_with_limbs(
     let mut asked: Vec<Entity> = Vec::new();
     for submitted in requests {
         let strike = submitted.value;
-        let Some(limb) = ridden_limb(submitted.scope, &strike.slot, &riders, &rigs) else {
+        let Some(limb) = conducted_limb(submitted.scope, &strike.slot, &riders, &rigs) else {
             warn!(
-                "extension entry {} asked for a strike of limb {:?} of the mount {:?} rides, which it does not have; refused",
+                "extension entry {} asked for a strike of limb {:?} of the rig for {:?}, which it does not have; refused",
                 submitted.entry, strike.slot, submitted.scope
             );
             continue;
@@ -577,10 +589,10 @@ pub fn pass_limb_blows(
 ) {
     for submitted in requests {
         let blow = submitted.value;
-        let Some(Ok(mut limb)) = ridden_limb(submitted.scope, &blow.slot, &riders, &rigs).map(|limb| limbs.get_mut(limb))
+        let Some(Ok(mut limb)) = conducted_limb(submitted.scope, &blow.slot, &riders, &rigs).map(|limb| limbs.get_mut(limb))
         else {
             warn!(
-                "extension entry {} asked to pass a blow of limb {:?} of the mount {:?} rides, which it does not have; refused",
+                "extension entry {} asked to pass a blow of limb {:?} of the rig for {:?}, which it does not have; refused",
                 submitted.entry, blow.slot, submitted.scope
             );
             continue;
@@ -1041,7 +1053,7 @@ pub fn draw_rows(
         let part = match &drawn.on {
             DrawnPart::Body => Some(submitted.scope),
             DrawnPart::Mount => riders.get(submitted.scope).ok().map(|riding| riding.mount),
-            DrawnPart::Limb(slot) => ridden_limb(submitted.scope, slot, &riders, &rigs),
+            DrawnPart::Limb(slot) => conducted_limb(submitted.scope, slot, &riders, &rigs),
             DrawnPart::Layer | DrawnPart::UpperBody => Some(submitted.scope),
         };
         let Some((part, Ok(row))) = part.map(|part| (part, rows.get_mut(part))) else {
@@ -1365,12 +1377,12 @@ mod limb_pose_tests {
         let mount = world.spawn(LimbRig::from_pairs([(LimbSlot::HAND_LEFT, limb)])).id();
         let boss = world.spawn(ambition_mount::RidingOn { mount }).id();
 
-        submit(&mut world, boss, LimbPose { slot: "hand_right".into(), hold: Some(LimbHold { position: [1.0, 1.0], velocity: [0.0; 2], facing: -1.0 }) });
+        submit(&mut world, boss, LimbPose { slot: "hand_right".into(), hold: Some(LimbHold { position: [1.0, 1.0], velocity: [0.0; 2], facing: -1.0, stowed: false }) });
         let kin = *world.get::<ae::BodyKinematics>(limb).unwrap();
         assert_eq!((kin.pos, kin.vel), (ae::Vec2::new(600.0, 1000.0), ae::Vec2::new(40.0, 90.0)), "another slot moved the limb");
         assert!(world.get::<ae::PoseOwnedExternally>(limb).is_none(), "another slot held the limb");
 
-        submit(&mut world, boss, LimbPose { slot: "hand_left".into(), hold: Some(LimbHold { position: [630.0, 970.0], velocity: [12.0, -3.0], facing: -1.0 }) });
+        submit(&mut world, boss, LimbPose { slot: "hand_left".into(), hold: Some(LimbHold { position: [630.0, 970.0], velocity: [12.0, -3.0], facing: -1.0, stowed: false }) });
         let kin = *world.get::<ae::BodyKinematics>(limb).unwrap();
         assert_eq!((kin.pos, kin.vel, kin.facing), (ae::Vec2::new(630.0, 970.0), ae::Vec2::new(12.0, -3.0), -1.0));
         assert_eq!(world.get::<ae::CenteredAabb>(limb).unwrap().center, ae::Vec2::new(630.0, 970.0));
@@ -1403,7 +1415,7 @@ mod limb_pose_tests {
             PortalAperture { frame:PortalFrame::fixed(ae::Vec2::new(500.0,0.0),ae::Vec2::X),half_length:80.0 }));
         passages.set_body_budget(left,PieceBudget { max_hops:0,..PieceBudget::COMPOSED });
         world.insert_resource(passages);
-        let hold = LimbHold { position:[30.0,0.0],velocity:[100.0,0.0],facing:-1.0 };
+        let hold = LimbHold { position:[30.0,0.0],velocity:[100.0,0.0],facing:-1.0,stowed:false };
         submit(&mut world,boss,LimbPose { slot:"hand_left".into(),hold:Some(hold.clone()) });
         submit(&mut world,boss,LimbPose { slot:"hand_right".into(),hold:Some(hold.clone()) });
         assert_eq!(*world.get::<ae::BodyKinematics>(left).unwrap(),before);

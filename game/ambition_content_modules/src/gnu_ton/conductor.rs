@@ -66,6 +66,7 @@ pub struct EscortBack {
     pub back: [f32; 4],
     pub ledges: Vec<[f32; 4]>,
     pub speed_x: f32,
+    pub punching: bool,
 }
 
 ambition_extension_sdk::port_record! {
@@ -74,13 +75,14 @@ ambition_extension_sdk::port_record! {
         back: [f32; 4],
         ledges: Vec<[f32; 4]>,
         speed_x: f32,
+        punching: bool,
     }
 }
 
 pub struct EscortBackPort;
 
 impl Port for EscortBackPort {
-    const KEY: ambition_extension_sdk::PortKey = ambition_extension_sdk::PortKey::new("ambition.gnu_ton.escort_back", 2);
+    const KEY: ambition_extension_sdk::PortKey = ambition_extension_sdk::PortKey::new("ambition.gnu_ton.escort_back", 3);
     const ROLE: ambition_extension_sdk::PortRole = ambition_extension_sdk::PortRole::Observation;
     type Value = EscortBack;
 
@@ -262,7 +264,7 @@ pub const EUREKA_LEN: f32 = ch::eureka::APPLE + ch::eureka::TUMBLE + ch::eureka:
 
 record! {
     /// The conductor's memory, on the scholar.
-    pub struct Conductor = SchemaKey::new(crate::PROVIDER, "gnu_ton.conductor", 2);
+    pub struct Conductor = SchemaKey::new(crate::PROVIDER, "gnu_ton.conductor", 3);
     /// The latch holds where the fists stood when it first conducted.
     1 seated: bool,
     /// The hall under the gnu, last measured.
@@ -443,6 +445,9 @@ record! {
     106 rain_follow: f32,
     108 escape_crossed: bool,
     109 stomp_upper: [f32; 2],
+    /// The recovery pair is vertical when the scholar starts on the floor.
+    110 recovery_pair: bool,
+    111 recovery_fall: bool,
 }
 
 /// What he does on the giant's back when he is not in his saddle.
@@ -460,7 +465,7 @@ pub enum Footing {
     Land,
     /// The blow threw him off the back: he comes back to it.
     Recover,
-    /// The fight on the back is over: he hops to his saddle.
+    /// He walks to his saddle along the same shoulder.
     Home,
     /// He hops over the neck from one shoulder to the other: over it is no
     /// ground.
@@ -614,6 +619,13 @@ impl Conductor {
     /// The giant is in a phase transition with GNU-ton.
     pub fn exhibition(&self) -> bool {
         self.clamp.is_some() || self.call_t.is_some()
+    }
+
+    /// Schedule the escort's punch in a rest between the main giant's attacks.
+    pub fn allows_escort_punch(&self) -> bool {
+        self.part().is_none() && !self.exhibition() && !self.dueling && self.escape_t.is_none()
+            && self.stomp_route.is_none() && self.rain_follow == 0.0 && self.reflex.is_none()
+            && self.wave_x.iter().all(Option::is_none) && self.footing() != Footing::Recover
     }
 
     /// Seconds into the end of the fight (`ch::finale`), once he is beaten.
@@ -1064,7 +1076,9 @@ fn conduct(inv: &mut Invocation<'_>) -> Result<(), Fault> {
     // ── Which part of which beat, and did it just begin? ──
     // In the call (the beat before the enrage, `ch::call`) he performs no
     // move: the pattern's move of the phase before is not his now.
-    let live = live_part(&scholar).filter(|_| !scholar.between_phases && c.clamp.is_none());
+    let live = live_part(&scholar).filter(|_| !scholar.between_phases && c.clamp.is_none()
+        && !escort.as_ref().is_some_and(|escort| escort.punching)
+        && c.footing() != Footing::Recover);
     c.stomp_route = c.stomp_route.map(|left| left - dt).filter(|left| *left > 0.0 && !scholar.between_phases);
     c.rain_follow = (c.rain_follow - dt).max(0.0);
     let previous = c.part();
@@ -1335,6 +1349,12 @@ fn conduct(inv: &mut Invocation<'_>) -> Result<(), Fault> {
             (top - ch::arms::OVER_THE_BACK..=top + 4.0).contains(&feet) && (min_x..=max_x).contains(&x)
         })
     });
+    if in_eureka && c.part().is_none_or(|part| part.mv != Move::Eureka) {
+        c.off = Some(a(scholar_pos - saddle));
+        c.air = [0.0, 0.0];
+        c.escape_ready_at = c.clock;
+        c.step_to(Footing::Recover);
+    }
     let mut me = scholar_pos;
     let to_player = scholar.target_body.map(|body| v(body.position) - me);
     // The shoulders of the back, from the saddle: where he can stand. Over
@@ -1343,7 +1363,7 @@ fn conduct(inv: &mut Invocation<'_>) -> Result<(), Fault> {
     c.full_health = c.full_health.max(scholar.health);
     // With its arms on it the giant lets him take blows, and throws at the
     // third. Each blow launches him away from it.
-    let struck = hurt && foe_over_back;
+    let struck = hurt && foe_over_back && !c.escape_driving && c.footing() != Footing::Recover;
     if struck && !c.on_escort {
         c.back_blows += 1;
     }
@@ -1381,32 +1401,19 @@ fn conduct(inv: &mut Invocation<'_>) -> Result<(), Fault> {
                 c.air = [0.0, 0.0];
                 c.step_to(Footing::Land);
                 spark(inv, saddle + to + Vec2::new(0.0, scholar_size.y * 0.5), DUST, 8, 120.0)?;
-            } else if vel.y > 0.0 && (to.y >= ch::arms::RECOVER_UNDER.min(floor) || to.y >= floor) {
-                // The blow threw him off the back: he comes back to the
-                // nearer shoulder.
+            } else if vel.y > 0.0 && to.y >= ch::arms::RECOVER_UNDER.min(floor) {
                 to.y = to.y.min(floor);
-                let near = shoulders.nearest_place(to.x, ch::arms::RECOVER_IN);
-                c.path_from = a(to);
-                let top = shoulder_top(duel_ledges, duel_back, saddle.x + near).unwrap_or(saddle.y + scholar_size.y * 0.5);
-                c.path_to = [near, top - scholar_size.y * 0.5 - saddle.y];
-                c.path_len = ch::arms::recover_time(to, v(c.path_to));
-                c.air = [0.0, 0.0];
+                c.air = [0.0, vel.y.min(RECOVERY_FALL_SPEED)];
+                c.escape_ready_at = c.clock;
                 c.step_to(Footing::Recover);
-                play(inv, SFX_CHARGE, saddle + to)?;
             }
             c.off = Some(a(to));
         }
         (Footing::Land, _) if c.footing_t >= ch::arms::LAND => c.step_to(Footing::Stand),
-        (Footing::Recover, Some(_)) => {
-            let u = c.footing_t / c.path_len.max(0.01);
-            let at = ch::arms::recover(v(c.path_from), v(c.path_to), u);
-            c.off = Some(a(at));
-            if ticks % 3 == 0 {
-                spark(inv, saddle + at + Vec2::new(0.0, scholar_size.y * 0.5), GOLD, 2, 60.0)?;
-            }
-            if u >= 1.0 {
-                c.step_to(Footing::Land);
-            }
+        (Footing::Recover, Some(at)) if !c.escape_driving => {
+            let floor = hall.floor - scholar_size.y * 0.5 - saddle.y;
+            c.air[1] = (c.air[1] + ch::arms::GRAVITY * dt).min(RECOVERY_FALL_SPEED);
+            c.off = Some([at.x, (at.y + c.air[1] * dt).min(floor)]);
         }
         (Footing::Roll, Some(at)) => {
             c.off = Some([ch::arms::roll(c.path_from[0], c.path_to[0], c.footing_t), at.y]);
@@ -1414,11 +1421,13 @@ fn conduct(inv: &mut Invocation<'_>) -> Result<(), Fault> {
                 c.step_to(Footing::Stand);
             }
         }
-        (Footing::Home, Some(_)) => {
-            c.off = Some(a(ch::arms::hop(v(c.path_from), Vec2::ZERO, c.footing_t)));
-            if c.footing_t >= ch::arms::HOP {
+        (Footing::Home, Some(at)) => {
+            let step = ch::arms::WALK * dt;
+            if at.x.abs() <= step {
                 c.off = None;
                 c.step_to(Footing::Stand);
+            } else {
+                c.off = Some([at.x - at.x.signum() * step, at.y]);
             }
         }
         (Footing::Hop, Some(at)) => {
@@ -1436,7 +1445,9 @@ fn conduct(inv: &mut Invocation<'_>) -> Result<(), Fault> {
     }
     me = saddle + c.off.map_or(Vec2::ZERO, v);
     let to_player = scholar.target_body.map(|body| v(body.position) - me);
-    let escape = if c.part().is_some_and(|part| part.mv == Move::Eureka) && c.escape_t.is_none() {
+    let escape = if c.recovery_pair || (c.footing() == Footing::Recover && c.escape_t.is_none()) {
+        recover_through_portal(inv, &mut c, &scholar, &shoulders, duel_ledges, duel_back, saddle, hall, dt)?
+    } else if c.part().is_some_and(|part| part.mv == Move::Eureka) && c.escape_t.is_none() {
         false
     } else {
         shoulder_escape(inv, &mut c, &giant, escort.as_ref(), &scholar, &shoulders, primary_saddle, saddle, foe_over_back, dt)?
@@ -1483,8 +1494,9 @@ fn conduct(inv: &mut Invocation<'_>) -> Result<(), Fault> {
         }
         // The fight on the back is over: he goes to his saddle.
         let over = c.clamp.is_some() || c.footing_t >= ch::arms::HOME_AFTER;
-        if !c.dueling && c.footing() == Footing::Stand && c.off.is_some() && over {
-            c.path_from = c.off.unwrap_or_default();
+        if !c.dueling && c.footing() == Footing::Stand && over
+            && c.off.is_some_and(|at| shoulders.under(at[0]).is_some_and(|side| shoulders.under(0.0) == Some(side)))
+        {
             c.step_to(Footing::Home);
         }
     } else {
@@ -1624,7 +1636,7 @@ fn conduct(inv: &mut Invocation<'_>) -> Result<(), Fault> {
     // Where he is when he is not in his saddle, and his speed there.
     let shoulder_pose = (c.off.is_some() || c.on_escort).then(|| {
         let mut at = saddle + v(c.off.unwrap_or_default());
-        if matches!(c.footing(), Footing::Stand | Footing::Walk | Footing::Land | Footing::Roll) {
+        if matches!(c.footing(), Footing::Stand | Footing::Walk | Footing::Land | Footing::Roll | Footing::Home) {
             let (back, ledges) = escort.as_ref().filter(|_| c.on_escort)
                 .map_or((giant.back, giant.ledges.as_slice()), |back| (Some(back.back), back.ledges.as_slice()));
             if let Some(top) = shoulder_top(ledges, back, at.x) {
@@ -1663,6 +1675,7 @@ fn conduct(inv: &mut Invocation<'_>) -> Result<(), Fault> {
         && c.reflex.is_none()
         && c.clamp.is_none()
         && c.escape_t.is_none()
+        && c.footing() != Footing::Recover
         && c.stomp_route.is_none()
         && !c.dueling
         && c.pull.is_none()
@@ -1703,19 +1716,20 @@ fn conduct(inv: &mut Invocation<'_>) -> Result<(), Fault> {
         // He calls GNU2.
         _ if launch_t.is_some() => draw(inv, DrawnPart::Body, Some(ch::call::scholar_rows(launch_t.unwrap_or(0.0))))?,
         // A blow launched him: he is thrown, then he tumbles.
+        _ if c.recovery_pair && c.escape_driving && (c.recovery_fall || c.escape_crossed) =>
+            draw(inv, DrawnPart::Body, Some((&["fall", "tumble"], t, true)))?,
         _ if escape && c.escape_driving => draw(inv, DrawnPart::Body, Some((&["run", "walk"], clock, true)))?,
         _ if escape => draw(inv, DrawnPart::Body, Some((&["invoke", "brace"], c.escape_t.unwrap_or_default(), false)))?,
         (_, Footing::Launched) if t < ch::arms::LAUNCH_ROW => draw(inv, DrawnPart::Body, Some((&["launch", "hit_heavy", "hit"], t, false)))?,
         (_, Footing::Launched) => draw(inv, DrawnPart::Body, Some((&["fall", "tumble"], t - ch::arms::LAUNCH_ROW, true)))?,
         (_, Footing::Land) => draw(inv, DrawnPart::Body, Some((&["land", "brace"], t, false)))?,
-        // He comes back to the back.
-        (_, Footing::Recover) => draw(inv, DrawnPart::Body, Some((&["special_up", "brace"], t, false)))?,
+        (_, Footing::Recover) => draw(inv, DrawnPart::Body, Some((&["fall", "brace"], t, false)))?,
         (_, Footing::Roll) => draw(inv, DrawnPart::Body, Some((&["roll", "spot_dodge", "brace"], t, false)))?,
         // He hops over the neck: up, then down onto the other shoulder.
         (_, Footing::Hop) if t < c.path_len * 0.5 => draw(inv, DrawnPart::Body, Some((&["jump", "launch", "special_up"], t, false)))?,
         (_, Footing::Hop) => draw(inv, DrawnPart::Body, Some((&["fall", "jump"], t - c.path_len * 0.5, true)))?,
         // He goes to his saddle.
-        (_, Footing::Home) => draw(inv, DrawnPart::Body, Some((&["brace"], t, false)))?,
+        (_, Footing::Home) => draw(inv, DrawnPart::Body, Some((&["walk", "idle"], t, true)))?,
         // He calls the two lines that take the arms, and closes them.
         (Some(t), _) if t < ch::arms::SNAP => draw(inv, DrawnPart::Body, Some((&["invoke"], t, false)))?,
         (_, Footing::Walk) if c.air[0].abs() > ch::arms::WALK * dt * 1.5 => draw(inv, DrawnPart::Body, Some((&["run", "walk", "idle"], clock, true)))?,
@@ -1820,17 +1834,8 @@ fn conduct(inv: &mut Invocation<'_>) -> Result<(), Fault> {
         // line on its axis, whole on this side of it. Its body is swept to
         // the pose, and a sweep that crossed the plane off the axis would
         // meet a rim of the opening, which is solid, and stay there.
-        let reach = |size: [f32; 2]| (inward.x * size[0]).abs() * 0.5 + (inward.y * size[1]).abs() * 0.5;
-        let pos = match (depth, c.last_pos[i]) {
-            (Some(d), None) => near + inward * d.min(-reach(body.size)),
-            (Some(d), Some(_)) => near + inward * d,
-            (None, _) => giant_pos,
-        };
-        let vel = match (depth, c.last_pos[i]) {
-            (Some(_), Some(last)) => (pos - v(last)) / dt,
-            _ => Vec2::ZERO,
-        };
-        inv.submit::<LimbPosePort>(LimbPose { slot: slot.into(), hold: Some(LimbHold { position: a(pos), velocity: a(vel), facing }) })?;
+        let (pos, vel) = blows::limb_path(near, inward, v(body.size), giant_pos, depth, c.last_pos[i].map(v), dt);
+        inv.submit::<LimbPosePort>(LimbPose { slot: slot.into(), hold: Some(LimbHold { position: a(pos), velocity: a(vel), facing, stowed: depth.is_none() }) })?;
         draw(inv, DrawnPart::Limb(slot.into()), Some(ch::arms::NO_FIST))?;
         inv.submit::<LimbOpeningPort>(LimbOpening { slot: slot.into(), open: false })?;
         match driven.filter(|(l, part)| blows::hurts(l, *part)) {
@@ -1911,7 +1916,7 @@ fn conduct(inv: &mut Invocation<'_>) -> Result<(), Fault> {
         // its mirror, whichever side of the gnu a move carries it to.
         inv.submit::<LimbPosePort>(LimbPose {
             slot: slot.clone(),
-            hold: Some(LimbHold { position: a(pose.pos), velocity: a(vel), facing: fist.side() }),
+            hold: Some(LimbHold { position: a(pose.pos), velocity: a(vel), facing: fist.side(), stowed: false }),
         })?;
         draw(inv, fist_part(fist), Some(ch::rows::fist(&pose, clock)))?;
 
@@ -1956,7 +1961,7 @@ fn conduct(inv: &mut Invocation<'_>) -> Result<(), Fault> {
     let shoulders = c.loosed || c.clamp.is_some();
     // When he is dazed his spell has no hold: the lines come open, and flicker.
     let dazed = cue.as_ref().is_some_and(|cue| {
-        cue.mv == Move::Eureka && cue.striking && ch::eureka::part(cue.t, cue.dur) == ch::eureka::Part::Dazed
+        cue.mv == Move::Eureka && cue.striking && ch::eureka::part(cue.t) == ch::eureka::Part::Dazed
     });
     let tight = ch::arms::tight(c.clamp) - if dazed { ch::arms::dazed_slack(clock) } else { 0.0 };
     for fist in Fist::BOTH {
@@ -2026,7 +2031,7 @@ fn conduct(inv: &mut Invocation<'_>) -> Result<(), Fault> {
     match cue.filter(|cue| cue.mv == Move::Eureka && cue.striking && arriving.is_none()) {
         Some(cue) => {
             let head = saddle - Vec2::new(0.0, scholar_size.y * 0.5);
-            match ch::eureka::part(cue.t, cue.dur) {
+            match ch::eureka::part(cue.t) {
                 ch::eureka::Part::AppleFalling(f) => {
                     let apple = head - Vec2::new(0.0, 320.0 * (1.0 - f * f));
                     spark(inv, apple, GOLD, 3, 6.0)?;
@@ -2050,7 +2055,7 @@ fn conduct(inv: &mut Invocation<'_>) -> Result<(), Fault> {
                 }
                 _ => {}
             }
-            let pos = ch::eureka::scholar(saddle, v(c.landing), cue.t, cue.dur);
+            let pos = ch::eureka::scholar(saddle, v(c.landing), cue.t);
             inv.submit::<ConductedPosePort>(ConductedPose {
                 pose: Some(BodyPose { position: a(pos), velocity: [0.0, 0.0] }),
                 // His facing is the gnu's rider's, not the conductor's.
@@ -2225,6 +2230,8 @@ const ESCAPE_PORTAL_HALF: f32 = 67.0;
 const ESCAPE_TELL: f32 = 0.36;
 const ESCAPE_TIMEOUT: f32 = 0.95;
 const ESCAPE_LENGTH: f32 = 1.95;
+const RECOVERY_FALL_SPEED: f32 = 420.0;
+const RECOVERY_LEAD: f32 = 200.0;
 
 fn hold_escape_pair(inv: &mut Invocation<'_>, c: &Conductor) -> Result<(), Fault> {
     let Some(t) = c.escape_t else { return Ok(()) };
@@ -2232,15 +2239,104 @@ fn hold_escape_pair(inv: &mut Invocation<'_>, c: &Conductor) -> Result<(), Fault
     if half <= 0.0 {
         return Ok(());
     }
+    let normal = if c.recovery_pair && c.recovery_fall { [0.0, 1.0] } else { [c.escape_dir, 0.0] };
     inv.submit::<HeldPortalPairPort>(HeldPortalPair {
         slot: ESCAPE_PAIR_SLOT,
         ends: [
-            PortalEnd { at: c.escape_from, normal: [-c.escape_dir, 0.0], half_length: half, half_thickness: None },
-            PortalEnd { at: c.escape_to, normal: [c.escape_dir, 0.0], half_length: half, half_thickness: None },
+            PortalEnd { at: c.escape_from, normal: a(-v(normal)), half_length: half, half_thickness: None },
+            PortalEnd { at: c.escape_to, normal, half_length: half, half_thickness: None },
         ],
         looks: [24, 25],
         closes_on_use: false,
     })
+}
+
+fn escape_pair_open(inv: &Invocation<'_>) -> Result<bool, Fault> {
+    match inv.observe::<HeldPortalPairsPort>() {
+        Ok(held) => Ok(held.pairs.iter().any(|pair| pair.slot == ESCAPE_PAIR_SLOT
+            && pair.module == "ambition::gnu_ton" && pair.outcome == HeldPairOutcome::Open)),
+        Err(Fault::MissingObservation(_)) => Ok(false),
+        Err(fault) => Err(fault),
+    }
+}
+
+fn escaped(inv: &Invocation<'_>) -> Result<bool, Fault> {
+    match inv.observe::<EscapeTransitPort>() {
+        Ok(&crossed) => Ok(crossed),
+        Err(Fault::MissingObservation(_)) => Ok(false),
+        Err(fault) => Err(fault),
+    }
+}
+
+fn recover_through_portal(
+    inv: &mut Invocation<'_>, c: &mut Conductor, scholar: &BossConduct, shoulders: &ch::arms::Shoulders,
+    ledges: &[[f32; 4]], back: Option<[f32; 4]>, saddle: Vec2, hall: Hall, dt: f32,
+) -> Result<bool, Fault> {
+    let at = v(scholar.position);
+    let half = v(scholar.size) * 0.5;
+    if let Some(t) = c.escape_t {
+        let next = t + dt;
+        c.escape_t = (next < ESCAPE_LENGTH && !scholar.between_phases).then_some(next);
+        if c.escape_driving {
+            c.escape_crossed |= escaped(inv)?;
+            let exit = v(c.escape_to);
+            let clear = if c.recovery_fall { at.y >= exit.y + half.y + 2.0 }
+                else { (at.x - exit.x) * c.escape_dir >= half.x + 2.0 };
+            let landed = c.escape_crossed && shoulder_top(ledges, back, at.x)
+                .is_some_and(|top| at.y + half.y >= top - 2.0);
+            if landed || next >= 1.4 || scholar.between_phases {
+                inv.submit::<BossDrivePort>(BossDrive::default())?;
+                c.escape_driving = false;
+                c.off = Some(a(at - saddle));
+                if landed {
+                    c.step_to(Footing::Land);
+                } else {
+                    c.escape_t = None;
+                    c.escape_ready_at = c.clock + 0.5;
+                }
+                return Ok(true);
+            }
+            if c.escape_crossed && clear {
+                inv.submit::<BossDrivePort>(BossDrive { velocity: Some([0.0, 295.0]) })?;
+            }
+            return Ok(true);
+        }
+        if t < ESCAPE_TELL && next >= ESCAPE_TELL && !scholar.between_phases {
+            if !escape_pair_open(inv)? {
+                c.escape_t = None;
+                c.escape_ready_at = c.clock + 0.5;
+                return Ok(false);
+            }
+            let velocity = if c.recovery_fall { [0.0, RECOVERY_FALL_SPEED] } else { [c.escape_dir * 215.0, 0.0] };
+            inv.submit::<BossDrivePort>(BossDrive { velocity: Some(velocity) })?;
+            c.escape_driving = true;
+            return Ok(true);
+        }
+        return Ok(t < ESCAPE_TELL && c.escape_t.is_some());
+    }
+    c.recovery_pair = false;
+    if c.footing() != Footing::Recover || scholar.between_phases || shoulders.0.is_empty()
+        || c.clock < c.escape_ready_at {
+        return Ok(false);
+    }
+    let floor = hall.floor - half.y;
+    let falling = at.y + RECOVERY_LEAD <= floor;
+    if !falling && at.y < floor - 2.0 {
+        return Ok(false);
+    }
+    let x = saddle.x + shoulders.nearest_place(at.x - saddle.x, half.x + 12.0);
+    let Some(top) = shoulder_top(ledges, back, x) else { return Ok(false) };
+    let dir = if at.x + 76.0 < hall.right { 1.0 } else { -1.0 };
+    c.escape_from = if falling { [at.x, at.y + RECOVERY_LEAD] } else { [at.x + dir * 42.0, floor] };
+    c.escape_to = if falling { [x, top - 2.0 * half.y - 30.0] }
+        else { [x - dir * (half.x + 5.0), top - half.y - 64.0] };
+    c.escape_dir = dir;
+    c.escape_t = Some(0.0);
+    c.escape_crossed = false;
+    c.recovery_pair = true;
+    c.recovery_fall = falling;
+    play(inv, SFX_PORTAL_OPEN, v(c.escape_from))?;
+    Ok(true)
 }
 
 fn shoulder_top(ledges: &[[f32; 4]], back: Option<[f32; 4]>, x: f32) -> Option<f32> {
@@ -2271,11 +2367,7 @@ fn shoulder_escape(
         let exit = v(c.escape_to);
         let actual = v(scholar.position);
         if c.escape_driving {
-            c.escape_crossed |= match inv.observe::<EscapeTransitPort>() {
-                Ok(&crossed) => crossed,
-                Err(Fault::MissingObservation(_)) => false,
-                Err(fault) => return Err(fault),
-            };
+            c.escape_crossed |= escaped(inv)?;
         }
         let through = c.escape_crossed && (actual.x - exit.x) * c.escape_dir >= scholar.size[0] * 0.5 + 2.0;
         if c.escape_driving && (through || t >= ESCAPE_TIMEOUT || scholar.between_phases) {
@@ -2289,10 +2381,9 @@ fn shoulder_escape(
             if through || shoulders.under(actual.x - stand.x).is_some() {
                 c.step_to(Footing::Land);
             } else {
-                c.path_from = a(actual - stand);
-                c.path_to = [shoulders.nearest_place(actual.x - stand.x, ch::arms::RECOVER_IN), 0.0];
-                c.path_len = ch::arms::recover_time(v(c.path_from), v(c.path_to));
                 c.step_to(Footing::Recover);
+                c.escape_t = None;
+                c.escape_ready_at = c.clock + 0.5;
             }
             return Ok(true);
         }
@@ -2300,13 +2391,7 @@ fn shoulder_escape(
             return Ok(false);
         }
         if t - dt < ESCAPE_TELL && t >= ESCAPE_TELL {
-            let open = match inv.observe::<HeldPortalPairsPort>() {
-                Ok(held) => held.pairs.iter().any(|pair| pair.slot == ESCAPE_PAIR_SLOT
-                    && pair.module == "ambition::gnu_ton" && pair.outcome == HeldPairOutcome::Open),
-                Err(Fault::MissingObservation(_)) => false,
-                Err(fault) => return Err(fault),
-            };
-            if !open {
+            if !escape_pair_open(inv)? {
                 c.escape_t = None;
                 c.escape_ready_at = c.clock + 0.7;
                 return Ok(false);
@@ -2531,14 +2616,14 @@ fn finale(
             draw(inv, fist_part(fist), Some((&["hit", "rest"], 0.0, false)))?;
             inv.submit::<LimbPosePort>(LimbPose { slot: FIST_SLOTS[i].into(), hold: None })?;
         } else {
-            let hold = LimbHold { position: giant.position, velocity: [0.0, 0.0], facing: fist.side() };
+            let hold = LimbHold { position: giant.position, velocity: [0.0, 0.0], facing: fist.side(), stowed: true };
             inv.submit::<LimbPosePort>(LimbPose { slot: FIST_SLOTS[i].into(), hold: Some(hold) })?;
             draw(inv, fist_part(fist), Some(ch::arms::NO_FIST))?;
         }
     }
     // The hoof is on its leg: it stays in the giant, and is not drawn.
     if giant.limbs.iter().any(|l| l.slot == blows::HOOF) {
-        let hold = LimbHold { position: giant.position, velocity: [0.0, 0.0], facing: 1.0 };
+        let hold = LimbHold { position: giant.position, velocity: [0.0, 0.0], facing: 1.0, stowed: true };
         inv.submit::<LimbPosePort>(LimbPose { slot: blows::HOOF.into(), hold: Some(hold) })?;
         draw(inv, DrawnPart::Limb(blows::HOOF.into()), Some(ch::arms::NO_FIST))?;
     }

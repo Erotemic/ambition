@@ -683,6 +683,7 @@ impl RoomFeatureConstructionPlan {
             actor_room,
             &paths,
             construction.prepared,
+            boss_catalog,
         ));
         // Continuity decides whether each authored occurrence is rebuilt at its
         // authored position, reinstated where it was left, or suppressed because

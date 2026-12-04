@@ -284,6 +284,11 @@ impl Plugin for AmbitionBossContentPlugin {
             "ambition_content",
             gnu_ton::conductor::escape_transit,
         );
+        app.install_extension_observation::<ambition_content_modules::gnu2::ScholarReadyPort>(
+            ambition_content_modules::gnu_ton::conductor::CONDUCT_PHASE,
+            "ambition_content",
+            gnu_ton::conductor::scholar_ready,
+        );
         // Its one death: the moon. With the other fights' authored kills,
         // after this tick's hits are resolved; the blow lands on the next.
         use ambition_platformer2d::runtime::ScopedSystemsAppExt as _;

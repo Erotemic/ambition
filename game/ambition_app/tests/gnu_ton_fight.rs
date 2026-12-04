@@ -59,6 +59,13 @@ fn is_fist(limb: &Limb) -> bool {
     limb.slot == LimbSlot::HAND_LEFT || limb.slot == LimbSlot::HAND_RIGHT
 }
 
+fn scholar_mount(world: &mut World) -> Entity {
+    use ambition_platformer2d::mount::RidingOn;
+    world.query::<(&BossConfig, &RidingOn)>().iter(world)
+        .find_map(|(boss, riding)| (boss.behavior.id == GNU_TON_ID).then_some(riding.mount))
+        .expect("GNU-ton has a mount")
+}
+
 fn place_player(sim: &mut Platformer2dSimHarness, at: ae::Vec2) {
     let world = sim.world_mut();
     let mut q = world.query_filtered::<(ae::BodyClusterQueryData, &mut ambition_platformer2d::actor::MotionModel), PrimaryPlayerOnly>();
@@ -217,7 +224,7 @@ fn scene(sim: &mut Platformer2dSimHarness) -> Scene {
 fn fist_drawn_sides(sim: &mut Platformer2dSimHarness) -> [f32; 2] {
     let world = sim.world_mut();
     let rig = world
-        .query_filtered::<&LimbRig, Without<Limb>>()
+        .query_filtered::<&LimbRig, With<ambition_platformer2d::mount::Mountable>>()
         .iter(world)
         .next()
         .expect("the giant gnu is in the arena")
@@ -589,10 +596,11 @@ fn a_slam_lands_where_you_stood_and_a_struck_fist_spares_the_rider() {
             .map(|(entity, _)| entity)
             .expect("GNU-ton is in the arena");
         let lines = conductor_of(world, scholar).expect("his conductor").look_lines;
+        let mount = scholar_mount(world);
         let fists: Vec<(LimbSlot, FeatureId)> = world
             .query::<(&Limb, &FeatureId)>()
             .iter(world)
-            .filter(|(limb, _)| is_fist(limb))
+            .filter(|(limb, _)| limb.of == mount && is_fist(limb))
             .map(|(limb, id)| (limb.slot, id.clone()))
             .collect();
         let views = world.resource::<ambition_platformer2d::sim_view::FeatureViewIndex>();
@@ -925,7 +933,7 @@ fn a_body_over_the_giants_neck_falls_and_on_a_shoulder_stands() {
 /// one x a portal pair apart swap places in it every frame.
 fn fists_by_hand(sim: &mut Platformer2dSimHarness) -> Vec<ae::BodyKinematics> {
     let world = sim.world_mut();
-    let mut rigs = world.query_filtered::<&LimbRig, (With<BackLedge>, Without<Limb>)>();
+    let mut rigs = world.query_filtered::<&LimbRig, (With<BackLedge>, With<ambition_platformer2d::mount::Mountable>)>();
     let hands: Vec<Entity> = rigs.iter(world).next().map_or_else(Vec::new, |rig| {
         [LimbSlot::HAND_LEFT, LimbSlot::HAND_RIGHT].iter().filter_map(|slot| rig.limbs.get(slot).copied()).collect()
     });
@@ -935,7 +943,7 @@ fn fists_by_hand(sim: &mut Platformer2dSimHarness) -> Vec<ae::BodyKinematics> {
 fn giant_pin(sim: &mut Platformer2dSimHarness) -> Option<(Vec<String>, f32, bool)> {
     use ambition_platformer2d::sprite_sheet::character::PinnedRow;
     let world = sim.world_mut();
-    let mut q = world.query_filtered::<&PinnedRow, (With<BackLedge>, Without<Limb>)>();
+    let mut q = world.query_filtered::<&PinnedRow, (With<BackLedge>, With<ambition_platformer2d::mount::Mountable>)>();
     q.iter(world).next().filter(|pin| pin.is_pinned()).map(|pin| (pin.rows.clone(), pin.elapsed, pin.looping))
 }
 
@@ -1034,7 +1042,7 @@ fn ride_a_hammer(at: f32) -> Ride {
             left -= length;
         }
         let world = sim.world_mut();
-        let mut q = world.query_filtered::<&mut PinnedRow, (With<BackLedge>, Without<Limb>)>();
+        let mut q = world.query_filtered::<&mut PinnedRow, (With<BackLedge>, With<ambition_platformer2d::mount::Mountable>)>();
         q.iter_mut(world).next().expect("the giant is drawn in a pinned row").pin(&[rows[row]], at, false);
     };
     pin(&mut sim, 0.0);
@@ -1099,7 +1107,7 @@ fn a_player_grabs_the_end_of_a_tilted_shoulder_and_climbs_up() {
     // Cocked for a hammer: the torso leans back, the left shoulder tilts.
     let hold = |sim: &mut Platformer2dSimHarness| {
         let world = sim.world_mut();
-        let mut q = world.query_filtered::<&mut PinnedRow, (With<BackLedge>, Without<Limb>)>();
+        let mut q = world.query_filtered::<&mut PinnedRow, (With<BackLedge>, With<ambition_platformer2d::mount::Mountable>)>();
         q.iter_mut(world).next().expect("the giant is drawn in a pinned row").pin(&["hammer_windup"], 10.0, false);
     };
     for _ in 0..3 {
@@ -1239,6 +1247,8 @@ fn with_its_arms_on_a_blow_launches_him_and_the_third_blow_throws() {
 /// to the back, and a player at its far end is not left alone, he goes to him.
 #[test]
 fn thrown_off_the_back_he_comes_back_and_he_goes_to_a_player_at_its_far_end() {
+    use ambition_platformer2d::portal::PortalBodyTransited;
+    use bevy::ecs::message::MessageCursor;
     let mut sim = arena();
     untouchable_player(&mut sim);
     step_until(&mut sim, 600, "his first move", |sim| scene(sim).performing.is_some());
@@ -1251,9 +1261,14 @@ fn thrown_off_the_back_he_comes_back_and_he_goes_to_a_player_at_its_far_end() {
         let him = scene(sim).scholar;
         him.pos.x > back.max.x && him.pos.y > level
     });
+    let scholar = gnu_ton_bodies(&mut sim)[0];
+    let mut crossings = MessageCursor::<PortalBodyTransited>::default();
+    let mut returned = false;
     step_until(&mut sim, 300, "him on the back again", |sim| {
+        returned |= crossings.read(sim.world().resource::<Messages<PortalBodyTransited>>())
+            .any(|event| event.body == scholar && event.transfer.exit.frame.origin.y < event.transfer.enter.frame.origin.y);
         let s = scene(sim);
-        (s.scholar.pos.y - saddle(&s).y).abs() < 1.0 && (back.min.x..=back.max.x).contains(&s.scholar.pos.x)
+        returned && scholar_on_a_shoulder(&s)
     });
     // The far end of the back (the other shoulder: he hops the neck to it),
     // out of the reach of each move he has.
@@ -1261,8 +1276,14 @@ fn thrown_off_the_back_he_comes_back_and_he_goes_to_a_player_at_its_far_end() {
     step_until(&mut sim, 300, "him at the player, on his feet", |sim| {
         let s = scene(sim);
         let (kin, _) = player(sim);
-        (s.scholar.pos.x - kin.pos.x).abs() < 130.0 && (s.scholar.pos.y - saddle(&s).y).abs() < 1.0
+        (s.scholar.pos.x - kin.pos.x).abs() < 130.0 && scholar_on_a_shoulder(&s)
     });
+}
+
+fn scholar_on_a_shoulder(scene: &Scene) -> bool {
+    let feet = scene.scholar.pos.y + scene.scholar.size().y * 0.5;
+    shoulder_lines(scene).into_iter().any(|line| top_under(line, &scene.scholar)
+        .is_some_and(|top| (feet - top).abs() <= 3.0))
 }
 
 /// His guard and the move on his body, this frame.
@@ -1443,9 +1464,11 @@ fn the_scholar_drives_through_a_pair_and_the_player_can_follow() {
 }
 
 /// After the apple rain a golden apple knocks him off the gnu: he sits dazed on
-/// the floor, then climbs back to the saddle.
+/// the floor, then takes a portal back to a shoulder.
 #[test]
-fn eureka_puts_him_on_the_floor_and_he_climbs_back() {
+fn eureka_puts_him_on_the_floor_and_he_takes_a_portal_back() {
+    use ambition_platformer2d::portal::PortalBodyTransited;
+    use bevy::ecs::message::MessageCursor;
     let mut sim = arena_with_free_fists();
     untouchable_player(&mut sim);
     // The apple rain comes under a part of his health (`boss_profiles.ron`:
@@ -1456,15 +1479,28 @@ fn eureka_puts_him_on_the_floor_and_he_climbs_back() {
         let s = scene(sim);
         s.performing == Some(("eureka", true)) && on_floor(&s.scholar, s.floor)
     });
-    step_until(&mut sim, 400, "him back in the saddle", |sim| {
-        let s = scene(sim);
-        s.performing.is_none() && (s.scholar.pos - saddle(&s)).length() < 1.0
+    let scholar = gnu_ton_bodies(&mut sim)[0];
+    let mut crossings = MessageCursor::<PortalBodyTransited>::default();
+    let mut returned = false;
+    step_until(&mut sim, 400, "a portal return from the floor", |sim| {
+        returned |= crossings.read(sim.world().resource::<Messages<PortalBodyTransited>>())
+            .any(|event| event.body == scholar && event.transfer.exit.frame.origin.y < event.transfer.enter.frame.origin.y);
+        returned && scholar_on_a_shoulder(&scene(sim))
     });
 }
 
 /// An apple passes from a tree branch to the air above the floor.
 #[test]
 fn a_tree_apple_keeps_its_body_and_falls_through_the_outlet() {
+    apple_rain_and_return_path("gnu_ton_shoulders");
+}
+
+#[test]
+fn the_hall_orchard_supports_apple_rain_and_its_return_path() {
+    apple_rain_and_return_path(ARENA);
+}
+
+fn apple_rain_and_return_path(room: &str) {
     use ambition_platformer2d::portal::extension::HeldPortalPairs;
     use ambition_platformer2d::portal::{PlacedPortal, PortalBodyTransited};
     use ambition_platformer2d::projectiles::ProjectileVisualId;
@@ -1481,7 +1517,7 @@ fn a_tree_apple_keeps_its_body_and_falls_through_the_outlet() {
             .collect()
     }
 
-    let mut sim = arena_in("gnu_ton_shoulders");
+    let mut sim = arena_in(room);
     untouchable_player(&mut sim);
     place_player(&mut sim, ae::Vec2::new(300.0, 1200.0));
     scholar_health_to(&mut sim, 0.5);
@@ -1580,7 +1616,7 @@ fn the_scholar_turns_and_the_gnu_under_him_does_not() {
     // (Jon: the scholar was drawn behind the gnu and could not be seen).
     let planes = {
         let world = sim.world_mut();
-        let mut ids = world.query_filtered::<&FeatureId, (With<LimbRig>, Without<Limb>)>();
+        let mut ids = world.query_filtered::<&FeatureId, (With<LimbRig>, With<ambition_platformer2d::mount::Mountable>)>();
         let giant = ids.iter(world).next().expect("the giant").clone();
         let mut ids = world.query::<(&FeatureId, &BossConfig)>();
         let scholar =
@@ -1686,14 +1722,15 @@ fn entering_the_arena_the_fists_are_on_the_giants_arms() {
     #[allow(clippy::type_complexity)]
     let fists = |sim: &mut Platformer2dSimHarness| -> (Vec<ae::Vec2>, Vec<ae::Vec2>, ae::BodyKinematics, bool) {
         let world = sim.world_mut();
+        let mount = scholar_mount(world);
         let (fists, homes) = world
             .query::<(&ae::BodyKinematics, &Limb)>()
             .iter(world)
-            .filter(|(_, limb)| is_fist(limb))
+            .filter(|(_, limb)| limb.of == mount && is_fist(limb))
             .map(|(kin, limb)| (kin.pos, limb.home_offset))
             .unzip();
         let giant = world
-            .query_filtered::<&ae::BodyKinematics, (With<LimbRig>, Without<Limb>)>()
+            .query_filtered::<&ae::BodyKinematics, (With<LimbRig>, With<ambition_platformer2d::mount::Mountable>)>()
             .iter(world)
             .next()
             .cloned()
@@ -1762,7 +1799,7 @@ fn nothing_can_strike_the_gnu() {
         sim.step(AgentAction::default());
         let world = sim.world_mut();
         let (plane, volumes) = world
-            .query_filtered::<(Option<&ae::DepthPlane>, &ambition_platformer2d::combat::components::DamageableVolumes), (With<LimbRig>, Without<Limb>)>()
+            .query_filtered::<(Option<&ae::DepthPlane>, &ambition_platformer2d::combat::components::DamageableVolumes), (With<LimbRig>, With<ambition_platformer2d::mount::Mountable>)>()
             .iter(world)
             .next()
             .map(|(plane, volumes)| (plane.copied(), volumes.len()))
@@ -1928,18 +1965,21 @@ fn the_fists_are_built_as_the_scholars() {
     let (fists, gnu_row) = (0..300)
         .find_map(|_| {
             let world = sim.world_mut();
+            let mount = scholar_mount(world);
             let fists: Vec<_> = world
-                .query_filtered::<(
+                .query::<(
+                    &Limb,
                     &ambition_platformer2d::actor::ActorFaction,
                     Has<ae::PoseOwnedExternally>,
                     Has<ambition_platformer2d::combat::components::ActiveCombatant>,
                     Has<ambition_platformer2d::combat::components::RulesetOwnsDeath>,
                     Has<Row>,
-                ), With<Limb>>()
+                )>()
                 .iter(world)
-                .map(|(faction, posed, combatant, death, row)| (*faction, posed, combatant, death, row))
+                .filter(|(limb, ..)| limb.of == mount)
+                .map(|(_, faction, posed, combatant, death, row)| (*faction, posed, combatant, death, row))
                 .collect();
-            let gnu_row = world.query_filtered::<Has<Row>, (With<LimbRig>, Without<Limb>)>().iter(world).next();
+            let gnu_row = world.query_filtered::<Has<Row>, (With<LimbRig>, With<ambition_platformer2d::mount::Mountable>)>().iter(world).next();
             // Its two fists and its hoof.
             let found = (fists.len() == 3).then_some(()).and(gnu_row).map(|row| (fists, row));
             if found.is_none() {
@@ -1971,10 +2011,11 @@ fn beaten_he_falls_the_giant_holds_him_and_he_wakes_on_its_shoulder() {
     }
     let fists = |sim: &mut Platformer2dSimHarness| -> Vec<(ae::Vec2, bool)> {
         let world = sim.world_mut();
+        let mount = scholar_mount(world);
         let mut fists: Vec<_> = world
             .query::<(&ae::BodyKinematics, Has<ae::PoseOwnedExternally>, &Limb)>()
             .iter(world)
-            .filter(|(.., limb)| is_fist(limb))
+            .filter(|(.., limb)| limb.of == mount && is_fist(limb))
             .map(|(kin, held, _)| (kin.pos, held))
             .collect();
         fists.sort_by(|a, b| a.0.x.total_cmp(&b.0.x));
@@ -2032,10 +2073,11 @@ fn alive_again_he_takes_his_fists_back() {
     let mut sim = arena();
     let held = |sim: &mut Platformer2dSimHarness| -> Vec<bool> {
         let world = sim.world_mut();
+        let mount = scholar_mount(world);
         world
             .query::<(Has<ae::PoseOwnedExternally>, &Limb)>()
             .iter(world)
-            .filter(|(_, limb)| is_fist(limb))
+            .filter(|(_, limb)| limb.of == mount && is_fist(limb))
             .map(|(held, _)| held)
             .collect()
     };
@@ -2242,10 +2284,11 @@ fn the_punchs_pair_is_one_pair_across_rewinds() {
 fn a_fist_on_its_arm_has_no_trail() {
     let bonds = |sim: &mut Platformer2dSimHarness| -> Vec<(LimbSlot, Option<ae::Vec2>)> {
         let world = sim.world_mut();
+        let mount = scholar_mount(world);
         let fists: Vec<(LimbSlot, FeatureId)> = world
             .query::<(&Limb, &FeatureId)>()
             .iter(world)
-            .filter(|(limb, _)| is_fist(limb))
+            .filter(|(limb, _)| limb.of == mount && is_fist(limb))
             .map(|(limb, id)| (limb.slot, id.clone()))
             .collect();
         let views = world.resource::<ambition_platformer2d::sim_view::FeatureViewIndex>();
@@ -2291,10 +2334,11 @@ fn the_punch_hurts_under_the_far_line_through_the_pair() {
             _ => LimbSlot::HAND_RIGHT,
         };
         let world = sim.world_mut();
+        let mount = scholar_mount(world);
         world
             .query::<(&Limb, &ae::BodyKinematics, Has<PortalTransit>)>()
             .iter(world)
-            .find(|(limb, ..)| limb.slot == slot)
+            .find(|(limb, ..)| limb.of == mount && limb.slot == slot)
             .map(|(_, kin, threaded)| (kin.pos, threaded))
             .expect("the fist of the blow")
     };
@@ -2651,6 +2695,7 @@ fn gnu2_entrance_and_pursuit(room: &str) {
 
     let scholar = world.query::<(Entity, &BossConfig)>().iter(world)
         .find_map(|(e, config)| (config.behavior.id == GNU_TON_ID).then_some(e)).unwrap();
+    gnu2_portal_punch_hits(&mut sim, escort_body, floor);
     let mut transfers = bevy::ecs::message::MessageCursor::<PortalBodyTransited>::default();
     let mut opened = Vec::new();
     let mut outcomes = Vec::new();
@@ -2687,6 +2732,59 @@ fn gnu2_entrance_and_pursuit(room: &str) {
         }
     }
     panic!("GNU-ton did not cross to GNU2 during the duel, portal outcomes {outcomes:?}, exits {opened:?}, crossings {crossed:?}, move ticks {swings}, trail {trail:?}");
+}
+
+fn gnu2_portal_punch_hits(sim: &mut Platformer2dSimHarness, escort: Entity, floor: f32) {
+    use ambition_platformer2d::combat::{HitEvent, HitTarget};
+    use ambition_platformer2d::portal::{PlacedPortal, PortalTransit, extension::HeldPortalPairs};
+    use bevy::ecs::message::MessageCursor;
+    let world = sim.world_mut();
+    let victim = world.query_filtered::<Entity, PrimaryPlayerOnly>().single(world).unwrap();
+    let hands: Vec<_> = world.get::<LimbRig>(escort).expect("GNU2 has the rig for its own arms")
+        .limbs.values().copied().collect();
+    let floor_y = floor - world.get::<ae::BodyKinematics>(victim).unwrap().size().y * 0.5;
+    let pair = |sim: &Platformer2dSimHarness| {
+        let world = sim.world();
+        world.get::<HeldPortalPairs>(escort)?.0.iter()
+            .find(|pair| world.get::<PlacedPortal>(pair.ends[1]).is_some_and(|portal| portal.normal.y > 0.5))
+            .map(|pair| pair.ends)
+    };
+    let mut outlet = None;
+    for _ in 0..850 {
+        let body = sim.world().get::<ae::BodyKinematics>(escort).unwrap();
+        place_player(sim, ae::Vec2::new((body.pos.x + 510.0).min(2580.0), floor_y));
+        sim.step(AgentAction::default());
+        outlet = pair(sim).and_then(|ends| sim.world().get::<PlacedPortal>(ends[1]).map(|portal| portal.pos));
+        if outlet.is_some() { break; }
+    }
+    let outlet = outlet.expect("GNU2 opens a separate punch pair");
+    place_player(sim, ae::Vec2::new(outlet.x, floor_y));
+    touchable_player(sim);
+    let mut hits = MessageCursor::<HitEvent>::default();
+    let mut threaded = false;
+    let mut trace = Vec::new();
+    for tick in 0..125 {
+        sim.step(AgentAction::default());
+        let world = sim.world();
+        let near = pair(sim).and_then(|ends| world.get::<PlacedPortal>(ends[0])).map(|portal| portal.channel);
+        threaded |= hands.iter().any(|&hand| world.get::<PortalTransit>(hand).is_some_and(|state| Some(state.straddling) == near));
+        if tick % 8 == 0 {
+            let positions: Vec<_> = hands.iter().map(|&hand| {
+                let kin = world.get::<ae::BodyKinematics>(hand).unwrap();
+                (kin.pos, kin.vel, kin.size(), world.get::<PortalTransit>(hand).map(|state| state.straddling))
+            }).collect();
+            let portals = pair(sim).map(|ends| ends.map(|portal| world.get::<PlacedPortal>(portal).map(|p| (p.pos, p.normal, p.half_length, p.channel))));
+            let player = world.get::<ae::BodyKinematics>(victim).unwrap().pos;
+            trace.push((tick, player, positions, portals));
+        }
+        if hits.read(world.resource::<Messages<HitEvent>>()).any(|hit| hit.target == HitTarget::Body(victim)
+            && hit.attacker.is_some_and(|attacker| hands.contains(&attacker))) {
+            assert!(threaded, "GNU2's hand is carried through its own pair");
+            untouchable_player(sim);
+            return;
+        }
+    }
+    panic!("GNU2's punch missed a player under its outlet {outlet:?}; threaded: {threaded}; trace: {trace:?}");
 }
 
 /// The scholar's drawn row and its clock, when one is pinned.
@@ -2898,8 +2996,9 @@ fn gnu_ton_multiple_path_scene() -> (Platformer2dSimHarness, Vec<(Entity, Limb, 
     });
     let fists: Vec<_> = {
         let world = sim.world_mut();
+        let mount = scholar_mount(world);
         let mut rows: Vec<_> = world.query::<(Entity, &Limb, &ae::BodyKinematics, &InRoomInstance)>()
-            .iter(world).filter(|(_, limb, ..)| is_fist(limb))
+            .iter(world).filter(|(_, limb, ..)| limb.of == mount && is_fist(limb))
             .map(|(entity, limb, kin, room)| (entity, limb.clone(), *kin, *room)).collect();
         rows.sort_by_key(|(_, limb, ..)| limb.slot.as_str().to_owned());
         rows
@@ -2960,7 +3059,8 @@ fn both_gnu_ton_fists_keep_their_owner_through_scaled_pairs_and_a_third_cut() {
         assert!(map.reflected());
     }
     let world = sim.world_mut();
-    assert_eq!(world.query::<&Limb>().iter(world).filter(|limb| is_fist(limb)).count(), 2);
+    let mount = fists[0].1.of;
+    assert_eq!(world.query::<&Limb>().iter(world).filter(|limb| limb.of == mount && is_fist(limb)).count(), 2);
 }
 
 

@@ -3497,6 +3497,7 @@
             unmirrored: true,
             rest_row: Some("armed_rest"),
             locomotion: Some((run_speed: 135.4, move_style: WalkHeavy, balance: Some(()))),
+            hands: Some((character: "npc_giant_gnu_hands")),
             mount: Some((
                 back: Some((left: -14.0, right: 311.0, top: -232.05, thickness: 14.0)),
                 ledges: [

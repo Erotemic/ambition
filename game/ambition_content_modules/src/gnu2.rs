@@ -17,13 +17,16 @@
 //! In the arena, GNU2 takes a position next to the first giant. Its back
 //! gives the fighters another standing surface.
 
-use ambition_boss_special_port::{BossConduct, BossConductPort, BossWalkPort, DrawnRow, DrawnRowPort, MountWalk, RoomHall};
+use ambition_boss_special_port::{BossConduct, BossConductPort, BossWalkPort, DrawnPart, DrawnRow, DrawnRowPort,
+    LimbHold, LimbPose, LimbPosePort, LimbStrike, LimbStrikePort, MountView, MountViewPort, MountWalk, RoomHall};
 use ambition_combat_port::{BodySound, BodySoundPort, Burst, BurstPort, CameraShake, CameraShakePort, Place};
 use ambition_extension_sdk::{
     phases::BOSS_CONDUCT, record, CodeIdentity, EntryCode, EntryDescriptor, Fault, IdlePolicy, Invocation, Limits,
     ModuleDescriptor, ModuleKey, Port, SchemaKey, TriggerBinding, API_VERSION,
 };
 use ambition_portal_port::{HeldPortalPair, HeldPortalPairPort, PortalEnd};
+use bevy_math::Vec2;
+use crate::gnu_ton::choreography::{Cue, Hall, Move, Stage, blows::{self, Arm, Exit}};
 
 /// The behaviour id of the boss it conducts.
 pub const GNU2_ID: &str = "gnu2";
@@ -52,6 +55,9 @@ const ARRIVED: f32 = 48.0;
 
 const ENTRY_TELL: f32 = 0.65;
 const ARRIVAL_POSE: f32 = 0.85;
+const PUNCH_PAIR_SLOT: u32 = 1;
+const PUNCH_TELL: f32 = 0.80;
+const PUNCH_GAP: f32 = 5.5;
 
 const SFX_STOMP: &str = "boss.gnu_ton.stomp";
 const SFX_SNORT: &str = "boss.gnu_ton.snort";
@@ -60,7 +66,7 @@ const DUST: [f32; 4] = [0.55, 0.45, 0.35, 1.0];
 
 record! {
     /// The conductor's memory, on GNU2.
-    pub struct Conductor = SchemaKey::new(crate::PROVIDER, "gnu2.conductor", 1);
+    pub struct Conductor = SchemaKey::new(crate::PROVIDER, "gnu2.conductor", 2);
     /// The arena's floor and walls (its predecessor's hall), once seen: the
     /// predecessor may be gone by the time it is called.
     1 arena_known: bool,
@@ -80,6 +86,30 @@ record! {
     24 arrival_t: f32,
     25 flank: f32,
     26 in_formation: bool,
+    27 punch_t: Option<f32>,
+    28 punch_wait: f32,
+    29 punch_arm: u32,
+    30 punch_outlet: [f32; 2],
+    31 punch_way: [f32; 2],
+    32 punch_generation: u32,
+    33 last_fist: Option<[f32; 2]>,
+}
+
+/// GNU-ton can give the escort a turn to attack.
+pub struct ScholarReadyPort;
+
+impl Port for ScholarReadyPort {
+    const KEY: ambition_extension_sdk::PortKey = ambition_extension_sdk::PortKey::new("ambition.gnu2.scholar_ready", 1);
+    const ROLE: ambition_extension_sdk::PortRole = ambition_extension_sdk::PortRole::Observation;
+    type Value = bool;
+
+    fn encode(value: &bool, bytes: &mut Vec<u8>) {
+        ambition_extension_sdk::structure::put(value, bytes);
+    }
+
+    fn decode(reader: &mut ambition_extension_sdk::wire::WireReader<'_>) -> Result<bool, ambition_extension_sdk::wire::WireError> {
+        ambition_extension_sdk::structure::read(reader)
+    }
 }
 
 impl Conductor {
@@ -91,6 +121,10 @@ impl Conductor {
     /// GNU2 has reached its first standing position in the arena.
     pub fn in_formation(&self) -> bool {
         self.in_formation
+    }
+
+    pub fn punching(&self) -> bool {
+        self.punch_t.is_some()
     }
 
     /// GNU2 is in view and still approaching its place in the hall.
@@ -120,7 +154,7 @@ pub fn module() -> ModuleDescriptor {
             key: "conduct".into(),
             phase: BOSS_CONDUCT,
             trigger: TriggerBinding { port: BossConductPort::KEY, selector: GNU2_ID.into() },
-            reads: Vec::new(),
+            reads: vec![MountViewPort::KEY, ScholarReadyPort::KEY],
             writes: vec![Conductor::KEY],
             requests: vec![
                 BossWalkPort::KEY,
@@ -129,6 +163,8 @@ pub fn module() -> ModuleDescriptor {
                 CameraShakePort::KEY,
                 BurstPort::KEY,
                 BodySoundPort::KEY,
+                LimbPosePort::KEY,
+                LimbStrikePort::KEY,
             ],
             after: Vec::new(),
             limits: Limits { max_requests: 12 },
@@ -170,6 +206,21 @@ fn conduct(inv: &mut Invocation<'_>) -> Result<(), Fault> {
     let [x, y] = b.position;
     let [w, h] = b.size;
     let feet = y + h * 0.5;
+    let rig = match inv.observe::<MountViewPort>() {
+        Ok(rig) => Some(rig.clone()),
+        Err(Fault::MissingObservation(_)) => None,
+        Err(fault) => return Err(fault),
+    };
+    if let Some(rig) = &rig {
+        for limb in &rig.limbs {
+            inv.submit::<DrawnRowPort>(DrawnRow {
+                on: DrawnPart::Limb(limb.slot.clone()), names: vec!["none".into()], elapsed: 0.0, looping: false,
+            })?;
+        }
+        if c.punch_t.is_none() || !b.alive {
+            hold_fists(inv, rig, None)?;
+        }
+    }
 
     // The arena is its predecessor's hall: seen while GNU-ton fights, kept.
     if let Some(hall) = b.predecessor.and_then(|p| p.hall) {
@@ -194,6 +245,7 @@ fn conduct(inv: &mut Invocation<'_>) -> Result<(), Fault> {
     if !b.alive {
         stand(inv)?;
         c.pair_open = false;
+        c.punch_t = None;
         inv.submit::<DrawnRowPort>(DrawnRow::body_as_engine())?;
         return c.store(inv);
     }
@@ -288,6 +340,12 @@ fn conduct(inv: &mut Invocation<'_>) -> Result<(), Fault> {
         && body.position[1] + body.size[1] * 0.5 < feet - 70.0);
     c.in_formation |= mark.is_some_and(|mark| (mark - x).abs() <= WALK_MIN);
     let carries_fighter = c.in_formation && (has_rider || has_boarder);
+    if let (Some(hall), Some(rig)) = (arena, rig.as_ref()) {
+        if c.in_formation && perform_punch(inv, &mut c, &b, rig, hall, !carries_fighter, dt)? {
+            stand(inv)?;
+            return c.store(inv);
+        }
+    }
     match mark {
         Some(mark) if !carries_fighter && (mark - x).abs() > WALK_MIN => walk(inv, mark, WALK_SPEED)?,
         _ => stand(inv)?,
@@ -301,6 +359,102 @@ fn conduct(inv: &mut Invocation<'_>) -> Result<(), Fault> {
         row(inv, "armed_rest", c.rest_t, true)?;
     }
     c.store(inv)
+}
+
+fn hold_fists(inv: &mut Invocation<'_>, rig: &MountView, striking: Option<(&str, Vec2, Vec2)>) -> Result<(), Fault> {
+    for limb in &rig.limbs {
+        let pose = striking.filter(|(slot, ..)| *slot == limb.slot);
+        let (position, velocity) = pose
+            .map_or((rig.position, [0.0, 0.0]), |(_, pos, vel)| (pos.to_array(), vel.to_array()));
+        inv.submit::<LimbPosePort>(LimbPose { slot: limb.slot.clone(), hold: Some(LimbHold {
+            position, velocity, facing: if limb.slot == blows::FIST_LEFT { -1.0 } else { 1.0 },
+            stowed: pose.is_none(),
+        }) })?;
+    }
+    Ok(())
+}
+
+fn perform_punch(inv: &mut Invocation<'_>, c: &mut Conductor, b: &BossConduct, rig: &MountView,
+                 hall: RoomHall, can_start: bool, dt: f32) -> Result<bool, Fault> {
+    let giant = Vec2::from_array(b.position);
+    c.punch_wait = (c.punch_wait - dt).max(0.0);
+    if c.punch_t.is_none() {
+        let Some(target) = b.target_body.filter(|body| body.position[1] + body.size[1] * 0.5 > hall.floor - 160.0)
+        else { return Ok(false) };
+        let aim = Vec2::from_array(target.position);
+        if !can_start || c.punch_wait > 0.0 || b.velocity[0].abs() > WALKING || (aim.x - giant.x).abs() > 1000.0 {
+            return Ok(false);
+        }
+        match inv.observe::<ScholarReadyPort>() {
+            Ok(&true) => {}
+            Ok(&false) | Err(Fault::MissingObservation(_)) => return Ok(false),
+            Err(fault) => return Err(fault),
+        }
+        let arm = blows::arm((aim.x - giant.x).signum(), None, false);
+        let blow = Exit::Up.blow(arm);
+        let limb = blows::limb(blow);
+        let Some(fist) = rig.limbs.iter().find(|body| body.slot == limb.slot) else { return Ok(false) };
+        let stage = Stage {
+            hall: Hall { floor: hall.floor, left: hall.left, right: hall.right },
+            homes: [giant; 2], scholar: giant, fist: Vec2::from_array(fist.size),
+        };
+        let side = blows::side(&stage, giant, Vec2::from_array(b.size), blow, Exit::Down, aim);
+        let Some((outlet, way)) = blows::far_end(&stage, giant, Vec2::from_array(b.size), blow, Exit::Down, side, aim, 1.0)
+        else { return Ok(false) };
+        c.punch_t = Some(0.0);
+        c.punch_arm = arm.code();
+        c.punch_outlet = outlet.to_array();
+        c.punch_way = way.to_array();
+        c.punch_generation = c.punch_generation.wrapping_add(1);
+        play(inv, "boss.gnu_ton.blow_windup", b.position)?;
+        play(inv, SFX_PORTAL_OPEN, c.punch_outlet)?;
+    }
+    let t = c.punch_t.unwrap_or_default();
+    let Some(arm) = Arm::of_code(c.punch_arm) else { return Ok(false) };
+    // The arm rises into a horizontal mouth. The fist falls from the other mouth.
+    let blow = Exit::Up.blow(arm);
+    let limb = blows::limb(blow);
+    let strike = limb.strike + limb.hold + limb.recover;
+    if t >= PUNCH_TELL + strike {
+        c.punch_t = None;
+        c.punch_wait = PUNCH_GAP;
+        c.last_fist = None;
+        hold_fists(inv, rig, None)?;
+        return Ok(false);
+    }
+    let striking = t >= PUNCH_TELL;
+    let cue = Cue { mv: Move::PortalPunch, striking, t: if striking { t - PUNCH_TELL } else { t },
+        dur: if striking { strike } else { PUNCH_TELL }, tel_dur: PUNCH_TELL, beat_t: t, clock: t };
+    let part = striking.then(|| blows::part(&limb, cue.t, strike - cue.t));
+    let (rows, elapsed, looping) = blows::gnu(blow, true, &cue, part);
+    inv.submit::<DrawnRowPort>(DrawnRow {
+        on: DrawnPart::Body, names: rows.iter().map(|name| (*name).into()).collect(), elapsed, looping,
+    })?;
+    let near = giant + limb.line;
+    let normal = limb.normal.normalize_or_zero();
+    let half = limb.half * blows::opening(&cue, &limb);
+    if half > 0.0 {
+        let end = |at, normal| PortalEnd { at, normal, half_length: half, half_thickness: None };
+        inv.submit::<HeldPortalPairPort>(HeldPortalPair { slot: PUNCH_PAIR_SLOT,
+            ends: [end(near.to_array(), normal.to_array()), end(c.punch_outlet, c.punch_way)],
+            looks: [24, 25], closes_on_use: false,
+        })?;
+    }
+    if let Some(body) = rig.limbs.iter().find(|body| body.slot == limb.slot) {
+        let depth = part.and_then(|part| blows::depth(&limb, part));
+        let (pos, vel) = blows::limb_path(near, -normal, Vec2::from_array(body.size), giant, depth, c.last_fist.map(Vec2::from_array), dt);
+        hold_fists(inv, rig, depth.map(|_| (limb.slot, pos, vel)))?;
+        c.last_fist = depth.map(|_| pos.to_array());
+        if part.is_some_and(|part| blows::hurts(&limb, part)) {
+            inv.submit::<LimbStrikePort>(LimbStrike { slot: limb.slot.into(), generation: c.punch_generation,
+                half_extent: limb.strike_half.to_array(), damage: limb.damage, knockback: limb.knockback })?;
+        }
+    }
+    if t - dt < PUNCH_TELL && striking {
+        play(inv, "boss.gnu_ton.blow_whoosh", c.punch_outlet)?;
+    }
+    c.punch_t = Some(t + dt);
+    Ok(true)
 }
 
 #[cfg(test)]

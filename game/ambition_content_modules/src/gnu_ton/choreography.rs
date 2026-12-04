@@ -536,12 +536,11 @@ pub mod rows {
             }
             Move::AppleRain => (&["invoke"], cue.beat_t, false),
             Move::Buck | Move::Stomp => (&["brace"], cue.beat_t, true),
-            Move::Eureka => match eureka::part(cue.t, cue.dur) {
+            Move::Eureka => match eureka::part(cue.t) {
                 // He is reading when the apple lands.
                 eureka::Part::AppleFalling(_) => return None,
                 eureka::Part::Tumbling(_) => (&["tumble"], cue.t - eureka::APPLE, false),
                 eureka::Part::Dazed => (&["dazed"], cue.t - eureka::APPLE - eureka::TUMBLE, true),
-                eureka::Part::Climbing(_) => (&["climb"], cue.t, true),
             },
         })
     }
@@ -584,17 +583,6 @@ pub mod arms {
     /// With its arms on it the giant lets him take blows from its back: at
     /// this blow it throws. Each blow launches HIM (`launch`).
     pub const BLOWS_BEFORE_BUCK: u32 = 3;
-    /// The way back to his saddle when the fight on the back is over: this
-    /// long, this high.
-    pub const HOP: f32 = 0.42;
-    pub const HOP_HEIGHT: f32 = 70.0;
-
-    /// Where he is `t` seconds into a hop from `from` to `to`.
-    pub fn hop(from: Vec2, to: Vec2, t: f32) -> Vec2 {
-        let u = ease(t / HOP);
-        from + (to - from) * u - Vec2::new(0.0, (std::f32::consts::PI * u).sin() * HOP_HEIGHT)
-    }
-
     /// The places on the giant's back he can stand, from the saddle: each
     /// shoulder, from its left end to its right end, left first. Over the
     /// neck between two shoulders is no ground: he hops it (`hop_across`).
@@ -719,29 +707,8 @@ pub mod arms {
         Vec2::new(away * speed * LAUNCH_ALONG, -speed * LAUNCH_UP)
     }
 
-    /// Thrown off the back, he comes back when he is this far under it: he
-    /// rises (his `levity`) to a place this far in from the end of the back.
-    /// He has no guard on the way: a blow there launches him again.
+    /// Start recovery this far below the saddle.
     pub const RECOVER_UNDER: f32 = 44.0;
-    pub const RECOVER_IN: f32 = 48.0;
-    pub const RECOVER_SPEED: f32 = 330.0;
-    pub const RECOVER_OVER: f32 = 58.0;
-
-    /// The seconds of the way back from `from` to `to`.
-    pub fn recover_time(from: Vec2, to: Vec2) -> f32 {
-        ((to - from).length() / RECOVER_SPEED).clamp(0.5, 1.5)
-    }
-
-    /// Where he is at `u` (0 to 1) of the way back: up and over the end of
-    /// the back, and down onto it.
-    pub fn recover(from: Vec2, to: Vec2, u: f32) -> Vec2 {
-        let u = u.clamp(0.0, 1.0);
-        // He rises first and goes in after: the end of the back is in his way.
-        let along = ease(((u - 0.25) / 0.75).clamp(0.0, 1.0));
-        let up = ease((u / 0.7).clamp(0.0, 1.0));
-        let over = (std::f32::consts::PI * u).sin() * RECOVER_OVER;
-        Vec2::new(from.x + (to.x - from.x) * along, from.y + (to.y - from.y) * up - over)
-    }
 
     /// He reads the player's blow (the conductor sees the move the player
     /// plays). With no move of his own, and the player this near, his book
@@ -1321,6 +1288,19 @@ pub mod blows {
         wrist_depth(limb, part).map(|wrist| (wrist + limb.past) * DESIGN)
     }
 
+    /// Start a limb on the near side before it sweeps through the portal.
+    pub fn limb_path(near: Vec2, inward: Vec2, size: Vec2, rest: Vec2,
+                     depth: Option<f32>, last: Option<Vec2>, dt: f32) -> (Vec2, Vec2) {
+        let position = match (depth, last) {
+            (Some(depth), None) => near + inward * depth.min(-0.5 * inward.abs().dot(size)),
+            (Some(depth), Some(_)) => near + inward * depth,
+            (None, _) => rest,
+        };
+        let velocity = depth.zip(last).filter(|_| dt > 0.0)
+            .map_or(Vec2::ZERO, |(_, last)| (position - last) / dt);
+        (position, velocity)
+    }
+
     /// The limb hurts: from the middle of its blow through its hold.
     pub fn harmful(limb: &Limb, part: Part) -> bool {
         match part {
@@ -1811,7 +1791,6 @@ pub mod eureka {
     pub const TUMBLE: f32 = 0.55;
     /// …sits dazed on the floor…
     pub const DAZED: f32 = 1.9;
-    // …and climbs back for whatever is left.
 
     /// How far he is through each part of it.
     #[derive(Clone, Copy, Debug, PartialEq)]
@@ -1819,26 +1798,22 @@ pub mod eureka {
         AppleFalling(f32),
         Tumbling(f32),
         Dazed,
-        Climbing(f32),
     }
 
-    pub fn part(t: f32, dur: f32) -> Part {
+    pub fn part(t: f32) -> Part {
         if t < APPLE {
             Part::AppleFalling(t / APPLE)
         } else if t < APPLE + TUMBLE {
             Part::Tumbling((t - APPLE) / TUMBLE)
-        } else if t < APPLE + TUMBLE + DAZED {
-            Part::Dazed
         } else {
-            let climb = (dur - APPLE - TUMBLE - DAZED).max(0.05);
-            Part::Climbing((t - APPLE - TUMBLE - DAZED) / climb)
+            Part::Dazed
         }
     }
 
     /// Where the scholar is: his saddle, or on the floor in front of the giant.
     /// `landing` is where he lands.
-    pub fn scholar(saddle: Vec2, landing: Vec2, t: f32, dur: f32) -> Vec2 {
-        match part(t, dur) {
+    pub fn scholar(saddle: Vec2, landing: Vec2, t: f32) -> Vec2 {
+        match part(t) {
             Part::AppleFalling(_) => saddle,
             Part::Tumbling(f) => {
                 // A hop up and over, then down.
@@ -1846,15 +1821,14 @@ pub mod eureka {
                 flat - Vec2::new(0.0, (std::f32::consts::PI * f).sin() * 70.0)
             }
             Part::Dazed => landing,
-            Part::Climbing(f) => lerp(landing, saddle, ease(f)),
         }
     }
 
     /// The fists go limp while he is dazed: they drop where they are.
-    pub fn fist(stage: &Stage, latch: &Latch, fist: Fist, t: f32, dur: f32) -> Pose {
+    pub fn fist(stage: &Stage, latch: &Latch, fist: Fist, t: f32) -> Pose {
         let from = latch.from[fist.index()];
         let floor = stage.on_floor(stage.clamp_x(from.x));
-        match part(t, dur) {
+        match part(t) {
             Part::AppleFalling(_) => Pose::idle(from),
             Part::Tumbling(f) => Pose {
                 pos: lerp(from, floor, ease_in(f)),
@@ -1866,7 +1840,6 @@ pub mod eureka {
                 harmful: false,
                 stuck: true,
             },
-            Part::Climbing(f) => Pose::idle(lerp(floor, stage.home(fist), ease(f))),
         }
     }
 }
@@ -2049,7 +2022,7 @@ pub fn perform(stage: &Stage, latch: &Latch, fist: Fist, cue: &Cue) -> Pose {
             }
         }
         Move::AppleRain => shake_the_tree(stage, latch, fist, cue.beat_t),
-        Move::Eureka if cue.striking => eureka::fist(stage, latch, fist, t, dur),
+        Move::Eureka if cue.striking => eureka::fist(stage, latch, fist, t),
         _ => resting(stage, latch, fist, cue),
     }
 }

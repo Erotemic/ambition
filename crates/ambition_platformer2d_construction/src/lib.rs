@@ -193,6 +193,7 @@ pub enum ActorConstructionParams {
         /// The placement it sleeps until is cleared
         /// (`RoomSpec::boss_successions`), or `None`.
         wakes_after: Option<String>,
+        reserved_descendants: u64,
     },
     /// One authored placement record beside its ALREADY-RESOLVED interpreter —
     /// the exact `(record, fn)` pair `PlacementLoweringPlan` froze at
@@ -1012,7 +1013,7 @@ fn construct_authored_boss(
 ) {
     let sprite_content = &ctx.services.context.sprite_content;
     let services = ctx.services;
-    let ActorConstructionParams::AuthoredBoss { authored, practice, wakes_after } = parameters else {
+    let ActorConstructionParams::AuthoredBoss { authored, practice, wakes_after, reserved_descendants } = parameters else {
         unreachable!("dispatch pairs this fn with AuthoredBoss parameters")
     };
     let fate = ctx.facts.boss_fate(&authored.id);
@@ -1027,6 +1028,9 @@ fn construct_authored_boss(
         *practice,
         wakes_after.clone(),
     );
+    if *reserved_descendants > 0 {
+        ctx.insert(ambition_platformer2d_shared_tangle::sim_id::SimIdCounter(*reserved_descendants));
+    }
 }
 
 fn construct_shrine(
@@ -2238,6 +2242,7 @@ pub fn authored_actor_requests(
     paths: &[(String, ambition_platformer2d_core::KinematicPath)],
     // See [`staged_actor_requests`].
     prepared: Option<&ambition_characters::prepared::PreparedCharacterRegistry>,
+    bosses: &BossCatalog,
 ) -> Vec<ActorConstructionRequest> {
     let mut requests = Vec::new();
     for enemy in &room.enemy_spawns {
@@ -2289,19 +2294,28 @@ pub fn authored_actor_requests(
         }
     }
     for boss in &room.boss_spawns {
+        let host = SimId::placement(&boss.id);
+        let origin = |instance: String| SpawnOrigin::Authored { source: room.id.clone(), instance };
+        let behavior = ambition_boss_encounter::behavior::authored_boss_behavior(bosses, &boss.name, &boss.payload);
+        let hands = prepared.and_then(|cast| cast.get(behavior.character.as_str()))
+            .and_then(|definition| ambition_platformer2d_actor_spawn::limbs_of(Some(definition)))
+            .map(|limbs| ambition_platformer2d_actor_spawn::giant_hand_plans(&boss.id, boss.aabb, limbs))
+            .unwrap_or_default();
         requests.push(ActorConstructionRequest {
-            sim_id: SimId::placement(&boss.id),
-            origin: SpawnOrigin::Authored {
-                source: room.id.clone(),
-                instance: boss.id.clone(),
-            },
+            sim_id: host.clone(),
+            origin: origin(boss.id.clone()),
             parameters: ActorConstructionParams::AuthoredBoss {
                 authored: boss.clone(),
                 practice: room.metadata.practice,
                 wakes_after: room.boss_predecessor_of(&boss.id).map(str::to_owned),
+                reserved_descendants: hands.iter().map(|hand| hand.ordinal + 1).max().unwrap_or(0),
             },
             relations: Vec::new(),
         });
+        requests.extend(giant_hand_rows(&host, &boss.name, hands,
+            ambition_characters::actor::ActorFaction::Boss,
+            Some(ambition_characters::actor::ActorFaction::Boss),
+            |hand| origin(hand.feature_id.clone())));
     }
     requests
 }
@@ -2371,9 +2385,9 @@ fn giant_cluster_rows(
     hands: Vec<ambition_platformer2d_actor_spawn::GiantHandPlan>,
     conductor: Option<ambition_characters::actor::ActorFaction>,
     host_origin: SpawnOrigin,
-    mut hand_origin: impl FnMut(&ambition_platformer2d_actor_spawn::GiantHandPlan) -> SpawnOrigin,
+    hand_origin: impl FnMut(&ambition_platformer2d_actor_spawn::GiantHandPlan) -> SpawnOrigin,
 ) -> Vec<ActorConstructionRequest> {
-    let hand_label = format!("{} Hand", host_authored.name);
+    let name = host_authored.name.clone();
     let mut rows = vec![ActorConstructionRequest {
         sim_id: host_sim.clone(),
         origin: host_origin,
@@ -2386,10 +2400,23 @@ fn giant_cluster_rows(
         },
         relations: Vec::new(),
     }];
-    for hand in &hands {
-        rows.push(ActorConstructionRequest {
-            sim_id: SimId::spawned(&host_sim, hand.ordinal),
-            origin: hand_origin(hand),
+    rows.extend(giant_hand_rows(&host_sim, &name, hands, faction, conductor, hand_origin));
+    rows
+}
+
+fn giant_hand_rows<'a>(
+    host: &'a SimId,
+    name: &str,
+    hands: Vec<ambition_platformer2d_actor_spawn::GiantHandPlan>,
+    faction: ambition_characters::actor::ActorFaction,
+    conductor: Option<ambition_characters::actor::ActorFaction>,
+    mut origin: impl FnMut(&ambition_platformer2d_actor_spawn::GiantHandPlan) -> SpawnOrigin + 'a,
+) -> impl Iterator<Item = ActorConstructionRequest> + 'a {
+    let hand_label = format!("{name} Hand");
+    hands.into_iter().map(move |hand| {
+        ActorConstructionRequest {
+            sim_id: SimId::spawned(host, hand.ordinal),
+            origin: origin(&hand),
             parameters: ActorConstructionParams::GiantHand {
                 faction,
                 authored: {
@@ -2416,16 +2443,15 @@ fn giant_cluster_rows(
             },
             relations: vec![
                 ambition_platformer2d_shared_tangle::construction::RelationRequest {
-                    to: host_sim.clone(),
+                    to: host.clone(),
                     relation: ActorRelation::Limb {
                         slot: hand.slot,
                         home_offset: hand.home_offset,
                     },
                 },
             ],
-        });
-    }
-    rows
+        }
+    })
 }
 
 /// The authored ids this room constructs as limbed hosts, so the

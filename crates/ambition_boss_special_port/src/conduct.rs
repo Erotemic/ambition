@@ -619,7 +619,7 @@ ambition_extension_sdk::port_record! {
 }
 ambition_extension_sdk::script_port!(DrawnRowPort);
 
-/// The observation port marker for the mount a conducted boss rides.
+/// Observe the ridden mount or the boss's own limbs.
 ///
 /// Port card:
 ///
@@ -641,8 +641,8 @@ ambition_extension_sdk::script_port!(DrawnRowPort);
 /// * **Read model** — world units, +Y down; a box is `[min x, min y, max x,
 ///   max y]`, a ledge is a line `[left x, left y, right x, right y]`. Limbs
 ///   are in the rig's slot order.
-/// * **Absence** — no value when the boss rides nothing, or its mount has no
-///   body. `back` is `None` for a mount whose character authors no back;
+/// * **Absence** — no value without a mount or a limb rig. `back` is `None`
+///   when the character has no standing surface;
 ///   `hall` is `None` when the room cannot be told or has no floor under it.
 /// * **Replay** — derived each tick from rollback state.
 pub struct MountViewPort;
@@ -671,7 +671,7 @@ pub struct MountLimb {
     pub struck: u32,
 }
 
-/// The mount a boss rides, at the read cut.
+/// The mount or limb host at the read cut.
 #[derive(Clone, Debug, PartialEq)]
 pub struct MountView {
     pub position: [f32; 2],
@@ -707,7 +707,7 @@ impl Port for MountViewPort {
     }
 }
 
-/// The request port marker for the pose of a limb of the mount a boss rides.
+/// Request the pose of a limb on the ridden mount or the boss's own rig.
 ///
 /// Port card:
 ///
@@ -717,6 +717,7 @@ impl Port for MountViewPort {
 ///   its ground contact is cleared, so the next step finds the ground again.
 ///   Without one, let go: the limb keeps where it is and its own vertical
 ///   speed and falls under its own gravity.
+///   A stowed limb follows the host without sweeping from its last position.
 /// * **Owner** — `ambition_boss_encounter::conduct`.
 /// * **Scope** — the boss the invocation ran for. The limb is `slot` of the
 ///   rig of the mount the boss rides (`ambition.boss.mount`). A boss that
@@ -733,6 +734,8 @@ pub struct LimbHold {
     pub velocity: [f32; 2],
     /// `1.0` draws the limb as authored, `-1.0` as its mirror.
     pub facing: f32,
+    /// The host draws this limb. The limb's separate body is at rest inside it.
+    pub stowed: bool,
 }
 
 #[derive(Clone, Debug, PartialEq)]
@@ -742,7 +745,7 @@ pub struct LimbPose {
 }
 
 impl Port for LimbPosePort {
-    const KEY: PortKey = PortKey::new("ambition.boss.limb_pose", 1);
+    const KEY: PortKey = PortKey::new("ambition.boss.limb_pose", 2);
     const ROLE: PortRole = PortRole::Request;
     type Value = LimbPose;
 
@@ -752,13 +755,14 @@ impl Port for LimbPosePort {
             wire::put_vec2(out, h.position);
             wire::put_vec2(out, h.velocity);
             wire::put_f32(out, h.facing);
+            wire::put_bool(out, h.stowed);
         });
     }
 
     fn decode(r: &mut WireReader<'_>) -> Result<LimbPose, WireError> {
         Ok(LimbPose {
             slot: r.str()?.to_owned(),
-            hold: r.opt(|r| Ok(LimbHold { position: r.vec2()?, velocity: r.vec2()?, facing: r.f32()? }))?,
+            hold: r.opt(|r| Ok(LimbHold { position: r.vec2()?, velocity: r.vec2()?, facing: r.f32()?, stowed: r.bool()? }))?,
         })
     }
 }
@@ -880,7 +884,7 @@ impl Port for LimbBlowPort {
     }
 }
 
-/// The request port marker for a damage box a limb of the mount a boss rides
+/// The request port marker for a damage box a limb of the conducted rig
 /// carries.
 ///
 /// Port card:
@@ -1328,7 +1332,7 @@ mod tests {
             };
             assert_eq!(round::<LimbStrikePort>(&strike), strike);
         }
-        for hold in [None, Some(LimbHold { position: [630.0, 970.0], velocity: [12.0, -3.0], facing: -1.0 })] {
+        for hold in [None, Some(LimbHold { position: [630.0, 970.0], velocity: [12.0, -3.0], facing: -1.0, stowed: false })] {
             let v = LimbPose { slot: "hand_left".into(), hold };
             assert_eq!(round::<LimbPosePort>(&v), v);
         }

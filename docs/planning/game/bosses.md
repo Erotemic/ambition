@@ -912,7 +912,8 @@ practice policy should be applied per placement, not per archetype.
 
 GNU-ton fights on the shoulders of the giants. In the Science world, fight him
 in `gnu_ton_shoulders`. The entry ledge and the tree platforms are in `science.ldtk`.
-The Sandbox has a test arena at `gnu_ton_arena`.
+The Hall of Bosses leads to `gnu_ton_arena`. It uses the tree placements,
+apples, and one-way platforms from the Science arena.
 
 - **Attached arms.** The first hammer shows an outlet that the player can jump
   into. The return path puts the player near the right shoulder. Later blows
@@ -933,7 +934,7 @@ The Sandbox has a test arena at `gnu_ton_arena`.
   with authored apples. The projectiles fall through these mouths and leave
   the outlets above the target. The outlets stay open after the last wave.
   Jump into one to land on the tree platform. The west platform is also near
-  the giant's hump. The Sandbox arena has no orchard. The first completed rain
+  the giant's hump. The first completed rain
   can trigger GNU-ton's golden apple and his fall to the floor.
 - **The duel.** Attack GNU-ton directly. The fists carry attacks and do not
   share his health. Detached fists turn strikes aside and can lift the fighter
@@ -942,12 +943,17 @@ The Sandbox has a test arena at `gnu_ton_arena`.
   roll, jump the neck, and strike while crossing it. The giant stops for a
   pursuit portal. GNU-ton drives his body through after the portal system
   confirms the pair is open. A strike during the tell can stop the maneuver.
-  The player can follow before the pair closes.
+  The player can follow before the pair closes. If a blow throws GNU-ton
+  off the giant, he uses a portal to return. He falls through it in the air
+  or enters it from the floor, then lands on a shoulder.
 - **GNU2.** After the call, the second giant walks through the entrance pair
   from its cell. It takes a position beside the first giant. The stomp route
-  can board it, and GNU-ton can change giants during a duel. Both giants are
-  standing surfaces. GNU-ton's defeat clears the encounter and opens the way
-  home.
+  can board it, and GNU-ton can change giants during a duel. GNU2 throws a
+  portal punch at a player near the floor during a rest in the first
+  giant's attacks. Its hidden fist bodies follow it through the entrance.
+  During a punch, the fist and its hit volume pass through the attack pair.
+  Both giants are standing surfaces. GNU-ton's defeat
+  clears the encounter and opens the way home.
 
 The mount exposes the saddle position through `MountView`. It writes the rider
 pose only when the saddle has the sole pose hold. The encounter can keep the

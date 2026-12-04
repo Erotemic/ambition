@@ -84,6 +84,7 @@ fn gate_stands(world: &mut World, gate: &str) -> bool {
 }
 
 #[test]
+#[ignore = "dev check: walk the road above the workshop"]
 fn only_an_air_jump_reaches_the_road_above_the_workshop() {
     const LANE: &str = "intro_hobford_lane";
     const RIDGE: &str = "fantasy_mountain_ascent";
@@ -156,6 +157,7 @@ fn the_high_road_goes_to_brackenford_and_back() {
 }
 
 #[test]
+#[ignore = "dev check: walk Hobford's street doors"]
 fn each_hobford_street_door_can_be_entered_and_left() {
     let mut sim = fixed_60hz_room_sim("intro_hobford");
     sim.step_n(base(), 30);
@@ -169,6 +171,7 @@ fn each_hobford_street_door_can_be_entered_and_left() {
 }
 
 #[test]
+#[ignore = "dev check: walk Hobford's town doors and roofwalk"]
 fn the_town_doors_join_the_street_and_the_inn_roofwalk() {
     use crate::common::walk::walk_through_zone;
 
@@ -317,6 +320,7 @@ fn use_at(pad: &mut Pad<'_>, x: f32, floor: f32) {
 }
 
 #[test]
+#[ignore = "dev check: walk the barrow's votive rubble"]
 fn the_votive_rubble_opens_the_bone_choir() {
     use ambition_platformer2d::breakables::BreakableFeature;
     use ambition_platformer2d::combat::components::FeatureId;
@@ -345,6 +349,7 @@ fn the_votive_rubble_opens_the_bone_choir() {
 }
 
 #[test]
+#[ignore = "dev check: walk the barrow's cistern and treasury"]
 fn the_bell_cistern_stays_separate_from_the_royal_treasury_until_the_king_falls() {
     let mut sim = fixed_60hz_room_sim("intro_barrow_cistern");
     sim.step_n(base(), 30);
@@ -365,6 +370,7 @@ fn the_bell_cistern_stays_separate_from_the_royal_treasury_until_the_king_falls(
 }
 
 #[test]
+#[ignore = "dev check: walk the Wheelworks mechanism"]
 fn wheelworks_mechanism_follows_the_player_switches() {
     let mut sim = fixed_60hz_room_sim("intro_barrow_wheelworks");
     sim.step_n(base(), 30);

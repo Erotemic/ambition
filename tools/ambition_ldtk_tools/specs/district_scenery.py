@@ -40,8 +40,10 @@ def body_box(kind: str) -> tuple[int, int, int, int]:
     return tuple(int(v) for v in m.groups())
 
 
-def piece(kind: str, frame_x: float, frame_y: float, px: float = 2.0, name: str | None = None) -> str:
-    """Prop `kind` whose frame's top left is at (frame_x, frame_y) in the
-    room; `px` is the sheet's pixels to one world unit."""
+def piece(kind: str, frame_x: float, frame_y: float, px: float = 2.0, name: str | None = None, **fields) -> str:
+    """Place the sheet frame at (frame_x, frame_y) in room coordinates.
+
+    `px` gives the sheet pixels per world unit. `fields` sets Prop fields.
+    """
     bx, by, bw, bh = body_box(kind)
-    return prop(name or kind, kind, frame_x + bx / px, frame_y + by / px, bw / px, bh / px)
+    return prop(name or kind, kind, frame_x + bx / px, frame_y + by / px, bw / px, bh / px, **fields)

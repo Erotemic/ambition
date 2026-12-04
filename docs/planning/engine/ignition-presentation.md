@@ -1,11 +1,11 @@
 # Generic ignition presentation
 
-**State:** PROPOSED, not implemented or scheduled. Requested 2026-11-30.
+**State:** In progress. [Active queue entry](../queue.md#ignition--body-owned-fire-presentation).
 **Owner:** [Render, animation and VFX](render-animation-and-vfx.md).
 **Source review:** `b707ce3b2dba`, 2026-11-30 source export (02:37 UTC
-archive label), and the separate equine fire-flight overlay. Verify the
-current checkout before implementation. No runtime measurements were made
-for this plan.
+archive label), and the separate equine fire-flight overlay. I0 checked
+the source at `d9091a8a05` and recorded the
+[native baseline](../../../dev/ambition_dev_measurements/summaries/ignition-mockingbird-baseline-20261204.md).
 
 ## Purpose and scope
 
@@ -42,7 +42,7 @@ Not in scope:
 | Current implementation | Useful evidence and limit |
 | --- | --- |
 | [Mockingbird presentation](../../../game/ambition_content/src/presentation/mockingbird_sky.rs), `FlameMaterial`, `flames_of`, `attach_flames`, `sync_flames` | A working game-specific silhouette effect. Phase 0 is off, phase 1 is red at height 1, phase 2 and later are blue at height 1.35. The body being dead selects zero height. The presentation eases height and color, uses the current sprite frame, and retires its sibling quad. The phase policy and boss identity are game rules, not properties of fire. |
-| [Mockingbird shader](../../../game/ambition_content/src/presentation/shaders/mockingbird_fire.wgsl) | Samples the current sprite alpha to find the body below/downwind of each pixel, shapes moving tongues with noise, and adds a rim and body glow. The current field uses 18 search steps, reach 0.42 of sprite height at height 1, lean 0.85, and two color ramps. The quad is 1.9 times the sprite size. These are starting values for visual parity, not measured performance targets. |
+| Original Mockingbird shader (`d9091a8a05`) | Its 18 search steps, reach of 0.42 sprite heights at strength 1, lean of −0.85, and two color ramps are the visual reference. The original quad is 1.9 times the sprite size. |
 | [Boss conductor](../../../game/ambition_content_modules/src/mockingbird.rs) | Owns the actual phase progression. The existing fire follows its record; do not replace that policy with a generic health threshold. The fight's space scenery, attacks and movement must remain independent. |
 | [Sprite FX](../../../crates/ambition_sprite_fx/src/lib.rs) and [quad placement](../../../crates/ambition_sprite_fx/src/quad.rs) | `sprite_frame_basis` and `place_anchored_quad` are reusable sources for image UVs, size and anchoring. Use the current animation frame, not a canonical preview or a second pose calculation. |
 | [Rigged presentation](../../../crates/ambition_render/src/rendering/actors/rigged.rs) | `RiggedLocalSample` holds ordered part draws or a baked sample. It is the shared local appearance, after pose, blending and track selection. A root sprite is not necessarily the visible silhouette. |
@@ -244,17 +244,17 @@ existing body identity/lifetime contract. Do not create a separate effect
 source for a portal image or an observer. Missing art waits for a valid
 sample, and an unloaded effect must not block simulation.
 
-### Port contract card (to complete before admission)
+### Port contract card
 
-| Field | Proposed contract |
+| Field | Contract |
 | --- | --- |
 | Operation | Request/retract a body-owned fire look; no health, collision, motion, ability or other simulation mutation. |
-| Implementation | Reuse the typed SDK request/admission/outbox pattern. Lower to the VFX intent service; reconcile in presentation. Choose concrete owner and symbols in I0/I1, before publishing the offer. |
+| Implementation | `ambition_world_port::ignition::IgnitionPort`, `ambition.feedback.ignition` v1, Rhai alias `ignition`. Runtime extension composition admits the request. `ambition_vfx::ignition` owns looks and intents. `ambition_engine_schemas` compiles `ignition_looks`. `ambition_render::rendering::ignition` applies the result to the current body frame. |
 | Scope and grant | Calling body's live instance; source keys scoped to producer and subject. Native/authoring bindings use the existing occurrence authority. |
 | Time | First `boss_conduct` after its read cut and before the presentation fact cut. Later `technique_execution` with the same intent semantics. Publish the active set once per cut; multiple sim ticks per draw must not multiply effects. |
 | Read model | No new health query. Existing trigger fields or game facts drive requests. Intensity, optional named look and source key are visual data, not a status observation. |
 | Ordering | Stable source selection described above; same-source final admitted request replaces earlier requests in the same cut. Presentation resolves ordering after body placement/pose. |
-| Bounds | Bounded keys, request count per entry and live sources per subject; finite validated parameters. Reuse admission limits. Measure the defaults in the demo before making the offer public. |
+| Bounds | Keys use 1 to 64 ASCII lowercase letters, digits, dots, underscores, or hyphens. Intensity is finite and in 0 to 2. Each subject has at most eight active sources. The entry's declared request limit also applies. |
 | Lifetime and failure | Refresh, explicit zero, expiry, owner retirement, failed admission diagnostics. An unknown profile is an error, not a silent substitute. No renderer on a headless host is a supported composition, not an invalid request. |
 | Replay | Existing game state is authoritative. Discard future visual cache and transient requests, regenerate on restore/resimulation. No renderer entities or animation phase in save data. |
 | Evidence | Script threshold fixture; source renewal/retraction; two live copies; rewind across transitions; headless equivalence. Include a defective double-spawn or stale-future case that the behavior test detects. |

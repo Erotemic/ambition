@@ -142,7 +142,8 @@ def write(out: Path, catalog: dict, *, prune=False):
                   file_count=len(a["products"]), used=bool(a.get("uses") or a.get("placements")),
                   lineage_ids=[row["lineage"] for row in a.get("lineages", [])],
                   placement_count=sum(p["count"] for p in a.get("placements", [])),
-                  game_use=unit.get("game_use"), unit_state=(unit.get("status") or {}).get("state"))
+                  game_use=unit.get("game_use"), unit_state=(unit.get("status") or {}).get("state"),
+                  **({"breakable": True} if a.get("breakable_sounds") else {}))
         for key, a in assets.items() for unit in [units.get(a.get("inspection_unit"), {})]})
     chunk("image-search", {key: _asset_search(a, generators.get(a.get("generator"), {})) for key, a in assets.items()})
     chunk("generators", {key: dict(row, evidence=[

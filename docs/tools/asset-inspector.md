@@ -48,7 +48,9 @@ lists the reviews that ask for work.
 See [the editor tool README](../../tools/ambition_editor/README.md) for storage
 and current command details.
 
-Open a prop sheet and find **Breakable sounds** to play its assigned cues.
+Select **Breakables only** in the Props browser to find props with sound
+assignments. Open a prop sheet and select **Show breakable sounds** to play
+its assigned cues.
 Each row shows the event, sound ID, and source. The panel lists different
 responses when placements override the material or fracture style. Select
 a room link to open the sounds for its placed breakables, including

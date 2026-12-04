@@ -17,7 +17,7 @@
   const PARALLAX = { sky: 0.10, far_backplate: 0.20, near_background: 0.42, foreground_atmosphere: 0.60, foreground: 1.0 };
   const {assets, products} = C;
   let assetList = [], byTarget = {}, gens = {};
-  const state = { q: "", family: new Set(), conf: new Set(), tag: new Set(), use: "", rel: "", sort: "name", page: 0, card: 150, lastList: [], folder: null };
+  const state = { q: "", family: new Set(), conf: new Set(), tag: new Set(), use: "", rel: "", sort: "name", page: 0, card: 150, lastList: [], folder: null, breakables: false };
   async function loadImages() {
     if (assetList.length) return;
     Object.assign(assets, await Catalog.load("images"));
@@ -125,6 +125,8 @@
     let list = pool.filter((a) => (!state.family.size || state.family.has(a.family)) && (!state.conf.size || state.conf.has(a.confidence))
       && (!state.tag.size || [...state.tag].every((t) => (a.tags || []).includes(t)))
       && (!state.use || (state.use === "used" ? a.used : state.use === "unused" ? !a.used : a.findings > 0)));
+    const canFilterBreakables = categoryAssets.some(a => a.breakable);
+    if (canFilterBreakables && state.breakables) list = list.filter(a => a.breakable);
     const folders = byFolder ? referenceFolders(list) : "";
     const total = byFolder ? pool0.filter(a => a.reference?.folder === state.folder).length
       : state.category ? pool0.length : assetList.length;
@@ -167,6 +169,7 @@
         ${reference ? referenceViews() : ""}
         ${byFolder ? referencePath(state.folder) + folders : ""}
         ${byFolder && !total ? "" : `<div class="bar">${fmt(list.length)} of ${fmt(total)} assets
+          ${canFilterBreakables ? `<label><input id="breakables" type="checkbox"${state.breakables ? " checked" : ""}> Breakables only</label>` : ""}
           ${state.category && CATS[state.category]?.tier_copies ? `<label><input id="tiers" type="checkbox"${state.tiers ? " checked" : ""}> include ${fmt(CATS[state.category].tier_copies)} reduced-tier copies</label>` : ""}
           <label>sort <select id="sort">${Object.keys(sorts).map((k) => `<option${k === state.sort ? " selected" : ""}>${k}</option>`).join("")}</select></label>
           <label>size <input id="cardsize" type="range" min="100" max="260" value="${state.card}"></label>
@@ -183,6 +186,11 @@
     const unrel = app.querySelector("#unrel");
     if (unrel) unrel.addEventListener("click", () => { state.rel = ""; state.page = 0; location.hash = "#gallery"; });
     app.querySelector("#sort")?.addEventListener("change", (e) => { state.sort = e.target.value; gallery(); });
+    const breakables = app.querySelector("#breakables");
+    if (breakables) breakables.onchange = () => {
+      state.breakables = breakables.checked; state.page = 0; gallery();
+      app.querySelector("#breakables").focus();
+    };
     const tiers = app.querySelector("#tiers");
     if (tiers) tiers.onchange = () => { state.tiers = tiers.checked; state.page = 0; gallery(); };
     app.querySelector("#cardsize")?.addEventListener("input", (e) => { state.card = +e.target.value; app.querySelector(".grid")?.style.setProperty("--card", state.card + "px"); });
@@ -198,7 +206,7 @@
       ${a.reference.folder ? `<div class="sub reference-location">${esc(a.reference.folder)}</div>` : ""}
       ${a.tags.length ? `<div class="chips">${a.tags.map(tag => `<span>${esc(tag)}</span>`).join("")}</div>` : ""}</div></a>`;
     return `<a class="card" href="#asset/${enc(a.id)}"><div class="img checker">${Catalog.previews() ? img(a.cover, a.display) : ""}</div>
-      <div class="meta"><div class="nm">${esc(a.display)}${a.art_label && a.art_label !== a.display ? ` <code class="gen">${esc(a.art_label)}</code>` : ""}</div><div class="sub">${chip(a.confidence)} ${esc(a.family)} · ${counts}${a.findings ? ` · <span class="chip c-warn">${a.findings}</span>` : ""}${unitChip(a)} ${window.AssetReviews.chip(window.AssetReviews.latest(a.id))}</div></div></a>`;
+      <div class="meta"><div class="nm">${esc(a.display)}${a.art_label && a.art_label !== a.display ? ` <code class="gen">${esc(a.art_label)}</code>` : ""}</div><div class="sub">${chip(a.confidence)} ${esc(a.family)} · ${counts}${a.findings ? ` · <span class="chip c-warn">${a.findings}</span>` : ""}${unitChip(a)} ${window.AssetReviews.chip(window.AssetReviews.latest(a.id))}</div>${a.breakable ? '<div class="sub">Breakable sounds</div>' : ""}</div></a>`;
   }
   function unitChip(a) {
     const row = assets[a.id];
@@ -216,7 +224,7 @@
     if (a.portraits) left.push(portraitBox(a));
     if (a.id.startsWith("skin:") || a.id.startsWith("legacy_bg:") || (a.family === "reference" && a.products.length > 1)) left.push(filesGrid(a));
     if (a.parts || a.body_rig) left.push(partsBox(a));
-    if (a.breakable_sounds?.length) right.push(`<section class="box"><h2>Breakable sounds</h2>${window.AssetItems.breakableSounds(a.breakable_sounds)}</section>`);
+    if (a.breakable_sounds?.length) right.push(`<section class="box"><h2 data-breakable-sounds tabindex="-1">Breakable sounds</h2>${window.AssetItems.breakableSounds(a.breakable_sounds)}</section>`);
     right.push(generatorBox(a, g));
     if (a.authorship) right.push(authorshipBox(a.authorship));
     right.push(usageBox(a));
@@ -233,6 +241,7 @@
       <h1>${esc(a.display)}</h1>
       <p class="lede">${fam(a.family)} ${chip(a.confidence)} <code>${esc(a.id)}</code>${(a.character_ids || [a.character_id]).filter(Boolean).map(id => ` · character <code>${esc(id)}</code>`).join("")}${a.weakest && a.weakest !== a.confidence ? ` · weakest file: ${chip(a.weakest)}` : ""}${unitChip(a)}</p>
       ${a.description ? `<p class="lede">${esc(a.description)}</p>` : ""}
+      ${a.breakable_sounds?.length ? '<p><button id="show-breakable-sounds" type="button">Show breakable sounds</button></p>' : ""}
       ${a.reference ? referenceNotes(a) : a.tags && a.tags.length ? `<div class="chips" style="margin-bottom:12px">${a.tags.map((t) => `<span>${esc(t)}</span>`).join("")}</div>` : ""}
       ${a.inspection_unit ? `<p><a href="#inventory/unit/${enc(a.inspection_unit)}">Inventory, coverage, and generation evidence</a></p>` : ""}
       ${a.reference ? "" : relatedBox(a)}
@@ -240,6 +249,11 @@
       ${assetPanels(a)}
       ${reviewBox(a)}</div>`;
     const edit = app.querySelector("#edit-reference");
+    app.querySelector("#show-breakable-sounds")?.addEventListener("click", () => {
+      const heading = app.querySelector("[data-breakable-sounds]");
+      heading.focus({preventScroll: true});
+      heading.scrollIntoView({block: "center"});
+    });
     if (edit) edit.onclick = () => window.AssetEdits.reference(a.id, a.display, ({tags, notes}) => {
       a.tags = assets[id].tags = tags;
       a.reference.notes = assets[id].reference.notes = notes;
@@ -990,7 +1004,7 @@
       // A link into a filtered gallery: `#gallery?family=character&tag=goblin&rel=<asset>|<group>`.
       const qs = new URLSearchParams(raw.slice(8));
       state.family = new Set(qs.getAll("family")); state.tag = new Set(qs.getAll("tag")); state.conf = new Set();
-      state.use = ""; state.rel = qs.get("rel") || ""; state.q = ""; q.value = ""; state.page = 0;
+      state.use = ""; state.rel = qs.get("rel") || ""; state.q = ""; q.value = ""; state.page = 0; state.breakables = false;
       history.replaceState(null, "", "#gallery");
     }
     const [path, ...rest] = location.hash.slice(1).split("/");
@@ -1027,7 +1041,9 @@
     const tab = view === "cat" ? "cat-" + category : view === "asset" ? (C.assetDetails[id]?.reference ? "cat-reference" : state.category ? "cat-" + state.category : "gallery") : view === "gen" ? "generators" : view === "character" ? "characters"
       : view === "item" ? (window.AssetItems.VIEW[itemKind] || "overview") : view || "overview";
     document.querySelectorAll(".top .tabs a").forEach((a) => a.classList.toggle("on", a.dataset.view === tab));
-    if (view !== "cat" && view !== "asset") state.category = "";
+    if (view !== "cat" && view !== "asset" && state.category) {
+      state.category = ""; state.breakables = false;
+    }
     if (!view || view === "overview") window.AssetItems.overview();
     else if (KIND_OF_VIEW[view]) window.AssetItems.list(KIND_OF_VIEW[view]);
     else if (view === "item") window.AssetItems.detail(id, roomId);
@@ -1037,7 +1053,7 @@
         if (category === "reference" || state.category === "reference") {
           state.tag.clear(); state.conf.clear(); state.use = ""; state.rel = "";
         }
-        state.category = category; state.page = 0; state.family.clear();
+        state.category = category; state.page = 0; state.family.clear(); state.breakables = false;
       }
       if (state.folder !== folder) { state.folder = folder; state.page = 0; }
       gallery();

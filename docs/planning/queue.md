@@ -2644,6 +2644,17 @@ universal zone redesign.
 A held lease during ordinary loading-zone travel is lifecycle work, not a
 cross-island live portal. Preserve the authored lab and common-body work.
 
+### IGNITION — body-owned fire presentation
+
+**State:** In progress. I0 captured the native Mockingbird and selected the port
+and renderer owners. See [generic ignition presentation](engine/ignition-presentation.md).
+
+**Next action:** Verify the shared renderer on the original fight and an
+ordinary prop. Then implement the content and script bindings, followed by
+rigged art, authoring, and device checks.
+
+**Acceptance:** Meet the plan's visual, lifetime, authoring and cost witnesses.
+
 ### PRESENTATION-COMPOSITION — order appearances and add a 2.5D view
 
 **State:** IN PROGRESS at `c903d99e8c2e`. PO1/PO2, RV1 and the RV2 cart

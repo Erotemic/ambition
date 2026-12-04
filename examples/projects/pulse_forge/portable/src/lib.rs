@@ -111,4 +111,5 @@ fn pulse(inv: &mut Invocation<'_>) -> Result<(), Fault> {
 
 pub const MODULES: &[fn() -> ModuleDescriptor] = &[module];
 
+#[cfg(feature = "wasm_guest")]
 ambition_extension_sdk::export_modules!(list: crate::MODULES);

@@ -299,6 +299,8 @@ fn invoke_run(
 
 /// Write the `ambition-ext-3` exports for a function that lists this
 /// crate's modules. It expands to nothing except on `wasm32`.
+/// If a browser host also links the crate, enable this macro only in
+/// the standalone guest build. The guest exports install its allocator.
 ///
 /// ```ignore
 /// ambition_extension_sdk::export_modules!(crate::modules);

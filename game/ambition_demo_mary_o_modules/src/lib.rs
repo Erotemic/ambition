@@ -32,4 +32,5 @@ pub fn modules() -> Vec<ambition_extension_sdk::ModuleDescriptor> {
 
 // Built for `wasm32-unknown-unknown`, this crate is a loaded module file
 // (`ambition-ext-3`).
+#[cfg(feature = "wasm_guest")]
 ambition_extension_sdk::export_modules!(list: crate::MODULES);

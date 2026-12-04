@@ -6,6 +6,9 @@ license.workspace = true
 authors.workspace = true
 description = "Ambition's procedural extension modules, built against the extension SDK and domain port values only."
 
+[features]
+wasm_guest = []
+
 # ⛔ NO BEVY ECS, NO HOST, NO GAME RUNTIME. A module builds against the SDK and
 # the pure values of the ports it uses. `bevy_math` is the maths type the
 # projectile domain's spawn value is written in; it carries no ECS. The

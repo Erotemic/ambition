@@ -822,7 +822,8 @@ participant coordinator's single-operation slot.
 **Owner:** [door locks](engine/door-locks.md) (Jon, 2026-12-03).
 
 **Done (2026-12-03):** DL1, DL4 and the simulation halves of DL2 and DL3
-(a held key spends itself and opens its lock for good): a game's
+(a held key spends itself and opens its lock until a `ResetDoorLocks`
+switch locks it again): a game's
 `door_locks` rows, each lock's phase (rollback state, rewound with its room),
 one `CrossingAdmission` for players, party votes and NPC errands, the
 rattle on a refused press, and bars that rise and drop with their condition.
@@ -836,8 +837,9 @@ mid-room `LockWall`s with their own seal art, not zones; only the crown seal
 stands before an exit (the tally vault's east edge), and moving it onto that
 edge would trade its seal art for the default chains until DL5. The first
 room is the sandbox's `door_lock_lab` (2026-12-03, generators/door_lock_lab):
-a lever-barred door, a chained key door with the bronze ward key on a shelf,
-and a barred way east; the barrow's crown seal can follow once a game's own
+a lever-barred door, a chained key door with the bronze ward key on its
+floor, a barred way east and two reset switches, entered from the hub's
+ground floor; the barrow's crown seal can follow once a game's own
 look exists. The default look is done (drawn shapes, no game art), and
 so is the Developer page's "Bypass door locks" row (DL4).
 

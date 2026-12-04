@@ -384,6 +384,11 @@ pub enum SwitchAction {
     /// keeps whether it is open. `if_clear` (authored `ToggleDoorIfClear`):
     /// the door shuts only when no body is in its space (W4).
     ToggleDoor { if_clear: bool },
+    /// Lock the key locks again (door locks): those on the zones its target
+    /// names (comma-separated), or, with no target, every key lock in the
+    /// switch's own live room. Each closes and wants its key again. The
+    /// switch stores nothing.
+    ResetDoorLocks,
     /// Authored but not a kind this engine acts on. Carried rather than dropped
     /// so a consumer can report it; the string road could not tell this apart
     /// from a handled action that did nothing.
@@ -453,6 +458,9 @@ impl SwitchAction {
         }
         if action == "ToggleDoorIfClear" {
             return Self::ToggleDoor { if_clear: true };
+        }
+        if action == "ResetDoorLocks" {
+            return Self::ResetDoorLocks;
         }
         Self::Unhandled(action.to_string())
     }
@@ -666,6 +674,7 @@ pub fn drain_switch_activations(
             | SwitchAction::GateTerminal
             | SwitchAction::MoveLift
             | SwitchAction::ToggleDoor { .. }
+            | SwitchAction::ResetDoorLocks
             | SwitchAction::Unhandled(_) => save.data().switch(&activation.id),
         };
         resolved.0.push(ResolvedSwitchActivation {

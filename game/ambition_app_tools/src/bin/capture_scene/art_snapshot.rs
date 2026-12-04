@@ -13,6 +13,7 @@ pub fn snapshot(world: &World) -> serde_json::Value {
     use engine::render::rendering::actors::{BoundActorArt, BoundSpriteQuality, PlayerSpriteCharacter};
     use engine::render::rendering::card_view::CardViewCamera;
     use engine::render::rendering::cast_bubble::CastBubbleDisc;
+    use engine::render::rendering::{IgnitionDraw, IgnitionProjection};
     use engine::render::rendering::actors::rigged::{PartSetDraws, PartSetRequest};
     let sole_room = sole_live_room_entity(world).and_then(|room| world.get::<LiveRoomInstance>(room)).copied();
     let carry_load = world.get_resource::<engine::portal_presentation::PortalCarryAtlas>().map(|atlas| json!({
@@ -31,6 +32,7 @@ pub fn snapshot(world: &World) -> serde_json::Value {
     let mut portal_drawables = Vec::new();
     let mut planar_mesh_sources = Vec::new();
     let mut apertures = Vec::new();
+    let mut ignition_draws = Vec::new();
     for entity in world.iter_entities() {
         if let Some(camera) = entity.get::<Camera>() {
             let renderer = if entity.contains::<CardViewCamera>() {
@@ -49,6 +51,18 @@ pub fn snapshot(world: &World) -> serde_json::Value {
         }
         if entity.contains::<CastBubbleDisc>() && entity.get::<Visibility>() == Some(&Visibility::Visible) {
             visible_cast_bubbles += 1;
+        }
+        if let Some(draw) = entity.get::<IgnitionDraw>() {
+            use engine::platformer::lifecycle::PresentationOf;
+            ignition_draws.push(json!({
+                "entity": format!("{:?}", entity.id()),
+                "body": entity.get::<PresentationOf>().map(|owner| format!("{:?}", owner.0)),
+                "sample": format!("{:?}", draw.sample),
+                "intensity": draw.intensity,
+                "alpha_steps": draw.alpha_steps,
+                "shown": entity.get::<Visibility>() != Some(&Visibility::Hidden),
+                "size": entity.get::<Transform>().map(|transform| transform.scale.truncate().abs().to_array()),
+            }));
         }
         if entity.contains::<PlanarMeshSource>() {
             let transform = entity.get::<Transform>();
@@ -284,6 +298,19 @@ pub fn snapshot(world: &World) -> serde_json::Value {
         "portal_carry_load":carry_load,
         "gameplay_outputs": gameplay_outputs, "visible_cast_bubbles": visible_cast_bubbles,
         "planar_mesh_sources": planar_mesh_sources,
+        "ignition_draws": ignition_draws,
+        "ignition_winners": world.get_resource::<IgnitionProjection>().map(|projection| {
+            let mut rows = projection.iter().map(|(body, wanted)| json!({
+                "body": format!("{body:?}"),
+                "look": wanted.name,
+                "producer": wanted.source.producer,
+                "key": wanted.source.key,
+                "intensity": wanted.intent.intensity,
+                "regions": format!("{:?}", wanted.regions),
+            })).collect::<Vec<_>>();
+            rows.sort_by_key(|row| row.to_string());
+            rows
+        }).unwrap_or_default(),
         "apertures":apertures,
         "bodies": bodies, "items": items, "visuals": visuals, "views": views, "music": music, "material_parts": material_parts, "strikes": strikes, "portal_drawables": portal_drawables})
 }

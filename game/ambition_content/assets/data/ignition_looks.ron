@@ -1,0 +1,16 @@
+(
+    looks: {
+        "ambition.void_fire": (
+            palette: (
+                edge: (0.10, 0.10, 0.10),
+                middle: (0.51, 0.51, 0.51),
+                core: (0.92, 0.92, 0.92),
+            ),
+        ),
+    },
+    characters: {
+        "npc_burning_flying_shark": (intensity: 0.0, regions: AuthoredOnly),
+        "unicorn": (intensity: 0.0, regions: AuthoredOnly),
+        "kelpie": (intensity: 0.0, regions: AuthoredOnly),
+    },
+)

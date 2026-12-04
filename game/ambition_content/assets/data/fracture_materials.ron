@@ -1,34 +1,39 @@
 (
     profiles: {
         "bone": (
-            tuning: (dust: (201, 186, 156), bounce: 0.27, spin: 6.0),
-            // Use the existing dry impact cues until a bone-specific cue is authored.
-            light: Some("hit.impact.light"),
-            destroyed: Some("world.rock.break"),
+            tuning: (dust: (201, 186, 156), bounce: 0.22, spin: 5.0, drive: 0.84, dust_count: 3, chip_count: 0),
+            light: Some("world.bone.clack"),
+            destroyed: Some("world.bone.break"),
+            landing: Some("world.bone.clack"),
         ),
         "ceramic": (
-            tuning: (dust: (207, 158, 121), bounce: 0.29, spin: 8.0),
+            tuning: (dust: (207, 158, 121), bounce: 0.27, spin: 6.8, drive: 0.91, dust_count: 6, chip_count: 3),
             light: Some("world.ceramic.hit"),
             destroyed: Some("world.ceramic.break.01"),
             destroyed_alternates: ["world.ceramic.break.02", "world.ceramic.break.03"],
+            landing: Some("world.ceramic.clack"),
         ),
         "glass": (
-            tuning: (dust: (194, 226, 235), bounce: 0.36, spin: 9.4),
+            tuning: (dust: (194, 226, 235), bounce: 0.38, spin: 9.4, drive: 1.25, dust_count: 1, chip_count: 7),
             light: Some("world.glass.hit"),
             destroyed: Some("world.glass.break.01"),
             destroyed_alternates: ["world.glass.break.02", "world.glass.break.03"],
+            landing: Some("world.glass.tink"),
         ),
         "wood": (
-            tuning: (dust: (194, 145, 94), bounce: 0.30, spin: 8.0),
-            light: Some("hit.impact.light"),
+            tuning: (dust: (194, 145, 94), bounce: 0.18, spin: 4.7, drive: 0.76, dust_count: 4, chip_count: 3),
+            light: Some("world.wood.knock"),
             heavy: Some("hit.impact.heavy"),
             destroyed: Some("world.crate.break"),
+            landing: Some("world.wood.knock"),
+            cut: Some("world.wood.cut"),
         ),
         "stone": (
-            tuning: (dust: (155, 147, 143), bounce: 0.15, spin: 3.2),
+            tuning: (dust: (155, 147, 143), bounce: 0.12, spin: 3.2, drive: 0.50, dust_count: 12, chip_count: 2),
             light: Some("world.rock.hit"),
             heavy: Some("world.rock.hit"),
             destroyed: Some("world.rock.break"),
+            landing: Some("world.rock.hit"),
         ),
         "crystal": (
             tuning: (dust: (145, 174, 178), bounce: 0.13, spin: 3.1),
@@ -42,8 +47,9 @@
             destroyed: Some("player.robot.slash.impact.metal.gong"),
         ),
         "vegetation": (
-            tuning: (dust: (133, 162, 105), bounce: 0.13, spin: 6.0),
+            tuning: (dust: (133, 162, 105), bounce: 0.0, spin: 5.2, drive: 0.78, drag: 2.8, gravity_scale: 0.48, dust_count: 2, chip_count: 0),
             destroyed: Some("world.vegetation.break"),
+            cut: Some("world.vegetation.cut"),
         ),
         "fabric": (
             tuning: (dust: (161, 146, 147), bounce: 0.03, spin: 3.0),
@@ -53,6 +59,7 @@
     look_defaults: {
         "fantasy_burial_bell": "metal",
         "fantasy_workshop_barn_door": "wood",
+        "fantasy_tasting_sign": "wood",
         "fantasy_moor_sedge": "vegetation",
         "fantasy_rye_grass": "vegetation",
         "art_forge_firing_pot": "ceramic",
@@ -111,6 +118,9 @@
         "void_crack_wall": "stone",
     },
     look_patterns: {
+        "fantasy_tasting_sign": (
+            post: Some((left: 0.45, right: 0.575, top: 0.47619, foot: 1.0)),
+        ),
         "barrow_ash_urn": (
             coverage: Some((version: 1, frame: 0, rows: (0x3ffc, 0x3ffc, 0x3ffc, 0x3ffc, 0x7ffe, 0xffff, 0xffff, 0xffff, 0xffff, 0xffff, 0xffff, 0xffff, 0xffff, 0x7ffe, 0x7ffe, 0x3ffc))),
         ),
@@ -178,16 +188,17 @@
         ),
     },
     look_styles: {
-        "fantasy_moor_sedge": ParticlesOnly,
-        "fantasy_rye_grass": ParticlesOnly,
+        "fantasy_tasting_sign": Sever,
+        "fantasy_moor_sedge": SeverParts,
+        "fantasy_rye_grass": SeverParts,
         "barrow_bone_pile": AuthoredPresentation,
         "barrow_long_bone_heap": AuthoredPresentation,
         "barrow_ossuary_heap": AuthoredPresentation,
         "barrow_skull_cairn": AuthoredPresentation,
         "breakable_wood_crate": AuthoredCuts,
-        "hill_wild_grass_tuft": ParticlesOnly,
-        "jungle_fern_clump": ParticlesOnly,
-        "noodle_durum_wheat_patch": ParticlesOnly,
+        "hill_wild_grass_tuft": SeverParts,
+        "jungle_fern_clump": SeverParts,
+        "noodle_durum_wheat_patch": SeverParts,
         "mine_seam_wall": AuthoredCuts,
     },
 )

@@ -65,6 +65,8 @@ fn lower<L: LowersIn>(world: &mut World, mut rules: Local<Option<CreationRules>>
                     BreakableFracture::AuthoredCuts => native::FractureStyle::AuthoredCuts,
                     BreakableFracture::AuthoredPresentation => native::FractureStyle::AuthoredPresentation,
                     BreakableFracture::ParticlesOnly => native::FractureStyle::ParticlesOnly,
+                    BreakableFracture::Sever => native::FractureStyle::Sever,
+                    BreakableFracture::SeverParts => native::FractureStyle::SeverParts,
                 });
                 spec.fracture_progress = match object.progress {
                     BreakableProgress::None => native::FractureProgress::None,

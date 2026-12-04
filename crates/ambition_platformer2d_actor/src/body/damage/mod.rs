@@ -184,6 +184,7 @@ impl FeatureHitWriters<'_, '_> {
             session: origin.scope.id(),
             strike: Some(BreakStrike {
                 damage: event.damage,
+                launch: event.scenery_launch(origin.bounds),
                 weight,
                 cue: event.strike_sfx,
                 attacker_source: attacker_source.as_ref(),
@@ -1055,18 +1056,22 @@ pub fn apply_feature_hit_events(
             if let Some(playback) = &mut breakable_move {
                 playback.hit_targets.push(format!("breakable:{}", id.as_str()));
             }
-            let contact = event.contact_for(entity);
-            let impact = contact.map_or_else(
-                || event.impact_on(aabb.center, &ambition_platformer2d_core::CombatVolume::aabb(aabb.aabb())),
-                |hit| hit.point,
-            );
+            let source = event.attacker.and_then(|attacker| actors.get(attacker).ok()).map(|row| row.7.kin.pos);
+            let accepted = event.scenery_contact(entity, aabb.aabb(), source);
+            let (contact, inward) = accepted.unwrap_or_else(|| {
+                let impact = event.impact_on(aabb.center, &ambition_platformer2d_core::CombatVolume::aabb(aabb.aabb()));
+                (impact, aabb.center - impact)
+            });
             if outcome.broke() && feature.break_banner() {
                 banner.show_in(rooms.of(entity), format!("broke {}", name.0.as_str()), 2.6);
             }
-            writers.emit_breakable_impact(&origin, &feature, outcome, BreakMotion::Strike {
-                contact: impact,
-                inward: contact.map_or(aabb.center - impact, |hit| -hit.normal),
-            }, &event, resolved_rules.strike_weight);
+            feature.remember_crack_origin(contact);
+            let motion = if accepted.is_some() && matches!(event.source, HitSource::Melee) && event.properties.cuts_scenery {
+                BreakMotion::Cut { contact, inward }
+            } else {
+                BreakMotion::Strike { contact, inward }
+            };
+            writers.emit_breakable_impact(&origin, &feature, outcome, motion, &event, resolved_rules.strike_weight);
         }
 
     }

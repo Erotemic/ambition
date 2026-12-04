@@ -67,6 +67,7 @@ pub fn update_ecs_breakables(
                 if timer.0 <= 0.0 {
                     feature.breakable.state = ambition_interaction::BreakableState::Intact;
                     feature.breakable.health.reset();
+                    feature.crack_origin = None;
                     commands.entity(entity).remove::<RespawnTimer>();
                     if feature.break_banner() {
                         banner.show_in(room, format!("{} respawned", name.0.as_str()), 2.6);
@@ -91,7 +92,12 @@ pub fn update_ecs_breakables(
             rooms.of(body) == room && player_is_standing_on(kin.aabb(), aabb.aabb())
         });
         if supported {
+            let was_supported = stand_timer.0;
             stand_timer.0 += dt;
+            let warning_at = BREAK_ON_STAND_SECONDS * 0.45;
+            if was_supported < warning_at && stand_timer.0 >= warning_at && stand_timer.0 < BREAK_ON_STAND_SECONDS {
+                responses.warn(aabb.aabb(), tick.as_deref().map_or(0, |tick| tick.0), &mut sfx, &mut vfx);
+            }
             if stand_timer.0 >= BREAK_ON_STAND_SECONDS {
                 let damage = feature.breakable.health.current;
                 let origin = StrikeOrigin {
@@ -406,6 +412,7 @@ pub struct BreakEffect<'a> {
 
 pub struct BreakStrike<'a> {
     pub damage: i32,
+    pub launch: Option<Vec2>,
     pub weight: Option<StrikeWeightRules>,
     pub cue: Option<SfxId>,
     pub attacker_source: Option<&'a PresentationSourceId>,
@@ -418,6 +425,24 @@ pub struct BreakResponses<'w, 's> {
 }
 
 impl BreakResponses<'_, '_> {
+    fn warn(
+        &self, bounds: ambition_platformer2d_core::Aabb, tick: u64, sfx: &mut SfxWriter,
+        vfx: &mut ambition_vfx::vfx::VfxForRoom<'_, '_>,
+    ) {
+        use ambition_platformer2d_core::AabbExt;
+        let point = bounds.center();
+        let mut dust = Fracture::synthetic(None, bounds, BreakMotion::Collapse, tick, tick)
+            .with_style(ambition_entity_catalog::placements::FractureStyle::ParticlesOnly);
+        dust.down = self.gravity.dir_at(vfx.room(), point);
+        dust.material.dust_count = 4;
+        dust.material.chip_count = 0;
+        dust.material.drive = 0.40;
+        vfx.write(VfxMessage::Fracture(dust));
+        sfx.in_space(vfx.sfx_space()).write(SfxMessage::Play {
+            id: SfxId::from_static("world.stone.strain"), emitter: point.into(),
+        });
+    }
+
     pub fn emit(
         &self,
         effect: BreakEffect<'_>,
@@ -431,7 +456,8 @@ impl BreakResponses<'_, '_> {
         let profiles = self.materials.in_live_room(vfx.room());
         let damage = effect.strike.as_ref().map_or(accepted.damage.amount(), |strike| strike.damage);
         let weight = effect.strike.as_ref().and_then(|strike| strike.weight);
-        let blow = ambition_combat::util::impact_blow(ImpactMaterial::Solid, damage, weight, None);
+        let launch = effect.strike.as_ref().and_then(|strike| strike.launch);
+        let blow = ambition_combat::util::impact_blow(ImpactMaterial::Solid, damage, weight, launch);
         let feature_id = &feature.state().id;
         let object = effect.object.cloned().unwrap_or_else(|| SimId::placement(feature_id));
         let pattern_seed = ambition_vfx::fracture_pattern::source_seed(&object, feature.look());
@@ -445,6 +471,16 @@ impl BreakResponses<'_, '_> {
         let material = profiles
             .and_then(|catalog| catalog.resolve(feature.material.as_ref(), feature.look(), sound_seed))
             .unwrap_or_default();
+        let style = feature.fracture_style
+            .or_else(|| profiles?.style_for_look(feature.look()))
+            .unwrap_or_default();
+        use ambition_entity_catalog::placements::FractureStyle;
+        let style = match (style, effect.motion) {
+            (FractureStyle::Sever | FractureStyle::SeverParts, BreakMotion::Cut { .. }) => style,
+            (FractureStyle::Sever, _) => FractureStyle::Automatic,
+            (FractureStyle::SeverParts, _) => FractureStyle::ParticlesOnly,
+            _ => style,
+        };
         let fracture = Fracture {
             source: FractureSource::Breakable(BreakableImpact {
                 feature: feature_id.clone(),
@@ -465,9 +501,8 @@ impl BreakResponses<'_, '_> {
             down: self.gravity.dir_at(vfx.room(), effect.bounds.center()),
             depth_lane: 0,
             material: material.tuning,
-            style: feature.fracture_style
-                .or_else(|| profiles?.style_for_look(feature.look()))
-                .unwrap_or_default(),
+            landing: material.landing,
+            style,
             pattern_seed,
             launch_seed,
             tick: effect.tick,
@@ -478,23 +513,24 @@ impl BreakResponses<'_, '_> {
                 id: SfxId::from_static("breakable-destruction"),
                 priority: u8::from(blow.heavy),
             }).write(SfxMessage::Play {
-                id: material.destroyed.unwrap_or(DEFAULT_DESTROYED),
+                id: matches!(style, FractureStyle::Sever | FractureStyle::SeverParts)
+                    .then_some(material.cut).flatten().or(material.destroyed).unwrap_or(DEFAULT_DESTROYED),
                 emitter: fracture.dust_origin().into(),
             });
         } else if let Some(strike) = effect.strike {
-            if let Some(cue) = strike.cue {
-                let response = if blow.heavy { material.heavy.or(material.light) } else { material.light };
-                let (sound, source) = match response {
-                    Some(sound) if cue == ids::PLAYER_ROBOT_SLASH_IMPACT => (sound, None),
-                    _ => (
-                        ambition_combat::util::resolve_strike_sound(cue, blow.material, damage, weight),
-                        strike.attacker_source,
-                    ),
-                };
-                sfx.write_for_body(source, SfxMessage::Play {
-                    id: sound,
-                    emitter: fracture.dust_origin().into(),
-                });
+            let response = if blow.heavy { material.heavy.or(material.light) } else { material.light };
+            let selected = match strike.cue {
+                None | Some(ids::PLAYER_ROBOT_SLASH_IMPACT) if response.is_some() => {
+                    response.map(|sound| (sound, None))
+                }
+                Some(cue) => Some((
+                    ambition_combat::util::resolve_strike_sound(cue, blow.material, damage, weight),
+                    strike.attacker_source,
+                )),
+                None => None,
+            };
+            if let Some((id, source)) = selected {
+                sfx.write_for_body(source, SfxMessage::Play { id, emitter: fracture.dust_origin().into() });
             }
         }
         vfx.write(VfxMessage::Fracture(fracture));

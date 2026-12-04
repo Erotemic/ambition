@@ -36,6 +36,7 @@ pub(super) struct DamageAppearance {
 struct DamageBinding {
     hp: i32,
     max_hp: i32,
+    crack_origin: Option<Vec2>,
     image: AssetId<Image>,
     atlas: Option<(AssetId<TextureAtlasLayout>, usize)>,
     rect: Option<Rect>,
@@ -104,11 +105,33 @@ fn internal_edges(pieces: &[PiecePolygon]) -> impl Iterator<Item = (Vec2, Vec2)>
     edges.into_values()
 }
 
-fn crack_strips(pieces: &[PiecePolygon], size: Vec2, hp: i32, max_hp: i32) -> Vec<[Vec2; 4]> {
-    let seams: Vec<_> = internal_edges(pieces).collect();
+fn crack_strips(pieces: &[PiecePolygon], size: Vec2, hp: i32, max_hp: i32, contact: Vec2) -> Vec<[Vec2; 4]> {
+    let mut seams: Vec<_> = internal_edges(pieces).collect();
+    let mut ordered = Vec::with_capacity(seams.len());
+    let mut tips = vec![contact * size];
+    let mut connected = false;
+    while !seams.is_empty() {
+        let distance = |(a, b): (Vec2, Vec2)| {
+            let (a, b) = (a * size, b * size);
+            let segment = b - a;
+            tips.iter().map(|&tip| {
+                let t = ((tip - a).dot(segment) / segment.length_squared().max(1e-8)).clamp(0.0, 1.0);
+                tip.distance_squared(a + segment * t)
+            }).fold(f32::INFINITY, f32::min)
+        };
+        let index = seams.iter().enumerate().min_by(|(_, a), (_, b)| distance(**a).total_cmp(&distance(**b)))
+            .map_or(0, |(index, _)| index);
+        let (a, b) = seams.remove(index);
+        if !connected {
+            tips.clear();
+            connected = true;
+        }
+        tips.extend([a * size, b * size]);
+        ordered.push((a, b));
+    }
     let damage = i64::from(max_hp - hp.clamp(0, max_hp));
-    let visible = (seams.len() as i64 * damage + i64::from(max_hp) - 1) / i64::from(max_hp);
-    seams.into_iter().take(visible as usize).map(|(a, b)| {
+    let visible = (ordered.len() as i64 * damage + i64::from(max_hp) - 1) / i64::from(max_hp);
+    ordered.into_iter().take(visible as usize).map(|(a, b)| {
         let direction = ((b - a) * size).normalize_or_zero();
         let normal = Vec2::new(-direction.y, direction.x) * 0.65 / size;
         [a - normal, b - normal, b + normal, a + normal]
@@ -129,9 +152,10 @@ pub(super) fn sync_damage_meshes(
     mut commands: Commands,
     scope: Option<Res<ActiveSessionScope>>,
     rooms: LiveRooms,
+    geometry: ambition_platformer2d_shared_tangle::lifecycle::LiveRoomOf<ambition_platformer2d_core::RoomGeometry>,
     profiles: RulesOf<FractureMaterials>,
     index: Option<Res<FeatureViewIndex>>,
-    mut sources: Query<(Entity, &FeatureVisual, &Sprite, Option<&Anchor>, &mut Visibility, &mut DamageAppearance)>,
+    mut sources: Query<(Entity, &FeatureVisual, &Sprite, Option<&Anchor>, &GlobalTransform, &mut Visibility, &mut DamageAppearance)>,
     images: Res<Assets<Image>>,
     atlases: Res<Assets<TextureAtlasLayout>>,
     mut meshes: ResMut<Assets<Mesh>>,
@@ -140,7 +164,7 @@ pub(super) fn sync_damage_meshes(
     let (Some(scope), Some(index)) = (SessionSpawnScope::for_optional_active_session(scope.as_deref()), index) else {
         return;
     };
-    for (entity, source, sprite, anchor, mut visibility, mut damage) in &mut sources {
+    for (entity, source, sprite, anchor, global, mut visibility, mut damage) in &mut sources {
         let room = rooms.of(entity);
         let Some(view) = index.get_in(&source.id, room) else { continue };
         if !view.visible || view.hp_max <= 0 || view.hp_current >= view.hp_max {
@@ -152,7 +176,7 @@ pub(super) fn sync_damage_meshes(
         }
         let anchor = anchor.copied().unwrap_or(Anchor::CENTER);
         let binding = DamageBinding {
-            hp: view.hp_current, max_hp: view.hp_max,
+            hp: view.hp_current, max_hp: view.hp_max, crack_origin: view.crack_origin,
             image: sprite.image.id(), atlas: sprite.texture_atlas.as_ref().map(|atlas| (atlas.layout.id(), atlas.index)),
             rect: sprite.rect, size: sprite.custom_size, flip: (sprite.flip_x, sprite.flip_y), anchor: anchor.0,
         };
@@ -183,7 +207,13 @@ pub(super) fn sync_damage_meshes(
         let plan = damage.plan.as_deref().unwrap_or_default();
         let mesh = match damage.progress {
             FractureProgress::Cracks => {
-                let strips = crack_strips(plan, patch.frame.size(), view.hp_current, view.hp_max);
+                let contact = view.crack_origin.and_then(|point| {
+                    let room = geometry.of(entity)?;
+                    let at = ambition_platformer2d_core::config::world_to_bevy(&room.0, point, global.translation().z);
+                    let local = global.affine().inverse().transform_point3(at);
+                    local.is_finite().then(|| patch.frame.coordinates(local).clamp(Vec2::ZERO, Vec2::ONE))
+                }).unwrap_or(Vec2::splat(0.5));
+                let strips = crack_strips(plan, patch.frame.size(), view.hp_current, view.hp_max, contact);
                 patch.mesh_of(strips.iter().map(|strip| strip.as_slice()), Vec3::ZERO)
             }
             FractureProgress::Depletion => {

@@ -80,7 +80,7 @@ fn attach(
         if available == 0 {
             break;
         }
-        if piece.rigid_body.is_some() || piece.depth_lane != 0 || piece.radius < 2.0 {
+        if piece.rigid_body.is_some() || piece.depth_lane != 0 || piece.radius < 2.0 || piece.needs_swept_shape() {
             continue;
         }
         let Some((world, revision)) = rooms.support(room) else { continue };

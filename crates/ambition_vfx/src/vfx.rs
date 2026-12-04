@@ -364,6 +364,7 @@ pub fn sfx_space(room: Option<LiveRoomInstance>) -> Option<ambition_sfx::SfxSpac
 #[derive(Clone, Copy, Debug)]
 pub enum BreakMotion {
     Strike { contact: ae::Vec2, inward: ae::Vec2 },
+    Cut { contact: ae::Vec2, inward: ae::Vec2 },
     Collapse,
     Script,
 }
@@ -410,6 +411,7 @@ pub struct Fracture {
     pub down: ae::Vec2,
     pub depth_lane: i8,
     pub material: FragmentTuning,
+    pub landing: Option<ambition_sfx::SfxId>,
     pub style: FractureStyle,
     pub pattern_seed: u64,
     pub launch_seed: u64,
@@ -435,6 +437,7 @@ impl Fracture {
             motion,
             down: ae::Vec2::Y,
             material: FragmentTuning::default(),
+            landing: None,
             style: FractureStyle::Automatic,
             depth_lane: 0,
             pattern_seed: seed,
@@ -462,7 +465,7 @@ impl Fracture {
     pub fn direction(&self) -> ae::Vec2 {
         let down = self.gravity_dir();
         match self.motion {
-            BreakMotion::Strike { inward, .. } => inward.try_normalize().unwrap_or(-down),
+            BreakMotion::Strike { inward, .. } | BreakMotion::Cut { inward, .. } => inward.try_normalize().unwrap_or(-down),
             BreakMotion::Collapse => down,
             BreakMotion::Script => -down,
         }
@@ -470,7 +473,7 @@ impl Fracture {
 
     pub fn dust_origin(&self) -> ae::Vec2 {
         match self.motion {
-            BreakMotion::Strike { contact, .. } => contact,
+            BreakMotion::Strike { contact, .. } | BreakMotion::Cut { contact, .. } => contact,
             BreakMotion::Collapse | BreakMotion::Script => self.bounds.center(),
         }
     }

@@ -10,7 +10,7 @@ description = "Room-scoped cosmetic debris with swept motion and optional Avian2
 crate-type = ["rlib"]
 
 [features]
-secondary_motion = ["dep:ambition_geometry", "dep:ambition_time", "dep:ambition_platformer2d_world"]
+secondary_motion = ["dep:ambition_geometry", "dep:ambition_sfx", "dep:ambition_time", "dep:ambition_platformer2d_world"]
 # The Avian adapter. Off: `PhysicsRoomEntity` and a no-op
 # `retire_physics_entity`, which room transitions call unconditionally.
 physics_debris = ["secondary_motion", "dep:avian2d"]
@@ -25,6 +25,7 @@ ambition_platformer2d_shared_tangle = { path = "../ambition_platformer2d_shared_
 # The particle budget of the visual quality setting.
 ambition_persistence = { path = "../ambition_persistence" }
 # The debris burst message and its cues.
+ambition_sfx = { path = "../ambition_sfx", optional = true }
 ambition_vfx = { path = "../ambition_vfx" }
 avian2d = { version = "0.7", optional = true }
 # `ui_api` as the monolith's base bevy dep, so feature unification is unchanged.

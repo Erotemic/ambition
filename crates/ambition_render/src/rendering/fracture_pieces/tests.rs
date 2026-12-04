@@ -77,7 +77,7 @@ fn fracture_uses_the_room_source_and_retracts_only_that_rooms_pieces() {
     assert_eq!(pieces.iter(world).count(), PIECES_PER_BURST);
     assert!(pieces.iter(world).all(|(room, _, _)| room.0 == second));
 
-    for _ in 0..80 {
+    for _ in 0..300 {
         app.update();
     }
     assert_eq!(pieces.iter(app.world()).count(), 0);
@@ -317,7 +317,7 @@ fn generic_impacts_get_room_capacity_during_a_large_fracture_burst() {
     let center = Vec2::new(140.0, 100.0);
     let bounds = ae::Aabb::new(center, Vec2::splat(10.0));
     for seed in 0..50 {
-        let burst = Fracture::synthetic(None, bounds, BreakMotion::Collapse, seed, 2);
+        let burst = Fracture::synthetic(None, bounds, BreakMotion::Collapse, seed, seed + 3);
         app.world_mut().write_message(VfxInRoom { room: Some(first), vfx: VfxMessage::Fracture(burst) });
     }
     app.world_mut().write_message(DebrisBurstMessage {
@@ -328,7 +328,9 @@ fn generic_impacts_get_room_capacity_during_a_large_fracture_burst() {
     let world = app.world_mut();
     let mut pieces = world.query::<(&InRoomInstance, &DebrisMotion, &FractureVisual)>();
     assert_eq!(pieces.iter(world).count(), DebrisBudget::from_quality(None).new);
-    assert_eq!(pieces.iter(world).filter(|(room, _, stamp)| room.0 == second && stamp.0.tick == 2).count(), 4);
+    assert_eq!(pieces.iter(world).filter(|(room, _, stamp)| room.0 == second && stamp.0.tick == 2).count(), 1);
+    let admitted: std::collections::BTreeSet<_> = pieces.iter(world).map(|(room, _, stamp)| (room.0, stamp.0.tick)).collect();
+    assert_eq!(admitted.len(), DebrisBudget::from_quality(None).new);
     assert!(world.resource::<Assets<Image>>().is_empty());
 
     let profile = VisualQualityProfile::Potato;

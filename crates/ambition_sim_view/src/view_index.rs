@@ -137,6 +137,7 @@ pub struct FeatureView {
     /// breakables); `0/0` elsewhere. Debug overlays read these by id.
     pub hp_current: i32,
     pub hp_max: i32,
+    pub crack_origin: Option<ae::Vec2>,
     /// Actor rows only: the sandbag/training-dummy depiction flag the debug
     /// health overlay colors by.
     pub training_dummy: bool,
@@ -367,6 +368,7 @@ pub fn rebuild_feature_view_index(
                 parry_flash_secs: 0.0,
                 hp_current: 0,
                 hp_max: 0,
+                crack_origin: None,
                 training_dummy: false,
                 armored: false,
                 hit_strength: 0.0,
@@ -403,6 +405,7 @@ pub fn rebuild_feature_view_index(
                 parry_flash_secs: 0.0,
                 hp_current: 0,
                 hp_max: 0,
+                crack_origin: None,
                 training_dummy: false,
                 armored: false,
                 hit_strength: 0.0,
@@ -440,6 +443,7 @@ pub fn rebuild_feature_view_index(
                 parry_flash_secs: 0.0,
                 hp_current: breakable.state().health.current,
                 hp_max: breakable.state().health.max,
+                crack_origin: breakable.crack_origin(),
                 training_dummy: false,
                 armored: false,
                 hit_strength: 0.0,
@@ -488,6 +492,7 @@ pub fn rebuild_feature_view_index(
                 parry_flash_secs: 0.0,
                 hp_current: 0,
                 hp_max: 0,
+                crack_origin: None,
                 training_dummy: false,
                 armored: false,
                 hit_strength: 0.0,
@@ -599,6 +604,7 @@ pub fn rebuild_feature_view_index(
                 parry_flash_secs: shield.map_or(0.0, |s| s.parry_caught_timer),
                 hp_current: health.map_or(0, |h| h.current()),
                 hp_max: health.map_or(0, |h| h.max()),
+                crack_origin: None,
                 training_dummy: combat.is_some_and(|c| c.training_dummy),
                 armored: playback.is_some_and(|pb| {
                     !matches!(pb.armor_now(), ambition_characters::actor::ArmorPolicy::None)
@@ -659,6 +665,7 @@ pub fn rebuild_feature_view_index(
                 parry_flash_secs: 0.0,
                 hp_current: 0,
                 hp_max: 0,
+                crack_origin: None,
                 training_dummy: false,
                 armored: false,
                 hit_strength: 0.0,
@@ -714,6 +721,7 @@ pub fn rebuild_feature_view_index(
                 parry_flash_secs: 0.0,
                 hp_current: health.map_or(0, |h| h.current()),
                 hp_max: health.map_or(0, |h| h.max()),
+                crack_origin: None,
                 training_dummy: false,
                 armored: false,
                 hit_strength: 0.0,
@@ -1240,6 +1248,7 @@ mod view_index_tests {
             parry_flash_secs: 0.0,
             hp_current: 0,
             hp_max: 0,
+            crack_origin: None,
             training_dummy: false,
             armored: false,
             hit_strength: 0.0,

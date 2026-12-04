@@ -173,7 +173,7 @@ mod hit_policy_tests {
             properties: HitProperties {
                 clash: ClashPolicy::Transcendent, hitlag_scale: 0.5, sdi_scale: 0.0,
                 tech: TechPolicy::Deny, weight: LaunchWeight::Fixed(1.0),
-                armor: ArmorInteraction::Bypass,
+                armor: ArmorInteraction::Bypass, cuts_scenery: false,
                 targets: HitTargets { grounded: false, airborne: true, prone: false },
             },
         };

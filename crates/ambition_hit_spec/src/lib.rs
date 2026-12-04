@@ -139,6 +139,8 @@ pub struct HitProperties {
     pub tech: TechPolicy,
     pub weight: LaunchWeight,
     pub armor: ArmorInteraction,
+    /// A melee strike can sever a scenery support at an accepted contact.
+    pub cuts_scenery: bool,
 }
 
 impl Default for HitProperties {
@@ -160,6 +162,7 @@ impl HitProperties {
         tech: TechPolicy::Normal,
         weight: LaunchWeight::Victim,
         armor: ArmorInteraction::Respect,
+        cuts_scenery: false,
     };
     pub fn is_ordinary(&self) -> bool {
         *self == Self::default()

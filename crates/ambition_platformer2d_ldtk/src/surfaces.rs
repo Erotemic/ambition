@@ -370,6 +370,8 @@ pub(crate) fn parse_fracture_style(
         Some("AuthoredCuts") => Ok(Some(FractureStyle::AuthoredCuts)),
         Some("AuthoredPresentation") => Ok(Some(FractureStyle::AuthoredPresentation)),
         Some("ParticlesOnly") => Ok(Some(FractureStyle::ParticlesOnly)),
+        Some("Sever") => Ok(Some(FractureStyle::Sever)),
+        Some("SeverParts") => Ok(Some(FractureStyle::SeverParts)),
         Some(style) => Err(format!("Unknown fracture style '{style}'.")),
     }
 }

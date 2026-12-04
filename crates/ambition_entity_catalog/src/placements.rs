@@ -299,6 +299,8 @@ pub enum FractureStyle {
     AuthoredCuts,
     AuthoredPresentation,
     ParticlesOnly,
+    Sever,
+    SeverParts,
 }
 
 /// The change to the visible source as health decreases.

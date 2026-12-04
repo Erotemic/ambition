@@ -27,14 +27,10 @@ pub struct SourceFrame {
 }
 
 impl SourceFrame {
-    pub fn around(patches: &[(SourcePatch, Option<u16>)]) -> Self {
-        let basis = patches[0].0.frame;
-        if patches.len() == 1 {
-            return basis;
-        }
+    pub fn around(basis: Self, patches: impl IntoIterator<Item = Self>) -> Self {
         let mut min = Vec2::ZERO;
         let mut max = Vec2::ONE;
-        for (patch, _) in &patches[1..] {
+        for patch in patches {
             for corner in [Vec2::ZERO, Vec2::X, Vec2::ONE, Vec2::Y] {
                 let projected = basis.coordinates(patch.point(corner));
                 min = min.min(projected);

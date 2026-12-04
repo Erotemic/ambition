@@ -59,6 +59,24 @@ pub struct FracturePattern {
     /// Omit the closing vertex.
     cuts: Option<Vec<Vec<(f64, f64)>>>,
     coverage: Option<SourceCoverage>,
+    post: Option<SeverPost>,
+}
+
+/// The cross section of a single rooted support in the logical source frame.
+#[derive(Clone, Copy, Debug, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct SeverPost {
+    pub left: f32,
+    pub right: f32,
+    pub top: f32,
+    pub foot: f32,
+}
+
+impl SeverPost {
+    fn valid(self) -> bool {
+        [self.left, self.right, self.top, self.foot].into_iter().all(|v| (0.0..=1.0).contains(&v))
+            && self.left < self.right && self.top < self.foot
+    }
 }
 
 impl FracturePattern {
@@ -75,7 +93,14 @@ impl FracturePattern {
                 return Err("Coverage requires version 1 and at least one occupied cell.");
             }
         }
+        if self.post.is_some_and(|post| !post.valid()) {
+            return Err("A sever post requires a positive rectangle in the logical frame.");
+        }
         Ok(())
+    }
+
+    pub fn post(&self) -> Option<SeverPost> {
+        self.post
     }
 
     pub fn pieces(&self, flip_x: bool, flip_y: bool) -> Option<Vec<PiecePolygon>> {
@@ -262,6 +287,7 @@ mod tests {
         let pattern = FracturePattern {
             cuts: Some(vec![left(0.30), right(0.30)]),
             coverage: Some(SourceCoverage { version: 1, frame: 3, rows }),
+            post: None,
         };
         assert!(pattern.coverage(2).is_none());
         let mask = pattern.coverage(3).unwrap();

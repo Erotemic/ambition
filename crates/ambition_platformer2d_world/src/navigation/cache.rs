@@ -106,6 +106,7 @@ impl NavGraphKey {
             room: self.room,
             frame: NavFrame { side: self.frame.side(), down: self.frame.down() },
             size: self.size * self.material.scale(),
+            profile: self.material.profile(),
         }
     }
 
@@ -138,6 +139,7 @@ struct GroundKey {
     room: u64,
     frame: NavFrame,
     size: Vec2,
+    profile: ae::frame::EnvironmentalProfile,
 }
 
 struct KeptGround {
@@ -225,7 +227,7 @@ impl NavGraphCache {
             entry.demanded = true;
             return Some(entry.map.clone());
         }
-        let map = Arc::new(GroundMap::build(world, key.frame, key.size)?);
+        let map = Arc::new(GroundMap::build(world, key.frame, key.size, key.profile)?);
         self.ground_preparations += 1;
         if self.ground.len() >= self.capacity {
             if let Some(spare) = self.ground.iter().position(|entry| !entry.demanded) {

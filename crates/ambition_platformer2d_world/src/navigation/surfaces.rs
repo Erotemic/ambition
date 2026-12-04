@@ -23,6 +23,7 @@
 
 use ambition_platformer2d_core as ae;
 use ae::collision_semantics::{is_full_collision_surface, is_support_surface};
+use ae::frame::EnvironmentalProfile;
 use ae::navigation::{mix, NavLeg, NavLegKind, NavNext, ARRIVE_TOLERANCE, LAND_TOLERANCE, NAV_WAYPOINTS};
 use ae::{BlockKind, GeoId, SurfaceKind, Vec2, World};
 
@@ -79,6 +80,8 @@ pub struct StandSurface {
     pub top: f32,
     /// Each block of the surface is one-way: a body can come up through it.
     pub one_way: bool,
+    /// Root positions with at least one foot on the support, before clearance cuts.
+    pub(super) foot_band: Option<[f32; 2]>,
 }
 
 impl StandSurface {
@@ -88,6 +91,11 @@ impl StandSurface {
 
     pub fn clamp(&self, along: f32) -> f32 {
         along.clamp(self.left, self.right)
+    }
+
+    pub fn arrival_span(&self, half_width: f32) -> [f32; 2] {
+        let [left, right] = [self.left - half_width, self.right + half_width];
+        self.foot_band.map_or([left, right], |[lo, hi]| [left.max(lo), right.min(hi)])
     }
 }
 
@@ -102,10 +110,10 @@ pub struct GroundMap {
 }
 
 impl GroundMap {
-    pub fn build(world: &World, frame: NavFrame, physical_size: Vec2) -> Option<Self> {
+    pub fn build(world: &World, frame: NavFrame, physical_size: Vec2, profile: EnvironmentalProfile) -> Option<Self> {
         let half = frame.body_half(physical_size)?;
         let walks = chain_walks(world, frame, half * 2.0);
-        let surfaces = standing_with_flats(world, frame, half * 2.0, walks.flats);
+        let surfaces = standing_with_flats(world, frame, half * 2.0, walks.flats, profile);
         let surfaces = split_at_touchdowns(surfaces, &walks.pieces, frame, half.x);
         Some(Self { frame, half, surfaces, slope_pieces: walks.pieces, slope_sources: walks.sources })
     }
@@ -130,7 +138,7 @@ impl GroundMap {
             return NavNext::Arrived;
         }
         let span = &self.surfaces[surface];
-        let land_span = [span.left - self.half.x, span.right + self.half.x];
+        let land_span = span.arrival_span(self.half.x);
         NavNext::Leg(NavLeg { kind: NavLegKind::Walk, start: land, takeoff: land, land, land_span, admitted_s: None })
     }
 
@@ -179,9 +187,8 @@ impl GroundMap {
             .iter()
             .enumerate()
             .filter(|(_, surface)| {
-                (surface.top - below).abs() <= LAND_TOLERANCE
-                    && along >= surface.left - self.half.x
-                    && along <= surface.right + self.half.x
+                let [left, right] = surface.arrival_span(self.half.x);
+                (surface.top - below).abs() <= LAND_TOLERANCE && left <= along && along <= right
             })
             .min_by(|(_, a), (_, b)| (a.clamp(along) - along).abs().total_cmp(&(b.clamp(along) - along).abs()))
             .map(|(index, _)| index)
@@ -533,7 +540,7 @@ const ROOM_SIDE_INSET: f32 = 8.0;
 /// The order is by height, then along the side axis, so it is the same for the
 /// same room.
 pub fn standing_surfaces(world: &World, frame: NavFrame, body_size: Vec2) -> Vec<StandSurface> {
-    standing_with_flats(world, frame, body_size, chain_walks(world, frame, body_size).flats)
+    standing_with_flats(world, frame, body_size, chain_walks(world, frame, body_size).flats, EnvironmentalProfile::Rectangle)
 }
 
 fn standing_with_flats(
@@ -541,8 +548,16 @@ fn standing_with_flats(
     frame: NavFrame,
     body_size: Vec2,
     flats: Vec<(f32, f32, f32, bool, GeoId)>,
+    profile: EnvironmentalProfile,
 ) -> Vec<StandSurface> {
     let half_width = body_size.x * 0.5;
+    let (foot_offset, material_bottom) = match profile {
+        EnvironmentalProfile::Rectangle => (0.0, 0.0),
+        EnvironmentalProfile::Paired(pair) => {
+            let half = body_size * 0.5;
+            (pair.anchors(half)[1].x, pair.torso(half)[2].y - half.y)
+        }
+    };
     let mut tops: Vec<(f32, f32, f32, bool, GeoId)> = world
         .blocks
         .iter()
@@ -582,31 +597,42 @@ fn standing_with_flats(
 
     let mut surfaces = Vec::new();
     for (top, a0, a1, one_way, id) in stretches {
-        let mut free = vec![(a0.max(room_left), a1.min(room_right))];
-        // In the body's box: below the head and above the feet.
-        let (head, feet) = (top - body_size.y + 0.5, top - 0.5);
+        // Between the contact bands of a narrow perch, neither foot reaches it.
+        let bands = if a1 - a0 < 2.0 * foot_offset {
+            [Some([a0 - foot_offset, a1 - foot_offset]), Some([a0 + foot_offset, a1 + foot_offset])]
+        } else {
+            [Some([a0 - foot_offset, a1 + foot_offset]), None]
+        };
+        let (head, bottom) = (top - body_size.y + 0.5, top + material_bottom - 0.5);
         let mut cuts: Vec<(f32, f32)> = obstructions
             .iter()
-            .filter(|(_, _, top_of, bottom_of)| *top_of < feet && *bottom_of > head)
+            .filter(|(_, _, top_of, bottom_of)| *top_of < bottom && *bottom_of > head)
             .map(|(o0, o1, _, _)| (*o0, *o1))
             .collect();
         for polygon in &polygons {
-            cuts.extend(along_cover(polygon, frame, head, feet));
+            cuts.extend(along_cover(polygon, frame, head, bottom));
         }
-        for (o0, o1) in cuts {
-            let (cut0, cut1) = (o0 - half_width, o1 + half_width);
-            free = free
-                .into_iter()
-                .flat_map(|(f0, f1)| [(f0, f1.min(cut0)), (f0.max(cut1), f1)])
-                .filter(|(f0, f1)| f1 > f0)
-                .collect();
-        }
-        for (f0, f1) in free {
-            let inset = if f1 - f0 > 4.0 * EDGE_INSET { EDGE_INSET } else { 0.0 };
-            if f1 - f0 >= 1.0 {
-                surfaces.push(StandSurface { id: id.clone(), left: f0 + inset, right: f1 - inset, top, one_way });
+        for [left, right] in bands.into_iter().flatten() {
+            let mut free = vec![(left.max(room_left), right.min(room_right))];
+            for &(o0, o1) in &cuts {
+                let (cut0, cut1) = (o0 - half_width, o1 + half_width);
+                free = free
+                    .into_iter()
+                    .flat_map(|(f0, f1)| [(f0, f1.min(cut0)), (f0.max(cut1), f1)])
+                    .filter(|(f0, f1)| f1 > f0)
+                    .collect();
+            }
+            for (f0, f1) in free {
+                let inset = if f1 - f0 > 4.0 * EDGE_INSET { EDGE_INSET } else { 0.0 };
+                if f1 - f0 >= 1.0 {
+                    let foot_band = (foot_offset != 0.0).then_some([left, right]);
+                    surfaces.push(StandSurface { id: id.clone(), left: f0 + inset, right: f1 - inset, top, one_way, foot_band });
+                }
             }
         }
+    }
+    if foot_offset != 0.0 {
+        surfaces.sort_by(|a, b| a.top.total_cmp(&b.top).then_with(|| a.left.total_cmp(&b.left)));
     }
     surfaces
 }

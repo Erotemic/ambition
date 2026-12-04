@@ -18,7 +18,7 @@ pub(crate) fn add_world_fingerprint_sections(
         builder.add_section("world.participant-recovery", canonical.into_bytes())
             .map_err(|error| ContentDiagnostic::new("world.participant-recovery", error.to_string()))?;
     }
-    let mut rooms = source.room_set().rooms.clone();
+    let mut rooms = source.room_set().rooms.to_vec();
     rooms.sort_by(|a, b| a.id.cmp(&b.id));
     let rooms = ron::ser::to_string(&rooms).map_err(|error| {
         ContentDiagnostic::new(

@@ -20,8 +20,6 @@ The content comes first.
   The engine did the rest: the lines, the window that opens when a body is
   near, the transit, the push of a body that is on the plane when the pair
   closes. No engine code was changed for it.
-- The phase-2 fight is the fight of before, tick for tick (the parity test
-  holds it), so the new phase did not cost the old one.
 
 ## The debts
 
@@ -151,7 +149,7 @@ not keyed by `FeatureId`.
 - Witness: `app_it gnu_ton_fight::the_fist_through_the_pair_has_its_trail_from_the_near_line`.
   It compares against the near end of the held pair; the control is the
   other fist, whose bond is on the giant.
-- `a_slam_lands_where_you_stood_and_the_stuck_fist_carries_your_blow_to_him`
+- `a_slam_lands_where_you_stood_and_a_struck_fist_spares_the_rider`
   now asserts that a loosed fist's bond is its shoulder's line.
 - A writer that writes no start fails both tests at their own assertions.
 
@@ -403,21 +401,12 @@ Found 2026-10-11 with the fist of the fighter's smash attacks
   effect smaller and stronger. That needs a look at each effect, with the
   hit sparks first: they are combat feel.
 
-### 15. Missing limb HP stands in for the blow
+### 15. Limb hits
 
-**Open, source review 2026-11-22 at `f41218979625`.** The conductor reads
-`MountLimb.lost_health`, then `pass_limb_blows` heals the fist and directly
-subtracts the deficit from the scholar. This loses the striker and move,
-and bypasses the ordinary recipient's floor and wallet policy.
-
-[CR1/CR2](../engine/combat-reception-and-injury.md) owns the correction. Keep
-the real fist as the struck surface and the scholar as the health recipient.
-Native opening state admits one injury and retains its result for the next
-conductor read. The shared health owner applies phase/floor/defense rules.
-Keep clash acceptance separate: a clash can recoil even when the scholar
-refuses injury. The plan states the injury cap, proposed same-cut timing,
-port authority and deletion of the health-debit/heal protocol. It does not
-make the giant damageable or change portal geometry.
+Fist hits no longer reduce GNU-ton's health. The conductor has no limb injury
+transfer, healing requests, or spent openings. The first hammer, the stomp
+route, and the tree platforms give access to direct combat. The app tests
+strike an attached fist and a detached fist and check the scholar's health.
 
 ## An order
 

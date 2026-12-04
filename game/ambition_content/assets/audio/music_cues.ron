@@ -374,6 +374,7 @@
             states: [
                 (id: "intro", section_id: "intro", next_state: Some("fight"), gains: [(layer_id: "full", gain: 1.0)]),
                 (id: "fight", section_id: "fight", gains: [(layer_id: "full", gain: 1.0)]),
+                (id: "clamp", section_id: "fight", gains: [(layer_id: "full", gain: 0.42)]),
                 (id: "outro", section_id: "outro", gains: [(layer_id: "full", gain: 1.0)]),
             ],
             outro_state: Some("outro"),
@@ -562,7 +563,7 @@
             phase_states: [
                 (phase: "Intro", state: "intro"),
                 (phase: "Phase1", state: "fight"),
-                (phase: "Transition", state: "fight"),
+                (phase: "Transition", state: "clamp"),
                 (phase: "Phase2", state: "fight"),
                 (phase: "Stagger", state: "fight"),
                 (phase: "Enrage", state: "fight"),

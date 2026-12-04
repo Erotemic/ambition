@@ -37,8 +37,7 @@ pub const FIGHTER: &str = "npc_gnu_ton";
 /// it is none of the pattern's moves.
 const PREFIX: &str = "gnu_duel_";
 
-/// His state in the duel, on his body. Not rollback state: it is found again
-/// from the record and from the body's move.
+/// Records which move choice the boss has started.
 #[derive(Component, Clone, Debug, Default, PartialEq)]
 pub struct GnuTonDuel {
     /// The count of the choice that was last started.
@@ -52,6 +51,20 @@ pub struct GnuTonDuel {
     cooling: bool,
 }
 
+impl ambition_platformer2d_core::snapshot::SnapshotCursor for GnuTonDuel {
+    fn encode_cursor(&self, out: &mut Vec<u8>) {
+        use ambition_platformer2d_core::snapshot::{put_bool, put_str, put_u32};
+
+        put_u32(out, self.turn);
+        put_bool(out, self.playing.is_some());
+        if let Some(move_id) = &self.playing {
+            put_str(out, move_id);
+        }
+        put_bool(out, self.started);
+        put_bool(out, self.cooling);
+    }
+}
+
 /// The effects of the fighter that call the fist of his giant out of a
 /// portal (`gnu_ton_vfx`). They are of the platform-fighter stage. In his
 /// boss fight the giant is under him and has its own punch, so a move that
@@ -61,6 +74,7 @@ pub(super) const CALLED_FIST: &str = "gnu_fist_";
 /// A move of the fighter's table, made for the main game and for his body, by
 /// the pack's `gnu_ton_duel` (`data/ambition_rules.ron`).
 fn duel_spec(spec: &MoveSpec, tuning: &GnuTonDuelRules) -> MoveSpec {
+    let aerial = spec.id.starts_with("air_");
     let mut spec = spec.clone();
     spec.id = format!("{PREFIX}{}", spec.id);
     let events = spec.events.len();
@@ -84,7 +98,9 @@ fn duel_spec(spec: &MoveSpec, tuning: &GnuTonDuelRules) -> MoveSpec {
             if let VolumeShape::Rect { offset, half_extents } = &mut volume.shape {
                 offset.0 *= tuning.reach;
                 half_extents.0 *= tuning.reach;
-                if offset.1 <= tuning.overhead {
+                if aerial {
+                    half_extents.1 = half_extents.1.max(tuning.least_half_height);
+                } else if offset.1 <= tuning.overhead {
                     offset.1 *= tuning.overhead_rise;
                     half_extents.1 *= tuning.overhead_grow;
                 } else {
@@ -106,6 +122,38 @@ fn duel_specs(pack: &crate::pack::SelectedContentPack, tuning: &GnuTonDuelRules)
         .iter()
         .map(|(id, ..)| duel_spec(table.move_by_id(id).unwrap_or_else(|| panic!("the table of `{FIGHTER}` has no `{id}`")), tuning))
         .collect()
+}
+
+/// Score the current target against the fighter's authored strike coverage.
+pub(in crate::bosses) fn duel_choices(world: &World, scholar: Entity) -> Option<[u32; 2]> {
+    use ambition_characters::brain::fighter::options::coverage_fit;
+    use ambition_combat::components::ActorTarget;
+    use ambition_platformer2d_core::{BodyKinematics, Vec2};
+
+    let config = world.get::<BossConfig>(scholar)?;
+    if config.behavior.id != GNU_TON_ID {
+        return None;
+    }
+    let me = world.get::<BodyKinematics>(scholar)?;
+    let target = world.get::<ActorTarget>(scholar)?.entity?;
+    let foe = world.get::<BodyKinematics>(target)?;
+    let offset = foe.pos - me.pos;
+    if offset.x.abs() > 160.0 || offset.y.abs() > 140.0 {
+        return Some([0; 2]);
+    }
+    let moves = world.get::<ActorMoveset>(scholar)?;
+    let extent = foe.size() * 0.5;
+    let best = |indices: std::ops::Range<usize>| {
+        indices.filter_map(|index| {
+            let id = format!("{PREFIX}{}", arms::DUEL_MOVES[index].0);
+            let frames = moves.0.move_by_id(&id)?.frame_data();
+            let aim = offset + (foe.vel - me.vel).clamp_length_max(300.0) * frames.startup_s.min(0.10);
+            let aim = Vec2::new(aim.x.abs(), aim.y);
+            let score = coverage_fit(frames.coverage.as_ref(), (aim.x, aim.y), (extent.x, extent.y));
+            (score >= 0.32).then_some((index as u32 + 1, score - frames.startup_s * 0.3))
+        }).max_by(|a, b| a.1.total_cmp(&b.1)).map_or(0, |(choice, _)| choice)
+    };
+    Some([best(0..5), best(8..arms::DUEL_MOVES.len())])
 }
 
 /// While the scholar fights on the giant's back, play the move he chose on

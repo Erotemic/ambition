@@ -62,6 +62,19 @@ fn vanished_portal_evicts_a_straddler_to_its_centroids_side() {
 }
 
 #[test]
+fn closing_portal_does_not_push_a_body_too_large_to_enter() {
+    let mut app = app();
+    let portal = app.world_mut().spawn(floor_portal(BLUE, Vec2::new(100.0, 300.0))).id();
+    let at = Vec2::new(100.0, 290.0);
+    let body = straddling_body(&mut app, at);
+    app.world_mut().get_mut::<BodyKinematics>(body).unwrap().canonical_size.x = 240.0;
+    app.update();
+    app.world_mut().entity_mut(portal).despawn();
+    app.update();
+    assert_eq!(app.world().get::<BodyKinematics>(body).unwrap().pos, at);
+}
+
+#[test]
 fn teleported_portal_evicts_straddler_but_stable_portal_does_not() {
     let mut app = app();
     let portal = app

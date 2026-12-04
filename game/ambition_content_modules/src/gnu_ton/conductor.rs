@@ -7,11 +7,6 @@
 //! and its stomp's shocks, and eureka. It reads the gnu and its fists through
 //! `ambition.boss.mount`, and writes them through the limb and mount ports.
 //!
-//! The fight's shape: a fist that sticks in the floor is the punish window.
-//! Its first blow passes on to the scholar; then it is spent until it sticks
-//! again, so a phase lasts as long as its rhythm, not as long as the player
-//! swings. Hurt him from the gnu's back and the gnu bucks you off.
-//!
 //! The giant's arms: the fight starts with them ON it (phase 1), and its fists
 //! are in its picture. It punches down into a portal by its shoulder, and the
 //! fist comes out of the pair's far line, over the player; the pair is a real
@@ -23,9 +18,9 @@
 //! there (`ambition.portal.light_line`).
 
 use ambition_boss_special_port::{
-    BossConduct, BossConductPort, BossGuard, BossGuardPort, ConductedPose, ConductedPosePort, DrawnPart, DrawnRow, DrawnRowPort, LimbBlow,
-    LimbBlowPort, LimbBond, LimbBondPort, LimbHold, LimbOpening, LimbOpeningPort, LimbPose, LimbPosePort, LimbStrike,
-    LimbStrikePort, MountLaunch, MountLaunchPort, MountWalk, MountWalkPort, FoeLaunch, FoeLaunchPort,
+    BossConduct, BossConductPort, BossDrive, BossDrivePort, BossGuard, BossGuardPort, ConductedPose, ConductedPosePort, DrawnPart, DrawnRow, DrawnRowPort,
+    LimbBond, LimbBondPort, LimbHold, LimbOpening, LimbOpeningPort, LimbPose, LimbPosePort, LimbStrike,
+    LimbStrikePort, MountWalk, MountWalkPort,
     MountView, MountViewPort, Pose as BodyPose,
 };
 use ambition_combat_port::{
@@ -38,6 +33,7 @@ use ambition_extension_sdk::{
     phases::BOSS_CONDUCT, record, CodeIdentity, EntryCode, EntryDescriptor, Fault, IdlePolicy, Invocation, Limits,
     ModuleDescriptor, ModuleKey, Port, SchemaKey, TriggerBinding, API_VERSION,
 };
+use ambition_projectile_spec::{ProjectileSpawn, ProjectileSpawnPort};
 use bevy_math::Vec2;
 
 use super::choreography::blows::{self, Arm, Blow, Exit};
@@ -45,6 +41,107 @@ use super::choreography::{self as ch, Cue, Fist, Hall, Latch, Move, Pose, Stage}
 
 /// The behaviour id of the boss it conducts.
 pub const GNU_TON_ID: &str = "gnu_ton_rider";
+
+/// A release point above a tree platform.
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub struct AppleTree {
+    pub branch: [f32; 2],
+    pub platform_y: f32,
+}
+
+ambition_extension_sdk::port_record! {
+    AppleTree {
+        branch: [f32; 2],
+        platform_y: f32,
+    }
+}
+
+/// Branch positions and platform heights in the live arena.
+pub struct AppleTreesPort;
+
+/// The second giant's shoulder line in the arena.
+#[derive(Clone, Debug, PartialEq)]
+pub struct EscortBack {
+    pub center: [f32; 2],
+    pub back: [f32; 4],
+    pub ledges: Vec<[f32; 4]>,
+    pub speed_x: f32,
+}
+
+ambition_extension_sdk::port_record! {
+    EscortBack {
+        center: [f32; 2],
+        back: [f32; 4],
+        ledges: Vec<[f32; 4]>,
+        speed_x: f32,
+    }
+}
+
+pub struct EscortBackPort;
+
+impl Port for EscortBackPort {
+    const KEY: ambition_extension_sdk::PortKey = ambition_extension_sdk::PortKey::new("ambition.gnu_ton.escort_back", 2);
+    const ROLE: ambition_extension_sdk::PortRole = ambition_extension_sdk::PortRole::Observation;
+    type Value = EscortBack;
+
+    fn encode(value: &Self::Value, out: &mut Vec<u8>) {
+        ambition_extension_sdk::structure::put(value, out);
+    }
+
+    fn decode(reader: &mut ambition_extension_sdk::wire::WireReader<'_>) -> Result<Self::Value, ambition_extension_sdk::wire::WireError> {
+        ambition_extension_sdk::structure::read(reader)
+    }
+}
+
+impl Port for AppleTreesPort {
+    const KEY: ambition_extension_sdk::PortKey = ambition_extension_sdk::PortKey::new("ambition.gnu_ton.apple_trees", 1);
+    const ROLE: ambition_extension_sdk::PortRole = ambition_extension_sdk::PortRole::Observation;
+    type Value = Vec<AppleTree>;
+
+    fn encode(value: &Self::Value, out: &mut Vec<u8>) {
+        ambition_extension_sdk::structure::put(value, out);
+    }
+
+    fn decode(reader: &mut ambition_extension_sdk::wire::WireReader<'_>) -> Result<Self::Value, ambition_extension_sdk::wire::WireError> {
+        ambition_extension_sdk::structure::read(reader)
+    }
+}
+
+/// The fighter's available grounded and aerial strikes.
+pub struct DuelChoicePort;
+
+impl Port for DuelChoicePort {
+    const KEY: ambition_extension_sdk::PortKey = ambition_extension_sdk::PortKey::new("ambition.gnu_ton.duel_choice", 1);
+    const ROLE: ambition_extension_sdk::PortRole = ambition_extension_sdk::PortRole::Observation;
+    type Value = [u32; 2];
+
+    fn encode(value: &Self::Value, out: &mut Vec<u8>) {
+        for index in value {
+            ambition_extension_sdk::wire::put_u32(out, *index);
+        }
+    }
+
+    fn decode(reader: &mut ambition_extension_sdk::wire::WireReader<'_>) -> Result<Self::Value, ambition_extension_sdk::wire::WireError> {
+        Ok([reader.u32()?, reader.u32()?])
+    }
+}
+
+/// The scholar has transferred through his pursuit pair.
+pub struct EscapeTransitPort;
+
+impl Port for EscapeTransitPort {
+    const KEY: ambition_extension_sdk::PortKey = ambition_extension_sdk::PortKey::new("ambition.gnu_ton.escape_transit", 1);
+    const ROLE: ambition_extension_sdk::PortRole = ambition_extension_sdk::PortRole::Observation;
+    type Value = bool;
+
+    fn encode(value: &bool, out: &mut Vec<u8>) {
+        ambition_extension_sdk::wire::put_bool(out, *value);
+    }
+
+    fn decode(reader: &mut ambition_extension_sdk::wire::WireReader<'_>) -> Result<bool, ambition_extension_sdk::wire::WireError> {
+        reader.bool()
+    }
+}
 
 /// The phase its entry runs in: a system of the game that reads its record in
 /// the same tick is ordered after this phase's requests are lowered.
@@ -61,16 +158,12 @@ const FIST_HIT_SCALE: f32 = 0.84;
 /// A long move re-arms its hit this often, so it can land again once the
 /// player's mercy frames are over.
 const REARM: f32 = 0.9;
-/// The buck: how hard the gnu hops, how long its back throws, and how hard.
-const BUCK_HOP: f32 = 520.0;
+/// The time that the buck can hit a rider.
 const BUCK_WINDOW: f32 = 0.16;
 /// The buck THROWS whoever stands on its back off it: a light hit over the
 /// back that launches up and away from him. A hit's hitstun is what makes a
 /// throw a throw: a rebound pad was steered back by the player's air control.
-/// A body thrown from by him goes over the neck and must clear the other
-/// shoulder, which the buck lifts with the giant (the shoulders follow its
-/// art): at 900 the lifted shoulder caught it.
-const BUCK_THROW_SPEED: f32 = 1100.0;
+const BUCK_THROW_SPEED: f32 = 720.0;
 /// Up and out, `x` away from him.
 const BUCK_THROW_DIR: [f32; 2] = [0.75, -0.66];
 const BUCK_DAMAGE: i32 = 1;
@@ -79,7 +172,7 @@ const BUCK_REACH: f32 = 48.0;
 /// whole of it (its `buck` row), and the rest before it can throw again.
 const REFLEX_TELL: f32 = 0.35;
 const REFLEX_LEN: f32 = 0.56;
-const REFLEX_COOLDOWN: f32 = 1.0;
+const REFLEX_COOLDOWN: f32 = 4.0;
 /// The stomp's shock: a floor wave each way.
 const WAVE_SPEED: f32 = 540.0;
 const WAVE_HALF: Vec2 = Vec2::new(26.0, 20.0);
@@ -92,7 +185,7 @@ const WAVE_BOX_SLOT: u32 = 2;
 const WAVES: usize = 4;
 /// The held portal pair's slot: the pair of the punch.
 const PUNCH_PAIR_SLOT: u32 = 0;
-/// The slots of the apple rain's catching pairs (`ch::catch`).
+/// The slots of the apple rain pairs.
 const CATCH_PAIR_SLOTS: [u32; 2] = [2, 3];
 const INK: [f32; 4] = [1.0, 0.86, 0.45, 0.95];
 const WARNING: [f32; 4] = [1.0, 0.42, 0.25, 1.0];
@@ -137,9 +230,6 @@ const FX_GLINT: &str = "gnu_blow_glint";
 const FX_STREAK: &str = "gnu_blow_streak";
 const FX_QUAKE: &str = "gnu_hammer_quake";
 const FX_IMPACT: &str = "gnu_blow_impact";
-/// Two blows that meet (`ch::clash`).
-const FX_CLASH: &str = "gnu_blow_clash";
-const CLASH_SCALE: f32 = 3.4;
 /// The golden apple of the end, and when (seconds into its row) it hits.
 const FX_APPLE: &str = "gnu_apple_bonk";
 /// His power, at the enrage.
@@ -206,8 +296,6 @@ record! {
     /// Each fist's last pose: where it was, and whether it was stuck.
     21 last_pos: Vec<Option<[f32; 2]>> [max 3],
     22 last_stuck: Vec<bool> [max 2],
-    /// Each fist has passed on its one blow since it last stuck.
-    23 spent: Vec<bool> [max 2],
     /// The gnu's own reflex: seconds into it, and the rest before the next.
     24 reflex: Option<f32>,
     25 reflex_cooldown: f32,
@@ -306,7 +394,6 @@ record! {
     /// The blow went into the floor; a hammer there is an opening until a
     /// blow of the player's on it has passed to him.
     74 floored: bool,
-    75 blow_spent: bool,
     /// The star of its tell was shown.
     76 glinted: bool,
     /// The giant walks to a mark between its blows (`ch::stride`): where (none:
@@ -317,9 +404,6 @@ record! {
     79 walk_wait: f32,
     /// Seconds the player has stood on its back: it looks round at him.
     80 look_t: f32,
-    /// When (in the strike's own time) a blow of the player's met the limb as
-    /// it came out of its far line (`ch::clash`): it goes back from there.
-    81 clashed_at: Option<f32>,
     /// Seconds into the end of the fight (`ch::finale`), and where he was
     /// when he was beaten.
     82 finale_t: Option<f32>,
@@ -339,6 +423,26 @@ record! {
     /// Seconds it has been drawn at rest with its arms on: the rest row
     /// starts at its first frame, where a blow's last row ends.
     88 rest_t: f32,
+    89 rain_origins: Vec<[f32; 2]> [max 2],
+    90 rain_outlet_y: f32,
+    91 rain_wave: u32,
+    /// Source mouth y and outlet x for each branch.
+    92 rain_mouths: Vec<[f32; 2]> [max 2],
+    93 escape_t: Option<f32>,
+    94 escape_from: [f32; 2],
+    95 escape_to: [f32; 2],
+    96 escape_dir: f32,
+    97 escape_driving: bool,
+    98 escape_ready_at: f32,
+    99 on_escort: bool,
+    101 escape_to_escort: bool,
+    102 escort_anchor: Option<[f32; 2]>,
+    103 stomp_route: Option<f32>,
+    104 stomp_x: f32,
+    105 eureka_seen: bool,
+    106 rain_follow: f32,
+    108 escape_crossed: bool,
+    109 stomp_upper: [f32; 2],
 }
 
 /// What he does on the giant's back when he is not in his saddle.
@@ -395,8 +499,6 @@ enum Bark {
     Kick,
     /// The first blow of a combination: the other arm follows.
     Combo,
-    /// The first blow of the player's that meets a limb (`ch::clash`).
-    Clash,
 }
 
 impl Bark {
@@ -408,7 +510,6 @@ impl Bark {
             Bark::Clamped => "Now we shall be rigorous.",
             Bark::Kick => "Every action, an equal kick!",
             Bark::Combo => "And for every action... another!",
-            Bark::Clash => "Equal! And opposite!",
         }
     }
 }
@@ -482,7 +583,6 @@ impl Conductor {
         self.latch_from.resize(2, [0.0; 2]);
         self.aims.resize(2, [0.0; 2]);
         self.last_stuck.resize(2, false);
-        self.spent.resize(2, false);
         self.last_pos.resize(3, None);
         self.armed.resize(3, false);
         self.armed_at.resize(3, 0.0);
@@ -501,9 +601,9 @@ impl Conductor {
     }
 
     /// The limb of the blow whose pair is open (the arm and the blow, or the
-    /// kick), and whether its fist is in the floor and still an opening.
+    /// kick), and whether its fist hit the floor.
     pub fn blow_limb(&self) -> Option<(Blow, bool)> {
-        self.blow_kind().filter(|_| self.punch_open).map(|blow| (blow, self.floored && !self.blow_spent))
+        self.blow_kind().filter(|_| self.punch_open).map(|blow| (blow, self.floored))
     }
 
     /// Where the giant walks to between its blows (none: it stands).
@@ -511,9 +611,9 @@ impl Conductor {
         self.walk_to
     }
 
-    /// A blow of the player's met the limb of this blow (`ch::clash`).
-    pub fn clashed(&self) -> bool {
-        self.clashed_at.is_some()
+    /// The giant is in a phase transition with GNU-ton.
+    pub fn exhibition(&self) -> bool {
+        self.clamp.is_some() || self.call_t.is_some()
     }
 
     /// Seconds into the end of the fight (`ch::finale`), once he is beaten.
@@ -627,24 +727,23 @@ pub fn module() -> ModuleDescriptor {
             key: "conduct".into(),
             phase: BOSS_CONDUCT,
             trigger: TriggerBinding { port: BossConductPort::KEY, selector: GNU_TON_ID.into() },
-            reads: vec![MountViewPort::KEY],
+            reads: vec![MountViewPort::KEY, AppleTreesPort::KEY, EscortBackPort::KEY, DuelChoicePort::KEY, EscapeTransitPort::KEY],
             writes: vec![Conductor::KEY],
             requests: vec![
                 ConductedPosePort::KEY,
+                BossDrivePort::KEY,
                 EffectPort::KEY,
                 BossGuardPort::KEY,
                 DrawnRowPort::KEY,
                 LimbPosePort::KEY,
                 LimbOpeningPort::KEY,
-                LimbBlowPort::KEY,
                 LimbBondPort::KEY,
                 LimbStrikePort::KEY,
-                MountLaunchPort::KEY,
                 MountWalkPort::KEY,
-                FoeLaunchPort::KEY,
                 CameraShakePort::KEY,
                 HeldDamageBoxPort::KEY,
                 HeldPortalPairPort::KEY,
+                ProjectileSpawnPort::KEY,
                 LightLinePort::KEY,
                 RidingHitboxPort::KEY,
                 BurstPort::KEY,
@@ -658,6 +757,14 @@ pub fn module() -> ModuleDescriptor {
             on_idle: IdlePolicy::Invoke,
             run: EntryCode::Native(conduct),
         }],
+    }
+}
+
+fn duel_choice(inv: &Invocation<'_>, posture: usize) -> Result<Option<usize>, Fault> {
+    match inv.observe::<DuelChoicePort>() {
+        Ok(choice) => Ok(choice[posture].checked_sub(1).map(|index| index as usize)),
+        Err(Fault::MissingObservation(_)) => Ok(None),
+        Err(fault) => Err(fault),
     }
 }
 
@@ -824,21 +931,25 @@ fn arm_sweep(inv: &mut Invocation<'_>, scholar: Vec2, shoulder: Vec2, near: Vec2
 }
 
 fn buck(inv: &mut Invocation<'_>, scholar: Vec2, back: Option<[f32; 4]>) -> Result<(), Fault> {
-    inv.submit::<MountLaunchPort>(MountLaunch { velocity: [0.0, -BUCK_HOP], flinchless: true })?;
     let Some([min_x, min_y, max_x, _]) = back else {
         return Ok(());
     };
-    let center = Vec2::new((min_x + max_x) * 0.5, min_y - BUCK_REACH * 0.5);
-    inv.submit::<RidingHitboxPort>(RidingHitbox {
-        offset: a(center - scholar),
-        half_extent: [(max_x - min_x) * 0.5, BUCK_REACH * 0.5],
-        circle_radius: None,
-        damage: BUCK_DAMAGE,
-        knockback: RidingKnockback::LaunchSpeed { base: BUCK_THROW_SPEED, growth: None },
-        launch_dir: Some(ambition_combat_port::LaunchDirection::AwayFromSource(BUCK_THROW_DIR)),
-        lifetime_s: BUCK_WINDOW,
-        name: "gnu_ton_buck_throw".into(),
-    })
+    let middle = (min_x + max_x) * 0.5;
+    let half = Vec2::new((max_x - min_x) * 0.25, BUCK_REACH * 0.5);
+    for side in [-1.0, 1.0] {
+        let center = Vec2::new(middle + side * half.x, min_y - half.y);
+        inv.submit::<RidingHitboxPort>(RidingHitbox {
+            offset: a(center - scholar),
+            half_extent: a(half),
+            circle_radius: None,
+            damage: BUCK_DAMAGE,
+            knockback: RidingKnockback::LaunchSpeed { base: BUCK_THROW_SPEED, growth: None },
+            launch_dir: Some(ambition_combat_port::LaunchDirection::World([side * 0.9, -0.45])),
+            lifetime_s: BUCK_WINDOW,
+            name: "gnu_ton_buck_throw".into(),
+        })?;
+    }
+    Ok(())
 }
 
 fn conduct(inv: &mut Invocation<'_>) -> Result<(), Fault> {
@@ -851,11 +962,23 @@ fn conduct(inv: &mut Invocation<'_>) -> Result<(), Fault> {
     };
     let dt = inv.dt();
     let mut c = Conductor::load(inv)?.sized();
+    let primary_saddle = giant.saddle.map_or(v(scholar.position), v);
+    let escort = if scholar.enraged {
+        match inv.observe::<EscortBackPort>() {
+            Ok(back) => Some(back.clone()),
+            Err(Fault::MissingObservation(_)) => None,
+            Err(fault) => return Err(fault),
+        }
+    } else { None };
+    let escort_saddle = escort.as_ref().map(|back| Vec2::new(back.center[0], back.center[1] - scholar.size[1] * 0.5));
+    c.escort_anchor = escort_saddle.map(a);
     if dt <= 0.0 {
         // A tick with no time keeps what is open: a pair or a line that is
         // not asked for in a tick is closed.
         hold_punch_pair(inv, &c)?;
-        hold_catching_pairs(inv, &c, &giant, 0.0)?;
+        hold_apple_pairs(inv, &c)?;
+        hold_escape_pair(inv, &c)?;
+        hold_stomp_route(inv, &c)?;
         if !scholar.alive {
             return Ok(());
         }
@@ -875,6 +998,11 @@ fn conduct(inv: &mut Invocation<'_>) -> Result<(), Fault> {
     c.hall_right = hall.right;
     let limb = |fist: Fist| giant.limbs.iter().find(|l| l.slot == FIST_SLOTS[fist.index()]);
     if !scholar.alive {
+        if c.escape_driving {
+            inv.submit::<BossDrivePort>(BossDrive::default())?;
+            c.escape_driving = false;
+        }
+        c.escape_t = None;
         finale(inv, &mut c, &scholar, &giant, hall, dt)?;
         return c.store(inv);
     }
@@ -900,6 +1028,13 @@ fn conduct(inv: &mut Invocation<'_>) -> Result<(), Fault> {
     let clock = c.clock;
     let ticks = c.ticks;
     let scholar_pos = v(scholar.position);
+    if c.on_escort && escort.is_none() {
+        c.on_escort = false;
+        c.off = Some(a(scholar_pos - primary_saddle));
+    }
+    let saddle = escort_saddle.filter(|_| c.on_escort).unwrap_or(primary_saddle);
+    let (duel_back, duel_ledges) = escort.as_ref().filter(|_| c.on_escort)
+        .map_or((giant.back, giant.ledges.as_slice()), |back| (Some(back.back), back.ledges.as_slice()));
     let scholar_size = v(scholar.size);
     let giant_pos = v(giant.position);
     let giant_size = v(giant.size);
@@ -909,7 +1044,7 @@ fn conduct(inv: &mut Invocation<'_>) -> Result<(), Fault> {
     let rests = std::array::from_fn(|i| limb(Fist::BOTH[i]).map(|l| v(l.home_offset)));
     // The drawing faces one way; a giant that is turned has each place on
     // the other side.
-    let turn = if giant.unmirrored { 1.0 } else { -1.0 };
+    let turn = if giant.unmirrored || giant.facing >= 0.0 { 1.0 } else { -1.0 };
     let from_giant = |offset: Vec2| giant_pos + Vec2::new(offset.x * turn, offset.y);
     // The line each fist's arm is in: the shoulder on its own side.
     let shoulder_of = |fist: Fist| usize::from(fist.side() * turn > 0.0);
@@ -929,16 +1064,19 @@ fn conduct(inv: &mut Invocation<'_>) -> Result<(), Fault> {
     // ── Which part of which beat, and did it just begin? ──
     // In the call (the beat before the enrage, `ch::call`) he performs no
     // move: the pattern's move of the phase before is not his now.
-    let in_launch = scholar.between_phases && scholar.health * 2 < c.full_health && c.loosed;
-    let live = live_part(&scholar).filter(|_| !in_launch);
+    let live = live_part(&scholar).filter(|_| !scholar.between_phases && c.clamp.is_none());
+    c.stomp_route = c.stomp_route.map(|left| left - dt).filter(|left| *left > 0.0 && !scholar.between_phases);
+    c.rain_follow = (c.rain_follow - dt).max(0.0);
     let previous = c.part();
     let in_eureka = previous.is_some_and(|p| p.mv == Move::Eureka);
     let rain_ended = previous.is_some_and(|p| p.mv == Move::AppleRain && p.striking)
         && live.is_none_or(|(mv, ..)| mv != Move::AppleRain);
+    if rain_ended { c.rain_follow = 0.85; }
     match live {
         // The rain is over and the golden apple is falling: EUREKA plays out
         // over the Rest the pattern leaves after the rain.
-        None if rain_ended => {
+        None if rain_ended && !c.eureka_seen && !c.dueling && !scholar.between_phases => {
+            c.eureka_seen = true;
             c.set_part(Some(Part { mv: Move::Eureka, striking: true, t: 0.0, tel_dur: 0.0, beat_t: 0.0 }));
             c.last_remaining = EUREKA_LEN;
             c.latch_from = vec![a(current[0]), a(current[1])];
@@ -984,6 +1122,20 @@ fn conduct(inv: &mut Invocation<'_>) -> Result<(), Fault> {
                             curve_phase: ch::fluxions::phase_for(&stage, aim_now.x, lead.side()),
                         });
                         c.aims = vec![a(aim_now); 2];
+                        if mv == Move::AppleRain {
+                            let trees = match inv.observe::<AppleTreesPort>() {
+                                Ok(trees) => trees.clone(),
+                                Err(Fault::MissingObservation(_)) => Vec::new(),
+                                Err(fault) => return Err(fault),
+                            };
+                            let feet = scholar.target_body.map_or(aim_now.y, |body| body.position[1] + body.size[1] * 0.5);
+                            c.rain_outlet_y = (feet - 120.0).clamp(80.0, hall.floor - 110.0);
+                            (c.rain_origins, c.rain_mouths) = apple_pairs(hall, trees, giant_pos.x, aim_now.x, c.rain_outlet_y).unzip();
+                            c.rain_wave = 0;
+                            for (&[x, _], &[y, _]) in c.rain_origins.iter().zip(&c.rain_mouths) {
+                                play(inv, SFX_PORTAL_OPEN, Vec2::new(x, y))?;
+                            }
+                        }
                         if matches!(mv, Move::PortalPunch | Move::PortalKick) {
                             // The blow is chosen by where the player is: the
                             // limb, and the far line's place and angle.
@@ -996,17 +1148,14 @@ fn conduct(inv: &mut Invocation<'_>) -> Result<(), Fault> {
                             // is drawn), or, soon after a blow, the other arm.
                             let combo = c.last_blow_end > 0.0 && clock - c.last_blow_end < blows::COMBO_GAP;
                             let drawn_side = (aim_now.x - giant_pos.x).signum() * turn;
-                            let arm = blows::arm(drawn_side, Arm::of_code(c.last_arm), combo);
+                            let arm = if c.blow_count == 0 { Arm::Right } else { blows::arm(drawn_side, Arm::of_code(c.last_arm), combo) };
                             let blow = exit.blow(arm);
                             let side = blows::side(&stage, giant_pos, giant_size, blow, exit, aim_now);
-                            let (far, way) = blows::far_end(&stage, giant_pos, giant_size, blow, exit, side, aim_now);
-                            let limb = blows::limb(blow);
-                            let near_normal = Vec2::new(limb.normal.x * turn, limb.normal.y);
-                            let far = blows::off_the_near_line(far, way, from_giant(limb.line), near_normal, limb.half);
-                            c.blow_exit = exit.code();
+                            let outlet = blows::far_end(&stage, giant_pos, giant_size, blow, exit, side, aim_now, turn);
+                            let (far, way) = outlet.unwrap_or((aim_now, Vec2::Y));
+                            c.blow_exit = if outlet.is_some() { exit.code() } else { 0 };
                             c.blow_arm = if kick { 0 } else { arm.code() };
                             c.floored = false;
-                            c.blow_spent = false;
                             c.glinted = false;
                             c.blow_side = side;
                             c.last_exit = exit.code();
@@ -1017,7 +1166,6 @@ fn conduct(inv: &mut Invocation<'_>) -> Result<(), Fault> {
                             c.blow_struck = 0;
                             c.freeze = 0.0;
                             c.lag = 0.0;
-                            c.clashed_at = None;
                             // Not a punch the pattern starts after the clamp began.
                             if kick {
                                 say(inv, &mut c, Bark::Kick, head)?;
@@ -1045,14 +1193,17 @@ fn conduct(inv: &mut Invocation<'_>) -> Result<(), Fault> {
                         }
                         Move::Stomp => {
                             let feet = Vec2::new(giant_pos.x, hall.floor - WAVE_HALF.y);
-                            for dir in [-1.0, 1.0] {
-                                let Some(slot) = c.wave_x.iter().position(Option::is_none) else {
-                                    break;
-                                };
-                                c.wave_x[slot] = Some(feet.x + dir * giant_size.x * 0.5);
+                            let dir = if aim_now.x < giant_pos.x { -1.0 } else { 1.0 };
+                            let start = feet.x + dir * giant_size.x * 0.5;
+                            if let Some(slot) = c.wave_x.iter().position(Option::is_none) {
+                                c.wave_x[slot] = Some(start);
                                 c.wave_dir[slot] = dir;
                                 c.wave_generation[slot] = c.wave_generation[slot].wrapping_add(1);
                             }
+                            c.stomp_x = (start + dir * 124.0).clamp(hall.left + 68.0, hall.right - 68.0);
+                            c.stomp_upper = c.escort_anchor.unwrap_or(a(primary_saddle));
+                            c.stomp_route = Some(STOMP_ROUTE_S);
+                            inv.submit::<CameraShakePort>(CameraShake { amplitude_px: 17.0 })?;
                             play(inv, SFX_STOMP, feet)?;
                             dust(inv, feet, 26, 320.0, [0.55, 0.45, 0.35, 1.0])?;
                         }
@@ -1068,12 +1219,18 @@ fn conduct(inv: &mut Invocation<'_>) -> Result<(), Fault> {
     if !c.loosed {
         if scholar.between_phases && c.clamp.is_none() {
             c.clamp = Some(0.0);
+            c.reflex = None;
+            c.pull = None;
+            c.wave_x.fill(None);
+            for fist in Fist::BOTH {
+                play(inv, SFX_PORTAL_OPEN, shoulder(fist))?;
+            }
             play(inv, SFX_SNORT, giant_pos)?;
             say(inv, &mut c, Bark::Clamp, head)?;
         }
         // A move of the free fists, with no clamp before it (a fight that
         // starts late): the arms are in their lines now.
-        let skipped = scholar.enraged || live.is_some_and(|(mv, ..)| mv.frees_the_fists());
+        let skipped = c.clamp.is_none() && (scholar.enraged || live.is_some_and(|(mv, ..)| mv.frees_the_fists()));
         let through = c.clamp.is_some_and(|t| t + dt >= ch::arms::CLAMP_THROUGH);
         if skipped || through {
             c.loosed = true;
@@ -1092,7 +1249,9 @@ fn conduct(inv: &mut Invocation<'_>) -> Result<(), Fault> {
                 spark(inv, shoulder(fist), GOLD, 18, 260.0)?;
                 spark(inv, stage.home(fist) - Vec2::new(fist.side() * ch::arms::WRIST_LINE, 0.0), GOLD, 12, 200.0)?;
             }
-            play(inv, SFX_STOMP, giant_pos)?;
+            inv.submit::<CameraShakePort>(CameraShake { amplitude_px: 23.0 })?;
+            play(inv, SFX_LAND, giant_pos)?;
+            play(inv, SFX_SNORT, giant_pos)?;
             say(inv, &mut c, Bark::Clamped, head)?;
         }
         c.clamp = (t + dt < ch::arms::CLAMP).then_some(t + dt);
@@ -1130,21 +1289,10 @@ fn conduct(inv: &mut Invocation<'_>) -> Result<(), Fault> {
         (exit, cue.as_ref().filter(|cue| blow_limb.as_ref().is_some_and(|limb| blows::tracking(cue, limb))))
     {
         let blow = blow.unwrap_or(Blow::Hammer);
-        let (want, way) = blows::far_end(&stage, giant_pos, giant_size, blow, exit, c.blow_side, aim_now);
-        let limb = blows::limb(blow);
-        let near_normal = Vec2::new(limb.normal.x * turn, limb.normal.y);
-        let want = blows::off_the_near_line(want, way, from_giant(limb.line), near_normal, limb.half);
-        let mut at = v(c.punch_far);
-        // The line does not go through the giant: when the player is on its
-        // other side, the line is there at once.
-        if (want.x - giant_pos.x) * (at.x - giant_pos.x) < 0.0 {
-            at = want;
+        if let Some((far, way)) = blows::far_end(&stage, giant_pos, giant_size, blow, exit, c.blow_side, aim_now, turn) {
+            c.punch_far = a(far);
+            c.far_normal = a(way);
         }
-        let to = want - at;
-        let step = blows::TRACK_SPEED * dt;
-        // On its way to the place it wants, it does not cross the near line.
-        let at = at + if to.length() <= step { to } else { to.normalize() * step };
-        c.punch_far = a(blows::off_the_near_line(at, way, from_giant(limb.line), near_normal, limb.half));
     }
     // The pair eases open through the tell, and closed at the end.
     c.opening = cue
@@ -1159,15 +1307,8 @@ fn conduct(inv: &mut Invocation<'_>) -> Result<(), Fault> {
     }
     // The part of the strike the blow is in, and the part it was in last tick.
     // A limb that a blow met goes back into its line from there.
-    let clashed_at = c.clashed_at;
-    let blow_part = |t: f32| {
-        cue.as_ref().filter(|cue| cue.striking).zip(blow_limb.as_ref()).map(|(cue, blow_limb)| {
-            let now = t - c.lag;
-            match clashed_at {
-                Some(at) if now >= at => blows::Part::Recover((now - at).min(blow_limb.recover)),
-                _ => blows::part(blow_limb, now, cue.dur - t),
-            }
-        })
+    let blow_part = |t| {
+        blow_limb.as_ref().zip(cue.as_ref()).map(|(limb, cue)| blows::part(limb, t - c.lag, cue.dur - t))
     };
     let part_now = cue.as_ref().and_then(|cue| blow_part(cue.t));
 
@@ -1176,45 +1317,42 @@ fn conduct(inv: &mut Invocation<'_>) -> Result<(), Fault> {
     let hearts = c.last_health.map_or(0, |hp| hp - scholar.health);
     c.last_health = Some(scholar.health);
     c.reflex_cooldown = (c.reflex_cooldown - dt).max(0.0);
-    let foe_on_back = giant.back.is_some_and(|[min_x, min_y, max_x, _]| {
-        scholar.target_body.is_some_and(|body| {
-            let feet = body.position[1] + body.size[1] * 0.5;
-            (feet - min_y).abs() <= 4.0 && (min_x..=max_x).contains(&body.position[0])
-        })
+    let foe_on_back = scholar.target_body.is_some_and(|body| {
+        let feet = body.position[1] + body.size[1] * 0.5;
+        shoulder_top(duel_ledges, duel_back, body.position[0]).is_some_and(|top| (feet - top).abs() <= 5.0)
     });
     if foe_on_back && arms_on {
         say(inv, &mut c, Bark::Boarded, head)?;
     }
     // The fight on the back: the player is on it, or over it in a jump.
-    let foe_over_back = giant.back.is_some_and(|[min_x, min_y, max_x, _]| {
+    let foe_over_back = duel_back.is_some_and(|[min_x, min_y, max_x, _]| {
         scholar.target_body.is_some_and(|body| {
             let feet = body.position[1] + body.size[1] * 0.5;
-            (min_y - ch::arms::OVER_THE_BACK..=min_y + 4.0).contains(&feet) && (min_x..=max_x).contains(&body.position[0])
+            let x = body.position[0];
+            let top = shoulder_top(duel_ledges, duel_back, x).unwrap_or(min_y);
+            (top - ch::arms::OVER_THE_BACK..=top + 4.0).contains(&feet) && (min_x..=max_x).contains(&x)
         })
     });
-    // Where he is: his saddle (the giant carries him there each tick, so
-    // `scholar_pos` is the saddle), or a place from it.
-    let mut me = scholar_pos + c.off.map_or(Vec2::ZERO, v);
+    let mut me = scholar_pos;
     let to_player = scholar.target_body.map(|body| v(body.position) - me);
     // The shoulders of the back, from the saddle: where he can stand. Over
     // the neck between them is no ground.
-    let shoulders = ch::arms::Shoulders::of(&giant.ledges, giant.back, scholar_pos);
+    let shoulders = ch::arms::Shoulders::of(duel_ledges, duel_back, saddle);
     c.full_health = c.full_health.max(scholar.health);
     // With its arms on it the giant lets him take blows, and throws at the
     // third. Each blow launches him away from it.
-    let struck = hurt && (foe_on_back || (arms_on && foe_over_back));
-    let throws = if arms_on {
-        if struck {
-            c.back_blows += 1;
+    let struck = hurt && foe_over_back;
+    if struck && !c.on_escort {
+        c.back_blows += 1;
+    }
+    let throws = struck && !c.on_escort && !scholar.between_phases && c.back_blows >= ch::arms::BLOWS_BEFORE_BUCK;
+    if struck {
+        if c.escape_t.is_some_and(|t| t < ESCAPE_TELL) {
+            c.escape_t = None;
         }
-        struck && c.back_blows >= ch::arms::BLOWS_BEFORE_BUCK
-    } else {
-        struck
-    };
-    if arms_on && struck {
         let away = if to_player.is_some_and(|to| to.x > 0.0) { -1.0 } else { 1.0 };
         let lost = 1.0 - scholar.health as f32 / c.full_health.max(1) as f32;
-        c.off = Some(a(me - scholar_pos));
+        c.off = Some(a(me - saddle));
         c.air = a(ch::arms::launch(away, c.back_blows.max(1), hearts, lost));
         c.step_to(Footing::Launched);
         spark(inv, me, GOLD, 10, 220.0)?;
@@ -1231,27 +1369,28 @@ fn conduct(inv: &mut Invocation<'_>) -> Result<(), Fault> {
             let vel = v(c.air) + Vec2::new(0.0, ch::arms::GRAVITY * dt);
             let mut to = at + vel * dt;
             // The walls of the hall, and its floor.
-            to.x = to.x.clamp(hall.left + scholar_size.x * 0.5 - scholar_pos.x, hall.right - scholar_size.x * 0.5 - scholar_pos.x);
-            let floor = hall.floor - scholar_size.y * 0.5 - scholar_pos.y;
+            to.x = to.x.clamp(hall.left + scholar_size.x * 0.5 - saddle.x, hall.right - scholar_size.x * 0.5 - saddle.x);
+            let floor = hall.floor - scholar_size.y * 0.5 - saddle.y;
             c.air = a(vel);
-            let over_back = shoulders.under(to.x).is_some();
-            if vel.y > 0.0 && over_back && at.y <= 0.0 && to.y >= 0.0 {
-                // He comes down on the back.
-                to.y = 0.0;
+            let surface = shoulder_top(duel_ledges, duel_back, saddle.x + to.x)
+                .map(|y| y - scholar_size.y * 0.5 - saddle.y);
+            if let Some(surface) = surface.filter(|&surface| vel.y > 0.0 && at.y <= surface && to.y >= surface) {
+                to.y = surface;
                 c.air = [0.0, 0.0];
                 c.step_to(Footing::Land);
-                spark(inv, scholar_pos + to + Vec2::new(0.0, scholar_size.y * 0.5), DUST, 8, 120.0)?;
+                spark(inv, saddle + to + Vec2::new(0.0, scholar_size.y * 0.5), DUST, 8, 120.0)?;
             } else if vel.y > 0.0 && (to.y >= ch::arms::RECOVER_UNDER.min(floor) || to.y >= floor) {
                 // The blow threw him off the back: he comes back to the
                 // nearer shoulder.
                 to.y = to.y.min(floor);
                 let near = shoulders.nearest_place(to.x, ch::arms::RECOVER_IN);
                 c.path_from = a(to);
-                c.path_to = [near, 0.0];
-                c.path_len = ch::arms::recover_time(to, Vec2::new(near, 0.0));
+                let top = shoulder_top(duel_ledges, duel_back, saddle.x + near).unwrap_or(saddle.y + scholar_size.y * 0.5);
+                c.path_to = [near, top - scholar_size.y * 0.5 - saddle.y];
+                c.path_len = ch::arms::recover_time(to, v(c.path_to));
                 c.air = [0.0, 0.0];
                 c.step_to(Footing::Recover);
-                play(inv, SFX_CHARGE, scholar_pos + to)?;
+                play(inv, SFX_CHARGE, saddle + to)?;
             }
             c.off = Some(a(to));
         }
@@ -1261,7 +1400,7 @@ fn conduct(inv: &mut Invocation<'_>) -> Result<(), Fault> {
             let at = ch::arms::recover(v(c.path_from), v(c.path_to), u);
             c.off = Some(a(at));
             if ticks % 3 == 0 {
-                spark(inv, scholar_pos + at + Vec2::new(0.0, scholar_size.y * 0.5), GOLD, 2, 60.0)?;
+                spark(inv, saddle + at + Vec2::new(0.0, scholar_size.y * 0.5), GOLD, 2, 60.0)?;
             }
             if u >= 1.0 {
                 c.step_to(Footing::Land);
@@ -1288,13 +1427,19 @@ fn conduct(inv: &mut Invocation<'_>) -> Result<(), Fault> {
             if u >= 1.0 {
                 c.air = [0.0, 0.0];
                 c.step_to(Footing::Land);
-                spark(inv, scholar_pos + to + Vec2::new(0.0, scholar_size.y * 0.5), DUST, 6, 100.0)?;
+                spark(inv, saddle + to + Vec2::new(0.0, scholar_size.y * 0.5), DUST, 6, 100.0)?;
             }
         }
         _ => {}
     }
-    me = scholar_pos + c.off.map_or(Vec2::ZERO, v);
+    me = saddle + c.off.map_or(Vec2::ZERO, v);
     let to_player = scholar.target_body.map(|body| v(body.position) - me);
+    let escape = if c.part().is_some_and(|part| part.mv == Move::Eureka) && c.escape_t.is_none() {
+        false
+    } else {
+        shoulder_escape(inv, &mut c, &giant, escort.as_ref(), &scholar, &shoulders, primary_saddle, saddle, foe_over_back, dt)?
+    };
+    let saddle = escort_saddle.filter(|_| c.on_escort).unwrap_or(primary_saddle);
     let on_his_feet = matches!(c.footing(), Footing::Stand | Footing::Walk);
     // The move the player plays, and whether he is near enough for it to
     // be a blow at him.
@@ -1302,16 +1447,29 @@ fn conduct(inv: &mut Invocation<'_>) -> Result<(), Fault> {
     let foe_near = to_player.is_some_and(|to| to.x.abs() <= ch::arms::REACT_REACH && to.y.abs() <= ch::arms::REACT_REACH * 0.6);
     // ── The duel: with the player on the back, he fights ──
     let was_dueling = c.dueling;
-    c.dueling = arms_on && foe_over_back && c.clamp.is_none();
+    c.dueling = foe_over_back && c.clamp.is_none() && !scholar.between_phases && arriving.is_none()
+        && c.part().is_none_or(|part| part.mv != Move::Eureka);
     // He reads a blow that comes: with no move of his own, his book goes up
     // and stays up until the blow is over.
     let reads = c.dueling
+        && !escape
         && on_his_feet
         && c.reflex.is_none()
         && c.duel_move == 0
         && foe_near
         && foe_swing.is_some_and(|s| s.since >= ch::arms::REACT && (s.live || s.hurts_in > 0.0));
-    if !c.dueling || !on_his_feet || c.reflex.is_some() {
+    if c.dueling && c.footing() == Footing::Hop && c.reflex.is_none() && !escape {
+        if c.duel_move == 0 && c.footing_t >= 0.10 {
+            if let Some(choice) = duel_choice(inv, 1)? {
+                c.duel_move = choice as u32 + 1;
+                c.duel_turn = c.duel_turn.wrapping_add(1);
+            }
+        }
+        c.duel_wait = ch::arms::DUEL_READY;
+    } else if escape {
+        c.duel_move = 0;
+        c.duel_wait = ch::arms::DUEL_READY;
+    } else if !c.dueling || !on_his_feet || c.reflex.is_some() {
         // No player on the back, or he is in the air, or the giant throws:
         // no move.
         c.duel_move = 0;
@@ -1322,7 +1480,7 @@ fn conduct(inv: &mut Invocation<'_>) -> Result<(), Fault> {
             c.step_to(Footing::Stand);
         }
         // The fight on the back is over: he goes to his saddle.
-        let over = !arms_on || c.clamp.is_some() || c.footing_t >= ch::arms::HOME_AFTER;
+        let over = c.clamp.is_some() || c.footing_t >= ch::arms::HOME_AFTER;
         if !c.dueling && c.footing() == Footing::Stand && c.off.is_some() && over {
             c.path_from = c.off.unwrap_or_default();
             c.step_to(Footing::Home);
@@ -1375,7 +1533,7 @@ fn conduct(inv: &mut Invocation<'_>) -> Result<(), Fault> {
                     c.duel_wait = ch::arms::ROLL_THEN;
                     c.step_to(Footing::Roll);
                 }
-                Some(to) => match ch::arms::duel_choice(to, turn) {
+                Some(to) => match duel_choice(inv, 0)? {
                     Some(choice) => {
                         c.duel_move = choice as u32 + 1;
                         c.duel_turn = turn.wrapping_add(1);
@@ -1419,6 +1577,7 @@ fn conduct(inv: &mut Invocation<'_>) -> Result<(), Fault> {
                             c.path_from = a(here);
                             c.path_to = [land, here.y];
                             c.path_len = ch::arms::HOP_ACROSS;
+                            c.duel_move = 0;
                             c.air = [0.0, 0.0];
                             c.step_to(Footing::Hop);
                         } else {
@@ -1449,6 +1608,7 @@ fn conduct(inv: &mut Invocation<'_>) -> Result<(), Fault> {
         || (c.dueling
             && on_his_feet
             && c.reflex.is_none()
+            && !escape
             && (c.duel_move as usize).checked_sub(1).and_then(|i| ch::arms::DUEL_MOVES.get(i)).is_some_and(|(_, gap, open)| gap - c.duel_wait >= *open));
     inv.submit::<BossGuardPort>(BossGuard { guarded: c.guard })?;
     // The duel cut a punch short: the giant takes its arm back.
@@ -1460,7 +1620,17 @@ fn conduct(inv: &mut Invocation<'_>) -> Result<(), Fault> {
         c.pull = (t + dt < recover).then_some(t + dt);
     }
     // Where he is when he is not in his saddle, and his speed there.
-    let shoulder_pose = c.off.map(|off| scholar_pos + v(off));
+    let shoulder_pose = (c.off.is_some() || c.on_escort).then(|| {
+        let mut at = saddle + v(c.off.unwrap_or_default());
+        if matches!(c.footing(), Footing::Stand | Footing::Walk | Footing::Land | Footing::Roll) {
+            let (back, ledges) = escort.as_ref().filter(|_| c.on_escort)
+                .map_or((giant.back, giant.ledges.as_slice()), |back| (Some(back.back), back.ledges.as_slice()));
+            if let Some(top) = shoulder_top(ledges, back, at.x) {
+                at.y = top - scholar_size.y * 0.5;
+            }
+        }
+        at
+    });
     let shoulder_vel = match c.footing() {
         Footing::Launched | Footing::Hop => c.air,
         _ => [0.0, 0.0],
@@ -1490,6 +1660,8 @@ fn conduct(inv: &mut Invocation<'_>) -> Result<(), Fault> {
     let free = cue.is_none()
         && c.reflex.is_none()
         && c.clamp.is_none()
+        && c.escape_t.is_none()
+        && c.stomp_route.is_none()
         && !c.dueling
         && c.pull.is_none()
         && !foe_on_giant
@@ -1529,6 +1701,8 @@ fn conduct(inv: &mut Invocation<'_>) -> Result<(), Fault> {
         // He calls GNU2.
         _ if launch_t.is_some() => draw(inv, DrawnPart::Body, Some(ch::call::scholar_rows(launch_t.unwrap_or(0.0))))?,
         // A blow launched him: he is thrown, then he tumbles.
+        _ if escape && c.escape_driving => draw(inv, DrawnPart::Body, Some((&["run", "walk"], clock, true)))?,
+        _ if escape => draw(inv, DrawnPart::Body, Some((&["invoke", "brace"], c.escape_t.unwrap_or_default(), false)))?,
         (_, Footing::Launched) if t < ch::arms::LAUNCH_ROW => draw(inv, DrawnPart::Body, Some((&["launch", "hit_heavy", "hit"], t, false)))?,
         (_, Footing::Launched) => draw(inv, DrawnPart::Body, Some((&["fall", "tumble"], t - ch::arms::LAUNCH_ROW, true)))?,
         (_, Footing::Land) => draw(inv, DrawnPart::Body, Some((&["land", "brace"], t, false)))?,
@@ -1560,7 +1734,9 @@ fn conduct(inv: &mut Invocation<'_>) -> Result<(), Fault> {
         // The reflex rears and bucks, whatever his fists are doing.
         (Some(t), _) if arms_on => draw(inv, DrawnPart::Mount, Some((&["armed_buck", "buck"], t, false)))?,
         (Some(t), _) => draw(inv, DrawnPart::Mount, Some((&["buck"], t, false)))?,
-        (None, Some(t)) if t < ch::arms::SNAP => draw(inv, DrawnPart::Mount, Some((&["clamp"], t, false)))?,
+        (None, Some(t)) if t < ch::arms::CLAMP_TELL => draw(inv, DrawnPart::Mount, Some((&["armed_rest"], t, false)))?,
+        (None, Some(t)) if t < ch::arms::CLAMP_THROUGH => draw(inv, DrawnPart::Mount, Some((&["clamp"], t - ch::arms::CLAMP_TELL, false)))?,
+        (None, Some(t)) if t < ch::arms::SNAP => draw(inv, DrawnPart::Mount, Some((&["rest"], 0.0, false)))?,
         // The lines closed on its arms: it flinches.
         (None, Some(t)) => draw(inv, DrawnPart::Mount, Some((&["hit"], t - ch::arms::SNAP, false)))?,
         // A blow through the pair: its tell, its strike, its hold, its way back.
@@ -1617,8 +1793,7 @@ fn conduct(inv: &mut Invocation<'_>) -> Result<(), Fault> {
     // body, its strike and the giant's picture of it to the far line
     // (`docs/planning/engine/portals-a-body-in-two-places.md`). A limb that
     // is not on its way through waits inside the giant. Its own sheet draws
-    // nothing. It is no opening, but for a hammer's fist in the floor: that
-    // is the punish window of phase 1, as a fist that sticks is in phase 2.
+    // nothing. The limbs carry the strike through the pair.
     let near = v(c.punch_near);
     let way = v(c.far_normal);
     // The tell's last pull: a star where the limb will come out.
@@ -1655,51 +1830,7 @@ fn conduct(inv: &mut Invocation<'_>) -> Result<(), Fault> {
         };
         inv.submit::<LimbPosePort>(LimbPose { slot: slot.into(), hold: Some(LimbHold { position: a(pos), velocity: a(vel), facing }) })?;
         draw(inv, DrawnPart::Limb(slot.into()), Some(ch::arms::NO_FIST))?;
-        // A hammer's fist in the floor, held there: its first blow passes on
-        // to him, as a stuck fist's does in phase 2.
-        let stuck = driven.is_some_and(|(_, part)| matches!(part, blows::Part::Hold(_)))
-            && c.floored
-            && blow.is_some_and(Blow::is_hammer);
-        // Just out of its far line, before it hurts, a blow of the player's
-        // meets it (`ch::clash`).
-        let meetable = c.clashed_at.is_none() && driven.is_some_and(|(l, part)| blows::meetable(l, part));
-        let open = (stuck && !c.blow_spent) || meetable;
-        // Where it is at the far end of the pair.
-        let far_fist = v(c.punch_far) + way * depth.unwrap_or(0.0);
-        if body.lost_health > 0 && meetable {
-            // Equal and opposite: the limb goes back into its line, the
-            // player is thrown the way it came, the giant rocks back, and the
-            // force goes up the arm to its rider.
-            let pass = !scholar.invulnerable;
-            inv.submit::<LimbBlowPort>(LimbBlow { slot: slot.into(), pass })?;
-            if let Some((l, part)) = driven {
-                c.clashed_at = blows::strike_time(l, part);
-                c.freeze = ch::clash::FREEZE;
-                let kind = blow.unwrap_or(Blow::Hammer);
-                let from_fist = scholar.target_body.map_or(Vec2::ZERO, |b| v(b.position) - far_fist);
-                inv.submit::<FoeLaunchPort>(FoeLaunch { velocity: ch::clash::foe_launch(kind, way, from_fist), flinchless: true })?;
-                let away = giant_pos.x - aim_now.x;
-                inv.submit::<MountLaunchPort>(MountLaunch { velocity: ch::clash::giant_recoil(kind, away), flinchless: true })?;
-                inv.submit::<CameraShakePort>(CameraShake { amplitude_px: ch::clash::SHAKE })?;
-                effect(inv, FX_CLASH, far_fist, CLASH_SCALE, -way)?;
-                spark(inv, far_fist, FLASH, 30, 640.0)?;
-                burst(inv, far_fist, "shard", 12, 520.0, [1.0, 0.9, 0.6, 1.0])?;
-                play(inv, SFX_LAND, far_fist)?;
-                say(inv, &mut c, Bark::Clash, head)?;
-            }
-        } else if body.lost_health > 0 {
-            let pass = open && !scholar.invulnerable;
-            inv.submit::<LimbBlowPort>(LimbBlow { slot: slot.into(), pass })?;
-            if pass {
-                c.blow_spent = true;
-                spark(inv, far_fist, GOLD, 18, 280.0)?;
-            }
-        }
-        inv.submit::<LimbOpeningPort>(LimbOpening { slot: slot.into(), open })?;
-        if open && ticks % 12 == 0 {
-            // It glints while it is an opening.
-            spark(inv, far_fist - Vec2::new(0.0, body.size[1] * 0.5), GOLD, 2, 60.0)?;
-        }
+        inv.submit::<LimbOpeningPort>(LimbOpening { slot: slot.into(), open: false })?;
         match driven.filter(|(l, part)| blows::hurts(l, *part)) {
             Some((l, part)) => {
                 if !c.armed[i] {
@@ -1782,21 +1913,8 @@ fn conduct(inv: &mut Invocation<'_>) -> Result<(), Fault> {
         })?;
         draw(inv, fist_part(fist), Some(ch::rows::fist(&pose, clock)))?;
 
-        // Each time it sticks, a fist is a fresh opening.
         let landed = pose.stuck && !(c.last_pos[i].is_some() && c.last_stuck[i]);
-        if landed {
-            c.spent[i] = false;
-        }
-        // Its first blow lands on him; then it is spent until it sticks again.
-        if body.lost_health > 0 {
-            let passes = !scholar.invulnerable && !c.spent[i];
-            inv.submit::<LimbBlowPort>(LimbBlow { slot: slot.clone(), pass: passes })?;
-            if passes {
-                c.spent[i] = true;
-            }
-        }
-        // Only a stuck fist with its blow still to pass on can be struck.
-        inv.submit::<LimbOpeningPort>(LimbOpening { slot, open: pose.stuck && !c.spent[i] })?;
+        inv.submit::<LimbOpeningPort>(LimbOpening { slot, open: false })?;
 
         // Its hit volume.
         if pose.harmful {
@@ -1828,10 +1946,6 @@ fn conduct(inv: &mut Invocation<'_>) -> Result<(), Fault> {
                 play(inv, SFX_STOMP, at)?;
             }
         }
-        // A stuck fist glints while it is an opening.
-        if pose.stuck && !c.spent[i] && ticks % 12 == 0 {
-            spark(inv, pose.pos - Vec2::new(0.0, body.size[1] * 0.5), GOLD, 2, 60.0)?;
-        }
         c.last_pos[i] = Some(a(pose.pos));
         c.last_stuck[i] = pose.stuck;
     }
@@ -1845,12 +1959,14 @@ fn conduct(inv: &mut Invocation<'_>) -> Result<(), Fault> {
     let tight = ch::arms::tight(c.clamp) - if dazed { ch::arms::dazed_slack(clock) } else { 0.0 };
     for fist in Fist::BOTH {
         let i = fist.index();
-        c.line_half[i] = ch::arms::SHOULDER_WIDE + (ch::arms::SHOULDER_TIGHT - ch::arms::SHOULDER_WIDE) * tight;
-        c.line_half[2 + i] = ch::arms::WRIST_WIDE + (ch::arms::WRIST_TIGHT - ch::arms::WRIST_WIDE) * tight;
+        let open = c.clamp.map_or(1.0, |t| ch::ease(t / (ch::arms::CLAMP_TELL * 0.8)));
+        c.line_half[i] = open * (ch::arms::SHOULDER_WIDE + (ch::arms::SHOULDER_TIGHT - ch::arms::SHOULDER_WIDE) * tight);
+        c.line_half[2 + i] = open * (ch::arms::WRIST_WIDE + (ch::arms::WRIST_TIGHT - ch::arms::WRIST_WIDE) * tight);
         c.lines[i] = shoulders.then(|| a(shoulder(fist)));
         // The wrist of a fist is on the side of it that is not its own side.
-        let wrist = poses[i].pos - Vec2::new(fist.side() * ch::arms::WRIST_LINE, 0.0);
-        c.lines[2 + i] = (c.loosed && limb(fist).is_some()).then(|| a(wrist));
+        let fist_pos = if c.loosed { poses[i].pos } else { stage.home(fist) };
+        let wrist = fist_pos - Vec2::new(fist.side() * ch::arms::WRIST_LINE, 0.0);
+        c.lines[2 + i] = (shoulders && limb(fist).is_some()).then(|| a(wrist));
     }
 
     // ── Telegraph ink ──
@@ -1870,7 +1986,6 @@ fn conduct(inv: &mut Invocation<'_>) -> Result<(), Fault> {
     if let Some(t) = arriving {
         let half_h = scholar_size.y * 0.5;
         let ledge = Vec2::new(hall.left + ch::arrival::LEDGE_IN, hall.floor - ch::arrival::LEDGE_OVER_FLOOR - half_h);
-        let saddle = scholar_pos;
         let before = t - dt;
         if before < ch::arrival::STAND && t >= ch::arrival::STAND * 0.2 && before < ch::arrival::STAND * 0.2 {
             inv.submit::<SpeechBubblePort>(SpeechBubble {
@@ -1908,7 +2023,6 @@ fn conduct(inv: &mut Invocation<'_>) -> Result<(), Fault> {
     // ── Eureka: the scholar himself leaves the saddle ──
     match cue.filter(|cue| cue.mv == Move::Eureka && cue.striking && arriving.is_none()) {
         Some(cue) => {
-            let saddle = scholar_pos;
             let head = saddle - Vec2::new(0.0, scholar_size.y * 0.5);
             match ch::eureka::part(cue.t, cue.dur) {
                 ch::eureka::Part::AppleFalling(f) => {
@@ -1945,6 +2059,10 @@ fn conduct(inv: &mut Invocation<'_>) -> Result<(), Fault> {
         None => match shoulder_pose {
             // His arrival poses him.
             _ if arriving.is_some() => {}
+            _ if c.escape_driving => {
+                inv.submit::<ConductedPosePort>(ConductedPose { pose: None, side: None })?;
+                c.posed = false;
+            }
             // He is on the giant's other shoulder, or on his way to one.
             Some(at) => {
                 inv.submit::<ConductedPosePort>(ConductedPose {
@@ -1988,7 +2106,10 @@ fn conduct(inv: &mut Invocation<'_>) -> Result<(), Fault> {
         }
     }
     hold_punch_pair(inv, &c)?;
-    hold_catching_pairs(inv, &c, &giant, dt)?;
+    hold_apple_pairs(inv, &c)?;
+    release_apples(inv, &mut c)?;
+    hold_escape_pair(inv, &c)?;
+    hold_stomp_route(inv, &c)?;
     hold_look_lines(inv, &c)?;
     bond_fists(inv, &c, &giant)?;
     c.store(inv)
@@ -2049,7 +2170,7 @@ fn hold_look_lines(inv: &mut Invocation<'_>, c: &Conductor) -> Result<(), Fault>
             normal: LOOK_LINE_NORMALS[slot],
             length: half * 2.0,
             look: LOOK_LINE_LOOKS[slot],
-            on_limb: Some(LineOnLimb { limb: FIST_SLOTS[slot % 2].to_owned(), on_its_body: slot >= 2 }),
+            on_limb: c.clamp.is_none().then(|| LineOnLimb { limb: FIST_SLOTS[slot % 2].to_owned(), on_its_body: slot >= 2 }),
         })?;
     }
     Ok(())
@@ -2078,50 +2199,228 @@ fn hold_punch_pair(inv: &mut Invocation<'_>, c: &Conductor) -> Result<(), Fault>
     })
 }
 
-/// The apple rain's catching pairs (`ch::catch`): open from its telegraph
-/// until the last apples have fallen, each a mouth in the floor and one in
-/// the air over where the player stood when the rain was called. A pair
-/// whose floor mouth the giant has walked over is not asked for: it would
-/// take him.
-fn hold_catching_pairs(inv: &mut Invocation<'_>, c: &Conductor, giant: &MountView, dt: f32) -> Result<(), Fault> {
-    use ch::catch;
-    let Some(part) = c.part() else {
-        return Ok(());
-    };
-    let open = match part.mv {
-        Move::AppleRain if part.striking => catch::open(None, true, None),
-        Move::AppleRain => catch::open(Some(part.t), false, None),
-        Move::Eureka => catch::open(None, false, Some(part.t)),
-        _ => 0.0,
-    };
-    if open <= 0.0 || !c.hall_known {
+const STOMP_ROUTE_S: f32 = 2.05;
+
+fn hold_stomp_route(inv: &mut Invocation<'_>, c: &Conductor) -> Result<(), Fault> {
+    let Some(left) = c.stomp_route else { return Ok(()) };
+    let half = 54.0 * ch::ease((STOMP_ROUTE_S - left) / 0.33) * ch::ease(left / 0.25);
+    if half <= 0.0 {
         return Ok(());
     }
-    let hall = Hall { floor: c.hall_floor, left: c.hall_left, right: c.hall_right };
-    let giant_x = giant.position[0];
-    let giant_half = giant.size[0] * 0.5;
-    let aim = c.latch().aim;
-    let opening = part.mv == Move::AppleRain && !part.striking && part.t <= dt;
-    let half = catch::HALF * open;
-    for (slot, (floor_x, air_x)) in
-        CATCH_PAIR_SLOTS.into_iter().zip(catch::pairs(hall, aim.x, giant_x, giant_half))
-    {
-        if (floor_x - giant_x).abs() < giant_half + catch::HALF {
+    let upper = v(c.stomp_upper);
+    inv.submit::<HeldPortalPairPort>(HeldPortalPair {
+        slot: 5,
+        ends: [
+            PortalEnd { at: [upper.x, upper.y + 8.0], normal: [0.0, -1.0], half_length: half, half_thickness: None },
+            PortalEnd { at: [c.stomp_x, c.hall_floor - 112.0], normal: [0.0, 1.0], half_length: half, half_thickness: None },
+        ],
+        looks: [24, 25],
+        closes_on_use: false,
+    })
+}
+
+pub const ESCAPE_PAIR_SLOT: u32 = 4;
+const ESCAPE_TELL: f32 = 0.36;
+const ESCAPE_TIMEOUT: f32 = 0.95;
+const ESCAPE_LENGTH: f32 = 1.95;
+
+fn hold_escape_pair(inv: &mut Invocation<'_>, c: &Conductor) -> Result<(), Fault> {
+    let Some(t) = c.escape_t else { return Ok(()) };
+    let half = 67.0 * ch::ease(t / 0.26) * ch::ease((ESCAPE_LENGTH - t) / 0.26);
+    if half <= 0.0 {
+        return Ok(());
+    }
+    inv.submit::<HeldPortalPairPort>(HeldPortalPair {
+        slot: ESCAPE_PAIR_SLOT,
+        ends: [
+            PortalEnd { at: c.escape_from, normal: [-c.escape_dir, 0.0], half_length: half, half_thickness: None },
+            PortalEnd { at: c.escape_to, normal: [c.escape_dir, 0.0], half_length: half, half_thickness: None },
+        ],
+        looks: [24, 25],
+        closes_on_use: false,
+    })
+}
+
+fn shoulder_top(ledges: &[[f32; 4]], back: Option<[f32; 4]>, x: f32) -> Option<f32> {
+    let [left, top, right, _] = back?;
+    if !(left..=right).contains(&x) {
+        return None;
+    }
+    let mut has_shoulders = false;
+    for &[x0, y0, x1, y1] in ledges {
+        if (y0.min(y1) - top).abs() > ch::arms::BACK_LINE {
             continue;
         }
-        let floor = Vec2::new(floor_x, hall.floor);
-        let air = Vec2::new(air_x, hall.floor - catch::OVER_FLOOR);
-        if opening {
-            play(inv, SFX_PORTAL_OPEN, floor)?;
+        has_shoulders = true;
+        if x0 != x1 && (x0.min(x1)..=x0.max(x1)).contains(&x) {
+            return Some(y0 + (y1 - y0) * (x - x0) / (x1 - x0));
         }
-        let end = |at: Vec2, normal: [f32; 2]| PortalEnd { at: a(at), normal, half_length: half, half_thickness: None };
+    }
+    (!has_shoulders).then_some(top)
+}
+
+fn shoulder_escape(
+    inv: &mut Invocation<'_>, c: &mut Conductor, giant: &MountView, escort: Option<&EscortBack>, scholar: &BossConduct,
+    shoulders: &ch::arms::Shoulders, primary: Vec2, saddle: Vec2, foe_over_back: bool, dt: f32,
+) -> Result<bool, Fault> {
+    if let Some(t) = c.escape_t {
+        let t = t + dt;
+        c.escape_t = (t < ESCAPE_LENGTH && !scholar.between_phases).then_some(t);
+        let exit = v(c.escape_to);
+        let actual = v(scholar.position);
+        if c.escape_driving {
+            c.escape_crossed |= match inv.observe::<EscapeTransitPort>() {
+                Ok(&crossed) => crossed,
+                Err(Fault::MissingObservation(_)) => false,
+                Err(fault) => return Err(fault),
+            };
+        }
+        let through = c.escape_crossed && (actual.x - exit.x) * c.escape_dir >= scholar.size[0] * 0.5 + 2.0;
+        if c.escape_driving && (through || t >= ESCAPE_TIMEOUT || scholar.between_phases) {
+            inv.submit::<BossDrivePort>(BossDrive::default())?;
+            c.escape_driving = false;
+            if through {
+                c.on_escort = c.escape_to_escort;
+            }
+            let stand = c.escort_anchor.filter(|_| c.on_escort).map_or(primary, v);
+            c.off = Some(a(actual - stand));
+            if through || shoulders.under(actual.x - stand.x).is_some() {
+                c.step_to(Footing::Land);
+            } else {
+                c.path_from = a(actual - stand);
+                c.path_to = [shoulders.nearest_place(actual.x - stand.x, ch::arms::RECOVER_IN), 0.0];
+                c.path_len = ch::arms::recover_time(v(c.path_from), v(c.path_to));
+                c.step_to(Footing::Recover);
+            }
+            return Ok(true);
+        }
+        if scholar.between_phases {
+            return Ok(false);
+        }
+        if t - dt < ESCAPE_TELL && t >= ESCAPE_TELL {
+            inv.submit::<BossDrivePort>(BossDrive { velocity: Some([c.escape_dir * 215.0, 0.0]) })?;
+            c.escape_driving = true;
+        }
+        return Ok(t < ESCAPE_TELL || c.escape_driving);
+    }
+    if !foe_over_back || scholar.between_phases || scholar.driven || c.clamp.is_some() || c.reflex.is_some()
+        || c.clock < c.escape_ready_at || c.duel_turn < 2 || c.duel_wait > dt
+        || giant.velocity[0].abs() > ch::stride::STANDING
+        || c.on_escort && escort.is_some_and(|back| back.speed_x.abs() > ch::stride::STANDING)
+        || !matches!(c.footing(), Footing::Stand | Footing::Walk) || shoulders.0.len() != 2
+    {
+        return Ok(false);
+    }
+    let at = v(scholar.position);
+    let Some(side) = shoulders.under(at.x - saddle.x) else { return Ok(false) };
+    let (left, right) = shoulders.span(side, 4.0);
+    let offset = at.x - saddle.x;
+    let dir = if right - offset > offset - left { 1.0 } else { -1.0 };
+    let from_x = offset + dir * 40.0;
+    if !(left..=right).contains(&from_x) {
+        return Ok(false);
+    }
+    let other_giant = escort.is_some_and(|back| back.speed_x.abs() <= ch::stride::STANDING)
+        && (c.on_escort || (c.duel_turn % 3 != 0));
+    let (destination, ledges, back) = if other_giant && !c.on_escort {
+        let escort = escort.expect("the second giant is in the arena");
+        (c.escort_anchor.map_or(primary, v), escort.ledges.as_slice(), Some(escort.back))
+    } else if other_giant {
+        (primary, giant.ledges.as_slice(), giant.back)
+    } else {
+        let ledges = if c.on_escort { escort.map_or(&[][..], |back| back.ledges.as_slice()) } else { giant.ledges.as_slice() };
+        let back = if c.on_escort { escort.map(|back| back.back) } else { giant.back };
+        (saddle, ledges, back)
+    };
+    let targets = ch::arms::Shoulders::of(ledges, back, destination);
+    if targets.0.is_empty() {
+        return Ok(false);
+    }
+    let target = if other_giant { usize::from(at.x > destination.x) * (targets.0.len() - 1) } else { 1 - side };
+    let (exit_left, exit_right) = targets.span(target.min(targets.0.len() - 1), 14.0);
+    let exit_x = if dir > 0.0 { exit_left } else { exit_right };
+    let x = destination.x + exit_x;
+    let exit_y = shoulder_top(ledges, back, x).unwrap_or(destination.y + scholar.size[1] * 0.5);
+    c.escape_from = [saddle.x + from_x, at.y];
+    c.escape_to = [x, exit_y - scholar.size[1] * 0.5 - 1.0];
+    c.escape_to_escort = c.on_escort != other_giant;
+    c.escape_dir = dir;
+    c.escape_t = Some(0.0);
+    c.escape_crossed = false;
+    c.escape_ready_at = c.clock + 7.0;
+    c.off = Some(a(at - saddle));
+    play(inv, SFX_PORTAL_OPEN, v(c.escape_from))?;
+    Ok(true)
+}
+
+const APPLE_PORTAL_HALF: f32 = 48.0;
+const APPLE_PORTAL_GAP: f32 = 134.0;
+const APPLE_WAVE_INTERVAL: f32 = 0.44;
+const APPLE_WAVES: u32 = 3;
+
+fn apple_pairs(hall: Hall, mut trees: Vec<AppleTree>, giant_x: f32, aim_x: f32, outlet_y: f32)
+    -> impl Iterator<Item = ([f32; 2], [f32; 2])>
+{
+    let lo = hall.left + APPLE_PORTAL_HALF + 12.0;
+    let hi = (hall.right - APPLE_PORTAL_HALF - 12.0).max(lo);
+    let aim = aim_x.clamp(lo, hi);
+    let away = if aim < giant_x { -1.0 } else { 1.0 };
+    trees.sort_by(|a, b| (a.branch[0] - giant_x).abs().total_cmp(&(b.branch[0] - giant_x).abs()));
+    let beside = [aim + away * APPLE_PORTAL_GAP, aim - away * APPLE_PORTAL_GAP];
+    let exits: Vec<_> = [aim].into_iter().chain(beside.into_iter().find(|x| (lo..=hi).contains(x)))
+        .filter(|outlet_x| trees.iter().all(|tree| {
+            let mouth_y = tree.platform_y - 36.0;
+            (outlet_y - mouth_y).abs() > 28.0 || (outlet_x - tree.branch[0]).abs() >= 2.0 * APPLE_PORTAL_HALF + 12.0
+        }))
+        .collect();
+    trees.into_iter().zip(exits).map(|(tree, exit)| (tree.branch, [tree.platform_y - 36.0, exit]))
+}
+
+fn hold_apple_pairs(inv: &mut Invocation<'_>, c: &Conductor) -> Result<(), Fault> {
+    let open = match c.part() {
+        Some(part) if part.mv == Move::AppleRain && part.striking => 1.0,
+        Some(part) if part.mv == Move::AppleRain => ch::ease(part.t / 0.45),
+        _ => ch::ease(c.rain_follow / 0.25),
+    };
+    if open <= 0.0 {
+        return Ok(());
+    }
+    for (slot, (&[x, _], &[y, outlet])) in CATCH_PAIR_SLOTS.into_iter().zip(c.rain_origins.iter().zip(&c.rain_mouths)) {
+        let end = |at, normal| PortalEnd { at, normal, half_length: APPLE_PORTAL_HALF * open, half_thickness: None };
         inv.submit::<HeldPortalPairPort>(HeldPortalPair {
             slot,
-            // The floor's room side is up, the air's is down: an apple that
-            // falls into the one falls on out of the other.
-            ends: [end(floor, [0.0, -1.0]), end(air, [0.0, 1.0])],
+            ends: [end([x, y], [0.0, -1.0]), end([outlet, c.rain_outlet_y], [0.0, 1.0])],
             looks: [24, 25],
             closes_on_use: false,
+        })?;
+    }
+    Ok(())
+}
+
+fn release_apples(inv: &mut Invocation<'_>, c: &mut Conductor) -> Result<(), Fault> {
+    let Some(part) = c.part().filter(|part| part.mv == Move::AppleRain && part.striking) else { return Ok(()) };
+    if c.rain_wave >= APPLE_WAVES || part.t < 0.1 + c.rain_wave as f32 * APPLE_WAVE_INTERVAL {
+        return Ok(());
+    }
+    let offset = [0.0, -22.0, 22.0][c.rain_wave as usize];
+    c.rain_wave += 1;
+    for &[x, y] in &c.rain_origins {
+        inv.submit::<ProjectileSpawnPort>(ProjectileSpawn {
+            reply: None,
+            properties: Default::default(),
+            guard: Default::default(),
+            origin: Vec2::new(x + offset, y - 10.0),
+            dir: Vec2::Y,
+            speed: 50.0,
+            damage: 1,
+            max_lifetime: 4.0,
+            half_extent: Vec2::new(14.0, 16.0),
+            gravity: 540.0,
+            visual_id: "apple".into(),
+            bounces: 0,
+            bounce_on_world_contact: false,
+            splash_half_extent: 0.0,
+            boomerang_return_s: None,
         })?;
     }
     Ok(())
@@ -2167,7 +2466,7 @@ fn finale(
     use ch::finale::{self as fin, Part as FinalePart};
     let giant_pos = v(giant.position);
     let giant_size = v(giant.size);
-    let turn = if giant.unmirrored { 1.0 } else { -1.0 };
+    let turn = if giant.unmirrored || giant.facing >= 0.0 { 1.0 } else { -1.0 };
     let half_h = scholar.size[1] * 0.5;
     let prev = c.finale_t;
     let t = match prev {
@@ -2186,8 +2485,7 @@ fn finale(
     let floor_x = (giant_pos.x + turn * fin::FALLS).clamp(hall.left + 40.0, hall.right - 40.0);
     let floor = Vec2::new(floor_x, hall.floor - half_h);
     let cradle = giant_pos + Vec2::new(fin::CRADLE.x * turn, fin::CRADLE.y);
-    // His soles on the saddle (its catalog `saddle`, from its middle).
-    let saddle = giant_pos + Vec2::new(256.0 * turn, -232.05 - half_h);
+    let saddle = giant.saddle.map_or(v(scholar.position), v);
     match fin::scholar(t, v(c.finale_from), floor, cradle, saddle) {
         Some(at) => {
             inv.submit::<ConductedPosePort>(ConductedPose {

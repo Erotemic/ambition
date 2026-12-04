@@ -90,7 +90,7 @@ pub fn frame_the_pursuit(
             .and_then(|record| Conductor::from_record(record).ok())
             .filter(|state| health.alive() && state.warded())
             .and(target.entity)
-            .map(|subject| FrameAlongside { subject, max_distance: 1000.0 });
+            .map(|subject| FrameAlongside { subject: Some(subject), max_distance: 1000.0 });
         match (follows, framed) {
             (Some(want), Some(have)) if want == *have => {}
             (Some(want), _) => { commands.entity(entity).insert(want); }

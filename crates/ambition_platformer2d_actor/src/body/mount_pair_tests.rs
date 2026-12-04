@@ -114,6 +114,7 @@ fn sync_riders_to_mounts_snaps_rider_to_mount_offset() {
             hostile(&sprite_content, "rider", "pirate_raider", rider_start, rider_size),
             CenteredAabb::from_center_size(rider_start, rider_size),
             RidingOn { mount },
+            ambition_mount::ride_armed(),
         ))
         .id();
     // Both halves of the pair, as construction wires them: the saddle pins
@@ -797,7 +798,7 @@ fn a_player_controlled_rider_pilots_the_mount_agnostically() {
             CenteredAabb::from_center_size(rider_start, rider_size),
             DrivingParticipant(PlayerSlot::PRIMARY),
             ActorControl(rider_frame),
-            Mounted,
+            ambition_mount::ride_armed(),
             RidingOn { mount },
         ))
         .id();

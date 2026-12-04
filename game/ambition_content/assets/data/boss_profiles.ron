@@ -314,9 +314,8 @@
     // `ambition_content::bosses::gnu_ton::conductor` performs it with the fists
     // (see `choreography.rs` for the shapes). Each move is one of his laws,
     // demonstrated on the player, and each contains its own refutation:
-    //   * demonstrate(_pair) — a fist hovers over you, tracks, locks, falls.
-    //     A fist in the floor can be struck, and its first blow lands on him
-    //     (one per stick: a punish, not a farm).
+    //   * demonstrate and demonstrate_pair. A fist tracks its target, stops,
+    //     and falls. A strike against the fist can send the attacker up.
     //   * pendulum — a fist on a string, released from high on one side, sweeping
     //     the floor where you stood. Double jump it, twice.
     //   * fluxions(_pair) — his signature: he DRAWS the curve in the air, then a
@@ -324,12 +323,10 @@
     //     is high.
     //   * cradle — Newton's cradle: the fists trade one impulse, clack by clack.
     //   * orbit — the fists orbit him like planets. Slip between them.
-    //   * buck / stomp — the gnu's own answers: a buck throws whoever stands on
-    //     its back (the way to reach him); a stomp sends a shock along the floor.
-    //   * apple_rain — and after it, a golden apple finds his head: the long
-    //     Rest that follows is him knocked off the gnu and dazed on the floor
-    //     (the conductor performs it), the fight's big punish window.
-    // Each key has ONE telegraph and ONE strike length, wherever it appears.
+    //   * buck and stomp. The buck throws fighters from the back. The stomp
+    //     sends a shock along the floor and opens a route to a shoulder.
+    //   * apple_rain. Apples fall from branches into the source portals. The
+    //     first rain precedes the golden apple that knocks GNU-ton down.
     "gnu_ton_rider": (
         bark_anchor: (dx_px: 0.0, dy_half_h: -1.0, dy_px: -18.0),
         id: "gnu_ton_rider",
@@ -387,235 +384,149 @@
         // The scholar deals no contact damage: his fists are the threat.
         body_damage: 0,
         attack_pattern: Scripted(
-            // He stands on the giant, and its arms are on it. No move of the
-            // free fists here: one would put the arms in their portals.
-            // Phase 1 — "A Demonstration at a Distance": the giant's arms are
-            // on it. Each blow goes into a portal by the giant and comes out
-            // of the pair's far line by the player: the conductor chooses the
-            // limb, the arm and the angle by where the player is (the arm on
-            // the player's side; straight down or at a slant onto the floor;
-            // across or up at a player off the floor; a kick along the floor
-            // or down from over their head), and no blow is the one before
-            // it. Each blow has a windup of its own (the arm over the head is
-            // a hammer, the fist by the jaw a jab, the arm across the chest a
-            // hook, the fist by the knee an uppercut) and a last pull with a
-            // star at the far line: it goes NOW. The pair is a real one: the
-            // way up to the giant's back, and to him. A hammer's fist stays
-            // in the floor: strike it, and the blow is his.
-            //
-            // It is a lesson in three parts, by his health. Fresh, he throws
-            // one blow at a time, each with a long tell. Hurt (under 86%), the
-            // blows come in pairs, one from each arm (the one-two: a blow soon
-            // after another is the other arm's), and a hammer into the floor
-            // sends a shock along it each way. At the end of the phase (under
-            // 74%) he throws three in a row.
-            phase1: (steps: [
-                Rest(duration: 1.0),
-                // The first: slow, straight down, and it stays in the floor.
-                // It shows the way up, and the fist to strike.
-                // boss-tuning: the active time is long on purpose; the stuck
-                // fist IS the punish window.
-                Telegraph(profile: Special("portal_punch"), duration: 1.2,
-                    telegraph: Some((pose: Some("rest"), cue: Some("boss.gnu_ton.charge")))),
-                Strike(profile: Special("portal_punch"), duration: 2.3),
-                Rest(duration: 0.6),
-                // Then the leg: a kick, along the floor or down from over the
-                // player.
-                Telegraph(profile: Special("portal_kick"), duration: 0.9,
-                    telegraph: Some((pose: Some("rest"), cue: Some("boss.gnu_ton.stomp")))),
-                Strike(profile: Special("portal_kick"), duration: 1.1),
-                Rest(duration: 0.6),
-                Select(table: [
-                    // One blow, and a long look at it.
-                    (weight: 1.0, when: None, steps: [
-                        Telegraph(profile: Special("portal_punch"), duration: 0.95,
-                            telegraph: Some((pose: Some("rest"), cue: Some("boss.gnu_ton.charge")))),
-                        Strike(profile: Special("portal_punch"), duration: 1.6),
-                        Rest(duration: 0.6),
+            // Teach the return route with the first hammer. Later attacks respond to the target.
+            phase1: (
+                steps: [
+                    Rest(duration: 0.7),
+                    Select(table: [
+                        (weight: 2.0, when: None, steps: [
+                            Telegraph(profile: Special("portal_punch"), duration: 0.85,
+                                telegraph: Some((pose: Some("rest"), cue: Some("boss.gnu_ton.charge")))),
+                            Strike(profile: Special("portal_punch"), duration: 2.05),
+                            Rest(duration: 0.65),
+                        ]),
+                        (weight: 0.8, when: Some(PlayerNear), steps: [
+                            Telegraph(profile: Special("portal_kick"), duration: 0.95,
+                                telegraph: Some((pose: Some("rest"), cue: Some("boss.gnu_ton.blow_windup")))),
+                            Strike(profile: Special("portal_kick"), duration: 1.7),
+                            Rest(duration: 0.65),
+                        ]),
+                        (weight: 1.4, when: Some(HpBelow(0.84)), steps: [
+                            Telegraph(profile: Special("portal_punch"), duration: 0.7,
+                                telegraph: Some((pose: Some("rest"), cue: Some("boss.gnu_ton.charge")))),
+                            Strike(profile: Special("portal_punch"), duration: 1.2),
+                            Rest(duration: 0.45),
+                            Telegraph(profile: Special("portal_punch"), duration: 0.65,
+                                telegraph: Some((pose: Some("rest"), cue: Some("boss.gnu_ton.charge")))),
+                            Strike(profile: Special("portal_punch"), duration: 1.8),
+                            Rest(duration: 0.65),
+                        ]),
                     ]),
-                    // Near the giant: the leg.
-                    (weight: 0.8, when: Some(PlayerNear), steps: [
-                        Telegraph(profile: Special("portal_kick"), duration: 0.85,
-                            telegraph: Some((pose: Some("rest"), cue: Some("boss.gnu_ton.stomp")))),
-                        Strike(profile: Special("portal_kick"), duration: 1.1),
-                        Rest(duration: 0.55),
+                ],
+                stances: { "first_pair": [
+                    Telegraph(profile: Special("portal_punch"), duration: 1.2,
+                        telegraph: Some((pose: Some("rest"), cue: Some("boss.gnu_ton.charge")))),
+                    Strike(profile: Special("portal_punch"), duration: 2.55),
+                    Rest(duration: 0.75),
+                    Telegraph(profile: Special("portal_kick"), duration: 0.95,
+                        telegraph: Some((pose: Some("rest"), cue: Some("boss.gnu_ton.blow_windup")))),
+                    Strike(profile: Special("portal_kick"), duration: 1.7),
+                    Rest(duration: 0.65),
+                ] },
+                interrupts: [(on: OnPhaseEnter(phase: Phase1), cooldown_s: 0.0, enter: "first_pair")],
+            ),
+            // Show the detached fists once after the clamp.
+            phase2: (
+                steps: [
+                    Rest(duration: 0.7),
+                    Select(table: [
+                        (weight: 1.2, when: Some(PlayerFar), steps: [
+                            Telegraph(profile: Special("stomp"), duration: 0.95,
+                                telegraph: Some((pose: Some("side_sweep"), cue: Some("boss.gnu_ton.snort")))),
+                            Strike(profile: Special("stomp"), duration: 1.55),
+                            Rest(duration: 0.65),
+                        ]),
+                        (weight: 1.4, when: None, steps: [
+                            Telegraph(profile: Special("demonstrate"), duration: 1.0,
+                                telegraph: Some((pose: Some("floor_slam"), cue: Some("boss.gnu_ton.charge")))),
+                            Strike(profile: Special("demonstrate"), duration: 1.5),
+                            Rest(duration: 0.85),
+                        ]),
+                        (weight: 1.5, when: Some(PlayerFar), steps: [
+                            Telegraph(profile: Special("portal_kick"), duration: 0.95,
+                                telegraph: Some((pose: Some("rest"), cue: Some("boss.gnu_ton.blow_windup")))),
+                            Strike(profile: Special("portal_kick"), duration: 1.7),
+                            Rest(duration: 0.65),
+                        ]),
+                        (weight: 1.1, when: Some(PlayerFar), steps: [
+                            Telegraph(profile: Special("pendulum"), duration: 0.86,
+                                telegraph: Some((pose: Some("side_sweep"), cue: Some("boss.gnu_ton.charge")))),
+                            Strike(profile: Special("pendulum"), duration: 1.75),
+                            Rest(duration: 0.65),
+                        ]),
+                        (weight: 1.0, when: Some(PlayerAbove), steps: [
+                            Telegraph(profile: Special("fluxions"), duration: 1.15,
+                                telegraph: Some((pose: Some("spike_halo"), cue: Some("boss.gnu_ton.charge")))),
+                            Strike(profile: Special("fluxions"), duration: 1.35),
+                            Rest(duration: 0.65),
+                        ]),
+                        (weight: 1.0, when: Some(PlayerFar), steps: [
+                            Telegraph(profile: Special("cradle"), duration: 0.95,
+                                telegraph: Some((pose: Some("side_sweep"), cue: Some("boss.gnu_ton.charge")))),
+                            Strike(profile: Special("cradle"), duration: 2.3),
+                            Rest(duration: 0.65),
+                        ]),
+                        (weight: 2.4, when: Some(HpBelow(0.55)), steps: [
+                            Telegraph(profile: Special("apple_rain"), duration: 0.95,
+                                telegraph: Some((pose: Some("rest"), cue: Some("boss.gnu_ton.snort")))),
+                            Strike(profile: Special("apple_rain"), duration: 2.45),
+                            Rest(duration: 3.5),
+                        ]),
                     ]),
-                    // Off the floor: a blow across, or up from under them.
-                    (weight: 1.0, when: Some(PlayerAbove), steps: [
-                        Telegraph(profile: Special("portal_punch"), duration: 0.75,
-                            telegraph: Some((pose: Some("rest"), cue: Some("boss.gnu_ton.charge")))),
-                        Strike(profile: Special("portal_punch"), duration: 1.1),
-                        Rest(duration: 0.5),
+                ],
+                stances: { "detached_fists": [
+                    Telegraph(profile: Special("demonstrate"), duration: 1.0,
+                        telegraph: Some((pose: Some("floor_slam"), cue: Some("boss.gnu_ton.charge")))),
+                    Strike(profile: Special("demonstrate"), duration: 1.5),
+                    Rest(duration: 0.85),
+                ] },
+                interrupts: [(on: OnPhaseEnter(phase: Phase2), cooldown_s: 0.0, enter: "detached_fists")],
+            ),
+            // The orbit gives GNU2 time to enter. The stomp opens a route onto its back.
+            enrage: (
+                steps: [
+                    Rest(duration: 0.7),
+                    Select(table: [
+                        (weight: 1.3, when: Some(PlayerFar), steps: [
+                            Telegraph(profile: Special("stomp"), duration: 0.95,
+                                telegraph: Some((pose: Some("side_sweep"), cue: Some("boss.gnu_ton.snort")))),
+                            Strike(profile: Special("stomp"), duration: 1.55),
+                            Rest(duration: 0.65),
+                        ]),
+                        (weight: 1.4, when: None, steps: [
+                            Telegraph(profile: Special("demonstrate_pair"), duration: 0.95,
+                                telegraph: Some((pose: Some("floor_slam"), cue: Some("boss.gnu_ton.charge")))),
+                            Strike(profile: Special("demonstrate_pair"), duration: 1.8),
+                            Rest(duration: 0.65),
+                        ]),
+                        (weight: 1.4, when: Some(PlayerAbove), steps: [
+                            Telegraph(profile: Special("fluxions_pair"), duration: 1.15,
+                                telegraph: Some((pose: Some("spike_halo"), cue: Some("boss.gnu_ton.charge")))),
+                            Strike(profile: Special("fluxions_pair"), duration: 1.6),
+                            Rest(duration: 0.65),
+                        ]),
+                        (weight: 1.3, when: Some(PlayerFar), steps: [
+                            Telegraph(profile: Special("portal_kick"), duration: 0.95,
+                                telegraph: Some((pose: Some("rest"), cue: Some("boss.gnu_ton.blow_windup")))),
+                            Strike(profile: Special("portal_kick"), duration: 1.7),
+                            Rest(duration: 0.65),
+                        ]),
+                        (weight: 1.3, when: None, steps: [
+                            Telegraph(profile: Special("apple_rain"), duration: 0.95,
+                                telegraph: Some((pose: Some("rest"), cue: Some("boss.gnu_ton.snort")))),
+                            Strike(profile: Special("apple_rain"), duration: 2.45),
+                            Rest(duration: 3.5),
+                        ]),
                     ]),
-                    // Hurt: the one-two, the second blow quicker and from the
-                    // other arm, then a breath.
-                    (weight: 2.5, when: Some(HpBelow(0.86)), steps: [
-                        Telegraph(profile: Special("portal_punch"), duration: 0.8,
-                            telegraph: Some((pose: Some("rest"), cue: Some("boss.gnu_ton.charge")))),
-                        Strike(profile: Special("portal_punch"), duration: 1.1),
-                        Rest(duration: 0.45),
-                        Telegraph(profile: Special("portal_punch"), duration: 0.6,
-                            telegraph: Some((pose: Some("rest"), cue: Some("boss.gnu_ton.charge")))),
-                        Strike(profile: Special("portal_punch"), duration: 1.5),
-                        Rest(duration: 0.7),
-                    ]),
-                    // Hurt and near: the leg, then an arm.
-                    (weight: 1.2, when: Some(HpBelow(0.86)), steps: [
-                        Telegraph(profile: Special("portal_kick"), duration: 0.7,
-                            telegraph: Some((pose: Some("rest"), cue: Some("boss.gnu_ton.stomp")))),
-                        Strike(profile: Special("portal_kick"), duration: 1.0),
-                        Rest(duration: 0.45),
-                        Telegraph(profile: Special("portal_punch"), duration: 0.65,
-                            telegraph: Some((pose: Some("rest"), cue: Some("boss.gnu_ton.charge")))),
-                        Strike(profile: Special("portal_punch"), duration: 1.4),
-                        Rest(duration: 0.7),
-                    ]),
-                    // The end of the phase: three in a row, the arms in turn,
-                    // the last one slow to come out of the floor.
-                    (weight: 3.0, when: Some(HpBelow(0.74)), steps: [
-                        Telegraph(profile: Special("portal_punch"), duration: 0.7,
-                            telegraph: Some((pose: Some("rest"), cue: Some("boss.gnu_ton.charge")))),
-                        Strike(profile: Special("portal_punch"), duration: 0.95),
-                        Rest(duration: 0.45),
-                        Telegraph(profile: Special("portal_punch"), duration: 0.55,
-                            telegraph: Some((pose: Some("rest"), cue: Some("boss.gnu_ton.charge")))),
-                        Strike(profile: Special("portal_punch"), duration: 0.95),
-                        Rest(duration: 0.45),
-                        Telegraph(profile: Special("portal_punch"), duration: 0.55,
-                            telegraph: Some((pose: Some("rest"), cue: Some("boss.gnu_ton.charge")))),
-                        Strike(profile: Special("portal_punch"), duration: 1.7),
-                        Rest(duration: 0.9),
-                    ]),
-                ]),
-                Rest(duration: 0.4),
-            ]),
-            // The clamp: two lines take the arms and close on them. The
-            // conductor performs it while the encounter holds its beat.
-            // Phase 2 — "Lectures on Motion" and "Principia": the fists are
-            // bodies of their own. Each turn is short and answers where the
-            // player is: a demonstration (the fist that sticks is the way to
-            // hurt him), then one lecture chosen by the player's place, then,
-            // under a part of his health, the apple rain and his eureka.
-            phase2: (steps: [
-                Telegraph(profile: Special("demonstrate"), duration: 1.0,
-                    telegraph: Some((pose: Some("floor_slam"), cue: Some("boss.gnu_ton.charge")))),
-                Strike(profile: Special("demonstrate"), duration: 1.5),
-                Rest(duration: 0.7),
-                Select(table: [
-                    // On the giant with him: it throws.
-                    (weight: 1.0, when: Some(PlayerNear), steps: [
-                        Telegraph(profile: Special("buck"), duration: 0.7,
-                            telegraph: Some((pose: Some("floor_slam"), cue: Some("boss.gnu_ton.snort")))),
-                        Strike(profile: Special("buck"), duration: 0.5),
-                        Rest(duration: 0.6),
-                    ]),
-                    // Higher than him, on a perch: the curve he draws goes there.
-                    (weight: 1.0, when: Some(PlayerAbove), steps: [
-                        Telegraph(profile: Special("fluxions"), duration: 1.5,
-                            telegraph: Some((pose: Some("spike_halo"), cue: Some("boss.gnu_ton.charge")))),
-                        Strike(profile: Special("fluxions"), duration: 1.4),
-                        Rest(duration: 0.7),
-                    ]),
-                    // On the floor: one of the lectures.
-                    (weight: 1.0, when: Some(PlayerFar), steps: [
-                        Telegraph(profile: Special("pendulum"), duration: 0.9,
-                            telegraph: Some((pose: Some("side_sweep"), cue: Some("boss.gnu_ton.charge")))),
-                        Strike(profile: Special("pendulum"), duration: 2.4),
-                        Rest(duration: 0.7),
-                    ]),
-                    (weight: 0.8, when: Some(PlayerFar), steps: [
-                        Telegraph(profile: Special("demonstrate_pair"), duration: 1.0,
-                            telegraph: Some((pose: Some("floor_slam"), cue: Some("boss.gnu_ton.stomp")))),
-                        Strike(profile: Special("demonstrate_pair"), duration: 2.0),
-                        Rest(duration: 0.7),
-                    ]),
-                    (weight: 0.7, when: Some(PlayerFar), steps: [
-                        Telegraph(profile: Special("cradle"), duration: 1.0,
-                            telegraph: Some((pose: Some("side_sweep"), cue: Some("boss.gnu_ton.stomp")))),
-                        Strike(profile: Special("cradle"), duration: 3.3),
-                        Rest(duration: 0.7),
-                    ]),
-                    (weight: 0.6, when: Some(PlayerFar), steps: [
-                        Telegraph(profile: Special("fluxions"), duration: 1.5,
-                            telegraph: Some((pose: Some("spike_halo"), cue: Some("boss.gnu_ton.charge")))),
-                        Strike(profile: Special("fluxions"), duration: 1.4),
-                        Rest(duration: 0.7),
-                    ]),
-                    (weight: 0.5, when: Some(PlayerFar), steps: [
-                        Telegraph(profile: Special("stomp"), duration: 0.8,
-                            telegraph: Some((pose: Some("side_sweep"), cue: Some("boss.gnu_ton.snort")))),
-                        Strike(profile: Special("stomp"), duration: 0.5),
-                        Rest(duration: 0.7),
-                    ]),
-                    // The arms are in their lines, and the giant still opens a
-                    // real pair: its hoof comes out of it by the player. The
-                    // pair is the way up to its back again.
-                    (weight: 0.9, when: Some(PlayerFar), steps: [
-                        Telegraph(profile: Special("portal_kick"), duration: 0.85,
-                            telegraph: Some((pose: Some("rest"), cue: Some("boss.gnu_ton.stomp")))),
-                        Strike(profile: Special("portal_kick"), duration: 1.1),
-                        Rest(duration: 0.7),
-                    ]),
-                    (weight: 0.7, when: Some(PlayerAbove), steps: [
-                        Telegraph(profile: Special("portal_kick"), duration: 0.85,
-                            telegraph: Some((pose: Some("rest"), cue: Some("boss.gnu_ton.stomp")))),
-                        Strike(profile: Special("portal_kick"), duration: 1.1),
-                        Rest(duration: 0.7),
-                    ]),
-                ]),
-                // Under a part of his health: the apple rain, and his eureka
-                // over the Rest after it (the golden apple, the tumble, the
-                // daze, the climb).
-                Select(table: [
-                    (weight: 2.0, when: Some(HpBelow(0.52)), steps: [
-                        Telegraph(profile: Special("apple_rain"), duration: 1.0,
-                            telegraph: Some((pose: Some("rest"), cue: Some("boss.gnu_ton.snort")))),
-                        Strike(profile: Special("apple_rain"), duration: 3.0),
-                        Rest(duration: 3.5),
-                    ]),
-                    (weight: 1.0, when: None, steps: [
-                        Rest(duration: 0.2),
-                    ]),
-                ]),
-            ]),
-            // Enrage — "The System of the World": the planets, and everything
-            // at once.
-            enrage: (steps: [
-                Telegraph(profile: Special("orbit"), duration: 0.8,
-                    telegraph: Some((pose: Some("spike_halo"), cue: Some("boss.gnu_ton.snort")))),
-                Strike(profile: Special("orbit"), duration: 4.5),
-                Rest(duration: 0.6),
-                Telegraph(profile: Special("fluxions_pair"), duration: 1.5,
-                    telegraph: Some((pose: Some("spike_halo"), cue: Some("boss.gnu_ton.stomp")))),
-                Strike(profile: Special("fluxions_pair"), duration: 1.6),
-                Rest(duration: 0.6),
-                Select(table: [
-                    (weight: 1.0, when: Some(PlayerNear), steps: [
-                        Telegraph(profile: Special("buck"), duration: 0.7,
-                            telegraph: Some((pose: Some("floor_slam"), cue: Some("boss.gnu_ton.snort")))),
-                        Strike(profile: Special("buck"), duration: 0.5),
-                        Rest(duration: 0.5),
-                    ]),
-                    (weight: 1.0, when: Some(PlayerFar), steps: [
-                        Telegraph(profile: Special("stomp"), duration: 0.8,
-                            telegraph: Some((pose: Some("side_sweep"), cue: Some("boss.gnu_ton.snort")))),
-                        Strike(profile: Special("stomp"), duration: 0.5),
-                        Rest(duration: 0.5),
-                    ]),
-                ]),
-                Telegraph(profile: Special("demonstrate_pair"), duration: 1.0,
-                    telegraph: Some((pose: Some("floor_slam"), cue: Some("boss.gnu_ton.stomp")))),
-                Strike(profile: Special("demonstrate_pair"), duration: 2.0),
-                Rest(duration: 0.6),
-                Telegraph(profile: Special("cradle"), duration: 1.0,
-                    telegraph: Some((pose: Some("side_sweep"), cue: Some("boss.gnu_ton.stomp")))),
-                Strike(profile: Special("cradle"), duration: 3.3),
-                Rest(duration: 0.6),
-                Telegraph(profile: Special("apple_rain"), duration: 1.0,
-                    telegraph: Some((pose: Some("rest"), cue: Some("boss.gnu_ton.snort")))),
-                Strike(profile: Special("apple_rain"), duration: 3.0),
-                Rest(duration: 3.5),
-            ]),
+                ],
+                stances: { "the_orbit": [
+                    Telegraph(profile: Special("orbit"), duration: 1.0,
+                        telegraph: Some((pose: Some("spike_halo"), cue: Some("boss.gnu_ton.snort")))),
+                    Strike(profile: Special("orbit"), duration: 2.55),
+                    Rest(duration: 0.9),
+                ] },
+                interrupts: [(on: OnPhaseEnter(phase: Enrage), cooldown_s: 0.0, enter: "the_orbit")],
+            ),
         ),
         reward: DropChest(
             pickup: Custom("gnu_scroll"),
@@ -624,15 +535,7 @@
         ),
     ),
     // ============================================================
-    // GNU2 (GNUTON-GNU2-FINALE) — the giant's armored sequel, called by
-    // GNU-ton through a pair of portals at his enrage (`gnu2.ron`). No
-    // rider: the giant is the boss, and the body that takes the hits. Its
-    // conductor (`ambition_content_modules::gnu2`) walks it to the player
-    // (`ambition.boss.walk`) between its moves, and performs them:
-    //   * stomp — a shock along the floor each way; jump it.
-    //   * buck — it throws whoever stands on its back.
-    // Its body is the giant's (`npc_giant_gnu2`, the same rows and scale).
-    // ============================================================
+    // GNU2 joins the arena through a portal and gives GNU-ton another shoulder to fight on.
     "gnu2": (
         bark_anchor: (dx_px: 0.0, dy_half_h: -1.0, dy_px: -18.0),
         id: "gnu2",
@@ -663,34 +566,14 @@
             // would be its spawn, in the cell.
             hold_position_while_engaged: true,
         ),
-        attacks: [
-            Special("stomp"),
-            Special("buck"),
-        ],
+        attacks: [],
         attack_cooldown: 0.0,
         attack_windup: 0.0,
         attack_active: 0.0,
-        attack_damage: 2,
-        // A giant walking into you hurts.
-        body_damage: 1,
+        attack_damage: 0,
+        body_damage: 0,
         attack_pattern: Scripted(
-            // It walks while it rests (its conductor), and between: a stomp
-            // when you are far, a buck when you are on it or near.
-            phase1: (steps: [
-                Rest(duration: 1.6),
-                Select(table: [
-                    (weight: 1.0, when: Some(PlayerNear), steps: [
-                        Telegraph(profile: Special("buck"), duration: 0.6,
-                            telegraph: Some((pose: Some("floor_slam"), cue: Some("boss.gnu_ton.snort")))),
-                        Strike(profile: Special("buck"), duration: 0.5),
-                    ]),
-                    (weight: 1.0, when: None, steps: [
-                        Telegraph(profile: Special("stomp"), duration: 0.8,
-                            telegraph: Some((pose: Some("side_sweep"), cue: Some("boss.gnu_ton.snort")))),
-                        Strike(profile: Special("stomp"), duration: 0.5),
-                    ]),
-                ]),
-            ]),
+            phase1: (steps: [Rest(duration: 1.0)]),
             phase2: (steps: [Rest(duration: 1.0)]),
             enrage: (steps: [Rest(duration: 1.0)]),
         ),

@@ -69,15 +69,6 @@ const SEISMIC_STOMP: Technique = Technique {
     },
 };
 
-const APPLE_RAIN: Technique = Technique {
-    key: "apple_rain",
-    native: |app| {
-        use super::apple_rain_reference_tests as r;
-        app.register_required_components::<BossConfig, r::AppleRainSpawnState>();
-        app.add_systems(Sim, r::spawn_apple_rain_from_special_messages);
-    },
-};
-
 const OVERFIT_VOLLEY: Technique = Technique {
     key: "overfit_volley",
     native: |app| {
@@ -125,7 +116,6 @@ const SADDLE_POINT: Technique = Technique {
 
 /// Every migrated technique.
 const ALL: [&Technique; 10] = [
-    &APPLE_RAIN,
     &ECHO_FAN,
     &EYE_BEAM,
     &GRADIENT_CASCADE,

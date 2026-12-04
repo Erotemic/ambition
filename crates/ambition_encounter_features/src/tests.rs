@@ -344,7 +344,7 @@ fn sandbox_rooms() -> Vec<ambition_platformer2d_world::rooms::RoomSpec> {
             &ambition_platformer2d_ldtk::LdtkVocabulary::engine(),
         )
         .unwrap_or_else(|errors| panic!("sandbox converts to rooms: {errors:?}"))
-        .rooms
+        .into_rooms()
 }
 
 #[test]

@@ -216,12 +216,13 @@ fn closing_planes(history: &PortalFrameHistory, current: &CurrentFrames) -> Vec<
 
 /// How far a body straddling `plane` moves so its trailing edge clears it
 /// on its centroid's side; `None` when it does not straddle it.
-fn eviction_push(body: ae::Aabb, center: ae::Vec2, plane: &PortalAperture) -> Option<ae::Vec2> {
-    if !pp::straddles(body, plane) {
+fn eviction_push(kin: &BodyKinematics, plane: &PortalAperture) -> Option<ae::Vec2> {
+    let body = kin.aabb();
+    if !pp::straddles(body, plane) || !crate::snag::fits_through(crate::snag::Outline::of(*kin), plane) {
         return None;
     }
     let n = plane.frame.normal;
-    let d = pp::front_distance(center, &plane.frame);
+    let d = pp::front_distance(kin.pos, &plane.frame);
     let half_n = body.half_size().dot(n.abs());
     let (push, dir) = if d >= 0.0 { (half_n - d + EVICT_MARGIN, n) } else { (half_n + d + EVICT_MARGIN, -n) };
     (push > 0.0).then_some(dir * push)
@@ -240,11 +241,9 @@ fn evict_for_plane(
         if !live.allows(entity) || live.of(entity) != room || crate::transit::pose_is_held(held) {
             continue;
         }
-        // The box the body has: turned as its last step turned it.
-        let body = kin.aabb();
         // Position authority (ADR 0024): the closing portal moves the body
         // clear of the plane.
-        if let Some(push) = eviction_push(body, kin.pos, &plane) {
+        if let Some(push) = eviction_push(&kin, &plane) {
             ambition_platformer2d_core::movement::carry_body(&mut kin, sweep.as_deref_mut(), push);
         }
     }

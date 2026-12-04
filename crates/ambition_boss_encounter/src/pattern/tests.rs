@@ -1203,6 +1203,27 @@ fn bd1_moving_the_player_out_of_range_changes_the_arm_on_the_next_pass() {
     );
 }
 
+#[test]
+fn a_select_uses_the_target_position_after_the_rest() {
+    let phase1 = BossPattern {
+        steps: vec![
+            BossPatternStep::Rest { duration: 0.2 },
+            BossPatternStep::Select { table: vec![
+                WeightedArm { weight: 1.0, when: Some(SituationBucket::PlayerNear), steps: vec![bd1_strike("sweep", 1.0)] },
+                WeightedArm { weight: 1.0, when: Some(SituationBucket::PlayerFar), steps: vec![bd1_strike("rain", 1.0)] },
+            ] },
+        ],
+        ..Default::default()
+    };
+    let cfg = cfg_with(bd1_pattern(phase1));
+    let mut state = BossPatternState::default();
+    let mut c = ctx(BossEncounterPhase::Phase1, 0.1);
+    c.target_pos = ae::Vec2::new(50.0, 0.0);
+    assert_eq!(bd1_active_key(&bd1_tick(&cfg, &mut state, &c)), None);
+    c.target_pos = ae::Vec2::new(1500.0, 0.0);
+    assert_eq!(bd1_active_key(&bd1_tick(&cfg, &mut state, &c)).as_deref(), Some("rain"));
+}
+
 /// `Stance`, through the ticker. A zero-duration jump is consumed as control
 /// flow, not passed by time, and the stance returns to the step after the
 /// marker without replaying it.

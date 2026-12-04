@@ -1222,6 +1222,9 @@
     "barrow_crown_seal": (),
     "barrow_latch_weight": (),
     "barrow_latch_water": (),
+    // The barrow's bronze ward key, drawn on its pickup a little larger than
+    // its box, as the temple keys are.
+    "barrow_ward_key": (scale: 1.4),
     // Loose remains and funerary props. Enable breakage on each placement.
     "barrow_loose_skull": (),
     "barrow_loose_femur": (),

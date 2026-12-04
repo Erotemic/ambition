@@ -342,7 +342,7 @@ impl NavGraph {
         direct: Option<DirectWalk>,
     ) -> Option<Self> {
         let nav = NavFrame { side: frame.side(), down: frame.down() };
-        let ground = Arc::new(GroundMap::build(world, nav, body.kinematics.size())?);
+        let ground = Arc::new(GroundMap::build(world, nav, body.kinematics.size(), body.kinematics.material.profile())?);
         Self::build_on_ground(world, exits, body, frame, motion, pool, direct, ground)
     }
 
@@ -497,7 +497,7 @@ impl NavGraph {
         frame: MotionFrame,
     ) -> Option<Self> {
         let nav = NavFrame { side: frame.side(), down: frame.down() };
-        let ground = Arc::new(GroundMap::build(world, nav, body.kinematics.size())?);
+        let ground = Arc::new(GroundMap::build(world, nav, body.kinematics.size(), body.kinematics.material.profile())?);
         let envelope = TraversalEnvelope::measure(body, frame, EnvelopeProbe::default())?;
         Some(Self::estimate_on_ground(world, exits, body.abilities.abilities, &envelope, ground))
     }
@@ -635,7 +635,7 @@ impl NavGraph {
                 start: Vec2::new(start, a.top),
                 takeoff: Vec2::new(start, a.top),
                 land: Vec2::new(b.clamp(start), b.top),
-                land_span: [b.left - self.ground.half.x, b.right + self.ground.half.x],
+                land_span: b.arrival_span(self.ground.half.x),
                 admitted_s: None,
             })
             .collect()
@@ -1251,7 +1251,7 @@ fn slope_proposals(pieces: &[(Vec2, Vec2)], frame: NavFrame, a: &StandSurface, b
                 start,
                 takeoff: start,
                 land: Vec2::new(b.clamp(frame.along(to) + direction * onto), b.top),
-                land_span: [b.left - half_width, b.right + half_width],
+                land_span: b.arrival_span(half_width),
                 admitted_s: None,
             });
         }
@@ -1286,7 +1286,7 @@ fn slope_proposals(pieces: &[(Vec2, Vec2)], frame: NavFrame, a: &StandSurface, b
                 start,
                 takeoff: start,
                 land: Vec2::new(b.clamp(along + direction * onto), b.top),
-                land_span: [b.left - half_width, b.right + half_width],
+                land_span: b.arrival_span(half_width),
                 admitted_s: None,
             });
         }
@@ -1301,8 +1301,7 @@ fn proposals(a: &StandSurface, b: &StandSurface, half_width: f32, hop: bool, dro
         start: Vec2::new(a.clamp(start), a.top),
         takeoff: Vec2::new(takeoff, a.top),
         land: Vec2::new(b.clamp(land), b.top),
-        // What `surface_at` takes for `b`: its ends, each a half body wider.
-        land_span: [b.left - half_width, b.right + half_width],
+        land_span: b.arrival_span(half_width),
         admitted_s: None,
     };
     // How far onto a surface a landing aims, from the end the body comes by.

@@ -52,7 +52,11 @@ enum Alice {
 }
 
 fn boot_host(room: &str) -> Platformer2dSimHarness {
-    Platformer2dSimHarness::build(fixed_60hz_room_options(room), |app, options| {
+    boot_host_with(fixed_60hz_room_options(room))
+}
+
+fn boot_host_with(options: ambition_app::Platformer2dSimHarnessOptions) -> Platformer2dSimHarness {
+    Platformer2dSimHarness::build(options, |app, options| {
         ambition_app::rl_sim::ambition_sim_composition(app, options)?;
         app.add_plugins((RepliconPlugins.set(ServerPlugin::new(PostUpdate)), HostedWorldPlugin { role: HostedRole::Host }));
         app.finish();
@@ -63,7 +67,10 @@ fn boot_host(room: &str) -> Platformer2dSimHarness {
 }
 
 fn host_with_rooms(alice: Alice) -> (Platformer2dSimHarness, bool) {
-    let mut host = boot_host(ROOM);
+    host_with_rooms_from(boot_host(ROOM), alice)
+}
+
+fn host_with_rooms_from(mut host: Platformer2dSimHarness, alice: Alice) -> (Platformer2dSimHarness, bool) {
     bob_beside_alice(&mut host, ROOM, Some(PlayerSlot(1)));
     if alice == Alice::Apart {
         alice_on_the_hub_door(&mut host);
@@ -1389,4 +1396,216 @@ fn a_host_seats_autoplay_is_sampled_once_through_room_rewinds() {
         let wrong = differing(&on_time_ending, &late_ending);
         assert!(wrong.is_empty(), "({case}) the late host does not end where the on-time host ends: {wrong:?}");
     }
+}
+
+/// Two lifts made by a room script in Bob's room, the first retired.
+const LIFT_YARD: &str = r#"
+fn declare() {
+    #{provider: "lift_probe", key: "lab", schemas: [
+        #{key: "memory", fields: [
+            #{tag: 1, name: "sent", kind: "bool"},
+            #{tag: 2, name: "first_lift", kind: "opt object"},
+            #{tag: 3, name: "retired", kind: "bool"},
+            #{tag: 4, name: "retire_code", kind: "text 64"},
+        ]},
+    ], entries: [
+        #{key: "tick", phase: "actor_think", trigger: #{port: "story_tick", selector: "switch_lab"},
+          writes: ["memory"], requests: ["create_mechanism", "retire_creation"], limit: 4},
+        #{key: "result", phase: "actor_think", trigger: #{port: "action_result", selector: "result"}, writes: ["memory"]},
+    ]}
+}
+fn lift(request, x, floor) {
+    #{reply: #{request: request, selector: "lift_probe::lab/result"},
+      lifts: [#{key: "lift", at: [x, floor - 8.0], size: [96.0, 16.0], rise: -160.0, speed: 600.0}]}
+}
+fn tick() {
+    if this.trigger.flags.contains("lift_probe_retire") && !this.state.memory.retired {
+        this.state.memory.retired = true;
+        this.requests.push(request("retire_creation", #{object: this.state.memory.first_lift,
+            reply: #{request: 3, selector: "lift_probe::lab/result"}}));
+        return;
+    }
+    if !this.trigger.flags.contains("lift_probe_begin") || this.state.memory.sent { return; }
+    this.state.memory.sent = true;
+    let p = this.trigger.bodies[0].position;
+    this.requests.push(request("create_mechanism", lift(1, p[0] - 250.0, p[1] + 24.0)));
+    this.requests.push(request("create_mechanism", lift(2, p[0] + 250.0, p[1] + 24.0)));
+}
+fn result() {
+    if !this.trigger.terminal { return; }
+    if this.trigger.code == "mechanism_created" && this.trigger.ticket.request == 1 {
+        this.state.memory.first_lift = this.trigger.subjects[0].object;
+    }
+    if this.trigger.ticket.request == 3 { this.state.memory.retire_code = this.trigger.code; }
+}
+"#;
+
+/// The lift continuation after a destructive restore
+/// (`docs/planning/engine/construction-and-reconstitution.md`, "Native
+/// continuation after destructive restore"). A room script in Bob's room
+/// makes two lifts through `create_mechanism` and retires the first through
+/// `retire_creation`; its occurrence is despawned and its platform row
+/// leaves. A late input from before the retirement rewinds the room: the
+/// restore recreates the lift's occurrence from its saved rows, and the
+/// replay retires it again. It must take its row with it, which it can only
+/// if the restore gave it back the `MechanismLift` key that names the row.
+/// A second late input for the same tick restores the snapshot the replay
+/// saved, and a third, after the retirement, restores the sibling in place.
+/// The hub, which advances alone, and the lab's platforms end as in the run
+/// with no late input.
+#[test]
+fn a_lift_recreated_by_a_room_restore_takes_its_row_when_retired() {
+    use ambition_platformer2d::world::collision::MovingPlatformSet;
+    use ambition_platformer2d::world::platforms::MechanismLift;
+    let dir = std::env::temp_dir().join(format!("ambition_lift_restore_{}", std::process::id()));
+    std::fs::create_dir_all(&dir).unwrap();
+    let file = dir.join("lift_yard.rhai");
+    std::fs::write(&file, LIFT_YARD).unwrap();
+    /// Every platform row of `room`, by id, with where it stands.
+    fn rows(host: &mut Platformer2dSimHarness, room: ambition_platformer2d::platformer::lifecycle::LiveRoomInstance) -> BTreeMap<String, [f32; 2]> {
+        let world = host.world_mut();
+        world
+            .query::<(&MovingPlatformSet, &ambition_platformer2d::platformer::lifecycle::LiveRoomInstance)>()
+            .iter(world)
+            .filter(|(_, at)| **at == room)
+            .flat_map(|(set, _)| set.0.iter().map(|row| (row.id.clone(), [row.pos.x, row.pos.y])))
+            .collect()
+    }
+    fn lifts(host: &mut Platformer2dSimHarness) -> Vec<String> {
+        let world = host.world_mut();
+        let mut lifts: Vec<String> = world.query::<&MechanismLift>().iter(world).map(|lift| lift.platform.clone()).collect();
+        lifts.sort();
+        lifts
+    }
+    /// The lift occurrences a room replay retired, by the row their
+    /// `MechanismLift` key names as it is removed. A recreated occurrence
+    /// names its row only if the restore gave it back its key.
+    #[derive(bevy::prelude::Resource, Default)]
+    struct ReplayedLifts {
+        removed: Vec<String>,
+    }
+    fn watch_replayed_lifts(host: &mut Platformer2dSimHarness) {
+        use ambition_platformer2d::platformer::lifecycle::RoomReplay;
+        use bevy::prelude::{On, Query, Remove, Res, ResMut};
+        host.world_mut().init_resource::<ReplayedLifts>();
+        host.app_mut()
+            .add_observer(|removed: On<Remove, MechanismLift>, lifts: Query<&MechanismLift>, replay: Option<Res<RoomReplay>>, mut seen: ResMut<ReplayedLifts>| {
+                if let (Some(_), Ok(lift)) = (replay, lifts.get(removed.entity)) {
+                    seen.removed.push(lift.platform.clone());
+                }
+            });
+    }
+    fn flag(host: &mut Platformer2dSimHarness, name: &str) {
+        host.world_mut().resource_mut::<ambition_platformer2d::session::AmbitionGameSave>().data_mut().set_flag(name, true);
+    }
+    /// The frame the script is told to retire the first lift; Bob's late
+    /// directions are two frames before it (tick T, before the retirement)
+    /// and four after (T2, after it).
+    const RETIRE: i32 = 20;
+    const LATE: i32 = 10;
+    // `late`: Bob's inputs reach the host LATE frames after their tick, and
+    // tick T's has a second sample one update after its first. Otherwise they
+    // arrive on time, with T's final value.
+    let run = |late: bool| {
+        let (mut host, apart) = host_with_rooms_from(
+            boot_host_with(fixed_60hz_room_options(ROOM).with_extension_module_files(vec![file.clone()])),
+            Alice::Apart,
+        );
+        assert!(apart, "premise: Alice and Bob are in two rooms");
+        let (hub, lab) = where_they_are(&mut host);
+        let (hub, lab) = (hub.expect("Alice is in the hub"), lab.flatten().expect("Bob is in his room"));
+        let client = host.world_mut().spawn(GuestSeat(PlayerSlot(1))).id();
+        host.world_mut().insert_resource(RewindsGuestRooms);
+        watch_replayed_lifts(&mut host);
+        let platforms_before = rows(&mut host, lab).len();
+        flag(&mut host, "lift_probe_begin");
+        let bob = |frame: i32| ControlFrame {
+            axis_x: match frame - RETIRE {
+                -2 => if late { 1.0 } else { -1.0 },
+                4 => 1.0,
+                _ => 0.0,
+            },
+            ..Default::default()
+        };
+        let lag = if late { LATE } else { 0 };
+        let mut in_flight: VecDeque<(i32, u64, ControlFrame)> = VecDeque::new();
+        let mut sequence = 0;
+        let (mut made, mut first, mut second, mut retired_on, mut t) = (Vec::new(), String::new(), String::new(), None, 0);
+        let mut rewinds = Vec::new();
+        for frame in 1..=RETIRE + 2 * LATE {
+            let tick = host.world().resource::<ambition_platformer2d::time::SimTick>().0 + 1;
+            in_flight.push_back((frame + lag, tick, bob(frame)));
+            if frame == RETIRE - 2 {
+                t = tick;
+                if late {
+                    // T's second sample, one update after its first.
+                    in_flight.push_back((frame + lag + 1, tick, ControlFrame { axis_x: -1.0, ..Default::default() }));
+                    in_flight.make_contiguous().sort_by_key(|(due, ..)| *due);
+                }
+            }
+            if frame == RETIRE {
+                assert_eq!(made.len(), 2, "the script made its two lifts before the retirement");
+                flag(&mut host, "lift_probe_retire");
+            }
+            while in_flight.front().is_some_and(|(due, ..)| *due <= frame) {
+                let (_, tick, input) = in_flight.pop_front().expect("checked");
+                sequence += 1;
+                host.world_mut()
+                    .resource_mut::<Messages<FromClient<GuestInput>>>()
+                    .write(FromClient { client_id: ClientId::Client(client), message: GuestInput { sequence, tick, frame: input } });
+            }
+            let before = host.world().resource::<RoomRollbackStats>().rewinds;
+            host.app_mut().update();
+            if made.len() < 2 {
+                made = lifts(&mut host);
+                if made.len() == 2 {
+                    assert_eq!(rows(&mut host, lab).len(), platforms_before + 2, "each lift has its row in Bob's room");
+                    let at = rows(&mut host, lab);
+                    first = made.iter().min_by(|a, b| at[*a][0].total_cmp(&at[*b][0])).cloned().expect("two lifts");
+                    second = made.iter().find(|id| **id != first).cloned().expect("two lifts");
+                }
+            }
+            if retired_on.is_none() && frame >= RETIRE && !rows(&mut host, lab).contains_key(&first) {
+                retired_on = Some(tick);
+                assert_eq!(lifts(&mut host), vec![second.clone()], "only the retired lift's occurrence left");
+            }
+            let stats = *host.world().resource::<RoomRollbackStats>();
+            if stats.rewinds > before {
+                let at = rows(&mut host, lab);
+                let from = stats.last_rewound_from.expect("a rewind names its tick");
+                let seen = std::mem::take(&mut *host.world_mut().resource_mut::<ReplayedLifts>());
+                rewinds.push((from, lifts(&mut host), at.contains_key(&first), at.contains_key(&second), seen.removed));
+            }
+        }
+        let lab_rows = rows(&mut host, lab);
+        let hub_bodies = bodies(&mut host, Some(hub));
+        let retired_on = retired_on.expect("the first lift was retired live");
+        (first, second, t, retired_on, rewinds, lifts(&mut host), lab_rows, hub_bodies)
+    };
+    let (first, second, _, _, control_rewinds, control_lifts, control_rows, control_hub) = run(false);
+    let (_, _, t, retired_on, rewinds, late_lifts, late_rows, late_hub) = run(true);
+    println!("[lift restore] T {t}, retired on {retired_on}; after each rewind (from, occurrences, first row, second row): {rewinds:?}");
+    assert!(control_rewinds.is_empty(), "premise: the forward-only run rewinds nothing");
+    let froms: Vec<u64> = rewinds.iter().map(|(from, ..)| *from).collect();
+    assert!(froms.iter().filter(|from| **from == t).count() >= 2 && t < retired_on,
+        "premise: two rewinds from tick {t}, before the retirement on {retired_on}: {froms:?}");
+    assert!(froms.iter().any(|from| *from > retired_on), "premise: a rewind from after the retirement restores in place: {froms:?}");
+    for (from, occurrences, first_row, second_row, removed) in &rewinds {
+        // A rewind from before the retirement recreates the retired lift, and
+        // its replay retires it again: the occurrence it removes names the
+        // retired lift's row, so the restore gave it back its key.
+        if *from < retired_on {
+            assert_eq!(removed, &vec![first.clone()], "the replay from {from} did not retire a recreated lift naming its row");
+        } else {
+            assert!(removed.is_empty(), "the rewind from {from}, after the retirement, retired a lift: {removed:?}");
+        }
+        assert_eq!(occurrences, &vec![second.clone()], "after the rewind from {from}, the occurrences are not the sibling alone");
+        assert!(!first_row, "after the rewind from {from}, the retired lift's row stayed in the room");
+        assert!(second_row, "after the rewind from {from}, the sibling's row left");
+    }
+    assert!(!control_rows.contains_key(&first) && control_rows.contains_key(&second), "premise: the forward-only run retired the first lift");
+    assert_eq!(late_lifts, control_lifts, "the occurrences differ from the forward-only run");
+    assert_eq!(late_rows, control_rows, "Bob's room's platforms differ from the forward-only run");
+    assert!(differing(&control_hub, &late_hub).is_empty(), "the hub, which advanced alone, differs from the forward-only run: {:?}",
+        differing(&control_hub, &late_hub));
 }

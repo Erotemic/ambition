@@ -257,6 +257,16 @@ surface. The published body pose agrees with the accepted position and
 pitch. A route from the grade uses a flat exit. Continuous destinations
 on a slope remain open.
 
+The basement's first perches are narrower than the dog's foot span. The
+ground map uses the profile's contact anchors and torso bounds to prepare
+separate standing spans on those perches. The span between the two bands
+cannot accept a landing. The ground cache keeps the profile with its key.
+Native rollouts validate the route to the upper deck. The authored room
+test confirms that the dog follows that route to the player.
+The GGRS sync test sees the dog stand on multiple supports and jump while
+it drops and rebuilds the graph. The checksums agree. The control that
+moves the dog outside the timeline reports a mismatch.
+
 ### Admit grounded motion before the lateral obstruction decision
 
 The current walker reads entry support, performs its lateral sweep, performs

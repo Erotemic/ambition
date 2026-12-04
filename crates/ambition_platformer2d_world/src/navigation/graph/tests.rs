@@ -17,6 +17,32 @@ fn walker() -> BodyClusterScratch {
     BodyClusterScratch::new_with_abilities(Vec2::ZERO, abilities)
 }
 
+#[test]
+fn a_paired_walker_jumps_via_a_perch_narrower_than_its_foot_span() {
+    use ae::frame::{EnvironmentalProfile, PairedSupport};
+    let mut body = walker();
+    body.kinematics.canonical_size = Vec2::new(91.6, 64.0);
+    let pair = PairedSupport::new(66, 25, 50).unwrap();
+    body.kinematics.material = body.kinematics.material.with_profile(EnvironmentalProfile::Paired(pair));
+    let rise = TraversalEnvelope::measure(&body, normal_frame(), EnvelopeProbe::default()).unwrap().apex_rise() * 0.7;
+    let perch = Block::one_way("perch", Vec2::new(400.0, FLOOR - rise), Vec2::new(32.0, 16.0));
+    let deck = Block::one_way("deck", Vec2::new(360.0, FLOOR - rise * 2.0), Vec2::new(280.0, 16.0));
+    let world = World::new("paired steps", Vec2::new(1200.0, 2500.0), Vec2::ZERO, vec![
+        Block::solid("floor", Vec2::new(0.0, FLOOR), Vec2::new(1200.0, 64.0)), perch, deck,
+    ]);
+    let graph = NavGraph::build(&world, &body, normal_frame()).unwrap();
+    let from = Vec2::new(600.0, FLOOR);
+    let goal = Vec2::new(500.0, FLOOR - rise * 2.0);
+    let floor = graph.surface_at(from).unwrap();
+    let upper = graph.surface_at(goal).unwrap();
+    let [left, right] = graph.ground.surfaces.iter().filter(|surface| (surface.top - (FLOOR - rise)).abs() < 0.01).collect::<Vec<_>>()[..]
+        else { panic!("each foot needs one standing interval") };
+    assert!(left.right < 416.0 && right.left > 416.0);
+    assert!(graph.surface_at(Vec2::new(416.0, FLOOR - rise)).is_none());
+    assert!(graph.reaches(floor, upper), "{:?}", graph.links);
+    Fixture { world, body, graph }.travel(from, goal).unwrap();
+}
+
 /// A room with one of each relation, sized from the body's own envelope:
 ///
 /// - `floor`: where the body starts;
@@ -858,7 +884,7 @@ fn a_compound_slope_exit_uses_the_native_support_of_each_footprint() {
         let native = ae::walkable_lines::standing_material_line(&world, &body.kinematics, nav.down).unwrap().unwrap();
         assert_eq!(native.segment, 1);
         let feet = Vec2::new(body.kinematics.pos.x, native.feet_coord);
-        let map = GroundMap::build(&world, nav, body.kinematics.size()).unwrap();
+        let map = GroundMap::build(&world, nav, body.kinematics.size(), body.kinematics.material.profile()).unwrap();
         assert!(map.surface_at(feet).is_none());
         assert_eq!(map.slope_exit(native, feet, Vec2::X * 2000.0).unwrap().1.y, high);
         assert_eq!(map.slope_exit(native, feet, Vec2::ZERO).unwrap().1.y, FLOOR);
@@ -954,7 +980,7 @@ fn a_graph_built_on_a_pool_is_the_graph_one_thread_builds() {
 fn stated_graph(surfaces: &[(f32, f32, f32)], links: &[(usize, usize, f32, f32, f32)]) -> NavGraph {
     let surfaces: Vec<StandSurface> = surfaces
         .iter()
-        .map(|&(left, right, top)| StandSurface { id: ae::GeoId::anon(), left, right, top, one_way: false })
+        .map(|&(left, right, top)| StandSurface { id: ae::GeoId::anon(), left, right, top, one_way: false, foot_band: None })
         .collect();
     let mut out = vec![Vec::new(); surfaces.len()];
     let links: Vec<NavLink> = links

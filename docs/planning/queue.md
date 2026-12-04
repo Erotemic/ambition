@@ -783,10 +783,9 @@ native acceptance in `a_guests_room_rewinds_on_the_host`. Autoplay under
 `RenderFrame` still publishes after the admitted cut; no production
 composition records or rewinds it. The
 [lift continuation](engine/construction-and-reconstitution.md#native-continuation-after-destructive-restore)
-must add the missing native value needed after a saved entity is recreated.
-Run these through the production room replay road. Keep existing replay,
-external-effect stream, writer census and GGRS receipts at their tested
-scope; the source models in this review are not native acceptance.
+is done (2026-12-04): a lift recreated by a room restore is retired again
+by its replay and takes its row, twice from one snapshot, beside an
+in-place control and a hub that advances alone.
 
 **Done 2026-12-04 (ISL-1b, native module clock, `5098c5170b`):** native age,
 expiry and Vortex pull now use the same room step as the script. Continuous

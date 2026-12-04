@@ -34,7 +34,7 @@ RELATIONSHIP rather than a value and carries no default:
 
 ```bash
 python -m ambition_ldtk_tools def update-entity EnemySpawn \\
-    game/ambition_content/assets/worlds/intro.ldtk \\
+    game/ambition_content/assets/worlds/fantasy.ldtk \\
     --add-entity-ref-field path_ref --in-place
 ```
 

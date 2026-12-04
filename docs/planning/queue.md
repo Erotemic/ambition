@@ -1147,7 +1147,7 @@ poses. Visual rig work does not enable gameplay rig geometry.
 
 ### LEVEL-1 — the lab raid and the first level after it
 
-**Owner:** the level-1 rooms in `intro.ldtk` and their generator
+**Owner:** the level-1 rooms in `fantasy.ldtk` and their generator
 (`game/ambition_map_assets/ambition_content/generators/intro/make_specs.py`),
 `intro.yarn`, `data/cutscenes/intro.ron`, the intro quests and flag chains,
 and the intro cast rows. Design: [`game/level-1.md`](game/level-1.md). Jon

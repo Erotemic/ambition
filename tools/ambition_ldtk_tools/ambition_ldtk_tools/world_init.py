@@ -23,7 +23,7 @@ open it). Run `area create --ldtk <new>.ldtk <spec.yaml>` to add levels.
 Usage:
 
     python -m ambition_ldtk_tools world init \\
-        game/ambition_content/assets/worlds/intro.ldtk \\
+        game/ambition_content/assets/worlds/fantasy.ldtk \\
         --identifier ambition-intro-world
 
 The optional `--source` flag points at a different defs donor (defaults
@@ -65,7 +65,7 @@ def main(argv: list[str] | None = None) -> int:
         default=None,
         help=(
             "Project iid for the new world (default: derived from target "
-            "filename, e.g. intro.ldtk → 'ambition-intro-world')"
+            "filename, e.g. fantasy.ldtk → 'ambition-fantasy-world')"
         ),
     )
     ap.add_argument(
@@ -184,7 +184,7 @@ def main(argv: list[str] | None = None) -> int:
 
 
 def _default_world_iid(target: Path) -> str:
-    # intro.ldtk → ambition-intro-world; town.ldtk → ambition-town-world.
+    # fantasy.ldtk → ambition-fantasy-world; town.ldtk → ambition-town-world.
     stem = target.stem.lower().replace("_", "-").strip("-") or "extra"
     return f"ambition-{stem}-world"
 

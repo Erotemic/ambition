@@ -68,7 +68,7 @@ use ambition_app::AmbitionSim;
 use ambition_app::TimestepMode;
 
 /// The authored binding this arm drives: the `entry_cutscene` level field of
-/// `intro_wake_room` in `intro.ldtk`.
+/// `intro_wake_room` in `fantasy.ldtk`.
 const ROOM: &str = "intro_wake_room";
 const SCRIPT: &str = "intro_wake";
 

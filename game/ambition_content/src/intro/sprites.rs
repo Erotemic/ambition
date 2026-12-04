@@ -5,7 +5,7 @@
 //! pack's `data/prop_sheets.ron`, keyed by `Prop.kind`, as every other prop
 //! of the game is.
 
-// There is no intro NPC sprite table. Every `NpcSpawn` in `intro.ldtk`
+// There is no intro NPC sprite table. Every `NpcSpawn` in `fantasy.ldtk`
 // carries a `character_id`, `convert_npc_spawn` puts it into
 // `InteractionKindSpec::Npc.character_id`, and `demand_worn_character_sheets`
 // raises that sheet on room entry. A table keyed by display name would decode

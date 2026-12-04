@@ -48,7 +48,7 @@ fn every_intro_npc_spawn_names_a_character_the_catalog_knows() {
         ),
     );
     let doc: serde_json::Value =
-        serde_json::from_str(world).expect("intro.ldtk is a JSON document");
+        serde_json::from_str(world).expect("fantasy.ldtk is a JSON document");
     let mut checked = 0usize;
     for level in doc["levels"].as_array().into_iter().flatten() {
         let level_id = level["identifier"].as_str().unwrap_or("<unnamed>");
@@ -86,7 +86,7 @@ fn every_intro_npc_spawn_names_a_character_the_catalog_knows() {
     );
 }
 
-/// Each intro room says the cutscene it starts in `intro.ldtk` (its
+/// Each intro room says the cutscene it starts in `fantasy.ldtk` (its
 /// `entry_cutscene` level field), and the intro library has each script.
 /// The pairs were a Rust table until 2026-10-02.
 #[test]

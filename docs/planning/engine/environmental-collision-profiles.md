@@ -62,7 +62,7 @@ They refine ECP0/ECP1/ECP5; they do not require ECP2–ECP7 to be complete.
 
 ### Locate the reported Hobford case
 
-The exported [intro map](../../../game/ambition_map_assets/ambition_content/worlds/intro.ldtk)
+The exported [intro map](../../../game/ambition_map_assets/ambition_content/worlds/fantasy.ldtk)
 contains the companion dog in `intro_high_meadow`, with spawn IID
 `NpcSpawn-105874`, authored position `(1648,912)`, placement size `64×64`
 and `companion_dog_roam`. These are level-local placement facts, not a captured

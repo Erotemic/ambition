@@ -231,8 +231,8 @@ fn emit_chains_promotes_p5_to_route_memory() {
 /// defends against, and none of those touch a fixture.
 #[test]
 fn the_intro_world_authors_the_flag_that_opens_each_gated_wall() {
-    let text = include_str!("../../../assets/worlds/intro.ldtk");
-    let project: serde_json::Value = serde_json::from_str(text).expect("intro.ldtk parses");
+    let text = include_str!("../../../assets/worlds/fantasy.ldtk");
+    let project: serde_json::Value = serde_json::from_str(text).expect("fantasy.ldtk parses");
 
     let mut gated: std::collections::BTreeMap<String, String> = Default::default();
     let mut lock_walls = 0usize;
@@ -267,7 +267,7 @@ fn the_intro_world_authors_the_flag_that_opens_each_gated_wall() {
     // satisfy every assertion below by having nothing to check.
     assert!(
         lock_walls >= 2,
-        "intro.ldtk authors only {lock_walls} LockWall(s); this test is about them"
+        "fantasy.ldtk authors only {lock_walls} LockWall(s); this test is about them"
     );
     assert_eq!(
         gated

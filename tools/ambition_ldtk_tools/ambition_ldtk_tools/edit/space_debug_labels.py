@@ -8,14 +8,14 @@ shifting the second label of each overlapping pair downward until the
 overlap clears.
 
 Per [[feedback-ldtk-tools-only]]: never hand-edit `sandbox.ldtk` or
-`intro.ldtk` JSON directly — add a tool subcommand. This is that.
+`fantasy.ldtk` JSON directly — add a tool subcommand. This is that.
 
 ## Usage
 
 ```bash
 PYTHONPATH=tools/ambition_ldtk_tools \\
 python -m ambition_ldtk_tools.edit.space_debug_labels \\
-    game/ambition_content/assets/worlds/intro.ldtk \\
+    game/ambition_content/assets/worlds/fantasy.ldtk \\
     --in-place
 ```
 

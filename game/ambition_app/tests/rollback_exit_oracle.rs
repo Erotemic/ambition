@@ -126,7 +126,7 @@ struct OracleTargets {
     switch: String,
 }
 
-/// The authored ids, from `intro.ldtk`'s `combat_calibration_lab` level: the
+/// The authored ids, from `fantasy.ldtk`'s `combat_calibration_lab` level: the
 /// `BreakablePlatform` named `calibration_brick` and the `Switch` whose id is
 /// `combat_lab_classify_switch`.
 const ORACLE_BRICK_NAME: &str = "calibration_brick";

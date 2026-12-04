@@ -21,7 +21,7 @@ tool unblocks. The intended call sequence is:
 ```bash
 PYTHONPATH=tools/ambition_ldtk_tools \\
 python -m ambition_ldtk_tools tileset add \\
-    game/ambition_content/assets/worlds/intro.ldtk \\
+    game/ambition_content/assets/worlds/fantasy.ldtk \\
     game/ambition_content_library/generated/runtime/sprites/intro_lab_tileset.png \\
     16 \\
     --identifier intro_lab \\

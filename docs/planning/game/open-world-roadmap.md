@@ -15,20 +15,6 @@ state behind, save/reload and continue coherently.
 When that world feels real, authored story and reactive character dialogue can
 inhabit it.
 
-## World filename candidates
-
-Keep the current filenames for now. These names can make the dimension layout
-hard to find:
-
-| Current file | Possible future name | Reason |
-| --- | --- | --- |
-| `intro.ldtk` | `fantasy.ldtk` | The file contains the Fantasy dimension, including Hobford and the gate stack. The current name suggests an opening sequence. |
-| `pvn.ldtk` | `pirates_and_ninjas.ldtk` | The abbreviation does not tell a new author what the dimension contains. Choose the full name if it matches the final dimension name. |
-
-Before a rename, check the world manifest, world IDs, generators, asset paths,
-references, and saved state. A filename change and a world ID change are separate
-decisions. Do not change either as part of this note.
-
 ## Build order
 
 ### W1 — connected world skeleton

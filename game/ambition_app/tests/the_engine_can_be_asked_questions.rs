@@ -579,7 +579,7 @@ fn the_inventory_domain_answers_about_the_live_bag() {
 ///
 /// ⛔ THE POPULATION IS SMALL AND THAT IS THE POINT OF THE FIRST ASSERTION.
 /// Exactly two entity instances in the shipped worlds carry a `gated_by` value
-/// today (both `intro.ldtk`, both the flag `bob_field_survey_received`), so a
+/// today (both `fantasy.ldtk`, both the flag `bob_field_survey_received`), so a
 /// version of this test that merely iterated would pass on an empty list — and
 /// would keep passing if the field were renamed, the parser stopped emitting it,
 /// or the worlds stopped loading. The count is asserted so the corpus cannot

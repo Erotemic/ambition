@@ -1144,7 +1144,7 @@
     "castle_cells_room": (),
     // The Guild's secret room behind the kitchens (Evil).
     "castle_guild_room": (),
-    // Level 1's hill village and its country (`intro.ldtk`).
+    // Level 1's hill village and its country (`fantasy.ldtk`).
     "hill_village_cottage": (),
     "hill_wild_grass_tuft": (),
     "severable_hay_sign": (),

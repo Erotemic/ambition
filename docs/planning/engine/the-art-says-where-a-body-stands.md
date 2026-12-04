@@ -82,7 +82,7 @@ proposed contract, not a receipt that the new profiles exist.
   reads as on its back", and `ledges` is "more ground"; they are two facts
   in one component.
 - The same debt, older: the ramp of the wake room's cart is fourteen steps
-  (`intro.ldtk`).
+  (`fantasy.ldtk`).
 
 ### 3. A mount's back is carried at the wrong rate
 

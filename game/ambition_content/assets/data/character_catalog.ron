@@ -4037,7 +4037,7 @@
         hall_dialogue_id: Some("hall_npc_merchant_prototype"),
         ),
 
-        // ===== Intro / story NPCs (referenced from intro.ldtk).
+        // ===== Intro / story NPCs (referenced from fantasy.ldtk).
         // Several share placeholder sheets (kernel_guide / architect /
         // raid_enforcer / creator) — Phase 3 closes these gaps as
         // dedicated sheets ship.

@@ -42,7 +42,7 @@ OVERLAYS = {
         "primeval_ridge": [("jungle_ribcage", 600, 360), ("jungle_idol_head", 2200, 370), ("jungle_fern_clump", 2650, 360)],
         "primeval_canopy": [("jungle_fallen_log", 700, 612), ("jungle_fern_clump", 450, 552), ("jungle_nest", 1500, 602)],
     },
-    "pvn.ldtk": {
+    "pirates_and_ninjas.ldtk": {
         "ninja_dojo": [("shadow_dojo_hall", 0, 0)],
         "pirate_sky_lookout": [("sky_lookout_deck", 0, 190)],
     },
@@ -70,7 +70,7 @@ SIGNS = {
         "primeval_ridge": [("ridge_sign", 1000, 300, "RIDGE ROAD: mind the edge. The edge does not mind you.", 460)],
         "primeval_canopy": [("canopy_sign", 1000, 300, "THE CANOPY: you are in the trees now. So is everything else.", 480)],
     },
-    "pvn.ldtk": {
+    "pirates_and_ninjas.ldtk": {
         "pirate_sky_lookout": [
             ("sky_lookout_sign_parking", 830, 640, "SHARK PARKING: extinguish before boarding", 420),
             ("sky_lookout_sign_nest", 1056, 300, "CROW'S NEST: no crows. Some parrots.", 380),

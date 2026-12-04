@@ -318,7 +318,7 @@ Two shipped routes make this a current authoring gap:
 | Room | Actor/reference | Authored path points |
 | --- | --- | --- |
 | `basement_enemies` in `sandbox.ldtk` | Goblin `EnemySpawn-0140`, `KinematicPath-0139` | `(520,650)` to `(820,650)`, speed 95, PingPong |
-| `combat_calibration_lab` in `intro.ldtk` | Puppy Slug `EnemySpawn-104851`, `KinematicPath-104852` | `(256,712)` to `(528,712)`, speed 110, PingPong |
+| `combat_calibration_lab` in `fantasy.ldtk` | Puppy Slug `EnemySpawn-104851`, `KinematicPath-104852` | `(256,712)` to `(528,712)`, speed 110, PingPong |
 
 The seed fixture checks that the motion component exists. The wall fixture
 injects rightward intent. Neither establishes that an authored route drives

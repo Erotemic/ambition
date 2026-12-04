@@ -38,7 +38,7 @@ fn provider_a() -> WorldManifest {
 /// A second provider in the SAME process: a disjoint world file and a
 /// disjoint entry room.
 fn provider_b() -> WorldManifest {
-    manifest_of("world.intro_ldtk", "intro.ldtk", "intro_wake_room")
+    manifest_of("world.fantasy_ldtk", "fantasy.ldtk", "intro_wake_room")
 }
 
 fn room_ids(manifest: &WorldManifest) -> Vec<String> {

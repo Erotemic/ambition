@@ -59,7 +59,7 @@ import gates  # noqa: E402
 from ambition_ldtk_tools.ldtk.paths import default_worlds_dir  # noqa: E402
 
 SANDBOX = default_worlds_dir() / "sandbox.ldtk"
-INTRO = default_worlds_dir() / "intro.ldtk"
+INTRO = default_worlds_dir() / "fantasy.ldtk"
 SCIENCE = default_worlds_dir() / "science.ldtk"
 DINOSAUR = default_worlds_dir() / "dinosaur.ldtk"
 

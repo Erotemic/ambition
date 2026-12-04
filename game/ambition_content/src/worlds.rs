@@ -27,7 +27,7 @@ fn embedded_world(file: &str) -> Option<&'static str> {
 /// cannot pass against a different copy of the world than the game loads.
 #[cfg(test)]
 pub(crate) fn intro_ldtk_text() -> Option<&'static str> {
-    embedded_world("intro.ldtk")
+    embedded_world("fantasy.ldtk")
 }
 
 /// The shipped world's declaration for offline tools and tests.
@@ -417,7 +417,7 @@ mod tests {
     /// covers `convert_boss_spawn`; `convert_enemy_spawn` carries its own copy
     /// of the same four lines (`entity_converters.rs`) and nothing exercised it
     /// against a real world file. This does, off the shipped worlds (the
-    /// lookout is in the PvN dimension's `pvn.ldtk`).
+    /// lookout is in the PvN dimension's `pirates_and_ninjas.ldtk`).
     ///
     /// scoped to the one level, exactly as the GNU-ton test is: composing the
     /// whole sandbox pulls in portal entities whose feature is off in this test
@@ -512,7 +512,7 @@ mod tests {
             ("world.math_ldtk", "the Math dimension"),
             ("world.science_ldtk", "the Science dimension"),
             ("world.evil_ldtk", "the Evil dimension"),
-            ("world.pvn_ldtk", "the PvN dimension (pirates and ninjas)"),
+            ("world.pirates_and_ninjas_ldtk", "the PvN dimension (pirates and ninjas)"),
             ("world.magical_ldtk", "the Magical dimension (Mary-O's)"),
             ("world.art_ldtk", "the Art dimension"),
             ("world.history_ldtk", "the History dimension"),

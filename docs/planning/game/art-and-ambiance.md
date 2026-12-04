@@ -322,7 +322,7 @@ comes and goes.
   transition.
 - **The alarm rooms after the wake room.** The change from the calm lab to
   the dark red one is the point of that biome. If the story wants the raid
-  to start later, the three rooms name the theme in `intro.ldtk`
+  to start later, the three rooms name the theme in `fantasy.ldtk`
   (`parallax_theme`).
 - **The lower gate stack is the choice I am least sure of.** It has a label
   "lab ruins - collapsed", and I gave it `alarm` for that. Its other labels

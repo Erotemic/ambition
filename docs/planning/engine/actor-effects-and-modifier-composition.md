@@ -574,7 +574,7 @@ old room contribution is never cleared. The shared
 still folds that key on the autonomous body. Leaving the restricted room
 while still driven is already handled; losing control is the missing arm.
 
-The [authored intro rooms](../../../game/ambition_map_assets/ambition_content/worlds/intro.ldtk)
+The [authored intro rooms](../../../game/ambition_map_assets/ambition_content/worlds/fantasy.ldtk)
 use this policy, including restrictions on flight, dash and ranged use.
 A supported possession/release composition can therefore
 leave a released actor with the player's room restrictions. The map and source

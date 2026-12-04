@@ -1,4 +1,4 @@
-ggrs-rollback-schema-v565
+ggrs-rollback-schema-v566
 ability.bomb_fuse	component-clone	BombFuse	bevy_ggrs clone snapshot; value-probed for localization, not in the session checksum
 ability.cooldown	component-clone	AbilityCooldown	bevy_ggrs clone snapshot; value-probed for localization, not in the session checksum
 ability.gravity_grenade_fuse	component-clone	GravityGrenadeFuse	bevy_ggrs clone snapshot; value-probed for localization, not in the session checksum
@@ -135,6 +135,7 @@ boss.config	component-clone	BossConfig	bevy_ggrs clone snapshot; not in the sess
 boss.defeats_since_checkpoint	resource-clone-custom-checksum	BossDefeatsSinceCheckpoint	bevy_ggrs clone snapshot + the boss placements cleared since the last checkpoint and who won each, which a replay of their room retracts
 boss.encounter	component-clone-cursor	BossEncounter	bevy_ggrs clone snapshot + canonical mutable-cursor checksum projection
 boss.limb_strike_box	component-clone-cursor	LimbStrikeBox	bevy_ggrs clone snapshot + canonical mutable-cursor checksum projection
+boss.limb_surface_contact	component-clone-custom-checksum	LimbSurfaceContact	bevy_ggrs clone snapshot + the solid contact point in world coordinates from the last limb pose
 boss.overrides	component-clone	BossOverrides	bevy_ggrs clone snapshot; not in the session checksum
 boss.phase	component-canonical	BossPhase	bevy_ggrs canonical codec snapshot + identical canonical checksum projection
 boss.scripted_mount_walk	component-clone	ScriptedMountWalk	bevy_ggrs clone snapshot; not in the session checksum

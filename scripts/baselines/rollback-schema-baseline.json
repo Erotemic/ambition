@@ -1,6 +1,6 @@
 {
   "peer_checksum_schema": {
-    "version": "ggrs-rollback-schema-v565",
+    "version": "ggrs-rollback-schema-v566",
     "rows": [
       "actions.mailbox\tcomponent-canonical\tActionMailbox",
       "actor.active_combatant\tcomponent-canonical\tActiveCombatant",
@@ -70,6 +70,7 @@
       "boss.defeats_since_checkpoint\tresource-clone-custom-checksum\tBossDefeatsSinceCheckpoint\tbevy_ggrs clone snapshot + the boss placements cleared since the last checkpoint and who won each, which a replay of their room retracts",
       "boss.encounter\tcomponent-clone-cursor\tBossEncounter",
       "boss.limb_strike_box\tcomponent-clone-cursor\tLimbStrikeBox",
+      "boss.limb_surface_contact\tcomponent-clone-custom-checksum\tLimbSurfaceContact\tbevy_ggrs clone snapshot + the solid contact point in world coordinates from the last limb pose",
       "boss.phase\tcomponent-canonical\tBossPhase",
       "checkpoint.authored_pending\tresource-clone-custom-checksum\tPendingAuthoredCheckpoint\tbevy_ggrs clone snapshot + the seat of an authored checkpoint asked and not yet committed",
       "combat.attack_allegiance\tcomponent-canonical\tAttackAllegiance",

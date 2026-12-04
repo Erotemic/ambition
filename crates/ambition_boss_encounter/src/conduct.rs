@@ -194,30 +194,9 @@ fn swing_of(playback: &ambition_combat::moveset::MovePlayback) -> BodySwing {
     }
 }
 
-/// `ambition.boss.mount`: the body the boss rides, its back and its limbs.
-/// Where a limb touches something solid, in the world it meets (its hole
-/// and the far side of the pair it reaches into, `solids_for`), and where
-/// that is: at the far end when the touch is through the pair.
-fn limb_contact(world: &World, limb: Entity, kin: &ae::BodyKinematics) -> Option<ae::Vec2> {
-    let room = world.get::<ambition_platformer2d_shared_tangle::lifecycle::InRoomInstance>(limb);
-    let body = ae::Aabb::new(kin.pos, kin.size() * 0.5);
-    let point = ambition_platformer2d_world::collision::with_room_in_world(world, room, |room| {
-        let walls = room.solids_for(limb)?;
-        ae::collision_semantics::touching_point(&walls, body, 1.0)
-    })
-    .flatten()?;
-    // Through the pair the limb is in: where it touches is at the far end.
-    let passages = world.get_resource::<ambition_platformer2d_shared_tangle::body::geometry::BodyGeometry>();
-    let link = passages.and_then(|p| p.straddled_by(limb).map(|link| (link, p.convention())));
-    Some(match link {
-        Some((link, convention))
-            if ae::frame::thread::opening(&link.enter).iter().all(|plane| plane.contains(point)) =>
-        {
-            link.map(convention).and_then(|map| map.point(point)).ok()?
-        }
-        _ => point,
-    })
-}
+/// The solid surface that stopped the limb on its last imposed pose.
+#[derive(Component, Clone, Copy)]
+pub(crate) struct LimbSurfaceContact(pub ae::Vec2);
 
 pub fn mount_of(world: &World, scope: Entity) -> Option<ambition_boss_special_port::MountView> {
     use ambition_boss_special_port::{MountLimb, MountView};
@@ -278,7 +257,7 @@ pub fn mount_of(world: &World, scope: Entity) -> Option<ambition_boss_special_po
                         held: world
                             .get::<ae::PoseOwnedExternally>(limb)
                             .is_some_and(|holds| holds.holds(ae::PoseHold::Conductor)),
-                        contact: limb_contact(world, limb, limb_kin).map(|p| [p.x, p.y]),
+                        contact: world.get::<LimbSurfaceContact>(limb).map(|contact| contact.0.to_array()),
                         struck: world
                             .get::<LimbStrikeBox>(limb)
                             .and_then(|carried| world.get::<ambition_combat::strike::HitboxHits>(carried.hitbox))
@@ -327,7 +306,7 @@ pub fn drain_limb_poses(
 /// pose, or let it go. The adapter is `drain_limb_poses.pipe(pose_limbs)`,
 /// so a test can give requests without a module.
 #[allow(clippy::type_complexity)]
-pub fn pose_limbs(
+pub(crate) fn pose_limbs(
     In(requests): In<Vec<ambition_extension_host::Submitted<ambition_boss_special_port::LimbPose>>>,
     poses: ambition_platformer2d_shared_tangle::body::pose::BodyPoseAdmission,
     collision: ambition_platformer2d_world::collision::CollisionWorld,
@@ -340,6 +319,7 @@ pub fn pose_limbs(
         &mut ae::BodyGroundState,
         Option<&mut ae::SweepSample>,
         Option<&ae::PoseOwnedExternally>,
+        Has<LimbSurfaceContact>,
     )>,
     mut commands: Commands,
 ) {
@@ -353,10 +333,13 @@ pub fn pose_limbs(
             );
             continue;
         };
-        let Ok((mut kin, mut aabb, mut ground, mut sweep, holds)) = limbs.get_mut(limb) else {
+        let Ok((mut kin, mut aabb, mut ground, mut sweep, holds, had_contact)) = limbs.get_mut(limb) else {
             continue;
         };
         let held = holds.is_some_and(|holds| holds.holds(ae::PoseHold::Conductor));
+        if had_contact {
+            commands.entity(limb).try_remove::<LimbSurfaceContact>();
+        }
         match pose.hold {
             Some(hold) => {
                 let desired = ae::BodyKinematics { pos: ae::Vec2::from(hold.position),
@@ -368,7 +351,10 @@ pub fn pose_limbs(
                 } else {
                     let stamp = rooms.of(limb).map(ambition_platformer2d_shared_tangle::lifecycle::InRoomInstance);
                     let Some(world) = composed.physical_for(&collision, stamp.as_ref(), limb) else { continue; };
-                    if poses.constrain_translation(&world, limb, &mut kin, sweep.as_deref_mut(), desired).is_err() { continue; }
+                    let Ok(contact) = poses.constrain_translation(&world, limb, &mut kin, sweep.as_deref_mut(), desired) else { continue; };
+                    if let Some(contact) = contact {
+                        commands.entity(limb).try_insert(LimbSurfaceContact(contact));
+                    }
                 }
                 if !held {
                     ae::claim_pose_hold(&mut commands, limb, ae::PoseHold::Conductor);
@@ -531,7 +517,7 @@ pub fn strike_with_limbs(
             .spawn((
                 Hitbox { status: None,
                     properties: Default::default(),
-                    strike_sfx: None,
+                    strike_sfx: strike.hit_sfx.as_deref().map(ambition_sfx::SfxId::new),
                     owner: limb,
                     source: ambition_combat::strike::HitSide::Boss,
                     anchor: HitboxAnchor::FollowOwner { local_offset: ae::Vec2::ZERO },
@@ -1461,7 +1447,7 @@ mod limb_strike_tests {
                 invocation: Default::default(),
                 occurrence: None,
                 entry: "test::gnu/conduct".into(),
-                value: LimbStrike { slot: (*slot).into(), generation: *generation, half_extent: [40.0, 30.0], damage: 2, knockback: 1.2 },
+                value: LimbStrike { slot: (*slot).into(), generation: *generation, half_extent: [40.0, 30.0], damage: 2, knockback: 1.2, hit_sfx: None },
             })
             .collect();
         world.run_system_once_with(strike_with_limbs, requests).unwrap();

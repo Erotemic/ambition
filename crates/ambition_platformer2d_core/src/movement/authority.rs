@@ -254,9 +254,15 @@ pub fn constrain_body_pose(
 pub struct PreparedBodyPose {
     body: crate::body_clusters::BodyKinematics,
     sweep: SweepSample,
+    surface_contact: Option<Vec2>,
 }
 
 impl PreparedBodyPose {
+    /// The point on the solid surface that stopped this translation, in its world.
+    pub fn surface_contact(&self) -> Option<Vec2> {
+        self.surface_contact
+    }
+
     /// Commit while the input bodies and admission context remain unchanged.
     pub fn commit(self, body: &mut crate::body_clusters::BodyKinematics, sweep: Option<&mut SweepSample>) {
         *body = self.body;
@@ -340,7 +346,7 @@ pub fn prepare_body_pose(
         None => cast.cells(None)?.admit_payloads(desired.vel, carried_vectors)?,
     }
     candidate.half = desired.half_extent();
-    Ok(PreparedBodyPose { body: desired, sweep: candidate })
+    Ok(PreparedBodyPose { body: desired, sweep: candidate, surface_contact: None })
 }
 
 fn validate_body_pose(
@@ -400,6 +406,10 @@ pub fn prepare_body_translation(
         })
     };
     let contact = world.first_material_sweep_prefix(cast, 1.0, admission, accepts)?;
+    let surface_contact = contact.as_ref().and_then(|hit| {
+        (!matches!(hit.collider, crate::world::MaterialCollider::Rim(_)))
+            .then_some(hit.contact.world_point)
+    });
     if let Some(hit) = contact {
         accepted.pos = (kinematics.pos.as_dvec2() + delta.as_dvec2() * hit.contact.toi).as_vec2();
         sample.curr = accepted.pos;
@@ -410,7 +420,7 @@ pub fn prepare_body_translation(
         Some(admission) => admission.admit(cast, desired.vel, carried_vectors)?,
         None => cast.cells(None)?.admit_payloads(desired.vel, carried_vectors)?,
     }
-    Ok(PreparedBodyPose { body: accepted, sweep: sample })
+    Ok(PreparedBodyPose { body: accepted, sweep: sample, surface_contact })
 }
 
 #[cfg(test)]

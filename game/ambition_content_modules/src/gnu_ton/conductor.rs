@@ -201,22 +201,13 @@ const SFX_STOMP: &str = "boss.gnu_ton.stomp";
 /// a blow that lands on a body, a fist into the floor, a hoof that strikes.
 const SFX_WINDUP: &str = "boss.gnu_ton.blow_windup";
 const SFX_PORTAL_OPEN: &str = "boss.gnu_ton.portal_open";
-const SFX_WHOOSH: &str = "boss.gnu_ton.blow_whoosh";
-const SFX_LAND: &str = "boss.gnu_ton.blow_land";
+pub(crate) const SFX_WHOOSH: &str = "boss.gnu_ton.blow_whoosh";
+pub(crate) const SFX_LAND: &str = "boss.gnu_ton.blow_land";
 const SFX_FLOOR: &str = "boss.gnu_ton.blow_floor";
 const SFX_HOOF: &str = "boss.gnu_ton.hoof_kick";
-/// A blow that lands on a body: the camera shakes this hard, and the limb and
-/// the giant hold still this long (the giant's side of the hit's freeze; the
-/// body that was struck has its own).
-const LAND_SHAKE: f32 = 26.0;
+/// The time the giant holds its pose after a hit.
 const LAND_FREEZE: f32 = 0.11;
-/// A blow into the floor, and one into the air.
 const FLOOR_SHAKE: f32 = 11.0;
-const AIR_SHAKE: f32 = 4.0;
-/// The hammer is the heaviest blow: a land on a body shakes the camera this
-/// hard and holds the giant this long; into the floor it shakes this hard,
-/// and holds the giant still a moment there too.
-const HAMMER_LAND_SHAKE: f32 = 32.0;
 const HAMMER_LAND_FREEZE: f32 = 0.16;
 const HAMMER_FLOOR_SHAKE: f32 = 22.0;
 const HAMMER_FLOOR_FREEZE: f32 = 0.07;
@@ -239,8 +230,8 @@ const FX_POWER: &str = "gnu_power_up";
 const POWER_SCALE: f32 = 3.2;
 const APPLE_SCALE: f32 = 7.0;
 const APPLE_HITS: f32 = 14.0 * 0.055 * 0.42;
-const GLINT_SCALE: f32 = 3.0;
-const STREAK_SCALE: f32 = 5.5;
+const GLINT_SCALE: f32 = 1.5;
+const STREAK_SCALE: f32 = 3.2;
 // Seen in the arena at 6 and 4: the dust stood higher than the giant's fist
 // and hid it for all of its time in the floor (the opening).
 const QUAKE_SCALE: f32 = 4.0;
@@ -251,8 +242,6 @@ const IMPACT_SCALE: f32 = 3.0;
 const QUAKE_FLOOR: f32 = 120.0 / 512.0;
 /// The side of the effect square, in world units, at scale 1.
 const FX_SIZE: f32 = 56.0;
-/// The flash of a blow that lands.
-const FLASH: [f32; 4] = [1.0, 0.97, 0.82, 1.0];
 /// The index of the hoof in the per-limb rows of the record (after the fists).
 const HOOF: usize = 2;
 /// A fist's size when the gnu has none.
@@ -393,8 +382,7 @@ record! {
     71 blow_arm: u32,
     72 last_arm: u32,
     73 last_blow_end: f32,
-    /// The blow went into the floor; a hammer there is an opening until a
-    /// blow of the player's on it has passed to him.
+    /// The blow touched the arena floor.
     74 floored: bool,
     /// The star of its tell was shown.
     76 glinted: bool,
@@ -448,6 +436,7 @@ record! {
     /// The recovery pair is vertical when the scholar starts on the floor.
     110 recovery_pair: bool,
     111 recovery_fall: bool,
+    112 surface_hit: bool,
 }
 
 /// What he does on the giant's back when he is not in his saddle.
@@ -806,84 +795,62 @@ fn dust(inv: &mut Invocation<'_>, at: Vec2, count: u32, speed: f32, color: [f32;
     inv.submit::<BurstPort>(Burst { at: a(at), count, speed, color, kind: "dust".into() })
 }
 
-fn burst(inv: &mut Invocation<'_>, at: Vec2, kind: &str, count: u32, speed: f32, color: [f32; 4]) -> Result<(), Fault> {
-    inv.submit::<BurstPort>(Burst { at: a(at), count, speed, color, kind: kind.into() })
-}
-
 /// An authored effect at `at`, at `scale` of the effect square, its +X
 /// turned along `way` (world units, +y down).
 fn effect(inv: &mut Invocation<'_>, fx: &str, at: Vec2, scale: f32, way: Vec2) -> Result<(), Fault> {
     inv.submit::<EffectPort>(Effect { at: Place::World(a(at)), fx: fx.into(), scale, angle: way.y.atan2(way.x) })
 }
 
-/// The moments of a blow through the pair, each felt once. It LANDS on a body
-/// (the strike its limb carries hit one): a burst where it hit, the camera
-/// shakes hard, and the limb and the giant hold still for a moment. Or it is
-/// full and hit nothing: into the floor (the limb is stopped by what it
-/// meets) with a quake and a boom, or into the air with a rush of it. A
-/// hammer is the heaviest of them. Returns where a hammer went into the floor.
-#[allow(clippy::too_many_arguments)]
+/// Report a solid surface in the path out of the portal.
+pub(crate) fn outlet_contact(body: &ambition_boss_special_port::MountLimb, outlet: Vec2, way: Vec2, half: f32) -> Option<Vec2> {
+    body.contact.map(v).filter(|point| {
+        let offset = *point - outlet;
+        offset.dot(way) > 1.0 && offset.perp_dot(way).abs() <= half
+    })
+}
+
+/// Play one reaction at the surface the limb touches.
+pub(crate) fn surface_impact(inv: &mut Invocation<'_>, at: Vec2, way: Vec2, floor: bool, hammer: bool, kick: bool) -> Result<(), Fault> {
+    let shake = if hammer && floor { HAMMER_FLOOR_SHAKE } else { FLOOR_SHAKE };
+    inv.submit::<CameraShakePort>(CameraShake { amplitude_px: shake })?;
+    if floor {
+        let scale = if hammer { QUAKE_SCALE } else { STOMP_QUAKE_SCALE };
+        effect(inv, FX_QUAKE, at - Vec2::Y * (FX_SIZE * scale * QUAKE_FLOOR), scale, Vec2::X)?;
+        dust(inv, at, 18, 380.0, [0.62, 0.52, 0.42, 1.0])?;
+    } else {
+        effect(inv, FX_IMPACT, at, IMPACT_SCALE, way)?;
+    }
+    play(inv, if kick { SFX_HOOF } else { SFX_FLOOR }, at)
+}
+
 fn impact(
     inv: &mut Invocation<'_>,
     c: &mut Conductor,
     limb: &blows::Limb,
+    part: blows::Part,
     blow: Blow,
     body: &ambition_boss_special_port::MountLimb,
-    cue: &Cue,
-    dt: f32,
     floor: f32,
-    target: Option<Vec2>,
 ) -> Result<Option<Vec2>, Fault> {
-    let now = cue.t - c.lag;
-    let depth = blows::depth(limb, blows::part(limb, now, cue.dur - cue.t)).unwrap_or(limb.reach());
-    // Where the fist (the hoof) is at the far end of the pair.
-    let fist = v(c.punch_far) + v(c.far_normal) * depth;
     let hammer = blow.is_hammer();
     if body.struck > c.blow_struck && !c.blow_landed {
         c.blow_landed = true;
-        let at = target.map_or(fist, |target| (target + fist) * 0.5);
-        inv.submit::<CameraShakePort>(CameraShake { amplitude_px: if hammer { HAMMER_LAND_SHAKE } else { LAND_SHAKE } })?;
         c.freeze = if hammer { HAMMER_LAND_FREEZE } else { LAND_FREEZE };
-        effect(inv, FX_IMPACT, at, IMPACT_SCALE * if hammer { 1.25 } else { 1.0 }, v(c.far_normal))?;
-        spark(inv, at, FLASH, 24, 520.0)?;
-        burst(inv, at, "shard", 10, 420.0, [0.8, 0.7, 0.52, 1.0])?;
-        play(inv, SFX_LAND, at)?;
     }
     c.blow_struck = body.struck;
-    // Held still by a land, the blow is not full this tick.
-    let before = if c.freeze > 0.0 { now } else { now - dt };
-    // It lands on the floor once: a freeze holds its clock back, and the
-    // clock must not come to the moment of the land again.
-    if c.blow_landed || c.floored || !blows::lands(limb, before, now) {
+    if c.blow_landed || c.surface_hit || !blows::hurts(limb, part) {
         return Ok(None);
     }
-    let reach = limb.strike_half.y.max(limb.strike_half.x);
-    let ground = body.contact.map(v).or_else(|| (fist.y + reach >= floor - 6.0).then(|| Vec2::new(fist.x, floor)));
-    let kick = blow == Blow::Kick;
-    match ground {
-        Some(at) => {
-            c.floored = true;
-            let (shake, scale) = if hammer { (HAMMER_FLOOR_SHAKE, QUAKE_SCALE) } else { (FLOOR_SHAKE, STOMP_QUAKE_SCALE) };
-            inv.submit::<CameraShakePort>(CameraShake { amplitude_px: shake })?;
-            if hammer {
-                c.freeze = HAMMER_FLOOR_FREEZE;
-            }
-            // The quake stands on the floor: its square is lifted so its
-            // floor line is the floor.
-            let size = FX_SIZE * scale;
-            effect(inv, FX_QUAKE, at - Vec2::new(0.0, size * QUAKE_FLOOR), scale, Vec2::X)?;
-            dust(inv, at, 18, 380.0, [0.62, 0.52, 0.42, 1.0])?;
-            play(inv, if kick { SFX_HOOF } else { SFX_FLOOR }, at)?;
-            if hammer {
-                play(inv, SFX_STOMP, at)?;
-                return Ok(Some(at));
-            }
-        }
-        None => {
-            inv.submit::<CameraShakePort>(CameraShake { amplitude_px: AIR_SHAKE })?;
-            burst(inv, fist, "streak", 10, 420.0, [0.95, 0.92, 0.85, 0.8])?;
-            play(inv, if kick { SFX_HOOF } else { SFX_WHOOSH }, fist)?;
-        }
+    let way = v(c.far_normal);
+    let Some(at) = outlet_contact(body, v(c.punch_far), way, limb.half) else {
+        return Ok(None);
+    };
+    c.surface_hit = true;
+    c.floored = (at.y - floor).abs() <= 2.0;
+    surface_impact(inv, at, way, c.floored, hammer, blow == Blow::Kick)?;
+    if hammer && c.floored {
+        c.freeze = HAMMER_FLOOR_FREEZE;
+        return Ok(Some(at));
     }
     Ok(None)
 }
@@ -1170,6 +1137,7 @@ fn conduct(inv: &mut Invocation<'_>) -> Result<(), Fault> {
                             c.blow_exit = if outlet.is_some() { exit.code() } else { 0 };
                             c.blow_arm = if kick { 0 } else { arm.code() };
                             c.floored = false;
+                            c.surface_hit = false;
                             c.glinted = false;
                             c.blow_side = side;
                             c.last_exit = exit.code();
@@ -1200,10 +1168,6 @@ fn conduct(inv: &mut Invocation<'_>) -> Result<(), Fault> {
                         Move::Buck => {
                             buck(inv, scholar_pos, back_now(&giant))?;
                             play(inv, SFX_SNORT, giant_pos)?;
-                        }
-                        Move::PortalPunch | Move::PortalKick if c.blow_exit != 0 => {
-                            // The swing: heard at the far line, where it comes.
-                            play(inv, SFX_WHOOSH, v(c.punch_far))?;
                         }
                         Move::Stomp => {
                             let feet = Vec2::new(giant_pos.x, hall.floor - WAVE_HALF.y);
@@ -1317,16 +1281,14 @@ fn conduct(inv: &mut Invocation<'_>) -> Result<(), Fault> {
         .zip(c.blow_kind())
         .map_or(1.0, |(cue, blow)| blows::opening(cue, &blows::limb(blow)));
     // A blow that landed holds still.
-    if c.freeze > 0.0 {
+    let advancing = c.freeze <= 0.0;
+    if !advancing {
         c.freeze -= dt;
         c.lag += dt;
     }
-    // The part of the strike the blow is in, and the part it was in last tick.
-    // A limb that a blow met goes back into its line from there.
-    let blow_part = |t| {
-        blow_limb.as_ref().zip(cue.as_ref()).map(|(limb, cue)| blows::part(limb, t - c.lag, cue.dur - t))
-    };
-    let part_now = cue.as_ref().and_then(|cue| blow_part(cue.t));
+    // The tell opens the pair. Only the strike drives the limb through it.
+    let part_now = cue.as_ref().filter(|cue| cue.striking).zip(blow_limb.as_ref())
+        .map(|(cue, limb)| blows::part(limb, cue.t - c.lag, cue.dur - cue.t));
 
     // ── The gnu's reflex: hurt its rider from its back and it throws you ──
     let hurt = c.last_health.is_some_and(|hp| scholar.health < hp);
@@ -1859,15 +1821,17 @@ fn conduct(inv: &mut Invocation<'_>) -> Result<(), Fault> {
                     half_extent: a(l.strike_half),
                     damage: l.damage,
                     knockback: l.knockback,
+                    hit_sfx: Some(if blow == Some(Blow::Kick) { SFX_HOOF } else { SFX_LAND }.into()),
                 })?;
             }
             None => c.armed[i] = false,
         }
-        if let (Some((l, part)), Some(cue), Some(kind)) = (driven, cue.as_ref(), blow) {
+        if let (Some((l, part)), Some(kind)) = (driven, blow) {
             // The lines of speed as it comes out of the far line.
             if let blows::Part::Strike(t) = part {
-                if blows::comes_through(l, t - dt, t) {
+                if advancing && blows::comes_through(l, t - dt, t) {
                     effect(inv, FX_STREAK, v(c.punch_far), STREAK_SCALE, way)?;
+                    play(inv, SFX_WHOOSH, v(c.punch_far))?;
                 }
             }
             if let Some(arm) = kind.arm() {
@@ -1876,7 +1840,7 @@ fn conduct(inv: &mut Invocation<'_>) -> Result<(), Fault> {
                 c.last_arm = arm.code();
                 c.last_blow_end = clock;
             }
-            quake_at = impact(inv, &mut c, l, kind, body, cue, dt, hall.floor, scholar.target_body.map(|b| v(b.position)))?;
+            quake_at = impact(inv, &mut c, l, part, kind, body, hall.floor)?;
         }
         if i < 2 {
             poses[i] = Pose::idle(pos);

@@ -629,32 +629,17 @@ def test_a_module_change_requires_the_harnesses_that_run_it() -> None:
         CargoTest(MODULE_HARNESS_PACKAGE),
         *(CargoTestNamed(APP_PACKAGE, arm) for arm in MODULE_ARMS),
     }
-    # A boss's own module asks for that boss's dev checks, and no other boss's.
-    assert requirements_for("game/ambition_content_modules/src/fsm.rs", members) == {
-        *suite, CargoTestNamed(APP_PACKAGE, "dev_checks::fsm_fight", ignored=True),
-    }
-    assert requirements_for("game/ambition_content_modules/src/inugami/head.rs", members) == {
-        *suite, CargoTestNamed(APP_PACKAGE, "dev_checks::inugami_fight", ignored=True),
-    }
-    # A file no boss owns asks for every boss's.
-    shared = requirements_for("game/ambition_content_modules/src/lib.rs", members)
-    assert CargoTestNamed(APP_PACKAGE, "dev_checks::trex_fight", ignored=True) in shared
-    assert CargoTestNamed(APP_PACKAGE, "dev_checks::fsm_fight", ignored=True) in shared
+    assert requirements_for("game/ambition_content_modules/src/fsm.rs", members) == suite
     # The control: a crate the modules do not live in asks only for its own tests.
     assert requirements_for("game/ambition_content_modules_x/src/a.rs", {}) == set()
 
 
 def test_every_app_arm_that_names_the_modules_is_held() -> None:
-    from required_checks import MODULE_ARMS, MODULE_DEV_CHECK_ARMS
+    from required_checks import MODULE_ARMS
 
     modules = (REPO / "game/ambition_app/tests/app_it.rs").read_text()
     for arm in MODULE_ARMS:
         assert f"mod {arm};" in modules, f"no app_it module `{arm}`"
-    dev_checks = (REPO / "game/ambition_app/tests/dev_checks/mod.rs").read_text()
-    for arm, files in MODULE_DEV_CHECK_ARMS.items():
-        assert f"mod {arm};" in dev_checks, f"no dev check module `{arm}`"
-        for file in files:
-            assert (REPO / "game/ambition_content_modules/src" / file).exists(), f"no module file `{file}`"
     naming = sorted(
         path.stem for path in (REPO / "game/ambition_app/tests").glob("*.rs")
         if "ambition_content_modules" in path.read_text(errors="replace") and f"mod {path.stem};" in modules

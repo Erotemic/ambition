@@ -135,7 +135,7 @@ mouth, the tail tip and the stamping foot, frame by frame from his part tracks.
 move and when (`Special` keys, telegraph `(pose, cue)` identities, `Select`
 arms on where you stand). A conducted module, `ambition_content_modules::trex`,
 does the rest: pose, volumes, drawn row, rocks. Receipts are a headless
-`trex_fight.rs` in the GNU-ton test's style, a `fight_discovery` run, and
+`trex_fight` (removed 2026-12-04) in the GNU-ton test's style, a `fight_discovery` run, and
 captures.
 
 **Built encounter.** The T-rex is a grounded, art-sized, part-rigged boss;
@@ -162,8 +162,8 @@ Some birds arrive as a cock/hen pair. Each tell has its own creature-voice
 recipe (`boss.trex.*`), including phase scream, growls, tail whip, crash,
 roar and death; the latter plays only on an observed live death. The
 renderer is `npc_trex_enemy` / `trex_enemy_body_rig.ron` and the authored
-rig includes the held-jaw landmark. Tests: `game/ambition_app/tests/dev_checks/trex_fight.rs`
-and `game/ambition_app/tests/the_trex_is_drawn_from_his_parts.rs`.
+rig includes the held-jaw landmark. Tests: `trex_fight` (removed in the 2026-12-04 test rationalization, `docs/planning/test-suite-rationalization.md`)
+and `the_trex_is_drawn_from_his_parts` (removed in the 2026-12-04 test rationalization, `docs/planning/test-suite-rationalization.md`).
 
 Still open: `fight_discovery` tuning and Jon's playtest.
 
@@ -219,7 +219,7 @@ conducted module `ambition_content_modules::hunny` performs it; he wears his
 character's sheet (`boss_sheets.ron`, `parts: npc_hunny_horror_boss`) and is
 hit through his body box (no body rig). The balloon is its own picture
 (renderer `red_balloon`), drawn as a projectile that rises with him. Receipts:
-`game/ambition_app/tests/dev_checks/hunny_fight.rs`.
+`hunny_fight` (removed in the 2026-12-04 test rationalization, `docs/planning/test-suite-rationalization.md`).
 
 Open:
 - His voice and his sounds are borrowed cues (the bear mauler, a laugh, the
@@ -243,7 +243,7 @@ patterned boss." This section is the plan.
 
 **Built state.** The conductor (`ambition_content_modules::wolfenstein`)
 performs the authored `Select` patterns at phase-specific telegraph/strike
-lengths (`game/ambition_app/tests/dev_checks/wolfenstein_fight.rs`). The body was
+lengths (`wolfenstein_fight` (removed in the 2026-12-04 test rationalization, `docs/planning/test-suite-rationalization.md`)). The body was
 scaled to 84 x 140, 110 HP, with thresholds currently recorded at 66% and
 33%. The 8.28 s throne-and-coil intro uses `ambition.boss.stage`; the
 serum enrage scales him by 1.3x through `ambition.boss.scale`, grants a
@@ -492,7 +492,7 @@ should mix without snapping. The body remains above the floor on the route;
 the pursuer does not jump across an obstacle via teleportation. The
 conductor `ambition_content_modules::inugami`, boss profile and part-based
 visuals own state; chase distance, ward, attack volumes, route and
-presentation are tested by `game/ambition_app/tests/dev_checks/inugami_fight.rs`.
+presentation are tested by `inugami_fight` (removed in the 2026-12-04 test rationalization, `docs/planning/test-suite-rationalization.md`).
 In a part-rendered boss, `RiggedSpriteAsset::face_as` overlays the `Hit`
 face without freezing the current action row. Player/NPC expression
 handling through the character animator is a separate unfinished
@@ -781,7 +781,7 @@ ceiling.
   5-ball fire fan. Shot down, it falls trailing smoke. New art rows: missile,
   dive, chomp, stunned and screech; a missile prop sheet; 12
   `boss.mockingbird.*` SFX.
-- **Tests:** `game/ambition_app/tests/dev_checks/mockingbird_fight.rs` (12).
+- **Tests:** `mockingbird_fight` (removed in the 2026-12-04 test rationalization, `docs/planning/test-suite-rationalization.md`) (12).
 
 **Asked (Jon, 2026-10-09), built the same day: anger, cold fire, space and
 the moon.** "After enough damage the mockingbird needs to light itself on fire
@@ -825,7 +825,7 @@ that the only way to kill a mockingbird is by hitting it with the moon."
 - **State.** The phase, the climb (`ascent`), the moon's clock and position
   and `moonstruck` are fields of the conductor's record, which is rollback
   state. Presentation reads the record and decides nothing.
-- **Tests:** three more in `mockingbird_fight.rs` (15): the lightsabers fly out
+- **Tests:** three more in `mockingbird_fight` (15, removed 2026-12-04): the lightsabers fly out
   and come back; cold fire, the climb and the turned blows; and the moon
   (control: two crossings with the player under the lane leave it alive;
   lured, it dies).
@@ -984,7 +984,7 @@ that invisible, and each is changed:
   `eye_beam` projectile look draws a line of bolts of light (renderer target
   `behemoth_eye_bolt`) that reads as one beam.
 
-Witness: `game/ambition_app/tests/the_behemoth_shoots_from_its_eyes.rs`.
+Witness: `the_behemoth_shoots_from_its_eyes` (removed in the 2026-12-04 test rationalization, `docs/planning/test-suite-rationalization.md`).
 
 Open: a shader effect on the beam (Jon: "maybe some cool shader animation");
 a projectile is a plain sprite today, so this needs a material road for

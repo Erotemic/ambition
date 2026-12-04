@@ -350,7 +350,7 @@ edit the composer, not the score, and republish with
   `clause`, `wren` and `band_drum_kit`, all in the `runtime`
   collection of `game/ambition_content_library/authored/sprites.yaml`, so
   `regen/assets.sh --only-missing` builds them.
-- Witness: `game/ambition_app/tests/the_final_boss_stands_on_full_stack.rs`.
+- Witness: `the_final_boss_stands_on_full_stack` (removed in the 2026-12-04 test rationalization, `docs/planning/test-suite-rationalization.md`).
 
 Full Stack is drawn by the Boss's move: the module's conductor (`conduct`,
 `BossConductPort`) pins its `strum` row on the power chord, `riff` on the

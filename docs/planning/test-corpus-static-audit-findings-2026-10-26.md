@@ -49,7 +49,7 @@ The numbers below are *distinct line positions covered by one or more matching 1
 | `game/ambition_app/tests/hall_transition_cover.rs` | 184 | 13 | P2: share cover state capture/readiness setup, preserving independently checked stage-boundary transitions. |
 | `game/ambition_app/src/menu/kaleidoscope_app/lunex_kaleidoscope_app_tests.rs` | 132 | 10 | P2: group repeated UI interactions if readability improves. |
 | `game/ambition_app/tests/a_bag_changed_mid_window_reaches_the_save.rs` | 116 | 10 | P1: share harness/timing setup; treat ignored diagnostic cleanup separately. |
-| `game/ambition_app/tests/director_teleport_blink.rs` | 105 | 3 | P2: centralize the three identical match-live preconditions. |
+| `director_teleport_blink` (removed in the 2026-12-04 test rationalization, `docs/planning/test-suite-rationalization.md`) | 105 | 3 | P2: centralize the three identical match-live preconditions. |
 | `game/ambition_app/tests/smash_in_the_host.rs` | 86 | 7 | P2: simplify repeated route activation; the 76 hosted-input cases need a behavioral matrix before consolidation. |
 
 The app has 314 overlapping repeated-window groups, but the merged footprint is only 3,826 positions across its 158,474 scanned lines. Literal duplication alone does not explain the entire test-to-source ratio; repetitive unique scenarios, large real-host fixtures, lengthy test histories, and the number of distinct cases also contribute.

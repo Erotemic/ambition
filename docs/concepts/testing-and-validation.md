@@ -115,6 +115,41 @@ Prefer invariants and properties over tuned values:
 Replay hashes and snapshot bytes are canaries. Re-baseline them when an intended
 pre-release semantic change preserves the real invariants.
 
+### What a committed test is for
+
+Verifying a change and committing a test are two different acts. Verify
+thoroughly; commit a test only when it will keep earning its cost. Every
+committed test is paid for on every run and at every intentional change it
+has to be updated for. Agents write tests cheaply, so the suite grows unless
+each one is chosen (2026-12-04: [the rationalization](../planning/test-suite-rationalization.md)
+removed hundreds that had outlived their use).
+
+| Kind | What it is | Commit it? |
+|---|---|---|
+| Permanent regression test | Guards a contract that matters and can break again: an engine invariant, a fixed correctness bug, persistence, rollback, multiplayer. | Yes, at the narrowest boundary that shows the defect. |
+| Representative integration test | Shows that the parts compose in the shipped app, for one capability. | One per capability, not one per feature that uses it. |
+| Temporary development witness | Shows that the feature you are building works while you build it. | Usually no. Keep it only if it becomes a regression test above. |
+| Diagnostic reproduction | Prints or bisects one problem. | No; the commit message or owner doc records the answer. Keep a failing reproduction of an open defect only while the defect is open, beside its queue row. |
+| Exploratory playthrough | Plays a stretch of the game to see that it holds together. | No. Run it, look at it, keep the tool or the script, not a test. |
+| Performance or visual artifact | Measures a cost or captures a picture. | No; a measurement script or a capture. |
+
+Rules that follow from it:
+
+- **Test a capability where it lives.** A rule of combat is tested in
+  `ambition_combat`, a rule of rollback with the rollback host. A feature that
+  uses the rule does not test the rule again through the whole app.
+- **A new feature does not bring a set of full-app tests.** One
+  representative test of a new capability is enough; content that uses an
+  existing capability needs none.
+- **Do not pin what is tuned.** Authored positions, timings, poses, damage
+  numbers, and one boss's or one fighter's moves change with ordinary work and
+  are seen at once in play. They are not contracts.
+- **A test of content asks a question about all of it.** "Every shipped boss
+  wakes in its room" is one test; "the T-rex stomps at 40 % health" is not a
+  test.
+- **A guard enforces a present-day invariant**, not the history of how the
+  code got there.
+
 ### Not every check belongs in the suite
 
 Maintainer direction (2026-11-10): tests are not bad, but not everything needs
@@ -141,9 +176,6 @@ marginal. A suite that takes hours hinders more than it helps.
   and you run it when you change its subject:
   `./run_tests.sh -p ambition_app -k dev_checks::<module> -- --ignored`. No
   lane runs it, `--heavy` included. Its `mod.rs` lists when to run each.
-- **A boss's fight is a dev check.** Each boss's fight file is in `dev_checks/`;
-  a change to that boss's module in `ambition_content_modules` requires its
-  checks (`scripts/required_checks.py`).
 - **Unit tests and `app_it` run under libtest.** nextest starts a process for
   each test, and each process loads the shared content and art again (about
   8 s); `run_tests.py` runs each crate's unit tests, and `app_it`, in one

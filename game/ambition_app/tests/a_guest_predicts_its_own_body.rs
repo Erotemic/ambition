@@ -21,7 +21,7 @@ use ambition_platformer2d::characters::control::PlayerSlot;
 use ambition_platformer2d::engine_core::ControlFrame;
 use bevy::prelude::{PluginGroup as _, PostUpdate};
 
-use crate::a_guest_app_applies_the_host::simulate_nothing_but_room_changes;
+use crate::hosted_world::simulate_nothing_but_room_changes;
 use crate::common::fixed_60hz_room_options;
 use crate::hosted_world::{alice_fights, bobs, LATENCY};
 use crate::two_players_two_live_rooms::{bob_beside_alice, ROOM};

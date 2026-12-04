@@ -156,7 +156,7 @@ def sweep(only: set[tuple[str, int]] | None = None, append: bool = False) -> Non
                     [
                         "cargo", "test", "-q", "-p", "ambition_app", "--test", "app_it",
                         "--features", "rl_sim", "--",
-                        "smash_cpus_damage_each_other::two_cpus", "--nocapture",
+                        "smash_cpus_damage_each_other::two_cpus", "--include-ignored", "--nocapture",
                     ],
                     capture_output=True, text=True, cwd=REPO,
                     env={

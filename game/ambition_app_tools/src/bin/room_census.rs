@@ -141,7 +141,7 @@ fn sound(message: &SfxMessage) -> (String, Option<ae::Vec2>) {
         SfxMessage::Hit { .. } => "hit".into(),
         SfxMessage::Death { .. } => "death".into(),
         SfxMessage::Reset { .. } => "reset".into(),
-        SfxMessage::Play { id, .. } => format!("play:{id}"),
+        SfxMessage::Play { id, .. } | SfxMessage::PlayWithGain { id, .. } => format!("play:{id}"),
     };
     (kind, message.emitter().position())
 }

@@ -5,9 +5,8 @@
 use ambition_app::{AgentAction, AmbitionSim, Platformer2dSimHarness};
 use ambition_platformer2d::boss_encounter::BossConfig;
 use ambition_platformer2d::characters::actor::BodyHealth;
-use ambition_platformer2d::combat::{HitEvent, HitSource};
-use ambition_platformer2d::extension::{BodyRecords, ExtensionFaults, ExtensionGeneration, ExtensionProfile};
-use ambition_platformer2d::extension::sdk::{FieldRef, SchemaKey, Value};
+use ambition_platformer2d::extension::{BodyRecords, ExtensionGeneration};
+use ambition_platformer2d::extension::sdk::SchemaKey;
 use ambition_platformer2d::platformer::markers::PrimaryPlayerOnly;
 use ambition_platformer2d::projectiles::{ProjectileSpawnRequest, ProjectilePresentation};
 use bevy::prelude::{Entity, Messages};
@@ -35,65 +34,10 @@ fn stage(check_distance: Option<usize>, files: Vec<std::path::PathBuf>) -> (Plat
     (sim, boss, player)
 }
 
-fn pulses(sim: &Platformer2dSimHarness, boss: Entity) -> u32 {
-    match sim.world().get::<BodyRecords>(boss).and_then(|r| r.get(&BEAT)).and_then(|r| r.get(FieldRef(1)).ok()) {
-        Some(Value::U32(value)) => *value,
-        _ => 0,
-    }
-}
-
 fn shots(sim: &Platformer2dSimHarness, boss: Entity) -> Vec<&ProjectileSpawnRequest> {
     sim.world().resource::<Messages<ambition_platformer2d::projectiles::ProjectileEmission>>()
         .iter_current_update_messages().filter(|shot| shot.owner == boss
             && matches!(&shot.presentation, ProjectilePresentation::OpenVisual(id) if id == "stage_pyro")).map(|emission| &emission.request).collect()
-}
-
-fn trace(rollback: bool) -> Vec<(u32, i32)> {
-    let (mut sim, boss, player) = stage(Some(if rollback { 4 } else { 0 }), vec![]);
-    sim.world_mut().insert_resource(ExtensionProfile::default());
-    let mut trace = Vec::new();
-    let mut landed = 0;
-    let mut warned = false;
-    let mut placed = false;
-    let started = std::time::Instant::now();
-    for _ in 0..680 {
-        sim.step(AgentAction::default());
-        let count = pulses(&sim, boss);
-        let bolts = shots(&sim, boss).len();
-        if let Some(beat) = sim.world().get::<BodyRecords>(boss).and_then(|r| r.get(&BEAT)) {
-            if matches!(beat.get(FieldRef(0)), Ok(Value::F32(value)) if *value > 0.0)
-                && matches!(beat.get(FieldRef(2)), Ok(Value::Bool(false))) {
-                warned = true;
-                assert_eq!(bolts, 0, "the warning creates no damaging projectile");
-            }
-        }
-        if warned && !placed {
-            // Place the recipient in the east outer jet after the entrance beats.
-            sim.teleport_player((2080.0, 840.0));
-            sim.rebase_rollback_history().unwrap();
-            placed = true;
-        }
-        if count > 0 {
-            landed += sim.world().resource::<Messages<HitEvent>>().iter_current_update_messages()
-                .filter(|hit| hit.attacker == Some(boss) && hit.source == HitSource::Projectile && hit.damage == 1).count();
-        }
-        trace.push((count, sim.world().get::<BodyHealth>(player).unwrap().health.current));
-    }
-    let row = &sim.world().resource::<ExtensionProfile>().0["ambition::boss_stage_pyro/jets"];
-    println!("PYRO_COST rollback={rollback} ticks=680 calls={} faults={} total_us={} backend_us={} session_us={}",
-        row.calls, row.faults, row.total.as_micros(), row.backend.as_micros(), started.elapsed().as_micros());
-    assert!(trace.iter().any(|(p, _)| *p >= 3), "the encore fires several pairs");
-    assert!(warned, "the pattern warns before the jets fire");
-    assert!(landed > 0, "a stage jet reaches the player through the native contact path");
-    assert!(trace.windows(2).any(|p| p[1].0 > 0 && p[1].1 < p[0].1), "the real combat path applies jet damage");
-    assert_eq!(sim.world().resource::<ExtensionFaults>().total, 0);
-    sim.rollback_health().unwrap();
-    trace
-}
-
-#[test]
-fn the_encore_fires_real_jets_and_replays_the_same_damage() {
-    assert_eq!(trace(false), trace(true));
 }
 
 #[test]

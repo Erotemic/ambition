@@ -974,4 +974,4 @@ A future bounds consumer needs its own witness.
 | Rigged draw | `crates/ambition_render/src/rendering/actors/rigged*` |
 | Portal tint | `ambition_portal2d_presentation::PortalPieceTint` |
 | Precedent part player | `game/ambition_content/src/presentation/vanity_card_made_this_meme.rs` |
-| Witnesses | `game/ambition_app/tests/admiral_gun_sword.rs`, `game/ambition_demo_mary_o_app/tests/body_rig_trial.rs`, `game/ambition_app/tests/a_pet_hand_meets_the_contact_point.rs`, `game/ambition_app/tests/a_fireball_leaves_the_hand.rs` |
+| Witnesses | `admiral_gun_sword` (removed in the 2026-12-04 test rationalization, `docs/planning/test-suite-rationalization.md`), `game/ambition_demo_mary_o_app/tests/body_rig_trial.rs`, `game/ambition_app/tests/a_pet_hand_meets_the_contact_point.rs`, `game/ambition_app/tests/a_fireball_leaves_the_hand.rs` |

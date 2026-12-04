@@ -50,29 +50,3 @@ fn the_hub_authors_a_state_switch_the_engine_can_run() {
     );
 }
 
-/// Three presses go round: a room nobody touched is balanced, then corrupt,
-/// then pure, then balanced again. Each press goes through the command
-/// dispatcher and the world-fact domain's own request, to the save.
-#[test]
-fn three_presses_take_the_hub_round_its_three_states() {
-    let mut sim = fixed_60hz_room_sim(HUB);
-    sim.step_n(base(), 4);
-    assert_eq!(state(&sim), RoomLookState::Balanced, "a new save has a balanced hub");
-
-    let mut seen = Vec::new();
-    for _ in 0..3 {
-        sim.world_mut().write_message(RunAuthoredCommand::new(
-            CommandId::new("look", "cycle"),
-            vec![AuthoredArg::Name(HUB.to_string())],
-            AuthoredAsk::new("probe", "a test"),
-        ));
-        // The dispatcher runs before `GameplayEffects`, which applies the two
-        // flag requests on the same tick. A second tick is margin, not need.
-        sim.step_n(base(), 2);
-        seen.push(state(&sim));
-    }
-    assert_eq!(
-        seen,
-        [RoomLookState::Corrupt, RoomLookState::Pure, RoomLookState::Balanced]
-    );
-}

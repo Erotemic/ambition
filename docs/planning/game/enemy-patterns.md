@@ -87,7 +87,7 @@ Tests: `game/ambition_app/tests/an_enemy_notices_then_telegraphs.rs`.
 - **Notice and windup rows:** the base conscript, the enforcer, the warden, the attack hound, the failed prototype and the searchlight crawler have them too.
 - **The attack hound** bites standing; coming in at a run it lunges (a crouch, then a low 180 px spring; `movesets/evil_attack_hound.ron`).
 
-Tests: `game/ambition_app/tests/castle_godwin_variants.rs`.
+Tests: `castle_godwin_variants` (removed in the 2026-12-04 test rationalization, `docs/planning/test-suite-rationalization.md`).
 
 ## GNU-ton's works (2026-10-30)
 
@@ -96,7 +96,7 @@ A puzzle level, so few enemies (Jon: "light on enemies"):
 - **The Bad Apple** glares (a startle hardening into a glare), rears back with its maw wide, rolls at you jaws first (its `attack_side` row is a tumble drawn to its chomp's times), and sits dizzy after.
 - **The Gravity Apple** hangs over you with its orbits flaring, then drops.
 
-Test: `game/ambition_app/tests/the_gnu_ton_apples.rs`.
+Test: `the_gnu_ton_apples` (removed in the 2026-12-04 test rationalization, `docs/planning/test-suite-rationalization.md`).
 
 ## Not yet
 

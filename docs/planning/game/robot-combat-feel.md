@@ -66,7 +66,7 @@ Engine parts this needed (each is general):
 - `moveset_render --home [--repress TICKS]`: photographs a fighter with the
   verbs of its own game, and a string.
 
-Measured in the game (`game/ambition_app/tests/robot_blade_at_home.rs`): a
+Measured in the game (`robot_blade_at_home`, removed in the 2026-12-04 test rationalization, `docs/planning/test-suite-rationalization.md`): a
 swing in a run keeps 97% or more of the run's speed; at rest the string is
 rise, fall, thrust; in a walk it is rise, fall, rise, fall; a second press
 0.45 s after the first is still the fall; presses 0.6 s apart are each the
@@ -170,7 +170,7 @@ Jon: "my fireballs aren't doing much damage", "somewhat difficult to have
 work", "it doesn't really work with the hand pose".
 
 Measured in the Mockingbird's sky with rollback on, the robot beside the
-winded Mockingbird (`game/ambition_app/tests/the_robots_fireball_against_the_mockingbird.rs`,
+winded Mockingbird (`the_robots_fireball_against_the_mockingbird` (removed in the 2026-12-04 test rationalization, `docs/planning/test-suite-rationalization.md`),
 `measure_…`, ignored):
 
 | Way of fighting | Before | After |

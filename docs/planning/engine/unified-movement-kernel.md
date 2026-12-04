@@ -313,7 +313,7 @@ ordinary unheld and mount controls; no runtime saving is measured here.
 ### Grounded attack momentum (GROUNDED-ATTACK-MOMENTUM, Q169)
 
 **Measured 2026-11-10, the robot (axis law) in the shipped Ambition game.**
-Probe: `game/ambition_app/tests/grounded_attack_momentum.rs`,
+Probe: `grounded_attack_momentum` (removed in the 2026-12-04 test rationalization, `docs/planning/test-suite-rationalization.md`),
 `probe_what_a_grounded_attack_does_to_a_running_body` (ignored). The robot
 runs right in `central_hub_complex` for 45 frames (270 px/s, on the ground).
 It then presses attack on one frame (`blade_rise`, which plays for 29

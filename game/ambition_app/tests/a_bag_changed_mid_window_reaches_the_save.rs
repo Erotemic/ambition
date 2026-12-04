@@ -1139,41 +1139,6 @@ fn drive_until_refused(sim: &mut Platformer2dSimHarness, frames: usize) {
     }
 }
 
-/// The premise for the straddle arms: with no rollback and the producer
-/// before its consumer, this composition can set the flag at all.
-#[test]
-#[ignore = "playtest: premise of the SetFlagsRequested straddle investigation; not a gate"]
-fn a_flag_requested_inside_the_tick_reaches_the_save_without_rollback() {
-    let mut sim = witness_sim(false, false);
-    drive(&mut sim, 240);
-    assert!(
-        witness_flag_is_set(&sim),
-        "`apply_flag_effects` never wrote the witness flag in a world with no \
-         rollback at all, so this file cannot tell a lost message from a \
-         composition that does not carry the effect bus"
-    );
-}
-
-/// Control for the straddle: the same request ordered BEFORE its consumer, the
-/// case `clear_message_on_rollback` is designed for, under a live rewind.
-#[test]
-#[ignore = "playtest: control of the SetFlagsRequested straddle investigation; not a gate"]
-fn a_flag_requested_before_its_consumer_survives_the_rewind() {
-    let mut sim = witness_sim(false, true);
-    drive(&mut sim, 240);
-    assert_eq!(
-        health(&sim),
-        Ok(()),
-        "the sync test desynced, so nothing this arm reports is about the flag"
-    );
-    assert!(
-        witness_flag_is_set(&sim),
-        "a request raised BEFORE its consumer in the same tick did not reach the \
-         save under rollback. That is the case `clear_message_on_rollback` is \
-         designed for, so this failing makes the straddling arm unreadable"
-    );
-}
-
 /// A request raised AFTER its consumer, in `emit_intro_flag_chains`'s slot, is
 /// a pending past across the tick boundary: a rollback landing between raise
 /// and read replays N+1 with the buffer already cleared, the flag is not
@@ -1229,22 +1194,6 @@ fn a_flag_requested_after_its_consumer_desyncs_the_timeline() {
         !witness_flag_is_set(&sim),
         "the flag IS set after the desync, which would mean the divergence is \
          not the missing write this arm attributes it to"
-    );
-}
-
-/// Slot control for the straddle: the same system shape in the same slot,
-/// writing nothing, does not desync.
-#[test]
-#[ignore = "playtest: control of the SetFlagsRequested straddle investigation; not a gate"]
-fn a_silent_system_after_the_consumer_does_not_desync() {
-    let mut sim = witness_sim_with(true, true, false);
-    drive(&mut sim, 240);
-    assert_eq!(
-        health(&sim),
-        Ok(()),
-        "a system that writes NOTHING desynced from the slot after \
-         `GameplayEffects`, so the straddling arm's desync is about the slot \
-         rather than about the message and this file's reading of it is wrong"
     );
 }
 

@@ -293,26 +293,34 @@ barrow opens off the moor. The road continues to the cairnfield and its two
 burial mounds. The entrances open the same dungeon chart from the Fantasy
 Dimension map. The chart shows the passages between known rooms.
 
-The family graves lead east to the Votive Mound. The Bronze Ward Key rests
-on a shelf above the offerings. Rubble hides a separate offering. A shaft
-with stone ledges leads from the family graves to the Tally Vault. The Watch
-Mound connects to the west end of the Tally Vault by a service passage.
-The Watch Mound has a cache above its fallen lintel.
+The family graves lead east to the Votive Mound. A breakable stone coffer
+sits below the slab in the first pit. The Bronze Ward Key rests on a shelf
+above the Votive offerings. Cracked masonry hides a separate offering.
+A shaft with stone ledges leads from the family graves to the Tally Vault.
+The Watch Mound connects to the west end of the vault by a service passage.
+Ledges on both sides of the Watch Mound's fallen lintel lead to its cache.
+A pile of skulls on an east ledge holds a health pickup.
 
 Two seals protect the way through the Tally Vault. The Bronze Ward Key
 opens the first. A second shaft leads down to the Wheelworks. One wheel
 moves the counterweight between the high and low passages. The other
 opens the sluice grille. The Wheelworks leads east to the Reliquary.
-The Reliquary guard protects the Crown Key, which opens the second seal
-on the way east from the Tally Vault to the Royal Tomb.
+A service can at the Reliquary entrance restores health before the wardens.
+The wardens guard the grille. A haunted refrigerator patrols the chamber
+beyond it with the Crown Key, which opens the second seal on the way from
+the Tally Vault to the Royal Tomb.
 
-The family graves and the guards predate the gate. Discarded appliances
-and cables appear in the Tally Vault. One toaster moves on its own. The
-Barrow King closes the distance on foot. He stops to show where his claw
-or lamp will strike, then pauses after each attack. At lower health, he
-marks parts of the floor with the lamp. Leave the marks before they flare.
-When the king falls, the grille opens to a chest with 30 coins. The Hall
-of Bosses has a practice copy with its own defeat record.
+The family graves and the guards predate the gate. A breakable box sits
+on the tally shelf above the sorting dais. Discarded appliances and cables
+appear below it. One toaster moves on its own.
+
+The Barrow King closes the distance on foot. His claw strikes one side.
+The sceptre sends tremors along the ground. Jump onto either plinth to
+stay above a tremor. At lower health, the king marks tall areas with his
+lamp. Step out of a marked area before it flares. In the last phase, one
+sceptre strike sends two tremors in sequence, one on each side. Strike
+while the king recovers. When he falls, the grille opens to a chest with
+30 coins. The Hall of Bosses has a practice copy with its own defeat record.
 
 The watch mound has a sheltered alcove for a possible encounter with Bob.
 Bob's existing survey encounter remains in Hobford Woods. His rescue,

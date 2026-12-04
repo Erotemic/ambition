@@ -47,14 +47,17 @@ pub(super) fn crop_in_chart(trim: ambition_sprite_sheet::FrameTrim, (flip_x, fli
     ambition_sprite_fx::source_frame::logical_crop(trim.logical, trim.trimmed, trim.offset, (flip_x, flip_y))
 }
 
-fn cut_plane(chart: SourceFrame, contact: Vec3, direction: Vec3) -> (Vec2, Vec2) {
+fn cut_plane(chart: SourceFrame, occupied: Rect, contact: Vec3, direction: Vec3) -> (Vec2, Vec2) {
     let at = chart.coordinates(contact);
     let along = chart.coordinates(contact + direction) - at;
     // A melee box supplies an overlap and an approach. Limit the tilt of the
     // cut so a near-vertical approach does not remove all of a narrow post.
     let tilt = (along.y / along.x.abs().max(0.005)).clamp(-0.45, 0.45)
         * if along.x < 0.0 { -1.0 } else { 1.0 };
-    (at.clamp(Vec2::new(0.0, 0.12), Vec2::new(1.0, 0.87)), Vec2::new(-tilt, 1.0))
+    // The contact box can extend past the plant tips. Keep the cut within the ink.
+    let min = occupied.min + Vec2::Y * (occupied.height() * 0.18);
+    let max = occupied.max - Vec2::Y * (occupied.height() * 0.13);
+    (at.clamp(min, max), Vec2::new(-tilt, 1.0))
 }
 
 pub(super) fn spawn(
@@ -75,7 +78,7 @@ pub(super) fn spawn(
     let logical = source.frame.untrim(intact);
     let depth = source.point(Vec2::ZERO).z;
     let center = world_to_bevy(&geometry.0, contact, depth);
-    let (at, normal) = cut_plane(logical, center, Vec3::new(inward.x, -inward.y, 0.0));
+    let (at, normal) = cut_plane(logical, intact, center, Vec3::new(inward.x, -inward.y, 0.0));
     let mut components = Vec::new();
     if fracture.style == FractureStyle::SeverParts {
         let slot = asset.spec.clip_slot(["sever_parts"])?;

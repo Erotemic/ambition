@@ -2275,6 +2275,36 @@ fn the_punchs_pair_is_one_pair_across_rewinds() {
     assert_eq!(first_error, None, "the sync-test session stayed healthy");
 }
 
+#[test]
+fn the_giant_can_pursue_a_distant_player_across_rewinds() {
+    use ambition_platformer2d::rollback::{RollbackRestoreAudit, session_health};
+
+    let options = crate::common::sandbox_options()
+        .with_required_start_room(ARENA)
+        .with_sync_test_rollback_settings(4, 10);
+    let mut sim = Platformer2dSimHarness::new_with_options(options).unwrap();
+    untouchable_player(&mut sim);
+    let start_x = scene(&mut sim).giant.pos.x;
+    place_player(&mut sim, ae::Vec2::new(start_x - 760.0, 1200.0));
+    sim.rebase_rollback_history().unwrap();
+    let mut travel: f32 = 0.0;
+    if std::env::var_os("AMBITION_GNU_TON_ROLLBACK_AUDIT").is_some() {
+        sim.world_mut().insert_resource(RollbackRestoreAudit::enabled());
+    }
+    for frame in 0..720 {
+        sim.step(AgentAction::default());
+        if let Err(error) = session_health(sim.world()) {
+            let audit = sim.world().get_resource::<RollbackRestoreAudit>().map(|audit| audit.report());
+            panic!("{error} after step {frame}, giant traveled {travel:.1}: {audit:?}");
+        }
+        travel = travel.max((scene(&mut sim).giant.pos.x - start_x).abs());
+        if frame >= 400 && travel > 100.0 {
+            return;
+        }
+    }
+    panic!("the giant only traveled {travel:.1} units, player at {:?}", player(&mut sim).0.pos);
+}
+
 /// A fist on its arm has no trail: the arm joins it, and the giant draws the
 /// arm, through the punch's pair or not (the fist through the pair is cut with
 /// the giant's picture). The start is on the fist (`LimbBondStart`), and the
@@ -2298,7 +2328,16 @@ fn a_fist_on_its_arm_has_no_trail() {
     untouchable_player(&mut sim);
     place_player(&mut sim, ae::Vec2::new(400.0, 1200.0));
     step_until(&mut sim, 900, "the strike of a punch through the pair", |sim| {
-        scene(sim).performing == Some(("portal_punch", true))
+        let performing = scene(sim).performing;
+        if performing == Some(("portal_punch", false)) {
+            use ambition_platformer2d::boss_encounter::conduct::LimbStrikeBox;
+            let world = sim.world_mut();
+            let mount = scholar_mount(world);
+            let mut limbs = world.query_filtered::<&Limb, With<LimbStrikeBox>>();
+            assert!(!limbs.iter(world).any(|limb| limb.of == mount),
+                "the tell opened a strike before the arm swung");
+        }
+        performing == Some(("portal_punch", true))
     });
     for _ in 0..10 {
         sim.step(AgentAction::default());
@@ -2320,6 +2359,7 @@ fn a_fist_on_its_arm_has_no_trail() {
 fn the_punch_hurts_under_the_far_line_through_the_pair() {
     use ambition_platformer2d::portal::extension::HeldPortalOf;
     use ambition_platformer2d::portal::{PlacedPortal, PortalTransit};
+    use ambition_platformer2d::sfx::{OwnedSfxMessage, SfxId, SfxMessage};
     let lines = |sim: &mut Platformer2dSimHarness| -> Option<((ae::Vec2, ae::Vec2), ae::Vec2)> {
         let world = sim.world_mut();
         let mut q = world.query_filtered::<(&PlacedPortal, &ambition_platformer2d::portal::PortalLook), With<HeldPortalOf>>();
@@ -2360,8 +2400,21 @@ fn the_punch_hurts_under_the_far_line_through_the_pair() {
     }
     let before = player(&mut sim).1;
     let mut threaded = false;
-    for _ in 0..40 {
+    let mut sounds = sim.world().resource::<Messages<OwnedSfxMessage>>().get_cursor_current();
+    let mut heard = Vec::new();
+    let mut damage_tick = None;
+    for tick in 0..40 {
         sim.step(AgentAction::default());
+        if damage_tick.is_none() && player(&mut sim).1 < before {
+            damage_tick = Some(tick);
+        }
+        for sound in sounds.read(sim.world().resource::<Messages<OwnedSfxMessage>>()) {
+            if let SfxMessage::Play { id, .. } = sound.request {
+                if id == SfxId::new("boss.gnu_ton.blow_land") {
+                    heard.push(tick);
+                }
+            }
+        }
         let (fist, in_pair) = blow_fist(&mut sim);
         // A floor contact can stop a diagonal proposal before its final axis.
         // The root stays at the entry; the material reaches the far side.
@@ -2370,7 +2423,8 @@ fn the_punch_hurts_under_the_far_line_through_the_pair() {
         threaded |= in_pair && (fist - near).dot(-normal) > 0.0;
     }
     assert!(threaded, "the fist went into the near line and was in the pair");
-    assert!(player(&mut sim).1 < before, "the player under the far line was not struck");
+    let damage_tick = damage_tick.expect("the player under the far line was struck");
+    assert_eq!(heard, [damage_tick], "one impact cue on the damage tick");
     // The fist is its strike's picture: no stand-in for an unauthored attack
     // is drawn over it (a red sweep by the fist, carried by no pair).
     let world = sim.world_mut();
@@ -2544,6 +2598,9 @@ fn the_training_hammer_boards_the_right_shoulder_and_combinations_use_both_arms(
 /// Strike the hammer while it is in the floor.
 #[test]
 fn a_hammer_in_the_floor_does_not_pass_damage_to_the_rider() {
+    use ambition_platformer2d::boss_encounter::conduct::mount_of;
+    use ambition_platformer2d::sfx::{OwnedSfxMessage, SfxId, SfxMessage};
+
     let mut sim = arena();
     untouchable_player(&mut sim);
     let spot = ae::Vec2::new(300.0, 1200.0);
@@ -2552,9 +2609,29 @@ fn a_hammer_in_the_floor_does_not_pass_damage_to_the_rider() {
     // strike, so it goes into the floor and not into the player.
     step_until(&mut sim, 900, "the strike of the first blow", |sim| scene(sim).performing == Some(("portal_punch", true)));
     place_player(&mut sim, ae::Vec2::new(spot.x + 260.0, 1200.0));
+    let scholar = gnu_ton_bodies(&mut sim)[0];
+    let floor = scene(&mut sim).floor;
+    let mut contact = false;
+    let mut impact_sounds = Vec::new();
+    let mut sounds = sim.world().resource::<Messages<OwnedSfxMessage>>().get_cursor_current();
     step_until(&mut sim, 60, "the hammer's fist in the floor", |sim| {
+        let far = far_end(sim).expect("the hammer's open pair").0;
+        contact |= mount_of(sim.world(), scholar).unwrap().limbs.iter().any(|limb| {
+            limb.slot == "hand_right" && limb.contact.is_some_and(|[x, y]| {
+                (x - far.x).abs() < 84.0 && (y - floor).abs() <= 2.0
+            })
+        });
+        for sound in sounds.read(sim.world().resource::<Messages<OwnedSfxMessage>>()) {
+            if let SfxMessage::Play { id, .. } = sound.request {
+                if [SfxId::new("boss.gnu_ton.blow_floor"), SfxId::new("boss.gnu_ton.stomp")].contains(&id) {
+                    assert!(contact, "the hammer sounded before it touched the floor");
+                    impact_sounds.push(id);
+                }
+            }
+        }
         blow_limb(sim).is_some_and(|(blow, open)| blow.is_hammer() && open)
     });
+    assert_eq!(impact_sounds, [SfxId::new("boss.gnu_ton.blow_floor")]);
     let (far, normal) = far_end(&mut sim).expect("the pair is open");
     assert!(normal.y > 0.5, "the premise: the hammer comes down out of its far line");
     let s = scene(&mut sim);

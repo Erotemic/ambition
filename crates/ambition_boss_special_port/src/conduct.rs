@@ -912,10 +912,12 @@ pub struct LimbStrike {
     pub damage: i32,
     /// A multiplier over the victim's standard feel-tuned launch.
     pub knockback: f32,
+    /// The sound to play when this strike hits a body.
+    pub hit_sfx: Option<String>,
 }
 
 impl Port for LimbStrikePort {
-    const KEY: PortKey = PortKey::new("ambition.boss.limb_strike", 1);
+    const KEY: PortKey = PortKey::new("ambition.boss.limb_strike", 2);
     const ROLE: PortRole = PortRole::Request;
     type Value = LimbStrike;
 
@@ -925,6 +927,7 @@ impl Port for LimbStrikePort {
         wire::put_vec2(out, v.half_extent);
         wire::put_i32(out, v.damage);
         wire::put_f32(out, v.knockback);
+        wire::put_opt(out, v.hit_sfx.as_deref(), wire::put_str);
     }
 
     fn decode(r: &mut WireReader<'_>) -> Result<LimbStrike, WireError> {
@@ -934,6 +937,7 @@ impl Port for LimbStrikePort {
             half_extent: r.vec2()?,
             damage: r.i32()?,
             knockback: r.f32()?,
+            hit_sfx: r.opt(|r| Ok(r.str()?.to_owned()))?,
         })
     }
 }
@@ -1329,6 +1333,7 @@ mod tests {
                 half_extent: [40.0, 30.0],
                 damage: if flag { 2 } else { -1 },
                 knockback: 1.4,
+                hit_sfx: flag.then(|| "test.contact".into()),
             };
             assert_eq!(round::<LimbStrikePort>(&strike), strike);
         }

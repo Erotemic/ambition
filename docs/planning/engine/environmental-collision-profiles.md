@@ -279,6 +279,13 @@ valley, the ceiling-lip case and a real exposed step. Verify the actual
 recorded path and contact events as well as arrival. Preserve lateral-speed,
 jump/drop and momentum-policy differences.
 
+**Native result, 2026-12-04.** The rectangular walker admits a straight
+support leg before its side sweep near a static grade. A change in support
+height law ends the leg. The sweep records the accepted prefix and the
+contact. The ceiling lip and the solid 45-degree ramp both failed before
+this change. The core witnesses also cover a compound hill in both
+directions, the exposed step and a flat walk beside distant slope geometry.
+
 ### One support eligibility rule at every contact reader
 
 [`material_lines`](../../../crates/ambition_platformer2d_core/src/walkable_lines.rs)
@@ -304,6 +311,11 @@ landing on that surface.
 with 45/55/65-degree controls, drop-through and a moving source. A rejected
 ground surface cannot grant support or silently cancel falling. Closed solid
 obstacles retain their collision response.
+
+**Native result, 2026-12-04.** Open-line landing, retention, settlement
+and standing tests use the same face limit. An open 55-degree ramp caught a
+fall before the change. The native test covers open grades at 45, 55, and
+65 degrees, with and without source motion.
 
 ### Support queries use the accepted interval
 

@@ -38,6 +38,7 @@ mod events;
 mod facts;
 mod input;
 mod integration;
+mod grounded_path;
 pub(crate) use integration::DROP_THROUGH_DESCEND;
 mod kernel;
 mod settled;
@@ -321,6 +322,7 @@ pub(crate) fn update_body_simulation_in_frame(
     let entry_pos = clusters.kinematics.pos;
     let entry_vel = clusters.kinematics.vel;
     let entry_material = clusters.kinematics.material;
+    let mut travel = None;
     let (mut events, reach) = update_body_simulation_inner(
         world,
         clusters,
@@ -332,11 +334,17 @@ pub(crate) fn update_body_simulation_in_frame(
         contact,
         recovery_commitment_outstanding,
         admission,
+        &mut travel,
     );
     // The box this arm sweeps is the body's box turned to the frame's DOWN
     // (`aabb_oriented(frame.down())` in every collision of the step).
     let step_half = kernel::write_sweep_sample(clusters, (entry_pos, entry_vel, entry_material), frame.down(),
         crate::frame::thread::step_window(admission));
+    if let (Some((start, travel)), Some(sample)) = (travel, clusters.sweep.as_deref_mut()) {
+        if start == sample.prev && travel.line(sample.prev, sample.curr).is_ok() {
+            sample.travel = travel;
+        }
+    }
 
     // Hazard / out-of-bounds gate — body flags the cause; the owner applies its policy.
     //
@@ -478,6 +486,7 @@ fn update_body_simulation_inner(
     // See `MotionStepContext::recovery_commitment_outstanding`.
     recovery_commitment_outstanding: bool,
     admission: Option<crate::frame::thread::MotionAdmission<'_>>,
+    travel: &mut Option<(crate::Vec2, crate::LinearTravel)>,
 ) -> (FrameEvents, SimPhaseReach) {
     let mut events = FrameEvents::default();
     if raw_dt <= 0.0 {
@@ -855,6 +864,7 @@ fn update_body_simulation_inner(
         recovery_commitment_outstanding,
         &mut events,
         admission,
+        travel,
     );
 
     // Probe for a fresh ledge grab now that the integration step

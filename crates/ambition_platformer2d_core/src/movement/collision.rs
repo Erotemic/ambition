@@ -151,7 +151,7 @@ pub(super) fn sweep_player_axis_clusters(
         *admission = cast.motion_admission(*admission)?;
         let cells = cast.cells(*admission)?;
         let links = *admission;
-        let result = world.first_material_contact(&cells, |collider, _, hit| {
+        let result = world.first_material_contact(&cells, |collider, part, hit| {
             let normal = hit.map.direction(hit.normal);
             // The material point's own travel in the obstacle's chart: through
             // a portal, its exit's drift and turn move it too, in the same
@@ -190,8 +190,17 @@ pub(super) fn sweep_player_axis_clusters(
                     } }
                 }
                 crate::world::MaterialCollider::Chain { chain, segment, .. } => {
-                    chain.kind == crate::world::SurfaceKind::Solid && chain.closed
-                        || gravity_pass && !drop_through && normal.dot(chain.normal_at_time(segment, hit.world_time).map_err(numeric)?) > 0.5
+                    if chain.kind == crate::world::SurfaceKind::Solid && chain.closed { true }
+                    else if !gravity_pass || drop_through { false }
+                    else {
+                        let face = chain.normal_at_time(segment, hit.world_time).map_err(numeric)?;
+                        if !crate::walkable_lines::supports_walker(face, hit, gravity_dir) { false }
+                        else if hit.toi != 0.0 { true }
+                        else {
+                            let (a, _) = chain.segment_at_time(segment, hit.world_time).map_err(numeric)?;
+                            cells.in_front_of(part, 0.0, a, face.as_dvec2())?
+                        }
+                    }
                 }
 
                 // An end of the opening the body goes through (portal P3):
@@ -227,7 +236,7 @@ pub(super) fn sweep_player_axis_clusters(
         kinematics.pos += axis_vec(axis, axis_component(carry, axis));
         let impact = crate::collision_semantics::closing_speed(kinematics.vel, normal);
         zero_axis_vel(kinematics, axis);
-        let kind = if normal.dot(-gravity_dir) > 0.5 {
+        let kind = if crate::walkable_lines::walkable_face(normal, gravity_dir) {
             ground.on_ground = true;
             ContactKind::Support
         } else if normal.dot(gravity_dir) > 0.5 {
@@ -266,6 +275,82 @@ fn met_through(collider: crate::world::MaterialCollider<'_>, hit: &crate::frame:
     })
 }
 
+pub(super) struct GroundedAdvance {
+    pub start: Vec2,
+    pub end: Vec2,
+    pub travel: crate::LinearTravel,
+    pub support: Contact,
+    pub obstruction: Option<Contact>,
+}
+
+pub(super) fn admit_grounded_path(
+    world: &World, body: &crate::BodyKinematics, down: Vec2,
+    path: super::grounded_path::GroundedPath<'_>, carrier: Option<u64>,
+    admission: Option<crate::frame::thread::MotionAdmission<'_>>,
+) -> Result<GroundedAdvance, crate::frame::thread::Refusal> {
+    use crate::frame::{material_cast::MaterialCast, thread::{MaterialPrimitive, Refusal, RefusalReason}};
+    use crate::world::MaterialCollider;
+    let numeric = |reason| Refusal { path: vec![], link: None, reason: RefusalReason::Numeric(reason) };
+    let domain = body.canonical_box().map_err(numeric)?;
+    let polygon = domain.polygon().expect("a canonical box has a polygon");
+    let [start, end] = crate::frame::thread::step_window(admission);
+    let span = end - start;
+    let cast = MaterialCast::new(MaterialPrimitive { domain: &domain,
+        to_world: body.material_map().map_err(numeric)? }, body.pos, path.delta, start..end).carried_by(carrier);
+    let admission = cast.motion_admission(admission)?;
+    let cells = cast.prefix(path.until)?.cells(admission)?;
+    let hit = world.first_material_contact(&cells, |collider, part, hit| {
+        let normal = hit.map.direction(hit.normal);
+        let travel = if let Some(links) = admission.filter(|_| !hit.path.is_empty() && span > 0.0) {
+            links.carry_displacement(&hit.path, hit.point, path.delta / span as f32, hit.world_time)? * span as f32
+        } else {
+            hit.map.vector(path.delta).map_err(numeric)?
+        };
+        let relative = travel - collider.displacement_at(hit.world_point, hit.world_time) * span as f32;
+        if relative.dot(normal) >= -1.0e-6 {
+            return Ok(false);
+        }
+        if collider.clears_material_contact(part, &polygon, hit, span).map_err(numeric)? {
+            return Ok(false);
+        }
+        Ok(match collider {
+            MaterialCollider::Block(block) => match block.kind {
+                BlockKind::OneWay => hit.normal.dot(-down) > 0.5 && cells.in_front_of(part, 0.0,
+                    hit.world_point.as_dvec2() - block.velocity.as_dvec2() * (hit.world_time - start),
+                    normal.as_dvec2())?,
+                BlockKind::BonkOnly => hit.normal.dot(down) > 0.5,
+                kind => is_full_collision_surface(kind),
+            },
+            MaterialCollider::Chain { chain, segment, .. } => {
+                if chain.closed && chain.kind == crate::world::SurfaceKind::Solid { true }
+                else {
+                    let face = chain.normal_at_time(segment, hit.world_time).map_err(numeric)?;
+                    let (a, _) = chain.segment_at_time(segment, start).map_err(numeric)?;
+                    relative.dot(face) < -1.0e-6
+                        && crate::walkable_lines::supports_walker(face, hit, down)
+                        && cells.in_front_of(part, 0.0, a,
+                            chain.normal_at_time(segment, start).map_err(numeric)?.as_dvec2())?
+                }
+            }
+            MaterialCollider::Rim(_) => true,
+        })
+    })?;
+    let until = hit.as_ref().map_or(path.until, |hit| hit.contact.toi);
+    let end = (body.pos.as_dvec2() + path.delta.as_dvec2() * until).as_vec2();
+    let obstruction = if let Some(hit) = hit {
+        let contact = hit.contact;
+        Some(Contact {
+            kind: if contact.normal.dot(down) > 0.5 { ContactKind::Head } else { ContactKind::Side },
+            point: contact.point, normal: contact.normal, toi: until as f32,
+            surface_velocity: hit.collider.step_in_root(&contact, admission)?,
+            impact_speed: crate::collision_semantics::closing_speed(body.vel, contact.normal),
+            involuntary: false, source: hit.collider.source(), met: met_through(hit.collider, &contact),
+        })
+    } else { None };
+    Ok(GroundedAdvance { start: body.pos, end, travel: crate::LinearTravel::Prefix { delta: path.delta, until },
+        support: path.support(end), obstruction })
+}
+
 #[allow(clippy::too_many_arguments)]
 fn material_axis_hits<'w>(
     world: &'w World, kinematics: &crate::BodyKinematics, policy: BodyCollisionPolicy<'_>,
@@ -302,8 +387,8 @@ fn material_axis_hits<'w>(
                     };
                     // A static sample cannot board an open one-way line.
                     // Its crossing or walking policy admits new support.
-                    hit.displacement == 0.0 && role == AxisRole::Gravity && !drop_through && support
-                        && hit.contact.map.direction(normal).dot(face) > 0.5
+                    hit.displacement == 0.0 && role == AxisRole::Gravity && !drop_through
+                        && crate::walkable_lines::supports_walker(face, &hit.contact, gravity_dir)
                 }
             }
             // The axis visit reads room geometry only; the sweep meets rims.
@@ -369,6 +454,9 @@ pub(super) fn material_support_at_rest(
     world: &World, clusters: &crate::body_clusters::BodyClustersMut<'_>, gravity_dir: Vec2,
     admission: Option<crate::frame::thread::MotionAdmission<'_>>,
 ) -> Result<bool, crate::frame::thread::Refusal> {
+    if crate::walkable_lines::stood_on_material_line(world, clusters.kinematics, gravity_dir, admission)?.is_some() {
+        return Ok(true);
+    }
     let policy = BodyCollisionPolicy { body_mode: clusters.body_mode, env_contact: clusters.env_contact, carrier: clusters.carrier };
     // Feet that rest ON a floor do not overlap it, and the hits are overlaps:
     // the body is asked CONTACT_SLOP further along gravity, the band the
@@ -380,7 +468,7 @@ pub(super) fn material_support_at_rest(
     let hits = material_axis_hits(world, &probe, policy,
         crate::collision_semantics::gravity_axis(gravity_dir), clusters.kinematics.aabb().feet_coord(gravity_dir),
         false, gravity_dir, admission)?;
-    Ok(hits.iter().any(|(_, hit)| hit.contact.normal.dot(-gravity_dir) > 0.5))
+    Ok(hits.iter().any(|(_, hit)| crate::walkable_lines::walkable_face(hit.contact.normal, gravity_dir)))
 }
 
 /// Could relative motion this tick bring geometry to `body`, though the body
@@ -478,7 +566,7 @@ fn resolve_material_axis_repair(
     if matches!(stage, RepairStage::BeforeSweep) { return conflict; }
     for (collider, hit) in hits {
         let normal = hit.contact.normal;
-        let kind = if normal.dot(-gravity_dir) > 0.5 {
+        let kind = if crate::walkable_lines::walkable_face(normal, gravity_dir) {
             ground.on_ground = true;
             ContactKind::Support
         } else if normal.dot(gravity_dir) > 0.5 {
@@ -510,7 +598,10 @@ pub fn standing_on_one_way_aabb(world: &World, body: Aabb, gravity_dir: Vec2, ba
     world.blocks.in_region(crate::collision_semantics::support_region(body, gravity_dir, bands.contact)).any(|block| {
         matches!(block.kind, BlockKind::OneWay)
             && surface_supports_body_at_rest(block.kind, body, block.aabb, gravity_dir, false, bands)
-    }) || crate::walkable_lines::standing_on_line(world, body, gravity_dir, bands).is_some()
+    }) || crate::walkable_lines::standing_on_line(world, body, gravity_dir, bands).is_some_and(|line| {
+        let chain = &world.chains[line.chain];
+        !chain.closed || chain.kind != crate::world::SurfaceKind::Solid
+    })
 }
 
 /// IS THIS BODY STANDING ON THE BRINK — supported where it is, but not if it

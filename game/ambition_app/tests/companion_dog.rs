@@ -157,9 +157,13 @@ fn act_from_outside_the_timeline(
     }
 }
 
+/// Where a player stands on the upper deck of the basement, near its left end,
+/// far from the dog.
+const UPPER_DECK: (f32, f32) = (420.0, 1024.0 + 608.0 - 60.0);
+
 /// (surfaces the dog stood on, its take-offs, the session ran, its health)
 /// after as much as 40 seconds of the basement under a sync test that rewinds
-/// and replays each frame.
+/// and replays each frame, with the player up on the deck.
 fn the_dog_under_a_sync_test(
     what: FromOutsideTheTimeline,
 ) -> (usize, usize, bool, Result<(), String>) {
@@ -178,6 +182,9 @@ fn the_dog_under_a_sync_test(
         Ok(())
     })
     .expect("the hub boots under a sync test");
+    // The player on the upper deck, far from the dog: the dog climbs to it at
+    // once, by legs, rather than when its roaming happens to.
+    sim.teleport_player(UPPER_DECK);
     let mut stood_on = std::collections::BTreeSet::new();
     let mut take_offs = 0;
     let mut was_on_ground = true;
@@ -269,8 +276,7 @@ fn the_dog_climbs_to_a_player_who_stands_far_away_on_the_upper_deck() {
         sim.world().get::<BodyKinematics>(body).expect("a live body").pos
     };
     let floor = at(&sim, dog).y;
-    // The upper deck of the basement, near its left end.
-    sim.teleport_player((420.0, 1024.0 + 608.0 - 60.0));
+    sim.teleport_player(UPPER_DECK);
     sim.step_n(base(), 30);
     let stands = at(&sim, player);
     // ⛔ THE PREMISES: the player is far from the dog and well above its floor.

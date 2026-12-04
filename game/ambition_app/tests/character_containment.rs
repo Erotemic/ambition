@@ -86,6 +86,7 @@ fn no_registered_character_can_leave_a_plain_walled_room() {
         }
     }
     let mut escapes = Vec::new();
+    let (mut steps_run, mut at_rest) = (0usize, 0usize);
     for (spec, body, members) in &groups {
         // BOTH directions.
         for (label, axes) in [
@@ -97,6 +98,8 @@ fn no_registered_character_can_leave_a_plain_walled_room() {
                 None => ContainmentProbe::holding(axes),
             };
             let outcome = probe_containment(&world, *spec, world.spawn, bounds, probe);
+            steps_run += outcome.steps_run;
+            at_rest += usize::from(outcome.steps_run < probe.steps);
             if !outcome.contained() {
                 escapes.push(format!(
                     "{members:?} holding {label}: left the room by {:.0}px (ended at \
@@ -109,7 +112,7 @@ fn no_registered_character_can_leave_a_plain_walled_room() {
 
     eprintln!(
         "[containment] {} characters in {} distinct probes x 2 directions ({sized} with authored body \
-         sizes, the rest on the engine default)",
+         sizes, the rest on the engine default); {at_rest} came to rest early, {steps_run} steps run",
         ids.len(),
         groups.len()
     );

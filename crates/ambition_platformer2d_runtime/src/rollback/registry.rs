@@ -468,11 +468,18 @@ pub struct RollbackRegistrationDescriptor {
 #[derive(Resource, Debug, Default)]
 pub struct RollbackRegistry {
     entries: BTreeMap<String, RollbackRegistrationDescriptor>,
+    /// Each [`wire_type_identity`] present, with the name of one entry that has
+    /// it. Every entry of one identity has the same type (a second type is
+    /// refused as a collision), so one representative answers for all of them.
+    /// An index rather than a scan: every App registers hundreds of rows, and
+    /// re-deriving every identity per registration was a third of the time of
+    /// the bare SDK host test.
+    identities: BTreeMap<String, String>,
     /// Memoised [`Self::schema_fingerprint`]. See that method for why.
     ///
     /// ⭐ SOUND BECAUSE `entries` HAS EXACTLY ONE MUTATION SITE — the `insert` in
-    /// `try_register` — which clears this. A second mutation path would have to
-    /// clear it too, which is why `entries` stays private.
+    /// `try_register` — which clears this and extends `identities`. A second
+    /// mutation path would have to do both, which is why `entries` stays private.
     fingerprint: std::sync::OnceLock<SnapshotSchemaFingerprint>,
 }
 
@@ -483,6 +490,7 @@ impl Clone for RollbackRegistry {
     fn clone(&self) -> Self {
         Self {
             entries: self.entries.clone(),
+            identities: self.identities.clone(),
             fingerprint: std::sync::OnceLock::new(),
         }
     }
@@ -629,12 +637,10 @@ impl RollbackRegistry {
         // the case that looks legitimate.
         let identity = wire_type_identity(&descriptor.type_name);
         let collision = self
-            .entries
-            .values()
-            .find(|existing| {
-                existing.type_name != descriptor.type_name
-                    && wire_type_identity(&existing.type_name) == identity
-            })
+            .identities
+            .get(&identity)
+            .map(|name| &self.entries[name])
+            .filter(|existing| existing.type_name != descriptor.type_name)
             .cloned();
         if let Some(existing) = collision {
             return Err(RollbackRegistrationError::TypeIdentityCollision {
@@ -643,6 +649,9 @@ impl RollbackRegistry {
                 incoming: descriptor,
             });
         }
+        self.identities
+            .entry(identity)
+            .or_insert_with(|| descriptor.name.clone());
         self.entries.insert(descriptor.name.clone(), descriptor);
         // The memo describes the entry set that just changed.
         self.fingerprint = std::sync::OnceLock::new();

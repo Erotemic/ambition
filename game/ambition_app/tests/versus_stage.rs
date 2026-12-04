@@ -1147,6 +1147,8 @@ fn a_round_boundary_tells_the_provider_to_reset_its_own_state() {
 /// Asserts the published FILL rather than any drawn pixels: what the stage owes
 /// the HUD is a fraction, and how wide that gets drawn is presentation's
 /// business — which is the whole reason the fraction is what crosses the seam.
+/// Each fighter's health is a gauge on the HUD that follows its own damage,
+/// and each seated body is drawn ([`every_spawned_seat_is_drawn`]).
 #[test]
 fn the_versus_health_readout_is_a_gauge_that_follows_damage() {
     use ambition_app::app::versus_rules::HEALTH_HUD_SLOTS;
@@ -1192,11 +1194,12 @@ fn the_versus_health_readout_is_a_gauge_that_follows_damage() {
         Some(1.0),
         "hurting one fighter moved the other's bar"
     );
+    every_spawned_seat_is_drawn(&mut app);
 }
 
 /// Every seated fighter is actually DRAWN.
 ///
-/// view, a hurtbox, a moveset, health and a team — and no picture, and not even
+/// A seated fighter once had a view, a hurtbox, a moveset, health and a team — and no picture, and not even
 /// the placeholder rectangle a body with unresolvable art is supposed to fall
 /// back to.
 ///
@@ -1209,18 +1212,8 @@ fn the_versus_health_readout_is_a_gauge_that_follows_damage() {
 /// The seat-0 fighter looked fine throughout, which is what hid it: seat 0 is
 /// the adopted PRIMARY PLAYER and renders through the player path entirely, so
 /// exactly half the cast was proof of nothing.
-#[test]
-fn every_seated_fighter_has_something_on_screen() {
+fn every_spawned_seat_is_drawn(app: &mut App) {
     use ambition_platformer2d::versus_match::MatchSeat;
-
-    let mut app = versus_app();
-    settle_to_launcher(&mut app);
-    go_to_versus(&mut app);
-    wait_for_seats(&mut app, 2);
-    for _ in 0..60 {
-        app.update();
-    }
-
     // Seats that are SPAWNED bodies (not the adopted player) must each have a
     // feature visual. The adopted seat is excluded by construction — it carries
     // no `FeatureId` because it is the player.
@@ -1475,6 +1468,7 @@ fn a_two_versus_two_shows_four_gauges_and_scores_by_team() {
          with no bar cannot tell how close to losing they are",
         gauges.iter().filter(|fill| fill.is_some()).count()
     );
+    every_spawned_seat_is_drawn(&mut app);
 
     // Now wipe out BLUE — seats 0 and 2 — and watch who is credited.
     let blue: Vec<Entity> = {

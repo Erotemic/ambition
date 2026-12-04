@@ -33,17 +33,35 @@ const FAN: usize = 5;
 /// bolts from every other projectile the warden owns.
 const FAN_SPEED: f32 = 360.0;
 /// At most this long for the warden's phase-1 cycle to reach its volley
-/// twice. Measured: 900 ticks reach it once.
-const TWO_STRIKES: usize = 1800;
-/// At most this long to reach it once.
-const ONE_STRIKE: usize = 900;
+/// twice from the volley's telegraph: the strike, then one whole cycle (12 s).
+const TWO_STRIKES: usize = 900;
+/// At most this long to reach it once from the telegraph (1.4 s).
+const ONE_STRIKE: usize = 180;
 /// Ticks watched after the last strike a fight waits for: a strike whose latch
 /// failed fires again within them, and a sync-test session (check distance 4)
 /// has rewound and replayed the strike's ticks by then.
 const AFTER_THE_STRIKE: usize = 60;
 
-/// A clockwork warden beside the player, already in phase 1: its volley is in
-/// phase 1's cycle. Rebase after setup so each replay starts in that phase.
+/// Start `boss`'s scripted cursor at the telegraph of its `special` in the
+/// phase it is in, so a fight waits for that beat and not for the phase's
+/// cycle to come round to it. One tick first: the brain resolves the phase's
+/// timeline on the first tick it runs in the phase. Rebase after, so each
+/// replay starts at the telegraph.
+fn start_at_the_telegraph_of(sim: &mut Platformer2dSimHarness, boss: Entity, special: &str) {
+    use ambition_platformer2d::characters::brain::{boss_pattern::BossPatternStep, Brain};
+    sim.step(AgentAction::default());
+    let mut brain = sim.world_mut().get_mut::<Brain>(boss).expect("the boss has a brain");
+    let state = brain.boss_pattern_state_mut().expect("the boss runs a scripted pattern");
+    state.step_index = state
+        .timeline
+        .iter()
+        .position(|step| matches!(step, BossPatternStep::Telegraph { profile, .. } if profile.special_key() == Some(special)))
+        .unwrap_or_else(|| panic!("the phase's timeline telegraphs `{special}`: {:?}", state.timeline));
+    state.step_elapsed = 0.0;
+    sim.rebase_rollback_history().expect("the cursor setup is the rollback baseline");
+}
+
+/// A clockwork warden beside the player, in phase 1 at its volley's telegraph.
 fn spawn_volley_warden(sim: &mut Platformer2dSimHarness) -> Entity {
     let (px, py) = {
         let world = sim.world_mut();
@@ -77,7 +95,7 @@ fn spawn_volley_warden(sim: &mut Platformer2dSimHarness) -> Entity {
         phase.phase = ambition_platformer2d::characters::brain::BossEncounterPhase::Phase1;
         phase.phase_elapsed = 0.0;
     }
-    sim.rebase_rollback_history().expect("the phase setup is the rollback baseline");
+    start_at_the_telegraph_of(sim, boss, "overfit_volley");
     boss
 }
 
@@ -153,23 +171,6 @@ fn fight(
         seen = now;
     }
     bursts
-}
-
-#[test]
-fn the_warden_fires_one_volley_per_strike_through_the_extension_host() {
-    let mut sim = Platformer2dSimHarness::new_with_options(crate::common::sandbox_options().with_timestep(TimestepMode::fixed_60hz()))
-        .expect("sandbox sim builds");
-    let bursts = fight_requests(&mut sim, 2, TWO_STRIKES);
-    assert!(
-        bursts.len() >= 2,
-        "the boss reached its volley {} times in {TWO_STRIKES} ticks; the arm needs two \
-         strikes to show that one strike fires once: {bursts:?}",
-        bursts.len()
-    );
-    assert!(
-        bursts.iter().all(|&n| n == FAN),
-        "each strike fires exactly one fan of {FAN}: {bursts:?}"
-    );
 }
 
 #[test]
@@ -445,9 +446,7 @@ fn a_rollback_replays_the_saddle_points_held_arm() {
             .map(|(e, _)| e)
             .expect("the spawned boss is present")
     };
-    // Phase 2 from the start, where the saddle point is, with the health
-    // that phase has. (Before any tick: the session's snapshots all include
-    // it.)
+    // Phase 2, where the saddle point is, with the health that phase has.
     {
         let world = sim.world_mut();
         let mut health = world
@@ -461,12 +460,13 @@ fn a_rollback_replays_the_saddle_points_held_arm() {
         phase.phase = ambition_platformer2d::characters::brain::BossEncounterPhase::Phase2;
         phase.phase_elapsed = 0.0;
     }
+    start_at_the_telegraph_of(&mut sim, boss, "saddle_point");
     let mut first_error: Option<String> = None;
     let (mut horizontal_ticks, mut vertical_ticks, mut most_arms) = (0, 0, 0);
-    // Once the arm has stood both ways, two more turns (1.2 s each): each
-    // turn re-creates the box, and a sync-test session replays every one.
+    // Once the arm has stood both ways, one more turn (1.2 s): each turn
+    // re-creates the box, and a sync-test session replays every one.
     let mut after_both_ways = 0;
-    for _ in 0..1500 {
+    for _ in 0..600 {
         sim.step(AgentAction::default());
         if first_error.is_none() {
             first_error = ambition_platformer2d::rollback::session_health(sim.world()).err();
@@ -477,14 +477,14 @@ fn a_rollback_replays_the_saddle_points_held_arm() {
         most_arms = most_arms.max(h + v);
         if horizontal_ticks > 0 && vertical_ticks > 0 {
             after_both_ways += 1;
-            if after_both_ways >= 150 {
+            if after_both_ways >= 80 {
                 break;
             }
         }
     }
     assert!(
         horizontal_ticks > 0 && vertical_ticks > 0,
-        "the premise: the warden's saddle point turned its arm within 1500 ticks \
+        "the premise: the warden's saddle point turned its arm within 600 ticks \
          ({horizontal_ticks} horizontal, {vertical_ticks} vertical)"
     );
     assert_eq!(most_arms, 1, "the replays never doubled the arm");
@@ -766,8 +766,11 @@ fn a_wielded_sentry_deploys_a_module_entity_on_the_extension_host() {
         (before - after - 28.0).abs() < 1.0,
         "the deploy paid its 28 mana ({before} -> {after}, regen aside)"
     );
-    // 5 s at 60 Hz, from the press.
-    for _ in 0..280 {
+    // The turret's last half second, not its authored 5 s: the world's
+    // aging and removal are the contract, not the length.
+    sim.world_mut().get_mut::<ModuleEntity>(turret).expect("the turret").remaining_s = 0.5;
+    sim.rebase_rollback_history().expect("the shortened life is the rollback baseline");
+    for _ in 0..40 {
         sim.step(AgentAction::default());
     }
     assert!(turrets(&mut sim).is_empty(), "the turret's lifetime ended");

@@ -375,18 +375,17 @@ G1–G6 work.
    decides again, and retires history at one cut. See the
    [receipt](engine/island-rollback-and-compact-peer-input.md#isl-3a--retain-the-transfer-footprint-and-its-membership-cut).)
    [REL5](engine/relationship-endpoints-and-transitions.md#rel5--settle-capture-endings-once-at-their-native-cut)
-   now supplies the bounded capture end cases: duplicate throws, and a fresh
-   grant followed by release. Retain actual endpoints and same-cut consumed
-   state; settle only capture's own claims. Prove exact damage/launch and no
-   leaked hold, preserving native pummel/throw/carry order.
+   landed 2026-12-01: duplicate throws settle once, and a fresh grant
+   followed by release is seen by the release.
    [REL6](engine/unified-movement-kernel.md#capture-owns-displacement-during-the-held-body-step)
    landed 2026-12-01: capture claims `PoseHold::Capture`, and weak and strong
    hit release keep their travel at the actual cuts. Keep the specific hosted split-hold
    witness under ISL-3a; native REL3 is done.
    [REL7](engine/relationship-endpoints-and-transitions.md#rel7--rearm-only-the-accepted-saddle-grant)
-   makes revival rearm's saddle and rider grants one accepted operation.
-   Prove competing authored InPlace revivals, a refused rider's next free
-   step and replay while preserving independent holds. At A4's control owner,
+   landed 2026-12-01: one revival per empty saddle wins (least `SimId`), and
+   only the winner is given `Mounted` and the Ride hold (a unit probe). Its
+   native proof remains: competing authored InPlace revivals, a refused
+   rider's next free step and replay, with independent holds kept. At A4's control owner,
    [scope possession maintenance](engine/control-authority-and-ai-policy.md#keep-foreign-possession-intact-during-room-replay)
    before false foreign endpoint loss can write claims during local replay.
    Keep local target-loss cleanup and prove the foreign actor still collects

@@ -1,10 +1,10 @@
 # Breakable feel and severing
 
-**Status:** Open follow-up, 2026-12-04. Ready for direct assignment.
-**Reviewed source:** superproject `02c512ba7c20` (source archive
-`ambition-agent-source-20261204T152618Z-02c512ba7c20`). Static source review;
-no game run, audio review, build, or performance measurement for this follow-up.
-Use the current checkout at execution time.
+**Status:** Implementation in place. S1 and S2 verified. Auditory review and an optimized frame-time comparison remain open.
+The [measurement and capture record](../../../dev/ambition_dev_measurements/summaries/2026-12-04-breakable-feel.md) lists the evidence and the open checks.
+**Source for the initial review:** superproject `02c512ba7c20` (source archive
+`ambition-agent-source-20261204T152618Z-02c512ba7c20`). Section 1 describes
+the code before the changes.
 
 The [procedural fracture pilot](procedural-fracture-and-breakable-props.md)
 owns the existing implementation and acceptance record. This project extends
@@ -339,11 +339,11 @@ edit. Commit verified milestones, including tool/map/measurement submodule
 commits and pins when necessary, with the actual implementing model's
 co-author attribution. Follow repository push rules.
 
-### Completion gate (all open)
+### Completion gate
 
-- [ ] S1: shared subdivision exercised by all three production consumers;
+- [x] S1: shared subdivision exercised by all three production consumers;
   portal and authored-fragment continuity regressions pass.
-- [ ] S2: sign and five vegetation looks cut in real play; coherent supports,
+- [x] S2: sign and five vegetation looks cut in real play; coherent supports,
   retained remains, transformed contacts, and noncut/whiff behavior verified.
 - [ ] S3: directional material response, shape-aware contacts, inexpensive
   resting debris, bounded fair admission, audible contacts and local damage
@@ -351,7 +351,7 @@ co-author attribution. Follow repository push rules.
 - [ ] S4: inspect before/after clips for the real exploration route and lab;
   record measured counts, quality and cost, exact test commands/results,
   source commits, submodule pins and relevant composition/rollback checks.
-- [ ] All applicable original native reward, progression, feature-off, room,
+- [x] All applicable original native reward, progression, feature-off, room,
   rendering and lifecycle guarantees remain valid. No added dependency
   cycles, duplicate owner, unbounded persistent state or per-view work.
 

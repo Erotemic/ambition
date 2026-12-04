@@ -346,8 +346,8 @@ the greater imp. The Alder Descent's terraces lead to Brackenford. The
 outfitter, cooperage, and Alder Arms have working doors.
 The inn stair leads to a loft door onto the roofwalk. The old watch
 road leads to Bellback's pen and an optional toll box. The roads and shelter
-have return routes. The Workshop Ridge has a small imp. A greater imp guards
-the pass. A gargoyle and manticore hold separate terraces on the descent.
+have return routes. The Workshop Ridge has a small imp. A gargoyle and
+manticore hold separate terraces on the descent.
 At the Old Watch, Scout can stop on a low ledge near the entrance before
 approaching the Treant on the flat road. Beyond the fallen wall, Bellback
 guards the old toll box on a separate shelf. The royal tomb reward is

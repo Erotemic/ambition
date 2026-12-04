@@ -490,7 +490,11 @@ pub fn spawn_room_prop(
     let depth = prop_depth(&prop.kind, prop.draw, prop.draw_order.map_or(index, |index| index as usize), prop_sheets);
     let mut spawn = |x: f32, width: f32, tile: Option<PropTile>| {
         let translation = world_to_bevy(world, ae::Vec2::new(x, prop.pos.y), depth);
-        spawn_prop_visual(commands, session_scope, prop, translation, width, tile, assets, prop_sheets);
+        let visual = spawn_prop_visual(commands, session_scope, prop, translation, width, tile, assets, prop_sheets);
+        #[cfg(feature = "portal_render")]
+        commands.entity(visual).insert(ambition_portal2d_presentation::PortalFixedScenery);
+        #[cfg(not(feature = "portal_render"))]
+        let _ = visual;
     };
     if let Some(period) = prop_sheets.and_then(|sheets| sheets.repeat_width(&prop.kind)) {
         let half_width = prop.size.x * 0.5;

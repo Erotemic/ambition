@@ -1147,6 +1147,8 @@
     // Level 1's hill village and its country (`intro.ldtk`).
     "hill_village_cottage": (),
     "hill_wild_grass_tuft": (),
+    "severable_hay_sign": (),
+    "severable_stores_sign": (),
     "hill_village_smithy": (),
     "hill_village_inn": (),
     "hill_village_well": (),

@@ -341,7 +341,7 @@ session, reach the same canonical identities and rollback-visible state.
 
 No type census sees this class, because the defect is in a value's provenance,
 not its type. Hold each road with a value census over a built world across two
-local histories (`two_local_histories_name_every_simulated_entity_identically`,
+local histories (`two_local_histories_name_and_compute_the_same_world`,
 which first asserts the local tokens differ), or by shape where no argument can
 carry a local term (`SimId::match_spawn`). Test the road the shipped composition
 calls, not the minting crate's helper. The closed roads are listed in the

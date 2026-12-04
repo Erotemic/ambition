@@ -1927,46 +1927,52 @@ mod tests {
         }
     }
 
+    /// A ready barrier does not authorize a covered transition until its
+    /// cover is on screen; the pass after the cover is presented does.
     #[test]
-    fn visible_transition_requires_cover_acknowledgment() {
-        let mut active = ActiveRoomTransitionLoad {
-            sequence: 1,
-            content_epoch: 1,
-            session_scope: None,
-            source_room: 0,
-            source_room_id: "a".to_string(),
-            target_room: 1,
-            intent: request("b"),
-            recorded_on: 0,
-            arrived_in: None,
-            construction_plan: None,
-            preparation: None,
-            barrier: LoadBarrierRef::new("load", "ready"),
-            opened_this_pass: false,
-            cover_required: true,
-            cover_presented: false,
-            phase: RoomTransitionLoadPhase::AwaitingReadiness,
-            failure: None,
-            asset_work_id: LoadWorkId::new("room-transition.assets:b"),
-            staged_actor_names: Vec::new(),
-            asset_readiness_complete: false,
-            last_asset_progress: None,
-            asset_progress_since: None,
-            asset_stall_report: None,
-            prefetch_hit: false,
-            checkpoint_operation: None,
-            construction_preflight_duration: None,
-            asset_manifest_duration: None,
-            requested_at: None,
-            asset_ready_at: None,
-            ready_at: None,
-            cover_presented_at: None,
-            commit_duration: None,
-            committed_at: None,
-        };
-        assert!(active.cover_required && !active.cover_presented);
-        active.cover_presented = true;
-        assert!(active.cover_presented);
+    fn a_ready_covered_transition_waits_for_its_cover() {
+        use ambition_load::LoadCommand;
+        use bevy::prelude::{App, Update};
+
+        let barrier = LoadBarrierRef::new("load", "ready");
+        let mut loads = LoadCoordinator::default();
+        loads.apply(LoadCommand::Begin(LoadPlanSpec::new("load", "a covered crossing")));
+        loads.apply(LoadCommand::DeclareBarrier {
+            load_id: barrier.load_id.clone(),
+            spec: LoadBarrierSpec {
+                discovery_open: false,
+                ..LoadBarrierSpec::new("ready", "ready")
+            },
+        });
+        let mut app = App::new();
+        app.add_message::<LoadEvent>();
+        app.insert_resource(loads);
+        app.insert_resource(RoomTransitionLoadState {
+            active: Some(ActiveRoomTransitionLoad {
+                barrier,
+                cover_required: true,
+                cover_presented: false,
+                ..awaiting_readiness()
+            }),
+            ..Default::default()
+        });
+        app.add_systems(Update, authorize_ready_room_transition_system);
+        let phase = |app: &App| app.world().resource::<RoomTransitionLoadState>().active.as_ref().map(|active| active.phase);
+
+        app.update();
+        app.update();
+        assert_eq!(
+            phase(&app),
+            Some(RoomTransitionLoadPhase::AwaitingReadiness),
+            "a ready barrier authorized a covered transition before its cover was presented"
+        );
+        app.world_mut().resource_mut::<RoomTransitionLoadState>().active.as_mut().unwrap().cover_presented = true;
+        app.update();
+        assert_eq!(
+            phase(&app),
+            Some(RoomTransitionLoadPhase::CommitAuthorized),
+            "the presented cover did not release the ready transition"
+        );
     }
 }
 

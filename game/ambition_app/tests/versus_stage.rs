@@ -140,23 +140,30 @@ fn seat(app: &mut App, n: usize) -> Entity {
 /// experience installs a route AND an experience registration, and the launcher
 /// derives its entries from the latter — so a half-installed experience produces
 /// a stage that runs and cannot be chosen.
-#[test]
-fn the_versus_route_is_registered_in_the_shipped_host() {
-    let app = versus_app();
-    let routes = app.world().resource::<ShellRouteCatalog>();
-    assert!(
-        routes
-            .get(&ShellRouteId::new(VERSUS_GAMEPLAY_ROUTE))
-            .is_some(),
-        "the versus route is not in the shipped host's route table, so nothing in \
-         the launcher can reach the stage"
-    );
+/// Whether a death cue was requested since the last call. Every fighter in a
+/// round carries `RulesetOwnsDeath`, which once made every versus KO silent,
+/// and a KO is the payoff of the genre.
+fn heard_a_death(app: &mut App) -> bool {
+    let mut cues = app
+        .world_mut()
+        .resource_mut::<bevy::ecs::message::Messages<ambition_platformer2d::sfx::OwnedSfxMessage>>();
+    let mut reader = cues.get_cursor();
+    let heard = reader
+        .read(&cues)
+        .any(|cue| matches!(cue.request, ambition_platformer2d::sfx::SfxMessage::Death { .. }));
+    cues.update();
+    heard
 }
 
 /// Activating the route builds the arena and seats both fighters.
 #[test]
 fn choosing_versus_seats_two_fighters_in_the_arena() {
     let mut app = versus_app();
+    assert!(
+        app.world().resource::<ShellRouteCatalog>().get(&ShellRouteId::new(VERSUS_GAMEPLAY_ROUTE)).is_some(),
+        "the versus route is not in the shipped host's route table, so nothing in \
+         the launcher can reach the stage"
+    );
     settle_to_launcher(&mut app);
     // The same command the launcher issues when somebody picks the entry.
     go_to_versus(&mut app);
@@ -722,13 +729,19 @@ fn seat_zero_can_lose_a_round_and_is_not_respawned_out_from_under_the_rules() {
             ignored_targets: Vec::new(),
                     attacker_move_instance: None,
         });
-    for _ in 0..4 {
+    let mut heard = false;
+    for tick in 0..8 {
         app.update();
+        heard |= heard_a_death(&mut app);
+        if tick >= 3 && heard {
+            break;
+        }
     }
     assert!(
         app.world().get::<BodyHealth>(seat_zero).unwrap().current() <= 0,
         "the lethal hit did not reach seat 0 at all, so this measures nothing"
     );
+    assert!(heard, "seat 0 lost the round and no death was heard: the ruleset owns the body, not the sound");
 
     let state = app.world().resource::<VersusMatch>();
     assert_eq!(
@@ -2110,11 +2123,12 @@ fn a_fighter_thrown_off_the_side_loses_the_round() {
         kin.vel = ambition_platformer2d::engine_core::Vec2::ZERO;
     }
 
-    let mut died = false;
+    let (mut died, mut heard) = (false, false);
     for _ in 0..10 {
         app.update();
-        if app.world().get::<BodyHealth>(seat_one).unwrap().current() <= 0 {
-            died = true;
+        heard |= heard_a_death(&mut app);
+        died |= app.world().get::<BodyHealth>(seat_one).unwrap().current() <= 0;
+        if died && heard {
             break;
         }
     }
@@ -2133,151 +2147,12 @@ fn a_fighter_thrown_off_the_side_loses_the_round() {
          reach it"
     );
 
+    assert!(heard, "seat 1 was knocked off the stage and no death was heard");
     let state = app.world().resource::<VersusMatch>();
     assert!(
         state.wins("blue") >= 1,
         "seat 1 left the stage sideways and the blue team was not awarded the \
          round: the KO reached the body but not the rules"
-    );
-}
-
-/// A KO makes a sound.
-///
-/// Every fighter in a versus round carries `RulesetOwnsDeath`, which means EVERY versus KO was
-/// silent, and a KO is the whole payoff of the genre.
-///
-/// The arm's own comment lists what an arena must not have — bounty coin,
-/// heart, death explosion, split offspring, held-item drop, respawn timer — and
-/// it is all ECONOMY. A body dying in its own voice was never on that list.
-#[test]
-fn a_knockout_is_announced_in_the_losers_own_voice() {
-    use ambition_platformer2d::characters::actor::BodyHealth;
-    use ambition_platformer2d::engine_core::BodyKinematics;
-
-    let mut app = versus_app();
-    settle_to_launcher(&mut app);
-    enter_a_live_round(&mut app);
-
-    let seat_one = seat(&mut app, 1);
-
-    // Off the right of the stage, past the 160px side margin, high inside the
-    // world so only the side zone can score it.
-    {
-        let mut kin = app.world_mut().get_mut::<BodyKinematics>(seat_one).unwrap();
-        kin.pos = ambition_platformer2d::engine_core::Vec2::new(1140.0, 300.0);
-        kin.vel = ambition_platformer2d::engine_core::Vec2::ZERO;
-    }
-
-    let mut heard_death = false;
-    for _ in 0..10 {
-        app.update();
-        let world = app.world_mut();
-        let mut cues =
-            world.resource_mut::<bevy::ecs::message::Messages<ambition_platformer2d::sfx::OwnedSfxMessage>>();
-        let mut reader = cues.get_cursor();
-        if reader.read(&cues).any(|cue| {
-            matches!(
-                cue.request,
-                ambition_platformer2d::sfx::SfxMessage::Death { .. }
-            )
-        }) {
-            heard_death = true;
-        }
-        cues.update();
-        if heard_death {
-            break;
-        }
-    }
-    assert!(
-        app.world().get::<BodyHealth>(seat_one).unwrap().current() <= 0,
-        "fixture: seat 1 must actually be knocked out, or this measures silence \
-         from a fighter that never died"
-    );
-    assert!(
-        heard_death,
-        "seat 1 was knocked out of the stage and NOTHING was heard. A round that \
-         ends with no sound is a round nobody notices."
-    );
-
-    // SEAT 0 TOO, ON ITS OWN STAGE.
-    //
-    // Settling into the NEXT round does not rescue it either (probed: phase `Fighting`, not
-    // scripted, still no damage), so the confound is the round transition itself and the fix is
-    // a fresh stage rather than a longer wait.
-    //
-    // and what this half proves is smaller than its old comment claimed. There is no other path
-    // now; both seats are actors wearing characters, which is the landing working. What is
-    // still worth pinning is that the LOCAL seat's knockout is announced, because it is the one
-    // a person hears about themselves.
-    let mut app = versus_app();
-    settle_to_launcher(&mut app);
-    enter_a_live_round(&mut app);
-    let seat_zero = seat(&mut app, 0);
-    let where_it_stood = app.world().get::<BodyKinematics>(seat_zero).unwrap().pos;
-    let hp = app.world().get::<BodyHealth>(seat_zero).unwrap().current();
-    let volume: ambition_platformer2d::engine_core::CombatVolume =
-        ambition_platformer2d::engine_core::Aabb::new(
-            where_it_stood,
-            ambition_platformer2d::engine_core::Vec2::new(40.0, 40.0),
-        )
-        .into();
-    app.world_mut()
-        .write_message(ambition_platformer2d::combat::events::HitEvent { status: None,
-            origin: None,
-            properties: Default::default(),
-            contact: None,
-            pieces: Vec::new(),
-            strike_sfx: None,
-            volume,
-            damage: hp + 10,
-            source: ambition_platformer2d::combat::events::HitSource::Melee,
-            attacker: None,
-            room: None,
-            // the two consumers are a surviving fork and this test is not
-            // the place to remove it. `HitTarget::Body` / `HitTarget::Body`
-            // are documented as a deliberate split — the relational
-            // actor-vs-actor path exists so an Enemy-faction body can damage a
-            // Boss-faction one without the bipartite assumption — but "which
-            // variant names a body" is now decided by how that body was
-            // CONSTRUCTED, which is exactly the coupling the rest of this
-            // landing deleted. Named here so the next reader finds it on
-            // purpose rather than by having a fixture stop landing hits.
-            target: ambition_platformer2d::combat::events::HitTarget::Body(seat_zero),
-            mode: ambition_platformer2d::combat::events::HitMode::Knockback,
-            knockback: None,
-            ignored_targets: Vec::new(),
-                    attacker_move_instance: None,
-        });
-
-    let mut heard_seat_zero = false;
-    for _ in 0..8 {
-        app.update();
-        let world = app.world_mut();
-        let mut cues =
-            world.resource_mut::<bevy::ecs::message::Messages<ambition_platformer2d::sfx::OwnedSfxMessage>>();
-        let mut reader = cues.get_cursor();
-        if reader.read(&cues).any(|cue| {
-            matches!(
-                cue.request,
-                ambition_platformer2d::sfx::SfxMessage::Death { .. }
-            )
-        }) {
-            heard_seat_zero = true;
-        }
-        cues.update();
-        if heard_seat_zero {
-            break;
-        }
-    }
-    assert!(
-        app.world().get::<BodyHealth>(seat_zero).unwrap().current() <= 0,
-        "fixture: seat 0 must actually be down, or this measures silence from a \
-         fighter that never died"
-    );
-    assert!(
-        heard_seat_zero,
-        "seat 0 lost the round and NOTHING was heard. The ruleset owns where the \
-         body goes and who scores it — not the sound of losing."
     );
 }
 

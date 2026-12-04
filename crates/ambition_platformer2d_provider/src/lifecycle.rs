@@ -2441,7 +2441,7 @@ impl PlatformerSessionBuilder<'_, '_> {
         // ⛔⛤ `ActiveGameplaySession::spawn_world_for` minted the same identity <!-- cite-ok: records a primitive that is gone -->
         // and nothing called it; the arm that certified this class ran against
         // THAT copy, so the road the game takes was unguarded for a day. Held
-        // now by `two_local_histories_name_every_simulated_entity_identically`
+        // now by `two_local_histories_name_and_compute_the_same_world`
         // (`shell_host_lifecycle`), which censuses every canonical identity in a
         // built world across two local route histories.
         use ambition_platformer2d_shared_tangle::lifecycle::SpawnSessionScopedExt;

@@ -428,7 +428,7 @@ The two deleted diagnostics (step 3's "superseded" role):
   it. Go there for diagnosis.
 - `report_what_an_unarmed_fighter_swings_once_the_stage_has_armed_it` asked
   what a fighter with no move table swings on the stage. That is closed by
-  `smash_roster_movesets::the_match_gives_every_seat_a_kit_that_can_hit`,
+  `smash_roster_movesets::the_smash_grid_is_the_roster_the_shipped_host_can_seat`,
   which seats two peaceful rows with `smash_seating_melee` and asserts that
   each kit can hit.
 

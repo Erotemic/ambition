@@ -8,7 +8,7 @@
 #![cfg(feature = "rl_sim")]
 
 use ambition_app::rl_sim::{
-    AgentAction, AmbitionSim, Platformer2dSimHarness, Platformer2dSimHarnessOptions, TimestepMode,
+    AgentAction, AmbitionSim, Platformer2dSimHarness, TimestepMode,
 };
 use ambition_platformer2d::characters::actor::BodyHealth;
 use ambition_platformer2d::platformer::sim_id::SimId;
@@ -296,7 +296,12 @@ fn a_player_death_reset_survives_the_rollback_window() {
     let mut sim = repro_sim();
     stage_on_floor(&mut sim, 3);
 
+    // The sync test checks 4 frames and predicts 10, so 120 frames after the
+    // reset cross the new baseline many times over; the rest of a 40 s window
+    // replayed the same arena for nothing.
+    const AFTER_THE_RESET: usize = 120;
     let mut saw_death = false;
+    let mut death_at = None;
     let mut prev_hp = player_hp(&mut sim);
     for frame in 0..2400 {
         // Walk toward the nearest living enemy and STAND THERE, inside the melee
@@ -323,93 +328,21 @@ fn a_player_death_reset_survives_the_rollback_window() {
         if hp > prev_hp {
             // HP jumped back up: the death reset (or revive) fired.
             saw_death = true;
+            death_at.get_or_insert(frame);
         }
         prev_hp = hp;
 
         sim.rollback_health()
             .unwrap_or_else(|error| panic!("frame {frame} (saw_death={saw_death}): {error}"));
+        if death_at.is_some_and(|at| frame >= at + AFTER_THE_RESET) {
+            break;
+        }
     }
 
     assert!(
         saw_death,
         "the 3-HP player should have died and reset at least once in 2400 frames"
     );
-}
-
-/// What a rollback frame COSTS — an instrument, not an assertion.
-///
-/// `#[ignore]`d deliberately: it asserts nothing, and a timing assertion on
-/// shared CI-less hardware would be a guard that fails for the weather. Run it
-/// when the rollback schema changes, or when someone claims a snapshot cost:
-///
-/// ```text
-/// cargo test --release -p ambition_app --features rl_sim --test app_it \
-///     probe_what_a_rollback_frame_costs -- --ignored --nocapture
-/// ```
-///
-/// the floor is save PLUS checksum, and the checksum is sync-test-only, so the
-/// floor a shipped netplay session pays is strictly smaller and is not separated
-/// by this probe. What IS separated: a resimulated frame costs 2.5 ms against a
-/// 2.17 ms plain step, so save+restore is ~0.35 ms — the cost of a rollback is
-/// re-running the SIMULATION, not moving the state.
-#[test]
-#[ignore = "measurement, not an assertion — see the doc comment"]
-fn probe_what_a_rollback_frame_costs() {
-    fn run(label: &str, opts: Platformer2dSimHarnessOptions) {
-        let mut sim = Platformer2dSimHarness::new_with_options(opts).expect("builds");
-        stage_on_floor(&mut sim, 3);
-        for _ in 0..60 {
-            sim.step(AgentAction::default());
-        }
-        let t = std::time::Instant::now();
-        for _ in 0..300 {
-            sim.step(AgentAction::default());
-        }
-        eprintln!(
-            "PROBE {label:28} = {:.2}ms/frame",
-            t.elapsed().as_secs_f64() * 1000.0 / 300.0
-        );
-    }
-    let base = || {
-        crate::common::sandbox_options()
-            .with_timestep(TimestepMode::fixed_60hz())
-            .with_required_start_room("combat_calibration_lab")
-    };
-    run("fixed60 no rollback", base().with_fixed_tick(true));
-    run(
-        "synctest dist=0 (shipped)",
-        base().with_sync_test_rollback_settings(0, 10),
-    );
-    run(
-        "synctest dist=1",
-        base().with_sync_test_rollback_settings(1, 10),
-    );
-    run(
-        "synctest dist=2",
-        base().with_sync_test_rollback_settings(2, 10),
-    );
-    run(
-        "synctest dist=4",
-        base().with_sync_test_rollback_settings(4, 10),
-    );
-
-    // POPULATION vs SCHEMA, the whole point of this addition. Same rollback settings, same
-    // frame count, different amounts of world to snapshot.
-    let empty = || {
-        crate::common::sandbox_options()
-            .with_timestep(TimestepMode::fixed_60hz())
-            .with_required_start_room("tiny_chamber")
-    };
-    // the knob is the ROOM, not a body count. `stage_on_floor`'s second
-    // argument is HP — I read it as a population and nearly ran an experiment
-    // that varied nothing while appearing to vary the thing under test. The
-    // population difference that exists is between rooms: the calibration lab is
-    // furnished, `tiny_chamber` is not.
-    run(
-        "synctest d=2 tiny room",
-        empty().with_sync_test_rollback_settings(2, 10),
-    );
-    run("fixed60 tiny room", empty().with_fixed_tick(true));
 }
 
 /// The once-per-session checkpoint resume survives the rollback window.

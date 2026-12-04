@@ -22,350 +22,92 @@
 use ambition_demo_smash::select::SmashRoster;
 use ambition_platformer2d::character::CharacterCatalog;
 
-/// Fighters on the grid whose prepared kit (the preset their catalog row names)
-/// gives them NO melee.
+/// The select grid is the roster the shipped host can seat, and every seat
+/// reaches the stage able to hit. One composition answers each question:
 ///
-/// The five that can hit are the ones whose rows already named a combat preset: George Booul and
-/// the demo's duelists (`smash::duelist` (cite-ok: authored key), 4 damage, 34px), and R. Badely, Shadow Oni
-/// Leader, Perfect Cellular Automaton and Goblin (Ambition's `striker_swipe` / `pirate_pistol`, 1
-/// damage, 28px).
-///
-/// so it is not only the seven. The five that CAN hit disagree by 4x on damage, because two of
-/// them are a demo's fighter and three are an adventure game's enemies.
-const KNOWN_UNARMED: &[&str] = &[
-    // Not `player_robot_v3`: its row names `peaceful`, and its lineage definition
-    // states its own action slots, which outrank the row. Read from the row, it
-    // was reported unarmed; its prepared kit has a melee.
-    // TALL Mary-O is the one on the grid now; her kit is byte-identical to the
-    // short form's, so she arrives here unarmed exactly as `mary_o` did.
-    "mary_o_tall",
-    "sanic",
-    // Not Alice or Bob: every person fights with bare hands now
-    // (`ambition::bare_hands`), so their prepared kits have a melee.
-    // AND EMMY LEFT IT THE SAME DAY, for the same two reasons.
-    //
-    // he is NOT unarmed in a match: the stage arms every seat (see the companion test below).
-    //
-    // ⭐ AND THIS ONE IS HERE FOR A DIFFERENT REASON THAN THE FIVE ABOVE, which
-    // is why it is not simply appended. The others are on this list because
-    // nobody has given them a kit yet. `projectile_polygon` is RANGED BY
-    // DESIGN — its catalog row names `polygon_cannon` and its combat distinction
-    // is a body-authored projectile from a head-mounted cannon — and it already
-    // carries a full authored moveset (`projectile_polygon_moveset`). It has no
-    // catalog-row MELEE, which is what this census measures, and it does not
-    // need one.
-    //
-    // The Officer is here for the same reason: his kit is a drawn sidearm
-    // (`officer_sidearm`) and his moveset (`officer.ron`) is his fighting.
-    //
-    // ⛔ So do not read this list as "fighters that cannot fight". It is
-    // "fighters whose KIT has no melee", and those are two
-    // different populations now that the grid has a ranged character on it. If
-    // a third reason ever lands here, this list has outlived its question.
-    "projectile_polygon",
-    "officer",
-];
-
+/// - every id on the wish list is a character the host carries AND can seat:
+///   `SmashRoster::assemble` drops an unseatable id silently, so a typo or a
+///   character nobody registered leaves the grid one fighter short and the
+///   screen still looks right (the registry, not the catalog: a catalog row is
+///   not a registration);
+/// - the grid offers only named, seatable fighters, and every fighter the host
+///   can build reaches it (a stand-in steps aside for the real lineage). Both
+///   directions, because each alone passes a broken filter;
+/// - the match arms every seat, including two whose catalog rows are peaceful.
 #[test]
-fn every_fighter_on_the_smash_grid_can_throw_a_punch() {
+fn the_smash_grid_is_the_roster_the_shipped_host_can_seat() {
+    use ambition_demo_smash::select::{smash_roster_of, stand_ins_of, SlotOccupant, SmashSelect};
+
     let mut app =
         ambition_app::app::build_visible_app_with(ambition_app::app::VisibleRenderMode::NoWindow, true, crate::common::in_the_sandbox_hub);
-    // ONE frame first, and it is load-bearing: the seatable registry is filled by a `Startup`
-    // system, so a build that has never updated has a catalog and no registry at all.
+    // The seatable registry is filled by a `Startup` system.
     app.update();
-    let catalog = app
-        .world()
-        .get_resource::<CharacterCatalog>()
-        .expect("the composed host has an assembled character catalog");
-    let registry = app
-        .world()
-        .get_resource::<ambition_platformer2d::characters::prepared::PreparedCharacterRegistry>()
-        .expect("the composed host has a prepared-character registry");
+    let pack = &ambition_demo_smash::smash_pack::PACK.prepared();
+    let catalog = app.world().resource::<CharacterCatalog>();
+    let registry = app.world().resource::<ambition_platformer2d::characters::prepared::PreparedCharacterRegistry>();
 
-    // the ASSEMBLED grid, not the wish list: the demo's stand-in robots drop
-    // out of a host that carries the real lineage, and measuring them here would
-    // report a moveset nobody can pick.
-    //
-    // assembled HERE rather than read from the resource, because the
-    // resource is filled by a `Startup` system and `build_visible_app` has not
-    // run a frame — reading it gave the DEFAULT (this demo's own two) and the
-    // vacuity guard below caught it. `assemble` is a pure function of the
-    // SEATABLE registry, so calling it is the same answer the screen will see.
-    let grid = SmashRoster::assemble(&ambition_demo_smash::smash_pack::PACK.prepared(), registry);
+    let wish_list = smash_roster_of(ambition_demo_smash::smash_pack::PACK.prepared());
+    assert!(wish_list.len() >= 8, "the wish list has shrunk to {}: Jon sized this grid by hand", wish_list.len());
+    let uncatalogued: Vec<&str> = wish_list.iter().map(String::as_str).filter(|id| catalog.get(id).is_none()).collect();
+    assert!(uncatalogued.is_empty(), "roster id(s) name no character in the shipped composition: {uncatalogued:?}");
+    let unseatable: Vec<&str> = wish_list.iter().map(String::as_str).filter(|id| registry.get(id).is_none()).collect();
+    assert!(
+        unseatable.is_empty(),
+        "the roster names fighter(s) the shipped host cannot seat, and the grid drops them silently: {unseatable:?}"
+    );
 
-    let mut unarmed: Vec<String> = Vec::new();
-    let mut report: Vec<String> = Vec::new();
+    let grid = SmashRoster::assemble(pack, registry);
+    assert!(grid.len() >= 8, "the assembled grid is {} fighters: too short to be the shipped host's", grid.len());
     for id in grid.ids() {
-        let Some(entry) = catalog.get(id) else {
-            // Not in THIS composition: the roster is a wish list filtered by
-            // what the catalog carries, and the demo's own stand-ins drop out
-            // of the host. Nothing to measure.
-            continue;
-        };
-        // The PREPARED kit: what a seated body fights with. A row's preset read
-        // on its own once reported a swipe for the Officer that his own file
-        // overruled.
-        let action_set = registry.get(id).and_then(|character| character.kit.action_set().cloned());
-        let melee = action_set.as_ref().and_then(|set| set.melee.as_ref());
-        report.push(format!(
-            "  {:<32} preset={:<12} melee={}",
-            id,
-            entry.default_action_set,
-            melee.map_or("NONE".to_string(), |melee| format!("{melee:?}")),
-        ));
-        if melee.is_none() {
-            unarmed.push(id.to_string());
-        }
+        assert!(wish_list.iter().any(|named| named == id), "`{id}` is on the grid and the roster never named it");
+        assert!(registry.get(id).is_some(), "`{id}` is a portrait a player can pick and a seat the match would refuse");
     }
-    assert!(
-        report.len() >= 8,
-        "only {} of the grid resolved against this composition's catalog — the \
-         host is not composing the cast and this test is about to prove nothing",
-        report.len()
-    );
-    eprintln!("[smash movesets]\n{}", report.join("\n"));
-
-    let known: Vec<String> = KNOWN_UNARMED.iter().map(|id| id.to_string()).collect();
-    assert_eq!(
-        unarmed,
-        known,
-        "the set of grid fighters with NO melee has changed.\n{}\n\n\
-         A fighter with no melee in its CATALOG row is fine — the match arms \
-         it, see below — but this list is the record of who needs a real kit, \
-         and it has changed.",
-        report.join("\n"),
-    );
-}
-
-/// And the MATCH arms every one of them.
-///
-/// The catalog gap above is real and stays real: a Hall NPC's `peaceful` row is correct where
-/// they live, and the crossover stage is the one place allowed to say otherwise.
-///
-/// the seam, not the numbers. One kit for everybody is a FLOOR and is
-/// honestly a levelling; per-character kits are the content job. What must not
-/// regress is that a fighter reaches the stage able to hit somebody.
-/// Every id on the wish list is a character somebody can actually pick.
-///
-/// `SmashRoster::assemble` FILTERS to what the composition carries, which is
-/// correct — the other demos' protagonists are only there when a host composes
-/// them — and it means a MISSPELLED id is indistinguishable from an absent one.
-/// The grid silently comes back one fighter short and the screen looks fine.
-/// than 8"*), so a typo dropping a fighter he asked for is the likely mistake.
-///
-/// the SHIPPED composition is the population, so ids that are genuinely
-/// composition-dependent must be named below rather than assumed present.
-#[test]
-fn every_id_on_the_smash_wish_list_names_a_real_character() {
-    /// Ids the shipped host legitimately does not carry.
-    ///
-    /// empty today, and that is the finding: `ambition_app` composes Mary-O
-    /// and Sanic, so every name on the list resolves in the real game. An entry
-    /// here would mean "this fighter only exists in some other host", which is a
-    /// claim worth making explicitly rather than by silence.
-    const COMPOSITION_DEPENDENT: &[&str] = &[];
-
-    let app =
-        ambition_app::app::build_visible_app_with(ambition_app::app::VisibleRenderMode::NoWindow, true, crate::common::in_the_sandbox_hub);
-    let catalog = app
-        .world()
-        .get_resource::<CharacterCatalog>()
-        .expect("the composed host has an assembled character catalog");
-
-    let wish_list = ambition_demo_smash::select::smash_roster_of(ambition_demo_smash::smash_pack::PACK.prepared());
-    assert!(
-        wish_list.len() >= 8,
-        "the wish list has shrunk to {} — Jon sized this grid by hand",
-        wish_list.len()
-    );
-
-    let mut absent: Vec<&str> = wish_list
+    let offered: Vec<&str> = grid.ids().collect();
+    let dropped: Vec<&str> = wish_list
         .iter()
         .map(String::as_str)
-        .filter(|id| catalog.get(id).is_none())
-        .filter(|id| !COMPOSITION_DEPENDENT.contains(id))
+        .filter(|id| registry.get(id).is_some())
+        .filter(|id| {
+            !stand_ins_of(ambition_demo_smash::smash_pack::PACK.prepared())
+                .iter()
+                .any(|stand_in| stand_in.copy == *id && registry.get(&stand_in.stands_in_for).is_some())
+        })
+        .filter(|id| !offered.contains(id))
         .collect();
-    absent.sort_unstable();
-    assert!(
-        absent.is_empty(),
-        "smash roster id(s) name no character in the shipped composition, so the \
-         grid silently comes back short and the screen still looks correct: \
-         {absent:?}. Either the id is misspelled, or the character really is \
-         composition-dependent and belongs in COMPOSITION_DEPENDENT with a \
-         reason."
-    );
+    assert!(dropped.is_empty(), "buildable fighters missing from the select grid, so nobody can pick them: {dropped:?}");
 
-    let stale: Vec<&str> = COMPOSITION_DEPENDENT
-        .iter()
-        .copied()
-        .filter(|id| catalog.get(id).is_some())
-        .collect();
-    assert!(
-        stale.is_empty(),
-        "these ids are waived as composition-dependent and the shipped host \
-         carries them: {stale:?}"
-    );
-}
-
-#[test]
-fn the_match_gives_every_seat_a_kit_that_can_hit() {
-    use ambition_demo_smash::select::{SlotOccupant, SmashSelect};
-
-    let mut app =
-        ambition_app::app::build_visible_app_with(ambition_app::app::VisibleRenderMode::NoWindow, true, crate::common::in_the_sandbox_hub);
-    // ONE frame first, and it is load-bearing: the seatable registry is filled by a `Startup`
-    // system, so a build that has never updated has a catalog and no registry at all.
-    app.update();
-    let catalog = app
-        .world()
-        .get_resource::<CharacterCatalog>()
-        .expect("the composed host has an assembled character catalog");
-    let registry = app
-        .world()
-        .get_resource::<ambition_platformer2d::characters::prepared::PreparedCharacterRegistry>()
-        .expect("the composed host has a prepared-character registry");
-    let grid = SmashRoster::assemble(&ambition_demo_smash::smash_pack::PACK.prepared(), registry);
-    assert!(grid.len() >= 8, "the grid is too short to be the host's");
-
-    // Two seats, and deliberately the two whose CATALOG rows are peaceful —
-    // picking armed characters would prove nothing.
-    let unarmed: Vec<usize> = grid
+    // Two seats whose catalog rows are peaceful: armed ones would prove nothing.
+    let peaceful: Vec<usize> = grid
         .ids()
         .enumerate()
         .filter(|(_, id)| {
             catalog.get(id).is_some_and(|row| {
-                catalog.data().action_set_presets.get(&row.default_action_set)
-                    .is_some_and(|set| set.melee.is_none())
+                catalog.data().action_set_presets.get(&row.default_action_set).is_some_and(|set| set.melee.is_none())
             })
         })
         .map(|(index, _)| index)
         .collect();
-    assert!(
-        unarmed.len() >= 2,
-        "fewer than two peaceful rows on the grid, so this test is picking          characters that were already armed and proving nothing"
-    );
-
+    assert!(peaceful.len() >= 2, "fewer than two peaceful rows on the grid: the seating check would prove nothing");
     let mut select = SmashSelect::default();
-    select.set_occupant(&ambition_demo_smash::smash_pack::PACK.prepared(), 0, SlotOccupant::Controller { device: 0 });
-    select.set_pick(0, unarmed[0]);
-    select.set_occupant(&ambition_demo_smash::smash_pack::PACK.prepared(), 1, SlotOccupant::Cpu);
-    select.set_pick(1, unarmed[1]);
-
+    select.set_occupant(pack, 0, SlotOccupant::Controller { device: 0 });
+    select.set_pick(0, peaceful[0]);
+    select.set_occupant(pack, 1, SlotOccupant::Cpu);
+    select.set_pick(1, peaceful[1]);
     let roster = select
-        .roster_seeded(&ambition_demo_smash::smash_pack::PACK.prepared(), 
+        .roster_seeded(
+            pack,
             &grid,
             &Default::default(),
             0,
             ambition_platformer2d::input::sources::InputAssignmentPolicy::UnifiedPrimary,
             &Default::default(),
-            // Both sides call one function now, so a stage that stops declaring a floor turns
-            // this red instead of passing.
-            Some(ambition_demo_smash::smash_seating_melee(&ambition_demo_smash::smash_pack::PACK.prepared())),
-            ambition_demo_smash::starting_stocks(&ambition_demo_smash::smash_pack::PACK.prepared()),
+            Some(ambition_demo_smash::smash_seating_melee(pack)),
+            ambition_demo_smash::starting_stocks(pack),
         )
         .expect("two decided seats are a match");
     for participant in &roster.participants {
-        let kit = participant
-            .action_set
-            .as_ref()
-            .unwrap_or_else(|| panic!("seat wearing `{}` got no kit", participant.character));
-        assert!(
-            kit.melee.is_some(),
-            "seat wearing `{}` reaches the stage unable to hit anybody",
-            participant.character
-        );
-    }
-}
-
-/// The grid offers only ids the roster NAMES and the host can SEAT.
-///
-/// A row says what a character IS; `register_character` is what makes one BUILDABLE, and eight of
-/// the twelve shipped portraits were rows nothing had registered — seatable as player one, where
-/// the adopted home body consulted the registry OPTIONALLY, and unbuildable in every other seat.
-/// The demo crate cannot fill a registry (that needs the preparation barrier, which needs a
-/// composition), so the claim belongs against the REAL one.
-///
-/// Both directions, because each alone is satisfiable by a broken filter: a
-/// grid of everything passes "only named ids" if it drops nothing, and an empty
-/// grid passes "only seatable ids" trivially.
-/// ⛔⛔ EVERY FIGHTER WHOSE MOVES SOMEBODY AUTHORED MUST REACH THE GRID, and the
-/// test beside this one cannot say so. That one checks that everything ON the
-/// grid is named and seatable plus a length floor — both of which a grid that
-/// silently DROPPED a fighter still passes. ⇒ Container versus contents: a guard
-/// that validates what survived a filter can never notice what the filter ate.
-///
-/// ⭐ This matters because a dropped id is invisible in exactly the way that
-/// costs most: the fighter's moveset still compiles, its content tests still
-/// pass, and nobody can pick it. On 2026-09-05 ten fighters gained authored
-/// techniques, and every one of them is only worth anything if it is selectable.
-#[test]
-fn every_fighter_this_composition_can_build_reaches_the_grid() {
-    use ambition_demo_smash::select::{smash_roster_of, stand_ins_of, SmashRoster};
-
-    let mut app =
-        ambition_app::app::build_visible_app_with(ambition_app::app::VisibleRenderMode::NoWindow, true, crate::common::in_the_sandbox_hub);
-    app.update();
-    let registry =
-        app.world()
-            .resource::<ambition_platformer2d::characters::prepared::PreparedCharacterRegistry>();
-    let grid = SmashRoster::assemble(&ambition_demo_smash::smash_pack::PACK.prepared(), registry);
-    let offered: Vec<&str> = grid.ids().collect();
-
-    let mut missing: Vec<&str> = Vec::new();
-    let roster = smash_roster_of(ambition_demo_smash::smash_pack::PACK.prepared());
-    for id in roster.iter().map(String::as_str) {
-        // Not buildable in this composition — correctly dropped, and the row
-        // beside this one already says why a hole is worse than an absence.
-        if registry.get(id).is_none() {
-            continue;
-        }
-        // A stand-in steps aside once the character it stands in for is present.
-        let stood_down = stand_ins_of(ambition_demo_smash::smash_pack::PACK.prepared())
-            .iter()
-            .any(|stand_in| stand_in.copy == id && registry.get(&stand_in.stands_in_for).is_some());
-        if stood_down {
-            continue;
-        }
-        if !offered.contains(&id) {
-            missing.push(id);
-        }
-    }
-    assert!(
-        missing.is_empty(),
-        "these fighters are buildable in the shipped composition and are NOT on \
-         the select grid, so nobody can pick them and their authored moves never \
-         run: {missing:?}"
-    );
-}
-
-#[test]
-fn the_grid_offers_only_named_and_seatable_fighters() {
-    use ambition_demo_smash::select::{smash_roster_of, SmashRoster};
-
-    let mut app =
-        ambition_app::app::build_visible_app_with(ambition_app::app::VisibleRenderMode::NoWindow, true, crate::common::in_the_sandbox_hub);
-    app.update();
-    let registry =
-        app.world()
-            .resource::<ambition_platformer2d::characters::prepared::PreparedCharacterRegistry>();
-    let grid = SmashRoster::assemble(&ambition_demo_smash::smash_pack::PACK.prepared(), registry);
-
-    assert!(
-        grid.len() >= 8,
-        "the assembled grid is {} fighters — too short to be the shipped host's, \
-         so the assertions below would pass over an empty screen",
-        grid.len()
-    );
-    for id in grid.ids() {
-        assert!(
-            smash_roster_of(ambition_demo_smash::smash_pack::PACK.prepared()).iter().any(|named| named == id),
-            "`{id}` is on the grid and the roster never named it"
-        );
-        assert!(
-            registry.get(id).is_some(),
-            "`{id}` is a portrait a player can pick and a seat the match would \
-             then refuse: nothing registered it"
-        );
+        let kit = participant.action_set.as_ref().unwrap_or_else(|| panic!("seat wearing `{}` got no kit", participant.character));
+        assert!(kit.melee.is_some(), "seat wearing `{}` reaches the stage unable to hit anybody", participant.character);
     }
 }
 
@@ -408,6 +150,7 @@ fn the_grid_offers_only_named_and_seatable_fighters() {
 /// it asks the ENGINE's own function. That a seat actually WEARS this
 /// answer is pinned separately, on a live body, by `the_stage_kills.rs`'s
 /// `a_seated_fighter_carries_the_verbs_its_character_authored_and_not_the_engines`.
+
 #[test]
 fn every_smash_fighter_lands_between_the_stages_floor_and_its_ceiling() {
     let mut app =

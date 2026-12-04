@@ -88,37 +88,6 @@ pub(crate) fn take(app: &mut App, id: &SimId) -> ae::Vec2 {
     panic!("pressed Attack on `{}` for 40 taps and never held it", id.as_str());
 }
 
-/// How far one Attack, aimed along the facing, carries the standing player.
-pub(crate) fn attack_travel(app: &mut App) -> f32 {
-    let body = primary_body(app);
-    for _ in 0..30 {
-        app.update();
-    }
-    let before = app.world().get::<ae::BodyKinematics>(body).expect("a body").pos;
-    crate::alices_reading_reaches_bob::tap(app, KeyCode::KeyX);
-    for _ in 0..20 {
-        app.update();
-    }
-    let after = app.world().get::<ae::BodyKinematics>(body).expect("a body").pos;
-    (after - before).length()
-}
-
-/// With the Blink in hand, Attack is a blink; without it, Attack is a strike
-/// that does not carry the body.
-#[test]
-#[ignore = "playtest: the distances are the Blink's and the strike's tuning, which move as they are tuned"]
-pub(crate) fn the_blink_carries_the_body_where_a_strike_does_not() {
-    let mut app = the_shipped_session();
-    let blink = SimId::placement(BLINK);
-    let control = attack_travel(&mut app);
-    take(&mut app, &blink);
-    let travel = attack_travel(&mut app);
-    assert!(
-        control < 24.0 && travel > 96.0,
-        "Attack carried the body {control:.0} px before the Blink and {travel:.0} px with it"
-    );
-}
-
 /// The survey line across the ridge path above Alice's station
 /// (`intro_hobford_lane`): it comes down when Bob has moved his camp and
 /// closed his end of the survey (`gated_by`).

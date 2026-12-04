@@ -5,19 +5,11 @@
 //! the switch changes it with an authored verb, `look.cycle`. The look itself
 //! is presentation and is not here; what is here is the road a press takes.
 
-use ambition_content::room_look_state::RoomLookState;
-use ambition_platformer2d::persistence::save::AmbitionGameSave;
-use ambition_platformer2d::platformer::authored_logic::{
-    AuthoredArg, AuthoredAsk, CommandCatalog, CommandId, RunAuthoredCommand,
-};
+use ambition_platformer2d::platformer::authored_logic::{CommandCatalog, CommandId};
 
 use crate::common::{base, fixed_60hz_room_sim};
 
 const HUB: &str = "central_hub_complex";
-
-fn state(sim: &ambition_app::Platformer2dSimHarness) -> RoomLookState {
-    RoomLookState::of(sim.world().resource::<AmbitionGameSave>(), HUB)
-}
 
 /// The hub's switch authors `look.cycle`, and the engine it is loaded into
 /// knows that verb with the argument the switch gives it. A line the catalog

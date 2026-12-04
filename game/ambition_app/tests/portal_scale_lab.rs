@@ -22,8 +22,10 @@ fn walking_back_and_forth_through_the_scaling_doors_halves_and_restores_the_upri
     let body = |sim: &Platformer2dSimHarness| *sim.world().get::<BodyKinematics>(player).unwrap();
     sim.rebase_rollback_history().unwrap();
     let (mut small, mut large) = (0, 0);
-    for trip in 0..3 {
-        for (heading, goal) in [(1.0, 720.0), (-1.0, 200.0)] {
+    // Each leg ends a body's width past the far door: two round trips cross
+    // each door four times, both ways, and the walls beyond add nothing.
+    for trip in 0..2 {
+        for (heading, goal) in [(1.0, B.1 + 40.0), (-1.0, A.0 - 40.0)] {
             let mut frames = 0;
             while (body(&sim).pos.x - goal) * heading < 0.0 {
                 frames += 1;
@@ -44,6 +46,6 @@ fn walking_back_and_forth_through_the_scaling_doors_halves_and_restores_the_upri
             }
         }
     }
-    assert!(small > 60 && large > 60, "both sizes walked: {small} small, {large} whole");
+    assert!(small > 60 && large > 20, "both sizes walked: {small} small, {large} whole");
     assert!(sim.rollback_execution_stats().unwrap().load_runs > 0);
 }

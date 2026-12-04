@@ -477,7 +477,7 @@ pub fn advise_navigation(
                 start: physical_feet,
                 takeoff: physical_feet,
                 land: exit,
-                land_span: [span.left - map.half.x, span.right + map.half.x],
+                land_span: span.arrival_span(map.half.x),
                 admitted_s: None,
             }));
         }

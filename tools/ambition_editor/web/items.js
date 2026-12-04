@@ -12,8 +12,8 @@
   const VIEW = {music: "music", sfx: "sound", font: "fonts", world: "worlds"};
   const STATE_CLASS = {present: "c-ok", missing: "c-warn", stale: "c-warn", unregistered: "c-info", excluded: "c-info", unknown: "c-info"};
   const chip = state => `<span class="chip ${STATE_CLASS[state] || "c-info"}">${esc(state)}</span>`;
-  const editor = (path, line) => C.repo_abs ? `vscode://file/${C.repo_abs}/${path}${line ? ":" + line : ""}` : `${C.repo_href}/${path}`;
-  const source = (path, line) => `<a href="${esc(editor(path, line))}" title="Open in the editor"><code>${esc(path)}${line ? ":" + line : ""}</code></a>`;
+  const editor = (path, line) => C.repo_abs ? `vscode://file/${path.startsWith("/") ? path : C.repo_abs + "/" + path}${line ? ":" + line : ""}` : `${C.repo_href}/${path}`;
+  const source = (path, line, label = path) => `<a href="${esc(editor(path, line))}" title="Open ${esc(path)} in the editor"><code>${esc(label)}${line ? ":" + line : ""}</code></a>`;
   const itemLink = (id, text) => Object.hasOwn(C.item_labels, id) ? `<a href="#item/${encodeURIComponent(id)}">${esc(text || C.item_labels[id])}</a>` : `<code>${esc(id)}</code>`;
   const R = () => window.AssetReviews;
   // One player for the whole page, docked at the bottom: it says what is playing and links to it.
@@ -364,22 +364,46 @@
     return "";
   }
 
+  function breakableSounds(groups) {
+    return groups.map(group => {
+      const look = group.look || "Breakable surface";
+      const title = group.asset ? `<a href="#asset/${encodeURIComponent(group.asset)}">${esc(look)}</a>` : esc(look);
+      const locations = group.rooms?.map(({world, room}) =>
+        `<a href="#item/${encodeURIComponent(world)}?room=${encodeURIComponent(room)}">${esc(room)}</a>`).join(" · ");
+      const heading = `<p><strong>${title}</strong> · ${esc(group.material || "Default response")} · ${esc(group.style)}</p>`;
+      const placements = group.placements?.map(id => `<code>${esc(id)}</code>`).join(", ");
+      const context = placements || locations || "Default when placed as breakable";
+      return `${heading}<p class="n">${context}</p>
+        <div class="tablebox"><table class="tbl"><thead><tr><th>Event</th><th>Sound</th><th>Source</th></tr></thead><tbody>
+        ${group.cues.map(({event, id, path, line, procedural}) => {
+          const sound = items[id], name = id.slice(4);
+          const play = sound?.media?.type === "audio"
+            ? `<button type="button" class="ghost" data-play="${esc(id)}" aria-label="Play ${esc(name)} for ${esc(event.toLowerCase())}">▶</button>` : "";
+          const status = play ? "" : ` <small>${procedural ? "Synthesized in game" : sound ? "Preview unavailable" : "Cue absent from the sound index"}</small>`;
+          return `<tr><th scope="row">${esc(event)}</th><td>${play} ${sound ? itemLink(id, name) : `<code>${esc(name)}</code>`}${status}</td>
+            <td>${source(path, line, path.split("/").pop())}</td></tr>`;
+        }).join("")}</tbody></table></div>`;
+    }).join("") + (groups.some(group => group.conditional_hit)
+      ? '<p class="n">A nonlethal hit can use the attacking move’s sound.</p>' : "");
+  }
+
+  const roomAnchor = id => "room-" + String(id).replace(/[^A-Za-z0-9_-]/g, "_");
   function details(item) {
     if (item.kind === "world") {
       const rooms = item.details.rooms || [], pv = item.preview;
-      const anchor = id => "room-" + String(id).replace(/[^A-Za-z0-9_-]/g, "_");
       // Boxes over the map image link each room to its row, placed as fractions of the map.
       const map = pv ? (() => { const [x0, y0, w, h] = pv.bounds; return `<div class="world-map">
         <a href="${esc(pv.world)}" title="Open the full-size map"><img src="${esc(pv.world)}" alt="Map of ${esc(item.display)}"></a>
-        ${rooms.map(r => `<a class="room-box" title="${esc(r.id)}" href="#item/${encodeURIComponent(item.id)}" data-room="${esc(anchor(r.id))}"
+        ${rooms.map(r => `<a class="room-box" title="${esc(r.id)}" href="#item/${encodeURIComponent(item.id)}" data-room="${esc(roomAnchor(r.id))}"
           style="left:${(r.at[0] - x0) / w * 100}%;top:${(r.at[1] - y0) / h * 100}%;width:${r.size[0] / w * 100}%;height:${r.size[1] / h * 100}%"></a>`).join("")}</div>
         <p class="n">Collision, water and climbable cells and entities, drawn by the LDtk tool. Click a room to see it below; a dashed room is on another depth.</p>`; })() : "";
       return `<h2>Map</h2>${map || '<p class="empty">No preview.</p>'}
         <h2>Rooms (${rooms.length})</h2><div class="tablebox"><table class="tbl"><thead><tr><th>Preview</th><th>Room</th><th>Size</th><th>Music</th><th>Fight music</th><th>Parallax</th><th>Biome</th></tr></thead><tbody>
-        ${rooms.map(r => `<tr id="${esc(anchor(r.id))}"><td>${pv?.rooms?.[r.id] ? `<a href="${esc(pv.rooms[r.id])}" title="Open ${esc(r.id)} full size"><img class="room-thumb" loading="lazy" src="${esc(pv.rooms[r.id])}" alt=""></a>` : ""}</td>
+        ${rooms.map(r => `<tr id="${esc(roomAnchor(r.id))}"><td>${pv?.rooms?.[r.id] ? `<a href="${esc(pv.rooms[r.id])}" title="Open ${esc(r.id)} full size"><img class="room-thumb" loading="lazy" src="${esc(pv.rooms[r.id])}" alt=""></a>` : ""}</td>
           <td>${esc(r.id)}${window.AssetEdits.served ? `<div><button type="button" data-edit-music="${esc(r.id)}" aria-label="Edit music for ${esc(r.id)}">Edit music</button></div>` : ""}</td>
           <td>${esc((r.size || []).join("×"))}</td><td>${r.music_track ? itemLink("music:" + r.music_track, r.music_track) : ""}</td>
-          <td>${r.fight_music_track ? itemLink("music:" + r.fight_music_track, r.fight_music_track) : ""}</td><td>${esc(r.parallax_theme || "")}</td><td>${esc(r.biome || "")}</td></tr>`).join("")}</tbody></table></div>`;
+          <td>${r.fight_music_track ? itemLink("music:" + r.fight_music_track, r.fight_music_track) : ""}</td><td>${esc(r.parallax_theme || "")}</td><td>${esc(r.biome || "")}</td></tr>
+          ${r.breakable_sounds?.length ? `<tr><td colspan="7"><details id="${esc(roomAnchor(r.id))}-breakables"><summary>Breakable sounds in ${esc(r.id)}</summary>${breakableSounds(r.breakable_sounds)}</details></td></tr>` : ""}`).join("")}</tbody></table></div>`;
     }
     const rows = Object.entries(item.details).filter(([, v]) => v !== null && v !== "" && !(Array.isArray(v) && !v.length));
     return rows.length ? `<h2>Details</h2><table class="tbl">${rows.map(([k, v]) => `<tr><th>${esc(k.replace(/_/g, " "))}</th><td>${esc(Array.isArray(v) ? v.join(", ") : typeof v === "object" ? JSON.stringify(v) : v)}</td></tr>`).join("")}</table>` : "";
@@ -494,7 +518,7 @@
     });
   }
 
-  function detail(id) {
+  function detail(id, roomId) {
     const item = items[id];
     if (!item) { app().innerHTML = `<h1>Unknown item</h1><p><code>${esc(id)}</code> is not in this index.</p><a href="#overview">Overview</a>`; return; }
     const usedBy = item.uses.map(u => `<li>${u.item ? itemLink(u.item) + " · " : ""}${u.line ? source(u.file, u.line) : esc(u.where)}${u.field ? ` <small>${esc(u.field)}</small>` : ""}</li>`).join("");
@@ -516,6 +540,8 @@
       ${item.kind === "sfx" ? `<section class="box"><h2>Characters (${(item.characters || []).length})</h2>${(item.characters || []).length
         ? `<p>${item.characters.map(key => `<a href="#character/${encodeURIComponent(key)}">${esc(C.inventory.identities?.[key]?.display || key)}</a>`).join(" · ")}</p>`
         : '<p class="empty">No character\'s content or script names this sound.</p>'}</section>` : ""}
+      ${item.breakable_assets?.length ? `<section class="box"><h2>Breakable art</h2><p>${item.breakable_assets.map(asset =>
+        `<a href="#asset/${encodeURIComponent(asset.id)}">${esc(asset.display)}</a>`).join(" · ")}</p></section>` : ""}
       <section class="box"><h2>Used by (${item.uses.length})</h2>${usedBy ? `<ul>${usedBy}</ul>` : '<p class="empty">No use found in game text or worlds.</p>'}</section>
       ${item.related.length ? `<section class="box"><h2>Related</h2><p>${item.related.map(r => itemLink(r, r)).join(" · ")}</p></section>` : ""}
       ${(() => { const d = item.kind === "world" ? "" : details(item); return d ? `<section class="box">${d}</section>` : ""; })()}
@@ -537,8 +563,13 @@
       const row = document.getElementById(box.dataset.room);
       if (row) { row.scrollIntoView({behavior: "smooth", block: "center"}); row.classList.add("playing"); setTimeout(() => row.classList.remove("playing"), 1500); }
     });
+    if (roomId && item.kind === "world") {
+      const sounds = document.getElementById(roomAnchor(roomId) + "-breakables");
+      if (sounds) sounds.open = true;
+      document.getElementById(roomAnchor(roomId))?.scrollIntoView({block: "start"});
+    }
     sync();
   }
 
-  window.AssetItems = {overview, list, detail, heard, VIEW};
+  window.AssetItems = {overview, list, detail, breakableSounds, heard, VIEW};
 })();

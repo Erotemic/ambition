@@ -216,6 +216,7 @@
     if (a.portraits) left.push(portraitBox(a));
     if (a.id.startsWith("skin:") || a.id.startsWith("legacy_bg:") || (a.family === "reference" && a.products.length > 1)) left.push(filesGrid(a));
     if (a.parts || a.body_rig) left.push(partsBox(a));
+    if (a.breakable_sounds?.length) right.push(`<section class="box"><h2>Breakable sounds</h2>${window.AssetItems.breakableSounds(a.breakable_sounds)}</section>`);
     right.push(generatorBox(a, g));
     if (a.authorship) right.push(authorshipBox(a.authorship));
     right.push(usageBox(a));
@@ -939,7 +940,9 @@
       if (query) loads.push(Catalog.load("image-search").then(index => { haystack = index; }));
       if (state.rel) loads.push(Catalog.assetRecords([state.rel.slice(0, state.rel.lastIndexOf("|"))]));
     }
-    if (view === "asset") loads.push(Catalog.assetRecords([id]));
+    if (view === "asset") loads.push(Catalog.assetRecords([id]).then(() => {
+      if (C.assetDetails[id]?.breakable_sounds?.length) return loadItems(["sfx"]);
+    }));
     if (["gen", "generators", "coverage"].includes(view)) loads.push(loadGenerators());
     if (view === "findings") loads.push(Catalog.load("findings").then(rows => { C.findings = rows; }));
     if (["characters", "character"].includes(view) || view === "inventory" || view === "overview" && query) loads.push(loadCharacters());
@@ -954,7 +957,12 @@
     }
     if (view === "inventory") loads.push(window.ArtInventory.load(id || "current", loadImages));
     if (KIND_OF_VIEW[view]) loads.push(loadItems([KIND_OF_VIEW[view]]));
-    if (view === "item" && Object.hasOwn(C.item_labels, id)) loads.push(loadItems([id.split(":")[0]]));
+    if (view === "item" && Object.hasOwn(C.item_labels, id)) {
+      const kind = id.split(":")[0];
+      loads.push(loadItems([kind]).then(() => {
+        if (kind === "world" && C.items[id]?.details?.rooms?.some(room => room.breakable_sounds?.length)) return loadItems(["sfx"]);
+      }));
+    }
     // A character's sounds play on its page; a sound names the characters that play it.
     if (view === "character") loads.push(loadItems(["sfx"]));
     if (view === "item" && id.startsWith("sfx:")) loads.push(loadCharacters());
@@ -988,6 +996,12 @@
     const [path, ...rest] = location.hash.slice(1).split("/");
     const view = path || "overview";
     let id = rest.join("/");
+    let roomId;
+    if (view === "item" && id.includes("?")) {
+      const queryAt = id.indexOf("?");
+      roomId = new URLSearchParams(id.slice(queryAt + 1)).get("room");
+      id = id.slice(0, queryAt);
+    }
     try { id = decodeURIComponent(id); } catch (error) {}
 
     const itemKind = view === "item" ? id.split(":")[0] : "";
@@ -1016,7 +1030,7 @@
     if (view !== "cat" && view !== "asset") state.category = "";
     if (!view || view === "overview") window.AssetItems.overview();
     else if (KIND_OF_VIEW[view]) window.AssetItems.list(KIND_OF_VIEW[view]);
-    else if (view === "item") window.AssetItems.detail(id);
+    else if (view === "item") window.AssetItems.detail(id, roomId);
     else if (view === "cat") {
       const folder = id.startsWith("reference/") ? id.slice(category.length + 1) : null;
       if (state.category !== category) {

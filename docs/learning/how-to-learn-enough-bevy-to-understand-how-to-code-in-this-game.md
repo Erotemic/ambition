@@ -10,7 +10,7 @@ It assumes:
 - you have access to the companion course [`how-to-learn-enough-rust-to-understand-how-to-code-in-this-game.md`](./how-to-learn-enough-rust-to-understand-how-to-code-in-this-game.md);
 - you want to understand Bevy as an execution model, not merely memorize component/query syntax.
 
-Ambition currently pins Bevy 0.19.1. Bevy changes quickly, so use the exact version in the workspace's `Cargo.lock` when checking external examples.
+Bevy changes quickly. Read the relevant `Cargo.toml` and use the exact resolved version in Ambition's root `Cargo.lock` when you check external examples.
 
 The goal is to make these parts of Ambition legible:
 
@@ -87,22 +87,20 @@ That means architecture is visible in:
 
 Do not begin by experimenting inside Ambition. Build a tiny headless crate where compilation is fast and every entity is understandable.
 
+Run this from the Ambition repository root. The command reads the resolved
+Bevy version and creates the laboratory outside the Ambition workspace. If the
+lockfile has more than one Bevy version, select the one used by the game host
+instead of using this command unchanged.
+
 ```bash
-cargo new bevy-lab
-cd bevy-lab
+BEVY_VERSION=$(awk -F '"' '/^name = "bevy"$/ { getline; print $2 }' Cargo.lock)
+cargo new --edition 2024 ../bevy-lab
+cd ../bevy-lab
+cargo add "bevy@=$BEVY_VERSION" --no-default-features
 ```
 
-Use:
-
-```toml
-[package]
-name = "bevy-lab"
-version = "0.1.0"
-edition = "2024"
-
-[dependencies]
-bevy = { version = "0.18.1", default-features = false }
-```
+This installs a dependency with an exact version requirement and disables
+Bevy's default features.
 
 A minimal application:
 
@@ -1881,7 +1879,7 @@ Look up:
 - asset-loader traits;
 - platform backend configuration;
 - feature names;
-- exact Bevy 0.19.1 method names.
+- exact Bevy method names for the resolved version.
 
 The skill is not memorizing all of Bevy. It is knowing where execution, authority, and lifecycle are represented.
 
@@ -1955,7 +1953,7 @@ Source entrypoints:
 External references to keep locally bookmarked:
 
 - the official Bevy migration guides for the pinned release;
-- docs.rs for Bevy 0.19.1;
+- docs.rs for the resolved Bevy version;
 - Bevy's official examples at the matching version;
 - the Rust course beside this document;
 - `Cargo.lock` when examples disagree about API versions.

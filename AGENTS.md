@@ -77,6 +77,12 @@ ADRs and evergreen concept/system docs describe design contracts. When these
 disagree, inspect the code and reconcile the documents instead of treating
 older prose as proof of current behavior.
 
+**Dependency versions:** Read the relevant `Cargo.toml` and the workspace
+`Cargo.lock` before you make claims about installed versions or plugin
+compatibility. Use upstream API documentation for the resolved version. Do
+not use version numbers in brainstorms, journals, or dated plans as current
+dependency facts.
+
 Brainstorms under `docs/brainstorms/` belong to the maintainer and are not
 agent writing targets. `dev/` holds engineering history; generated `.agent/`
 indexes help find code but do not override it.

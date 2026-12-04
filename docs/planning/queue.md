@@ -864,20 +864,11 @@ under the floor), with the cells 320 deeper; three apple trees on one-way
 islands in `gnu_ton_shoulders`, each with three real apples that ripen,
 fall and grow again. Ideas past this: `docs/brainstorms/2026-11-21-gnu-ton-fight-ideas.md`.
 
-**Open:** with the giant placed at the hall's middle it walked at the player
-from the first frame, and `gnu_ton_fight::a_gnu_ton_fist_hits_once_after_three_cuts_and_replays_its_scaled_launch`
-and `both_gnu_ton_fists_damage_separate_bodies_through_their_paths_in_one_tick`
-(GGRS sync test) failed with a checksum mismatch at frame 13; placed where a
-player at the door is within `stride::FAR`, it stands and they pass.
-Measured 2026-12-03 (a removed probe: the arena under a 4-frame, 10-check
-sync test, the player 1700+ px from the giant, 400 frames): the sync test
-reports a checksum mismatch at frame 331 with the giant where it is
-authored AND moved to the hall's middle before the first tick. So the giant's
-first-frames walk is not the cause; something in the unprovoked fight, about
-140 frames past the arrival (190 frames), mismatches whatever the placement.
-Next: localize frame 331's mismatched row (a per-row checksum diff at that
-frame), then fix it; the two fist witnesses above meet it earlier because a
-nearby player provokes the fight sooner.
+**Rollback check 2026-12-04 (`fbeff84519`):** The report at frame 331
+predates the change to one pose writer for conducted riders. The current
+sync test passes frame 400 and checks that the giant walks more than 100
+world units towards a distant player. The portal-pair sync test also passes.
+See `gnu_ton_fight::the_giant_can_pursue_a_distant_player_across_rewinds`.
 
 ### ABILITY-VARIANTS — finish the authored loadout through shared capability seams
 

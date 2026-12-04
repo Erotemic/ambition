@@ -422,7 +422,7 @@ impl RoomTransitionApplication<'_, '_> {
                     let body = self.bodies.clusters.get(members[index].subject).expect("the member was checked");
                     let desired = ae::BodyKinematics { material, pos: at,
                         canonical_size: body.base_size.base_size, ..*body.kinematics };
-                    let checked = desired.canonical_box().and_then(|domain|
+                    let checked = desired.canonical_material().and_then(|domain|
                         ae::frame::thread::map_volume(&domain, &desired.material_map()?));
                     if checked.is_err() {
                         return Err(RoomTransitionApplyError::SubjectCannotTransit {

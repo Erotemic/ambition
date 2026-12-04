@@ -216,34 +216,44 @@ impl BodyKinematics {
         Ok(at - self.material.at(Vec2::ZERO)?.point(point)?)
     }
 
-    /// The canonical body box, before its physical material transform.
-    pub fn canonical_box(self) -> Result<crate::CombatVolume, crate::frame::NumericFault> {
+    /// The occupied material before its physical transform. Contact features
+    /// can be outside this volume.
+    pub fn canonical_material(self) -> Result<crate::CombatVolume, crate::frame::NumericFault> {
         use crate::frame::NumericFault;
         if !self.canonical_size.is_finite() { return Err(NumericFault::NonFinite); }
         if self.canonical_size.min_element() <= 0.0 { return Err(NumericFault::InvalidScale); }
         let half = self.canonical_size * 0.5;
         if half.min_element() == 0.0 { return Err(NumericFault::Underflow); }
-        Ok(crate::CombatVolume::aabb(crate::Aabb::new(Vec2::ZERO, half)))
+        Ok(match self.material.profile() {
+            crate::frame::EnvironmentalProfile::Rectangle => crate::CombatVolume::aabb(crate::Aabb::new(Vec2::ZERO, half)),
+            crate::frame::EnvironmentalProfile::Paired(paired) => crate::CombatVolume::convex(paired.torso(half).to_vec()),
+        })
     }
 
     /// The world regions this body's physical material occupies under
     /// `admission` (`MotionAdmission::occupied`): `None` when no opening cuts
-    /// it, so its root box is its material.
+    /// it, so its canonical occupancy stays in the root chart.
     pub fn occupied(self, admission: crate::frame::thread::MotionAdmission<'_>)
         -> Result<Option<Vec<crate::frame::thread::OccupiedPart>>, crate::frame::thread::Refusal> {
         use crate::frame::thread::{MaterialPrimitive, Refusal, RefusalReason};
         let numeric = |fault| Refusal { path: vec![], link: None, reason: RefusalReason::Numeric(fault) };
-        let domain = self.canonical_box().map_err(numeric)?;
+        let domain = self.canonical_material().map_err(numeric)?;
         admission.occupied(MaterialPrimitive { domain: &domain, to_world: self.material_map().map_err(numeric)? }, self.pos)
     }
 
-    /// Project the canonical box onto a world-space axis.
+    /// Project occupied material onto a world-space axis about the root.
     pub fn projected_half_extent(self, axis: bevy_math::DVec2) -> Result<f64, crate::frame::NumericFault> {
         use crate::frame::NumericFault;
         if !axis.is_finite() || !self.canonical_size.is_finite() { return Err(NumericFault::NonFinite); }
         if self.canonical_size.min_element() <= 0.0 { return Err(NumericFault::InvalidScale); }
         let map = self.material.at(self.pos)?;
         let half = self.canonical_size.as_dvec2() * 0.5;
+        if let crate::frame::EnvironmentalProfile::Paired(profile) = self.material.profile() {
+            return profile.torso(half.as_vec2()).into_iter().try_fold(0.0_f64, |max, point| {
+                let projected = map.direction_wide(point.as_dvec2()).dot(axis) * map.scale_wide();
+                Ok(max.max(projected.abs()))
+            });
+        }
         Ok((map.direction_wide(bevy_math::DVec2::X).dot(axis).abs() * half.x
             + map.direction_wide(bevy_math::DVec2::Y).dot(axis).abs() * half.y) * map.scale_wide())
     }

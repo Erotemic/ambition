@@ -34,7 +34,7 @@ pub fn admit_body_righting(
     // Proving a turn that slow clear of a curved surface exhausts the cast's
     // work budget, and the refusal stopped a rider dead on a hill.
     let turn = if turn.abs() < MIN_TURN { 0.0 } else { turn };
-    let domain = body.canonical_box().map_err(numeric)?;
+    let domain = body.canonical_material().map_err(numeric)?;
     let vel = body.vel;
     // Is `proposal`'s whole path clear of what the body stands or turns against?
     let clear = |proposal: &SweepSample| -> Result<bool, Refusal> {

@@ -240,7 +240,7 @@ mod tests {
                 move |bosses: BossTargets| {
                     let source=ambition_platformer2d_core::BodyKinematics {
                         pos:start,canonical_size:half*2.0,..Default::default() };
-                    let domain=source.canonical_box().unwrap();
+                    let domain=source.canonical_material().unwrap();
                     let cells=ambition_platformer2d_core::frame::material_cast::MaterialCast::new(
                         ambition_platformer2d_core::frame::thread::MaterialPrimitive {
                             domain:&domain,to_world:source.material_map().unwrap() },start,delta,0.0..1.0)

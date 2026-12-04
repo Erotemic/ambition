@@ -15,7 +15,7 @@ fn transfer_at(center: Vec2, vel: Vec2, enter: PlacedPortal, exit: PlacedPortal,
 /// shot): the first root crossing of the record, transferred where the root
 /// reached the mouth, at the body's velocity.
 fn swept(body: ae::BodyKinematics, record: ae::SweepSample, portals: &[PlacedPortal], tuning: &PortalTuning) -> Option<PortalTransfer> {
-    let domain = body.canonical_box().unwrap();
+    let domain = body.canonical_material().unwrap();
     let cast = record.material_cast(&domain).unwrap();
     let hit = first_portal_crossing_through(&cast, portals, None, 1.0).unwrap()?;
     Some(PortalTransfer::at_crossing(hit, hit.root.point, body.vel, record.material, tuning, ae::frame::thread::ClockRate::SHARED).unwrap())

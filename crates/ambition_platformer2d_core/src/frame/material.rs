@@ -2,7 +2,7 @@
 
 use bevy_math::{DMat2, DVec2, Mat2};
 
-use super::{NumericFault, Sim2};
+use super::{EnvironmentalProfile, NumericFault, Sim2};
 use crate::Vec2;
 
 /// Canonical material axes in the body's current room chart.
@@ -10,12 +10,13 @@ use crate::Vec2;
 pub struct BodyMaterial {
     scale: f64,
     orthogonal: DMat2,
+    profile: EnvironmentalProfile,
 }
 
 /// A lossless material record. Integer words give saves exact equality.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, serde::Serialize)]
 #[serde(transparent)]
-pub struct BodyMaterialRecord([u64; 5]);
+pub struct BodyMaterialRecord([u64; 6]);
 
 impl Default for BodyMaterialRecord {
     fn default() -> Self { BodyMaterial::IDENTITY.record() }
@@ -23,21 +24,32 @@ impl Default for BodyMaterialRecord {
 
 impl BodyMaterialRecord {
     fn checked(self) -> Result<BodyMaterial, NumericFault> {
-        let material = self.material();
+        let material = self.try_material()?;
         material.at(Vec2::ZERO)?;
         Ok(material)
     }
 
     /// Read the material that was validated when this record was made.
     pub fn material(self) -> BodyMaterial {
-        let [scale, xx, xy, yx, yy] = self.0.map(f64::from_bits);
-        BodyMaterial { scale, orthogonal: DMat2::from_cols(DVec2::new(xx, xy), DVec2::new(yx, yy)) }
+        self.try_material().expect("a material record has a validated profile")
+    }
+
+    fn try_material(self) -> Result<BodyMaterial, NumericFault> {
+        let [scale, xx, xy, yx, yy, _] = self.0.map(f64::from_bits);
+        let profile = EnvironmentalProfile::from_word(self.0[5]).ok_or(NumericFault::InvalidFrame)?;
+        Ok(BodyMaterial { scale, orthogonal: DMat2::from_cols(DVec2::new(xx, xy), DVec2::new(yx, yy)), profile })
     }
 }
 
 impl<'de> serde::Deserialize<'de> for BodyMaterialRecord {
     fn deserialize<D: serde::Deserializer<'de>>(reader: D) -> Result<Self, D::Error> {
-        let record = Self(<[u64; 5] as serde::Deserialize>::deserialize(reader)?);
+        #[derive(serde::Deserialize)]
+        #[serde(untagged)]
+        enum Words { Profiled([u64; 6]), Rectangle([u64; 5]) }
+        let record = match <Words as serde::Deserialize>::deserialize(reader)? {
+            Words::Profiled(words) => Self(words),
+            Words::Rectangle([scale, xx, xy, yx, yy]) => Self([scale, xx, xy, yx, yy, 0]),
+        };
         record.checked().map_err(|fault| serde::de::Error::custom(format!("invalid body material: {fault:?}")))?;
         Ok(record)
     }
@@ -48,18 +60,24 @@ impl Default for BodyMaterial {
 }
 
 impl BodyMaterial {
-    pub const IDENTITY: Self = Self { scale: 1.0, orthogonal: DMat2::IDENTITY };
+    pub const IDENTITY: Self = Self { scale: 1.0, orthogonal: DMat2::IDENTITY, profile: EnvironmentalProfile::Rectangle };
 
     pub fn new(scale: f32, orthogonal: Mat2) -> Result<Self, NumericFault> {
         let map = Sim2::new(scale, orthogonal, Vec2::ZERO)?;
-        Ok(Self::from_linear(map))
+        Ok(Self::from_linear(map, EnvironmentalProfile::Rectangle))
     }
 
     pub fn scale(self) -> f32 { self.scale as f32 }
 
+    pub fn is_unit_scale(self) -> bool { self.scale == 1.0 }
+
     /// This material's scale with canonical orientation: what a probe of the
     /// body's standing experiment keeps of it (its start is aligned).
-    pub fn scale_only(self) -> Self { Self { scale: self.scale, orthogonal: DMat2::IDENTITY } }
+    pub fn scale_only(self) -> Self { Self { orthogonal: DMat2::IDENTITY, ..self } }
+
+    pub fn profile(self) -> EnvironmentalProfile { self.profile }
+
+    pub fn with_profile(self, profile: EnvironmentalProfile) -> Self { Self { profile, ..self } }
 
     /// The gravity a body of this material falls by, from its canonical
     /// response `g * r`: `s * max(g * r, 0)`, so a body at any scale crosses
@@ -101,12 +119,13 @@ impl BodyMaterial {
             self.orthogonal.x_axis.y.to_bits(),
             self.orthogonal.y_axis.x.to_bits(),
             self.orthogonal.y_axis.y.to_bits(),
+            self.profile.word(),
         ])
     }
 
-    fn from_linear(map: Sim2) -> Self {
+    fn from_linear(map: Sim2, profile: EnvironmentalProfile) -> Self {
         Self { scale: map.scale_wide(), orthogonal: DMat2::from_cols(
-            map.direction_wide(DVec2::X), map.direction_wide(DVec2::Y)) }
+            map.direction_wide(DVec2::X), map.direction_wide(DVec2::Y)), profile }
     }
 
     /// Map a facing sign between canonical x and a reference side.
@@ -126,13 +145,13 @@ impl BodyMaterial {
     pub fn carried(self, map: Sim2) -> Result<Self, NumericFault> {
         let linear = Sim2::from_wide_translation(map.scale_wide(),
             DMat2::from_cols(map.direction_wide(DVec2::X), map.direction_wide(DVec2::Y)), DVec2::ZERO)?;
-        Ok(Self::from_linear(self.at(Vec2::ZERO)?.then(linear)?))
+        Ok(Self::from_linear(self.at(Vec2::ZERO)?.then(linear)?, self.profile))
     }
 
     pub fn turned(self, angle: f64) -> Result<Self, NumericFault> {
         if !angle.is_finite() { return Err(NumericFault::NonFinite); }
         Ok(Self::from_linear(Sim2::from_wide_translation(self.scale,
-            super::rotation_at(angle) * self.orthogonal, DVec2::ZERO)?))
+            super::rotation_at(angle) * self.orthogonal, DVec2::ZERO)?, self.profile))
     }
 
     /// Turn the physical down axis toward a target without changing parity.
@@ -166,7 +185,7 @@ impl crate::snapshot::SnapshotState for BodyMaterial {
     }
 
     fn decode(reader: &mut crate::snapshot::Reader<'_>) -> Option<Self> {
-        BodyMaterialRecord([reader.u64()?, reader.u64()?, reader.u64()?, reader.u64()?, reader.u64()?]).checked().ok()
+        BodyMaterialRecord([reader.u64()?, reader.u64()?, reader.u64()?, reader.u64()?, reader.u64()?, reader.u64()?]).checked().ok()
     }
 }
 
@@ -203,6 +222,21 @@ mod tests {
 mod snapshot_tests {
     use super::*;
     use crate::snapshot::{decode_state, encode_state};
+
+    #[test]
+    fn a_profile_follows_material_and_round_trips_through_a_snapshot() {
+        use crate::frame::PairedSupport;
+        let profile = EnvironmentalProfile::Paired(PairedSupport::new(66, 25, 50).unwrap());
+        let material = BodyMaterial::IDENTITY.with_profile(profile);
+        let turn = Sim2::new(2.0, Mat2::from_angle(0.4), Vec2::ZERO).unwrap();
+        let carried = material.carried(turn).unwrap();
+        assert_eq!(carried.scale_only().profile(), profile);
+        assert_eq!(decode_state::<BodyMaterial>(&encode_state(&carried)), Some(carried));
+        let saved = serde_json::to_string(&carried.record()).unwrap();
+        assert_eq!(serde_json::from_str::<BodyMaterialRecord>(&saved).unwrap().material(), carried);
+        let rectangular = serde_json::to_string(&material.record().0[..5]).unwrap();
+        assert_eq!(serde_json::from_str::<BodyMaterialRecord>(&rectangular).unwrap().material(), BodyMaterial::IDENTITY);
+    }
 
     #[test]
     fn saved_material_keeps_every_bit_and_rejects_invalid_scale_or_axes() {

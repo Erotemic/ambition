@@ -412,7 +412,7 @@ impl HitResponseTuning {
     /// hitstun. Times, angles and ratios stay as they are. Identity at scale
     /// one; an overflow is a fault, never an infinite launch.
     pub fn in_body_units(self, material: crate::frame::BodyMaterial) -> Result<Self, crate::frame::NumericFault> {
-        if material.scale_only() == crate::frame::BodyMaterial::IDENTITY { return Ok(self); }
+        if material.is_unit_scale() { return Ok(self); }
         let scale = material.scale();
         Ok(Self {
             knockback_x: crate::frame::scale_quantity(self.knockback_x, scale)?,

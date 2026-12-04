@@ -3126,7 +3126,7 @@ fn both_gnu_ton_fists_keep_their_owner_through_scaled_pairs_and_a_third_cut() {
         assert_eq!(world.get::<Limb>(*entity).unwrap().of, original.of);
         assert_eq!(world.get::<PortalTransit>(*entity).unwrap().straddling, channel(100 + index as u8 * 2), "initial fists: {fists:?}");
         let kin = world.get::<ae::BodyKinematics>(*entity).unwrap();
-        let domain = kin.canonical_box().unwrap();
+        let domain = kin.canonical_material().unwrap();
         let pieces = world.resource::<BodyGeometry>().body_pieces(
             MaterialPrimitive { domain: &domain, to_world: kin.material_map().unwrap() }, *entity, Some(room.0)).unwrap();
         let expected_hops = if index == 0 { 3 } else { 1 };

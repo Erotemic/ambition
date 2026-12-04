@@ -1651,7 +1651,7 @@ fn portal_host_boundaries_do_not_gain_solid_area_after_chart_projection() {
         assert!(refusal.is_none(), "{refusal:?}");
         assert!(!body.ground.on_ground, "turn {turn}, y {y}: {contacts:?}");
         assert_eq!(body.kinematics, before);
-        let domain = body.kinematics.canonical_box().unwrap();
+        let domain = body.kinematics.canonical_material().unwrap();
         let cast = crate::frame::material_cast::MaterialCast::new(crate::frame::thread::MaterialPrimitive {
             domain: &domain, to_world: body.kinematics.material_map().unwrap(),
         }, body.kinematics.pos, Vec2::Y * 0.625, 0.0..1.0);

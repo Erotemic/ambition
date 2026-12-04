@@ -26,7 +26,7 @@ pub fn cross_recorded_steps(
         let Some(record) = record.ending_at(kin.pos).copied() else { continue; };
         let room = live.of(entity);
         let all = admitted.0.in_room(room);
-        let Ok(domain) = kin.canonical_box() else { continue; };
+        let Ok(domain) = kin.canonical_material() else { continue; };
         let Ok(cast) = record.material_cast(&domain) else { continue; };
         let Ok(Some(hit)) = crate::first_portal_crossing_through(&cast, all, backside.copied(), 1.0) else { continue; };
         let admission = geometry.as_deref().and_then(|geometry| geometry.motion_for(entity, room));

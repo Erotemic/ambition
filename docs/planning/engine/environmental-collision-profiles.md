@@ -750,6 +750,26 @@ in a live world that requires an unimplemented physical query. A bounded
 prototype may reject unsupported operations with a diagnostic. Do not silently
 switch its physical shape to a rectangle in another subsystem.
 
+### Profile geometry in the current body
+
+The character catalog prepares the selected profile with the other body
+facts. The seed puts the profile in the body's material record. The
+similarity map carries scale, turn and parity. It preserves the separate
+profile selection when it carries the body through a portal. The material
+record saves both facts.
+
+| Reader | Geometry it uses |
+| --- | --- |
+| World sweep, repair, materialization, obstruction and portal partition | Canonical occupancy in the accepted material map |
+| Walker support | The rectangular footprint or the paired contact anchors |
+| Broad phase, room exits and interaction reach | Body bounds and authored trigger regions |
+| Body push and combat | The push envelope and the resolved combat volumes |
+| Projectile material, geometry inspection and portal clips | Canonical occupancy and its actual cast |
+
+The rectangle keeps its axis sweeps and its box primitive. The paired
+definition supplies a torso and two foot anchors. The torso takes part in
+material casts. A foot anchor supplies ground contact.
+
 ## Authoring and inspection
 
 Prefer axis-aligned platforms and jumpable steps in ordinary levels. Use a

@@ -297,7 +297,7 @@ pub fn prepare_body_materialization<const N: usize>(
     let numeric = |reason| Refusal { path: Vec::new(), link: None, reason: RefusalReason::Numeric(reason) };
     if !reference.is_finite() { return Err(numeric(crate::frame::NumericFault::NonFinite)); }
     if let Some(admission) = admission {
-        let domain = desired.canonical_box().map_err(numeric)?;
+        let domain = desired.canonical_material().map_err(numeric)?;
         let parts = partition(MaterialPrimitive { domain: &domain, to_world: desired.material_map().map_err(numeric)? },
             reference, admission.links, admission.first, admission.budget, admission.convention)?;
         let mut root = None;
@@ -339,7 +339,7 @@ pub fn prepare_body_pose(
         Some(sample) => SweepSample { time: sample.time, ..SweepSample::at_tick_end(desired, sample.down) },
         None => SweepSample::at_tick_end(desired, Vec2::ZERO),
     };
-    let domain = desired.canonical_box().map_err(numeric)?;
+    let domain = desired.canonical_material().map_err(numeric)?;
     let cast = candidate.material_cast(&domain)?;
     match admission {
         Some(admission) => admission.admit(cast, desired.vel, carried_vectors)?,
@@ -392,7 +392,7 @@ pub fn prepare_body_translation(
     let delta = desired.pos - kinematics.pos;
     let mut sample = SweepSample { curr: desired.pos, vel: desired.vel,
         ..SweepSample::at_rest(*kinematics, sweep.map_or(Vec2::ZERO, |sample| sample.down)) };
-    let domain = desired.canonical_box().map_err(numeric)?;
+    let domain = desired.canonical_material().map_err(numeric)?;
     let cast = MaterialCast::new(MaterialPrimitive {
         domain: &domain, to_world: kinematics.material_map().map_err(numeric)?,
     }, kinematics.pos, delta, 0.0..1.0);

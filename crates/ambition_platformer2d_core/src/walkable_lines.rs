@@ -307,7 +307,7 @@ pub(crate) fn material_lines(
     use crate::frame::{material_cast::MaterialCast, thread::{MaterialPrimitive, Refusal, RefusalReason}};
     let numeric = |reason| Refusal { path: vec![], link: None, reason: RefusalReason::Numeric(reason) };
     if world.chains.is_empty() || down == Vec2::ZERO { return Ok(Vec::new()); }
-    let domain = body.canonical_box().map_err(numeric)?;
+    let domain = body.canonical_material().map_err(numeric)?;
     let start = -down * above;
     let delta = down * (above + below);
     let map = body.material_map().and_then(|map| map.shifted(start.as_dvec2())).map_err(numeric)?;
@@ -512,7 +512,7 @@ pub fn settle_on_line(world: &World, kinematics: &crate::BodyKinematics, down: V
     let delta = down * (line.feet_coord - feet);
     use crate::frame::{material_cast::MaterialCast, thread::{MaterialPrimitive, Refusal, RefusalReason}};
     let numeric = |reason| Refusal { path: vec![], link: None, reason: RefusalReason::Numeric(reason) };
-    let domain = kinematics.canonical_box().map_err(numeric)?;
+    let domain = kinematics.canonical_material().map_err(numeric)?;
     let [_, end] = crate::frame::thread::step_window(admission);
     let cells = MaterialCast::new(MaterialPrimitive { domain: &domain,
         to_world: kinematics.material_map().map_err(numeric)? }, kinematics.pos, delta, end..end).cells(admission)?;
@@ -534,7 +534,7 @@ pub(crate) fn material_block_support(
 ) -> Result<Option<(Vec2, crate::collision_semantics::Contact)>, crate::frame::thread::Refusal> {
     use crate::frame::{material_cast::MaterialCast, thread::{MaterialPrimitive, Refusal, RefusalReason}};
     let numeric = |reason| Refusal { path: vec![], link: None, reason: RefusalReason::Numeric(reason) };
-    let domain = body.canonical_box().map_err(numeric)?;
+    let domain = body.canonical_material().map_err(numeric)?;
     let delta = down * reach;
     let cells = MaterialCast::new(MaterialPrimitive { domain: &domain,
         to_world: body.material_map().map_err(numeric)? }, body.pos, delta, time..time).cells(admission)?;
@@ -706,7 +706,7 @@ mod tests {
         world.chains[0].shape_before = vec![Vec2::new(-20.0, 5.0), Vec2::new(20.0, 5.0)];
         world.chains[0].velocity = Vec2::new(5.0, 0.0);
         let body = crate::BodyKinematics { pos: Vec2::new(30.0, 5.0), canonical_size: Vec2::splat(10.0), ..Default::default() };
-        let domain = body.canonical_box().unwrap();
+        let domain = body.canonical_material().unwrap();
         let cells = crate::frame::material_cast::MaterialCast::new(crate::frame::thread::MaterialPrimitive {
             domain: &domain, to_world: body.material_map().unwrap(),
         }, body.pos, Vec2::ZERO, 0.0..1.0).cells(None).unwrap();
@@ -735,7 +735,7 @@ mod tests {
         world.chains[0].shape_before = vec![Vec2::new(-20.0, 5.0), Vec2::new(20.0, 5.0)];
         world.chains[0].velocity = Vec2::new(5.0, 0.0);
         let body = crate::BodyKinematics { pos: Vec2::new(30.0, 5.0), canonical_size: Vec2::splat(10.0), ..Default::default() };
-        let domain = body.canonical_box().unwrap();
+        let domain = body.canonical_material().unwrap();
         let aperture = |at: Vec2, normal: Vec2| PortalAperture { frame: PortalFrame::fixed(at, normal), half_length: 4.0 };
         let first = |enter: PortalAperture| {
             let links = [PortalLink::new(enter, aperture(Vec2::new(30.0, 400.0), Vec2::NEG_Y), 0)];

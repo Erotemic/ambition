@@ -323,7 +323,7 @@ impl BodyGeometry {
     pub fn physical_body_pieces(&self, body: Entity, kinematics: &ambition_platformer2d_core::BodyKinematics,
         room: Option<LiveRoomInstance>) -> Partition {
         let numeric = |fault| Refusal { path: Vec::new(), link: None, reason: RefusalReason::Numeric(fault) };
-        let domain = kinematics.canonical_box().map_err(numeric)?;
+        let domain = kinematics.canonical_material().map_err(numeric)?;
         self.body_pieces(MaterialPrimitive { domain: &domain,
             to_world: kinematics.material_map().map_err(numeric)? }, body, room)
     }

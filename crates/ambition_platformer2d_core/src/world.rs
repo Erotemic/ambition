@@ -2105,7 +2105,7 @@ impl World {
         if reach <= 0.0 { return Err(numeric(NumericFault::InvalidScale)); }
         let down = down.as_dvec2().try_normalize().ok_or_else(|| numeric(NumericFault::InvalidFrame))?;
         let delta = Sim2::IDENTITY.vector_from_wide(down * f64::from(reach)).map_err(numeric)?;
-        let domain = body.canonical_box().map_err(numeric)?;
+        let domain = body.canonical_material().map_err(numeric)?;
         let cast = MaterialCast::new(MaterialPrimitive { domain: &domain, to_world: body.material_map().map_err(numeric)? },
             body.pos, delta, time..time).with_initial_overlap(InitialOverlap::Report);
         self.first_material_sweep(cast, admission, |collider, _, hit| {

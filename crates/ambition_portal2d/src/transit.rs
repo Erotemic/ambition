@@ -364,7 +364,7 @@ impl PreparedPortalTransfer {
         }
         let body=BodyKinematics {pos:transfer.exit_pos,vel:transfer.exit_vel,
             material:body.material.carried(transfer.map)?,..body};
-        ae::frame::thread::map_volume(&body.canonical_box()?,&body.material_map()?)?;
+        ae::frame::thread::map_volume(&body.canonical_material()?,&body.material_map()?)?;
         let acceleration=acceleration.map(|value|transfer.map.vector(value)).transpose()?;
         Ok(Self {body,acceleration,transfer,input_warp})
     }
@@ -404,7 +404,7 @@ pub fn prepare_body_crossing(
         policy.convention,transfer.enter.frame.normal,transfer.exit.frame.normal);
     let prepared=PreparedPortalTransfer::new(body,acceleration,transfer,input_warp).map_err(numeric)?;
     let body=*prepared.body();
-    let domain=body.canonical_box().map_err(numeric)?;
+    let domain=body.canonical_material().map_err(numeric)?;
     let cast=ae::frame::material_cast::MaterialCast::new(MaterialPrimitive {
         domain:&domain,to_world:body.material_map().map_err(numeric)?,
     },body.pos,Vec2::ZERO,crossing.root.world_time..crossing.root.world_time);

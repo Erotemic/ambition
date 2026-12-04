@@ -341,7 +341,7 @@ fn candidate_motion(
 /// can be chosen for it.
 fn straddled_links(body: &crate::BodyKinematics, admission: MotionAdmission<'_>) -> Option<Vec<u32>> {
     use crate::frame::thread::{MaterialPrimitive, partition};
-    let (Ok(domain), Ok(to_world)) = ((*body).canonical_box(), (*body).material_map()) else { return None };
+    let (Ok(domain), Ok(to_world)) = ((*body).canonical_material(), (*body).material_map()) else { return None };
     let pieces = partition(MaterialPrimitive { domain: &domain, to_world }, body.pos, admission.links,
         admission.first, admission.budget, admission.convention).ok()?;
     let mut keys: Vec<u32> = pieces.iter().flat_map(|piece| piece.path.iter().copied()).collect();

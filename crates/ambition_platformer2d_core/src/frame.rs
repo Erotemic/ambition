@@ -282,6 +282,8 @@ pub use crossing::{RootCrossing, RootTransfer};
 pub(crate) use motion::{rotation_at,rotation_ending_at,interval_center,rotation_bound};
 mod material;
 pub use material::{BodyMaterial, BodyMaterialRecord};
+mod environmental_profile;
+pub use environmental_profile::{EnvironmentalProfile, PairedSupport};
 
 pub mod thread;
 

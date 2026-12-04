@@ -156,7 +156,7 @@ fn observe(
         let name = id.map_or_else(|| format!("{entity}"), |id| id.as_str().to_owned());
         let role = if shots { "projectile" } else { "body_material" };
         let parts = body
-            .canonical_box()
+            .canonical_material()
             .and_then(|domain| Ok((domain, body.material_map()?)))
             .map_err(|fault| format!("{fault:?}"))
             .and_then(|(domain, map)| {

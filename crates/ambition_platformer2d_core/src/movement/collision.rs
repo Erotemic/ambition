@@ -143,7 +143,7 @@ pub(super) fn sweep_player_axis_clusters(
     let query = (|| {
         use crate::frame::{material_cast::MaterialCast, thread::{MaterialPrimitive, Refusal, RefusalReason}};
         let numeric = |fault| Refusal { path: vec![], link: None, reason: RefusalReason::Numeric(fault) };
-        let domain = kinematics.canonical_box().map_err(numeric)?;
+        let domain = kinematics.canonical_material().map_err(numeric)?;
         let [start, end] = crate::frame::thread::step_window(*admission);
         let cast = MaterialCast::new(MaterialPrimitive {
             domain: &domain, to_world: kinematics.material_map().map_err(numeric)?,
@@ -291,7 +291,7 @@ pub(super) fn admit_grounded_path(
     use crate::frame::{material_cast::MaterialCast, thread::{MaterialPrimitive, Refusal, RefusalReason}};
     use crate::world::MaterialCollider;
     let numeric = |reason| Refusal { path: vec![], link: None, reason: RefusalReason::Numeric(reason) };
-    let domain = body.canonical_box().map_err(numeric)?;
+    let domain = body.canonical_material().map_err(numeric)?;
     let polygon = domain.polygon().expect("a canonical box has a polygon");
     let [start, end] = crate::frame::thread::step_window(admission);
     let span = end - start;
@@ -359,7 +359,7 @@ fn material_axis_hits<'w>(
 ) -> Result<Vec<(crate::world::MaterialCollider<'w>, crate::frame::material_cast::PolygonAxisContact)>, crate::frame::thread::Refusal> {
     use crate::frame::{material_cast::MaterialCast, thread::{MaterialPrimitive, Refusal, RefusalReason}};
     let numeric = |fault| Refusal { path: vec![], link: None, reason: RefusalReason::Numeric(fault) };
-    let domain = kinematics.canonical_box().map_err(numeric)?;
+    let domain = kinematics.canonical_material().map_err(numeric)?;
     // At the operation's end: the tick's, or its crossing's (portal M2).
     let [_, end] = crate::frame::thread::step_window(admission);
     let cells = MaterialCast::new(MaterialPrimitive { domain: &domain,

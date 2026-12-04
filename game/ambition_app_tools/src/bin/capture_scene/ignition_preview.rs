@@ -1,6 +1,7 @@
 use ambition_platformer2d::render::rendering::{FeatureVisual, PlayerVisual, PropVisual};
 use ambition_platformer2d::vfx::ignition::{
-    valid_intensity, valid_key, IgnitionIntent, IgnitionLooks, IgnitionSource, IgnitionSources,
+    valid_intensity, valid_key, IgnitionIntent, IgnitionLook, IgnitionLooks, IgnitionSource,
+    IgnitionSources,
 };
 use ambition_platformer2d::world::governing_rules::RulesOf;
 use bevy::prelude::*;
@@ -42,6 +43,7 @@ pub(super) fn publish(
     config: Res<super::SceneCaptureConfig>,
     tick: Res<ambition_platformer2d::time::SimTick>,
     rules: RulesOf<IgnitionLooks>,
+    mut reported: Local<bevy::platform::collections::HashSet<usize>>,
     mut visuals: Query<
         (
             Entity,
@@ -67,34 +69,33 @@ pub(super) fn publish(
                             .is_some_and(|prop| prop.id == cue.target || prop.kind == cue.target))
             })
             .max_by_key(|(order, cue)| (cue.tick, *order));
-        let Some((_, cue)) = cue else { continue };
-        let Some(look) = rules
+        let Some((order, cue)) = cue else { continue };
+        let look = rules
             .of(entity)
             .unwrap_or(&builtins)
-            .resolve(Some(&cue.look))
-        else {
-            if tick.0 == cue.tick {
+            .resolve(Some(&cue.look));
+        if look.is_none() {
+            if reported.insert(order) {
                 warn!(
-                    "Unknown ignition preview look '{}' on {}",
+                    "capture.scene: unknown ignition look '{}' on '{}'",
                     cue.look, cue.target
                 );
             }
-            continue;
-        };
+        }
         let source = IgnitionSource {
             producer: "capture.scene".into(),
             key: "preview".into(),
         };
         let intent = IgnitionIntent {
-            look,
-            intensity: cue.intensity,
+            look: look.unwrap_or(IgnitionLook::FIRE),
+            intensity: look.map_or(0.0, |_| cue.intensity),
         };
         if let Some(mut sources) = sources {
             sources.set_named(source, cue.look.clone(), intent);
             if sources.is_empty() {
                 commands.entity(entity).try_remove::<IgnitionSources>();
             }
-        } else if cue.intensity > 0.0 {
+        } else if intent.intensity > 0.0 {
             let mut sources = IgnitionSources::default();
             sources.set_named(source, cue.look.clone(), intent);
             commands.entity(entity).try_insert(sources);

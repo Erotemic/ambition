@@ -30,6 +30,8 @@ ambition_extension_sdk::port_choices! {
         AuthoredCuts = 1 => "authored_cuts",
         AuthoredPresentation = 2 => "authored_presentation",
         ParticlesOnly = 3 => "particles_only",
+        Sever = 4 => "sever",
+        SeverParts = 5 => "sever_parts",
     }
 }
 ambition_extension_sdk::port_choices! {

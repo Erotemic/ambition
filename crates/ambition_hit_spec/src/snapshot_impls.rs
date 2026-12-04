@@ -24,6 +24,7 @@ impl SnapshotState for crate::HitProperties {
             }
         }
         self.armor.encode(out);
+        put_bool(out, self.cuts_scenery);
     }
     fn decode(r: &mut ambition_snapshot::snapshot::Reader<'_>) -> Option<Self> {
         let properties = Self {
@@ -42,6 +43,7 @@ impl SnapshotState for crate::HitProperties {
                 crate::LaunchWeight::Victim
             },
             armor: crate::ArmorInteraction::decode(r)?,
+            cuts_scenery: r.bool()?,
         };
         properties.is_valid().then_some(properties)
     }

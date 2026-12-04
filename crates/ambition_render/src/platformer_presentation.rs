@@ -584,6 +584,7 @@ mod tests {
             parry_flash_secs: 0.0,
             hp_current: 10,
             hp_max: 10,
+            crack_origin: None,
             training_dummy: false,
             armored: false,
             hit_strength: 0.0,

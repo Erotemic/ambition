@@ -963,6 +963,47 @@ impl HitEvent {
         source.clamp(min, max).lerp(centre, 1.0 / 3.0)
     }
 
+    /// Get the contact and approach in the recipient chart.
+    /// A native melee volume does not describe a swept blade edge.
+    pub fn scenery_contact(
+        &self, recipient: Entity, bounds: ae::Aabb, source: Option<ae::Vec2>,
+    ) -> Option<(ae::Vec2, ae::Vec2)> {
+        if let Some(contact) = self.contact_for(recipient) {
+            return Some((contact.point, -contact.normal));
+        }
+        let target = ae::CombatVolume::aabb(bounds);
+        let admitted = self.piece_meeting(&target);
+        let attack = match admitted {
+            Some(piece) => piece.world_volume().bounds(),
+            None if self.pieces.is_empty() => self.volume.bounds(),
+            None => return None,
+        };
+        let min = attack.min.max(bounds.min);
+        let max = attack.max.min(bounds.max);
+        if !min.cmple(max).all() {
+            return None;
+        }
+        let contact = (min + max) * 0.5;
+        let source = source.or(self.knockback.as_ref().map(|knockback| knockback.source_pos));
+        let direction = if let Some(source) = source {
+            let source = match admitted { Some(piece) => piece.carry(source).ok()?, None => source };
+            (contact - source).normalize_or_zero()
+        } else {
+            (target.center() - (attack.min + attack.max) * 0.5).normalize_or_zero()
+        };
+        Some((contact, direction))
+    }
+
+    /// Map an authored launch direction into the chart of the hit piece.
+    pub fn scenery_launch(&self, bounds: ae::Aabb) -> Option<ae::Vec2> {
+        let direction = self.knockback.as_ref()?.launch_dir?.world();
+        if self.pieces.is_empty() {
+            return Some(direction);
+        }
+        self.piece_meeting(&ae::CombatVolume::aabb(bounds))?.carry_dir(direction)
+            .ok()?.try_normalize()
+    }
+
     fn piece_meeting(&self, part: &ae::CombatVolume) -> Option<&ae::frame::thread::VolumePiece> {
         let whole = ae::frame::thread::VolumePiece::whole(part.clone());
         self.pieces.iter().find(|piece| piece.meets(&whole))

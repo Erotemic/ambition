@@ -5,6 +5,7 @@
 //! remains outside the render crate.
 
 #[cfg(feature = "fracture")]
+#[cfg(test)]
 mod fragment_source;
 #[cfg(feature = "fracture")]
 mod fracture_pieces;

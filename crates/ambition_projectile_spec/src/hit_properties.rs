@@ -137,5 +137,6 @@ ambition_extension_sdk::port_record! {
         tech: TechPolicy as TechPolicyCodec = TechPolicy::Normal,
         weight: LaunchWeight as LaunchWeightCodec = LaunchWeight::Victim,
         armor: ArmorInteraction as ArmorInteractionCodec = ArmorInteraction::Respect,
+        cuts_scenery: bool = false,
     }
 }

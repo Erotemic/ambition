@@ -39,7 +39,7 @@ impl SfxMessageCue for SfxMessage {
             SfxMessage::Hit { .. } => SoundCue::Hit,
             SfxMessage::Death { .. } => SoundCue::Death,
             SfxMessage::Reset { .. } => SoundCue::Reset,
-            SfxMessage::Play { .. } => return None,
+            SfxMessage::Play { .. } | SfxMessage::PlayWithGain { .. } => return None,
         })
     }
 }
@@ -52,7 +52,7 @@ pub fn sfx_message_target_id(message: SfxMessage) -> SfxId {
     match message.cue() {
         Some(cue) => cue.sfx_id(),
         None => match message {
-            SfxMessage::Play { id, .. } => id,
+            SfxMessage::Play { id, .. } | SfxMessage::PlayWithGain { id, .. } => id,
             // `cue()` returns `None` only for `Play`, so this is unreachable.
             _ => unreachable!("every non-Play SfxMessage variant maps to a cue"),
         },

@@ -10,6 +10,7 @@ description = "Simple per-sprite visual manipulations (tint, hue shift, saturati
 crate-type = ["rlib"]
 
 [dependencies]
+ambition_geometry = { path = "../ambition_geometry" }
 # The RENDER FLOOR of this workspace: the lowest crate that may name a material.
 #
 # ⛔ It exists as its own crate rather than living in

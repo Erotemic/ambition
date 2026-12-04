@@ -1,7 +1,8 @@
 //! Textured portal pieces with complete mesh clipping.
 
 use bevy::asset::{embedded_asset, RenderAssetUsages};
-use bevy::mesh::{Indices, PrimitiveTopology};
+use bevy::math::DVec2;
+use ambition_sprite_fx::subdivision::{clip_convex, HalfPlane, TexturedMesh};
 use bevy::prelude::*;
 use bevy::reflect::TypePath;
 use bevy::render::render_resource::AsBindGroup;
@@ -48,76 +49,30 @@ impl PortalClipMaterial {
     }
 }
 
-#[derive(Clone, Debug, Default, PartialEq)]
-struct PieceMesh {
-    positions: Vec<[f32; 3]>,
-    uvs: Vec<[f32; 2]>,
-    indices: Vec<u32>,
-}
-
-impl PieceMesh {
-    /// Clip in double precision. UVs remain in the source rectangle.
-    fn clipped(transform: &Transform, planes: &[Vec4]) -> Self {
-        use bevy::math::DVec2;
-        let x = (transform.rotation * Vec3::X * transform.scale.x).truncate().as_dvec2();
-        let y = (transform.rotation * Vec3::Y * transform.scale.y).truncate().as_dvec2();
-        let origin = transform.translation.truncate().as_dvec2();
-        let mut polygon = vec![DVec2::new(-0.5, -0.5), DVec2::new(0.5, -0.5), DVec2::new(0.5, 0.5), DVec2::new(-0.5, 0.5)];
-        for plane in planes {
-            let normal = DVec2::new(f64::from(plane.z), f64::from(plane.w));
-            let point = plane.truncate().truncate().as_dvec2();
-            let side = |p: DVec2| (origin + x * p.x + y * p.y - point).dot(normal);
-            let Some(&last) = polygon.last() else { break; };
-            let mut previous = last;
-            let mut before = side(previous);
-            let mut clipped = Vec::with_capacity(polygon.len() + 1);
-            for current in polygon {
-                let after = side(current);
-                if (before >= 0.0) != (after >= 0.0) {
-                    clipped.push(previous + (current - previous) * (before / (before - after)));
-                }
-                if after >= 0.0 { clipped.push(current); }
-                previous = current;
-                before = after;
-            }
-            polygon = clipped;
+fn clipped_piece(transform: &Transform, planes: &[Vec4]) -> TexturedMesh {
+    let x = (transform.rotation * Vec3::X * transform.scale.x).truncate().as_dvec2();
+    let y = (transform.rotation * Vec3::Y * transform.scale.y).truncate().as_dvec2();
+    let origin = transform.translation.truncate().as_dvec2();
+    let planes: Vec<_> = planes.iter().map(|plane| {
+        let normal = DVec2::new(f64::from(plane.z), f64::from(plane.w));
+        let point = plane.truncate().truncate().as_dvec2();
+        HalfPlane {
+            normal: DVec2::new(x.dot(normal), y.dot(normal)),
+            offset: (origin - point).dot(normal),
         }
-        let mut mesh = Self::default();
-        if polygon.len() < 3 { return mesh; }
-        for point in polygon {
-            mesh.positions.push([point.x as f32, point.y as f32, 0.0]);
-            mesh.uvs.push([(point.x + 0.5) as f32, (0.5 - point.y) as f32]);
-        }
-        for i in 1..mesh.positions.len() as u32 - 1 {
-            mesh.indices.extend([0, i, i + 1]);
-        }
-        mesh
-    }
-
-    /// A piece clipped to nothing (or a pooled slot not yet drawn) is one
-    /// triangle of no area. The renderer allocates no buffer for a mesh with
-    /// no vertices and then copies its data anyway, logging a use-after-free
-    /// error for each such mesh every time it changes.
-    fn mesh(&self) -> Mesh {
-        let (positions, uvs, indices) = if self.indices.is_empty() {
-            (vec![[0.0; 3]; 3], vec![[0.0; 2]; 3], vec![0, 1, 2])
-        } else {
-            (self.positions.clone(), self.uvs.clone(), self.indices.clone())
-        };
-        let mut mesh = Mesh::new(PrimitiveTopology::TriangleList, RenderAssetUsages::MAIN_WORLD | RenderAssetUsages::RENDER_WORLD);
-        mesh.insert_attribute(Mesh::ATTRIBUTE_NORMAL, vec![[0.0, 0.0, 1.0]; positions.len()]);
-        mesh.insert_attribute(Mesh::ATTRIBUTE_POSITION, positions);
-        mesh.insert_attribute(Mesh::ATTRIBUTE_UV_0, uvs);
-        mesh.insert_indices(Indices::U32(indices));
-        mesh
-    }
+    }).collect();
+    let quad = [DVec2::splat(-0.5), DVec2::new(0.5, -0.5), DVec2::splat(0.5), DVec2::new(-0.5, 0.5)];
+    let polygon = clip_convex(&quad, &planes);
+    let mut mesh = TexturedMesh::default();
+    mesh.append(&polygon, |p| p.as_vec2().extend(0.0), |p| Vec2::splat(0.5) + p.as_vec2() * Vec2::new(1.0, -1.0));
+    mesh
 }
 
 struct ClipSlot {
     entity: Entity,
     material: Handle<PortalClipMaterial>,
     mesh: Handle<Mesh>,
-    geometry: PieceMesh,
+    geometry: TexturedMesh,
 }
 
 /// Reuse each piece's entity, mesh and texture material across frames.
@@ -146,14 +101,14 @@ impl ClipQuadPool {
         with: impl Bundle,
         name: &'static str,
     ) -> Entity {
-        let geometry = PieceMesh::clipped(&transform, planes);
+        let geometry = clipped_piece(&transform, planes);
         let entity = match self.slots.get_mut(self.used) {
             Some(slot) => {
                 if materials.get(&slot.material) != Some(&material) {
                     materials.insert(slot.material.id(), material).ok();
                 }
                 if slot.geometry != geometry {
-                    meshes.insert(slot.mesh.id(), geometry.mesh()).ok();
+                    meshes.insert(slot.mesh.id(), geometry.mesh(RenderAssetUsages::default(), true)).ok();
                     slot.geometry = geometry;
                 }
                 commands.entity(slot.entity).insert((transform, Visibility::Inherited, with));
@@ -161,7 +116,7 @@ impl ClipQuadPool {
             }
             None => {
                 let material = materials.add(material);
-                let mesh = meshes.add(geometry.mesh());
+                let mesh = meshes.add(geometry.mesh(RenderAssetUsages::default(), true));
                 let entity = commands.spawn((Mesh2d(mesh.clone()), MeshMaterial2d(material.clone()),
                     transform, Visibility::Inherited, with, Name::new(name))).id();
                 self.slots.push(ClipSlot { entity, material, mesh, geometry });
@@ -185,8 +140,8 @@ impl ClipQuadPool {
     ) {
         while self.slots.len() < count {
             let material = materials.add(PortalClipMaterial::new(Vec4::new(0.0, 0.0, 1.0, 1.0), Vec4::ZERO, Vec4::ZERO, Handle::default()));
-            let geometry = PieceMesh::default();
-            let mesh = meshes.add(geometry.mesh());
+            let geometry = TexturedMesh::default();
+            let mesh = meshes.add(geometry.mesh(RenderAssetUsages::default(), true));
             let entity = commands.spawn((Mesh2d(mesh.clone()), MeshMaterial2d(material.clone()),
                 Transform::default(), Visibility::Hidden, with.clone(), Name::new("Portal piece mesh"))).id();
             self.slots.push(ClipSlot { entity, material, mesh, geometry });

@@ -359,18 +359,23 @@ pub fn vfx_spawn_messages(sprite_content: bevy::prelude::Res<ambition_sprite_she
                 let toward = fracture.direction();
                 let color = fracture.material.dust_color();
                 let stamp = Some(FractureVisual(RoomWrite { room, tick: fracture.tick }));
-                let (dust, chips) = if fracture.breaks_apart() { (12.0, 5.0) } else { (3.0, 2.0) };
-                let dust = ((dust * dust_scale).ceil() as usize).min(dust_left);
+                let material = fracture.material;
+                let (dust, chips) = if fracture.breaks_apart() {
+                    (material.dust_count, material.chip_count)
+                } else {
+                    (material.dust_count.min(3), material.chip_count.min(2))
+                };
+                let dust = ((dust as f32 * dust_scale).ceil() as usize).min(dust_left);
                 dust_left -= dust;
                 if dust > 0 {
                     spawn_jet(&mut commands, spawn_scope, world, origin, toward,
-                        1.3, dust, 110.0, color, ParticleKind::Dust, stamp);
+                        1.3, dust, 105.0 * material.drive, color, ParticleKind::Dust, stamp);
                 }
-                let chips = ((chips * dust_scale) as usize).min(dust_left);
+                let chips = ((chips as f32 * dust_scale) as usize).min(dust_left);
                 dust_left -= chips;
                 if chips > 0 {
                     spawn_jet(&mut commands, spawn_scope, world, origin, toward,
-                        1.1, chips, 170.0, color, ParticleKind::Shard, stamp);
+                        1.1, chips, 150.0 * material.drive, color, ParticleKind::Shard, stamp);
                 }
             }
             VfxMessage::Burst {
@@ -864,16 +869,20 @@ pub fn update_particles(
     mut commands: Commands,
     time: Res<Time>,
     world: LiveRoomOf<ambition_platformer2d_core::RoomGeometry>,
-    mut query: Query<(Entity, &mut ParticleVisual, &mut Transform, &mut Sprite)>,
+    gravity: ambition_platformer2d_shared_tangle::gravity::GravityCtx,
+    pace: ambition_platformer2d_shared_tangle::lifecycle::RoomFreeze,
+    mut query: Query<(Entity, &mut ParticleVisual, &mut Transform, &mut Sprite, Option<&FractureVisual>)>,
 ) {
-    let dt = time.delta_secs();
-    for (entity, mut p, mut transform, mut sprite) in &mut query {
+    for (entity, mut p, mut transform, mut sprite, fracture) in &mut query {
+        let dt = time.delta_secs() * fracture.map_or(1.0, |_| pace.scale_of(entity));
         p.age += dt;
         if p.age >= p.lifetime {
             commands.entity(entity).despawn();
             continue;
         }
-        p.vel.y += p.gravity * dt;
+        let down = fracture.map_or(BVec2::Y, |stamp| gravity.dir_at(Some(stamp.0.room), p.pos));
+        let acceleration = down * (p.gravity * dt);
+        p.vel += acceleration;
         let drag = (1.0 - p.drag * dt).clamp(0.0, 1.0);
         p.vel *= drag;
         let velocity = p.vel;

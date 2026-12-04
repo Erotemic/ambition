@@ -31,6 +31,8 @@ use bevy::shader::ShaderRef;
 use bevy::sprite_render::{AlphaMode2d, Material2d, Material2dPlugin};
 
 mod quad;
+pub mod subdivision;
+pub mod source_frame;
 
 pub use quad::{anchored_quad_corners, place_anchored_quad};
 

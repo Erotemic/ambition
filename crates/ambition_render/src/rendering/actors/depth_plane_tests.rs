@@ -38,6 +38,7 @@ pub(super) fn view_at(pos: ae::Vec2, depth_plane: ae::DepthPlane) -> ambition_si
         parry_flash_secs: 0.0,
         hp_current: 40,
         hp_max: 40,
+        crack_origin: None,
         training_dummy: false,
         armored: false,
         hit_strength: 0.0,

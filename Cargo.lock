@@ -1543,6 +1543,7 @@ dependencies = [
  "ambition_platformer2d_core",
  "ambition_platformer2d_shared_tangle",
  "ambition_platformer2d_world",
+ "ambition_sfx",
  "ambition_time",
  "ambition_vfx",
  "avian2d",
@@ -2070,6 +2071,7 @@ dependencies = [
 name = "ambition_sprite_fx"
 version = "0.1.0"
 dependencies = [
+ "ambition_geometry",
  "bevy",
 ]
 

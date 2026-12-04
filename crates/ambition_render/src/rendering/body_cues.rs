@@ -303,6 +303,7 @@ mod tests {
             defense_cues: ambition_sim_view::DefenseCueCauses::NONE,
             hp_current: 40,
             hp_max: 40,
+            crack_origin: None,
             training_dummy: false,
             armored: false,
             sprite_offset: None,

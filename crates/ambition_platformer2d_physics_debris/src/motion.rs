@@ -17,6 +17,64 @@ const MAX_CONTACTS: usize = 3;
 pub(crate) const GRAVITY: f32 = 1250.0;
 const SKIN: f32 = 0.12;
 const REST_SKIN: f32 = 0.025;
+const REST_CHECK: f32 = 0.10;
+
+#[derive(Clone, Copy, Default)]
+struct SupportShape {
+    ends: [Vec2; 2],
+}
+
+impl SupportShape {
+    fn from_outline(vertices: &[Vec2], fallback: f32) -> (Self, f32) {
+        if vertices.len() < 3 {
+            return (Self::default(), fallback);
+        }
+        let mean = vertices.iter().copied().sum::<Vec2>() / vertices.len() as f32;
+        let mut xx = 0.0;
+        let mut xy = 0.0;
+        let mut yy = 0.0;
+        for point in vertices.iter().map(|&p| p - mean) {
+            xx += point.x * point.x;
+            xy += point.x * point.y;
+            yy += point.y * point.y;
+        }
+        let axis = Vec2::from_angle(0.5 * (2.0 * xy).atan2(xx - yy));
+        let side = axis.perp();
+        let mut extent = Rect { min: Vec2::splat(f32::INFINITY), max: Vec2::splat(f32::NEG_INFINITY) };
+        for &vertex in vertices {
+            let local = Vec2::new(vertex.dot(axis), vertex.dot(side));
+            extent.min = extent.min.min(local);
+            extent.max = extent.max.max(local);
+        }
+        if !extent.min.is_finite() || !extent.max.is_finite() {
+            return (Self::default(), fallback);
+        }
+        let r = (extent.height() * 0.5).clamp(0.75, 16.0);
+        if extent.width() < r * 2.7 {
+            return (Self::default(), (extent.width().min(extent.height()) * 0.46).clamp(0.75, 16.0));
+        }
+        let center = side * extent.center().y;
+        (Self { ends: [axis * (extent.min.x + r) + center, axis * (extent.max.x - r) + center] }, r)
+    }
+
+    fn points(self) -> impl Iterator<Item = Vec2> {
+        [Vec2::ZERO, self.ends[0], self.ends[1]].into_iter()
+            .enumerate().filter_map(|(i, v)| (i == 0 || v != Vec2::ZERO).then_some(v))
+    }
+}
+
+#[derive(Clone, Copy)]
+struct Rest {
+    down: Vec2,
+    check_in: f32,
+}
+
+#[derive(Clone, Copy)]
+pub struct DebrisContact {
+    pub cue: ambition_sfx::SfxId,
+    pub burst: u64,
+    pub strength: f32,
+}
 
 /// Motion in room coordinates, with positive Y down.
 #[derive(Component)]
@@ -31,6 +89,13 @@ pub struct DebrisMotion {
     pub(crate) depth_lane: i8,
     remainder: f32,
     pub(crate) rigid_body: Option<Entity>,
+    support: SupportShape,
+    drag: f32,
+    gravity_scale: f32,
+    rest: Option<Rest>,
+    cue: Option<ambition_sfx::SfxId>,
+    contact: Option<DebrisContact>,
+    sound_burst: u64,
 }
 
 impl DebrisMotion {
@@ -46,6 +111,13 @@ impl DebrisMotion {
             depth_lane: 0,
             remainder: 0.0,
             rigid_body: None,
+            support: SupportShape::default(),
+            drag: 0.15,
+            gravity_scale: 1.0,
+            rest: None,
+            cue: None,
+            contact: None,
+            sound_burst: 0,
         }
     }
 
@@ -56,27 +128,74 @@ impl DebrisMotion {
         let spin_sign = if bits & 1 == 0 { -1.0 } else { 1.0 };
         let direction = fracture.direction();
         let down = fracture.gravity_dir();
-        let strength = match &fracture.source {
-            FractureSource::Breakable(source) => source.blow.strength.clamp(0.45, 1.6),
-            FractureSource::Prop(_) | FractureSource::Synthetic => 1.0,
+        let (strength, impulse) = match &fracture.source {
+            FractureSource::Breakable(source) => (
+                source.blow.strength.clamp(0.45, 1.6),
+                source.blow.launch.unwrap_or(direction),
+            ),
+            FractureSource::Prop(_) | FractureSource::Synthetic => (1.0, direction),
         };
-        let scatter = (pos - fracture.bounds.center()).normalize_or_zero() * (65.0 + jitter * 55.0);
+        let contact = fracture.dust_origin();
+        let lever = pos - contact;
+        let reach = fracture.bounds.half_size().length().max(8.0);
+        let nearness = 1.0 - (lever.length() / (reach * 2.0)).clamp(0.0, 1.0);
+        let drive = fracture.material.drive * (0.66 + 0.34 * nearness);
+        let spread = lever.normalize_or_zero() * (18.0 + jitter * 26.0) * drive;
         let launch = match fracture.motion {
-            BreakMotion::Collapse => direction * 65.0,
-            _ => direction * (85.0 + strength * 85.0) - down * 115.0,
+            BreakMotion::Collapse => direction * (6.0 + jitter * 12.0),
+            BreakMotion::Cut { .. } => direction * (35.0 + 36.0 * strength) * drive + down * 14.0,
+            BreakMotion::Strike { .. } => {
+                impulse * (35.0 + 115.0 * strength) * drive - down * (24.0 * (1.0 - direction.dot(down).abs()))
+            }
+            BreakMotion::Script => direction * 40.0 * drive,
+        };
+        let variation = (jitter - 0.5) * 0.7;
+        let spin = match fracture.motion {
+            BreakMotion::Collapse => 0.18 * spin_sign,
+            _ => (direction.perp_dot(lever) / reach + variation).clamp(-1.3, 1.3),
         };
         Self {
             pos,
-            velocity: launch + scatter,
+            velocity: launch + if matches!(fracture.motion, BreakMotion::Collapse | BreakMotion::Cut { .. }) {
+                spread * 0.2
+            } else {
+                spread
+            },
             angle: 0.0,
-            angular_speed: spin_sign * fracture.material.spin * (0.5 + jitter * 0.6),
-            remaining: 1.15,
-            radius: radius.clamp(1.0, 12.0),
+            angular_speed: fracture.material.spin * spin,
+            remaining: if fracture.material.drag > 1.0 { 2.7 } else { 4.5 },
+            radius: radius.clamp(0.75, 16.0),
             restitution: fracture.material.bounce.clamp(0.0, 0.65),
             depth_lane: fracture.depth_lane,
             remainder: 0.0,
             rigid_body: None,
+            support: SupportShape::default(),
+            drag: fracture.material.drag,
+            gravity_scale: fracture.material.gravity_scale,
+            rest: None,
+            cue: fracture.landing,
+            contact: None,
+            sound_burst: fracture.launch_seed,
         }
+    }
+
+    /// Fit a small support shape in room coordinates relative to the pivot.
+    pub fn with_outline(mut self, vertices: &[Vec2]) -> Self {
+        (self.support, self.radius) = SupportShape::from_outline(vertices, self.radius);
+        self
+    }
+
+    pub fn is_resting(&self) -> bool {
+        self.rest.is_some()
+    }
+
+    pub fn take_contact(&mut self) -> Option<DebrisContact> {
+        self.contact.take()
+    }
+
+    #[cfg(feature = "physics_debris")]
+    pub(crate) fn needs_swept_shape(&self) -> bool {
+        self.support.ends != [Vec2::ZERO; 2] || self.gravity_scale != 1.0
     }
 
     pub fn opacity(&self) -> f32 {
@@ -95,28 +214,84 @@ impl DebrisMotion {
     }
 
     fn step(&mut self, room: &ambition_platformer2d_core::World, down: Vec2, sim_dt: f32) {
-        self.velocity += down * (GRAVITY * STEP);
-        self.angle += self.angular_speed * STEP;
+        if let Some(rest) = &mut self.rest {
+            rest.check_in -= STEP;
+            if rest.down.dot(down) > 0.995 {
+                if rest.check_in > 0.0 {
+                    return;
+                }
+                let rotation = Vec2::from_angle(self.angle);
+                let support = self.support.points().filter_map(|point| {
+                    sweep_ball_in_lane(room, self.pos + rotation.rotate(point), self.radius,
+                        down * 0.9, down, self.depth_lane)
+                }).filter(|hit| hit.normal.dot(down) < -0.55)
+                    .min_by(|a, b| a.toi.total_cmp(&b.toi));
+                if let Some(hit) = support {
+                    if hit.surface_delta == Vec2::ZERO {
+                        self.pos += down * (hit.toi * 0.9 - REST_SKIN).max(0.0);
+                        rest.check_in = REST_CHECK;
+                        return;
+                    }
+                    self.velocity = (hit.surface_delta / sim_dt).clamp_length_max(550.0);
+                }
+            }
+            self.rest = None;
+        }
+        let damping = 1.0 / (1.0 + self.drag * STEP);
+        self.velocity = self.velocity * damping + down * (GRAVITY * STEP * self.gravity_scale);
+        self.angular_speed *= damping;
         let mut time_left = STEP;
         for _ in 0..MAX_CONTACTS {
             let travel = self.velocity * time_left;
-            let Some(hit) = sweep_ball_in_lane(room, self.pos, self.radius, travel, down, self.depth_lane) else {
+            let rotation = Vec2::from_angle(self.angle);
+            let turn = self.angular_speed * time_left;
+            let next_rotation = Vec2::from_angle(self.angle + turn);
+            let first = self.support.points().filter_map(|point| {
+                let arm = rotation.rotate(point);
+                let delta = travel + next_rotation.rotate(point) - arm;
+                sweep_ball_in_lane(room, self.pos + arm, self.radius, delta, down, self.depth_lane)
+                    .map(|hit| (arm, hit))
+            }).min_by(|(_, a), (_, b)| a.toi.total_cmp(&b.toi));
+            let Some((arm, hit)) = first else {
                 self.pos += travel;
+                self.angle += turn;
                 break;
             };
             let support_speed = (hit.surface_delta / sim_dt).clamp_length_max(550.0);
-            let relative = self.velocity - support_speed;
+            let relative = self.velocity - support_speed + arm.perp() * self.angular_speed;
             let normal_speed = relative.dot(hit.normal);
-            let rests = hit.normal.dot(down) < -0.55 && (-48.0..0.0).contains(&normal_speed);
-            let skin = if rests { REST_SKIN } else { SKIN };
+            let grounded = hit.normal.dot(down) < -0.55;
+            let settling = grounded && normal_speed > -48.0;
+            let skin = if settling { REST_SKIN } else { SKIN };
             self.pos += travel * hit.toi + hit.normal * skin;
+            self.angle += turn * hit.toi;
             time_left *= 1.0 - hit.toi;
             if normal_speed < 0.0 {
                 let tangent = relative - hit.normal * normal_speed;
-                let bounce = if rests { 0.0 } else { -normal_speed * self.restitution };
-                self.velocity = support_speed + tangent * if rests { 0.68 } else { 0.83 };
-                self.velocity += hit.normal * bounce;
-                self.angular_speed *= if rests { 0.54 } else { 0.79 };
+                let bounce = if settling { 0.0 } else { self.restitution };
+                let torque = arm.perp_dot(hit.normal);
+                let inertia = self.support.ends[0].length_squared()
+                    .max(self.support.ends[1].length_squared()) * 0.52 + self.radius * self.radius;
+                let impulse = -normal_speed * (1.0 + bounce) / (1.0 + torque * torque / inertia);
+                self.velocity += hit.normal * impulse - tangent * if settling { 0.27 } else { 0.12 };
+                self.angular_speed = (self.angular_speed + torque * impulse / inertia)
+                    * if settling { 0.62 } else { 0.86 };
+                if let Some(cue) = self.cue.filter(|_| normal_speed < -66.0) {
+                    let strength = ((-normal_speed - 48.0) / 280.0).sqrt()
+                        * (self.radius / 10.0).sqrt().clamp(0.28, 1.0) * 0.62;
+                    self.contact = Some(DebrisContact {
+                        cue, burst: self.sound_burst, strength: strength.clamp(0.0, 0.75),
+                    });
+                    self.cue = None;
+                }
+            }
+            if settling && hit.surface_delta == Vec2::ZERO
+                && self.velocity.length_squared() < 10.0 * 10.0 && self.angular_speed.abs() < 0.6
+            {
+                self.velocity = Vec2::ZERO;
+                self.angular_speed = 0.0;
+                self.rest = Some(Rest { down, check_in: REST_CHECK });
+                break;
             }
             if time_left <= 1.0e-5 {
                 break;
@@ -220,6 +395,8 @@ mod tests {
         DebrisMotion {
             pos, velocity, angle: 0.0, angular_speed: 7.0, remaining: 1.15,
             radius: 4.0, restitution: 0.32, depth_lane, remainder: 0.0, rigid_body: None,
+            support: SupportShape::default(), drag: 0.0, gravity_scale: 1.0, rest: None, cue: None,
+            contact: None, sound_burst: 0,
         }
     }
 
@@ -283,6 +460,30 @@ mod tests {
         assert!(contact);
         assert!(other_lane.pos.y > 155.0);
         assert!(in_lane.pos.y < other_lane.pos.y);
+    }
+
+    #[test]
+    fn a_long_piece_settles_as_a_capsule_and_wakes_when_support_is_removed() {
+        let floor = room(vec![ae::Block::solid("floor", Vec2::new(0.0, 150.0), Vec2::new(320.0, 2.0))]);
+        let mut bone = piece(Vec2::new(110.0, 100.0), Vec2::new(0.0, 60.0), 0)
+            .with_outline(&[Vec2::new(-29.0, -3.0), Vec2::new(29.0, -3.0),
+                Vec2::new(29.0, 3.0), Vec2::new(-29.0, 3.0)]);
+        bone.angle = 0.36;
+        for _ in 0..210 {
+            bone.step(&floor, Vec2::Y, 1.0 / 60.0);
+            let tip = bone.support.points()
+                .map(|arm| Vec2::from_angle(bone.angle).rotate(arm).y)
+                .fold(0.0, f32::max);
+            assert!(bone.pos.y + tip + bone.radius < 150.4);
+        }
+        assert!(bone.is_resting());
+        assert!(bone.pos.y > 144.0);
+        let before = bone.pos;
+        for _ in 0..18 {
+            bone.step(&room(Vec::new()), Vec2::Y, 1.0 / 60.0);
+        }
+        assert!(!bone.is_resting());
+        assert!(bone.pos.y > before.y + 0.5);
     }
 
     #[test]

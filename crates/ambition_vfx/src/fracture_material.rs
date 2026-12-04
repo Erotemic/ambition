@@ -9,16 +9,21 @@ use ambition_sfx::{SfxId, ids};
 use serde::Deserialize;
 
 #[derive(Clone, Copy, Debug, PartialEq, Deserialize)]
-#[serde(deny_unknown_fields)]
+#[serde(default, deny_unknown_fields)]
 pub struct FragmentTuning {
     pub dust: (u8, u8, u8),
     pub bounce: f32,
     pub spin: f32,
+    pub drive: f32,
+    pub drag: f32,
+    pub gravity_scale: f32,
+    pub dust_count: u32,
+    pub chip_count: u32,
 }
 
 impl Default for FragmentTuning {
     fn default() -> Self {
-        Self { dust: (166, 160, 148), bounce: 0.22, spin: 5.0 }
+        Self { dust: (166, 160, 148), bounce: 0.22, spin: 5.0, drive: 1.0, drag: 0.15, gravity_scale: 1.0, dust_count: 8, chip_count: 3 }
     }
 }
 
@@ -36,6 +41,8 @@ struct FractureProfile {
     light: Option<String>,
     heavy: Option<String>,
     destroyed: Option<String>,
+    cut: Option<String>,
+    landing: Option<String>,
     #[serde(default)]
     destroyed_alternates: Vec<String>,
 }
@@ -46,6 +53,8 @@ pub struct ResolvedFractureMaterial {
     pub light: Option<SfxId>,
     pub heavy: Option<SfxId>,
     pub destroyed: Option<SfxId>,
+    pub cut: Option<SfxId>,
+    pub landing: Option<SfxId>,
 }
 
 impl FractureProfile {
@@ -58,6 +67,8 @@ impl FractureProfile {
             light: self.light.as_deref().map(SfxId::new),
             heavy: self.heavy.as_deref().map(SfxId::new),
             destroyed: destroyed.map(|name| SfxId::new(name)),
+            cut: self.cut.as_deref().map(SfxId::new),
+            landing: self.landing.as_deref().map(SfxId::new),
         }
     }
 }
@@ -110,7 +121,12 @@ pub fn problems(materials: &FractureMaterials) -> Vec<String> {
         if !(0.0..=1.0).contains(&row.tuning.bounce) || !(0.0..=20.0).contains(&row.tuning.spin) {
             problems.push(format!("Fracture profile '{}' has bounce or spin outside its range.", id.as_str()));
         }
-        for cue in [&row.light, &row.heavy, &row.destroyed].into_iter().flatten()
+        if !(0.0..=2.0).contains(&row.tuning.drive) || !(0.0..=8.0).contains(&row.tuning.drag)
+            || !(0.0..=2.0).contains(&row.tuning.gravity_scale) || row.tuning.dust_count > 20 || row.tuning.chip_count > 12
+        {
+            problems.push(format!("Fracture profile '{}' has invalid drive, drag, gravity scale, or particle counts.", id.as_str()));
+        }
+        for cue in [&row.light, &row.heavy, &row.destroyed, &row.cut, &row.landing].into_iter().flatten()
             .chain(&row.destroyed_alternates)
         {
             if cue.is_empty() || cue.len() > 128 || cue.bytes().any(|b| {

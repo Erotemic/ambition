@@ -26,6 +26,7 @@ pub struct BreakableFeature {
     reward: ambition_entity_catalog::placements::BreakableReward,
     break_banner: bool,
     accepted_impacts: u64,
+    crack_origin: Option<Vec2>,
 }
 
 impl BreakableFeature {
@@ -40,6 +41,7 @@ impl BreakableFeature {
             reward: Default::default(),
             break_banner: false,
             accepted_impacts: 0,
+            crack_origin: None,
         }
     }
 
@@ -63,6 +65,19 @@ impl BreakableFeature {
 
     pub fn fracture_progress(&self) -> ambition_entity_catalog::placements::FractureProgress {
         self.fracture_progress
+    }
+
+    /// The first accepted damage point for a prop with progressive cracks.
+    pub fn crack_origin(&self) -> Option<Vec2> {
+        self.crack_origin
+    }
+
+    pub fn remember_crack_origin(&mut self, point: Vec2) {
+        if self.fracture_progress == ambition_entity_catalog::placements::FractureProgress::Cracks
+            && self.crack_origin.is_none() && point.is_finite()
+        {
+            self.crack_origin = Some(point);
+        }
     }
 
     pub fn fracture_style(&self) -> Option<ambition_entity_catalog::placements::FractureStyle> {

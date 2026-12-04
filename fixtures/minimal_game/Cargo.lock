@@ -1314,6 +1314,7 @@ dependencies = [
 name = "ambition_sprite_fx"
 version = "0.1.0"
 dependencies = [
+ "ambition_geometry",
  "bevy",
 ]
 

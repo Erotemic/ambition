@@ -205,20 +205,26 @@ pub enum SfxMessage {
         id: SfxId,
         emitter: crate::SfxEmitter,
     },
+    PlayWithGain {
+        id: SfxId,
+        emitter: crate::SfxEmitter,
+        gain: f32,
+    },
 }
 
 impl SfxMessage {
     pub fn gain(self) -> f32 {
         match self {
-            Self::Land { strength, .. } if strength.is_finite() => strength.clamp(0.0, 1.0),
-            Self::Land { .. } => 0.0,
+            Self::Land { strength, .. } | Self::PlayWithGain { gain: strength, .. } => {
+                if strength.is_finite() { strength.clamp(0.0, 1.0) } else { 0.0 }
+            },
             _ => 1.0,
         }
     }
 
     pub fn emitter(self) -> crate::SfxEmitter {
         match self {
-            Self::Play { emitter, .. } => emitter,
+            Self::Play { emitter, .. } | Self::PlayWithGain { emitter, .. } => emitter,
             Self::Jump { pos } | Self::DoubleJump { pos } | Self::Dash { pos }
             | Self::Blink { pos, .. } | Self::Pogo { pos } | Self::Land { pos, .. }
             | Self::Slash { pos } | Self::Hit { pos } | Self::Death { pos }

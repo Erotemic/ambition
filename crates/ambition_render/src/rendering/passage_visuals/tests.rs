@@ -27,6 +27,7 @@ fn actor_view(height: f32) -> FeatureView {
         parry_flash_secs: 0.0,
         hp_current: 1,
         hp_max: 1,
+        crack_origin: None,
         training_dummy: false,
         armored: false,
         hit_strength: 0.0,

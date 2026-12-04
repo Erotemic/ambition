@@ -1560,8 +1560,14 @@ pub fn leave_through_zones(
         Option<&ambition_platformer2d_shared_tangle::construction::SpawnOrigin>,
         ae::BodyClusterQueryData,
         &mut ae::movement::MotionModel,
+        Option<&super::crossing::DepartureDecided>,
     )>,
     mut occurrences: Option<bevy::prelude::ResMut<ambition_platformer2d_shared_tangle::lifecycle::AuthoredOccurrences>>,
+    // When a crossing under a room-rewinding host may be made (XR4). A
+    // replay hides the other rooms, so a destination would read as dormant:
+    // a replay only decides (again) and the crossing waits for a live tick.
+    replay: Option<bevy::prelude::Res<ambition_platformer2d_shared_tangle::lifecycle::RoomReplay>>,
+    (tick, boundary): (bevy::prelude::Res<ambition_time::SimTick>, Option<bevy::prelude::Res<ae::ConfirmedFrameBoundary>>),
     // What a player's crossing of the same zone reads (XR2): a shut gate
     // portal lets nobody through, and a dialed ring leads where it is dialed.
     admission: ambition_platformer2d_world::rooms::CrossingAdmission,
@@ -1577,7 +1583,7 @@ pub fn leave_through_zones(
         return;
     };
     let mut edges: Option<Vec<(Entity, Entity)>> = None;
-    for (body, mut leaving, visit, sim_id, config, origin, mut cluster, mut model) in &mut bodies {
+    for (body, mut leaving, visit, sim_id, config, origin, mut cluster, mut model, decided) in &mut bodies {
         if leaving.refused.is_some() {
             continue;
         }
@@ -1597,13 +1603,23 @@ pub fn leave_through_zones(
         let reach = ae::Vec2::splat(ae::navigation::ARRIVE_TOLERANCE);
         let near = ae::Aabb { min: zone.aabb.min - reach, max: zone.aabb.max + reach };
         if visit.outcome != VisitOutcome::Arrived && !cluster.kinematics.aabb().strict_intersects(near) {
+            super::crossing::forget_departure(&mut commands, body, decided);
             continue;
         }
         // A shut portal or a locked door: the body waits in its zone until
         // it opens.
         if !admission.lets_through(&leaving.zone) {
+            super::crossing::forget_departure(&mut commands, body, decided);
             continue;
         }
+        // Under a host that rewinds rooms alone, made only once the tick that
+        // decided it is confirmed (XR4).
+        if !super::crossing::departure_due(&mut commands, body, decided, &leaving.zone, tick.0, boundary.as_deref(), cuts.is_some())
+            || replay.is_some()
+        {
+            continue;
+        }
+        super::crossing::forget_departure(&mut commands, body, decided);
         let edges = edges.get_or_insert_with(|| cohort.edges());
         let moving = ambition_platformer2d_shared_tangle::lifecycle::custody_closure([body], edges);
         let durable = ambition_platformer2d_construction::whereabouts::keeps_durable_whereabouts(&specs, config, origin);

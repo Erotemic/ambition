@@ -398,6 +398,21 @@ guest room must retain history and reach its on-time result. The existing
 dog live/dormant tests use whole-world sync rollback; they remain valid
 without proving this hosted composition. This review ran no native witness.
 
+**Landed in two steps (2026-12-01, 2026-12-04).** Direct crossings publish
+`DirectCrossingCuts`, which the host retires at its next live cut. Under a
+room-rewinding host, a crossing is decided on one tick (`DepartureDecided`,
+recorded during replay as well) and commits on a live tick once that tick
+is confirmed. A rewind before the decision removes it, so a corrected
+source that no longer asks for the crossing leaves none. Native probes
+(not kept): a destination input dated before the arrival kept one body in
+the destination, and a guest ten frames late delayed the commit from tick
+111 to 122 with one decision and one body. Not driven natively: a source
+correction that withdraws a decision (it holds by the rollback component),
+and a carried item through the hosted case. Still open: binding the
+destination instance at the decision, and keeping the destination's
+history across an import
+([XR4](cross-room-travel-and-custody.md#xr4--publish-the-room-history-cut)).
+
 ### ISL-3b / CW4 — ask finality of the history that produced the request
 
 This refines [CW4](causal-world-commit.md#cw4--replace-the-global-confirmation-floor-only-when-useful),

@@ -453,7 +453,9 @@ use crate::content_identity::SnapshotSchemaFingerprint;
 // 564 -> 565: Save pending boss selections and the GNU-ton duel cursor.
 // 565 -> 566: Save the surface contact from the last conducted limb pose.
 // 566 -> 567: Tick module entities and apply their pulls on their room's clock.
-pub const GGRS_ROLLBACK_SCHEMA_VERSION: u32 = 567;
+// 567 -> 568: A direct crossing's decision (`actor.departure_decided`) waits
+// for its tick to be confirmed under a room-rewinding host (XR4).
+pub const GGRS_ROLLBACK_SCHEMA_VERSION: u32 = 568;
 
 pub use ambition_platformer2d_core::rollback_kind::RollbackEntryKind;
 

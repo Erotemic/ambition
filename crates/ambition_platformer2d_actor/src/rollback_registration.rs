@@ -145,6 +145,13 @@ where
         "actor.visit",
         |visit| visit.probe(),
     );
+    // A direct crossing decided and waiting for its tick to be confirmed
+    // under a room-rewinding host (XR4): part of its source room's history.
+    registrar.rollback_component_clone_probed::<crate::body::crossing::DepartureDecided>(
+        OWNER,
+        "actor.departure_decided",
+        |decided| decided.probe(),
+    );
     // A body sent out through a zone (an `actor.leave_through`).
     registrar.rollback_component_clone_probed::<crate::body::direction::Leaving>(
         OWNER,

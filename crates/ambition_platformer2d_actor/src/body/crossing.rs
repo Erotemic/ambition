@@ -237,3 +237,64 @@ pub fn settle_crossing(commands: &mut Commands, root: Entity, moved_by: Option<a
         ambition_combat::capture::systems::release_separated_captures(world, &moving);
     });
 }
+
+/// A direct crossing (a sent body's, an errand's) decided and not yet made,
+/// under a host that rewinds rooms one at a time (XR4). Rollback state of the
+/// body, so it belongs to its source room's history.
+///
+/// The crossing waits until the tick that decided it is confirmed: a late
+/// input can still correct the source room before then, and a replay of that
+/// room restores the body to before this record. If the corrected run still
+/// brings the body to its zone, the next live tick decides again (a later
+/// tick, which waits again); if not, nothing is left to make, so the
+/// crossing is withdrawn. The zone binds the decision: a different zone is a
+/// new decision.
+#[derive(bevy::prelude::Component, Clone, Debug, PartialEq, Eq)]
+pub struct DepartureDecided {
+    pub zone: String,
+    pub on: u64,
+}
+
+impl DepartureDecided {
+    pub fn probe(&self) -> u64 {
+        ae::navigation::mix(ae::snapshot::checksum_bytes(self.zone.as_bytes()) ^ self.on)
+    }
+}
+
+/// Whether a direct crossing through `zone`, ready on tick `now`, is made now.
+///
+/// Without a room-rewinding host it is made at once, as a whole-world
+/// rollback replays it whole. That host is one that takes the crossings'
+/// cuts (`gated`: `DirectCrossingCuts` is installed) and has published this
+/// tick's `ConfirmedFrameBoundary`: a hosted host that rewinds no room
+/// publishes none, and a boundary older than this tick is not its word on
+/// this one. Under it, the first ready tick records the decision and every
+/// later one waits until that tick is confirmed.
+pub fn departure_due(
+    commands: &mut Commands,
+    body: Entity,
+    decided: Option<&DepartureDecided>,
+    zone: &str,
+    now: u64,
+    boundary: Option<&ae::ConfirmedFrameBoundary>,
+    gated: bool,
+) -> bool {
+    let Some(boundary) = boundary.filter(|boundary| gated && i64::from(boundary.current) >= now as i64) else {
+        return true;
+    };
+    match decided {
+        Some(decided) if decided.zone == zone => i64::from(boundary.confirmed) >= decided.on as i64,
+        _ => {
+            commands.entity(body).insert(DepartureDecided { zone: zone.to_owned(), on: now });
+            false
+        }
+    }
+}
+
+/// A body that is no longer ready to cross holds no decision: a later arrival
+/// at the zone is decided on its own tick.
+pub fn forget_departure(commands: &mut Commands, body: Entity, decided: Option<&DepartureDecided>) {
+    if decided.is_some() {
+        commands.entity(body).remove::<DepartureDecided>();
+    }
+}

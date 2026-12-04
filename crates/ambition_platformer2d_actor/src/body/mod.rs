@@ -348,9 +348,6 @@ impl bevy::prelude::Plugin for BodySimulationPlugin {
             sim,
             crate::body::direction::leave_through_zones
                 .run_if(any_with_component::<crate::body::direction::Leaving>)
-                // A replay hides the other rooms, so a destination would read
-                // as dormant: the crossing waits for the next live tick (XR4).
-                .run_if(not(resource_exists::<ambition_platformer2d_shared_tangle::lifecycle::RoomReplay>))
                 .in_set(ambition_platformer2d_shared_tangle::schedule::GameplayGated)
                 .after(crate::body::visit::settle_visits)
                 .after(ambition_platformer2d_shared_tangle::schedule::ItemPickupSet::CoreHeldItems)
@@ -430,7 +427,6 @@ impl bevy::prelude::Plugin for BodySimulationPlugin {
             sim,
             crate::body::errand::cross_on_errands
                 .run_if(any_with_component::<crate::body::errand::Errand>)
-                .run_if(not(resource_exists::<ambition_platformer2d_shared_tangle::lifecycle::RoomReplay>))
                 .in_set(ambition_platformer2d_shared_tangle::schedule::GameplayGated)
                 .after(ambition_platformer2d_shared_tangle::schedule::ItemPickupSet::CoreHeldItems)
                 .after(ambition_platformer2d_shared_tangle::lifecycle::BodyCustodySettled),

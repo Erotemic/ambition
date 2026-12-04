@@ -201,3 +201,10 @@ def read(ledger: Path) -> list[dict]:
         if entry.get("kind") == "tests":
             rows.append(entry)
     return rows
+
+
+def last_full_row(ledger: Path) -> dict | None:
+    """The newest row the full gate recorded unfiltered; None without one. A
+    filtered run is not the size of the suite."""
+    rows = [row for row in read(ledger) if not row.get("filtered") and row.get("lane") == "full gate"]
+    return rows[-1] if rows else None

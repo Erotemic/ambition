@@ -96,9 +96,9 @@ def test_unit_and_app_tests_run_under_libtest_with_their_times_when_nextest_runs
     assert "nextest" in rest.argv and "not kind(lib)" in expression
     assert f"not binary_id({run_tests.APP_IT_BINARY})" in expression
     assert "test(=boss::slow)" in expression and "hits::slow" not in expression
-    assert units.argv[:4] == [run_tests.CARGO, "test", "--workspace", "--lib"]
+    assert units.argv[:5] == [run_tests.CARGO, "test", "--workspace", "--no-fail-fast", "--lib"]
     assert "--report-time" in units.argv and units.argv[-2:] == ["--skip", "hits::slow"]
-    assert app.argv[:4] == [run_tests.CARGO, "test", "--workspace", "--test"]
+    assert app.argv[:5] == [run_tests.CARGO, "test", "--workspace", "--no-fail-fast", "--test"]
     assert "--report-time" in app.argv and app.test_binary == run_tests.APP_IT_BINARY
     assert app.argv[-2:] == ["--skip", "fight::slow"]
     (rest, units) = run_tests.nextest_split(["-p", "ambition_combat"], [], "combat", app_it=False)

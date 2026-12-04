@@ -2576,12 +2576,21 @@ fn gnu2(sim: &mut Platformer2dSimHarness) -> (ae::BodyKinematics, ambition_platf
 /// his escort: unhit and with no bar of its own.
 #[test]
 fn at_his_enrage_gnu2_walks_into_the_hall_through_its_pair() {
+    gnu2_entrance_and_pursuit(ARENA);
+}
+
+#[test]
+fn in_science_gnu2_walks_into_the_hall_and_carries_the_scholar() {
+    gnu2_entrance_and_pursuit("gnu_ton_shoulders");
+}
+
+fn gnu2_entrance_and_pursuit(room: &str) {
     use ambition_content::bosses::gnu_ton::conductor::ESCAPE_PAIR_SLOT;
     use ambition_platformer2d::boss_encounter::BossEncounterPhase;
     use ambition_platformer2d::characters::actor::LimbBondStart;
     use ambition_platformer2d::portal::extension::{HeldPortalOf, HeldPortalPairs};
     use ambition_platformer2d::portal::{PlacedPortal, PortalBodyTransited};
-    let mut sim = arena();
+    let mut sim = arena_in(room);
     untouchable_player(&mut sim);
     place_player(&mut sim, ae::Vec2::new(900.0, 1200.0));
     scholar_health_to(&mut sim, 0.5);

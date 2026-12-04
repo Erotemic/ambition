@@ -123,7 +123,7 @@ fn arbitrate_attack_clashes(
         let Some(side) = allegiance else { continue; };
         let room = tuning.room_of(entity);
         if tuning.in_room(room).unwrap_or_default().clank_damage_window <= 0.0 { continue; }
-        let Ok(domain) = kin.canonical_box() else { continue; };
+        let Ok(domain) = kin.canonical_material() else { continue; };
         let Ok(to_world) = kin.material_map() else { continue; };
         let material = ae::frame::thread::MaterialPrimitive { domain: &domain, to_world };
         let pieces = match geometry.as_deref() {

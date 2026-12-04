@@ -253,6 +253,7 @@ impl<'a> Approximate<'a> {
             takeoff: frame.point(takeoff, top),
             land: frame.point(at, b.top),
             land_span: [b.left, b.right],
+            admitted_s: None,
         }
     }
 

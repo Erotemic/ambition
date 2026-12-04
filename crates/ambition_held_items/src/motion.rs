@@ -203,7 +203,7 @@ pub fn ground_item_physics(
                     break;
                 }
                 let policy = admission.map(|policy| MotionAdmission { first: leg.first, ..policy });
-                let domain = leg.body.canonical_box().map_err(numeric)?;
+                let domain = leg.body.canonical_material().map_err(numeric)?;
                 let cells = leg.sample.material_cast(&domain)?.cells(policy)?;
                 for recipient in targets() {
                     if contacts.iter().any(|(_, hit, _)| hit.entity == recipient.entity) { continue; }
@@ -282,7 +282,7 @@ fn prepare_flight(world: &ae::World, mut body: BodyKinematics, down: Vec2, dt: f
     let mut time = 0.0;
     for _ in 0..64 {
         let policy = admission.map(|policy| MotionAdmission { first: result.first, ..policy });
-        let domain = body.canonical_box().map_err(numeric)?;
+        let domain = body.canonical_material().map_err(numeric)?;
         let delta = Sim2::IDENTITY.vector_from_wide(body.vel.as_dvec2() * f64::from(dt) * (1.0 - time)).map_err(numeric)?;
         let cast = MaterialCast::new(MaterialPrimitive { domain: &domain,
             to_world: body.material_map().map_err(numeric)? }, body.pos, delta, time..1.0);

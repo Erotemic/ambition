@@ -201,7 +201,7 @@ macro_rules! fixed_body_state {
         impl FixedBodyState {
             fn capture(body: &BodyClustersMut<'_>) -> Self {
                 let BodyClustersMut {
-                    $($field,)+ settled: _, grounding: _, carrier: _, sweep: _, env_contact: _,
+                    $($field,)+ settled: _, grounding: _, carrier: _, profile_request: _, sweep: _, env_contact: _,
                     resources: _, effects: _,
                 } = body;
                 Self { $($field: **$field),+ }

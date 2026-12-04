@@ -145,6 +145,17 @@ pub fn step_motion(
     clusters: &mut BodyClustersMut<'_>,
     ctx: MotionStepContext<'_>,
 ) -> MotionStepResult {
+    if let Some(profile) = clusters.profile_request.filter(|profile| {
+        *profile != clusters.kinematics.material.profile() && ctx.dt > 0.0 && !ctx.pose_owned_externally
+    }) {
+        if let Ok(Some(material)) = super::authority::prepare_environmental_profile(
+            ctx.world, *clusters.kinematics, profile, clusters.carrier, ctx.admission,
+        ) {
+            clusters.kinematics.material = material;
+            clusters.ground.invalidate();
+            *clusters.wall = Default::default();
+        }
+    }
     let retained_down = SweepSample::down_or(clusters.sweep.as_deref(), ctx.frame.down());
     if let Some(settled) = clusters.settled.take() {
         let result = settled.step(model, clusters, &ctx, retained_down);
@@ -322,7 +333,9 @@ fn candidate_motion(
         _ => ctx.frame.down(),
     };
     let air_step = 8.0 * f64::from(ctx.dt.max(0.0));
-    let max_step = if ctx.pose_owned_externally { 0.0 }
+    let paired_support = result.support != SupportFact::Airborne
+        && matches!(candidate.kinematics.material.profile(), crate::frame::EnvironmentalProfile::Paired(_));
+    let max_step = if ctx.pose_owned_externally || paired_support { 0.0 }
         else if matches!(result.support, SupportFact::Riding | SupportFact::Attached) {
             std::f64::consts::PI
         } else { air_step };
@@ -341,7 +354,7 @@ fn candidate_motion(
 /// can be chosen for it.
 fn straddled_links(body: &crate::BodyKinematics, admission: MotionAdmission<'_>) -> Option<Vec<u32>> {
     use crate::frame::thread::{MaterialPrimitive, partition};
-    let (Ok(domain), Ok(to_world)) = ((*body).canonical_box(), (*body).material_map()) else { return None };
+    let (Ok(domain), Ok(to_world)) = ((*body).canonical_material(), (*body).material_map()) else { return None };
     let pieces = partition(MaterialPrimitive { domain: &domain, to_world }, body.pos, admission.links,
         admission.first, admission.budget, admission.convention).ok()?;
     let mut keys: Vec<u32> = pieces.iter().flat_map(|piece| piece.path.iter().copied()).collect();
@@ -1002,6 +1015,9 @@ pub(crate) fn apply_world_hazard_gate(
 /// body that lies along a wall: a slug 48 long on a wall was hit by a hazard
 /// beside it, and was not hit by a hazard under its own end.
 fn touching_hazard(world: &World, clusters: &BodyClustersMut<'_>, step_half: Vec2) -> bool {
+    if matches!(clusters.kinematics.material.profile(), crate::frame::EnvironmentalProfile::Paired(_)) {
+        return super::collision::profiled_hazard_contact(world, clusters.kinematics, clusters.sweep.as_deref());
+    }
     // The endpoint the body is at NOW is always tested — a teleport that lands
     // inside a hazard is standing in one, whatever path preceded it.
     if touching_hazard_aabb(world, crate::Aabb::new(clusters.kinematics.pos, step_half)) {

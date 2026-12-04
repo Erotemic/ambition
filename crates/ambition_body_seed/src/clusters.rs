@@ -37,6 +37,7 @@ pub struct ActorMut<'a> {
     /// This body's key for the lines it carries (`SurfaceChain::carrier`):
     /// its entity's bits, `None` before it is spawned.
     pub carrier: Option<u64>,
+    pub profile_request: Option<ae::frame::EnvironmentalProfile>,
     pub kin: &'a mut BodyKinematics,
     /// §3.1 motion record (optional only for owned scratch tests — ECS-spawned
     /// bodies carry the real component); the shared pipeline writes it via
@@ -93,6 +94,7 @@ impl<'a> ActorMut<'a> {
             settled: self.settled.as_deref_mut(),
             grounding: ae::Grounding::FromContacts,
             carrier: self.carrier,
+            profile_request: self.profile_request,
             kinematics: &mut *self.kin,
             sweep: self.sweep.as_deref_mut(),
             abilities: &*self.abilities,
@@ -121,6 +123,7 @@ impl<'a> ActorMut<'a> {
 pub struct ActorClusterQueryData {
     pub entity: bevy::ecs::entity::Entity,
     pub settled: Option<&'static mut ae::movement::SettledMotion>,
+    pub profile_request: Option<&'static ae::frame::EnvironmentalProfileRequest>,
     pub kin: &'static mut BodyKinematics,
     /// §3.1 motion record. Runtime actor/boss entities are spawned with the
     /// shared [`ambition_platformer2d_shared_tangle::body::AncillaryMovementBundle`], so this is required at
@@ -182,6 +185,7 @@ impl<'w, 's> ActorClusterQueryDataItem<'w, 's> {
     {
         ActorMut {
             settled: self.settled.as_deref_mut(),
+            profile_request: Some(self.profile_request.map_or(Default::default(), |request| request.0)),
             carrier: Some(self.entity.to_bits()),
             kin: &mut self.kin,
             sweep: Some(&mut *self.sweep),
@@ -236,6 +240,7 @@ impl SeedActorMut for ActorClusterSeed {
         let body = &mut self.body.0;
         ActorMut {
             settled: None,
+            profile_request: None,
             carrier: None,
             kin: &mut self.kin,
             // The seed is the non-ECS pre-spawn/test scratchpad; like

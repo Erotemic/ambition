@@ -527,7 +527,7 @@ mod hurt_material_tests {
         room: Option<ambition_platformer2d_shared_tangle::lifecycle::LiveRoomInstance>,
         source: &ae::BodyKinematics, delta: ae::Vec2) -> Result<Option<BodySweepContact>,ae::frame::thread::Refusal> {
         let numeric=|fault| ae::frame::thread::Refusal { path:vec![],link:None,reason:RefusalReason::Numeric(fault) };
-        let domain=source.canonical_box().map_err(numeric)?;
+        let domain=source.canonical_material().map_err(numeric)?;
         let cells=ae::frame::material_cast::MaterialCast::new(ae::frame::thread::MaterialPrimitive {
             domain:&domain,to_world:source.material_map().map_err(numeric)? },source.pos,delta,0.0..1.0)
             .with_initial_overlap(ae::frame::material_cast::InitialOverlap::Report).cells(None)?;
@@ -586,7 +586,7 @@ mod hurt_material_tests {
         geometry.add_straddler(source_owner,None,entry,exit);
         geometry.set_body_budget(owner,PieceBudget {max_pieces:0,..PieceBudget::SINGLE_HOP});
         let source=ae::BodyKinematics {pos:ae::Vec2::new(0.0,-2.0),canonical_size:ae::Vec2::splat(8.0),..Default::default()};
-        let domain=source.canonical_box().unwrap();
+        let domain=source.canonical_material().unwrap();
         let cells=ae::frame::material_cast::MaterialCast::new(ae::frame::thread::MaterialPrimitive {
             domain:&domain,to_world:source.material_map().unwrap() },source.pos,ae::Vec2::ZERO,0.0..1.0)
             .cells(geometry.motion_for(source_owner,None)).unwrap();

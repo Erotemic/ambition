@@ -983,7 +983,7 @@ pub fn step_projectiles(
         // One prepared source leg: the root crossing search, the walls and the
         // recipients all read this cast (its box, its material map, the line
         // from the leg start and the leg's interval).
-        let source = before.canonical_box().and_then(|domain| before.material_map().map(|map| (domain, map)));
+        let source = before.canonical_material().and_then(|domain| before.material_map().map(|map| (domain, map)));
         let (source_domain, source_map) = match source {
             Ok(source) => source,
             Err(reason) => {

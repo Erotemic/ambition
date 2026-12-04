@@ -496,7 +496,7 @@ fn n_pairs_transit_routes_to_the_matching_partner() {
     // (its partner) — never to the unrelated orange portal.
     let body = ambition_platformer2d_core::BodyKinematics { pos: Vec2::new(400.0, 305.0), canonical_size: Vec2::new(24.0, 40.0), vel: Vec2::new(0.0, 50.0), ..Default::default() };
     let record = ae::SweepSample { prev: Vec2::new(400.0, 295.0), vel: Vec2::Y * 50.0, curr: body.pos, ..ae::SweepSample::at_rest(body, Vec2::Y) };
-    let domain = body.canonical_box().unwrap();
+    let domain = body.canonical_material().unwrap();
     let cast = record.material_cast(&domain).unwrap();
     let hit = ambition_portal2d::first_portal_crossing_through(&cast, &portals, None, 1.0).unwrap()
         .expect("the centroid crossed the purple plane");

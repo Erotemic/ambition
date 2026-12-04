@@ -36,6 +36,18 @@ pub const WALK_SLOPE_LIMIT_DEG: f32 = 50.0;
 /// How far up the stick is held to step onto a line whose boarding is `Up`.
 pub const BOARDING_UP: f32 = 0.5;
 
+pub(crate) fn walkable_face(normal: Vec2, down: Vec2) -> bool {
+    normal.dot(-down) >= WALK_SLOPE_LIMIT_DEG.to_radians().cos()
+}
+
+pub(crate) fn supports_walker(
+    face: Vec2, contact: &crate::frame::material_cast::MaterialCastHit, down: Vec2,
+) -> bool {
+    walkable_face(face, contact.map.direction(down))
+        && walkable_face(contact.normal, down)
+        && contact.map.direction(contact.normal).dot(face) > 0.5
+}
+
 /// The line a body stands on, under its foot span.
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub struct LineSupport {
@@ -79,8 +91,6 @@ fn lines_under(world: &World, body: Aabb, down: Vec2, above: f32, below: f32, ed
         return found;
     }
     let side = across(down);
-    let up = -down;
-    let min_up = WALK_SLOPE_LIMIT_DEG.to_radians().cos();
     let half = body.half_size();
     // The half width of the box across the floor.
     let half_span = half.x * side.x.abs() + half.y * side.y.abs();
@@ -104,7 +114,7 @@ fn lines_under(world: &World, body: Aabb, down: Vec2, above: f32, below: f32, ed
                 continue;
             }
             let normal = Vec2::new(t.y, -t.x) / len;
-            if normal.dot(up) < min_up {
+            if !walkable_face(normal, down) {
                 continue;
             }
             let (sa, sb) = (a.dot(side), b.dot(side));
@@ -189,8 +199,6 @@ pub fn spans_underfoot(world: &World, body: Aabb, down: Vec2, side: Vec2, bands:
     if world.chains.is_empty() || down == Vec2::ZERO {
         return spans;
     }
-    let up = -down;
-    let min_up = WALK_SLOPE_LIMIT_DEG.to_radians().cos();
     let half = body.half_size();
     let half_span = half.x * side.x.abs() + half.y * side.y.abs();
     let centre = body.center().dot(side);
@@ -202,7 +210,7 @@ pub fn spans_underfoot(world: &World, body: Aabb, down: Vec2, side: Vec2, bands:
             let (a, b) = chain.segment(si);
             let t = b - a;
             let len = t.length();
-            if len <= 1.0e-4 || Vec2::new(t.y, -t.x).dot(up) / len < min_up {
+            if len <= 1.0e-4 || !walkable_face(Vec2::new(t.y, -t.x) / len, down) {
                 continue;
             }
             let (sa, sb) = (a.dot(side), b.dot(side));
@@ -232,8 +240,6 @@ pub fn steepest_grade_underfoot(world: &World, body: Aabb, down: Vec2, side: Vec
     if world.chains.is_empty() || down == Vec2::ZERO {
         return steepest;
     }
-    let up = -down;
-    let min_up = WALK_SLOPE_LIMIT_DEG.to_radians().cos();
     let half = body.half_size();
     let half_span = half.x * side.x.abs() + half.y * side.y.abs();
     let centre = body.center().dot(side);
@@ -245,7 +251,7 @@ pub fn steepest_grade_underfoot(world: &World, body: Aabb, down: Vec2, side: Vec
             let (a, b) = chain.segment(si);
             let t = b - a;
             let len = t.length();
-            if len <= 1.0e-4 || Vec2::new(t.y, -t.x).dot(up) / len < min_up {
+            if len <= 1.0e-4 || !walkable_face(Vec2::new(t.y, -t.x) / len, down) {
                 continue;
             }
             let (sa, sb) = (a.dot(side), b.dot(side));
@@ -271,8 +277,6 @@ pub fn line_under_point(world: &World, body: Aabb, down: Vec2, side: Vec2, at: f
     if world.chains.is_empty() || down == Vec2::ZERO || !(above <= below) {
         return false;
     }
-    let up = -down;
-    let min_up = WALK_SLOPE_LIMIT_DEG.to_radians().cos();
     let Some(region) = crate::collision_semantics::support_region(body, down, (below - body.feet_coord(down)).max(ON_LINE_EPSILON)) else {
         return false;
     };
@@ -281,7 +285,7 @@ pub fn line_under_point(world: &World, body: Aabb, down: Vec2, side: Vec2, at: f
             let (a, b) = chain.segment(si);
             let t = b - a;
             let len = t.length();
-            if len <= 1.0e-4 || Vec2::new(t.y, -t.x).dot(up) / len < min_up {
+            if len <= 1.0e-4 || !walkable_face(Vec2::new(t.y, -t.x) / len, down) {
                 return false;
             }
             let (sa, sb) = (a.dot(side), b.dot(side));
@@ -303,7 +307,7 @@ pub(crate) fn material_lines(
     use crate::frame::{material_cast::MaterialCast, thread::{MaterialPrimitive, Refusal, RefusalReason}};
     let numeric = |reason| Refusal { path: vec![], link: None, reason: RefusalReason::Numeric(reason) };
     if world.chains.is_empty() || down == Vec2::ZERO { return Ok(Vec::new()); }
-    let domain = body.canonical_box().map_err(numeric)?;
+    let domain = body.canonical_material().map_err(numeric)?;
     let start = -down * above;
     let delta = down * (above + below);
     let map = body.material_map().and_then(|map| map.shifted(start.as_dvec2())).map_err(numeric)?;
@@ -313,7 +317,7 @@ pub(crate) fn material_lines(
         min: a.min.min(b.min), max: a.max.max(b.max),
     });
     let Some(bounds) = bounds else { return Ok(Vec::new()); };
-    let min_up = WALK_SLOPE_LIMIT_DEG.to_radians().cos();
+    let [start_time, end_time] = crate::frame::thread::step_window(admission);
     let mut found = Vec::new();
     for (ci, chain) in world.chains.indexed_swept_near(bounds) {
         let mut best: Option<LineSupport> = None;
@@ -326,7 +330,7 @@ pub(crate) fn material_lines(
             let (a_at, b_at) = chain.segment_at_time(si, time).map_err(numeric)?;
             let deforms = chain.deforms();
             for part in cells.parts() {
-                let accepts = |hit: &crate::frame::material_cast::MaterialCastHit| hit.normal.dot(-down) >= min_up && hit.map.direction(hit.normal).dot(face) > 0.5;
+                let accepts = |hit: &crate::frame::material_cast::MaterialCastHit| supports_walker(face, hit, down);
                 let hit = if deforms {
                     cells.against_rigid_where(part, &[a_at.as_vec2(), b_at.as_vec2()], Vec2::ZERO, 0.0, Vec2::ZERO, accepts)?
                 } else {
@@ -339,14 +343,15 @@ pub(crate) fn material_lines(
                 let inverse = hit.map.inverse().map_err(numeric)?;
                 let ends = [inverse.point_from_wide(a_at).map_err(numeric)?, inverse.point_from_wide(b_at).map_err(numeric)?];
                 let correction = -above + (above + below) * hit.toi as f32;
-                // The tick's travel of the material point under the contact.
-                let (velocity, carry) = if deforms {
-                    let u = if edge.length_squared() > 0.0 { ((hit.world_point.as_dvec2() - a_at).dot(edge) / edge.length_squared()).clamp(0.0, 1.0) } else { 0.0 };
-                    let travel = chain.travel_at(si, u as f32);
-                    (travel, travel)
-                } else {
-                    (chain.velocity, chain.carried(hit.world_point) - hit.world_point)
-                };
+                let u = if edge.length_squared() > 0.0 {
+                    ((hit.world_point.as_dvec2() - a_at).dot(edge) / edge.length_squared()).clamp(0.0, 1.0)
+                } else { 0.0 };
+                let velocity = if deforms { chain.travel_at(si, u as f32) } else { chain.velocity };
+                let carry = if chain.moves() {
+                    let (a0, b0) = chain.segment_at_time(si, start_time).map_err(numeric)?;
+                    let (a1, b1) = chain.segment_at_time(si, end_time).map_err(numeric)?;
+                    (a1.lerp(b1, u) - a0.lerp(b0, u)).as_vec2()
+                } else { Vec2::ZERO };
                 let line = LineSupport { chain: ci, segment: si,
                     feet_coord: body.aabb().feet_coord(down) + correction,
                     point: hit.point, normal: hit.normal, ends,
@@ -365,8 +370,32 @@ pub(crate) fn stood_on_material_line(
     world: &World, body: &crate::BodyKinematics, down: Vec2,
     admission: Option<crate::frame::thread::MotionAdmission<'_>>,
 ) -> Result<Option<LineSupport>, crate::frame::thread::Refusal> {
-    Ok(material_lines(world, body, down, ON_LINE_EPSILON, ContactBands::of(body.material).contact, 0.0, admission)?
+    let [start, _] = crate::frame::thread::step_window(admission);
+    Ok(material_lines(world, body, down, ON_LINE_EPSILON, ContactBands::of(body.material).contact, start, admission)?
         .into_iter().min_by(|a,b| a.feet_coord.total_cmp(&b.feet_coord)))
+}
+
+/// Read the current support in a room without aperture clipping.
+pub fn standing_material_line(
+    world: &World, body: &crate::BodyKinematics, down: Vec2,
+) -> Result<Option<LineSupport>, crate::frame::thread::Refusal> {
+    if let crate::frame::EnvironmentalProfile::Paired(profile) = body.material.profile() {
+        use crate::collision_semantics::ContactSource;
+        use crate::movement::paired_support::{FootQuery, propose};
+        let pose = propose(world, body, profile, FootQuery::standing(body, down)).map_err(|fault|
+            crate::frame::thread::Refusal { path: vec![], link: None,
+                reason: crate::frame::thread::RefusalReason::Numeric(fault) })?;
+        return Ok(pose.support.contacts().into_iter().flatten().flatten().find_map(|contact| {
+            let ContactSource::Chain { chain, segment } = contact.source else { return None };
+            let (chain, segment) = (chain as usize, segment as usize);
+            let (a, b) = world.chains[chain].segment(segment);
+            Some(LineSupport { chain, segment, feet_coord: body.pos.dot(down) + body.size().y * 0.5,
+                point: contact.point, normal: contact.normal, ends: [a, b],
+                velocity: contact.surface_velocity, carry: Vec2::ZERO })
+        }));
+    }
+    Ok(material_lines(world, body, down, ON_LINE_EPSILON, ContactBands::of(body.material).contact, 1.0, None)?
+        .into_iter().min_by(|a, b| a.feet_coord.total_cmp(&b.feet_coord)))
 }
 
 /// How far a line may be above the feet of a body that stands on it: the
@@ -439,7 +468,8 @@ pub fn settle_on_line(world: &World, kinematics: &crate::BodyKinematics, down: V
     // Below the feet: only a body that stood is held down onto it.
     let held = step.was_grounded && !step.supported_by_block;
     let below = if held { allowance } else { 0.0 };
-    let candidates = material_lines(world, kinematics, down, above, below, 1.0, admission)?;
+    let [_, end] = crate::frame::thread::step_window(admission);
+    let candidates = material_lines(world, kinematics, down, above, below, end, admission)?;
     let highest = |lines: &mut dyn Iterator<Item = LineSupport>| lines.min_by(|a, b| a.feet_coord.total_cmp(&b.feet_coord));
     // A line ahead: under the span it does not fall toward the way the body
     // goes (a ramp rising ahead, or flat), so the body walks onto it rather
@@ -483,7 +513,7 @@ pub fn settle_on_line(world: &World, kinematics: &crate::BodyKinematics, down: V
     };
     let Some(line) = chosen else {
         if step.entry_line.is_some() && step.was_grounded && !step.supported_by_block {
-            return Ok(material_block_support(world, kinematics, down, allowance, false, 1.0, admission)?
+            return Ok(material_block_support(world, kinematics, down, allowance, false, end, admission)?
                 .map(|(delta, contact)| (delta, LineStep::OntoBlock(contact))));
         }
         return Ok(None);
@@ -497,7 +527,7 @@ pub fn settle_on_line(world: &World, kinematics: &crate::BodyKinematics, down: V
     let delta = down * (line.feet_coord - feet);
     use crate::frame::{material_cast::MaterialCast, thread::{MaterialPrimitive, Refusal, RefusalReason}};
     let numeric = |reason| Refusal { path: vec![], link: None, reason: RefusalReason::Numeric(reason) };
-    let domain = kinematics.canonical_box().map_err(numeric)?;
+    let domain = kinematics.canonical_material().map_err(numeric)?;
     let [_, end] = crate::frame::thread::step_window(admission);
     let cells = MaterialCast::new(MaterialPrimitive { domain: &domain,
         to_world: kinematics.material_map().map_err(numeric)? }, kinematics.pos, delta, end..end).cells(admission)?;
@@ -519,7 +549,7 @@ pub(crate) fn material_block_support(
 ) -> Result<Option<(Vec2, crate::collision_semantics::Contact)>, crate::frame::thread::Refusal> {
     use crate::frame::{material_cast::MaterialCast, thread::{MaterialPrimitive, Refusal, RefusalReason}};
     let numeric = |reason| Refusal { path: vec![], link: None, reason: RefusalReason::Numeric(reason) };
-    let domain = body.canonical_box().map_err(numeric)?;
+    let domain = body.canonical_material().map_err(numeric)?;
     let delta = down * reach;
     let cells = MaterialCast::new(MaterialPrimitive { domain: &domain,
         to_world: body.material_map().map_err(numeric)? }, body.pos, delta, time..time).cells(admission)?;
@@ -562,6 +592,40 @@ mod tests {
         let mut world = World::new("t", Vec2::new(2000.0, 1000.0), Vec2::ZERO, Vec::new());
         world.chains.push(SurfaceChain::open("ramp", points));
         world
+    }
+
+    #[test]
+    fn a_support_carries_its_material_place_only_during_the_step_window() {
+        use crate::frame::{MapConvention, thread::{MotionAdmission, PieceBudget, StepSpan}};
+
+        for changing in [false, true] {
+            let mut world = world_with(vec![Vec2::new(10.0, 200.0), Vec2::new(210.0, 200.0)]);
+            let line = &mut world.chains[0];
+            if changing {
+                line.shape_before = vec![Vec2::new(0.0, 200.0), Vec2::new(160.0, 200.0)];
+            } else {
+                line.velocity = Vec2::X * 10.0;
+            }
+            let admission = |window| Some(MotionAdmission {
+                links: &[],
+                first: None,
+                budget: PieceBudget::COMPOSED,
+                convention: MapConvention::Reflection,
+                span: StepSpan { window, ..Default::default() },
+            });
+            let mut body = body_at(Vec2::new(90.0, 200.0));
+            let drive = |body: &crate::BodyKinematics, window| {
+                stood_on_material_line(&world, body, DOWN, admission(window)).unwrap().unwrap().carry
+            };
+            let whole = drive(&body, [0.0, 1.0]);
+            let prefix = drive(&body, [0.0, 0.5]);
+            body.pos += prefix;
+            let suffix = drive(&body, [0.5, 1.0]);
+            assert!((whole - prefix - suffix).length() < 1.0e-4, "{changing}: {whole:?} != {prefix:?} + {suffix:?}");
+            if !changing {
+                assert_eq!(prefix, Vec2::X * 5.0);
+            }
+        }
     }
 
     fn step(velocity: Vec2, prev_feet: f32, travel: f32, was_grounded: bool) -> WalkStep {
@@ -657,7 +721,7 @@ mod tests {
         world.chains[0].shape_before = vec![Vec2::new(-20.0, 5.0), Vec2::new(20.0, 5.0)];
         world.chains[0].velocity = Vec2::new(5.0, 0.0);
         let body = crate::BodyKinematics { pos: Vec2::new(30.0, 5.0), canonical_size: Vec2::splat(10.0), ..Default::default() };
-        let domain = body.canonical_box().unwrap();
+        let domain = body.canonical_material().unwrap();
         let cells = crate::frame::material_cast::MaterialCast::new(crate::frame::thread::MaterialPrimitive {
             domain: &domain, to_world: body.material_map().unwrap(),
         }, body.pos, Vec2::ZERO, 0.0..1.0).cells(None).unwrap();
@@ -686,7 +750,7 @@ mod tests {
         world.chains[0].shape_before = vec![Vec2::new(-20.0, 5.0), Vec2::new(20.0, 5.0)];
         world.chains[0].velocity = Vec2::new(5.0, 0.0);
         let body = crate::BodyKinematics { pos: Vec2::new(30.0, 5.0), canonical_size: Vec2::splat(10.0), ..Default::default() };
-        let domain = body.canonical_box().unwrap();
+        let domain = body.canonical_material().unwrap();
         let aperture = |at: Vec2, normal: Vec2| PortalAperture { frame: PortalFrame::fixed(at, normal), half_length: 4.0 };
         let first = |enter: PortalAperture| {
             let links = [PortalLink::new(enter, aperture(Vec2::new(30.0, 400.0), Vec2::NEG_Y), 0)];

@@ -62,6 +62,7 @@ pub struct GrantedBodyFacts {
     /// The boxes of the body's smaller forms
     /// ([`ambition_platformer2d_core::BodyForms`]), from the character's row.
     pub forms: bool,
+    pub environmental_profile: bool,
     /// The mount classes the character may pilot ([`ambition_mount::CanPilot`]).
     pub pilots: bool,
     /// The game components the character carries
@@ -114,6 +115,7 @@ impl GrantedBodyFacts {
             drawn_quad: drawn_from_its_box(&sprite_content, prepared).is_some(),
             unmirrored: prepared.unmirrored,
             forms: prepared.forms.is_some(),
+            environmental_profile: prepared.environmental_profile != Default::default(),
             pilots: pilot_licence_of(prepared).is_some(),
             carried: prepared.carries.clone(),
         }
@@ -157,6 +159,7 @@ impl GrantedBodyFacts {
             drawn_quad,
             unmirrored,
             forms,
+            environmental_profile,
             pilots,
             carried,
         } = self;
@@ -173,6 +176,9 @@ impl GrantedBodyFacts {
         }
         if forms {
             scope.remove::<ambition_platformer2d_core::BodyForms>();
+        }
+        if environmental_profile {
+            scope.remove::<ambition_platformer2d_core::frame::EnvironmentalProfileRequest>();
         }
         if pilots {
             scope.remove::<ambition_mount::CanPilot>();
@@ -501,6 +507,9 @@ pub fn grant_prepared_character_body(sprite_content: &ambition_sprite_sheet::Spr
         // batch as its standing box, so the first stance change reads it.
         if let Some(forms) = prepared.forms {
             scope.insert(forms);
+        }
+        if prepared.environmental_profile != Default::default() {
+            scope.insert(ambition_platformer2d_core::frame::EnvironmentalProfileRequest(prepared.environmental_profile));
         }
         // WHICH MOUNT CLASSES THIS BODY MAY PILOT, from the character on every
         // road: the campaign protagonist, a match seat and a placed rider alike.

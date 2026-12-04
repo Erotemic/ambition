@@ -5,6 +5,7 @@
 use super::super::*;
 use super::{step_scratch, test_world};
 use crate::body_clusters::BodyClusterScratch;
+use crate::test_support::update_player_with_tuning_clusters;
 use crate::AbilitySet;
 use crate::world::SurfaceChain;
 use crate::{AabbExt, LocalAxes, Vec2, World};
@@ -103,6 +104,144 @@ fn a_falling_body_lands_on_a_ramp_once_and_stays() {
 }
 
 #[test]
+fn open_grades_only_stop_falls_at_walkable_angles() {
+    for angle in [45.0_f32, 55.0, 65.0] {
+        for drift in [Vec2::ZERO, Vec2::new(0.5, -0.5)] {
+            let mut world = test_world();
+            let rise = 300.0 * angle.to_radians().tan();
+            let mut ramp = SurfaceChain::open(
+                "ramp",
+                vec![Vec2::new(400.0, 740.0), Vec2::new(700.0, 740.0 - rise)],
+            );
+            ramp.boarding = crate::world::Boarding::Up;
+            world.chains.push(ramp);
+            let mut scratch = BodyClusterScratch::new_with_abilities(
+                Vec2::new(550.0, 180.0), AbilitySet::sandbox_all(),
+            );
+            for tick in 0..120 {
+                if drift != Vec2::ZERO {
+                    moved_ramp(&mut world, drift);
+                }
+                step_scratch(&world, &mut scratch, InputState::default());
+                if scratch.ground.on_ground {
+                    assert_eq!(feet(&scratch) < 800.0, angle == 45.0, "{angle}°, drift {drift:?}, tick {tick}");
+                    break;
+                }
+                assert!(scratch.kinematics.vel.y > 0.0, "{angle}° arrested a fall at tick {tick}");
+            }
+            assert!(scratch.ground.on_ground, "{angle}°, drift {drift:?}: the body must land");
+        }
+    }
+}
+
+#[test]
+fn walking_tangent_to_a_solid_grade_does_not_hit_its_side() {
+    let mut world = test_world();
+    world.chains.push(SurfaceChain::solid("ramp", vec![
+        Vec2::new(490.0, 724.0), Vec2::new(700.0, 514.0), Vec2::new(700.0, 724.0),
+    ]));
+    let mut body = BodyClusterScratch::new_with_abilities(Vec2::new(600.0, 590.0), AbilitySet::sandbox_all());
+    body.kinematics.canonical_size = Vec2::new(28.0, 20.0);
+    body.ground.on_ground = true;
+    for dir in [1.0, -1.0] {
+        body.kinematics.vel = Vec2::X * 200.0 * dir;
+        let start = body.kinematics.pos;
+        let events = step_scratch(&world, &mut body, walk(dir));
+        let step = body.kinematics.pos - start;
+        assert!(step.x * dir > 1.0, "{dir}: {step:?}, {:?}", events.contacts);
+        assert!((step.x + step.y).abs() < 0.01, "expected tangent motion, got {step:?}");
+        assert!(body.ground.on_ground && !body.wall.on_wall);
+    }
+}
+
+#[test]
+fn a_grounded_diagonal_sweep_meets_a_ceiling_lip_between_its_endpoints() {
+    let mut world = test_world();
+    world.chains.push(SurfaceChain::open("ramp", vec![
+        Vec2::new(490.0, 724.0), Vec2::new(700.0, 514.0),
+    ]));
+    world.blocks.push(crate::Block::solid("lip", Vec2::new(586.0, 576.0), Vec2::new(3.0, 2.0)));
+    let mut body = BodyClusterScratch::new_with_abilities(Vec2::new(600.0, 590.0), AbilitySet::sandbox_all());
+    body.kinematics.canonical_size = Vec2::new(28.0, 20.0);
+    body.kinematics.vel = Vec2::X * 360.0;
+    body.ground.on_ground = true;
+    let mut tuning = crate::test_support::TEST_TUNING;
+    tuning.base.max_run_speed = 360.0;
+    let mut sample = crate::SweepSample::default();
+    let (model, mut clusters) = body.parts();
+    clusters.sweep = Some(&mut sample);
+    let events = update_player_with_tuning_clusters(&world, model, &mut clusters, walk(1.0), 1.0 / 60.0, tuning);
+    assert!((body.kinematics.pos - Vec2::new(602.0, 588.0)).length() < 0.01, "{:?}", body.kinematics.pos);
+    let (attempt, until) = sample.travel.line(sample.prev, sample.curr).unwrap();
+    assert!((attempt - Vec2::new(6.0, -6.0)).length() < 0.01 && (until - 1.0 / 3.0).abs() < 0.01);
+    assert!(events.contacts.iter().any(|contact|
+        contact.kind == crate::collision_semantics::ContactKind::Head && (contact.toi - 1.0 / 3.0).abs() < 0.01
+    ));
+    assert!(body.ground.on_ground);
+}
+
+#[test]
+fn a_compound_hill_remains_walkable_both_ways_and_an_exposed_step_blocks() {
+    let points = [
+        Vec2::new(400.0, 852.0), Vec2::new(520.0, 732.0), Vec2::new(620.0, 832.0),
+        Vec2::new(720.0, 732.0), Vec2::new(840.0, 852.0),
+    ];
+    for solid in [false, true] {
+        let mut world = test_world();
+        if solid {
+            world.chains.push(SurfaceChain::solid("left hill", vec![
+                points[0], points[1], points[2], Vec2::new(620.0, 852.0),
+            ]));
+            world.chains.push(SurfaceChain::solid("right hill", vec![
+                Vec2::new(620.0, 852.0), points[2], points[3], points[4],
+            ]));
+        } else {
+            world.chains.push(SurfaceChain::open("compound hill", points.to_vec()));
+        }
+        world.blocks.push(crate::Block::solid("step", Vec2::new(930.0, 812.0), Vec2::new(70.0, 40.0)));
+        let mut body = standing_body(350.0);
+        for direction in [1.0, -1.0] {
+            let mut saw_valley = false;
+            for _ in 0..210 {
+                step_scratch(&world, &mut body, walk(direction));
+                assert!(body.ground.on_ground, "solid={solid}, direction={direction}: {:?}", body.kinematics.pos);
+                if (body.kinematics.pos.x - 620.0).abs() < 4.0 {
+                    saw_valley |= feet(&body) > 810.0;
+                }
+                if direction < 0.0 && body.kinematics.pos.x < 350.0 {
+                    break;
+                }
+            }
+            assert!(saw_valley, "solid={solid}, direction={direction}: {:?}", body.kinematics.pos);
+            if direction > 0.0 {
+                assert!((body.kinematics.aabb().max.x - 930.0).abs() < 0.01);
+                assert!((feet(&body) - 852.0).abs() < 0.01);
+            } else {
+                assert!(body.kinematics.pos.x < 350.0);
+            }
+        }
+    }
+}
+
+#[test]
+fn a_remote_grade_does_not_change_a_flat_walk() {
+    let flat = test_world();
+    let mut mixed = flat.clone();
+    mixed.chains.push(SurfaceChain::open("other grade", vec![
+        Vec2::new(1000.0, 852.0), Vec2::new(1300.0, 552.0),
+    ]));
+    let mut plain = standing_body(200.0);
+    let mut beside_hill = plain.clone();
+    for tick in 0..100 {
+        let input = walk(if tick < 50 { 1.0 } else { -1.0 });
+        let plain_contacts = step_scratch(&flat, &mut plain, input).contacts;
+        let mixed_contacts = step_scratch(&mixed, &mut beside_hill, input).contacts;
+        assert_eq!(plain.kinematics, beside_hill.kinematics);
+        assert_eq!(plain_contacts.as_slice(), mixed_contacts.as_slice());
+    }
+}
+
+#[test]
 fn a_jump_under_the_ramp_passes_up_through_it_and_lands_on_it() {
     let world = ramp_world();
     // Under the middle of the ramp, standing on the floor.
@@ -182,7 +321,7 @@ fn a_body_that_holds_up_climbs_the_stair_and_walks_down_it_again() {
         }
     }
     assert_eq!(landings, 0);
-    assert!((feet(&scratch) - 852.0).abs() < 0.5 && scratch.kinematics.pos.x > 900.0);
+    assert!((feet(&scratch) - 852.0).abs() < 0.5 && scratch.kinematics.pos.x > 900.0, "{:?}", scratch.kinematics.pos);
 }
 
 /// A switchback: flight 1 rises to the left from the foot at x 900 to a
@@ -215,20 +354,24 @@ fn a_switchback_is_climbed_holding_up_and_walked_down_without() {
         assert!(ticks < 300 && scratch.ground.on_ground, "lost on flight 1 at {:?}", scratch.kinematics.pos);
     }
     assert!((feet(&scratch) - 772.0).abs() < 1.0, "on the landing (feet {})", feet(&scratch));
-    while scratch.kinematics.pos.x < 800.0 {
+    for _ in 0..300 {
+        if scratch.kinematics.pos.x >= 800.0 { break; }
         step_scratch(&world, &mut scratch, walk_up(1.0));
         assert!(scratch.ground.on_ground, "in the air on flight 2 at {:?}", scratch.kinematics.pos);
     }
+    assert!(scratch.kinematics.pos.x >= 800.0, "stalled on flight 2 at {:?}", scratch.kinematics.pos);
     assert!((feet(&scratch) - 692.0).abs() < 1.0, "it climbed both flights (feet {})", feet(&scratch));
     // Down flight 2 to the landing, turning there, and on down flight 1,
     // with no landing.
     let mut landings = 0;
-    while scratch.kinematics.pos.x > 590.0 {
+    for _ in 0..300 {
+        if scratch.kinematics.pos.x <= 590.0 { break; }
         if matches!(step_scratch(&world, &mut scratch, walk(-1.0)).ground_contact, GroundContactTransition::Landed { .. }) {
             landings += 1;
         }
         assert!(scratch.ground.on_ground, "in the air on flight 2 at {:?}", scratch.kinematics.pos);
     }
+    assert!(scratch.kinematics.pos.x <= 590.0, "stalled on the way down flight 2 at {:?}", scratch.kinematics.pos);
     for _ in 0..150 {
         if matches!(step_scratch(&world, &mut scratch, walk(1.0)).ground_contact, GroundContactTransition::Landed { .. }) {
             landings += 1;
@@ -261,7 +404,7 @@ fn a_body_walks_off_a_terrace_down_its_stair_with_no_landing() {
         assert!(scratch.ground.on_ground, "in the air at {:?}", scratch.kinematics.pos);
     }
     assert_eq!(landings, 0);
-    assert!(scratch.kinematics.pos.x > 950.0 && (feet(&scratch) - 852.0).abs() < 0.5);
+    assert!(scratch.kinematics.pos.x > 950.0 && (feet(&scratch) - 852.0).abs() < 0.5, "{:?}", scratch.kinematics.pos);
 }
 
 /// A ramp that moves (a ridden mount's slope): each tick its points move by

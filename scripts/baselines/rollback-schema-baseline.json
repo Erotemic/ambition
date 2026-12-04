@@ -1,6 +1,6 @@
 {
   "peer_checksum_schema": {
-    "version": "ggrs-rollback-schema-v568",
+    "version": "ggrs-rollback-schema-v569",
     "rows": [
       "actions.mailbox\tcomponent-canonical\tActionMailbox",
       "actor.active_combatant\tcomponent-canonical\tActiveCombatant",
@@ -56,6 +56,7 @@
       "body.jump\tcomponent-canonical\tBodyJumpState",
       "body.kinematics\tcomponent-canonical\tBodyKinematics",
       "body.passes_solids\tcomponent-clone-custom-checksum\tPassesSolids\tbevy_ggrs clone snapshot + a body whose own movement meets none of its room's solids",
+      "body.profile_request\tcomponent-canonical\tEnvironmentalProfileRequest",
       "body.resources\tcomponent-canonical\tActorResources",
       "body.restart_latch\tcomponent-canonical\tBodyRestartLatch",
       "body.shield\tcomponent-canonical\tBodyShieldState",
@@ -282,6 +283,7 @@
     "ambition_platformer2d_core::BodyEffects",
     "ambition_platformer2d_core::BodyForms",
     "ambition_platformer2d_core::BodyMaterial",
+    "ambition_platformer2d_core::EnvironmentalProfileRequest",
     "ambition_platformer2d_core::MotionModel",
     "ambition_platformer2d_core::body_clusters::ActorSurfaceState",
     "ambition_platformer2d_core::body_clusters::BodyAbilities",

@@ -38,6 +38,8 @@ mod events;
 mod facts;
 mod input;
 mod integration;
+mod grounded_path;
+pub(crate) mod paired_support;
 pub(crate) use integration::DROP_THROUGH_DESCEND;
 mod kernel;
 mod settled;
@@ -321,6 +323,7 @@ pub(crate) fn update_body_simulation_in_frame(
     let entry_pos = clusters.kinematics.pos;
     let entry_vel = clusters.kinematics.vel;
     let entry_material = clusters.kinematics.material;
+    let mut travel = None;
     let (mut events, reach) = update_body_simulation_inner(
         world,
         clusters,
@@ -332,11 +335,18 @@ pub(crate) fn update_body_simulation_in_frame(
         contact,
         recovery_commitment_outstanding,
         admission,
+        &mut travel,
     );
     // The box this arm sweeps is the body's box turned to the frame's DOWN
     // (`aabb_oriented(frame.down())` in every collision of the step).
     let step_half = kernel::write_sweep_sample(clusters, (entry_pos, entry_vel, entry_material), frame.down(),
         crate::frame::thread::step_window(admission));
+    if let (Some((start, travel, turn)), Some(sample)) = (travel, clusters.sweep.as_deref_mut()) {
+        if start == sample.prev && travel.line(sample.prev, sample.curr).is_ok() {
+            sample.travel = travel;
+            sample.turn = turn;
+        }
+    }
 
     // Hazard / out-of-bounds gate — body flags the cause; the owner applies its policy.
     //
@@ -452,11 +462,12 @@ fn carry_frozen_rider(world: &World, clusters: &mut crate::body_clusters::BodyCl
         return Ok(());
     }
     let g = frame.down();
+    let [start, end] = crate::frame::thread::step_window(admission);
     let delta = if let Some(line) = crate::walkable_lines::stood_on_material_line(world, clusters.kinematics, g, admission)? {
         line.carry
     } else if let Some((_, contact)) = crate::walkable_lines::material_block_support(world,
-        clusters.kinematics, g, crate::collision_semantics::ContactBands::of(clusters.kinematics.material).contact, false, 0.0, admission)? {
-        contact.surface_velocity
+        clusters.kinematics, g, crate::collision_semantics::ContactBands::of(clusters.kinematics.material).contact, false, start, admission)? {
+        contact.surface_velocity * (end - start) as f32
     } else {
         Vec2::ZERO
     };
@@ -478,6 +489,7 @@ fn update_body_simulation_inner(
     // See `MotionStepContext::recovery_commitment_outstanding`.
     recovery_commitment_outstanding: bool,
     admission: Option<crate::frame::thread::MotionAdmission<'_>>,
+    travel: &mut Option<(crate::Vec2, crate::LinearTravel, Option<crate::SourceTurn>)>,
 ) -> (FrameEvents, SimPhaseReach) {
     let mut events = FrameEvents::default();
     if raw_dt <= 0.0 {
@@ -855,6 +867,7 @@ fn update_body_simulation_inner(
         recovery_commitment_outstanding,
         &mut events,
         admission,
+        travel,
     );
 
     // Probe for a fresh ledge grab now that the integration step

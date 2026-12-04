@@ -275,7 +275,7 @@ pub(crate) fn draw_body_debug(
     // The overlay's maneuver reads via the same projection the sim publishes.
     let facts = ae::BodyMotionFacts::from_model(motion_model, clusters.effects);
     // Use the accepted physical shape on the presentation clock.
-    let Ok(volume) = clusters.kinematics.canonical_box().and_then(|source| {
+    let Ok(volume) = clusters.kinematics.canonical_material().and_then(|source| {
         let map = clusters.kinematics.material_map()?;
         ae::frame::thread::map_volume(&source, &map)
     }) else {

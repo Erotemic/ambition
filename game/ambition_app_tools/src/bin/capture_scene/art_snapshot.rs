@@ -94,7 +94,7 @@ pub fn snapshot(world: &World) -> serde_json::Value {
             let room = entity.get::<engine::platformer::lifecycle::InRoomInstance>().map(|room| room.0);
             if let Some(body) = entity.get::<engine::engine_core::BodyKinematics>()
                 .filter(|_| !entity.contains::<engine::engine_core::BodyInStorage>()) {
-                let partition = match (body.canonical_box(), body.material_map()) {
+                let partition = match (body.canonical_material(), body.material_map()) {
                     (Ok(domain), Ok(to_world)) => partition_snapshot(geometry.body_pieces(
                         engine::engine_core::frame::thread::MaterialPrimitive { domain: &domain, to_world }, entity.id(), room)),
                     (domain, material) => json!({"numeric_error": format!("{domain:?} {material:?}")}),

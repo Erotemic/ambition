@@ -2003,12 +2003,11 @@
             tier: MainHall,
             body_kind: Standard,
             standing_height: Some(64.0),
+            environmental_profile: Paired((foot_span_percent: 66, torso_bottom_percent: 25, max_pitch_degrees: 50)),
             composition: None,
             default_brain: "companion_dog_roam",
             default_action_set: "peaceful",
-            // It stands by its centre of gravity (`balance`): a long body with
-            // its centre over a ledge's end or a hole goes off it.
-            locomotion: Some((run_speed: 120.0, move_style: Walk, baseline_free_flight: Some(false), balance: Some(()))),
+            locomotion: Some((run_speed: 120.0, move_style: Walk, baseline_free_flight: Some(false))),
             // It walks and hops.
             abilities: Some([Walk, Jump]),
             max_health: Some(4),

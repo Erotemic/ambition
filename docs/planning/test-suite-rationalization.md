@@ -202,16 +202,16 @@ speedup of a test; report them apart. Status:
 | B03 | ambient bark timing | deleted 2026-12-04 (`hall_barks`, the gallery cadence) |
 | B04 | two-room feature families | six per-boss and per-feature room tests deleted (GNU-ton's hall read repeated the FSM's); door and view merges open |
 | B05 | peer census over seven rooms | open: compact the census, keep the controls |
-| B06 | dog navigation rollback | open: already stops a second after the premise; the cost is the hub room |
+| B06 | dog navigation rollback | narrowed: the sync test stands the player on the upper deck, so the dog climbs at once instead of when its roaming happens to; the nudge control kept |
 | B07 | T-rex | deleted 2026-12-04 |
-| B08 | extension host adapters | open: shorten, keep both adapter lifetimes |
+| B08 | extension host adapters | narrowed: both rollback arms start the warden's cursor at the special's telegraph (`start_at_the_telegraph_of`) instead of waiting out its cycle; the saddle arm watches one turn past both ways, not two; the sentry's life is shortened to its last half second after the deploy checks. The plain-run volley test deleted: the wasm arm counts the same two strikes without rollback. The seven wielded items stay one test each: each is one boot and a few dozen ticks, and their ports differ |
 | B09 | bag-save probes | deleted 2026-12-04; `probe_what_a_rollback_frame_costs` deleted; the bisection helpers kept (the documented road when the oracle is red), the link-bytes measurement kept (cited by the netcode plan) |
 | C01 | character containment per id | grouped by identical probe input: 804 characters are 751 probes (bodies differ by authored size), 157.6 s to 138.0 s; an early stop at a sustained block is open |
 | C02 | tutorial lesson four times | narrowed: the rewind-0 pass dropped (rewind 4 runs the same lesson and compares) |
 | C03 | D71 census | probes deleted; the census stops a second after the first crossing and asserts a transaction for each room change |
 | C04 | loading screen, prefetch; a vacuous unit test | the unit test replaced by a test of the real gate (`a_ready_covered_transition_waits_for_its_cover`); the app tests open |
 | C05 | portal scale lab approach walks | narrowed: two round trips that end just past each door |
-| C06 | Versus duplicate boots | merged: the route check into the seating test, the KO cues into the two KO tests; HUD merges open |
+| C06 | Versus duplicate boots | merged: the route check into the seating test, the KO cues into the two KO tests, the drawn-seat check into the 1v1 gauge test (and run in the 2v2 gauge test too) |
 | C07 | Smash gravity cognition | deleted 2026-12-04 |
 | C08 | autoplay itineraries | the Primeval round trip is a dev check; Math Town stays the routine itinerary |
 | C09 | local-history determinism | merged: identity and values over one pair of hosts |
@@ -237,13 +237,55 @@ differ, so read the ratio, not the seconds.
 | `smash_roster_movesets::the_smash_grid_is_the_roster_the_shipped_host_can_seat` | 5 tests, 5 boots | 33.9 s | one boot |
 | `versus_stage` route and KO cue checks | 3 boots | none extra | folded into the seating and KO tests |
 
+A second batch, run as one set of fourteen tests at six threads:
+
+| Test | Before | After | Change |
+|---|---:|---:|---|
+| `a_boss_special_runs_on_the_extension_host::a_rollback_replays_the_fan_and_its_strike_latch` | 121.6 s | 47.3 s | starts at the volley's telegraph |
+| `a_boss_special_runs_on_the_extension_host::a_rollback_replays_the_saddle_points_held_arm` | 119.6 s | 65.9 s | starts at the saddle point's telegraph; one turn past both ways |
+| `a_boss_special_runs_on_the_extension_host::a_wielded_sentry_deploys_a_module_entity_on_the_extension_host` | 76.7 s | 16.3 s | the turret's last half second, not its 5 s |
+| `a_boss_special_runs_on_the_extension_host::the_warden_fires_one_volley_per_strike_through_the_extension_host` | 39.1 s | deleted | the wasm arm runs the same count |
+| `companion_dog::a_dog_that_navigates_resimulates_to_the_same_world_with_its_graph_dropped` | 245.0 s | 115.0 s | the player on the deck gives the dog its goal at once |
+| `versus_stage::every_seated_fighter_has_something_on_screen` | its own boot | none extra | folded into the gauge tests |
+
+## The per-App floor (2026-12-04)
+
+A cheap app test is mostly the building of its App. A symbolized build
+(`target/symbols`, `perf record --call-graph dwarf`) of three tests run one
+at a time put a warm App at about 4.7 s: half of it composition (the pack's
+libraries and sheet table, the character catalog and its digests, the
+rollback registry), the rest stepping. Two costs were removed:
+
+- **The rollback registry's identity check** recomputed `wire_type_identity`
+  for every registered row on every registration, which made registration
+  quadratic: a third of the time of the bare SDK host test. The registry now
+  keeps an index of the identities it holds.
+- **The first Apps of a run read the published sprite texts once each.**
+  Threads start together, each missed the empty process cache and read
+  the same ~14,000 files itself over the VM's virtiofs mount; FUSE waits were
+  82% of the context switches of a six-thread run. The read is now
+  single-flight: the first App reads and the rest wait for it. On twelve
+  cheap tests at six threads, run twice each way: 39-42 s of wall time
+  became 33-34 s, and 194-217 s of summed test time became 153-158 s.
+
+**Contention.** A warm test takes about twice as long in the six-thread full
+run as alone (`an_unarmed_recorder_records_nothing`: 9.5 s against 4.7 s).
+CPU time per test rises about 1.6x while system calls per warm App are few,
+and the VM's 14 vCPUs run on a 4-core, 8-thread Xeon Gold 5222. The
+slowdown is the machine, not a lock in the code; more threads would not
+help. (On-CPU profiles do not show waits; count `-e context-switches` with
+dwarf stacks to see them.)
+
 ## Next
 
 1. One feature's feel (one item, one character, one scene), and content that
    is checked only for existing in its current form.
 2. The world walks in `dev_checks/`: in use by the world authors; decide with
    them.
-3. Where app_it time goes; shared fixtures; concurrency. The repo tooling
-   job took 1002 s in the 2026-12-03 full run.
+3. The rest of the per-App floor: the character catalog is rendered to RON
+   and digested by every App (about a quarter of a warm App between the
+   catalog, the prepared cast and the room specs), and the world's room specs
+   are rendered to RON for its fingerprint. The repo tooling job took 1002 s
+   in the 2026-12-03 full run.
 4. Validate the selection against history: commits that changed a crate and
    an `app_it` test together, and the ledger's failure rows.

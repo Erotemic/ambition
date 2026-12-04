@@ -155,52 +155,80 @@ const READERS: usize = 6;
 /// because that digest identifies the content. Each test builds its own app,
 /// and the second app reads none of these files. A file without a digest
 /// (an authored tree) is read each time, because it can change.
+///
+/// "Once" holds when apps start together too: test threads begin at the same
+/// moment, and without [`READING`] each would miss the empty cache and read the
+/// whole published tree itself, every one of them waiting on the same file
+/// system. The first reads; the rest wait for it and find their texts cached.
 fn read_texts(pending: &[Pending]) -> Result<Vec<std::sync::Arc<str>>, String> {
     use std::sync::{Arc, Mutex, PoisonError};
-    static PUBLISHED: Mutex<std::collections::BTreeMap<String, Arc<str>>> = Mutex::new(std::collections::BTreeMap::new());
+    /// Held while published files are read into [`PUBLISHED`].
+    static READING: Mutex<()> = Mutex::new(());
 
-    let mut texts: Vec<Option<Result<Arc<str>, String>>> = Vec::with_capacity(pending.len());
-    let mut misses = Vec::new();
-    {
-        let published = PUBLISHED.lock().unwrap_or_else(PoisonError::into_inner);
-        for (index, item) in pending.iter().enumerate() {
-            texts.push(match &item.source {
-                Source::Ready(text) => Some(Ok(text.clone())),
-                Source::Native { digest: Some(digest), .. } if published.contains_key(digest) => Some(Ok(published[digest].clone())),
-                Source::Native { .. } => {
-                    misses.push(index);
-                    None
-                }
-            });
+    let mut texts: Vec<Option<Result<Arc<str>, String>>> = pending.iter().map(|_| None).collect();
+    let digest_of = |index: usize| match &pending[index].source {
+        Source::Native { digest: Some(digest), .. } => Some(digest),
+        _ => None,
+    };
+    for (index, item) in pending.iter().enumerate() {
+        if let Source::Ready(text) = &item.source {
+            texts[index] = Some(Ok(text.clone()));
         }
     }
-
-    let read = |index: usize| -> Result<Arc<str>, String> {
-        let Source::Native { path, .. } = &pending[index].source else { unreachable!("only a file on disk is read") };
-        std::fs::read_to_string(path).map(Arc::from).map_err(|error| format!("{}: {error}", path.display()))
+    let (authored, mut published): (Vec<usize>, Vec<usize>) = (0..pending.len())
+        .filter(|&index| texts[index].is_none())
+        .partition(|&index| digest_of(index).is_none());
+    let take_cached = |texts: &mut Vec<Option<Result<Arc<str>, String>>>, published: &mut Vec<usize>| {
+        let cache = PUBLISHED.lock().unwrap_or_else(PoisonError::into_inner);
+        published.retain(|&index| match cache.get(digest_of(index).expect("published")) {
+            Some(text) => {
+                texts[index] = Some(Ok(text.clone()));
+                false
+            }
+            None => true,
+        });
     };
-    let workers = READERS.min(misses.len().div_ceil(64)).max(1);
-    let chunk = misses.len().div_ceil(workers).max(1);
-    let results: Vec<(usize, Result<Arc<str>, String>)> = if workers == 1 {
-        misses.iter().map(|&index| (index, read(index))).collect()
-    } else {
-        std::thread::scope(|scope| {
-            let handles: Vec<_> = misses.chunks(chunk)
-                .map(|part| scope.spawn(move || part.iter().map(|&index| (index, read(index))).collect::<Vec<_>>()))
-                .collect();
-            handles.into_iter().flat_map(|handle| handle.join().expect("a metadata reader panicked")).collect()
-        })
-    };
-
-    let mut published = PUBLISHED.lock().unwrap_or_else(PoisonError::into_inner);
-    for (index, result) in results {
-        if let (Ok(text), Source::Native { digest: Some(digest), .. }) = (&result, &pending[index].source) {
-            published.insert(digest.clone(), text.clone());
-        }
+    take_cached(&mut texts, &mut published);
+    for (index, result) in read_files(pending, &authored) {
         texts[index] = Some(result);
     }
-    drop(published);
+    if !published.is_empty() {
+        let _reading = READING.lock().unwrap_or_else(PoisonError::into_inner);
+        // What another app read while this one waited.
+        take_cached(&mut texts, &mut published);
+        let read = read_files(pending, &published);
+        let mut cache = PUBLISHED.lock().unwrap_or_else(PoisonError::into_inner);
+        for (index, result) in read {
+            if let Ok(text) = &result {
+                cache.insert(digest_of(index).expect("published").clone(), text.clone());
+            }
+            texts[index] = Some(result);
+        }
+    }
     texts.into_iter().map(|text| text.expect("each pending file has a text")).collect()
+}
+
+/// Texts of the process's published files, by the sha256 their publication records.
+static PUBLISHED: std::sync::Mutex<std::collections::BTreeMap<String, std::sync::Arc<str>>> =
+    std::sync::Mutex::new(std::collections::BTreeMap::new());
+
+/// Read the files on disk at `indices` of `pending`, on up to [`READERS`] threads.
+fn read_files(pending: &[Pending], indices: &[usize]) -> Vec<(usize, Result<std::sync::Arc<str>, String>)> {
+    let read = |index: usize| -> Result<std::sync::Arc<str>, String> {
+        let Source::Native { path, .. } = &pending[index].source else { unreachable!("only a file on disk is read") };
+        std::fs::read_to_string(path).map(std::sync::Arc::from).map_err(|error| format!("{}: {error}", path.display()))
+    };
+    let workers = READERS.min(indices.len().div_ceil(64)).max(1);
+    let chunk = indices.len().div_ceil(workers).max(1);
+    if workers == 1 {
+        return indices.iter().map(|&index| (index, read(index))).collect();
+    }
+    std::thread::scope(|scope| {
+        let handles: Vec<_> = indices.chunks(chunk)
+            .map(|part| scope.spawn(move || part.iter().map(|&index| (index, read(index))).collect::<Vec<_>>()))
+            .collect();
+        handles.into_iter().flat_map(|handle| handle.join().expect("a metadata reader panicked")).collect()
+    })
 }
 
 /// Keep the source of a metadata reference when it names an image.

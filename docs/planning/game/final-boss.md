@@ -1,7 +1,7 @@
 # The final boss: the bossofthegame on the shoulders of a giant (started 2026-11-12)
 
 **Queue row:** [FINAL-BOSS](../queue.md#final-boss--the-bossofthegame-on-the-shoulders-of-a-giant).
-**Model:** GNU-ton's fight ([bosses](bosses.md#gnu-ton--a-giant-with-arms-and-portals-proposed-2026-10-11-jon),
+**Model:** GNU-ton's fight ([bosses](bosses.md#gnu-ton--standing-on-shoulders),
 [GNU-ton as a fighter](gnu-ton-fighter.md)): a rider who is the boss, on a
 giant that is a mount and a stage.
 **Sources:** `docs/brainstorms/original_brainstorm.md` (the "vibe kill", the

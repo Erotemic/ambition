@@ -48,6 +48,14 @@ lists the reviews that ask for work.
 See [the editor tool README](../../tools/ambition_editor/README.md) for storage
 and current command details.
 
+Open a prop sheet and find **Breakable sounds** to play its assigned cues.
+Each row shows the event, sound ID, and source. The panel lists different
+responses when placements override the material or fracture style. Select
+a room link to open the sounds for its placed breakables, including
+platforms and pogo orbs. The sound's own page links back to the prop sheets
+that use it. The player uses clips from the selected sound bank. A row
+identifies sounds that have no preview clip.
+
 Maintained lineage previews use current authored targets and configs. Draw them
 with `./scripts/regen/lineages.sh --all`, then build the inspector again. They
 appear separately from archive reference images. Normal lineage rendering does

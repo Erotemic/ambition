@@ -9,7 +9,7 @@ from types import SimpleNamespace
 import pytest
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
-from asset_index import kinds, reviews
+from asset_index import breakable_sounds, kinds, reviews
 from asset_index.scan import HashCache
 
 
@@ -28,6 +28,62 @@ def write_bank(path: Path, clips: dict[str, bytes]) -> None:
     header = struct.pack("<8sIIQQQ", b"AMBNDSFX", 1, len(names), entries_at, payloads_at, payloads_at + len(payload))
     path.parent.mkdir(parents=True, exist_ok=True)
     path.write_bytes(header + table + payload + names_blob)
+
+
+def test_breakable_sounds_follow_the_look_and_each_placement_override(tmp_path):
+    pack = tmp_path / "pack"
+    pack.mkdir()
+    (pack / "pack.ron").write_text('''(id: "fixture", sources: [
+        (schema: "fracture_materials", path: "profiles.ron"),
+        (schema: "prop_sheets", path: "props.ron"),
+    ])''')
+    (pack / "profiles.ron").write_text('''(
+        profiles: {
+            "wood": (light: Some("wood.tap"), destroyed: Some("wood.break"),
+                     cut: Some("wood.cut"), landing: Some("wood.land")),
+            "stone": (destroyed: Some("stone.break"), destroyed_alternates: ["stone.break.alt"]),
+        },
+        look_defaults: {"sign": "wood", "unplaced": "wood"},
+        look_styles: {"sign": Sever},
+    )''')
+    (pack / "props.ron").write_text('{"sign": (sheet: Some("shop_sign")), "unplaced": ()}')
+
+    def entity(entity_kind, ident, **fields):
+        return {"__identifier": entity_kind, "iid": ident,
+                "fieldInstances": [{"__identifier": name, "__value": value} for name, value in fields.items()]}
+
+    world = pack / "level.ldtk"
+    world.write_text(json.dumps({"levels": [
+        {"identifier": "street", "layerInstances": [{"entityInstances": [
+            entity("Prop", "wood-sign", kind="sign", breakable=True, max_hp=2),
+            entity("Prop", "stone-sign", kind="sign", breakable=True, material="stone", fracture_style="ParticlesOnly"),
+            entity("Prop", "inert-sign", kind="sign", breakable=False),
+            entity("BreakablePlatform", "floor", trigger="OnStand"),
+        ]}]},
+    ]}))
+    rooms = kinds._read_ldtk_rooms(world)
+    assets = {f"sheet:{look}": {"display": look} for look in ("shop_sign", "unplaced")}
+    items = {"world:level": {"id": "world:level", "kind": "world", "details": {"rooms": rooms}},
+             "sfx:wood.cut": {"kind": "sfx"}}
+    index = SimpleNamespace(sheet=lambda look: f"sheet:{look}" if f"sheet:{look}" in assets else None)
+
+    breakable_sounds.attach(tmp_path, pack, assets, items, index, {})
+
+    def cues(row):
+        return {cue["event"]: cue["id"] for cue in row["cues"]}
+
+    cut, override, floor = rooms[0]["breakable_sounds"]
+    assert cut["placements"] == ["wood-sign"]
+    assert cut["asset"] == "sheet:shop_sign"
+    assert cues(cut) == {"Light hit": "sfx:wood.tap", "Heavy hit": "sfx:wood.tap",
+                         "Cut": "sfx:wood.cut", "Break": "sfx:wood.break", "Fragment landing": "sfx:wood.land"}
+    assert cut["cues"][0]["path"] == "pack/profiles.ron"
+    assert override["placements"] == ["stone-sign"]
+    assert cues(override) == {"Break": "sfx:stone.break", "Break variant": "sfx:stone.break.alt"}
+    assert cues(floor) == {"Break": "sfx:hit.impact.heavy", "Stand-collapse warning": "sfx:world.stone.strain"}
+    assert len(assets["sheet:shop_sign"]["breakable_sounds"]) == 2
+    assert assets["sheet:unplaced"]["breakable_sounds"][0]["rooms"] == []
+    assert items["sfx:wood.cut"]["breakable_assets"] == [{"id": "sheet:shop_sign", "display": "shop_sign"}]
 
 
 def game(tmp_path: Path) -> Path:

@@ -10,7 +10,7 @@
 //! from `ambition_app::lib`, which calls `app::run_web` after the wasm module
 //! finishes loading. See `docs/recipes/web-build.md` for the bootstrap.
 
-#[cfg(not(target_arch = "wasm32"))]
+#[cfg(not(any(target_arch = "wasm32", target_os = "android")))]
 fn main() -> std::process::ExitCode {
     // `content ...` and `--schema-identity` are the binary's own validator
     // (`app::content_check`); anything else starts the game.
@@ -20,6 +20,13 @@ fn main() -> std::process::ExitCode {
     }
     ambition_app::app::run_visible();
     std::process::ExitCode::SUCCESS
+}
+
+// Android packages the library (`android_main`), never this binary; this
+// `main` keeps a binary target building for an Android target.
+#[cfg(target_os = "android")]
+fn main() {
+    ambition_app::app::run_visible();
 }
 
 #[cfg(target_arch = "wasm32")]

@@ -10,7 +10,7 @@ use bevy::prelude::*;
 
 use ambition_demo_mary_o::cosmic::COSMIC_CHARACTER_ID;
 use ambition_demo_mary_o::test_course::TEST_COURSE_ROOM_ID;
-use ambition_platformer2d::actors::body::transform_beat::TransformBeat;
+use ambition_platformer2d::combat::transform_beat::TransformBeat;
 use ambition_platformer2d::characters::actor::CharacterForm;
 use ambition_platformer2d::engine_core::BodyKinematics;
 use ambition_platformer2d::input::ControlFrame;
@@ -303,7 +303,7 @@ fn a_pickup_during_the_cosmic_exit_changes_the_return_without_restarting_it() {
 #[test]
 fn cosmic_requests_belong_to_each_body_without_a_primary_subject_lookup() {
     use ambition_platformer2d::characters::action_scheme::ResolvedTechniqueEdges;
-    use ambition_platformer2d::actors::body::transform_beat::TransformBeatRequested;
+    use ambition_platformer2d::combat::transform_beat::TransformBeatRequested;
     use bevy::ecs::system::RunSystemOnce;
     let (mut app, _) = seated();
     let forms = ambition_demo_mary_o::forms::mary_o_forms_of(ambition_demo_mary_o::pack::PACK.prepared());

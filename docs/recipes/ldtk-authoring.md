@@ -103,6 +103,34 @@ and the row after its last), and the art must join itself there. See
 Each other `Prop` is one picture that is fitted inside its box, so a box that
 is tall and narrow gives small art, not long art.
 
+## Seat a prop on a slope
+
+Draw a `Prop` box over the intended location. Set `support_surface` to
+the `name` of a static surface in the room, or set it to `terrain` to
+select a painted floor below the base mark. For example, the Fell uses
+`drove_road_lower` for a group of rocks.
+
+The two base points are the points where the art meets the ground. The
+default is the bottom edge of the box. To use points inside the box, set
+`support_base` to two normalized `x,y` points, left to right. For example,
+`0.08,0.97;0.92,0.97` gives a base a short distance above the bottom.
+The coordinates increase right and down. Use different y-values for a base
+drawn at an angle. A `support_base` without a `support_surface` selects
+`terrain`.
+
+Room loading keeps the base midpoint's x-coordinate and fits both points
+to one upward-facing segment. Move the box or shorten the base if it
+extends past a join. The fitted pose is for scenery. Use separate
+authored geometry where a piece of scenery needs collision.
+
+Fantasy has both fields. Add them to a project's existing `Prop` definition
+with the LDtk tool when the project needs them.
+
+```sh
+ambition-ldtk-tools def update-entity Prop path/to/world.ldtk \
+  --add-field support_surface:String --add-field support_base:String --in-place
+```
+
 ## ⛔ `area create` DROPS the name of a static-collision entity
 
 `Solid`, `OneWayPlatform`, `BlinkWall` and `HazardBlock` in an `area create`

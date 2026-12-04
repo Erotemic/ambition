@@ -852,10 +852,29 @@ installs the plugin from there and Sanic names
 `ambition_platformer2d::damage::wallet_shield::WalletShieldRule`. Same set,
 same order, derived state only.
 
-`transform_beat` names nothing else in the crate either, but its components
-are registered for rollback under the monolith's owner strings, and the
-candidate owner (it pins rows, requests clock scale and sets invulnerability)
-is not obvious: `ambition_sprite_sheet` is a vocabulary crate. Not cut here.
+### K41 — The transform beat at combat — DONE 2026-12-04
+
+`transform_beat` names nothing else in the actor crate. It reads
+`BodyHealth` (characters), `CharacterAnim`/`PinnedRow` (sprite_sheet) and
+the clock-scale request (time), and it pins a row, holds the body and sets
+its invulnerability for a beat. That is the shape of `death_beat` and the
+fade's writers, which moved to `ambition_combat` (K37, K38). Combat already
+depends on all three crates. `ambition_characters` cannot own it, because
+`ambition_sprite_sheet` depends on characters.
+- The module is `ambition_combat::transform_beat`, with its plugin and its
+  seven tests.
+- Its three rollback rows (`entity:transform_beat`, `actor.transform_beat`,
+  `actor.transform_beat_requested`) are registered by combat under the same
+  keys. The schema rows carry no owner, so the schema is unchanged.
+- The runtime installs the plugin from there. `wear` (actor) and the
+  Mary-O and Sanic demos name `ambition_platformer2d::combat::transform_beat`;
+  no alias was left at the old path.
+- The kernel module graph is still a DAG, and `body` has 21,783 production
+  lines.
+
+Run: combat lib 915 and actor lib 588 passed. The actor's one failure is the
+inherited GNU-ton duration test. `rollback_schema` 4 and
+`rollback_coverage` 21 passed.
 
 ### Migration acceptance for each packet
 

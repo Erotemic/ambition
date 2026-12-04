@@ -22,8 +22,11 @@ pub struct PropSpec {
     /// `lab_genesis_vat`, `gate_ring`, `gate_portal`. Story-content
     /// plugins populate `PropRegistry` with the corresponding sheet.
     pub kind: String,
-    /// World-space center of the prop's bounding box.
+    /// World-space center of the prop's placement box.
     pub pos: ae::Vec2,
+    /// Clockwise rotation about the placement center in world coordinates.
+    #[serde(default)]
+    pub rotation_radians: f32,
     /// Authored bounding-box size. The renderer treats this as the
     /// nominal collision footprint when computing render size from
     /// the sheet's `collision_scale`.

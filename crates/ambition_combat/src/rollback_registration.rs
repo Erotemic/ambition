@@ -306,6 +306,18 @@ where
         "actor.sprite_offset",
     );
     registrar.rollback_component_clone::<crate::components::DeathBeat>(OWNER, "body.death_beat");
+    registrar.require_rollback::<crate::transform_beat::TransformBeat>(OWNER, "entity:transform_beat");
+    registrar.rollback_component_clone_probed::<crate::transform_beat::TransformBeat>(
+        OWNER,
+        "actor.transform_beat",
+        |beat| u64::from(beat.remaining.to_bits()) ^ beat.policy.probe().rotate_left(17),
+    );
+    // Probed by value: the request carries the policy of the beat it asks for.
+    registrar.rollback_component_clone_probed::<crate::transform_beat::TransformBeatRequested>(
+        OWNER,
+        "actor.transform_beat_requested",
+        |request| request.0.probe(),
+    );
     registrar.rollback_component_clone::<crate::components::DamageableVolumes>(
         OWNER,
         "feature.damageable_volumes",

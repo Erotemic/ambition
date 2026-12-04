@@ -32,7 +32,7 @@ pub use bevy_runtime::*;
 // converters at plugin-build time; the engine's standard vocabulary uses the
 // same registry.
 pub use conversion::{
-    kinematic_path_lookup_id, LdtkEntityConverter, LdtkEntityCtx, LdtkVocabulary, RoomEmission,
+    kinematic_path_lookup_id, LdtkEntityConverter, LdtkEntityCtx, LdtkVocabulary, PropGrounding, RoomEmission,
 };
 // World manifests are format-independent and are not re-exported here;
 // callers name `ambition_platformer2d_world` directly.

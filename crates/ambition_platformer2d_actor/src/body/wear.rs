@@ -34,7 +34,7 @@ use ambition_sprite_sheet::character::sheets::AuthoredSheets;
 use ambition_sprite_sheet::character::CharacterAnim;
 use bevy::prelude::*;
 
-use crate::body::transform_beat::{TransformBeatPolicy, TransformBeatRequested};
+use ambition_combat::transform_beat::{TransformBeatPolicy, TransformBeatRequested};
 
 /// A conversation asked one body to wear a catalog character, by live
 /// identity.

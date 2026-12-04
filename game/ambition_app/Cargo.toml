@@ -273,9 +273,11 @@ ron = { workspace = true }
 ambition_hosted_world = { path = "../../crates/ambition_hosted_world", features = ["renet"], optional = true }
 
 # The shipped binary carries its own content validator (`ambition_game_bin
-# content <pack-dir>`), with the schemas the game compiles against. Native
-# only: a browser build has no command line.
-[target.'cfg(not(target_arch = "wasm32"))'.dependencies]
+# content <pack-dir>`), with the schemas the game compiles against. Desktop
+# only: a browser build has no command line, and the Android library enters
+# through `android_main`, which runs the game and reads no arguments
+# (`build_for_android.sh` packages `--lib` as a cdylib; no binary ships).
+[target.'cfg(not(any(target_arch = "wasm32", target_os = "android")))'.dependencies]
 ambition_platformer2d = { path = "../../crates/ambition_platformer2d", default-features = false, features = ["content_check"] }
 ambition_content_schemas = { path = "../ambition_content_schemas" }
 

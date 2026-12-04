@@ -18,7 +18,6 @@ pub use ae::{BodyFrameOutput, BodyReset};
 pub(crate) mod npcs;
 
 pub mod movement_fx;
-pub mod transform_beat;
 pub use movement_fx::{
     arm_ground_contact_anim_overlay, arm_movement_anim_overlays, emit_movement_fx,
 };

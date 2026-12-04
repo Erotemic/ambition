@@ -22,9 +22,9 @@ use ambition_platformer2d::encounter::mob_seed::EncounterMobSeed;
 use bevy::prelude::*;
 
 use ambition_platformer2d::actors::body::BodyFrameOutput;
-use ambition_platformer2d::actors::body::transform_beat::TransformBeat;
-use ambition_platformer2d::actors::body::transform_beat::TransformBeatPolicy;
-use ambition_platformer2d::actors::body::transform_beat::TransformBeatRequested;
+use ambition_platformer2d::combat::transform_beat::TransformBeat;
+use ambition_platformer2d::combat::transform_beat::TransformBeatPolicy;
+use ambition_platformer2d::combat::transform_beat::TransformBeatRequested;
 use ambition_platformer2d::world_items::{collect_world_items, WorldItem};
 use ambition_platformer2d::characters::actor::CharacterForm;
 use ambition_platformer2d::characters::brain::action_set::{ActionSet, IdentityKit};

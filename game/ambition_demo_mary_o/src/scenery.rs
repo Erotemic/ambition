@@ -62,6 +62,7 @@ pub fn prop_over(id: &str, kind: &str, min: ae::Vec2, size: ae::Vec2) -> PropSpe
         kind: kind.to_string(),
         pos: ae::Vec2::new(min.x + size.x * 0.5, min.y + size.y * 0.5),
         size,
+        rotation_radians: 0.0,
         flip_y: false,
         draw: PropDraw::Decoration,
         draw_order: None,

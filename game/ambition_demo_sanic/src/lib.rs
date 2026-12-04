@@ -869,9 +869,9 @@ fn toggle_sanic_form(
 /// Sanic's transformation beat: its length and its slow-down are `super_form`
 /// in the pack's `sanic_rules.ron`. He holds his taunt and cannot be touched
 /// while it runs.
-fn super_form_beat(rules: &crate::rules::SanicRules) -> ambition_platformer2d::actors::body::transform_beat::TransformBeatPolicy {
+fn super_form_beat(rules: &crate::rules::SanicRules) -> ambition_platformer2d::combat::transform_beat::TransformBeatPolicy {
     let form = rules.super_form;
-    ambition_platformer2d::actors::body::transform_beat::TransformBeatPolicy {
+    ambition_platformer2d::combat::transform_beat::TransformBeatPolicy {
         duration: form.beat_seconds,
         anim: ambition_platformer2d::sprite_sheet::character::CharacterAnim::Taunt,
         clock_scale: form.beat_clock_scale,
@@ -950,7 +950,7 @@ fn sync_super_form_traits(
         if to_super {
             if let Some(body) = body {
                 commands.entity(body).try_insert(
-                    ambition_platformer2d::actors::body::transform_beat::TransformBeatRequested(
+                    ambition_platformer2d::combat::transform_beat::TransformBeatRequested(
                         super_form_beat(&crate::rules::sanic_rules(&packs)),
                     ),
                 );

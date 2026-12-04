@@ -606,6 +606,7 @@ fn enabling_a_prop_keeps_its_intact_sheet_and_foreground_order() {
     let prop = PropSpec {
         id: "inert".into(), name: "Fixture".into(), kind: "fixture".into(),
         pos: ae::Vec2::new(120.0, 110.0), size: ae::Vec2::new(37.0, 52.0),
+        rotation_radians: 0.0,
         flip_y: true, draw: PropDraw::Enclosure, draw_order: Some(4),
     };
     crate::rendering::world::spawn_room_prop(
@@ -685,6 +686,7 @@ fn a_declared_prop_waits_for_its_sheet_then_binds_on_the_same_entity() {
         let prop = PropSpec {
             id: kind.into(), name: kind.into(), kind: kind.into(),
             pos: ae::Vec2::new(64.0, 64.0), size: ae::Vec2::new(32.0, 64.0),
+            rotation_radians: 0.35,
             flip_y: false, draw: PropDraw::default(), draw_order: None,
         };
         crate::rendering::world::spawn_room_prop(
@@ -697,6 +699,8 @@ fn a_declared_prop_waits_for_its_sheet_then_binds_on_the_same_entity() {
         props.iter(world).find(|(_, visual)| visual.id == kind).unwrap().0
     };
     let waiting = spawn(&mut app, "declared_gate", None, Some(&declarations));
+    let placement = *app.world().get::<Transform>(waiting).unwrap();
+    assert_eq!(placement.rotation, Quat::from_rotation_z(-0.35));
     let unknown = spawn(&mut app, "unknown_gate", None, Some(&declarations));
     let undeclared = spawn(&mut app, "no_registry", None, None);
     assert!(app.world().get::<Sprite>(waiting).is_none());
@@ -715,6 +719,7 @@ fn a_declared_prop_waits_for_its_sheet_then_binds_on_the_same_entity() {
     the_image_lands(&mut app, &pending);
     app.update();
     assert_eq!(app.world().get::<Sprite>(waiting).unwrap().image.id(), image);
+    assert_eq!(*app.world().get::<Transform>(waiting).unwrap(), placement);
     assert_eq!(*app.world().get::<Visibility>(waiting).unwrap(), Visibility::Hidden);
     assert!(app.world().get::<BoundSpriteQuality>(waiting).is_some());
     assert!(app.world().get::<PropVisual>(waiting).is_some());
@@ -752,6 +757,7 @@ fn adjacent_props_share_a_horizontal_repeat_at_each_quality() {
         let prop = PropSpec {
             id: index.to_string(), name: "paper".into(), kind: "paper".into(),
             pos: ae::Vec2::new((left + right) * 0.5, 90.0), size: ae::Vec2::new(right - left, 120.0),
+            rotation_radians: 0.0,
             flip_y: false, draw: PropDraw::Decoration, draw_order: None,
         };
         crate::rendering::world::spawn_room_prop(

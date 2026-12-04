@@ -1601,6 +1601,7 @@ fn cut_rope_room(props: &[&str]) -> ambition_platformer2d_world::rooms::RoomSpec
             kind: kind.to_string(),
             pos: ae::Vec2::new(300.0, 200.0),
             size: ae::Vec2::new(40.0, 30.0),
+            rotation_radians: 0.0,
             flip_y: false,
             draw: Default::default(),
             draw_order: None,

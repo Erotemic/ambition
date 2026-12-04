@@ -11,7 +11,7 @@ use crate::a_transform_choice_changes_the_look_of_the_one_body::*;
 #[ignore = "dev check: change the transform offers of the frontier or of Hinter's hall conversation"]
 fn the_bull_and_train_robber_offer_their_forms_in_the_frontier() {
     use crate::alices_reading_reaches_bob::{dialog_active, npc};
-    use ambition_platformer2d::actors::body::transform_beat::TransformBeat;
+    use ambition_platformer2d::combat::transform_beat::TransformBeat;
 
     for (room, character, other_form, open, close) in [
         ("frontier_livery", "mechanical_bull", "mechanical_bull_minotaur", "Show me the minotaur.", "Show me the bull."),
@@ -41,7 +41,7 @@ fn the_bull_and_train_robber_offer_their_forms_in_the_frontier() {
 #[ignore = "dev check: change the transform offers of the frontier or of Hinter's hall conversation"]
 fn the_armor_choice_of_his_hall_conversation_puts_the_armor_on_him() {
     use crate::alices_reading_reaches_bob::npc;
-    use ambition_platformer2d::actors::body::transform_beat::TransformBeat;
+    use ambition_platformer2d::combat::transform_beat::TransformBeat;
 
     let mut app = app_in_room("hall_of_characters");
     let hinter = npc(&mut app, "npc_jeff_hinter");

@@ -568,7 +568,7 @@ use ambition_platformer2d::character::Empowerment;
     // The transformation asks for Sanic's own beat, carried by the request.
     let beat = app
         .world()
-        .get::<ambition_platformer2d::actors::body::transform_beat::TransformBeat>(body)
+        .get::<ambition_platformer2d::combat::transform_beat::TransformBeat>(body)
         .map(|beat| (beat.policy.anim, beat.policy.clock_scale));
     assert_eq!(
         beat,

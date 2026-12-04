@@ -154,7 +154,7 @@ impl Plugin for PlatformerAssetsPlugin {
                 tracks: Vec::new(),
             });
 
-        let libraries = app.world().get_resource::<ambition_asset_manager::content_library::ContentLibraries>().cloned().unwrap_or_default();
+        let libraries = crate::content::libraries::admitted(app.world()).unwrap_or_else(|error| panic!("{error}"));
         let catalog = ambition_platformer2d_assets::platformer_assets::build_platformer2d_asset_catalog(
             &libraries,
             &config,

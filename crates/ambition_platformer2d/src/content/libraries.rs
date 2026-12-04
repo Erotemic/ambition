@@ -54,6 +54,15 @@ pub fn snapshot(world: &World) -> Result<LibrarySnapshot, String> {
         .unwrap_or_else(|| Ok(LibrarySnapshot::default()))
 }
 
+/// The files this App admitted: the snapshot its asset readers serve. It
+/// captures them again only when the readers serve another selection.
+pub fn admitted(world: &World) -> Result<LibrarySnapshot, String> {
+    match (world.get_resource::<LibraryAssets>(), world.get_resource::<ContentLibraries>()) {
+        (Some(assets), Some(selected)) => assets.admitted(selected),
+        _ => snapshot(world),
+    }
+}
+
 /// Library files and sheet metadata prepared before publication.
 pub struct PreparedLibraries {
     snapshot: LibrarySnapshot,

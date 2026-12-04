@@ -34,7 +34,7 @@ fn dev_asset_catalog(
         );
     let world_manifest = ambition_content::worlds::world_manifest();
     ambition_platformer2d::assets::platformer_assets::desktop_dev_default_catalog(
-        &ambition_platformer2d::sprite_sheet::test_support::shared_libraries(),
+        &ambition_platformer2d::sprite_sheet::test_support::shared_libraries().snapshot().unwrap(),
         &character_catalog,
         boss_catalog,
         // The music is generated content; boss art does not need it.
@@ -382,7 +382,7 @@ fn boss_sheets_are_decoded_by_the_first_boss_room_and_not_at_boot() {
     let world_manifest = ambition_content::worlds::world_manifest();
     let catalog =
         ambition_platformer2d::assets::platformer_assets::desktop_dev_default_catalog(
-        &ambition_platformer2d::sprite_sheet::test_support::shared_libraries(),
+        &ambition_platformer2d::sprite_sheet::test_support::shared_libraries().snapshot().unwrap(),
             &character_catalog,
             &boss_catalog,
             // The music is generated content; boss art does not need it.

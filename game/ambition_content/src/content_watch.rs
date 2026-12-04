@@ -39,7 +39,7 @@ pub struct ContentSourceWatch {
 impl ContentSourceWatch {
     /// Watch the sources under `root` with the host library choices.
     pub fn new(root: std::path::PathBuf, world: &World) -> Self {
-        let files = watched_files(&root, world)
+        let files = watched_files(&root, world, Files::Admitted)
             .into_iter()
             .map(|path| {
                 let seen = modified(&root.join(&path));
@@ -67,17 +67,29 @@ impl ContentSourceWatch {
 /// second is below a developer's switch from editor to game.
 const POLL_FRAMES: u32 = 20;
 
+/// The library files a watch resolves sources against.
+#[derive(Clone, Copy)]
+enum Files {
+    /// The snapshot this App's readers serve: what it runs, read without a walk.
+    Admitted,
+    /// The files on disk now, so a source published since boot is watched.
+    OnDisk,
+}
+
 /// Watch selected native sources and accepted publication selectors.
-fn watched_files(root: &std::path::Path, world: &World) -> Vec<std::path::PathBuf> {
+fn watched_files(root: &std::path::Path, world: &World, files: Files) -> Vec<std::path::PathBuf> {
     use ambition_platformer2d::asset_manager::{
         content_library::LibrarySnapshot, library_source::LibraryAssets,
     };
     let mut paths = vec![std::path::PathBuf::from("pack.ron")];
     let Ok(text) = std::fs::read_to_string(root.join("pack.ron")) else { return paths };
     let Ok(manifest) = ambition_content_pack::ContentPackManifest::from_ron(&text) else { return paths };
-    let mut selected = ambition_platformer2d::content::libraries::snapshot(world)
-        .unwrap_or_else(|_| world.get_resource::<LibraryAssets>()
-            .map(LibraryAssets::snapshot).unwrap_or_else(LibrarySnapshot::default));
+    let selected = match files {
+        Files::Admitted => ambition_platformer2d::content::libraries::admitted(world),
+        Files::OnDisk => ambition_platformer2d::content::libraries::snapshot(world),
+    };
+    let mut selected = selected.unwrap_or_else(|_| world.get_resource::<LibraryAssets>()
+        .map(LibraryAssets::snapshot).unwrap_or_else(LibrarySnapshot::default));
     for path in &manifest.libraries {
         let path = root.join(path);
         if let Ok(path) = std::path::absolute(&path) { paths.push(path); }
@@ -177,7 +189,7 @@ pub fn look_at_content_sources(world: &mut World) -> Option<std::path::PathBuf> 
     }
     if !changed.is_empty() {
         drop(watch);
-        let paths = watched_files(&root, world);
+        let paths = watched_files(&root, world, Files::OnDisk);
         let mut watch = world.resource_mut::<ContentSourceWatch>();
         let old = std::mem::take(&mut watch.files);
         watch.files = paths

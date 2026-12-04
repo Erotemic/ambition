@@ -2629,11 +2629,11 @@ fn at_his_enrage_gnu2_walks_into_the_hall_through_its_pair() {
     // It escorts him (`escort`): no hit lands on it, and it is not the
     // fight, so it takes no health bar.
     let world = sim.world_mut();
-    let mut q = world.query::<(&BossConfig, &ambition_platformer2d::boss_encounter::BossEncounter, &FeatureId, Option<&BackLedge>)>();
-    let (invulnerable, id, back) = q
+    let mut q = world.query::<(Entity, &BossConfig, &ambition_platformer2d::boss_encounter::BossEncounter, &FeatureId, Option<&BackLedge>)>();
+    let (escort_body, invulnerable, id, back) = q
         .iter(world)
-        .find(|(config, ..)| config.behavior.id == "gnu2")
-        .map(|(_, status, id, back)| (status.encounter.as_ref().is_some_and(|state| state.boss_invulnerable()), id.as_str().to_string(), back))
+        .find(|(_, config, ..)| config.behavior.id == "gnu2")
+        .map(|(body, _, status, id, back)| (body, status.encounter.as_ref().is_some_and(|state| state.boss_invulnerable()), id.as_str().to_string(), back))
         .expect("GNU2");
     assert_eq!(back.expect("GNU2's body has the standing surfaces of its character").drawn_lines(&kin, true).count(), 2);
     assert!(invulnerable, "its health stands at {before}: no hit lands on an escort");
@@ -2644,6 +2644,7 @@ fn at_his_enrage_gnu2_walks_into_the_hall_through_its_pair() {
         .find_map(|(e, config)| (config.behavior.id == GNU_TON_ID).then_some(e)).unwrap();
     let mut transfers = bevy::ecs::message::MessageCursor::<PortalBodyTransited>::default();
     let mut opened = Vec::new();
+    let mut outcomes = Vec::new();
     let mut crossed = Vec::new();
     let mut swings = 0;
     let mut trail = Vec::new();
@@ -2661,20 +2662,22 @@ fn at_his_enrage_gnu2_walks_into_the_hall_through_its_pair() {
         let world = sim.world();
         let Some(pair) = world.get::<HeldPortalPairs>(scholar)
             .and_then(|pairs| pairs.0.iter().find(|pair| pair.slot == ESCAPE_PAIR_SLOT)) else { continue };
+        if !outcomes.contains(&pair.outcome) { outcomes.push(pair.outcome); }
         let Some(outlet) = world.get::<PlacedPortal>(pair.ends[1]) else { continue };
         if opened.last() != Some(&outlet.pos) { opened.push(outlet.pos); }
         for event in transfers.read(world.resource::<Messages<PortalBodyTransited>>()) {
             if event.body == scholar && event.transfer.exit_channel == outlet.channel {
                 crossed.push((outlet.pos, s.giant.pos, escort.pos));
-                if (outlet.pos.x - escort.pos.x).abs() < escort.size().x * 0.5
-                    && (outlet.pos.x - s.giant.pos.x).abs() > s.giant.size().x * 0.5
-                {
+                let over_escort = world.get::<BackLedge>(escort_body).unwrap().drawn_lines(&escort, true)
+                    .any(|([a, b], ..)| (a.x..=b.x).contains(&outlet.pos.x));
+                let over_first = shoulders(&s).iter().any(|ledge| (ledge.min.x..=ledge.max.x).contains(&outlet.pos.x));
+                if over_escort && !over_first {
                     return;
                 }
             }
         }
     }
-    panic!("GNU-ton did not cross to GNU2 during the duel, exits {opened:?}, crossings {crossed:?}, move ticks {swings}, trail {trail:?}");
+    panic!("GNU-ton did not cross to GNU2 during the duel, portal outcomes {outcomes:?}, exits {opened:?}, crossings {crossed:?}, move ticks {swings}, trail {trail:?}");
 }
 
 /// The scholar's drawn row and its clock, when one is pinned.

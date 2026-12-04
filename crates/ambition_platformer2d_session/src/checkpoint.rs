@@ -721,6 +721,7 @@ pub fn resume_at_checkpoint_on_reset(
                 ambition_platformer2d_shared_tangle::lifecycle::CheckpointRestoreInputs {
                     occurrences: Default::default(),
                     custody: Default::default(),
+                    spared: Vec::new(),
                 }
             }),
             minted.zip(owned).map(|_| {
@@ -751,7 +752,7 @@ pub fn resume_at_checkpoint_on_reset(
         // pins, so its object is not kept.
         let living_on: Vec<(
             ambition_platformer2d_shared_tangle::sim_id::SimId,
-            Option<ambition_platformer2d_shared_tangle::sim_id::SimId>,
+            Option<ambition_platformer2d_shared_tangle::lifecycle::LiveBodyId>,
         )> = objects
             .iter()
             .filter_map(|(id, custody, stamp, root)| match *custody {
@@ -762,8 +763,11 @@ pub fn resume_at_checkpoint_on_reset(
                     .get(holder)
                     .ok()
                     .filter(|(_, stamp, root)| spared_room(*stamp, *root))
-                    .and_then(|(holder, ..)| {
-                        holder.map(|holder| (id.clone(), Some(holder.clone())))
+                    .and_then(|(holder, stamp, root)| {
+                        let room = ambition_platformer2d_shared_tangle::lifecycle::live_room_of(stamp, root);
+                        holder.map(|holder| {
+                            (id.clone(), Some(ambition_platformer2d_shared_tangle::lifecycle::LiveBodyId::new(holder.clone(), room)))
+                        })
                     }),
             })
             .collect();
@@ -773,6 +777,9 @@ pub fn resume_at_checkpoint_on_reset(
         // Pinned here, so the room the restore rebuilds and the
         // verification both read it.
         let lifecycle = pin_lifecycle_inputs(occurrences, custody).map(|mut inputs| {
+            // The rooms this restore keeps, so the custody restore resolves a
+            // custodian that stood in one of them there, and no other there.
+            inputs.spared = spared.clone();
             if let Some(consumed) = consumed.as_ref() {
                 let mut ledger = inputs.occurrences.remembered().clone();
                 let written = ledger.consume(consumed.owned_by(&spared_participants))
@@ -803,7 +810,7 @@ pub fn resume_at_checkpoint_on_reset(
                     .collect();
                 let mut held: std::collections::BTreeMap<_, _> = inputs
                     .custody
-                    .rows()
+                    .addressed_rows()
                     .map(|(id, holder)| (id.clone(), holder.clone()))
                     .collect();
                 for (id, holder) in kept.iter().copied() {
@@ -834,7 +841,7 @@ pub fn resume_at_checkpoint_on_reset(
                 ledger.adopt_rows(rows);
                 ledger.adopt_mints(marks);
                 inputs.occurrences.adopt(ledger);
-                inputs.custody.adopt(held);
+                inputs.custody.adopt_addressed(held);
             }
             inputs
         });
@@ -1112,6 +1119,7 @@ fn pin_lifecycle_inputs(
         ambition_platformer2d_shared_tangle::lifecycle::CheckpointRestoreInputs {
             occurrences: (**occurrences).clone(),
             custody: (**custody).clone(),
+            spared: Vec::new(),
         }
     })
 }

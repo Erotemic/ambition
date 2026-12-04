@@ -2050,6 +2050,7 @@ mod checkpoint_failure_tests {
                 lifecycle: Some(ambition_platformer2d_shared_tangle::lifecycle::CheckpointRestoreInputs {
                     occurrences: Default::default(),
                     custody: Default::default(),
+                    spared: Vec::new(),
                 }),
                 item: None,
                 facts: None,

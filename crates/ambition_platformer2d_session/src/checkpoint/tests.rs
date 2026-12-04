@@ -924,6 +924,7 @@ fn the_commit_applies_the_operation_it_was_opened_for_and_always_removes_its_inp
             lifecycle: Some(ambition_platformer2d_shared_tangle::lifecycle::CheckpointRestoreInputs {
                 occurrences: Default::default(),
                 custody: Default::default(),
+                spared: Vec::new(),
             }),
             item: Some(ItemCheckpointRestoreInputs {
                 minted: Default::default(),
@@ -996,6 +997,7 @@ fn a_key_from_a_retired_session_matches_nothing_in_the_next_one() {
         lifecycle: Some(ambition_platformer2d_shared_tangle::lifecycle::CheckpointRestoreInputs {
             occurrences: Default::default(),
             custody: Default::default(),
+            spared: Vec::new(),
         }),
         item: None,
         facts: None,
@@ -1264,6 +1266,7 @@ fn the_accepted_restores_checksum_separates_every_field_that_changes_what_it_bui
             lifecycle: Some(ambition_platformer2d_shared_tangle::lifecycle::CheckpointRestoreInputs {
                 occurrences: Default::default(),
                 custody: Default::default(),
+                spared: Vec::new(),
             }),
             item: Some(ambition_platformer2d_items::pickup::minted_horizon::ItemCheckpointRestoreInputs {
                 minted: MintedItemBaseline::default(),
@@ -1550,6 +1553,7 @@ fn a_restore_that_fails_verification_blocks_gameplay_and_publishes_one_failure()
             lifecycle: Some(ambition_platformer2d_shared_tangle::lifecycle::CheckpointRestoreInputs {
                 occurrences: Default::default(),
                 custody,
+                spared: Vec::new(),
             }),
             item: None,
             facts: None,
@@ -1934,6 +1938,7 @@ fn custody_verification_names_the_custodian_and_refuses_a_duplicate() {
                 lifecycle: Some(ambition_platformer2d_shared_tangle::lifecycle::CheckpointRestoreInputs {
                     occurrences: Default::default(),
                     custody,
+                    spared: Vec::new(),
                 }),
                 item: None,
                 facts: None,
@@ -2104,6 +2109,7 @@ fn verification_requires_the_rebuilt_room_to_contain_what_the_checkpoint_puts_in
                 lifecycle: Some(ambition_platformer2d_shared_tangle::lifecycle::CheckpointRestoreInputs {
                     occurrences,
                     custody: Default::default(),
+                    spared: Vec::new(),
                 }),
                 item: None,
                 facts: None,
@@ -2452,6 +2458,7 @@ fn an_operation_at(
         lifecycle: Some(ambition_platformer2d_shared_tangle::lifecycle::CheckpointRestoreInputs {
             occurrences: Default::default(),
             custody: Default::default(),
+            spared: Vec::new(),
         }),
         item: None,
         facts: None,

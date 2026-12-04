@@ -141,6 +141,10 @@ pub struct CheckpointRestoreInputs {
     /// The custody relation it restores. Applied by the item domain, which owns
     /// the materialization; the relation vocabulary is lifecycle's.
     pub custody: CustodyBaseline,
+    /// The live rooms this restore keeps as they are (Q151): a custody row
+    /// resolves its custodian in one of them only when it stood there
+    /// ([`CustodyBaseline::resolve`]). Empty for a New Game and a load.
+    pub spared: Vec<super::LiveRoomInstance>,
 }
 
 /// The committed restore begins a new run.
@@ -294,13 +298,16 @@ mod participant_tests {
         let inputs = super::CheckpointRestoreInputs {
             occurrences: Default::default(),
             custody: Default::default(),
+            spared: Vec::new(),
         };
         let super::CheckpointRestoreInputs {
             occurrences,
             custody,
+            spared,
         } = &inputs;
         assert_eq!(*occurrences, Default::default());
         assert_eq!(*custody, Default::default());
+        assert!(spared.is_empty());
     }
 
     #[test]
@@ -332,6 +339,7 @@ mod participant_tests {
             app.world_mut().insert_resource(super::CheckpointRestoreInputs {
                 occurrences: Default::default(),
                 custody: Default::default(),
+                spared: Vec::new(),
             });
             if fresh {
                 app.world_mut().insert_resource(super::FreshRunRestore);

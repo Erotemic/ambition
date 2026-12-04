@@ -28,7 +28,7 @@ use ambition_platformer2d_core::replay_messages::ReplayMessageReader;
 
 use bevy::prelude::{Component, Query, With};
 
-use super::{horizon::CheckpointCommitted, InCustodyOf, RoomScopedEntity};
+use super::{horizon::CheckpointCommitted, InCustodyOf, InRoomInstance, LiveBodyId, LiveRoomInstance, RoomScopedEntity};
 use crate::sim_id::SimId;
 
 /// Which occurrence each body was carrying at the last committed
@@ -48,13 +48,51 @@ pub struct CustodyBaseline {
     /// Keyed by the occurrence because that is the direction every question
     /// asks: *should this thing still be in a hand?* A body-keyed map would need
     /// a scan to answer it, and a body carries at most a hand's worth.
-    held: BTreeMap<SimId, SimId>,
+    ///
+    /// The custodian is addressed by its `SimId` AND the live room it stood
+    /// in: one authored room can be live twice (OW1's `Open` succession), and
+    /// a bare `SimId` cannot say which instance's body a row means. The room
+    /// is `None` for a session-level body (a player) and for a row a durable
+    /// load adopted, whose live rooms are gone with the process.
+    /// [`Self::resolve`] reads it against the restore's own population.
+    held: BTreeMap<SimId, LiveBodyId>,
 }
 
 impl CustodyBaseline {
     /// The body that was carrying `occurrence` at the checkpoint, if any.
     pub fn custodian_of(&self, occurrence: &SimId) -> Option<&SimId> {
+        self.held.get(occurrence).map(|custodian| &custodian.sim_id)
+    }
+
+    /// The body that was carrying `occurrence`, with the live room it stood in.
+    pub fn address_of(&self, occurrence: &SimId) -> Option<&LiveBodyId> {
         self.held.get(occurrence)
+    }
+
+    /// Which of `candidates` (the live bodies with the custodian's `SimId`,
+    /// each with its live room) the row of `occurrence` means, within a
+    /// restore that keeps `spared` as they are.
+    ///
+    /// A custodian that stood in a spared room is still there: that instance's
+    /// body, and only it. Any other custodian stood in a room the restore
+    /// rebuilt (or at session level), so it is the one candidate outside
+    /// every spared room. A body with the same `SimId` in a spared room is
+    /// never taken for it, and more than one candidate outside them is not
+    /// guessed between: `None`.
+    pub fn resolve<T: Copy>(
+        &self,
+        occurrence: &SimId,
+        spared: &[LiveRoomInstance],
+        candidates: impl IntoIterator<Item = (Option<LiveRoomInstance>, T)>,
+    ) -> Option<T> {
+        let custodian = self.held.get(occurrence)?;
+        let in_spared = custodian.room.filter(|room| spared.contains(room));
+        let mut found = candidates.into_iter().filter(|(room, _)| match in_spared {
+            Some(stood) => *room == Some(stood),
+            None => room.is_none_or(|room| !spared.contains(&room)),
+        });
+        let first = found.next()?;
+        found.next().is_none().then_some(first.1)
     }
 
     /// Whether the checkpoint remembers this occurrence in somebody's hands.
@@ -75,6 +113,11 @@ impl CustodyBaseline {
     /// ordered by [`SimId`] and not by an archetype, because the walk drives
     /// spawns.
     pub fn rows(&self) -> impl Iterator<Item = (&SimId, &SimId)> {
+        self.held.iter().map(|(occurrence, custodian)| (occurrence, &custodian.sim_id))
+    }
+
+    /// Every remembered hand with its custodian's live room.
+    pub fn addressed_rows(&self) -> impl Iterator<Item = (&SimId, &LiveBodyId)> {
         self.held.iter()
     }
 
@@ -93,6 +136,13 @@ impl CustodyBaseline {
     /// whole-value, never a row insert. "Nobody was carrying anything"
     /// has to be expressible, and a merge cannot say it.
     pub fn adopt(&mut self, held: BTreeMap<SimId, SimId>) {
+        let held = held.into_iter().map(|(occurrence, custodian)| (occurrence, LiveBodyId::new(custodian, None))).collect();
+        self.adopt_addressed(held);
+    }
+
+    /// Adopt remembered hands with their custodians' live rooms: a restore
+    /// that keeps a spared room's hands pins them where they stand.
+    pub fn adopt_addressed(&mut self, held: BTreeMap<SimId, LiveBodyId>) {
         if self.held != held {
             self.held = held;
         }
@@ -111,7 +161,7 @@ impl CustodyBaseline {
         // `BTreeMap`, so this walk is ordered by identity on every peer.
         for (occurrence, custodian) in &self.held {
             put_str(&mut bytes, occurrence.as_str());
-            put_str(&mut bytes, custodian.as_str());
+            custodian.write_peer_stable_into(&mut bytes);
         }
         checksum_bytes(&bytes)
     }
@@ -127,13 +177,13 @@ impl CustodyBaseline {
 /// despawn and spawn, and Bevy's iteration order is an archetype accident.
 pub fn live_custody_rows(
     carried: &Query<(&SimId, &InCustodyOf), With<RoomScopedEntity>>,
-    custodians: &Query<&SimId>,
-) -> BTreeMap<SimId, SimId> {
+    custodians: &Query<(&SimId, Option<&InRoomInstance>)>,
+) -> BTreeMap<SimId, LiveBodyId> {
     carried
         .iter()
         .filter_map(|(occurrence, custody)| {
-            let custodian = custodians.get(custody.custodian).ok()?;
-            Some((occurrence.clone(), custodian.clone()))
+            let (custodian, stamp) = custodians.get(custody.custodian).ok()?;
+            Some((occurrence.clone(), LiveBodyId::new(custodian.clone(), stamp.map(|stamp| stamp.0))))
         })
         .collect()
 }
@@ -146,7 +196,7 @@ pub fn live_custody_rows(
 pub fn capture_custody_baseline(
     mut commits: ReplayMessageReader<CheckpointCommitted>,
     carried: Query<(&SimId, &InCustodyOf), With<RoomScopedEntity>>,
-    custodians: Query<&SimId>,
+    custodians: Query<(&SimId, Option<&InRoomInstance>)>,
     baseline: Option<super::SessionWorldMut<CustodyBaseline>>,
 ) {
     if commits.read().count() == 0 {

@@ -598,7 +598,7 @@ pub fn persist_occurrence_horizon_to_save(
     restored: Res<SaveRestored>,
     occurrences: Option<Res<AuthoredOccurrences>>,
     carried: Query<(&SimId, &InCustodyOf), With<RoomScopedEntity>>,
-    custodians: Query<&SimId>,
+    custodians: Query<(&SimId, Option<&ambition_platformer2d_shared_tangle::lifecycle::InRoomInstance>)>,
     // The occurrences whose custody survives a process boundary, because the item
     // domain saves `ItemCustody` and applies it again on load.
     //
@@ -697,7 +697,7 @@ pub fn persist_occurrence_horizon_to_save(
         .into_iter()
         .filter(|(occurrence, _)| durable.contains(occurrence.as_str()))
         .map(|(occurrence, custodian)| {
-            PersistedCustody::new(occurrence.as_str(), custodian.as_str())
+            PersistedCustody::new(occurrence.as_str(), custodian.sim_id.as_str())
         })
         .collect();
     let data = save.data();

@@ -83,6 +83,11 @@
     "noodle_terraces_grain_car": (),
     "noodle_brothlehem_fixtures": (),
     "noodle_curry_house_fixtures": (),
+    "noodle_curry_pot": (),
+    "noodle_spice_jar_copper": (),
+    "noodle_spice_jar_teal": (),
+    "noodle_spice_jar_gold": (),
+    "noodle_spice_jar_red": (),
     "noodle_curry_udon_pickup": (),
     "noodle_fizzy_flats_fixtures": (),
     "noodle_fizzuvius_slopes_fixtures": (),
@@ -150,7 +155,8 @@
     "history_code_stele": (),
     "history_ziggurat": (),
     "history_date_palm": (),
-    "history_clay_tablets": (),
+    "history_tablet_basket": (),
+    "history_tablet_stack": (),
     // The Nile of the History dimension (`targets/props/history_nile_props.py`).
     // The felucca is the look of the boat that carries you over the river:
     // a platform look (`platform_looks.ron`); the top of its deck is the
@@ -553,7 +559,7 @@
     "art_potters_wheel": (),
     "art_great_loom": (),
     "art_crane": (),
-    "art_forge_firing_pots": (backdrop: true),
+    "art_forge_firing_pot": (),
     "art_loom_drying_cloths": (backdrop: true),
     // The Math town. The cradle is the stand a gate ring sits in: a plinth
     // with stairs at each end (walked on zero-speed one-way platforms the
@@ -923,6 +929,9 @@
     "well_mistakes": (),
     // Starlight Square, the Magical dimension (Mary-O's).
     "square_wand_shop": (),
+    "square_wand_shop_door": (),
+    "square_bakery_door": (),
+    "square_house_door": (),
     "square_bakery": (),
     "square_well": (),
     "square_beanstalk": (),
@@ -1072,6 +1081,17 @@
     "hanoi_disk_63": (),
     "hanoi_disk_64": (),
     "ranger_station_room": (),
+    "ranger_station_map": (),
+    "ranger_station_radio_table": (),
+    "ranger_station_radio": (),
+    "ranger_station_lamp": (),
+    "ranger_station_shelves": (),
+    "ranger_station_fern_jar": (),
+    "ranger_station_egg_jar": (),
+    "ranger_station_lizard_jar": (),
+    "ranger_station_cot": (),
+    "ranger_station_lost_property": (),
+    "ranger_station_coat_peg": (),
     // The ridge road's sinkhole, and the fossil beds under it (Jungle).
     "ridge_sinkhole": (),
     "ridge_seep_lookout": (),
@@ -1268,6 +1288,8 @@
     // The Crooked Lantern, the inn at the end of the Searchlight Moor (Evil).
     "moor_inn_front": (),
     "inn_room": (),
+    "moor_inn_wood_box": (),
+    "moor_inn_cask": (),
     // The Wreckers' Reef (PvN, out of the Pirate Port).
     "reef_shore": (),
     "reef_wreck": (),
@@ -1319,6 +1341,10 @@
     "business_stamp_press": (),
     "business_shredder": (),
     "business_records_desk": (),
+    "business_records_in_tray": (),
+    "business_records_out_tray": (),
+    "business_records_lamp": (),
+    "business_records_pneumatic": (),
     "business_lecture_room": (),
     "business_folder_carrier": (),
     "business_carrier_track": (),
@@ -1336,6 +1362,8 @@
     "neural_weights_racks": (),
     "neural_weights_circuit_walk": (),
     "neural_echo_screens": (backdrop: true),
+    "neural_echo_monitor_left": (),
+    "neural_echo_monitor_right": (),
     // The Central Hub's scenery (`targets/props/authority_props.py`): each
     // piece drawn in its room's coordinates.
     "authority_info_booth": (),
@@ -1388,6 +1416,8 @@
     // The Unfinished dimension's scenery (`targets/props/unfinished_props.py`):
     // each piece drawn in its room's coordinates.
     "unfinished_site_cabin": (),
+    "unfinished_shipping_crate": (),
+    "unfinished_small_crate": (),
     "unfinished_survey_post": (),
     "unfinished_half_trees": (),
     "unfinished_spill": (),

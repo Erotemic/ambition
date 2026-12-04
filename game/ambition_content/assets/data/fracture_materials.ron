@@ -51,6 +51,7 @@
         ),
     },
     look_defaults: {
+        "art_forge_firing_pot": "ceramic",
         "barrow_ash_urn": "ceramic",
         "barrow_bone_pile": "bone",
         "barrow_bronze_censer": "metal",
@@ -94,6 +95,7 @@
         "mine_falling_crystal": "crystal",
         "mine_seam_wall": "crystal",
         "mine_silver_vein": "stone",
+        "moor_inn_cask": "wood",
         "plant_bricked_door": "stone",
         "rift_shard": "crystal",
         "roots_cracked_wall": "stone",

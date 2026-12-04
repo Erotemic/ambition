@@ -4,7 +4,7 @@ use ambition_asset_manager::platformer_assets as core;
 use ambition_asset_manager::{AssetManifest, AssetProfile};
 use ambition_characters::actor::character_catalog::CharacterCatalog;
 
-use ambition_asset_manager::content_library::ContentLibraries;
+use ambition_asset_manager::content_library::LibrarySnapshot;
 use ambition_sprite_sheet::game_assets::GameAssetConfig;
 
 use core::{
@@ -32,7 +32,7 @@ pub fn asset_source_for_profile(
 /// music registry explicitly (from its App-local `AudioCatalogRegistry` or a
 /// content fixture) — this seam consults no process-global audio state.
 pub fn desktop_dev_default_catalog(
-    libraries: &ContentLibraries,
+    libraries: &LibrarySnapshot,
     character_catalog: &CharacterCatalog,
     boss_catalog: &ambition_boss_encounter::BossCatalog,
     music: &ambition_audio::spec::MusicRegistry,
@@ -55,7 +55,7 @@ pub fn desktop_dev_default_catalog(
 /// manifest an explicit argument, "no worlds" is just a value, not a second
 /// function.
 pub fn build_platformer2d_asset_catalog(
-    libraries: &ContentLibraries,
+    libraries: &LibrarySnapshot,
     config: &GameAssetConfig,
     character_catalog: &CharacterCatalog,
     boss_catalog: &ambition_boss_encounter::BossCatalog,
@@ -74,7 +74,7 @@ pub fn build_platformer2d_asset_catalog(
 }
 
 pub fn build_sandbox_catalog_with(
-    libraries: &ContentLibraries,
+    libraries: &LibrarySnapshot,
     config: &GameAssetConfig,
     character_catalog: &CharacterCatalog,
     boss_catalog: &ambition_boss_encounter::BossCatalog,
@@ -86,12 +86,12 @@ pub fn build_sandbox_catalog_with(
         sprite_folder: config.sprite_folder.clone(),
         asset_profile: config.asset_profile,
     };
-    let image_manifest = libraries.asset_manifest().unwrap_or_else(|error| panic!("{error}"));
+    let image_manifest = libraries.libraries.asset_manifest().unwrap_or_else(|error| panic!("{error}"));
     let inputs = sandbox_catalog_inputs(character_catalog, boss_catalog, music, worlds);
     core::build_sandbox_catalog_with(&core_config, image_manifest, &inputs, |manifest| {
         extend(manifest);
-        libraries.bind_catalog(manifest).unwrap_or_else(|error| panic!("{error}"));
-    }).with_libraries(libraries).unwrap_or_else(|error| panic!("{error}"))
+        libraries.bind_catalog(manifest);
+    }).with_snapshot(libraries)
 }
 
 pub fn sandbox_catalog_inputs(

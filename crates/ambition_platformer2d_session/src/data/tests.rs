@@ -191,7 +191,7 @@ fn every_live_music_track_resolves_under_web_served_assets() {
         );
     let boss_catalog = ambition_boss_encounter::BossCatalog::default();
     let catalog = ambition_platformer2d_assets::platformer_assets::build_platformer2d_asset_catalog(
-        &ambition_asset_manager::content_library::ContentLibraries::default(),
+        &ambition_asset_manager::content_library::LibrarySnapshot::default(),
         &config,
         &character_catalog,
         &boss_catalog,

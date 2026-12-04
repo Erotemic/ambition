@@ -68,6 +68,7 @@ pub(crate) fn setup_host_presentation_system(sprite_content: bevy::prelude::Res<
     asset_server: Res<AssetServer>,
     mut atlas_layouts: ResMut<Assets<TextureAtlasLayout>>,
     libraries: Res<ambition_platformer2d::asset_manager::content_library::ContentLibraries>,
+    library_assets: Option<Res<ambition_platformer2d::asset_manager::library_source::LibraryAssets>>,
     asset_config: Res<GameAssetConfig>,
     quality: Option<Res<ambition_platformer2d::render::quality::ResolvedVisualQuality>>,
     world_manifest: Option<Res<ambition_platformer2d::world::world_manifest::WorldManifest>>,
@@ -91,7 +92,9 @@ pub(crate) fn setup_host_presentation_system(sprite_content: bevy::prelude::Res<
     // catalog is already complete and no rebuild happens.
     let rebuilt_catalog = hosted.is_some().then(|| {
         ambition_platformer2d::assets::platformer_assets::build_platformer2d_asset_catalog(
-            &libraries,            &asset_config,
+            &library_assets.as_deref().map_or_else(|| libraries.snapshot(), |assets| assets.admitted(&libraries))
+                .unwrap_or_else(|error| panic!("{error}")),
+            &asset_config,
             &catalogs.characters,
             &catalogs.bosses,
             &music_registry,
@@ -147,6 +150,7 @@ pub(crate) fn setup_host_presentation_system(
     asset_server: Res<AssetServer>,
     mut atlas_layouts: ResMut<Assets<TextureAtlasLayout>>,
     libraries: Res<ambition_platformer2d::asset_manager::content_library::ContentLibraries>,
+    library_assets: Option<Res<ambition_platformer2d::asset_manager::library_source::LibraryAssets>>,
     asset_config: Res<GameAssetConfig>,
     quality: Option<Res<ambition_platformer2d::render::quality::ResolvedVisualQuality>>,
     world_manifest: Option<Res<ambition_platformer2d::world::world_manifest::WorldManifest>>,
@@ -158,7 +162,9 @@ pub(crate) fn setup_host_presentation_system(
     let music_registry = host_music_registry(&audio_catalog);
     let rebuilt_catalog = hosted.is_some().then(|| {
         ambition_platformer2d::assets::platformer_assets::build_platformer2d_asset_catalog(
-            &libraries,            &asset_config,
+            &library_assets.as_deref().map_or_else(|| libraries.snapshot(), |assets| assets.admitted(&libraries))
+                .unwrap_or_else(|error| panic!("{error}")),
+            &asset_config,
             &catalogs.characters,
             &catalogs.bosses,
             &music_registry,

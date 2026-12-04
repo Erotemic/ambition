@@ -563,7 +563,7 @@ mod live_quality_apply {
             ..Default::default()
         };
         let catalog = crate::platformer_assets::build_platformer2d_asset_catalog(
-        &ambition_sprite_sheet::test_support::shared_libraries(),
+        &ambition_sprite_sheet::test_support::shared_libraries().snapshot().unwrap(),
             &config,
             &characters,
             &ambition_boss_encounter::BossCatalog::default(),

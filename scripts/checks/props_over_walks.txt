@@ -10,7 +10,6 @@
 allotment_beds scenery
 allotment_west scenery
 art_curators_route_map scenery
-art_forge_firing_pots scenery  # an ornament on a structure built as cells
 art_great_loom scenery
 art_library_book_shelves scenery  # an ornament on a structure built as cells
 art_palace_catwalk_lamp_blue scenery  # an ornament on a structure built as cells

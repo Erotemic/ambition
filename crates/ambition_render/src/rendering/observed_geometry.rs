@@ -151,6 +151,7 @@ fn known_role_color(role: &str) -> Option<Color> {
         "climbable" => Color::srgba(0.7, 0.5, 0.25, 0.8),
         "rebound" => Color::srgba(1.0, 0.6, 0.2, 0.9),
         "hurt" => Color::srgba(1.0, 0.9, 0.2, 0.9),
+        "breakable" => Color::srgba(1.0, 0.65, 0.15, 0.95),
         "hit" => Color::srgba(1.0, 0.2, 0.2, 0.95),
         "contact_attack" => Color::srgba(0.95, 0.30, 0.95, 0.85),
         "strike_preview" => Color::srgba(1.0, 0.9, 0.2, 0.95),

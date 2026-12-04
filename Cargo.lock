@@ -4313,8 +4313,6 @@ dependencies = [
 [[package]]
 name = "bevy_yarnspinner"
 version = "0.9.0"
-source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "7d4b265c47a2352a401c56ed475df272d229913f994edc1ad806bf8f6d4afa75"
 dependencies = [
  "anyhow",
  "bevy",

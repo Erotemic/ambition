@@ -8,6 +8,7 @@ use serde::{Deserialize, Serialize};
 const HITBOX_PROVIDERS: &[&str] = &[
     "body.material",
     "combat.hurt",
+    "combat.breakables",
     "combat.strikes",
     "combat.move_preview",
     "combat.projectiles",
@@ -286,7 +287,7 @@ impl DeveloperTools {
                 self.fill_debug_boxes = false;
             }
             DebugViewMode::Authoring => {
-                self.set_observed_geometry_preset(true, &["collision.for_subject", "body.", "combat.hurt", "combat.strikes", "combat.move_preview"]);
+                self.set_observed_geometry_preset(true, &["collision.for_subject", "body.", "combat.hurt", "combat.breakables", "combat.strikes", "combat.move_preview"]);
                 self.show_room_bounds = true;
                 self.show_surface_vectors = false;
                 self.show_loading_zones = true;
@@ -303,7 +304,7 @@ impl DeveloperTools {
                 self.fill_debug_boxes = false;
             }
             DebugViewMode::Collision => {
-                self.set_observed_geometry_preset(true, &["collision.for_subject", "body.", "combat.hurt"]);
+                self.set_observed_geometry_preset(true, &["collision.for_subject", "body.", "combat.hurt", "combat.breakables"]);
                 self.show_room_bounds = true;
                 self.show_surface_vectors = false;
                 self.show_loading_zones = false;

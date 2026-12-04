@@ -64,6 +64,7 @@ fn f1_and_headless_inspection_read_one_observation() {
         "combat.projectiles",
         "world.regions",
         "combat.hurt",
+        "combat.breakables",
         "combat.strikes",
         "combat.contact",
         "interaction.reach",
@@ -140,6 +141,54 @@ fn f1_and_headless_inspection_read_one_observation() {
     layer_on(&mut sim, false);
     collect_observed_geometry(sim.world_mut());
     assert!(sim.world().resource::<ObservedGeometryFrame>().views.is_empty(), "with the layer off, nothing is asked");
+}
+
+#[test]
+fn f1_shows_cuttable_plants_before_and_after_a_swing() {
+    use ambition_app::AgentAction;
+    use ambition_platformer2d::combat::components::{CenteredAabb, FeatureId};
+    use ambition_platformer2d::dev_tools::dev_tools::DebugViewMode;
+
+    let mut sim = crate::common::fixed_60hz_room_sim("breakable_wall_lab");
+    let targets = ["lab_wild_grass", "lab_durum_wheat"];
+    sim.step_n(AgentAction::default(), 15);
+    layer_on(&mut sim, true);
+    sim.world_mut().resource_mut::<DeveloperTools>().apply_debug_view_mode(DebugViewMode::Authoring, false);
+
+    let breakables = |sim: &mut Platformer2dSimHarness| {
+        collect_observed_geometry(sim.world_mut());
+        let world = sim.world_mut();
+        let view = world.query_filtered::<Entity, With<ambition_platformer2d::sim_view::LocalView>>()
+            .single(world).unwrap();
+        let report = world.resource::<ObservedGeometryFrame>().in_view(view).unwrap().report.as_ref().unwrap();
+        let layer = report.layers.iter().find(|layer| layer.provider == "combat.breakables").unwrap();
+        let ObserverAnswer::Observed { geometry } = &layer.answer else { panic!("{layer:?}") };
+        geometry.iter().filter(|entry| targets.contains(&entry.key.as_str())).cloned().collect::<Vec<_>>()
+    };
+    let intact = breakables(&mut sim);
+    assert_eq!(intact.len(), targets.len());
+    let mut swing_positions = Vec::new();
+    for entry in intact {
+        let world = sim.world_mut();
+        let bounds = world.query::<(&FeatureId, &CenteredAabb)>().iter(world)
+            .find(|(id, _)| id.as_str() == entry.key).unwrap().1.aabb();
+        assert_eq!(entry.shape, ObservedShape::aabb(bounds.min.to_array(), bounds.max.to_array()));
+        assert_eq!(entry.state, ObservedState::Active);
+        assert!(entry.roles.iter().any(|role| role == "strike"));
+        swing_positions.push((bounds.max.x + 20.0, bounds.max.y - 24.0));
+    }
+
+    for position in swing_positions {
+        sim.teleport_player(position);
+        sim.step(AgentAction { move_x: -1.0, ..AgentAction::default() });
+        sim.step(AgentAction { attack: true, ..AgentAction::default() });
+        sim.step_n(AgentAction::default(), 45);
+    }
+    let cut = breakables(&mut sim);
+    assert_eq!(cut.len(), targets.len());
+    for entry in cut {
+        assert_eq!(entry.state, ObservedState::Inactive { reason: "broken".into() }, "{entry:?}");
+    }
 }
 
 /// The providers a full observation answered, in its order.

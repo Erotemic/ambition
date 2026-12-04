@@ -100,8 +100,8 @@ def sign(name, x, y, text, w=360):
     return entity("DebugLabel", x - w // 2, y, w, 24, name=name, text=text, category="Custom")
 
 
-def prop(name, kind, x, y, w, h):
-    return entity("Prop", x, y, w, h, name=name, kind=kind)
+def prop(name, kind, x, y, w, h, **fields):
+    return entity("Prop", x, y, w, h, name=name, kind=kind, **fields)
 
 
 def supports(x, y, w, h, rails=True, clip=False):

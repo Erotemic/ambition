@@ -85,7 +85,9 @@ pub fn init_sandbox_resources(app: &mut App) {
         .unwrap_or_default();
     let sandbox_catalog =
         ambition_platformer2d::assets::platformer_assets::build_platformer2d_asset_catalog(
-            app.world().resource::<ambition_platformer2d::asset_manager::content_library::ContentLibraries>(),            &asset_config,
+            &ambition_platformer2d::content::libraries::admitted(app.world())
+                .unwrap_or_else(|error| panic!("{error}")),
+            &asset_config,
             &character_catalog,
             &boss_catalog,
             &music_registry,
@@ -192,7 +194,9 @@ fn init_host_resources_without_ambition(app: &mut App) {
     };
     let sandbox_catalog =
         ambition_platformer2d::assets::platformer_assets::build_sandbox_catalog_with(
-            app.world().resource::<ambition_platformer2d::asset_manager::content_library::ContentLibraries>(),            &asset_config,
+            &ambition_platformer2d::content::libraries::admitted(app.world())
+                .unwrap_or_else(|error| panic!("{error}")),
+            &asset_config,
             &character_catalog,
             &boss_catalog,
             &music_registry,

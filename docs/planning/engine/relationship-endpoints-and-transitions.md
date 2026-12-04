@@ -716,6 +716,38 @@ With `z_rider` visited before `a_rider`, `a_rider` took the saddle and
 
 ### Native proof and cost
 
+**Landed 2026-12-04**
+([`two_riders_revive_onto_one_saddle`](../../../game/ambition_app/tests/two_riders_revive_onto_one_saddle.rs)).
+The fixture uses `gnu_ton_arena`'s giant with GNU-ton set down. Two passive
+pirates are licensed for its saddle with an authored `InPlace` respawn.
+The first boards and dies to a lethal `HitEvent`; its saddle is freed and
+it keeps `RidingOn`. The second boards the freed saddle and dies the same
+way. The fixture measures once how many ticks the first countdown leads,
+and chooses the second interval so both revivals end on one step (asserted).
+The result is read on the revival step and the next.
+- **Both identity orders.** The rider with the least `SimId` alone has
+  `Mounted`, the Ride hold, the seat and a ride on the next step. The other
+  has none of them, and its `RidingOn` has ended, whichever boarded first.
+- **A refused licence.** The least-`SimId` rider loses `CanPilot` before the
+  revival, and the other is admitted alone.
+- **An occupied saddle.** A third rider boards before the revivals. Both
+  revivals are refused, and the third keeps the seat.
+- **Restore across the cut**
+  (`a_rearm_contest_is_the_same_when_restored_across_its_cut`). The test
+  runs on the room rollback host, with Bob a guest in the arena. His input
+  for two ticks before the revival arrives after it, different from the
+  prediction. The arena rewinds from tick 260 over the revival on 262, and
+  the replay admits the same rider alone. Sync-test rollback could not stage
+  this: a hit message written from outside the session did not kill under
+  it.
+
+Not covered natively: separate mounts, a scope refusal, an independent pose
+holder on the loser, and a single candidate. The actor crate's unit test
+`a_dead_rider_frees_the_saddle_and_its_revival_takes_it_back` covers the
+single-candidate rearm. No cost was measured.
+
+The plan as written:
+
 Build two licensed autonomous riders and one mount through native construction.
 Use real hit deaths and authored InPlace timers to reach simultaneous revival.
 Run native integration and mount settlement; inspect the result immediately.

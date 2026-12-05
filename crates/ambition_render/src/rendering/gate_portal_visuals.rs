@@ -5,7 +5,7 @@
 
 use bevy::prelude::*;
 
-use super::actors::{draw_animator_frame, StanceSquash};
+use super::actors::{advance_bound_sheet, draw_held_frame, SheetBinding, SheetFramePublication};
 use super::primitives::{PortalSprite, PropVisual};
 use super::sprite_frame::PreparedSpriteFrame;
 use ambition_sprite_sheet::character::{CharacterAnim, CharacterAnimator};
@@ -54,7 +54,7 @@ pub fn sync_portal_sprite_visibility(
 /// atlas frame.
 pub fn sync_portal_sprite_animation(
     presentation_time: PresentationTime,
-    mut scene: super::actors::SheetFramePublication,
+    mut scene: SheetFramePublication,
     portals: Res<GatePortalRegistry>,
     phases: Res<GatePortalPhases>,
     // A body going in or coming out ripples the surface (`swallow`, `emit`).
@@ -62,16 +62,15 @@ pub fn sync_portal_sprite_animation(
     mut sprites: Query<(
         Entity,
         &PropVisual,
-        &mut Sprite,
+        SheetBinding,
         &mut CharacterAnimator,
-        Option<&mut bevy::sprite::Anchor>,
     )>,
     rooms: ambition_platformer2d_shared_tangle::lifecycle::LiveRooms,
 ) {
     let dt = presentation_time.scaled_dt();
     for (zone_id, config) in portals.iter() {
         let phase = phases.phase(zone_id);
-        for (entity, prop, mut sprite, mut animator, mut anchor) in &mut sprites {
+        for (entity, prop, mut binding, mut animator) in &mut sprites {
             if prop.name != config.portal_sprite_name {
                 continue;
             }
@@ -92,16 +91,7 @@ pub fn sync_portal_sprite_animation(
                 (GatePortalPhase::On, Some((_, progress))) => animator.slave_clip_to(Some(progress)),
                 _ => animator.slave_clip_to(phase.sequence_progress()),
             }
-            // `&mut` through the `Mut` marks the components already.
-            let _ = draw_animator_frame(
-                &mut sprite,
-                &mut animator,
-                anchor.as_deref_mut(),
-                dt,
-                false,
-                StanceSquash::NONE,
-                Some((entity, &mut scene)),
-            );
+            advance_bound_sheet(entity, &mut binding, &mut scene, &mut animator, dt, false);
         }
     }
 }
@@ -115,15 +105,14 @@ pub fn sync_portal_sprite_animation(
 pub fn sync_portal_ring_animation(
     mut commands: Commands,
     presentation_time: PresentationTime,
-    mut scene: super::actors::SheetFramePublication,
+    mut scene: SheetFramePublication,
     portals: Res<GatePortalRegistry>,
     phases: Res<GatePortalPhases>,
     mut rings: Query<(
         Entity,
         &PropVisual,
-        &mut Sprite,
+        SheetBinding,
         &mut CharacterAnimator,
-        Option<&mut bevy::sprite::Anchor>,
         Option<&PortalSprite>,
     )>,
 ) {
@@ -134,7 +123,7 @@ pub fn sync_portal_ring_animation(
             GatePortalPhase::Opening { .. } => phase.sequence_progress(),
             _ => None,
         };
-        for (entity, prop, mut sprite, mut animator, mut anchor, marker) in &mut rings {
+        for (entity, prop, mut binding, mut animator, marker) in &mut rings {
             if prop.name != config.ring_sprite_name {
                 continue;
             }
@@ -149,16 +138,7 @@ pub fn sync_portal_ring_animation(
                 None => animator.request(CharacterAnim::Idle),
             }
             animator.slave_clip_to(opening);
-            // `&mut` through the `Mut` marks the components already.
-            let _ = draw_animator_frame(
-                &mut sprite,
-                &mut animator,
-                anchor.as_deref_mut(),
-                dt,
-                false,
-                StanceSquash::NONE,
-                Some((entity, &mut scene)),
-            );
+            advance_bound_sheet(entity, &mut binding, &mut scene, &mut animator, dt, false);
         }
     }
 }
@@ -257,16 +237,9 @@ pub struct RingOverlay {
 #[require(crate::rendering::WorldSprite)]
 pub struct GateRingLitGlyph(pub RingOverlay);
 
-fn draw_ring_overlay(
-    overlay: &RingOverlay,
-    sprite: &mut Sprite,
-    animator: &mut CharacterAnimator,
-    anchor: &mut bevy::sprite::Anchor,
-    publication: Option<(Entity, &mut super::actors::SheetFramePublication)>,
-) {
+fn select_ring_overlay(overlay: &RingOverlay, animator: &mut CharacterAnimator) {
     animator.request_clip([overlay.row.as_str()], CharacterAnim::Idle);
     animator.slave_clip_to(Some(overlay.at));
-    let _ = draw_animator_frame(sprite, animator, Some(anchor), 0.0, false, StanceSquash::NONE, publication);
 }
 
 /// Draw each ring's overlays ([`GateRingOverlays`]): one child sprite per
@@ -274,12 +247,12 @@ fn draw_ring_overlay(
 /// the sheet does not have is not drawn.
 pub fn sync_ring_lit_glyphs(
     mut commands: Commands,
-    mut scene: super::actors::SheetFramePublication,
+    mut scene: SheetFramePublication,
     portals: Res<GatePortalRegistry>,
     overlays: Option<Res<GateRingOverlays>>,
     assets: Option<Res<ambition_sprite_sheet::game_assets::GameAssets>>,
     rings: Query<(Entity, &PropVisual, Option<&Children>)>,
-    mut glyphs: Query<(&GateRingLitGlyph, &mut Sprite, &mut CharacterAnimator, &mut bevy::sprite::Anchor, Option<&super::actors::BoundSpriteQuality>)>,
+    mut glyphs: Query<(&GateRingLitGlyph, SheetBinding, &mut CharacterAnimator, Option<&super::actors::BoundSpriteQuality>)>,
 ) {
     let Some(assets) = assets.as_deref() else {
         return;
@@ -301,7 +274,7 @@ pub fn sync_ring_lit_glyphs(
             let quality = super::actors::BoundSpriteQuality::of(asset);
             let mut shown: Vec<&RingOverlay> = Vec::new();
             for child in children.into_iter().flatten() {
-                let Ok((glyph, mut sprite, mut animator, mut anchor, bound)) = glyphs.get_mut(*child) else {
+                let Ok((glyph, mut binding, mut animator, bound)) = glyphs.get_mut(*child) else {
                     continue;
                 };
                 let Some(overlay) = lit.iter().find(|overlay| ***overlay == glyph.0) else {
@@ -312,29 +285,34 @@ pub fn sync_ring_lit_glyphs(
                 if bound != Some(&quality) {
                     let (next_sprite, next_anchor, next_animator) =
                         super::world::prop_sprite_bundle(prop.draw, prop.flip_y, asset, prop.size);
-                    *sprite = next_sprite;
-                    *anchor = next_anchor;
+                    binding.rebind(&mut scene, *child, next_sprite, next_anchor);
                     *animator = next_animator;
                     commands.entity(*child).try_insert(quality);
                 }
-                draw_ring_overlay(overlay, &mut sprite, &mut animator, &mut anchor, Some((*child, &mut scene)));
+                select_ring_overlay(overlay, &mut animator);
+                advance_bound_sheet(*child, &mut binding, &mut scene, &mut animator, 0.0, false);
             }
             for overlay in lit.iter().filter(|overlay| !shown.contains(overlay)) {
                 let (mut sprite, mut anchor, mut animator) =
                     super::world::prop_sprite_bundle(prop.draw, prop.flip_y, asset, prop.size);
-                draw_ring_overlay(overlay, &mut sprite, &mut animator, &mut anchor, None);
-                let glyph = commands
-                    .spawn((
-                        PreparedSpriteFrame { raster: sprite, anchor }.with_plane(),
-                        animator,
-                        // Over the ring, by less than the membrane's step.
-                        Transform::from_xyz(0.0, 0.0, 0.002),
-                        GateRingLitGlyph((*overlay).clone()),
-                        quality,
-                        PortalSprite,
-                        Name::new(format!("Gate lit {} {:.3}", overlay.row, overlay.at)),
-                    ))
-                    .id();
+                select_ring_overlay(overlay, &mut animator);
+                draw_held_frame(&mut sprite, &mut animator, &mut anchor, false);
+                let mut glyph = commands.spawn((
+                    animator,
+                    // Over the ring, by less than the membrane's step.
+                    Transform::from_xyz(0.0, 0.0, 0.002),
+                    GateRingLitGlyph((*overlay).clone()),
+                    quality,
+                    PortalSprite,
+                    Name::new(format!("Gate lit {} {:.3}", overlay.row, overlay.at)),
+                ));
+                let frame = PreparedSpriteFrame { raster: sprite, anchor };
+                if scene.plane_enabled() {
+                    glyph.insert(frame.with_plane());
+                } else {
+                    glyph.insert(frame);
+                }
+                let glyph = glyph.id();
                 commands.entity(ring).add_child(glyph);
             }
         }
@@ -452,7 +430,10 @@ mod tests {
             layout: Default::default(),
             spec: try_load_spec_for_target(&sprite_content, RING_SHEET, &SheetTuning::default())
                 .expect("the shipped ring sheet is baked"),
-            pages: Vec::new(),
+            pages: vec![ambition_sprite_sheet::character::CharacterSpritePage {
+                texture: Handle::default(),
+                layout: Handle::default(),
+            }],
             requested_tier: Default::default(),
             resolved_tier: Default::default(),
             rigged: None,
@@ -508,6 +489,8 @@ mod tests {
 
     #[test]
     fn a_lit_glyph_rebinds_on_the_same_entity() {
+        #[cfg(feature = "card_view")]
+        use crate::rendering::card_view::{CardViewMode, CardViewSettings};
         use ambition_sprite_sheet::character::sheets::try_load_spec_for_target_scaled;
         use ambition_sprite_sheet::character::CharacterSpritePage;
         use ambition_sprite_sheet::game_assets::GameAssets;
@@ -521,6 +504,8 @@ mod tests {
                 by_ring: [(ZONE.to_owned(), vec![RingOverlay { row: "lit".into(), at: 0.3 }])].into(),
             })
             .add_systems(Update, sync_ring_lit_glyphs);
+        #[cfg(feature = "card_view")]
+        app.insert_resource(CardViewSettings::for_game(CardViewMode::SideOn));
 
         let target = ring_glyphs_kind(RING_SHEET).unwrap();
         let mut art = ring_asset(&content);
@@ -545,9 +530,24 @@ mod tests {
             assert_eq!(children.len(), 1);
             let entity = children[0];
             assert_eq!(*glyph.get_or_insert(entity), entity);
+            #[cfg(not(feature = "card_view"))]
             assert_eq!(world.get::<Sprite>(entity).unwrap().image, art.texture);
+            #[cfg(feature = "card_view")]
+            {
+                assert!(world.get::<Sprite>(entity).is_none());
+                assert_eq!(world.get::<PreparedSpriteFrame>(entity).unwrap().raster.image, art.texture);
+            }
             let animator = world.get::<CharacterAnimator>(entity).unwrap();
             assert_eq!(animator.drawn_row().and_then(|row| animator.spec.row_name(row)), Some("lit"));
+        }
+        #[cfg(feature = "card_view")]
+        {
+            app.insert_resource(CardViewSettings::for_game(CardViewMode::Plane));
+            app.update();
+            let world = app.world();
+            let entity = glyph.unwrap();
+            assert_eq!(world.get::<Children>(ring).unwrap()[0], entity);
+            assert_eq!(world.get::<Sprite>(entity).unwrap().image, art.texture);
         }
     }
 
@@ -611,6 +611,10 @@ mod tests {
         app.insert_resource(portals);
         app.init_resource::<GatePortalPhases>();
         app.add_systems(Update, sync_portal_sprite_animation);
+        #[cfg(feature = "card_view")]
+        app.insert_resource(crate::rendering::card_view::CardViewSettings::for_game(
+            crate::rendering::card_view::CardViewMode::SideOn,
+        ));
         let membrane = app
             .world_mut()
             .spawn((
@@ -628,9 +632,18 @@ mod tests {
                 animator,
             ))
             .id();
+        #[cfg(feature = "card_view")]
+        {
+            step(&mut app, GatePortalPhase::Opening { elapsed: 0.0 });
+            app.world_mut().entity_mut(membrane).remove::<(Sprite, bevy::sprite::Anchor)>();
+        }
         step(&mut app, GatePortalPhase::On);
         let world = app.world();
-        let drawn = world.get::<Sprite>(membrane).unwrap().custom_size.unwrap();
+        #[cfg(not(feature = "card_view"))]
+        let sprite = world.get::<Sprite>(membrane).unwrap();
+        #[cfg(feature = "card_view")]
+        let sprite = &world.get::<PreparedSpriteFrame>(membrane).unwrap().raster;
+        let drawn = sprite.custom_size.unwrap();
         let (frame_size, _) = world
             .get::<CharacterAnimator>(membrane)
             .unwrap()

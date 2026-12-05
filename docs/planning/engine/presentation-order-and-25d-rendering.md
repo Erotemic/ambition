@@ -221,8 +221,12 @@ the sampled size, anchor, facing, and squash for direct parts and atlas cells.
 Players, actors, bosses, props, and moving platforms can advance a prepared
 sheet without a plane sprite. When the plane view returns, it binds the
 current frame. Eight Medium Workshop frames match pixel for pixel while
-Scout falls with and without a plane sprite. Gate and lock effects still
-read the plane sprite.
+Scout falls with and without a plane sprite. Gate membranes, rings, and
+crumbling lock walls use the same sheet sampler. In side-on and oblique
+views, new lit glyphs start with a prepared frame. A texture quality change
+keeps the glyph entity and its selected frame. The destination hue also
+uses the prepared frame. Medium captures of Hobford's opening gate and
+Castle Godwin's crumbling drain wall match the frames with plane sprites.
 `RiggedPresentation` keeps the blend and follow state, the 2D slots, and
 the compositor cells. The existing
 [`PartSetDraws`](../../../crates/ambition_render/src/rendering/actors/rigged/part_set.rs)

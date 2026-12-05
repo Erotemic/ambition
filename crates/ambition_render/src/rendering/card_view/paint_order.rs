@@ -12,7 +12,7 @@ use bevy::render::{Extract, ExtractSchedule, Render, RenderApp, RenderSystems};
 
 use super::{scenery_paint_depth, CardScope, CardViewCamera, CAMERA_DISTANCE, CARD_BODY_STEP};
 use crate::rendering::moving_platforms::FRONT_LAYER_Z;
-use crate::rendering::vessel_order::{extract_vessel_orders, VesselDrawOrder, VesselOrders};
+use crate::rendering::vessel_order::{extract_world_orders, VesselDrawOrder, WorldDrawOrders};
 
 #[derive(Resource, Default)]
 struct CardPaintOrder {
@@ -35,7 +35,7 @@ pub(super) fn install(app: &mut App) {
         assert_eq!(removed.ok(), Some(1), "expected one Transparent3d sorter");
         render
             .init_resource::<CardPaintOrder>()
-            .add_systems(ExtractSchedule, extract_cards.after(extract_vessel_orders))
+            .add_systems(ExtractSchedule, extract_cards.after(extract_world_orders))
             .add_systems(Render, sort_by_card_depth.in_set(RenderSystems::PhaseSort));
     }
 }
@@ -43,7 +43,7 @@ pub(super) fn install(app: &mut App) {
 fn extract_cards(
     cameras: Extract<Query<Entity, With<CardViewCamera>>>,
     cards: Extract<Query<(Entity, &CardPaintDepth, Option<&CardScope>)>>,
-    vessel_orders: Option<Res<VesselOrders>>,
+    vessel_orders: Option<Res<WorldDrawOrders>>,
     mut order: ResMut<CardPaintOrder>,
 ) {
     order.views.clear();

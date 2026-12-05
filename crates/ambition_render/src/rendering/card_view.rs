@@ -1198,6 +1198,7 @@ pub(super) struct CardBodyScratch {
 struct RankedBody {
     room: Option<LiveRoomInstance>,
     source_z: f32,
+    order: Option<ambition_sim_view::OrderBlock>,
     source: Entity,
     owner: Entity,
     seat: Option<usize>,
@@ -1231,7 +1232,7 @@ pub(super) fn realize_card_bodies(
         (
             &Transform, Option<&SeatedInVessel>,
             Option<&PresentedFlash>, Option<&MovingPlatformVisual>, Has<PropVisual>,
-            (Option<&Visibility>, Option<&InheritedVisibility>, Has<ChildOf>),
+            (Option<&Visibility>, Option<&InheritedVisibility>, Has<ChildOf>), Option<&ambition_sim_view::OrderBlock>,
         ),
         (Without<CardBody>, Without<CardPart>),
     >,
@@ -1250,7 +1251,7 @@ pub(super) fn realize_card_bodies(
     sprite_bodies: Query<
         (
             Entity, &Transform, Option<&SeatedInVessel>, Option<&BoundFeatureKind>,
-            (Option<&Visibility>, Option<&InheritedVisibility>, Has<ChildOf>),
+            (Option<&Visibility>, Option<&InheritedVisibility>, Has<ChildOf>), Option<&ambition_sim_view::OrderBlock>,
         ),
         SpriteBodyFilter,
     >,
@@ -1277,7 +1278,7 @@ pub(super) fn realize_card_bodies(
         if !drawable {
             continue;
         }
-        let Ok((root, seated, .., platform, prop, visibility)) = roots.get(of.0) else {
+        let Ok((root, seated, _, platform, prop, visibility, order)) = roots.get(of.0) else {
             continue;
         };
         if !root_shows(visibility) {
@@ -1310,18 +1311,20 @@ pub(super) fn realize_card_bodies(
             ranked.push(RankedBody {
                 room: rooms.of(of.0),
                 source_z: root.translation.z,
+                order: order.copied(),
                 source: of.0,
                 owner,
                 seat: seated.map(|seat| seat.slot),
             });
         }
     }
-    for (entity, place, seated, kind, visibility) in &sprite_bodies {
+    for (entity, place, seated, kind, visibility, order) in &sprite_bodies {
         let body = kind.is_none_or(|kind| kind.kind == FeatureVisualKind::Actor);
         if body && root_shows(visibility) && !rigged_roots.contains(&entity) {
             ranked.push(RankedBody {
                 room: rooms.of(entity),
                 source_z: place.translation.z,
+                order: order.copied(),
                 source: entity,
                 owner: entity,
                 seat: seated.map(|seat| seat.slot),
@@ -1331,6 +1334,7 @@ pub(super) fn realize_card_bodies(
     ranked.sort_unstable_by(|a, b| {
         a.room.cmp(&b.room)
             .then(a.source_z.total_cmp(&b.source_z))
+            .then(a.order.cmp(&b.order))
             .then(a.source.cmp(&b.source))
     });
     if let Some(depths) = root_depths.as_deref_mut() {
@@ -1397,7 +1401,7 @@ pub(super) fn realize_card_bodies(
     for (owner, of, presentation, sample) in &owners {
         shown.clear();
         let placement = (|| {
-            let (root, _, flash, _, prop, visibility) = roots.get(of.0).ok()?;
+            let (root, _, flash, _, prop, visibility, _) = roots.get(of.0).ok()?;
             if !root_shows(visibility) {
                 return None;
             }

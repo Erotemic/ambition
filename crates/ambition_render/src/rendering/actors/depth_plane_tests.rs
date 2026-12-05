@@ -148,7 +148,7 @@ fn drawn_rider_and_mount(rider: ambition_sim_view::OrderBlock, mount: ambition_s
 #[test]
 fn an_active_rider_draws_just_over_the_mount_it_sits() {
     use ambition_sim_view::OrderBlock;
-    for mount_body in [0_u32, 3, 15, 16, 31, 1_000] {
+    for mount_body in [0_u64, 3, 15, 16, 31, 1_000] {
         let (rider, mount) = drawn_rider_and_mount(
             OrderBlock { body: Some(mount_body), seat: 1 },
             OrderBlock { body: Some(mount_body), seat: 0 },

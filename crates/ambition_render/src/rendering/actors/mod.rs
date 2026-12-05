@@ -16,7 +16,8 @@ use ambition_platformer2d_core::config::{world_to_bevy, WORLD_Z_PLAYER};
 use ambition_platformer2d_shared_tangle::feature_kind::{BoundFeatureKind, FeatureVisualKind};
 use ambition_platformer2d_shared_tangle::lifecycle::LiveRooms;
 use ambition_platformer2d_shared_tangle::markers::{PlayerEntity, PrimaryPlayer};
-use ambition_sim_view::FeatureViewIndex;
+use ambition_platformer2d_shared_tangle::sim_id::SimId;
+use ambition_sim_view::{FeatureViewIndex, OrderBlock};
 use ambition_sprite_sheet::character::{
     build_character_presentation_with_render_size, feet_anchor_for_render_size,
     CharacterAnimator,
@@ -320,7 +321,16 @@ fn native_compact_render_pos(pos: ae::Vec2, gravity_dir: ae::Vec2, dy: f32) -> a
     pos - down * dy
 }
 
+fn publish_body_order(commands: &mut Commands, entity: Entity, current: Option<Mut<OrderBlock>>, order: OrderBlock) {
+    if let Some(mut current) = current {
+        current.set_if_neq(order);
+    } else {
+        commands.entity(entity).try_insert(order);
+    }
+}
+
 pub fn sync_visuals(
+    mut commands: Commands,
     // Each drawn body is placed by the geometry of its own live room. A
     // sole-room read did not run while two rooms were live.
     rooms: ambition_platformer2d_shared_tangle::lifecycle::LiveRoomOf<
@@ -345,6 +355,8 @@ pub fn sync_visuals(
             // Re-anchored per frame for a sheet-authored body: the anchor that
             // plants its feet depends on the current sheet.
             Option<&mut Anchor>,
+            Option<&SimId>,
+            Option<&mut OrderBlock>,
         ),
         With<PlayerVisual>,
     >,
@@ -361,6 +373,7 @@ pub fn sync_visuals(
             Option<&mut super::primitives::PropTint>,
             Option<&super::world::FeaturePropPlacement>,
             Has<super::primitives::GeneratedDamage>,
+            Option<&mut OrderBlock>,
         ),
         Without<PlayerVisual>,
     >,
@@ -377,15 +390,14 @@ pub fn sync_visuals(
     >,
     mut last_player_draw_scale: Local<Option<(BVec2, f32)>>,
 ) {
-    for (entity, mut transform, mut sprite, baseline, animator, pose, presented, anchor) in &mut player_query {
+    for (entity, mut transform, mut sprite, baseline, animator, pose, presented, anchor, sim_id, order) in &mut player_query {
         let Some(world) = rooms.of(entity) else {
             continue;
         };
         let draw_pos = ambition_sim_view::presented_pose::draw_pos(pose, presented);
-        // Two players at one spot are two order blocks, by the one law every
-        // body of a layer is ordered by (`order_block_tie`): the player's
-        // visual is its body, so its own block is the drawn entity's.
-        let player_z = WORLD_Z_PLAYER + super::primitives::order_block_tie(Default::default(), entity);
+        let block = sim_id.map_or_else(OrderBlock::default, |id| OrderBlock::from_identity(id.as_str(), 0));
+        publish_body_order(&mut commands, entity, order, block);
+        let player_z = WORLD_Z_PLAYER + super::primitives::order_block_tie(block);
         transform.translation = world_to_bevy(&world.0, draw_pos, player_z);
         // Aerial roll (portal somersault / future gravity-room orientation).
         // The material of the same sample as the position: a body drawn
@@ -573,7 +585,7 @@ pub fn sync_visuals(
         }
     }
 
-    for (entity, visual, mut transform, mut raster, mut visibility, look_tint, prop, generated_damage) in &mut feature_query {
+    for (entity, visual, mut transform, mut raster, mut visibility, look_tint, prop, generated_damage, order) in &mut feature_query {
         // Each write below is of a change only: a written component is marked
         // changed, and a changed `Transform` is propagated and extracted again.
         let Some(view) = feature_views.get_in(&visual.id, rooms.room_of(entity)) else {
@@ -599,16 +611,23 @@ pub fn sync_visuals(
         let draw_pos = presented_features.presented(&visual.id, view.room, view.pos)
             + view.sprite_offset.unwrap_or(ae::Vec2::ZERO);
         let mut placed = *transform;
-        // Bodies of one plane are drawn as separate order blocks: an actor's
-        // parts never interleave with another's at the same spot.
         let tie = if view.kind == FeatureVisualKind::Actor {
+            let block = if view.order.body.is_some() {
+                view.order
+            } else {
+                OrderBlock::from_identity(&visual.id, view.order.seat)
+            };
+            publish_body_order(&mut commands, entity, order, block);
             let corpse_depth = if view.hp_max > 0 && !view.alive {
                 -super::primitives::OCCURRENCE_SPAN
             } else {
                 0.0
             };
-            super::primitives::order_block_tie(view.order, entity) + corpse_depth
+            super::primitives::order_block_tie(block) + corpse_depth
         } else {
+            if order.is_some() {
+                commands.entity(entity).try_remove::<OrderBlock>();
+            }
             0.0
         };
         placed.translation = world_to_bevy(&world.0, draw_pos, feature_z_in_plane(view.kind, view.depth_plane) + tie);

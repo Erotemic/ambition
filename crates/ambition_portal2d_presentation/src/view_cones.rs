@@ -685,6 +685,11 @@ impl PortalViewRig {
         self.room
     }
 
+    /// The surface that samples this rig's capture.
+    pub fn window(&self) -> Entity {
+        self.cone
+    }
+
     /// Whether this rig serves `portal` of live room `room`.
     pub fn serves(
         &self,

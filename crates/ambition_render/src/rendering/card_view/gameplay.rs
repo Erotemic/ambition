@@ -177,6 +177,8 @@ pub(super) fn isolate_cards(
     >,
     sources: Query<Option<&RenderLayers>, (Without<CardScope>, Without<CardViewCamera>)>,
     mut cards: Query<(&CardScope, &mut RenderLayers), Without<CardViewCamera>>,
+    #[cfg(feature = "portal_render")] captures: Option<Res<super::portal_windows::SpatialPortalCaptures>>,
+    #[cfg(feature = "portal_render")] windows: Query<(), With<ambition_portal2d_presentation::PortalConeMesh>>,
 ) {
     let world = RenderLayers::default();
     let mut active = Vec::new();
@@ -195,7 +197,15 @@ pub(super) fn isolate_cards(
         if *layers != desired {
             *layers = desired;
         }
-        active.push((entity, mask.unwrap_or(&world), slot));
+        active.push((Some(entity), mask.unwrap_or(&world), slot));
+    }
+    #[cfg(feature = "portal_render")]
+    if let Some(captures) = captures {
+        for (plane, slot) in captures.routes() {
+            if let Ok(mask) = sources.get(plane) {
+                active.push((None, mask.unwrap_or(&world), slot));
+            }
+        }
     }
 
     active.sort_unstable_by_key(|(_, _, slot)| *slot);
@@ -203,9 +213,14 @@ pub(super) fn isolate_cards(
         let memberships = || {
             active.iter().filter_map(|&(camera, mask, slot)| {
                 let shown = match scope {
-                    CardScope::Source(entity) => sources.get(*entity)
-                        .is_ok_and(|layers| mask.intersects(layers.unwrap_or(&world))),
-                    CardScope::Camera(owner) => *owner == camera,
+                    CardScope::Source(entity) => {
+                        #[cfg(feature = "portal_render")]
+                        if camera.is_none() && windows.contains(*entity) {
+                            return None;
+                        }
+                        sources.get(*entity).is_ok_and(|layers| mask.intersects(layers.unwrap_or(&world)))
+                    }
+                    CardScope::Camera(owner) => Some(*owner) == camera,
                 };
                 shown.then_some(slot)
             })

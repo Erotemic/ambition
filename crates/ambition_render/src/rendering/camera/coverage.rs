@@ -152,6 +152,8 @@ pub struct GameplayOutputs<'w, 's> {
     >,
     #[cfg(feature = "card_view")]
     cards: Option<Res<'w, CardViewSettings>>,
+    #[cfg(all(feature = "card_view", feature = "portal_render"))]
+    spatial_portals: Option<Res<'w, crate::rendering::card_view::portal_windows::SpatialPortalCaptures>>,
 }
 
 impl GameplayOutputs<'_, '_> {
@@ -218,7 +220,11 @@ impl GameplayOutputs<'_, '_> {
         }) {
             return None;
         }
-        Some(coverage.drain(..).map(|(_, footprint)| footprint).collect())
+        #[cfg(feature = "portal_render")]
+        let captures = self.spatial_portals.as_deref().into_iter().flat_map(|captures| captures.footprints());
+        #[cfg(not(feature = "portal_render"))]
+        let captures = std::iter::empty();
+        Some(coverage.drain(..).map(|(_, footprint)| footprint).chain(captures).collect())
     }
 
     /// The world rectangle covered by all outputs of each observer.
@@ -236,7 +242,7 @@ impl GameplayOutputs<'_, '_> {
     }
 }
 
-fn footprint(
+pub(in crate::rendering) fn footprint(
     mut projection: OrthographicProjection,
     pixels: UVec2,
     scale_factor: f32,

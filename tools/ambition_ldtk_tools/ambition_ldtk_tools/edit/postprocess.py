@@ -1,10 +1,38 @@
-"""Shared post-write repair/validate helpers for mutating LDtk commands."""
+"""Shared repair and validation for LDtk edit commands."""
 
 from __future__ import annotations
 
 import subprocess
 import sys
 from pathlib import Path
+
+from ambition_ldtk_tools.ldtk.issues import format_issue_lines, has_errors
+from ambition_ldtk_tools.ldtk.transaction import EditConflict, LdtkTransaction
+
+
+def finish_prepared_edit(transaction: LdtkTransaction, *, validate: bool, schema: Path | None) -> int:
+    from ambition_ldtk_tools.edit.semantic_diff import format_text
+
+    try:
+        edit = transaction.prepare(validate=validate, schema=schema)
+        if edit is None or not edit.changed:
+            print("No changes to write.")
+            return 0
+        print(format_text(edit.difference).rstrip())
+        if edit.issues:
+            diagnostics = format_issue_lines(edit.issues, title="LDtk edit diagnostics", empty="")
+            print(diagnostics.rstrip(), file=sys.stderr)
+        if has_errors(edit.issues):
+            return 1
+        if transaction.dry_run:
+            print(f"Would write {edit.target.path}")
+        else:
+            path = edit.commit()
+            print(f"Wrote {path}")
+        return 0
+    except (EditConflict, OSError) as error:
+        print(f"error: {error}", file=sys.stderr)
+        return 1
 
 
 def run_repair_and_validate(target: Path, schema: Path | None = None) -> int:

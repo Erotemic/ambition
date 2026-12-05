@@ -38,7 +38,7 @@ fn social_animator() -> CharacterAnimator {
 fn a_sheet_with_sit_rows_enters_and_leaves_a_conversation_pose() {
     let mut animator = social_animator();
     let request = |animator: &mut CharacterAnimator, held, bark| {
-        animator.request_actor_pose(CharacterAnim::Idle, [], false, held, bark)
+        animator.request_actor_pose(CharacterAnim::Idle, None, held, bark);
     };
     request(&mut animator, true, false);
     assert_eq!(animator.current, CharacterAnim::SitDown);
@@ -54,7 +54,7 @@ fn a_sheet_with_sit_rows_enters_and_leaves_a_conversation_pose() {
     request(&mut animator, true, false);
     request(&mut animator, false, false);
     request(&mut animator, false, false);
-    animator.request_actor_pose(CharacterAnim::Death, [], false, true, true);
+    animator.request_actor_pose(CharacterAnim::Death, None, true, true);
     assert_eq!(animator.current, CharacterAnim::Death);
 }
 
@@ -68,12 +68,12 @@ fn a_body_that_sits_plays_a_clip_it_is_asked_for_at_once() {
         let mut animator = social_animator();
         let petted = animator.spec.clip_slot(["petted"]).expect("the sheet has a `petted` row");
         // It sits, in a conversation.
-        animator.request_actor_pose(CharacterAnim::Idle, [], false, true, false);
+        animator.request_actor_pose(CharacterAnim::Idle, None, true, false);
         animator.tick(0.21);
-        animator.request_actor_pose(CharacterAnim::Idle, [], false, true, false);
+        animator.request_actor_pose(CharacterAnim::Idle, None, true, false);
         assert_eq!(animator.current, CharacterAnim::SitIdle, "premise: the body sits");
         // The pet starts.
-        animator.request_actor_pose(CharacterAnim::Idle, ["petted"], true, conversation_held, false);
+        animator.request_actor_pose(CharacterAnim::Idle, Some(petted), conversation_held, false);
         assert_eq!(
             animator.showing_clip(),
             Some(petted),
@@ -81,7 +81,7 @@ fn a_body_that_sits_plays_a_clip_it_is_asked_for_at_once() {
             animator.current
         );
         // When the clip ends in a conversation, the body sits again.
-        animator.request_actor_pose(CharacterAnim::Idle, [], false, true, false);
+        animator.request_actor_pose(CharacterAnim::Idle, None, true, false);
         assert_eq!(animator.current, CharacterAnim::SitDown);
     }
 }
@@ -94,7 +94,7 @@ fn a_body_that_can_sit_sits_when_it_stands_idle_and_is_up_when_it_moves() {
     let mut animator = social_animator();
     let idle = |animator: &mut CharacterAnimator, dt: f32| {
         animator.note_idle(true, dt);
-        animator.request_actor_pose(CharacterAnim::Idle, [], false, false, false);
+        animator.request_actor_pose(CharacterAnim::Idle, None, false, false);
     };
     idle(&mut animator, SIT_AFTER_IDLE_S * 0.5);
     assert_eq!(animator.current, CharacterAnim::Idle);
@@ -105,7 +105,7 @@ fn a_body_that_can_sit_sits_when_it_stands_idle_and_is_up_when_it_moves() {
     assert_eq!(animator.current, CharacterAnim::SitIdle);
     // It moves: no stand-up row, it walks.
     animator.note_idle(false, 0.016);
-    animator.request_actor_pose(CharacterAnim::Walk, [], false, false, false);
+    animator.request_actor_pose(CharacterAnim::Walk, None, false, false);
     assert_eq!(animator.current, CharacterAnim::Walk);
     // And the count starts again.
     idle(&mut animator, SIT_AFTER_IDLE_S * 0.5);
@@ -150,7 +150,7 @@ fn a_turn_at_rest_goes_through_the_front_row_and_rest_is_the_side_row() {
     // One frame of a body at rest that faces `flip`.
     let rest = |animator: &mut CharacterAnimator, flip: bool, dt: f32| {
         animator.note_idle(true, dt);
-        animator.request_actor_pose(CharacterAnim::Idle, [], false, false, false);
+        animator.request_actor_pose(CharacterAnim::Idle, None, false, false);
         animator.face(flip);
         animator.tick(dt);
     };
@@ -159,7 +159,7 @@ fn a_turn_at_rest_goes_through_the_front_row_and_rest_is_the_side_row() {
     rest(&mut animator, false, 0.016);
     assert_eq!(shown(&animator), None, "the first facing of a body is not a turn");
     assert_eq!(animator.current, CharacterAnim::Idle);
-    animator.request_actor_pose(CharacterAnim::Idle, [], false, true, false);
+    animator.request_actor_pose(CharacterAnim::Idle, None, true, false);
     assert_eq!(shown(&animator), None, "a body in a conversation shows the viewer its front");
 
     // It turns round: the front row, on the frame of the turn.
@@ -176,7 +176,7 @@ fn a_turn_at_rest_goes_through_the_front_row_and_rest_is_the_side_row() {
     rest(&mut animator, false, 0.016);
     assert_eq!(shown(&animator), Some(front));
     animator.note_idle(false, 0.016);
-    animator.request_actor_pose(CharacterAnim::Walk, [], false, false, false);
+    animator.request_actor_pose(CharacterAnim::Walk, None, false, false);
     assert_eq!(shown(&animator), None);
     assert_eq!(animator.current, CharacterAnim::Walk);
     // A body that turns while it walks does not show its front.

@@ -2,11 +2,16 @@ from __future__ import annotations
 
 import json
 
+import pytest
+
+from ambition_ldtk_tools.edit.level_clone import main as clone_level
+from ambition_ldtk_tools.edit.move import main as move_entity
 from ambition_ldtk_tools.ldtk import (
     ApplyEntityLayerTagRule,
     LdtkTransaction,
     MoveEntitiesToLayer,
 )
+from ambition_ldtk_tools.ldtk.transaction import EditConflict
 
 
 def mini_project() -> dict:
@@ -23,6 +28,8 @@ def mini_project() -> dict:
         "levels": [
             {
                 "identifier": "room",
+                "iid": "room-0011",
+                "uid": 11,
                 "worldX": 0,
                 "worldY": 0,
                 "pxWid": 128,
@@ -106,3 +113,76 @@ def test_a_change_claim_cannot_rewrite_an_identical_project(tmp_path) -> None:
     assert tx.finish(noop_message="noop") is None
     assert not tx.changed
     assert path.read_bytes() == before
+
+
+def test_move_preview_matches_the_edit_installed_through_a_mount(tmp_path, capsys):
+    source = tmp_path / "owned.ldtk"
+    mounted = tmp_path / "mounted.ldtk"
+    mounted.symlink_to(source.name)
+    write_json(source, mini_project())
+    before = source.read_bytes()
+    spec = tmp_path / "move.json"
+    spec.write_text(json.dumps({
+        "level_id": "room", "moves": [{"target": {"iid": "CameraZone-1"}, "px": [32, 16]}],
+    }))
+    args = [str(spec), "--ldtk", str(mounted), "--no-repair"]
+
+    assert move_entity([*args, "--dry-run"]) == 0
+    preview = capsys.readouterr().out.splitlines()
+    assert "CHANGED - authored changes found" in "\n".join(preview)
+    assert source.read_bytes() == before
+
+    assert move_entity([*args, "--in-place"]) == 0
+    applied = capsys.readouterr().out.splitlines()
+    assert preview[:-1] == applied[:-1]
+    assert mounted.is_symlink()
+    entity = json.loads(source.read_bytes())["levels"][0]["layerInstances"][0]["entityInstances"][0]
+    assert entity["px"] == [32, 16]
+
+
+def test_a_clone_refused_by_validation_leaves_no_write_or_backup(tmp_path, capsys):
+    source = tmp_path / "invalid.ldtk"
+    write_json(source, mini_project())
+    before = source.read_bytes()
+
+    assert clone_level([
+        "room", "copy", "--world-x", "128", "--world-y", "0", "--ldtk", str(source),
+        "--in-place", "--backup", "--schema", str(tmp_path / "no-schema.json"),
+    ]) == 1
+    assert "LDtk edit diagnostics" in capsys.readouterr().err
+    assert source.read_bytes() == before
+    assert not source.with_suffix(".ldtk.bak").exists()
+
+
+def test_prepared_edit_refuses_a_retargeted_mount(tmp_path):
+    source = tmp_path / "owned.ldtk"
+    other = tmp_path / "other.ldtk"
+    mounted = tmp_path / "mounted.ldtk"
+    write_json(source, mini_project())
+    other.write_bytes(source.read_bytes())
+    mounted.symlink_to(source.name)
+    tx = LdtkTransaction(mounted, in_place=True)
+    tx.project["levels"][0]["worldX"] = 128
+    edit = tx.prepare(validate=False)
+    assert edit is not None
+
+    mounted.unlink()
+    mounted.symlink_to(other.name)
+    with pytest.raises(EditConflict, match="changed during edit preparation"):
+        edit.commit()
+    assert other.read_bytes() == source.read_bytes()
+
+
+def test_prepared_edit_refuses_an_output_created_after_preview(tmp_path):
+    source = tmp_path / "owned.ldtk"
+    output = tmp_path / "output.ldtk"
+    write_json(source, mini_project())
+    tx = LdtkTransaction(source, output=output)
+    tx.project["levels"][0]["worldX"] = 128
+    edit = tx.prepare(validate=False)
+    assert edit is not None
+
+    output.write_text("another edit")
+    with pytest.raises(EditConflict, match="changed during edit preparation"):
+        edit.commit()
+    assert output.read_text() == "another edit"

@@ -270,6 +270,25 @@ impl ClipRequest {
         &self.candidates
     }
 
+    /// Select a row and its owner together. An alias can bind a row whose
+    /// name differs from the request. An expired candidate yields to the
+    /// next candidate with a drawable row.
+    pub fn bind_to(
+        &self,
+        sheet: &ambition_sprite_sheet::character::sheets::CharacterSheetSpec,
+    ) -> Option<(usize, &ClipCandidate)> {
+        self.candidates.iter().find_map(|candidate| {
+            let slot = sheet.clip_slot(candidate.rows.iter().map(String::as_str))?;
+            let ended = candidate.yields_at_end
+                && matches!(
+                    candidate.time,
+                    Some(ClipTime::Seconds { elapsed, looping: false })
+                        if elapsed >= sheet.duration_secs_at(slot)
+                );
+            (!ended).then_some((slot, candidate))
+        })
+    }
+
     /// The first row asked for.
     pub fn clip(&self) -> &str {
         &self.candidates[0].rows[0]
@@ -1032,6 +1051,36 @@ mod pin_tests {
 
     fn rows(request: &ClipRequest) -> Vec<&str> {
         request.chain().collect()
+    }
+
+    #[test]
+    fn an_expired_candidate_leaves_an_aliased_clip_on_its_own_clock() {
+        let sheet = ambition_sprite_sheet::character::sheets::spec_from_manifest_text(
+            "clip_fixture",
+            r#"[(
+                target: "clip_fixture", image: "clip_fixture.png", label_width: 0,
+                frame_width: 16, frame_height: 16,
+                rows: [
+                    (animation: "idle", row_index: 0, frame_count: 1, duration_ms: 100, duration_secs: 0.1),
+                    (animation: "land", row_index: 1, frame_count: 2, duration_ms: 250, duration_secs: 0.25),
+                    (animation: "hit", row_index: 2, frame_count: 4, duration_ms: 125, duration_secs: 0.125),
+                ],
+            )]"#,
+        ).unwrap();
+        let mut request = ClipRequest::only("hurt")
+            .timed(ClipTime::Phase(0.75))
+            .ahead_of("land")
+            .timed(ClipTime::Seconds { elapsed: 0.5, looping: false });
+        request.head_mut().yields_at_end = true;
+
+        let (slot, owner) = request.bind_to(&sheet).expect("the second candidate binds to hit");
+        assert_eq!(sheet.row_name_at(slot).1, "hit");
+        assert_eq!(owner.time, Some(ClipTime::Phase(0.75)));
+
+        request.head_mut().time = Some(ClipTime::Seconds { elapsed: 0.25, looping: false });
+        let (slot, owner) = request.bind_to(&sheet).expect("the landing is still playing");
+        assert_eq!(sheet.row_name_at(slot).1, "land");
+        assert_eq!(owner.time, Some(ClipTime::Seconds { elapsed: 0.25, looping: false }));
     }
 
     /// The firing row uses the content clock in either stance. A missing

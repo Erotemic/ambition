@@ -503,6 +503,31 @@ mod retirement_tests {
         assert_eq!(leaves.resource::<HeldBagOperations>().open_allocations(), 0);
     }
 
+    /// CW2: a decision row retires after the rewind horizon, and no tick a
+    /// room can still replay counted it: a replay that crosses the original
+    /// acknowledgement cut meets the same credits as before the row retired,
+    /// neither early nor twice.
+    #[test]
+    fn a_retired_decision_changes_no_credit_a_replay_can_meet() {
+        let mut world = world();
+        let alice = body(&mut world, "alice", HUB);
+        assert_eq!(admit_grant(&mut world, Some(alice), Item::HealthCell, 1), BagAdmission::Held);
+        confirm(&mut world, 12);
+        let full = PROPOSAL_CREDITS_PER_ROOM;
+        let credits = |world: &World, tick| world.resource::<HeldBagOperations>().credits(HUB, tick);
+        assert_eq!((credits(&world, 11), credits(&world, 12)), (full - 1, full), "the decision at 12 returns the credit");
+        let last_kept = 12 + ROOM_REWIND_HORIZON_TICKS;
+        confirm(&mut world, last_kept);
+        assert_eq!(outcomes(&world).len(), 1, "premise: the decision is still kept");
+        let reachable = |now: u64| now - ROOM_REWIND_HORIZON_TICKS..=now;
+        let before: Vec<usize> = reachable(last_kept + 1).map(|tick| credits(&world, tick)).collect();
+        confirm(&mut world, last_kept + 1);
+        assert!(outcomes(&world).is_empty(), "premise: the decision row retired");
+        let after: Vec<usize> = reachable(last_kept + 1).map(|tick| credits(&world, tick)).collect();
+        assert_eq!(before, after, "a retired decision changed a credit a replay can meet");
+        assert!(after.iter().all(|left| *left == full));
+    }
+
     /// CW2 retirement: a proposal whose source room retires before its tick
     /// is confirmed is still decided at its cut. The retired room can rewind
     /// no more, so what it proposed is final; the record is not dropped, and

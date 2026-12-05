@@ -601,10 +601,24 @@ Not exercised:
 - Retirement inside the hosted two-room witness (the receipt above drives
   the bag owner directly).
 - Recipient identity is still `SimId` plus room, not a stable occurrence.
-- Admission replay is checked through `credits()`, not through a replayed
-  admission (the witness's requests are injected messages a replay does not
-  repeat).
-- Crossing an acknowledgement cut after the decision row has retired.
+- Done 2026-12-04, replayed admission: case 8 of the hosted witness stamps
+  Bob's cell use as a host intent, the road a menu uses. A late input
+  rewinds his room across the use, the replay makes the same proposal
+  again, and it is decided once (`allocated`, `consumed`): one cell, Bob
+  healed. Control: the same case with an injected message, which a replay
+  does not repeat, ends with no decision.
+
+**Crossing a retired decision row (2026-12-04).** A decision row is kept
+for `ROOM_REWIND_HORIZON_TICKS` after its decision tick, and `credits`
+counts a row only at ticks before that decision tick. Every tick a replay
+can reach is within the horizon, so it is later than any retired row's
+decision. A retired row therefore changed nothing a replay can meet. The
+host's replay and the guest's prediction both use `REWIND_HORIZON` (60),
+and a compile-time assertion in `room_rollback.rs` now keeps it within the
+shared horizon. `a_retired_decision_changes_no_credit_a_replay_can_meet`
+(`committed_bag`) shows that the decision at 12 returns the credit (tick 11
+counts it). For every tick reachable after the row retires, the credits
+are the same as just before it retired, and all are full.
 
 ### CW3 — Route world consequences through their actual owners
 

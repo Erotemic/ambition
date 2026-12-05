@@ -127,7 +127,7 @@ The [simulation clock and replay review](engine/simulation-authority-and-determi
 adds bounded work at existing owners. ACT2's dilated reaction producer
 landed 2026-12-01, as did the lift's saved native key for continuation
 after destructive restore, and IN1's admitted local-history cut and scoped
-recording; their full native acceptance remains. Keep the completed input/action and
+recording. All three native acceptances are done (2026-12-04). Keep the completed input/action and
 GGRS mechanism receipts. These corrections use the current 60 Hz host;
 they do not select the alternate-rate campaign.
 
@@ -265,8 +265,9 @@ G1–G6 work.
    credits and settlement at the confirmed cut (2026-11-21; three additional
    hosted pressure cases). Source and recipient retirement have direct
    owner tests (2026-11-24). Complete the owner's named limits: retirement
-   in the hosted witness, actual admission during replay, exact recipient
-   occurrence and crossing a retired acknowledgement row. Do not reopen the
+   in the hosted witness and exact recipient occurrence. Crossing a retired
+   acknowledgement row and actual admission during replay are done
+   (2026-12-04). Do not reopen the
    implemented pressure correction. CW3 extends the same authority contract
    to other domains; unrelated local work continues.
 2. [Effects](engine/actor-effects-and-modifier-composition.md) retain 6a's
@@ -478,7 +479,8 @@ G1–G6 work.
    `RangedUse` survives a move's endpoint; the earlier missing-payload and
    wrong-source findings are closed. Keep live aim and current modifiers.
    ACT2's shared action interval, recorded CPU/human-seat hitlag witness and
-   dilated reaction producer (2026-12-01) are landed. Preserve live sustain separately from cadence/flow, room
+   dilated reaction producer (2026-12-01) are landed, with its native
+   acceptance (2026-12-04). Preserve live sustain separately from cadence/flow, room
    freeze policy and distinct expiry/input clocks. ACT3 floor choreography
    remains a later Smash customer.
    **Next: [ACT1 contextual resolution](engine/body-action-execution.md#act1-follow-through--resolve-the-request-before-spending).**
@@ -808,7 +810,8 @@ plan. Retain their confirmed barrier first while unrelated rooms keep
 history and replay; keep foreign lifecycle work out of hidden-world replay.
 Body/custody and input membership change at one publication cut. CW4's
 scoped finality query remains a later optimization, not a prerequisite.
-The owner also records a smaller late-input edge disposition correction.
+The smaller late-input edge disposition correction landed 2026-12-04
+([result](engine/island-rollback-and-compact-peer-input.md#late-input-disposition-at-a-refused-replay-fixed-2026-12-04)).
 
 **Autonomous consumer, source `fd607443742c`:**
 [XR4](engine/island-rollback-and-compact-peer-input.md#autonomous-travel-must-publish-through-the-same-history-cut)
@@ -956,13 +959,13 @@ and distinguish direct findings from unmeasured effects.
 | Packet | First action | Acceptance and removal |
 | --- | --- | --- |
 | A5.2 | Carry explicit context through CLI/HTTP preflight, then compose sprite/scenery receipts | Same-name rooms in two packs resolve correctly; later failure retains earlier outcomes; remove default-profile reconstruction and inferred `generated` results |
-| L4.1 | Finalize an entity move and a level clone before writing | Reviewed candidate is committed; refusal writes nothing; tracked source links survive; delete post-commit repair/validation |
+| L4.1 | Complete 2026-12-05 for entity move and level clone | Validate before write and install the prepared bytes at the owning path. Preview, refusal, changed mount and separate output have witnesses. |
 | SA1 | First source-edit routes delivered for Pointed Polygon, the robot, Scientist and PCA | The owned source edit survives rebuild. Inspect does not write a projection. Select any follow-up from the consolidated sprite plan. |
 | SA2 | Complete 2026-11-30 in renderer `27df173` | Director and Director Boss keep frame-space trajectories and measurements when the rig units change. The source round trip covers both facings. |
 | MA1 | Export music playback facts and link Hobford, then Dinosaur | One authored clock drives transitions; old audio retains old timing; remove duplicate game timing/paths and the migrated registry parser |
 | FX1 | Prepare common layer timing for synth/noise/Faust | Local control spans agree; intentional cropping stays explicit; remove backend duration precedence; review audible corrections |
 
-**Execution:** A5.2 context plumbing and L4.1 can begin independently of media
+**Execution:** A5.2 context plumbing can begin independently of media
 schema work. The sprite plan records the conditions for new SA1 work. MA1 and FX1 stay in
 separate audio owners. For each
 packet, implement its first customer and remove the displaced interpretation

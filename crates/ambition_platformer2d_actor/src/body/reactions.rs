@@ -149,10 +149,96 @@ mod tests {
         }
     }
 
+    /// Paralysis is proper time, so a dilated body spends it at its dilated
+    /// rate and its actions stay held until it is spent. Hitstop is the
+    /// control: its expiry is unscaled, and both its held part and the step
+    /// scale together, so its released share is the same at any dilation.
+    #[test]
+    fn a_dilated_body_stays_paralysed_while_its_slow_clock_has_not_spent_it() {
+        use ambition_characters::actor::BodyActionStep;
+        use ambition_time::ClockDilation;
+        let step = 1.0 / 60.0;
+        let cases = [
+            // dilation, paralysis, hitstop -> paralysis left, released share
+            (None, 0.008, 0.0, 0.0, 1.0 - 0.008 / step),
+            (Some(0.35), 0.008, 0.0, 0.008 - 0.35 * step, 0.0),
+            (Some(0.35), 0.0, 0.008, 0.0, 1.0 - 0.008 / step),
+        ];
+        for (dilation, paralysis, hitstop, left, share) in cases {
+            let mut app = app(step);
+            app.insert_resource(WorldTime::new(step, step));
+            let body = app
+                .world_mut()
+                .spawn((
+                    BodyKinematics { material: Default::default(),
+                        pos: Vec2::ZERO,
+                        vel: Vec2::ZERO,
+                        canonical_size: Vec2::splat(16.0),
+                        facing: 1.0,
+                    },
+                    BodyCombat { paralysis_timer: paralysis, hitstop_timer: hitstop, ..Default::default() },
+                ))
+                .id();
+            if let Some(dilation) = dilation {
+                app.world_mut().entity_mut(body).insert(ClockDilation(dilation));
+            }
+            app.update();
+            let combat = app.world().get::<BodyCombat>(body).unwrap();
+            let released = app.world().get::<BodyActionStep>(body).unwrap().released;
+            let case = format!("dilation {dilation:?}, paralysis {paralysis}, hitstop {hitstop}");
+            assert!((combat.paralysis_timer - left).abs() < 1e-5, "{case}: paralysis left {}", combat.paralysis_timer);
+            assert!((released - share).abs() < 1e-4, "{case}: released share {released}");
+            assert_eq!(combat.hitstop_timer, 0.0, "{case}: the hitstop expiry is unscaled");
+        }
+    }
+
+    /// Body time, gameplay dilation and a room's own pace multiply once each:
+    /// at a proper rate of 2 and dilation 0.5, a body in a room paced at 0.5
+    /// spends half a step of paralysis, and the same body in the other room
+    /// a whole step.
+    #[test]
+    fn a_rooms_pace_and_a_bodys_dilation_each_apply_once() {
+        use ambition_platformer2d_shared_tangle::lifecycle::{
+            InRoomInstance, LiveRoomInstance, RoomInstanceRoot, RoomPace,
+        };
+        use ambition_time::{ClockDilation, SimTick};
+        let step = 1.0 / 60.0;
+        let (paced, free) = (LiveRoomInstance::from_ordinal(1), LiveRoomInstance::from_ordinal(2));
+        let mut app = app(step);
+        app.insert_resource(WorldTime::new(step, step));
+        app.insert_resource(SimTick(10));
+        app.world_mut().spawn((RoomInstanceRoot, paced, RoomPace { held_until: 0, clock_scale: 0.5 }));
+        app.world_mut().spawn((RoomInstanceRoot, free));
+        let body = |app: &mut App, room| {
+            app.world_mut()
+                .spawn((
+                    BodyKinematics { material: Default::default(),
+                        pos: Vec2::ZERO,
+                        vel: Vec2::ZERO,
+                        canonical_size: Vec2::splat(16.0),
+                        facing: 1.0,
+                    },
+                    BodyCombat { paralysis_timer: 1.0, ..Default::default() },
+                    ProperTimeScale(2.0),
+                    ClockDilation(0.5),
+                    InRoomInstance(room),
+                ))
+                .id()
+        };
+        let (slow, plain) = (body(&mut app, paced), body(&mut app, free));
+        app.update();
+        let left = |body| app.world().get::<BodyCombat>(body).unwrap().paralysis_timer;
+        assert!((left(slow) - (1.0 - 0.5 * step)).abs() < 1e-6, "paced room: {}", left(slow));
+        assert!((left(plain) - (1.0 - step)).abs() < 1e-6, "other room: {}", left(plain));
+    }
+
     #[test]
     fn a_stopped_simulation_preserves_recovery_but_expires_every_bodys_hitstop() {
         let mut app = app(0.0);
         let bodies = bodies(&mut app, Some(0.5));
+        for body in bodies {
+            app.world_mut().entity_mut(body).insert(ambition_time::ClockDilation(0.35));
+        }
         for _ in 0..11 {
             app.update();
         }

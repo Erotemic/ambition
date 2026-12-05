@@ -739,12 +739,36 @@ def validate(
     game_entity_manifests: list[Path] | None = None,
     include_entity_contract: bool = True,
 ):
-    errors = []
-    warnings = []
     try:
         project = json.loads(path.read_text())
     except Exception as ex:  # noqa: BLE001 - command line validator should print parser details
         return [f"failed to parse JSON: {ex}"], []
+    return validate_project(
+        project,
+        path,
+        schema_path,
+        require_schema,
+        secondary_worlds=secondary_worlds,
+        include_authoring_hygiene=include_authoring_hygiene,
+        game_entity_manifests=game_entity_manifests,
+        include_entity_contract=include_entity_contract,
+    )
+
+
+def validate_project(
+    project: dict,
+    path: Path,
+    schema_path: Path | None = None,
+    require_schema: bool = False,
+    *,
+    secondary_worlds: list[Path] | None = None,
+    include_authoring_hygiene: bool = True,
+    game_entity_manifests: list[Path] | None = None,
+    include_entity_contract: bool = True,
+):
+    """Validate a candidate with paths relative to its source project."""
+    errors = []
+    warnings = []
 
     # THE GAME'S VOCABULARY IS DECLARED, NEVER INFERRED. A game registers
     # nouns of its own through `install_ldtk_entity_converters`, and validation
@@ -1380,6 +1404,17 @@ def gate_network_ring_zones(path: Path) -> set[tuple[str, str]]:
     """
     import re
 
+    for catalog in gate_network_catalogs(path):
+        if catalog.exists():
+            text = catalog.read_text()
+            return {
+                (room, zone)
+                for zone, room in re.findall(r'zone:\s*"([^"]+)",\s*name:\s*"[^"]*",\s*facility:\s*"[^"]*",\s*room:\s*"([^"]+)"', text)
+            }
+    return set()
+
+
+def gate_network_catalogs(path: Path) -> list[Path]:
     from ambition_ldtk_tools.ldtk.paths import default_worlds_dir
 
     candidates = [path.parent.parent / "data" / "gate_network.ron"]
@@ -1391,14 +1426,7 @@ def gate_network_ring_zones(path: Path) -> set[tuple[str, str]]:
             candidates.append(default_worlds_dir().parent / "data" / "gate_network.ron")
     except OSError:
         pass
-    for catalog in candidates:
-        if catalog.exists():
-            text = catalog.read_text()
-            return {
-                (room, zone)
-                for zone, room in re.findall(r'zone:\s*"([^"]+)",\s*name:\s*"[^"]*",\s*facility:\s*"[^"]*",\s*room:\s*"([^"]+)"', text)
-            }
-    return set()
+    return candidates
 
 
 def sibling_worlds(path: Path) -> list[Path]:
@@ -1448,7 +1476,32 @@ def validate_issues(
     ``validate`` implementation. It gives CLIs and future validators one stable
     issue shape while the rule bodies are split up incrementally.
     """
-    errors, warnings = validate(
+    try:
+        project = json.loads(path.read_text())
+    except Exception as ex:  # noqa: BLE001 - report the parser diagnostic
+        return issues_from_messages([f"failed to parse JSON: {ex}"], [])
+    return validate_project_issues(
+        project,
+        path,
+        schema_path,
+        require_schema,
+        secondary_worlds=secondary_worlds,
+        game_entity_manifests=game_entity_manifests,
+    )
+
+
+def validate_project_issues(
+    project: dict,
+    path: Path,
+    schema_path: Path | None = None,
+    require_schema: bool = False,
+    *,
+    secondary_worlds: list[Path] | None = None,
+    game_entity_manifests: list[Path] | None = None,
+) -> list[Issue]:
+    """Return diagnostics for a candidate before it replaces its source."""
+    errors, warnings = validate_project(
+        project,
         path,
         schema_path,
         require_schema,
@@ -1458,18 +1511,9 @@ def validate_issues(
         include_entity_contract=False,
     )
     issues = issues_from_messages(errors, warnings)
-    if not errors or path.exists():
-        try:
-            project = json.loads(path.read_text())
-        except Exception:
-            project = None
-        if project is not None:
-            issues.extend(authoring_hygiene_issues(project))
-            issues.extend(entity_contract_issues(project))
-            # ⛔ THE CLI READS THIS PATH, NOT `validate()`'s. Wiring the rule only
-            # into `validate()` left it switched off for every command a person
-            # runs — `include_entity_contract=False` above is exactly the switch.
-            issues.extend(contract_authorability_issues(project))
+    issues.extend(authoring_hygiene_issues(project))
+    issues.extend(entity_contract_issues(project))
+    issues.extend(contract_authorability_issues(project))
     return issues
 
 

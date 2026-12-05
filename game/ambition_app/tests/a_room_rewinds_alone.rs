@@ -1180,6 +1180,27 @@ fn the_shared_bag_decides_each_cell_once_its_tick_is_confirmed() {
     both(&mut host, 3);
     assert_eq!(&outcomes(&host)[decided..], ["allocated", "returned"], "a settled allocation does not settle again");
     assert_eq!((manas(&host), host.world().resource::<HeldBagOperations>().open_allocations()), (committed, 0));
+
+    // 8. A use that enters as a stamped host intent, as a menu's does, is
+    //    admitted again by the replay that takes it back: Bob's late input
+    //    rewinds his room across the use, the replay makes the same
+    //    proposal, and it is decided once. (The injected requests above are
+    //    messages a replay does not repeat.)
+    assert_eq!((cells(&host), hp(&host, bob)), (1, Some(1)), "the premise: one committed cell, Bob hurt");
+    let decided = outcomes(&host).len();
+    let bobs_gap = next(&host);
+    only(&mut host, 0, 1);
+    ambition_platformer2d::platformer::host_intents::write_host_intent(
+        host.world_mut(),
+        ItemUseRequested { participant: PlayerSlot(1), item: Item::HealthCell },
+    );
+    only(&mut host, 0, 1);
+    assert_eq!(held(&host), 1, "the premise: the stamped use is held");
+    late(&mut host, 1, bobs_gap);
+    both(&mut host, 3);
+    assert_eq!(&outcomes(&host)[decided..], ["allocated", "consumed"], "the replayed admission is decided once");
+    assert_eq!(cells(&host), 0, "one cell spent");
+    assert!(hp(&host, bob) > Some(1), "Bob healed by the use his replay admitted");
 }
 
 /// Not a shipped flag: the world sets no flag of this name.

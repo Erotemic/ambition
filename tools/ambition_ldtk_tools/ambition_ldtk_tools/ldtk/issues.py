@@ -9,7 +9,7 @@ consume it without importing Python classes.
 from __future__ import annotations
 
 from dataclasses import dataclass, field as dc_field
-from typing import Any, Mapping
+from typing import Any, Mapping, Sequence
 
 
 @dataclass(frozen=True)
@@ -70,11 +70,11 @@ class Issue:
         return data
 
 
-def has_errors(issues: list[Issue]) -> bool:
+def has_errors(issues: Sequence[Issue]) -> bool:
     return any(issue.severity == "error" for issue in issues)
 
 
-def format_issue_lines(issues: list[Issue], *, title: str, empty: str) -> str:
+def format_issue_lines(issues: Sequence[Issue], *, title: str, empty: str) -> str:
     if not issues:
         return empty.rstrip("\n") + "\n"
     lines = [title]

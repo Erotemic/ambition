@@ -999,8 +999,7 @@ fn apply_guest_inputs(world: &mut World) {
         if let Some((tick, frame)) = world.resource_mut::<room_rollback::GuestInputs>().record(seat.0, input.message, now) {
             // Replay needs the whole tick. Live delivery needs only this
             // sample's edges; earlier samples have already reached the seat.
-            let frame = if rewinds { frame } else { input.message.frame };
-            stamped.push((seat.0, tick, frame));
+            stamped.push((seat.0, tick, frame, input.message.frame));
         }
     }
     report_input_margins(world, now);
@@ -1008,7 +1007,7 @@ fn apply_guest_inputs(world: &mut World) {
         room_rollback::take_arrived_inputs(world, stamped);
     } else {
         let mut samples = std::collections::BTreeMap::<_, ambition_platformer2d_core::ControlFrame>::new();
-        for (seat, _, frame) in stamped {
+        for (seat, _, _, frame) in stamped {
             let merged = samples.entry(seat).or_default();
             *merged = merged.merge_sample(frame);
         }

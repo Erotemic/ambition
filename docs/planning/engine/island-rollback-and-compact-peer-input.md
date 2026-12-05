@@ -452,21 +452,28 @@ admitted result. A whole-world checkpoint retains its full-scope wait.
 Measure commit latency and retained history before claiming a performance
 gain. Do not require an all-domain migration to prove this query.
 
-### Late-input disposition at a refused replay
+### Late-input disposition at a refused replay (fixed 2026-12-04)
 
-The source contains a smaller defect beside this design. A too-old or
-unseated input is moved to a later tick, but the refused-replay and no-saved-
-snapshot branches only increment `not_rewound`. The input stays at its old
-tick, and `input_for` later calls `levels_only`, which removes its edges.
-The comment promising next-tick application is not implemented there.
+A too-old or unseated input moved to a later tick, but the refused-replay
+and no-saved-snapshot branches only incremented `not_rewound`: the input
+stayed at its old tick, and `input_for` later predicted from it with
+`levels_only`, which dropped its edges. Each moved input also carried the
+whole merged old-tick frame, so an earlier sample's consumed press could
+fire again.
 
-Give these cases one explicit disposition: replay, move the still-undelivered
-edge contribution to an admitted later tick, or refuse it by policy. Keep
-the decision once through the existing sequence identity. Do not retime a
-whole merged old-tick frame: it can include earlier edges already consumed.
-Preserve the newly arrived sample or its new edge contribution. This can be
-fixed before the larger transfer work. It needs one refused/no-save case
-with a prior consumed edge as control, not a new transport campaign.
+Each arrival now carries the tick's whole frame (for a replay) and the
+sample that came (for delivery). An input that cannot replay — a room
+whose replay is refused, a room without a save for the tick, a seat
+without a room, a tick at the horizon — moves only its sample to the next
+tick: its levels are the newest and its edges fire once. For a room that
+could not replay, each seat's old tick is put back to the frame that ran
+(`deliver_on_the_next_tick` in `crates/ambition_hosted_world/src/room_rollback.rs`),
+so a later replay across that tick reproduces it instead of firing the
+late press twice. The sequence check in `GuestInputs::record` keeps the
+decision once. A throwaway probe of the no-save branch, with an earlier
+consumed attack press as control, saw the late jump on the next tick only,
+no repeated attack, and the old tick equal to what ran. It was not kept
+(bug fixes add no tests).
 
 ## ISL-1 result (2026-11-10): what has a room
 

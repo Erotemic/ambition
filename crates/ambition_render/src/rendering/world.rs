@@ -6,6 +6,8 @@
 use ambition_entity_catalog::prop_appearance::PropAppearance;
 use ambition_platformer2d_core as ae;
 use ambition_platformer2d_core::AabbExt;
+#[cfg(feature = "portal_render")]
+use ambition_portal2d_presentation::PortalFixedScenery;
 use bevy::math::Vec2 as BVec2;
 use bevy::prelude::*;
 use bevy::sprite::Anchor;
@@ -497,7 +499,7 @@ pub fn spawn_room_prop(
         let translation = world_to_bevy(world, center, depth);
         let visual = spawn_prop_visual(commands, session_scope, prop, translation, width, tile, assets, prop_sheets);
         #[cfg(feature = "portal_render")]
-        commands.entity(visual).insert(ambition_portal2d_presentation::PortalFixedScenery);
+        commands.entity(visual).insert(PortalFixedScenery);
         #[cfg(not(feature = "portal_render"))]
         let _ = visual;
     };
@@ -617,6 +619,7 @@ const WATER_BACKDROP_Z: f32 = -8.0;
 
 /// Keep the water boundary on the play plane in an oblique view.
 #[derive(Component, Clone, Copy)]
+#[cfg_attr(feature = "portal_render", require(PortalFixedScenery = PortalFixedScenery))]
 pub(super) struct WaterPlane;
 
 /// Render a water region in its room's coordinates.

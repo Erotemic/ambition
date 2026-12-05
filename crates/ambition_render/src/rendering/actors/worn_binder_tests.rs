@@ -211,6 +211,10 @@ fn a_fallback_upgrades_when_its_sheet_appears_later() {
     // fallback to the real sheet.
     let mut app = App::new();
     app.add_plugins(MinimalPlugins);
+    #[cfg(feature = "card_view")]
+    app.insert_resource(crate::rendering::card_view::CardViewSettings::for_game(
+        crate::rendering::card_view::CardViewMode::SideOn,
+    ));
     app.add_systems(Update, bind_worn_character_presentation);
     let e = spawn_worn(&mut app, "robot");
     app.update();
@@ -222,6 +226,8 @@ fn a_fallback_upgrades_when_its_sheet_appears_later() {
         app.world().get::<CharacterAnimator>(e).is_none(),
         "no assets yet → marked fallback, no animator"
     );
+    let frame = app.world().get::<crate::rendering::PreparedSpriteFrame>(e).unwrap();
+    assert!(frame.raster.texture_atlas.is_none());
 
     // The sheet loads now.
     app.insert_resource(two_character_assets(&sprite_content));
@@ -230,6 +236,10 @@ fn a_fallback_upgrades_when_its_sheet_appears_later() {
         app.world().get::<CharacterAnimator>(e).is_some(),
         "the fallback upgraded to the real sheet once its asset appeared"
     );
+    let frame = app.world().get::<crate::rendering::PreparedSpriteFrame>(e).unwrap();
+    assert!(frame.raster.texture_atlas.is_some());
+    #[cfg(feature = "card_view")]
+    assert!(app.world().get::<Sprite>(e).is_none());
 }
 
 /// A body's sprite baseline is its own standing size, not a constant.

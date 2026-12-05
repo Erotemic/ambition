@@ -1283,6 +1283,13 @@ shared value preparation are sufficient until source proves otherwise.
    feature's old raster. Passage and entrance cues tint each selected
    frame with its own base color.
 
+   A player with pending art, or with no worn character, prepares a
+   rectangle from the current body pose. It can start in side-on mode
+   without a plane sprite. When a plane output returns, it binds the
+   current size and tint. The worn-character binder replaces the
+   rectangle with the initial sheet frame. A quality replacement uses
+   the same binding path.
+
    Moving platforms, projectiles, shields, worn gear, body attachments,
    slashes, and ambient motes prepare frames for both views. A platform can
    change size without a plane sprite. A projectile keeps its crop, size,

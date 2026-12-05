@@ -9,7 +9,7 @@ use super::primitives::{
     feature_color, feature_z_in_plane, switch_on_color, FeatureVisual, PlayerSpriteBaseline, PlayerVisual,
     PropVisual,
 };
-use super::sprite_frame::WorldSpriteRaster;
+use super::sprite_frame::{PreparedSpriteFrame, WorldSpriteRaster};
 use ambition_asset_manager::image_stages::{AppGpuPreparedImages, RenderWorldPresent};
 use ambition_persistence::settings::TextureResolutionScale;
 use ambition_platformer2d_core::config::{world_to_bevy, WORLD_Z_PLAYER};
@@ -141,14 +141,12 @@ pub use overlays::*;
 ///
 /// A player that carries the canonical [`CharacterForm`] identity is owned by
 /// [`bind_worn_character_presentation`] (it installs the sheet or a fallback
-/// rectangle). This system is the safety net for a bare `PlayerVisual` with NO
-/// worn identity — a minimal test/demo shell — so `sync_visuals` always has a
-/// `Sprite` to query. The `Without<CharacterForm>` filter (a spawn-time fact, no
-/// same-frame race) keeps the two systems from both claiming one entity.
+/// rectangle). Give a bare `PlayerVisual` a prepared rectangle. A bare player
+/// has no worn identity.
 pub fn ensure_player_visual_sprite(
-    mut commands: Commands,
+    mut scene: SheetFramePublication,
     players: Query<
-        Entity,
+        (Entity, Has<PreparedSpriteFrame>),
         (
             With<PlayerVisual>,
             Without<Sprite>,
@@ -156,12 +154,15 @@ pub fn ensure_player_visual_sprite(
         ),
     >,
 ) {
-    for entity in &players {
-        // Session teardown may despawn this entity before queued commands apply.
-        commands.entity(entity).try_insert(Sprite::from_color(
-            Color::srgba(0.18, 0.55, 1.0, 1.0),
-            BVec2::ONE,
-        ));
+    for (entity, prepared) in &players {
+        if prepared {
+            scene.restore_plain_binding(entity);
+        } else {
+            scene.seed_frame(entity, PreparedSpriteFrame::colored(
+                Color::srgba(0.18, 0.55, 1.0, 1.0),
+                BVec2::ONE,
+            ));
+        }
     }
 }
 
@@ -185,6 +186,7 @@ pub fn ensure_player_visual_sprite(
 /// `PlayerVisual`s with no identity.
 pub fn bind_worn_character_presentation(
     mut commands: Commands,
+    mut scene: SheetFramePublication,
     assets: Option<Res<GameAssets>>,
     players: Query<
         (
@@ -192,6 +194,7 @@ pub fn bind_worn_character_presentation(
             &ambition_characters::actor::CharacterForm,
             Option<&PlayerSpriteCharacter>,
             Has<CharacterAnimator>,
+            Has<Sprite>,
             // This body's own standing size, from the read-model. See the seed
             // below.
             Option<&ambition_sim_view::BodyPoseView>,
@@ -199,7 +202,7 @@ pub fn bind_worn_character_presentation(
         With<PlayerVisual>,
     >,
 ) {
-    for (entity, worn, bound, has_sheet, base_size) in &players {
+    for (entity, worn, bound, has_sheet, has_plane, base_size) in &players {
         // Resolve the sheet. No `GameAssets` and no sheet for the id both fall
         // through to the rectangle, so a worn player is always drawn.
         let asset = assets.as_ref().and_then(|a| a.characters.sheet(worn.id()));
@@ -235,6 +238,9 @@ pub fn bind_worn_character_presentation(
         }
         let sheet_bind = asset.zip(settled);
         if already_bound && (has_sheet || sheet_bind.is_none()) {
+            if !has_sheet && !has_plane {
+                scene.restore_plain_binding(entity);
+            }
             continue;
         }
         if let Some((asset, pose)) = sheet_bind {
@@ -268,9 +274,8 @@ pub fn bind_worn_character_presentation(
             // teardown can despawn before these commands apply. Binding a sprite
             // to a body being destroyed has no meaning, so a silent failure is
             // correct. The alternative makes render own session lifecycle.
+            scene.seed_frame(entity, PreparedSpriteFrame { raster: sprite, anchor });
             commands.entity(entity).try_insert((
-                sprite,
-                anchor,
                 animator,
                 baseline,
                 PlayerSpriteCharacter {
@@ -290,21 +295,17 @@ pub fn bind_worn_character_presentation(
                 ae::DEFAULT_PLAYER_BODY_WIDTH,
                 ae::DEFAULT_PLAYER_BODY_HEIGHT,
             ));
-            #[cfg(feature = "card_view")]
-            commands.entity(entity).try_remove::<(super::sprite_frame::PreparedSpriteFrame, SampledSheetFrame)>();
             commands
                 .entity(entity)
                 // `try_*` for the same teardown reason as the bind above.
                 .try_remove::<CharacterAnimator>()
-                .try_remove::<bevy::sprite::Anchor>()
                 .try_remove::<PlayerSpriteBaseline>()
                 .try_remove::<BoundSpriteQuality>()
-                .try_insert((
-                    Sprite::from_color(Color::srgba(0.80, 0.95, 1.0, 1.0), player_collision),
-                    PlayerSpriteCharacter {
-                        id: worn.id().to_string(),
-                    },
-                ));
+                .try_insert(PlayerSpriteCharacter { id: worn.id().to_string() });
+            scene.seed_frame(entity, PreparedSpriteFrame::colored(
+                Color::srgba(0.80, 0.95, 1.0, 1.0),
+                player_collision,
+            ));
         }
     }
 }
@@ -348,7 +349,7 @@ pub fn sync_visuals(
             Entity,
             &mut Transform,
             Option<&mut Sprite>,
-            Option<&mut super::sprite_frame::PreparedSpriteFrame>,
+            Option<&mut PreparedSpriteFrame>,
             Option<&PlayerSpriteBaseline>,
             Option<&CharacterAnimator>,
             &ambition_sim_view::BodyPoseView,
@@ -407,20 +408,26 @@ pub fn sync_visuals(
         transform.rotation = Quat::from_rotation_z(material.render_angle());
         let scale = material.scale();
         transform.scale = Vec3::new(if material.reflected() { -scale } else { scale }, scale, 1.0);
+        let is_rectangle = |sprite: &Sprite| sprite.texture_atlas.is_none() && sprite.image == Handle::default();
+        let pose_rectangle = |sprite: &mut Mut<Sprite>| {
+            let size = Some(BVec2::new(pose.size.x, pose.size.y));
+            let alpha = if pose.hit_flash_secs > 0.0 { 0.72 } else { 1.0 };
+            let color = Color::srgba(0.80, 0.95, 1.0, alpha);
+            if sprite.custom_size != size || sprite.color != color {
+                sprite.custom_size = size;
+                sprite.color = color;
+            }
+        };
         let has_plane = sprite.is_some();
         let mut sprite = sprite.or_else(|| {
             prepared.as_mut().map(|frame| frame.reborrow().map_unchanged(|frame| &mut frame.raster))
         });
         let mut next_anchor = None;
-        if let Some(fallback) = sprite.as_mut().filter(|sprite| {
-            sprite.texture_atlas.is_none() && sprite.image == Handle::default()
-        }) {
+        if let Some(fallback) = sprite.as_mut().filter(|sprite| is_rectangle(sprite)) {
             // Colored-rectangle fallback only — stretch to the collision-box
             // size and tint by flash. Textured sprites (atlas OR plain image)
             // keep their authored size and are tinted in the animation system.
-            fallback.custom_size = Some(BVec2::new(pose.size.x, pose.size.y));
-            let alpha = if pose.hit_flash_secs > 0.0 { 0.72 } else { 1.0 };
-            fallback.color = Color::srgba(0.80, 0.95, 1.0, alpha);
+            pose_rectangle(fallback);
         } else if let Some(authored) = pose.authored_render {
             // The sheet authored this body's geometry: the quad is the frame
             // at the authored scale. The baseline branch below reconciles two
@@ -515,6 +522,11 @@ pub fn sync_visuals(
         }
 
         let render_size = sprite.as_ref().and_then(|sprite| sprite.custom_size);
+        if has_plane {
+            if let Some(frame) = prepared.as_mut().filter(|frame| is_rectangle(&frame.raster)) {
+                pose_rectangle(&mut frame.reborrow().map_unchanged(|frame| &mut frame.raster));
+            }
+        }
         if let Some(next) = next_anchor {
             if let Some(mut anchor) = anchor {
                 anchor.set_if_neq(next);
@@ -1012,6 +1024,7 @@ pub fn upgrade_actor_sprites(
 /// the body is stale and false once it is not.
 pub fn refresh_player_sprites_for_resident_quality(
     mut commands: Commands,
+    mut scene: SheetFramePublication,
     assets: Option<Res<GameAssets>>,
     // Readiness, not residency — see `texture_is_ready`.
     asset_server: Res<AssetServer>,
@@ -1070,9 +1083,8 @@ pub fn refresh_player_sprites_for_resident_quality(
         );
         // `try_insert`: a provider switch in the same frame as a quality change
         // can despawn this visual's session scope.
+        scene.seed_frame(entity, PreparedSpriteFrame { raster: sprite, anchor });
         commands.entity(entity).try_insert((
-            sprite,
-            anchor,
             animator,
             baseline,
             BoundSpriteQuality::of(asset),

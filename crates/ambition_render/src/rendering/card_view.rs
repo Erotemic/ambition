@@ -2363,6 +2363,69 @@ mod tests {
     }
 
     #[test]
+    fn a_player_with_pending_art_draws_in_each_output_from_its_current_pose() {
+        use ambition_characters::actor::CharacterForm;
+        use ambition_platformer2d_core as core;
+        use ambition_platformer2d_shared_tangle::lifecycle::insert_live_room_component;
+        use ambition_sim_view::{BodyPoseView, FeatureViewIndex, PresentedFeaturePoses};
+        use super::super::{
+            actors::{bind_worn_character_presentation, ensure_player_visual_sprite, sync_visuals},
+            PreparedSpriteFrame,
+        };
+
+        let mut app = App::new();
+        app.insert_resource(CardViewSettings::for_game(CardViewMode::SideOn))
+            .init_resource::<FeatureViewIndex>()
+            .init_resource::<PresentedFeaturePoses>()
+            .init_resource::<Assets<Image>>()
+            .init_resource::<Assets<Mesh>>()
+            .init_resource::<Assets<StandardMaterial>>()
+            .init_resource::<CardMeshes>()
+            .init_resource::<CardRootDepths>()
+            .add_systems(Update, (
+                bind_worn_character_presentation,
+                ensure_player_visual_sprite,
+                sync_visuals,
+                realize_card_bodies,
+                realize_card_sprite_bodies,
+            ).chain());
+        insert_live_room_component(app.world_mut(), core::RoomGeometry(core::World::new(
+            "pending art", core::Vec2::splat(500.0), core::Vec2::splat(200.0), Vec::new(),
+        )));
+        let pose = BodyPoseView {
+            pos: core::Vec2::splat(200.0),
+            size: core::Vec2::new(25.0, 40.0),
+            base_size: core::Vec2::new(25.0, 50.0),
+            ..default()
+        };
+        let worn = app.world_mut().spawn((PlayerVisual, pose.clone(), CharacterForm::new("pending"))).id();
+        let bare = app.world_mut().spawn((PlayerVisual, pose)).id();
+        app.update();
+        for body in [worn, bare] {
+            assert!(app.world().get::<Sprite>(body).is_none());
+            let frame = app.world().get::<PreparedSpriteFrame>(body).unwrap();
+            assert_eq!(frame.raster.custom_size, Some(Vec2::new(25.0, 40.0)));
+        }
+        let mut cards = app.world_mut().query_filtered::<&Visibility, With<CardSpriteBody>>();
+        assert_eq!(cards.iter(app.world()).filter(|shown| **shown != Visibility::Hidden).count(), 2);
+
+        app.world_mut().insert_resource(CardViewSettings::for_game(CardViewMode::Inset));
+        let mut pose = app.world_mut().get_mut::<BodyPoseView>(worn).unwrap();
+        pose.size.y = 30.0;
+        pose.hit_flash_secs = 0.1;
+        app.update();
+        for body in [worn, bare] {
+            let frame = app.world().get::<PreparedSpriteFrame>(body).unwrap();
+            let plane = app.world().get::<Sprite>(body).unwrap();
+            assert_eq!(plane.custom_size, frame.raster.custom_size);
+            assert_eq!(plane.color, frame.raster.color);
+        }
+        let frame = app.world().get::<PreparedSpriteFrame>(worn).unwrap();
+        assert_eq!(frame.raster.custom_size, Some(Vec2::new(25.0, 30.0)));
+        assert_eq!(frame.raster.color.alpha(), 0.72);
+    }
+
+    #[test]
     fn a_body_keeps_its_plane_when_the_paint_order_changes() {
         let mut app = App::new();
         app.init_resource::<Assets<Image>>()

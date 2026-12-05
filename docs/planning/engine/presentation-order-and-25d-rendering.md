@@ -1233,6 +1233,11 @@ shared value preparation are sufficient until source proves otherwise.
    at ticks 81–83, with two portal carry families in each frame. The
    water biome shows the same line across the swimmer in 2D and side-on.
 
+   Ignition uses the body's simulation ID to set the start of its flame
+   cycle. Medium captures show the same flame pattern around Scout and in
+   both portal windows at tick 64. With a zero-byte carry budget, both
+   views draw the same material proxy at ticks 66, 68, and 70.
+
    The [matched frame timing recipe](../../../scripts/measure/README.md#matched-2d-and-25d-frame-timing)
    records the same tick range for each output. An offscreen dev build on
    llvmpipe ran two 180-frame intervals per mode at 960×600 and Medium.

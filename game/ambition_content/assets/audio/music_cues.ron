@@ -416,9 +416,8 @@
             // intro (his keytar call, the guitar's answer, the stop-time hits)
             // plays one time; the fight loops; the encore, a whole step up with
             // his keytar solo, is his enrage; the outro ends on Wren's triangle.
-            // In the second phase Geppetto's rhythm guitar drops out. The
-            // layers are pre-master sums that peak at +2.4 dBFS together at a
-            // gain of one, so the cue plays at 0.65.
+            // In the second phase Geppetto's rhythm guitar drops out.
+            // The cue gain leaves headroom for the sum of the layers.
             id: "make_no_mistakes",
             media: Published(
                 description: "content://ambition_shared/audio/music/generated/make_no_mistakes/make_no_mistakes.adaptive_manifest.json",

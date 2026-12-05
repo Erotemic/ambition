@@ -875,8 +875,7 @@ impl bevy::prelude::Plugin for PresentationVisualAnimationPlugin {
         // Every camera layered into a window shares its main texture, or the
         // window goes black under its HUD (`window_camera_stack`).
         app.add_systems(bevy::app::Last, window_camera_stack::report_incompatible_window_stacks);
-        // A presentation owner that goes, by any road, gives back its cell.
-        app.add_observer(actors::rigged::give_back_the_cell_of_a_removed_presentation);
+        app.add_observer(actors::rigged::retire_rigged_presentation);
         app.init_resource::<actors::rigged::RiggedImpostorAtlas>();
         // Who reads a part-drawn body as one image this frame, declared before
         // the driver composites those bodies (`ComposedBodyDemand`).
@@ -893,7 +892,9 @@ impl bevy::prelude::Plugin for PresentationVisualAnimationPlugin {
             Update,
             (
                 #[cfg(not(target_os = "android"))]
-                hit_flash::declare_hit_flash_demand,
+                hit_flash::sample_hit_flashes
+                    .after(passage_visuals::apply_passage_looks)
+                    .after(actors::sync_visuals),
                 passage_visuals::declare_passage_fade_demand,
                 // A limb drawn by itself in a portal pair follows its body
                 // after the body's frame and look are chosen.

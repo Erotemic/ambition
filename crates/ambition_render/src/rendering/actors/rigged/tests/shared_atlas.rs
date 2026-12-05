@@ -73,7 +73,7 @@ fn a_tweened_part_stays_in_its_cell_on_a_shared_page() {
     let mut app = atlas_readback_app();
     app.add_plugins(crate::asset_census::ImageStagePlugin)
         .add_systems(Last, crate::asset_census::report_image_census)
-        .add_observer(give_back_the_cell_of_a_removed_presentation)
+        .add_observer(retire_rigged_presentation)
         .init_resource::<Squash>()
         .init_resource::<ComposedBodyDemand>()
         .insert_resource(Composite(true))

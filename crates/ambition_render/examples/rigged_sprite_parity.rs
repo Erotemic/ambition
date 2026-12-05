@@ -33,7 +33,7 @@ use ambition_render::asset_census::{ImageStagePlugin, report_image_census};
 use ambition_render::rendering::actors::draw_held_frame;
 use ambition_render::rendering::actors::rigged::{
     add_rigged_impostor_material_plugin, bind_rigged_presentations, rigged_presentation_drive, impostor_cell_class,
-    RiggedImpostorAtlas, give_back_the_cell_of_a_removed_presentation, IMPOSTOR_CELL_CLASSES, IMPOSTOR_MARGIN, impostor_margin,
+    RiggedImpostorAtlas, retire_rigged_presentation, IMPOSTOR_CELL_CLASSES, IMPOSTOR_MARGIN, impostor_margin,
 };
 use ambition_render::rendering::actors::BoundSpriteQuality;
 use ambition_sprite_sheet::character::rigged::{RiggedSpriteAdmission, RiggedSpriteAsset, RiggedSpritePages};
@@ -174,7 +174,7 @@ fn capture_all(
     let size = UVec2::new(render.x.ceil() as u32 + 2 * MARGIN, render.y.ceil() as u32 + 2 * MARGIN);
     let (mut app, image) = renderer(snapshot, content, size);
     let captured = Captured::default();
-    app.add_observer(give_back_the_cell_of_a_removed_presentation);
+    app.add_observer(retire_rigged_presentation);
     app.init_resource::<RiggedImpostorAtlas>()
         .insert_resource(RiggedSpriteAdmission { admit: part_tier.is_some() })
         .insert_resource(Pin::default())

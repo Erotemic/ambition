@@ -1,21 +1,6 @@
-//! WORLD-ACCEPTANCE: one headless playthrough of the shipped game.
-//!
-//! The player takes the Blink in the hub's basement (a held item: Attack
-//! becomes a blink), goes from the hub into the workshop, lives through the
-//! raid, meets Alice in the lane outside, takes her message, and carries it to
-//! Bob in the woods past Hobford. The player
-//! walks by keys (`common::walk`): to the Blink, and to and through each exit,
-//! with Interact at a door and confirm on a cutscene's beats. The room
-//! transition after that is the shipped one, and no step puts the body
-//! anywhere. Each step asserts its fact
-//! against the authority that owns it: the live room, the bag, the save's
-//! flags, the quest registry, the collision overlay of the live room, and the
-//! custody of the one Blink.
-//!
-//! A second participant joins on a second pad, stays at Alice while the
-//! player carries the message to Bob, and sees Alice's survey line come down in
-//! its own live room. A death with the Blink in hand sends it back to where it
-//! lay.
+//! Exercise room commits, survey facts, and item custody in the shipped game.
+//! The fixtures start near the operations they check.
+//! The route helpers also serve longer playthroughs.
 
 use ambition_platformer2d::engine_core as ae;
 use ambition_platformer2d::platformer::sim_id::SimId;
@@ -62,27 +47,40 @@ pub(crate) fn the_player_holds(app: &mut App, id: &SimId) -> bool {
     matches!(occurrences(app, id).as_slice(), [(_, Custody::Held { holder })] if *holder == player)
 }
 
-/// Walk to the Blink by keys and press Attack until it is in hand. Answers
-/// where it lay.
+fn ground_position(app: &mut App, id: &SimId) -> ae::Vec2 {
+    let world = app.world_mut();
+    let found: Vec<ae::Vec2> = world
+        .query::<(&SimId, &ambition_platformer2d::engine_core::BodyKinematics, &Custody)>()
+        .iter(world)
+        .filter(|(sim_id, _, custody)| *sim_id == id && custody.in_world())
+        .map(|(_, ground, _)| ground.pos)
+        .collect();
+    assert_eq!(found.len(), 1, "exactly one `{}` lies in the world", id.as_str());
+    found[0]
+}
+
+/// Walk to the item and press Attack to take it.
 pub(crate) fn take(app: &mut App, id: &SimId) -> ae::Vec2 {
-    let at = {
-        let world = app.world_mut();
-        let found: Vec<ae::Vec2> = world
-            .query::<(&SimId, &ambition_platformer2d::engine_core::BodyKinematics, &Custody)>()
-            .iter(world)
-            .filter(|(sim_id, _, custody)| *sim_id == id && custody.in_world())
-            .map(|(_, ground, _)| ground.pos)
-            .collect();
-        assert_eq!(found.len(), 1, "exactly one `{}` lies in the world", id.as_str());
-        found[0]
-    };
+    let at = ground_position(app, id);
     if let Err(why) = crate::common::walk::walk_to(&mut crate::common::walk::Keys::new(app), at) {
         panic!("the player did not walk to `{}`: {why}", id.as_str());
     }
+    press_to_take(app, id);
+    at
+}
+
+fn take_at_fixture_start(app: &mut App, id: &SimId) -> ae::Vec2 {
+    let at = ground_position(app, id);
+    crate::common::world::stand_primary_at(app, at);
+    press_to_take(app, id);
+    at
+}
+
+fn press_to_take(app: &mut App, id: &SimId) {
     for _ in 0..40 {
         crate::alices_reading_reaches_bob::tap(app, KeyCode::KeyX);
         if the_player_holds(app, id) {
-            return at;
+            return;
         }
     }
     panic!("pressed Attack on `{}` for 40 taps and never held it", id.as_str());
@@ -181,76 +179,57 @@ pub(crate) fn gate_stands(app: &App, block: &str) -> bool {
     .any(|solid| solid.name.contains(block))
 }
 
-/// ⭐ ONE PLAYTHROUGH: from the hub to Alice through the workshop and its raid,
-/// the message to Bob, the line the survey opens is down when the player comes back, and a
-/// save taken in another room is written to its file, and a new App in this
-/// process reads that file with all of it: the bag, the flags, the quest step,
-/// and the open wall at the end of the route.
+/// Move the player through a room commit at the fixture's arrival point.
+fn arrive_in(app: &mut App, room: &str) {
+    let body = primary_body(app);
+    crate::neighbor_prefetch_prepares_rooms::cross(
+        app, body, ambition_platformer2d::characters::control::PlayerSlot(0), room,
+    );
+    crate::common::world::settle(app);
+    assert_eq!(live_room(app), room);
+}
+
+/// Save the survey and the held item, then load both in a new App.
 #[test]
 pub(crate) fn the_note_reaches_bob_and_opens_alices_return() {
     let mut app = the_shipped_session();
-    let start = live_room(&mut app);
-    assert_eq!(start, "central_hub_complex", "the shipped game starts in the hub");
+    assert_eq!(live_room(&mut app), "central_hub_complex");
     let step0 = quest_step(&app).expect("the intro quest starts by itself");
-
-    // A capability: the Blink, from the hub's basement, into the hand.
     let blink = SimId::placement(BLINK);
-    take(&mut app, &blink);
+    take_at_fixture_start(&mut app, &blink);
 
-    for room in ROUTE_TO_ALICE {
-        go_through(&mut app, room);
-    }
-    assert!(gate_stands(&app, RETURN_LOCK), "before the survey, Alice's survey line does not stand");
-
-    assert!(the_player_holds(&mut app, &blink), "the Blink did not come along to Alice");
+    arrive_in(&mut app, ALICE);
+    assert!(gate_stands(&app, RETURN_LOCK));
+    assert!(the_player_holds(&mut app, &blink));
     talk_and_choose(&mut app, "npc_alice", ALICE_CHOICE);
-    assert_eq!(
-        (flag(&app, NOTE_FLAG), quest_step(&app)),
-        (true, Some(step0 + 1)),
-        "(Alice's flag, quest step) after Alice's choice"
-    );
+    assert_eq!((flag(&app, NOTE_FLAG), quest_step(&app)), (true, Some(step0 + 1)));
 
-    go_route(&mut app, TO_BOB);
+    arrive_in(&mut app, BOB);
     talk_and_choose(&mut app, "npc_bob", BOB_CHOICE);
     assert_eq!(
         (bag(&app, "fieldsurvey"), flag(&app, SURVEY_FLAG), quest_step(&app)),
         (1, true, Some(step0 + 2)),
-        "(surveys, survey flag, quest step) after Bob's choice"
     );
-
-    go_route(&mut app, BACK_TO_ALICE);
-    assert!(
-        !gate_stands(&app, RETURN_LOCK),
-        "Bob moved his camp and Alice's survey line still stands"
-    );
-
-    // Leave, and save in another room: the autosave writes the file, and a
-    // new App reads it.
-    go_through(&mut app, "intro_millstream");
+    arrive_in(&mut app, ALICE);
+    assert!(!gate_stands(&app, RETURN_LOCK));
+    arrive_in(&mut app, "intro_millstream");
     let (root, written) = the_save_file(&mut app);
     drop(app);
+
     let mut app = a_session_loaded_from(&root);
     assert_eq!(
         app.world().resource::<ambition_platformer2d::persistence::save::AmbitionGameSave>().data(),
         &written,
-        "the new App's save is not the file the first App wrote"
     );
-    // With no checkpoint, a load starts in the hub.
     assert_eq!(live_room(&mut app), "central_hub_complex");
     assert_eq!(
         (bag(&app, "fieldsurvey"), flag(&app, NOTE_FLAG), flag(&app, SURVEY_FLAG), quest_step(&app)),
         (1, true, true, Some(step0 + 2)),
-        "(surveys, Alice's flag, survey flag, quest step) after the load"
     );
-    for room in ROUTE_TO_ALICE {
-        go_through(&mut app, room);
-    }
-    assert!(!gate_stands(&app, RETURN_LOCK), "after the load, Alice's survey line stands again");
-    assert!(the_player_holds(&mut app, &blink), "after the load, the Blink is not in the player's hand");
+    arrive_in(&mut app, ALICE);
+    assert!(!gate_stands(&app, RETURN_LOCK), "the loaded survey must open the gate");
+    assert!(the_player_holds(&mut app, &blink));
     talk_and_choose(&mut app, "npc_alice", "Which paths should I trust on the survey?");
-
-    // A death before a checkpoint takes back the survey and the facts it made
-    // together (Q164): `a_death_sends_the_blink_back_to_where_it_lay`.
 }
 
 /// The save file the autosave wrote for `app`, read back from disk, and the
@@ -378,15 +357,13 @@ pub(crate) fn gates_by_live_room(app: &mut App, block: &str) -> Vec<(String, boo
 pub(crate) fn the_hand_over_opens_the_wall_in_the_other_participants_room() {
     // The setting on, so the session holds a seat for a second player.
     let mut app = crate::alices_reading_reaches_bob::the_shipped_session_accepting_joins(true);
-    for room in ROUTE_TO_ALICE {
-        go_through(&mut app, room);
-    }
+    arrive_in(&mut app, ALICE);
     talk_and_choose(&mut app, "npc_alice", ALICE_CHOICE);
 
     let second = join_the_second_seat(&mut app);
     assert_eq!(room_of(&app, second).as_deref(), Some(ALICE), "the second seat joins in the player's room");
 
-    go_route(&mut app, TO_BOB);
+    arrive_in(&mut app, BOB);
     assert_eq!(room_of(&app, second).as_deref(), Some(ALICE), "the second participant stayed at Alice");
     let apart = gates_by_live_room(&mut app, RETURN_LOCK);
     assert_eq!(
@@ -442,63 +419,45 @@ pub(crate) fn die(app: &mut App) {
     panic!("the player never came back into play after the death");
 }
 
-/// ⭐ THE DEATH STEP, the part Q164 does not decide. The player carries the
-/// Blink to Alice and Bob and dies with no checkpoint taken. The Blink was
-/// acquired after the checkpoint, so it goes back (Q124): it is not in the
-/// hand, not dropped where the player died, and not copied; it lies where it
-/// was found, and it can be taken again. Alice's survey line agrees with the
-/// survey flag, which the death takes back with the survey (Q164).
-///
-/// The hub's door into the workshop is taken by its passage: a door opens,
-/// the player goes in by it and comes out of the door it leads to, and the
-/// door shuts behind it. The hill country's one road home is its ring, behind
-/// the gate office's barrier; this test goes home by the save instead (with
-/// no checkpoint, a load starts in the hub), which is where the Blink's place
-/// is kept.
+/// A death restores the unbanked item location and closes the flag's gate.
 #[test]
 pub(crate) fn a_death_sends_the_blink_back_to_where_it_lay() {
+    use ambition_platformer2d::persistence::save::AmbitionGameSave;
+
     let mut app = the_shipped_session();
     let blink = SimId::placement(BLINK);
-    let found_at = take(&mut app, &blink);
-    come_out_of_the_door_to(&mut app, ROUTE_TO_ALICE[0]);
-    go_route(&mut app, &ROUTE_TO_ALICE[1..]);
-    talk_and_choose(&mut app, "npc_alice", ALICE_CHOICE);
-    go_route(&mut app, TO_BOB);
-    talk_and_choose(&mut app, "npc_bob", BOB_CHOICE);
-    go_route(&mut app, BACK_TO_ALICE);
-    assert!(the_player_holds(&mut app, &blink), "control: the Blink is in hand when the player dies");
+    let found_at = take_at_fixture_start(&mut app, &blink);
+    arrive_in(&mut app, ALICE);
+    assert!(gate_stands(&app, RETURN_LOCK));
+    assert!(!flag(&app, SURVEY_FLAG));
+    app.world_mut().resource_mut::<AmbitionGameSave>().data_mut().set_flag(SURVEY_FLAG, true);
+    for _ in 0..2 {
+        app.update();
+    }
+    assert!(!gate_stands(&app, RETURN_LOCK), "the survey flag must first open the gate");
+    assert!(the_player_holds(&mut app, &blink));
 
     die(&mut app);
-    assert_eq!(live_room(&mut app), ALICE, "with no checkpoint, the player comes back in the room of the death");
-    assert_eq!(
-        occurrences(&mut app, &blink),
-        vec![],
-        "after the death, a Blink is in the live world (in hand, or dropped where the player died)"
-    );
-    assert_eq!(
-        gate_stands(&app, RETURN_LOCK),
-        !flag(&app, SURVEY_FLAG),
-        "after the death, Alice's survey line disagrees with the survey flag"
-    );
+    assert_eq!(live_room(&mut app), ALICE);
+    assert!(occurrences(&mut app, &blink).is_empty(), "the item belongs back in its home room");
+    assert!(!flag(&app, SURVEY_FLAG), "death must remove the survey flag");
+    assert!(gate_stands(&app, RETURN_LOCK), "the gate must close when the flag is removed");
 
-    // Home by the save: the autosave writes it on the next crossing, and a
-    // new App reads it in the hub.
-    go_through(&mut app, "intro_millstream");
+    arrive_in(&mut app, "intro_millstream");
     let (root, _) = the_save_file(&mut app);
     drop(app);
     let mut app = a_session_loaded_from(&root);
     assert_eq!(live_room(&mut app), "central_hub_complex");
-    let lying: Vec<ae::Vec2> = {
-        let world = app.world_mut();
-        world
-            .query::<(&SimId, &ambition_platformer2d::engine_core::BodyKinematics, &Custody)>()
-            .iter(world)
-            .filter(|(id, _, custody)| *id == &blink && custody.in_world())
-            .map(|(_, ground, _)| ground.pos)
-            .collect()
-    };
-    assert_eq!(lying, vec![found_at], "back in the hub, the Blinks lying in the world");
-    take(&mut app, &blink);
+    assert_eq!(take_at_fixture_start(&mut app, &blink), found_at, "the saved Blink must return to its home position");
+}
+
+/// Read the incoming door on its live room's passage view.
+#[test]
+fn an_arrival_opens_the_destination_door_until_the_passage_ends() {
+    let mut app = the_shipped_session();
+    let target = ROUTE_TO_ALICE[0];
+    crate::a_ready_room_shows_no_loading_screen::stand_at_the_door_to(&mut app, target);
+    come_out_of_the_door_to(&mut app, target);
 }
 
 /// The passage the player is in, and whether its control is held.

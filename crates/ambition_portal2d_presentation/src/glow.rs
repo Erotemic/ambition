@@ -37,12 +37,13 @@
 
 use std::collections::HashMap;
 
+use ambition_sprite_fx::planar::{install_planar_mesh_2d, PreparedPlanarMesh};
 use bevy::asset::embedded_asset;
 use bevy::prelude::*;
 use bevy::reflect::TypePath;
 use bevy::render::render_resource::AsBindGroup;
 use bevy::shader::ShaderRef;
-use bevy::sprite_render::{AlphaMode2d, Material2d, Material2dPlugin, MeshMaterial2d};
+use bevy::sprite_render::{AlphaMode2d, Material2d, Material2dPlugin};
 
 use ambition_platformer2d_shared_tangle::lifecycle::{
     ActiveSessionScope, LiveRoomInstance, SessionScopeId, SessionScopedEntity, SessionSpawnScope,
@@ -132,6 +133,7 @@ pub(crate) fn add_portal_glow_material_plugin(app: &mut App) {
     ambition_sprite_fx::install_mesh_fragment_shader(app);
     embedded_asset!(app, "shaders/portal_glow.wgsl");
     app.add_plugins(Material2dPlugin::<PortalGlowMaterial>::default());
+    install_planar_mesh_2d::<PortalGlowMaterial>(app);
 }
 
 /// The line of light of one portal, and where its two effects are.
@@ -251,7 +253,7 @@ pub fn sync_portal_glows(
         Entity,
         &mut PortalGlow,
         &mut Transform,
-        &MeshMaterial2d<PortalGlowMaterial>,
+        &PreparedPlanarMesh<PortalGlowMaterial>,
         Option<&SessionScopedEntity>,
     )>,
     mut meshes: ResMut<Assets<Mesh>>,
@@ -368,8 +370,7 @@ pub fn sync_portal_glows(
         let mesh = unit_mesh.get_or_insert_with(|| meshes.add(Rectangle::default())).clone();
         // Of this session and of this room: it leaves with either.
         commands.spawn_session_scoped(scope.in_room(Some(placement.room)), (
-            Mesh2d(mesh),
-            MeshMaterial2d(materials.add(material_of(&glow, partner))),
+            PreparedPlanarMesh { mesh, material: materials.add(material_of(&glow, partner)) },
             glow_transform(&placement.frame, glow.pos, glow.normal, glow.length),
             Name::new(format!("Portal glow ({})", portal.channel.name())),
             glow,
@@ -410,8 +411,8 @@ pub fn sync_portal_glows(
         }
         // Written only when it changes: a portal at rest costs no upload.
         let wanted = material_of(&glow, far_side_look(glow.room, glow.channel, glow.look));
-        if materials.get(&material.0).is_some_and(|current| *current != wanted) {
-            if let Some(mut current) = materials.get_mut(&material.0) {
+        if materials.get(&material.material).is_some_and(|current| *current != wanted) {
+            if let Some(mut current) = materials.get_mut(&material.material) {
                 *current = wanted;
             }
         }
@@ -561,7 +562,7 @@ pub fn sync_portal_light_lines(
     mut lines: Query<(
         Entity,
         &PortalLightLine,
-        Option<&MeshMaterial2d<PortalGlowMaterial>>,
+        Option<&PreparedPlanarMesh<PortalGlowMaterial>>,
         Option<&mut Transform>,
     )>,
     mut meshes: ResMut<Assets<Mesh>>,
@@ -582,15 +583,14 @@ pub fn sync_portal_light_lines(
         let (Some(material), Some(mut transform)) = (material, transform) else {
             let mesh = unit_mesh.get_or_insert_with(|| meshes.add(Rectangle::default())).clone();
             commands.entity(entity).insert((
-                Mesh2d(mesh),
-                MeshMaterial2d(materials.add(PortalGlowMaterial {
+                PreparedPlanarMesh { mesh, material: materials.add(PortalGlowMaterial {
                     shape: Vec4::new(length, size.x, size.y, seed_of(line.pos)),
                     phase: Vec4::ZERO,
                     front: colour,
                     back: colour,
                     front_rim: rim,
                     back_rim: rim,
-                })),
+                }) },
                 placed,
                 Visibility::default(),
             ));
@@ -599,7 +599,7 @@ pub fn sync_portal_light_lines(
         if *transform != placed {
             *transform = placed;
         }
-        let Some(current) = materials.get(&material.0) else {
+        let Some(current) = materials.get(&material.material) else {
             continue;
         };
         // The seed stays: a line that moves does not shimmer by its place.
@@ -612,7 +612,7 @@ pub fn sync_portal_light_lines(
             back_rim: rim,
         };
         if *current != wanted {
-            if let Some(mut current) = materials.get_mut(&material.0) {
+            if let Some(mut current) = materials.get_mut(&material.material) {
                 *current = wanted;
             }
         }

@@ -32,6 +32,19 @@ pub(crate) fn a_session_in(room: &str) -> App {
     app
 }
 
+/// Place the primary body through the motion authority.
+pub(crate) fn stand_primary_at(app: &mut App, at: ae::Vec2) {
+    let body = primary_body(app);
+    let mut state = bevy::ecs::system::SystemState::<
+        bevy::prelude::Query<(ae::BodyClusterQueryData, &mut ambition_platformer2d::actor::MotionModel)>,
+    >::new(app.world_mut());
+    let mut bodies = state.get_mut(app.world_mut()).expect("the body query is valid");
+    let (mut clusters, mut model) = bodies.get_mut(body).expect("the primary body has a motion model");
+    let mut clusters = clusters.as_clusters_mut();
+    ae::movement::transit_body(&mut model, &mut clusters, at, ae::movement::TransitVelocity::Zero);
+    state.apply(app.world_mut());
+}
+
 /// Walk by keys through the exit of the live room to `target`; `zone` names
 /// the exit when two lead there.
 pub(crate) fn go(app: &mut App, target: &str, zone: Option<&str>) {

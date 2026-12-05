@@ -195,9 +195,9 @@ speedup of a test; report them apart. Status:
 | Group | Subject | Status |
 |---|---|---|
 | A01 | coconut regrowth: 2,400-tick timer walks | narrowed: the tests shorten the palm's authored wait in the room spec to 0.5 s; the real wait, record, growth and rewind run |
-| A02 | room-residency census over every character | open: REPLACE by construction path |
+| A02 | room-residency census over every character | replaced: room preparation requests both placed characters and the staged character in a compact fixture. The Hall's reveal and residency checks stay in the app. |
 | A03 | death reset runs all 2,400 frames | narrowed: stops 120 frames after the reset (check distance 4, prediction 10) |
-| A04 | persistent-world playthroughs (3 tests, 1,003 s) | the ignored Blink tuning witness deleted; the three walks open (slow tier). What only they check, found 2026-12-04: the hub door's passage presentation (the door is open as the player comes out and shuts behind it: `come_out_of_the_door_to`, no other app test reads `PassageViews::door_open`); a death before any checkpoint taking back the survey flag while the survey line stands again (Q164, a flag REMOVED by a restore, where change detection fails); and a no-checkpoint death's item place reaching a new App through the save. Each needs a compact fixture before a walk goes |
+| A04 | persistent-world playthroughs (3 tests, 1,003 s) | replaced the long routes with direct room commits. The survey choices and held-item input still run in the app. Death removes the survey flag and closes its gate. A new App reads the restored item location. A door fixture checks that the destination door opens and shuts. Focused runs of the three replacements took 30, 33, and 21 s on the VM. |
 | A05 | two scientists, one bench | narrowed: the sync test runs the day four times as fast; a generic contention fixture open |
 | A06 | void fighters | deleted 2026-12-04; the unaware-attacker contract is now an owner test (`a_resolved_hit_makes_an_unseen_striker_a_remembered_foe`) |
 | A07 | Mockingbird winded window | deleted 2026-12-04 |
@@ -206,8 +206,8 @@ speedup of a test; report them apart. Status:
 | B01 | Smash roster checks in separate boots | merged: five boots into `the_smash_grid_is_the_roster_the_shipped_host_can_seat`; the pinned unarmed list deleted |
 | B02 | Smash ring-out matrix | deleted 2026-12-04 |
 | B03 | ambient bark timing | deleted 2026-12-04 (`hall_barks`, the gallery cadence) |
-| B04 | two-room feature families | six per-boss and per-feature room tests deleted (GNU-ton's hall read repeated the FSM's); door and view merges open |
-| B05 | peer census over seven rooms | open: compact the census, keep the controls |
+| B04 | two-room feature families | six per-boss and per-feature room tests deleted. One door fixture now checks room membership, split tracking, camera bounds, and the close when the players meet. The one-player control stays. |
+| B05 | peer census over seven rooms | lowered the configured total from 1,680 to 816 settled frames. The bridge replay and encounter keep their full windows. A row counts as covered only in a frame both peers compare. The agreement test and the two divergence controls pass. |
 | B06 | dog navigation rollback | narrowed: the sync test stands the player on the upper deck, so the dog climbs at once instead of when its roaming happens to; the nudge control kept |
 | B07 | T-rex | deleted 2026-12-04 |
 | B08 | extension host adapters | narrowed: both rollback arms start the warden's cursor at the special's telegraph (`start_at_the_telegraph_of`) instead of waiting out its cycle; the saddle arm watches one turn past both ways, not two; the sentry's life is shortened to its last half second after the deploy checks. The plain-run volley test deleted: the wasm arm counts the same two strikes without rollback. The seven wielded items stay one test each: each is one boot and a few dozen ticks, and their ports differ |
@@ -215,7 +215,7 @@ speedup of a test; report them apart. Status:
 | C01 | character containment per id | grouped by identical probe input: 804 characters are 751 probes (bodies differ by authored size), 157.6 s to 138.0 s. Then the probe stops at an exact fixed point (a step that leaves the whole scratch body, clusters and motion model, as it found it; the input, world and `dt` are constant, so every later step would too, and the outcome is unchanged): 1,498 of 1,502 probes come to rest, 159,578 of 1,351,800 steps run, 142 s to 29 s alone. The doorway control in the core tests still sees a crawler leave |
 | C02 | tutorial lesson four times | narrowed: the rewind-0 pass dropped (rewind 4 runs the same lesson and compares) |
 | C03 | D71 census | probes deleted; the census stops a second after the first crossing and asserts a transaction for each room change |
-| C04 | loading screen, prefetch; a vacuous unit test | the unit test replaced by a test of the real gate (`a_ready_covered_transition_waits_for_its_cover`); three prefetch tests that each booted the hub to read the startup neighbourhood (plans held, plans' outlooks, no preparation once settled) are one boot; the loading-screen tests and the small-graph ranking fixture open |
+| C04 | loading screen and prefetch | the hub fixture visits a prepared door outside the index-order budget and returns with the first draw held. A separate small room uses a pending load contribution as the control. The small graph checks distance and budget order. The gate check and the combined startup prefetch check stay. |
 | C05 | portal scale lab approach walks | narrowed: two round trips that end just past each door |
 | C06 | Versus duplicate boots | merged: the route check into the seating test, the KO cues into the two KO tests, the drawn-seat check into the 1v1 gauge test (and run in the 2v2 gauge test too) |
 | C07 | Smash gravity cognition | deleted 2026-12-04 |

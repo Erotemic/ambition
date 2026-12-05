@@ -177,7 +177,7 @@ fn app_anchored(sprite_content: &ambition_sprite_sheet::SpriteContent, admit: bo
     app.init_resource::<Assets<Image>>();
     app.init_resource::<Assets<TextureAtlasLayout>>();
     let sheet = with_pages(sheet, || ready_page(&mut app));
-    app.add_observer(give_back_the_cell_of_a_removed_presentation);
+    app.add_observer(retire_rigged_presentation);
     app.init_resource::<RiggedImpostorAtlas>()
         .init_resource::<Squash>()
         .init_resource::<ComposedBodyDemand>()
@@ -2325,6 +2325,15 @@ fn the_driver_answers_each_reader_with_its_own_tracks() {
     app.world_mut().run_system_once(move |mut commands: Commands| forget_parts(&mut commands, root, "a")).unwrap();
     settle(&mut app);
     assert_eq!(counts(&app), (0, in_b, in_both), "the others keep their answers when one forgets");
+
+    let old_owner = owner(&app, root);
+    app.world_mut().despawn(old_owner);
+    assert_eq!(counts(&app), (0, 0, 0), "no answer can outlive its producer");
+    let request = app.world().get::<PartSetRequest>(root).unwrap();
+    assert_eq!(request.readers().collect::<Vec<_>>(), ["b", "both"]);
+    settle(&mut app);
+    assert_ne!(owner(&app, root), old_owner);
+    assert_eq!(counts(&app), (0, in_b, in_both));
 }
 
 /// A body drawn directly that no view shows is hidden and not posed, and its
@@ -3124,7 +3133,7 @@ fn a_rigged_body_flashes_its_parts_only_without_a_whole_frame() {
             .after(RiggedDriveSet)
             .before(realize_card_bodies),
     );
-    let cue = PresentedFlash { intensity: 0.75, tint: Vec3::new(1.0, 0.5, 0.0) };
+    let cue = PresentedFlash { intensity: 0.75, tint: Vec3::new(1.0, 0.5, 0.0), ..default() };
     let color = Color::srgba_u8(120, 190, 240, 128);
     app.world_mut().entity_mut(root).insert(cue).get_mut::<Sprite>().unwrap().color = color;
     app.update();

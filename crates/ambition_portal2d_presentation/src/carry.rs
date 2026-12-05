@@ -510,8 +510,6 @@ pub fn carry_through_pairs(
                     })
                     .map(|link| link.key)
             };
-            let Some(link) = links.iter().find(|link| Some(link.key) == active_key) else { continue; };
-            let Some(straddled) = all.iter().find(|portal| portal.aperture() == link.enter) else { continue; };
             let Ok((at, shown, aabb, sprite, prepared)) = families.placed.get(visual) else {
                 continue;
             };
@@ -534,6 +532,26 @@ pub fn carry_through_pairs(
                     engine_bounds(&placement.frame, &aabb, at)
                 })
             };
+            // ⛔ A PICTURE PAST ITS BODY GOES THROUGH TOO. A body whose
+            // material is in no opening can still draw into one: Scout's
+            // blade and the head of his lunge reached a wall pair's entry
+            // while his box stood outside, and drew behind the entry, about
+            // 210 px a frame (`check_portal_carry.py` slash, 2026-12-05). Its
+            // picture goes through by the rule of every other drawable, from
+            // the body's centre.
+            let active_key = active_key.or_else(|| {
+                if reach.is_some() {
+                    return None;
+                }
+                let corners = vec![min, Vec2::new(max.x, min.y), max, Vec2::new(min.x, max.y)];
+                let cut = partition(
+                    ambition_platformer2d_core::frame::thread::MaterialPrimitive::world(&ae::CombatVolume::convex(corners)),
+                    view.pos, links, None, budget, convention,
+                ).ok()?;
+                cut.iter().find(|piece| piece.is_carried()).map(|piece| piece.path[0])
+            });
+            let Some(link) = links.iter().find(|link| Some(link.key) == active_key) else { continue; };
+            let Some(straddled) = all.iter().find(|portal| portal.aperture() == link.enter) else { continue; };
             carries.push(Carry {
                 room: placement.room,
                 frame: placement.frame,

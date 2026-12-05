@@ -4151,7 +4151,7 @@ fn swept_track(reaches: [f32; 3], segment_s: f32) -> MoveSpec {
         // blade and every keyframe would swing the SAME authored hull, which is
         // exactly the geometry this test varies.
         vfx: None,
-        geometry: None,
+        geometry: ambition_entity_catalog::VolumeGeometry::Moveset,
         hit_sfx: None,
         reaction: None,
         guard: Default::default(),
@@ -5125,7 +5125,7 @@ fn charging_smash() -> MoveSpec {
                     launch_dir: None,
                     on_hit: None,
                     vfx: None,
-                    geometry: None,
+                    geometry: ambition_entity_catalog::VolumeGeometry::Moveset,
                     reaction: None,
                     guard: Default::default(),
                 }],
@@ -6339,7 +6339,7 @@ fn spot(offset: (f32, f32), damage: i32) -> HitVolume {
         launch_dir: None,
         on_hit: None,
         vfx: None,
-        geometry: None,
+        geometry: ambition_entity_catalog::VolumeGeometry::Moveset,
         reaction: None,
         guard: Default::default(),
     }
@@ -6490,7 +6490,7 @@ fn narrow_spot(offset: (f32, f32), damage: i32) -> HitVolume {
         launch_dir: None,
         on_hit: None,
         vfx: None,
-        geometry: None,
+        geometry: ambition_entity_catalog::VolumeGeometry::Moveset,
         reaction: None,
         guard: Default::default(),
     }

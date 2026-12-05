@@ -301,8 +301,18 @@ spawned any box is never marked, so rollback still reconstructs a lost
 Shape from `(t, window)`. Like `live_boxes`, the marker is a derived cache
 outside the checksum and blob: a resumed playback starts empty and
 resolves once. `an_empty_window_strikes_nothing_and_resolves_once_per_visit`
-pins this. Next: remove the vfx-implied default and prove the empty
-Performer phase.
+pins this.
+
+*Fourth step landed 2026-12-05 (no vfx-implied default).* A `vfx` tag no
+longer chooses collision geometry. `HitVolume::geometry` is a plain
+`VolumeGeometry` whose absence in data means `Moveset`. Every volume that
+sampled the sprite now states `Sprite`: 513 RON volumes, George Booul's 22
+in the sprite renderer's facet, the prefab and authoring builders
+(`strike`, `strike_tag`, `simple_melee`) and Gnu-ton's duel book. The two
+builders that clear a tag (the gust and the batter swing) state `Moveset`.
+A census of every prepared character's moveset volume (5,155, of which
+5,119 are sprite-sourced) was identical before and after. Next: prove the
+empty Performer phase.
 
 Prepare explicit geometry authority and migrate Hash's pins to moveset
 geometry and its launcher to native geometry. Preserve their damage,

@@ -1114,17 +1114,15 @@ pub struct HitVolume {
     pub on_hit: Option<EffectRef>,
     /// Presentation tag for this volume's strike. A bladed swing authors
     /// `"slash_arc"` / `"slash_poke"`. The move runtime draws the slash VFX
-    /// from the same spawned volume, so hitbox and slash always agree. Where
-    /// `geometry` is absent, a tagged volume also takes its geometry from the
-    /// sprite ([`HitVolume::geometry_source`]). `None` is a silent volume (boss
-    /// strikes, hazards). Unknown tags draw the default arc.
+    /// from the same spawned volume, so hitbox and slash always agree. It does
+    /// not choose collision geometry; `geometry` does. `None` is a silent
+    /// volume (boss strikes, hazards). Unknown tags draw the default arc.
     #[serde(default)]
     pub vfx: Option<String>,
     /// Where this volume's geometry comes from, stated apart from its effect.
-    /// Absent: the older rule, sprite geometry for a `vfx`-tagged volume and
-    /// the moveset `shape` otherwise.
-    #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub geometry: Option<VolumeGeometry>,
+    /// Absent in data: the moveset `shape`.
+    #[serde(default, skip_serializing_if = "VolumeGeometry::is_moveset")]
+    pub geometry: VolumeGeometry,
     /// Authored strike sound id: the sound this attack makes on contact, for
     /// example `"player.slash"` or `"world.rock.hit"`. The string is the
     /// `SfxId` name (lowered via `SfxId::new` at spawn). An id the bank does
@@ -1136,20 +1134,27 @@ pub struct HitVolume {
 }
 
 /// The source of a strike volume's geometry.
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+#[derive(Debug, Clone, Copy, Default, PartialEq, Eq, Serialize, Deserialize)]
 pub enum VolumeGeometry {
     /// The volume's own `shape`.
+    #[default]
     Moveset,
     /// The owner's native sprite hit geometry for the move's clip, sampled at
     /// the window's entry; the `shape` stands in where the owner authors none.
     Sprite,
 }
 
+impl VolumeGeometry {
+    /// The default, which data leaves unwritten.
+    pub fn is_moveset(&self) -> bool {
+        matches!(self, Self::Moveset)
+    }
+}
+
 impl HitVolume {
-    /// Where this volume's geometry comes from: `geometry` when stated, else
-    /// sprite geometry for a `vfx`-tagged volume and its `shape` otherwise.
+    /// Where this volume's geometry comes from.
     pub fn geometry_source(&self) -> VolumeGeometry {
-        self.geometry.unwrap_or(if self.vfx.is_some() { VolumeGeometry::Sprite } else { VolumeGeometry::Moveset })
+        self.geometry
     }
 
     /// The autolink this volume authors, if its reaction is one.

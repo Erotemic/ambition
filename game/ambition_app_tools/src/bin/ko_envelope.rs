@@ -3279,7 +3279,7 @@ mod tests {
             reaction: None,
             on_hit: None,
             vfx: None,
-            geometry: None,
+            geometry: ambition_entity_catalog::VolumeGeometry::Moveset,
             hit_sfx: None,
             guard: Default::default(),
         }

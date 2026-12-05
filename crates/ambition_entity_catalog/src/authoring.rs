@@ -168,17 +168,18 @@ pub fn on_contact(mut m: MoveSpec, cue: &str) -> MoveSpec {
 /// this move throws.
 ///
 /// This is not an FX-sheet row name. `HitVolume::vfx` is a two-word
-/// vocabulary ([`SLASH_ARC_VFX`] / [`SLASH_POKE_VFX`]) that the move runtime
-/// reads twice: it picks the arc or jab shape drawn from the spawned volume,
-/// and it makes a volume prefer the sprite manifest's authored hit polygon
-/// over the synthetic box. A sheet row name here would silently disable both.
-/// Per-move art is a [`vfx`] event.
+/// vocabulary ([`SLASH_ARC_VFX`] / [`SLASH_POKE_VFX`]) that picks the arc or
+/// jab shape drawn from the spawned volume. A sheet row name here would
+/// silently disable it. Per-move art is a [`vfx`] event. A bladed swing also
+/// states sprite geometry (`VolumeGeometry::Sprite`), so the sprite's authored
+/// hit polygon is its box; the tag itself does not choose geometry.
 ///
 /// [`strike`] tags every volume `slash_arc`, which is wrong for a poke; use
 /// this for pokes.
 pub fn strike_tag(mut m: MoveSpec, tag: &str) -> MoveSpec {
     for volume in m.windows.iter_mut().flat_map(|w| w.volumes.iter_mut()) {
         volume.vfx = Some(tag.to_string());
+        volume.geometry = crate::VolumeGeometry::Sprite;
     }
     m
 }
@@ -678,7 +679,7 @@ pub fn multihit(m: MoveSpec, pulses: usize, pulse: Pulse) -> MoveSpec {
                 )),
                 on_hit: None,
                 vfx: Some(SLASH_POKE_VFX.to_string()),
-                geometry: None,
+                geometry: crate::VolumeGeometry::Sprite,
                 hit_sfx: None,
                 guard: Default::default(),
             }],
@@ -779,8 +780,9 @@ pub fn gust(spec: Gust<'_>) -> MoveSpec {
         ));
         // No slash: `strike` draws its arc from the spawned volume, so without
         // this the fighter would show a blade. There is no wind art yet, so a
-        // gust draws nothing; this is a known gap.
+        // gust draws nothing; this is a known gap. A gust is its own box.
         volume.vfx = None;
+        volume.geometry = crate::VolumeGeometry::Moveset;
     }
     fixed_knockback(m)
 }
@@ -862,7 +864,7 @@ pub fn strike(spec: Strike<'_>) -> MoveSpec {
                     // same spawned volume, so the hitbox and the arc agree. A
                     // poke wants the other tag (see [`strike_tag`]).
                     vfx: Some(SLASH_ARC_VFX.to_string()),
-                    geometry: None,
+                    geometry: crate::VolumeGeometry::Sprite,
                     hit_sfx: None,
                     reaction: None,
                     guard: Default::default(),
@@ -1607,7 +1609,7 @@ pub fn wake(mut m: MoveSpec, wake: Wake) -> MoveSpec {
         )),
         on_hit: None,
         vfx: None,
-        geometry: None,
+        geometry: crate::VolumeGeometry::Moveset,
         // A wake is silent: the move's own cues already mark the kick, and a
         // sound here would play on a body that was not hit.
         hit_sfx: None,
@@ -1700,7 +1702,7 @@ pub fn tipper(mut m: MoveSpec, tip: Tip) -> MoveSpec {
             reaction: None,
             on_hit: None,
             vfx: None,
-            geometry: None,
+            geometry: crate::VolumeGeometry::Moveset,
             hit_sfx: None,
             guard: Default::default(),
         },

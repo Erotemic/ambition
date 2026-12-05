@@ -468,8 +468,8 @@ general shape; check new code against it.
   `a_lift_with_the_foe_in_reach_is_not_a_route`.
 - **One authority for where a move hits.** `ambition_combat::authored_coverage`
   derives the kit's `coverage` and `reach` by the strike spawn's own
-  per-volume rule — the sprite's authored hit polygon for a vfx-tagged
-  volume whose clip the sheet names, the RON box otherwise — from the same
+  per-volume rule — the sprite's authored hit polygon for a sprite-sourced
+  (`geometry: Sprite`) volume whose clip the sheet names, the RON box otherwise — from the same
   `AuthoredAttackVolumeResolver`, the same character, size, drawn quad and
   art floor; `tick_actor_brains` applies it to every candidate. Witness:
   `the_brain_admits_by_the_geometry_that_hits` presses every move of the

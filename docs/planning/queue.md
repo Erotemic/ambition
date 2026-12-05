@@ -323,19 +323,15 @@ G1–G6 work.
    [authored-empty geometry slice](engine/combat-model.md#preserve-an-authored-empty-geometry-sample)
    first selects each volume's moveset or native geometry authority, then
    carries Unauthored/Empty/Shape through the native sprite/combat boundary.
-   (Explicit geometry authority landed 2026-12-05: `HitVolume::geometry`,
-   with Hash's pins on `Moveset` and its launcher on `Sprite`. The
-   three-valued `SampledVolume` landed the same day: a sprite-sourced empty
-   sample spawns no strike and adds no AI region. The completed-work marker
-   for an Empty window entry, `MovePlayback::empty_windows`, followed. Next:
-   remove the vfx-implied default.)
-   Migrate Hash's two catches to explicit moveset geometry and its launcher
-   to native geometry before removing empty fallback. VFX presence must not
-   choose collision geometry. An empty selected native sample contributes no
-   strike or AI strike region; its window entry is completed work without
-   repeated per-tick resolution. Keep capture and push coverage separate. Preserve CLIP3's
-   time map and the current geometry sampling cut, and the existing pulse
-   plan's memory ownership where an empty intermediate segment needs it.
+   (2026-12-05: explicit `HitVolume::geometry`, the three-valued
+   `SampledVolume`, the Empty window-entry marker, and the removal of the
+   vfx-implied default all landed. Absent geometry now means the moveset
+   shape; every volume that sampled the sprite states `Sprite`.) What
+   remains is the proof with a correctly selected empty Performer phase,
+   keeping its populated inherited-jab selection as a control. Keep capture
+   and push coverage separate. Preserve CLIP3's time map and the current
+   geometry sampling cut, and the existing pulse plan's memory ownership
+   where an empty intermediate segment needs it.
 4. [World composition W1/W2](engine/reusable-authored-world-composition.md#implementation-slices)
    is complete: Warden children bind locally at birth; scripted lifts,
    switches and doors retain occurrence isolation and retirement. Preserve

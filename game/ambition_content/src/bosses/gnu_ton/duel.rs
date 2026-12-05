@@ -87,6 +87,7 @@ fn duel_spec(spec: &MoveSpec, tuning: &GnuTonDuelRules) -> MoveSpec {
             }
             // The fist was the picture of the blow; the book's is his stroke.
             volume.vfx = Some(ambition_entity_catalog::authoring::SLASH_ARC_VFX.to_string());
+            volume.geometry = ambition_entity_catalog::VolumeGeometry::Sprite;
         }
     }
     for window in &mut spec.windows {

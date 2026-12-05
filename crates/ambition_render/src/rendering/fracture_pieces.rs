@@ -149,7 +149,9 @@ fn room_bursts<'a>(
         let VfxMessage::Fracture(fracture) = &event.vfx else { return None; };
         let harvest = matches!(&fracture.source, FractureSource::Breakable(impact)
             if impact.progress == FractureProgress::Depletion);
-        ((fracture.breaks_apart() || harvest)
+        // A sign that takes a cut and stands still sheds the cut-off part.
+        let staged = matches!(&fracture.source, FractureSource::Breakable(impact) if impact.sever.is_some());
+        ((fracture.breaks_apart() || harvest || staged)
             && fracture.style != FractureStyle::ParticlesOnly)
             .then_some((event.room?, DebrisRequest::Cut(fracture)))
     });
@@ -358,6 +360,20 @@ fn spawn_pieces(
                 FractureStyle::AuthoredCuts => pattern.and_then(|pattern| pattern.pieces(flip_x, flip_y)),
                 _ => None,
             }.unwrap_or_else(|| partition_rect(frame.size(), 8, fracture.pattern_seed))
+        };
+        // A blow that shatters a sign that took cuts breaks what was left of it.
+        let pieces = match &fracture.source {
+            FractureSource::Breakable(impact) if !impact.standing.is_empty() && impact.sever.is_none() => {
+                let depth = frame.point(Vec2::ZERO).z;
+                let to_unit = |point: Vec2| frame.coordinates(world_to_bevy(&geometry.0, point, depth));
+                let unit = Rect::from_corners(Vec2::ZERO, Vec2::ONE);
+                let planes: Vec<_> = impact.standing.lines().map(|line| sever::unit_plane(line, unit, &to_unit)).collect();
+                pieces.into_iter().filter_map(|piece| {
+                    let boundary: Vec<_> = piece.boundary.iter().map(|point| point.as_dvec2()).collect();
+                    ambition_vfx::fracture_pattern::PiecePolygon::from_boundary(piece.key, &ambition_sprite_fx::subdivision::clip_convex(&boundary, &planes))
+                }).collect()
+            }
+            _ => pieces,
         };
         let coverage = (patches.len() == 1).then(|| {
             pattern.and_then(|pattern| pattern.coverage((*idle_frame)?))

@@ -68,6 +68,7 @@ pub fn update_ecs_breakables(
                     feature.breakable.state = ambition_interaction::BreakableState::Intact;
                     feature.breakable.health.reset();
                     feature.crack_origin = None;
+                    feature.sever = Default::default();
                     commands.entity(entity).remove::<RespawnTimer>();
                     if feature.break_banner() {
                         banner.show_in(room, format!("{} respawned", name.0.as_str()), 2.6);
@@ -206,6 +207,40 @@ mod breakable_tests {
         app.world_mut().entity_mut(body).remove::<PlayerEntity>();
         app.update();
         assert!(app.world().get::<BreakableFeature>(block).unwrap().broken());
+    }
+
+    /// A blade shaves a sign's board and the sign stands, spending no health
+    /// and meeting later blows only where it stands; the blow that leaves a
+    /// stump breaks it.
+    #[test]
+    fn a_sign_takes_a_shave_and_stands_until_a_cut_leaves_a_stump() {
+        use bevy::ecs::system::RunSystemOnce;
+        let mut app = app();
+        let whole = ae::Aabb::new(ae::Vec2::new(40.0, 42.0), ae::Vec2::new(40.0, 42.0));
+        let sign = app.world_mut().spawn((
+            FeatureSimEntity, FeatureName::new("Sign"), CenteredAabb::from_aabb(whole),
+            BreakableFeature::new(Breakable::new("sign", 1)),
+        )).id();
+        let mut hit = |contact: ae::Vec2| {
+            app.world_mut().run_system_once(move |mut commands: Commands, mut signs: Query<&mut BreakableFeature>| {
+                let mut feature = signs.get_mut(sign).unwrap();
+                let origin = StrikeOrigin { bounds: whole, object: None, scope: SessionSpawnScope::new(None), notice: None };
+                let blow = SeverBlow {
+                    contact, travel: ae::Vec2::X, ink: ambition_vfx::sever::SeverInk::signpost(0.45, 0.575, 0.476, 1.0),
+                };
+                let impact = sever_or_strike(&mut commands, sign, &mut feature, 1, StrikeCause::Hit, &origin, Some(blow))
+                    .expect("the blade's blow is accepted");
+                (impact.broke(), impact.sever.expect("a blade cuts a sign").stands, feature.clone())
+            }).unwrap()
+        };
+        let (broke, stands, feature) = hit(ae::Vec2::new(46.0, 12.0));
+        assert!(!broke && stands && !feature.broken());
+        assert_eq!(feature.state().health.current, 1, "a shave spends no health");
+        assert_eq!(feature.sever_cuts().len(), 1);
+        assert!(feature.struck_bounds(whole).min.y > 11.0, "the shaved-off top meets nothing");
+        let (broke, stands, feature) = hit(ae::Vec2::new(46.0, 47.0));
+        assert!(broke && !stands && feature.broken(), "the cut under the board leaves a stump");
+        assert_eq!(feature.sever_cuts().len(), 2, "the stump keeps every cut");
     }
 
     #[test]
@@ -443,6 +478,28 @@ impl BreakResponses<'_, '_> {
         });
     }
 
+    /// Whether a blade's blow on `feature` cuts it in stages: a source whose
+    /// fracture style is `Sever` (a sign), not a tuft of separate parts.
+    pub fn severs(
+        &self, feature: &BreakableFeature, room: Option<ambition_platformer2d_shared_tangle::lifecycle::LiveRoomInstance>,
+    ) -> bool {
+        use ambition_entity_catalog::placements::FractureStyle;
+        let style = feature.fracture_style
+            .or_else(|| self.materials.in_live_room(room)?.style_for_look(feature.look()));
+        style == Some(FractureStyle::Sever)
+    }
+
+    /// Where a severable source's picture has ink: its authored post and the
+    /// board above it, or its whole box when it names no post.
+    pub fn sever_ink(
+        &self, feature: &BreakableFeature, room: Option<ambition_platformer2d_shared_tangle::lifecycle::LiveRoomInstance>,
+    ) -> ambition_vfx::sever::SeverInk {
+        self.materials.in_live_room(room)
+            .and_then(|materials| materials.pattern_for_look(feature.look())?.post())
+            .map(|post| ambition_vfx::sever::SeverInk::signpost(post.left, post.right, post.top, post.foot))
+            .unwrap_or_default()
+    }
+
     pub fn emit(
         &self,
         effect: BreakEffect<'_>,
@@ -499,6 +556,8 @@ impl BreakResponses<'_, '_> {
                 new_hp: accepted.damage.new_hp,
                 max_hp: accepted.damage.max_hp,
                 blow,
+                sever: accepted.sever,
+                standing: accepted.sever.map_or(feature.sever_cuts(), |stage| stage.before),
             }),
             look: feature.look().map(str::to_owned),
             bounds: effect.bounds,
@@ -542,11 +601,12 @@ impl BreakResponses<'_, '_> {
     }
 }
 
-/// An impact that changed the breakable's health.
+/// An impact that changed the breakable's health, or cut a severable source.
 pub struct AcceptedImpact {
     damage: AcceptedBreakableDamage,
     cause: BreakCause,
     ordinal: u64,
+    sever: Option<ambition_vfx::sever::SeverStage>,
 }
 
 impl AcceptedImpact {
@@ -568,7 +628,7 @@ fn commit_impact(
     if damage.broke() {
         commit_destruction(commands, entity, &feature.breakable, notice);
     }
-    AcceptedImpact { damage, cause, ordinal }
+    AcceptedImpact { damage, cause, ordinal, sever: None }
 }
 
 /// Bounds and ownership of the struck feature when the hit was admitted.
@@ -606,9 +666,56 @@ pub fn strike(
     cause: StrikeCause,
     origin: &StrikeOrigin<'_>,
 ) -> Option<AcceptedImpact> {
+    sever_or_strike(commands, entity, feature, damage, cause, origin, None)
+}
+
+/// A blade's cut through a severable source: where it met the source and
+/// which way the blade was travelling.
+#[derive(Clone, Debug)]
+pub struct SeverBlow {
+    pub contact: Vec2,
+    pub travel: Vec2,
+    /// Where the source's picture has ink, which weighs what stands.
+    pub ink: ambition_vfx::sever::SeverInk,
+}
+
+/// [`strike`], where a blade's blow on a severable source cuts it instead.
+///
+/// The cut runs along the blade's travel (`ambition_vfx::sever::next_stage`).
+/// While a large part still stands, the source takes the cut and stands: no
+/// health is spent and no reward is paid, and later blows meet only what
+/// stands. The cut that would leave a stump breaks it, whatever its damage.
+pub fn sever_or_strike(
+    commands: &mut Commands,
+    entity: Entity,
+    feature: &mut BreakableFeature,
+    damage: i32,
+    cause: StrikeCause,
+    origin: &StrikeOrigin<'_>,
+    blow: Option<SeverBlow>,
+) -> Option<AcceptedImpact> {
     if !cause.applies_to(feature) {
         return None;
     }
+    let stage = blow.filter(|_| !feature.broken() && damage > 0).map(|blow| {
+        use ae::AabbExt;
+        let whole = origin.bounds;
+        let root = Vec2::new(whole.center().x, whole.max.y);
+        ambition_vfx::sever::next_stage(feature.sever, whole, &blow.ink, root, blow.contact, blow.travel)
+    });
+    if let Some(stage) = stage.filter(|stage| stage.stands) {
+        if feature.accepted_impacts == u64::MAX {
+            return None;
+        }
+        feature.sever = stage.after();
+        let hp = feature.breakable.health;
+        let damage = AcceptedBreakableDamage { old_hp: hp.current, new_hp: hp.current, max_hp: hp.max };
+        let mut impact = commit_impact(commands, entity, feature, damage, BreakCause::Hit, None);
+        impact.sever = Some(stage);
+        return Some(impact);
+    }
+    // The last cut breaks the source, whatever the blow's damage.
+    let damage = if stage.is_some() { damage.max(feature.breakable.health.current) } else { damage };
     if feature.accepted_impacts == u64::MAX {
         warn!("Breakable {:?} has no impact ordinals left.", feature.breakable.id);
         return None;
@@ -629,7 +736,11 @@ pub fn strike(
         }
     })?;
     let notice = damage.broke().then(|| origin.notice.clone()).flatten();
-    let impact = commit_impact(commands, entity, feature, damage, cause, notice);
+    if let Some(stage) = stage {
+        feature.sever = stage.after();
+    }
+    let mut impact = commit_impact(commands, entity, feature, damage, cause, notice);
+    impact.sever = stage;
     if let Some(reward) = reward {
         reward.queue(commands, impact.ordinal);
     }

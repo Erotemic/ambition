@@ -180,6 +180,20 @@ board, which does not automatically detach the entire supported post, and
 a noncutting impact that uses an appropriate wood response. The same source
 art supplies all these outcomes; no hand-painted sprite per cut height.
 
+**Staged cuts (2026-12-05).** A blade's blow on a `Sever` source cuts it and
+the source can stand: `ambition_vfx::sever` holds the law, and
+`BreakableFeature` keeps the cuts (rolled back with it). The cut runs along
+the move's authored launch direction, or level along the attacker's facing
+(the hit event has no record of the blade's own motion). What stands is
+weighed by ink (the look's authored post and the board above it, else its
+box): the source stands while 30% of its ink does, with at most four cuts,
+spending no health and paying no reward, and later blows meet only the
+standing part. The cut that leaves less breaks it, whatever its damage; a
+noncutting blow shatters only what stands. The renderer draws a standing
+source clipped from the published cuts (`SeverCutsView`), sheds each slice,
+and splits a cut-off part larger than 28% of the picture as it falls. Open:
+a per-move cut direction, so a chop splits a board vertically.
+
 ### S2b. Grass and other vegetation
 
 Refactor the existing painters to expose reusable blade/stalk/frond geometry

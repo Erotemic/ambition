@@ -27,6 +27,9 @@ pub struct BreakableFeature {
     break_banner: bool,
     accepted_impacts: u64,
     crack_origin: Option<Vec2>,
+    /// The cuts a severable source has taken and still stands after
+    /// (`ambition_vfx::sever`). Empty for every other breakable.
+    sever: ambition_vfx::sever::SeverCuts,
 }
 
 impl BreakableFeature {
@@ -42,6 +45,7 @@ impl BreakableFeature {
             break_banner: false,
             accepted_impacts: 0,
             crack_origin: None,
+            sever: Default::default(),
         }
     }
 
@@ -80,6 +84,17 @@ impl BreakableFeature {
         }
     }
 
+    /// The cuts this source stands after.
+    pub fn sever_cuts(&self) -> ambition_vfx::sever::SeverCuts {
+        self.sever
+    }
+
+    /// What a blow can meet of this source, whose whole box is `whole`: all
+    /// of it, or what stands of it after its cuts.
+    pub fn struck_bounds(&self, whole: ae::Aabb) -> ae::Aabb {
+        self.sever.standing_bounds(whole).unwrap_or(whole)
+    }
+
     pub fn fracture_style(&self) -> Option<ambition_entity_catalog::placements::FractureStyle> {
         self.fracture_style
     }
@@ -106,7 +121,7 @@ mod reward;
 pub use reward::validate_reward;
 mod simulation;
 pub use simulation::{
-    AcceptedImpact, BreakEffect, BreakResponses, BreakStrike, StrikeCause, StrikeOrigin, strike,
+    AcceptedImpact, BreakEffect, BreakResponses, BreakStrike, SeverBlow, StrikeCause, StrikeOrigin, sever_or_strike, strike,
     update_ecs_breakables,
 };
 mod returns;

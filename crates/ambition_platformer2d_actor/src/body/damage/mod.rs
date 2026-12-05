@@ -1029,7 +1029,8 @@ pub fn apply_feature_hit_events(
             if feature.broken() || !StrikeCause::Hit.applies_to(&feature) {
                 continue;
             }
-            if feature_target.is_none() && !event.meets_aabb(aabb.aabb()) {
+            // A cut source is met only where it still stands.
+            if feature_target.is_none() && !event.meets_aabb(feature.struck_bounds(aabb.aabb())) {
                 continue;
             }
             if breakable_move.as_ref().is_some_and(|playback| {
@@ -1043,30 +1044,48 @@ pub fn apply_feature_hit_events(
                 scope: SessionSpawnScope::new(session.map(|session| session.0)).in_room(event_room),
                 notice: event_room.and_then(|room| writers.objects.reference(entity).map(|object| BrokenCommitted { object, room })),
             };
-            let Some(outcome) = ambition_breakables::strike(
-                &mut writers.commands,
-                entity,
-                &mut feature,
-                event.damage,
-                StrikeCause::Hit,
-                &origin,
-            ) else {
-                continue;
-            };
-            if let Some(playback) = &mut breakable_move {
-                playback.hit_targets.push(format!("breakable:{}", id.as_str()));
-            }
             let source = event.attacker.and_then(|attacker| actors.get(attacker).ok()).map(|row| row.7.kin.pos);
             let accepted = event.scenery_contact(entity, aabb.aabb(), source);
             let (contact, inward) = accepted.unwrap_or_else(|| {
                 let impact = event.impact_on(aabb.center, &ambition_platformer2d_core::CombatVolume::aabb(aabb.aabb()));
                 (impact, aabb.center - impact)
             });
+            let cuts = accepted.is_some() && matches!(event.source, HitSource::Melee) && event.properties.cuts_scenery;
+            // A blade's blow on a severable source (a sign) cuts it along the
+            // blade's travel, and it can take several cuts.
+            // The blade travels the move's authored launch direction when it
+            // has one (a thrust), and level along the attacker's facing when it
+            // has none (a swing): the hit event carries no record of the
+            // blade's own motion, and the line to the attacker is the same for
+            // every swing.
+            let travel = event.scenery_launch(aabb.aabb()).unwrap_or_else(|| {
+                let facing = breakable_move.as_ref().map(|playback| playback.facing)
+                    .filter(|facing| *facing != 0.0)
+                    .unwrap_or(if inward.x < 0.0 { -1.0 } else { 1.0 });
+                ambition_platformer2d_core::Vec2::new(facing.signum(), 0.0)
+            });
+            let blow = (cuts && writers.break_responses.severs(&feature, event_room)).then(|| {
+                ambition_breakables::SeverBlow { contact, travel, ink: writers.break_responses.sever_ink(&feature, event_room) }
+            });
+            let Some(outcome) = ambition_breakables::sever_or_strike(
+                &mut writers.commands,
+                entity,
+                &mut feature,
+                event.damage,
+                StrikeCause::Hit,
+                &origin,
+                blow,
+            ) else {
+                continue;
+            };
+            if let Some(playback) = &mut breakable_move {
+                playback.hit_targets.push(format!("breakable:{}", id.as_str()));
+            }
             if outcome.broke() && feature.break_banner() {
                 banner.show_in(rooms.of(entity), format!("broke {}", name.0.as_str()), 2.6);
             }
             feature.remember_crack_origin(contact);
-            let motion = if accepted.is_some() && matches!(event.source, HitSource::Melee) && event.properties.cuts_scenery {
+            let motion = if cuts {
                 BreakMotion::Cut { contact, inward }
             } else {
                 BreakMotion::Strike { contact, inward }

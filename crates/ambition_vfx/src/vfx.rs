@@ -391,6 +391,12 @@ pub struct BreakableImpact {
     pub new_hp: i32,
     pub max_hp: i32,
     pub blow: ImpactBlow,
+    /// A blade's cut through a severable source: the cuts before it and this
+    /// one, and whether the source still stands after it.
+    pub sever: Option<crate::sever::SeverStage>,
+    /// The cuts the source stood after when this impact landed: a blow that
+    /// shatters a cut sign breaks only what was left of it.
+    pub standing: crate::sever::SeverCuts,
 }
 
 #[derive(Clone, Debug)]

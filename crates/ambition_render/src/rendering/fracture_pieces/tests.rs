@@ -60,6 +60,8 @@ fn fracture_uses_the_room_source_and_retracts_only_that_rooms_pieces() {
             new_hp: 0,
             max_hp: 1,
             blow: ImpactBlow::PLAIN,
+            sever: None,
+            standing: Default::default(),
         });
         app.world_mut().write_message(VfxInRoom { room: Some(room), vfx: VfxMessage::Fracture(event) });
     }

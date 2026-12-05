@@ -1526,7 +1526,7 @@ fn depletion_keeps_the_same_chunks_for_consecutive_hits_and_restore() {
         event.source = FractureSource::Breakable(BreakableImpact {
             feature: fact.id.clone(), object: object.clone(), session: None, appearance: None,
             progress: FractureProgress::Depletion, ordinal: tick, cause: BreakCause::Hit,
-            old_hp, new_hp, max_hp: 3, blow: ImpactBlow::PLAIN,
+            old_hp, new_hp, max_hp: 3, blow: ImpactBlow::PLAIN, sever: None, standing: Default::default(),
         });
         app.world_mut().write_message(VfxInRoom { room: Some(live), vfx: VfxMessage::Fracture(event) });
     };

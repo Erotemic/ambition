@@ -345,6 +345,9 @@ pub fn sync_visuals(
     // clusters. Positions use the frame clock, which the camera also uses, so a
     // moving body does not shudder against the world.
     presented_features: Res<ambition_sim_view::PresentedFeaturePoses>,
+    // A cut source draws as its clipped copy (`fracture_pieces::sever`), so
+    // its whole picture is hidden here, by the one writer of its visibility.
+    sever_cuts: Option<Res<ambition_sim_view::SeverCutsView>>,
     mut player_query: Query<
         (
             Entity,
@@ -637,7 +640,8 @@ pub fn sync_visuals(
             if transform.translation != translation {
                 transform.translation = translation;
             }
-            visibility.set_if_neq(if view.visible { Visibility::Visible } else { Visibility::Hidden });
+            let cut = sever_cuts.as_deref().is_some_and(|cuts| cuts.get_in(&visual.id, rooms.room_of(entity)).is_some());
+            visibility.set_if_neq(if view.visible && !cut { Visibility::Visible } else { Visibility::Hidden });
             continue;
         }
         // Moving features use the frame clock, like the player. The quad centre

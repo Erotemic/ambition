@@ -9,6 +9,7 @@ pub mod lightning;
 pub mod vfx;
 pub mod fracture_material;
 pub mod fracture_pattern;
+pub mod sever;
 pub mod ignition;
 pub mod ignition_art;
 pub mod ignition_leases;

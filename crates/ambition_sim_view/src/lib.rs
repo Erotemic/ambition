@@ -95,7 +95,7 @@ pub use ambition_boss_encounter::BossStage;
 pub use view_index::{
     rebuild_actor_render_index, rebuild_boss_render_index,
     rebuild_nameplate_index, ActorRenderIndex, ActorRenderView, BossRenderIndex, BossRenderView,
-    FeatureView, FeatureViewIndex, OrderBlock, NameplateFact, NameplateIndex,
+    FeatureView, FeatureViewIndex, OrderBlock, SeverCutsView, NameplateFact, NameplateIndex,
 };
 
 pub use view_index::rebuild_feature_view_index;
@@ -126,6 +126,7 @@ impl bevy::prelude::Plugin for FeatureViewSyncSchedulePlugin {
         app.init_resource::<ambition_platformer2d_shared_tangle::markers::FramedCast>();
         app.init_resource::<ambition_platformer2d_shared_tangle::markers::CastFramingTuning>();
         app.init_resource::<view_index::FeatureViewIndex>();
+        app.init_resource::<view_index::SeverCutsView>();
         app.init_resource::<view_index::ActorRenderIndex>();
         app.init_resource::<view_index::BossRenderIndex>();
         app.init_resource::<ActorAnimIndex>();
@@ -194,6 +195,8 @@ impl bevy::prelude::Plugin for FeatureViewSyncSchedulePlugin {
             )
                 .in_set(FrameViewSync),
         );
+        #[cfg(feature = "simulation")]
+        app.add_systems(bevy::prelude::Update, view_index::rebuild_sever_cuts_view.in_set(FrameViewSync));
         app.add_systems(
             bevy::prelude::Update,
             (rebuild_shield_views, rebuild_launched_bodies_view)

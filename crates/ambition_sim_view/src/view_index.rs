@@ -257,6 +257,40 @@ impl FeatureViewIndex {
     }
 }
 
+/// The cuts each severable source (a sign) stands after, by live room and
+/// feature id: each cut a point on its line and the unit normal toward the
+/// side that stays, in room coordinates. Only a standing source with cuts has
+/// a row (`ambition_vfx::sever`).
+#[derive(bevy::prelude::Resource, Default, Debug)]
+pub struct SeverCutsView(
+    pub std::collections::HashMap<(Option<ambition_platformer2d_shared_tangle::lifecycle::LiveRoomInstance>, String), Vec<[ae::Vec2; 2]>>,
+);
+
+impl SeverCutsView {
+    pub fn get_in(
+        &self, id: &str, room: Option<ambition_platformer2d_shared_tangle::lifecycle::LiveRoomInstance>,
+    ) -> Option<&[[ae::Vec2; 2]]> {
+        self.0.get(&(room, id.to_owned())).map(Vec::as_slice)
+    }
+}
+
+/// Rebuild [`SeverCutsView`] from the standing breakables that carry cuts.
+#[cfg(feature = "simulation")]
+pub fn rebuild_sever_cuts_view(
+    mut view: bevy::prelude::ResMut<SeverCutsView>,
+    live: ambition_platformer2d_shared_tangle::lifecycle::LiveRooms,
+    breakables: Query<(Entity, &FeatureId, &BreakableFeature)>,
+) {
+    view.0.clear();
+    for (entity, id, breakable) in &breakables {
+        let cuts = breakable.sever_cuts();
+        if breakable.broken() || cuts.is_empty() {
+            continue;
+        }
+        view.0.insert((live.of(entity), id.as_str().to_owned()), cuts.lines().map(|line| [line.point, line.keep]).collect());
+    }
+}
+
 /// Rebuild [`FeatureViewIndex`] from the current ECS feature state.
 ///
 /// One linear pass per feature family per frame, populating the cache

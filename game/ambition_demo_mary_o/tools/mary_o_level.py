@@ -39,6 +39,7 @@ T = 32
 
 # The clockwork lift (`scenery.rs` registers its look).
 PLATFORM_VISUAL = "super_mary_o_lift"
+COIN_VISUAL = "super_mary_o_coin"
 
 # Fields of the engine's `MovingPlatform` that a level here uses and an older
 # copy of the entity definition does not have.
@@ -195,7 +196,7 @@ class Level:
 
     def coin(self, col: float, row: float, stem: str | None = None) -> None:
         """A coin in the tile at `col`, `row`, low in the tile as the first level has it."""
-        self._entity("PickupSpawn", (col * T + 4, row * T + 8), (24, 24), name=self._number(stem or self.coin_stem), kind="currency:1")
+        self._entity("PickupSpawn", (col * T + 4, row * T + 8), (24, 24), name=self._number(stem or self.coin_stem), kind="currency:1", sprite=COIN_VISUAL)
         self.marks.append((col, row, "o"))
 
     def coins(self, col: float, row: float, count: int, step: float = 1.0, stem: str | None = None) -> None:
@@ -460,6 +461,14 @@ def run_tool(*args: str) -> None:
         sys.exit(f"tool step failed: {' '.join(str(a) for a in args)}")
 
 
+def ensure_coin_field(target: Path = TARGET) -> None:
+    project = json.loads(target.read_text())
+    definition = next(d for d in project["defs"]["entities"] if d["identifier"] == "PickupSpawn")
+    if not any(f["identifier"] == "sprite" for f in definition["fieldDefs"]):
+        run_tool("def", "update-entity", "PickupSpawn", str(target),
+                 "--add-field", "sprite:String:", "--in-place", "--no-repair")
+
+
 def ensure_platform_fields() -> None:
     project = json.loads(TARGET.read_text())
     definition = next(d for d in project["defs"]["entities"] if d["identifier"] == "MovingPlatform")
@@ -486,6 +495,7 @@ def apply(lv: Level) -> None:
     """Replace the level in the LDtk file. The file is checked only at the end: it is whole only then."""
     ensure_platform_fields()
     ensure_camera_fields()
+    ensure_coin_field()
     with tempfile.TemporaryDirectory() as tmp:
         area = Path(tmp) / f"{lv.area}_area.json"
         area.write_text(json.dumps(lv.area_spec(), indent=2))

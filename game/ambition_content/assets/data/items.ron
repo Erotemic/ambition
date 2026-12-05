@@ -81,6 +81,7 @@
         dialog_id: "swordstance",
         // The robot's own attack.
         wears: Some((id: "sword_stance", exclusive_slot: Some("stance"))),
+        icon: Some("sprites/props/inventory_stance_edge.png"),
     ),
     (
         display_name: "Stance II",
@@ -106,6 +107,7 @@
                 "smash_down": "lunge_smash_down",
             },
         )),
+        icon: Some("sprites/props/inventory_stance_lunge.png"),
     ),
     (
         display_name: "Stance III",
@@ -131,6 +133,7 @@
                 "smash_down": "crescent_smash_down",
             },
         )),
+        icon: Some("sprites/props/inventory_stance_crescent.png"),
     ),
     // ---- Row 2: movement abilities (blink, then the three dashes), then a movement gauntlet. ----
     (
@@ -148,7 +151,7 @@
             (id: "precision_blink_3", exclusive_slot: Some("blink")),
         ],
         stack: 3,
-        icon: Some("sprites/props/gauntlet_blink.png"),
+        icon: Some("sprites/props/inventory_precision_blink.png"),
     ),
     (
         display_name: "Contextual Blink",
@@ -186,6 +189,7 @@
             ),
         ],
         stack: 3,
+        icon: Some("sprites/props/inventory_contextual_blink.png"),
     ),
     (
         display_name: "Dash",
@@ -195,6 +199,7 @@
         dialog_id: "dash",
         // The robot's own dash.
         wears: Some((id: "dash", exclusive_slot: Some("burst"))),
+        icon: Some("sprites/props/inventory_dash.png"),
     ),
     (
         display_name: "Dash II",
@@ -205,6 +210,7 @@
         // The surge style of the robot's dash. A body with a dash style
         // answers the burst with its dash on the ground too, not the dodge.
         wears: Some((id: "dash_2", exclusive_slot: Some("burst"), lends: ["surge_dash"])),
+        icon: Some("sprites/props/inventory_dash_2.png"),
     ),
     (
         display_name: "Dash III",
@@ -214,6 +220,7 @@
         dialog_id: "dashthree",
         // The phase style of the robot's dash (see Dash II).
         wears: Some((id: "dash_3", exclusive_slot: Some("burst"), lends: ["phase_dash"])),
+        icon: Some("sprites/props/inventory_dash_3.png"),
     ),
     (
         display_name: "Mark / Recall",
@@ -230,7 +237,7 @@
         category: Held,
         held_item_id: Some("portal_gun"),
         dialog_id: "portalgun",
-        icon: Some("sprites/props/portal_gun_blue.png"),
+        icon: Some("sprites/props/inventory_portal_gun.png"),
     ),
     // The Grapple Hook, a held tool. (The Javelin was here, removed 2026-11-10;
     // the hook moved here from the movement row on 2026-11-26 for Dash III.)
@@ -248,7 +255,7 @@
         category: Held,
         held_item_id: Some("gun_sword"),
         dialog_id: "gunsword",
-        icon: Some("sprites/props/gunsword.png"),
+        icon: Some("sprites/props/inventory_gun_sword.png"),
     ),
     (
         display_name: "Puppy-Slug Gun",
@@ -256,7 +263,7 @@
         category: Held,
         held_item_id: Some("puppy_slug_gun"),
         dialog_id: "puppysluggun",
-        icon: Some("sprites/props/gauntlet_puppy_slug_gun.png"),
+        icon: Some("sprites/props/inventory_puppy_slug_gun.png"),
     ),
     (
         display_name: "Bomb",
@@ -285,6 +292,7 @@
         held_item_id: None,
         dialog_id: "healthcell",
         stack: 99,
+        icon: Some("sprites/props/inventory_health_cell.png"),
     ),
     (
         display_name: "Mana Cell",
@@ -293,6 +301,7 @@
         held_item_id: None,
         dialog_id: "manacell",
         stack: 99,
+        icon: Some("sprites/props/inventory_mana_cell.png"),
     ),
     (
         display_name: "Spare Battery",
@@ -310,7 +319,7 @@
         category: PresentationToggle,
         held_item_id: None,
         dialog_id: "lantern",
-        icon: Some("sprites/props/super_mary_o_cinder_beacon.png"),
+        icon: Some("sprites/props/inventory_lantern.png"),
     ),
     (
         display_name: "Field Survey",

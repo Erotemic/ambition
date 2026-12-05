@@ -2677,7 +2677,10 @@ The plane, card, and portal outputs share prepared parallax panels.
 Held art and room fixtures share frames with the plane renderer.
 Blocks, doors, lock walls and track trim use shared rasters.
 Ground pickups and single-image features also use shared rasters.
-Sprite effects and device verification stay open.
+Moving platforms, projectiles, shields, worn gear, body attachments,
+slashes, ambient motes, ground shadows, limb trails, and dash afterimages
+use shared frames.
+Other sprite effects and device verification stay open.
 Preserve the maintainer's product order.
 
 **Failure / customer:** both renderers must consume the same sampled pose,
@@ -2712,8 +2715,12 @@ intervals. Side-on still takes longer per frame in both measured rooms.
 The [shared sheet frame repeat](../../dev/ambition_dev_measurements/summaries/rv3-shared-sheet-frames-20261205.md)
 records the same view intervals and the Fell, workshop and Portal Lab captures
 after animated sheets begin to share their frame sample.
+The [Portal Lab comparison](../../dev/ambition_dev_measurements/summaries/rv3-portal-lab-sprite-effects-20261205.md)
+records frame times, transparent passes, image residency, and the active
+portal capture in 2D and side-on.
 
-**Next action:** prepare the remaining sprite effects and support art.
+**Next action:** prepare the remaining sprite effects, including morph
+ball art, health indicators, and gravity-zone cues.
 Verify portal effects in the rollout configuration.
 Retain whole-group composition, direct parts and portal readiness. Repeat
 the matched target-device comparison before a performance claim. Keep 2D

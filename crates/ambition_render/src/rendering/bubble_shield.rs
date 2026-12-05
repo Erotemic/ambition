@@ -72,12 +72,12 @@ impl Default for BubbleShieldLook {
 /// One pooled bubble sprite (hidden until `sync` assigns it to a shielder).
 fn new_bubble_sprite(handle: Handle<Image>) -> impl Bundle {
     (
-        Sprite {
+        super::sprite_frame::PreparedSpriteFrame::centered(Sprite {
             image: handle,
             custom_size: Some(bevy::math::Vec2::new(48.0, 64.0)),
             color: Color::srgba(0.5, 0.8, 1.0, 0.0),
             ..default()
-        },
+        }).with_plane(),
         Transform::from_xyz(0.0, 0.0, BUBBLE_Z),
         Visibility::Hidden,
         BubbleShieldVisual,
@@ -284,7 +284,7 @@ pub fn sync_bubble_shield_visual(
         (
             Entity,
             &mut Transform,
-            &mut Sprite,
+            super::sprite_frame::WorldSpriteRaster,
             &mut Visibility,
             &mut BubbleShieldLook,
             Option<&ambition_platformer2d_shared_tangle::lifecycle::InRoomInstance>,
@@ -301,7 +301,7 @@ pub fn sync_bubble_shield_visual(
         .collect();
     let pool_size = bubbles.iter().count();
     let mut assigned = 0usize;
-    for (bubble, mut transform, mut sprite, mut vis, mut look, stamp) in &mut bubbles {
+    for (bubble, mut transform, mut raster, mut vis, mut look, stamp) in &mut bubbles {
         if let Some((guard, room, world)) = active.get(assigned).copied() {
             // A pooled bubble draws a different guard from frame to frame, so it
             // takes the room of the guard it draws now.
@@ -322,9 +322,14 @@ pub fn sync_bubble_shield_visual(
             let pulse = shield_hit_pulse(guard.stun_secs).max(shield_blow_flare(guard.blow_phase));
             let extent = shield_bubble_coverage(guard.integrity) * (1.0 + HIT_PULSE_SWELL * pulse);
             let bubble_size = bevy::math::Vec2::splat(shield_bubble_diameter(guard.size) * extent);
-            sprite.custom_size = Some(bubble_size);
             let flicker = shield_danger_flicker(guard.integrity, tick.0);
-            sprite.color = shield_bubble_color(guard.parrying, guard.integrity, pulse, flicker);
+            let color = shield_bubble_color(guard.parrying, guard.integrity, pulse, flicker);
+            raster.edit(|sprite| {
+                if sprite.custom_size != Some(bubble_size) || sprite.color != color {
+                    sprite.custom_size = Some(bubble_size);
+                    sprite.color = color;
+                }
+            });
             let shown = BubbleShieldLook {
                 integrity: guard.integrity.clamp(0.0, 1.0),
                 pulse,

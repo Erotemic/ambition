@@ -2,6 +2,7 @@
 
 use super::actors::rigged::{ask_for_parts, forget_parts, PartSetDraws, PartSetRequest};
 use super::posed_hand::VisualRoots;
+use super::sprite_frame::{PreparedSpriteFrame, WorldSpriteRaster};
 use ambition_platformer2d_core::{
     config::{world_to_bevy, WORLD_Z_PLAYER},
     RoomGeometry,
@@ -55,7 +56,7 @@ pub(super) fn sync_strings(
     roots: VisualRoots,
     posed: Query<&PartSetDraws>,
     requests: Query<(Entity, &PartSetRequest)>,
-    mut strings: Query<(Entity, &mut SlingString, &mut Transform, &mut Sprite)>,
+    mut strings: Query<(Entity, &mut SlingString, &mut Transform, WorldSpriteRaster)>,
     #[cfg(feature = "card_view")] loads: Query<
         (
             &ambition_platformer2d_shared_tangle::lifecycle::PresentationOf,
@@ -159,7 +160,7 @@ pub(super) fn sync_strings(
             ))
         })
         .collect();
-    for (entity, mut string, mut transform, mut sprite) in &mut strings {
+    for (entity, mut string, mut transform, mut raster) in &mut strings {
         if let Some((_, _, _, at, size, _span)) = wanted.iter().find(|(holder, room, arm, ..)| {
             *holder == string.holder && *room == string.room && *arm == string.arm
         }) {
@@ -171,16 +172,25 @@ pub(super) fn sync_strings(
             string.released = 0.0;
             #[cfg(feature = "card_view")]
             { string.span = *_span; }
-            *transform = *at;
-            sprite.custom_size = Some(*size);
-            sprite.color.set_alpha(1.0);
+            transform.set_if_neq(*at);
+            raster.edit(|sprite| {
+                if sprite.custom_size != Some(*size) {
+                    sprite.custom_size = Some(*size);
+                }
+                if sprite.color.alpha() != 1.0 {
+                    sprite.color.set_alpha(1.0);
+                }
+            });
         } else {
             string.released += time.scaled_dt();
             if string.released >= FADE_SECONDS {
                 commands.entity(entity).despawn();
             } else {
                 transform.translation.y -= time.scaled_dt() * (80.0 + string.released * 500.0);
-                sprite.color.set_alpha(1.0 - string.released / FADE_SECONDS);
+                raster.tint(|mut color| {
+                    color.set_alpha(1.0 - string.released / FADE_SECONDS);
+                    color
+                });
                 commands
                     .entity(entity)
                     .remove::<ambition_platformer2d_shared_tangle::lifecycle::PresentationOf>();
@@ -205,7 +215,7 @@ pub(super) fn sync_strings(
                     span: _span,
                 },
                 ambition_platformer2d_shared_tangle::lifecycle::PresentationOf(holder),
-                Sprite::from_color(Color::srgb(0.9, 0.83, 0.65), size),
+                PreparedSpriteFrame::centered(Sprite::from_color(Color::srgb(0.9, 0.83, 0.65), size)).with_plane(),
                 at,
             ),
         );

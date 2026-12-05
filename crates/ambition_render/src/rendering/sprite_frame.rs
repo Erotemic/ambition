@@ -80,6 +80,31 @@ impl PreparedSpriteFrame {
         (self, sprite, anchor)
     }
 
+    /// Use the plane raster while a placeholder replaces the selected art.
+    pub fn select<'a>(
+        prepared: Option<&'a Self>,
+        plane: Option<&'a Sprite>,
+        plane_anchor: Option<&'a Anchor>,
+        placeholder: bool,
+    ) -> Option<(&'a Sprite, Option<&'a Anchor>)> {
+        prepared.filter(|_| !placeholder)
+            .map(|frame| (&frame.raster, Some(&frame.anchor)))
+            .or_else(|| plane.map(|sprite| (sprite, plane_anchor)))
+    }
+
+    /// Supply the new raster and pivot to an existing plane draw.
+    pub fn bind_changes(frame: &Mut<Self>, sprite: Option<Mut<Sprite>>, anchor: Option<Mut<Anchor>>) {
+        if !frame.is_changed() {
+            return;
+        }
+        if let Some(mut sprite) = sprite {
+            *sprite = frame.raster.clone();
+        }
+        if let Some(mut anchor) = anchor {
+            anchor.set_if_neq(frame.anchor);
+        }
+    }
+
     /// Release the old frame when a new sheet binds.
     pub fn withdraw(entity: &mut EntityCommands) {
         entity.try_remove::<Self>();

@@ -1202,6 +1202,17 @@ shared value preparation are sufficient until source proves otherwise.
    feature's old raster. Passage and entrance cues tint each selected
    frame with its own base color.
 
+   Moving platforms, projectiles, shields, worn gear, body attachments,
+   slashes, and ambient motes prepare frames for both views. A platform can
+   change size without a plane sprite. A projectile keeps its crop, size,
+   and pivot as its animation advances. A Medium inset shows the Portal Lab
+   projectile, helmet, and shield in both views. The same desktop window
+   can switch between the plane, side-on, oblique, and inset modes.
+
+   Ground shadows, limb trails, and dash afterimages prepare frames for
+   both views. A dash can leave a copy of the current pose without a
+   plane sprite. The copy keeps its original room and placement.
+
    Medium captures show the Scout's javelin in Portal Lab and two pirate
    gun-swords in Volatile Cache. The item transforms and pivots match the
    earlier captures. The javelin stays in the Scout's hand across the portal

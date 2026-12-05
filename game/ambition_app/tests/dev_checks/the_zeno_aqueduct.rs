@@ -2,8 +2,9 @@
 //! aqueduct (`game/ambition_map_assets/ambition_content/generators/math_town/make_specs.py`).
 //!
 //! Jon (2026-10-30): "out of town zones with enemies". The player starts on
-//! the aqueduct's deck, walks by keys (`common::walk`) east along it into the
-//! town's street, and back out along it to the aqueduct.
+//! the aqueduct's deck, walks by keys (`common::walk`) east along it over the
+//! gate hall's roof into the town's street, and back out along it to the
+//! aqueduct.
 
 use ambition_platformer2d::engine_core as ae;
 
@@ -11,13 +12,16 @@ use crate::common::world::{a_session_in, go};
 
 const ZENO: &str = "math_zeno_aqueduct";
 const STREET: &str = "math_town_street";
+const AQUEDUCT_END: &str = "math_aqueduct_end";
 
 #[test]
 #[ignore = "dev check: change the rooms or people of the Zeno Aqueduct"]
 fn the_aqueduct_runs_from_town_out_to_zenos_reservoir_and_back() {
     let mut app = a_session_in(ZENO);
-    go(&mut app, STREET, Some("math_zeno_aqueduct_east"));
-    go(&mut app, ZENO, Some("math_town_street_aqueduct_west"));
+    go(&mut app, AQUEDUCT_END, Some("math_zeno_aqueduct_east"));
+    go(&mut app, STREET, Some("math_aqueduct_end_east"));
+    go(&mut app, AQUEDUCT_END, Some("math_town_street_aqueduct_west"));
+    go(&mut app, ZENO, Some("math_aqueduct_end_west"));
 }
 
 /// The Fractal Woods: out of town east of the summit. The player starts at
@@ -59,15 +63,15 @@ fn the_mobius_mine_lies_under_the_fractal_woods() {
     go(&mut app, "math_mobius_mine", Some("math_fractal_woods_shaft"));
 }
 
-/// The Tower of Hanoi, west of the gate hall by a side exit: Brother Lucas
-/// keeps the count (`math.yarn` `hanoi_lucas`), and the hall is back east.
+/// The Tower of Hanoi, under the gate hall down a ladder: Brother Lucas
+/// keeps the count (`math.yarn` `hanoi_lucas`), and the hall is back up.
 #[test]
 #[ignore = "dev check: change the rooms or people of the Zeno Aqueduct"]
-fn the_tower_of_hanoi_lies_west_of_the_gate_hall() {
+fn the_tower_of_hanoi_lies_under_the_gate_hall() {
     let mut app = a_session_in("math_tower_of_hanoi");
     crate::common::world::talk(&mut app, "npc_math_lucas", "What happens when the last disk is moved?");
-    go(&mut app, "math_gate_hall", Some("math_tower_of_hanoi_east"));
-    go(&mut app, "math_tower_of_hanoi", Some("math_gate_hall_west"));
+    go(&mut app, "math_gate_hall", Some("math_tower_of_hanoi_up"));
+    go(&mut app, "math_tower_of_hanoi", Some("math_gate_hall_down"));
 }
 
 /// Jon (2026-10-30): "Make sure it's actually 64". The tower has the 64

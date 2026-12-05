@@ -12,6 +12,8 @@
 //! sheet manifest's row metadata with a per-projectile [`ProjectileFrameAnim`]
 //! timer. Frame rects come from the [`SheetRegistry`].
 
+use super::sprite_frame::PreparedSpriteFrame;
+use bevy::ecs::{schedule::ScheduleConfigs, system::ScheduleSystem};
 use bevy::math::{Rect, Vec2};
 use bevy::prelude::*;
 use bevy::sprite::Anchor;
@@ -28,6 +30,17 @@ use ambition_projectiles::{
 use ambition_sim_view::ProjectileView;
 use ambition_sprite_sheet::game_assets::{load_sheet_image, EntitySprite, GameAssets};
 use ambition_sprite_sheet::SheetRegistry;
+
+/// Select art for in-flight projectiles and for an active charge.
+pub fn projectile_visual_systems() -> ScheduleConfigs<ScheduleSystem> {
+    (
+        sync_projectile_visuals
+            .run_if(projectiles_or_their_visuals)
+            .in_set(super::SpriteVisualSync),
+        sync_projectile_charge_visuals.run_if(a_charge_or_its_visual),
+    )
+        .into_configs()
+}
 
 /// Marker on the persistent per-projectile sprite entity.
 #[derive(Component)]
@@ -63,6 +76,32 @@ pub struct ProjectileFrameAnim {
     frame_dur: f32,
     elapsed: f32,
     index: usize,
+}
+
+impl ProjectileFrameAnim {
+    fn advance(&mut self, dt: f32, raster: &mut Mut<PreparedSpriteFrame>, keep_anchor: bool) {
+        if self.frames.is_empty() {
+            return;
+        }
+        self.elapsed += dt;
+        while self.elapsed >= self.frame_dur {
+            self.elapsed -= self.frame_dur;
+            self.index = (self.index + 1) % self.frames.len();
+        }
+        let frame = self.frames[self.index];
+        if raster.raster.rect != Some(frame.rect) || raster.raster.custom_size != Some(frame.size) {
+            raster.raster.rect = Some(frame.rect);
+            raster.raster.custom_size = Some(frame.size);
+        }
+        if !keep_anchor {
+            let flip_x = if raster.raster.flip_x { -1.0 } else { 1.0 };
+            let flip_y = if raster.raster.flip_y { -1.0 } else { 1.0 };
+            let anchor = Anchor(frame.anchor * Vec2::new(flip_x, flip_y));
+            if raster.anchor != anchor {
+                raster.anchor = anchor;
+            }
+        }
+    }
 }
 
 /// One frame of an animated row: its source rect, the size it is drawn at,
@@ -321,14 +360,14 @@ fn build_sheet_visual(sprite_content: &ambition_sprite_sheet::SpriteContent,
 /// Run condition of [`sync_projectile_visuals`]: a projectile's view exists
 /// to draw, or a drawn visual exists to move or retire. With neither, both of
 /// its loops are empty.
-pub fn projectiles_or_their_visuals(
+fn projectiles_or_their_visuals(
     views: Query<(), With<ProjectileView>>,
     visuals: Query<(), With<VisualProjectile>>,
 ) -> bool {
     !views.is_empty() || !visuals.is_empty()
 }
 
-pub fn sync_projectile_visuals(sprite_content: bevy::prelude::Res<ambition_sprite_sheet::SpriteContent>,
+fn sync_projectile_visuals(sprite_content: bevy::prelude::Res<ambition_sprite_sheet::SpriteContent>,
     mut commands: Commands,
     // Each row is placed by the geometry of its own live room.
     rooms: ambition_platformer2d_shared_tangle::lifecycle::LiveRoomOf<
@@ -350,9 +389,10 @@ pub fn sync_projectile_visuals(sprite_content: bevy::prelude::Res<ambition_sprit
             &VisualProjectile,
             &ProjectileVisualId,
             Option<&mut ProjectileFrameAnim>,
+            &mut PreparedSpriteFrame,
             Option<&mut Anchor>,
             &mut Transform,
-            &mut Sprite,
+            Option<&mut Sprite>,
             Has<TurnsAboutPommel>,
         ),
         With<ProjectileVisual>,
@@ -382,7 +422,7 @@ pub fn sync_projectile_visuals(sprite_content: bevy::prelude::Res<ambition_sprit
         let mut visual = commands.spawn_session_scoped(
             session_scope.in_room(Some(room)),
             (
-                built.sprite,
+                PreparedSpriteFrame { raster: built.sprite, anchor: built.anchor.unwrap_or(Anchor::CENTER) }.with_plane(),
                 Transform::from_translation(translation),
                 ProjectileVisual,
                 ProjectileVisualId(view.visual_id.clone()),
@@ -390,9 +430,6 @@ pub fn sync_projectile_visuals(sprite_content: bevy::prelude::Res<ambition_sprit
                 Name::new(format!("Projectile visual: {}", art.label)),
             ),
         );
-        if let Some(anchor) = built.anchor {
-            visual.insert(anchor);
-        }
         if let Some(anim) = built.anim {
             visual.insert(anim);
         }
@@ -407,7 +444,7 @@ pub fn sync_projectile_visuals(sprite_content: bevy::prelude::Res<ambition_sprit
 
     // Refresh existing visuals from their live view; despawn orphans.
     let dt = presentation_time.scaled_dt();
-    for (visual_entity, link, visual_id, anim, mut anchor, mut transform, mut sprite, pommel) in &mut visuals {
+    for (visual_entity, link, visual_id, anim, mut raster, anchor, mut transform, sprite, pommel) in &mut visuals {
         let Ok(view) = bodies.get(link.0) else {
             commands.entity(visual_entity).despawn();
             continue;
@@ -426,7 +463,10 @@ pub fn sync_projectile_visuals(sprite_content: bevy::prelude::Res<ambition_sprit
         let rotation = visual_catalog.rotation(visual_id.as_str());
         match rotation {
             ProjectileRotation::FlipToTravel => {
-                sprite.flip_x = view.vel.x < 0.0;
+                let flipped = view.vel.x < 0.0;
+                if raster.raster.flip_x != flipped {
+                    raster.raster.flip_x = flipped;
+                }
             }
             ProjectileRotation::GravityUpright => {
                 transform.rotation =
@@ -440,37 +480,21 @@ pub fn sync_projectile_visuals(sprite_content: bevy::prelude::Res<ambition_sprit
                 // its art is upside down. Mirrored top to bottom about its
                 // own axis, its top is up again.
                 let mirrored = view.vel.x < 0.0;
-                if sprite.flip_y != mirrored {
-                    sprite.flip_y = mirrored;
+                if raster.raster.flip_y != mirrored {
+                    raster.raster.flip_y = mirrored;
                     // The image is mirrored about the middle of the sprite;
                     // a pommel that is not on that middle goes with it.
-                    if let Some(anchor) = anchor.as_deref_mut().filter(|_| pommel) {
-                        anchor.0.y = -anchor.0.y;
+                    if pommel {
+                        raster.anchor.0.y = -raster.anchor.0.y;
                     }
                 }
             }
         }
 
-        // Advance the frame animation (if any) and clip the sprite to it.
         if let Some(mut anim) = anim {
-            if !anim.frames.is_empty() {
-                anim.elapsed += dt;
-                while anim.elapsed >= anim.frame_dur {
-                    anim.elapsed -= anim.frame_dur;
-                    anim.index = (anim.index + 1) % anim.frames.len();
-                }
-                let frame = anim.frames[anim.index];
-                sprite.rect = Some(frame.rect);
-                sprite.custom_size = Some(frame.size);
-                // A blade that turns about its pommel keeps that anchor.
-                if let Some(anchor) = anchor.as_deref_mut().filter(|_| !pommel) {
-                    // A flipped sprite is flipped about its own centre.
-                    let flip_x = if sprite.flip_x { -1.0 } else { 1.0 };
-                    let flip_y = if sprite.flip_y { -1.0 } else { 1.0 };
-                    anchor.0 = Vec2::new(frame.anchor.x * flip_x, frame.anchor.y * flip_y);
-                }
-            }
+            anim.advance(dt, &mut raster, pommel);
         }
+        PreparedSpriteFrame::bind_changes(&raster, sprite, anchor);
     }
 }
 
@@ -494,14 +518,14 @@ pub struct PlayerChargeVisual {
 #[allow(clippy::too_many_arguments)]
 /// Run condition of [`sync_projectile_charge_visuals`]: a player is charging
 /// a shot, or a charge visual exists to move or retire.
-pub fn a_charge_or_its_visual(
+fn a_charge_or_its_visual(
     players: Query<&ambition_sim_view::BodyPoseView, With<ambition_platformer2d_shared_tangle::markers::PlayerEntity>>,
     visuals: Query<(), With<PlayerChargeVisual>>,
 ) -> bool {
     !visuals.is_empty() || players.iter().any(|pose| pose.charge_tier.is_some())
 }
 
-pub fn sync_projectile_charge_visuals(sprite_content: bevy::prelude::Res<ambition_sprite_sheet::SpriteContent>,
+fn sync_projectile_charge_visuals(sprite_content: bevy::prelude::Res<ambition_sprite_sheet::SpriteContent>,
     mut commands: Commands,
     // Each row is placed by the geometry of its own live room.
     rooms: ambition_platformer2d_shared_tangle::lifecycle::LiveRoomOf<
@@ -521,7 +545,10 @@ pub fn sync_projectile_charge_visuals(sprite_content: bevy::prelude::Res<ambitio
         ),
         With<ambition_platformer2d_shared_tangle::markers::PlayerEntity>,
     >,
-    mut existing: Query<(Entity, &PlayerChargeVisual, &mut Transform, &mut Sprite, Option<&mut ProjectileFrameAnim>, Option<&mut Anchor>)>,
+    mut existing: Query<(
+        Entity, &PlayerChargeVisual, &mut Transform, &mut PreparedSpriteFrame,
+        Option<&mut Sprite>, Option<&mut ProjectileFrameAnim>, Option<&mut Anchor>,
+    )>,
 ) {
     let sheets = ambition_sprite_sheet::baked_sheet_rons::current(&sprite_content).registry();
     let Some(session_scope) =
@@ -544,7 +571,7 @@ pub fn sync_projectile_charge_visuals(sprite_content: bevy::prelude::Res<ambitio
     }
     // Keep, move and animate a charge that goes on; drop one that ended or
     // changed tier.
-    for (entity, visual, mut transform, mut sprite, anim, anchor) in &mut existing {
+    for (entity, visual, mut transform, mut raster, sprite, anim, anchor) in &mut existing {
         let Some(&(_, tier, at, flip)) = charging.iter().find(|(owner, ..)| *owner == visual.owner) else {
             commands.entity(entity).despawn();
             continue;
@@ -561,22 +588,13 @@ pub fn sync_projectile_charge_visuals(sprite_content: bevy::prelude::Res<ambitio
             at,
             ambition_platformer2d_core::config::WORLD_Z_PLAYER + 1.5,
         );
-        sprite.flip_x = flip;
-        if let Some(mut anim) = anim {
-            if !anim.frames.is_empty() {
-                anim.elapsed += dt;
-                while anim.elapsed >= anim.frame_dur {
-                    anim.elapsed -= anim.frame_dur;
-                    anim.index = (anim.index + 1) % anim.frames.len();
-                }
-                let frame = anim.frames[anim.index];
-                sprite.rect = Some(frame.rect);
-                sprite.custom_size = Some(frame.size);
-                if let Some(mut anchor) = anchor {
-                    anchor.0 = Vec2::new(frame.anchor.x * if flip { -1.0 } else { 1.0 }, frame.anchor.y);
-                }
-            }
+        if raster.raster.flip_x != flip {
+            raster.raster.flip_x = flip;
         }
+        if let Some(mut anim) = anim {
+            anim.advance(dt, &mut raster, false);
+        }
+        PreparedSpriteFrame::bind_changes(&raster, sprite, anchor);
     }
     // Start a charge's art the frame it begins (or changes tier).
     for (player, tier, at, flip) in charging {
@@ -597,7 +615,7 @@ pub fn sync_projectile_charge_visuals(sprite_content: bevy::prelude::Res<ambitio
         let mut visual = commands.spawn_session_scoped(
             session_scope.in_room(Some(room)),
             (
-                built.sprite,
+                PreparedSpriteFrame { raster: built.sprite, anchor: built.anchor.unwrap_or(Anchor::CENTER) }.with_plane(),
                 Transform::from_translation(ambition_platformer2d_core::config::world_to_bevy(
                     &world.0,
                     at,
@@ -610,9 +628,6 @@ pub fn sync_projectile_charge_visuals(sprite_content: bevy::prelude::Res<ambitio
                 Name::new("Player projectile charge"),
             ),
         );
-        if let Some(anchor) = built.anchor {
-            visual.insert(anchor);
-        }
         if let Some(anim) = built.anim {
             visual.insert(anim);
         }
@@ -641,6 +656,25 @@ mod tests {
         // The second frame's centre is 10 px right of the logical centre and
         // level with it: the sprite is shifted right by half its own width.
         assert_eq!(placed[1].anchor, Vec2::new(-0.5, 0.0));
+    }
+
+    #[test]
+    fn an_animated_projectile_keeps_its_crop_and_pivot_without_a_plane_draw() {
+        let rects = [trimmed(0, 80, 20, (10, 40)), trimmed(80, 20, 80, (65, 10))];
+        let frames = place_frames(&rects, Vec2::splat(100.0), Vec2::new(160.0, 40.0));
+        let expected = frames[1];
+        let mut world = World::new();
+        let projectile = world.spawn((
+            PreparedSpriteFrame::centered(Sprite { flip_x: true, ..default() }),
+            ProjectileFrameAnim { frames, frame_dur: 0.1, elapsed: 0.0, index: 0 },
+        )).id();
+        let mut frames = world.query::<(&mut PreparedSpriteFrame, &mut ProjectileFrameAnim)>();
+        let (mut art, mut animate) = frames.get_mut(&mut world, projectile).unwrap();
+        animate.advance(0.15, &mut art, false);
+        assert_eq!(art.raster.rect, Some(expected.rect));
+        assert_eq!(art.raster.custom_size, Some(expected.size));
+        assert_eq!(art.anchor.0, expected.anchor * Vec2::new(-1.0, 1.0));
+        assert!(world.get::<Sprite>(projectile).is_none());
     }
 
     /// An untrimmed row is drawn as before: each frame the first frame's size,

@@ -224,13 +224,16 @@ conscript starts on the wall. The spectral wolf starts on the road.
 ## The math town (the seventh)
 
 ```
- [aqueduct]──[town street]──[fractal woods]──[fibonacci meadow]
-                              │knot (lever)  │shaft
-                            [roots]──────[mobius mine]
+ [zeno's aqueduct]──[aqueduct end]──[town street]──[fractal woods]──[fibonacci meadow]
+                                   /                 │knot (lever)  │shaft
+                          [gate hall]              [roots]──────[mobius mine]
+                              │ladder
+                       [tower of hanoi]
 ```
 
+- **Arrival (2026-12-04):** the gate hall is at the street's west end, floors level: from the gate the town is a walk east, not a climb (Jon: "Math town should not be accessible via a ladder"). The aqueduct leaves town over the hall's roof (`math_aqueduct_end`) to Zeno's Aqueduct. The Tower of Hanoi is under the hall, down a ladder in its floor.
 - **Under:** down the mine shaft from the woods, west on the mine's floor into the roots of the great fractal tree, up through a knot of them (shut until the lever under it is pulled) into the woods again.
-- **Tests:** `game/ambition_app/tests/dev_checks/the_zeno_aqueduct.rs`.
+- **Tests:** `game/ambition_app/tests/dev_checks/the_zeno_aqueduct.rs`, `math_town_interiors.rs` (`the_gate_hall_opens_on_the_street_floors_level`).
 
 ## Not yet
 

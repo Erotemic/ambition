@@ -27,6 +27,7 @@ use super::actors::rigged::{
     part_color, part_local_transform, root_shows, RiggedLocalSample, RiggedPresentation,
     RiggedPresentedBy,
 };
+use super::sprite_frame::{PreparedSpriteFrame, WorldSpriteRaster};
 
 /// The afterimage's tint: the dash's purple (the concept sheet's), multiplied
 /// into the copy, so the white shell goes lavender and the outlines stay dark.
@@ -56,14 +57,15 @@ pub struct AfterimageMemory {
 }
 
 /// Leave a copy of each dashing body's picture.
-pub fn leave_dash_afterimages(
+pub(super) fn leave_dash_afterimages(
     tick: Res<SimTick>,
     mut memory: Local<AfterimageMemory>,
     mut commands: Commands,
     bodies: Query<(
-        Entity, &BodyMotionFacts, &Sprite, Option<&Anchor>, Option<&RiggedPresentedBy>,
+        Entity, &BodyMotionFacts, Option<&PreparedSpriteFrame>, Option<&Sprite>, Option<&Anchor>,
+        Option<&RiggedPresentedBy>, Has<super::actors::SpriteOriginalState>,
         Option<&Visibility>, Option<&InheritedVisibility>, Has<ChildOf>, Option<&RenderLayers>,
-    )>,
+    ), Or<(With<PreparedSpriteFrame>, With<Sprite>, With<RiggedPresentedBy>)>>,
     owners: Query<(&RiggedPresentation, &RiggedLocalSample)>,
     transforms: TransformHelper,
     rooms: LiveRooms,
@@ -78,7 +80,7 @@ pub fn leave_dash_afterimages(
     let Some(scope) = SessionSpawnScope::for_optional_active_session(session.as_deref()) else {
         return;
     };
-    for (entity, facts, sprite, anchor, presented, visibility, inherited, parented, layers) in &bodies {
+    for (entity, facts, prepared, sprite, anchor, presented, placeholder, visibility, inherited, parented, layers) in &bodies {
         if !facts.dashing || !root_shows((visibility, inherited, parented)) {
             continue;
         }
@@ -87,8 +89,8 @@ pub fn leave_dash_afterimages(
         }
         let Ok(root) = transforms.compute_global_transform(entity) else { continue };
         let scope = scope.in_room(rooms.of(entity));
-        let rig = presented.and_then(|by| owners.get(by.owner()).ok());
-        let copied = if let Some((rig, sample)) = rig {
+        let whole = PreparedSpriteFrame::select(prepared, sprite, anchor, placeholder);
+        let copied = if let Some((rig, sample)) = presented.and_then(|by| owners.get(by.owner()).ok()) {
             if let (Some(parts), Some(feet)) = (sample.parts(), sample.feet) {
                 let place = root.mul_transform(feet);
                 let start = root.translation().z - 2.0 * AFTERIMAGE_DEPTH;
@@ -110,10 +112,10 @@ pub fn leave_dash_afterimages(
                 }
                 copied
             } else {
-                sample.baked.is_some() && leave_whole_copy(&mut commands, scope, layers, sprite, anchor, root)
+                sample.baked.is_some() && leave_whole_copy(&mut commands, scope, layers, whole, root)
             }
         } else {
-            leave_whole_copy(&mut commands, scope, layers, sprite, anchor, root)
+            leave_whole_copy(&mut commands, scope, layers, whole, root)
         };
         if copied {
             memory.left.insert(entity, now);
@@ -125,10 +127,10 @@ fn leave_whole_copy(
     commands: &mut Commands,
     scope: SessionSpawnScope,
     layers: Option<&RenderLayers>,
-    sprite: &Sprite,
-    anchor: Option<&Anchor>,
+    art: Option<(&Sprite, Option<&Anchor>)>,
     root: GlobalTransform,
 ) -> bool {
+    let Some((sprite, anchor)) = art else { return false };
     let mut transform = root.compute_transform();
     transform.translation.z -= AFTERIMAGE_DEPTH;
     leave_copy(commands, scope, layers, sprite.clone(), anchor.copied().unwrap_or_default(), transform)
@@ -154,7 +156,10 @@ fn leave_copy(
         tint.red * ink.red, tint.green * ink.green, tint.blue * ink.blue, alpha,
     ));
     let mut spawned = commands.spawn_session_scoped(scope, (
-        Name::new("dash afterimage"), sprite, anchor, transform, DashAfterimage { age: 0.0, alpha },
+        Name::new("dash afterimage"),
+        PreparedSpriteFrame { raster: sprite, anchor }.with_plane(),
+        transform,
+        DashAfterimage { age: 0.0, alpha },
     ));
     if let Some(layers) = layers {
         spawned.insert(layers.clone());
@@ -166,17 +171,17 @@ fn leave_copy(
 pub fn fade_dash_afterimages(
     time: Res<Time>,
     mut commands: Commands,
-    mut ghosts: Query<(Entity, &mut DashAfterimage, &mut Sprite)>,
+    mut ghosts: Query<(Entity, &mut DashAfterimage, WorldSpriteRaster)>,
 ) {
     let dt = time.delta_secs();
-    for (entity, mut ghost, mut sprite) in &mut ghosts {
+    for (entity, mut ghost, mut art) in &mut ghosts {
         ghost.age += dt;
         let left = 1.0 - ghost.age / AFTERIMAGE_LIFE;
         if left <= 0.0 {
             commands.entity(entity).despawn();
             continue;
         }
-        sprite.color.set_alpha(ghost.alpha * left * left);
+        art.tint(|color| color.with_alpha(ghost.alpha * left * left));
     }
 }
 
@@ -199,13 +204,15 @@ mod tests {
         let body = app.world_mut().spawn((
             BodyMotionFacts { dashing: true, ..default() },
             InRoomInstance(room),
-            Sprite {
-                image: image.clone(),
-                flip_x: true,
-                color: Color::srgba(1.0, 1.0, 1.0, 0.5),
-                ..default()
+            PreparedSpriteFrame {
+                raster: Sprite {
+                    image: image.clone(),
+                    flip_x: true,
+                    color: Color::srgba(1.0, 1.0, 1.0, 0.5),
+                    ..default()
+                },
+                anchor,
             },
-            anchor,
             Transform::from_translation(at),
         )).id();
 

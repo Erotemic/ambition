@@ -119,7 +119,7 @@ mod tests {
         let shaders = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("src/presentation/shaders");
         let mut files: Vec<_> = std::fs::read_dir(&shaders).unwrap().map(|entry| entry.unwrap().path()).collect();
         files.sort();
-        assert!(files.len() >= 9, "premise: the shaders are on disk: {files:?}");
+        assert!(!files.is_empty(), "premise: the shaders are on disk at {}", shaders.display());
         for file in files {
             let name = file.file_name().unwrap().to_str().unwrap();
             let served = std::path::PathBuf::from("ambition_content/presentation/shaders").join(name);

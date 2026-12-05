@@ -334,7 +334,23 @@ Still open:
 - Joining and refusal are not offered; direction always takes over.
 - A scene that never releases keeps the life stopped. No shipped scene
   directs a body with a life today.
-- `Posed` and `Leaving` without a visit do not suspend a life.
+- ~~`Posed` and `Leaving` without a visit do not suspend a life.~~ Landed
+  2026-12-04. `actor.pose` is now a takeover: the life stops its plan
+  (`Interrupted("direction")`) and its own walk ends, and `live_lives` treats
+  a posed or leaving body as directed. A temporary native probe (not kept)
+  posed Nikobolt in the coil lab while he was on his 9:30 `go_to_bench`
+  step. His plan stopped for direction, and he stood still over 120 ticks:
+  he drifted 4 px as he came to a stop, and no step remained. Before the
+  change the pose did not stop the life, which walked the posed body on.
+- `actor.release` restores the catalog default brain, not the brain the
+  occurrence was placed with (found by the same probe, before this change
+  too). Nikobolt's catalog `default_brain` is `stand_still`, and his
+  placement authors `Roam`, an override (`resolve_initial_binding` keeps the
+  override as the source and the catalog preset as `default_preset`). After a
+  release his life replans, `because Interrupted("direction")`, and holds a
+  `go_to_bench` visit. His brain is `StandStill`, though, so he never walks
+  it: 300 ticks later he had not moved. Any scene that directs and then
+  releases a placed body with a brain override leaves it stranded.
 - Result delivery to a requesting script by operation (TR4/SS8), and a
   rewind across admission and settlement.
 

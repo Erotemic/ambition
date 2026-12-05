@@ -1060,7 +1060,16 @@ fn pose(world: &mut World, args: &[AuthoredArg], context: &ambition_platformer2d
     };
     let since = world.get_resource::<ambition_time::SimTick>().map_or(0, |tick| tick.get());
     for (body, _, _) in cast {
-        world.entity_mut(body).insert(Posed { row: row.to_owned(), since, looping });
+        let mut entity = world.entity_mut(body);
+        // A takeover, as a walk is: the life stops its plan, and its own walk
+        // ends so the body stands in the pose (TR3).
+        if let Some(mut life) = entity.get_mut::<super::life::Life>() {
+            super::life::yield_to_direction(&mut life);
+        }
+        if entity.get::<Visit>().is_some_and(|visit| matches!(visit.owner, VisitOwner::Life { .. })) {
+            entity.remove::<Visit>();
+        }
+        entity.insert(Posed { row: row.to_owned(), since, looping });
     }
     CommandOutcome::Done
 }

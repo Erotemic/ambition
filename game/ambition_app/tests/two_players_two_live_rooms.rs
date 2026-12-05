@@ -283,39 +283,6 @@ pub(crate) fn bob_beside_alice(
     first
 }
 
-/// Alice goes through the door to the hub while Bob, driven by slot 1, stays
-/// in `switch_lab`. The subject: two live rooms, `switch_lab` (#0) with Bob
-/// in it and the hub (#1) with Alice in it, still so 30 ticks later, and
-/// Bob's slot still runs his body in #0 (he runs back the way he came
-/// before the crossing, so a wall is not why he moves or stands). The
-/// control: the same body not driven by any slot. The crossing replaces the
-/// room, so the hub is the one live room and the body left in `switch_lab`
-/// is retired with it.
-#[test]
-fn a_door_crossed_by_one_player_leaves_the_other_players_room_live() {
-    let (mut sim, first) = alice_leaves_bob(None);
-    let second = first.next();
-    assert_eq!(
-        (live_rooms(&mut sim), where_they_are(&mut sim)),
-        (vec![(second, HUB.to_string())], (Some(second), None)),
-        "control: a crossing that left no other player behind did not replace the room"
-    );
-
-    let (mut sim, first) = alice_leaves_bob(Some(ambition_platformer2d::characters::control::PlayerSlot(1)));
-    let second = first.next();
-    let back = bob_runs(&mut sim, -1.0);
-    assert!(back < -1.0, "Bob's slot moved his body {back} in the room Alice left: it is not simulated");
-    assert_eq!(
-        (live_rooms(&mut sim), where_they_are(&mut sim)),
-        (
-            vec![(first, ROOM.to_string()), (second, HUB.to_string())],
-            (Some(second), Some(Some(first))),
-        ),
-        "Alice's crossing did not leave Bob's room live with Bob in it"
-    );
-    assert_eq!(sim.observation().active_room, HUB, "the observation is not Alice's own room");
-}
-
 /// OW1 (customer 2): Alice holds the hub and Bob holds `switch_lab`. A
 /// gravity well (up) opens at the place Bob stands, stamped into Alice's
 /// room: Bob keeps falling down. Control: the same well stamped into Bob's
@@ -757,7 +724,7 @@ fn a_player_who_comes_back_joins_the_room_the_other_player_holds() {
 /// crossing to the hub is accepted and before it commits. The crossing was
 /// still slot 0's, so it leaves Bob (slot 1) in `switch_lab`, and that room
 /// stays live with him in it, as in
-/// `a_door_crossed_by_one_player_leaves_the_other_players_room_live`.
+/// `a_second_view_opens_while_the_players_are_in_two_rooms_and_closes_when_they_meet`.
 /// Before the intent recorded its participant, the commit asked who drives
 /// Alice now, found nobody, and replaced Bob's room. The control is the
 /// crossing with her slot kept, in that test.
@@ -2745,29 +2712,6 @@ pub(crate) fn the_views(sim: &mut Platformer2dSimHarness) -> Vec<(u8, Option<u8>
     views
 }
 
-/// View half, cut V5: when Alice crosses a door and Bob stays, the screen
-/// splits: a second view opens and follows Bob's seat. When Bob comes to the
-/// hub, the players are in one room again and it closes. The control: before
-/// the crossing, and when Bob crosses with her, there is one view.
-#[test]
-fn a_second_view_opens_while_the_players_are_in_two_rooms_and_closes_when_they_meet() {
-    let (mut sim, _) = alice_leaves_bob(None);
-    sim.step_n(base(), 2);
-    assert_eq!(the_views(&mut sim), vec![(0, None, false)], "control: one player, one room, one view");
-
-    let (mut sim, held) = alice_leaves_bob(Some(ambition_platformer2d::characters::control::PlayerSlot(1)));
-    sim.step_n(base(), 2);
-    assert_eq!(live_rooms(&mut sim).len(), 2, "precondition: Bob's room did not stay live");
-    assert_eq!(
-        the_views(&mut sim),
-        vec![(0, None, false), (1, Some(1), true)],
-        "Alice and Bob are in two rooms, and Bob has no view of his own"
-    );
-    bob_goes_to_the_hub(&mut sim, held.next());
-    assert_eq!(live_rooms(&mut sim).len(), 1, "precondition: Bob did not join Alice");
-    assert_eq!(the_views(&mut sim), vec![(0, None, false)], "the players met, and the split did not close");
-}
-
 /// Q150: each view's HUD shows the purse of the participant it follows.
 /// Alice crosses and Bob stays; the split opens Bob's view, and its HUD
 /// facts show Bob's purse while view 0 shows Alice's. Before, one HUD showed
@@ -2900,16 +2844,9 @@ fn their_positions(
     (alice, bob)
 }
 
-/// View half, cut V1: each view frames its own player while two rooms are
-/// live. Alice is in the hub (#1) and Bob holds `switch_lab` (#0). The first
-/// view frames the session's player, Alice; a second view follows slot 1,
-/// Bob. Both run for 30 ticks, and each view's follow point moves with its
-/// own player, by the geometry of that player's own room. The control: the
-/// first view follows Alice when she is alone. Before V1 the camera resolve
-/// read the sole live room, so it did not run while two rooms were live and
-/// both views stayed at the frame before the crossing.
+/// Check room ownership, view tracking, and the split from one door crossing.
 #[test]
-fn each_view_frames_its_own_player_while_two_rooms_are_live() {
+fn a_second_view_opens_while_the_players_are_in_two_rooms_and_closes_when_they_meet() {
     use ambition_platformer2d::sim_view::LocalViewId;
     let run = |sim: &mut Platformer2dSimHarness| {
         for _ in 0..30 {
@@ -2934,7 +2871,14 @@ fn each_view_frames_its_own_player_while_two_rooms_are_live() {
         Some(((to - from) - moved).length())
     };
 
-    let (mut sim, _) = alice_leaves_bob(None);
+    let (mut sim, first) = alice_leaves_bob(None);
+    assert_eq!(
+        (live_rooms(&mut sim), where_they_are(&mut sim)),
+        (vec![(first.next(), HUB.to_owned())], (Some(first.next()), None)),
+        "a crossing without a second player must replace the room"
+    );
+    sim.step_n(base(), 2);
+    assert_eq!(the_views(&mut sim), vec![(0, None, false)]);
     let (alice, _) = their_positions(&mut sim);
     let before = view_frame(&mut sim, LocalViewId::FIRST);
     for _ in 0..30 {
@@ -2946,9 +2890,18 @@ fn each_view_frames_its_own_player_while_two_rooms_are_live() {
     assert!(lag.is_some_and(|lag| lag < 4.0), "control: the view did not follow Alice alone: {lag:?}");
 
     let (mut sim, first) = alice_leaves_bob(Some(ambition_platformer2d::characters::control::PlayerSlot(1)));
-    assert_eq!(live_rooms(&mut sim).len(), 2, "precondition: Bob's room did not stay live");
-    // Bob's view is the one the live-room split opened (V5).
-    sim.step(base());
+    let second = first.next();
+    assert_eq!(
+        (live_rooms(&mut sim), where_they_are(&mut sim)),
+        (
+            vec![(first, ROOM.to_owned()), (second, HUB.to_owned())],
+            (Some(second), Some(Some(first))),
+        ),
+        "Bob's room must stay live after Alice crosses"
+    );
+    assert_eq!(sim.observation().active_room, HUB);
+    sim.step_n(base(), 2);
+    assert_eq!(the_views(&mut sim), vec![(0, None, false), (1, Some(1), true)]);
     let (alice, bob) = their_positions(&mut sim);
     let bob = bob.expect("Bob's body is in the world");
     let (alice_view, bob_view) = (view_frame(&mut sim, LocalViewId::FIRST), view_frame(&mut sim, LocalViewId(1)));
@@ -2997,6 +2950,10 @@ fn each_view_frames_its_own_player_while_two_rooms_are_live() {
         (right - lab.x).abs() < 1.0,
         "Bob's view is not clamped by switch_lab: its right edge is {right}, the room is {lab:?} (live rooms {sizes:?})"
     );
+
+    bob_goes_to_the_hub(&mut sim, second);
+    assert_eq!(live_rooms(&mut sim), vec![(second, HUB.to_owned())]);
+    assert_eq!(the_views(&mut sim), vec![(0, None, false)], "the split must close when the players meet");
 }
 
 /// Each body's movement effects are drawn in its own live room (view half,

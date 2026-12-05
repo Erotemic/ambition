@@ -1832,6 +1832,52 @@ mod tests {
     use bevy::asset::AssetApp;
     use bevy::prelude::App;
 
+    #[test]
+    fn room_preparation_demands_each_placed_and_staged_character() {
+        use bevy::ecs::system::SystemState;
+        use crate::entity_catalog::placements::InteractableSpec;
+        use ambition_platformer2d_world::placements::PlacementRecord;
+        use crate::engine_core::Aabb;
+        use crate::world::prelude::{AuthoredWorld, Vec2};
+
+        let mut app = App::new();
+        app.add_plugins(bevy::app::TaskPoolPlugin::default());
+        app.add_plugins(bevy::asset::AssetPlugin::default());
+        let sprite_content = crate::sprite_sheet::test_support::shared_sprites();
+        let catalog = Platformer2dAssetCatalog::new(
+            crate::asset_manager::AmbitionAssetCatalog::new(Default::default()),
+            crate::asset_manager::profile::AssetProfile::AndroidBundle,
+        );
+        let world = AuthoredWorld::new("Demand", Vec2::splat(320.0), Vec2::splat(64.0), vec![]);
+        let mut room = RoomSpec::new("demand", world);
+        for id in ["placed_a", "placed_b"] {
+            room.placements.push(PlacementRecord::new(
+                id,
+                PlacementSchema::Interactable(InteractableSpec::new("Talk", InteractionKindSpec::Npc {
+                    character_id: Some(id.to_owned()),
+                    dialogue_id: None,
+                    patrol_radius: 0.0,
+                    patrol_path_id: None,
+                    brain_override: None,
+                })),
+                Aabb::new(Vec2::splat(64.0), Vec2::splat(8.0)),
+            ));
+        }
+        let mut props = SystemState::<crate::game_assets::RoomPropSheets>::new(app.world_mut());
+        let props = props.get(app.world()).unwrap();
+        let mut states = crate::assets::materialization::CharacterLoadStates::default();
+        let (_, demanded) = build_room_asset_manifest(
+            &sprite_content, &room, &props, &["staged".to_owned()], &mut GameAssets::default(),
+            &catalog, app.world().resource::<AssetServer>(), &mut Assets::default(),
+            &ResolvedVisualQuality::default(), &mut states, &Default::default(), &Default::default(),
+            None, &[], None,
+        );
+        assert_eq!(demanded, ["placed_a", "placed_b", "staged"]);
+        for id in demanded {
+            assert!(states.outcome(&id).is_some(), "preparation did not request {id}");
+        }
+    }
+
     /// A room commit keeps what the ROSTER and a live actor's swapped sprite
     /// name, not only what the room places and a body wears: the Smash arena
     /// places nobody, and its two fighters are demanded by the roster before

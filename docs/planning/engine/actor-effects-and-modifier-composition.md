@@ -550,10 +550,29 @@ and an undriven body reads no room policy. This is the portal adapter's
 pattern. A temporary probe (not kept) booted `intro_hobford_lane` with
 unlock-all off, then removed `DrivingParticipant` from the player. Before
 the fix the term stayed and `dash` stayed withheld for every following tick.
-After it, the term was gone and `dash` returned on the first tick. The native
-acceptance below (a production possession and release, a second controlled
-body, an independent ceiling, re-possession and replay) was not built.
+After it, the term was gone and `dash` returned on the first tick.
 Abilities 62 and 70 level-one, possession, ability and kit app tests pass.
+
+**Native acceptance landed 2026-12-04:**
+`a_released_body_leaves_its_rooms_ceiling_and_takes_it_again`. In Hobford Lane,
+which withholds `dash`, two seats possess an actor each. The actor's own kit
+dashes. The run is a sync test, so every tick is also resimulated. Each driven
+actor takes the room's ceiling. When seat A releases its actor, the term
+leaves that actor and `dash` returns, but a separately keyed ceiling on it
+(`crouch`) stays. Seat B's actor and seat A's returned home body stay
+restricted. When seat A possesses the actor again, the term comes back, and
+the vacated home body is undriven.
+
+The developer grant (`dev.all_abilities`) is the input that masks the
+ceiling. A sync-test timeline refuses it as a mechanical edit, so the test
+sets the admitted mask to match the editor before the baseline. The
+independent ceiling is the test's own key, not a production source.
+Two things in the room got in the way of the setup. First, the lane's cast
+walks up to the player, so one of them was the nearer body to possess.
+Second, near the spawn, the released home body (placed at its actor's spot,
+x 90) drifted west to x 35 while seat A held the gesture, and then crossed
+into the next room. That cause was not examined. The test makes everyone
+stand still and runs mid-lane.
 
 The review that opened the case follows.
 

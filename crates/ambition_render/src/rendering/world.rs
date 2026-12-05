@@ -1868,7 +1868,7 @@ fn spawn_authored_interactable(
         assets,
     );
     // The nameplate system renders NPC labels. This path spawns only
-    // sprites/features, so map labels, chest labels and zone labels stay separate.
+    // sprites/full/features, so map labels, chest labels and zone labels stay separate.
 }
 
 /// Block-name prefixes that `sync_lock_wall_visuals` draws with the

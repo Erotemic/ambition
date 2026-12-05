@@ -449,14 +449,14 @@ fn changing_the_quality_profile_never_changes_which_character_a_token_resolves_t
         })
         .collect();
     // FALSIFIED, not assumed: swapping this comparator to full PATHS reports
-    // 18 tokens moving `sprites/x.png -> sprites_potato/x.png` — the correct
+    // 18 tokens moving `sprites/full/x.png -> sprites/potato/x.png` — the correct
     // transition — which proves both that the machinery detects a change and
     // that the message names the right thing.
     assert!(
         swapped.is_empty(),
         "a quality change re-pointed {} resident token(s) at a DIFFERENT \
-         character's sheet file:\n{}\n\nA tier change may move `sprites/x.png` \
-         to `sprites_0_5x/x.png`; it may never change `x`.",
+         character's sheet file:\n{}\n\nA tier change may move `sprites/full/x.png` \
+         to `sprites/half/x.png`; it may never change `x`.",
         swapped.len(),
         swapped.join("\n"),
     );

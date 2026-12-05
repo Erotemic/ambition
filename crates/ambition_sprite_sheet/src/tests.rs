@@ -177,7 +177,7 @@ fn body_metrics_animations_round_trip_from_renderer_emit() {
 #[test]
 fn live_boss_spritesheet_ron_round_trips() {
     let path = std::path::Path::new(env!("CARGO_MANIFEST_DIR"))
-        .join("assets/sprites/boss_spritesheet.ron");
+        .join("assets/sprites/full/boss_spritesheet.ron");
     if !path.exists() {
         // Sprites are gitignored. Skip if a clean checkout has not generated them.
         return;
@@ -283,7 +283,7 @@ fn two_manifests_declaring_one_rig_target_each_keep_their_own_page() {
     assert_eq!(second.target, "pirate_heavy");
 }
 
-/// A quality-variant RON (`sprites_potato/…`, baked as `<root>.potato` by
+/// A quality-variant RON (`sprites/potato/…`, baked as `<root>.potato` by
 /// `build.rs::baked_key_for_path`) must not answer a request for the full-res
 /// base. Otherwise a consumer crops the full-res PNG with potato rects.
 ///
@@ -674,13 +674,13 @@ fn a_shared_rig_target_no_longer_costs_a_sheet_its_own_page() {
         };
         assert_eq!(
             mine.image,
-            format!("content://ambition_shared/sprites/{root}_spritesheet.png"),
+            format!("content://ambition_shared/sprites/full/{root}_spritesheet.png"),
             "`{root}` answered with someone else's page — the rig target is \
              acting as a durable identity again",
         );
         assert_eq!(
             theirs.image,
-            format!("content://ambition_shared/sprites/{usurper}_spritesheet.png"),
+            format!("content://ambition_shared/sprites/full/{usurper}_spritesheet.png"),
             "`{usurper}` must keep its own page too; both are real characters \
              and neither is a stale manifest",
         );

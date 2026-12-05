@@ -2,15 +2,18 @@
 
 use std::path::Path;
 
-pub const TIERS: [(&str, &str); 3] = [("sprites_0_5x", "0_5x"), ("sprites_0_25x", "0_25x"), ("sprites_potato", "potato")];
+pub const TIERS: [(&str, &str); 3] = [("sprites/half", "0_5x"), ("sprites/quarter", "0_25x"), ("sprites/potato", "potato")];
+
+pub fn tier_marker(path: &str) -> Option<&'static str> {
+    let rest = path.strip_prefix("sprites/").or_else(|| path.split_once("/sprites/").map(|(_, rest)| rest))?;
+    let tier = rest.split_once('/')?.0;
+    TIERS.iter().find_map(|(folder, marker)| (folder.strip_prefix("sprites/") == Some(tier)).then_some(*marker))
+}
 
 /// The key of a sheet whose file root is `root`: the root, and the tier
 /// marker of a tier folder (`<root>.<marker>`).
 pub fn sheet_key(root: &str, path: &Path) -> String {
-    let marker = path
-        .components()
-        .filter_map(|component| component.as_os_str().to_str())
-        .find_map(|component| TIERS.iter().find(|(dir, _)| *dir == component).map(|(_, marker)| *marker));
+    let marker = path.to_str().and_then(tier_marker);
     match marker {
         Some(marker) => format!("{root}.{marker}"),
         None => root.to_owned(),

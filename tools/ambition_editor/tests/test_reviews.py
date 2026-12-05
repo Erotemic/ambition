@@ -23,7 +23,7 @@ MUSIC_TOOL = Path(__file__).resolve().parents[2] / "ambition_music_renderer"
 def catalog(tmp_path):
     for owner in ("tools/ambition_sprite2d_renderer", "tools/ambition_sfx_renderer", "game/ambition_map_assets"):
         (tmp_path / owner / ".git").mkdir(parents=True)
-    path = tmp_path / reviews.ASSETS / "sprites/body.png"
+    path = tmp_path / reviews.ASSETS / "sprites/full/body.png"
     path.parent.mkdir(parents=True)
     path.write_bytes(b"first published pixels")
     prop = tmp_path / reviews.ASSETS / "props/crate.png"
@@ -33,13 +33,13 @@ def catalog(tmp_path):
     clip.parent.mkdir(parents=True)
     clip.write_bytes(b"OggS confirm")
     digest = lambda p: hashlib.sha256(p.read_bytes()).hexdigest()
-    return {"products": {"sprites/body.png": {"sha256": digest(path)}, "props/crate.png": {"sha256": digest(prop)}},
+    return {"products": {"sprites/full/body.png": {"sha256": digest(path)}, "props/crate.png": {"sha256": digest(prop)}},
             "assets": {"prop:crate": {"display": "Crate", "products": ["props/crate.png"], "family": "prop", "category": "props"},
-                       "sheet:body": {"display": "Person", "products": ["sprites/body.png"], "identities": ["game:person"]}},
+                       "sheet:body": {"display": "Person", "products": ["sprites/full/body.png"], "identities": ["game:person"]}},
             "items": {"sfx:ui.confirm": {"kind": "sfx", "display": "ui.confirm", "sources": [],
                                          "version_files": [["out/audio/sfx/ui.confirm.ogg", digest(clip)]]}},
             "inventory": {"profile": {"fingerprint": "first catalog"}, "identities": {
-                "game:person": {"key": "game:person", "display": "Person", "units": ["target:body"], "catalog": {"manifest": "sprites/body.ron"}}},
+                "game:person": {"key": "game:person", "display": "Person", "units": ["target:body"], "catalog": {"manifest": "sprites/full/body.ron"}}},
                 "units": {"target:body": {"id": "target:body", "root": "sprites", "required": ["body.png", "body.ron"],
                     "lineages": ["person"], "generator": {"source": "body.py"}, "repair": "publish body"}}}}
 
@@ -61,11 +61,11 @@ def test_a_character_version_tracks_art_bytes_not_unrelated_content(catalog):
     catalog["inventory"]["profile"]["fingerprint"] = "unrelated gameplay edit"
     catalog["inventory"]["identities"]["game:person"]["display"] = "New label"
     assert reviews.character_subjects(catalog)["game:person"]["version_id"] == original["version_id"]
-    catalog["products"]["sprites/body.ron"] = {"sha256": "now published"}
+    catalog["products"]["sprites/full/body.ron"] = {"sha256": "now published"}
     assert reviews.character_subjects(catalog)["game:person"]["version_id"] != original["version_id"]
     before_parts = reviews.character_subjects(catalog)["game:person"]["version_id"]
     catalog["inventory"]["units"]["target:body"]["optional"] = ["body_parts.png"]
-    catalog["products"]["sprites/body_parts.png"] = {"sha256": "published parts"}
+    catalog["products"]["sprites/full/body_parts.png"] = {"sha256": "published parts"}
     assert reviews.character_subjects(catalog)["game:person"]["version_id"] != before_parts
 
 

@@ -9,6 +9,7 @@ from pathlib import Path
 from typing import Any
 
 from . import reference_art, sheets
+from .paths import SPRITES_FULL
 from .scan import Product
 
 CONFIDENCE_ORDER = {"verified": 0, "declared": 1, "derived": 2, "inferred": 3, "reference": 4, "unknown": 5}
@@ -85,7 +86,7 @@ def group(products: dict[str, Product], generators: dict[str, dict[str, Any]]) -
                 folder = "/".join(parts[:2]) if len(parts) > 2 else parts[0] if len(parts) > 1 else "assets"
                 join(f"ref:{folder}", "reference", folder, product)
             product.role = "reference"
-        elif root == "sprites":
+        elif root == SPRITES_FULL:
             role = sheets.sheet_role(name)
             if role:
                 key = f"{directory}/{role[0]}" if directory else role[0]
@@ -93,7 +94,7 @@ def group(products: dict[str, Product], generators: dict[str, dict[str, Any]]) -
                 join(f"sheet:{key}", _sheet_family(key, gen.get("category")), role[0], product)
                 product.role = role[1]
             else:
-                join(f"image:sprites/{rel}", _image_family(rel) if product.is_image else "manifest", Path(rel).stem, product)
+                join(f"image:{SPRITES_FULL}/{rel}", _image_family(rel) if product.is_image else "manifest", Path(rel).stem, product)
                 product.role = "image" if product.is_image else "metadata"
         elif root == "backgrounds/parallax_layers/full":
             theme = _longest_unit(name, themes) if name.endswith(".png") else None

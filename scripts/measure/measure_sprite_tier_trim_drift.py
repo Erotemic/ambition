@@ -43,7 +43,7 @@ import sys
 
 from lib.content_libraries import runtime_files
 REPO = pathlib.Path(__file__).resolve().parents[2]
-TIERS = ["sprites_0_5x", "sprites_0_25x", "sprites_potato"]
+TIERS = ["sprites/half", "sprites/quarter", "sprites/potato"]
 #: A row must be trimmed on both sides to be comparable at all.
 UNTRIMMED = 0.999
 
@@ -75,7 +75,7 @@ def main() -> int:
     args = ap.parse_args()
 
     files = runtime_files(REPO)
-    base_files = [(name, path) for name, path in files.items() if name.startswith("sprites/") and name.endswith("_spritesheet.ron")]
+    base_files = [(name, path) for name, path in files.items() if name.startswith("sprites/full/") and name.endswith("_spritesheet.ron")]
     if not base_files:
         print("No selected base sheets; generate the library first.")
         return 0
@@ -95,7 +95,7 @@ def main() -> int:
             continue
         base_w, base_h, base_rows = base
         for tier in present:
-            tier_file = files.get(tier + "/" + logical.removeprefix("sprites/"))
+            tier_file = files.get(tier + "/" + logical.removeprefix("sprites/full/"))
             if tier_file is None:
                 continue
             other = parse_sheet(tier_file)

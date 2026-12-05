@@ -6,11 +6,11 @@
 {
     // The star wand. Sized from the generated picture's opaque box (53x69 px),
     // so the wand keeps its aspect.
-    "super_mary_o_star_wand": (path: "sprites/props/super_mary_o_star_wand.png", size: (24.0, 31.0)),
+    "super_mary_o_star_wand": (path: "sprites/full/props/super_mary_o_star_wand.png", size: (24.0, 31.0)),
     // The cinder beacon, the second rung of the chain: from its box (39x59
     // px); a lantern is taller than it is wide.
-    "super_mary_o_cinder_beacon": (path: "sprites/props/super_mary_o_cinder_beacon.png", size: (24.0, 36.0)),
+    "super_mary_o_cinder_beacon": (path: "sprites/full/props/super_mary_o_cinder_beacon.png", size: (24.0, 36.0)),
     // The quasar. Round, and drawn a little larger than the other two: it is
     // the rarest thing in the level and is seen from across a screen.
-    "super_mary_o_cosmic_quasar": (path: "sprites/props/super_mary_o_cosmic_quasar.png", size: (28.0, 28.0)),
+    "super_mary_o_cosmic_quasar": (path: "sprites/full/props/super_mary_o_cosmic_quasar.png", size: (28.0, 28.0)),
 }

@@ -70,7 +70,7 @@ fn a_sheet_edit_states_again_the_body_scale_of_the_cast_made_from_it() {
     let base = std::env::temp_dir().join(format!("sheet_derived_cast_{}", std::process::id()));
     let _ = std::fs::remove_dir_all(&base);
     let (owner, root) = (base.join("tree"), base.join("pack"));
-    let sprites = owner.join("assets/sprites");
+    let sprites = owner.join("assets/sprites/full");
     std::fs::create_dir_all(&sprites).unwrap();
     std::fs::create_dir_all(root.join("data")).unwrap();
     let manifest = sprites.join(format!("{PROBE}_spritesheet.ron"));

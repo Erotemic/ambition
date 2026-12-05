@@ -499,9 +499,9 @@ pub fn load_boss_sprite_in(content: &crate::SpriteContent,
 }
 
 /// Derive the published sheet's RON record key (its file root) from the resolved
-/// PNG asset path, e.g. `sprites/flying_spaghetti_monster_boss_spritesheet.png`
+/// PNG asset path, e.g. `sprites/full/flying_spaghetti_monster_boss_spritesheet.png`
 /// → `flying_spaghetti_monster_boss`, or
-/// `sprites/gnu_ton_boss/giant_gnu_spritesheet.png` → `giant_gnu`. This is the
+/// `sprites/full/gnu_ton_boss/giant_gnu_spritesheet.png` → `giant_gnu`. This is the
 /// key [`record_for_sheet_key`] indexes baked sheets by.
 ///
 /// The key is the file stem and nothing else. Each sheet resolves to its own
@@ -517,12 +517,7 @@ pub fn boss_ron_target(path: &str) -> Option<&str> {
 /// record (whose rects address the resized PNG).
 fn boss_record_key(path: &str) -> Option<String> {
     let stem = boss_ron_target(path)?;
-    let suffix = path.split('/').find_map(|segment| match segment {
-        "sprites_0_5x" => Some("0_5x"),
-        "sprites_0_25x" => Some("0_25x"),
-        "sprites_potato" => Some("potato"),
-        _ => None,
-    });
+    let suffix = crate::sprite_tree::tier_marker(path);
     Some(match suffix {
         Some(suffix) => format!("{stem}.{suffix}"),
         None => stem.to_string(),
@@ -678,7 +673,7 @@ fn load_boss_layer(content: &crate::SpriteContent,
 }
 
 /// Final path component of a resolved boss PNG path (the synthetic record's
-/// `image`), e.g. `sprites/gnu_ton_boss/gnu_ton_boss_spritesheet.png` →
+/// `image`), e.g. `sprites/full/gnu_ton_boss/gnu_ton_boss_spritesheet.png` →
 /// `gnu_ton_boss_spritesheet.png`.
 fn boss_filename_of(path: &str) -> String {
     path.rsplit('/').next().unwrap_or(path).to_string()
@@ -1058,18 +1053,18 @@ mod page_tests {
         let spec = fixture_sheet();
         let mut layouts = Assets::<TextureAtlasLayout>::default();
         for page in [
-            "content://library/sprites/body.1.png",
-            "game://sprites/body.1.png",
+            "content://library/sprites/full/body.1.png",
+            "game://sprites/full/body.1.png",
             "body.1.png",
         ] {
             let mut record = spec.synth_record("body.png");
             record.images = vec!["body.png".into(), page.into()];
             let pages = build_boss_pages(
-                &content, &record, &spec, "sprites/body.png",
+                &content, &record, &spec, "sprites/full/body.png",
                 app.world().resource::<AssetServer>(), &mut layouts,
             );
             let expected = if page.contains("://") { page.to_string() }
-                else { format!("sprites/{page}") };
+                else { format!("sprites/full/{page}") };
             assert_eq!(pages[1].texture.path().unwrap().to_string(), expected);
         }
     }

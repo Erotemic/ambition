@@ -223,8 +223,8 @@ pub fn world_bevy_asset_path(source: &WorldSource) -> String {
 /// `tree_holds` answers for.
 ///
 /// A world file names each tileset image by a path from itself
-/// (`../sprites/tiles.png`). The embedded copy is one file with nothing
-/// beside it, so its images resolve to `embedded://<crate>/sprites/tiles.png`
+/// (`../sprites/full/tiles.png`). The embedded copy is one file with nothing
+/// beside it, so its images resolve to `embedded://<crate>/sprites/full/tiles.png`
 /// and do not load. The world file of the program's tree has the images
 /// beside it, so a row that the tree holds loads from there, embedded copy or
 /// not.
@@ -324,7 +324,7 @@ mod tests {
     /// A packaged program holds the world file beside the tileset images the
     /// file names, and the embedded copy has no file beside it. The first
     /// packaged build loaded the embedded copy and logged `Path not found:
-    /// ambition_content/sprites/intro_lab_tileset.png`.
+    /// ambition_content/sprites/full/intro_lab_tileset.png`.
     #[test]
     fn a_packaged_program_loads_the_world_file_of_its_own_tree() {
         let bundle = |name: &str, files: &[(&str, &[u8])]| {
@@ -351,7 +351,7 @@ mod tests {
             "embedded://worlds/primary.ldtk",
             "the control: with no bundle the embedded copy wins, as before"
         );
-        let holds_the_world = bundle("holds", &[("worlds/primary.ldtk", b"{}"), ("sprites/tiles.png", b"png")]);
+        let holds_the_world = bundle("holds", &[("worlds/primary.ldtk", b"{}"), ("sprites/full/tiles.png", b"png")]);
         assert_eq!(
             world_bevy_asset_path_in(&source, |path| holds_the_world.contains(path)),
             "game://worlds/primary.ldtk"

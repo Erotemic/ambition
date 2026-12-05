@@ -116,7 +116,7 @@ mod tests {
         )"#;
         let content = ambition_sprite_sheet::SpriteContent::from_texts(
             ambition_sprite_sheet::baked_sheet_rons::SheetTexts {
-                body_rigs: vec![("content://fixture/sprites/trex_enemy_gameplay", std::sync::Arc::from(text))],
+                body_rigs: vec![("content://fixture/sprites/full/trex_enemy_gameplay", std::sync::Arc::from(text))],
                 ..Default::default()
             },
         ).unwrap();

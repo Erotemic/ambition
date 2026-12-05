@@ -1618,7 +1618,7 @@ mod tests {
              the game draws an untextured rectangle again",
         );
         assert_eq!(effect.name, "hit_soft");
-        assert_eq!(effect.sheet, "content://ambition_shared/sprites/generic_action_fx");
+        assert_eq!(effect.sheet, "content://ambition_shared/sprites/full/generic_action_fx");
     }
 
     /// Every shipped effect row is addressable by its hashed name, and the sound
@@ -1649,7 +1649,7 @@ mod tests {
         ] {
             let fx = FxId::new(name);
             let effect = authored_effect_for(&sprite_content, fx).unwrap_or_else(|| panic!("`{name}` ships"));
-            assert_eq!(effect.sheet, format!("content://ambition_shared/sprites/{sheet}"));
+            assert_eq!(effect.sheet, format!("content://ambition_shared/sprites/full/{sheet}"));
             assert_eq!(effect_cue(&sprite_content, fx), Some(SfxId::from_static(cue)));
         }
     }
@@ -1669,12 +1669,12 @@ mod tests {
         ] {
             let effect = authored_effect_for(&sprite_content, fx).expect("a row of generic_explosions");
             assert_eq!(effect.name, name);
-            assert_eq!(effect.sheet, "content://ambition_shared/sprites/generic_explosions");
+            assert_eq!(effect.sheet, "content://ambition_shared/sprites/full/generic_explosions");
         }
         // A row from another sheet, resolved by the same call.
         assert_eq!(
             authored_effect_for(&sprite_content, ids::SONIC_BOOM).map(|e| e.sheet),
-            Some("content://ambition_shared/sprites/generic_exotic_fx"),
+            Some("content://ambition_shared/sprites/full/generic_exotic_fx"),
         );
     }
 

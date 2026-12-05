@@ -303,7 +303,7 @@ fn the_presentation_plugin_adds_no_hud_and_no_menu() {
 fn the_windowed_demo_selects_its_libraries_part_pages() {
     let app = drawn_demo();
     let libraries = app.world().resource::<ambition_platformer2d::asset_manager::content_library::ContentLibraries>();
-    let page = libraries.resolve("content://ambition_shared/sprites/mary_o_v2_parts.png").expect("the demo selected its library");
+    let page = libraries.resolve("content://ambition_shared/sprites/full/mary_o_v2_parts.png").expect("the demo selected its library");
     assert!(page.native_path().unwrap().is_file(), "generate the demo's selected part pages");
 }
 
@@ -357,7 +357,7 @@ fn mary_o_is_realized_from_her_parts_with_no_baked_page_requested() {
         assert!(requested(page), "the path lookup cannot see the requested page {page}");
     }
     let mut baked = Vec::new();
-    for directory in ["sprites", "sprites_0_5x", "sprites_0_25x", "sprites_potato"] {
+    for directory in ["sprites", "sprites/half", "sprites/quarter", "sprites/potato"] {
         for form in ["mary_o_v2", "mary_o_v2_tall", "mary_o_v2_fire"] {
             let path = format!("{directory}/{form}_spritesheet.png");
             if requested(&path) {

@@ -208,8 +208,8 @@ struct VanityCardViewport;
 #[derive(Component)]
 struct VanityCardStage;
 
-const ROBOT: &str = "content://ambition_shared/sprites/player_robot_v3_closeup";
-const DIRECTOR: &str = "content://ambition_shared/sprites/director_closeup";
+const ROBOT: &str = "content://ambition_shared/sprites/full/player_robot_v3_closeup";
+const DIRECTOR: &str = "content://ambition_shared/sprites/full/director_closeup";
 
 fn spawn_vanity_card(
     mut commands: Commands,

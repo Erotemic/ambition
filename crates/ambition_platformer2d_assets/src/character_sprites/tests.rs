@@ -247,7 +247,7 @@ fn every_spritesheet_ron_parses_into_sheet_record() {
     let mut failures: Vec<String> = Vec::new();
     for (logical, path) in selection.entries() {
         let is_sheet = logical.ends_with("_spritesheet.ron")
-            && ["sprites/", "sprites_0_5x/", "sprites_0_25x/", "sprites_potato/"]
+            && ["sprites/", "sprites/half/", "sprites/quarter/", "sprites/potato/"]
                 .iter()
                 .any(|tier| logical.starts_with(tier));
         if !is_sheet {

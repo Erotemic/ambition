@@ -1241,13 +1241,13 @@ mod retained_hud_image_tests {
         let server = app.world().resource::<AssetServer>().clone();
         let mut retained = RetainedHudImages::default();
 
-        let handle = retained.handle(&sprite_content, &server, "sprites/noether_portraits.png".to_string());
+        let handle = retained.handle(&sprite_content, &server, "sprites/full/noether_portraits.png".to_string());
         let id = handle.id();
         drop(handle);
 
         let held = retained
             .by_path
-            .get("sprites/noether_portraits.png")
+            .get("sprites/full/noether_portraits.png")
             .expect("the cache must still hold the portrait after the caller drops it");
         assert_eq!(
             held.id(),
@@ -1264,8 +1264,8 @@ mod retained_hud_image_tests {
         let server = app.world().resource::<AssetServer>().clone();
         let mut retained = RetainedHudImages::default();
 
-        retained.handle(&sprite_content, &server, "sprites/noether_portraits.png".to_string());
-        retained.handle(&sprite_content, &server, "sprites/officer_portraits.png".to_string());
+        retained.handle(&sprite_content, &server, "sprites/full/noether_portraits.png".to_string());
+        retained.handle(&sprite_content, &server, "sprites/full/officer_portraits.png".to_string());
         assert_eq!(retained.by_path.len(), 2, "two portraits shared one entry");
     }
 }

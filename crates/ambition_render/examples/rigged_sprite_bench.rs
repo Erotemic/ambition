@@ -272,7 +272,7 @@ fn sheet(
                     let texture = if needed.contains(&page) {
                         let file = spec.page_images.get(page as usize).cloned().unwrap_or_else(|| format!("{target}_spritesheet.png"));
                         ambition_sprite_sheet::game_assets::load_sheet_image(Some(content), server, "character-sheet",
-                            if file.contains("://") { file } else { format!("sprites/{file}") })
+                            if file.contains("://") { file } else { format!("sprites/full/{file}") })
                     } else { NO_BAKED_IMAGE };
                     CharacterSpritePage {
                         texture,
@@ -282,7 +282,7 @@ fn sheet(
                 .collect();
             let part_pages = flipbook.as_ref().map_or(Vec::new(), |flipbook| {
                 flipbook.pages.iter().map(|page| {
-                    let path = if page.contains("://") { page.clone() } else { format!("sprites/{page}") };
+                    let path = if page.contains("://") { page.clone() } else { format!("sprites/full/{page}") };
                     ambition_sprite_sheet::game_assets::load_sheet_image(Some(content), server, "character-parts", path)
                 }).collect()
             });

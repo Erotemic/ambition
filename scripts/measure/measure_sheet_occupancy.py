@@ -53,9 +53,9 @@ ASSET_OWNER = REPO / "crates/ambition_platformer2d_actor"
 # The four dirs build.rs scans, in its order. `sprites` is the Full tier.
 SPRITE_DIRS = [
     ("full", ASSET_OWNER / "assets/sprites"),
-    ("0_5x", ASSET_OWNER / "assets/sprites_0_5x"),
-    ("0_25x", ASSET_OWNER / "assets/sprites_0_25x"),
-    ("potato", ASSET_OWNER / "assets/sprites_potato"),
+    ("0_5x", ASSET_OWNER / "assets/sprites/half"),
+    ("0_25x", ASSET_OWNER / "assets/sprites/quarter"),
+    ("potato", ASSET_OWNER / "assets/sprites/potato"),
 ]
 
 MANIFEST_SUFFIX = "_spritesheet.ron"

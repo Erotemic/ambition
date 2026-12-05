@@ -357,26 +357,22 @@ def test_a_claimed_sheet_is_never_called_unmanifested(tmp_path):
 
 
 def test_reduced_tier_portraits_are_counted_even_when_a_ron_claims_them(tmp_path):
-    """⛔ CLAIMEDNESS IS THE WRONG QUESTION FOR PORTRAITS, and this is the case
-    that proves it: a reduced tier that DOES carry a `_portraits.ron` still has
-    no baked manifest, because the baker never scans that directory. Filtering
-    this bucket by claimedness — or by a sibling `.ron` — understates it by 34
-    files."""
+    """A reduced-tier inventory includes a portrait with a manifest."""
     module = load()
-    _png(tmp_path / "sprites" / "alice_portraits.png")
-    _png(tmp_path / "sprites_0_5x" / "alice_portraits.png")
-    (tmp_path / "sprites_0_5x" / "alice_portraits.ron").write_text(
+    _png(tmp_path / "sprites/full" / "alice_portraits.png")
+    _png(tmp_path / "sprites/half" / "alice_portraits.png")
+    (tmp_path / "sprites/half" / "alice_portraits.ron").write_text(
         '(image: "alice_portraits.png")'
     )
-    pngs, claimed = module.scan(tmp_path, ["sprites", "sprites_0_5x"])
-    assert module.key(tmp_path / "sprites_0_5x" / "alice_portraits.png") in claimed, (
+    pngs, claimed = module.scan(tmp_path, ["sprites/full", "sprites/half"])
+    assert module.key(tmp_path / "sprites/half" / "alice_portraits.png") in claimed, (
         "premise: a .ron here does mark the PNG claimed, which is why a bucket "
         "that honours claimedness would silently drop it"
     )
     found = module.reduced_tier_portraits(pngs, tmp_path)
     assert [str(p.relative_to(tmp_path)) for p in found] == [
-        "sprites_0_5x/alice_portraits.png"
-    ], "the full-resolution portrait is reachable; the reduced one is not"
+        "sprites/half/alice_portraits.png"
+    ]
 
 
 def test_the_age_signal_separates_stale_from_still_produced(tmp_path):

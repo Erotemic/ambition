@@ -1198,25 +1198,25 @@ mod tests {
             "world_item_art",
             "data/world_item_art.ron",
             "world_item_art",
-            r#"{ "probe_wand": (path: "sprites/props/probe_wand.png", size: (24.0, 31.0)), "probe_orb": (path: "sprites/props/probe_orb.png", size: (8.0, 8.0)) }"#,
+            r#"{ "probe_wand": (path: "sprites/full/props/probe_wand.png", size: (24.0, 31.0)), "probe_orb": (path: "sprites/full/props/probe_orb.png", size: (8.0, 8.0)) }"#,
         );
         let mut app = App::new();
         app.insert_resource(ambition_sprite_sheet::test_support::shared_sprites());
         app.register_world_item_art(pack.world_item_art());
-        app.register_world_item_art([WorldItemArtEntry::new("host_key", "sprites/props/key.png", bevy::math::Vec2::new(16.0, 16.0))]);
+        app.register_world_item_art([WorldItemArtEntry::new("host_key", "sprites/full/props/key.png", bevy::math::Vec2::new(16.0, 16.0))]);
         app.add_plugins(EmbeddedPackReloadPlugin::world_item_art(pack));
 
         save_and_look(
             &mut app,
             &root.join("data/world_item_art.ron"),
-            r#"{ "probe_wand": (path: "sprites/props/probe_wand.png", size: (30.0, 31.0)) }"#,
+            r#"{ "probe_wand": (path: "sprites/full/props/probe_wand.png", size: (30.0, 31.0)) }"#,
         );
         let effective: Vec<WorldItemArtEntry> =
             app.world().resource::<WorldItemArtManifest>().effective().into_iter().cloned().collect();
         let authority = super::super::world_item_art_entries(&EmbeddedPack::rooted(pack.root_on_disk().unwrap(), None).compile().unwrap());
         assert_eq!(
             effective,
-            [WorldItemArtEntry::new("host_key", "sprites/props/key.png", bevy::math::Vec2::new(16.0, 16.0)), authority[0].clone()],
+            [WorldItemArtEntry::new("host_key", "sprites/full/props/key.png", bevy::math::Vec2::new(16.0, 16.0)), authority[0].clone()],
             "the pack's entries are the saved file's, and another provider's stays"
         );
         let _ = std::fs::remove_dir_all(root);

@@ -90,7 +90,7 @@ def measure(label: str, step):
 def members(directory: Path, unit: int, files: int, size: int) -> dict[str, tuple[Path, str, str]]:
     found = {}
     for index in range(files):
-        logical = f"sprites/unit{unit:04d}/member{index:03d}.png"
+        logical = f"sprites/full/unit{unit:04d}/member{index:03d}.png"
         path = directory / logical
         path.parent.mkdir(parents=True, exist_ok=True)
         path.write_bytes(os.urandom(size))

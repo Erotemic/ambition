@@ -332,15 +332,15 @@ mod tests {
     #[test]
     fn catalog_accepts_identical_registration_and_rejects_conflicts() {
         let mut app = App::new();
-        app.register_wielded_item_visual("wand", spec("sprites/wand.png"));
-        app.register_wielded_item_visual("wand", spec("sprites/wand.png"));
+        app.register_wielded_item_visual("wand", spec("sprites/full/wand.png"));
+        app.register_wielded_item_visual("wand", spec("sprites/full/wand.png"));
         assert_eq!(
             app.world()
                 .resource::<WieldedItemVisualCatalog>()
                 .get("wand")
                 .expect("registered visual")
                 .texture_path,
-            "sprites/wand.png",
+            "sprites/full/wand.png",
         );
     }
 
@@ -348,14 +348,14 @@ mod tests {
     #[should_panic(expected = "conflicting wielded-item visual registration")]
     fn catalog_rejects_conflicting_registration() {
         let mut app = App::new();
-        app.register_wielded_item_visual("wand", spec("sprites/wand.png"));
-        app.register_wielded_item_visual("wand", spec("sprites/other.png"));
+        app.register_wielded_item_visual("wand", spec("sprites/full/wand.png"));
+        app.register_wielded_item_visual("wand", spec("sprites/full/other.png"));
     }
 
     #[test]
     #[should_panic(expected = "width_per_wielder_height must be finite and positive")]
     fn catalog_rejects_non_finite_geometry() {
-        let mut invalid = spec("sprites/wand.png");
+        let mut invalid = spec("sprites/full/wand.png");
         invalid.width_per_wielder_height = f32::NAN;
         let mut app = App::new();
         app.register_wielded_item_visual("wand", invalid);

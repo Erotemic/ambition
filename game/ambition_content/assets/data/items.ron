@@ -30,7 +30,7 @@
         dialog_id: "fireball",
         // The robot's own projectile.
         wears: Some((id: "fireball", exclusive_slot: Some("projectile"))),
-        icon: Some("sprites/props/ability_fireball.png"),
+        icon: Some("sprites/full/props/ability_fireball.png"),
     ),
     (
         display_name: "Eye Laser",
@@ -50,7 +50,7 @@
                 )),
             ],
         )),
-        icon: Some("sprites/props/ability_eye_laser.png"),
+        icon: Some("sprites/full/props/ability_eye_laser.png"),
     ),
     (
         display_name: "Lightning",
@@ -66,7 +66,7 @@
                 display_name: Some("Lightning"), gate: Technique("lightning"),
             ))],
         )),
-        icon: Some("sprites/props/ability_lightning.png"),
+        icon: Some("sprites/full/props/ability_lightning.png"),
     ),
     // The three combat stances share the slot `stance`: wearing one takes it
     // from the others. Each rebinds the whole home hit kit (attacks, air
@@ -81,7 +81,7 @@
         dialog_id: "swordstance",
         // The robot's own attack.
         wears: Some((id: "sword_stance", exclusive_slot: Some("stance"))),
-        icon: Some("sprites/props/inventory_stance_edge.png"),
+        icon: Some("sprites/full/props/inventory_stance_edge.png"),
     ),
     (
         display_name: "Stance II",
@@ -107,7 +107,7 @@
                 "smash_down": "lunge_smash_down",
             },
         )),
-        icon: Some("sprites/props/inventory_stance_lunge.png"),
+        icon: Some("sprites/full/props/inventory_stance_lunge.png"),
     ),
     (
         display_name: "Stance III",
@@ -133,7 +133,7 @@
                 "smash_down": "crescent_smash_down",
             },
         )),
-        icon: Some("sprites/props/inventory_stance_crescent.png"),
+        icon: Some("sprites/full/props/inventory_stance_crescent.png"),
     ),
     // ---- Row 2: movement abilities (blink, then the three dashes), then a movement gauntlet. ----
     (
@@ -151,7 +151,7 @@
             (id: "precision_blink_3", exclusive_slot: Some("blink")),
         ],
         stack: 3,
-        icon: Some("sprites/props/inventory_precision_blink.png"),
+        icon: Some("sprites/full/props/inventory_precision_blink.png"),
     ),
     (
         display_name: "Contextual Blink",
@@ -189,7 +189,7 @@
             ),
         ],
         stack: 3,
-        icon: Some("sprites/props/inventory_contextual_blink.png"),
+        icon: Some("sprites/full/props/inventory_contextual_blink.png"),
     ),
     (
         display_name: "Dash",
@@ -199,7 +199,7 @@
         dialog_id: "dash",
         // The robot's own dash.
         wears: Some((id: "dash", exclusive_slot: Some("burst"))),
-        icon: Some("sprites/props/inventory_dash.png"),
+        icon: Some("sprites/full/props/inventory_dash.png"),
     ),
     (
         display_name: "Dash II",
@@ -210,7 +210,7 @@
         // The surge style of the robot's dash. A body with a dash style
         // answers the burst with its dash on the ground too, not the dodge.
         wears: Some((id: "dash_2", exclusive_slot: Some("burst"), lends: ["surge_dash"])),
-        icon: Some("sprites/props/inventory_dash_2.png"),
+        icon: Some("sprites/full/props/inventory_dash_2.png"),
     ),
     (
         display_name: "Dash III",
@@ -220,7 +220,7 @@
         dialog_id: "dashthree",
         // The phase style of the robot's dash (see Dash II).
         wears: Some((id: "dash_3", exclusive_slot: Some("burst"), lends: ["phase_dash"])),
-        icon: Some("sprites/props/inventory_dash_3.png"),
+        icon: Some("sprites/full/props/inventory_dash_3.png"),
     ),
     (
         display_name: "Mark / Recall",
@@ -228,7 +228,7 @@
         category: Held,
         held_item_id: Some("mark_recall"),
         dialog_id: "markrecall",
-        icon: Some("sprites/props/gauntlet_mark_recall.png"),
+        icon: Some("sprites/full/props/gauntlet_mark_recall.png"),
     ),
     // ---- Row 3: held weapons and tools. ----
     (
@@ -237,7 +237,7 @@
         category: Held,
         held_item_id: Some("portal_gun"),
         dialog_id: "portalgun",
-        icon: Some("sprites/props/inventory_portal_gun.png"),
+        icon: Some("sprites/full/props/inventory_portal_gun.png"),
     ),
     // The Grapple Hook, a held tool. (The Javelin was here, removed 2026-11-10;
     // the hook moved here from the movement row on 2026-11-26 for Dash III.)
@@ -247,7 +247,7 @@
         category: Held,
         held_item_id: Some("grapple"),
         dialog_id: "grapple",
-        icon: Some("sprites/props/grapple_icon.png"),
+        icon: Some("sprites/full/props/grapple_icon.png"),
     ),
     (
         display_name: "Gun-Sword",
@@ -255,7 +255,7 @@
         category: Held,
         held_item_id: Some("gun_sword"),
         dialog_id: "gunsword",
-        icon: Some("sprites/props/inventory_gun_sword.png"),
+        icon: Some("sprites/full/props/inventory_gun_sword.png"),
     ),
     (
         display_name: "Puppy-Slug Gun",
@@ -263,7 +263,7 @@
         category: Held,
         held_item_id: Some("puppy_slug_gun"),
         dialog_id: "puppysluggun",
-        icon: Some("sprites/props/inventory_puppy_slug_gun.png"),
+        icon: Some("sprites/full/props/inventory_puppy_slug_gun.png"),
     ),
     (
         display_name: "Bomb",
@@ -271,7 +271,7 @@
         category: Held,
         held_item_id: Some("bomb"),
         dialog_id: "bomb",
-        icon: Some("sprites/props/gauntlet_bomb.png"),
+        icon: Some("sprites/full/props/gauntlet_bomb.png"),
         // Each throw of an equipped bomb takes one from the bag, and the hand
         // takes the next one until the bag has none.
         stack: 9,
@@ -292,7 +292,7 @@
         held_item_id: None,
         dialog_id: "healthcell",
         stack: 99,
-        icon: Some("sprites/props/inventory_health_cell.png"),
+        icon: Some("sprites/full/props/inventory_health_cell.png"),
     ),
     (
         display_name: "Mana Cell",
@@ -301,7 +301,7 @@
         held_item_id: None,
         dialog_id: "manacell",
         stack: 99,
-        icon: Some("sprites/props/inventory_mana_cell.png"),
+        icon: Some("sprites/full/props/inventory_mana_cell.png"),
     ),
     (
         display_name: "Spare Battery",
@@ -319,7 +319,7 @@
         category: PresentationToggle,
         held_item_id: None,
         dialog_id: "lantern",
-        icon: Some("sprites/props/inventory_lantern.png"),
+        icon: Some("sprites/full/props/inventory_lantern.png"),
     ),
     (
         display_name: "Field Survey",

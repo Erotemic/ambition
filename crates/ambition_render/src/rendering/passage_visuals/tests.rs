@@ -303,8 +303,8 @@ fn a_themed_door_restores_the_current_theme_image() {
     let mut app = door_test_app();
     app.add_systems(Update, sync_door_openings);
     let assets = app.world().resource::<AssetServer>().clone();
-    let theme = assets.load::<Image>("sprites/dressing/forest/door.png");
-    let replacement = assets.load::<Image>("sprites/dressing/cave/door.png");
+    let theme = assets.load::<Image>("sprites/full/dressing/forest/door.png");
+    let replacement = assets.load::<Image>("sprites/full/dressing/cave/door.png");
     let zone = "theme_entry";
     let door = app.world_mut().spawn((LoadingZoneVisual { id: zone.into() }, Sprite::from_image(theme.clone()))).id();
     set_open_door(&mut app, zone);

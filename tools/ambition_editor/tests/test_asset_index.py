@@ -250,7 +250,7 @@ def test_a_new_publication_and_its_replacement_reach_the_served_gallery(tmp_path
     store = Store((tmp_path / ASSETS).parent / "art_publication")
     source = tmp_path / "sprocket.png"
     continue_build = tmp_path / "continue-build"
-    logical = "sprites/props/sprocket.png"
+    logical = "sprites/full/props/sprocket.png"
     asset_id = f"image:{logical}"
 
     def publish(color, base):
@@ -336,13 +336,13 @@ def built(tmp_path_factory):
         "asset_roots":{"generated":"generated/runtime"}, "publication":"generated/art_publication",
         "provenance":"generated/asset_provenance"
     }))
-    sprites = repo / ASSETS / "sprites"
+    sprites = repo / ASSETS / "sprites/full"
     _png(sprites / "foo_spritesheet.png")
     (sprites / "foo_spritesheet.yaml").write_text(LAYOUT)
     (sprites / "foo_spritesheet.ron").write_text('(target: "foo")\n')
     (sprites / "foo_actor.ron").write_text('(character_id: "npc_foo", display_name: Some("Foo"), provenance: Some((renderer_target: "foo")), tags: ["enemy"])\n')
     _png(sprites / "bar.png", color=(0, 0, 255, 255))  # an orphan: no generator
-    _png(repo / ASSETS / "sprites_0_5x" / "foo_spritesheet.png", (16, 8))
+    _png(repo / ASSETS / "sprites/half" / "foo_spritesheet.png", (16, 8))
     _png(repo / ASSETS / "room_dressing" / "hub_fill.png", (8, 8), (90, 90, 90, 255))
     _png(repo / "assets" / "concept_art" / "x" / "a.png", (8, 8))
     _png(repo / "assets" / "concept_art" / "x" / "nested" / "a.png", (8, 8))
@@ -350,13 +350,13 @@ def built(tmp_path_factory):
         '<svg xmlns="http://www.w3.org/2000/svg" width="8" height="8"><rect width="8" height="8"/></svg>')
     (repo / "assets" / "concept_art" / "x" / "Study.xcf").write_bytes(b"gimp xcf")
     record = {
-        "schema": "ambition.art_provenance.v1", "unit": "foo", "basis": "rendered", "root": "sprites",
+        "schema": "ambition.art_provenance.v1", "unit": "foo", "basis": "rendered", "root": "sprites/full",
         "generator": {"family": "sprite_target", "id": "foo", "source": "tools/foo.py", "command": "regen foo"},
         "outputs": [{"path": n, "sha256": _sha(sprites / n), "bytes": 1} for n in ("foo_spritesheet.png", "foo_spritesheet.yaml", "foo_spritesheet.ron", "foo_actor.ron")],
         "inputs": [{"path": "tools/foo.py", "sha256": "0" * 64}],
     }
-    (repo / PROV / "sprites").mkdir(parents=True)
-    (repo / PROV / "sprites" / "foo.json").write_text(json.dumps(record))
+    (repo / PROV / "sprites/full").mkdir(parents=True)
+    (repo / PROV / "sprites/full" / "foo.json").write_text(json.dumps(record))
     hub = repo / ASSETS / "room_dressing" / "hub_fill.png"
     (repo / PROV / "room_dressing").mkdir(parents=True)
     (repo / PROV / "room_dressing" / "hub.json").write_text(json.dumps({
@@ -372,7 +372,7 @@ def built(tmp_path_factory):
     (repo / "tools" / "foo.py").write_text("# changed since the render\n")
     data = repo / "game" / "demo" / "assets" / "data"
     data.mkdir(parents=True)
-    (data / "character_catalog.ron").write_text('{\n    "npc_foo": (\n        manifest: "sprites/foo_spritesheet.ron",\n    ),\n}\n')
+    (data / "character_catalog.ron").write_text('{\n    "npc_foo": (\n        manifest: "sprites/full/foo_spritesheet.ron",\n    ),\n}\n')
     world = {"levels": [{"identifier": "room_a", "fieldInstances": [{"__identifier": "parallax_theme", "__value": "hub"}], "layerInstances": [{"entityInstances": [
         {"__identifier": "EnemySpawn", "fieldInstances": [{"__identifier": "character_id", "__value": "npc_foo"}]},
         {"__identifier": "EnemySpawn", "fieldInstances": [{"__identifier": "character_id", "__value": "npc_missing"}]},
@@ -381,10 +381,10 @@ def built(tmp_path_factory):
     (repo / "game" / "ambition_map_assets" / "w.ldtk").write_text(json.dumps(world))
     from lib.art_publication import Store
     store = Store((repo / ASSETS).parent / "art_publication")
-    full = {f"sprites/{name}": (sprites / name, "runtime", "full") for name in (
+    full = {f"sprites/full/{name}": (sprites / name, "runtime", "full") for name in (
         "foo_spritesheet.png", "foo_spritesheet.yaml", "foo_spritesheet.ron", "foo_actor.ron")}
-    half = repo / ASSETS / "sprites_0_5x/foo_spritesheet.png"
-    full["sprites_0_5x/foo_spritesheet.png"] = (half, "runtime", "half")
+    half = repo / ASSETS / "sprites/half/foo_spritesheet.png"
+    full["sprites/half/foo_spritesheet.png"] = (half, "runtime", "half")
     key = store.accept("target:foo", full, {"inputs":{"tools/foo.py":"0"*64}})
     store.publish({"target:foo":key}, None)
     subprocess.run(["git", "init", "-q"], cwd=repo, check=True)
@@ -397,11 +397,11 @@ def built(tmp_path_factory):
 def test_each_file_links_to_its_generator_with_its_confidence(built):
     _repo, _out, c = built
     prov = {p: r["provenance"] for p, r in c["products"].items()}
-    assert prov["sprites/foo_spritesheet.png"]["confidence"] == "verified"
-    assert prov["sprites/foo_spritesheet.png"]["generator"] == "target:foo"
-    assert prov["sprites_0_5x/foo_spritesheet.png"]["confidence"] == "verified"
-    assert prov["sprites_0_5x/foo_spritesheet.png"]["generator"] == "target:foo"
-    assert prov["sprites/bar.png"]["confidence"] == "unknown"
+    assert prov["sprites/full/foo_spritesheet.png"]["confidence"] == "verified"
+    assert prov["sprites/full/foo_spritesheet.png"]["generator"] == "target:foo"
+    assert prov["sprites/half/foo_spritesheet.png"]["confidence"] == "verified"
+    assert prov["sprites/half/foo_spritesheet.png"]["generator"] == "target:foo"
+    assert prov["sprites/full/bar.png"]["confidence"] == "unknown"
     assert prov["room_dressing/hub_fill.png"]["confidence"] == "declared"
     assert prov["room_dressing/hub_fill.png"]["made_by"]["callable"] == "terrain.skins:fill"
     assert prov["assets/concept_art/x/a.png"]["confidence"] == "reference"
@@ -461,7 +461,7 @@ def test_a_sheet_is_one_asset_with_its_animations_tiers_and_previews(built):
     _repo, out, c = built
     foo = c["assets"]["sheet:foo"]
     assert foo["display"] == "Foo" and foo["character_id"] == "npc_foo" and foo["confidence"] == "verified"
-    assert "sprites_0_5x/foo_spritesheet.png" in foo["products"]
+    assert "sprites/half/foo_spritesheet.png" in foo["products"]
     assert [r["name"] for r in foo["layout"]["rows"]] == ["idle", "idle~mirrored"]
     assert foo["layout"]["rows"][1]["mirror_of"] == "idle"
     assert foo["frames"] == 4
@@ -483,7 +483,7 @@ def test_uses_resolve_through_content_rows_and_ldtk_placements(built):
 def test_findings_name_unknown_files_and_unresolved_placements(built):
     _repo, _out, c = built
     codes = {(f["code"], f["subject"]) for f in c["findings"]}
-    assert ("unknown-generator", "sprites/bar.png") in codes
+    assert ("unknown-generator", "sprites/full/bar.png") in codes
     assert ("inputs-changed", "target:foo") not in codes
     assert ("ldtk-unresolved", "EnemySpawn.character_id=npc_missing") in codes
 
@@ -496,12 +496,12 @@ def test_the_page_and_its_catalog_are_written_beside_each_other(built):
     assert text.startswith("window.ART_CATALOG = ") and "<" not in text
     c = json.loads(text[len("window.ART_CATALOG = "):].rstrip().rstrip(";"))
     # Every link is relative, so the page opens in place from file://.
-    href = c["products"]["sprites/foo_spritesheet.png"]["href"]
+    href = c["products"]["sprites/full/foo_spritesheet.png"]["href"]
     if href.startswith("~"):  # a folder stored once, as the page restores it (app.js)
         index, _, name = href[1:].partition("/")
         href = c["href_folders"][int(index)] + "/" + name
     from lib.art_publication import Store
-    accepted = Store((Path(_repo) / ASSETS).parent / "art_publication").paths()["sprites/foo_spritesheet.png"]
+    accepted = Store((Path(_repo) / ASSETS).parent / "art_publication").paths()["sprites/full/foo_spritesheet.png"]
     assert not href.startswith("/") and (out / href).resolve() == accepted.resolve()
 
 
@@ -512,7 +512,7 @@ def test_browser_catalog_defers_asset_files_and_serves_cacheable_gzip(built):
     html = (out / "index.html").read_text()
     assert 'src="catalog-index.js"' in html and 'src="catalog.js"' not in html
     assert core["counts"]["assets"] > 0
-    assert "sprites/foo_spritesheet.png" not in index
+    assert "sprites/full/foo_spritesheet.png" not in index
 
     asset_id = "sheet:foo"
     name = "asset-" + str(catalog_page._bucket(asset_id))
@@ -534,7 +534,7 @@ def test_browser_catalog_defers_asset_files_and_serves_cacheable_gzip(built):
             with urlopen(Request(base + (out / catalog_page.INDEX).relative_to(repo).as_posix(), method="HEAD"), timeout=2) as response:
                 assert response.headers["Cache-Control"] == "no-store"
             payload = json.loads(decoded.decode().split(",", 1)[1].removesuffix(");\n"))
-            product = payload["products"]["sprites/foo_spritesheet.png"]
+            product = payload["products"]["sprites/full/foo_spritesheet.png"]
             assert asset_id in payload["assets"]
             assert (out / product["href"]).is_file()
         finally:
@@ -677,9 +677,9 @@ def test_related_assets_join_forms_lineages_generators_and_specs(tmp_path):
 
 
 def test_prepared_names_follow_exact_sheets_without_a_generator():
-    manifest = "sprites/shared_spritesheet.ron"
+    manifest = "sprites/full/shared_spritesheet.ron"
     asset = {"id": "sheet:shared", "display": "Old art label", "tags": [], "products": [manifest]}
-    other = {"id": "sheet:other", "display": "Other look", "tags": [], "products": ["sprites/other_spritesheet.ron"]}
+    other = {"id": "sheet:other", "display": "Other look", "tags": [], "products": ["sprites/full/other_spritesheet.ron"]}
     identities = {name: {"id": name.lower(), "key": name, "display": name, "catalog": {"manifest": manifest}} for name in ("First", "Second")}
     build._apply_prepared_identities({"shared": asset, "other": other}, {"identities": identities, "units": {}})
     assert asset["display"] == "First / Second"

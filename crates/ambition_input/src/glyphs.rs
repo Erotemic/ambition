@@ -164,14 +164,14 @@ mod tests {
     fn a_control_names_its_published_picture_by_the_renderers_rule() {
         use crate::GamepadStyle as S;
         let path = |control: PhysicalControl, style| control.glyph_path(style).unwrap();
-        assert_eq!(path(PhysicalControl::Button(GamepadButton::South), S::XboxLike), "sprites/input_glyphs/input_glyph_xbox_south.png");
-        assert_eq!(path(PhysicalControl::Button(GamepadButton::South), S::PlayStation), "sprites/input_glyphs/input_glyph_playstation_south.png");
-        assert_eq!(path(PhysicalControl::Button(GamepadButton::DPadUp), S::Switch), "sprites/input_glyphs/input_glyph_switch_d_pad_up.png");
+        assert_eq!(path(PhysicalControl::Button(GamepadButton::South), S::XboxLike), "sprites/full/input_glyphs/input_glyph_xbox_south.png");
+        assert_eq!(path(PhysicalControl::Button(GamepadButton::South), S::PlayStation), "sprites/full/input_glyphs/input_glyph_playstation_south.png");
+        assert_eq!(path(PhysicalControl::Button(GamepadButton::DPadUp), S::Switch), "sprites/full/input_glyphs/input_glyph_switch_d_pad_up.png");
         // An unclassified pad draws the Xbox pictures, as it prints the Xbox names.
-        assert_eq!(path(PhysicalControl::Button(GamepadButton::South), S::Generic), "sprites/input_glyphs/input_glyph_xbox_south.png");
-        assert_eq!(path(PhysicalControl::Button(GamepadButton::LeftTrigger2), S::Generic), "sprites/input_glyphs/input_glyph_xbox_left_trigger2.png");
+        assert_eq!(path(PhysicalControl::Button(GamepadButton::South), S::Generic), "sprites/full/input_glyphs/input_glyph_xbox_south.png");
+        assert_eq!(path(PhysicalControl::Button(GamepadButton::LeftTrigger2), S::Generic), "sprites/full/input_glyphs/input_glyph_xbox_left_trigger2.png");
         for (key, name) in [(KeyCode::KeyF, "f"), (KeyCode::Escape, "esc"), (KeyCode::ShiftRight, "shift"), (KeyCode::BracketLeft, "bracketleft"), (KeyCode::Digit3, "digit3")] {
-            assert_eq!(path(PhysicalControl::Key(key), S::PlayStation), format!("sprites/input_glyphs/input_glyph_key_{name}.png"));
+            assert_eq!(path(PhysicalControl::Key(key), S::PlayStation), format!("sprites/full/input_glyphs/input_glyph_key_{name}.png"));
         }
         assert_eq!(PhysicalControl::Other("Chord".into()).glyph_path(S::XboxLike), None);
     }
@@ -328,7 +328,7 @@ impl PhysicalControl {
 }
 
 /// Where the renderer's `input_glyphs` target publishes its pictures.
-pub const GLYPH_FOLDER: &str = "sprites/input_glyphs";
+pub const GLYPH_FOLDER: &str = "sprites/full/input_glyphs";
 
 impl PhysicalControl {
     /// The name the published device layouts key this control by: Bevy's own
@@ -393,7 +393,7 @@ fn snake_case(name: &str) -> String {
 pub struct NamedControl {
     /// "Z" on a keyboard preset, "A" on an Xbox pad, "Cross" on a DualShock.
     pub label: String,
-    /// The published picture (`sprites/input_glyphs/...`), when the renderer's
+    /// The published picture (`sprites/full/input_glyphs/...`), when the renderer's
     /// rule names one and the control is of the device's class: a picture of a
     /// key is wrong in a pad's hands, where the word can still name it.
     pub glyph: Option<String>,

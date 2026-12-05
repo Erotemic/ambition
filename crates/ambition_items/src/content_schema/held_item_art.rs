@@ -18,7 +18,7 @@ pub const HELD_ITEM_ART_SCHEMA: &str = "held_item_art";
 #[derive(Clone, Debug, PartialEq, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct AuthoredHeldItemArt {
-    /// The image, as the asset server names it (`sprites/props/axe.png`).
+    /// The image, as the asset server names it (`sprites/full/props/axe.png`).
     pub path: String,
     /// The size it is drawn at, in world units (width, height).
     pub size: (f32, f32),
@@ -76,7 +76,7 @@ mod tests {
     use super::*;
 
     fn row(size: (f32, f32), grip: Option<f32>) -> AuthoredHeldItemArt {
-        AuthoredHeldItemArt { path: "sprites/props/axe.png".into(), size, grip, aims: false }
+        AuthoredHeldItemArt { path: "sprites/full/props/axe.png".into(), size, grip, aims: false }
     }
 
     #[test]

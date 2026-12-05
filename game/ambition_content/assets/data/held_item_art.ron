@@ -11,45 +11,45 @@
     // The axe: the hand holds the end of the haft (measured on
     // `props/axe.png`, 2026-10-24: the haft runs from 7 to 120 of 173 pixels,
     // the head after it), so the head is out of the hand when it is swung.
-    "axe": (path: "sprites/props/axe.png", size: (40.0, 18.0), grip: Some(0.15)),
-    "javelin": (path: "sprites/props/javelin.png", size: (58.0, 7.0)),
+    "axe": (path: "sprites/full/props/axe.png", size: (40.0, 18.0), grip: Some(0.15)),
+    "javelin": (path: "sprites/full/props/javelin.png", size: (58.0, 7.0)),
     // The portal gun: it points where its holder aims, the way its shots go.
     // The picture is its blue end (`portal_gun_orange.png` is the other).
-    "portal_gun": (path: "sprites/props/portal_gun_blue.png", size: (52.0, 24.0), aims: true),
-    "portal_gun_orange": (path: "sprites/props/portal_gun_orange.png", size: (52.0, 24.0)),
+    "portal_gun": (path: "sprites/full/props/portal_gun_blue.png", size: (52.0, 24.0), aims: true),
+    "portal_gun_orange": (path: "sprites/full/props/portal_gun_orange.png", size: (52.0, 24.0)),
     // The coconut (renderer target `coconut`): a thing to throw, and what the
     // African swallow carries.
-    "coconut": (path: "sprites/props/coconut.png", size: (18.0, 15.0)),
+    "coconut": (path: "sprites/full/props/coconut.png", size: (18.0, 15.0)),
     // An apple (renderer target `orchard_apple`): what the gravity works'
     // orchard trees grow, and drop the way their fields pull.
-    "apple": (path: "sprites/props/orchard_apple.png", size: (14.0, 16.0)),
+    "apple": (path: "sprites/full/props/orchard_apple.png", size: (14.0, 16.0)),
     // The seam gauge (renderer target `seam_gauge`): a plate of a measured
     // grid the seam lab throws through portals.
-    "seam_gauge": (path: "sprites/props/seam_gauge.png", size: (40.0, 40.0)),
+    "seam_gauge": (path: "sprites/full/props/seam_gauge.png", size: (40.0, 40.0)),
     // The Creator's case (renderer target `creator_case`): level 1's raid
     // came for it, and its brute runs off with it by the handle.
-    "creator_case": (path: "sprites/props/creator_case.png", size: (30.0, 24.0)),
+    "creator_case": (path: "sprites/full/props/creator_case.png", size: (30.0, 24.0)),
     // The pool noodle (renderer target `pool_noodle`): a long foam tube to hit
     // with. It lies by the pools of the Noodly Temple. The hand holds it near
     // its near end, so it points out of the hand and turns about the hand
     // when it is swung.
-    "pool_noodle": (path: "sprites/props/pool_noodle.png", size: (72.0, 14.0), grip: Some(0.14)),
+    "pool_noodle": (path: "sprites/full/props/pool_noodle.png", size: (72.0, 14.0), grip: Some(0.14)),
     // The gun-sword. The grip is the middle of the wrapped handle (measured on
     // `props/gunsword.png`, 2026-10-13: the handle is from 20 to 47 of 177
     // pixels); a holder whose art has a hand holds it there (`posed_hand`).
     // The heavy archetype and the Admiral author distinct item ids (the
     // Admiral's shot is a special's payoff, not a raider's sidearm) with the
     // same art.
-    "gun_sword": (path: "sprites/props/gunsword.png", size: (54.0, 14.0), grip: Some(0.19)),
-    "gun_sword_heavy": (path: "sprites/props/gunsword.png", size: (54.0, 14.0), grip: Some(0.19)),
-    "admiral_gun_sword": (path: "sprites/props/gunsword.png", size: (54.0, 14.0), grip: Some(0.19)),
+    "gun_sword": (path: "sprites/full/props/gunsword.png", size: (54.0, 14.0), grip: Some(0.19)),
+    "gun_sword_heavy": (path: "sprites/full/props/gunsword.png", size: (54.0, 14.0), grip: Some(0.19)),
+    "admiral_gun_sword": (path: "sprites/full/props/gunsword.png", size: (54.0, 14.0), grip: Some(0.19)),
     // The Iron Trooper's chain gun (renderer target `evil_chain_gun`): the
     // pistol grip is 41 of the picture's 168 pixels from its butt.
-    "evil_chain_gun": (path: "sprites/props/evil_chain_gun.png", size: (54.0, 22.5), grip: Some(0.24)),
+    "evil_chain_gun": (path: "sprites/full/props/evil_chain_gun.png", size: (54.0, 22.5), grip: Some(0.24)),
     // The frontier revolver (renderer target `frontier_revolver`), Peyote
     // Lean's: the middle of its wooden grip is 18 of the picture's 126 pixels
     // from its butt. It points where he aims.
-    "frontier_revolver": (path: "sprites/props/frontier_revolver.png", size: (24.0, 11.6), grip: Some(0.14), aims: true),
+    "frontier_revolver": (path: "sprites/full/props/frontier_revolver.png", size: (24.0, 11.6), grip: Some(0.14), aims: true),
     // The Polygon's held items, each with its own drawing
     // (`item_icons.py::HELD_ITEM_ICON_SPECS`; `scripts/regen/sprites.sh`
     // installs them, and each `key` there is the id here). The bomb and the
@@ -58,31 +58,31 @@
     // mine is a wide low puck on anchor prongs with one red eye. The
     // silhouette carries it, at 16 px and for colour-blind players. All three
     // sources are square (64x64), so these sizes stay square too.
-    "polygon_bomb": (path: "sprites/props/polygon_bomb.png", size: (18.0, 18.0)),
-    "polygon_mine": (path: "sprites/props/polygon_mine.png", size: (16.0, 16.0)),
-    "polygon_ponytail": (path: "sprites/props/polygon_ponytail.png", size: (28.0, 28.0)),
+    "polygon_bomb": (path: "sprites/full/props/polygon_bomb.png", size: (18.0, 18.0)),
+    "polygon_mine": (path: "sprites/full/props/polygon_mine.png", size: (16.0, 16.0)),
+    "polygon_ponytail": (path: "sprites/full/props/polygon_ponytail.png", size: (28.0, 28.0)),
     // Wielded gauntlets: the abstract abilities with no character prop. A
     // 64x64 procedural icon (`item_icons.py::write_gauntlet_props`) drawn
     // about 26 px square on the ground and in the hand. The item-shaped tail
     // (bomb, grapple, ...) is drawn as a physical object
     // (`item_icons.py::render_item_object`); the `fireball` prop is also the
     // in-flight held-shot look.
-    "shockwave": (path: "sprites/props/gauntlet_shockwave.png", size: (26.0, 26.0)),
-    "volley": (path: "sprites/props/gauntlet_volley.png", size: (26.0, 26.0)),
-    "beam": (path: "sprites/props/gauntlet_beam.png", size: (26.0, 26.0)),
-    "vortex": (path: "sprites/props/gauntlet_vortex.png", size: (26.0, 26.0)),
-    "sentry": (path: "sprites/props/gauntlet_sentry.png", size: (26.0, 26.0)),
-    "dive": (path: "sprites/props/gauntlet_dive.png", size: (26.0, 26.0)),
-    "meteor": (path: "sprites/props/gauntlet_meteor.png", size: (26.0, 26.0)),
-    "bomb": (path: "sprites/props/gauntlet_bomb.png", size: (26.0, 26.0)),
+    "shockwave": (path: "sprites/full/props/gauntlet_shockwave.png", size: (26.0, 26.0)),
+    "volley": (path: "sprites/full/props/gauntlet_volley.png", size: (26.0, 26.0)),
+    "beam": (path: "sprites/full/props/gauntlet_beam.png", size: (26.0, 26.0)),
+    "vortex": (path: "sprites/full/props/gauntlet_vortex.png", size: (26.0, 26.0)),
+    "sentry": (path: "sprites/full/props/gauntlet_sentry.png", size: (26.0, 26.0)),
+    "dive": (path: "sprites/full/props/gauntlet_dive.png", size: (26.0, 26.0)),
+    "meteor": (path: "sprites/full/props/gauntlet_meteor.png", size: (26.0, 26.0)),
+    "bomb": (path: "sprites/full/props/gauntlet_bomb.png", size: (26.0, 26.0)),
     // The grapple has a leather grip at x = 44 of 128 texels. Its tip
     // points along the cast. The icon is a rotated view of this same prop.
-    "grapple": (path: "sprites/props/gauntlet_grapple.png", size: (32.0, 24.0), grip: Some(0.344), aims: true),
-    "gravity_grenade": (path: "sprites/props/gauntlet_gravity_grenade.png", size: (26.0, 26.0)),
-    "mark_recall": (path: "sprites/props/gauntlet_mark_recall.png", size: (26.0, 26.0)),
-    "blink": (path: "sprites/props/gauntlet_blink.png", size: (26.0, 26.0)),
+    "grapple": (path: "sprites/full/props/gauntlet_grapple.png", size: (32.0, 24.0), grip: Some(0.344), aims: true),
+    "gravity_grenade": (path: "sprites/full/props/gauntlet_gravity_grenade.png", size: (26.0, 26.0)),
+    "mark_recall": (path: "sprites/full/props/gauntlet_mark_recall.png", size: (26.0, 26.0)),
+    "blink": (path: "sprites/full/props/gauntlet_blink.png", size: (26.0, 26.0)),
     // The puppy-slug gun is a prop of its own (`_puppy_slug_gun_art.py`): a
     // gun that is a puppy slug, 144x90, held at the middle of its grip.
-    "puppy_slug_gun": (path: "sprites/props/gauntlet_puppy_slug_gun.png", size: (36.0, 22.5), grip: Some(0.26)),
-    "fireball": (path: "sprites/props/gauntlet_fireball.png", size: (26.0, 26.0)),
+    "puppy_slug_gun": (path: "sprites/full/props/gauntlet_puppy_slug_gun.png", size: (36.0, 22.5), grip: Some(0.26)),
+    "fireball": (path: "sprites/full/props/gauntlet_fireball.png", size: (26.0, 26.0)),
 }

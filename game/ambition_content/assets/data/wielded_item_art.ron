@@ -9,7 +9,7 @@
     // is 20 tall. It is held by its middle: the overlay turns to the
     // wielder's aim, and a round thing held by its middle does not swing.
     "coconut": (
-        path: "sprites/props/coconut.png",
+        path: "sprites/full/props/coconut.png",
         source: (x: 0.0, y: 0.0, w: 54.0, h: 48.0),
         grip: (27.0, 24.0),
         width_per_wielder_height: 0.9,
@@ -20,7 +20,7 @@
     // wielder 72 tall. The heavy archetype authors a distinct item id with the
     // same weapon and grip.
     "gun_sword": (
-        path: "sprites/lasersword_with_guns_spritesheet.png",
+        path: "sprites/full/lasersword_with_guns_spritesheet.png",
         source: (x: 118.0, y: 0.0, w: 177.0, h: 46.0),
         grip: (36.45, 23.8),
         width_per_wielder_height: 0.88888889,
@@ -30,7 +30,7 @@
     // The Iron Trooper's chain gun, at his hip: the picture is 168 by 70, the
     // pistol grip at (41, 53); about 54 wide for a wielder 79 tall.
     "evil_chain_gun": (
-        path: "sprites/props/evil_chain_gun.png",
+        path: "sprites/full/props/evil_chain_gun.png",
         source: (x: 0.0, y: 0.0, w: 168.0, h: 70.0),
         grip: (41.0, 53.0),
         width_per_wielder_height: 0.68,
@@ -38,7 +38,7 @@
         name: "Chain gun",
     ),
     "gun_sword_heavy": (
-        path: "sprites/lasersword_with_guns_spritesheet.png",
+        path: "sprites/full/lasersword_with_guns_spritesheet.png",
         source: (x: 118.0, y: 0.0, w: 177.0, h: 46.0),
         grip: (36.45, 23.8),
         width_per_wielder_height: 0.88888889,

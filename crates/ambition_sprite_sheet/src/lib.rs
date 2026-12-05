@@ -972,7 +972,9 @@ pub(crate) fn index_parsed(
         let Some(mut records) = parsed.get(*file_root).cloned() else {
             continue;
         };
-        let source = quality_variant_marker(file_root).map(|marker| file_root.replace("/sprites/", &format!("/sprites_{marker}/")));
+        let source = quality_variant_marker(file_root)
+            .and_then(|marker| sprite_tree::TIERS.iter().find(|(_, key)| *key == marker))
+            .map(|(folder, _)| file_root.replacen("/sprites/full/", &format!("/{folder}/"), 1));
         let source = source.as_deref().unwrap_or(file_root);
         for record in &mut records {
             record.image = crate::library::image_in(source, &record.image);

@@ -47,6 +47,7 @@ fn scene(me_x: f32, foe_x: f32) -> WorldView {
 fn planted_press(ticks: u32) -> PendingAttack {
     PendingAttack {
         ticks,
+        move_id: "jab".into(),
         binding: AttackBinding {
             verb: AttackVerb::Basic,
             direction: AttackDir::Forward,
@@ -989,6 +990,7 @@ fn a_pending_attack_matures_into_the_press_that_reaches_its_move() {
     super::aim_the_stick(binding, view.self_view.facing, &mut state.held);
     state.pending_press = Some(PendingAttack {
         ticks: 0,
+        move_id: "up_smash".into(),
         binding,
         hold_ticks: 0,
         move_ticks: 0,
@@ -1014,6 +1016,7 @@ fn a_pending_attack_matures_into_the_press_that_reaches_its_move() {
     let mut state = FighterState::new(&cfg, 7);
     state.pending_press = Some(PendingAttack {
         ticks: 0,
+        move_id: "neutral_special".into(),
         binding: AttackBinding {
             verb: AttackVerb::Special,
             direction: AttackDir::Neutral,
@@ -1025,6 +1028,41 @@ fn a_pending_attack_matures_into_the_press_that_reaches_its_move() {
     let mut out = ActorControlFrame::neutral();
     tick_fighter(&cfg, &mut state, &snapshot, Some(&view), &mut out);
     assert!(out.special_pressed && !out.melee_pressed);
+}
+
+#[test]
+fn a_new_decision_does_not_reaim_a_pending_attack() {
+    let snapshot = armed_snapshot();
+    let view = scene(300.0, 340.0);
+    let binding = AttackBinding { verb: AttackVerb::Basic, direction: AttackDir::Up };
+    let (cfg, mut state) = rig(immediate_profile());
+    let mut out = ActorControlFrame::neutral();
+    super::aim_the_stick(binding, snapshot.actor_facing, &mut state.held);
+    state.pending_press = Some(PendingAttack {
+        ticks: 1,
+        move_id: "up_tilt".into(),
+        binding,
+        hold_ticks: 0,
+        move_ticks: 10,
+    });
+
+    state.ticks_until_decision = 1;
+    tick_fighter(&cfg, &mut state, &snapshot, Some(&view), &mut out);
+    assert!(!out.melee_pressed);
+    let waiting_axis = out.attack_axis;
+
+    state.ticks_until_decision = 1;
+    tick_fighter(&cfg, &mut state, &snapshot, Some(&view), &mut out);
+    assert!(out.melee_pressed);
+    assert_eq!(
+        state.pending_press.as_ref().map(|press| press.binding),
+        Some(snapshot.attack_kit[0].binding),
+    );
+    assert_eq!(
+        [waiting_axis, out.attack_axis]
+            .map(|axis| crate::moveset::attack_dir_from_axis(axis, snapshot.actor_facing)),
+        [AttackDir::Up, AttackDir::Up],
+    );
 }
 
 /// THE DIRECTION THE BRAIN CHOSE IS THE DIRECTION THE BODY RESOLVES — AT
@@ -1431,6 +1469,7 @@ fn a_smash_keeps_the_button_down_after_the_press() {
     super::aim_the_stick(binding, view.self_view.facing, &mut state.held);
     state.pending_press = Some(PendingAttack {
         ticks: 0,
+        move_id: "forward_smash".into(),
         binding,
         hold_ticks: 4,
         move_ticks: 0,
@@ -1503,6 +1542,7 @@ fn a_charge_is_released_before_the_foe_leaves_it() {
         view.actors[0].vel = ae::Vec2::new(foe_vel, 0.0);
         state.own_attack = Some(OwnAttack {
             binding,
+            move_id: smash.move_id.as_str().into(),
             watch_ticks: 60,
             refuse_ticks: 30,
             before: None,
@@ -1968,16 +2008,20 @@ fn the_decision_of_a_reflected_scene_is_the_reflected_decision() {
     let mut lateral_seen = false;
     for (label, profile) in &profiles {
         for (index, case) in cases.iter().enumerate() {
-            let snapshot = armed_snapshot();
             let (cfg, mut state) = rig(profile.clone());
             let (_, mut mirror_state) = rig(profile.clone());
             let view = mirror_scene(*case, false);
             let mirror_view = mirror_scene(*case, true);
+            let snapshot = BrainSnapshot { actor_facing: view.self_view.facing, ..armed_snapshot() };
+            let mirror_snapshot = BrainSnapshot {
+                actor_facing: mirror_view.self_view.facing,
+                ..snapshot.clone()
+            };
             let mut out = ActorControlFrame::neutral();
             let mut mirror_out = ActorControlFrame::neutral();
             for tick in 0..60 {
                 tick_fighter(&cfg, &mut state, &snapshot, Some(&view), &mut out);
-                tick_fighter(&cfg, &mut mirror_state, &snapshot, Some(&mirror_view), &mut mirror_out);
+                tick_fighter(&cfg, &mut mirror_state, &mirror_snapshot, Some(&mirror_view), &mut mirror_out);
                 lateral_seen |= out.locomotion.x != 0.0;
                 if let Some(field) = first_unreflected_field(&out, &mirror_out) {
                     failures.push(format!(
@@ -2072,6 +2116,7 @@ struct Body {
     plays: bool,
     /// The use of the move touches a body on its fourth tick.
     lands: bool,
+    fallback: Option<&'static str>,
 }
 
 /// Drive a brain for `ticks` against `view`, with `body` answering its
@@ -2088,24 +2133,28 @@ fn drive(
     let mut presses = Vec::new();
     let move_ticks = (0.35f32 * 60.0).ceil() as u32;
     let mut instance = 7u32;
-    let mut started: Option<u32> = None;
+    let mut started = None::<(u32, std::sync::Arc<ambition_entity_catalog::MoveSpec>)>;
     for tick in 0..ticks {
-        snapshot.own_move = started.filter(|at| tick - at < move_ticks).map(|at| OwnMoveFact {
+        snapshot.own_move = started.as_ref().filter(|(at, _)| tick - *at < move_ticks).map(|(at, spec)| OwnMoveFact {
             instance,
-            spec: played("jab"),
+            spec: spec.clone(),
             contact: ambition_entity_catalog::MoveContact {
                 overlapped: body.lands && tick - at >= 3,
                 connected: body.lands && tick - at >= 3,
                 blocked: false,
             },
         });
-        let pending = state.pending_press;
+        let pending = state.pending_press.as_ref().map(|pending| pending.binding);
         tick_fighter(&cfg, &mut state, &snapshot, Some(view), &mut out);
         if out.melee_pressed {
-            presses.push((tick, pending.expect("a press comes from an armed attack").binding));
+            let binding = pending.expect("a press comes from an armed attack");
+            presses.push((tick, binding));
             if body.plays {
+                let move_id = body.fallback.unwrap_or_else(|| {
+                    snapshot.attack_kit.iter().find(|candidate| candidate.binding == binding).unwrap().move_id.as_str()
+                });
                 instance += 1;
-                started = Some(tick + 1);
+                started = Some((tick + 1, played(move_id)));
             }
         }
     }
@@ -2167,7 +2216,7 @@ fn a_brain_that_whiffed_declines_that_move_for_as_long_as_it_plays() {
     let (snapshot, jab, poke) = jab_and_poke();
     let mut view = scene(300.0, 340.0);
     view.actors[0].phase = ambition_characters::perception::BodyPhase::Hitstun;
-    let (whiffed, _) = drive(&snapshot, &view, Body { plays: true, lands: false }, 120);
+    let (whiffed, _) = drive(&snapshot, &view, Body { plays: true, lands: false, fallback: None }, 120);
     assert_eq!(whiffed.first().map(|(_, binding)| *binding), Some(jab), "premise: the jab ranks first: {whiffed:?}");
     // The jab plays 0.35 s, 21 ticks at 60 Hz.
     let move_ticks = (0.35f32 * 60.0).ceil() as u32;
@@ -2189,7 +2238,7 @@ fn a_brain_that_whiffed_declines_that_move_for_as_long_as_it_plays() {
 fn a_brain_whose_own_move_touched_the_foe_declines_nothing() {
     let (snapshot, jab, _) = jab_and_poke();
     let view = scene(300.0, 340.0);
-    let (landed, state) = drive(&snapshot, &view, Body { plays: true, lands: true }, 120);
+    let (landed, state) = drive(&snapshot, &view, Body { plays: true, lands: true, fallback: None }, 120);
     assert!(
         !landed.is_empty() && landed.iter().all(|(_, binding)| *binding == jab),
         "a jab that landed is not declined: {landed:?}"
@@ -2203,11 +2252,55 @@ fn a_brain_whose_own_move_touched_the_foe_declines_nothing() {
 fn a_press_that_starts_no_move_declines_nothing() {
     let (snapshot, jab, _) = jab_and_poke();
     let view = scene(300.0, 340.0);
-    let (presses, state) = drive(&snapshot, &view, Body { plays: false, lands: false }, 120);
+    let (presses, state) = drive(&snapshot, &view, Body { plays: false, lands: false, fallback: None }, 120);
     assert!(
         presses.len() > 1 && presses.iter().all(|(_, binding)| *binding == jab),
         "an unplayed jab is pressed again, not declined: {presses:?}"
     );
+    assert_eq!(state.refused, None);
+}
+
+#[test]
+fn a_fallback_whiff_does_not_blacklist_the_press_for_the_selected_move() {
+    let (snapshot, jab, _) = jab_and_poke();
+    let view = scene(300.0, 340.0);
+    let (presses, state) = drive(&snapshot, &view, Body {
+        plays: true,
+        lands: false,
+        fallback: Some("fallback"),
+    }, 120);
+    assert!(presses.len() > 1);
+    assert!(presses.iter().all(|(_, binding)| *binding == jab), "{presses:?}");
+    assert_eq!(state.refused, None);
+}
+
+#[test]
+fn native_move_replacement_ends_the_selected_charge_on_the_same_tick() {
+    let (cfg, mut state) = rig(immediate_profile());
+    let mut snapshot = armed_snapshot();
+    let binding = snapshot.attack_kit[0].binding;
+    state.own_attack = Some(OwnAttack {
+        binding,
+        move_id: "charged_move".into(),
+        watch_ticks: 40,
+        refuse_ticks: 21,
+        before: None,
+        instance: None,
+        landed: false,
+    });
+    state.charge_hold_ticks = 12;
+    state.ticks_until_decision = 30;
+    snapshot.own_move = Some(OwnMoveFact {
+        instance: 1,
+        spec: played("fallback"),
+        contact: Default::default(),
+    });
+
+    let mut out = ActorControlFrame::neutral();
+    tick_fighter(&cfg, &mut state, &snapshot, Some(&scene(300.0, 340.0)), &mut out);
+    assert!(!out.melee_held && !out.special_held);
+    assert_eq!(state.charge_hold_ticks, 0);
+    assert_eq!(state.own_attack, None);
     assert_eq!(state.refused, None);
 }
 
@@ -2222,6 +2315,7 @@ fn the_move_playing_at_the_press_is_not_the_pressed_move() {
     let playing = |instance: u32, contact| Some(OwnMoveFact { instance, spec: played("jab"), contact });
     state.own_attack = Some(OwnAttack {
         binding: jab,
+        move_id: "jab".into(),
         watch_ticks: 40,
         refuse_ticks: 21,
         before: Some(3),
@@ -2232,7 +2326,7 @@ fn the_move_playing_at_the_press_is_not_the_pressed_move() {
     // The old jab still plays, and it touched the foe: not this press's move.
     snapshot.own_move = playing(3, touched);
     watch_the_own_attack(&mut state, &snapshot);
-    assert_eq!(state.own_attack.map(|own| (own.instance, own.landed)), Some((None, false)));
+    assert_eq!(state.own_attack.as_ref().map(|own| (own.instance, own.landed)), Some((None, false)));
     // The fresh jab plays and touches nothing, then it is over.
     snapshot.own_move = playing(4, Default::default());
     watch_the_own_attack(&mut state, &snapshot);

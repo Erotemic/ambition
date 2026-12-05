@@ -7,7 +7,7 @@ from pathlib import Path
 
 from ambition_ldtk_tools.edit.ldtk_canonical import iter_levels
 from ambition_ldtk_tools.ldtk.paths import path_from_ldtk, png_dimensions
-from ambition_ldtk_tools.ldtk.transaction import LdtkTransaction
+from ambition_ldtk_tools.ldtk.transaction import EditConflict, LdtkTransaction
 
 
 def main(argv: list[str] | None = None) -> int:
@@ -60,5 +60,12 @@ def main(argv: list[str] | None = None) -> int:
         f"{args.ldtk.name}: {args.identifier} {old_path!r} to {args.png!r} "
         f"({updated} layer paths updated)"
     )
-    tx.finish(write_message="wrote {path}")
+    try:
+        edit = tx.prepare(validate=False)
+        if edit is not None and not args.dry_run:
+            target = edit.commit()
+            if target is not None:
+                print(f"wrote {target}")
+    except EditConflict as error:
+        parser.error(str(error))
     return 0

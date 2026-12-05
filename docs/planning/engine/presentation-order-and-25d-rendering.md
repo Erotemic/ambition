@@ -1063,6 +1063,14 @@ shared value preparation are sufficient until source proves otherwise.
    scale to both the anchor offset and the quad. A test checks a scaled,
    reflected frame with an offset anchor.
 
+   The hit flash uses the shared body image for its crop, placement, and
+   flips. The overlay stays in the body's order block and follows the body
+   through a portal. A test removes the prepared image during a flash and
+   verifies that the overlay hides and returns without a plane sprite.
+   When the rig creates a new atlas page, the Workshop capture shows the
+   flash on the parts at tick 74 in 2.5D. The complete image and the 2D
+   flash appear one tick later. This difference is open.
+
    Card caches keep meshes and materials that a draw used recently.
    Hidden sprite cards release their handles. The last view releases the card
    products when it closes. The cache uses the same rounded color for

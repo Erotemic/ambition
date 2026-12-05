@@ -20,7 +20,7 @@
 
 @group(#{MATERIAL_BIND_GROUP}) @binding(0) var<uniform> uv_rect: vec4<f32>;
 // control.x = intensity (0..1 — 1.0 = a fully opaque tinted silhouette)
-// control.y = flip_x flag (0 = no flip, >0.5 = mirror UV horizontally)
+// control.y = flip bits (1 = horizontal, 2 = vertical)
 // control.z = gate transit (0 = a flat cue; 0..1 = how far into the light)
 // control.w = the transit's clock, seconds
 @group(#{MATERIAL_BIND_GROUP}) @binding(1) var<uniform> control: vec4<f32>;
@@ -39,11 +39,14 @@ fn shade(mesh: MeshFragment) -> vec4<f32> {
         discard;
     }
     // Map the mesh's [0,1] quad UV into the current atlas frame's
-    // sub-rect, honoring the horizontal flip flag so the overlay
-    // tracks the source sprite's facing direction.
+    // sub-rect and apply the image orientation.
     var local_uv = mesh.uv;
-    if control.y > 0.5 {
+    let flips = u32(control.y);
+    if (flips & 1u) != 0u {
         local_uv.x = 1.0 - local_uv.x;
+    }
+    if (flips & 2u) != 0u {
+        local_uv.y = 1.0 - local_uv.y;
     }
     let transit = clamp(control.z, 0.0, 1.0);
     let seconds = control.w;

@@ -11,15 +11,15 @@ This page owns the **current asset lifecycle contract and open packets**.
 
 **Source review, 2026-11-29, `c903d99e8c2e`.** The existing owners cover
 declaration, quality selection, preparation and retirement. The review found
-four incomplete consumer handoffs through source inspection. The table
-records the current state of each handoff.
+four incomplete consumer handoffs through source inspection. All four have
+landed; the table records each handoff's receipt.
 
 | Boundary | Current state | Owner |
 | --- | --- | --- |
 | Character table to selected rig | Landed 2026-12-02. The binders use the root's selected layout and wait for App-local GPU preparation before the handoff. | [A6: retain the selected rig](#retain-the-selected-rig-while-a-replacement-tier-loads) |
 | Live rooms to parallax images | Landed 2026-12-02. Each live room keeps its selected backdrop until the new request has drawable pages. The local views and portal copies use that room's selection. | [A6: converge each live room](#each-live-room-selects-a-drawable-backdrop) |
-| Selected images to a retained readiness answer | Equal character counts can describe different image dependencies. Pending and completed art work can keep a previous manifest before commit. | [A7: selected dependencies](readiness-driven-room-transitions.md#readiness-follows-the-selected-presentation-dependencies) |
-| Rig producer to held-item and gear answers | Direct producer removal also withdraws placed part answers. Reader leases stay on the root. | [PVS-2: withdraw retired answers](runtime-rigged-sprite-animation.md#withdraw-part-answers-when-their-producer-retires) |
+| Selected images to a retained readiness answer | Landed 2026-12-02 (`0f369c7b9`). First-room and crossing preparation verify the selected image identities before authorization; a changed selection reopens the same load work item. | [A7: selected dependencies](readiness-driven-room-transitions.md#readiness-follows-the-selected-presentation-dependencies) |
+| Rig producer to held-item and gear answers | Landed 2026-11-30 (`fcb7bfea7`). A retired or directly removed producer withdraws its placed part answers; reader leases stay on the root. | [PVS-2: withdraw retired answers](runtime-rigged-sprite-animation.md#withdraw-part-answers-when-their-producer-retires) |
 
 ### Keep request, resolution and selected use distinct
 

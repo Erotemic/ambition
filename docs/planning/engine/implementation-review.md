@@ -68,9 +68,12 @@ crush pilot is pairwise; its completion is not a general rigid-body result.
 
 ### Contextual selection is still duplicated
 
-*The three cases below were corrected at the forecast on 2026-12-02
-([ACT1](body-action-execution.md#remaining-share-contextual-selection-not-only-affordability));
-the shared selector itself remains.*
+*Closed 2026-12-02 to 2026-12-05
+([ACT1](body-action-execution.md#remaining-share-contextual-selection-not-only-affordability)):
+the trigger, `attack_kit_of` and `capture_candidate` resolve a press through
+one non-spending `resolve_press` (selection, chain continuation, cancel
+window and `MoveAdmission::offer`), and the kit reads the out-of-shield
+gate, the run stance and pogo. The text below is the finding's record.*
 
 The current `MoveAdmission::offer` is a useful borrowed affordability and
 permission operation. It does not own every contextual choice made by

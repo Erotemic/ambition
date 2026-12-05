@@ -448,10 +448,15 @@ basement. When Alice goes there, the room builds the dog once and the one
 Blink, lying within 96 of it. Back in the hub, neither is built again. The
 errand's dormant arm shares the helper but was not driven natively.
 
-A navigation finding from the setup, for its owner: sent from the hub's
-upper ledge (998, 1600) toward `npc_door` on the floor below, the dog's walk
-ended `ExecutionFailed`. The witness starts it on the door's floor, as the
-existing dormant test does.
+A navigation finding from the setup: sent from the hub's upper ledge
+(998, 1600) toward `npc_door` on the floor below, the dog's walk ended
+`ExecutionFailed`. Fixed 2026-12-05: the route's first leg is a drop through
+the one-way ledge, and the NPC follower passed the leg's held down only at
+full speed, so a walk-paced drop pressed a plain jump (six hops in place,
+then out of tries). The follower now keeps the stick's up/down at any pace,
+as the seat autopilot always did. A temporary probe (not kept) then dropped
+through on its first press and left by the door at tick 562. The witness
+still starts the dog on the door's floor, as the existing dormant test does.
 
 The refusal now reaches a scene through `actor.departure_refused` (TR4).
 

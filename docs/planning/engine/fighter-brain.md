@@ -664,17 +664,27 @@ becomes game content. Neither is an AI architecture question.
 **State:** IN PROGRESS. A fighter can guide a leased flight mount after a
 move that gives it sustained movement authority. The fighter waits for the
 reservation, flies toward support, and uses the native lease to release.
-After release, it steers toward the visible floor while it can still land
+The recovery keeps its selected floor through flight and release. If the
+observed floor disappears or the route closes, the fighter searches for
+another floor. After release, it uses the selected floor while it can land there
 from above. Live ground contact returns control to ordinary tactics. A
 missed landing or hitstun returns control to the shared fighter decision.
 Badely's shark flies from the side of the stage to the saddle catch point
-before it gives him control. The recovery forecast still uses the authored
-reach estimate. The landing controller reads ground contact without the
-identity of the contacted surface. The Smash ride test checks boarding,
+before it gives him control. The recovery forecast uses the authored reach
+estimate. Ground contact reports a Boolean. The contacted surface identity
+remains open. The Smash ride test checks boarding,
 steering, the descent without attacks or jumps, and landing with all stocks
 from both sides of the stage. It also checks that the fighter continues
 toward the stage after a short lease expires. See the
 [landing results](../../../dev/ambition_dev_measurements/summaries/admiral-landing-after-ride-20261205.md).
+
+The selected floor geometry travels with the accepted move instance in
+the brain's rollback cursor. A two-platform test moves the carrier across
+the point where the other route becomes shorter. The carrier keeps the
+first floor, and the rider steers toward it after release. Removing that
+floor makes the carrier select the other one. On 2026-12-05, the fighter
+brain tests and all three live Admiral cases passed. The application
+rollback schema matched version 575.
 
 **Priority:** the next recovery-correctness slice when BRAIN/Smash work is
 selected. It does not preempt the main Ambition work. Shared observation and

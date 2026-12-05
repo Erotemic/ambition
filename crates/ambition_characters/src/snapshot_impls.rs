@@ -629,9 +629,14 @@ impl SnapshotCursor for crate::brain::Brain {
                 match state.sustained_recovery {
                     None => put_u8(out, 0),
                     Some(progress) => {
-                        let (phase, instance) = progress.wire();
+                        let (phase, instance, floor) = progress.wire();
                         put_u8(out, phase);
                         put_u32(out, instance);
+                        put_bool(out, floor.is_some());
+                        if let Some(floor) = floor {
+                            put_vec2(out, floor.min);
+                            put_vec2(out, floor.max);
+                        }
                     }
                 }
                 match &state.intent {

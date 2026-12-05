@@ -20,6 +20,7 @@
 </form>
 <p>Generation keeps existing products, including stale and partial products. Optional audio is listed separately.</p>
 <p id="status" role="status"></p>
+<ul id="repairs" aria-label="Generation results"></ul>
 <table><thead><tr><th>Product</th><th>Availability</th><th>Use</th><th>Repair command</th></tr></thead><tbody id="products"></tbody></table>
 <details><summary>Full plan and diagnostics</summary><pre id="details"></pre></details>
 </main>
@@ -39,7 +40,22 @@ function render() {
     }
     rows.append(tr);
   }
-  status.textContent = `${report.missing.length} completely missing; ${report.partial.length} partial; ${report.stale.length} stale. ${report.ready ? 'Ready.' : 'See the plan for required work.'}`;
+  const repairs = document.querySelector('#repairs'); repairs.replaceChildren();
+  function result(text) {
+    const item = document.createElement('li'); item.textContent = text; repairs.append(item);
+  }
+  for (const repair of report.repairs || []) {
+    for (const [unit, row] of Object.entries(repair.receipt?.units || {})) {
+      const accepted = row.accepted_bundle ? ` · accepted ${row.accepted_bundle.slice(0, 12)}` : '';
+      const selected = row.selected_after ? ` · selected ${row.selected_after.slice(0, 12)}` : (accepted ? ' · unselected by this run' : '');
+      const owner = row.owner ? ` · owner ${row.owner}` : '';
+      result(`${unit} · ${row.outcome}${accepted}${selected}${owner}`);
+    }
+    if (repair.error) result(`${repair.producer} · ${repair.error}`);
+  }
+  if (report.refresh_error) result(`Availability check failed · ${report.refresh_error}`);
+  status.textContent = report.ready === null ? 'Current availability is unknown.' :
+    `${report.missing.length} completely missing; ${report.partial.length} partial; ${report.stale.length} stale. ${report.ready ? 'Ready.' : 'See the plan for required work.'}`;
   document.querySelector('#details').textContent = JSON.stringify(report, null, 2);
 }
 async function request(generate_missing) {

@@ -235,141 +235,37 @@ or claim full-library readiness from a partial setup.
 
 ### A5.2 - carry context and execution results across clients
 
-**State:** PLANNED, source baseline `3ed50e318392`, 2026-11-21. A5.1 remains
-done. This packet fixes two boundaries in its existing CLI/editor route.
+**Complete, 2026-12-05.** The CLI and HTTP use the selected pack, manifest,
+content binary and renderer interpreter. Both subprocess routes receive the
+library in their own environment. The HTTP handler refuses a page from
+another context before it starts preflight. Repair collects the current
+scope for that context. An exact source draft still has its own revision
+checks.
 
-**Context (2026-12-05):** CLI, served page and repair use the selected pack,
-manifest, content binary and renderer interpreter. Both subprocess paths
-receive the library in their own environment. The HTTP handler refuses a
-page from another context before it starts preflight. A two-pack fixture
-checks the same room ID, different required sprites and the tool paths on
-both routes. Producer receipts are still open.
+Renderer `61d52a80` adds per-unit outcomes, accepted
+bundles, and the selection before and after the publication cut. The
+receipt includes the immutable recipe for each referenced bundle. The
+sprite batch can publish its successful builds after a worker failure.
+The scenery batch can accept a bundle and stop before publication. CLI
+and HTTP retain both receipts and report current availability from a
+separate collection. An exit without a receipt leaves the producer
+outcome unconfirmed.
 
-**Evidence:**
-[`asset_index/build.py`](../../../tools/ambition_editor/asset_index/build.py)
-passes `--profile`, `--content-binary`, and `--renderer-python` into CLI
-preflight. It also passes the selected options into page construction and
-background refresh. The server's
-[`/api/asset-preflight`](../../../tools/ambition_editor/asset_index/server.py)
-handler passes only selectors and purpose to `collect`, which defaults to
-the Ambition pack and default tools. A page for another pack can therefore
-resolve a shared room name in the wrong pack.
+Two packs share a room name in `test_preflight.py`. The test runs both
+selected tool routes, checks CLI and HTTP agreement during repair, and
+verifies refusal of the stale page. Producer fixtures exercise accepted
+scenery without selection, partial sprite publication and a concurrent
+publisher. The preflight fixture keeps a successful sprite receipt when
+the scenery producer fails.
 
-Library selection does reach current subprocesses through
-`AMBITION_CONTENT_LIBRARY`; it is not dropped in the same way. It is still
-ambient process state rather than part of the operation's explicit subject.
-The returned report carries content/scope/publication identities, but repair
-does not bind its route to those report values.
-
-#### Selected context
-
-Resolve a small operation context at the CLI or server boundary. It names
-the repository, selected pack/profile, library manifest, content inspector,
-and producer interpreter/route. Pass it through collection and repair. Keep
-observed source, content, and publication revisions in the result, separate
-from the choice of subject. Do not use a broad Git revision as all of these
-identities.
-
-The page and report identify that context. The handler retains it. An old
-page for another context returns a conflict rather than silently resolving
-its names against the new subject. This includes a cached page shown while
-the selected profile's index refresh runs.
-
-Pass library and tool selection to children through explicit arguments or a
-request-local environment copy. Do not switch process-global environment
-while serving concurrent operations. The owner still parses its library and
-determines product needs. Command discovery stays read-only; it does not
-become an operation dispatcher.
-
-Constructing and displaying context requires no renderer imports, device,
-sample bank, or Cargo build. Metadata queries run only when the selected
-operation needs them. Keep A5.1's scoped availability queries.
-
-Define which request the client makes:
-
-- **Repair current scope:** recollect current missing products for the same
-  selected subject. An unrelated publication change need not refuse it.
-- **Apply an exact source draft:** require the relevant original input
-  revisions, as in A3. Do not silently recompute a different edit.
-
-These are distinct operations. Do not make global generation equality a
-new gate for ordinary missing-only repair.
-
-#### Execution receipts from the producer
-
-[`generate_missing`](../../../tools/ambition_editor/asset_index/preflight.py)
-currently appends every requested unit to `generated` after a subprocess
-returns success. A missing-only operation can instead reuse a product that
-another author just published. If the later scenery call fails, the caller
-loses the earlier successful sprite result.
-
-The owners also have different valid batch behavior:
-
-- sprite `publication.build` can select successful replacements, retain old
-  bundles for failed targets, and then report batch failure;
-- `scenery_publication` can accept completed bundles, fail another unit, and
-  exit before changing the selected publication.
-
-Extend each owner's existing result/machine-output boundary. For each unit,
-report requested action, actual build/reuse/refusal/failure, accepted bundle
-if any, and selection before/after at that owner's commit boundary. Acceptance
-and selection are distinct fields, not one success flag. Keep the actual
-recipe snapshot and its source/tool evidence. A later read of current
-selection cannot attribute another concurrent writer's work to this request.
-
-Scoped publication now moves the Primeval skin out of the background bundle
-(renderer `64f22c9`). The skin check passes in the shared store. All 684
-parallax source images kept the same digests. The variant check marked
-their 2,052 conversions stale when the background bundle key changed.
-Record the digest of each source image in its conversion receipt. A change
-to a different image in the bundle must leave that receipt valid.
-
-The Void Ledges step rendered in the same Python environment that checked
-it. The renderer checkout appeared twice on the import path during the
-build. The check reported a toolchain change because the receipt counted
-the same package more than once. Record each package name and version once.
-
-The Manifest Office art uses the same source file as the Concourse and
-Authority Plaza. A change to the file tray makes those rooms' props stale.
-Give each room its own recipe module so the check can reuse the other
-rooms' accepted props. Keep the common drawing functions in the shared kit.
-
-The Sketchbook Cliffs fold build reported an unknown target when an import
-error prevented discovery. Show the module name and its import error in
-the build result when discovery fails.
-
-Machine mode returns parseable result data for normal refusal or partial
-failure even when the exit status is nonzero. If a killed or crashed producer
-returns no receipt, report its outcome as unavailable or unconfirmed.
-Recollection can establish current readiness, but cannot attribute another
-writer's publication to that request. Progress and diagnostic logs do not
-corrupt result data. CLI text and
-HTTP output render the same owner result. Adapt the actual callers when this
-result shape changes; do not retain a second outcome authority.
-
-Preflight composes receipts in execution order, retaining earlier successful
-work after a later failure. It can recollect the remaining scope. It must not
-infer success from requested names, parse human logs, or compute freshness
-itself. Keep each producer's existing batch-selection policy. Do not undo
-valid immutable bundles or claim an atomic operation across producers.
-
-**First change:** wire the resolved context through CLI, server, page, and
-repair. **Second change:** add sprite/scenery receipts and compose them in
-preflight. These are small operation values and existing owner APIs, not a
-new job database or workflow engine.
-
-**Delete:** default-profile reconstruction in the HTTP operation; dependence
-on ambient selection in the migrated path; the inferred `generated` list;
-and exception handling that discards prior producer results. Do not migrate
-unrelated read-only helpers merely for signature consistency.
-
-**Acceptance:** two packs share a room ID but require different products;
-CLI and HTTP choose the same products for each explicit context. Both honor
-the selected library, binary, and interpreter. An old-context page refuses
-execution. A reused product is reported as reused. A later scenery failure
-retains the successful sprite receipt, and an accepted-but-unselected scenery
-bundle is not described as usable selection. Use bounded fake owner/store
-fixtures; this proof needs no full-library render or new engine build.
+**Source freshness follow-ups.** The Primeval skin move left 684 parallax
+source images byte-identical, but changed the parent bundle key and made
+2,052 conversions stale. Use the digest of each source image for its
+conversion. Manifest Office, Concourse and Authority Plaza still share
+a props recipe. Give each room its own recipe and keep the common drawing
+functions in the shared kit. Sprite discovery now includes the module
+and import error in the receipt for an unregistered request. Toolchain
+fingerprints record each package name and version once.
 
 ## A6 - concise review artifacts
 

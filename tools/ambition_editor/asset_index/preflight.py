@@ -9,7 +9,6 @@ from pathlib import Path
 import shlex
 import shutil
 import subprocess
-import sys
 import hashlib
 import os
 
@@ -291,27 +290,48 @@ def collect(context: Context, **selection) -> dict:
         return dict(prepare(prepared, report, owner=owner, **selection), context=context.describe())
 
 
-def generate_missing(context: Context, report: dict) -> list[str]:
+def run_producer(context: Context, producer: str, units: list[str]) -> dict:
+    script = "sprites" if producer == "sprites" else "backgrounds"
+    command = [str(context.repo / f"scripts/regen/{script}.sh"), "--missing-only", "--json"]
+    for uid in units:
+        prefix, name = uid.split(":", 1)
+        command.extend(("--" + prefix, name))
+    result = dict(producer=producer, requested=units, receipt=None, returncode=None, error=None)
+    try:
+        done = subprocess.run(command, cwd=context.repo, stdout=subprocess.PIPE, text=True,
+                              env=context.environment())
+        result["returncode"] = done.returncode
+        receipt = json.loads(done.stdout)
+        if (not isinstance(receipt, dict) or receipt.get("schema") != 1
+                or receipt.get("producer") != producer or receipt.get("mode") != "only-missing"
+                or set(receipt.get("requested", ())) != set(units)
+                or not isinstance(receipt.get("units"), dict) or not set(units) <= receipt["units"].keys()):
+            raise ValueError("Unexpected receipt")
+        result["receipt"] = receipt
+        result["error"] = receipt.get("error") or (f"Producer exit {done.returncode}" if done.returncode else None)
+    except (OSError, ValueError, TypeError) as error:
+        result["error"] = f"Outcome unconfirmed: {error}"
+    return result
+
+
+def generate_missing(context: Context, report: dict) -> list[dict]:
     if not report["complete"]:
         raise ValueError("Resolve all preflight diagnostics before generation.")
     if report.get("context") != context.describe():
         raise ValueError("The generation plan belongs to another asset context.")
-    targets = [uid.removeprefix("target:") for uid in report["missing"] if uid.startswith("target:")]
-    commands = []
-    repo = context.repo
-    environment = context.environment()
-    if targets:
-        command = [str(repo / "scripts/regen/sprites.sh"), "--missing-only"]
-        for target in targets:
-            command += ["--target", target]
-        subprocess.run(command, cwd=repo, check=True, stdout=sys.stderr, env=environment)
-        commands.extend("target:" + target for target in targets)
-    scenery = [uid for uid in report["missing"] if uid.startswith(("theme:", "skin:"))]
-    if scenery:
-        command = [str(repo / "scripts/regen/backgrounds.sh"), "--missing-only"]
-        for uid in scenery:
-            prefix, name = uid.split(":", 1)
-            command += ["--" + prefix, name]
-        subprocess.run(command, cwd=repo, check=True, stdout=sys.stderr, env=environment)
-        commands.extend(scenery)
-    return commands
+    routes = (("sprites", ("target:",)), ("scenery", ("theme:", "skin:", "sky:")))
+    return [run_producer(context, producer, units) for producer, prefixes in routes
+            if (units := [uid for uid in report["missing"] if uid.startswith(prefixes)])]
+
+
+def prepare_scope(context: Context, *, repair=False, **selection) -> dict:
+    report = collect(context, **selection)
+    if not repair:
+        return report
+    repairs = generate_missing(context, report)
+    if repairs:
+        try:
+            report = collect(context, **selection)
+        except (ValueError, OSError, subprocess.CalledProcessError) as error:
+            report.update(ready=None, complete=False, refresh_error=str(error))
+    return dict(report, repairs=repairs, repair_ok=all(row["error"] is None for row in repairs))

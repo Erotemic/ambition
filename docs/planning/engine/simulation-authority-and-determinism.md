@@ -192,6 +192,11 @@ pressure diagnosis is not current implementation work.
 
 ### Bounded implementation order
 
+**All three done 2026-12-04**, each with its native witness at its owner:
+[ACT2](body-action-execution.md#include-gameplay-dilation-in-the-reaction-budget),
+[IN1](participant-action-system.md#in1-follow-through--scoped-replay-and-local-sampling)
+and the [lift](construction-and-reconstitution.md#native-continuation-after-destructive-restore).
+
 1. Complete ACT2's producer clock, with a positive gameplay-dilation and
    recovery overlap through the native lowerer. Preserve pure hitstop and
    identity-clock controls.

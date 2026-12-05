@@ -127,8 +127,7 @@ The [simulation clock and replay review](engine/simulation-authority-and-determi
 adds bounded work at existing owners. ACT2's dilated reaction producer
 landed 2026-12-01, as did the lift's saved native key for continuation
 after destructive restore, and IN1's admitted local-history cut and scoped
-recording. ACT2's native acceptance is done (2026-12-04); the lift's and
-IN1's remain. Keep the completed input/action and
+recording. All three native acceptances are done (2026-12-04). Keep the completed input/action and
 GGRS mechanism receipts. These corrections use the current 60 Hz host;
 they do not select the alternate-rate campaign.
 

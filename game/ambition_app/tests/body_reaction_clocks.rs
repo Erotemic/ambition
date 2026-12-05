@@ -211,3 +211,79 @@ fn the_admiral_draws_a_recoil_on_the_body_clock() {
     }
     assert!(held && resumed, "the jab must show both the local hold and the return to motion");
 }
+
+#[cfg(feature = "render")]
+#[test]
+#[ignore = "requires live Smash rounds and the published George and Admiral sheets"]
+fn shipped_fighters_draw_a_shield_break_on_the_native_clock() {
+    check_shield_break(ambition_demo_smash::SMASH_GEORGE_BOOUL, None);
+    check_shield_break(ambition_demo_smash::SMASH_SHARK_RIDER, Some("dizzy"));
+}
+
+#[cfg(feature = "render")]
+fn check_shield_break(fighter: &str, fallback: Option<&str>) {
+    use ambition_platformer2d::engine_core::{BodyShieldState, ControlFrame, MotionModel};
+    use ambition_platformer2d::render::rendering::FeatureVisual;
+    use ambition_platformer2d::sim_view::{ActorAnimIndex, ClipTime};
+    use ambition_platformer2d::sprite_sheet::character::CharacterAnimator;
+
+    let pack = ambition_demo_smash::smash_pack::PACK.prepared();
+    let roster = ambition_demo_smash::smash_roster(&pack, [fighter, fighter]);
+    let mut app = crate::common::smash::live_round(roster);
+    let body = crate::common::smash::seat(&mut app, 0);
+    crate::common::smash::stand_down_rivals(&mut app, 0);
+    let id = app.world().get::<FeatureId>(body).unwrap().0.clone();
+    let tuning = app.world().get::<MotionModel>(body).unwrap().shield_tuning();
+    assert!(tuning.is_resource() && tuning.drain_per_second > 0.0);
+    for _ in 0..12 {
+        app.update();
+    }
+
+    let expected = ["shield_break_launch", "shield_break_fall", "shield_break_collapse", "shield_break_recover"];
+    for occurrence in 1..=2 {
+        // Start near depletion. Hold the normal guard input to spend the rest.
+        app.world_mut().get_mut::<BodyShieldState>(body).unwrap().depleted =
+            tuning.max_health - tuning.drain_per_second * 0.05;
+        let mut shown = Vec::new();
+        let mut finished = false;
+        for _ in 0..300 {
+            ambition_platformer2d::sim::drive_control_frame(app.world_mut(), ControlFrame {
+                shield_held: shown.is_empty(),
+                ..Default::default()
+            });
+            app.update();
+            let world = app.world_mut();
+            let shield = world.get::<BodyShieldState>(body).unwrap();
+            let index = world.resource::<ActorAnimIndex>();
+            let request = index.get(&id).and_then(|frame| frame.clip.as_ref());
+            let Some(clock) = shield.break_clock() else {
+                if !shown.is_empty() {
+                    assert!(request.is_none_or(|clip| !clip.clip().starts_with("shield_break_")));
+                    finished = true;
+                    break;
+                }
+                continue;
+            };
+            assert!(!shield.active);
+            assert_eq!(clock.occurrence, occurrence);
+            let request = request.expect("the character view publishes the guard break");
+            assert_eq!(request.head().occurrence, Some(occurrence));
+            let Some(ClipTime::ActionSeconds(age)) = request.head().time else {
+                panic!("the chosen row must sample the break clock: {request:?}");
+            };
+            let row = request.clip().to_owned();
+            if shown.last() != Some(&row) {
+                assert!(age < 0.05, "{row} entered at {age}s");
+                shown.push(row.clone());
+            }
+            let mut visuals = world.query::<(&FeatureVisual, &CharacterAnimator)>();
+            let (_, animator) = visuals.iter(world).find(|(visual, _)| visual.id == id)
+                .expect("the published sheet is bound to the fighter");
+            assert_eq!(animator.drawn_clip(), Some(fallback.unwrap_or(row.as_str())));
+            let drawn_age = if fallback.is_some() { clock.elapsed_s } else { age };
+            assert_eq!(animator.action_clip_time(), Some((occurrence, drawn_age)));
+        }
+        assert!(finished, "the guard must break and recover");
+        assert_eq!(shown, expected);
+    }
+}

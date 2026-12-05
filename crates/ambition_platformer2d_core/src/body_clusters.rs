@@ -1002,8 +1002,10 @@ pub struct BodyShieldState {
     /// rewind restores the same answer rather than recomputing it against
     /// whatever tuning is live later.
     ///
-    /// `0.0` when no break is running, which is what makes the phase `None`.
+    /// The timer determines when the break stops.
     pub break_total: f32,
+    /// The number of breaks this shield has started.
+    pub break_occurrence: u32,
     /// A parry CAUGHT a strike, and this is what is left of the beat.
     ///
     /// The distinction [`Self::parrying`] cannot make. That one answers whether
@@ -1134,8 +1136,16 @@ impl BodyShieldState {
     /// distinction, derived rather than stored: four beats out of one timer and
     /// the length it started at.
     pub fn break_phase(self) -> Option<f32> {
-        (self.break_timer > 0.0 && self.break_total > 0.0)
-            .then(|| 1.0 - (self.break_timer / self.break_total).clamp(0.0, 1.0))
+        self.break_clock().map(ShieldBreakClock::phase)
+    }
+
+    /// The native age and identity of the current shield break.
+    pub fn break_clock(self) -> Option<ShieldBreakClock> {
+        (self.break_timer > 0.0 && self.break_total > 0.0).then(|| ShieldBreakClock {
+            elapsed_s: (self.break_total - self.break_timer).max(0.0),
+            duration_s: self.break_total,
+            occurrence: self.break_occurrence,
+        })
     }
 
     /// `1.0` fresh, `0.0` about to break — and `1.0` for a body whose shield is
@@ -1148,11 +1158,26 @@ impl BodyShieldState {
     }
 }
 
+/// The age, original duration, and occurrence of an active shield break.
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub struct ShieldBreakClock {
+    pub elapsed_s: f32,
+    pub duration_s: f32,
+    pub occurrence: u32,
+}
+
+impl ShieldBreakClock {
+    pub fn phase(self) -> f32 {
+        self.elapsed_s / self.duration_s
+    }
+}
+
 /// Break the guard: spend it to the last point, drop it, and start the dizzy.
 pub fn break_shield(shield: &mut BodyShieldState, tuning: crate::ShieldTuning) {
     shield.depleted = tuning.max_health;
     shield.break_timer = tuning.break_stun_time;
     shield.break_total = tuning.break_stun_time;
+    shield.break_occurrence = shield.break_occurrence.wrapping_add(1);
     shield.active = false;
     shield.parry_window_timer = 0.0;
 }
@@ -2068,6 +2093,11 @@ mod shield_resource_tests {
         let mut shield = guarding();
         break_shield(&mut shield, FIGHTER);
         assert_eq!(shield.integrity_fraction(FIGHTER), 0.0);
+        assert_eq!(shield.break_clock(), Some(ShieldBreakClock {
+            elapsed_s: 0.0,
+            duration_s: FIGHTER.break_stun_time,
+            occurrence: 1,
+        }));
 
         let mut elapsed = 0.0;
         while shield.broken() {
@@ -2087,6 +2117,18 @@ mod shield_resource_tests {
             1.0,
             "the guard came back damaged, so a break is a permanent tax"
         );
+        assert!(shield.break_clock().is_none());
+
+        shield.active = true;
+        spend_shield_on_block(&mut shield, FIGHTER, FIGHTER.max_health as i32);
+        assert_eq!(shield.break_clock(), Some(ShieldBreakClock {
+            elapsed_s: 0.0,
+            duration_s: FIGHTER.break_stun_time,
+            occurrence: 2,
+        }));
+        let bytes = crate::snapshot::encode_state(&shield);
+        let restored = crate::snapshot::decode_state::<BodyShieldState>(&bytes).unwrap();
+        assert_eq!(restored.break_clock(), shield.break_clock());
     }
 
     /// A BLOCKED HIT COSTS INTEGRITY, AND A BIG ENOUGH ONE BREAKS THE GUARD.

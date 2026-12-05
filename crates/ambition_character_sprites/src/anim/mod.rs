@@ -260,19 +260,24 @@ pub enum GuardBreakBeat {
 impl GuardBreakBeat {
     /// `phase` is `0.0` at the shatter, approaching `1.0` at recovery.
     pub fn from_phase(phase: f32) -> Self {
-        // The shatter and the fall are quick; the collapse is what the punish is
-        // aimed at, so it holds the middle.
-        const FALL: f32 = 0.12;
-        const COLLAPSE: f32 = 0.30;
-        const RECOVER: f32 = 0.85;
-        if phase < FALL {
+        if phase < Self::Fall.start_phase() {
             Self::Launch
-        } else if phase < COLLAPSE {
+        } else if phase < Self::Collapse.start_phase() {
             Self::Fall
-        } else if phase < RECOVER {
+        } else if phase < Self::Recover.start_phase() {
             Self::Collapse
         } else {
             Self::Recover
+        }
+    }
+
+    /// The fraction of the full shield break at which this beat starts.
+    pub const fn start_phase(self) -> f32 {
+        match self {
+            Self::Launch => 0.0,
+            Self::Fall => 0.12,
+            Self::Collapse => 0.30,
+            Self::Recover => 0.85,
         }
     }
 

@@ -1810,7 +1810,11 @@ pub(super) fn realize_card_scenery(
     mut cache: ResMut<CardMeshes>,
     mut by_source: Local<RetainedEntities<Entity>>,
     outputs: GameplayOutputs,
-    portal_backdrops: Query<(&super::parallax::PortalCaptureParallaxLayerVisual, &ParallaxPanel)>,
+    (portal_backdrops, names, mut reported): (
+        Query<(&super::parallax::PortalCaptureParallaxLayerVisual, &ParallaxPanel)>,
+        Query<&Name>,
+        Local<(u32, bevy::platform::collections::HashSet<String>)>,
+    ),
     #[cfg(feature = "portal_render")] captures: Option<Res<portal_windows::SpatialPortalCaptures>>,
 ) {
     let (Some(images), Some(mut meshes), Some(mut materials)) = (images, meshes, materials) else {
@@ -1830,6 +1834,7 @@ pub(super) fn realize_card_scenery(
         scenery.contains(*source) && used(portal_backdrops.get(*source).ok())
     });
     let footprints = outputs.card_footprints();
+    reported.0 = reported.0.saturating_add(1);
     for (entity, art, local, global, visibility, platform, animated_tint, subject, gear, string, afterimage, water) in &scenery {
         let backdrop = portal_backdrops.get(entity).ok();
         if !used(backdrop) {
@@ -1837,6 +1842,14 @@ pub(super) fn realize_card_scenery(
         }
         let gear_depth = gear.and_then(|gear| depths.gear_depth(gear.order, gear.layer));
         let backdrop_sprite = backdrop.map(|(_, panel)| panel.sprite());
+        // A card drawn from a plane sprite: the scenery has no prepared frame
+        // (RV3's remainder), reported once per name once the room settles.
+        if reported.0 > 120 && backdrop.is_none() && art.2.is_none() && art.0.is_some() && !art.3 && visibility.get() {
+            let name = names.get(entity).map_or_else(|_| "<unnamed>".to_owned(), |name| name.as_str().to_owned());
+            if reported.1.insert(name.clone()) {
+                bevy::log::debug!(target: "ambition_render::card_plane_fallback", "scenery card from a plane sprite: {name}");
+            }
+        }
         let sprite = backdrop_sprite.as_ref().map(|sprite| (sprite, None)).or_else(|| {
             super::sprite_frame::PreparedSpriteFrame::select(art.2, art.0, art.1, art.3)
         });

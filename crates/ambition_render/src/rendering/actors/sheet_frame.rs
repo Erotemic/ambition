@@ -132,6 +132,15 @@ impl SheetBindingItem<'_, '_> {
             );
             writes.mark(sprite, self.anchor.as_mut());
         }
+        // ⛔ A sheet with no page of its own (a single-page prop: its image is
+        // its sprite's) gives the card view the cell it just bound, so no card
+        // reads the plane sprite (RV3; 125 props in 18 rooms, 2026-12-05).
+        if frame.page.is_none() {
+            if let Some(sprite) = self.sprite.as_deref() {
+                let anchor = self.anchor.as_deref().copied().unwrap_or_default();
+                scene.prepare_bound_for_cards(entity, sprite, anchor);
+            }
+        }
     }
 }
 
@@ -208,6 +217,34 @@ impl SheetFramePublication<'_, '_> {
         }
     }
 
+    /// The cell a plane sprite draws, as the card view's prepared frame.
+    fn prepare_bound_for_cards(&mut self, entity: Entity, sprite: &Sprite, anchor: Anchor) {
+        #[cfg(feature = "card_view")]
+        let cards = self.cards.as_ref().is_some_and(|cards| cards.mode != crate::rendering::card_view::CardViewMode::Plane);
+        #[cfg(not(feature = "card_view"))]
+        let cards = false;
+        if !cards {
+            return;
+        }
+        let same = |raster: &Sprite| {
+            raster.image == sprite.image && raster.rect == sprite.rect && raster.custom_size == sprite.custom_size
+                && raster.flip_x == sprite.flip_x && raster.flip_y == sprite.flip_y && raster.color == sprite.color
+                && raster.texture_atlas.as_ref().map(|atlas| (atlas.layout.id(), atlas.index))
+                    == sprite.texture_atlas.as_ref().map(|atlas| (atlas.layout.id(), atlas.index))
+        };
+        match self.frames.get_mut(entity) {
+            Ok((mut prepared, true)) => {
+                if !same(&prepared.raster) || prepared.anchor != anchor {
+                    *prepared = PreparedSpriteFrame { raster: sprite.clone(), anchor };
+                }
+            }
+            Ok((_, false)) => {}
+            Err(_) => {
+                self.commands.entity(entity).try_insert((PreparedSpriteFrame { raster: sprite.clone(), anchor }, SampledSheetFrame));
+            }
+        }
+    }
+
     fn prepare_for_cards(&mut self, entity: Entity, frame: &SheetFrame, mode: &SpriteImageMode) {
         if frame.page.is_none() {
             return;
@@ -233,6 +270,37 @@ impl SheetFramePublication<'_, '_> {
 mod tests {
     use super::*;
     use crate::rendering::card_view::{CardViewMode, CardViewSettings};
+
+    /// ⛔ A sheet with no page of its own (a single-page prop) gives a card
+    /// view the cell its plane sprite draws, so the card reads no plane sprite.
+    #[test]
+    fn a_page_less_sheet_prepares_its_bound_cell_for_the_cards() {
+        let mut app = App::new();
+        let mut sprite = Sprite::from_color(Color::WHITE, Vec2::splat(12.0));
+        sprite.flip_x = true;
+        let entity = app.world_mut().spawn(sprite.clone()).id();
+        app.insert_resource(CardViewSettings::for_game(CardViewMode::SideOn));
+        app.add_systems(Update, move |mut scene: SheetFramePublication, sprites: Query<&Sprite>| {
+            let sprite = sprites.get(entity).unwrap().clone();
+            scene.prepare_bound_for_cards(entity, &sprite, Anchor::BOTTOM_CENTER);
+        });
+        app.update();
+        let frame = app.world().get::<PreparedSpriteFrame>(entity).expect("a prepared frame for the cards");
+        assert_eq!(frame.raster.custom_size, Some(Vec2::splat(12.0)));
+        assert!(frame.raster.flip_x);
+        assert_eq!(frame.anchor, Anchor::BOTTOM_CENTER);
+        assert!(app.world().get::<SampledSheetFrame>(entity).is_some());
+
+        // The plane view prepares nothing.
+        let other = app.world_mut().spawn(sprite).id();
+        app.insert_resource(CardViewSettings::for_game(CardViewMode::Plane));
+        app.add_systems(Update, move |mut scene: SheetFramePublication, sprites: Query<&Sprite>| {
+            let sprite = sprites.get(other).unwrap().clone();
+            scene.prepare_bound_for_cards(other, &sprite, Anchor::CENTER);
+        });
+        app.update();
+        assert!(app.world().get::<PreparedSpriteFrame>(other).is_none());
+    }
 
     #[test]
     fn changing_to_the_plane_releases_the_prepared_sheet_frame() {

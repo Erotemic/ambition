@@ -1201,6 +1201,65 @@ fn the_shared_bag_decides_each_cell_once_its_tick_is_confirmed() {
     assert_eq!(&outcomes(&host)[decided..], ["allocated", "consumed"], "the replayed admission is decided once");
     assert_eq!(cells(&host), 0, "one cell spent");
     assert!(hp(&host, bob) > Some(1), "Bob healed by the use his replay admitted");
+
+    // 9. A recipient whose room retires before the cut gets nothing, and the
+    //    cell returns once. Bob presses his room's door to Alice's room and
+    //    then uses a cell. A crossing commits at a confirmed frame, so
+    //    Alice's input arrives up to the tick before the use: Bob's crossing
+    //    commits and his room, which nobody holds now, retires while the
+    //    use's tick is still unconfirmed.
+    use crate::two_players_two_live_rooms::{door_of, live_rooms, put_bob_at};
+    use ambition_platformer2d::engine_core::AabbExt as _;
+    grant(&mut host);
+    both(&mut host, 3);
+    hurt(&mut host, bob);
+    both(&mut host, 1);
+    assert_eq!((cells(&host), hp(&host, bob)), (1, Some(1)), "the premise: one committed cell, Bob hurt");
+    crate::common::doors_cross_at_once(&mut host);
+    let hub_id = live_rooms(&mut host).into_iter().find(|(room, _)| Some(*room) == hub).expect("Alice's room is live").1;
+    let door = door_of(&mut host, ROOM, &hub_id).aabb.center();
+    put_bob_at(&mut host, door);
+    both(&mut host, 1);
+    let decided = outcomes(&host).len();
+    let alices_gap = next(&host);
+    let press = ControlFrame { interact_pressed: true, interact_held: true, ..Default::default() };
+    for _ in 0..3 {
+        let tick = next(&host);
+        send(&mut host, 1, tick, press);
+        host.app_mut().update();
+    }
+    let use_tick = next(&host);
+    use_cell(&mut host, 1);
+    only(&mut host, 1, 1);
+    assert_eq!(held(&host), 1, "the premise: the use is held");
+    assert_eq!(live_rooms(&mut host).len(), 2, "the premise: the crossing waits for its frame to be confirmed");
+    let now = next(&host);
+    for tick in alices_gap..use_tick {
+        send(&mut host, 0, tick, quiet());
+    }
+    send(&mut host, 1, now, quiet());
+    host.app_mut().update();
+    only(&mut host, 1, 5);
+    assert_eq!(
+        (live_rooms(&mut host).len(), where_they_are(&mut host).1),
+        (1, Some(hub)),
+        "the premise: Bob joined Alice's room and his own retired"
+    );
+    assert_eq!((held(&host), cells(&host)), (1, 1), "the premise: the use still waits for its cut, and debits nothing before it");
+    let now = next(&host);
+    for tick in use_tick..=now {
+        send(&mut host, 0, tick, quiet());
+    }
+    send(&mut host, 1, now, quiet());
+    host.app_mut().update();
+    assert_eq!(&outcomes(&host)[decided..], ["allocated"], "the use is decided at its cut");
+    assert_eq!((cells(&host), hp(&host, bob)), (0, Some(1)), "the allocation leaves the bag and heals no one at another address");
+    both(&mut host, 1);
+    assert_eq!(&outcomes(&host)[decided..], ["allocated", "returned"], "the recipient's retired room settled the cell unused");
+    assert_eq!(host.world().resource::<HeldBagOperations>().open_allocations(), 0);
+    both(&mut host, 3);
+    assert_eq!(&outcomes(&host)[decided..], ["allocated", "returned"], "a settled allocation does not settle again");
+    assert_eq!((cells(&host), hp(&host, bob)), (1, Some(1)), "the cell came back once and healed no one");
 }
 
 /// Not a shipped flag: the world sets no flag of this name.

@@ -264,8 +264,9 @@ G1–G6 work.
    removed eager overflow writes and refunds with typed admission, per-room
    credits and settlement at the confirmed cut (2026-11-21; three additional
    hosted pressure cases). Source and recipient retirement have direct
-   owner tests (2026-11-24). Complete the owner's named limits: retirement
-   in the hosted witness and exact recipient occurrence. Crossing a retired
+   owner tests (2026-11-24), and inside the hosted witness (case 9,
+   2026-12-05). Complete the owner's remaining limit: exact recipient
+   occurrence. Crossing a retired
    acknowledgement row and actual admission during replay are done
    (2026-12-04). Do not reopen the
    implemented pressure correction. CW3 extends the same authority contract
@@ -495,7 +496,10 @@ G1–G6 work.
    The witness (fallback timing, blocked-first) agreed in temporary probes
    2026-12-02. The non-spending resolver (`resolve_press`: selection,
    continuation, cancel check and offer) serves the trigger's cancel road
-   and the kit since 2026-12-02. Keep requested binding/cancel identity distinct from
+   and the kit since 2026-12-02. The run stance is shared since 2026-12-05: a
+   dash-attack or running-grab row (`run_stance`) holds the run steer through
+   its press, which is the kernel's `attack_from_run` condition; pogo needs no row.
+   Keep requested binding/cancel identity distinct from
    selected prepared move/source; resolve legality before coalescing equal
    executions. Acceptance rechecks mutable facts and alone owns teardown,
    spending and start effects. CLIP3 separately makes

@@ -49,19 +49,11 @@ enum Registration {
 }
 
 /// Capture the accepted files for the host's selected library choices.
-pub fn snapshot(world: &World) -> Result<LibrarySnapshot, String> {
-    world.get_resource::<ContentLibraries>().map(ContentLibraries::snapshot)
-        .unwrap_or_else(|| Ok(LibrarySnapshot::default()))
-}
+pub use ambition_asset_manager::library_source::selected_snapshot as snapshot;
 
 /// The files this App admitted: the snapshot its asset readers serve. It
 /// captures them again only when the readers serve another selection.
-pub fn admitted(world: &World) -> Result<LibrarySnapshot, String> {
-    match (world.get_resource::<LibraryAssets>(), world.get_resource::<ContentLibraries>()) {
-        (Some(assets), Some(selected)) => assets.admitted(selected),
-        _ => snapshot(world),
-    }
-}
+pub use ambition_asset_manager::library_source::admitted_snapshot as admitted;
 
 /// Library files and sheet metadata prepared before publication.
 pub struct PreparedLibraries {

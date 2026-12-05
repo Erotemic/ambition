@@ -59,6 +59,21 @@ impl LibraryAssets {
     }
 }
 
+/// Capture the accepted files for the host's selected library choices.
+pub fn selected_snapshot(world: &bevy::prelude::World) -> Result<LibrarySnapshot, String> {
+    world.get_resource::<ContentLibraries>().map(ContentLibraries::snapshot)
+        .unwrap_or_else(|| Ok(LibrarySnapshot::default()))
+}
+
+/// The files this App admitted: the snapshot its asset readers serve. It
+/// captures them again only when the readers serve another selection.
+pub fn admitted_snapshot(world: &bevy::prelude::World) -> Result<LibrarySnapshot, String> {
+    match (world.get_resource::<LibraryAssets>(), world.get_resource::<ContentLibraries>()) {
+        (Some(assets), Some(selected)) => assets.admitted(selected),
+        _ => selected_snapshot(world),
+    }
+}
+
 /// Register the selected content before Bevy creates its asset readers.
 pub fn register_sources(app: &mut bevy::prelude::App, game_root: &str) {
     use bevy::asset::{io::AssetSourceId, AssetApp};

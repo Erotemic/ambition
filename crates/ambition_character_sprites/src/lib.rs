@@ -14,8 +14,8 @@ pub use anim::{
     pick_actor_anim, pick_player_anim, reaction_beat_for_clip,
 };
 pub use attack_hitbox::{
-    actor_attack_hitbox_local, actor_attack_hitbox_world, authored_attack_volume_resolver,
-    manifest_attack_hitbox_local, manifest_attack_hitbox_world, refused_file_roots, resolves_by_file_root,
+    actor_attack_hitbox_local, actor_attack_hitbox_world, actor_attack_sample_local, authored_attack_volume_resolver,
+    manifest_attack_hitbox_local, manifest_attack_hitbox_world, manifest_attack_sample_local, refused_file_roots, resolves_by_file_root,
 };
 pub use posed_body::{
     PosedBodyGeometry, authored_body_pixel_size, posed_body_geometry, posed_body_inset_hurtboxes,

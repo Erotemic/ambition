@@ -4,7 +4,7 @@ use ambition_characters::brain::{
     fighter::data::{FighterState, SustainedRecovery},
     BrainSnapshot,
 };
-use ambition_characters::perception::{SolidKind, WorldView};
+use ambition_characters::perception::{Perceived, SolidKind, WorldView};
 use ambition_entity_catalog::AuthoredRecoveryRoute;
 use ambition_platformer2d_core::{self as ae, Aabb, AabbExt, Vec2};
 
@@ -36,6 +36,10 @@ pub(super) fn recovery_input(
 ) -> Option<ActorControlFrame> {
     use SustainedRecovery::{Acquiring, Guiding, Released};
 
+    if !snapshot.alive || snapshot.captured || snapshot.holding_captive {
+        state.sustained_recovery = None;
+        return None;
+    }
     let accepted = snapshot
         .own_move
         .as_ref()
@@ -46,18 +50,24 @@ pub(super) fn recovery_input(
             )
         })
         .map(|own| own.instance);
-    if let (Some(Guiding(_)), RecoveryControl::Flight(flight)) = (state.sustained_recovery, control) {
-        return Some(flight.recovery_input(
-            snapshot.actor_facing,
-            state.perception.perceive().as_deref(),
-        ));
+    let view = state.perception.perceive();
+    let steering_view = view.as_deref().filter(|_| !snapshot.execution_withheld);
+    if let (Some(Guiding { instance, floor }), RecoveryControl::Flight(flight)) =
+        (state.sustained_recovery, control)
+    {
+        let (frame, floor) = flight.recovery_input(snapshot.actor_facing, steering_view, floor);
+        state.sustained_recovery = Some(Guiding { instance, floor });
+        return Some(frame);
     }
     let instance = match state.sustained_recovery {
-        Some(Guiding(instance) | Released(instance)) => {
-            let landing = landing_input(state, snapshot);
-            if landing.is_some() || accepted == Some(instance) {
-                state.sustained_recovery = Some(Released(instance));
-                return landing;
+        Some(Guiding { instance, floor } | Released { instance, floor }) => {
+            if let Some((frame, floor)) = landing_input(snapshot, view, floor) {
+                state.sustained_recovery = Some(Released { instance, floor });
+                return Some(frame);
+            }
+            if accepted == Some(instance) {
+                state.sustained_recovery = Some(Released { instance, floor });
+                return None;
             }
             accepted
         }
@@ -67,53 +77,63 @@ pub(super) fn recovery_input(
     state.sustained_recovery = instance.map(Acquiring);
     let instance = instance?;
     if let RecoveryControl::Flight(flight) = control {
-        state.sustained_recovery = Some(Guiding(instance));
-        return Some(flight.recovery_input(
-            snapshot.actor_facing,
-            state.perception.perceive().as_deref(),
-        ));
+        let (frame, floor) = flight.recovery_input(snapshot.actor_facing, steering_view, None);
+        state.sustained_recovery = Some(Guiding { instance, floor });
+        return Some(frame);
     }
     let mut input = ActorControlFrame::neutral();
     input.facing = snapshot.actor_facing;
     Some(input)
 }
 
-fn landing_input(state: &FighterState, snapshot: &BrainSnapshot) -> Option<ActorControlFrame> {
-    if !snapshot.alive || snapshot.actor_on_ground || snapshot.captured || snapshot.holding_captive {
+fn landing_input(
+    snapshot: &BrainSnapshot,
+    view: Option<Perceived<'_>>,
+    floor: Option<Aabb>,
+) -> Option<(ActorControlFrame, Option<Aabb>)> {
+    if snapshot.actor_on_ground {
         return None;
     }
     let mut input = ActorControlFrame::neutral();
     input.facing = snapshot.actor_facing;
     if snapshot.execution_withheld {
-        return Some(input);
+        return Some((input, floor));
     }
-    let view = state.perception.perceive()?;
+    let Some(view) = view else {
+        return Some((input, floor));
+    };
     if super::reeling::still_reeling(view) {
         return None;
     }
     // If the rider falls past the floor, use the shared recovery planner again.
-    let ledge = view.recovery_ledge().filter(|ledge| !ledge.below_top)?;
+    let ledge = view.recovery_landing(floor)?;
     let toward = ledge.toward.signum_or(0.0);
     input.locomotion = ae::LocalAxes::new(toward, 0.0);
     input.facing = toward.signum_or(snapshot.actor_facing);
-    Some(input)
+    Some((input, Some(ledge.floor)))
 }
 
 impl ControlledFlight {
-    fn recovery_input(self, facing: f32, view: Option<&WorldView>) -> ActorControlFrame {
+    fn recovery_input(
+        self,
+        facing: f32,
+        view: Option<&WorldView>,
+        preferred: Option<Aabb>,
+    ) -> (ActorControlFrame, Option<Aabb>) {
         let mut input = ActorControlFrame::neutral();
         input.facing = facing;
-        if let Some(view) = view.filter(|_| self.steering_enabled) {
-            if let Some(route) = self.route_to_support(view, facing) {
-                let axes = self.follow_route(&route.points[..route.len], view);
-                input.velocity_target = ae::WorldVec2(
-                    (self.flight.side * axes.axis + self.flight.down * axes.axis_down)
-                        * self.command_speed,
-                );
-            }
-        }
+        let Some(view) = view.filter(|_| self.steering_enabled) else {
+            return (input, preferred);
+        };
+        let Some((floor, route)) = self.route_to_support(view, facing, preferred) else {
+            return (input, None);
+        };
+        let axes = self.follow_route(&route.points[..route.len], view);
+        input.velocity_target = ae::WorldVec2(
+            (self.flight.side * axes.axis + self.flight.down * axes.axis_down) * self.command_speed,
+        );
         // The lease releases the rider. A jump or burst can release it early.
-        input
+        (input, Some(floor))
     }
 
     fn follow_route(self, points: &[Vec2], view: &WorldView) -> LegInput {
@@ -152,7 +172,26 @@ impl ControlledFlight {
             })
     }
 
-    fn route_to_support(self, view: &WorldView, facing: f32) -> Option<Route> {
+    fn route_to_support(
+        self,
+        view: &WorldView,
+        facing: f32,
+        preferred: Option<Aabb>,
+    ) -> Option<(Aabb, Route)> {
+        let floors = view.terrain.iter().filter(|solid| WorldView::stands_on(solid));
+        if let Some(floor) = preferred.filter(|floor| floors.clone().any(|solid| solid.aabb == *floor)) {
+            if let Some(route) = self.route_to_floor(view, facing, floor) {
+                return Some((floor, route));
+            }
+        }
+
+        floors
+            .filter(|solid| Some(solid.aabb) != preferred)
+            .filter_map(|solid| self.route_to_floor(view, facing, solid.aabb).map(|route| (solid.aabb, route)))
+            .min_by(|(_, a), (_, b)| a.compare(b, self.flight.side * facing))
+    }
+
+    fn route_to_floor(self, view: &WorldView, facing: f32, floor: Aabb) -> Option<Route> {
         let FlightFacts {
             center, side, down, ..
         } = self.flight;
@@ -160,64 +199,57 @@ impl ControlledFlight {
         let clearance = 2.0 * FLIGHT_ARRIVE;
         let offset = rider.center() - center;
 
-        view.terrain
-            .iter()
-            .filter(|solid| !solid.open_for_self && solid.kind != SolidKind::Hazard)
-            .filter_map(|solid| {
-                let floor = solid.aabb;
-                let inset = rider.gravity_half(side) + clearance;
-                let left = floor.head_coord(side) + inset;
-                let right = floor.feet_coord(side) - inset;
-                if left > right {
-                    return None;
-                }
-                let across = rider.center().dot(side).clamp(left, right) - offset.dot(side);
-                let pair_feet = rider.feet_coord(down).max(self.bounds.feet_coord(down));
-                let height = floor.head_coord(down) - (pair_feet - center.dot(down)) - clearance;
-                let goal = side * across + down * height;
-                let rise = side * center.dot(side) + down * height;
+        let inset = rider.gravity_half(side) + clearance;
+        let left = floor.head_coord(side) + inset;
+        let right = floor.feet_coord(side) - inset;
+        if left > right {
+            return None;
+        }
+        let across = rider.center().dot(side).clamp(left, right) - offset.dot(side);
+        let pair_feet = rider.feet_coord(down).max(self.bounds.feet_coord(down));
+        let height = floor.head_coord(down) - (pair_feet - center.dot(down)) - clearance;
+        let goal = side * across + down * height;
+        let rise = side * center.dot(side) + down * height;
 
-                // Check the full path from the live pose of each body.
-                let pair_low = rider.head_coord(side).min(self.bounds.head_coord(side));
-                let pair_high = rider.feet_coord(side).max(self.bounds.feet_coord(side));
-                let detour = |across: f32| {
-                    Route::around(
-                        center,
-                        side * across + down * center.dot(down),
-                        side * across + down * height,
-                        goal,
-                    )
-                };
-                let outside_left =
-                    floor.head_coord(side) - (pair_high - center.dot(side)) - clearance;
-                let outside_right =
-                    floor.feet_coord(side) - (pair_low - center.dot(side)) + clearance;
+        // Check the full path from the live pose of each body.
+        let pair_low = rider.head_coord(side).min(self.bounds.head_coord(side));
+        let pair_high = rider.feet_coord(side).max(self.bounds.feet_coord(side));
+        let detour = |across: f32| {
+            Route::around(
+                center,
+                side * across + down * center.dot(down),
+                side * across + down * height,
+                goal,
+            )
+        };
+        let outside_left =
+            floor.head_coord(side) - (pair_high - center.dot(side)) - clearance;
+        let outside_right =
+            floor.feet_coord(side) - (pair_low - center.dot(side)) + clearance;
 
-                // A rider released at this point can fall onto the support.
-                let released = rider.translated(goal - center);
-                let fall = down * (floor.head_coord(down) - released.feet_coord(down));
-                if view.terrain.iter().any(|solid| {
-                    solid.kind == SolidKind::Hazard
-                        && released.sweep_hit(fall, solid.aabb).is_some()
-                }) {
-                    return None;
-                }
+        // A rider released at this point can fall onto the support.
+        let released = rider.translated(goal - center);
+        let fall = down * (floor.head_coord(down) - released.feet_coord(down));
+        if view.terrain.iter().any(|solid| {
+            solid.kind == SolidKind::Hazard
+                && released.sweep_hit(fall, solid.aabb).is_some()
+        }) {
+            return None;
+        }
 
-                [
-                    Route::direct(center, goal),
-                    Route::via(center, rise, goal),
-                    detour(outside_left),
-                    detour(outside_right),
-                ]
-                .into_iter()
-                .filter(|route| {
-                    route.points[..route.len]
-                        .windows(2)
-                        .all(|leg| self.clears_leg(view, leg[0], leg[1]))
-                })
-                .min_by(|a, b| a.compare(b, side * facing))
-            })
-            .min_by(|a, b| a.compare(b, side * facing))
+        [
+            Route::direct(center, goal),
+            Route::via(center, rise, goal),
+            detour(outside_left),
+            detour(outside_right),
+        ]
+        .into_iter()
+        .filter(|route| {
+            route.points[..route.len]
+                .windows(2)
+                .all(|leg| self.clears_leg(view, leg[0], leg[1]))
+        })
+        .min_by(|a, b| a.compare(b, side * facing))
     }
 }
 
@@ -265,7 +297,82 @@ impl Route {
 mod tests {
     use super::*;
     use ae::navigation::{FlightLaw, FLIGHT_PASS};
+    use ambition_characters::brain::fighter::{data::FighterCfg, profile::FighterBrainProfile};
     use ambition_characters::perception::PerceivedSolid;
+
+    #[test]
+    fn a_ride_keeps_its_landing_side_until_its_route_is_lost() {
+        let mut state = FighterState::new(&FighterCfg::new(FighterBrainProfile {
+            reaction_ms: 0.0,
+            ..FighterBrainProfile::engine_default(5)
+        }), 7);
+        state.sustained_recovery = Some(SustainedRecovery::Guiding { instance: 7, floor: None });
+        let mut snapshot = BrainSnapshot::idle();
+        snapshot.actor_on_ground = false;
+        let mut view = WorldView {
+            blast: Some(Aabb::new(Vec2::ZERO, Vec2::splat(500.0))),
+            terrain: [-80.0, 80.0].map(|x| PerceivedSolid {
+                aabb: Aabb::new(Vec2::new(x, 20.0), Vec2::splat(40.0)),
+                kind: SolidKind::Solid,
+                open_for_self: false,
+            }).into(),
+            ..Default::default()
+        };
+        view.self_view.gravity_down = Vec2::Y;
+        view.self_view.half_extent = Vec2::new(10.0, 9.0);
+        view.self_view.on_ground = false;
+        let update = |state: &mut FighterState, snapshot: &mut BrainSnapshot,
+                      view: &mut WorldView, x: f32, mounted: bool| {
+            let center = Vec2::new(x, -55.0);
+            let rider = center - Vec2::Y * 14.0;
+            snapshot.actor_pos = rider;
+            view.self_view.pos = rider;
+            state.perception.observe(view.clone());
+            let control = if mounted {
+                RecoveryControl::Flight(ControlledFlight {
+                    flight: FlightFacts {
+                        center,
+                        vel: Vec2::ZERO,
+                        side: Vec2::X,
+                        down: Vec2::Y,
+                        law: FlightLaw { top_speed: 200.0, braking: 600.0 },
+                        arrival_region: None,
+                        in_one_way: false,
+                    },
+                    bounds: Aabb::new(center, Vec2::new(14.0, 10.0)),
+                    rider_bounds: Aabb::new(rider, view.self_view.half_extent),
+                    command_speed: 200.0,
+                    steering_enabled: true,
+                })
+            } else {
+                RecoveryControl::Absent
+            };
+            recovery_input(state, snapshot, control).expect("the ride still owns recovery")
+        };
+        let left = view.terrain[0].aabb;
+        let right = view.terrain[1].aabb;
+        let first = update(&mut state, &mut snapshot, &mut view, -60.0, true);
+        assert!(first.velocity_target.vec().x < 0.0);
+        assert_eq!(state.sustained_recovery, Some(SustainedRecovery::Guiding {
+            instance: 7, floor: Some(left),
+        }));
+
+        let mut released = state.clone();
+        let landing = update(&mut released, &mut snapshot, &mut view, 10.0, false);
+        assert!(landing.locomotion.x < 0.0, "the rider changed landing sides at release");
+        assert_eq!(released.sustained_recovery, Some(SustainedRecovery::Released {
+            instance: 7, floor: Some(left),
+        }));
+
+        let aboard = update(&mut state, &mut snapshot, &mut view, 10.0, true);
+        assert!(aboard.velocity_target.vec().x < 0.0, "the carrier left a clear route");
+        view.terrain.remove(0);
+        let replanned = update(&mut state, &mut snapshot, &mut view, 10.0, true);
+        assert!(replanned.velocity_target.vec().x > 0.0, "the selected platform is gone");
+        assert_eq!(state.sustained_recovery, Some(SustainedRecovery::Guiding {
+            instance: 7, floor: Some(right),
+        }));
+    }
 
     #[test]
     fn a_turn_near_the_stage_corner_requires_a_clear_shortcut() {
@@ -291,12 +398,13 @@ mod tests {
             terrain: vec![PerceivedSolid { aabb: stage, kind: SolidKind::Solid, open_for_self: false }],
             ..Default::default()
         };
-        let route = flight.route_to_support(&view, 1.0).expect("clear route around the stage");
+        let (_, route) = flight.route_to_support(&view, 1.0, None).expect("clear route around the stage");
         assert_eq!(route.len, 3);
         assert!(route.points[1].distance(center) < FLIGHT_PASS);
         assert!(flight.bounds.sweep_hit(route.points[2] - center, stage).is_some());
 
-        let requested = flight.recovery_input(1.0, Some(&view)).velocity_target.vec();
+        let (frame, _) = flight.recovery_input(1.0, Some(&view), None);
+        let requested = frame.velocity_target.vec();
         assert!(requested.y < 0.0 && requested.x.abs() < 0.01, "requested {requested}");
     }
 }

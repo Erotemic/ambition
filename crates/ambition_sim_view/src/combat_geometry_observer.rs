@@ -111,7 +111,8 @@ fn move_previews(
             let Some(strike) = strikes.for_owner(owner, pose.canonical_size) else { continue; };
             let name = id.map_or_else(|| format!("{owner}"), |id| id.as_str().to_owned());
             for (volume_idx, volume) in window.volumes.iter().enumerate() {
-                let hitbox = strike.hitbox(playback, window, volume);
+                // An authored empty sample strikes nothing, so it previews nothing.
+                let Some(hitbox) = strike.hitbox(playback, window, volume) else { continue; };
                 let Ok(volume) = hitbox.world_volume(Some(pose)) else { continue; };
                 let key = format!("Preview {} of {name} {window_idx}.{volume_idx}", playback.spec.id);
                 let (pieces, refusal) = passages.as_deref().map(|geometry| {

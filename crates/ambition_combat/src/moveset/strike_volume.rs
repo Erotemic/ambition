@@ -66,28 +66,37 @@ pub struct MoveStrikeBody<'a> {
 }
 
 impl MoveStrikeBody<'_> {
-    /// Resolve a hitbox value. Only move playback can spawn the live strike.
+    /// Resolve a hitbox value, or `None` when the volume's selected sprite
+    /// sample is authored empty: no strike, and nothing stands in for it.
+    /// Only move playback can spawn the live strike.
     pub fn hitbox(
         &self,
         playback: &MovePlayback,
         window: &MoveWindow,
         volume: &HitVolume,
-    ) -> Hitbox {
+    ) -> Option<Hitbox> {
         let facing = playback.facing;
-        let manifest = (volume.geometry_source() == ambition_entity_catalog::VolumeGeometry::Sprite)
-            .then_some(())
-            .and_then(|_| {
-                // Sample the source clip at the start of this window. Each keyframe
-                // of a hitbox track can have a different shape.
-                self.authored.resolve(
-                    self.catalog,
-                    self.character,
-                    &playback.spec.clip.clip,
-                    self.canonical_size,
-                    self.drawn_quad,
-                    Some(playback.spec.clip_phase_at(window.start_s)),
-                )
-            })
+        let sampled = if volume.geometry_source() == ambition_entity_catalog::VolumeGeometry::Sprite {
+            // Sample the source clip at the start of this window. Each keyframe
+            // of a hitbox track can have a different shape.
+            self.authored.resolve(
+                self.catalog,
+                self.character,
+                &playback.spec.clip.clip,
+                self.canonical_size,
+                self.drawn_quad,
+                Some(playback.spec.clip_phase_at(window.start_s)),
+            )
+        } else {
+            ae::SampledVolume::Unauthored
+        };
+        // The minimum hit area and the root join apply only to a shape; an
+        // authored empty sample is no strike (Unauthored falls back below).
+        let manifest = match sampled {
+            ae::SampledVolume::Empty => return None,
+            ae::SampledVolume::Unauthored => None,
+            ae::SampledVolume::Shape(shape) => Some(shape),
+        }
             .map(|shape| {
                 let shape = if self.art_floor > 0.0 {
                     shape.at_least(ae::Vec2::splat(self.art_floor * self.canonical_size.y))
@@ -128,7 +137,7 @@ impl MoveStrikeBody<'_> {
             },
         };
         let charge_scale = playback.charge_scale();
-        Hitbox {
+        Some(Hitbox {
             strike_sfx: volume.hit_sfx.as_deref().map(ambition_sfx::SfxId::new),
             owner: self.owner,
             source: self.source,
@@ -149,6 +158,6 @@ impl MoveStrikeBody<'_> {
             guard: volume.guard,
             properties: volume.properties,
             frame_down: ae::Vec2::Y,
-        }
+        })
     }
 }

@@ -403,6 +403,8 @@ pub struct PerceivedSolid {
 /// ([`WorldView::recovery_ledge`]).
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub struct RecoveryLedge {
+    /// The observed floor for this approach.
+    pub floor: ae::Aabb,
     /// From the centre of the body to the centre of the floor, on the side
     /// axis of the body (the `x` of its local stick).
     pub toward: f32,
@@ -903,7 +905,7 @@ impl WorldView {
 
     /// Whether this body can stand on `solid`: a standable kind, and not a gate
     /// that is open for the body. Every floor query asks this one question.
-    fn stands_on(solid: &PerceivedSolid) -> bool {
+    pub fn stands_on(solid: &PerceivedSolid) -> bool {
         Self::is_standable(solid.kind) && !solid.open_for_self
     }
 
@@ -986,7 +988,17 @@ impl WorldView {
     /// recovery needs the height of the body against the top, and not only
     /// the side the floor is on.
     pub fn recovery_ledge(&self) -> Option<RecoveryLedge> {
+        self.recovery_ledge_with(None, false)
+    }
+
+    /// Keep the selected floor while the body can land on it from above.
+    pub fn recovery_landing(&self, preferred: Option<ae::Aabb>) -> Option<RecoveryLedge> {
+        self.recovery_ledge_with(preferred, true)
+    }
+
+    fn recovery_ledge_with(&self, preferred: Option<ae::Aabb>, landing_only: bool) -> Option<RecoveryLedge> {
         let at = self.footing();
+        let below = |floor: &ae::Aabb| at.feet > at.top_of(floor) + RECOVERY_LEDGE_TOLERANCE;
         let ahead = |solid: &ae::Aabb| {
             let (low, high) = Self::span_on(solid, at.side);
             ((low + high) * 0.5 - at.centre) * self.self_view.facing
@@ -995,9 +1007,10 @@ impl WorldView {
             .terrain
             .iter()
             .filter(|solid| Self::stands_on(solid))
+            .filter(|solid| !landing_only || !below(&solid.aabb))
             .min_by(|a, b| {
-                at.gap_to(&a.aabb)
-                    .total_cmp(&at.gap_to(&b.aabb))
+                (preferred == Some(b.aabb)).cmp(&(preferred == Some(a.aabb)))
+                    .then_with(|| at.gap_to(&a.aabb).total_cmp(&at.gap_to(&b.aabb)))
                     // Two floors at one side distance: the one nearer the
                     // feet. Not the list order (see `horizontal_gap`).
                     .then_with(|| {
@@ -1011,10 +1024,11 @@ impl WorldView {
                     .then_with(|| ahead(&b.aabb).total_cmp(&ahead(&a.aabb)))
             })?;
         let (low, high) = Self::span_on(&floor.aabb, at.side);
-        let below_top = at.feet > at.top_of(&floor.aabb) + RECOVERY_LEDGE_TOLERANCE;
+        let below_top = below(&floor.aabb);
         let under = below_top && at.is_over(&floor.aabb);
         let bottom = Self::span_on(&floor.aabb, at.down).1;
         Some(RecoveryLedge {
+            floor: floor.aabb,
             toward: (low + high) * 0.5 - at.centre,
             below_top,
             under,

@@ -17,7 +17,7 @@
     posted: {
         "hub_public_gate_zone": ["LEGAL"],
         "intro_portal_zone": ["LEGAL"],
-        "math_gate_home_zone": ["TANGENT"],
+        "math_gate_home_zone": ["LEGAL", "TANGENT"],
         "military_gate_zone": ["LEGAL"],
         "hobford_gate_zone": ["LEGAL"],
         "math_gate_return_zone": ["LEGAL"],

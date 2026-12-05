@@ -720,6 +720,13 @@ pub struct RiggedPresentation {
     gait_blend_basis: Option<Transform>,
     last_carried_gait: bool,
     pub last_row: Option<usize>,
+    /// Whether the last frame drawn was of a mirrored row (the body faced
+    /// -x): a change of it is a turn, which does not blend.
+    last_mirrored: Option<bool>,
+    /// A turn's whole-pose shift (frame pixels at the current anchor): where
+    /// the body was drawn before the turn, at the new anchor, eased out over
+    /// the blend. See [`CLIP_BLEND_SECONDS`].
+    turn_shift: Option<Vec2>,
     last_action_occurrence: Option<u32>,
     pub last_draws: Vec<PartDraw>,
     /// POSE-CONTINUITY's follow-through: what the pose the body came into
@@ -1384,6 +1391,8 @@ fn spawn_presentation(
         gait_blend_basis: None,
         last_carried_gait: false,
         last_row: None,
+        last_mirrored: None,
+        turn_shift: None,
         last_action_occurrence: None,
         last_draws: Vec::new(),
         swing: None,
@@ -1552,6 +1561,7 @@ fn sample_rigged_presentations(
             // Unseen, it draws nothing to blend from: the frame it is seen
             // again is drawn as it is.
             presentation.last_row = None;
+            presentation.last_mirrored = None;
             presentation.blend_left = 0.0;
             presentation.gait_blend_basis = None;
             presentation.last_carried_gait = false;
@@ -1600,6 +1610,7 @@ fn sample_rigged_presentations(
                 presentation.last_draws.extend_from_slice(stepped.draws());
             }
             presentation.last_row = Some(authored_row);
+            presentation.last_mirrored = Some(drawn_row != Some(authored_row));
             sample.stepped = Some(stepped);
             sample.state = LocalSampleState::Parts;
             sample.check_composite_extent = flipbook.has_part_hierarchy();
@@ -1660,10 +1671,29 @@ fn sample_dynamic_parts(
     let row_changed = presentation.last_row.is_some_and(|last| last != authored_row);
     let repeated_hit = action.is_some_and(|(id, _)| presentation.last_action_occurrence != Some(id))
         && presentation.last_row == Some(authored_row);
+    // ⛔ A TURN DOES NOT SLIDE ITS PARTS. The body went from a mirrored row
+    // to an unmirrored one or back (walking left into `turnaround`): the old
+    // pose is of the other hand, and the turn clip draws the turning. Slid,
+    // Scout's side-on arms crossed his chest on their way to the front
+    // view's sides for the four ticks of the blend (2026-12-05). A turn in
+    // the gait draws the new pose whole, moved from where the body was at
+    // the old facing's anchor (paired art's anchors differ) back to its own.
+    let mirrored = animator.drawn_row() != Some(authored_row);
+    let turned = presentation.last_mirrored.is_some_and(|last| last != mirrored);
+    let gait = animator.carries_gait() || presentation.last_carried_gait;
     if !blends || repeated_hit {
         presentation.blend_left = 0.0;
+    } else if turned {
+        presentation.blend_from.clear();
+        presentation.blend_left = 0.0;
+        if row_changed && gait && !presentation.last_draws.is_empty() {
+            presentation.gait_blend_basis = bases.map(|(previous, _)| previous);
+            presentation.turn_shift = Some(Vec2::ZERO);
+            presentation.blend_left = CLIP_BLEND_SECONDS;
+        }
     } else if row_changed && !presentation.last_draws.is_empty() {
-        presentation.gait_blend_basis = if animator.carries_gait() || presentation.last_carried_gait {
+        presentation.turn_shift = None;
+        presentation.gait_blend_basis = if gait {
             bases.map(|(previous, _)| previous)
         } else {
             None
@@ -1696,6 +1726,9 @@ fn sample_dynamic_parts(
                 for draw in &mut presentation.blend_from {
                     draw.at += Vec2::new(offset.x, -offset.y);
                 }
+                if let Some(shift) = &mut presentation.turn_shift {
+                    *shift += Vec2::new(offset.x, -offset.y);
+                }
             }
             presentation.gait_blend_basis = Some(to);
         } else {
@@ -1719,6 +1752,10 @@ fn sample_dynamic_parts(
         draws
     });
     presentation.blend_from = blend_from;
+    let turn_offset = presentation.turn_shift
+        .filter(|_| presentation.blend_left > 0.0)
+        .map(|shift| shift * (1.0 - blend_t))
+        .filter(|offset| *offset != Vec2::ZERO);
     if action.is_none() {
         presentation.blend_left = (presentation.blend_left - dt).max(0.0);
         presentation.swing = presentation
@@ -1728,22 +1765,35 @@ fn sample_dynamic_parts(
     }
     if presentation.blend_left == 0.0 {
         presentation.gait_blend_basis = None;
+        presentation.turn_shift = None;
     }
     presentation.last_action_occurrence = action.map(|(id, _)| id);
     presentation.last_row = Some(authored_row);
+    presentation.last_mirrored = Some(mirrored);
     presentation.last_draws.clear();
     if let Some(draws) = draws {
         presentation.last_draws.extend_from_slice(draws);
     }
+    let shift = |draws: &mut [PartDraw]| {
+        if let Some(offset) = turn_offset {
+            for draw in draws {
+                draw.at += offset;
+            }
+        }
+    };
+    shift(&mut presentation.last_draws);
     // A root that draws some of its tracks draws those only, on either
     // road and into its cell.
     match (draws, mask) {
         (Some(draws), Some(mask)) => {
             sample.draws = mask.keep(flipbook, draws);
+            shift(&mut sample.draws);
             sample.state = LocalSampleState::Parts;
         }
         (Some(draws), None) => {
+            let from = sample.draws.len();
             sample.draws.extend_from_slice(draws);
+            shift(&mut sample.draws[from..]);
             sample.state = LocalSampleState::Parts;
         }
         (None, _) => sample.state = LocalSampleState::Baked,

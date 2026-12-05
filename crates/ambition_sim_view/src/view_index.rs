@@ -4,7 +4,8 @@
 //! and HUD readouts instead of re-scanning every feature family per visual.
 
 use ambition_platformer2d_core as ae;
-use bevy::prelude::{Entity, Query, Res, ResMut, Resource, With, Without};
+use bevy::ecs::query::AnyOf;
+use bevy::prelude::{Component, Entity, Query, Res, ResMut, Resource, With, Without};
 
 use crate::anim_index::ActorSpriteBody;
 use crate::live_room_rows::{LiveRoomRow, LiveRoomRows};
@@ -25,17 +26,20 @@ use ambition_combat::hazard_runtime::HazardFeature;
 use ambition_platformer2d_core::CenteredAabb;
 use ambition_platformer2d_shared_tangle::feature_kind::FeatureVisualKind;
 use ambition_platformer2d_shared_tangle::lifecycle::{FeatureSimEntity, LiveRoomInstance, LiveRooms};
+use ambition_platformer2d_shared_tangle::sim_id::SimId;
 
-/// Which order block a body is drawn as among the bodies of its plane: the
-/// block of `body` (a simulation body's index), in seat `seat` of it. A body
-/// is seat 0 of its own block; an active rider is seat 1 of its mount's, so
-/// it is drawn just over the mount it sits and never under it. `body: None`
-/// (a row with no simulation body, a hand-built view) leaves the order to the
-/// drawn entity.
-#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+/// The stable identity of a body order block and one seat in it.
+/// A body uses seat 0 of its own block. An active rider uses seat 1 of its mount.
+#[derive(Component, Clone, Copy, Debug, Default, PartialEq, Eq, PartialOrd, Ord)]
 pub struct OrderBlock {
-    pub body: Option<u32>,
+    pub body: Option<u64>,
     pub seat: u8,
+}
+
+impl OrderBlock {
+    pub fn from_identity(identity: &str, seat: u8) -> Self {
+        Self { body: Some(ae::sim_random::sim_salt_for_name(identity)), seat }
+    }
 }
 
 /// One feature's per-frame render snapshot — THE read-model row of [`FeatureViewIndex`].
@@ -347,6 +351,7 @@ pub fn rebuild_feature_view_index(
     )>,
     // Any body's kinematics: a limb's host, for where its bond meets it.
     hosts: Query<&ae::BodyKinematics, Without<ambition_characters::actor::Limb>>,
+    body_ids: Query<AnyOf<(&SimId, &FeatureId)>>,
 ) {
     index.begin_rebuild();
     // No feel tuning means no hitlag law to measure against: every body reports
@@ -649,9 +654,13 @@ pub fn rebuild_feature_view_index(
                 ),
                 sprite_offset: sprite_offset.map(|o| o.0),
                 room: live.of(entity),
-                order: match riding.filter(|_| mounted) {
-                    Some(riding) => OrderBlock { body: Some(riding.mount.index_u32()), seat: 1 },
-                    None => OrderBlock { body: Some(entity.index_u32()), seat: 0 },
+                order: {
+                    let (body, seat) = riding.filter(|_| mounted)
+                        .map_or((entity, 0), |riding| (riding.mount, 1));
+                    let identity = body_ids.get(body).ok()
+                        .and_then(|(sim, feature)| sim.map(SimId::as_str).or_else(|| feature.map(FeatureId::as_str)))
+                        .unwrap_or(id.as_str());
+                    OrderBlock::from_identity(identity, seat)
                 },
             },
         );

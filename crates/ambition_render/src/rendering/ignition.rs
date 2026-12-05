@@ -3,7 +3,7 @@
 use ambition_persistence::settings::ResolvedVisualQuality;
 use ambition_platformer2d_core::sim_random::sim_salt_for_name;
 use ambition_platformer2d_shared_tangle::lifecycle::{
-    InRoomInstance, PresentationOf, RoomFreeze, SessionScopedEntity, SessionSpawnScope,
+    InRoomInstance, LiveRoomInstance, PresentationOf, RoomFreeze, SessionScopedEntity, SessionSpawnScope,
     SpawnSessionScopedExt,
 };
 use ambition_platformer2d_shared_tangle::sim_id::SimId;
@@ -132,7 +132,7 @@ pub struct IgnitionDraw {
 }
 
 #[derive(Component)]
-struct IgnitionOverlay {
+pub(super) struct IgnitionOverlay {
     serial: u64,
     time: f32,
     intensity: f32,
@@ -227,38 +227,55 @@ fn alpha_steps(quality: Option<&ResolvedVisualQuality>) -> u8 {
     }
 }
 
+struct IgnitionCandidate {
+    entity: Entity,
+    strength: f32,
+    room: Option<LiveRoomInstance>,
+    identity: Option<u64>,
+}
+
 fn declare_ignition_demand(
     projected: Res<IgnitionProjection>,
     fading: Query<(&PresentationOf, &IgnitionOverlay)>,
-    rigged: Query<(), With<RiggedPresentedBy>>,
+    rigged: Query<(Option<&SimId>, Option<&super::FeatureVisual>, Option<&InRoomInstance>), With<RiggedPresentedBy>>,
     quality: Option<Res<ResolvedVisualQuality>>,
     mut demand: ResMut<ComposedBodyDemand>,
-    mut candidates: Local<Vec<(Entity, f32)>>,
+    mut candidates: Local<Vec<IgnitionCandidate>>,
 ) {
     if alpha_steps(quality.as_deref()) < FULL_ALPHA_STEPS {
         return;
     }
     candidates.clear();
+    let mut admit = |entity, strength| {
+        if let Ok((id, feature, room)) = rigged.get(entity) {
+            let name = id.map(SimId::as_str).or_else(|| feature.map(|feature| feature.id.as_str()));
+            candidates.push(IgnitionCandidate {
+                entity, strength, room: room.map(|room| room.0), identity: name.map(sim_salt_for_name),
+            });
+        }
+    };
     for (&body, wanted) in &projected.0 {
-        if wanted.regions == IgnitionRegions::Generic && rigged.contains(body) {
-            candidates.push((body, wanted.intent.intensity));
+        if wanted.regions == IgnitionRegions::Generic {
+            admit(body, wanted.intent.intensity);
         }
     }
     for (body, overlay) in &fading {
         if overlay.intensity > 0.001
             && overlay.regions == IgnitionRegions::Generic
             && !projected.0.contains_key(&body.0)
-            && rigged.contains(body.0)
         {
-            candidates.push((body.0, overlay.intensity));
+            admit(body.0, overlay.intensity);
         }
     }
     // Other consumers can still supply their composed frames.
-    candidates.sort_unstable_by(|(a, a_strength), (b, b_strength)| {
-        b_strength.total_cmp(a_strength).then_with(|| a.cmp(b))
+    candidates.sort_unstable_by(|a, b| {
+        b.strength.total_cmp(&a.strength)
+            .then(a.room.cmp(&b.room))
+            .then(a.identity.cmp(&b.identity))
+            .then(a.entity.cmp(&b.entity))
     });
-    for &(body, _) in candidates.iter().take(MAX_COMPOSED_IGNITIONS) {
-        demand.declare(body);
+    for candidate in candidates.iter().take(MAX_COMPOSED_IGNITIONS) {
+        demand.declare(candidate.entity);
     }
 }
 
@@ -645,6 +662,44 @@ fn initial_time(sim_id: Option<&SimId>, tick: u64) -> f32 {
 mod tests {
     use super::*;
     use bevy::ecs::system::SystemState;
+
+    #[test]
+    fn equal_ignition_requests_keep_their_compositor_slots_after_an_allocation_change() {
+        let requested = |names: &[&str]| {
+            use super::super::actors::rigged::RiggedPresentationOf;
+            use ambition_vfx::ignition::{IgnitionIntent, IgnitionSource};
+
+            let mut app = App::new();
+            let mut projection = IgnitionProjection::default();
+            let mut bodies = Vec::new();
+            for &name in names {
+                let body = app.world_mut().spawn(SimId::placement(name)).id();
+                app.world_mut().spawn(RiggedPresentationOf(body));
+                projection.0.insert(body, DesiredIgnition {
+                    source: IgnitionSource { producer: "test".into(), key: "fire".into() },
+                    name: "fire".into(),
+                    intent: IgnitionIntent { look: IgnitionLook::FIRE, intensity: 1.0 },
+                    regions: IgnitionRegions::Generic,
+                    gravity: None,
+                });
+                bodies.push((name.to_owned(), body));
+            }
+            app.insert_resource(projection)
+                .init_resource::<ComposedBodyDemand>()
+                .add_systems(Update, declare_ignition_demand);
+            app.update();
+            let demand = app.world().resource::<ComposedBodyDemand>();
+            let selected: std::collections::BTreeSet<_> = bodies.into_iter()
+                .filter_map(|(name, body)| demand.is_declared(body).then_some(name))
+                .collect();
+            assert_eq!(selected.len(), MAX_COMPOSED_IGNITIONS);
+            selected
+        };
+        let names = ["ash", "beech", "cedar", "elm", "maple", "oak"];
+        let mut reversed = names;
+        reversed.reverse();
+        assert_eq!(requested(&names), requested(&reversed));
+    }
 
     #[test]
     fn an_ignition_uses_the_prepared_body_image_without_a_plane_sprite() {

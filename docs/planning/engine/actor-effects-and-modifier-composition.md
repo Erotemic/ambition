@@ -535,8 +535,13 @@ scheduler. A later poison effect sends damage requests to combat.
 - **Witness.** `an_application_owns_one_interval_for_all_its_terms`.
 
 Open from 6c:
-- A lend plus a ceiling from one application: ability contributions still
-  key a single contribution per source.
+- Done 2026-12-05, a lend plus a ceiling from one application:
+  `AbilityContributions::set_terms` gives one source several terms, set and
+  withdrawn together (`terms` reads them; `get` answers only a one-term
+  source). Worn equipment is its customer: its withheld verbs (an access
+  ceiling) and lent verbs were two keys, and are now one application,
+  `equipment.verbs`, of up to two terms. Witness:
+  `one_source_lends_and_withholds_and_ends_both_at_once`.
 - Folding the script hold/pose claims and the native interval onto this
   storage. The four ownership protocols are not yet one.
 

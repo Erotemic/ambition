@@ -1,4 +1,4 @@
-//! Draw each vessel as a separate assembly.
+//! Draw each body and vessel as a separate assembly.
 
 use std::cmp::Reverse;
 
@@ -6,13 +6,14 @@ use ambition_platformer2d_shared_tangle::camera_layers::RIGGED_IMPOSTOR_LAYER;
 use ambition_platformer2d_shared_tangle::lifecycle::PresentationOf;
 #[cfg(feature = "portal_render")]
 use ambition_portal2d_presentation::PortalCarryOrder;
+use ambition_sim_view::OrderBlock;
 use bevy::camera::visibility::RenderLayers;
 use bevy::core_pipeline::core_2d::Transparent2d;
 use bevy::ecs::entity::EntityHashMap;
 use bevy::ecs::schedule::ScheduleCleanupPolicy;
 use bevy::math::FloatOrd;
 use bevy::prelude::{
-    App, ChildOf, Entity, IntoScheduleConfigs, Or, Query, Res, ResMut, Resource, With,
+    App, ChildOf, Entity, GlobalTransform, Has, IntoScheduleConfigs, Or, Query, Res, ResMut, Resource, With,
 };
 use bevy::render::render_phase::{sort_phase_system, ViewSortedRenderPhases};
 use bevy::render::{Extract, ExtractSchedule, Render, RenderApp, RenderSystems};
@@ -49,11 +50,41 @@ impl VesselDrawOrder {
 }
 
 #[derive(Resource, Default)]
-pub(super) struct VesselOrders(EntityHashMap<VesselDrawOrder>);
+pub(super) struct WorldDrawOrders {
+    vessels: EntityHashMap<VesselDrawOrder>,
+    bodies: EntityHashMap<BodyDrawOrder>,
+}
 
-impl VesselOrders {
+#[derive(Clone, Copy, PartialEq, Eq, PartialOrd, Ord)]
+struct BodyDrawOrder {
+    depth: FloatOrd,
+    block: OrderBlock,
+}
+
+impl WorldDrawOrders {
     pub(super) fn get(&self, entity: Entity) -> Option<VesselDrawOrder> {
-        self.0.get(&entity).copied()
+        self.vessels.get(&entity).copied()
+    }
+
+    fn copy_body_order(&mut self, entity: Entity, root: Entity) {
+        if let Some(&order) = self.bodies.get(&root) {
+            self.bodies.insert(entity, order);
+        }
+    }
+
+    fn plane_key(
+        &self,
+        entity: Entity,
+        depth: FloatOrd,
+    ) -> (FloatOrd, Option<VesselDrawOrder>, Option<OrderBlock>, FloatOrd) {
+        let vessel = self.get(entity).filter(|order| order.has_room_peer);
+        let body = self.bodies.get(&entity).filter(|_| vessel.is_none());
+        let scene_depth = if vessel.is_some() {
+            FloatOrd(FRONT_LAYER_Z)
+        } else {
+            body.map_or(depth, |body| body.depth)
+        };
+        (scene_depth, vessel, body.map(|body| body.block), depth)
     }
 }
 
@@ -66,18 +97,18 @@ pub(super) fn install(app: &mut App) {
         );
         assert_eq!(removed.ok(), Some(1), "expected one Transparent2d sorter");
         render
-            .init_resource::<VesselOrders>()
+            .init_resource::<WorldDrawOrders>()
             .init_resource::<TransparentMeshDepths2d>()
             .configure_sets(Render, (MeshPaint2d::Clear, MeshPaint2d::Collect).chain().in_set(RenderSystems::PhaseSort))
-            .add_systems(ExtractSchedule, extract_vessel_orders)
+            .add_systems(ExtractSchedule, extract_world_orders)
             .add_systems(Render, clear_mesh_depths.in_set(MeshPaint2d::Clear))
-            .add_systems(Render, sort_vessels_2d.in_set(RenderSystems::PhaseSort).after(MeshPaint2d::Collect));
+            .add_systems(Render, sort_world_2d.in_set(RenderSystems::PhaseSort).after(MeshPaint2d::Collect));
     }
 }
 
 type Attachment = Or<(With<HeldArtOf>, With<WornGearVisual>, With<PresentationOf>)>;
 
-pub(super) fn extract_vessel_orders(
+pub(super) fn extract_world_orders(
     #[cfg(feature = "card_view")]
     card_settings: Extract<Option<Res<super::card_view::CardViewSettings>>>,
     panels: Extract<Query<(Entity, &VesselPanel)>>,
@@ -85,12 +116,16 @@ pub(super) fn extract_vessel_orders(
     twins: Extract<Query<(Entity, &LimbTwin)>>,
     rig_owners: Extract<Query<&RiggedPresentationOf>>,
     parts: Extract<Query<(Entity, &ChildOf, &RenderLayers), With<RiggedPartSlot>>>,
+    bodies: Extract<Query<(Entity, &GlobalTransform, &OrderBlock)>>,
     attachments: Extract<Query<
-        (Entity, Option<&HeldArtOf>, Option<&WornGearVisual>, Option<&PresentationOf>),
+        (
+            Entity, Option<&HeldArtOf>, Option<&WornGearVisual>, Option<&PresentationOf>,
+            Has<super::hit_flash::HitFlashOverlay>, Has<super::ignition::IgnitionOverlay>,
+        ),
         Attachment,
     >>,
     #[cfg(feature = "portal_render")] pieces: Extract<Query<(Entity, &PortalCarryOrder)>>,
-    mut orders: ResMut<VesselOrders>,
+    mut orders: ResMut<WorldDrawOrders>,
 ) {
     #[cfg(feature = "card_view")]
     let card_orders = card_settings.as_ref().is_some_and(|settings| {
@@ -98,7 +133,11 @@ pub(super) fn extract_vessel_orders(
     });
     #[cfg(not(feature = "card_view"))]
     let card_orders = false;
-    orders.0.clear();
+    orders.vessels.clear();
+    orders.bodies.clear();
+    for (entity, place, &block) in &bodies {
+        orders.bodies.insert(entity, BodyDrawOrder { depth: FloatOrd(place.translation().z), block });
+    }
     let mut vessels: Vec<_> = panels.iter()
         .filter_map(|(_, panel)| panel.near.then_some(&panel.vessel))
         .collect();
@@ -114,21 +153,21 @@ pub(super) fn extract_vessel_orders(
     for (entity, panel) in &panels {
         if let Some((assembly, has_room_peer)) = assembly(&panel.vessel) {
             let slot = if panel.near { VesselSlot::Near } else { VesselSlot::Rear };
-            orders.0.insert(entity, VesselDrawOrder { assembly, has_room_peer, slot });
+            orders.vessels.insert(entity, VesselDrawOrder { assembly, has_room_peer, slot });
         }
     }
-    if orders.0.is_empty() {
+    if orders.vessels.is_empty() && orders.bodies.is_empty() {
         return;
     }
     for (entity, rider) in &riders {
         if let Some((assembly, has_room_peer)) = assembly(&rider.vessel) {
             let slot = VesselSlot::Rider(Reverse(rider.slot));
-            orders.0.insert(entity, VesselDrawOrder { assembly, has_room_peer, slot });
+            orders.vessels.insert(entity, VesselDrawOrder { assembly, has_room_peer, slot });
         }
     }
     for (entity, twin) in &twins {
         if let Some(order) = orders.get(twin.of) {
-            orders.0.insert(entity, order);
+            orders.vessels.insert(entity, order);
         }
     }
     let atlas_layers = RenderLayers::layer(RIGGED_IMPOSTOR_LAYER);
@@ -137,36 +176,43 @@ pub(super) fn extract_vessel_orders(
             continue;
         }
         if let Ok(root) = rig_owners.get(parent.parent()) {
+            orders.copy_body_order(entity, root.0);
             if let Some(order) = orders.get(root.0) {
-                orders.0.insert(entity, order);
+                orders.vessels.insert(entity, order);
             }
         }
     }
-    for (entity, held, gear, subject) in &attachments {
+    for (entity, held, gear, subject, flash, ignition) in &attachments {
         let root = held.map(|held| held.0)
             .or_else(|| gear.map(|gear| gear.order.root))
             .or_else(|| subject.map(|subject| subject.0));
-        if let Some(order) = root.filter(|&root| riders.contains(root)).and_then(|root| orders.get(root)) {
-            orders.0.insert(entity, order);
+        if let Some(root) = root {
+            if held.is_some() || gear.is_some() || flash || ignition {
+                orders.copy_body_order(entity, root);
+            }
+            if let Some(order) = orders.get(root).filter(|_| riders.contains(root)) {
+                orders.vessels.insert(entity, order);
+            }
         }
     }
     #[cfg(feature = "portal_render")]
     for (entity, piece) in &pieces {
         // The local piece replaces its source. The exit piece draws at the exit.
         if let PortalCarryOrder::Entry(source) = *piece {
+            orders.copy_body_order(entity, source);
             if let Some(order) = orders.get(source) {
-                orders.0.insert(entity, order);
+                orders.vessels.insert(entity, order);
             }
         }
     }
 }
 
-fn sort_vessels_2d(
-    orders: Res<VesselOrders>,
+fn sort_world_2d(
+    orders: Res<WorldDrawOrders>,
     mesh_depths: Res<TransparentMeshDepths2d>,
     mut phases: ResMut<ViewSortedRenderPhases<Transparent2d>>,
 ) {
-    let has_peers = orders.0.values().any(|order| order.has_room_peer);
+    let has_peers = orders.vessels.values().any(|order| order.has_room_peer);
     for phase in phases.values_mut() {
         // Bevy retains mesh sort keys when only the transform changes.
         if !mesh_depths.0.is_empty() {
@@ -176,15 +222,40 @@ fn sort_vessels_2d(
                 }
             }
         }
-        if !has_peers {
+        if !has_peers && orders.bodies.is_empty() {
             phase.sort();
         } else {
-            // Use the same key for all draws in one assembly. The remaining
-            // fields order its panels, then its parts inside each slot.
-            phase.items.sort_by_key(|_, item| {
-                let order = orders.get(item.entity.1.id()).filter(|order| order.has_room_peer);
-                VesselDrawOrder::key(order, FRONT_LAYER_Z, item.sort_key.0)
+            // Each assembly has one scene position. Use the draw depth inside it.
+            phase.items.sort_by_cached_key(|_, item| {
+                orders.plane_key(item.entity.1.id(), item.sort_key)
             });
         }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn overlapping_bodies_keep_their_parts_and_flash_in_order() {
+        let mut world = bevy::prelude::World::new();
+        let [other_body, other_part, first_flash, first_part, first_body, scenery] =
+            std::array::from_fn(|_| world.spawn_empty().id());
+        let mut orders = WorldDrawOrders::default();
+        let first = BodyDrawOrder { depth: FloatOrd(15.0), block: OrderBlock { body: Some(17), seat: 0 } };
+        let other = BodyDrawOrder { depth: FloatOrd(15.0), block: OrderBlock { body: Some(33), seat: 0 } };
+        orders.bodies.insert(first_body, first);
+        orders.bodies.insert(other_body, other);
+        orders.copy_body_order(first_part, first_body);
+        orders.copy_body_order(first_flash, first_body);
+        orders.copy_body_order(other_part, other_body);
+        let mut fragments = [
+            (first_flash, 16.5), (other_body, 15.0), (other_part, 15.001),
+            (first_part, 15.001), (first_body, 15.0), (scenery, 15.9),
+        ];
+        fragments.sort_by_key(|&(entity, z)| orders.plane_key(entity, FloatOrd(z)));
+        assert_eq!(fragments.map(|(entity, _)| entity),
+            [first_body, first_part, first_flash, other_body, other_part, scenery]);
     }
 }

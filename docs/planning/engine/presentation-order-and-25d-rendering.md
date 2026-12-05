@@ -1241,6 +1241,14 @@ shared value preparation are sufficient until source proves otherwise.
    windows at tick 64. With a zero-byte carry budget, both views draw the
    same material proxy at ticks 66, 68, and 70.
 
+   The body identity sets the draw order when bodies share a depth. The
+   plane renderer keeps the parts, held art, and hit flash in the body's
+   order block. An active rider in a feature view uses its mount's block.
+   For ignition requests of the same strength, room and body identity
+   determine which requests get an atlas cell. At Medium, 442 actor depths
+   match in the Hall of Characters in 2D and side-on. The same four of
+   seven flames use an atlas cell in both views.
+
    Each room supplies one grid mesh to both renderers. Background panels
    use the room's paint order at their camera-facing positions. Portal
    shots supply one prepared raster. Medium Portal Lab captures show the

@@ -208,23 +208,17 @@ pub(super) const DEPTH_PLANE_Z_STEP: f32 = 0.4;
 pub(super) const OCCURRENCE_DEPTH_STEP: f32 = 0.01;
 /// How many such steps a layer has. The span stays inside a depth plane, and
 /// a body's flash (+1.5) still stays under an enclosure (`BODY_DEPTH_BAND`).
-const OCCURRENCE_TIES: u32 = 16;
+const OCCURRENCE_TIES: u64 = 16;
 /// The most a tie raises a body. An overlay drawn over every body of a layer
 /// (the bubble shield) is drawn above this.
 pub(crate) const OCCURRENCE_SPAN: f32 = (OCCURRENCE_TIES + 1) as f32 * OCCURRENCE_DEPTH_STEP;
 const _: () = assert!(OCCURRENCE_SPAN < DEPTH_PLANE_Z_STEP);
 const _: () = assert!(1.5 + OCCURRENCE_SPAN < super::BODY_DEPTH_BAND);
 
-/// The tie of one drawn body within its layer: fixed for its life, so two
-/// bodies keep their order while both are drawn.
-///
-/// It is the tie of its published order block (`ambition_sim_view::OrderBlock`):
-/// the block's own tie, and one step per seat over it, so an active rider is
-/// drawn just over the mount it sits. A row with no body is ordered by the
-/// drawn entity. Players and features both take their tie here.
-pub(super) fn order_block_tie(order: ambition_sim_view::OrderBlock, drawn: Entity) -> f32 {
-    let body = order.body.unwrap_or(drawn.index_u32());
-    ((body % OCCURRENCE_TIES) + u32::from(order.seat)) as f32 * OCCURRENCE_DEPTH_STEP
+/// Place a body in a depth band from its published order block.
+pub(super) fn order_block_tie(order: ambition_sim_view::OrderBlock) -> f32 {
+    let body = order.body.unwrap_or_default();
+    ((body % OCCURRENCE_TIES) + u64::from(order.seat)) as f32 * OCCURRENCE_DEPTH_STEP
 }
 
 /// A feature's z: its kind's layer, stepped back by its depth plane.

@@ -4,9 +4,11 @@
 //! Body abilities combine the base, grants, and limits, recomputed by
 //! [`project_body_abilities`] for each body carrying contributions. A source (a
 //! room that forces swimming, a portal crossing that forbids wall verbs, the
-//! developer ability mask) owns exactly one keyed entry in
+//! developer ability mask, worn equipment) owns its keyed terms in
 //! [`AbilityContributions`] and never writes `BodyAbilities` itself, so no
-//! source can undo another's effect or restore a value it did not set.
+//! source can undo another's effect or restore a value it did not set. One
+//! source may hold several terms (equipment lends some verbs and withholds
+//! others), set and withdrawn together.
 
 use bevy_ecs::prelude::*;
 
@@ -33,30 +35,48 @@ pub enum AbilityContribution {
 /// Every live contribution to this body's verbs, keyed by source.
 ///
 /// Required by [`AbilityBase`], so every body with an authored kit carries one.
-/// A source writes only its own key; an absent key contributes nothing.
+/// A source writes only its own key; an absent key contributes nothing. A key
+/// holds one or more terms, which live and end together.
 #[derive(Component, Clone, Debug, Default, PartialEq)]
 pub struct AbilityContributions {
     entries: Vec<(&'static str, AbilityContribution)>,
 }
 
 impl AbilityContributions {
-    /// Set `source`'s contribution. Unchanged values do not touch the list.
+    /// Set `source`'s one term, replacing every term it had.
     pub fn set(&mut self, source: &'static str, contribution: AbilityContribution) {
-        match self.entries.iter_mut().find(|(key, _)| *key == source) {
-            Some((_, existing)) => *existing = contribution,
-            None => self.entries.push((source, contribution)),
-        }
+        self.set_terms(source, &[contribution]);
     }
 
-    /// Withdraw `source`'s contribution.
+    /// Set every term `source` contributes, replacing what it had; an empty
+    /// slice withdraws it. Unchanged terms do not touch the list.
+    pub fn set_terms(&mut self, source: &'static str, terms: &[AbilityContribution]) {
+        if self.terms(source).eq(terms.iter().copied()) {
+            return;
+        }
+        self.entries.retain(|(key, _)| *key != source);
+        self.entries.extend(terms.iter().map(|term| (source, *term)));
+    }
+
+    /// Withdraw every term of `source`.
     pub fn clear(&mut self, source: &'static str) {
         self.entries.retain(|(key, _)| *key != source);
     }
 
+    /// `source`'s term, when it contributes exactly one.
     pub fn get(&self, source: &'static str) -> Option<AbilityContribution> {
+        let mut terms = self.terms(source);
+        match (terms.next(), terms.next()) {
+            (Some(term), None) => Some(term),
+            _ => None,
+        }
+    }
+
+    /// Every term of `source`, in the order it set them.
+    pub fn terms(&self, source: &'static str) -> impl Iterator<Item = AbilityContribution> + '_ {
         self.entries
             .iter()
-            .find(|(key, _)| *key == source)
+            .filter(move |(key, _)| *key == source)
             .map(|(_, contribution)| *contribution)
     }
 
@@ -198,6 +218,28 @@ mod tests {
         assert_eq!(applied, b.apply(base));
         assert!(applied.swim && !applied.jump);
         assert_eq!(applied.move_horizontal, base.move_horizontal);
+    }
+
+    /// One source lends a verb and withholds another; withdrawing it ends
+    /// both, and another source's term stays.
+    #[test]
+    fn one_source_lends_and_withholds_and_ends_both_at_once() {
+        let base = AbilitySet { jump: true, ledge_grab: true, ..AbilitySet::NONE };
+        let mut c = AbilityContributions::default();
+        c.set_terms(
+            "worn",
+            &[
+                AbilityContribution::Lend(swim_only()),
+                AbilityContribution::Ceiling(AbilitySet { jump: false, ..AbilitySet::ALL }),
+            ],
+        );
+        c.set("portal", AbilityContribution::Ceiling(AbilitySet { ledge_grab: false, ..AbilitySet::ALL }));
+        let applied = c.apply(base);
+        assert!(applied.swim && !applied.jump && !applied.ledge_grab);
+        assert_eq!(c.get("worn"), None, "two terms are not one term");
+        c.set_terms("worn", &[]);
+        let applied = c.apply(base);
+        assert!(!applied.swim && applied.jump && !applied.ledge_grab);
     }
 
     /// Withdrawing one source leaves the others' effects standing.

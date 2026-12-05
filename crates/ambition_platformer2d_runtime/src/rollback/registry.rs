@@ -463,7 +463,7 @@ use crate::content_identity::SnapshotSchemaFingerprint;
 // 572 -> 573: Restore the reaction clock with the body that owns it.
 // 573 -> 574: Restore the shield-break occurrence with the shield.
 // 574 -> 575: Restore the floor selected by a sustained recovery.
-pub const GGRS_ROLLBACK_SCHEMA_VERSION: u32 = 575;
+pub const GGRS_ROLLBACK_SCHEMA_VERSION: u32 = 576;
 
 pub use ambition_platformer2d_core::rollback_kind::RollbackEntryKind;
 

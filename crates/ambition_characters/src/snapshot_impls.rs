@@ -538,7 +538,7 @@ impl SnapshotCursor for crate::brain::Brain {
                 put_u32(out, state.perception.age_ticks() as u32);
                 put_u32(out, state.apm.presses);
                 put_u32(out, state.apm.elapsed_ticks);
-                match state.pending_press {
+                match &state.pending_press {
                     None => put_bool(out, false),
                     Some(pending) => {
                         put_bool(out, true);
@@ -546,6 +546,7 @@ impl SnapshotCursor for crate::brain::Brain {
                         put_u32(out, pending.hold_ticks);
                         put_u32(out, pending.move_ticks);
                         put_attack_binding(out, pending.binding);
+                        put_str(out, &pending.move_id);
                     }
                 }
                 put_u64(out, state.noise);
@@ -599,11 +600,12 @@ impl SnapshotCursor for crate::brain::Brain {
                 );
                 // Its memory of its own last attack, and the binding it
                 // declines: both decide what it presses next.
-                match state.own_attack {
+                match &state.own_attack {
                     None => put_bool(out, false),
                     Some(own) => {
                         put_bool(out, true);
                         put_attack_binding(out, own.binding);
+                        put_str(out, &own.move_id);
                         put_u32(out, own.watch_ticks);
                         put_u32(out, own.refuse_ticks);
                         for instance in [own.before, own.instance] {
@@ -618,11 +620,12 @@ impl SnapshotCursor for crate::brain::Brain {
                         put_bool(out, own.landed);
                     }
                 }
-                match state.refused {
+                match &state.refused {
                     None => put_bool(out, false),
                     Some(refused) => {
                         put_bool(out, true);
                         put_attack_binding(out, refused.binding);
+                        put_str(out, &refused.move_id);
                         put_u32(out, refused.ticks);
                     }
                 }

@@ -246,14 +246,13 @@ read the trace, which carries both axes.
 These rules come from defects in the option and scoring layers. Each one is a
 general shape; check new code against it.
 
-- **A brain remembers its own last move.** With no memory of it, a brain that
-  whiffed derives the same ranking from the same world and throws the same
-  move until the world changes, which in a mirror it never does. The brain
-  keeps its last press (`FighterState::own_attack`) and declines a binding
-  that whiffed for as long as the move plays (`refused`). A hit is the foe
-  seen in hitstun within the move's length plus the perception delay. Both
-  fields are rollback state. Measured on the grid 2026-10-12: queue row BRAIN,
-  road 1.
+- **The brain learns from the accepted move.** A pending press keeps the
+  selected move id. The brain starts its watch when combat reports a fresh
+  instance of that move, then reads contact from that instance. A whiff
+  temporarily declines that move on that binding. If combat starts a
+  different move, the watch and its charge hold end. The pending choice,
+  watch, and refusal are rollback state. The fallback regression covers
+  a whiff and checks that the original choice remains available.
 - **A press the body cannot act on is buffered, never spent.** Under
   `hitstun_locks_actions` the input gate eats every attack edge for the whole
   stun, and the emission is open-loop: it charged an APM token and armed

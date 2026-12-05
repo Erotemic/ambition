@@ -156,6 +156,7 @@ fn fighter_attack_kit_is_built_only_when_decisions_or_charge_need_it() {
         state.ticks_until_decision = 5;
         state.charge_hold_ticks = 4;
         state.own_attack = Some(ambition_characters::brain::fighter::OwnAttack {
+            move_id: "jab".into(),
             binding: ambition_characters::brain::attack_kit::AttackBinding {
                 verb: ambition_characters::brain::attack_kit::AttackVerb::Basic,
                 direction: ambition_characters::actor::attack_gesture::AttackDir::Neutral,
@@ -181,6 +182,7 @@ fn fighter_attack_kit_is_built_only_when_decisions_or_charge_need_it() {
     if let Brain::StateMachine(StateMachineCfg::Fighter { state, .. }) = &mut brain {
         state.charge_hold_ticks = 1;
         state.own_attack = Some(ambition_characters::brain::fighter::OwnAttack {
+            move_id: "jab".into(),
             binding: ambition_characters::brain::attack_kit::AttackBinding {
                 verb: ambition_characters::brain::attack_kit::AttackVerb::Basic,
                 direction: ambition_characters::actor::attack_gesture::AttackDir::Neutral,

@@ -5,6 +5,7 @@
 //! moved.
 
 use super::*;
+use crate::rendering::PreparedSpriteFrame;
 
 const AT: ae::Vec2 = ae::Vec2::new(100.0, 200.0);
 

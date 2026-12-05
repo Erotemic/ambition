@@ -3,6 +3,8 @@
 use bevy::prelude::*;
 
 use ambition_portal2d::{PortalChannel, PortalShot};
+use ambition_platformer2d_shared_tangle::lifecycle::{InRoomInstance, WorldSprite};
+use ambition_sprite_fx::PreparedSpriteFrame;
 
 use crate::{PortalFrames, PortalVisual};
 
@@ -46,14 +48,14 @@ pub(crate) fn want_portal_shot_visuals(
 
 /// Spawn the visual of a shot. A label is spawned by `sync_portal_visuals`.
 pub(crate) fn spawn_shot_visual(commands: &mut Commands, drawn: PortalVisualDrawn, transform: Transform) {
-    let stamp = ambition_platformer2d_shared_tangle::lifecycle::InRoomInstance(drawn.room);
     if let PortalVisualLook::Shot(channel) = drawn.look {
         commands.spawn((
             PortalVisual,
             drawn,
-            Sprite::from_color(channel.display().1, Vec2::new(16.0, 8.0)),
+            PreparedSpriteFrame::colored(channel.display().1, Vec2::new(16.0, 8.0)).with_plane(),
+            WorldSprite,
             transform,
-            stamp,
+            InRoomInstance(drawn.room),
             Name::new("Portal shot visual"),
         ));
     }

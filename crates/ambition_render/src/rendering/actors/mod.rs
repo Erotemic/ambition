@@ -9,7 +9,7 @@ use super::primitives::{
     feature_color, feature_z_in_plane, switch_on_color, FeatureVisual, PlayerSpriteBaseline, PlayerVisual,
     PropVisual,
 };
-use super::sprite_frame::{PreparedSpriteFrame, WorldSpriteRaster};
+use super::sprite_frame::WorldSpriteRaster;
 use ambition_asset_manager::image_stages::{AppGpuPreparedImages, RenderWorldPresent};
 use ambition_persistence::settings::TextureResolutionScale;
 use ambition_platformer2d_core::config::{world_to_bevy, WORLD_Z_PLAYER};
@@ -950,7 +950,7 @@ pub fn upgrade_actor_sprites(
         // entities when a feature's view goes away, which can happen on the
         // frame its sheet finishes decoding.
         let mut entity = commands.entity(entity);
-        PreparedSpriteFrame::withdraw(&mut entity);
+        super::sprite_frame::withdraw_prepared_frame(&mut entity);
         entity.try_insert((
             sprite,
             anchor,
@@ -1086,7 +1086,7 @@ pub(crate) fn refresh_prop_sprites_on_game_assets_change(
             bundle.2 = bound.continued_on(bundle.2);
         }
         let mut entity = commands.entity(entity);
-        PreparedSpriteFrame::withdraw(&mut entity);
+        super::sprite_frame::withdraw_prepared_frame(&mut entity);
         entity.insert((
             bundle,
             BoundSpriteQuality::of(asset),

@@ -5,11 +5,12 @@ use ambition_extension_host::{
 };
 use ambition_extension_sdk::{action::*, phases::*};
 use ambition_platformer2d_shared_tangle::{
-    action_results::{self, ActionMailbox},
+    action_results::{self, ActionMailbox, ActionOutcomeWork},
 };
 use bevy::prelude::*;
 
 pub fn install(app: &mut App) {
+    app.init_resource::<ActionOutcomeWork>();
     app.install_action_refusal_handler(action_results::refuse_action_submission);
     ambition_platformer2d_shared_tangle::action_results::register_action_domain(app, "actions.cancel",
         ambition_platformer2d_shared_tangle::action_results::ActionCancellationPolicy::Unsupported);
@@ -28,8 +29,7 @@ pub fn install(app: &mut App) {
     app.install_extension_trigger::<ActionResultPort, _>(
         ACTOR_THINK,
         "ambition_platformer2d_runtime",
-        crate::behavior_inbox::collect::<ActionMailbox>(crate::behavior_inbox::Lane::Outcome,
-            |mailbox| mailbox.deliveries().next().is_some()),
+        crate::behavior_inbox::collect_outcomes,
     );
     app.install_extension_submitted_request::<CancelActionPort, _>(
         ACTOR_THINK,
@@ -61,12 +61,11 @@ pub fn install(app: &mut App) {
 
 fn retire_sources(
     admitted: Res<AdmittedExtensions>,
-    mut mailboxes: Query<&mut ActionMailbox>,
+    mut mailboxes: Query<(Entity, &mut ActionMailbox)>,
+    mut work: ResMut<ActionOutcomeWork>,
 ) {
-    for mut mailbox in &mut mailboxes {
-        mailbox.retire_absent(|entry| {
-            admitted.0.entries.iter().any(|active| active.path == entry)
-        });
+    for (entity, mut mailbox) in &mut mailboxes {
+        work.retire_absent_sources(entity, &mut mailbox, |entry| admitted.0.entry_named(entry).is_some());
     }
 }
 

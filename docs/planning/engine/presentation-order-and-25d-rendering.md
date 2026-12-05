@@ -1222,9 +1222,11 @@ gap to the 3D renderer. There is one run per room/mode and no GPU attribution.
 The after-sampling intervals still run simpleperf counters. Reported p50/p95
 values are medians of window percentiles. The exported summaries do not
 include the raw profile bundles or a successful host symbol report.
-Keep RV3's removal of the remaining 2D output dependencies as a bounded next
-cut. Repeat the matched consumer measurement before claiming a speedup;
-retaining a shared semantic sample does not imply duplicating realization.
+The [2026-12-05 desktop repeat](../../../dev/ambition_dev_measurements/summaries/rv3-card-consumers-20261205.md)
+measures the shared mesh cut with one active gameplay output. The Hall of
+Characters and Math Town used no plane mesh bindings for their prepared
+surfaces in side-on mode. Both rooms took longer per frame in side-on mode
+on the software GPU. Pixel 5 verification stays open.
 
 - Compare both outputs with the intended scene behavior. Record or repair
   defects found in either output.

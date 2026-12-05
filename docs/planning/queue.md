@@ -2663,25 +2663,26 @@ cross-island live portal. Preserve the authored lab and common-body work.
 
 ### PRESENTATION-COMPOSITION — order appearances and add a 2.5D view
 
-**State:** IN PROGRESS at `c903d99e8c2e`. PO1/PO2, RV1 and the RV2 cart
-pilot are landed. RV3 has baked/sheet bodies, held art, group fades and hit
-flash support; its remaining 2D preparation/output dependencies and portal /
-effect integration stay open. Preserve the maintainer's product order.
+**State:** IN PROGRESS. PO1/PO2, RV1 and the RV2 cart pilot are landed.
+RV3 has baked and sheet bodies, held art, group fades and hit flash support.
+`7cff2a1e50` shares portal surfaces and flash selection before draw binding.
+`d5f6b32b30` moves the remaining shaded card surfaces to shared preparation.
+Sprite-backed scene preparation and device verification stay open.
+Preserve the maintainer's product order.
 
 **Failure / customer:** both renderers must consume the same sampled pose,
 view and logical order while owning their realization. Side-on still reads
-2D presentation/composition and sprite products. Shared interpretation alone
-does not complete independent realization or establish lower frame cost.
+sprite frame state and uses private plane cameras for portal capture and
+whole-group composition.
 
 **Owner:** [presentation order and optional 2.5D rendering](engine/presentation-order-and-25d-rendering.md).
 PVS-2 retains visual sampling; portal P5/P6 retains projection/capture.
 
 The [replacement review](engine/asset-preparation-and-residency.md#asset-replacement-and-result-lifetime-review)
-adds a PVS-2 dependency: withdraw a root's placed part answers when its rig
-producer retires, while keeping reader leases and a valid retained old tier.
-Keep A6's character/parallax replacement and A7's room-readiness identity with
-their asset/lifecycle owners. RV3 must consume their current selected results;
-this does not reopen completed pose extraction or logical ordering.
+covers RV3's asset consumers. PVS-2 withdraws a retired producer's part
+answers and keeps reader leases. A6 keeps each live room's drawable backdrop
+while its replacement loads. Keep A7's room-readiness identity with its
+lifecycle owner.
 
 **Retained evidence:** PO1/PO2's cart ordering and RV1/RV2's shared-sample
 cuts are complete; do not restart them. The
@@ -2695,12 +2696,15 @@ captured configuration, not isolated renderer cost. The captured Scout black
 square has a subsequent blend-material repair and regression test in source;
 this review establishes no new device recapture.
 
-**Next action:** continue RV3's shared appearance products and separate
-realization at the actual remaining consumers. Retain required whole-group
-composition, direct parts and portal readiness; complete the remaining
-portal/effect crossings before general rollout. Use the existing matched
-consumer timing recipe and repeat the target-device comparison before a
-performance claim. Keep 2D the default and 3D optional.
+The [2026-12-05 desktop repeat](../../dev/ambition_dev_measurements/summaries/rv3-card-consumers-20261205.md)
+records the prepared mesh counts, portal crossing and matched frame
+intervals. Side-on still takes longer per frame in both measured rooms.
+
+**Next action:** continue RV3's shared appearance products for scenery and
+sheet-backed sprites. Verify portal effects in the rollout configuration.
+Retain whole-group composition, direct parts and portal readiness. Repeat
+the matched target-device comparison before a performance claim. Keep 2D
+the default and 3D optional.
 
 **Acceptance:** actual parts, flash and held art order correctly inside,
 jumping within and outside the cart; overlapping appearances, two carts and

@@ -10,17 +10,16 @@ This page owns the **current asset lifecycle contract and open packets**.
 ## Asset replacement and result lifetime review
 
 **Source review, 2026-11-29, `c903d99e8c2e`.** The existing owners cover
-declaration, quality selection, preparation and retirement. Four consumer
-handoffs remain incomplete. Source traces and small branch models support
-these findings; this review ran no native renderer, transition, GPU or
-performance test.
+declaration, quality selection, preparation and retirement. The review found
+four incomplete consumer handoffs through source inspection. The table
+records the current state of each handoff.
 
-| Boundary | Remaining work | Owner |
+| Boundary | Current state | Owner |
 | --- | --- | --- |
 | Character table to selected rig | Landed 2026-12-02. The binders use the root's selected layout and wait for App-local GPU preparation before the handoff. | [A6: retain the selected rig](#retain-the-selected-rig-while-a-replacement-tier-loads) |
-| Live rooms to parallax images | First step landed 2026-12-01: layer handles name their request, and the host reload runs with several rooms. The shared renderer had supported several rooms while runtime family replacement required one, and warm theme/layer keys had not identified the quality request they answered. | [A6: converge each live room](#each-live-room-selects-a-drawable-backdrop) |
+| Live rooms to parallax images | Landed 2026-12-02. Each live room keeps its selected backdrop until the new request has drawable pages. The local views and portal copies use that room's selection. | [A6: converge each live room](#each-live-room-selects-a-drawable-backdrop) |
 | Selected images to a retained readiness answer | Equal character counts can describe different image dependencies. Pending and completed art work can keep a previous manifest before commit. | [A7: selected dependencies](readiness-driven-room-transitions.md#readiness-follows-the-selected-presentation-dependencies) |
-| Rig producer to held-item and gear answers | A root's placed part answers can outlive the separate producer. Existing readers can consume the old position and handles. | [PVS-2: withdraw retired answers](runtime-rigged-sprite-animation.md#withdraw-part-answers-when-their-producer-retires) |
+| Rig producer to held-item and gear answers | Direct producer removal also withdraws placed part answers. Reader leases stay on the root. | [PVS-2: withdraw retired answers](runtime-rigged-sprite-animation.md#withdraw-part-answers-when-their-producer-retires) |
 
 ### Keep request, resolution and selected use distinct
 
@@ -518,6 +517,10 @@ images and releases unrelated Full themes.
 The published hub, corrupted hub and basement themes have 40,370,304 bytes
 of RGBA data at Full, 10,092,576 bytes at Half, and 12,288 bytes at Potato.
 These counts cover the image payload of the three themes.
+
+The offscreen App check passed again on 2026-12-05 with the RV3 portal
+surface changes. It kept the old pages while each replacement was held and
+released them after the new pages were selected.
 
 Keep the room and neighbor retirement policy. A backdrop must use the
 room's selected pages until its replacement is ready.

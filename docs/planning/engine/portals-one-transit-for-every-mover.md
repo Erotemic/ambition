@@ -305,6 +305,7 @@ plane view uses zero 3D captures. P5/P6 still own exit-plane clipping for
 off-plane geometry and nested capture dependencies. Keep complete family
 capture for PV4.
 [Portal Lab capture record](../../../dev/ambition_dev_measurements/summaries/spatial-portal-windows-20261205.md)
+[Oblique Portal Lab capture record](../../../dev/ambition_dev_measurements/summaries/oblique-portal-views-20261205.md)
 
 The first 3D cart pilot can explicitly omit portals. General rollout must
 cover two observers of one room and cannot silently omit 3D carried objects.

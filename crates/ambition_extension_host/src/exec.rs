@@ -612,39 +612,52 @@ pub fn run_phase(phase: Phase) -> impl FnMut(&mut World) {
             .get_resource::<ambition_sim_schedule::SimulationReplayState>()
             .is_some_and(|replay| replay.replaying_history);
 
-        // Bucket the queue by trigger once, keeping queue order in each
-        // bucket: an entry visits only the invocations of its own trigger,
-        // in entry-major order and queue order within it, as before.
-        let mut by_trigger: HashMap<(&PortKey, &str), Vec<usize>> = HashMap::new();
-        for (index, invocation) in pending.iter().enumerate() {
-            by_trigger.entry((&invocation.port, invocation.selector.as_ref())).or_default().push(index);
-        }
-        // The phase's entries and each trigger's, prepared at admission.
         let dispatch = admitted.dispatch();
         if !bound.as_ref().is_some_and(|bound| bound.is_for(&admitted, &codecs)) {
             bound = Some(BoundReads::bind(&admitted, &codecs));
         }
         let reads = &bound.as_ref().expect("bound above").reads;
 
-        for invocation in pending.iter().filter(|invocation| invocation.receipt.is_some()) {
-            let bound = dispatch.bound_to(&phase, &invocation.port, &invocation.selector);
-            if !bound.iter().any(|&index| {
-                invocation.entry.as_ref().is_some_and(|path| path.as_ref() == admitted.entries[index].path)
-            }) {
+        let mut broadcasts: HashMap<(&PortKey, &str), Vec<usize>> = HashMap::new();
+        let mut addressed: HashMap<usize, Vec<usize>> = HashMap::new();
+        for (index, invocation) in pending.iter().enumerate() {
+            if let Some(path) = &invocation.entry {
+                let mut recipients = admitted.addressed_indexes(
+                    path, &phase, &invocation.port, Some(&invocation.selector),
+                ).peekable();
+                if recipients.peek().is_none() {
+                    invocation.notify(world, InvocationEvent::Unavailable);
+                }
+                for recipient in recipients {
+                    addressed.entry(recipient).or_default().push(index);
+                }
+            } else {
+                broadcasts.entry((&invocation.port, invocation.selector.as_ref())).or_default().push(index);
                 invocation.notify(world, InvocationEvent::Unavailable);
             }
         }
 
-        for (entry, entry_reads) in dispatch.entries_of(&phase).iter().map(|&index| (&admitted.entries[index], &reads[index])) {
+        for &index in dispatch.entries_of(&phase) {
+            let entry = &admitted.entries[index];
+            let entry_reads = &reads[index];
             let descriptor = &entry.descriptor;
-            let Some(bucket) = by_trigger.get(&(&descriptor.trigger.port, descriptor.trigger.selector.as_ref())) else {
-                continue;
-            };
+            let broadcast = broadcasts.get(&(&descriptor.trigger.port, descriptor.trigger.selector.as_ref()))
+                .map_or(&[][..], Vec::as_slice);
+            let directed = addressed.get(&index).map_or(&[][..], Vec::as_slice);
+            if broadcast.is_empty() && directed.is_empty() { continue; }
             let path: Arc<str> = Arc::from(entry.path.as_str());
-            for (invocation, pace) in bucket.iter().map(|&index| (&pending[index], &paces[index])).filter(|(p, _)| {
-                p.entry.as_ref().is_none_or(|path| path.as_ref() == entry.path)
-            }) {
-                let dt = invocation.interval.unwrap_or(dt * pace);
+            // Both lists use queue order. Interleave them so that a directed
+            // commit and a broadcast on the same entry read in queue order.
+            let mut broadcast = broadcast.iter().peekable();
+            let mut directed = directed.iter().peekable();
+            let queue_order = std::iter::from_fn(|| match (broadcast.peek(), directed.peek()) {
+                (Some(left), Some(right)) if left < right => broadcast.next(),
+                (_, Some(_)) => directed.next(),
+                _ => broadcast.next(),
+            });
+            for &queued in queue_order {
+                let invocation = &pending[queued];
+                let dt = invocation.interval.unwrap_or(dt * paces[queued]);
                 if world.get_entity(invocation.scope.subject).is_err()
                     || world.get_entity(invocation.scope.state).is_err() {
                     invocation.notify(world, InvocationEvent::Retired);

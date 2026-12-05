@@ -658,9 +658,23 @@ fn a_following_effect_tracks_the_sprites_frame_and_gives_it_back() {
     assert_eq!(quad.scale.truncate(), Vec2::new(20.0, 40.0));
     assert_eq!(quad.translation.truncate(), Vec2::new(0.0, 20.0));
 
+    let mut raster = app.world().get::<Sprite>(entity).unwrap().clone();
+    raster.custom_size = Some(Vec2::new(24.0, 48.0));
+    app.world_mut().entity_mut(entity)
+        .remove::<(Sprite, bevy::sprite::Anchor)>()
+        .insert(PreparedSpriteFrame {
+            raster,
+            anchor: bevy::sprite::Anchor(Vec2::new(0.0, -0.5)),
+        });
+    app.update();
+    assert_eq!(app.world().get::<FollowingFxSource>(entity).unwrap().quad, source.quad);
+    let quad = app.world().get::<Transform>(source.quad).unwrap();
+    assert_eq!(quad.scale.truncate(), Vec2::new(24.0, 48.0));
+    assert_eq!(quad.translation.truncate(), Vec2::new(0.0, 24.0));
+
     app.world_mut().entity_mut(entity).remove::<FollowingSpriteEffect>();
     app.update();
-    assert_eq!(app.world().get::<Sprite>(entity).unwrap().color, colour);
+    assert_eq!(app.world().get::<PreparedSpriteFrame>(entity).unwrap().raster.color, colour);
     assert!(app.world().get_entity(source.quad).is_err(), "the quad outlived its effect");
     assert!(app.world().get::<FollowingFxSource>(entity).is_none());
 }

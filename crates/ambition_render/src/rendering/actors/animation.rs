@@ -168,10 +168,7 @@ impl FrameWrites {
 /// Tick `animator` by `dt` and draw its current frame on `sprite`: the page,
 /// the atlas index, the facing flip, and the frame's trimmed size and anchor.
 ///
-/// Every system that owns an animator draws through this. A packed sheet trims
-/// each frame to its own rect, so a system that sets only the atlas index
-/// draws every later frame inside the quad of the frame it was spawned on (a
-/// gate membrane that opens from a 1 px point stays 1 px).
+/// Use this when a caller has the raster and anchor before they bind to an entity.
 pub(crate) fn draw_animator_frame(
     sprite: &mut Sprite,
     animator: &mut CharacterAnimator,
@@ -179,13 +176,9 @@ pub(crate) fn draw_animator_frame(
     dt: f32,
     flip: bool,
     stance: StanceSquash,
-    scene: Option<(Entity, &mut SheetFramePublication)>,
 ) -> FrameWrites {
     let select_page = animator.is_paged();
     let frame = sample_animator_frame(animator, sprite, anchor.as_deref(), dt, flip, stance, sprite.color);
-    if let Some((entity, scene)) = scene {
-        scene.prepare(entity, &frame, &sprite.image_mode);
-    }
     frame.bind(sprite, anchor, select_page)
 }
 
@@ -257,7 +250,7 @@ pub fn draw_held_frame(
     flip: bool,
 ) {
     // Plain references: the caller owns any change marking.
-    let _ = draw_animator_frame(sprite, animator, Some(anchor), 0.0, flip, StanceSquash::NONE, None);
+    let _ = draw_animator_frame(sprite, animator, Some(anchor), 0.0, flip, StanceSquash::NONE);
 }
 
 /// Drive the player sprite's animation state, atlas index, and facing flip.

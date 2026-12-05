@@ -83,11 +83,10 @@ active journal work. Keep the current serial behavior as the reference.
 
 ### Compile the fixed handler relations
 
-`AdmittedExtensions` and installed codec maps already use `Arc`; authored move
-flows already share their specification. Preserve that work. The remaining
-[host path](../../../crates/ambition_extension_host/src/exec.rs) matches phase
-entries against pending triggers and resolves entry, method, supplier and schema
-keys again during execution.
+`AdmittedExtensions` and installed codec maps share data through `Arc`.
+The source review found repeated trigger matching and entry, supplier, and
+schema lookups in the
+[host path](../../../crates/ambition_extension_host/src/exec.rs).
 
 The extension host prepares ordered trigger spans, entry lookup and the static
 supplier/schema/reply relations when it admits the generation. Behavior
@@ -115,14 +114,19 @@ order.
 **Prepared dispatch (2026-11-24).** `Admitted::dispatch()` prepares, once
 per admitted set (shared by its `Arc`), each phase's entries in serial order
 and the entries bound to each trigger port and selector. `run_phase` walks
-the phase's prepared entries instead of filtering `Admitted::entries`, and
-the `Unavailable` receipt check asks only the entries bound to the
-invocation's trigger. The inbox's `Candidate::bound` reads the same
-relation: an event candidate looks up its trigger's entries, and an object
-call walks only `ACTOR_THINK`'s entries. The order is unchanged:
-entry-major, then queue order. A new admission prepares its own relation,
-so an old index cannot select a new entry. Witness:
+the prepared entries for its phase. Witness:
 `the_prepared_dispatch_is_the_serial_order_by_trigger`.
+
+**Addressed paths (2026-12-05).** The admitted set also indexes entry paths.
+Object calls, native facts, and action replies use that index and check the
+required phase, port, and selector. Replies also check the submitting
+module. The host routes each directed trigger to its entries once. It
+keeps one broadcast list per trigger and merges the two lists in queue
+order for each entry. The host reports `Unavailable` for a missing entry
+before it executes the queue. The pending queue keeps path names. The host
+uses the current admission to resolve them. The mixed trigger test checks
+entry order, shared state, faults, receipts, and a changed selector after
+publication. No frame-time comparison was made.
 
 **Supplier binding (2026-11-24).** `run_phase` binds each admitted entry's
 read ports to their installed suppliers once per admitted set and

@@ -246,14 +246,24 @@ pub fn reply_entry<'a, P: ambition_extension_sdk::Port>(
     path: &str,
     phase: &Phase,
 ) -> Option<&'a AdmittedEntry> {
-    reply_entry_in::<P>(&admitted.entries, source, path, phase)
+    let source = admitted.entry_named(source)?;
+    admitted.entries_named(path).find(|entry| reply_matches::<P>(entry, source, phase))
 }
 
 fn reply_entry_in<'a, P: ambition_extension_sdk::Port>(entries: &'a [AdmittedEntry],
     source: &str, path: &str, phase: &Phase) -> Option<&'a AdmittedEntry> {
     let source = entries.iter().find(|entry| entry.path == source)?;
-    entries.iter().find(|entry| entry.path == path && entry.module == source.module
-        && entry.descriptor.phase == *phase && entry.descriptor.trigger.port == P::KEY)
+    entries.iter().find(|entry| entry.path == path && reply_matches::<P>(entry, source, phase))
+}
+
+fn reply_matches<P: ambition_extension_sdk::Port>(
+    entry: &AdmittedEntry,
+    source: &AdmittedEntry,
+    phase: &Phase,
+) -> bool {
+    entry.module == source.module
+        && entry.descriptor.phase == *phase
+        && entry.descriptor.trigger.port == P::KEY
 }
 
 /// One admitted schema with its shape digest.
@@ -277,18 +287,24 @@ pub struct Admitted {
     pub digest: u64,
     /// Modules replaced by an explicit replacement, as `replaced -> by`.
     pub replaced: Vec<String>,
-    /// The dispatch relations of `entries`, prepared the first time a phase
-    /// runs and shared by every clone of the admitted `Arc`.
+    /// The dispatch relations of `entries`, prepared on first use and
+    /// shared by every clone of the admitted `Arc`.
     dispatch: std::sync::OnceLock<PreparedDispatch>,
 }
 
 /// The dispatch relations of an admitted set, prepared once (E3): each
-/// phase's entries in serial order, and the entries bound to each trigger in
-/// that phase. A host execution projection of `Admitted::entries`, not a
-/// saved identity: a new admission prepares its own.
+/// phase's entries in serial order, the entries bound to each trigger, and
+/// the entries for each addressed path. Each admission prepares its own.
 #[derive(Clone, Debug, Default)]
 pub struct PreparedDispatch {
     phases: HashMap<Phase, PhaseDispatch>,
+    by_path: HashMap<String, PathEntries>,
+}
+
+#[derive(Clone, Debug)]
+struct PathEntries {
+    first: usize,
+    others: Vec<usize>,
 }
 
 #[derive(Clone, Debug, Default)]
@@ -302,13 +318,23 @@ struct PhaseDispatch {
 impl PreparedDispatch {
     fn prepare(entries: &[AdmittedEntry]) -> Self {
         let mut phases: HashMap<Phase, PhaseDispatch> = HashMap::new();
+        let mut by_path: HashMap<String, PathEntries> = HashMap::with_capacity(entries.len());
         for (index, entry) in entries.iter().enumerate() {
             let phase = phases.entry(entry.descriptor.phase.clone()).or_default();
             phase.entries.push(index);
             let trigger = &entry.descriptor.trigger;
             phase.by_trigger.entry(trigger.port.clone()).or_default().entry(trigger.selector.clone()).or_default().push(index);
+            by_path.entry(entry.path.clone())
+                .and_modify(|indexes| indexes.others.push(index))
+                .or_insert(PathEntries { first: index, others: Vec::new() });
         }
-        Self { phases }
+        Self { phases, by_path }
+    }
+
+    fn indexes_at(&self, path: &str) -> impl Iterator<Item = usize> + '_ {
+        self.by_path.get(path).into_iter().flat_map(|entries| {
+            std::iter::once(entries.first).chain(entries.others.iter().copied())
+        })
     }
 
     /// The entries of `phase`, as indexes into `Admitted::entries` in serial
@@ -357,6 +383,41 @@ impl Admitted {
     /// The prepared dispatch relations of [`Self::entries`].
     pub fn dispatch(&self) -> &PreparedDispatch {
         self.dispatch.get_or_init(|| PreparedDispatch::prepare(&self.entries))
+    }
+
+    fn entries_named(&self, path: &str) -> impl Iterator<Item = &AdmittedEntry> + '_ {
+        self.dispatch().indexes_at(path).map(|index| &self.entries[index])
+    }
+
+    /// The first entry at this path in admitted order.
+    pub fn entry_named(&self, path: &str) -> Option<&AdmittedEntry> {
+        self.entries_named(path).next()
+    }
+
+    pub(crate) fn addressed_indexes<'a>(
+        &'a self,
+        path: &str,
+        phase: &'a Phase,
+        port: &'a PortKey,
+        selector: Option<&'a str>,
+    ) -> impl Iterator<Item = usize> + 'a {
+        self.dispatch().indexes_at(path).filter(move |&index| {
+            let descriptor = &self.entries[index].descriptor;
+            descriptor.phase == *phase && descriptor.trigger.port == *port
+                && selector.is_none_or(|selector| descriptor.trigger.selector == selector)
+        })
+    }
+
+    /// The first entry at this path that can receive this trigger.
+    /// Pass no selector when the entry supplies it.
+    pub fn addressed_entry(
+        &self,
+        path: &str,
+        phase: &Phase,
+        port: &PortKey,
+        selector: Option<&str>,
+    ) -> Option<&AdmittedEntry> {
+        self.addressed_indexes(path, phase, port, selector).next().map(|index| &self.entries[index])
     }
 
     /// True when some admitted entry is bound to this trigger and selector.

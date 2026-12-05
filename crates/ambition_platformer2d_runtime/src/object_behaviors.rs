@@ -174,13 +174,12 @@ pub(crate) fn checked_data(data: &ScriptValue, max: u32) -> Option<ScriptValue> 
     (bytes.len() <= max as usize).then_some(data)
 }
 fn method_bound(admitted: &ambition_extension_host::Admitted, path: &str) -> bool {
-    admitted.entries.iter().any(|entry| entry.path == path && entry.descriptor.phase == ACTOR_THINK
-        && entry.descriptor.trigger.port == ObjectCallPort::KEY)
+    admitted.addressed_entry(path, &ACTOR_THINK, &ObjectCallPort::KEY, None).is_some()
 }
 
 fn behavior_method_bound(world: &World, path: &str) -> bool {
     let admitted = &world.resource::<AdmittedExtensions>().0;
-    method_bound(admitted, path) || admitted.entries.iter().find(|entry| entry.path == path)
+    method_bound(admitted, path) || admitted.entry_named(path)
         .is_some_and(|entry| world.resource::<crate::behavior_events::NativeSources>().for_entry(entry).is_some())
 }
 
@@ -255,7 +254,7 @@ fn prepare_bindings(world: &World, bindings: &[BehaviorBinding],
                 || !behavior_method_bound(world, &method.entry) {
                 return Err(format!("Behavior {} has an invalid or unavailable method {} at {}.", binding.key, method.name, method.entry));
             }
-            let entry = admitted.entries.iter().find(|entry| entry.path == method.entry).unwrap();
+            let entry = admitted.entry_named(&method.entry).unwrap();
             writes.extend(entry.descriptor.writes.iter().cloned());
         }
         let subscriptions = crate::behavior_events::prepare(world, &binding.methods, &references,

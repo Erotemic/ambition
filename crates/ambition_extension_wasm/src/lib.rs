@@ -386,8 +386,8 @@ fn wasm_target_installed(workspace_root: &std::path::Path) -> bool {
 }
 
 /// Build a workspace module crate for `wasm32-unknown-unknown` and return the
-/// `.wasm` path. For tests and developer tools: it runs Cargo, so the engine
-/// never calls it.
+/// `.wasm` path. The crate's `wasm_guest` feature enables its standalone
+/// exports. This helper runs Cargo for tests and developer tools.
 ///
 /// It uses its own target directory under `target/`, so it does not wait on
 /// the lock of a Cargo process that is running the caller.
@@ -407,6 +407,8 @@ pub fn build_module_crate(workspace_root: &std::path::Path, package: &str) -> Re
             "--quiet",
             "-p",
             package,
+            "--features",
+            "wasm_guest",
             "--target",
             WASM_TARGET,
             "--release",

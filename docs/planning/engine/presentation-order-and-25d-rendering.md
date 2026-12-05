@@ -335,6 +335,9 @@ recognizes Sprite/Mesh2d/Text2d, capture cameras are Camera2d, and
 [`clip_material`](../../../crates/ambition_portal2d_presentation/src/clip_material.rs)
 implements Material2d. The portal cone renderer keeps each window by room,
 observer, and channel. P5/P6 own the remaining portal view boundaries.
+At Medium in Portal Lab, the capture at tick 66 draws Scout and the flame
+in the portal images. After the capture removes the plane sprite, the
+same crossing draws the flame and omits Scout's body in those images.
 A 3D adapter needs its own capture/clip realization of the same admitted
 material partitions, path, art coverage and presentation order; a new mesh
 bundle does not inherit the 2D shader contract.

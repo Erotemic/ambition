@@ -204,10 +204,18 @@ Run with this change: combat lib 908 and smash demo 310 passed; app filters
 `carried_item` 12 passed (`seize` and `hit_grab` match no app test).
 
 Still open:
-- `begin_capture` still ends the victim's move at acquisition
-  (`cancel_move_playback`), so a hold its first pose refuses has already
-  interrupted that move. Not measured; the same deferral would need the
-  playback's teardown to wait for the admitted pose.
+- Done 2026-12-05, the move waits for the pose: a fighter's grab
+  (`acquire_captures`) now passes `CaptiveMoveEnd::AtFirstPose`, and
+  `finalize_new_capture_pose` ends the captive's move with every hold that
+  stands. A hold its pose released never interrupted the move. A hold left
+  where it is (captor gone, or no pose of the named point this tick) still
+  stands, so its move ends too. A module's seize keeps `AtGrant`: it runs
+  in `WorldPrep`, before the tick's hits resolve, and a move left playing
+  until `Settle` could still strike. A temporary probe (not kept) in the
+  capture unit harness grabbed a victim mid-move: with the pose admitted it
+  was held and its move ended; with the pose refused (captor velocity not
+  finite) it was released and its move kept playing. Control, with the
+  teardown back at the grant: the refused case lost its move.
 - The waiver is now per hit (2026-12-02). `acquire_captures` reads this
   tick's `ResolvedBodyHit`s and waives a struck victim's knocked state for a
   hit-grab only when no accepted hit on it came from anyone but the captor.

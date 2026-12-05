@@ -65,6 +65,8 @@ SLACK = 1
 # frame with fewer carried pixels than `MIN_CARRIED` carries nothing there.
 CARRIED_DIFFERS = 24
 MIN_CARRIED = 40
+# The least rows of a window inside its band for the band to be judged.
+WINDOW_ROWS = 4
 
 
 @dataclass(frozen=True)
@@ -86,9 +88,13 @@ class Case:
 # window nor the truth, it is compared with nothing and read as a shift. So the
 # film ends before it. (Re-aimed 2026-11-13: the fight's timing and the arena's
 # channels had moved, and the old film, `c129` from tick 704, caught no blow.)
+# (Re-aimed 2026-12-05: `--warmup` counts updates, not sim ticks, so the
+# 302-update film ended at sim tick 305, before the blow; this one films sim
+# ticks about 262-330. The window is judged only where it is: it is a few
+# pixels deep while the viewer stands far off.)
 CASES = [
     Case("gnu_hammer", "GNU-ton's forearm at the floor line as the fist goes through",
-         "gnu_ton_arena", (900, 900), (400, 1200), "c128", 302, 24),
+         "gnu_ton_arena", (900, 900), (400, 1200), "c128", 280, 70),
 ]
 TIERS = ("low", "potato")
 
@@ -148,7 +154,7 @@ def bands(seam: dict):
 
 def measure(case: Case, folder: Path) -> dict:
     import numpy as np
-    from PIL import Image
+    from PIL import Image, ImageDraw
 
     seam_files = sorted((folder / "view").glob("*.seam.json"))
     if not seam_files:
@@ -166,7 +172,15 @@ def measure(case: Case, folder: Path) -> dict:
         load = lambda side, i: np.asarray(Image.open(folder / side / f"f.{i:04d}.png").convert("RGB")).astype(float)
         view, bare, truth = load("view", vi), load("bare", bare_shots[tick]), load("truth", ti)
         row = {"tick": tick}
-        for name, (x0, y0, x1, y1) in zip(("window", "carried"), bands(seam)):
+        poly = seam["window"]
+        area = 0.5 * abs(sum(poly[i][0] * poly[i - 1][1] - poly[i - 1][0] * poly[i][1] for i in range(len(poly)))) if poly else 0.0
+        # A shut window shows nothing of the far side: its band is the near
+        # room, compared with nothing (it read as a 6 px shift, 2026-12-05).
+        open_window = area >= 1.0
+        row["window_open"] = open_window
+        for name, (x0, y0, x1, y1) in zip(("window", "carried"), bands(seam) if poly else ()):
+            if name == "window" and not open_window:
+                continue
             ox, oy = int(round(c)), int(round(f))
             part = view[y0:y1, x0:x1]
             if name == "carried":
@@ -174,7 +188,16 @@ def measure(case: Case, folder: Path) -> dict:
                 if mask.sum() < MIN_CARRIED:
                     continue
             else:
-                mask = np.ones(part.shape[:2], dtype=bool)
+                # Only the band's pixels inside the window: a window as deep
+                # as its thin host is a few pixels, and past it the band is
+                # the near room (2026-12-05).
+                inside = Image.new("L", (view.shape[1], view.shape[0]), 0)
+                ImageDraw.Draw(inside).polygon([tuple(p) for p in poly], fill=255)
+                mask = np.asarray(inside)[y0:y1, x0:x1] > 0
+                # A row or two at the window's far edge is under the line's
+                # glow: judged, it read as a shift. Four rows at least.
+                if mask.sum() < WINDOW_ROWS * (x1 - x0):
+                    continue
             best = None
             for dy in range(-SEARCH, SEARCH + 1):
                 for dx in range(-SEARCH, SEARCH + 1):
@@ -195,7 +218,13 @@ def measure(case: Case, folder: Path) -> dict:
             if n in r
         )
     ]
-    return {"ok": bool(frames) and not bad, "frames": len(frames), "bad": len(bad), "worst": bad[:5], "why": "" if frames else "no frame filmed"}
+    opened = sum(1 for r in frames if "window" in r)
+    carried = sum(1 for r in frames if "carried" in r)
+    why = "no frame filmed" if not frames else (
+        "no window reached the band: nothing to compare" if not opened else (
+            "nothing was carried out of the far line: the film missed the crossing" if not carried else ""))
+    return {"ok": not why and not bad, "frames": len(frames), "window_open": opened, "carried": carried,
+            "bad": len(bad), "worst": bad[:5], "why": why}
 
 
 def run_case(case: Case, tier: str, out: Path) -> dict:

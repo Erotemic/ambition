@@ -3978,10 +3978,11 @@ struct SeamProbe<'w, 's> {
     >,
 }
 
-/// Write `<OUT>.seam.json` for the window side of a seam check: the window
-/// of the portal in pixels, its aperture, and the affine map from a pixel of
-/// this shot to the pixel of the far shot that shows the same place.
-fn write_seam_window(config: &SceneCaptureConfig, probe: &SeamProbe) -> Result<(), String> {
+/// Write `<OUT>.seam.json` for the window side of a seam check (each shot's
+/// `<OUT>.NNNN.seam.json` in a film, beside its image): the window of the
+/// portal in pixels, its aperture, and the affine map from a pixel of this
+/// shot to the pixel of the far shot that shows the same place.
+fn write_seam_window(config: &SceneCaptureConfig, probe: &SeamProbe, shot: usize) -> Result<(), String> {
     let Some(seam) = config.seam.as_ref().filter(|seam| !seam.far) else {
         return Ok(());
     };
@@ -4054,7 +4055,14 @@ fn write_seam_window(config: &SceneCaptureConfig, probe: &SeamProbe) -> Result<(
         "aperture": aperture,
         "to_far": affine,
     });
-    let path = config.output.with_extension("seam.json");
+    // ⛔ One record a shot: a film's window opens, moves and shuts, and a
+    // single record, written over at each shot, measured every frame
+    // against the last frame's window.
+    let path = if config.frames > 1 {
+        config.output.with_extension(format!("{shot:04}.seam.json"))
+    } else {
+        config.output.with_extension("seam.json")
+    };
     std::fs::write(&path, serde_json::to_string_pretty(&report).map_err(|e| e.to_string())?)
         .map_err(|e| format!("{}: {e}", path.display()))
 }
@@ -4471,7 +4479,7 @@ fn request_capture(
     {
         return;
     }
-    if let Err(why) = write_seam_window(&config, &seam) {
+    if let Err(why) = write_seam_window(&config, &seam, runtime.shot) {
         eprintln!("capture_scene: --seam: {why}. No image is written.");
         runtime.failed = true;
         runtime.requested = true;

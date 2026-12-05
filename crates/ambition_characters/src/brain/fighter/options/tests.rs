@@ -3589,6 +3589,34 @@ fn an_off_axis_foe_can_fall_into_an_open_strike() {
     assert!(!admitted(&view), "the foe falls on the near side of the strike");
 }
 
+#[test]
+fn a_strike_reads_the_targets_box_in_the_attackers_frame() {
+    let poke = candidate("poke", 0.1, 60.0);
+    let admitted = |view: &WorldView| {
+        let perceived = Perceived::cheating(view);
+        let start = generate_options(
+            perceived,
+            Situation::Neutral,
+            std::slice::from_ref(&poke),
+            &UtilityWeights::default(),
+        )
+        .best_attack()
+        .is_some();
+        let release = strike_meets_foe(&perceived, &poke.frames, poke.frames.startup_s);
+        (start, release)
+    };
+    let mut view = view_with(300.0, 397.0);
+    view.actors[0].half_extent = ae::Vec2::new(4.0, 40.0);
+    view.actors[0].gravity_down = Some(ae::Vec2::Y);
+    assert_eq!(admitted(&view), (false, Some(false)));
+
+    view.actors[0].gravity_down = Some(ae::Vec2::X);
+    assert_eq!(admitted(&view), (true, Some(true)));
+
+    view.actors[0].pos = ae::Vec2::new(340.0, 363.0);
+    assert_eq!(admitted(&view), (false, Some(false)));
+}
+
 /// A foe in the air above a grounded body is answered with a short hop — the
 /// aerials are only in the kit once airborne, and this is how a ground body
 /// gets there.

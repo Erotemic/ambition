@@ -624,7 +624,7 @@ pub fn generate_options(
                     to_foe.dot(basis.side) * if me.facing < 0.0 { -1.0 } else { 1.0 },
                     to_foe.dot(basis.down),
                 );
-                let extent = (foe.half_extent.x, foe.half_extent.y);
+                let extent = foe_extent_in(foe, basis);
                 c.frames
                     .coverage
                     .as_ref()
@@ -694,7 +694,7 @@ pub fn generate_options(
     );
     // A hitbox catches a HURTBOX. Asking whether the foe's CENTRE is inside a
     // volume would refuse every move that clips a tall body's shoulder.
-    let foe_extent = (foe.half_extent.x, foe.half_extent.y);
+    let foe_extent = foe_extent_in(foe, basis);
     // ⭐ ONE FORMULA, TWO SUBJECTS. Edge proximity costs ME (`stage_risk`) and
     // pays when it is THEM (`displacement_value`), and reading it the same way
     // for both is what keeps "near the edge" one fact.
@@ -1777,6 +1777,28 @@ pub fn led_foe(view: &Perceived<'_>, foe: &PerceivedActor, after_s: f32) -> (f32
     (along, across)
 }
 
+fn half_extent_on_axis(
+    half: ae::Vec2,
+    source: ae::AccelerationFrame,
+    axis: ae::Vec2,
+) -> f32 {
+    half.x * source.side.dot(axis).abs() + half.y * source.down.dot(axis).abs()
+}
+
+/// Project the observed box onto the attacker's axes. With no observed frame,
+/// use the given extents in the attacker's frame.
+fn foe_extent_in(foe: &PerceivedActor, frame: ae::AccelerationFrame) -> (f32, f32) {
+    let half = foe.half_extent;
+    let Some(down) = foe.gravity_down.filter(|down| *down != frame.down) else {
+        return (half.x, half.y);
+    };
+    let source = ae::AccelerationFrame::new(down);
+    (
+        half_extent_on_axis(half, source, frame.side),
+        half_extent_on_axis(half, source, frame.down),
+    )
+}
+
 /// Whether a strike that opens `strikes_in_s` from now meets the nearest foe:
 /// the led foe ([`led_foe`]) inside the move's region, with the admission's
 /// slack on both sides. `None` with no foe or no hit region.
@@ -1792,7 +1814,7 @@ pub fn strike_meets_foe(
     let foe = view.nearest_hostile()?;
     let coverage = frames.coverage.as_ref()?;
     let aim = led_foe(view, foe, strikes_in_s);
-    let extent = (foe.half_extent.x, foe.half_extent.y);
+    let extent = foe_extent_in(foe, view.self_view.acceleration_frame());
     Some(coverage.span_toward(aim, extent).is_some_and(|(near, far)| {
         let gap = (aim.0 * aim.0 + aim.1 * aim.1).sqrt();
         gap >= near - ADMISSION_SLACK_PX && gap <= far + ADMISSION_SLACK_PX
@@ -2055,10 +2077,7 @@ pub fn counter_value(
     };
     let theirs = ae::AccelerationFrame::new(foe_down);
     let mine = me.acceleration_frame();
-    // My half on one of the foe's axes: my box is on my own axes.
-    let my_half_on = |axis: ae::Vec2| {
-        mine.side.dot(axis).abs() * me.half_extent.x + mine.down.dot(axis).abs() * me.half_extent.y
-    };
+    let my_half_on = |axis| half_extent_on_axis(me.half_extent, mine, axis);
     let to_me = me.pos - foe.pos;
     let side = to_me.dot(theirs.side);
     let faces_me = side * foe.facing > 0.0;

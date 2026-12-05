@@ -39,6 +39,32 @@ pub struct BackdropSelectionSet;
 #[derive(SystemSet, Debug, Clone, Copy, PartialEq, Eq, Hash)]
 pub struct ParallaxLayerPlacementSet;
 
+/// The image and extent of a backdrop panel for a view.
+#[derive(Component, Clone, Debug, Default)]
+#[require(Transform, Visibility)]
+pub struct ParallaxPanel {
+    pub image: Handle<Image>,
+    pub(super) size: Option<Vec2>,
+    pub(super) flip_x: bool,
+}
+
+impl ParallaxPanel {
+    fn sprite(&self, size: Option<Vec2>) -> Sprite {
+        Sprite {
+            image: self.image.clone(),
+            custom_size: size,
+            flip_x: self.flip_x,
+            ..default()
+        }
+    }
+
+    fn bind(&self, sprite: &mut Mut<Sprite>, size: Option<Vec2>) {
+        if sprite.image != self.image || sprite.custom_size != size || sprite.flip_x != self.flip_x {
+            **sprite = self.sprite(size);
+        }
+    }
+}
+
 /// Camera-relative background panel.
 ///
 /// Layer parameters are fixed at spawn; [`Self::travel`] is derived each frame
@@ -117,7 +143,7 @@ impl super::per_view::FollowsEachView for ParallaxLayerVisual {
     fn copies(builder: &mut bevy::ecs::entity::EntityClonerBuilder<'_, bevy::ecs::entity::OptIn>) {
         // Not its `Name`: `entity.name` is registered for rollback, and the
         // coverage contract would then sweep the per-view set.
-        builder.allow::<(Sprite, BoundParallaxLayer, ParallaxWrap, RenderLayers, ProjectionRestingLayers, RoomVisual)>();
+        builder.allow::<(ParallaxPanel, BoundParallaxLayer, ParallaxWrap, RenderLayers, ProjectionRestingLayers, RoomVisual)>();
     }
 }
 
@@ -291,20 +317,18 @@ fn spawn_parallax_layers(
         };
         // No size here: the extent depends on the drawing viewport, and no view is in
         // scope. `sync_parallax_layers` sizes it against the owning view.
-        let mut sprite = Sprite::from_image(image.clone());
-        sprite.custom_size = None;
         // Every other panel mirrored, so each seam meets its own edge. A
         // room whose sky does not scroll is mirrored as a whole, or not, by
         // its name: two rooms of one theme do not have the same wall behind
         // them.
-        sprite.flip_x = match slot {
+        let flip_x = match slot {
             Some(slot) => slot.rem_euclid(2) == 1,
             None => room_mirrors_its_backdrop(&world.name, backdrop.alternate.is_some()),
         };
         let mut layer = commands.spawn_session_scoped(
             session_scope,
             (
-                sprite,
+                ParallaxPanel { image: image.clone(), size: None, flip_x },
                 Transform::from_translation(Vec3::new(0.0, 0.0, spec.z)),
                 Visibility::Inherited,
                 ParallaxLayerVisual {
@@ -347,15 +371,13 @@ fn spawn_flat_backdrop(
     let Some(image) = backdrop.layers.get(ParallaxLayerAsset::Flat) else {
         return;
     };
-    let mut sprite = Sprite::from_image(image.clone());
-    sprite.custom_size = None;
-    sprite.flip_x = room_mirrors_its_backdrop(&world.name, backdrop.alternate.is_some());
+    let flip_x = room_mirrors_its_backdrop(&world.name, backdrop.alternate.is_some());
     // The panel of the sky, without its overhang and its slide: no parallax.
     let z = RUNTIME_PARALLAX_LAYERS[0].z;
     commands.spawn_session_scoped(
         session_scope,
         (
-            sprite,
+            ParallaxPanel { image: image.clone(), size: None, flip_x },
             Transform::from_translation(Vec3::new(0.0, 0.0, z)),
             Visibility::Inherited,
             ParallaxLayerVisual {
@@ -498,7 +520,7 @@ pub fn sync_parallax_layers(
     mut layers: Query<
         (
             &mut Transform,
-            &mut Sprite,
+            &mut ParallaxPanel,
             &mut Visibility,
             &mut ParallaxLayerVisual,
             Option<&ambition_sim_view::PresentedForView>,
@@ -522,7 +544,7 @@ pub fn sync_parallax_layers(
     };
     #[cfg(not(feature = "portal_render"))]
     let carried = |_view: Option<Entity>, _camera: Vec2| Vec2::ZERO;
-    for (mut transform, mut sprite, mut visibility, mut layer, key, stamp, wrap) in &mut layers {
+    for (mut transform, mut panel, mut visibility, mut layer, key, stamp, wrap) in &mut layers {
         // A room's panel is drawn only by a view that frames that room: a view
         // of another live room declines it (V4c).
         let Some(sight) = sights.sight_for(key, stamp) else {
@@ -541,8 +563,8 @@ pub fn sync_parallax_layers(
         // Write only when the viewport changed, so a settled panel makes no change
         // ticks.
         let panel_size = layer.panel_size(visible);
-        if sprite.custom_size != Some(panel_size) {
-            sprite.custom_size = Some(panel_size);
+        if panel.size != Some(panel_size) {
+            panel.size = Some(panel_size);
         }
         let travel = layer.travel_in(visible);
         if layer.travel != travel {
@@ -556,13 +578,37 @@ pub fn sync_parallax_layers(
     }
 }
 
+/// Bind a plane sprite when a 2D camera draws the panel's layers.
+pub(crate) fn bind_parallax_sprites(
+    mut commands: Commands,
+    cameras: Query<(&Camera, Option<&RenderLayers>), With<Camera2d>>,
+    mut panels: Query<(Entity, &ParallaxPanel, Option<&RenderLayers>, &Visibility, Option<&mut Sprite>)>,
+) {
+    if panels.is_empty() {
+        return;
+    }
+    let masks: Vec<_> = cameras.iter().filter_map(|(camera, layers)| {
+        camera.is_active.then_some(layers.unwrap_or_default())
+    }).collect();
+    for (entity, panel, layers, visibility, sprite) in &mut panels {
+        let wanted = *visibility != Visibility::Hidden
+            && masks.iter().any(|mask| mask.intersects(layers.unwrap_or_default()));
+        match (wanted, sprite) {
+            (true, Some(mut sprite)) => panel.bind(&mut sprite, panel.size),
+            (true, None) => { commands.entity(entity).try_insert(panel.sprite(panel.size)); }
+            (false, Some(_)) => { commands.entity(entity).try_remove::<Sprite>(); }
+            (false, None) => {}
+        }
+    }
+}
+
 #[cfg(feature = "portal_render")]
 pub fn sync_portal_capture_parallax_layers(
     mut commands: Commands,
     active_session: Option<Res<ActiveSessionScope>>,
     // Copy only the roots. Each camera places its own copies.
     sources: Query<
-        (Entity, Ref<Sprite>, &ParallaxLayerVisual, Option<&InRoomInstance>),
+        (Entity, &ParallaxPanel, &ParallaxLayerVisual, Option<&InRoomInstance>),
         (
             Without<PortalCaptureParallaxLayerVisual>,
             Without<super::per_view::ViewCopy>,
@@ -588,7 +634,7 @@ pub fn sync_portal_capture_parallax_layers(
     };
     let mut live: HashSet<(Entity, Entity)> = HashSet::new();
     for (entity, copy, mut sprite, mut transform) in &mut copies {
-        let Ok((_, source_sprite, source_layer, stamp)) = sources.get(copy.source) else {
+        let Ok((_, panel, source_layer, stamp)) = sources.get(copy.source) else {
             commands.entity(entity).despawn();
             continue;
         };
@@ -601,35 +647,23 @@ pub fn sync_portal_capture_parallax_layers(
             continue;
         }
         live.insert((copy.rig, copy.source));
-        let (placed, panel_size) =
-            portal_backdrop_layout(source_layer, source_sprite.custom_size, rig);
-        if source_sprite.is_changed() {
-            *sprite = Sprite {
-                custom_size: panel_size,
-                ..(*source_sprite).clone()
-            };
-        } else if sprite.custom_size != panel_size {
-            sprite.custom_size = panel_size;
-        }
+        let (placed, panel_size) = portal_backdrop_layout(source_layer, panel.size, rig);
+        panel.bind(&mut sprite, panel_size);
         transform.set_if_neq(placed);
     }
 
     for (rig_entity, rig) in &rigs {
-        for (source_entity, source_sprite, source_layer, stamp) in &sources {
+        for (source_entity, panel, source_layer, stamp) in &sources {
             if live.contains(&(rig_entity, source_entity))
                 || !belongs_to_capture(rig, source_layer, stamp)
             {
                 continue;
             }
-            let (transform, panel_size) =
-                portal_backdrop_layout(source_layer, source_sprite.custom_size, rig);
+            let (transform, panel_size) = portal_backdrop_layout(source_layer, panel.size, rig);
             commands.spawn_session_scoped(
                 session_scope,
                 (
-                    Sprite {
-                        custom_size: panel_size,
-                        ..(*source_sprite).clone()
-                    },
+                    panel.sprite(panel_size),
                     transform,
                     *source_layer,
                     PortalCaptureParallaxLayerVisual {
@@ -792,8 +826,8 @@ mod tests {
                 );
             }
             world.spawn((
-                Sprite {
-                    custom_size: Some(layer.panel_size(visible)),
+                ParallaxPanel {
+                    size: Some(layer.panel_size(visible)),
                     ..default()
                 },
                 layer,
@@ -885,7 +919,7 @@ mod tests {
             let source = world
                 .spawn((
                     InRoomInstance(room),
-                    Sprite { custom_size: Some(world_size), ..default() },
+                    ParallaxPanel { size: Some(world_size), ..default() },
                     ParallaxLayerVisual {
                         factor: Vec2::ONE,
                         z: -17.0,
@@ -1072,7 +1106,7 @@ mod theme_load_tests {
             .spawn((
                 Transform::from_xyz(0.0, 0.0, -18.0),
                 Visibility::Inherited,
-                Sprite::default(),
+                ParallaxPanel::default(),
                 ParallaxLayerVisual {
                     factor: Vec2::splat(0.5),
                     z: -18.0,
@@ -1276,7 +1310,7 @@ mod two_views_one_backdrop_tests {
     /// twice the longer viewport side, and the whole travel budget is used.
     fn spawn_panel(world: &mut World, view: Option<Entity>) -> Entity {
         let mut panel = world.spawn((
-            Sprite::default(),
+            ParallaxPanel::default(),
             Transform::from_xyz(0.0, 0.0, -18.0),
             Visibility::Inherited,
             ParallaxLayerVisual {
@@ -1355,7 +1389,7 @@ mod two_views_one_backdrop_tests {
 
         sync_parallax(&mut world);
 
-        let size = |panel: Entity| world.entity(panel).get::<Sprite>().unwrap().custom_size;
+        let size = |panel: Entity| world.entity(panel).get::<ParallaxPanel>().unwrap().size;
         assert_eq!(size(plain_panel), Some(Vec2::splat(3200.0)), "control: a unit for each pixel");
         assert_eq!(size(zoomed_panel), Some(Vec2::splat(1280.0)), "twice the 640 units the camera shows");
         let travel = world.entity(zoomed_panel).get::<ParallaxLayerVisual>().unwrap().travel;
@@ -1386,7 +1420,7 @@ mod two_views_one_backdrop_tests {
 
         sync_parallax(&mut world);
 
-        let size = |panel: Entity| world.entity(panel).get::<Sprite>().unwrap().custom_size;
+        let size = |panel: Entity| world.entity(panel).get::<ParallaxPanel>().unwrap().size;
         assert_eq!(
             size(wide_panel),
             Some(Vec2::splat(1600.0)),
@@ -1502,7 +1536,7 @@ mod two_views_one_backdrop_tests {
                 "{why}"
             );
             assert_eq!(
-                world.entity(panel).get::<Sprite>().unwrap().custom_size,
+                world.entity(panel).get::<ParallaxPanel>().unwrap().size,
                 None,
                 "an undrawn panel must not be sized against somebody else's \
                  viewport either"

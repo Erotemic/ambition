@@ -34,17 +34,19 @@ pub const DOOR_OPENING_FRAMES: u32 = 6;
 #[allow(clippy::type_complexity)]
 pub fn apply_passage_looks(
     mut bodies: Query<
-        (&mut Transform, &mut Sprite, &ambition_sim_view::BodyPoseView, Option<&ambition_sim_view::PassageLookView>),
+        (Entity, &mut Transform, &mut Sprite, &ambition_sim_view::BodyPoseView, Option<&ambition_sim_view::PassageLookView>),
         With<PlayerVisual>,
     >,
     mut actors: Query<(Entity, &FeatureVisual, &mut Transform, &mut Sprite), Without<PlayerVisual>>,
     rooms: ambition_platformer2d_shared_tangle::lifecycle::LiveRooms,
     frames: Option<Res<ambition_sim_view::ActorAnimIndex>>,
     features: Option<Res<ambition_sim_view::FeatureViewIndex>>,
+    mut scene: super::actors::SheetFramePublication,
 ) {
-    for (mut transform, mut sprite, pose, look) in &mut bodies {
+    for (entity, mut transform, mut sprite, pose, look) in &mut bodies {
         if let Some(look) = look {
             draw_passage_look(&mut transform, &mut sprite, *look, pose.size.y);
+            scene.tint(entity, |color| passage_tint(color, *look));
         }
     }
     for (entity, visual, mut transform, mut sprite) in &mut actors {
@@ -54,6 +56,7 @@ pub fn apply_passage_looks(
         };
         let height = features.as_deref().and_then(|views| views.get_in(&visual.id, room)).map_or(0.0, |view| view.size.y);
         draw_passage_look(&mut transform, &mut sprite, look, height);
+        scene.tint(entity, |color| passage_tint(color, look));
     }
 }
 
@@ -70,9 +73,13 @@ fn draw_passage_look(transform: &mut Transform, sprite: &mut Sprite, look: ambit
     // About the feet: the translation is the middle of the body
     // (`sync_visuals`), and Bevy's y is up.
     transform.translation.y -= (1.0 - scale) * height * 0.5;
+    sprite.color = passage_tint(sprite.color, look);
+}
+
+fn passage_tint(color: Color, look: ambition_sim_view::PassageLookView) -> Color {
     let lit = 1.0 - look.shade.clamp(0.0, 1.0);
-    let tint = sprite.color.to_srgba();
-    sprite.color = Color::srgba(tint.red * lit, tint.green * lit, tint.blue * lit, tint.alpha * look.alpha);
+    let tint = color.to_srgba();
+    Color::srgba(tint.red * lit, tint.green * lit, tint.blue * lit, tint.alpha * look.alpha)
 }
 
 /// Declare each body that its passage fades as read as one image

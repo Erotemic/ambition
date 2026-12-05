@@ -7,6 +7,7 @@
 <header class="top"><a class="brand" href="index.html#overview">Ambition Editor</a></header>
 <main>
 <h1>Prepare assets</h1>
+<p id="context-pack"></p>
 <p>Select worlds, rooms, or characters. Separate names with commas. The plan includes their authored dependencies.</p>
 <form id="selection">
 <p><label>Worlds <input name="worlds" placeholder="art"></label></p>
@@ -22,8 +23,11 @@
 <table><thead><tr><th>Product</th><th>Availability</th><th>Use</th><th>Repair command</th></tr></thead><tbody id="products"></tbody></table>
 <details><summary>Full plan and diagnostics</summary><pre id="details"></pre></details>
 </main>
+<script type="application/json" id="asset-preflight-context"><!-- asset preflight context --></script>
 <script>
 const form = document.querySelector('#selection'), status = document.querySelector('#status');
+const context = JSON.parse(document.querySelector('#asset-preflight-context').textContent);
+if (context) document.querySelector('#context-pack').textContent = context.pack;
 let report;
 function render() {
   const rows = document.querySelector('#products'); rows.replaceChildren();
@@ -42,6 +46,7 @@ async function request(generate_missing) {
   const data = Object.fromEntries(new FormData(form));
   for (const key of ['worlds', 'rooms', 'characters', 'effects']) data[key] = data[key].split(',').map(s => s.trim()).filter(Boolean);
   data.generate_missing = generate_missing;
+  data.context_id = context?.id;
   for (const button of form.querySelectorAll('button')) button.disabled = true;
   status.textContent = generate_missing ? 'Generating missing products…' : 'Preparing the plan…';
   try {

@@ -70,7 +70,7 @@ use ambition_render::rendering::planar_mesh::{install_planar_mesh_2d, PreparedPl
 use ambition_render::rendering::terrain_skin::TerrainSkinMesh;
 use ambition_render::rendering::{
     apply_entity_art, present_live_room_visuals, BackdropSelectionSet, BlockVisual, EntityArt,
-    LoadingZoneVisual, ParallaxLayerPlacementSet, ParallaxPresentationSet, PresentedRoomParallax,
+    LoadingZoneVisual, ParallaxLayerPlacementSet, ParallaxPanel, ParallaxPresentationSet, PresentedRoomParallax,
     RoomVisual, DOOR_SPRITE_ASPECT,
 };
 use ambition_sprite_sheet::game_assets::{EntitySprite, ParallaxLayerAsset, ParallaxTheme};
@@ -408,11 +408,11 @@ fn show_two_state_backdrop(
     save: Option<Res<AmbitionGameSave>>,
     rooms: LiveRoomSpecs,
     spreads: Query<(&InRoomInstance, &RoomLookSpread)>,
-    mut panels: Query<(&InRoomInstance, &Transform, &mut Sprite), With<ambition_render::rendering::ParallaxLayerVisual>>,
+    mut panels: Query<(&InRoomInstance, &Transform, &mut ParallaxPanel)>,
 ) {
     let clean_theme = ParallaxTheme::new("hub_clean");
     let corrupt_theme = ParallaxTheme::new("hub_corrupt");
-    for (stamp, transform, mut sprite) in &mut panels {
+    for (stamp, transform, mut panel) in &mut panels {
         let Some((_, backdrop)) = backdrops.iter().find(|(room, _)| *room == stamp) else {
             continue;
         };
@@ -420,7 +420,7 @@ fn show_two_state_backdrop(
         let Some((clean, corrupted)) = ParallaxLayerAsset::ALL.iter().find_map(|&slot| {
             let clean = backdrop.image(clean_theme, slot)?;
             let corrupted = backdrop.image(corrupt_theme, slot)?;
-            (sprite.image == *clean || sprite.image == *corrupted).then_some((clean, corrupted))
+            (panel.image == *clean || panel.image == *corrupted).then_some((clean, corrupted))
         }) else { continue; };
         let Some((_, definition)) = rooms.live_rooms().find(|(room, _)| *room == stamp.0) else {
             continue;
@@ -431,8 +431,8 @@ fn show_two_state_backdrop(
         // The panel is over the camera; the room is drawn centred on the origin, y up.
         let at = ae::Vec2::new(transform.translation.x + world.size.x * 0.5, world.size.y * 0.5 - transform.translation.y);
         let wanted = if behind_front(world, at, advance) > 0.0 { corrupted } else { clean };
-        if sprite.image != *wanted {
-            sprite.image = wanted.clone();
+        if panel.image != *wanted {
+            panel.image = wanted.clone();
         }
     }
 }

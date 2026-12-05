@@ -8,7 +8,7 @@
 
 use bevy::prelude::*;
 
-use super::anim::{non_looping, row_loops, CharacterAnim};
+use super::anim::{non_looping, CharacterAnim};
 use super::sheets::{trimmed_render, CharacterSheetSpec};
 use super::{CharacterSpriteAsset, CharacterSpritePage};
 
@@ -559,10 +559,7 @@ impl CharacterAnimator {
         // A row its rig authored as a loop (a dizzy, a sleep, the Admiral's
         // tumble) goes round on the sheet clock; an owner's phase or seconds
         // still drive it when given. Asked again every frame, so restate it.
-        self.clip_loops = self
-            .spec
-            .authored_loop(slot)
-            .unwrap_or_else(|| row_loops(self.spec.row_name_at(slot).1));
+        self.clip_loops = self.spec.named_clip_loops(slot);
         if self.clip_slot == Some(slot) {
             return;
         }

@@ -44,6 +44,7 @@ def build(
     lineages: bool = False,
     profile: str = "ambition",
     binary: Path | None = None,
+    manifest: Path | None = None,
     deep: bool = False,
     runtime_path: Path | None = None,
     cargo: bool = False,
@@ -168,6 +169,10 @@ def build(
     catalog["reviews"] = reviews.snapshot(repo, catalog)
     hashes.save()
     catalog["build_seconds"] = round(time.perf_counter() - started, 1)
+    from .preflight import Context
+    catalog["preflight_context"] = Context.resolve(
+        repo, profile=profile, binary=binary, python=python, manifest=manifest,
+    ).describe()
     saved_catalog = _for_page(catalog)
     text = json.dumps(saved_catalog, separators=(",", ":"), sort_keys=True)
     text = text.replace("<", "\\u003c").replace("\u2028", "\\u2028").replace("\u2029", "\\u2029")
@@ -176,7 +181,7 @@ def build(
     selection = (inspection or {}).get("publication", {})
     if "bundles" in selection:
         published_art.write_indexed(out, selection)
-    copy_page(out)
+    copy_page(out, saved_catalog["preflight_context"])
     from .workbench import write_tools
     write_tools(repo, out)
     step(f"wrote {out / 'index.html'} ({len(assets)} assets, {len(products)} files, {len(found)} findings)")
@@ -430,25 +435,25 @@ def main(argv: list[str] | None = None) -> int:
         argv = ["serve", "--open", *argv]
     args = parser.parse_args(argv)
     repo = repo_root()
-    if getattr(args, "library", None):
-        import os
-        os.environ["AMBITION_CONTENT_LIBRARY"] = str((repo / args.library).resolve())
     if args.command == "preflight":
         from . import preflight
         if not any((args.world, args.room, args.character, args.effect)):
             parser.error("preflight needs --world, --room, --character, or --effect")
         selection = dict(worlds=args.world, rooms=args.room, characters=args.character, effects=args.effect, purpose=args.purpose)
         try:
-            result = preflight.collect(repo, profile=args.profile, binary=args.content_binary, python=args.renderer_python, **selection)
+            context = preflight.Context.resolve(repo, profile=args.profile, manifest=args.library,
+                                                binary=args.content_binary, python=args.renderer_python)
+            result = preflight.collect(context, **selection)
             if args.generate_missing:
-                generated = preflight.generate_missing(repo, result, python=args.renderer_python)
-                result = preflight.collect(repo, profile=args.profile, binary=args.content_binary, python=args.renderer_python, **selection)
+                generated = preflight.generate_missing(context, result)
+                result = preflight.collect(context, **selection)
                 result["generated"] = generated
             if args.missing_only:
                 result["units"] = {uid: row for uid, row in result["units"].items() if uid in result["missing"]}
             if args.json:
                 print(json.dumps(result, indent=2, sort_keys=True))
             else:
+                print(f"Pack {context.pack} uses library {context.manifest}.")
                 for uid, row in result["units"].items():
                     print(f"{uid}: {row['availability']} | {', '.join(row['uses'])} | {row['repair']}")
                 for diagnostic in result["diagnostics"]:
@@ -458,6 +463,9 @@ def main(argv: list[str] | None = None) -> int:
         except (ValueError, OSError, subprocess.CalledProcessError) as error:
             print(f"asset preflight: {error}", file=sys.stderr)
             return 1
+    if getattr(args, "library", None):
+        import os
+        os.environ["AMBITION_CONTENT_LIBRARY"] = str((repo / args.library).resolve())
     out = (args.out or repo / ".agent" / "asset_inspector").resolve()
     legacy = repo / ".agent" / "art_inspector"
     if args.out is None and not out.exists() and legacy.is_dir():
@@ -492,7 +500,7 @@ def main(argv: list[str] | None = None) -> int:
         return 0
     def run(log=print):
         return build(repo, out, jobs=args.jobs, previews=not args.no_previews, prune=args.prune, python=args.renderer_python,
-                     lineages=args.authorship, profile=args.profile, binary=args.content_binary, deep=args.deep,
+                     lineages=args.authorship, profile=args.profile, binary=args.content_binary, manifest=args.library, deep=args.deep,
                      runtime_path=args.runtime_snapshot, cargo=not args.no_cargo, log=log)
     if args.command == "serve":
         from .server import serve
@@ -505,7 +513,8 @@ def main(argv: list[str] | None = None) -> int:
                    and o != "--no-refresh" and not o.startswith(("--port=", "--host="))]
         command = [sys.executable, str(repo / "scripts" / "asset_inspector.py"), "build", *options]
         return serve(repo, out, host=args.host, port=args.port, open_browser=args.open, build=run,
-                     refresh_command=None if args.no_refresh else command, kill=args.kill, profile=args.profile, binary=args.content_binary)
+                     refresh_command=None if args.no_refresh else command, kill=args.kill, profile=args.profile, binary=args.content_binary,
+                     manifest=args.library, python=args.renderer_python)
     run()
     if args.open:
         webbrowser.open((out / "index.html").as_uri())

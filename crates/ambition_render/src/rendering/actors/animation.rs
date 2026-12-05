@@ -6,6 +6,7 @@ use crate::rendering::primitives::{FeatureVisual, PlayerVisual, PropVisual};
 use ambition_platformer2d_shared_tangle::feature_kind::FeatureVisualKind;
 use ambition_platformer2d_shared_tangle::lifecycle::LiveRooms;
 use ambition_sprite_sheet::character::CharacterAnimator;
+use super::sheet_frame::{SheetFrame, SheetFramePublication};
 
 /// How a stance compaction (crouch, crawl, slide, morph) squashes the drawn
 /// art, for a sheet that has no row for the compact pose.
@@ -60,7 +61,7 @@ impl StanceSquash {
 /// request the anim, tick the animator by the entity dt, set the atlas frame,
 /// apply the gravity-aware facing flip, and set the tint. The per-actor
 /// systems differ only in how they select the anim and tint.
-pub(crate) fn apply_character_frame(
+fn apply_character_frame(
     sprite: &mut Sprite,
     animator: &mut CharacterAnimator,
     anchor: Option<&mut bevy::sprite::Anchor>,
@@ -75,6 +76,7 @@ pub(crate) fn apply_character_frame(
     facing: f32,
     color: Color,
     stance: StanceSquash,
+    prepare: impl FnOnce(&SheetFrame, &bevy::sprite::SpriteImageMode),
 ) -> FrameWrites {
     // The stance squash is a placeholder for sheets that lack a row for the
     // compact pose.
@@ -116,11 +118,10 @@ pub(crate) fn apply_character_frame(
     // A sheet drawn from both sides answers the flip with its mirror rows, so
     // the texture is flipped only for a character that is left-right symmetric.
     let flip = animator.face(flip);
-    let mut writes = draw_animator_frame(sprite, animator, anchor, dt, flip, stance);
-    if sprite.color != color {
-        sprite.color = color;
-        writes.sprite = true;
-    }
+    let select_page = animator.is_paged();
+    let frame = sample_animator_frame(animator, sprite, anchor.as_deref(), dt, flip, stance, color);
+    prepare(&frame, &sprite.image_mode);
+    let writes = frame.bind(sprite, anchor, select_page);
     if ambition_sprite_sheet::character::clip_trace_on() {
         if let (Some(request), Some(row)) = (clip, animator.drawn_row()) {
             let (sheet, row) = animator.spec.row_name_at(row);
@@ -175,73 +176,53 @@ pub(crate) fn draw_animator_frame(
     dt: f32,
     flip: bool,
     stance: StanceSquash,
+    scene: Option<(Entity, &mut SheetFramePublication)>,
 ) -> FrameWrites {
-    let mut writes = FrameWrites::default();
+    let select_page = animator.is_paged();
+    let frame = sample_animator_frame(animator, sprite, anchor.as_deref(), dt, flip, stance, sprite.color);
+    if let Some((entity, scene)) = scene {
+        scene.prepare(entity, &frame, &sprite.image_mode);
+    }
+    frame.bind(sprite, anchor, select_page)
+}
+
+fn sample_animator_frame<'a>(
+    animator: &'a mut CharacterAnimator,
+    sprite: &Sprite,
+    anchor: Option<&bevy::sprite::Anchor>,
+    dt: f32,
+    flip_x: bool,
+    stance: StanceSquash,
+    color: Color,
+) -> SheetFrame<'a> {
     let index = animator.tick(dt);
-    // Split sheets: select the page image the active animation draws from.
-    // Single-page sheets (the common case) skip this entirely, so their
-    // sprite image + layout stay exactly as built. `index` is already
-    // page-local, so it addresses the swapped-in page's layout.
-    if animator.is_paged() {
-        let page = animator.current_page();
-        if let Some(pg) = animator.pages.get(page as usize) {
-            if sprite.image != pg.texture {
-                sprite.image = pg.texture.clone();
-                writes.sprite = true;
-            }
-            if let Some(atlas) = sprite.texture_atlas.as_mut() {
-                if atlas.layout != pg.layout {
-                    atlas.layout = pg.layout.clone();
-                    writes.sprite = true;
-                }
-            }
+    let page = if animator.is_paged() { animator.current_page() as usize } else { 0 };
+    let crop = if animator.samples_inside_frame { animator.sample_rect() } else { sprite.rect };
+    let mut size = sprite.custom_size;
+    let mut quad_anchor = anchor.map(|anchor| anchor.0);
+    let flip_y = sprite.flip_y;
+    // Older bindings can arrive without a trim basis.
+    if let (Some(size), Some(anchor)) = (size, quad_anchor) {
+        animator.ensure_render_basis(size, anchor);
+    }
+    if !animator.keeps_its_quad && quad_anchor.is_some() {
+        if let Some((mut trimmed, mut trimmed_anchor)) = animator.current_render() {
+            (trimmed.y, trimmed_anchor.y) = stance.squash(trimmed.y, trimmed_anchor.y);
+            let parity = Vec2::new(if flip_x { -1.0 } else { 1.0 }, if flip_y { -1.0 } else { 1.0 });
+            size = Some(trimmed);
+            quad_anchor = Some(trimmed_anchor * parity);
         }
     }
-    if let Some(atlas) = sprite.texture_atlas.as_mut() {
-        if atlas.index != index {
-            atlas.index = index;
-            writes.sprite = true;
-        }
+    SheetFrame {
+        page: animator.pages.get(page).map(|page| (&page.texture, &page.layout)),
+        index,
+        crop,
+        size,
+        anchor: quad_anchor,
+        flip_x,
+        flip_y,
+        color,
     }
-    // A piece that touches the next piece samples inside its frame, and each
-    // frame has its own size.
-    if animator.samples_inside_frame {
-        let rect = animator.sample_rect();
-        if sprite.rect != rect {
-            sprite.rect = rect;
-            writes.sprite = true;
-        }
-    }
-    if sprite.flip_x != flip {
-        sprite.flip_x = flip;
-        writes.sprite = true;
-    }
-    // Compatibility fallback for legacy sprite construction. Normal construction
-    // seeds this basis before the sprite is drawable, so frame zero of a packed
-    // sheet does not flash at full logical size. No-op once initialized.
-    if let (Some(size), Some(a)) = (sprite.custom_size, anchor.as_deref()) {
-        animator.ensure_render_basis(size, a.0);
-    }
-    // A column that tiles fills the box its owner gave it.
-    if animator.keeps_its_quad {
-        return writes;
-    }
-    // Mirror the anchor with the frame so an off-center trim stays in place.
-    if let (Some((mut size, mut anchor_v)), Some(anchor)) = (animator.current_render(), anchor) {
-        // Crouch/crawl/slide/morph: scale the trimmed height by the collision
-        // ratio so the feet stay on the floor.
-        (size.y, anchor_v.y) = stance.squash(size.y, anchor_v.y);
-        if sprite.custom_size != Some(size) {
-            sprite.custom_size = Some(size);
-            writes.sprite = true;
-        }
-        anchor_v *= sprite_mirror(sprite);
-        if anchor.0 != anchor_v {
-            anchor.0 = anchor_v;
-            writes.anchor = true;
-        }
-    }
-    writes
 }
 
 /// Draw `animator`'s current frame on `sprite` without advancing it: the
@@ -255,7 +236,7 @@ pub fn draw_held_frame(
     flip: bool,
 ) {
     // Plain references: the caller owns any change marking.
-    let _ = draw_animator_frame(sprite, animator, Some(anchor), 0.0, flip, StanceSquash::NONE);
+    let _ = draw_animator_frame(sprite, animator, Some(anchor), 0.0, flip, StanceSquash::NONE, None);
 }
 
 /// Drive the player sprite's animation state, atlas index, and facing flip.
@@ -265,8 +246,10 @@ pub fn draw_held_frame(
 /// with the presentation clock and set the sprite frame.
 pub fn animate_player(
     presentation_time: ambition_time::PresentationTime,
+    mut scene: SheetFramePublication,
     mut query: Query<
         (
+            Entity,
             &mut Sprite,
             &mut CharacterAnimator,
             &ambition_sim_view::BodyPoseView,
@@ -278,7 +261,7 @@ pub fn animate_player(
 ) {
     // Iterate every player-bodied visual, not only the primary. A brain-driven
     // player clone uses the same sim-side picker.
-    for (mut sprite, mut animator, pose, scale, anchor) in &mut query {
+    for (entity, mut sprite, mut animator, pose, scale, anchor) in &mut query {
         // Presentation dt, scaled by the world clock and proper time.
         let dt = presentation_time.entity_dt(ambition_time::ProperTimeScale::dilated(scale.0, scale.1));
         // A body that looks up while it moves: its head turns up over the row
@@ -313,6 +296,7 @@ pub fn animate_player(
                 // the squash must pivot on the quad's own foot edge.
                 about_quad_foot: pose.authored_offset.is_some(),
             },
+            |frame, mode| scene.prepare(entity, frame, mode),
         );
         writes.mark(&mut sprite, anchor.as_mut());
     }
@@ -350,6 +334,7 @@ pub fn start_bark_poses(
 pub fn animate_characters(
     presentation_time: ambition_time::PresentationTime,
     rooms: LiveRooms,
+    mut scene: SheetFramePublication,
     mut query: Query<
         (
             Entity,
@@ -404,6 +389,7 @@ pub fn animate_characters(
             Color::srgba(1.0, 1.0, 1.0, frame.opacity),
             // Enemies and NPCs do not use the stance squash.
             StanceSquash::NONE,
+            |frame, mode| scene.prepare(entity, frame, mode),
         );
         writes.mark(&mut sprite, anchor.as_mut());
     }
@@ -422,6 +408,7 @@ pub fn animate_feature_sprites(
     presentation_time: ambition_time::PresentationTime,
     rooms: LiveRooms,
     feature_views: Res<ambition_sim_view::FeatureViewIndex>,
+    mut scene: SheetFramePublication,
     mut query: Query<
         (
             Entity,
@@ -465,6 +452,7 @@ pub fn animate_feature_sprites(
             Color::WHITE,
             // An animated feature doesn't crouch — full standing height.
             StanceSquash::NONE,
+            |frame, mode| scene.prepare(entity, frame, mode),
         );
         writes.mark(&mut sprite, anchor.as_mut());
     }
@@ -485,8 +473,10 @@ pub const PROP_KINDS_STATIC_UNTIL_MOVING: &[&str] = &["intro_cart"];
 /// Kinds in [`PROP_KINDS_STATIC_UNTIL_MOVING`] stay at frame 0.
 pub fn animate_props(
     presentation_time: ambition_time::PresentationTime,
+    mut scene: SheetFramePublication,
     mut query: Query<
         (
+            Entity,
             &mut Sprite,
             &mut CharacterAnimator,
             &PropVisual,
@@ -500,7 +490,7 @@ pub fn animate_props(
 ) {
     // ADR 0011: per-entity proper time. A prop that must tick while the world
     // is frozen gets a non-1.0 `ProperTimeScale`.
-    for (mut sprite, mut animator, prop, scale, anchor, clip, tint) in &mut query {
+    for (entity, mut sprite, mut animator, prop, scale, anchor, clip, tint) in &mut query {
         // Static-until-moving props use dt = 0, so `tick` does not advance.
         let dt = if PROP_KINDS_STATIC_UNTIL_MOVING.contains(&prop.kind.as_str()) {
             0.0
@@ -522,6 +512,7 @@ pub fn animate_props(
             tint.map_or(Color::WHITE, |tint| tint.0),
             // Props don't crouch — full standing height.
             StanceSquash::NONE,
+            |frame, mode| scene.prepare(entity, frame, mode),
         );
         writes.mark(&mut sprite, anchor.as_mut());
     }

@@ -616,6 +616,27 @@ pub struct BakedFrame {
     pub flip_y: bool,
 }
 
+#[cfg(feature = "card_view")]
+impl BakedFrame {
+    pub(crate) fn from_raster(
+        raster: &Sprite,
+        anchor: Option<&Anchor>,
+        layouts: Option<&Assets<TextureAtlasLayout>>,
+        page_size: Option<Vec2>,
+    ) -> Option<(Self, Vec2)> {
+        let region = ambition_sprite_fx::sprite_texture_region(raster, layouts, page_size)?;
+        let frame = Self {
+            image: raster.image.clone(),
+            rect: region.rect,
+            size: raster.custom_size.unwrap_or_else(|| region.rect.size()),
+            anchor: anchor.map_or(Vec2::ZERO, |anchor| anchor.0),
+            flip_x: raster.flip_x,
+            flip_y: raster.flip_y,
+        };
+        Some((frame, region.page_size))
+    }
+}
+
 impl RiggedLocalSample {
     /// The parts to draw, when the sample has parts.
     pub fn parts(&self) -> Option<&[PartDraw]> {
@@ -1476,7 +1497,7 @@ impl BoundParts {
 /// whole local interpretation of its animation, once, before any renderer
 /// reads it. The blend and follow-through clocks advance here, beside the one
 /// interpretation that reads them.
-pub fn sample_rigged_presentations(
+fn sample_rigged_presentations(
     mut owners: Query<(&RiggedPresentationOf, &mut RiggedPresentation, &mut RiggedLocalSample), Without<RiggedPartSlot>>,
     roots: Query<
         (
@@ -1491,6 +1512,8 @@ pub fn sample_rigged_presentations(
     >,
     presentation_time: Option<ambition_time::PresentationTime>,
     layouts: Option<Res<Assets<TextureAtlasLayout>>>,
+    #[cfg(feature = "card_view")]
+    scene: Query<&super::PreparedSheetFrame, Without<super::SpriteOriginalState>>,
 ) {
     for (&RiggedPresentationOf(root), mut presentation, mut sample) in &mut owners {
         let sample = &mut *sample;
@@ -1517,6 +1540,12 @@ pub fn sample_rigged_presentations(
             presentation.swing = None;
             continue;
         }
+        #[cfg(feature = "card_view")]
+        let prepared = scene.get(root).ok();
+        #[cfg(feature = "card_view")]
+        let (root_sprite, root_anchor) = prepared.map_or((root_sprite, root_anchor), |frame| {
+            (Some(&frame.raster), Some(&frame.anchor))
+        });
         sample.body_color = root_sprite.map_or(LinearRgba::WHITE, |sprite| sprite.color.to_linear());
         let flipbook = presentation.pages.flipbook.clone();
         let drawn_row = animator.drawn_row();
@@ -1573,6 +1602,13 @@ pub fn sample_rigged_presentations(
             sample.feet = feet.or_else(place_feet);
         }
         if sample.state == LocalSampleState::Baked {
+            #[cfg(feature = "card_view")]
+            if let Some(prepared) = prepared {
+                sample.baked = BakedFrame::from_raster(
+                    &prepared.raster, Some(&prepared.anchor), layouts.as_deref(), None,
+                ).map(|(frame, _)| frame);
+                continue;
+            }
             sample.baked = baked_frame(animator, root_sprite, root_anchor, layouts.as_deref());
         }
     }

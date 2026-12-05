@@ -295,9 +295,16 @@ hub sky at the proposed keys. The audit matched the digests and tiers of all
 and editor use `backgrounds/parallax_layers/{full,half,quarter,potato}/`.
 The migration selected 822 runtime members at each tier with their digests
 preserved. An existing generated library can move its accepted files with
-`python3 scripts/regen/migrate_parallax_tier_paths.py --apply`. A fresh
+`python3 scripts/regen/migrate_art_tier_paths.py parallax --apply`. A fresh
 publication uses those paths directly. The migration keeps the original
 generation evidence so that the producer can still report stale art.
+
+**Sprite publication trial (2026-12-05).** An isolated store moved 30,471
+runtime members to named tiers and checked the digests of every member in
+the selection. The four atlas bundles kept their catalogs and pages and
+rebound all 16 selected parent references. Package selection found 10,632
+full-tier members and the full atlas for a full-only bundle. The all-tier
+selection found all moved members and all four atlases.
 
 ### Quality is a presentation policy (Q84)
 

@@ -190,6 +190,15 @@ member/owner presented pose, scene placement, relevant generation or
 projection changes. Resolve affected assemblies that are visible or explicitly
 demanded by a consumer. Ordinary objects keep a direct scene-order path.
 
+**The 2D sort is total (2026-12-05).** `sort_world_2d` ends every key with
+the draw's `DrawTie` (occurrence, then ordinal) and then its entity. Before,
+draws at one depth kept Bevy's queue order, which changes between frames:
+the pieces of one break (all at their source's depth) and two portals back
+to back swapped on screen in 2D, never in the card view. A break's pieces tie
+by its launch seed and piece key; a portal's line by its channel and facing.
+A new family that draws several overlapping pieces at one depth gives them a
+`DrawTie`; the entity is only the last resort.
+
 When a room has more than one vessel, both render phases use its room
 instance and platform identity to order the assemblies. Each assembly has
 rear, rider, and near slots. Held art and body effects with a visual root

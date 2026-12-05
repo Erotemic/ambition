@@ -32,6 +32,12 @@ scripts/regen/build_extension_modules.sh --watch  # rebuilds on every save; a fa
 The watcher rebuilds on changes; the runtime polls for updated modules.
 Actual latency depends on the module, toolchain and machine.
 
+For a new module crate, add `wasm_guest = []` to `[features]` in its
+`Cargo.toml`. Put `#[cfg(feature = "wasm_guest")]` on the
+`export_modules!` call. The build script enables this feature for the
+standalone file. A host that links the crate uses the module constructors
+and its own allocator.
+
 The log says `AMBITION_EXTENSION_MODULES: … provides [...]` at start and
 `… changed; reload proposed` / `extension modules reloaded` on a reload.
 

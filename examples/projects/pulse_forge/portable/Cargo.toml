@@ -7,6 +7,9 @@ authors.workspace = true
 publish = false
 description = "Pulse Forge's portable mechanic, built as WASM or linked Rust."
 
+[features]
+wasm_guest = []
+
 [dependencies]
 ambition_extension_sdk = { path = "../../../../crates/ambition_extension_sdk" }
 ambition_combat_port = { path = "../../../../crates/ambition_combat_port" }

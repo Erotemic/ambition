@@ -58,7 +58,7 @@ build() {
     # a new instance zeroes its memory, and the 1 MiB default stack was about
     # half the cost of a call. The exported stack pointer is
     # MODULE_STACK_POINTER: with it a call can reuse an instance and set it back.
-    if CARGO_INCREMENTAL=0 cargo rustc --quiet --manifest-path "$module_manifest" -p "$package" --target wasm32-unknown-unknown --release \
+    if CARGO_INCREMENTAL=0 cargo rustc --quiet --manifest-path "$module_manifest" -p "$package" --features wasm_guest --target wasm32-unknown-unknown --release \
         --crate-type cdylib --target-dir target/extension-modules -- -Clink-arg=-zstack-size=131072 -Clink-arg=--export=__stack_pointer; then
         printf 'built %s (%s bytes) in %s s\n' "$out" "$(wc -c < "$out")" \
             "$(awk "BEGIN { printf \"%.2f\", $(date +%s.%N) - $start }")"

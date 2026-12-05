@@ -522,4 +522,5 @@ mod tests {
     }
 }
 
+#[cfg(feature = "wasm_guest")]
 ambition_extension_sdk::export_modules!(list: crate::MODULES);

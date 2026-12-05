@@ -84,13 +84,46 @@ def test_missing_generation_keeps_stale_and_partial_products(tmp_path, monkeypat
         assert env['AMBITION_CONTENT_LIBRARY'] == str(context.manifest)
         assert env['AMBITION_SPRITE_PYTHON'] == context.python
         calls.append(argv)
+        if '--target' in argv:
+            units = {'target:palette': {'outcome': 'reused', 'selected_after': 'palette'},
+                     'target:jar': {'outcome': 'built', 'accepted_bundle': 'jar', 'selected_after': 'jar'}}
+            outcome = dict(producer='sprites', error=None, units=units)
+            status = 0
+        else:
+            units = {'theme:paint': {'outcome': 'built', 'accepted_bundle': 'paint'},
+                     'skin:paint': {'outcome': 'failed'}}
+            outcome = dict(producer='scenery', error='Skin draw failed', units=units, selection=None)
+            status = 1
+        return preflight.subprocess.CompletedProcess(argv, status, json.dumps(
+            dict(outcome, schema=1, requested=list(units), mode='only-missing')))
     monkeypatch.setattr(preflight.subprocess, 'run', run)
-    generated = preflight.generate_missing(context, result)
-    assert set(generated) == {'target:palette', 'target:jar', 'theme:paint', 'skin:paint'}
+    monkeypatch.setattr(preflight, 'collect', lambda *_args, **_selection: result)
+    repaired = preflight.prepare_scope(context, repair=True, worlds=['paint'])
+    sprites, scenery = repaired['repairs']
+    assert not repaired['repair_ok']
+    assert sprites['receipt']['units']['target:palette']['outcome'] == 'reused'
+    assert sprites['receipt']['units']['target:jar']['selected_after'] == 'jar'
+    assert scenery['returncode'] == 1 and scenery['error'] == 'Skin draw failed'
+    assert scenery['receipt']['units']['theme:paint']['accepted_bundle'] == 'paint'
+    assert scenery['receipt']['selection'] is None
     assert result['stale'] == ['target:painter'] and result['partial'] == ['target:gate']
     assert len(calls) == 2
-    assert '--missing-only' in calls[0] and '--missing-only' in calls[1]
+    assert all('--missing-only' in command and '--json' in command for command in calls)
     assert 'painter' not in calls[0] and 'gate' not in calls[0]
+
+
+def test_a_crashed_producer_stays_unconfirmed_if_availability_changes(tmp_path, monkeypatch):
+    context = preflight.Context.resolve(tmp_path, python=sys.executable)
+    before = {'complete': True, 'ready': False, 'context': context.describe(), 'missing': ['target:painter']}
+    after = dict(before, ready=True, missing=[])
+    plans = iter([before, after])
+    monkeypatch.setattr(preflight, 'collect', lambda *_args, **_selection: next(plans))
+    monkeypatch.setattr(preflight.subprocess, 'run', lambda argv, **_: preflight.subprocess.CompletedProcess(argv, -9, ''))
+    report = preflight.prepare_scope(context, repair=True, rooms=['plaza'])
+    assert report['ready'] and not report['repair_ok']
+    assert report['repairs'][0]['returncode'] == -9
+    assert report['repairs'][0]['receipt'] is None
+    assert 'Outcome unconfirmed' in report['repairs'][0]['error']
 
 
 def test_a_plan_lists_all_unresolved_references_and_refuses_generation(tmp_path):
@@ -141,9 +174,15 @@ def test_availability_reads_only_the_required_units(tmp_path, monkeypatch):
 def test_cli_and_http_use_the_selected_pack_and_refuse_an_old_context(tmp_path, monkeypatch, capsys):
     renderer_dir = tmp_path / 'tools' / 'ambition_sprite2d_renderer'
     renderer_dir.mkdir(parents=True)
+    regen = tmp_path / 'scripts' / 'regen'
+    regen.mkdir(parents=True)
+    sprite_command = regen / 'sprites.sh'
+    sprite_command.write_text('#!/bin/sh\nexec "$AMBITION_SPRITE_PYTHON" "$@"\n')
+    sprite_command.chmod(0o755)
     monkeypatch.setattr(build, 'repo_root', lambda: tmp_path)
     contexts = []
     reports = []
+    repairs = []
     for suffix, character, product in [('a', 'the_painter', 'painter'), ('b', 'another_painter', 'new_painter')]:
         prepared, products = fixture()
         pack = tmp_path / f'pack-{suffix}'
@@ -166,7 +205,16 @@ print(json.dumps(report))
         renderer_tool.write_text(f'''#!{sys.executable}
 import json, os, sys
 from pathlib import Path
-products = json.loads(Path(os.environ['AMBITION_CONTENT_LIBRARY']).read_text())['products']
+manifest = Path(os.environ['AMBITION_CONTENT_LIBRARY'])
+products = json.loads(manifest.read_text())['products']
+if sys.argv[1] == '--missing-only':
+    assert sys.argv[2:4] == ['--json', '--target']
+    uid = 'target:' + sys.argv[4]
+    assert uid == 'target:{product}'
+    key = Path(sys.argv[0]).name + ':' + manifest.name
+    row = dict(outcome='reused', reused_bundle=key, selected_after=key, accepted_bundle=None)
+    print(json.dumps(dict(schema=1, producer='sprites', mode='only-missing', requested=[uid], units={{uid: row}})))
+    raise SystemExit(0)
 products['publication'] = {{'generation': Path(sys.argv[0]).name}}
 print(json.dumps(products))
 ''')
@@ -175,9 +223,9 @@ print(json.dumps(products))
         context = preflight.Context.resolve(tmp_path, profile=str(pack), manifest=manifest,
                                             binary=content_tool, python=str(renderer_tool))
         contexts.append(context)
-        assert build.main(['preflight', '--room', 'plaza', '--json', '--profile', str(pack),
-                           '--library', str(manifest), '--content-binary', str(content_tool),
-                           '--renderer-python', str(renderer_tool)]) == 0
+        command = ['preflight', '--room', 'plaza', '--json', '--profile', str(pack),
+                   '--library', str(manifest), '--content-binary', str(content_tool), '--renderer-python', str(renderer_tool)]
+        assert build.main(command) == 0
         result = json.loads(capsys.readouterr().out)
         assert result['missing'] == [f'target:{product}']
         assert result['library'] == f'library-{suffix}'
@@ -185,6 +233,10 @@ print(json.dumps(products))
         assert result['publication'] == f'render-{suffix}'
         assert result['context'] == context.describe()
         reports.append(result)
+        assert build.main(command + ['--generate-missing']) == 0
+        repaired = json.loads(capsys.readouterr().out)
+        assert repaired['repairs'][0]['receipt']['units'][f'target:{product}']['reused_bundle'] == f'render-{suffix}:library-{suffix}.json'
+        repairs.append(repaired)
     assert 'AMBITION_CONTENT_LIBRARY' not in os.environ
 
     out = tmp_path / 'index'
@@ -192,7 +244,7 @@ print(json.dumps(products))
     page.copy(out, contexts[0].describe())
     old_page = (out / 'preflight.html').read_text()
     assert contexts[0].describe()['id'] in old_page
-    for context, report in zip(contexts, reports):
+    for context, report, repaired in zip(contexts, reports, repairs):
         with ThreadingHTTPServer(('127.0.0.1', 0), server.make_handler(tmp_path, {}, preflight_context=context)) as http:
             thread = threading.Thread(target=http.serve_forever)
             thread.start()
@@ -204,6 +256,8 @@ print(json.dumps(products))
 
                 with request(context.describe()['id']) as response:
                     assert json.load(response) == report
+                with request(context.describe()['id'], repair=True) as response:
+                    assert json.load(response) == repaired
                 if context != contexts[0]:
                     with pytest.raises(HTTPError) as stale:
                         request(contexts[0].describe()['id'], repair=True)

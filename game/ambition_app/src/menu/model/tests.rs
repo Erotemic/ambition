@@ -203,15 +203,13 @@ fn cell_labels_wrap_and_stay_short() {
 }
 
 #[test]
-fn item_cells_carry_a_sprite_icon_when_one_exists_else_fall_back_to_text() {
-    // Items with authored art emit an `icon` on their grid control; items
-    // without art carry `None` (the lib then renders the text label).
+fn every_equipment_cell_has_a_published_icon() {
     let catalog = ambition_platformer2d::items::test_item_catalog();
-    let mut owned = OwnedItems::starter(catalog);
-    owned.grant(catalog, Item::Lantern, 1);
+    let mut owned = OwnedItems::default();
+    for item in Item::ALL {
+        owned.grant(catalog, item, 1);
+    }
     let page = build_items_page(&ambition_platformer2d::items::Inventory::new(&owned, None), catalog, EquippedItems::default(), InventoryLayout::default());
-    // Item-grid controls are emitted in catalog slot order, so the icon list
-    // lines up 1:1 with `Item::ALL`.
     let icons: Vec<Option<String>> = page
         .nodes
         .iter()
@@ -224,28 +222,15 @@ fn item_cells_carry_a_sprite_icon_when_one_exists_else_fall_back_to_text() {
             _ => None,
         })
         .collect();
-    assert_eq!(icons.len(), Item::ALL.len(), "one control per catalog item");
-    assert_eq!(
-        icons[Item::Lantern.index()].as_deref(),
-        Some("sprites/props/super_mary_o_cinder_beacon.png"),
-    );
+    assert_eq!(icons.len(), Item::ALL.len());
     for (item, icon) in Item::ALL.into_iter().zip(icons.iter()) {
-        // A locked cell shows no picture.
-        match ambition_platformer2d::items::test_item_catalog().icon(item).filter(|_| owned.has(item)) {
-            Some(path) => assert_eq!(
-                icon.as_deref(),
-                Some(path),
-                "{item:?} should carry its sprite icon"
-            ),
-            None => assert!(icon.is_none(), "{item:?} has no art → text fallback"),
+        if is_equipment(catalog, item) {
+            let path = catalog.icon(item).expect("equipment needs authored icon art");
+            assert_eq!(icon.as_deref(), Some(path), "{item:?}");
+        } else {
+            assert!(icon.is_none(), "{item:?} is not equipment");
         }
     }
-    // Sanity: at least one of each (a real sprite + a real text fallback).
-    assert!(icons.iter().any(|i| i.is_some()), "some items have icons");
-    assert!(
-        icons.iter().any(|i| i.is_none()),
-        "some items fall back to text"
-    );
 }
 
 #[test]

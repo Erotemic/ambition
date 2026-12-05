@@ -177,6 +177,7 @@ pub mod terrain_skin;
 pub mod chain_skin;
 pub mod projectile_visuals;
 pub(crate) mod sheet_atlas;
+mod sprite_frame;
 pub mod shrine_visuals;
 pub(crate) mod slash_visuals;
 #[cfg(feature = "simulation_trails")]

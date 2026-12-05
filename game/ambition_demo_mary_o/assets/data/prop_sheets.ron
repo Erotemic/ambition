@@ -5,6 +5,8 @@
 // many pixels from each frame's edges (default 0). An edit here is drawn at
 // the next start, with no Rust build.
 {
+    // Currency pickups name this animated prop; the idle row spins.
+    "super_mary_o_coin": (),
     "super_mary_o_pipe_top": (),
     "super_mary_o_pipe_body": (),
     "super_mary_o_flag_pole_body": (),

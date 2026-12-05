@@ -10,6 +10,7 @@ use std::collections::BTreeMap;
 use bevy::math::Vec2;
 use bevy::prelude::*;
 use bevy::sprite::Anchor;
+use super::sprite_frame::PreparedSpriteFrame;
 
 use ambition_platformer2d_core::config::{world_to_bevy, WORLD_Z_PLAYER};
 use ambition_platformer2d_shared_tangle::lifecycle::{
@@ -153,7 +154,7 @@ type DrawnKey = (
 /// every frame gave the same picture and two archetype moves per overlay per
 /// frame (perf_probe, hub).
 #[allow(clippy::too_many_arguments)]
-pub fn sync_wielded_item_visuals(sprite_content: bevy::prelude::Res<ambition_sprite_sheet::SpriteContent>,
+pub(crate) fn sync_wielded_item_visuals(sprite_content: bevy::prelude::Res<ambition_sprite_sheet::SpriteContent>,
     mut commands: Commands,
     asset_server: Res<AssetServer>,
     // Each drawable is placed by the geometry of its own live room.
@@ -166,7 +167,7 @@ pub fn sync_wielded_item_visuals(sprite_content: bevy::prelude::Res<ambition_spr
     // The hand of the pose each wielder draws (`posed_hand`).
     hands: super::posed_hand::PosedHands,
     mut existing: Query<
-        (Entity, &mut Sprite, &mut Anchor, &mut Transform, &mut ReachesFrom, Option<&mut super::posed_hand::HeldArtOf>),
+        (Entity, &mut PreparedSpriteFrame, &mut Sprite, &mut Anchor, &mut Transform, &mut ReachesFrom, Option<&mut super::posed_hand::HeldArtOf>),
         With<WieldedItemVisual>,
     >,
     mut textures: Local<BTreeMap<String, Handle<Image>>>,
@@ -243,7 +244,10 @@ pub fn sync_wielded_item_visuals(sprite_content: bevy::prelude::Res<ambition_spr
             }
         }
 
-        let anchor = Anchor(Vec2::new(anchor_x_norm, anchor_y_norm));
+        let frame = PreparedSpriteFrame {
+            raster: sprite,
+            anchor: Anchor(Vec2::new(anchor_x_norm, anchor_y_norm)),
+        };
         let transform = Transform {
             translation,
             rotation: Quat::from_rotation_z(bevy_angle),
@@ -257,7 +261,7 @@ pub fn sync_wielded_item_visuals(sprite_content: bevy::prelude::Res<ambition_spr
             .map(|at| drawn.swap_remove(at).1)
             .filter(|entity| existing.contains(*entity));
         if let Some(entity) = reused {
-            if let Ok((_, mut drawn_sprite, mut drawn_anchor, mut drawn_transform, mut root, art_of)) = existing.get_mut(entity) {
+            if let Ok((_, mut drawn, mut sprite, mut anchor, mut drawn_transform, mut root, art_of)) = existing.get_mut(entity) {
                 root.set_if_neq(ReachesFrom(fact.pos));
                 match art_of {
                     Some(mut art_of) => {
@@ -268,15 +272,17 @@ pub fn sync_wielded_item_visuals(sprite_content: bevy::prelude::Res<ambition_spr
                     }
                 }
                 // Write only a change: each write marks the component changed.
-                if drawn_sprite.image != sprite.image
-                    || drawn_sprite.custom_size != sprite.custom_size
-                    || drawn_sprite.rect != sprite.rect
-                    || drawn_sprite.flip_y != sprite.flip_y
+                if drawn.raster.image != frame.raster.image
+                    || drawn.raster.custom_size != frame.raster.custom_size
+                    || drawn.raster.rect != frame.raster.rect
+                    || drawn.raster.flip_y != frame.raster.flip_y
                 {
-                    *drawn_sprite = sprite;
+                    *sprite = frame.raster.clone();
+                    drawn.raster = frame.raster;
                 }
-                if *drawn_anchor != anchor {
-                    *drawn_anchor = anchor;
+                if drawn.anchor != frame.anchor {
+                    drawn.anchor = frame.anchor;
+                    *anchor = drawn.anchor;
                 }
                 if *drawn_transform != transform {
                     *drawn_transform = transform;
@@ -288,7 +294,7 @@ pub fn sync_wielded_item_visuals(sprite_content: bevy::prelude::Res<ambition_spr
         let entity = commands
             .spawn_session_scoped(
                 session_scope.in_room(Some(room)),
-                (sprite, anchor, transform, ReachesFrom(fact.pos), PresentationOf(fact.holder.body), art_root, WieldedItemVisual, Name::new(spec.entity_name.clone())),
+                (frame.with_plane(), transform, ReachesFrom(fact.pos), PresentationOf(fact.holder.body), art_root, WieldedItemVisual, Name::new(spec.entity_name.clone())),
             )
             .id();
         kept.push((key, entity));

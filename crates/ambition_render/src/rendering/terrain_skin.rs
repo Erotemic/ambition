@@ -53,6 +53,7 @@ use ambition_sprite_sheet::game_assets::{
 };
 
 use super::primitives::EntityArt;
+use super::sprite_frame::PreparedSpriteFrame;
 use super::world::BoundEntitySprite;
 
 /// Texture pixels to the world unit in each part of a skin.
@@ -1529,11 +1530,17 @@ pub struct LiquidFixtureMotion {
     frame: usize,
 }
 
-pub fn animate_liquid_fixtures(time: Option<Res<Time>>, mut pieces: Query<(&mut Sprite, &mut LiquidFixtureMotion)>) {
+pub(crate) fn animate_liquid_fixtures(
+    time: Option<Res<Time>>,
+    mut pieces: Query<(&mut PreparedSpriteFrame, Option<&mut Sprite>, &mut LiquidFixtureMotion)>,
+) {
     let frame = liquid_frame(time.as_deref());
-    for (mut sprite, mut motion) in &mut pieces {
+    for (mut art, sprite, mut motion) in &mut pieces {
         if motion.frame != frame {
-            sprite.rect = Some(liquid_frame_rect(motion.rect, motion.tile, frame));
+            art.raster.rect = Some(liquid_frame_rect(motion.rect, motion.tile, frame));
+            if let Some(mut sprite) = sprite {
+                sprite.rect = art.raster.rect;
+            }
             motion.frame = frame;
         }
     }
@@ -1697,8 +1704,13 @@ pub fn dress_themed_fixtures(
         // authored water volume. The volume clips it at the true waterline,
         // and its own opaque pixels cover the camera-relative background.
         if fixture.kind == ThemedFixtureKind::WaterBackdrop {
-            *sprite = Sprite::from_image(image.clone());
-            sprite.custom_size = Some(fixture.size);
+            let frame = PreparedSpriteFrame::centered(Sprite {
+                image: image.clone(),
+                custom_size: Some(fixture.size),
+                ..default()
+            });
+            *sprite = frame.raster.clone();
+            commands.entity(entity).try_insert(frame);
             continue;
         }
         // The pieces are placed from the middle of the rectangle they fill,
@@ -1716,7 +1728,9 @@ pub fn dress_themed_fixtures(
         let Some(pieces) = pieces else {
             continue;
         };
-        *sprite = Sprite::from_color(Color::NONE, fixture.size);
+        let frame = PreparedSpriteFrame::centered(Sprite::from_color(Color::NONE, fixture.size));
+        *sprite = frame.raster.clone();
+        commands.entity(entity).try_insert(frame);
         let frame = liquid_frame(time.as_deref());
         let liquid = motion.is_some();
         commands.queue(move |world: &mut World| {
@@ -1731,7 +1745,12 @@ pub fn dress_themed_fixtures(
                         sprite.rect = Some(liquid_frame_rect(rect, tile, frame));
                         LiquidFixtureMotion { rect, tile, frame }
                     }));
-                    let mut child = parent.spawn((sprite, Transform::from_translation(at), FixtureArtPiece, Name::new("Fixture art piece")));
+                    let mut child = parent.spawn((
+                        PreparedSpriteFrame::centered(sprite).with_plane(),
+                        Transform::from_translation(at),
+                        FixtureArtPiece,
+                        Name::new("Fixture art piece"),
+                    ));
                     if liquid {
                         child.insert(super::world::WaterPlane);
                     }
@@ -1871,11 +1890,12 @@ mod tests {
             let next = if frame == 0 && !elapsed.is_zero() { 1600 } else { frame as u64 * 100 };
             world.resource_mut::<Time>().advance_by(std::time::Duration::from_millis(next).saturating_sub(elapsed));
             world.run_system_once(animate_liquid_fixtures).unwrap();
-            let mut pieces = world.query::<(&Sprite, &LiquidFixtureMotion)>();
+            let mut pieces = world.query::<(&PreparedSpriteFrame, &Sprite, &LiquidFixtureMotion)>();
             let mut count = 0;
-            for (sprite, motion) in pieces.iter(&world) {
+            for (art, sprite, motion) in pieces.iter(&world) {
                 assert_eq!(motion.frame, frame);
-                assert_eq!(sprite.rect, Some(liquid_frame_rect(motion.rect, motion.tile, frame)));
+                assert_eq!(art.raster.rect, Some(liquid_frame_rect(motion.rect, motion.tile, frame)));
+                assert_eq!(sprite.rect, art.raster.rect);
                 count += 1;
             }
             assert!(count > 2);

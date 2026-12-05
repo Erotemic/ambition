@@ -443,23 +443,35 @@ def main(argv: list[str] | None = None) -> int:
         try:
             context = preflight.Context.resolve(repo, profile=args.profile, manifest=args.library,
                                                 binary=args.content_binary, python=args.renderer_python)
-            result = preflight.collect(context, **selection)
-            if args.generate_missing:
-                generated = preflight.generate_missing(context, result)
-                result = preflight.collect(context, **selection)
-                result["generated"] = generated
+            result = preflight.prepare_scope(context, repair=args.generate_missing, **selection)
             if args.missing_only:
                 result["units"] = {uid: row for uid, row in result["units"].items() if uid in result["missing"]}
             if args.json:
                 print(json.dumps(result, indent=2, sort_keys=True))
             else:
                 print(f"Pack {context.pack} uses library {context.manifest}.")
+                for repair in result.get("repairs", []):
+                    for uid, row in (repair["receipt"] or {}).get("units", {}).items():
+                        selected = row.get("selected_after")
+                        bundle = row.get("accepted_bundle")
+                        detail = f" | accepted {bundle}" if bundle else ""
+                        if selected:
+                            detail += f" | selected {selected}"
+                        elif bundle:
+                            detail += " | unselected by this run"
+                        if row.get("owner"):
+                            detail += f" | owner {row['owner']}"
+                        print(f"{uid}: {row['outcome']}{detail}")
+                    if repair["error"] is not None:
+                        print(f"{repair['producer']}: {repair['error']}")
+                if result.get("refresh_error"):
+                    print(f"Availability check failed: {result['refresh_error']}")
                 for uid, row in result["units"].items():
                     print(f"{uid}: {row['availability']} | {', '.join(row['uses'])} | {row['repair']}")
                 for diagnostic in result["diagnostics"]:
                     print(diagnostic['severity'].upper() + ": " + json.dumps(diagnostic, sort_keys=True))
                 print(f"{len(result['missing'])} completely missing; {len(result['partial'])} partial; {len(result['stale'])} stale. Ready: {result['ready']}.")
-            return int(not result["complete"] or (args.check and not result["ready"]))
+            return int(not result["complete"] or not result.get("repair_ok", True) or (args.check and not result["ready"]))
         except (ValueError, OSError, subprocess.CalledProcessError) as error:
             print(f"asset preflight: {error}", file=sys.stderr)
             return 1

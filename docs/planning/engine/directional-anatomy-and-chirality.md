@@ -227,6 +227,16 @@ The live takes used Vulkan software rendering at the medium profile.
 Within the five stepped views, foot motion reached 14.53 world units in
 one tick. The five-view contact review stays open.
 
+**A turn draws its own pose, 2026-12-05.** A row change that also changes
+the drawn row's hand no longer slides each part from the old pose. Slid,
+Scout's side-on arms crossed his chest on the way to the turn's front view
+for the four ticks of the blend, and a scale lerped through zero folded
+him flat. A turn in the gait now draws the turn clip's pose whole, moved
+by the change of feet anchor and eased back over the blend, so the body
+does not jump. Each foot pivot then moves only by the turn's own pose
+(3 to 9 sheet pixels at the native test's walk). A blend in one hand
+still slides part by part.
+
 **Turn steps, 2026-12-01, renderer `78c23b6`.** The paired turn samples
 15 poses from its five view keys. The row still takes 300 ms before the
 live turn clock scales it to 220 ms. Joint angles follow the physical hands

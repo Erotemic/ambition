@@ -5,7 +5,7 @@
 //! source still stands, and for the renderer, which draws what stands and
 //! detaches each slice. Everything is in room coordinates, y down.
 
-use ambition_geometry::{self as ae, AabbExt};
+use ambition_geometry as ae;
 use bevy::math::Vec2;
 
 /// The most cuts a source takes before it is broken for good.

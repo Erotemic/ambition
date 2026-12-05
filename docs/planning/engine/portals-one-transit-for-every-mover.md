@@ -291,14 +291,19 @@ lowering. It must not be inferred from the new order value.
 The carry publishes its admitted parts for rigid native meshes. The card
 view clips the triangles against those planes and draws them with the
 source material. Mixed families use the same cut for their raster and mesh
-parts. A card view captures native geometry and cards together when an
-admitted window's room has a visible native mesh. Each capture uses its
-window's projection, texture size, room mask and backdrop. The window uses
-the 2D image until the 3D capture draws its first image. The 3D capture has
-depth one. At Medium in Portal Lab, the side-on view shows a mesh beyond
-the smaller reflected exit in one 256 by 600 capture. The plane view uses
-zero 3D captures. P5/P6 still own the transported oblique viewpoint and
-nested capture dependencies. Keep complete family capture for PV4.
+parts. An admitted oblique window draws along the observer's view direction
+after the portal maps it. The projection keeps the same image coordinates
+on the play plane. Cards and native meshes use the same projection. The
+side-on view also uses this capture when a native mesh is visible in its
+room. Each capture uses the window's size, room mask, and backdrop. The
+window uses the 2D image until the 3D capture draws its first image.
+
+The 3D capture has depth one. A card-only room with nested windows enabled
+uses the plane capture. At Medium in Portal Lab, the side-on view shows a
+mesh beyond the smaller reflected exit in one 256 by 600 capture. The
+plane view uses zero 3D captures. P5/P6 still own exit-plane clipping for
+off-plane geometry and nested capture dependencies. Keep complete family
+capture for PV4.
 [Portal Lab capture record](../../../dev/ambition_dev_measurements/summaries/spatial-portal-windows-20261205.md)
 
 The first 3D cart pilot can explicitly omit portals. General rollout must

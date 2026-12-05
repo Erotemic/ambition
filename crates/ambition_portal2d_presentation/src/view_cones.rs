@@ -633,6 +633,7 @@ pub struct PortalViewRig {
     /// room has the eyes of more than one observer.
     drawn_for: Option<Entity>,
     channel: PortalChannel,
+    view_basis: Mat2,
     backdrop_slot: usize,
     parallax_anchor: Vec2,
     parallax_visible_view: Option<Vec2>,
@@ -688,6 +689,16 @@ impl PortalViewRig {
     /// The surface that samples this rig's capture.
     pub fn window(&self) -> Entity {
         self.cone
+    }
+
+    /// Map a render-space view direction through the aperture pair.
+    pub fn map_view_direction(&self, direction: Vec3) -> Vec3 {
+        (self.view_basis * direction.truncate()).extend(direction.z)
+    }
+
+    /// The capture can show other portal windows.
+    pub fn allows_nested_windows(&self) -> bool {
+        self.rebuild.recursion_depth > 0
     }
 
     /// Whether this rig serves `portal` of live room `room`.
@@ -924,6 +935,20 @@ fn mapped_camera_frame(
     Some(geometry::CaptureCameraFrame { center, size, axis, shown: view.size })
 }
 
+fn render_view_basis(
+    enter: &PortalAperture,
+    exit: &PortalAperture,
+    convention: ambition_portal2d::pieces::MapConvention,
+) -> Mat2 {
+    let render_y = Vec2::new(1.0, -1.0);
+    let map = |axis| {
+        ambition_portal2d::pieces::portal_map_vec(
+            axis * render_y, enter.frame.normal, exit.frame.normal, convention,
+        ) * render_y
+    };
+    Mat2::from_cols(map(Vec2::X), map(Vec2::Y))
+}
+
 pub(super) mod first_capture;
 mod geometry;
 mod mesh;
@@ -1157,6 +1182,7 @@ pub fn sync_portal_view_cones(
             continue;
         };
         let (enter, exit) = (portal.aperture(), partner.aperture());
+        rig.view_basis = render_view_basis(&enter, &exit, convention);
         let mapped_view = mapped_camera_frame(mapped_from, &enter, &exit, convention);
         let capture_frame = mapped_view.filter(|_| {
             config.capture_camera_mode == PortalCaptureCameraMode::MappedCameraSnapshot
@@ -1600,6 +1626,7 @@ pub fn sync_portal_view_cones(
                 observer,
                 drawn_for,
                 channel: portal.channel,
+                view_basis: render_view_basis(&portal.aperture(), &partner.aperture(), convention),
                 backdrop_slot,
                 parallax_anchor: frame
                     .to_render(

@@ -113,7 +113,7 @@ impl StopClock {
     /// first [`STOP_SECS`] of a stand.
     pub fn clip(self, anim: CharacterAnim, free: bool) -> Option<crate::ClipRequest> {
         (free && anim == CharacterAnim::Idle && self.secs < STOP_SECS).then(|| {
-            let chain: &[&str] = if self.from_run { &[RUN_STOP_CLIP, STOP_CLIP] } else { &[STOP_CLIP] };
+            let chain: &'static [&'static str] = if self.from_run { &[RUN_STOP_CLIP, STOP_CLIP] } else { &[STOP_CLIP] };
             crate::ClipRequest::from_chain(chain).expect("a stop row").timed(crate::ClipTime::Phase(self.secs / STOP_SECS))
         })
     }
@@ -1147,12 +1147,12 @@ pub(crate) fn rebuild_body_pose_views(
             // same two-step the actor road takes, so the two never disagree.
             clip: crate::ClipRequest::with_pin(playback
                 .filter(|playback| !playback.settled())
-                .map(|playback| crate::ClipRequest::for_move(&playback.spec.clip, playback.phase()).over_legs(legs))
+                .map(|playback| crate::ClipRequest::for_move(playback).over_legs(legs))
                 .or_else(|| {
                     // A row slaved to a fraction of the body's own: the turn,
                     // the crawl, the crouch, the stop, the look up, the climb. A sheet with none of these rows
                     // draws the body's own pose.
-                    let slaved = |clip: &str, phase: f32| crate::ClipRequest::only(clip).timed(crate::ClipTime::Phase(phase));
+                    let slaved = |clip: &'static str, phase: f32| crate::ClipRequest::only(clip).timed(crate::ClipTime::Phase(phase));
                     if let Some(turn) = turn.clip(anim, free) {
                         Some(turn)
                     } else if free
@@ -1922,7 +1922,7 @@ mod pose_view_tests {
             id: "spin".to_string(),
             clip: ambition_entity_catalog::ClipBinding {
                 clip: "spin".to_string(),
-                fallbacks: vec![],
+                fallbacks: vec!["attack_side".to_string()],
             },
             duration_s: 1.0,
             windows: vec![],
@@ -1953,6 +1953,18 @@ mod pose_view_tests {
 
         let body = app.world_mut().spawn((PlayerVisual, kin, playback)).id();
         app.update();
+
+        let world = app.world();
+        let playing = world.get::<MovePlayback>(body).unwrap();
+        let request = world.get::<BodyPoseView>(body).unwrap().clip.as_ref().unwrap();
+        assert_eq!(request.head().time, Some(crate::ClipTime::Phase(playing.phase())));
+        let mut rows = request.chain();
+        assert_eq!(
+            rows.next().unwrap().as_ptr(), playing.spec.clip.clip.as_ptr(),
+            "the request must reuse the prepared move's row name",
+        );
+        assert_eq!(rows.next().unwrap().as_ptr(), playing.spec.clip.fallbacks[0].as_ptr());
+        assert!(rows.next().is_none());
 
         assert_eq!(
             app.world().get::<BodyPoseView>(body).map(|p| p.facing),

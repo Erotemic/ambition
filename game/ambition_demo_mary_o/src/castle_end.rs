@@ -764,7 +764,7 @@ pub fn dress_the_goal(
             _ => continue,
         };
         let wanted = row.map(|row| {
-            PropClip(ambition_platformer2d::sim_view::ClipRequest::from_chain(&[row]).expect("one row"))
+            PropClip(ambition_platformer2d::sim_view::ClipRequest::only(row))
         });
         match wanted {
             Some(wanted) if clip != Some(&wanted) => {

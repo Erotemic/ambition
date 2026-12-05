@@ -21,7 +21,7 @@ from lib.content_libraries import selected_manifest, read_libraries, relative
 ROOT = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(ROOT / "tools/ambition_sprite2d_renderer"))
 from ambition_sprite2d_renderer.build_selection import BuildMode
-from ambition_sprite2d_renderer.publication_store import Store
+from ambition_sprite2d_renderer.publication_store import Store, changed_members, copy_digest
 from ambition_sprite2d_renderer.products import Digests, generation
 
 OWNER = "ambition.library_producer.v1"
@@ -177,19 +177,30 @@ def build_mode(arguments) -> BuildMode:
     return mode
 
 
-def published_status(key, family, selected, store, hashes, selection) -> tuple[str, str | None]:
+def published_status(key, family, selected, store, hashes, selection, *, source_member=None) -> tuple[str, str | None]:
     """Classify staleness using the recipe saved with the accepted unit."""
     if not key:
         return "missing", None
     defects = store.integrity(key, hashes=hashes)
     if defects:
         return ("partial" if any(row["code"] == "missing" for row in defects) else "stale"), "direct"
-    recipe = store.bundle(key).get("recipe") or {}
+    manifest = store.bundle(key)
+    if changed_members(manifest.get("member_parents", {}), selection["files"]):
+        return "stale", "direct"
+    recipe = manifest.get("recipe") or {}
     previous = recipe.get("generation")
     if recipe.get("owner") != OWNER or recipe.get("producer") != family or not previous:
         return "unknown", None
     params = previous["parameters"]
-    parents = {unit: selection["bundles"].get(unit) for unit in params.get("published_parents", {})}
+    recorded_parents = params.get("published_parents", {})
+    parents = {unit: selection["bundles"].get(unit) for unit in recorded_parents}
+    if source_member is not None and parents != recorded_parents:
+        source = selection["files"][source_member]["sha256"]
+        # Old variants recorded the staged input digest in their sidecar.
+        # Use that evidence when the bundle that provided the input changes.
+        if legacy_variant_source(store, key, manifest, params["scope"]["logical"], source_member) != source:
+            return "stale", "direct"
+        parents = recorded_parents
     expected = evidence(family, selected, hashes, parents, params.get("scope"))
     if previous["key"] == expected["key"]:
         return "current", None
@@ -400,6 +411,24 @@ def runtime_member(family: str, path: Path, config: dict) -> bool:
     return path.suffix.lower() not in {".txt", ".json"} or family == "sfx"
 
 
+def variant_receipt_path(logical):
+    return str(Path(logical).with_suffix(".quality.json"))
+
+
+def legacy_variant_source(store, key, manifest, logical, source_member):
+    member = manifest["files"].get("review/provenance/" + variant_receipt_path(logical))
+    if member is None:
+        return None
+    sidecar = store.root / "bundles" / key / member["path"]
+    generation = json.loads(sidecar.read_text()).get("generation", {})
+    parameters = generation.get("parameters", {})
+    sources = parameters.get("source_members", [])
+    if (generation.get("complete") and parameters.get("kind") == "parallax"
+            and len(sources) == 1 and sources[0].endswith("/" + source_member)):
+        return next((row["sha256"] for row in generation["inputs"] if row["path"] == sources[0]), None)
+    return None
+
+
 def validate_owner_products(family: str, dependencies: dict) -> None:
     if family == "music":
         from ambition_music_renderer.cli import generated_root, find_latest_manifest, resolve_latest_generated_dir
@@ -459,16 +488,19 @@ def accept_outputs(family: str, selected, store: Store, staging: Path, before: d
     replacements = {}
     if family == "variants":
         for (role, logical), members in by_variant.items():
-            receipt_name = str(Path(logical).parent / (Path(logical).stem + ".quality.json"))
+            receipt_name = variant_receipt_path(logical)
             if receipt_name not in records:
                 raise ValueError(f"No conversion receipt for {logical}")
-            members["review/provenance/" + receipt_name] = (records[receipt_name], "review", role)
+            record = records[receipt_name]
+            parents = params["scope"]["sources"].get(logical)
+            converted = json.loads(record.read_text())["generation"]["parameters"].get("member_parents")
+            if not parents or converted != parents:
+                raise ValueError(f"Conversion source members differ from the plan for {logical}")
+            members["review/provenance/" + receipt_name] = (record, "review", role)
             unit = f"producer:variants:{role}:{logical}"
-            owner = params["scope"]["sources"][logical]
-            parents = {owner: params["published_parents"][owner]}
-            scoped = evidence(family, selected, hashes, parents, {"role": role, "logical": logical})
+            scoped = evidence(family, selected, hashes, scope={"role": role, "logical": logical})
             replacements[unit] = store.accept(unit, members, {"owner": OWNER, "producer": family, "generation": scoped},
-                                              roots=owned_roots, parents=parents)
+                                              roots=owned_roots, member_parents=parents)
         if len(replacements) != len(params["scope"]["sources"]):
             raise ValueError("Variant worker did not generate all selected outputs")
     elif family == "music":
@@ -575,8 +607,9 @@ def variant_states(selected, store, hashes, selection, arguments):
     if "--sprites-only" not in arguments and "backgrounds" in producers:
         if not parallax_sources(selection):
             states["source:backgrounds"] = ("missing", None)
-        for unit in variant_plan(selection, arguments):
-            states[unit] = published_status(selection["bundles"].get(unit), "variants", selected, store, hashes, selection)
+        for unit, (source, _, _) in variant_plan(selection, arguments).items():
+            states[unit] = published_status(selection["bundles"].get(unit), "variants", selected, store, hashes,
+                                            selection, source_member=source)
     return states
 
 
@@ -614,7 +647,8 @@ def run_variants(selected, store, hashes, arguments, mode):
             raise ValueError("Background variants require published parallax sources")
     plan = variant_plan(selection, arguments)
     pending = {unit: spec for unit, spec in plan.items()
-               if mode.includes(*published_status(selection["bundles"].get(unit), "variants", selected, store, hashes, selection))}
+               if mode.includes(*published_status(selection["bundles"].get(unit), "variants", selected, store, hashes,
+                                                  selection, source_member=spec[0]))}
     full = not option_values(arguments, "--target") and not option_values(arguments, "--tier")
     variant_units = set(plan) if full and mode in {BuildMode.DEFAULT, BuildMode.FORCE} else None
     if not pending:
@@ -626,9 +660,8 @@ def run_variants(selected, store, hashes, arguments, mode):
         print("variants: no selected background products need generation")
         hashes.save()
         return 0
-    parents = {source["unit"]: source["bundle"] for _, source, _ in pending.values()}
-    scope = {"sources": {output: source["unit"] for _, source, output in pending.values()}}
-    before = evidence("variants", selected, hashes, parents, scope)
+    scope = {"sources": {output: {logical: source["sha256"]} for logical, source, output in pending.values()}}
+    before = evidence("variants", selected, hashes, scope=scope)
     with tempfile.TemporaryDirectory(prefix="ambition-variants-") as temporary:
         staging = Path(temporary)
         source_root = staging / "sources"
@@ -636,12 +669,13 @@ def run_variants(selected, store, hashes, arguments, mode):
             target = source_root / logical
             if not target.exists():
                 target.parent.mkdir(parents=True, exist_ok=True)
-                shutil.copyfile(store.root / source["path"], target)
+                sha256, _ = copy_digest(store.root / source["path"], target)
+                if sha256 != source["sha256"]:
+                    raise ValueError(f"Published source bytes changed at {logical}")
         env = dict(os.environ, AMBITION_PRODUCER_WORKER="variants",
                    AMBITION_GENERATION_ROOT=str(staging / "runtime/full"),
                    AMBITION_ART_PROVENANCE_ROOT=str(staging / "provenance"),
-                   AMBITION_QUALITY_OUTPUTS=json.dumps(scope["sources"]),
-                   AMBITION_ART_PUBLISHED_PARENTS=json.dumps(parents))
+                   AMBITION_QUALITY_OUTPUTS=json.dumps(scope["sources"]))
         status = subprocess.call([*command, "--backgrounds-only", "--source-root", str(source_root),
                                   *(["--force"] if mode == BuildMode.FORCE else []), *job_arguments], cwd=ROOT, env=env)
         if status:

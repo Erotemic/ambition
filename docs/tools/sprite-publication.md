@@ -94,6 +94,11 @@ bundle another process published first. A scenery failure can leave its
 accepted bundles outside the selection. The command returns a receipt on
 these normal failures and sends progress to standard error.
 
+Parallax reductions record the full-size image's logical path and digest.
+Moving that image to another bundle keeps the conversion current if the
+bytes and converter inputs match. The publisher checks the source digest
+again when it selects new reductions.
+
 The form pairs in `shared_part_pages` each have one bundle. Request either form
 to build the pair from the same source snapshot. Each form keeps its own sheet,
 draw table, and review images. At each tier, the publisher packs the exact

@@ -14,6 +14,126 @@ from lib.content_libraries import read_libraries
 from lib.art_publication import Store
 
 
+def test_parallax_rebuilds_only_the_variants_of_a_changed_image(tmp_path, monkeypatch):
+    from PIL import Image
+    from ambition_sprite2d_renderer import products
+
+    manifest = tmp_path / "library.json"
+    source_root = "backgrounds/parallax_layers"
+    half_root = source_root + "_0_5x"
+    manifest.write_text(json.dumps({
+        "schema": "ambition.content_library.v1", "id": "variant_fixture", "version": "1",
+        "asset_roots": {"generated": "generated/runtime/full", "half": "generated/runtime/half"},
+        "publication": "generated/publication", "provenance": "generated/provenance",
+        "producers": {"backgrounds": {"roots": ["backgrounds"]}, "variants": {"roots": [half_root]}},
+    }))
+    monkeypatch.setenv("AMBITION_CONTENT_LIBRARY", str(manifest))
+    monkeypatch.setenv("AMBITION_SPRITE_PYTHON", sys.executable)
+    store = Store(tmp_path / "generated/publication")
+    first = tmp_path / "first.png"
+    second = tmp_path / "second.png"
+    Image.new("RGBA", (32, 24), "red").save(first)
+    Image.new("RGBA", (32, 24), "blue").save(second)
+    first_source = f"{source_root}/first.png"
+    second_source = f"{source_root}/second.png"
+    first_half = f"{half_root}/first.png"
+    second_half = f"{half_root}/second.png"
+    first_unit = "producer:variants:half:" + first_half
+    second_unit = "producer:variants:half:" + second_half
+    members = {first_source: (first, "runtime", "full"), second_source: (second, "runtime", "full")}
+    owner = "producer:backgrounds"
+    old_parent = store.accept(owner, members, {})
+    store.publish({owner: old_parent}, None)
+    command = [str(ROOT / "scripts/regen/quality_variants.sh"), "--backgrounds-only", "--tier", "0_5x", "--jobs", "1"]
+
+    def run(*arguments, expected=0):
+        result = subprocess.run([*command, *arguments], cwd=ROOT, text=True, capture_output=True)
+        assert result.returncode == expected, result.stdout + result.stderr
+        return result
+
+    run()
+    original = store.selected()
+    with Image.open(store.paths()[first_half]) as image:
+        assert image.size == (16, 12)
+    first_key = original["bundles"][first_unit]
+    second_key = original["bundles"][second_unit]
+    first_bundle = store.bundle(first_key)
+    claim = {first_source: original["files"][first_source]["sha256"]}
+    assert first_bundle["member_parents"] == claim
+    record = first_bundle["files"][f"review/provenance/{half_root}/first.quality.json"]
+    sidecar = json.loads((store.root / "bundles" / first_key / record["path"]).read_text())
+    assert sidecar["generation"]["parameters"]["member_parents"] == claim
+    assert all("ambition-variants-" not in row["path"] for row in sidecar["generation"]["inputs"])
+
+    Image.new("RGBA", (32, 24), "green").save(second)
+    new_parent = store.accept(owner, {second_source: members[second_source]}, {})
+    new_owner = "theme:first"
+    moved = store.accept(new_owner, {first_source: members[first_source]}, {})
+    assert new_parent != old_parent
+    changed = store.publish({owner: new_parent, new_owner: moved}, original)
+    assert changed["files"][first_source]["unit"] == new_owner
+    assert changed["files"][first_source]["sha256"] == claim[first_source]
+    assert set(changed["stale"]) == {second_unit}
+    with_receipt = products.evaluate(sidecar["plan"], sidecar, store.paths()[first_half].parent,
+                                     ROOT, products.Digests(), tiers=False, publication=changed)
+    assert with_receipt["state"] == "current"
+
+    plan = json.loads(run("--plan", "--json").stdout)
+    assert plan["states"][first_unit] == {"state": "current", "scope": None}
+    assert plan["states"][second_unit] == {"state": "stale", "scope": "direct"}
+    assert plan["would_build"] == [second_unit]
+    run()
+    repaired = store.selected()
+    assert repaired["bundles"][first_unit] == first_key
+    assert repaired["bundles"][second_unit] != second_key
+    assert "stale" not in repaired
+    run("--check")
+
+    # A selected source can have damaged bytes while its manifest still calls it current.
+    store.paths()[first_source].write_bytes(b"damaged")
+    failed = run("--force", "--target", "first", expected=1)
+    assert "Published source bytes changed" in failed.stderr
+    assert store.selected() == repaired
+
+
+def test_legacy_parallax_receipt_checks_the_saved_source_after_its_bundle_moves(tmp_path):
+    from scripts.regen import generate_library_content as owner
+
+    manifest = tmp_path / "library.json"
+    config = {"schema": "ambition.content_library.v1", "id": "legacy_variant", "producers": {"variants": {}}}
+    manifest.write_text(json.dumps(config))
+    selected = owner.read_libraries([manifest])["legacy_variant"]
+    store = Store(tmp_path / "publication")
+    pixels = tmp_path / "pixels.png"
+    pixels.write_bytes(b"source")
+    source = "backgrounds/parallax_layers/sky.png"
+    logical = "backgrounds/parallax_layers_0_5x/sky.png"
+    unit = "producer:variants:half:" + logical
+    old = store.accept("old_scene", {source: (pixels, "runtime", "full")}, {})
+    base = store.publish({"old_scene": old}, None)
+    previous_input = "/removed/staging/sources/" + source
+    sidecar = tmp_path / "receipt.json"
+    sidecar.write_text(json.dumps({"generation": {
+        "complete": True, "parameters": {"kind": "parallax", "source_members": [previous_input]},
+        "inputs": [{"path": previous_input, "sha256": base["files"][source]["sha256"]}],
+    }}))
+    recorded = owner.evidence("variants", selected, owner.Digests(), {"old_scene": old},
+                             {"role": "half", "logical": logical})
+    legacy = store.accept(unit, {logical: (pixels, "runtime", "half"),
+                                 "review/provenance/" + owner.variant_receipt_path(logical): (sidecar, "review", "half")},
+                          {"owner": owner.OWNER, "producer": "variants", "generation": recorded})
+    moved = store.accept("new_scene", {source: (pixels, "runtime", "full")}, {})
+    current = store.publish({"new_scene": moved, unit: legacy}, base, replace=True)
+    assert owner.published_status(legacy, "variants", selected, store, owner.Digests(), current,
+                                  source_member=source) == ("current", None)
+
+    pixels.write_bytes(b"changed source")
+    replaced = store.accept("new_scene", {source: (pixels, "runtime", "full")}, {})
+    changed = store.publish({"new_scene": replaced}, current)
+    assert owner.published_status(legacy, "variants", selected, store, owner.Digests(), changed,
+                                  source_member=source) == ("stale", "direct")
+
+
 def test_font_replacement_retires_old_paths_and_a_failure_keeps_accepted_bytes(tmp_path):
     library = tmp_path / "library"
     (library / "authored/runtime/fonts").mkdir(parents=True)

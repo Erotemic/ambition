@@ -297,6 +297,8 @@ on the play plane. Cards and native meshes use the same projection. The
 side-on view also uses this capture when a native mesh is visible in its
 room. Each capture uses the window's size, room mask, and backdrop. The
 window uses the 2D image until the 3D capture draws its first image.
+The window can read that image in the same frame. The shader samples
+the 2D image while the 3D target has zero alpha.
 
 The 3D capture has depth one. A card-only room with nested windows enabled
 uses the plane capture. At Medium in Portal Lab, the side-on view shows a

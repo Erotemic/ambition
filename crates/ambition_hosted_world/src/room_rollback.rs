@@ -456,8 +456,11 @@ fn retract_an_undecided_operation(world: &mut World, room: LiveRoomInstance, tic
 }
 
 /// Take each arrived input into the record, and rewind each guest room whose
-/// past input arrived different from the one used.
-pub(crate) fn take_arrived_inputs(world: &mut World, arrived: Vec<(PlayerSlot, u64, ControlFrame)>) {
+/// past input arrived different from the one used. Each arrival carries the
+/// tick's whole frame as recorded and the sample that just came: a replay
+/// needs the whole tick, and an input that cannot replay delivers only the
+/// sample, because the earlier samples of its tick have already run.
+pub(crate) fn take_arrived_inputs(world: &mut World, arrived: Vec<(PlayerSlot, u64, ControlFrame, ControlFrame)>) {
     let now = world.resource::<SimTick>().0;
     let (rooms, _) = guest_rooms(world);
     let mut inputs = world.remove_resource::<GuestInputs>().unwrap_or_default();
@@ -467,7 +470,8 @@ pub(crate) fn take_arrived_inputs(world: &mut World, arrived: Vec<(PlayerSlot, u
     let mut stats = world.remove_resource::<RoomRollbackStats>().unwrap_or_default();
     let mut rewind: BTreeMap<LiveRoomInstance, u64> = BTreeMap::new();
     let mut unseated = BTreeMap::<PlayerSlot, ControlFrame>::new();
-    for (seat, tick, frame) in arrived {
+    let mut awaiting_replay: Vec<(LiveRoomInstance, PlayerSlot, u64, ControlFrame)> = Vec::new();
+    for (seat, tick, frame, sample) in arrived {
         // A tick before the seat came into its room belongs to the history
         // its crossing retired: it must not run in the room the body is in
         // now. Dropped, the declared disposition.
@@ -482,7 +486,7 @@ pub(crate) fn take_arrived_inputs(world: &mut World, arrived: Vec<(PlayerSlot, u
         }
         if !rooms.contains_key(&seat) {
             let pending = unseated.entry(seat).or_default();
-            *pending = pending.merge_sample(frame);
+            *pending = pending.merge_sample(sample);
         }
         // A seat without a room, or a tick at the oldest boundary, has no
         // saved state to replay. Its input applies from the next tick.
@@ -493,7 +497,7 @@ pub(crate) fn take_arrived_inputs(world: &mut World, arrived: Vec<(PlayerSlot, u
         let tick = if rewindable { tick } else { tick.max(now + 1) };
         if !rewindable {
             let applied = inputs.arrived.entry(seat).or_default().entry(tick).or_default();
-            *applied = applied.merge_sample(frame);
+            *applied = applied.merge_sample(sample);
         }
         if tick > now {
             continue;
@@ -505,6 +509,7 @@ pub(crate) fn take_arrived_inputs(world: &mut World, arrived: Vec<(PlayerSlot, u
         if let Some(room) = rooms.get(&seat) {
             let earliest = rewind.entry(*room).or_insert(tick);
             *earliest = (*earliest).min(tick);
+            awaiting_replay.push((*room, seat, tick, sample));
         }
     }
     world.insert_resource(inputs);
@@ -520,6 +525,7 @@ pub(crate) fn take_arrived_inputs(world: &mut World, arrived: Vec<(PlayerSlot, u
     for (room, tick) in rewind {
         if refused {
             stats.not_rewound += 1;
+            deliver_on_the_next_tick(world, room, &awaiting_replay, now);
             continue;
         }
         if retract_an_undecided_operation(world, room, tick, now) {
@@ -532,10 +538,34 @@ pub(crate) fn take_arrived_inputs(world: &mut World, arrived: Vec<(PlayerSlot, u
                 stats.replayed += ticks;
                 stats.last_rewound_from = Some(tick);
             }
-            None => stats.not_rewound += 1,
+            None => {
+                stats.not_rewound += 1;
+                deliver_on_the_next_tick(world, room, &awaiting_replay, now);
+            }
         }
     }
     world.insert_resource(stats);
+}
+
+/// The late inputs of a room that could not replay drive their seats from the
+/// next tick. Each seat's past is put back to what ran, so a later replay
+/// across that tick reproduces it rather than firing the late press twice,
+/// and only the late samples move: the earlier samples of their tick already
+/// ran. Their levels are the newest, and their edges fire once.
+fn deliver_on_the_next_tick(
+    world: &mut World,
+    room: LiveRoomInstance,
+    awaiting: &[(LiveRoomInstance, PlayerSlot, u64, ControlFrame)],
+    now: u64,
+) {
+    let mut inputs = world.resource_mut::<GuestInputs>();
+    for (_, seat, tick, sample) in awaiting.iter().filter(|(at, ..)| *at == room) {
+        if let Some(ran) = inputs.used.get(seat).and_then(|used| used.get(tick)).copied() {
+            inputs.arrived.entry(*seat).or_default().insert(*tick, ran);
+        }
+        let next = inputs.arrived.entry(*seat).or_default().entry(now + 1).or_default();
+        *next = next.merge_sample(*sample);
+    }
 }
 
 /// A room crossing recorded and not yet begun, or begun and not yet

@@ -808,7 +808,8 @@ plan. Retain their confirmed barrier first while unrelated rooms keep
 history and replay; keep foreign lifecycle work out of hidden-world replay.
 Body/custody and input membership change at one publication cut. CW4's
 scoped finality query remains a later optimization, not a prerequisite.
-The owner also records a smaller late-input edge disposition correction.
+The smaller late-input edge disposition correction landed 2026-12-04
+([result](engine/island-rollback-and-compact-peer-input.md#late-input-disposition-at-a-refused-replay-fixed-2026-12-04)).
 
 **Autonomous consumer, source `fd607443742c`:**
 [XR4](engine/island-rollback-and-compact-peer-input.md#autonomous-travel-must-publish-through-the-same-history-cut)

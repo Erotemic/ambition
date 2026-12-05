@@ -281,10 +281,10 @@ layer per player so the fight can take one away.
 | Boss phase | Cue state | What plays |
 | --- | --- | --- |
 | Intro | `intro` (once) | His keytar call, Full Stack's guitar answering an octave lower, stop-time hits on C, D, E, Wren's triangle. |
-| Phase 1, Transition | `fight` (loops) | The riff, a verse, a climb, the refrain in E minor, a guitar-and-keytar duel, and a feedback break. The guitar leads when the refrain returns. |
+| Phase 1, Transition | `fight` (loops) | The riff, a verse, a climb, the chorus (the call's own cell over C, D and E minor; the keytar sings, the guitar answers), a guitar-and-keytar duel, a feedback break, and the chorus again on twin guitars. |
 | Phase 2, Stagger | `called` | The same loop without Geppetto's rhythm guitar: he has put it down to fight. |
-| Enrage | `encore` (loops) | The keytar solo and the refrain a whole step up in F# minor. Guitar harmony joins the refrain. The rhythm guitar stays quiet. Clause and Wren play on when they join the fight. |
-| Death | `outro` | The start of the refrain in F# minor, a resolution to A major, and the triangle. |
+| Enrage | `encore` (loops) | The keytar solo and the chorus a whole step up in F# minor, everyone on it. The rhythm guitar stays quiet. Clause and Wren play on when they join the fight. |
+| Death | `outro` | The chorus's head in F# minor, a resolution to A major, and the triangle. |
 
 Jon's bar for it (2026-12-03): "really really good, gnutons is already
 fantastic, so we would have to outdo ourselves." Edit the composer and

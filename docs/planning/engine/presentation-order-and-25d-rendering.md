@@ -998,6 +998,12 @@ shared value preparation are sufficient until source proves otherwise.
    output takes its room mask from the plane camera and uses the depth of
    the field's art. Inactive cameras release their passes.
 
+   Tracking glows and void fields read the standing body frame and the
+   body's scale. The frame size stays the same when the compositor
+   changes the size of its atlas cell. A void orb uses the prepared
+   projectile frame. At Medium, its field desaturates the same area
+   in the 2D and side-on captures.
+
    A field can extend beyond the camera's depth range. The shared
    projection uses its center to check depth and its edge to measure
    radius. Boss finish bars use the viewport of each active camera that
@@ -1177,6 +1183,14 @@ shared value preparation are sufficient until source proves otherwise.
    Medium, the Puppy Slug and Deep Dream use one portal capture layer
    in 2D and side-on. The quasar draws in both views after Mary-O
    collects it from the question block in 1-1.
+
+   The boss animator supplies the quad for its companion layers. At
+   Medium, the Flying Spaghetti Monster and its sauce use one portal
+   capture layer in 2D and side-on. This fixture uses two capture
+   families where it used three before, and uses 1 MiB less texture
+   storage. Mary-O's spark glow uses the prepared projectile frame.
+   The glow has the same size in the two views.
+   [Portal capture and reproduction](../../../dev/ambition_dev_measurements/summaries/fsm-portal-layer-parity-20261205.md)
 
    Card placement and paint order use separate values. Free bodies stay on
    the play plane. Riders stay inside the cart. Parts and attachments use

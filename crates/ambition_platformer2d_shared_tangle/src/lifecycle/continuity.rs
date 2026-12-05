@@ -667,6 +667,11 @@ impl AuthoredOccurrences {
     /// not author the body a second time while the body lives in `room`. The
     /// crossing is the evidence of the move. A row in custody is refused (a
     /// carried body does not cross by itself), and a terminal row is refused.
+    /// Whether [`Self::admit_crossing`] would write for `sim_id`, without writing.
+    pub fn admits_crossing(&self, sim_id: &SimId) -> bool {
+        matches!(self.rows.get(sim_id), None | Some(OccurrenceWhereabouts::Placed { .. }))
+    }
+
     #[must_use = "a refused crossing is a body the durable world will not remember in its new room"]
     pub fn admit_crossing(&mut self, sim_id: SimId, room: &str, at: Vec2) -> bool {
         if !matches!(self.rows.get(&sim_id), None | Some(OccurrenceWhereabouts::Placed { .. })) {

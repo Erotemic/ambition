@@ -1822,10 +1822,14 @@ pub fn leave_through_zones(
             // in the zone, whole, until one instance remains.
             [_, _, ..] => {}
             // A durable body is rebuilt in the room it went to from its row.
-            // Its row says nothing of what goes with it, so it goes only
-            // alone and with an empty hand; otherwise it stays, whole, and
+            // Its row says nothing of what goes with it, so it goes alone;
+            // what it holds is put down at its arrival there, when every
+            // item can be remembered there. Otherwise it stays, whole, and
             // says why.
-            [] if durable && (moving.len() != 1 || !cohort.held_by(&moving).is_empty()) => {
+            [] if durable
+                && (moving.len() != 1
+                    || !super::crossing::held_items_can_be_placed(&cohort.held_by(&moving), occurrences.as_deref())) =>
+            {
                 leaving.refused = Some(LeaveRefusal::CannotLeaveWhole);
             }
             [] => {
@@ -1839,6 +1843,9 @@ pub fn leave_through_zones(
                     };
                     if let Some(occurrences) = occurrences.as_deref_mut() {
                         let _ = occurrences.admit_crossing(sim_id.clone(), &into_id, feet);
+                        let held = cohort.held_by(&moving);
+                        let centre = ae::Vec2::new(feet.x, feet.y - size.y * 0.5);
+                        super::crossing::place_held_items_in_dormant(&mut commands, &held, &into_id, centre, occurrences);
                     }
                 }
                 if let Some(cuts) = cuts.as_deref_mut() {

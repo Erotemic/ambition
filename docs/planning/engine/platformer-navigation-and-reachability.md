@@ -642,9 +642,16 @@ small geometry/control pairs before broad room testing:
 | In an 800×600 room, a stationary closed Solid chain wall x=390..410, y=0..600; body half-size (10,20) | Flight clearance blocks the wall as native movement does. An equal-bounds block is the control. |
 | A real target support deliberately outside selected preparation | The native request reports unsupported coverage or follows an explicit fallback; it does not become an unexplained terminal `NoRoute`. |
 
-The triangle currently removes feet interval x=90..210 before any rollout.
-The chain wall currently leaves its interior cells free. These are
-source-derived expectations for the first implementation witnesses.
+The triangle and chain-wall rows landed 2026-11-29, and the fill row
+2026-12-01 (receipts above). The fourth row already holds, as read
+2026-12-05. `NavGraph::next` answers `Waiting(RouteWait::Unsupported)` when
+either the feet or the goal is on no prepared surface, or when a
+non-native coverage finds no link. It answers `NoRoute` only under native
+coverage. The follower keeps waiting on an unsupported answer and drops
+the goal only on `NoRoute`. The witness is a standing preparation asked to
+walk to a ledge outside its selection
+(`crates/ambition_platformer2d_world/src/navigation/graph/tests.rs`, the
+`across` case), which answers `Unsupported`.
 
 Keep an ordinary box-only room as the direct-path control. On the stacked-line
 case, count discovered supports, admitted motion edges, native rollouts,

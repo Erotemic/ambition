@@ -74,9 +74,8 @@ impl MoveStrikeBody<'_> {
         volume: &HitVolume,
     ) -> Hitbox {
         let facing = playback.facing;
-        let manifest = volume
-            .vfx
-            .as_ref()
+        let manifest = (volume.geometry_source() == ambition_entity_catalog::VolumeGeometry::Sprite)
+            .then_some(())
             .and_then(|_| {
                 // Sample the source clip at the start of this window. Each keyframe
                 // of a hitbox track can have a different shape.

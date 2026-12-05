@@ -266,6 +266,21 @@ a second live boss-damage road.
 
 ### Bounded delivery and proof
 
+*First step landed 2026-12-05 (explicit geometry authority).* A strike
+volume can state its source apart from its effect: `HitVolume::geometry`,
+`Moveset` (its own `shape`) or `Sprite` (the owner's native sample, the
+`shape` standing in where none is authored). Absent, the older rule holds,
+sprite geometry for a `vfx`-tagged volume, so no other move changes. Strike
+creation and AI coverage both ask `HitVolume::geometry_source`. Hash
+Collision states it: its two pins take `Moveset` (the native cells their
+openings sample are empty) and its launcher takes `Sprite`, which is what
+each resolved before. Combat 917, entity catalog 148 and characters 571
+passed, as did the smash parity witness
+(`the_region_the_brain_is_handed_is_the_extent_the_body_strikes_with`) and
+the app's `alice` and `hash` filters. Next: the three-valued sample result
+through the sampler, character adapter and combat bridge, then removing the
+empty-to-fallback reading at strike creation and coverage.
+
 Prepare explicit geometry authority and migrate Hash's pins to moveset
 geometry and its launcher to native geometry. Preserve their damage,
 reaction and timing. Carry the native source result through the existing

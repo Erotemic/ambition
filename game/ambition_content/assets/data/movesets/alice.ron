@@ -1750,6 +1750,9 @@
                                             ))),
                                             on_hit: None,
                                             vfx: Some("slash_poke"),
+                                            // The pins catch with this rectangle: the native cells their openings
+                                            // sample are empty. The launcher below takes the native hull.
+                                            geometry: Some(Moveset),
                                             hit_sfx: Some("player.hit"),
                                         ),
                                     ],
@@ -1778,6 +1781,7 @@
                                             ))),
                                             on_hit: None,
                                             vfx: Some("slash_poke"),
+                                            geometry: Some(Moveset),
                                             hit_sfx: Some("player.hit"),
                                         ),
                                     ],
@@ -1801,6 +1805,7 @@
                                             reaction: None,
                                             on_hit: None,
                                             vfx: Some("slash_arc"),
+                                            geometry: Some(Sprite),
                                             hit_sfx: Some("player.hit"),
                                         ),
                                     ],

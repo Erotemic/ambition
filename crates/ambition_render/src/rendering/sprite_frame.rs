@@ -13,15 +13,6 @@ pub struct WorldSpriteRaster {
 }
 
 impl WorldSpriteRasterItem<'_, '_> {
-    /// A sheet keeps its finished frame when the animator has no sprite.
-    pub fn accepts_cue(&self) -> bool {
-        #[cfg(feature = "card_view")]
-        if self.sampled {
-            return self.raster.1.is_some();
-        }
-        true
-    }
-
     pub fn edit(&mut self, edit: impl FnOnce(&mut Mut<Sprite>)) {
         let (frame, plane) = &mut self.raster;
         #[cfg(feature = "card_view")]

@@ -125,7 +125,7 @@ mod animation;
 pub mod rigged;
 mod boss;
 mod sheet_frame;
-pub use sheet_frame::SheetFramePublication;
+pub use sheet_frame::{SheetBinding, SheetFramePublication};
 pub(crate) use sheet_frame::SampledSheetFrame;
 #[cfg(feature = "portal_render")]
 mod limb_seams;
@@ -347,7 +347,8 @@ pub fn sync_visuals(
         (
             Entity,
             &mut Transform,
-            &mut Sprite,
+            Option<&mut Sprite>,
+            Option<&mut super::sprite_frame::PreparedSpriteFrame>,
             Option<&PlayerSpriteBaseline>,
             Option<&CharacterAnimator>,
             &ambition_sim_view::BodyPoseView,
@@ -390,7 +391,7 @@ pub fn sync_visuals(
     >,
     mut last_player_draw_scale: Local<Option<(BVec2, f32)>>,
 ) {
-    for (entity, mut transform, mut sprite, baseline, animator, pose, presented, anchor, sim_id, order) in &mut player_query {
+    for (entity, mut transform, sprite, mut prepared, baseline, animator, pose, presented, anchor, sim_id, order) in &mut player_query {
         let Some(world) = rooms.of(entity) else {
             continue;
         };
@@ -406,19 +407,28 @@ pub fn sync_visuals(
         transform.rotation = Quat::from_rotation_z(material.render_angle());
         let scale = material.scale();
         transform.scale = Vec3::new(if material.reflected() { -scale } else { scale }, scale, 1.0);
-        if sprite.texture_atlas.is_none() && sprite.image == Handle::default() {
+        let has_plane = sprite.is_some();
+        let mut sprite = sprite.or_else(|| {
+            prepared.as_mut().map(|frame| frame.reborrow().map_unchanged(|frame| &mut frame.raster))
+        });
+        let mut next_anchor = None;
+        if let Some(fallback) = sprite.as_mut().filter(|sprite| {
+            sprite.texture_atlas.is_none() && sprite.image == Handle::default()
+        }) {
             // Colored-rectangle fallback only — stretch to the collision-box
             // size and tint by flash. Textured sprites (atlas OR plain image)
             // keep their authored size and are tinted in the animation system.
-            sprite.custom_size = Some(BVec2::new(pose.size.x, pose.size.y));
+            fallback.custom_size = Some(BVec2::new(pose.size.x, pose.size.y));
             let alpha = if pose.hit_flash_secs > 0.0 { 0.72 } else { 1.0 };
-            sprite.color = Color::srgba(0.80, 0.95, 1.0, alpha);
+            fallback.color = Color::srgba(0.80, 0.95, 1.0, alpha);
         } else if let Some(authored) = pose.authored_render {
             // The sheet authored this body's geometry: the quad is the frame
             // at the authored scale. The baseline branch below reconciles two
             // independent sizes by a ratio. Here box and quad come from one
             // number, so there is no ratio.
-            sprite.custom_size = Some(BVec2::new(authored.x, authored.y));
+            if let Some(sprite) = &mut sprite {
+                sprite.custom_size = Some(BVec2::new(authored.x, authored.y));
+            }
             // Placement comes from the same publisher.
             // `place_sprite_posed_bodies` computes the offset that puts the art
             // on the box, and the actor path reads it too. With the offset the
@@ -438,22 +448,15 @@ pub fn sync_visuals(
             if let Some(offset) = pose.authored_offset {
                 transform.translation.x += offset.x;
                 transform.translation.y -= offset.y;
-                if let Some(mut anchor) = anchor {
-                    if *anchor != Anchor::CENTER {
-                        *anchor = Anchor::CENTER;
-                    }
-                }
-            } else if let (Some(animator), Some(mut anchor)) = (animator, anchor) {
+                next_anchor = Some(Anchor::CENTER);
+            } else if let Some(animator) = animator {
                 // No published offset (a sheet that authors no body): the
                 // scale-invariant feet anchor is still the right answer.
-                let next = feet_anchor_for_render_size(
+                next_anchor = Some(feet_anchor_for_render_size(
                     &animator.spec,
                     BVec2::new(pose.size.x, pose.size.y),
                     BVec2::new(authored.x, authored.y),
-                );
-                if *anchor != next {
-                    *anchor = next;
-                }
+                ));
             }
         } else if let Some(baseline) = baseline {
             // Body-profile experiment scale (live standing-profile swaps in
@@ -465,10 +468,12 @@ pub fn sync_visuals(
                 // The sim lowered `pos` to the compact AABB's center to keep the feet
                 // planted — reverse exactly that shift so the standing-frame render puts
                 // its feet back on the same ground line.
-                sprite.custom_size = Some(BVec2::new(
-                    baseline.standing_render.x * scale_x * pose.squash.x,
-                    baseline.standing_render.y * scale_y * pose.squash.y,
-                ));
+                if let Some(sprite) = &mut sprite {
+                    sprite.custom_size = Some(BVec2::new(
+                        baseline.standing_render.x * scale_x * pose.squash.x,
+                        baseline.standing_render.y * scale_y * pose.squash.y,
+                    ));
+                }
                 let dy = (pose.base_size.y - pose.size.y) * 0.5;
                 if dy > f32::EPSILON {
                     // Feet sit on the +gravity face (world +y is down under
@@ -489,12 +494,14 @@ pub fn sync_visuals(
                 // PlayerSpriteBaseline doc.
                 let base_y = pose.base_size.y.max(1.0);
                 let stance_ratio_y = (pose.size.y / base_y).clamp(0.1, 1.0);
-                sprite.custom_size = Some(BVec2::new(
-                    baseline.standing_render.x * scale_x * pose.squash.x,
-                    baseline.standing_render.y * scale_y * stance_ratio_y * pose.squash.y,
-                ));
+                if let Some(sprite) = &mut sprite {
+                    sprite.custom_size = Some(BVec2::new(
+                        baseline.standing_render.x * scale_x * pose.squash.x,
+                        baseline.standing_render.y * scale_y * stance_ratio_y * pose.squash.y,
+                    ));
+                }
             }
-        } else if !*warned_unsized_player {
+        } else if sprite.is_some() && !*warned_unsized_player {
             // Every bind site inserts sprite and baseline together, so this
             // should not happen. Warn once instead of drawing the wrong size
             // silently.
@@ -505,6 +512,20 @@ pub fn sync_visuals(
                  custom_size is unset, so it renders at the atlas frame's native \
                  pixel size until a baseline arrives",
             );
+        }
+
+        let render_size = sprite.as_ref().and_then(|sprite| sprite.custom_size);
+        if let Some(next) = next_anchor {
+            if let Some(mut anchor) = anchor {
+                anchor.set_if_neq(next);
+            }
+            if !has_plane {
+                if let Some(mut prepared) = prepared {
+                    if prepared.anchor != next {
+                        prepared.anchor = next;
+                    }
+                }
+            }
         }
 
         // The primary sprite's size diagnostics use one stable subject.
@@ -524,26 +545,26 @@ pub fn sync_visuals(
         match *last_player_render_size {
             // First sighting: report the state, not a transition.
             None => {
-                *last_player_render_size = Some(sprite.custom_size);
+                *last_player_render_size = Some(render_size);
                 eprintln!(
                     "[sprite-size] player first observed at {}",
-                    describe(sprite.custom_size)
+                    describe(render_size)
                 );
             }
             Some(previous) => {
                 // Sub-pixel drift is stance scaling doing its job, not a
                 // resize worth a line; crouching would otherwise emit one
                 // per frame.
-                let changed = match (previous, sprite.custom_size) {
+                let changed = match (previous, render_size) {
                     (Some(before), Some(after)) => before.distance(after) > 0.5,
                     (before, after) => before.is_some() != after.is_some(),
                 };
                 if changed {
-                    *last_player_render_size = Some(sprite.custom_size);
+                    *last_player_render_size = Some(render_size);
                     eprintln!(
                         "[sprite-size] player render size {} -> {}",
                         describe(previous),
-                        describe(sprite.custom_size),
+                        describe(render_size),
                     );
                 }
             }

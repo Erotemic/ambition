@@ -539,7 +539,7 @@ fn retire_card_outputs(
     views: Query<(), With<ambition_sim_view::LocalView>>,
     mut commands: Commands,
     outputs: Query<Entity, Or<(With<CardScope>, With<CardBody>, With<CardViewCamera>)>>,
-    prepared: Query<Entity, With<super::actors::SampledSheetFrame>>,
+    prepared: Query<Entity, (With<super::actors::SampledSheetFrame>, With<Sprite>)>,
     mut meshes: ResMut<CardMeshes>,
 ) {
     if wants_card_outputs(Some(&settings), !views.is_empty()) {

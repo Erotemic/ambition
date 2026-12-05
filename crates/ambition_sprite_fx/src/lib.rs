@@ -32,10 +32,12 @@ use bevy::shader::ShaderRef;
 use bevy::sprite_render::{AlphaMode2d, Material2d, Material2dPlugin};
 
 pub mod planar;
+mod prepared_frame;
 mod quad;
 pub mod subdivision;
 pub mod source_frame;
 
+pub use prepared_frame::PreparedSpriteFrame;
 pub use quad::{anchored_quad_corners, place_anchored_quad};
 use planar::{install_planar_mesh_2d, PlanarMesh2d, PreparedPlanarMesh};
 

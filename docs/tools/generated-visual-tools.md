@@ -52,7 +52,14 @@ The [sprite publication guide](sprite-publication.md) describes source snapshots
 exact membership, immutable bundles, and atomic publication. Sprite sheets,
 parts, portraits, static props, quality tiers, and shared atlases use one
 publisher. Runtime loading, embedding, packaging, and inspection read its
-selection. Old loose sprite files are unmanaged.
+selection.
+
+To move an older sprite publication to named tiers, run
+`python3 scripts/regen/migrate_art_tier_paths.py sprites --apply`. If the old
+loose directories `half/sprites_0_5x`, `quarter/sprites_0_25x`, or
+`potato/sprites_potato` exist below `game/ambition_content_library/generated/runtime/`,
+move them outside that runtime directory. Their metadata can conflict with the
+selected sprite sheets.
 
 Quality variants resize isolated frames and pack new pages. Config targets can
 render from source at the requested quality. Potato uses a safe source scale,

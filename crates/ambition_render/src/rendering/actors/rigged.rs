@@ -720,6 +720,9 @@ pub struct RiggedPresentation {
     gait_blend_basis: Option<Transform>,
     last_carried_gait: bool,
     pub last_row: Option<usize>,
+    /// Whether the last frame drawn was of a mirrored row (the body faced
+    /// -x): a change of it is a turn, which does not blend.
+    last_mirrored: Option<bool>,
     last_action_occurrence: Option<u32>,
     pub last_draws: Vec<PartDraw>,
     /// POSE-CONTINUITY's follow-through: what the pose the body came into
@@ -1384,6 +1387,7 @@ fn spawn_presentation(
         gait_blend_basis: None,
         last_carried_gait: false,
         last_row: None,
+        last_mirrored: None,
         last_action_occurrence: None,
         last_draws: Vec::new(),
         swing: None,
@@ -1552,6 +1556,7 @@ fn sample_rigged_presentations(
             // Unseen, it draws nothing to blend from: the frame it is seen
             // again is drawn as it is.
             presentation.last_row = None;
+            presentation.last_mirrored = None;
             presentation.blend_left = 0.0;
             presentation.gait_blend_basis = None;
             presentation.last_carried_gait = false;
@@ -1600,6 +1605,7 @@ fn sample_rigged_presentations(
                 presentation.last_draws.extend_from_slice(stepped.draws());
             }
             presentation.last_row = Some(authored_row);
+            presentation.last_mirrored = Some(drawn_row != Some(authored_row));
             sample.stepped = Some(stepped);
             sample.state = LocalSampleState::Parts;
             sample.check_composite_extent = flipbook.has_part_hierarchy();
@@ -1660,7 +1666,14 @@ fn sample_dynamic_parts(
     let row_changed = presentation.last_row.is_some_and(|last| last != authored_row);
     let repeated_hit = action.is_some_and(|(id, _)| presentation.last_action_occurrence != Some(id))
         && presentation.last_row == Some(authored_row);
-    if !blends || repeated_hit {
+    // ⛔ A TURN DOES NOT BLEND. The body went from a mirrored row to an
+    // unmirrored one or back (walking left into `turnaround`): the old pose
+    // is of the other hand, and the turn clip draws the turning. Slid,
+    // Scout's side-on arms crossed his chest on their way to the front
+    // view's sides for the four ticks of the blend (2026-12-05).
+    let mirrored = animator.drawn_row() != Some(authored_row);
+    let turned = presentation.last_mirrored.is_some_and(|last| last != mirrored);
+    if !blends || repeated_hit || turned {
         presentation.blend_left = 0.0;
     } else if row_changed && !presentation.last_draws.is_empty() {
         presentation.gait_blend_basis = if animator.carries_gait() || presentation.last_carried_gait {
@@ -1731,6 +1744,7 @@ fn sample_dynamic_parts(
     }
     presentation.last_action_occurrence = action.map(|(id, _)| id);
     presentation.last_row = Some(authored_row);
+    presentation.last_mirrored = Some(mirrored);
     presentation.last_draws.clear();
     if let Some(draws) = draws {
         presentation.last_draws.extend_from_slice(draws);

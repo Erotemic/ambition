@@ -3598,3 +3598,37 @@ fn parts_of_a_room_prop_stay_in_the_props_depth() {
         )).id()
     }
 }
+
+/// ⛔ A TURN DOES NOT BLEND. Scout walking left who stops facing right goes
+/// from a mirrored row to an unmirrored one: the pose before is of the other
+/// hand, so the new row is drawn as it is (slid, his side-on arms crossed his
+/// chest on their way to a front view's sides). The same stop without the
+/// turn still blends.
+#[test]
+fn a_change_of_row_that_turns_the_body_does_not_blend() {
+    use ambition_sprite_sheet::character::CharacterAnim::{Idle, Walk};
+
+    let sprites = ambition_sprite_sheet::test_support::shared_sprites();
+    let flipbook = RiggedSpriteAsset::baked(&sprites, "player_robot_v3").unwrap();
+    let stop = |turn: bool| {
+        let sheet = sheet_with(&sprites, "player_robot_v3", Some(flipbook.clone()));
+        let (mut app, root) = app_with(&sprites, true, sheet);
+        {
+            let mut animator = app.world_mut().get_mut::<CharacterAnimator>(root).unwrap();
+            animator.request(Walk);
+            animator.face(true);
+        }
+        settle(&mut app);
+        let owner = owner(&app, root);
+        {
+            let mut animator = app.world_mut().get_mut::<CharacterAnimator>(root).unwrap();
+            animator.request(Idle);
+            animator.face(!turn);
+        }
+        app.update();
+        let presentation = app.world().get::<RiggedPresentation>(owner).unwrap();
+        presentation.blend_left
+    };
+    assert!(stop(false) > 0.0, "premise: a stop in one hand blends");
+    assert_eq!(stop(true), 0.0, "a stop that turns is drawn as it is");
+}

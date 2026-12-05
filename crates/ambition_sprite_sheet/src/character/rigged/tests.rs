@@ -1463,30 +1463,40 @@ fn a_pose_track_tweens_across_a_raster_change() {
     }
 }
 
-/// ⛔ A TURN NEVER FOLDS SCOUT FLAT. A clip blend between an unmirrored row
-/// and a mirrored one (idle into `turnaround~mirrored`) changes the sign of
-/// nearly every draw's scale; half way through, each draw keeps its own
-/// scale, so no part is drawn thinner or shorter than its picture.
+/// ⛔ A TURN DOES NOT BLEND. A clip blend between an unmirrored row and a
+/// mirrored one (walking left into `turnaround`, idle into
+/// `turnaround~mirrored`) changes the hand of most draws; it draws the turn's
+/// own pose at every point of the blend, so no part folds flat. A blend in
+/// one hand still slides.
 #[test]
-fn a_blend_into_a_mirrored_turn_keeps_every_part_its_full_size() {
+fn a_blend_into_a_turn_draws_the_turns_own_pose() {
     let content = &crate::test_support::shared_sprites();
     let flipbook = RiggedSpriteAsset::baked(&content, "player_robot_v3").expect("a published flipbook");
-    for (from_row, to_row) in [("idle", "turnaround~mirrored"), ("idle~mirrored", "turnaround"), ("walk", "turn_away~mirrored")] {
-        let from = flipbook.frame(from_row, 0).expect("a from frame");
-        let to = flipbook.frame(to_row, 0).expect("a turn frame");
-        let flips = to.iter().filter(|draw| {
-            from.iter().any(|before| before.track == draw.track && !(before.scale * draw.scale).cmpgt(Vec2::ZERO).all())
-        }).count();
-        // ⛔ Premise: the rows draw the body in opposite hands.
-        assert!(flips >= 10, "{from_row} -> {to_row}: only {flips} draws change hands");
-        for t in [0.25, 0.5, 0.75] {
-            let mut blended = to.to_vec();
-            flipbook.blend_from(from, t, &mut blended);
-            for (draw, target) in blended.iter().zip(to) {
-                if from.iter().any(|before| before.track == draw.track && !(before.scale * draw.scale).cmpgt(Vec2::ZERO).all()) {
-                    assert_eq!(draw.scale, target.scale, "{from_row} -> {to_row} t={t}: track {:?} folded", draw.track);
-                }
+    for (from_row, to_row) in [
+        ("idle", "turnaround~mirrored"),
+        ("idle~mirrored", "turnaround"),
+        ("walk~mirrored", "turnaround"),
+        ("walk", "turn_away~mirrored"),
+    ] {
+        let from = flipbook.frame(from_row, 3).expect("a from frame");
+        // Frame 0 of a turn faces as the body did; its front views draw
+        // most parts unmirrored, so only the renderer's change of row hand
+        // sees those as a turn (`a_change_of_row_that_turns_the_body_does_not_blend`).
+        for index in [0] {
+            let to = flipbook.frame(to_row, index).expect("a turn frame");
+            // ⛔ Premise: the rows draw the body in opposite hands.
+            assert!(blend_is_a_turn(from, to), "{from_row} -> {to_row}[{index}] is not seen as a turn");
+            for t in [0.25, 0.5, 0.75] {
+                let mut blended = to.to_vec();
+                flipbook.blend_from(from, t, &mut blended);
+                assert_eq!(blended, to, "{from_row} -> {to_row}[{index}] t={t}: the turn's pose moved");
             }
         }
     }
+    // A blend in one hand slides (the premise of every other blend).
+    let (from, to) = (flipbook.frame("walk", 3).unwrap(), flipbook.frame("idle", 0).unwrap());
+    assert!(!blend_is_a_turn(from, to));
+    let mut blended = to.to_vec();
+    flipbook.blend_from(from, 0.5, &mut blended);
+    assert_ne!(blended, to, "walk into idle still slides");
 }

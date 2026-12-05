@@ -368,14 +368,18 @@ fn tween_pose(draw: &PartDraw, target: &PartDraw, t: f32) -> PartDraw {
 /// pictures slide into place rather than the old ones lingering. A draw of a
 /// track `from` does not draw appears where it is.
 ///
-/// ⛔ A draw whose scale changes sign (an unmirrored row into a mirrored
-/// one: idle into `turnaround~mirrored`) only slides: it keeps its own scale
-/// and angle. Lerped, the scale passed through zero and Scout's whole body
-/// folded to a sliver half way into every turn (17-19 of his 21 tracks,
-/// measured 2026-12-05); a mirrored draw's angle is of another picture.
+/// ⛔ A TURN DOES NOT BLEND. When most of the tracks both poses draw change
+/// hand (an unmirrored row into a mirrored one: walking left into
+/// `turnaround`, idle into `turnaround~mirrored`), the change is a turn and
+/// the new pose is drawn as it is: the turn clip draws the turning. Slid,
+/// Scout's side-on arms crossed his chest on their way to a front view's
+/// sides, and lerped, every part's scale passed through zero and his body
+/// folded to a sliver (17-19 of his 21 tracks change hand, measured
+/// 2026-12-05). A lone draw that changes hand (a hand drawn mirrored) holds
+/// its own place, as the frame tween holds it: it is another picture.
 pub fn blend_from(from: &[PartDraw], t: f32, onto: &mut [PartDraw]) {
     let t = t.clamp(0.0, 1.0);
-    if t >= 1.0 {
+    if t >= 1.0 || blend_is_a_turn(from, onto) {
         return;
     }
     for draw in onto.iter_mut() {
@@ -383,14 +387,33 @@ pub fn blend_from(from: &[PartDraw], t: f32, onto: &mut [PartDraw]) {
         let Some(before) = from.iter().find(|before| before.track == Some(track)) else {
             continue;
         };
-        if !(before.scale * draw.scale).cmpgt(Vec2::ZERO).all() {
-            draw.at = before.at.lerp(draw.at, t);
+        if changes_hand(before, draw) {
             continue;
         }
         draw.at = before.at.lerp(draw.at, t);
         draw.scale = before.scale.lerp(draw.scale, t);
         draw.rotation = before.rotation + shorter_turn(before.rotation, draw.rotation) * t;
     }
+}
+
+/// A draw of one track drawn in the other hand: its scale changes sign.
+fn changes_hand(before: &PartDraw, draw: &PartDraw) -> bool {
+    !(before.scale * draw.scale).cmpgt(Vec2::ZERO).all()
+}
+
+/// A clip blend that turns the body: more than half the tracks both poses
+/// draw change hand ([`blend_from`]).
+pub fn blend_is_a_turn(from: &[PartDraw], onto: &[PartDraw]) -> bool {
+    let (mut shared, mut turned) = (0usize, 0usize);
+    for draw in onto {
+        let Some(track) = draw.track else { continue };
+        let Some(before) = from.iter().find(|before| before.track == Some(track)) else {
+            continue;
+        };
+        shared += 1;
+        turned += usize::from(changes_hand(before, draw));
+    }
+    turned * 2 > shared
 }
 
 /// The turn from angle `from` to angle `to` the shorter way, in `[-PI, PI)`.
@@ -965,7 +988,7 @@ impl RiggedSpriteAsset {
     /// Unrelated tracks retain the existing independent blend.
     pub fn blend_from(&self, from: &[PartDraw], t: f32, onto: &mut [PartDraw]) {
         let t = t.clamp(0.0, 1.0);
-        if t >= 1.0 { return; }
+        if t >= 1.0 || blend_is_a_turn(from, onto) { return; }
         if self.hierarchy.is_empty() {
             blend_from(from, t, onto);
         } else {

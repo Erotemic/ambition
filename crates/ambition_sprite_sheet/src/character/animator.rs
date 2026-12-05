@@ -312,6 +312,11 @@ impl CharacterAnimator {
         self.mirrored
     }
 
+    /// Get the last facing relative to the authored art.
+    pub fn mirrors_authored_facing(&self) -> Option<bool> {
+        self.faced
+    }
+
     /// Face the drawing. `flip` is whether the renderer would mirror the art;
     /// the answer is whether it STILL must.
     ///

@@ -17,13 +17,15 @@ use bevy::prelude::*;
 use ambition_platformer2d::combat::actor_tuning::ActorConfig;
 use ambition_platformer2d::combat::components::FeatureId;
 use ambition_platformer2d::entity_catalog::placements::CharacterBrain;
-use ambition_platformer2d::render::rendering::projectile_visuals::{ProjectileVisual, VisualProjectile};
-use ambition_platformer2d::render::rendering::FeatureVisual;
+use ambition_platformer2d::projectiles::ProjectileVisualId;
+use ambition_platformer2d::render::rendering::projectile_visuals::ProjectileVisual;
+use ambition_platformer2d::render::rendering::{
+    BodyFrameGeometry, BodyOwnedDrawableSync, FeatureVisual, PreparedSpriteFrame, SpriteVisualSync,
+};
 use ambition_platformer2d::characters::actor::{BodyHealth, Invulnerability, CharacterForm};
 use ambition_platformer2d::render::rendering::PlayerVisual;
 use ambition_platformer2d::platformer::lifecycle::{InRoomInstance, LiveRoomInstance};
 use ambition_platformer2d::render::void_field::{VoidAura, VoidFieldPlugin, VoidWard};
-use ambition_platformer2d::sim_view::ProjectileView;
 
 /// The field of a void thing ends this many of its sizes from its middle. It
 /// is wide: a field the size of the thing is not seen in play (Jon, 2026-10-11).
@@ -44,78 +46,81 @@ fn is_void_brain(brain: &CharacterBrain) -> bool {
     )
 }
 
+#[derive(Resource, Default)]
+struct MaryOVoidInstalled;
+
+/// This game supplies the aura on this entity.
+#[derive(Component)]
+pub struct MaryOVoidAura;
+
 /// Install the field and the system that gives each void thing its aura.
 /// Idempotent. An app that does not draw installs nothing.
 pub fn install(app: &mut App) {
-    if app.is_plugin_added::<VoidFieldPlugin>() || app.get_sub_app(bevy::render::RenderApp).is_none() {
+    if app.world().contains_resource::<MaryOVoidInstalled>() || app.get_sub_app(bevy::render::RenderApp).is_none() {
         return;
     }
-    app.add_plugins(VoidFieldPlugin)
+    if !app.is_plugin_added::<VoidFieldPlugin>() {
+        app.add_plugins(VoidFieldPlugin);
+    }
+    app.init_resource::<MaryOVoidInstalled>()
         .add_systems(
             Update,
-            (reconcile_void_auras, ward_her_with_the_quasar)
+            (
+                reconcile_void_auras.after(SpriteVisualSync).after(BodyOwnedDrawableSync),
+                ward_her_with_the_quasar,
+            )
                 .after(ambition_platformer2d::sim_view::FrameViewSync)
                 .in_set(crate::MaryOPresentationSet),
         );
 }
 
-fn aura_of(sprite: &Sprite) -> VoidAura {
-    let size = sprite.custom_size.map_or(DEFAULT_VOID_SIZE, |size| size.max_element());
+fn aura_of(size: Option<Vec2>, transform: &Transform) -> VoidAura {
+    let size = size.unwrap_or(Vec2::splat(DEFAULT_VOID_SIZE)) * transform.scale.truncate().abs();
     VoidAura {
-        radius: size * AURA_SIZES,
+        radius: size.max_element() * AURA_SIZES,
         strength: AURA_STRENGTH,
     }
 }
 
-/// Make the aura of each visual what its thing is now: the visual of a void
-/// body, and a shot whose look is the void orb, have one the size of their
-/// sprite; every other visual has none.
-///
-/// ⛔ EACH FRAME, AND BOTH WAYS. It gave an aura once and never took it
-/// away, so a visual kept its field after its body went, and a
-/// sprite that changed size kept its old radius. It also found the body of
-/// each visual with a search of all bodies by name: one pass over the
-/// bodies now, keyed by live room and id, because two live rooms of one
-/// definition have the same ids.
+/// Set the field radius from the standing body frame or the projectile frame.
+/// Match features by their live room and their authored ID.
 #[allow(clippy::type_complexity)]
 pub fn reconcile_void_auras(
     mut commands: Commands,
     bodies: Query<(&FeatureId, &ActorConfig, Option<&InRoomInstance>)>,
-    visuals: Query<(Entity, &FeatureVisual, &Sprite, Option<&InRoomInstance>, Option<&VoidAura>)>,
-    shots: Query<(Entity, &VisualProjectile, &Sprite, Option<&VoidAura>), With<ProjectileVisual>>,
-    views: Query<&ProjectileView>,
+    visuals: Query<(Entity, &FeatureVisual, BodyFrameGeometry, Option<&InRoomInstance>, Option<&VoidAura>, Has<MaryOVoidAura>)>,
+    shots: Query<(Entity, &ProjectileVisualId, &PreparedSpriteFrame, &Transform, Option<&VoidAura>, Has<MaryOVoidAura>), With<ProjectileVisual>>,
 ) {
     let void: HashSet<(Option<LiveRoomInstance>, &str)> = bodies
         .iter()
         .filter(|(_, config, _)| is_void_brain(&config.brain))
         .map(|(id, _, room)| (room.map(|room| room.0), id.as_str()))
         .collect();
-    for (entity, visual, sprite, room, current) in &visuals {
+    for (entity, visual, geometry, room, current, owned) in &visuals {
         let wanted = void
             .contains(&(room.map(|room| room.0), visual.id.as_str()))
-            .then(|| aura_of(sprite));
-        set_aura(&mut commands, entity, current, wanted);
+            .then(|| aura_of(geometry.standing_size(), geometry.transform));
+        set_aura(&mut commands, entity, current, wanted, owned);
     }
-    for (entity, shot, sprite, current) in &shots {
-        let wanted = views
-            .get(shot.0)
-            .is_ok_and(|view| view.visual_id == crate::void_lizard::VOID_ORB_VISUAL)
-            .then(|| aura_of(sprite));
-        set_aura(&mut commands, entity, current, wanted);
+    for (entity, look, frame, transform, current, owned) in &shots {
+        let wanted = (look.as_str() == crate::void_lizard::VOID_ORB_VISUAL)
+            .then(|| aura_of(frame.raster.custom_size, transform));
+        set_aura(&mut commands, entity, current, wanted, owned);
     }
 }
 
 /// Write the aura only when it changes.
-fn set_aura(commands: &mut Commands, visual: Entity, current: Option<&VoidAura>, wanted: Option<VoidAura>) {
-    match (current, wanted) {
-        (Some(current), Some(wanted)) if *current == wanted => {}
-        (_, Some(wanted)) => {
-            commands.entity(visual).try_insert(wanted);
+fn set_aura(commands: &mut Commands, visual: Entity, current: Option<&VoidAura>, wanted: Option<VoidAura>, owned: bool) {
+    match (current, wanted, owned) {
+        (Some(_), _, false) => {}
+        (Some(current), Some(wanted), _) if *current == wanted => {}
+        (_, Some(wanted), _) => {
+            commands.entity(visual).try_insert((wanted, MaryOVoidAura));
         }
-        (Some(_), None) => {
-            commands.entity(visual).try_remove::<VoidAura>();
+        (_, None, true) => {
+            commands.entity(visual).try_remove::<(VoidAura, MaryOVoidAura)>();
         }
-        (None, None) => {}
+        (None, None, false) => {}
     }
 }
 
@@ -163,12 +168,9 @@ mod tests {
     }
 
     fn visual(world: &mut World, id: &str, size: f32, room: LiveRoomInstance) -> Entity {
-        let sprite = Sprite {
-            custom_size: Some(Vec2::splat(size)),
-            ..Default::default()
-        };
+        let frame = PreparedSpriteFrame::colored(Color::WHITE, Vec2::splat(size));
         world
-            .spawn((FeatureVisual { id: id.into() }, sprite, InRoomInstance(room)))
+            .spawn((FeatureVisual { id: id.into() }, frame, InRoomInstance(room)))
             .id()
     }
 
@@ -190,15 +192,36 @@ mod tests {
         reconcile(&mut world);
         assert_eq!(world.get::<VoidAura>(in_a).map(|aura| aura.radius), Some(40.0 * AURA_SIZES));
         assert_eq!(world.get::<VoidAura>(in_b), None, "the body of the other live room is not void");
+        let other_field = VoidAura { radius: 80.0, strength: 0.5 };
+        world.entity_mut(in_b).insert(other_field);
 
-        // A bigger sprite: a wider field.
-        world.get_mut::<Sprite>(in_a).unwrap().custom_size = Some(Vec2::splat(60.0));
+        world.get_mut::<PreparedSpriteFrame>(in_a).unwrap().raster.custom_size = Some(Vec2::splat(60.0));
         reconcile(&mut world);
         assert_eq!(world.get::<VoidAura>(in_a).map(|aura| aura.radius), Some(60.0 * AURA_SIZES));
+
+        world.get_mut::<Transform>(in_a).unwrap().scale = Vec3::new(-0.5, 2.0, 1.0);
+        reconcile(&mut world);
+        assert_eq!(world.get::<VoidAura>(in_a).map(|aura| aura.radius), Some(120.0 * AURA_SIZES));
 
         // Its body goes and the visual stays: its field goes.
         world.despawn(lizard);
         reconcile(&mut world);
         assert_eq!(world.get::<VoidAura>(in_a), None, "the old aura goes with its body");
+        assert_eq!(world.get::<VoidAura>(in_b), Some(&other_field));
+    }
+
+    #[test]
+    fn a_prepared_void_orb_has_a_field() {
+        let mut world = World::new();
+        let orb = world.spawn((
+            ProjectileVisual,
+            ProjectileVisualId(crate::void_lizard::VOID_ORB_VISUAL.into()),
+            PreparedSpriteFrame::colored(Color::WHITE, Vec2::new(18.0, 24.0)),
+        )).id();
+        reconcile(&mut world);
+        assert_eq!(world.get::<VoidAura>(orb).map(|aura| aura.radius), Some(24.0 * AURA_SIZES));
+        world.entity_mut(orb).insert(ProjectileVisualId(crate::powerups::SPARK_VISUAL.into()));
+        reconcile(&mut world);
+        assert_eq!(world.get::<VoidAura>(orb), None);
     }
 }

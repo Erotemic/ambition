@@ -5,7 +5,7 @@
 //! remains outside the render crate.
 
 mod body_image;
-pub use body_image::{BodyImage, BodyImageReader, BodySurfaceOverlay};
+pub use body_image::{BodyFrameGeometry, BodyImage, BodyImageReader, BodySurfaceOverlay};
 #[cfg(feature = "fracture")]
 #[cfg(test)]
 mod fragment_source;

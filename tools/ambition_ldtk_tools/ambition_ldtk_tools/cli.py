@@ -57,6 +57,7 @@ Subcommands (those marked [TODO] are not yet wired and will print a hint):
     def update-entity <id> <ldtk>  Add new fields to an existing entity def.
 
     tileset add <ldtk> <png> <grid> Register a tileset def from a PNG.
+    tileset rebind <ldtk> <id> <png> Change a tileset's PNG path.
 
     link add         [TODO]
     link remove      [TODO]
@@ -325,6 +326,8 @@ def cmd_tileset(args, rest):
         return _delegate(
             "ambition_ldtk_tools.edit.tilesets", [args.tileset_action, *rest]
         )
+    if args.tileset_action == "rebind":
+        return _delegate("ambition_ldtk_tools.edit.tileset_rebind", rest)
     if args.tileset_action == "add-layer":
         return _delegate(
             "ambition_ldtk_tools.edit.tile_layers", [args.tileset_action, *rest]
@@ -771,6 +774,11 @@ def build_parser() -> argparse.ArgumentParser:
             "[--identifier NAME] [--padding N] [--spacing N] "
             "(--in-place | --output PATH)"
         ),
+    )
+    tileset_sub.add_parser(
+        "rebind",
+        add_help=False,
+        help="Change a tileset's PNG path and refresh its layer instances.",
     )
     tileset_sub.add_parser(
         "add-layer",

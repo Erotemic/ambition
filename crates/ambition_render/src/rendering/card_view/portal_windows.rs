@@ -1,11 +1,13 @@
-//! Draw the scene through a portal that has native mesh geometry.
+//! Draw the card view through a portal.
 
+mod projection;
 mod readiness;
 
 use std::collections::{HashMap, HashSet};
 
 use ambition_platformer2d_shared_tangle::lifecycle::InRoomInstance;
 use ambition_portal2d_presentation::{PortalSpatialSource, PortalViewRig, carry_through_pairs};
+use ambition_sim_view::PresentsView;
 use bevy::asset::AssetEventSystems;
 use bevy::camera::{
     CameraUpdateSystems, ImageRenderTarget, RenderTarget, visibility::RenderLayers,
@@ -17,9 +19,10 @@ use bevy::render::view::{Msaa, NoIndirectDrawing};
 use bevy::transform::TransformSystems;
 
 use super::{
-    CAMERA_DISTANCE, CardViewSettings, card_camera_projection, world_mesh::CardWorldMeshSet,
+    CardViewCamera, CardViewSettings, card_camera_projection, world_mesh::CardWorldMeshSet,
 };
-use crate::rendering::camera::coverage::{OutputFootprint, footprint};
+use crate::rendering::camera::coverage::{OutputFootprint, footprint_in_chart};
+use projection::PortalProjection;
 
 #[derive(Component)]
 pub(super) struct SpatialPortalCamera;
@@ -30,8 +33,9 @@ struct Capture {
     size: UVec2,
     window: Entity,
     layer: usize,
-    projection: OrthographicProjection,
+    projection: PortalProjection,
     pose: Transform,
+    ray: Vec3,
     factor: f32,
 }
 
@@ -44,6 +48,12 @@ pub(in crate::rendering) struct SpatialPortalCaptures {
 impl SpatialPortalCaptures {
     pub(super) fn has_rig(&self, rig: Entity) -> bool {
         self.by_rig.contains_key(&rig)
+    }
+
+    pub(super) fn backdrop_offset(&self, rig: Entity, depth: f32) -> Vec3 {
+        self.by_rig.get(&rig).map_or(Vec3::ZERO, |capture| {
+            (capture.ray.truncate() * (depth / capture.ray.z)).extend(0.0)
+        })
     }
 
     pub(super) fn image_for(&self, window: Entity) -> Option<&Handle<Image>> {
@@ -64,11 +74,12 @@ impl SpatialPortalCaptures {
 
     pub(in crate::rendering) fn footprints(&self) -> impl Iterator<Item = OutputFootprint> + '_ {
         self.by_rig.values().filter_map(|capture| {
-            footprint(
-                capture.projection.clone(),
+            footprint_in_chart(
+                capture.projection.chart.clone(),
                 capture.size,
                 capture.factor,
                 capture.pose,
+                capture.projection.chart_from_view(),
             )
         })
     }
@@ -93,6 +104,7 @@ fn sync_captures(
     mut commands: Commands,
     settings: Res<CardViewSettings>,
     views: Query<(), With<ambition_sim_view::LocalView>>,
+    card_cameras: Query<(&PresentsView, &Transform), With<CardViewCamera>>,
     spatial: Query<(&InRoomInstance, &InheritedVisibility), With<PortalSpatialSource>>,
     rigs: Query<(
         Entity,
@@ -113,7 +125,7 @@ fn sync_captures(
             .filter_map(|(room, visible)| visible.get().then_some(room.0))
             .collect();
         for (entity, rig, camera, target, projection, pose, space) in &rigs {
-            if !camera.is_active || !rooms.contains(&rig.room()) {
+            if !camera.is_active {
                 continue;
             }
             let (RenderTarget::Image(target), Projection::Orthographic(chart)) =
@@ -124,14 +136,26 @@ fn sync_captures(
             let Some(size) = images.get(&target.handle).map(Image::size) else {
                 continue;
             };
-            admitted.insert(entity);
-            let projection = OrthographicProjection {
+            let ortho = OrthographicProjection {
                 scale: chart.scale,
                 viewport_origin: chart.viewport_origin,
                 scaling_mode: chart.scaling_mode,
                 ..card_camera_projection()
             };
-            let pose = pose.with_translation(pose.translation + Vec3::Z * CAMERA_DISTANCE);
+            let observer_camera = match rig.observer() {
+                Some(observer) => card_cameras.iter().find(|(view, _)| view.0 == observer),
+                None => card_cameras.single().ok(),
+            };
+            let ray = observer_camera
+                .map(|(_, place)| rig.map_view_direction(place.rotation * Vec3::Z))
+                .filter(|ray| ray.is_finite() && ray.z > f32::EPSILON)
+                .map_or(Vec3::Z, Vec3::normalize);
+            let oblique_depth_one = ray != Vec3::Z && !rig.allows_nested_windows();
+            if !oblique_depth_one && !rooms.contains(&rig.room()) {
+                continue;
+            }
+            admitted.insert(entity);
+            let (projection, pose) = PortalProjection::along(ortho, pose, ray);
             let factor = target.scale_factor;
             let window = rig.window();
             let layer = rig.parallax_layer();
@@ -160,6 +184,7 @@ fn sync_captures(
                 layer,
                 projection: projection.clone(),
                 pose,
+                ray,
                 factor,
             });
             if capture.size != size {
@@ -167,6 +192,7 @@ fn sync_captures(
                 capture.size = size;
             }
             capture.pose = pose;
+            capture.ray = ray;
             capture.projection = projection.clone();
             capture.window = window;
             capture.layer = layer;
@@ -176,7 +202,7 @@ fn sync_captures(
                     handle: capture.image.clone(),
                     scale_factor: factor,
                 }),
-                Projection::Orthographic(projection),
+                projection.into_camera(),
                 pose,
                 RenderLayers::from_layers(&[layer]),
             ));

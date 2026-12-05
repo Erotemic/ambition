@@ -2,11 +2,10 @@ use ambition_platformer2d_shared_tangle::camera_layers::MainCamera;
 use ambition_sim_view::{LocalView, LocalViewId, PresentsView, ViewsOnHand};
 use bevy::camera::{visibility::RenderLayers, CameraProjection, RenderTarget};
 use bevy::ecs::system::SystemParam;
-#[cfg(feature = "card_view")]
 use bevy::math::Affine3A;
 use bevy::prelude::Mat2;
 use bevy::prelude::{
-    Camera, Camera2d, Component, Entity, GlobalTransform, Has, OrthographicProjection, Projection,
+    Camera, Camera2d, Component, Entity, Has, OrthographicProjection, Projection,
     Query, Rect, Res, Transform, UVec2, Vec2, Vec3, With,
 };
 
@@ -25,8 +24,8 @@ pub(in crate::rendering) struct PlayPlane([Vec2; 4]);
 
 impl PlayPlane {
     /// Intersect the four orthographic view rays with the XY plane.
-    pub fn intersect(camera: &GlobalTransform, area: Rect) -> Option<Self> {
-        let back = camera.affine().transform_vector3(Vec3::Z);
+    pub fn intersect(world_from_chart: Affine3A, area: Rect) -> Option<Self> {
+        let back = world_from_chart.transform_vector3(Vec3::Z);
         if back.z.abs() < f32::EPSILON {
             return None;
         }
@@ -37,7 +36,7 @@ impl PlayPlane {
             Vec2::new(area.max.x, area.min.y),
         ];
         Some(Self(corners.map(|corner| {
-            let point = camera.transform_point(corner.extend(0.0));
+            let point = world_from_chart.transform_point3(corner.extend(0.0));
             (point - back * (point.z / back.z)).truncate()
         })))
     }
@@ -243,24 +242,36 @@ impl GameplayOutputs<'_, '_> {
 }
 
 pub(in crate::rendering) fn footprint(
+    projection: OrthographicProjection,
+    pixels: UVec2,
+    scale_factor: f32,
+    place: Transform,
+) -> Option<OutputFootprint> {
+    footprint_in_chart(projection, pixels, scale_factor, place, Affine3A::IDENTITY)
+}
+
+pub(in crate::rendering) fn footprint_in_chart(
     mut projection: OrthographicProjection,
     pixels: UVec2,
     scale_factor: f32,
     place: Transform,
+    chart_from_view: Affine3A,
 ) -> Option<OutputFootprint> {
     if pixels.min_element() == 0 || !scale_factor.is_finite() || scale_factor <= 0.0 {
         return None;
     }
     let viewport = pixels.as_vec2() / scale_factor;
     projection.update(viewport.x, viewport.y);
-    let plane = PlayPlane::intersect(&GlobalTransform::from(place), projection.area)?;
+    let view_from_world = Affine3A::from_scale_rotation_translation(
+        place.scale, place.rotation, place.translation,
+    ).inverse();
+    let chart_from_world = chart_from_view * view_from_world;
+    let plane = PlayPlane::intersect(chart_from_world.inverse(), projection.area)?;
     Some(OutputFootprint {
         plane,
         logical_size: viewport,
         #[cfg(feature = "card_view")]
-        view_from_world: Affine3A::from_scale_rotation_translation(
-            place.scale, place.rotation, place.translation,
-        ).inverse(),
+        view_from_world: chart_from_world,
         #[cfg(feature = "card_view")]
         area: projection.area,
         #[cfg(feature = "portal_render")]

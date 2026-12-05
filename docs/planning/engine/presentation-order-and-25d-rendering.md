@@ -360,7 +360,9 @@ opaque and masked standard materials with floating-point vertex attributes.
 A Medium oblique Portal Lab capture shows both parts of a color cube
 across a reflected, scaled pair in single and split views. The mesh
 family uses no carry texture.
-Through-portal windows still use Camera2d capture.
+The oblique window uses the observer's view direction mapped through the
+pair. Its play-plane texels match the plane capture. The private camera
+draws the cards and native geometry together.
 
 The first non-portal cart pilot can report portals unsupported. General
 coexistence cannot silently omit carried Mesh3d objects or reuse one room's
@@ -1259,10 +1261,10 @@ shared value preparation are sufficient until source proves otherwise.
    and keep one clock for the liquid atlas. The ladder and held-art tests
    draw the cards without plane sprites. Some other scenery still takes
    its image and crop from plane sprites.
-   Whole-group composition uses private plane cameras. A card view with
-   native meshes uses a private 3D camera for each admitted window in the
-   room. The camera draws the cards and meshes in one image. The window
-   keeps its 2D capture until that image is ready.
+   Whole-group composition uses private plane cameras. An admitted
+   oblique window uses a private 3D camera at capture depth one. The
+   side-on view also draws native meshes with this camera. The window
+   uses its 2D capture until the 3D image is ready.
 
    Blocks, lock walls, doors, and track trim select their rasters before
    the plane binding. Asset replacement and door openings use that same

@@ -1839,6 +1839,10 @@ pub(super) fn realize_card_scenery(
             let depth = if water { depth.on_play_plane() } else { depth };
             (depth.place(&place), depth.paint)
         };
+        #[cfg(feature = "portal_render")]
+        if let (Ok(backdrop), Some(captures)) = (portal_backdrops.get(entity), captures.as_deref()) {
+            card_place.translation += captures.backdrop_offset(backdrop.rig, card_place.translation.z);
+        }
         let card = by_source.get(&entity).and_then(|card| cards.get_mut(*card).ok());
         if !sprite_card_seen(footprints.as_deref(), &card_place, &frame, &sprite.image_mode) {
             if let Some((mesh, material, .., visibility, mut inherited)) = card {

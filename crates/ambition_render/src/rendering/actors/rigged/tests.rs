@@ -2010,6 +2010,16 @@ fn a_body_read_as_one_image_is_composited_while_it_is_read() {
     assert!(close(at(frame.min), baked(Vec2::new(0.0, 1.0))), "{:?} vs {:?}", at(frame.min), baked(Vec2::new(0.0, 1.0)));
     assert!(close(at(frame.max), baked(Vec2::new(1.0, 0.0))), "{:?} vs {:?}", at(frame.max), baked(Vec2::new(1.0, 0.0)));
 
+    let sprite = app.world_mut().entity_mut(root).take::<Sprite>().unwrap();
+    app.world_mut().entity_mut(root).remove::<FrameInSprite>();
+    let mut reader = bevy::ecs::system::SystemState::<crate::rendering::BodyImageReader>::new(app.world_mut());
+    let image = reader.get(app.world()).unwrap().get(root).expect("the atlas cell supplies the body image");
+    assert_eq!(image.image, sprite.image);
+    assert_eq!(image.size, quad);
+    assert_eq!(image.anchor, anchor);
+    assert_eq!(image.content, frame);
+    app.world_mut().entity_mut(root).insert((sprite, frame));
+
     app.insert_resource(Composite(false));
     for frame in 1..COMPOSED_HOLD_FRAMES {
         app.update();

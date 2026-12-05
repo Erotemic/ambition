@@ -116,19 +116,18 @@ fn hsv2rgb(c: vec3<f32>) -> vec3<f32> {
 
 // The pattern is laid over the body's FRAME (`frame_rect`), not over the whole
 // quad: every coordinate below is the frame's own, 0..1 across it.
-fn flipped() -> bool {
-    return control.y > 0.5;
+fn flips() -> vec2<bool> {
+    return frame_in_sprite::flip_axes(control.y);
 }
 
 fn on_quad(frame_uv: vec2<f32>) -> vec2<f32> {
-    return frame_in_sprite::on_quad(frame_uv, frame_rect, flipped());
+    return frame_in_sprite::on_quad(frame_uv, frame_rect, flips());
 }
 
 fn atlas_uv(frame_uv: vec2<f32>) -> vec2<f32> {
-    var local_uv = frame_in_sprite::quad_uv(frame_uv, frame_rect, flipped());
-    if flipped() {
-        local_uv.x = 1.0 - local_uv.x;
-    }
+    let axes = flips();
+    let quad = frame_in_sprite::quad_uv(frame_uv, frame_rect, axes);
+    let local_uv = frame_in_sprite::mirror_uv(quad, axes);
     let atlas_min = uv_rect.xy;
     let atlas_max = uv_rect.zw;
     return mix(atlas_min, atlas_max, local_uv);
@@ -261,7 +260,7 @@ fn shade(mesh: MeshFragment) -> vec4<f32> {
 
     // Bevy's 2D `Rectangle` mesh and the atlas agree on +y down in a frame, so
     // `mesh.uv` is the sample with no flip of its own.
-    let uv = frame_in_sprite::frame_uv(mesh.uv, frame_rect, flipped());
+    let uv = frame_in_sprite::frame_uv(mesh.uv, frame_rect, flips());
     let base = sample_art(uv);
     let dreamed = dream(uv, base, time, strength, seed);
 

@@ -290,9 +290,18 @@ a sprite-sourced `Empty` spawns no hitbox (`StrikeVolume::hitbox` returns
 hittable volumes plus capture attempts, so an all-empty move clears both
 coverage and reach. Sprite sheet 167, character sprites 63, combat 917,
 actor 591 and smash 63 passed (the smash run includes the parity witness).
-Next: retain an `Empty` window-entry answer as completed work at the
-playback owner, so that a missing live box is not resolved again every
-tick. After that, remove the vfx-implied default and prove the empty
+
+*Third step landed 2026-12-05 (completed Empty work).* `MovePlayback`
+keeps `empty_windows` beside `live_boxes`. These are the Active windows
+whose every volume sampled Empty during this visit. The spawn arm skips
+them, so an empty window resolves once per visit and not on every tick. A
+marker is cleared when the clock leaves its window, and the live-box
+teardown clears them all on a lap, cancel or replacement. A window that
+spawned any box is never marked, so rollback still reconstructs a lost
+Shape from `(t, window)`. Like `live_boxes`, the marker is a derived cache
+outside the checksum and blob: a resumed playback starts empty and
+resolves once. `an_empty_window_strikes_nothing_and_resolves_once_per_visit`
+pins this. Next: remove the vfx-implied default and prove the empty
 Performer phase.
 
 Prepare explicit geometry authority and migrate Hash's pins to moveset

@@ -2677,12 +2677,13 @@ RV3 has baked and sheet bodies, held art, group fades and hit flash support.
 `d5f6b32b30` moves the remaining shaded card surfaces to shared preparation.
 Animated sheet bodies and scenery share their sampled frames (2026-12-05).
 The plane, card, and portal outputs share prepared parallax panels.
-Static sprite scenery and device verification stay open.
+Held art and room fixtures share frames with the plane renderer.
+Remaining static sprites and device verification stay open.
 Preserve the maintainer's product order.
 
 **Failure / customer:** both renderers must consume the same sampled pose,
 view and logical order while owning their realization. Side-on still takes
-static art through the world sprite path. Portal capture and whole-group
+some scenery from the plane sprite state. Portal capture and whole-group
 composition use private plane cameras.
 
 **Owner:** [presentation order and optional 2.5D rendering](engine/presentation-order-and-25d-rendering.md).

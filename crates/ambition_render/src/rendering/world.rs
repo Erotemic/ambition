@@ -652,7 +652,7 @@ fn spawn_water_region(
         commands.spawn_session_scoped(
             session_scope,
             (
-                Sprite::from_color(matte, render),
+                super::sprite_frame::PreparedSpriteFrame::centered(Sprite::from_color(matte, render)).with_plane(),
                 Transform::from_translation(world_to_bevy(
                     world,
                     region.aabb.center(),
@@ -677,7 +677,7 @@ fn spawn_water_region(
     let mut body = commands.spawn_session_scoped(
         session_scope,
         (
-            Sprite::from_color(body_color, render),
+            super::sprite_frame::PreparedSpriteFrame::centered(Sprite::from_color(body_color, render)).with_plane(),
             Transform::from_translation(world_to_bevy(world, region.aabb.center(), WORLD_Z_PLAYER + 5.0)),
             Name::new(format!("Water body ({:?})", region.kind)),
             WaterPlane,
@@ -705,7 +705,7 @@ fn spawn_water_region(
     let mut strip = commands.spawn_session_scoped(
         session_scope,
         (
-            Sprite::from_color(strip_color, strip_size),
+            super::sprite_frame::PreparedSpriteFrame::centered(Sprite::from_color(strip_color, strip_size)).with_plane(),
             Transform::from_translation(world_to_bevy(world, strip_center, strip_z)),
             Name::new(format!("Water surface ({:?})", region.kind)),
             WaterPlane,
@@ -822,7 +822,7 @@ fn spawn_climbable_region(
     let mut body = commands.spawn_session_scoped(
         session_scope,
         (
-            Sprite::from_color(body_color, render),
+            super::sprite_frame::PreparedSpriteFrame::centered(Sprite::from_color(body_color, render)).with_plane(),
             Transform::from_translation(world_to_bevy(world, region.aabb.center(), body_z)),
             Name::new(format!("Climbable body ({:?})", region.kind)),
             WorldSprite,
@@ -852,7 +852,7 @@ fn spawn_climbable_region(
             let mut y = top + 8.0;
             while y < bottom - 4.0 {
                 parent.spawn((
-                    Sprite::from_color(rung_color, rung_size),
+                    super::sprite_frame::PreparedSpriteFrame::centered(Sprite::from_color(rung_color, rung_size)).with_plane(),
                     // Room y is down and the y of a child is up.
                     Transform::from_xyz(0.0, centre_y - y, 0.5),
                     Name::new(label.clone()),
@@ -964,7 +964,7 @@ fn spawn_structure_part(
     let mut body = commands.spawn_session_scoped(
         session_scope,
         (
-            Sprite::from_color(colour, render),
+            super::sprite_frame::PreparedSpriteFrame::centered(Sprite::from_color(colour, render)).with_plane(),
             Transform::from_translation(world_to_bevy(world, center, z)),
             Name::new(format!("Structure ({kind:?})")),
             WorldSprite,

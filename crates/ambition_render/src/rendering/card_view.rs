@@ -47,8 +47,8 @@
 //!
 //! # Held and wielded art
 //!
-//! An item in a body's hand ([`HeldArtOf`]) is a card at its 2D sprite's
-//! place, on its holder's depth. Its 2D depth offset from the holder's root,
+//! An item in a body's hand ([`HeldArtOf`]) uses its prepared raster and
+//! hand pose. Its depth offset from the holder's root,
 //! counted in part slots, is the same count of card part steps, so it is
 //! between the same two parts here as there; an item placed at no hand (an
 //! absolute 2D depth) is held to its body's own band.
@@ -294,7 +294,7 @@ pub struct CardBackdrop;
 
 /// The source of a whole body drawn from a sheet or fallback art.
 type SpriteBodyFilter = (
-    Or<(With<super::actors::PreparedSheetFrame>, With<Sprite>)>,
+    Or<(With<super::sprite_frame::PreparedSpriteFrame>, With<Sprite>)>,
     Or<(With<PlayerVisual>, With<BoundFeatureKind>)>,
     Without<CardBody>,
     Without<CardPart>,
@@ -540,7 +540,7 @@ fn retire_card_outputs(
     views: Query<(), With<ambition_sim_view::LocalView>>,
     mut commands: Commands,
     outputs: Query<Entity, Or<(With<CardScope>, With<CardBody>, With<CardViewCamera>)>>,
-    prepared: Query<Entity, With<super::actors::PreparedSheetFrame>>,
+    prepared: Query<Entity, With<super::actors::SampledSheetFrame>>,
     mut meshes: ResMut<CardMeshes>,
 ) {
     if wants_card_outputs(Some(&settings), !views.is_empty()) {
@@ -550,7 +550,10 @@ fn retire_card_outputs(
         commands.entity(output).try_despawn();
     }
     for source in &prepared {
-        commands.entity(source).try_remove::<super::actors::PreparedSheetFrame>();
+        commands.entity(source).try_remove::<(
+            super::sprite_frame::PreparedSpriteFrame,
+            super::actors::SampledSheetFrame,
+        )>();
     }
     if !meshes.is_empty() {
         *meshes = CardMeshes::default();
@@ -1517,12 +1520,12 @@ pub fn held_art_card_offset(art_z: f32, root_z: f32) -> f32 {
     ((art_z - root_z) / SLOT_STEP_2D * CARD_PART_STEP).clamp(-HELD_ART_REACH, HELD_ART_REACH)
 }
 
-/// Realize each held and wielded item sprite as a card on its holder's depth.
+/// Draw each held item as a card at the depth of its holder.
 #[allow(clippy::too_many_arguments)]
 fn realize_card_held_art(
     mut commands: Commands,
     art: Query<
-        (Entity, &Sprite, Option<&bevy::sprite::Anchor>, &Transform, &HeldArtOf, Option<&Visibility>),
+        (Entity, &super::sprite_frame::PreparedSpriteFrame, &Transform, &HeldArtOf, Option<&Visibility>),
         (Without<CardBody>, Without<CardPart>, Without<CardHeldArt>),
     >,
     depths: Res<CardRootDepths>,
@@ -1541,12 +1544,13 @@ fn realize_card_held_art(
         return;
     };
     by_art.reconcile(&mut commands, |art_entity| art.contains(*art_entity));
-    for (entity, sprite, anchor, place, HeldArtOf(root), visibility) in &art {
+    for (entity, art, place, HeldArtOf(root), visibility) in &art {
+        let sprite = &art.raster;
         let shown = visibility.is_none_or(|visibility| *visibility != Visibility::Hidden);
         let frame = shown
             .then(|| depths.held_depth(*root, place.translation.z))
             .flatten()
-            .and_then(|depth| Some((depth, sprite_frame(sprite, anchor, &images, layouts.as_deref())?)));
+            .and_then(|depth| Some((depth, sprite_frame(sprite, Some(&art.anchor), &images, layouts.as_deref())?)));
         let Some((depth, (frame, page_size))) = frame else {
             if let Some(card) = by_art.get(&entity) {
                 if let Ok((mesh, material, .., visibility)) = cards.get_mut(*card) {
@@ -1606,7 +1610,7 @@ fn sprite_frame(
 }
 
 fn scene_sprite<'a>(
-    prepared: Option<&'a super::actors::PreparedSheetFrame>,
+    prepared: Option<&'a super::sprite_frame::PreparedSpriteFrame>,
     sprite: Option<&'a Sprite>,
     anchor: Option<&'a bevy::sprite::Anchor>,
     placeholder: bool,
@@ -1670,7 +1674,7 @@ fn sprite_span_place(place: &Transform, width: f32, [start, end]: [f32; 2]) -> T
 pub(super) fn realize_card_sprite_bodies(
     mut commands: Commands,
     bodies: Query<(
-        Entity, Option<&super::actors::PreparedSheetFrame>, Option<&Sprite>,
+        Entity, Option<&super::sprite_frame::PreparedSpriteFrame>, Option<&Sprite>,
         Option<&bevy::sprite::Anchor>, &Transform, Has<super::actors::SpriteOriginalState>,
     ), SpriteBodyFilter>,
     depths: Res<CardRootDepths>,
@@ -1798,13 +1802,13 @@ pub(super) fn realize_card_scenery(
     scenery: Query<
         (
             Entity,
-            (Option<&Sprite>, Option<&bevy::sprite::Anchor>, Option<&super::actors::PreparedSheetFrame>, Has<super::actors::SpriteOriginalState>),
+            (Option<&Sprite>, Option<&bevy::sprite::Anchor>, Option<&super::sprite_frame::PreparedSpriteFrame>, Has<super::actors::SpriteOriginalState>),
             &Transform, &GlobalTransform,
             &InheritedVisibility, Option<&MovingPlatformVisual>, Has<AnimatedWorldSpriteTint>,
             Option<&PresentationOf>, Option<&WornGearVisual>, Option<&SlingString>,
             Has<DashAfterimage>, Has<super::world::WaterPlane>,
         ),
-        (ScenerySource, Without<CardScenery>, Or<(With<Sprite>, With<super::actors::PreparedSheetFrame>)>),
+        (ScenerySource, Without<CardScenery>, Or<(With<Sprite>, With<super::sprite_frame::PreparedSpriteFrame>)>),
     >,
     depths: Res<CardRootDepths>,
     platform_looks: Option<Res<PlatformLooks>>,
@@ -2219,7 +2223,9 @@ mod tests {
         });
         let item = |at: Vec3, holder| {
             (
-                Sprite { image: image.clone(), custom_size: Some(Vec2::new(10.0, 4.0)), ..default() },
+                super::super::sprite_frame::PreparedSpriteFrame::centered(Sprite {
+                    image: image.clone(), custom_size: Some(Vec2::new(10.0, 4.0)), ..default()
+                }),
                 Transform::from_translation(at),
                 HeldArtOf(holder),
             )
@@ -2355,7 +2361,7 @@ mod tests {
         };
         app.update();
         let world = app.world_mut();
-        let prepared = world.get::<super::super::actors::PreparedSheetFrame>(player).unwrap();
+        let prepared = world.get::<super::super::sprite_frame::PreparedSpriteFrame>(player).unwrap();
         let plane = world.get::<Sprite>(player).unwrap();
         assert_eq!(prepared.raster.image, sheet.pages[1].texture);
         assert_eq!(plane.image, prepared.raster.image);
@@ -2656,6 +2662,11 @@ mod tests {
             app.world().get::<FixtureArtPiece>(*source).is_some()
                 && at.x == body.x && (at.y - body.y).abs() == 16.0 && at.z > body.z
         }));
+        for (source, _) in &themed {
+            app.world_mut().entity_mut(*source).remove::<Sprite>();
+        }
+        app.update();
+        assert_eq!(cards(&mut app), themed);
     }
 
     #[test]

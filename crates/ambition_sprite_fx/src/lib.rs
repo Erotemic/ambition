@@ -324,15 +324,8 @@ pub fn restore_sprites_without_effects(
     }
 }
 
-/// Draw an ANIMATED sprite through a shader [`SpriteEffect`], frame by frame.
-///
-/// [`SpriteEffect`] takes the `Sprite` away and draws the frame it had: right
-/// for a still sprite (a gun), wrong for one an animator drives, whose
-/// `Sprite` (frame, size, anchor) changes every tick. This keeps the sprite:
-/// its animator, anchor, visibility and despawn keep working on it, it
-/// draws nothing (its colour's alpha is zero), and a child quad
-/// ([`FollowingFxQuad`]) draws its CURRENT frame under the effect, carrying
-/// the sprite's own colour. The gate wormhole's per-destination hue is one.
+/// Draw the current frame through a shader [`SpriteEffect`]. The child quad
+/// uses the source color. The source rasters are transparent while it draws.
 #[derive(Component, Clone, Copy, Debug, PartialEq)]
 pub struct FollowingSpriteEffect(pub SpriteEffect);
 
@@ -360,65 +353,80 @@ pub fn draw_following_sprite_effects(
     images: Res<Assets<Image>>,
     mut unit_quad: Local<Option<Handle<Mesh>>>,
     mut cache: Local<HashMap<MaterialKey, Handle<SpriteFxMaterial>>>,
-    mut sources: Query<(
-        Entity,
-        &FollowingSpriteEffect,
-        &mut Sprite,
-        Option<&bevy::sprite::Anchor>,
-        Option<&FollowingFxSource>,
-    )>,
+    mut sources: Query<
+        (
+            Entity,
+            &FollowingSpriteEffect,
+            Option<&mut Sprite>,
+            Option<&bevy::sprite::Anchor>,
+            Option<&mut PreparedSpriteFrame>,
+            Option<&FollowingFxSource>,
+        ),
+        Or<(With<Sprite>, With<PreparedSpriteFrame>)>,
+    >,
     mut quads: Query<(&mut Transform, &mut PreparedPlanarMesh<SpriteFxMaterial>), With<FollowingFxQuad>>,
 ) {
-    for (entity, effect, mut sprite, anchor, source) in &mut sources {
+    for (entity, effect, plane, anchor, prepared, source) in &mut sources {
         if !effect.0.needs_material() {
             continue;
         }
-        let colour = source.map_or(sprite.color, |source| source.original_color);
-        // The quad owns the draw even when a binder replaces the sprite.
-        if source.is_some() {
-            let hidden = colour.with_alpha(0.0);
-            if sprite.color != hidden {
-                sprite.color = hidden;
-            }
-        }
-        let Some(basis) = sprite_frame_basis(&sprite, &layouts, &images) else {
+        let Some((sprite, anchor)) = PreparedSpriteFrame::select(prepared.as_deref(), plane.as_deref(), anchor, false) else {
             continue;
         };
-        let key = MaterialKey::with_colour(effect.0, &basis, &sprite.image, sprite.flip_x, sprite.flip_y, colour);
-        let material = cache
-            .entry(key)
-            .or_insert_with(|| {
-                materials.add(
-                    SpriteFxMaterial::for_effect(effect.0, basis, sprite.image.clone(), sprite.flip_x)
-                        .flipped_y(sprite.flip_y)
-                        .coloured(colour),
-                )
-            })
-            .clone();
-        let anchor = anchor.map_or(Vec2::ZERO, |anchor| anchor.0);
-        let placed = place_anchored_quad(&Transform::IDENTITY, anchor, basis.size);
-        match source.and_then(|source| quads.get_mut(source.quad).ok()) {
-            Some((mut transform, mut drawn)) => {
-                transform.set_if_neq(placed);
-                if drawn.material != material {
-                    drawn.material = material;
+        let colour = source.map_or(sprite.color, |source| source.original_color);
+        if let Some(basis) = sprite_frame_basis(sprite, &layouts, &images) {
+            let key = MaterialKey::with_colour(effect.0, &basis, &sprite.image, sprite.flip_x, sprite.flip_y, colour);
+            let material = cache
+                .entry(key)
+                .or_insert_with(|| {
+                    materials.add(
+                        SpriteFxMaterial::for_effect(effect.0, basis, sprite.image.clone(), sprite.flip_x)
+                            .flipped_y(sprite.flip_y)
+                            .coloured(colour),
+                    )
+                })
+                .clone();
+            let anchor = anchor.map_or(Vec2::ZERO, |anchor| anchor.0);
+            let placed = place_anchored_quad(&Transform::IDENTITY, anchor, basis.size);
+            match source.and_then(|source| quads.get_mut(source.quad).ok()) {
+                Some((mut transform, mut drawn)) => {
+                    transform.set_if_neq(placed);
+                    if drawn.material != material {
+                        drawn.material = material;
+                    }
+                }
+                None => {
+                    let mesh = unit_quad.get_or_insert_with(|| meshes.add(Rectangle::default())).clone();
+                    let quad = commands
+                        .spawn((
+                            FollowingFxQuad,
+                            PreparedPlanarMesh { mesh, material },
+                            effect_quad_bounds(),
+                            placed,
+                            Name::new("Following sprite effect"),
+                        ))
+                        .id();
+                    commands.entity(entity).add_child(quad).insert(FollowingFxSource { quad, original_color: colour });
                 }
             }
-            None => {
-                let mesh = unit_quad.get_or_insert_with(|| meshes.add(Rectangle::default())).clone();
-                let quad = commands
-                    .spawn((
-                        FollowingFxQuad,
-                        PreparedPlanarMesh { mesh, material },
-                        effect_quad_bounds(),
-                        placed,
-                        Name::new("Following sprite effect"),
-                    ))
-                    .id();
-                commands.entity(entity).add_child(quad).insert(FollowingFxSource { quad, original_color: colour });
-                sprite.color = colour.with_alpha(0.0);
-            }
+        } else if source.is_none() {
+            continue;
         }
+        // The quad keeps the draw while a replacement frame loads.
+        set_following_source_color(plane, prepared, colour.with_alpha(0.0));
+    }
+}
+
+fn set_following_source_color(
+    plane: Option<Mut<Sprite>>,
+    prepared: Option<Mut<PreparedSpriteFrame>>,
+    colour: Color,
+) {
+    if let Some(mut plane) = plane.filter(|plane| plane.color != colour) {
+        plane.color = colour;
+    }
+    if let Some(mut frame) = prepared.filter(|frame| frame.raster.color != colour) {
+        frame.raster.color = colour;
     }
 }
 
@@ -426,10 +434,13 @@ pub fn draw_following_sprite_effects(
 /// gone: its colour back, its quad despawned.
 pub fn restore_sprites_without_following_effects(
     mut commands: Commands,
-    mut orphaned: Query<(Entity, &FollowingFxSource, &mut Sprite), Without<FollowingSpriteEffect>>,
+    mut orphaned: Query<
+        (Entity, &FollowingFxSource, Option<&mut Sprite>, Option<&mut PreparedSpriteFrame>),
+        Without<FollowingSpriteEffect>,
+    >,
 ) {
-    for (entity, source, mut sprite) in &mut orphaned {
-        sprite.color = source.original_color;
+    for (entity, source, plane, prepared) in &mut orphaned {
+        set_following_source_color(plane, prepared, source.original_color);
         commands.entity(source.quad).try_despawn();
         commands.entity(entity).remove::<FollowingFxSource>();
     }

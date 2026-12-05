@@ -86,6 +86,23 @@ pub struct SheetBinding {
 }
 
 impl SheetBindingItem<'_, '_> {
+    pub(crate) fn rebind(
+        &mut self,
+        scene: &mut SheetFramePublication,
+        entity: Entity,
+        raster: Sprite,
+        anchor: Anchor,
+    ) {
+        if let Some(sprite) = &mut self.sprite {
+            **sprite = raster;
+            if let Some(bound) = &mut self.anchor {
+                bound.set_if_neq(anchor);
+            }
+        } else if let Ok((mut frame, _)) = scene.frames.get_mut(entity) {
+            *frame = PreparedSpriteFrame { raster, anchor };
+        }
+    }
+
     pub(super) fn input<'a>(
         &'a self,
         scene: &'a SheetFramePublication<'_, '_>,
@@ -140,21 +157,21 @@ impl SheetFramePublication<'_, '_> {
         (!animated).then_some(frame)
     }
 
-    pub(super) fn prepare(&mut self, entity: Entity, frame: &SheetFrame, mode: &SpriteImageMode) {
-        self.publish(entity, frame, mode, true);
+    pub(crate) fn plane_enabled(&self) -> bool {
+        #[cfg(feature = "card_view")]
+        return self.cards.as_ref().is_none_or(|cards| !cards.mode.replaces_plane());
+        #[cfg(not(feature = "card_view"))]
+        true
     }
 
     fn publish(&mut self, entity: Entity, frame: &SheetFrame, mode: &SpriteImageMode, has_plane: bool) {
         #[cfg(feature = "card_view")]
-        let (cards, plane) = self.cards.as_ref().map_or((false, true), |cards| (
-            cards.mode != crate::rendering::card_view::CardViewMode::Plane,
-            !cards.mode.replaces_plane(),
-        ));
+        let cards = self.cards.as_ref().is_some_and(|cards| cards.mode != crate::rendering::card_view::CardViewMode::Plane);
         #[cfg(not(feature = "card_view"))]
-        let (cards, plane) = (false, true);
+        let cards = false;
 
         let mut bound = has_plane;
-        if plane && !has_plane {
+        if self.plane_enabled() && !has_plane {
             if let Some(frame) = frame.prepare(mode) {
                 self.commands.entity(entity).try_insert((frame.raster, frame.anchor));
                 bound = true;
@@ -210,7 +227,7 @@ mod tests {
                 flip_y: false,
                 color: Color::WHITE,
             };
-            scene.prepare(entity, &frame, &SpriteImageMode::Auto);
+            scene.publish(entity, &frame, &SpriteImageMode::Auto, true);
         });
 
         app.insert_resource(CardViewSettings::for_game(CardViewMode::Plane));

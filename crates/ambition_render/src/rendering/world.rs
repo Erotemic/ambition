@@ -2146,19 +2146,18 @@ pub struct LockWallCrumble;
 pub fn crumble_lock_wall_visuals(
     mut commands: Commands,
     time: Res<Time>,
-    mut walls: Query<(Entity, &mut Sprite, &mut CharacterAnimator, Option<&mut Anchor>), With<LockWallCrumble>>,
+    mut walls: Query<(Entity, super::actors::SheetBinding, &mut CharacterAnimator), With<LockWallCrumble>>,
     mut scene: super::actors::SheetFramePublication,
 ) {
-    for (entity, mut sprite, mut animator, anchor) in &mut walls {
+    for (entity, mut binding, mut animator) in &mut walls {
         animator.request_clip([LOCK_WALL_BREAK_ROW], ambition_sprite_sheet::character::CharacterAnim::Idle);
-        let _ = super::actors::draw_animator_frame(
-            &mut sprite,
+        super::actors::advance_bound_sheet(
+            entity,
+            &mut binding,
+            &mut scene,
             &mut animator,
-            anchor.map(|anchor| anchor.into_inner()),
             time.delta_secs(),
             false,
-            super::actors::StanceSquash::NONE,
-            Some((entity, &mut scene)),
         );
         if animator.clip_finished() {
             commands.entity(entity).try_despawn();
@@ -2534,6 +2533,43 @@ mod lock_wall_visual_tests {
         assert_eq!(crop.max, clipped.max);
         let y = app.world().get::<Transform>(wall).unwrap().translation.y;
         assert!((y + frame.raster.custom_size.unwrap().y * 0.5 - 50.0).abs() < 1e-5);
+    }
+
+    #[cfg(feature = "card_view")]
+    #[test]
+    fn a_crumbling_lock_wall_finishes_without_a_plane_sprite() {
+        use crate::rendering::card_view::{CardViewMode, CardViewSettings};
+        use ambition_sprite_sheet::character::{
+            try_load_spec_for_target, CharacterSpriteAsset, CharacterSpritePage, SheetTuning,
+        };
+
+        let content = ambition_sprite_sheet::test_support::shared_sprites();
+        let asset = CharacterSpriteAsset {
+            texture: Handle::default(),
+            layout: Handle::default(),
+            spec: try_load_spec_for_target(&content, "castle_cracked_wall", &SheetTuning::default()).unwrap(),
+            pages: vec![CharacterSpritePage { texture: Handle::default(), layout: Handle::default() }],
+            requested_tier: Default::default(),
+            resolved_tier: Default::default(),
+            rigged: None,
+        };
+        let (raster, anchor, animator) = prop_sprite_bundle(PropDraw::Structure, false, &asset, Vec2::new(48.0, 96.0));
+        let mut app = App::new();
+        app.init_resource::<Time>()
+            .insert_resource(CardViewSettings::for_game(CardViewMode::SideOn))
+            .add_systems(Update, crumble_lock_wall_visuals);
+        let wall = app.world_mut().spawn((LockWallCrumble, animator, PreparedSpriteFrame { raster, anchor })).id();
+        let mut indices = std::collections::HashSet::new();
+        for _ in 0..240 {
+            app.world_mut().resource_mut::<Time>().advance_by(std::time::Duration::from_millis(16));
+            app.update();
+            let world = app.world();
+            let Some(frame) = world.get::<PreparedSpriteFrame>(wall) else { break };
+            assert!(world.get::<Sprite>(wall).is_none());
+            indices.insert(frame.raster.texture_atlas.as_ref().unwrap().index);
+        }
+        assert!(indices.len() > 1);
+        assert!(app.world().get_entity(wall).is_err());
     }
 
     fn lock_wall_names(app: &mut App) -> Vec<String> {

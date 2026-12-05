@@ -64,7 +64,6 @@ impl SheetFrame<'_> {
 }
 
 /// Identifies a sample that the card view releases when its outputs stop.
-#[cfg(feature = "card_view")]
 #[derive(Component)]
 pub(crate) struct SampledSheetFrame;
 

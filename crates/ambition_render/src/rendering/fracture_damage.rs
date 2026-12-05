@@ -1,6 +1,7 @@
 //! Draw the damage shown by a source at its current health.
 
 use ambition_sprite_fx::source_frame::SourcePatch;
+use super::sprite_frame::PreparedSpriteFrame;
 use super::planar_mesh::PreparedPlanarMesh;
 use super::primitives::{FeatureVisual, GeneratedDamage};
 use ambition_entity_catalog::placements::{FractureProgress, FractureStyle};
@@ -155,7 +156,11 @@ pub(super) fn sync_damage_meshes(
     geometry: ambition_platformer2d_shared_tangle::lifecycle::LiveRoomOf<ambition_platformer2d_core::RoomGeometry>,
     profiles: RulesOf<FractureMaterials>,
     index: Option<Res<FeatureViewIndex>>,
-    mut sources: Query<(Entity, &FeatureVisual, &Sprite, Option<&Anchor>, &GlobalTransform, &mut Visibility, &mut DamageAppearance)>,
+    mut sources: Query<(
+        Entity, &FeatureVisual,
+        (Option<&PreparedSpriteFrame>, Option<&Sprite>, Option<&Anchor>, Has<super::actors::SpriteOriginalState>),
+        &GlobalTransform, &mut Visibility, &mut DamageAppearance,
+    ), Or<(With<PreparedSpriteFrame>, With<Sprite>)>>,
     images: Res<Assets<Image>>,
     atlases: Res<Assets<TextureAtlasLayout>>,
     mut meshes: ResMut<Assets<Mesh>>,
@@ -164,7 +169,7 @@ pub(super) fn sync_damage_meshes(
     let (Some(scope), Some(index)) = (SessionSpawnScope::for_optional_active_session(scope.as_deref()), index) else {
         return;
     };
-    for (entity, source, sprite, anchor, global, mut visibility, mut damage) in &mut sources {
+    for (entity, source, art, global, mut visibility, mut damage) in &mut sources {
         let room = rooms.of(entity);
         let Some(view) = index.get_in(&source.id, room) else { continue };
         if !view.visible || view.hp_max <= 0 || view.hp_current >= view.hp_max {
@@ -174,6 +179,8 @@ pub(super) fn sync_damage_meshes(
             damage.plan = None;
             continue;
         }
+        let Some((sprite, anchor)) = PreparedSpriteFrame::select(art.0, art.1, art.2, art.3)
+        else { continue; };
         let anchor = anchor.copied().unwrap_or(Anchor::CENTER);
         let binding = DamageBinding {
             hp: view.hp_current, max_hp: view.hp_max, crack_origin: view.crack_origin,

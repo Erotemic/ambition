@@ -3,12 +3,12 @@ use bevy::ecs::system::EntityCommands;
 use bevy::prelude::*;
 use bevy::sprite::Anchor;
 
-/// The raster and pivot selected for both views.
+/// A sprite producer's raster and pivot for both views.
 #[derive(Component)]
 #[require(Transform, Visibility)]
-pub(crate) struct PreparedSpriteFrame {
-    pub raster: Sprite,
-    pub anchor: Anchor,
+pub struct PreparedSpriteFrame {
+    pub(crate) raster: Sprite,
+    pub(crate) anchor: Anchor,
 }
 
 /// Edit the raster selected by the producer and update its plane binding.
@@ -52,6 +52,23 @@ impl WorldSpriteRasterItem<'_, '_> {
         }
     }
 
+    pub fn set_size(&mut self, size: Vec2) {
+        self.edit(|sprite| {
+            if sprite.custom_size != Some(size) {
+                sprite.custom_size = Some(size);
+            }
+        });
+    }
+
+    pub fn set_size_and_color(&mut self, size: Vec2, color: Color) {
+        self.edit(|sprite| {
+            if sprite.custom_size != Some(size) || sprite.color != color {
+                sprite.custom_size = Some(size);
+                sprite.color = color;
+            }
+        });
+    }
+
     /// Apply a cue to each draw with its own base color.
     pub fn tint(&mut self, tint: impl Fn(Color) -> Color) {
         if let Some(frame) = &mut self.raster.0 {
@@ -74,14 +91,44 @@ impl PreparedSpriteFrame {
         Self { raster, anchor: Anchor::CENTER }
     }
 
+    pub fn colored(color: Color, size: Vec2) -> Self {
+        Self::centered(Sprite::from_color(color, size))
+    }
+
+    /// Supply the selected frame and its plane draw.
     pub fn with_plane(self) -> (Self, Sprite, Anchor) {
         let sprite = self.raster.clone();
         let anchor = self.anchor;
         (self, sprite, anchor)
     }
 
+    /// Use the plane raster while a placeholder replaces the selected art.
+    pub(crate) fn select<'a>(
+        prepared: Option<&'a Self>,
+        plane: Option<&'a Sprite>,
+        plane_anchor: Option<&'a Anchor>,
+        placeholder: bool,
+    ) -> Option<(&'a Sprite, Option<&'a Anchor>)> {
+        prepared.filter(|_| !placeholder)
+            .map(|frame| (&frame.raster, Some(&frame.anchor)))
+            .or_else(|| plane.map(|sprite| (sprite, plane_anchor)))
+    }
+
+    /// Supply the new raster and pivot to an existing plane draw.
+    pub(crate) fn bind_changes(frame: &Mut<Self>, sprite: Option<Mut<Sprite>>, anchor: Option<Mut<Anchor>>) {
+        if !frame.is_changed() {
+            return;
+        }
+        if let Some(mut sprite) = sprite {
+            *sprite = frame.raster.clone();
+        }
+        if let Some(mut anchor) = anchor {
+            anchor.set_if_neq(frame.anchor);
+        }
+    }
+
     /// Release the old frame when a new sheet binds.
-    pub fn withdraw(entity: &mut EntityCommands) {
+    pub(crate) fn withdraw(entity: &mut EntityCommands) {
         entity.try_remove::<Self>();
         #[cfg(feature = "card_view")]
         entity.try_remove::<super::actors::SampledSheetFrame>();

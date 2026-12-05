@@ -42,6 +42,7 @@ use ambition_persistence::settings::{ActorGlowQuality, ResolvedVisualQuality};
 #[cfg(not(target_os = "android"))]
 use super::planar_mesh::install_planar_mesh_2d;
 use super::planar_mesh::{PlanarUnitQuad, PreparedPlanarMesh};
+use super::sprite_frame::{PreparedSpriteFrame, WorldSpriteRaster};
 
 use ambition_platformer2d_shared_tangle::gameplay_presentation::{
     ActivePlayerGlow, ActorGlow, CastsLight, GlowLayer, GlowLook,
@@ -325,7 +326,7 @@ fn glow_declared_frame(picture: &Handle<Image>, colour: Vec4) -> ambition_sprite
 /// The glow is a separate root, so it does not inherit its body's
 /// visibility: this system mirrors it each frame.
 #[allow(clippy::type_complexity, clippy::too_many_arguments)]
-pub fn sync_actor_glows(
+pub(in crate::rendering) fn sync_actor_glows(
     mut commands: Commands,
     picture: Option<Res<ActorGlowPicture>>,
     tick: Option<Res<ambition_time::SimTick>>,
@@ -339,15 +340,17 @@ pub fn sync_actor_glows(
             Entity,
             &ActorGlow,
             &Transform,
-            &Sprite,
+            Option<&PreparedSpriteFrame>,
+            Option<&Sprite>,
             Option<&Anchor>,
+            Has<super::actors::SpriteOriginalState>,
             Option<Ref<Visibility>>,
             Option<&SessionScopedEntity>,
             Option<&ambition_sprite_sheet::character::CharacterAnimator>,
             Option<&ambition_sim_view::PassageLookView>,
             Option<&super::primitives::FeatureVisual>,
         ),
-        Without<ActorGlowVisual>,
+        (Without<ActorGlowVisual>, Or<(With<PreparedSpriteFrame>, With<Sprite>)>),
     >,
     mut glows: Query<
         (
@@ -355,7 +358,7 @@ pub fn sync_actor_glows(
             &PresentationOf,
             &GlowDrawnAs,
             &mut Transform,
-            Option<&mut Sprite>,
+            Option<WorldSpriteRaster>,
             Option<&PreparedPlanarMesh<ActorGlowMaterial>>,
             Option<&mut ambition_sprite_fx::DeclaredFrame>,
             &mut Visibility,
@@ -367,8 +370,8 @@ pub fn sync_actor_glows(
     let tick = tick.map_or(0, |tick| tick.0);
     let mode = glow_mode(quality.as_deref(), materials.is_some() && quad.is_some());
     let mut drawn: Vec<Entity> = Vec::new();
-    for (entity, visual, drawn_as, mut transform, sprite, material, declared, mut visibility, cast) in &mut glows {
-        let Ok((_, glow, body, body_sprite, anchor, body_visibility, _, animator, passage, feature)) = bodies.get(visual.0) else {
+    for (entity, visual, drawn_as, mut transform, raster, material, declared, mut visibility, cast) in &mut glows {
+        let Ok((_, glow, body, prepared, plane, anchor, placeholder, body_visibility, _, animator, passage, feature)) = bodies.get(visual.0) else {
             commands.entity(entity).try_despawn();
             continue;
         };
@@ -380,6 +383,9 @@ pub fn sync_actor_glows(
             continue;
         }
         drawn.push(visual.0);
+        let Some((body_sprite, anchor)) = PreparedSpriteFrame::select(prepared, plane, anchor, placeholder) else {
+            continue;
+        };
         let Some((at, diameter)) = glow_placement(glow, body, body_sprite, anchor, animator) else {
             continue;
         };
@@ -392,13 +398,15 @@ pub fn sync_actor_glows(
         if cast != Some(&light) {
             commands.entity(entity).try_insert(light);
         }
-        if let Some(mut sprite) = sprite {
+        if let Some(mut art) = raster {
             transform.set_if_neq(Transform::from_translation(at));
-            let now = glow_sprite(glow, &sprite.image, diameter, tick, alpha);
-            if sprite.custom_size != now.custom_size || sprite.color != now.color {
-                sprite.custom_size = now.custom_size;
-                sprite.color = now.color;
-            }
+            art.edit(|sprite| {
+                let now = glow_sprite(glow, &sprite.image, diameter, tick, alpha);
+                if sprite.custom_size != now.custom_size || sprite.color != now.color {
+                    sprite.custom_size = now.custom_size;
+                    sprite.color = now.color;
+                }
+            });
         } else {
             transform.set_if_neq(Transform::from_translation(at).with_scale(Vec3::new(diameter, diameter, 1.0)));
             let (colour, look) = glow_uniforms(glow, mode, tick, alpha);
@@ -424,10 +432,13 @@ pub fn sync_actor_glows(
     if mode == ActorGlowQuality::Off {
         return;
     }
-    for (body, glow, transform, sprite, anchor, body_visibility, session_owner, animator, passage, feature) in &bodies {
+    for (body, glow, transform, prepared, plane, anchor, placeholder, body_visibility, session_owner, animator, passage, feature) in &bodies {
         if drawn.contains(&body) {
             continue;
         }
+        let Some((sprite, anchor)) = PreparedSpriteFrame::select(prepared, plane, anchor, placeholder) else {
+            continue;
+        };
         let Some((at, diameter)) = glow_placement(glow, transform, sprite, anchor, animator) else {
             continue;
         };
@@ -463,7 +474,7 @@ pub fn sync_actor_glows(
                 commands.spawn_session_scoped(
                     scope,
                     (
-                        glow_sprite(glow, &picture.0, diameter, tick, alpha),
+                        PreparedSpriteFrame::centered(glow_sprite(glow, &picture.0, diameter, tick, alpha)).with_plane(),
                         Transform::from_translation(at),
                         super::primitives::AnimatedWorldSpriteTint,
                         common,

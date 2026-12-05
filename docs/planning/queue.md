@@ -1105,10 +1105,12 @@ Repeated recoil restarts its row, Scout's landing plays its own row to its
 authored end, and a rigged sheet's named rows loop as the rig authored them
 (the Admiral's tumble), all 2026-11-29. The forecast samples the sheet hit
 track at the same source phase as the live strike (`ClipPhase`, 2026-12-01).
-Next: inspect the Admiral's retimed forward smash. Keep the selected sampling cut and published loop metadata.
-Start with Scout's Ambition landing/recoil and the Admiral's reaction and
-retimed forward smash. ACT3 owns the later full tech/getup episode. Do not
-repeat completed rigs/blends or require a roster-wide art pass.
+The Admiral's source and Smash forward smashes were captured through the
+live renderer (2026-12-05). Alice's selected Hash Collision sheet now
+supplies the live launcher hull and retains the two moveset pins. Repeat
+the Hash forecast with that publication. Continue CLIP1/CLIP2 with the
+published loop rule and the Admiral's reaction. ACT3 owns the later full
+tech/getup episode. Use the existing rigs and blends.
 
 **Retained receipts:** the measurement is done (2026-11-14, Scout:
 [Phase 3 table](demos/smash-expressive-fighter-poses.md#phase-3---improve-continuity-and-body-weight-polish),
@@ -2681,7 +2683,13 @@ The plane, card, and portal outputs share prepared parallax panels.
 Held art and room fixtures share frames with the plane renderer.
 Blocks, doors, lock walls and track trim use shared rasters.
 Ground pickups and single-image features also use shared rasters.
-Sprite effects and device verification stay open.
+Moving platforms, projectiles, shields, worn gear, body attachments,
+slashes, ambient motes, ground shadows, limb trails, and dash afterimages
+use shared frames.
+The morph ball, world indicators, glyphs, shrines, door locks, actor glow,
+and the effect pipeline also use shared frames.
+The Mockingbird sky and shock art use shared frames. Fracture takes its
+source crop from the prepared frame. Device verification stays open.
 Preserve the maintainer's product order.
 
 **Failure / customer:** both renderers must consume the same sampled pose,
@@ -2716,9 +2724,13 @@ intervals. Side-on still takes longer per frame in both measured rooms.
 The [shared sheet frame repeat](../../dev/ambition_dev_measurements/summaries/rv3-shared-sheet-frames-20261205.md)
 records the same view intervals and the Fell, workshop and Portal Lab captures
 after animated sheets begin to share their frame sample.
+The [Portal Lab comparison](../../dev/ambition_dev_measurements/summaries/rv3-portal-lab-sprite-effects-20261205.md)
+records frame times, transparent passes, image residency, and the active
+portal capture in 2D and side-on.
+The [transparent phase count](../../dev/ambition_dev_measurements/summaries/rv3-portal-lab-transparent-phases-20261205.md)
+records 25–26 prepared batches in 2D and 70–74 in side-on.
 
-**Next action:** prepare the remaining sprite effects and support art.
-Verify portal effects in the rollout configuration.
+**Next action:** verify portal effects in the rollout configuration.
 Retain whole-group composition, direct parts and portal readiness. Repeat
 the matched target-device comparison before a performance claim. Keep 2D
 the default and 3D optional.

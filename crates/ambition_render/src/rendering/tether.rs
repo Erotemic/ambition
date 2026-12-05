@@ -15,7 +15,7 @@ pub fn sync_tether_visuals(
     bodies: super::presented_bodies::PresentedBodies,
     sprite: Option<Res<super::flyline::FlylineSprite>>,
     active_session: Option<Res<ActiveSessionScope>>,
-    mut lines: Query<(Entity, &mut TetherVisual, &mut Transform, &mut Sprite)>,
+    mut lines: Query<(Entity, &mut TetherVisual, &mut Transform, super::sprite_frame::WorldSpriteRaster)>,
     roots: Query<&Transform, Without<TetherVisual>>,
 ) {
     super::attached_visuals::reconcile_presented_visuals(

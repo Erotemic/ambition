@@ -15,6 +15,8 @@ use ambition_platformer2d_shared_tangle::lifecycle::{
 use ambition_sim_view::BodyClocksView;
 use bevy::prelude::*;
 
+use super::sprite_frame::{PreparedSpriteFrame, WorldSpriteRaster};
+
 /// The bar drawn for one body's clock.
 #[derive(Component, Debug, Clone, Copy)]
 #[require(super::WorldSprite)]
@@ -47,7 +49,7 @@ pub fn sync_body_clock_visuals(
     mut bars: Query<(
         Entity,
         &BodyClockVisual,
-        &mut Sprite,
+        WorldSpriteRaster,
         &mut Transform,
         &mut Visibility,
     )>,
@@ -58,7 +60,7 @@ pub fn sync_body_clock_visuals(
         return;
     };
     let mut drawn: Vec<Entity> = Vec::with_capacity(clocks.0.len());
-    for (entity, bar, mut sprite, mut transform, mut visibility) in &mut bars {
+    for (entity, bar, mut art, mut transform, mut visibility) in &mut bars {
         let Some(fact) = clocks.0.iter().find(|fact| fact.body == bar.body) else {
             // The clock ran out or the body left: the bar goes with it.
             commands.entity(entity).despawn();
@@ -69,7 +71,7 @@ pub fn sync_body_clock_visuals(
         let Some(world) = rooms.of(bar.body) else {
             continue;
         };
-        sprite.custom_size = Some(bar_size(fact.remaining_fraction));
+        art.set_size(bar_size(fact.remaining_fraction));
         transform.translation = bar_translation(&world.0, fact);
         // This system owns the bar's visibility every frame. The portal
         // resolver hides the bar while a pane covers it and releases without
@@ -84,13 +86,11 @@ pub fn sync_body_clock_visuals(
         let Some(world) = rooms.of(fact.body) else {
             continue;
         };
-        let mut sprite = Sprite::from_color(COLOUR, bar_size(fact.remaining_fraction));
-        sprite.custom_size = Some(bar_size(fact.remaining_fraction));
         commands.spawn_session_scoped(
             session_scope,
             (
                 BodyClockVisual { body: fact.body },
-                sprite,
+                PreparedSpriteFrame::colored(COLOUR, bar_size(fact.remaining_fraction)).with_plane(),
                 Transform::from_translation(bar_translation(&world.0, fact)),
                 // Which body this draws, in the shared spelling that consumers such as
                 // the portal carry read.

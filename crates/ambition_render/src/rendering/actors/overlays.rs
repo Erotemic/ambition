@@ -105,7 +105,7 @@ pub fn manage_gradient_lane_visual(
     boss_frames: Res<ambition_sim_view::BossFrameIndex>,
     mut visuals: Query<(
         Entity, &GradientLaneVisual, &ambition_platformer2d_shared_tangle::lifecycle::InRoomInstance,
-        &mut Transform, &mut Sprite,
+        &mut Transform, super::super::sprite_frame::WorldSpriteRaster,
     )>,
 ) {
     let Some(session_scope) =
@@ -124,11 +124,10 @@ pub fn manage_gradient_lane_visual(
         })
         .collect();
 
-    for (entity, visual, room, mut transform, mut sprite) in &mut visuals {
+    for (entity, visual, room, mut transform, mut art) in &mut visuals {
         if let Some((at, size, color)) = active.remove(&(room.0, visual.owner_id.as_str())) {
             transform.translation = at;
-            sprite.custom_size = Some(size);
-            sprite.color = color;
+            art.set_size_and_color(size, color);
         } else {
             commands.entity(entity).despawn();
         }
@@ -138,7 +137,7 @@ pub fn manage_gradient_lane_visual(
         commands.spawn_session_scoped(
             session_scope.in_room(Some(room)),
             (
-                Sprite::from_color(color, size),
+                super::super::sprite_frame::PreparedSpriteFrame::colored(color, size).with_plane(),
                 Transform::from_translation(at),
                 super::super::primitives::RoomVisual,
                 GradientLaneVisual { owner_id: owner_id.to_owned() },

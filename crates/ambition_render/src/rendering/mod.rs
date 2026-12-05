@@ -177,7 +177,7 @@ pub mod terrain_skin;
 pub mod chain_skin;
 pub mod projectile_visuals;
 pub(crate) mod sheet_atlas;
-mod sprite_frame;
+pub(crate) mod sprite_frame;
 pub mod shrine_visuals;
 pub(crate) mod slash_visuals;
 #[cfg(feature = "simulation_trails")]
@@ -191,6 +191,7 @@ pub use per_view::{
     ViewCopy, ViewCopySet, ViewFollowerReport, ViewSight, ViewSightSet, ViewSights,
 };
 pub mod planar_mesh;
+pub use sprite_frame::{PreparedSpriteFrame, WorldSpriteRaster};
 mod wielded_item_visuals;
 mod supported_carry;
 pub mod worn_gear_visuals;

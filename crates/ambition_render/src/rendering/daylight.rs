@@ -52,6 +52,7 @@ use super::lamps::{pack, reach_image, room_lamps, GridKey, Lamp, LampsPlugin, La
 use super::planar_mesh::{install_planar_mesh_2d, PreparedPlanarMesh};
 use super::view_isolation::lighting_layers;
 use super::AnimatedWorldSpriteTint;
+use super::sprite_frame::{PreparedSpriteFrame, WorldSpriteRaster};
 
 /// Over the world and the parallax foreground (`FOREGROUND_PARALLAX_Z`), under the UI.
 pub const DAYLIGHT_VEIL_Z: f32 = 60.0;
@@ -312,7 +313,7 @@ impl DaylightAssets<'_> {
             self.mesh.as_deref(), self.images.as_deref_mut(),
             self.veils.as_deref_mut(), self.glows.as_deref_mut(),
         ) else {
-            veil.insert((Sprite::from_color(tint, Vec2::splat(VEIL_SIZE)), AnimatedWorldSpriteTint));
+            veil.insert((PreparedSpriteFrame::colored(tint, Vec2::splat(VEIL_SIZE)).with_plane(), AnimatedWorldSpriteTint));
             return DaylightForView { veil: veil_entity, shading: None };
         };
 
@@ -404,7 +405,7 @@ pub fn light_the_world(
     mut assets: DaylightAssets,
     casters: Query<(Entity, &GlobalTransform, &CastsLight, &InheritedVisibility)>,
     live: LiveRooms,
-    mut veils: Query<(&mut Transform, &mut Visibility, Option<&mut Sprite>), (With<DaylightVeil>, Without<LampGlow>, Without<Camera2d>)>,
+    mut veils: Query<(&mut Transform, &mut Visibility, Option<WorldSpriteRaster>), (With<DaylightVeil>, Without<LampGlow>, Without<Camera2d>)>,
     mut glows: Query<&mut Visibility, (With<LampGlow>, Without<DaylightVeil>)>,
     mut retained: Local<ViewDaylight>,
 ) {
@@ -444,16 +445,14 @@ pub fn light_the_world(
         }
         let slot = retained.0.entry(view)
             .or_insert_with(|| assets.spawn(&mut commands, view, frame.plane_center, tint));
-        if let Ok((mut transform, mut visibility, sprite)) = veils.get_mut(slot.veil) {
+        if let Ok((mut transform, mut visibility, raster)) = veils.get_mut(slot.veil) {
             let at = frame.plane_center.extend(DAYLIGHT_VEIL_Z);
             if transform.translation != at {
                 transform.translation = at;
             }
             visibility.set_if_neq(Visibility::Inherited);
-            if let Some(mut sprite) = sprite {
-                if sprite.color != tint {
-                    sprite.color = tint;
-                }
+            if let Some(mut art) = raster {
+                art.tint(|_| tint);
             }
         }
         if let Some(shading) = &mut slot.shading {

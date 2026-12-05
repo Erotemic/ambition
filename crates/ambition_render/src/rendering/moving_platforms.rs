@@ -22,6 +22,7 @@ use ambition_platformer2d_world::collision::MovingPlatformSet;
 use ambition_platformer2d_world::platforms::MovingPlatformState;
 use ambition_sprite_sheet::character::CharacterAnimator;
 use ambition_sprite_sheet::game_assets::GameAssets;
+use super::sprite_frame::PreparedSpriteFrame;
 use bevy::prelude::*;
 use bevy::sprite::Anchor;
 
@@ -440,11 +441,12 @@ pub(super) fn sync_moving_platform_visuals(
         Entity,
         &MovingPlatformVisual,
         &mut Transform,
-        &mut Sprite,
+        Option<&mut Sprite>,
         Option<&mut CharacterAnimator>,
         Option<&mut Anchor>,
         Option<&VesselPanel>,
     )>,
+    mut plain_frames: Query<&mut PreparedSpriteFrame, Without<super::actors::SampledSheetFrame>>,
     looks: Option<Res<PlatformLooks>>,
     assets: Option<Res<GameAssets>>,
     time: Option<Res<Time>>,
@@ -501,7 +503,7 @@ pub(super) fn sync_moving_platform_visuals(
     // shorter roster reuses its slot.
     // For each room and platform: its picture, and the front layer of its sheet.
     let mut drawn: Vec<Vec<[bool; 2]>> = live.iter().map(|(_, _, platforms, _)| vec![[false; 2]; platforms.len()]).collect();
-    for (entity, visual, mut transform, mut sprite, animator, anchor, panel) in &mut existing {
+    for (entity, visual, mut transform, sprite, animator, anchor, panel) in &mut existing {
         let found = live.iter().position(|(room, ..)| *room == visual.room).and_then(|slot| {
             let (_, world, platforms, air_x) = live[slot];
             platforms.get(visual.index).filter(|platform| !is_hidden(platform)).map(|platform| (slot, world, platform, air_x))
@@ -535,6 +537,9 @@ pub(super) fn sync_moving_platform_visuals(
         match (sheet.zip(layer), animator) {
             (Some(((_, look, _), (row, z))), Some(mut animator)) => {
                 transform.translation = world_to_bevy(world, sheet_point(platform, drawn_at[slot][visual.index]), z);
+                let Some(mut sprite) = sprite else {
+                    continue;
+                };
                 // A loop: no move plays a platform's row, so nothing ends it.
                 animator.request_loop([row], ambition_sprite_sheet::character::CharacterAnim::Walk);
                 // `&mut` through the `Mut` marks the components already.
@@ -553,7 +558,15 @@ pub(super) fn sync_moving_platform_visuals(
                 // A plank turns; world +y is down and Bevy's is up, so the
                 // turn is mirrored.
                 transform.rotation = Quat::from_rotation_z(-platform.angle());
-                sprite.custom_size = Some(Vec2::new(platform.size.x, platform.size.y));
+                if let Ok(mut frame) = plain_frames.get_mut(entity) {
+                    let size = Some(Vec2::new(platform.size.x, platform.size.y));
+                    if frame.raster.custom_size != size {
+                        frame.raster.custom_size = size;
+                    }
+                    PreparedSpriteFrame::bind_changes(&frame, sprite, anchor);
+                } else if let Some(mut sprite) = sprite {
+                    sprite.custom_size = Some(Vec2::new(platform.size.x, platform.size.y));
+                }
             }
         }
     }
@@ -589,8 +602,7 @@ pub(super) fn sync_moving_platform_visuals(
                     let entity = commands.spawn_session_scoped(
                         session_scope,
                         (
-                            sprite,
-                            anchor,
+                            PreparedSpriteFrame { raster: sprite, anchor }.with_plane(),
                             animator,
                             Transform::from_translation(world_to_bevy(world, sheet_point(platform, drawn_at[slot][index]), z)),
                             Name::new(format!("Moving platform {index}: {} ({kind}{layer})", platform.name)),
@@ -611,10 +623,10 @@ pub(super) fn sync_moving_platform_visuals(
             commands.spawn_session_scoped(
                 session_scope,
                 (
-                    Sprite::from_color(
+                    PreparedSpriteFrame::centered(Sprite::from_color(
                         Color::srgba(0.35, 0.74, 1.0, 0.92),
                         Vec2::new(platform.size.x, platform.size.y),
-                    ),
+                    )).with_plane(),
                     Transform::from_translation(world_to_bevy(
                         world,
                         drawn_at[slot][index],
@@ -766,6 +778,18 @@ mod tests {
         assert_eq!(drawn.len(), 2, "one visual per platform in the set");
         assert_eq!(drawn[0].0, 0);
         assert_eq!(drawn[1].0, 1);
+
+        let mut platforms = app.world_mut().query::<(Entity, &MovingPlatformVisual)>();
+        let first = platforms.iter(app.world()).find(|(_, visual)| visual.index == 0).unwrap().0;
+        app.world_mut().entity_mut(first).remove::<Sprite>();
+        let size = ae::Vec2::new(30.0, 120.0);
+        ambition_platformer2d_shared_tangle::lifecycle::sole_live_room_component_mut::<MovingPlatformSet>(
+            app.world_mut(),
+        ).unwrap().0[0].size = size;
+        app.update();
+        assert_eq!(visuals(&mut app).len(), 2);
+        let frame = app.world().get::<PreparedSpriteFrame>(first).unwrap();
+        assert_eq!(frame.raster.custom_size, Some(Vec2::new(size.x, size.y)));
     }
 
     /// A platform's visual follows its set while a second room is live (a

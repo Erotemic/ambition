@@ -98,7 +98,7 @@ pub fn sync_flyline_visuals(
     bodies: super::presented_bodies::PresentedBodies,
     sprite: Option<Res<FlylineSprite>>,
     active_session: Option<Res<ActiveSessionScope>>,
-    mut wires: Query<(Entity, &mut FlylineVisual, &mut Transform, &mut Sprite)>,
+    mut wires: Query<(Entity, &mut FlylineVisual, &mut Transform, super::sprite_frame::WorldSpriteRaster)>,
     roots: Query<&Transform, Without<FlylineVisual>>,
 ) {
     super::attached_visuals::reconcile_presented_visuals(

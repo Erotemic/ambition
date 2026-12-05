@@ -314,7 +314,7 @@ fn spawn_one(
         session_scope,
         (
             Name::new("VFX slash"),
-            sprite,
+            super::sprite_frame::PreparedSpriteFrame::centered(sprite).with_plane(),
             transform,
             // A portal pair carries the swing from the body that swings it.
             ReachesFrom(owner_pos),
@@ -384,19 +384,21 @@ pub(crate) fn follow_slash_owner(
 pub(crate) fn animate_slash(
     mut commands: Commands,
     presentation_time: ambition_time::PresentationTime,
-    mut query: Query<(Entity, &mut SlashVisual, &mut Sprite)>,
+    mut query: Query<(Entity, &mut SlashVisual, super::sprite_frame::WorldSpriteRaster)>,
 ) {
     let dt = presentation_time.scaled_dt();
-    for (entity, mut slash, mut sprite) in &mut query {
+    for (entity, mut slash, mut raster) in &mut query {
         slash.age += dt;
         let frame = (slash.age / slash.frame_duration) as usize;
         if frame >= slash.frames {
             commands.entity(entity).despawn();
             continue;
         }
-        if let Some(atlas) = sprite.texture_atlas.as_mut() {
-            atlas.index = slash.row_start + frame;
-        }
+        raster.edit(|sprite| {
+            if let Some(atlas) = &mut sprite.texture_atlas {
+                atlas.index = slash.row_start + frame;
+            }
+        });
     }
 }
 

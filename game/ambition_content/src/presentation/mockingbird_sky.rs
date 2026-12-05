@@ -24,7 +24,7 @@ use ambition_platformer2d_shared_tangle::lifecycle::{
     ActiveSessionScope, InRoomInstance, SessionScopeSet, SessionSpawnScope, SpawnSessionScopedExt,
 };
 use ambition_platformer2d_world::rooms::LiveRoomSpecs;
-use ambition_render::rendering::{BossOverlaySet, RoomVisual};
+use ambition_render::rendering::{BossOverlaySet, PreparedSpriteFrame, RoomVisual, WorldSpriteRaster};
 use ambition_vfx::ignition::{IgnitionIntent, IgnitionLook, IgnitionSource, IgnitionSources, COLD_LOOK, DEFAULT_LOOK};
 
 use crate::bosses::mockingbird::view_of;
@@ -348,7 +348,10 @@ pub fn present_space(
     rooms: LiveRoomSpecs,
     birds: Query<(&BossConfig, &BodyRecords, Option<&InRoomInstance>), Without<SpaceSky>>,
     mut skies: Query<(Entity, &InRoomInstance, &mut Visibility), With<SpaceSky>>,
-    mut parts: Query<(&SpacePart, &ChildOf, &mut Transform, &mut Sprite, &mut Visibility), Without<SpaceSky>>,
+    mut parts: Query<
+        (&SpacePart, &ChildOf, &mut Transform, WorldSpriteRaster, &mut Visibility),
+        Without<SpaceSky>,
+    >,
     asset_server: Option<Res<AssetServer>>,
     active_session: Option<Res<ActiveSessionScope>>,
 ) {
@@ -407,7 +410,11 @@ pub fn present_space(
                 // Each part is posed from the next frame on.
                 for part in SpacePart::all() {
                     commands.spawn((
-                        Sprite { image: asset_server.load(part.art()), image_mode: part.image_mode(), ..default() },
+                        PreparedSpriteFrame::centered(Sprite {
+                            image: asset_server.load(part.art()),
+                            image_mode: part.image_mode(),
+                            ..default()
+                        }).with_plane(),
                         Transform::from_xyz(0.0, 0.0, part.depth()),
                         Visibility::Hidden,
                         part,
@@ -420,7 +427,7 @@ pub fn present_space(
     if posed.is_empty() {
         return;
     }
-    for (part, parent, mut transform, mut sprite, mut visibility) in &mut parts {
+    for (part, parent, mut transform, mut art, mut visibility) in &mut parts {
         let Some((moment, size)) = posed.get(&parent.parent()) else {
             continue;
         };
@@ -435,11 +442,7 @@ pub fn present_space(
                 );
                 // A tiled sprite cuts its tiles again each time it changes:
                 // it is written only when its size or its alpha does.
-                let (size, colour) = (Some(pose.size), Color::srgba(1.0, 1.0, 1.0, pose.alpha));
-                if sprite.custom_size != size || sprite.color != colour {
-                    sprite.custom_size = size;
-                    sprite.color = colour;
-                }
+                art.set_size_and_color(pose.size, Color::WHITE.with_alpha(pose.alpha));
                 visibility.set_if_neq(Visibility::Inherited);
             }
         }

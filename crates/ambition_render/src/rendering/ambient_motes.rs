@@ -144,13 +144,13 @@ pub fn present_room_motes(
             commands.spawn_session_scoped(
                 scope,
                 (
-                    Sprite {
+                    super::sprite_frame::PreparedSpriteFrame::centered(Sprite {
                         image: image.clone(),
                         rect: Some(Rect::new(variant * cell, 0.0, (variant + 1.0) * cell, cell)),
                         custom_size: Some(Vec2::splat(size)),
                         color: Color::srgba(1.0, 1.0, 1.0, 0.0),
                         ..Default::default()
-                    },
+                    }).with_plane(),
                     Transform::from_xyz(0.0, 0.0, mote.z),
                     mote,
                     RoomVisual,
@@ -172,19 +172,19 @@ pub fn drift_room_motes(
         Option<&PresentedForView>,
         Option<&InRoomInstance>,
         &mut Transform,
-        &mut Sprite,
+        super::sprite_frame::WorldSpriteRaster,
         &mut Visibility,
     )>,
 ) {
     let t = time.elapsed_secs();
-    for (mote, key, stamp, mut transform, mut sprite, mut visibility) in &mut motes {
+    for (mote, key, stamp, mut transform, mut raster, mut visibility) in &mut motes {
         let Some(sight) = sights.sight_for(key, stamp) else {
             visibility.set_if_neq(Visibility::Hidden);
             continue;
         };
         let (at, alpha) = mote_at(mote, t, sight.center, sight.size);
         transform.translation = at.extend(mote.z);
-        sprite.color = Color::srgba(1.0, 1.0, 1.0, mote.style.alpha * alpha);
+        raster.tint(|_| Color::srgba(1.0, 1.0, 1.0, mote.style.alpha * alpha));
         visibility.set_if_neq(Visibility::Inherited);
     }
 }

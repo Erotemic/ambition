@@ -8,8 +8,8 @@
 //!
 //! [`overlay_look`] decides the priority between the five cues:
 //!
-//! - **impact flash**: a hot, strength-scaled pop for exactly the hitlag of
-//!   a connect. A jab gets little light and a smash a lot, with no threshold.
+//! - **impact flash**: a hot, strength-scaled pop when hitlag and a hit flash
+//!   are active. A jab gives little light and a smash gives more.
 //! - **parry flash**: a hard white-gold snap for a perfect shield that caught
 //!   a strike. It reads `parry_flash_secs`, not `parrying()`: the parry window
 //!   is open on every guard raise.
@@ -685,8 +685,13 @@ fn overlay_look(
     if facts.transit > 0.0 {
         return ((facts.transit * 2.5).min(1.0), TRANSIT_TINT);
     }
-    // Impact first: it lasts exactly the hitlag of the connect.
-    let impact = impact_intensity(facts.hit_strength);
+    // Hitstop alone can hold the owner of a projectile when it hits.
+    let flash = facts.hit_flash_secs.map_or(0.0, normalize_hit_flash);
+    let impact = if flash > 0.0 {
+        impact_intensity(facts.hit_strength)
+    } else {
+        0.0
+    };
     if impact > 0.0 {
         return (impact, IMPACT_TINT);
     }
@@ -695,7 +700,6 @@ fn overlay_look(
     if parry > 0.0 {
         return (parry, PARRY_TINT);
     }
-    let flash = facts.hit_flash_secs.map_or(0.0, normalize_hit_flash);
     if flash > 0.0 {
         return (flash, FLASH_TINT);
     }
@@ -1081,6 +1085,16 @@ mod tests {
         for tick in 0..CHARGE_PHASE_WRAP {
             assert_eq!(overlay_look(OverlayFacts::default(), tick, None).0, 0.0);
         }
+    }
+
+    #[test]
+    fn projectile_owner_hitstop_does_not_flash() {
+        let owner = OverlayFacts {
+            hit_strength: 0.8,
+            hit_flash_secs: Some(0.0),
+            ..Default::default()
+        };
+        assert_eq!(overlay_look(owner, 0, None).0, 0.0);
     }
 
     /// A connect flashes in proportion to its strength, with no threshold. A

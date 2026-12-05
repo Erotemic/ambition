@@ -2676,6 +2676,7 @@ RV3 has baked and sheet bodies, held art, group fades and hit flash support.
 `7cff2a1e50` shares portal surfaces and flash selection before draw binding.
 `d5f6b32b30` moves the remaining shaded card surfaces to shared preparation.
 Animated sheet bodies and scenery share their sampled frames (2026-12-05).
+The plane, card, and portal outputs share prepared parallax panels.
 Static sprite scenery and device verification stay open.
 Preserve the maintainer's product order.
 

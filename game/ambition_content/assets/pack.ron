@@ -58,6 +58,7 @@
         // `borrows` the archetype's table (`director.ron`).
         (path: "data/movesets/alice.ron", schema: "moveset", version: 1),
         (path: "data/movesets/bob.ron", schema: "moveset", version: 1),
+        (path: "data/movesets/dennis.ron", schema: "moveset", version: 1),
         (path: "data/movesets/carl_stargan.ron", schema: "moveset", version: 1),
         (path: "data/movesets/cellular_automaton.ron", schema: "moveset", version: 1),
         (path: "data/movesets/director.ron", schema: "moveset", version: 1),

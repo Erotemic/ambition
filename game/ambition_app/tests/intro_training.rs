@@ -210,24 +210,46 @@ fn the_raiders_wait_in_view_until_the_last_line_is_dismissed() {
     assert!(saw_raider, "the arrival scene reaches its staged raider");
     finish_scene(&mut sim);
     let before = body(&mut sim, "player_robot_v3").1.current();
-    let mut dennis_struck = false;
+    // Attribute accepted health damage, not just a victim's flash. The
+    // player never attacks here; Dennis should contribute a raider's worth
+    // of damage, rather than merely registering one civilian swipe.
+    use ambition_platformer2d::damage::BodyHitResolved;
+    use bevy::prelude::{Entity, Messages};
+    let (dennis, raiders) = {
+        let world = sim.world_mut();
+        let mut query = world.query::<(Entity, &CharacterForm)>();
+        let dennis = query.iter(world)
+            .find(|(_, form)| form.id() == "npc_creator").unwrap().0;
+        let raiders: Vec<_> = query.iter(world)
+            .filter(|(_, form)| form.id() == "npc_lab_raider")
+            .map(|(entity, _)| entity).collect();
+        assert_eq!(raiders.len(), 3);
+        (dennis, raiders)
+    };
+    let mut receipts = sim.world().resource::<Messages<BodyHitResolved>>().get_cursor_current();
+    let mut dennis_damage = 0;
     let mut raider_struck = false;
-    for _ in 0..360 {
+    for _ in 0..480 {
         sim.step(base());
+        for hit in receipts.read(sim.world().resource::<Messages<BodyHitResolved>>()) {
+            if hit.attacker == Some(dennis) && raiders.contains(&hit.body) {
+                dennis_damage += hit.resolution.damage_applied();
+            }
+        }
         let world = sim.world_mut();
         for (form, combat) in world.query::<(&CharacterForm, &BodyCombat)>().iter(world) {
-            if form.id() == "npc_lab_raider" && combat.recently_struck() {
-                dennis_struck = true;
-            }
             if form.id() == "player_robot_v3" && combat.recently_struck() {
                 raider_struck = true;
             }
         }
-        if dennis_struck && raider_struck { break; }
+        if dennis_damage >= 5 && raider_struck { break; }
     }
     assert!(raider_struck && body(&mut sim, "player_robot_v3").1.current() < before,
         "the raiders strike Scout while Scout remains idle");
-    assert!(dennis_struck, "Dennis hits a raider while Scout remains idle");
+    assert!(dennis_damage >= 5,
+        "Dennis contributes at least one raider's health in eight seconds: {dennis_damage}");
+    assert!(body(&mut sim, "npc_creator").1.current() > 0,
+        "Dennis lives until the scripted bomb injury");
     assert!(sim
         .world()
         .resource::<AmbitionGameSave>()

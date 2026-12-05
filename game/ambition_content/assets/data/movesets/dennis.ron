@@ -1,0 +1,66 @@
+// A workshop defender, not a stage fighter. Ordinary health damage, no armor
+// or special powers. The clip phase is normalized to duration_s. The hand
+// contacts are jab_2 at 0.45, item_swing at 0.38, jab_3 at 0.45.
+(
+    schema_version: 1,
+    entities: [(
+        id: "npc_creator",
+        contracts: (
+            body: None, hurtboxes: None, presentation: None,
+            moveset: Some((
+                verbs: {
+                    "attack": "dennis_quick_strike",
+                    "attack_forward": "dennis_wrench_swing",
+                    "attack_down": "dennis_push_kick",
+                },
+                moves: [
+                    (
+                        id: "dennis_quick_strike",
+                        display_name: Some("Quick Strike"),
+                        clip: (clip: "jab_2", fallbacks: ["attack_side"]),
+                        duration_s: 0.42,
+                        windows: [
+                            (start_s: 0.0, end_s: 0.16, tag: Startup, volumes: [], motion_scale: 0.45),
+                            (start_s: 0.16, end_s: 0.24, tag: Active, volumes: [(
+                                shape: Rect(offset: (25.0, -7.0), half_extents: (9.0, 10.0)),
+                                damage: 2, knockback: 45.0, launch_dir: Some((1.0, -0.10)),
+                            )], motion_scale: 0.35),
+                            (start_s: 0.24, end_s: 0.42, tag: Recovery, volumes: [], motion_scale: 0.45),
+                        ],
+                        gates: (grounded: Some(true), roots_steering: true, forbidden_while_held: true, stops_at_ledge: true),
+                    ),
+                    (
+                        id: "dennis_wrench_swing",
+                        display_name: Some("Workshop Wrench"),
+                        clip: (clip: "item_swing", fallbacks: ["attack_side"]),
+                        duration_s: 0.64,
+                        windows: [
+                            (start_s: 0.0, end_s: 0.22, tag: Startup, volumes: [], motion_scale: 0.35),
+                            (start_s: 0.22, end_s: 0.35, tag: Active, volumes: [(
+                                shape: Rect(offset: (36.0, -3.0), half_extents: (10.0, 12.0)),
+                                damage: 3, knockback: 90.0, launch_dir: Some((1.0, -0.18)),
+                            )], motion_scale: 0.35),
+                            (start_s: 0.35, end_s: 0.64, tag: Recovery, volumes: [], motion_scale: 0.45),
+                        ],
+                        gates: (grounded: Some(true), roots_steering: true, forbidden_while_held: true, stops_at_ledge: true),
+                    ),
+                    (
+                        id: "dennis_push_kick",
+                        display_name: Some("Push Kick"),
+                        clip: (clip: "jab_3", fallbacks: ["attack_side"]),
+                        duration_s: 0.60,
+                        windows: [
+                            (start_s: 0.0, end_s: 0.23, tag: Startup, volumes: [], motion_scale: 0.25),
+                            (start_s: 0.23, end_s: 0.33, tag: Active, volumes: [(
+                                shape: Rect(offset: (25.0, 14.0), half_extents: (10.0, 10.0)),
+                                damage: 1, knockback: 120.0, launch_dir: Some((1.0, -0.13)),
+                            )], motion_scale: 0.20),
+                            (start_s: 0.33, end_s: 0.60, tag: Recovery, volumes: [], motion_scale: 0.4),
+                        ],
+                        gates: (grounded: Some(true), roots_steering: true, forbidden_while_held: true, stops_at_ledge: true),
+                    ),
+                ],
+            )),
+        ),
+    )],
+)

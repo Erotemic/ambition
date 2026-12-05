@@ -1067,14 +1067,16 @@ shared value preparation are sufficient until source proves otherwise.
    flips. The overlay stays in the body's order block and follows the body
    through a portal. A test removes the prepared image during a flash and
    verifies that the overlay hides and returns without a plane sprite.
-   When the rig creates a new atlas page, the Workshop capture shows the
-   flash on the parts at tick 74 in 2.5D. The complete image and the 2D
-   flash appear one tick later. This difference is open.
+   While a rig waits for an atlas page, both views draw the flash over each
+   sampled part in paint order. The parts and their flashes use the same
+   placement. When the complete image is ready, one overlay replaces the
+   flashes on the parts. Both renderers finish the pipelines for queued
+   flash draws before they submit the frame. A Medium Workshop capture
+   shows the flash in both views on tick 74, before the atlas page is ready.
 
    Card caches keep meshes and materials that a draw used recently.
    Hidden sprite cards release their handles. The last view releases the card
-   products when it closes. The cache uses the same rounded color for
-   the flash key and the flash material.
+   products when it closes.
 
    Both renderers draw emitted trails and retained debug lines from the same
    line buffers. Each card camera draws the lines for its room and local

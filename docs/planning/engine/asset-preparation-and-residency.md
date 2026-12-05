@@ -256,6 +256,8 @@ bare `sprites/`. Only `sprite_packs/{full,half,quarter,potato}/` has the ruled
 shape. As of 2026-12-05, the standalone packager selects full quality from the
 accepted publication and the declared loose roots before it hashes the files.
 It finds the reachable pack pages by their library-scoped logical names.
+The accepted library produced 14,007 standalone full-quality sources.
+The selection kept both reachable full-quality pack pages.
 The runtime logical path change remains open.
 
 The definition sites that must move together (58 files carry the suffixes; the

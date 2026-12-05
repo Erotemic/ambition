@@ -115,7 +115,6 @@ use super::actors::rigged::{
     RiggedPartImage, RiggedPresentationOf, RiggedPresentedBy,
 };
 use super::dash_afterimage::DashAfterimage;
-use super::hit_flash::PresentedFlash;
 use super::posed_hand::HeldArtOf;
 use super::parallax::ParallaxPanel;
 use super::camera::coverage::{GameplayOutputs, OutputFootprint};
@@ -137,7 +136,7 @@ pub const CARD_PART_STEP: f32 = 0.05;
 /// the next part.
 const FLASH_STEP: f32 = CARD_PART_STEP * 0.5;
 /// A 2D part slot's depth step (`rigged::SLOT_DEPTH_STEP`): one part.
-const SLOT_STEP_2D: f32 = 1.0e-4;
+const SLOT_STEP_2D: f32 = super::actors::rigged::SLOT_DEPTH_STEP;
 /// How far in front of or behind its body's card place a held item may be:
 /// inside the body's own band ([`CARD_BODY_STEP`]).
 const HELD_ART_REACH: f32 = 1.0;
@@ -663,8 +662,6 @@ pub struct CardMeshes {
     meshes: HashMap<QuadKey, RecentAsset<Mesh>>,
     subdivided: HashMap<QuadKey, Vec<(SpriteImageMode, RecentAsset<Mesh>)>>,
     materials: HashMap<(AssetId<Image>, [u8; 4]), RecentAsset<StandardMaterial>>,
-    /// Silhouettes, by page and the cue's colour and strength in bytes.
-    flashes: HashMap<(AssetId<Image>, [u8; 4]), RecentAsset<StandardMaterial>>,
     frames: u8,
 }
 
@@ -683,30 +680,6 @@ fn prune_card_cache(mut cache: ResMut<CardMeshes>) {
         !variants.is_empty()
     });
     cache.materials.retain(|_, asset| asset.retain());
-    cache.flashes.retain(|_, asset| asset.retain());
-}
-
-/// A flash's silhouette over a card of `page`: the page's alpha, its colour
-/// replaced by the cue's (the base is black and unlit by nothing, so only the
-/// emission shows), as opaque as the cue is strong.
-pub fn flash_material(page: &Handle<Image>, flash: PresentedFlash) -> StandardMaterial {
-    let tint = Color::srgb(flash.tint.x, flash.tint.y, flash.tint.z);
-    StandardMaterial {
-        base_color: Color::srgba(0.0, 0.0, 0.0, flash.intensity.clamp(0.0, 1.0)),
-        base_color_texture: Some(page.clone()),
-        emissive: tint.to_linear(),
-        perceptual_roughness: 1.0,
-        reflectance: 0.0,
-        cull_mode: None,
-        double_sided: true,
-        alpha_mode: AlphaMode::Blend,
-        ..default()
-    }
-}
-
-fn flash_key(flash: PresentedFlash) -> [u8; 4] {
-    let byte = |value: f32| (value.clamp(0.0, 1.0) * 255.0).round() as u8;
-    [byte(flash.tint.x), byte(flash.tint.y), byte(flash.tint.z), byte(flash.intensity)]
 }
 
 #[derive(Clone, Copy)]
@@ -969,7 +942,7 @@ fn changing_sprite_scale_mode_changes_the_card_crop_or_bounds() {
 
 impl CardMeshes {
     fn is_empty(&self) -> bool {
-        self.meshes.is_empty() && self.subdivided.is_empty() && self.materials.is_empty() && self.flashes.is_empty()
+        self.meshes.is_empty() && self.subdivided.is_empty() && self.materials.is_empty()
     }
 
     fn quad(&mut self, quad: TextureQuad, meshes: &mut Assets<Mesh>) -> Handle<Mesh> {
@@ -1012,19 +985,7 @@ impl CardMeshes {
         }).get()
     }
 
-    fn flash(
-        &mut self,
-        page: &Handle<Image>,
-        flash: PresentedFlash,
-        materials: &mut Assets<StandardMaterial>,
-    ) -> Handle<StandardMaterial> {
-        let key = flash_key(flash);
-        self.flashes.entry((page.id(), key)).or_insert_with(|| {
-            let [r, g, b, intensity] = key.map(|component| f32::from(component) / 255.0);
-            let flash = PresentedFlash { tint: Vec3::new(r, g, b), intensity, ..default() };
-            RecentAsset::new(flash_material(page, flash), materials)
-        }).get()
-    }
+
 }
 
 fn sprite_material(texture: Option<Handle<Image>>, color: Color) -> StandardMaterial {
@@ -1231,7 +1192,7 @@ pub(super) fn realize_card_bodies(
     roots: Query<
         (
             &Transform, Option<&SeatedInVessel>,
-            Option<&PresentedFlash>, Option<&MovingPlatformVisual>, Has<PropVisual>,
+            Option<&MovingPlatformVisual>, Has<PropVisual>,
             (Option<&Visibility>, Option<&InheritedVisibility>, Has<ChildOf>), Option<&ambition_sim_view::OrderBlock>,
         ),
         (Without<CardBody>, Without<CardPart>),
@@ -1278,7 +1239,7 @@ pub(super) fn realize_card_bodies(
         if !drawable {
             continue;
         }
-        let Ok((root, seated, _, platform, prop, visibility, order)) = roots.get(of.0) else {
+        let Ok((root, seated, platform, prop, visibility, order)) = roots.get(of.0) else {
             continue;
         };
         if !root_shows(visibility) {
@@ -1401,7 +1362,7 @@ pub(super) fn realize_card_bodies(
     for (owner, of, presentation, sample) in &owners {
         shown.clear();
         let placement = (|| {
-            let (root, _, flash, _, prop, visibility, _) = roots.get(of.0).ok()?;
+            let (root, _, _, prop, visibility, _) = roots.get(of.0).ok()?;
             if !root_shows(visibility) {
                 return None;
             }
@@ -1426,7 +1387,6 @@ pub(super) fn realize_card_bodies(
                     representation: CardBodyRepresentation::Sprite,
                 })
             })?;
-            let flash = flash.copied().filter(|flash| flash.intensity > 0.0);
             let baked = sample.baked.as_ref().or_else(|| presentation.composed_frame());
             if let Some(depths) = root_depths.as_deref_mut() {
                 let front_part = sample.parts()
@@ -1478,18 +1438,7 @@ pub(super) fn realize_card_bodies(
                 let place = card_part_local(draw);
                 let offset = index as f32 * CARD_PART_STEP;
                 let paint = depth.at_offset(offset).paint;
-                if let Some(flash) = flash {
-                    let silhouette = cache.flash(page, flash, &mut materials);
-                    shown.push(PartCardDraw { mesh: mesh.clone(), material, place, paint });
-                    shown.push(PartCardDraw {
-                        mesh,
-                        material: PartMaterial::Shared(silhouette),
-                        place,
-                        paint: depth.at_offset(offset + FLASH_STEP).paint,
-                    });
-                } else {
-                    shown.push(PartCardDraw { mesh, material, place, paint });
-                }
+                shown.push(PartCardDraw { mesh, material, place, paint });
             }
             // Place the body root, then its feet.
             Some(depth.depth.place(&root.mul_transform(feet)))

@@ -128,7 +128,7 @@ use ambition_sprite_sheet::game_assets::GameAssets;
 use super::{sprite_mirror, BoundSpriteQuality};
 
 /// Depth between two part slots of one body: the draw order of the flipbook.
-const SLOT_DEPTH_STEP: f32 = 1.0e-4;
+pub(in crate::rendering) const SLOT_DEPTH_STEP: f32 = 1.0e-4;
 
 /// A part draw's place in its body: offset, turn, scale, and its rank in the
 /// body's draw order. Under its owner one unit is one sheet pixel from the
@@ -137,7 +137,7 @@ const SLOT_DEPTH_STEP: f32 = 1.0e-4;
 /// (`scale.x < 0`) mirrors about its pivot, then turns. The body's own slots
 /// (`write_slots`) and a reader's placed parts (`part_set::answer`) both
 /// take their placement from here.
-pub(super) fn slot_local(draw: &PartDraw, index: usize) -> Transform {
+pub(in crate::rendering) fn slot_local(draw: &PartDraw, index: usize) -> Transform {
     part_local_transform(draw, index as f32 * SLOT_DEPTH_STEP)
 }
 

@@ -19,17 +19,27 @@ use bevy::render::render_resource::{
 use bevy::render::renderer::RenderDevice;
 use bevy::render::texture::GpuImage;
 use bevy::render::{Render, RenderApp};
+#[cfg(not(target_os = "android"))]
+use bevy::render::{
+    render_phase::ViewSortedRenderPhases, render_resource::PipelineCache,
+    renderer::render_system, Extract, ExtractSchedule, RenderSystems,
+};
+#[cfg(not(target_os = "android"))]
+use bevy::{core_pipeline::core_3d::Transparent3d, pbr::RenderMaterialInstances};
 use bevy::shader::ShaderRef;
 use bevy::sprite_render::{AlphaMode2d, ColorMaterial, Material2d};
 use bevy::transform::TransformSystems;
 
-use super::{EARTH_BEHIND_SKIN, TERRAIN_DEPTH, sprite_material};
+use super::{EARTH_BEHIND_SKIN, FLASH_STEP, TERRAIN_DEPTH, sprite_material};
 use super::{CardBodyRepresentation, CardDepth, CardRootDepths, CardScope, CardViewSettings, RetainedEntities};
 #[cfg(feature = "portal_render")]
 use super::{platform_card_depth, HeldArtOf, MovingPlatformVisual, PlatformLooks, WornGearVisual};
 use super::paint_order::CardPaintDepth;
 #[cfg(not(target_os = "android"))]
 use crate::folded_mesh::AddedLightMaterial;
+#[cfg(not(target_os = "android"))]
+use crate::rendering::hit_flash::{finish_flash_pipelines, HitFlashMaterial};
+use crate::rendering::body_image::BodyPartSurface;
 use crate::rendering::planar_mesh::PreparedPlanarMesh;
 use crate::rendering::chain_skin::ChainEarth;
 use crate::rendering::terrain_skin::TerrainSkinMesh;
@@ -70,13 +80,49 @@ pub(super) fn install(app: &mut App) {
         {
             install_card_mesh_material::<AddedLightMaterial>(app);
             install_card_mesh_material::<crate::rendering::actor_glow::ActorGlowMaterial>(app);
-            install_card_mesh_material::<crate::rendering::hit_flash::HitFlashMaterial>(app);
+            install_card_mesh_material::<HitFlashMaterial>(app);
+            if let Some(render) = app.get_sub_app_mut(RenderApp) {
+                render
+                    .init_resource::<CardFlashes>()
+                    .add_systems(ExtractSchedule, extract_card_flashes)
+                    .add_systems(
+                        Render,
+                        finish_card_flash_pipelines.in_set(RenderSystems::Render).before(render_system),
+                    );
+            }
         }
         #[cfg(feature = "portal_render")]
         {
             install_card_mesh_material::<ambition_portal2d_presentation::PortalGlowMaterial>(app);
             install_card_mesh_material::<ambition_portal2d_presentation::PortalClipMaterial>(app);
         }
+    }
+}
+
+#[cfg(not(target_os = "android"))]
+#[derive(Resource, Default)]
+struct CardFlashes(bool);
+
+#[cfg(not(target_os = "android"))]
+fn extract_card_flashes(
+    cards: Extract<Query<(), With<MeshMaterial3d<CardMaterial<HitFlashMaterial>>>>>,
+    mut flashes: ResMut<CardFlashes>,
+) {
+    flashes.0 = !cards.is_empty();
+}
+
+#[cfg(not(target_os = "android"))]
+fn finish_card_flash_pipelines(
+    flashes: Res<CardFlashes>,
+    instances: Res<RenderMaterialInstances>,
+    phases: Res<ViewSortedRenderPhases<Transparent3d>>,
+    mut pipelines: ResMut<PipelineCache>,
+) {
+    if flashes.0 {
+        let flash = std::any::TypeId::of::<CardMaterial<HitFlashMaterial>>();
+        finish_flash_pipelines(&phases, &mut pipelines, |entity| {
+            instances.instances.get(&entity).is_some_and(|instance| instance.asset_id.type_id() == flash)
+        });
     }
 }
 
@@ -98,7 +144,7 @@ pub trait CardMaterialSource: Material2d + PartialEq {
 
     /// Check whether this material needs a card for the current subject.
     /// A material such as a terrain skin can have no body as its subject.
-    fn draws_on_card(&self, _body: Option<CardBodyRepresentation>) -> bool {
+    fn draws_on_card(&self, _body: Option<CardBodyRepresentation>, _part: Option<usize>) -> bool {
         true
     }
 
@@ -264,12 +310,15 @@ impl<M: Material> MeshProducts<'_, '_, M> {
         source: Entity,
         mesh: &Handle<Mesh>,
         material: &Handle<M>,
-        transform: &Transform,
+        transform: &GlobalTransform,
         skip_culling: bool,
         depth: CardDepth,
     ) {
-        let place = depth.place(transform);
-        let global = GlobalTransform::from(place);
+        // Keep the affine transform of a rotated part under a scaled parent.
+        let mut matrix = transform.to_matrix();
+        matrix.w_axis.z = depth.plane;
+        let global = GlobalTransform::from(matrix);
+        let place = global.compute_transform();
         if let Some(&entity) = self.retained.get(&source) {
             if let Ok((mut drawn_mesh, mut drawn_material, mut transform, mut drawn_global, mut order)) = self.meshes.get_mut(entity) {
                 if drawn_mesh.0 != *mesh {
@@ -377,7 +426,7 @@ fn realize_color_meshes(
         } else {
             depths.scenery(global.translation().z, rooms.of(source))
         };
-        products.show(source, &draw.mesh, card, &global.compute_transform(), skip_culling, depth);
+        products.show(source, &draw.mesh, card, global, skip_culling, depth);
     }
     by_material.retain(|id, _| used.contains(id));
 }
@@ -423,6 +472,7 @@ fn realize_shaded_meshes<M: CardMaterialSource>(
             Has<TerrainSkinMesh>,
             Has<NoFrustumCulling>,
             Option<&PresentationOf>,
+            Option<&BodyPartSurface>,
         ),
         Without<CardWorldMesh>,
     >,
@@ -444,25 +494,25 @@ fn realize_shaded_meshes<M: CardMaterialSource>(
     let Some(source_materials) = source_materials else {
         return;
     };
-    let in_view = |material: &Handle<M>, subject: Option<&PresentationOf>| {
+    let in_view = |material: &Handle<M>, subject: Option<&PresentationOf>, part: Option<&BodyPartSurface>| {
         source_materials.get(material)
-            .filter(|draw| draw.draws_on_card(depths.representation_of(subject)))
+            .filter(|draw| draw.draws_on_card(depths.representation_of(subject), part.map(|part| part.0)))
     };
     products
         .retained
         .reconcile(&mut products.commands, |entity| {
             sources
                 .get(*entity)
-                .is_ok_and(|(_, draw, _, _, visible, _, _, subject)| {
-                    visible.get() && in_view(&draw.material, subject).is_some()
+                .is_ok_and(|(_, draw, _, _, visible, _, _, subject, part)| {
+                    visible.get() && in_view(&draw.material, subject, part).is_some()
                 })
         });
     used.clear();
-    for (source, prepared, local, global, visible, terrain, skip_culling, subject) in &sources {
+    for (source, prepared, local, global, visible, terrain, skip_culling, subject, part) in &sources {
         if !visible.get() {
             continue;
         }
-        let Some(draw) = in_view(&prepared.material, subject) else {
+        let Some(draw) = in_view(&prepared.material, subject, part) else {
             continue;
         };
         let id = prepared.material.id();
@@ -479,7 +529,15 @@ fn realize_shaded_meshes<M: CardMaterialSource>(
             }
         }
         let z = global.translation().z;
-        let body_depth = depths.effect_depth(subject, z);
+        let body_depth = if let Some(part) = part {
+            subject.and_then(|subject| {
+                let body = depths.roots.get(&subject.0)?;
+                let offset = body.part_offset(Some(part.0))?;
+                Some(body.at_offset(offset + FLASH_STEP))
+            })
+        } else {
+            depths.effect_depth(subject, z)
+        };
         #[cfg(feature = "portal_render")]
         let piece = portal.pieces.get(source).ok().copied();
         #[cfg(feature = "portal_render")]
@@ -504,7 +562,7 @@ fn realize_shaded_meshes<M: CardMaterialSource>(
                 depth.paint = paint;
             }
         }
-        products.show(source, &prepared.mesh, card, &global.compute_transform(), skip_culling, depth);
+        products.show(source, &prepared.mesh, card, global, skip_culling, depth);
     }
     by_material.retain(|id, _| used.contains(id));
 }
@@ -756,7 +814,7 @@ mod tests {
     }
 
     #[test]
-    fn a_flash_draws_on_a_whole_body_until_the_cue_ends() {
+    fn a_flash_uses_the_current_body_representation_until_the_cue_ends() {
         let mut app = App::new();
         app.init_resource::<Assets<HitFlashMaterial>>()
             .init_resource::<Assets<CardMaterial<HitFlashMaterial>>>()
@@ -772,12 +830,16 @@ mod tests {
             tint: Vec4::ONE,
         });
         let mut sources = Vec::new();
+        let mut rig = None;
         for (index, representation) in [
             CardBodyRepresentation::Sprite,
             CardBodyRepresentation::RiggedFrame,
             CardBodyRepresentation::RiggedParts,
         ].into_iter().enumerate() {
             let actor = world.spawn_empty().id();
+            if representation == CardBodyRepresentation::RiggedParts {
+                rig = Some(actor);
+            }
             world.resource_mut::<CardRootDepths>().roots.insert(actor, CardBodyDepth {
                 depth: CardDepth::new(0.0, (index as f32 + 1.0) * 2.5),
                 source_z: 20.0,
@@ -792,11 +854,21 @@ mod tests {
                 InheritedVisibility::VISIBLE,
             )).id());
         }
+        let part_place = GlobalTransform::from(Transform::from_xyz(1.0, 2.0, 20.0)
+            .with_scale(Vec3::new(3.0, 2.0, 1.0)))
+            .mul_transform(Transform::from_rotation(Quat::from_rotation_z(0.4)));
+        let part = world.spawn((
+            PresentationOf(rig.unwrap()),
+            BodyPartSurface(1),
+            PreparedPlanarMesh { mesh: Handle::default(), material: material.clone() },
+            part_place,
+            InheritedVisibility::VISIBLE,
+        )).id();
         let flash_cards = |world: &mut World| {
-            world.query_filtered::<(&CardScope, &Transform, &CardPaintDepth), With<CardWorldMesh>>()
+            world.query_filtered::<(&CardScope, &GlobalTransform, &CardPaintDepth), With<CardWorldMesh>>()
                 .iter(world)
                 .filter_map(|(scope, place, paint)| match scope {
-                    CardScope::Source(source) => Some((*source, paint.0, place.translation.z)),
+                    CardScope::Source(source) => Some((*source, paint.0, *place)),
                     CardScope::Camera(_) => None,
                 })
                 .collect::<Vec<_>>()
@@ -804,11 +876,14 @@ mod tests {
         app.update();
         let mut shown = flash_cards(app.world_mut());
         shown.sort_by(|a, b| a.1.total_cmp(&b.1));
-        assert_eq!(shown.len(), 2);
+        assert_eq!(shown.len(), 3);
         assert_eq!([shown[0].0, shown[1].0], sources[..2]);
+        assert_eq!(shown[2].0, part);
         assert!((2.5..5.0).contains(&shown[0].1) && shown[0].1 > 2.5);
         assert!((5.0..7.5).contains(&shown[1].1) && shown[1].1 > 5.0);
-        assert!(shown.iter().all(|(_, _, plane)| *plane == 0.0));
+        assert_eq!(shown[2].1, 7.5 + (super::super::CARD_PART_STEP + FLASH_STEP));
+        assert_eq!(shown[2].2.affine().matrix3, part_place.affine().matrix3);
+        assert!(shown.iter().all(|(_, _, place)| place.translation().z == 0.0));
 
         app.world_mut().resource_mut::<Assets<HitFlashMaterial>>().get_mut(&material).unwrap().control.x = 0.0;
         app.update();

@@ -869,6 +869,7 @@ mod tests {
                 reaction: None,
                 on_hit: None,
                 vfx: None,
+                geometry: None,
                 hit_sfx: None,
                 guard: Default::default(),
             }],

@@ -678,6 +678,7 @@ pub fn multihit(m: MoveSpec, pulses: usize, pulse: Pulse) -> MoveSpec {
                 )),
                 on_hit: None,
                 vfx: Some(SLASH_POKE_VFX.to_string()),
+                geometry: None,
                 hit_sfx: None,
                 guard: Default::default(),
             }],
@@ -861,6 +862,7 @@ pub fn strike(spec: Strike<'_>) -> MoveSpec {
                     // same spawned volume, so the hitbox and the arc agree. A
                     // poke wants the other tag (see [`strike_tag`]).
                     vfx: Some(SLASH_ARC_VFX.to_string()),
+                    geometry: None,
                     hit_sfx: None,
                     reaction: None,
                     guard: Default::default(),
@@ -1605,6 +1607,7 @@ pub fn wake(mut m: MoveSpec, wake: Wake) -> MoveSpec {
         )),
         on_hit: None,
         vfx: None,
+        geometry: None,
         // A wake is silent: the move's own cues already mark the kick, and a
         // sound here would play on a body that was not hit.
         hit_sfx: None,
@@ -1697,6 +1700,7 @@ pub fn tipper(mut m: MoveSpec, tip: Tip) -> MoveSpec {
             reaction: None,
             on_hit: None,
             vfx: None,
+            geometry: None,
             hit_sfx: None,
             guard: Default::default(),
         },

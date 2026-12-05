@@ -1113,15 +1113,18 @@ pub struct HitVolume {
     #[serde(default)]
     pub on_hit: Option<EffectRef>,
     /// Presentation tag for this volume's strike. A bladed swing authors
-    /// `"slash_arc"` / `"slash_poke"`. The move runtime then (a) draws the
-    /// slash VFX from the same spawned volume, so hitbox and slash always
-    /// agree, and (b) treats the volume as the character's blade: it uses the
-    /// sprite manifest's per-animation hit polygon (keyed by the move's clip
-    /// name) in place of this shape when the owner authors one. `None` is a
-    /// silent volume (boss strikes, hazards): no VFX, no manifest override.
-    /// Unknown tags draw the default arc.
+    /// `"slash_arc"` / `"slash_poke"`. The move runtime draws the slash VFX
+    /// from the same spawned volume, so hitbox and slash always agree. Where
+    /// `geometry` is absent, a tagged volume also takes its geometry from the
+    /// sprite ([`HitVolume::geometry_source`]). `None` is a silent volume (boss
+    /// strikes, hazards). Unknown tags draw the default arc.
     #[serde(default)]
     pub vfx: Option<String>,
+    /// Where this volume's geometry comes from, stated apart from its effect.
+    /// Absent: the older rule, sprite geometry for a `vfx`-tagged volume and
+    /// the moveset `shape` otherwise.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub geometry: Option<VolumeGeometry>,
     /// Authored strike sound id: the sound this attack makes on contact, for
     /// example `"player.slash"` or `"world.rock.hit"`. The string is the
     /// `SfxId` name (lowered via `SfxId::new` at spawn). An id the bank does
@@ -1132,7 +1135,23 @@ pub struct HitVolume {
     pub hit_sfx: Option<String>,
 }
 
+/// The source of a strike volume's geometry.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+pub enum VolumeGeometry {
+    /// The volume's own `shape`.
+    Moveset,
+    /// The owner's native sprite hit geometry for the move's clip, sampled at
+    /// the window's entry; the `shape` stands in where the owner authors none.
+    Sprite,
+}
+
 impl HitVolume {
+    /// Where this volume's geometry comes from: `geometry` when stated, else
+    /// sprite geometry for a `vfx`-tagged volume and its `shape` otherwise.
+    pub fn geometry_source(&self) -> VolumeGeometry {
+        self.geometry.unwrap_or(if self.vfx.is_some() { VolumeGeometry::Sprite } else { VolumeGeometry::Moveset })
+    }
+
     /// The autolink this volume authors, if its reaction is one.
     pub fn autolink(&self) -> Option<AutolinkVolume> {
         match self.reaction {
@@ -2662,6 +2681,8 @@ impl MoveSpec {
                     status: _,
                     on_hit,
                     vfx: _,
+                    // Where geometry comes from names no technique.
+                    geometry: _,
                     hit_sfx: _,
                     guard: _,
                 } = v;

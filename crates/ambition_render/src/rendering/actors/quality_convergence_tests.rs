@@ -14,12 +14,13 @@ use bevy::prelude::*;
 
 use ambition_persistence::settings::{TextureResolutionScale, VisualQualityProfile};
 use ambition_platformer2d_shared_tangle::feature_kind::FeatureVisualKind;
-use ambition_sprite_sheet::character::{CharacterSpriteAsset, CharacterSpritePage};
+use ambition_sprite_sheet::character::{CharacterAnim, CharacterAnimator, CharacterSpriteAsset, CharacterSpritePage};
 use ambition_sprite_sheet::game_assets::GameAssets;
 
 use super::{BoundSpriteQuality, PlayerSpriteCharacter};
 use crate::quality::ResolvedVisualQuality;
 use crate::rendering::primitives::{FeatureVisual, PlayerVisual};
+use crate::rendering::PreparedSpriteFrame;
 
 const ACTOR_ID: &str = "probe_actor";
 const ACTOR_NAME: &str = "Probe Actor";
@@ -85,6 +86,30 @@ fn the_image_lands(app: &mut App, asset: &CharacterSpriteAsset) {
         .world_mut()
         .resource_mut::<Assets<Image>>()
         .insert(id, Image::default());
+}
+
+fn start_walk_clip(app: &mut App, body: Entity) -> usize {
+    let mut animator = app.world_mut().get_mut::<CharacterAnimator>(body).unwrap();
+    animator.request_loop(["walk"], CharacterAnim::Walk);
+    let slot = animator.showing_clip().unwrap();
+    let frames = animator.spec.frame_count_at(slot);
+    assert!(frames > 1);
+    let seconds_per_frame = animator.spec.duration_secs_at(slot) / frames as f32;
+    animator.tick(seconds_per_frame * 1.25);
+    assert_eq!(animator.frame, 1);
+    slot
+}
+
+fn assert_walk_clip_continues(app: &App, body: Entity, slot: usize) {
+    let animator = app.world().get::<CharacterAnimator>(body).unwrap();
+    assert_eq!(animator.showing_clip(), Some(slot));
+    assert_eq!(animator.frame, 1);
+    assert!((animator.frame_phase() - 0.25).abs() < 0.0001);
+    let frame = app.world().get::<PreparedSpriteFrame>(body).unwrap();
+    assert_eq!(frame.raster.texture_atlas.as_ref().unwrap().index, animator.atlas_index());
+    if let Some(sprite) = app.world().get::<Sprite>(body) {
+        assert_eq!(sprite.texture_atlas, frame.raster.texture_atlas);
+    }
 }
 
 fn a_feature_view() -> ambition_sim_view::FeatureView {
@@ -210,6 +235,10 @@ fn an_actor_body_converges_to_the_new_tier_and_the_old_image_dies() {
     let sprite_content = ambition_sprite_sheet::test_support::shared_sprites();
     let mut app = asset_app();
     app.insert_resource(quality(VisualQualityProfile::Medium));
+    #[cfg(feature = "card_view")]
+    app.insert_resource(crate::rendering::card_view::CardViewSettings::for_game(
+        crate::rendering::card_view::CardViewMode::SideOn,
+    ));
 
     let half = a_pending_realization(&mut app, TextureResolutionScale::Half);
     the_image_lands(&mut app, &half);
@@ -245,10 +274,11 @@ fn an_actor_body_converges_to_the_new_tier_and_the_old_image_dies() {
         .id();
     app.update();
     assert_eq!(
-        app.world().get::<Sprite>(body).map(|s| s.image.id()),
+        app.world().get::<PreparedSpriteFrame>(body).map(|frame| frame.raster.image.id()),
         Some(half_image),
         "the fixture must START bound to the half realization"
     );
+    let walk = start_walk_clip(&mut app, body);
 
     let full = a_pending_realization(&mut app, TextureResolutionScale::Full);
     let full_image = full.texture.id();
@@ -266,7 +296,7 @@ fn an_actor_body_converges_to_the_new_tier_and_the_old_image_dies() {
     app.update();
 
     assert_eq!(
-        app.world().get::<Sprite>(body).map(|s| s.image.id()),
+        app.world().get::<PreparedSpriteFrame>(body).map(|frame| frame.raster.image.id()),
         Some(full_image),
         "a body must converge to the applied tier even when its image lands after \
          the frame the table changed on"
@@ -275,6 +305,9 @@ fn an_actor_body_converges_to_the_new_tier_and_the_old_image_dies() {
         app.world().get::<BoundSpriteQuality>(body).map(|q| q.scale),
         Some(TextureResolutionScale::Full),
     );
+    assert_walk_clip_continues(&app, body, walk);
+    #[cfg(feature = "card_view")]
+    assert!(app.world().get::<Sprite>(body).is_none());
     // Same entity, same feature. Only the realization moved.
     assert_eq!(
         app.world().get::<FeatureVisual>(body).map(|v| v.id.clone()),
@@ -325,6 +358,7 @@ fn the_player_body_converges_to_the_new_tier_and_the_old_image_dies() {
         Some(half_image),
         "the fixture must START bound to the half realization"
     );
+    let walk = start_walk_clip(&mut app, body);
 
     let full = a_pending_realization(&mut app, TextureResolutionScale::Full);
     let full_image = full.texture.id();
@@ -344,6 +378,7 @@ fn the_player_body_converges_to_the_new_tier_and_the_old_image_dies() {
         Some(full_image),
         "the controlled body must converge too, on a later frame than the change"
     );
+    assert_walk_clip_continues(&app, body, walk);
     assert_eq!(
         app.world()
             .get::<PlayerSpriteCharacter>(body)

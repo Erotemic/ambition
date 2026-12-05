@@ -827,6 +827,7 @@ pub fn actor_sprite_path_owns(
 /// the placeholder rectangle.
 pub fn upgrade_actor_sprites(
     mut commands: Commands,
+    mut scene: SheetFramePublication,
     assets: Option<Res<GameAssets>>,
     // Readiness, not residency — see `texture_is_ready`.
     asset_server: Res<AssetServer>,
@@ -840,6 +841,7 @@ pub fn upgrade_actor_sprites(
         Option<&BoundFeatureKind>,
         Option<&BoundSpriteQuality>,
         Option<&BoundActorArt>,
+        Option<&CharacterAnimator>,
     )>,
     // Materialized actor identity read-model (name / sprite-override / sandbag /
     // authored render size) — the renderer binds a sprite from this snapshot
@@ -856,7 +858,7 @@ pub fn upgrade_actor_sprites(
     let Some(assets) = assets else {
         return;
     };
-    for (entity, visual, bound, bound_quality, bound_art) in &features {
+    for (entity, visual, bound, bound_quality, bound_art, previous_animator) in &features {
         let room = rooms.of(entity);
         let Some(view) = feature_views.get_in(&visual.id, room) else {
             continue;
@@ -992,8 +994,11 @@ pub fn upgrade_actor_sprites(
             actor.render_size.map(|r| BVec2::new(r.x, r.y)),
             view.sprite_offset.map(|o| BVec2::new(o.x, o.y)),
         );
-        let (sprite, anchor, animator) =
+        let (mut sprite, mut anchor, animator) =
             build_character_presentation_with_render_size(character_asset, render_size, anchor);
+        let animator = continue_sheet_binding(
+            previous_animator.filter(|_| art_bound), animator, &mut sprite, &mut anchor,
+        );
         // The feet anchor plants the sprite's authored feet on the gravity-side
         // edge of the collision box. It rotates with the sprite, so a
         // surface-walker on a wall plants its contact edge (see
@@ -1002,11 +1007,8 @@ pub fn upgrade_actor_sprites(
         // `try_insert`: `despawn_dead_dynamic_feature_visuals` removes these
         // entities when a feature's view goes away, which can happen on the
         // frame its sheet finishes decoding.
-        let mut entity = commands.entity(entity);
-        super::sprite_frame::withdraw_prepared_frame(&mut entity);
-        entity.try_insert((
-            sprite,
-            anchor,
+        scene.seed_frame(entity, PreparedSpriteFrame { raster: sprite, anchor });
+        commands.entity(entity).try_insert((
             animator,
             BoundFeatureKind::new(view.kind, collision),
             BoundSpriteQuality::of(character_asset),
@@ -1020,9 +1022,8 @@ pub fn upgrade_actor_sprites(
 /// A deferred sheet finishing its decode and a quality change that retires a
 /// realization are the same event here: this body shows a sheet that is not
 /// current. Only presentation components change; no room entities are
-/// despawned. The animator is rebuilt from the new asset instead of carrying an
-/// atlas cursor across a different layout. The tier comparison is true while
-/// the body is stale and false once it is not.
+/// despawned. The replacement binds the current clip to its own frame
+/// layout.
 pub fn refresh_player_sprites_for_resident_quality(
     mut commands: Commands,
     mut scene: SheetFramePublication,
@@ -1037,6 +1038,7 @@ pub fn refresh_player_sprites_for_resident_quality(
             &ambition_sim_view::BodyPoseView,
             Option<&BoundSpriteQuality>,
             Option<&PlayerSpriteCharacter>,
+            Option<&CharacterAnimator>,
         ),
         With<PlayerVisual>,
     >,
@@ -1044,7 +1046,7 @@ pub fn refresh_player_sprites_for_resident_quality(
     let Some(assets) = assets else {
         return;
     };
-    for (entity, pose, bound_quality, character) in &players {
+    for (entity, pose, bound_quality, character, previous_animator) in &players {
         // Rebind the sheet of whichever character the sprite was bound from. A
         // body no binder stamped has no sheet to refresh: naming one for it
         // (this once defaulted to `player_robot_v3`) invents an identity.
@@ -1068,12 +1070,13 @@ pub fn refresh_player_sprites_for_resident_quality(
             continue;
         }
         let collision = BVec2::new(pose.base_size.x, pose.base_size.y);
-        let (sprite, anchor, animator, baseline) = player_presentation_for_collision(
+        let (mut sprite, mut anchor, animator, baseline) = player_presentation_for_collision(
             asset,
             collision,
             pose.authored_render,
             pose.authored_offset,
         );
+        let animator = continue_sheet_binding(previous_animator, animator, &mut sprite, &mut anchor);
         let render = baseline.standing_render;
         // Counterpart of the log in `bind_worn_character_presentation`. This
         // one fires when the resident realization changes.
@@ -1091,6 +1094,21 @@ pub fn refresh_player_sprites_for_resident_quality(
             BoundSpriteQuality::of(asset),
         ));
     }
+}
+
+fn continue_sheet_binding(
+    previous: Option<&CharacterAnimator>,
+    fresh: CharacterAnimator,
+    sprite: &mut Sprite,
+    anchor: &mut Anchor,
+) -> CharacterAnimator {
+    let Some(previous) = previous else {
+        return fresh;
+    };
+    let mut animator = previous.continued_on(fresh);
+    let flip = animator.mirrors_authored_facing() == Some(true) && !animator.draws_mirror_row();
+    draw_held_frame(sprite, &mut animator, anchor, flip);
+    animator
 }
 
 /// Rebind animated prop sprites in place after a quality-profile reload. Props
@@ -1135,9 +1153,7 @@ pub(crate) fn refresh_prop_sprites_on_game_assets_change(
         // the sharper pixels land. Its animator draws the frame this tick: the
         // generic prop animator is chained after this, the gate's systems
         // ordered after it.
-        if let Some(bound) = bound_animator {
-            bundle.2 = bound.continued_on(bundle.2);
-        }
+        bundle.2 = continue_sheet_binding(bound_animator, bundle.2, &mut bundle.0, &mut bundle.1);
         let mut entity = commands.entity(entity);
         super::sprite_frame::withdraw_prepared_frame(&mut entity);
         entity.insert((

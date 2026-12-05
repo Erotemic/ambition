@@ -174,21 +174,61 @@ impl CharacterAnimator {
         }
     }
 
-    /// This animator's cursor (pose, clip, frame, clock and every per-row
-    /// state) on `fresh`'s sheet: the same character's sheet at another
-    /// resolution has the same rows, so a rebind continues the animation
-    /// instead of starting it again from the idle row's first frame. The
-    /// sheet, its pages and how its frames are drawn come from `fresh`.
-    pub fn continued_on(&self, fresh: CharacterAnimator) -> CharacterAnimator {
-        CharacterAnimator {
+    /// Continue a matching clip on the replacement sheet. Bind the row by
+    /// name because the replacement can store the rows in a different order.
+    /// Use the initial pose when the replacement has no compatible row.
+    pub fn continued_on(&self, fresh: Self) -> Self {
+        if self.spec.target() != fresh.spec.target()
+            || self.spec.authored_faces_left() != fresh.spec.authored_faces_left()
+        {
+            return fresh;
+        }
+        let Some(old_slot) = self.clip_slot.or_else(|| self.spec.row_for_anim(self.current)) else {
+            return fresh;
+        };
+        let new_slot = if self.clip_slot.is_some() {
+            self.spec.row_name(old_slot).and_then(|row| fresh.spec.clip_slot([row]))
+        } else {
+            fresh.spec.row_for_anim(self.current)
+        };
+        let Some((new_slot, elapsed_scale)) = new_slot
+            .and_then(|slot| self.replacement_elapsed_scale(old_slot, &fresh, slot).map(|scale| (slot, scale)))
+        else {
+            return fresh;
+        };
+        let keep_legs = |mut cursor: LegsCursor| {
+            let old = self.spec.row_for_anim(cursor.anim)?;
+            let new = fresh.spec.row_for_anim(cursor.anim)?;
+            cursor.elapsed *= self.replacement_elapsed_scale(old, &fresh, new)?;
+            Some(cursor)
+        };
+        let legs = self.legs.and_then(keep_legs);
+        let left = self.left.and_then(keep_legs);
+        let mirrored = self.faced == Some(true) && fresh.spec.mirror_slot(new_slot).is_some();
+        Self {
             spec: fresh.spec,
             pages: fresh.pages,
             render_basis: fresh.render_basis,
             samples_inside_frame: fresh.samples_inside_frame,
             sample_x: fresh.sample_x,
             keeps_its_quad: fresh.keeps_its_quad,
+            clip_slot: self.clip_slot.map(|_| new_slot),
+            elapsed: self.elapsed * elapsed_scale,
+            mirrored,
+            legs,
+            left,
+            gait_carried: self.gait_carried && legs.is_some(),
             ..self.clone()
         }
+    }
+
+    fn replacement_elapsed_scale(&self, old_slot: usize, fresh: &Self, new_slot: usize) -> Option<f32> {
+        let old = self.spec.row_at(old_slot);
+        let new = fresh.spec.row_at(new_slot);
+        if self.spec.row_name(old_slot) != fresh.spec.row_name(new_slot) || old.frame_count != new.frame_count {
+            return None;
+        }
+        Some(if old.duration_secs > 0.0 { new.duration_secs / old.duration_secs } else { 0.0 })
     }
 
     /// The part of the current frame that a sprite samples, measured from the

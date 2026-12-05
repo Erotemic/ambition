@@ -466,6 +466,16 @@ The late Full upload never binds. Both old and superseded pages retire.
 layouts at one tier, including a switch to baked art. Keep the root and
 part binders on one realization. Keep readiness App-local.
 
+When a replacement keeps the current row and its frame count, the
+player, actor, and prop binders continue the pose on the new sheet. The
+animator resolves the row by name and binds the new cell in the same
+update. A sheet-clock row keeps its place in the frame. A row with an
+owner clock keeps that clock. A replacement with a
+missing or incompatible row starts from its initial pose. The delayed
+Half-to-Full tests check the clip, frame, fraction, new atlas binding,
+and old image retirement for a player in 2D and an actor in side-on mode.
+A sheet test changes row order and checks named clips and semantic poses.
+
 #### Retain effect sheets until their replacements are ready
 
 Landed 2026-12-02 in `aac822bfd`. The effect sheet owner keeps the selected

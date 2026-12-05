@@ -35,6 +35,47 @@ fn social_animator() -> CharacterAnimator {
 }
 
 #[test]
+fn a_replacement_sheet_binds_the_live_clip_by_name() {
+    let mut original = social_animator();
+    original.request_loop(["walk"], CharacterAnim::Walk);
+    let walk = original.showing_clip().unwrap();
+    original.tick(0.125);
+    assert_eq!(original.frame, 1);
+
+    let mut record = original.spec.record.clone();
+    record.rows.swap(walk, 1);
+    record.rows[1].duration_secs = 0.2;
+    let mut fresh = social_animator();
+    fresh.spec = spec_from_record(&record, &SheetTuning::default());
+    let mut replacement = original.continued_on(fresh);
+    assert_eq!(replacement.showing_clip(), Some(1));
+    assert_eq!(replacement.frame, 1);
+    assert!((replacement.frame_phase() - 0.25).abs() < 0.0001);
+    replacement.tick(0.16);
+    assert_eq!(replacement.frame, 0);
+
+    let mut semantic = social_animator();
+    semantic.request(CharacterAnim::Walk);
+    semantic.tick(0.125);
+    let semantic = semantic.continued_on(replacement.clone());
+    assert_eq!(semantic.drawn_row(), Some(1));
+    assert_eq!(semantic.frame, 1);
+    assert!((semantic.frame_phase() - 0.25).abs() < 0.0001);
+
+    original.note_clip_occurrence(Some(12));
+    original.slave_clip_to_action_time(0.125);
+    let clocked = original.continued_on(replacement);
+    assert_eq!(clocked.action_clip_time(), Some((12, 0.125)));
+
+    record.rows.remove(1);
+    let mut without_walk = social_animator();
+    without_walk.spec = spec_from_record(&record, &SheetTuning::default());
+    let replacement = original.continued_on(without_walk);
+    assert_eq!(replacement.drawn_clip(), None);
+    assert_eq!(replacement.current, CharacterAnim::Idle);
+}
+
+#[test]
 fn a_sheet_with_sit_rows_enters_and_leaves_a_conversation_pose() {
     let mut animator = social_animator();
     let request = |animator: &mut CharacterAnimator, held, bark| {

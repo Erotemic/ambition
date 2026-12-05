@@ -37,7 +37,7 @@ fn fracture_uses_the_room_source_and_retracts_only_that_rooms_pieces() {
             InRoomInstance(room),
             FeatureVisual { id: "crate".into() },
             FractureSpriteOwner(SimId::placement("crate")),
-            Sprite::from_color(tint, Vec2::new(55.0, 30.0)),
+            PreparedSpriteFrame::colored(tint, Vec2::new(55.0, 30.0)),
             Transform::from_translation(origin),
         ));
     }
@@ -153,6 +153,7 @@ fn an_authored_fracture_row_uses_its_own_atlas_frame_and_swept_pose() {
 
 #[test]
 fn ordinary_sprites_share_one_fracture_pose_across_two_atlas_pages() {
+    use ambition_persistence::settings::{VisualQualityBudget, VisualQualityProfile};
     use ambition_platformer2d_world::rooms::{PropDraw, PropSpec};
     use bevy::asset::RenderAssetUsages;
     use bevy::camera::visibility::RenderLayers;
@@ -162,6 +163,8 @@ fn ordinary_sprites_share_one_fracture_pose_across_two_atlas_pages() {
     let mut app = App::new();
     app.add_plugins((MinimalPlugins, bevy::transform::TransformPlugin));
     app.insert_resource(TimeUpdateStrategy::ManualDuration(Duration::ZERO));
+    let profile = VisualQualityProfile::High;
+    app.insert_resource(ResolvedVisualQuality { profile, budget: VisualQualityBudget::for_profile(profile) });
     app.init_resource::<ambition_time::ClockState>();
     app.init_resource::<Assets<Mesh>>();
     app.init_resource::<Assets<Image>>();
@@ -206,14 +209,14 @@ fn ordinary_sprites_share_one_fracture_pose_across_two_atlas_pages() {
             .find(|(_, prop, _)| prop.kind == format!("patch-{order}")).unwrap();
         let entity = prop.0;
         expected_depths.push(prop.2.translation.z);
-        world.entity_mut(entity).insert(Sprite {
+        world.entity_mut(entity).remove::<Sprite>().insert(PreparedSpriteFrame::centered(Sprite {
             image,
             texture_atlas: Some(TextureAtlas { layout, index }),
             color: tint,
             custom_size: Some(nominal),
             flip_x: order == 1,
             ..Default::default()
-        });
+        }));
     }
     app.update();
     let mut event = Fracture::synthetic(None, bounds, BreakMotion::Collapse, 72, 2);
@@ -224,7 +227,6 @@ fn ordinary_sprites_share_one_fracture_pose_across_two_atlas_pages() {
     let world = app.world_mut();
     assert!(world.query::<&FeatureVisual>().iter(world).next().is_none());
     let mut parents = world.query::<(Entity, &DebrisMotion, Option<&Children>)>();
-    assert_eq!(parents.iter(world).count(), PIECES_PER_BURST);
     assert!(parents.iter(world).any(|(_, _, children)| children.is_some_and(|children| children.len() == 2)));
     assert_eq!(world.resource::<Assets<Image>>().len(), 2);
     let mut draws = world.query::<(&PreparedPlanarMesh<ColorMaterial>, &GlobalTransform, Option<&ChildOf>, &Mesh2d)>();

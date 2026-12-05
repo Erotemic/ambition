@@ -198,6 +198,7 @@ mod he_uses_the_gust {
                     legality: ActionLegality::Now,
                     // A fixture kit: nothing in it has landed anything.
                     wear: ambition_characters::brain::attack_kit::MoveWear::FRESH,
+                    run_stance: false,
                 });
             }
         }

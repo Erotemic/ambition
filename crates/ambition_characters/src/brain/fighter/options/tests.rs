@@ -66,6 +66,7 @@ pub(crate) fn candidate(id: &str, startup_s: f32, reach: f32) -> AttackCandidate
         // A move nobody has landed lately, which is what every fixture here
         // means unless it says otherwise.
         wear: crate::brain::attack_kit::MoveWear::FRESH,
+        run_stance: false,
     }
 }
 
@@ -1357,6 +1358,7 @@ fn the_smash_outbids_the_jab_on_a_punish_it_fits() {
         },
         legality: ActionLegality::Now,
         wear: crate::brain::attack_kit::MoveWear::FRESH,
+        run_stance: false,
     };
     let jab = AttackCandidate {
         move_id: "jab".to_string(),
@@ -1366,6 +1368,7 @@ fn the_smash_outbids_the_jab_on_a_punish_it_fits() {
         },
         legality: ActionLegality::Now,
         wear: crate::brain::attack_kit::MoveWear::FRESH,
+        run_stance: false,
         frames: MoveFrameData {
             // This fixture authors no windbox.
             push_coverage: None,
@@ -1920,6 +1923,7 @@ fn grab_candidate(reach: f32) -> AttackCandidate {
         },
         legality: ActionLegality::Now,
         wear: crate::brain::attack_kit::MoveWear::FRESH,
+        run_stance: false,
     }
 }
 

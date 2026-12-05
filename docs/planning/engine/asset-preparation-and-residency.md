@@ -288,6 +288,13 @@ spellings would be a second system, so there is no staged road. Moving the
 publication is a core-art publish, which this VM does not run (2026-11-11), so
 the move waits for a machine that does.
 
+**Publication trial (2026-12-05).** The selected store had 33,759 tier keys
+with distinct destinations. The members were present across 4,062 bundles.
+An isolated store accepted the GNU-ton apple and three reduced tiers of the
+hub sky at the proposed keys. The audit matched the digests and tiers of all
+17 runtime members. A full cutover still needs the matching producers, catalog,
+readers, and a draw at each tier.
+
 ### Quality is a presentation policy (Q84)
 
 Ruling Q84 (2026-10-04): portraits take part in quality scaling like other

@@ -102,8 +102,8 @@ press, so with Dash II or III worn the grounded burst dashes. Since
 dodge's roll (Jon: "a dash on the ground should just be a dash"). A body
 that owns the dodge and the dash without it still rolls (the Smash
 fighters). A row lends
-its verb through the new `EquipmentRow.lends` (the `equipment.lent_verbs`
-contribution), the counterpart of `withholds`.
+its verb through the new `EquipmentRow.lends` (a lend term of the
+`equipment.verbs` contribution), the counterpart of `withholds`.
 
 All three share the new look:
 
@@ -273,7 +273,7 @@ tests (bounce, one-way landing, strike rules).
    verbs of the body's own kit (`EquipmentRow::withholds`, `AbilitySet`
    field names; the item schema refuses a name that is no verb). The worn
    set's withheld verbs are one ceiling in the body's
-   `AbilityContributions` (`equipment.withheld_verbs`,
+   `AbilityContributions` (a term of `equipment.verbs`,
    `ambition_abilities::equipment_ceiling`), written each tick beside the
    room's, so a row taken off gives its verbs back and the kit is never
    edited. Precision Blink's level 1 (`precision_blink`) withholds

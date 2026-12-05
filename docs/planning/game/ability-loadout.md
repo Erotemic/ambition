@@ -96,7 +96,12 @@ promote whichever feels best. The burst slot holds three rows, one at a time:
 The mechanics live in the kernel: `DashStyle` and `shape_dash` in
 `crates/ambition_platformer2d_core/src/movement/abilities.rs`, with witnesses in
 `movement/tests/dash_styles.rs`. A style outranks the dodge for the burst
-press, so with Dash II or III worn the grounded burst dashes. A row lends
+press, so with Dash II or III worn the grounded burst dashes. Since
+2026-12-04 the plain dash does too: the robot's kit grants `BurstDash`
+(`AbilitySet::burst_dash`), so its grounded burst is a dash, not the
+dodge's roll (Jon: "a dash on the ground should just be a dash"). A body
+that owns the dodge and the dash without it still rolls (the Smash
+fighters). A row lends
 its verb through the new `EquipmentRow.lends` (the `equipment.lent_verbs`
 contribution), the counterpart of `withholds`.
 

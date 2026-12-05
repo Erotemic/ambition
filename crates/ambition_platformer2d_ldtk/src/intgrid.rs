@@ -208,7 +208,7 @@ pub(super) fn emit_water_regions_from_intgrid(
 
 /// Lower a Climbable IntGrid layer to `ClimbableRegion` rectangles, like
 /// `emit_water_regions_from_intgrid`. Value 1 → Ladder, 2 → Vine, 3 → Wall.
-/// Tuning is `ClimbableSpec::default()` (180 px/sec climb_speed, 0.25
+/// Tuning is `ClimbableSpec::default()` (180 px/sec climb_speed, 1.0
 /// strafe_factor).
 pub(super) fn emit_climbable_regions_from_intgrid(
     layer: &LdtkLayerInstance,

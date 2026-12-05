@@ -239,7 +239,10 @@ pub fn handle_jump_buffer_clusters(
     }
 
     let can_ladder_jump = on_ladder && !ground.on_ground;
-    if super::integration::wants_drop_through(input.local_axis().y, input.jump_pressed())
+    // A buffered press counts as the jump of the gesture: down held through a
+    // landing with jump pressed just before it is a drop, not a hop that
+    // lands back on the platform.
+    if super::integration::wants_drop_through(input.local_axis().y, current_press || state.buffer_jump > 0.0)
         && ground.on_ground
         && crate::movement::collision::standing_on_one_way(world, kinematics, frame.down())
     {

@@ -56,6 +56,12 @@ pub struct AbilitySet {
     /// [`Self::dash`]; worn equipment lends it.
     #[serde(default)]
     pub phase_dash: bool,
+    /// The burst press is the dash on the ground as in the air, and never
+    /// the dodge's roll: the plain dash (Dash I) claims the press the way a
+    /// style does. A body that owns the dodge and the dash without it rolls
+    /// on the ground (the Smash fighters). Worn equipment lends it.
+    #[serde(default)]
+    pub burst_dash: bool,
     /// Free-flight movement capability. When the body is in flight mode,
     /// movement input applies acceleration toward a terminal velocity instead
     /// of normal ground/air platformer steering.
@@ -255,6 +261,7 @@ impl AbilitySet {
             double_dash,
             surge_dash,
             phase_dash,
+            burst_dash,
             fly,
             fly_toggle,
             blink,
@@ -294,6 +301,7 @@ impl AbilitySet {
             "double_dash" => double_dash,
             "surge_dash" => surge_dash,
             "phase_dash" => phase_dash,
+            "burst_dash" => burst_dash,
             "fly" => fly,
             "fly_toggle" => fly_toggle,
             "blink" => blink,
@@ -381,6 +389,7 @@ impl AbilitySet {
             // A rider dashes not at all.
             surge_dash: _,
             phase_dash: _,
+            burst_dash: _,
             fly: _,
             fly_toggle: _,
             blink: _,
@@ -424,6 +433,7 @@ impl AbilitySet {
             double_dash: false,
             surge_dash: false,
             phase_dash: false,
+            burst_dash: false,
             fly: false,
             fly_toggle: false,
             blink: false,
@@ -468,6 +478,7 @@ impl AbilitySet {
             double_dash: false,
             surge_dash: false,
             phase_dash: false,
+            burst_dash: false,
             fly: false,
             fly_toggle: false,
             blink: false,
@@ -525,6 +536,7 @@ impl AbilitySet {
             double_dash: true,
             surge_dash: false,
             phase_dash: false,
+            burst_dash: false,
             fly: true,
             fly_toggle: true,
             blink: true,
@@ -573,6 +585,7 @@ impl AbilitySet {
             double_dash: true,
             surge_dash: false,
             phase_dash: false,
+            burst_dash: false,
             fly: true,
             fly_toggle: true,
             blink: true,
@@ -624,6 +637,7 @@ impl AbilitySet {
         double_dash: false,
         surge_dash: false,
         phase_dash: false,
+        burst_dash: false,
         fly: false,
         fly_toggle: false,
         blink: false,
@@ -669,6 +683,7 @@ impl AbilitySet {
         double_dash: true,
         surge_dash: true,
         phase_dash: true,
+        burst_dash: true,
         fly: true,
         fly_toggle: true,
         blink: true,
@@ -718,6 +733,7 @@ impl AbilitySet {
             double_dash: self.double_dash || other.double_dash,
             surge_dash: self.surge_dash || other.surge_dash,
             phase_dash: self.phase_dash || other.phase_dash,
+            burst_dash: self.burst_dash || other.burst_dash,
             fly: self.fly || other.fly,
             fly_toggle: self.fly_toggle || other.fly_toggle,
             blink: self.blink || other.blink,
@@ -768,6 +784,7 @@ impl AbilitySet {
             double_dash: self.double_dash && mask.double_dash,
             surge_dash: self.surge_dash && mask.surge_dash,
             phase_dash: self.phase_dash && mask.phase_dash,
+            burst_dash: self.burst_dash && mask.burst_dash,
             fly: self.fly && mask.fly,
             fly_toggle: self.fly_toggle && mask.fly_toggle,
             blink: self.blink && mask.blink,
@@ -971,6 +988,10 @@ pub enum AbilityGrant {
     WallClimb,
     /// A second dash charge before the body lands.
     DoubleDash,
+    /// The burst press is the dash on the ground too, not the dodge's roll
+    /// ([`AbilitySet::burst_dash`]): a body that owns both, as the robot does,
+    /// dashes on that press everywhere. A Smash fighter without it rolls.
+    BurstDash,
     /// Aim a blink at a point instead of a fixed distance.
     PrecisionBlink,
     /// Blink through soft and hard walls.
@@ -1085,6 +1106,10 @@ impl AbilityGrant {
             },
             Self::DoubleDash => AbilitySet {
                 double_dash: true,
+                ..AbilitySet::NONE
+            },
+            Self::BurstDash => AbilitySet {
+                burst_dash: true,
                 ..AbilitySet::NONE
             },
             Self::PrecisionBlink => AbilitySet {

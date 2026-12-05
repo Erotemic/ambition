@@ -187,8 +187,8 @@ fn seam_resolver_uses_the_explicit_character_and_refuses_an_absent_one() {
     let content = ambition_sprite_sheet::test_support::shared_sprites();
     let resolve = |id| authored_attack_volume_resolver(&content, &Default::default(), &catalog(), id,
         "attack_side", ae::Vec2::new(30.0, 48.0), None, None);
-    assert!(resolve(None).is_none());
-    assert!(matches!(resolve(Some("player_robot_v3")), Some(ae::CombatVolume::Convex { .. })));
+    assert_eq!(resolve(None), ae::SampledVolume::Unauthored);
+    assert!(matches!(resolve(Some("player_robot_v3")), ae::SampledVolume::Shape(ae::CombatVolume::Convex { .. })));
 }
 
 /// A LEFT-DRAWN fighter's forward swings land in front of her.

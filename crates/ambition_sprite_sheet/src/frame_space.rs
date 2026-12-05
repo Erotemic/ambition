@@ -102,6 +102,41 @@ pub fn sample(box_: &AnimationBox, frame: Option<usize>) -> Option<SampledBox<'_
     Some(SampledBox::Rects(&box_.parts, box_.bbox))
 }
 
+/// The selected source's answer for `frame`, keeping an authored empty sample.
+///
+/// With a frame program and a selected frame, the sample at that frame
+/// (clamped to the last, so an empty final sample holds too) is the answer,
+/// and an empty one is [`Selected::Empty`]: the coarse shape does not stand
+/// in for it. Without a selected frame, or with no frame program, the coarse
+/// shape answers, or [`Selected::Unauthored`] when nothing is declared.
+/// [`sample`] is the older reading, which lets the coarse shape fill an empty
+/// sample.
+#[derive(Debug, Clone, Copy)]
+pub enum Selected<'a> {
+    Unauthored,
+    Empty,
+    Shape(SampledBox<'a>),
+}
+
+pub fn select(box_: &AnimationBox, frame: Option<usize>) -> Selected<'_> {
+    if let Some(index) = frame {
+        if !box_.frames.is_empty() {
+            let sample = &box_.frames[index.min(box_.frames.len() - 1)];
+            if !sample.is_populated() {
+                return Selected::Empty;
+            }
+            if !sample.poly.is_empty() {
+                return Selected::Shape(SampledBox::Poly(&sample.poly));
+            }
+            return Selected::Shape(SampledBox::Rects(&sample.parts, sample.bbox));
+        }
+    }
+    match sample(box_, None) {
+        Some(shape) => Selected::Shape(shape),
+        None => Selected::Unauthored,
+    }
+}
+
 /// Which frame of `metrics` is drawn at `elapsed_s` seconds into the row.
 ///
 /// `None` when the row publishes no `frame_duration_secs` (one shape for the
@@ -189,13 +224,16 @@ impl FrameToBody {
     /// silhouette gives several volumes; a part with its own hull gives that
     /// hull.
     pub fn volumes(&self, box_: &AnimationBox, frame: Option<usize>) -> Vec<ae::CombatVolume> {
+        sample(box_, frame).map_or_else(Vec::new, |shape| self.shape_volumes(shape))
+    }
+
+    fn shape_volumes(&self, shape: SampledBox<'_>) -> Vec<ae::CombatVolume> {
         let hull = |poly: &[(f32, f32)]| {
             ae::CombatVolume::convex(poly.iter().map(|(x, y)| self.point(*x, *y)).collect())
         };
-        match sample(box_, frame) {
-            None => Vec::new(),
-            Some(SampledBox::Poly(poly)) => vec![hull(poly)],
-            Some(SampledBox::Rects(parts, bbox)) => {
+        match shape {
+            SampledBox::Poly(poly) => vec![hull(poly)],
+            SampledBox::Rects(parts, bbox) => {
                 if parts.is_empty() {
                     return bbox
                         .map(|r| vec![ae::CombatVolume::aabb(self.rect(r))])
@@ -218,7 +256,23 @@ impl FrameToBody {
     /// One body-local volume, for a consumer that uses one shape (the
     /// character attack path). A multi-part box becomes the union of its parts.
     pub fn volume(&self, box_: &AnimationBox, frame: Option<usize>) -> Option<ae::CombatVolume> {
-        let mut volumes = self.volumes(box_, frame).into_iter();
+        Self::union(self.volumes(box_, frame))
+    }
+
+    /// [`Self::volume`] by [`select`]: an authored empty sample is
+    /// [`ae::SampledVolume::Empty`], never the coarse shape.
+    pub fn selected_volume(&self, box_: &AnimationBox, frame: Option<usize>) -> ae::SampledVolume {
+        match select(box_, frame) {
+            Selected::Unauthored => ae::SampledVolume::Unauthored,
+            Selected::Empty => ae::SampledVolume::Empty,
+            Selected::Shape(shape) => {
+                Self::union(self.shape_volumes(shape)).map_or(ae::SampledVolume::Empty, ae::SampledVolume::Shape)
+            }
+        }
+    }
+
+    fn union(volumes: Vec<ae::CombatVolume>) -> Option<ae::CombatVolume> {
+        let mut volumes = volumes.into_iter();
         let first = volumes.next()?;
         let Some(second) = volumes.next() else {
             return Some(first);

@@ -213,7 +213,7 @@ fn the_region_the_brain_is_handed_is_the_extent_the_body_strikes_with() {
             let Some(expected) = authored_coverage_over(spec, &resolve, |index| index == first_index) else {
                 continue;
             };
-            let drawn = resolve(spec.clip.clip.as_str(), spec.clip_phase_at(first.start_s)).is_some();
+            let drawn = matches!(resolve(spec.clip.clip.as_str(), spec.clip_phase_at(first.start_s)), ae::SampledVolume::Shape(_));
             if drawn {
                 manifest_backed += 1;
             }

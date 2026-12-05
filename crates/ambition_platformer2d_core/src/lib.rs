@@ -84,7 +84,7 @@ pub use body_clusters::{
 pub use rollback_registration::register_rollback_state;
 // TODO(compat-remove): migrate geometry/frame callers to `ambition_geometry`, then remove
 // these extraction-era re-exports from `ambition_platformer2d_core`.
-pub use ambition_geometry::combat_volume::CombatVolume;
+pub use ambition_geometry::combat_volume::{CombatVolume, SampledVolume};
 pub use ambition_geometry::geometry::{aabb_from_min_size, Aabb, AabbExt, CenteredAabb};
 pub use ambition_geometry::reference_frame::{
     AccelerationFrame, CameraReferenceFrame, ControlFrameModes, GameplayFramePolicy,

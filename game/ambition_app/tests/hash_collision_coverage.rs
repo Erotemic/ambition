@@ -19,7 +19,7 @@ const MOVE: &str = "hash_collision";
 #[derive(Clone)]
 struct Sample {
     phase: ClipPhase,
-    volume: Option<ae::CombatVolume>,
+    volume: ae::SampledVolume,
 }
 
 #[test]
@@ -68,6 +68,14 @@ fn hash_forecast_and_live_strikes_use_the_same_source_samples() {
         let active: Vec<_> = spec.windows.iter().enumerate()
             .filter(|(_, window)| window.tag == WindowTag::Active).collect();
         assert_eq!(active.len(), 3);
+        // The pins take their moveset rectangles; only the launcher asks the
+        // sprite (`HitVolume::geometry`).
+        let sampled: Vec<usize> = active.iter().enumerate()
+            .filter(|(_, (_, window))| window.volumes.iter()
+                .any(|volume| volume.geometry_source() == ambition_platformer2d::entity_catalog::VolumeGeometry::Sprite))
+            .map(|(i, _)| i)
+            .collect();
+        assert_eq!(sampled, vec![2], "only the launcher samples the sprite");
         let size = app.world().get::<ae::BodyKinematics>(human).unwrap().canonical_size;
         let art_floor = app.world_mut().run_system_once_with(
             |In(seat): In<Entity>, tuning: CombatTuningOf| {
@@ -97,25 +105,25 @@ fn hash_forecast_and_live_strikes_use_the_same_source_samples() {
         for _ in 0..30 {
             app.update();
             assert!(app.world().get::<MovePlayback>(cpu).is_none_or(|playback| playback.spec.id != MOVE));
-            if reads.lock().unwrap().len() >= active.len() {
+            if reads.lock().unwrap().len() >= sampled.len() {
                 break;
             }
         }
         // The CPU has yet to start Hash. These reads came from the forecast.
         let forecast = std::mem::take(&mut *reads.lock().unwrap());
-        assert!(forecast.len() >= active.len(), "the CPU never forecast Hash");
-        let forecast = &forecast[..active.len()];
-        let expected: Vec<_> = active.iter().zip(forecast).enumerate().map(|(i, ((index, w), sample))| {
-            let phase = spec.clip_phase_at(w.start_s);
-            assert_eq!(sample.phase, phase, "forecast window {i}");
-            assert_eq!(sample.volume.is_some(), i == 2, "the published track has a hull only at the launcher");
-            authored_coverage_over(&spec, &|_, sampled| {
-                assert_eq!(sampled, phase);
-                sample.volume.as_ref().map(|volume| {
+        assert!(forecast.len() >= sampled.len(), "the CPU never forecast Hash");
+        let forecast = &forecast[..sampled.len()];
+        let launcher = &forecast[0];
+        assert_eq!(launcher.phase, spec.clip_phase_at(active[2].1.start_s), "the forecast samples the launcher's opening");
+        assert!(matches!(launcher.volume, ae::SampledVolume::Shape(_)), "the published track has a hull at the launcher");
+        let expected: Vec<_> = active.iter().map(|(index, _)| {
+            authored_coverage_over(&spec, &|_, phase| {
+                assert_eq!(phase, launcher.phase, "only the launcher asks the sprite");
+                launcher.volume.clone().map(|volume| {
                     if art_floor > 0.0 {
                         volume.at_least(ae::Vec2::splat(art_floor * size.y))
                     } else {
-                        volume.clone()
+                        volume
                     }
                 })
             }, |candidate| candidate == *index).unwrap()
@@ -123,13 +131,13 @@ fn hash_forecast_and_live_strikes_use_the_same_source_samples() {
 
         let catalog = app.world().resource::<CharacterCatalog>();
         let jab = |phase| native.resolve(catalog, Some(ALICE), "jab", size, None, Some(ClipPhase::new(phase)));
-        let coarse = jab(0.0).expect("Alice's jab publishes a coarse hull");
-        assert_eq!(jab(1.0), Some(coarse), "a coarse row is independent of the sample phase");
+        let coarse = jab(0.0).shape().expect("Alice's jab publishes a coarse hull");
+        assert_eq!(jab(1.0), ae::SampledVolume::Shape(coarse), "a coarse row is independent of the sample phase");
         let launcher_start = active[2].1.start_s;
         let launcher_at = |phase| native.resolve(catalog, Some(ALICE), MOVE, size, None, Some(ClipPhase::new(phase)));
-        assert!(launcher_at(launcher_start).is_none(), "move seconds miss the published launcher cell");
+        assert!(!matches!(launcher_at(launcher_start), ae::SampledVolume::Shape(_)), "move seconds miss the published launcher cell");
         if retimed {
-            assert!(launcher_at(launcher_start / spec.duration_s).is_none(),
+            assert!(!matches!(launcher_at(launcher_start / spec.duration_s), ae::SampledVolume::Shape(_)),
                 "the selected clock must miss the published launcher cell");
         }
 
@@ -167,13 +175,10 @@ fn hash_forecast_and_live_strikes_use_the_same_source_samples() {
         }
 
         let live = reads.lock().unwrap();
-        assert_eq!(live.len(), active.len(), "each active window samples once");
+        assert_eq!(live.len(), sampled.len(), "the launcher's window samples once");
+        assert_eq!((live[0].phase, &live[0].volume), (launcher.phase, &launcher.volume), "the live launcher sample is the forecast's");
         assert_eq!(strikes.len(), active.len(), "a down-special press opens three strikes");
-        for (i, ((actual_read, predicted_read), (_, damage, hull, actual))) in
-            live.iter().zip(forecast).zip(strikes).enumerate()
-        {
-            assert_eq!(actual_read.phase, predicted_read.phase, "live window {i}");
-            assert_eq!(actual_read.volume, predicted_read.volume, "body-local sample for window {i}");
+        for (i, (_, damage, hull, actual)) in strikes.into_iter().enumerate() {
             assert_eq!(damage, if i == 2 { 10 } else { 2 });
             assert_eq!(hull, i == 2);
             let wanted = &expected[i];
@@ -183,8 +188,8 @@ fn hash_forecast_and_live_strikes_use_the_same_source_samples() {
             ] {
                 assert!((actual - expected).abs() < 0.01, "retimed={retimed} window={i}: {actual} vs {expected}");
             }
-            println!("retimed={retimed} window={i} selected={:.4} phase={:?} hull={hull} bounds={actual:?}",
-                active[i].1.start_s, actual_read.phase);
+            println!("retimed={retimed} window={i} selected={:.4} hull={hull} bounds={actual:?}",
+                active[i].1.start_s);
         }
     }
 }

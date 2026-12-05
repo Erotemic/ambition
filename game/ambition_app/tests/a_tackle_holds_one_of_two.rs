@@ -59,7 +59,7 @@ fn a_tackle_that_strikes_two_bodies_holds_one_and_the_other_keeps_its_hit() {
             kin.vel = bevy::math::Vec2::ZERO;
         }
     }
-    sim.rebase_rollback_history();
+    sim.rebase_rollback_history().expect("the setup rebases its rollback history");
     for _ in 0..10 {
         sim.step(base());
     }
@@ -71,7 +71,7 @@ fn a_tackle_that_strikes_two_bodies_holds_one_and_the_other_keeps_its_hit() {
     world.get_mut::<BodyKinematics>(captor).unwrap().facing = 1.0;
     let charge = world.get::<ActorMoveset>(captor).unwrap().0.moves.iter().find(|spec| spec.id == "headlong_charge").unwrap().clone();
     world.entity_mut(captor).insert(MovePlayback::new(std::sync::Arc::new(charge), 1.0));
-    sim.rebase_rollback_history();
+    sim.rebase_rollback_history().expect("the setup rebases its rollback history");
 
     let mut hits = MessageCursor::<ResolvedBodyHit>::default();
     let mut attempts = MessageCursor::<CaptureAttemptRequested>::default();

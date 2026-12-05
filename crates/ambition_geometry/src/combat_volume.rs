@@ -20,6 +20,43 @@ use parry2d::{
 
 use crate::{Aabb, AabbExt, AccelerationFrame, Vec2};
 
+/// A selected source's answer for one geometry query.
+///
+/// `Empty` is an answer, not an absence: the selected sample was authored and
+/// holds no shape, so nothing stands in for it. Only `Unauthored` (nothing
+/// declared for the query) permits a consumer's own fallback.
+#[derive(Clone, Debug, PartialEq)]
+pub enum SampledVolume {
+    Unauthored,
+    Empty,
+    Shape(CombatVolume),
+}
+
+impl SampledVolume {
+    /// The shape, if the sample holds one.
+    pub fn shape(self) -> Option<CombatVolume> {
+        match self {
+            Self::Shape(volume) => Some(volume),
+            Self::Unauthored | Self::Empty => None,
+        }
+    }
+
+    /// Apply `f` to a shape; the other answers pass through.
+    pub fn map(self, f: impl FnOnce(CombatVolume) -> CombatVolume) -> Self {
+        match self {
+            Self::Shape(volume) => Self::Shape(f(volume)),
+            other => other,
+        }
+    }
+}
+
+impl From<Option<CombatVolume>> for SampledVolume {
+    /// A source that can only answer a shape or nothing: nothing is Unauthored.
+    fn from(volume: Option<CombatVolume>) -> Self {
+        volume.map_or(Self::Unauthored, Self::Shape)
+    }
+}
+
 /// A combat hit/hurt volume. Construct via [`CombatVolume::aabb`],
 /// [`CombatVolume::obb`], or [`CombatVolume::convex`]; test overlap with
 /// [`CombatVolume::intersects`]. World-space.

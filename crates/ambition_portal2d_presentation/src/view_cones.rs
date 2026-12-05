@@ -550,6 +550,11 @@ impl Default for PortalViewConeConfig {
 #[derive(Component)]
 pub struct PortalConeMesh;
 
+/// The prepared window mesh a [`PortalConeMesh`] carries: its geometry, the
+/// same whichever view draws it (the plane binds a `Mesh2d` to it, the card
+/// view a card).
+pub type PortalWindowMesh = PreparedPlanarMesh<crate::PortalClipMaterial>;
+
 /// The window is drawn for this observer's camera alone (V1). Set on a
 /// window mesh while its room has the eyes of more than one observer: each
 /// view has its own window of a portal, made from its own eye. The host's

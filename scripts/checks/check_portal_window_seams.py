@@ -20,7 +20,11 @@ check that compares nothing proves nothing). Both shots hide the parallax
 layer in front of the play: it is between the eye and the portal, and a
 window does not show it.
 
-    python3 scripts/checks/check_portal_window_seams.py [--build] [--tiers low,high] [--cases A,D] [--out DIR] [--jobs 3]
+    python3 scripts/checks/check_portal_window_seams.py [--build] [--tiers low,high] [--cases A,D] [--renderer side-on] [--out DIR] [--jobs 3]
+
+`--renderer side-on` films both shots in the orthographic 2.5D card view,
+which must show the same seamless window as the plane (2D) view. The oblique
+view is not measured: its perspective breaks the pixel map to the far shot.
 
 `--build` builds the tool first (`cargo build -p ambition_app_tools --features game --bin
 capture_scene`). It runs under `xvfb-run` when there is no display. Writes
@@ -83,13 +87,14 @@ TIERS = ("potato", "low", "medium", "high")
 WARMUP = 90
 
 
-def run_side(case: Case, tier: str, side: str, folder: Path) -> tuple[int, Path]:
+def run_side(case: Case, tier: str, side: str, folder: Path, renderer: str) -> tuple[int, Path]:
     shot = folder / f"{side}.png"
     cmd = [
         str(CAPTURE), case.room, f"{case.focus[0]},{case.focus[1]}", str(shot), "640x360",
         "--player-at", f"{case.player[0]},{case.player[1]}@30",
         "--warmup", str(WARMUP), "--tick-per-frame",
         "--seam", f"{case.portal}:{side}",
+        "--renderer", renderer,
     ]
     if not os.environ.get("DISPLAY") and shutil.which("xvfb-run"):
         cmd = ["xvfb-run", "-a", *cmd]
@@ -140,12 +145,12 @@ def compare(folder: Path) -> dict:
     }
 
 
-def run_case(case: Case, tier: str, out: Path) -> dict:
-    folder = out / f"{case.name}_{tier}"
+def run_case(case: Case, tier: str, out: Path, renderer: str) -> dict:
+    folder = out / f"{case.name}_{tier}_{renderer}"
     folder.mkdir(parents=True, exist_ok=True)
-    result = {"case": case.name, "what": case.what, "tier": tier, "folder": str(folder)}
+    result = {"case": case.name, "what": case.what, "tier": tier, "renderer": renderer, "folder": str(folder)}
     for side in ("window", "far"):
-        code, _ = run_side(case, tier, side, folder)
+        code, _ = run_side(case, tier, side, folder, renderer)
         if code != 0:
             return {**result, "ok": False, "why": f"capture_scene {side} exited {code} ({folder / side}.log)"}
     measured = compare(folder)
@@ -160,6 +165,8 @@ def main() -> int:
     parser.add_argument("--out", default=str(REPO / "target" / "portal-window-seams"))
     parser.add_argument("--jobs", type=int, default=3, help="cases run at once; each runs two renders")
     parser.add_argument("--build", action="store_true", help="build capture_scene first")
+    parser.add_argument("--renderer", default="plane", choices=("plane", "side-on"),
+                        help="the gameplay view both shots are filmed in")
     args = parser.parse_args()
     if args.build:
         built = subprocess.run(["cargo", "build", "-j", "6", "-p", "ambition_app_tools", "--features", "game", "--bin", "capture_scene"], cwd=REPO)
@@ -175,13 +182,13 @@ def main() -> int:
     out.mkdir(parents=True, exist_ok=True)
     jobs = [(case, tier) for case in cases for tier in tiers]
     with ThreadPoolExecutor(max_workers=max(1, min(args.jobs, 6))) as pool:
-        results = list(pool.map(lambda job: run_case(job[0], job[1], out), jobs))
+        results = list(pool.map(lambda job: run_case(job[0], job[1], out, args.renderer), jobs))
     (out / "report.json").write_text(json.dumps(results, indent=2))
     failed = 0
     for r in results:
         mark = "ok  " if r["ok"] else "FAIL"
         detail = r.get("why") or f"{r['differing'] * 100:5.2f}% of {r['pixels']} px differ (mean {r['mean_difference']:.1f})"
-        print(f"{mark} {r['case']:>8} {r['tier']:<6} {r['what']}: {detail}")
+        print(f"{mark} {r['case']:>8} {r['tier']:<6} {r['renderer']:<7} {r['what']}: {detail}")
         failed += not r["ok"]
     print(f"{len(results) - failed}/{len(results)} windows seamless; limit {MAX_DIFFERING * 100:.1f}% of pixels "
           f"differing by more than {DIFFERS}. Report: {out / 'report.json'}")

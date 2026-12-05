@@ -3956,7 +3956,14 @@ struct SeamProbe<'w, 's> {
     cones: Query<
         'w,
         's,
-        (&'static Name, &'static Mesh2d, &'static GlobalTransform, &'static InheritedVisibility),
+        // The prepared mesh, not the plane's `Mesh2d`: a side-on view draws
+        // the window from it with no plane binding.
+        (
+            &'static Name,
+            &'static ambition_platformer2d::portal_presentation::PortalWindowMesh,
+            &'static GlobalTransform,
+            &'static InheritedVisibility,
+        ),
         With<ambition_platformer2d::portal_presentation::PortalConeMesh>,
     >,
     meshes: Res<'w, Assets<Mesh>>,
@@ -3998,7 +4005,7 @@ fn write_seam_window(config: &SceneCaptureConfig, probe: &SeamProbe) -> Result<(
         if name.as_str() != window_name || !visible.get() {
             continue;
         }
-        let mesh = probe.meshes.get(&mesh.0).ok_or("the window has no mesh")?;
+        let mesh = probe.meshes.get(&mesh.mesh).ok_or("the window has no mesh")?;
         let Some(bevy::mesh::VertexAttributeValues::Float32x3(positions)) =
             mesh.attribute(Mesh::ATTRIBUTE_POSITION)
         else {

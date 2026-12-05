@@ -957,13 +957,13 @@ and distinguish direct findings from unmeasured effects.
 | Packet | First action | Acceptance and removal |
 | --- | --- | --- |
 | A5.2 | Carry explicit context through CLI/HTTP preflight, then compose sprite/scenery receipts | Same-name rooms in two packs resolve correctly; later failure retains earlier outcomes; remove default-profile reconstruction and inferred `generated` results |
-| L4.1 | Finalize an entity move and a level clone before writing | Reviewed candidate is committed; refusal writes nothing; tracked source links survive; delete post-commit repair/validation |
+| L4.1 | Complete 2026-12-05 for entity move and level clone | Validate before write and install the prepared bytes at the owning path. Preview, refusal, changed mount and separate output have witnesses. |
 | SA1 | First source-edit routes delivered for Pointed Polygon, the robot, Scientist and PCA | The owned source edit survives rebuild. Inspect does not write a projection. Select any follow-up from the consolidated sprite plan. |
 | SA2 | Complete 2026-11-30 in renderer `27df173` | Director and Director Boss keep frame-space trajectories and measurements when the rig units change. The source round trip covers both facings. |
 | MA1 | Export music playback facts and link Hobford, then Dinosaur | One authored clock drives transitions; old audio retains old timing; remove duplicate game timing/paths and the migrated registry parser |
 | FX1 | Prepare common layer timing for synth/noise/Faust | Local control spans agree; intentional cropping stays explicit; remove backend duration precedence; review audible corrections |
 
-**Execution:** A5.2 context plumbing and L4.1 can begin independently of media
+**Execution:** A5.2 context plumbing can begin independently of media
 schema work. The sprite plan records the conditions for new SA1 work. MA1 and FX1 stay in
 separate audio owners. For each
 packet, implement its first customer and remove the displaced interpretation

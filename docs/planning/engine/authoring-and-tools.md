@@ -258,14 +258,20 @@ scenery without selection, partial sprite publication and a concurrent
 publisher. The preflight fixture keeps a successful sprite receipt when
 the scenery producer fails.
 
-**Source freshness follow-ups.** The Primeval skin move left 684 parallax
-source images byte-identical, but changed the parent bundle key and made
-2,052 conversions stale. Use the digest of each source image for its
-conversion. Manifest Office, Concourse and Authority Plaza still share
-a props recipe. Give each room its own recipe and keep the common drawing
-functions in the shared kit. Sprite discovery now includes the module
-and import error in the receipt for an unregistered request. Toolchain
-fingerprints record each package name and version once.
+**Parallax source freshness, 2026-12-05.** Renderer `c527bd4d`. The Primeval skin move changed
+the parent bundle key and made 2,052 conversions stale. The 684 source
+images kept their bytes. A conversion now records the source logical path
+and digest in its receipt and accepted bundle. The publication cut checks
+that digest. A two-image test moves one image to a new owner and changes
+the other. Only the changed image needs a new conversion. Older receipts
+can prove the source digest from their recorded inputs. Converter and
+toolchain changes still affect freshness.
+
+**Room props follow-up.** Manifest Office, Concourse and Authority Plaza
+still share a props recipe. Give each room its own recipe and keep the
+common drawing functions in the shared kit. Sprite discovery includes the
+module and import error in the receipt for an unregistered request.
+Toolchain fingerprints record each package name and version once.
 
 ## A6 - concise review artifacts
 

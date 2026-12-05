@@ -2600,6 +2600,32 @@ fn a_limb_twin_keeps_its_roots_size_frame_after_frame() {
     assert_eq!(size(twin), size(root), "the twin is drawn at its root's size");
 }
 
+/// ⛔ A limb's twin follows a root that has no plane sprite: its raster is
+/// its prepared frame. A side-on view binds no plane sprite, and a twin that
+/// required one never followed: the Giant GNU drew without its head and arm
+/// while its fist was in a pair (2026-12-05).
+#[test]
+fn a_limb_twin_follows_a_root_drawn_from_its_prepared_frame() {
+    let sprite_content = ambition_sprite_sheet::test_support::shared_sprites();
+    let (mut app, root) = app(&sprite_content, true);
+    app.add_systems(Update, follow_limb_twins.after(animate).before(bind_rigged_presentations));
+    app.update();
+    let mut raster = app.world().get::<Sprite>(root).unwrap().clone();
+    raster.custom_size = Some(Vec2::new(77.0, 99.0));
+    raster.flip_x = true;
+    let anchor = app.world().get::<Anchor>(root).copied().unwrap_or_default();
+    app.world_mut().entity_mut(root).remove::<Sprite>()
+        .insert(crate::rendering::PreparedSpriteFrame { raster, anchor });
+    let twin = LimbTwin::spawn(&mut app.world_mut().commands(), root, "hand_left");
+    app.world_mut().flush();
+    app.update();
+    let world = app.world();
+    assert!(world.get::<CharacterAnimator>(twin).is_some(), "the twin took its root's animator");
+    let sprite = world.get::<Sprite>(twin).unwrap();
+    assert_eq!(sprite.custom_size, Some(Vec2::new(77.0, 99.0)), "the twin is drawn at the prepared frame's size");
+    assert!(sprite.flip_x, "the twin is mirrored as the prepared frame is");
+}
+
 #[test]
 fn a_held_blink_dissolves_once_and_stays_dissolved_until_arrival() {
     use ambition_sprite_sheet::character::CharacterAnim;

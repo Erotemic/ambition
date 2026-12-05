@@ -52,6 +52,9 @@ from pathlib import Path
 
 REPO = Path(__file__).resolve().parent.parent.parent
 CAPTURE = REPO / "target" / "debug" / "capture_scene"
+# The gameplay view every film is drawn in (`--renderer`): plane (2D) or
+# side-on (the orthographic 2.5D card view, which must draw the same).
+RENDERER = "plane"
 
 # A channel differing by more than this is a pixel of the limb.
 DIFFERS = 24
@@ -103,6 +106,7 @@ def film(case: Case, tier: str, folder: Path, unseen: bool) -> tuple[int, Path]:
     ]
     if unseen:
         cmd += ["--limbs-unseen", case.slot]
+    cmd += ["--renderer", RENDERER]
     if not os.environ.get("DISPLAY") and shutil.which("xvfb-run"):
         cmd = ["xvfb-run", "-a", *cmd]
     env = dict(os.environ, AMBITION_QUALITY_PROFILE=tier, RUST_LOG="warn,ambition_portal::piece_trace=debug")
@@ -206,7 +210,11 @@ def main() -> int:
     parser.add_argument("--out", default=str(REPO / "target" / "limb-through-portal"))
     parser.add_argument("--jobs", type=int, default=2, help="cases run at once; each runs two renders")
     parser.add_argument("--build", action="store_true", help="build capture_scene first")
+    parser.add_argument("--renderer", default="plane", choices=("plane", "side-on"),
+                        help="the gameplay view the films are drawn in")
     args = parser.parse_args()
+    global RENDERER
+    RENDERER = args.renderer
     if args.build:
         built = subprocess.run(["cargo", "build", "-j", "6", "-p", "ambition_app_tools", "--features", "game", "--bin", "capture_scene"], cwd=REPO)
         if built.returncode != 0:

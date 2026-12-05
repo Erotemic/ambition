@@ -43,6 +43,9 @@ from pathlib import Path
 
 REPO = Path(__file__).resolve().parent.parent.parent
 CAPTURE = REPO / "target" / "debug" / "capture_scene"
+# The gameplay view every film is drawn in (`--renderer`): plane (2D) or
+# side-on (the orthographic 2.5D card view, which must draw the same).
+RENDERER = "plane"
 
 # A channel differing by more than this is a pixel of the drawable.
 DIFFERS = 24
@@ -161,6 +164,7 @@ def film(case: Case, tier: str, folder: Path, with_kind: bool, carry: str) -> tu
     ]
     if with_kind:
         cmd += list(case.kind)
+    cmd += ["--renderer", RENDERER]
     if not os.environ.get("DISPLAY") and shutil.which("xvfb-run"):
         cmd = ["xvfb-run", "-a", *cmd]
     env = dict(os.environ, AMBITION_QUALITY_PROFILE=tier)
@@ -253,7 +257,11 @@ def main() -> int:
         "--carry", choices=("on", "off"), default="on",
         help="off: the pairs carry nothing, each drawable is drawn whole on its side (each case must fail)",
     )
+    parser.add_argument("--renderer", default="plane", choices=("plane", "side-on"),
+                        help="the gameplay view the films are drawn in")
     args = parser.parse_args()
+    global RENDERER
+    RENDERER = args.renderer
     if args.build:
         built = subprocess.run(["cargo", "build", "-j", "6", "-p", "ambition_app_tools", "--features", "game", "--bin", "capture_scene"], cwd=REPO)
         if built.returncode != 0:

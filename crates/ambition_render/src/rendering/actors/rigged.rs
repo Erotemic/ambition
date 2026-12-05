@@ -1433,9 +1433,22 @@ fn prepare_rigged_demand(
             .map_or(0.0, |size| size.max_element()) + VIEW_MARGIN;
         let body = Rect::from_center_half_size(transform.translation.truncate(), Vec2::splat(reach));
         let image_reader = demand.as_ref().is_some_and(|demand| demand.is_declared(root));
+        // ⛔ A BODY READ AS AN IMAGE THAT CANNOT BE ONE DRAWS ITS PARTS. A
+        // portal pair carries and its windows capture what the world layers
+        // draw; a body too large for an impostor cell (the Giant GNU) or
+        // posed past its cell is in no image, so with no plane view its
+        // parts are drawn directly in its own layers, which only those
+        // cameras render. In a side-on view the giant's arm went into a pair
+        // and came out of nowhere, and no window showed it (2026-12-05).
+        let uncomposable = || {
+            let flipbook = &presentation.pages.flipbook;
+            impostor_cell_class(flipbook.frame_size.as_vec2(), impostor_margin(flipbook)).is_none()
+                || presentation.overflow_hold > 0
+        };
         presentation.direct = no_views
             || (parented && !plane_views.is_empty())
-            || seen_by_a_view(&plane_views, body, layers);
+            || seen_by_a_view(&plane_views, body, layers)
+            || (image_reader && seen_by_a_view(&card_views, body, layers) && uncomposable());
         presentation.sampling = presentation.direct
             || part_reader
             || image_reader

@@ -216,10 +216,14 @@ pub fn follow_limb_twins(
         ),
         Without<LimbTwins>,
     >,
+    // ⛔ The root's raster as the renderers share it: its prepared frame, or
+    // its plane sprite. A root with no plane view binds no sprite, and a
+    // twin that required one never followed it: in a side-on view the Giant
+    // GNU drew without its head and its arm (2026-12-05).
     roots: Query<
         (
             &CharacterAnimator,
-            &Sprite,
+            (Option<&Sprite>, Option<&crate::rendering::PreparedSpriteFrame>),
             Option<&Anchor>,
             &Transform,
             (
@@ -234,9 +238,12 @@ pub fn follow_limb_twins(
     >,
 ) {
     for (twin, of, animator, mut sprite, mut anchor, mut transform, (layers, room, tier, shift)) in &mut twins {
-        let Ok((root_animator, root_sprite, root_anchor, root_transform, (root_layers, root_room, root_tier, root_shift, root_seated))) =
+        let Ok((root_animator, (plane, prepared), plane_anchor, root_transform, (root_layers, root_room, root_tier, root_shift, root_seated))) =
             roots.get(of.of)
         else {
+            continue;
+        };
+        let Some((root_sprite, root_anchor)) = crate::rendering::PreparedSpriteFrame::select(prepared, plane, plane_anchor, false) else {
             continue;
         };
         match animator {

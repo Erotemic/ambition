@@ -230,6 +230,12 @@ A caller watch keeps the receiver active until the call ends, even after
 the receiver acknowledges all of its results. Both snapshot restore
 paths rebuild this work from the journals.
 
+**Action source retirement (2026-12-05).** A new producer or a restored
+mailbox schedules a source check. A change to extension admission also
+checks retained producers, including those with only a request watermark.
+If a hidden receiver's source remains absent, it retires on the first visible cut.
+On an ordinary cut with no scheduled checks, retirement has no mailboxes to visit.
+
 Derive active receiver work from the canonical journals. Keep delivery-ready rows,
 retry rows, incomplete calls with active-time deadlines, unbound handlers waiting
 for a binding change, and frozen work distinct. A subscription with an empty

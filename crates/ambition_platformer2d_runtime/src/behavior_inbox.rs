@@ -17,6 +17,13 @@ pub(crate) enum Lane { Outcome, Request, Fact }
 #[derive(Resource, Default)]
 pub(crate) struct BehaviorInbox { sources: BTreeMap<ObjectRef, (Entity, Vec<Lane>)> }
 
+impl BehaviorInbox {
+    pub(crate) fn include(&mut self, state: Entity, reference: ObjectRef, lane: Lane) {
+        let (_, lanes) = self.sources.entry(reference).or_insert((state, Vec::new()));
+        lanes.push(lane);
+    }
+}
+
 pub(crate) fn register_rollback_state(registrar: &mut impl ambition_platformer2d_core::snapshot::RollbackRegistrar) {
     registrar.declare_rollback_derived_resource::<BehaviorInbox>(
         "ambition_platformer2d_runtime", "derived.behavior_inbox",
@@ -38,8 +45,7 @@ pub(crate) fn collect<T: Component>(lane: Lane, active: fn(&T) -> bool) -> impl 
     move |scopes, mut inbox| {
         for (state, session, occurrence, journal, watches) in &scopes {
             if !active(journal) && watches.is_none_or(|watches| watches.is_empty()) { continue; }
-            let (_, lanes) = inbox.sources.entry(occurrence.reference(session.0)).or_insert((state, Vec::new()));
-            lanes.push(lane);
+            inbox.include(state, occurrence.reference(session.0), lane);
         }
     }
 }
@@ -169,7 +175,7 @@ fn deliver(world: &mut World, mut reads: Local<Option<DeliveryReads>>) {
                         let (dispatch, selector) = source.unwrap();
                         if dispatch(&mut world.resource_mut::<ExtensionInvocations>(), &candidate.path, &selector,
                             scope, &value, InvocationReceipt {sequence: candidate.sequence, notify: crate::behavior_events::settle}).is_err() {
-                            world.get_mut::<crate::behavior_events::EventMailbox>(state).unwrap().invalid_payload(candidate.sequence);
+                            crate::behavior_events::retire_invalid_payload(world, state, candidate.sequence);
                         }
                         true
                     } else { false }

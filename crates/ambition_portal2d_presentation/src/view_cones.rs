@@ -9,6 +9,7 @@
 //! positive recursion depth permits one-frame-lag views of other windows.
 
 #![allow(unused_imports)]
+use ambition_sprite_fx::planar::PreparedPlanarMesh;
 use bevy::asset::RenderAssetUsages;
 use bevy::camera::visibility::RenderLayers;
 use bevy::camera::{ImageRenderTarget, RenderTarget, ScalingMode};
@@ -592,7 +593,7 @@ impl Default for PortalViewConeConfig {
     }
 }
 
-/// Marks a window mesh entity (the `Mesh2d` set into a portal's surface),
+/// Marks the prepared window mesh at a portal surface,
 /// disjoint from the capture-camera entity that carries [`PortalViewRig`].
 #[derive(Component)]
 pub struct PortalConeMesh;
@@ -1513,8 +1514,7 @@ pub fn sync_portal_view_cones(
         };
         let cone_entity = commands
             .spawn((
-                Mesh2d(mesh.clone()),
-                MeshMaterial2d(material.clone()),
+                PreparedPlanarMesh { mesh: mesh.clone(), material: material.clone() },
                 cone_tf,
                 // Always visible: a shut window is a mesh with no area
                 // ([`shut_window_mesh`]), never a hidden entity.

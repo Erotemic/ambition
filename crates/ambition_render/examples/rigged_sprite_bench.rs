@@ -50,7 +50,7 @@ use ambition_persistence::settings::TextureResolutionScale;
 use ambition_render::asset_census::{ImageStagePlugin, report_image_census};
 use ambition_render::rendering::actors::rigged::{
     add_rigged_impostor_material_plugin, bind_rigged_presentations, rigged_presentation_drive,
-    RiggedDriveSet, RiggedImpostorAtlas, give_back_the_cell_of_a_removed_presentation,
+    RiggedDriveSet, RiggedImpostorAtlas, retire_rigged_presentation,
 };
 use ambition_render::rendering::actors::{BoundSpriteQuality, draw_held_frame};
 use ambition_sprite_sheet::character::rigged::{ComposedBodyDemand, RiggedSpriteAdmission, RiggedSpriteAsset, RiggedSpritePages};
@@ -426,7 +426,7 @@ fn run(
     if let Some(views) = views {
         add_renderer(&mut app, views, tiny);
     }
-    app.add_observer(give_back_the_cell_of_a_removed_presentation);
+    app.add_observer(retire_rigged_presentation);
     app.init_resource::<RiggedImpostorAtlas>()
         .insert_resource(RiggedSpriteAdmission { admit: rigged })
         .insert_resource(LoopClip(clip.map(str::to_owned)));

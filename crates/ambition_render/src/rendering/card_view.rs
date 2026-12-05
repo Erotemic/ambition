@@ -465,7 +465,6 @@ impl Plugin for CardViewPlugin {
                 .after(ViewCameraSet)
                 .after(super::actors::sync_visuals)
                 .after(super::actors::rigged::RiggedDriveSet)
-                .after(super::hit_flash::sync_hit_flash_overlays)
                 .after(super::item_visuals::sync_held_item_visual)
                 .after(super::wielded_item_visuals::sync_wielded_item_visuals)
                 .after(super::moving_platforms::sync_moving_platform_visuals)
@@ -1011,7 +1010,7 @@ impl CardMeshes {
         let key = flash_key(flash);
         self.flashes.entry((page.id(), key)).or_insert_with(|| {
             let [r, g, b, intensity] = key.map(|component| f32::from(component) / 255.0);
-            let flash = PresentedFlash { tint: Vec3::new(r, g, b), intensity };
+            let flash = PresentedFlash { tint: Vec3::new(r, g, b), intensity, ..default() };
             RecentAsset::new(flash_material(page, flash), materials)
         }).get()
     }

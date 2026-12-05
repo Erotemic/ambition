@@ -1,5 +1,6 @@
 //! Textured portal pieces with complete mesh clipping.
 
+use ambition_sprite_fx::planar::{install_planar_mesh_2d, PreparedPlanarMesh};
 use bevy::asset::{embedded_asset, RenderAssetUsages};
 use bevy::math::DVec2;
 use ambition_sprite_fx::subdivision::{clip_convex, HalfPlane, TexturedMesh};
@@ -117,7 +118,7 @@ impl ClipQuadPool {
             None => {
                 let material = materials.add(material);
                 let mesh = meshes.add(geometry.mesh(RenderAssetUsages::default(), true));
-                let entity = commands.spawn((Mesh2d(mesh.clone()), MeshMaterial2d(material.clone()),
+                let entity = commands.spawn((PreparedPlanarMesh { mesh: mesh.clone(), material: material.clone() },
                     transform, Visibility::Inherited, with, Name::new(name))).id();
                 self.slots.push(ClipSlot { entity, material, mesh, geometry });
                 self.made += 1;
@@ -142,7 +143,7 @@ impl ClipQuadPool {
             let material = materials.add(PortalClipMaterial::new(Vec4::new(0.0, 0.0, 1.0, 1.0), Vec4::ZERO, Vec4::ZERO, Handle::default()));
             let geometry = TexturedMesh::default();
             let mesh = meshes.add(geometry.mesh(RenderAssetUsages::default(), true));
-            let entity = commands.spawn((Mesh2d(mesh.clone()), MeshMaterial2d(material.clone()),
+            let entity = commands.spawn((PreparedPlanarMesh { mesh: mesh.clone(), material: material.clone() },
                 Transform::default(), Visibility::Hidden, with.clone(), Name::new("Portal piece mesh"))).id();
             self.slots.push(ClipSlot { entity, material, mesh, geometry });
         }
@@ -197,6 +198,7 @@ pub(crate) fn add_portal_clip_material_plugin(app: &mut App) {
     ambition_sprite_fx::install_mesh_fragment_shader(app);
     embedded_asset!(app, "shaders/portal_clip.wgsl");
     app.add_plugins(Material2dPlugin::<PortalClipMaterial>::default());
+    install_planar_mesh_2d::<PortalClipMaterial>(app);
     app.add_systems(Startup, warm_the_clip_material);
 }
 

@@ -1017,6 +1017,15 @@ shared value preparation are sufficient until source proves otherwise.
    bias for retained draws. A Medium capture checks the flash as Scout
    moves from the cart to the floor and back.
 
+   Hit flash selection runs once before the rig driver. Both drawings read
+   the same cue. Portal body demand uses the admitted animation size. It
+   does not use the size that a previous frame wrote into the sprite.
+
+   Portal windows, rims, and clipped pieces publish a prepared planar
+   surface. Both drawings can read the surface. A matching plane or capture
+   camera binds the 2D mesh. Card tests read the window and carry pieces
+   before a 2D binding exists.
+
    Cards and sprite effects use the same texture region. A crop uses
    coordinates relative to the atlas cell. An Ultra capture checks both
    atlas and whole-image crops with an offset anchor and two-axis flips.

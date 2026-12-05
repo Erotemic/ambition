@@ -30,6 +30,7 @@ use bevy::render::render_resource::AsBindGroup;
 use bevy::shader::ShaderRef;
 use bevy::sprite_render::{AlphaMode2d, Material2d, Material2dPlugin};
 
+pub mod planar;
 mod quad;
 pub mod subdivision;
 pub mod source_frame;

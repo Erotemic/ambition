@@ -246,9 +246,9 @@ fn a_line_has_its_own_colour_and_its_partners_only_when_the_style_asks() {
     let colours = |app: &mut App| -> Vec<(Vec4, Vec4)> {
         let handles: Vec<_> = app
             .world_mut()
-            .query::<&MeshMaterial2d<PortalGlowMaterial>>()
+            .query::<&PreparedPlanarMesh<PortalGlowMaterial>>()
             .iter(app.world())
-            .map(|material| material.0.clone())
+            .map(|draw| draw.material.clone())
             .collect();
         let materials = app.world().resource::<Assets<PortalGlowMaterial>>();
         handles.iter().map(|handle| materials.get(handle).map(|m| (m.front, m.back)).unwrap()).collect()

@@ -3,7 +3,7 @@
 use ambition_portal2d_presentation::{
     PlacedPortal, PortalBodyView, PortalCarrySelection, PortalFrames, PortalTransitView,
 };
-use ambition_sprite_sheet::character::rigged::ComposedBodyDemand;
+use ambition_sprite_sheet::character::{CharacterAnimator, rigged::ComposedBodyDemand};
 use bevy::prelude::*;
 
 use super::actors::rigged::{LimbTwin, RiggedPresentedBy};
@@ -18,7 +18,7 @@ pub fn declare_portal_body_demand(
         (
             Entity,
             &Transform,
-            &Sprite,
+            &CharacterAnimator,
             Option<&PortalBodyView>,
             Has<PortalTransitView>,
             Has<LimbTwin>,
@@ -31,7 +31,7 @@ pub fn declare_portal_body_demand(
         return;
     }
     let by_room = frames.portals_by_room(portals.iter());
-    for (entity, transform, sprite, body, in_transit, limb_twin) in &bodies {
+    for (entity, transform, animator, body, in_transit, limb_twin) in &bodies {
         let Some(placement) = frames.of(entity) else {
             continue;
         };
@@ -40,7 +40,7 @@ pub fn declare_portal_body_demand(
             placement.frame.size,
             transform.translation.truncate(),
         );
-        let art_reach = sprite.custom_size.unwrap_or(Vec2::ZERO).length()
+        let art_reach = animator.render_basis.map_or(0.0, |basis| basis.render_size.length())
             * transform.scale.truncate().abs().max_element();
         if room_portals.iter().any(|portal| {
             if !room_portals

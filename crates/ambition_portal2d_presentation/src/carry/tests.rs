@@ -1,3 +1,4 @@
+use ambition_sprite_fx::planar::PreparedPlanarMesh;
 use super::*;
 use ambition_platformer2d_shared_tangle::camera_layers::MainCamera;
 use ambition_platformer2d_shared_tangle::body::geometry::{BodyGeometry, MaterialBudget};
@@ -117,10 +118,10 @@ fn outcome(app: &mut App, visual: Entity) -> Outcome {
         };
     };
     let quads: Vec<_> = world
-        .query_filtered::<(&Transform, &MeshMaterial2d<PortalClipMaterial>, &Mesh2d, &Visibility), With<PortalBodyPiece>>()
+        .query_filtered::<(&Transform, &PreparedPlanarMesh<PortalClipMaterial>, &Visibility), With<PortalBodyPiece>>()
         .iter(world)
-        .filter(|(_, _, _, shown)| **shown != Visibility::Hidden)
-        .map(|(transform, material, mesh, _)| (*transform, material.0.clone(), mesh.0.clone()))
+        .filter(|(_, _, shown)| **shown != Visibility::Hidden)
+        .map(|(transform, draw, _)| (*transform, draw.material.clone(), draw.mesh.clone()))
         .collect();
     let materials = world.resource::<Assets<PortalClipMaterial>>();
     let meshes = world.resource::<Assets<Mesh>>();
@@ -577,9 +578,9 @@ fn a_material_proxy_keeps_physical_scale_and_persistent_reflection() {
     let mut area = 0.0;
     let mut flips = Vec::new();
     let world = app.world_mut();
-    let pieces: Vec<_> = world.query_filtered::<(&Transform,&Mesh2d,&MeshMaterial2d<PortalClipMaterial>,&Visibility), With<PortalBodyPiece>>()
-        .iter(world).filter(|(_,_,_,shown)| **shown != Visibility::Hidden)
-        .map(|(pose,mesh,material,_)| (*pose,mesh.0.clone(),material.0.clone())).collect();
+    let pieces: Vec<_> = world.query_filtered::<(&Transform, &PreparedPlanarMesh<PortalClipMaterial>, &Visibility), With<PortalBodyPiece>>()
+        .iter(world).filter(|(_, _, shown)| **shown != Visibility::Hidden)
+        .map(|(pose, draw, _)| (*pose, draw.mesh.clone(), draw.material.clone())).collect();
     for (pose,mesh,handle) in pieces {
         let mesh = world.resource::<Assets<Mesh>>().get(&mesh).unwrap();
         let bevy::mesh::VertexAttributeValues::Float32x3(points) = mesh.attribute(Mesh::ATTRIBUTE_POSITION).unwrap() else { panic!("positions"); };

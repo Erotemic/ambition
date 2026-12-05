@@ -1,7 +1,7 @@
 use std::collections::{HashMap, HashSet};
 
 use ambition_platformer2d_core::config::WORLD_Z_BLOCK;
-use ambition_platformer2d_shared_tangle::camera_layers::PlanarMeshSource;
+use ambition_sprite_fx::planar::PlanarMeshSource;
 use ambition_platformer2d_shared_tangle::lifecycle::{LiveRooms, PresentationOf};
 #[cfg(feature = "portal_render")]
 use ambition_portal2d_presentation::{PortalCarryOrder, PortalConeMesh, PortalGlow};
@@ -664,8 +664,7 @@ mod tests {
         );
         let source = world.spawn((
             PortalConeMesh,
-            Mesh2d::default(),
-            MeshMaterial2d(material.clone()),
+            PreparedPlanarMesh { mesh: Handle::default(), material: material.clone() },
             GlobalTransform::from_translation(Vec3::new(20.0, 10.0, PORTAL_WINDOW_Z)),
             InheritedVisibility::VISIBLE,
         )).id();
@@ -724,8 +723,7 @@ mod tests {
         );
         let piece = world.spawn((
             PortalCarryOrder::Entry(root),
-            Mesh2d::default(),
-            MeshMaterial2d(material),
+            PreparedPlanarMesh { mesh: Handle::default(), material },
             GlobalTransform::from_translation(Vec3::new(42.0, 13.0, 20.0)),
             InheritedVisibility::VISIBLE,
         )).id();

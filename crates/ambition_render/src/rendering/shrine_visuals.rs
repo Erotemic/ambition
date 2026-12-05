@@ -3,6 +3,7 @@
 //! resource) from the read-model seam.
 
 use super::sheet_atlas::{atlas_layout_from_record, row_playback, RowPlayback};
+use super::sprite_frame::{PreparedSpriteFrame, WorldSpriteRaster};
 use ambition_platformer2d_shared_tangle::binding::BindingLedger;
 use ambition_platformer2d_shared_tangle::lifecycle::{
     ActiveSessionScope, SessionSpawnScope, SpawnSessionScopedExt,
@@ -79,7 +80,7 @@ pub fn sync_shrine_visual(sprite_content: bevy::prelude::Res<ambition_sprite_she
     mut visual_source: Local<Option<ShrineVisualSource>>,
     mut visual_cache: Local<HashMap<u64, Entity>>,
     mut transforms: Query<&mut Transform>,
-    mut sprites: Query<&mut Sprite>,
+    mut sprites: Query<WorldSpriteRaster, With<ShrineVisual>>,
     visuals: Query<(Entity, &ShrineVisualKey)>,
     shrines: Res<ShrinesView>,
 ) {
@@ -119,12 +120,8 @@ pub fn sync_shrine_visual(sprite_content: bevy::prelude::Res<ambition_sprite_she
             } else {
                 matched = false;
             }
-            if let Ok(mut sprite) = sprites.get_mut(entity) {
-                // Only a change: a written sprite is extracted again.
-                let size = Some(shrine.half_extent * 2.0);
-                if sprite.custom_size != size {
-                    sprite.custom_size = size;
-                }
+            if let Ok(mut art) = sprites.get_mut(entity) {
+                art.set_size(shrine.half_extent * 2.0);
             } else {
                 matched = false;
             }
@@ -159,7 +156,7 @@ pub fn sync_shrine_visual(sprite_content: bevy::prelude::Res<ambition_sprite_she
                     ShrineVisualKey(key),
                     ShrineVisualAnim::default(),
                     shrine_visual_atlas(&source),
-                    sprite,
+                    PreparedSpriteFrame::centered(sprite).with_plane(),
                     Transform::from_translation(translation),
                     ambition_platformer2d_shared_tangle::lifecycle::RoomVisual,
                     Name::new("Shrine visual"),
@@ -193,14 +190,14 @@ pub fn animate_shrine_visuals(
     // (`sim_view::tick_shrine_activation_pulse`).
     activation: Res<ShrineActivationPulse>,
     mut visuals: Query<
-        (&mut Sprite, &mut ShrineVisualAnim, &ShrineVisualAtlas),
+        (WorldSpriteRaster, &mut ShrineVisualAnim, &ShrineVisualAtlas),
         With<ShrineVisual>,
     >,
 ) {
     let dt = presentation_time.scaled_dt();
     let active = activation.remaining > 0.0;
 
-    for (mut sprite, mut anim, atlas) in &mut visuals {
+    for (mut art, mut anim, atlas) in &mut visuals {
         let target = if active {
             ShrineVisualMode::Activate
         } else {
@@ -243,14 +240,20 @@ pub fn animate_shrine_visuals(
             }
         }
 
-        if let Some(atlas_sprite) = sprite.texture_atlas.as_mut() {
-            atlas_sprite.index = start + anim.frame.min(frame_count - 1);
-        }
-        sprite.color = if active {
+        let index = start + anim.frame.min(frame_count - 1);
+        let tint = if active {
             Color::srgba(1.0, 0.70, 0.70, 1.0)
         } else {
             Color::WHITE
         };
+        art.edit(|sprite| {
+            if let Some(atlas_sprite) = &mut sprite.texture_atlas {
+                atlas_sprite.index = index;
+            }
+            if sprite.color != tint {
+                sprite.color = tint;
+            }
+        });
     }
 }
 

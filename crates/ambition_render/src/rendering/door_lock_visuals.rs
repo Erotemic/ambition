@@ -22,6 +22,8 @@ use ambition_platformer2d_shared_tangle::lifecycle::{
 use ambition_platformer2d_world::rooms::{DoorLockKind, DoorLockPhase, DoorLockPhases, DoorLockRegistry};
 use bevy::prelude::*;
 
+use super::sprite_frame::{PreparedSpriteFrame, WorldSpriteRaster};
+
 /// In front of the door's own picture.
 const DOOR_LOCK_Z: f32 = super::world::SCENERY_Z_FRONT + 0.03;
 /// The gap between two bars, and a bar's width, in world units.
@@ -128,7 +130,7 @@ pub fn sync_door_lock_visuals(
     phases: Option<Res<DoorLockPhases>>,
     specs: Option<ambition_platformer2d_world::rooms::LiveRoomSpecs>,
     rooms: Query<(&LiveRoomInstance, &ambition_platformer2d_core::RoomGeometry), With<RoomInstanceRoot>>,
-    mut drawn: Query<(Entity, &mut DoorLockVisual, &mut Sprite, &mut Transform, &mut Visibility)>,
+    mut drawn: Query<(Entity, &mut DoorLockVisual, WorldSpriteRaster, &mut Transform, &mut Visibility)>,
 ) {
     let (Some(locks), Some(specs)) = (locks, specs) else { return };
     if locks.iter().next().is_none() && drawn.is_empty() {
@@ -147,7 +149,7 @@ pub fn sync_door_lock_visuals(
     }
     let geometry = |room: LiveRoomInstance| rooms.iter().find(|(live, _)| **live == room).map(|(_, geometry)| geometry);
     let mut present: std::collections::HashSet<(LiveRoomInstance, String, DoorLockPart)> = Default::default();
-    for (entity, mut visual, mut sprite, mut transform, mut visibility) in &mut drawn {
+    for (entity, mut visual, mut art, mut transform, mut visibility) in &mut drawn {
         let found = wanted.iter().find(|(room, zone, ..)| *room == visual.room && *zone == visual.zone);
         let (Some((_, _, kind, aabb)), Some(geometry)) = (found, geometry(visual.room)) else {
             commands.entity(entity).try_despawn();
@@ -179,8 +181,7 @@ pub fn sync_door_lock_visuals(
         match place(visual.part, *aabb, openness(phase, kind)) {
             Some((centre, size, turn, alpha)) => {
                 *visibility = Visibility::Inherited;
-                sprite.custom_size = Some(Vec2::new(size.x, size.y));
-                sprite.color = colour(visual.part).with_alpha(alpha);
+                art.set_size_and_color(Vec2::new(size.x, size.y), colour(visual.part).with_alpha(alpha));
                 transform.translation = world_to_bevy(&geometry.0, centre, DOOR_LOCK_Z);
                 // World +y is down, so a turn in the world is the opposite turn on screen.
                 transform.rotation = Quat::from_rotation_z(-turn);
@@ -203,7 +204,7 @@ pub fn sync_door_lock_visuals(
             commands.spawn_session_scoped(
                 session_scope.in_room(Some(*room)),
                 (
-                    Sprite::from_color(colour(part).with_alpha(alpha), Vec2::new(size.x, size.y)),
+                    PreparedSpriteFrame::colored(colour(part).with_alpha(alpha), Vec2::new(size.x, size.y)).with_plane(),
                     Transform::from_translation(world_to_bevy(&geometry.0, centre, DOOR_LOCK_Z))
                         .with_rotation(Quat::from_rotation_z(-turn)),
                     if placed.is_some() { Visibility::Inherited } else { Visibility::Hidden },

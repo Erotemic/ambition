@@ -12,6 +12,7 @@ use ambition_platformer2d_shared_tangle::lifecycle::{
 };
 
 use super::retained_entities::RetainedEntities;
+use super::sprite_frame::{PreparedSpriteFrame, WorldSpriteRaster};
 
 /// Marks the visual for a [`GravityZone`].
 #[derive(Component)]
@@ -63,7 +64,7 @@ pub(super) fn sync_gravity_zone_visual(
     // Each zone is drawn in its own live room, by that room's geometry.
     rooms: ambition_platformer2d_shared_tangle::lifecycle::LiveRoomOf<RoomGeometry>,
     active_session: Option<Res<ActiveSessionScope>>,
-    mut visuals: Query<(&mut Transform, &mut Sprite), With<GravityZoneVisual>>,
+    mut visuals: Query<(&mut Transform, WorldSpriteRaster), With<GravityZoneVisual>>,
     zones: Query<(Entity, &GravityZone)>,
     mut retained: Local<RetainedEntities<ZoneDrawKey>>,
 ) {
@@ -104,20 +105,17 @@ pub(super) fn sync_gravity_zone_visual(
             (ZoneSprite::DirectionBand, band_color, band_size, band_translation, "Gravity zone direction band"),
         ] {
             let key = (entity, room, session_scope.id(), piece);
-            if let Some((mut transform, mut sprite)) =
+            if let Some((mut transform, mut art)) =
                 retained.get(&key).and_then(|id| visuals.get_mut(*id).ok())
             {
                 transform.set_if_neq(Transform::from_translation(at));
-                if sprite.color != color || sprite.custom_size != Some(size) {
-                    sprite.color = color;
-                    sprite.custom_size = Some(size);
-                }
+                art.set_size_and_color(size, color);
             } else {
                 let drawable = commands.spawn_session_scoped(
                     session_scope.in_room(Some(room)),
                     (
                         GravityZoneVisual,
-                        Sprite::from_color(color, size),
+                        PreparedSpriteFrame::colored(color, size).with_plane(),
                         Transform::from_translation(at),
                         Name::new(name),
                     ),
@@ -215,14 +213,23 @@ mod tests {
         app.update();
         let first = visuals(&mut app);
         assert_eq!(first.len(), 2, "a zone draws a fill and a band");
-        let old = app.world().get::<Transform>(first[0]).unwrap().translation;
+        let fill = *first.iter().find(|entity| {
+            app.world().get::<Name>(**entity).is_some_and(|name| name.as_str() == "Gravity zone visual")
+        }).unwrap();
+        let old = app.world().get::<Transform>(fill).unwrap().translation;
+        for drawable in &first {
+            app.world_mut().entity_mut(*drawable).remove::<Sprite>();
+        }
         {
             let mut zone = app.world_mut().get_mut::<GravityZone>(zone).unwrap();
             zone.aabb.min.x += 16.0;
             zone.aabb.max.x += 16.0;
+            zone.dir = ae::Vec2::X;
         }
         app.update();
         assert_eq!(visuals(&mut app), first);
-        assert_eq!(app.world().get::<Transform>(first[0]).unwrap().translation, old + Vec3::X * 16.0);
+        assert_eq!(app.world().get::<Transform>(fill).unwrap().translation, old + Vec3::X * 16.0);
+        let frame = app.world().get::<PreparedSpriteFrame>(fill).unwrap();
+        assert_eq!(frame.raster.color, zone_hue(ae::Vec2::X).with_alpha(0.16));
     }
 }

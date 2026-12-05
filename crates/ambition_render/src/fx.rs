@@ -21,6 +21,8 @@ use ambition_sprite_sheet::character::CharacterAnimator;
 use ambition_sprite_sheet::fx::AuthoredEffect;
 use ambition_vfx::FxId;
 
+use crate::rendering::sprite_frame::{PreparedSpriteFrame, WorldSpriteRaster};
+
 // The VFX message vocabulary lives in `ambition_vfx`, so a sim system can
 // emit a cue without depending on this render module. Re-exported so
 // `crate::fx::*` paths still resolve.
@@ -715,8 +717,7 @@ fn draw_effect_clip(
         session_scope,
         (
             Name::new(format!("VFX effect: {}", effect.name)),
-            sprite,
-            anchor,
+            PreparedSpriteFrame { raster: sprite, anchor }.with_plane(),
             Transform::from_translation(world_to_bevy(world, pos, WORLD_Z_FX + 6.0))
                 .with_rotation(Quat::from_rotation_z(pose.angle)),
             animator,
@@ -825,7 +826,7 @@ fn trimmed_frame(
     }
 }
 
-pub fn update_effects(
+fn update_effects(
     mut commands: Commands,
     time: Res<Time>,
     world: LiveRoomOf<ambition_platformer2d_core::RoomGeometry>,
@@ -833,26 +834,26 @@ pub fn update_effects(
         Entity,
         &mut EffectVisual,
         &mut Transform,
-        &mut Sprite,
+        &mut PreparedSpriteFrame,
+        Option<&mut Sprite>,
         &mut CharacterAnimator,
         Option<&mut bevy::sprite::Anchor>,
     )>,
 ) {
     let dt = time.delta_secs();
-    for (entity, mut fx, mut transform, mut sprite, mut animator, anchor) in &mut query {
+    for (entity, mut fx, mut transform, mut art, plane, mut animator, plane_anchor) in &mut query {
         fx.age += dt;
         if fx.age >= fx.duration {
             commands.entity(entity).despawn();
             continue;
         }
         let index = animator.tick(dt);
-        if let Some(atlas) = sprite.texture_atlas.as_mut() {
+        let frame = &mut *art;
+        if let Some(atlas) = frame.raster.texture_atlas.as_mut() {
             atlas.index = index;
         }
-        if let Some(mut anchor) = anchor {
-            let mirror = sprite.flip_x;
-            trimmed_frame(&mut sprite, &mut anchor, &animator, mirror);
-        }
+        let mirror = frame.raster.flip_x;
+        trimmed_frame(&mut frame.raster, &mut frame.anchor, &animator, mirror);
         let t = (fx.age / fx.duration).clamp(0.0, 1.0);
         let alpha = match fx.fade {
             ambition_sprite_sheet::fx::FxFade::OverItsLife => 1.0 - t,
@@ -861,7 +862,8 @@ pub fn update_effects(
         if let Some(world) = world.of(entity) {
             transform.translation = world_to_bevy(&world.0, fx.pos, WORLD_Z_FX + 6.0);
         }
-        sprite.color = Color::srgba(1.0, 1.0, 1.0, alpha);
+        frame.raster.color = Color::srgba(1.0, 1.0, 1.0, alpha);
+        PreparedSpriteFrame::bind_changes(&art, plane, plane_anchor);
     }
 }
 
@@ -871,9 +873,9 @@ pub fn update_particles(
     world: LiveRoomOf<ambition_platformer2d_core::RoomGeometry>,
     gravity: ambition_platformer2d_shared_tangle::gravity::GravityCtx,
     pace: ambition_platformer2d_shared_tangle::lifecycle::RoomFreeze,
-    mut query: Query<(Entity, &mut ParticleVisual, &mut Transform, &mut Sprite, Option<&FractureVisual>)>,
+    mut query: Query<(Entity, &mut ParticleVisual, &mut Transform, WorldSpriteRaster, Option<&FractureVisual>)>,
 ) {
-    for (entity, mut p, mut transform, mut sprite, fracture) in &mut query {
+    for (entity, mut p, mut transform, mut art, fracture) in &mut query {
         let dt = time.delta_secs() * fracture.map_or(1.0, |_| pace.scale_of(entity));
         p.age += dt;
         if p.age >= p.lifetime {
@@ -900,15 +902,15 @@ pub fn update_particles(
         if let Some(world) = world.of(entity) {
             transform.translation = world_to_bevy(&world.0, p.pos, WORLD_Z_FX);
         }
-        if p.kind == ParticleKind::Streak {
+        let extent = if p.kind == ParticleKind::Streak {
             // Stretched along its velocity: the faster, the longer.
             let length = (p.vel.length() * STREAK_SECONDS).max(size * 2.0);
-            sprite.custom_size = Some(BVec2::new(length, size.max(0.5)));
             transform.rotation = bevy::math::Quat::from_rotation_z(screen_angle(p.vel));
+            BVec2::new(length, size.max(0.5))
         } else {
-            sprite.custom_size = Some(BVec2::splat(size.max(0.5)));
-        }
-        sprite.color = rgba(p.rgba[0], p.rgba[1], p.rgba[2], alpha);
+            BVec2::splat(size.max(0.5))
+        };
+        art.set_size_and_color(extent, rgba(p.rgba[0], p.rgba[1], p.rgba[2], alpha));
     }
 }
 
@@ -963,10 +965,10 @@ pub fn spawn_beam(
     commands.spawn_session_scoped(
         session_scope,
         (
-            Sprite::from_color(
+            PreparedSpriteFrame::colored(
                 rgba(color_rgba[0], color_rgba[1], color_rgba[2], color_rgba[3]),
                 BVec2::new(1.0, width),
-            ),
+            ).with_plane(),
             Transform::from_translation(world_to_bevy(world, base, WORLD_Z_FX + 1.0))
                 .with_rotation(bevy::math::Quat::from_rotation_z(screen_angle(toward))),
             BeamVisual {
@@ -986,10 +988,10 @@ pub fn update_beams(
     mut commands: Commands,
     time: Res<Time>,
     world: LiveRoomOf<ambition_platformer2d_core::RoomGeometry>,
-    mut query: Query<(Entity, &mut BeamVisual, &mut Transform, &mut Sprite)>,
+    mut query: Query<(Entity, &mut BeamVisual, &mut Transform, WorldSpriteRaster)>,
 ) {
     let dt = time.delta_secs();
-    for (entity, mut beam, mut transform, mut sprite) in &mut query {
+    for (entity, mut beam, mut transform, mut art) in &mut query {
         beam.age += dt;
         if beam.age >= beam.lifetime {
             commands.entity(entity).despawn();
@@ -1003,9 +1005,11 @@ pub fn update_beams(
         if let Some(world) = world.of(entity) {
             transform.translation = world_to_bevy(&world.0, middle, WORLD_Z_FX + 1.0);
         }
-        sprite.custom_size = Some(BVec2::new(length.max(0.5), width.max(0.5)));
         let alpha = beam.rgba[3] * (1.0 - t) * (1.0 - t);
-        sprite.color = rgba(beam.rgba[0], beam.rgba[1], beam.rgba[2], alpha);
+        art.set_size_and_color(
+            BVec2::new(length.max(0.5), width.max(0.5)),
+            rgba(beam.rgba[0], beam.rgba[1], beam.rgba[2], alpha),
+        );
     }
 }
 
@@ -1013,10 +1017,10 @@ pub fn update_impacts(
     mut commands: Commands,
     time: Res<Time>,
     world: LiveRoomOf<ambition_platformer2d_core::RoomGeometry>,
-    mut query: Query<(Entity, &mut ImpactVisual, &mut Transform, &mut Sprite)>,
+    mut query: Query<(Entity, &mut ImpactVisual, &mut Transform, WorldSpriteRaster)>,
 ) {
     let dt = time.delta_secs();
-    for (entity, mut fx, mut transform, mut sprite) in &mut query {
+    for (entity, mut fx, mut transform, mut art) in &mut query {
         fx.age += dt;
         if fx.age >= fx.duration {
             commands.entity(entity).despawn();
@@ -1028,8 +1032,7 @@ pub fn update_impacts(
         if let Some(world) = world.of(entity) {
             transform.translation = world_to_bevy(&world.0, fx.pos, WORLD_Z_FX + 1.0);
         }
-        sprite.custom_size = Some(BVec2::splat(radius));
-        sprite.color = Color::srgba(1.0, 1.0, 0.35, alpha);
+        art.set_size_and_color(BVec2::splat(radius), Color::srgba(1.0, 1.0, 0.35, alpha));
     }
 }
 
@@ -1114,7 +1117,7 @@ pub fn spawn_impact(
     commands.spawn_session_scoped(
         session_scope,
         (
-            Sprite::from_color(Color::srgba(1.0, 1.0, 0.35, 0.82), BVec2::splat(12.0)),
+            PreparedSpriteFrame::colored(Color::srgba(1.0, 1.0, 0.35, 0.82), BVec2::splat(12.0)).with_plane(),
             Transform::from_translation(world_to_bevy(world, pos, WORLD_Z_FX + 1.0)),
             ImpactVisual {
                 pos,
@@ -1232,10 +1235,10 @@ pub fn spawn_burst(
         commands.spawn_session_scoped(
             session_scope,
             (
-                Sprite::from_color(
+                PreparedSpriteFrame::colored(
                     rgba(color_rgba[0], color_rgba[1], color_rgba[2], color_rgba[3]),
                     BVec2::splat(radius),
-                ),
+                ).with_plane(),
                 Transform::from_translation(world_to_bevy(world, pos, WORLD_Z_FX)),
                 ParticleVisual {
                     kind,
@@ -1288,10 +1291,10 @@ fn spawn_jet(
         let mut entity = commands.spawn_session_scoped(
             session_scope,
             (
-                Sprite::from_color(
+                PreparedSpriteFrame::colored(
                     rgba(color_rgba[0], color_rgba[1], color_rgba[2], color_rgba[3]),
                     BVec2::splat(radius),
-                ),
+                ).with_plane(),
                 Transform::from_translation(world_to_bevy(world, pos, WORLD_Z_FX)),
                 ParticleVisual {
                     kind,
@@ -1334,10 +1337,10 @@ pub fn spawn_coin_pop(
     commands.spawn_session_scoped(
         session_scope,
         (
-            Sprite::from_color(
+            PreparedSpriteFrame::colored(
                 rgba(GOLD[0], GOLD[1], GOLD[2], GOLD[3]),
                 BVec2::splat(RADIUS * 2.0),
-            ),
+            ).with_plane(),
             Transform::from_translation(world_to_bevy(world, pos, WORLD_Z_FX)),
             ParticleVisual {
                 kind: ParticleKind::Shard,
@@ -1384,7 +1387,7 @@ pub fn spawn_hearts(
         commands.spawn_session_scoped(
             session_scope,
             (
-                sprite,
+                PreparedSpriteFrame::centered(sprite).with_plane(),
                 Transform::from_translation(world_to_bevy(world, pos, WORLD_Z_FX)),
                 ParticleVisual {
                     kind: ParticleKind::Heart,
@@ -1455,7 +1458,7 @@ pub fn spawn_dust(
         commands.spawn_session_scoped(
             session_scope,
             (
-                Sprite::from_color(Color::srgba(0.58, 0.62, 0.72, 0.75), BVec2::splat(radius)),
+                PreparedSpriteFrame::colored(Color::srgba(0.58, 0.62, 0.72, 0.75), BVec2::splat(radius)).with_plane(),
                 Transform::from_translation(world_to_bevy(world, pos, WORLD_Z_FX)),
                 ParticleVisual {
                     kind: ParticleKind::Dust,
@@ -1514,7 +1517,7 @@ pub fn update_blink_preview(
         Entity,
         &BlinkPreviewVisual,
         &mut Transform,
-        &mut Sprite,
+        WorldSpriteRaster,
         Option<&ambition_platformer2d_shared_tangle::lifecycle::InRoomInstance>,
     )>,
 ) {
@@ -1550,7 +1553,7 @@ pub fn update_blink_preview(
     };
 
     let mut drawn = vec![false; rings.len()];
-    for (entity, ember, mut transform, mut sprite, stamp) in &mut existing {
+    for (entity, ember, mut transform, mut art, stamp) in &mut existing {
         let Some((room, world, reticle)) = rings.get(ember.ring).copied().flatten() else {
             commands.entity(entity).despawn();
             continue;
@@ -1564,8 +1567,8 @@ pub fn update_blink_preview(
         let angle = spin + ember.angle_offset;
         let offset = ae::Vec2::new(angle.cos(), angle.sin()) * reticle.body_min_extent * 0.45;
         transform.translation = world_to_bevy(&world.0, reticle.target + offset, WORLD_Z_FX + 1.5);
-        sprite.custom_size = Some(BVec2::splat((reticle.body_min_extent * 0.18 * pulse).max(1.0)));
-        sprite.color = color(reticle.precision);
+        let extent = BVec2::splat((reticle.body_min_extent * 0.18 * pulse).max(1.0));
+        art.set_size_and_color(extent, color(reticle.precision));
         drawn[ember.ring] = true;
     }
 
@@ -1582,7 +1585,7 @@ pub fn update_blink_preview(
             commands.spawn_session_scoped(
                 session_scope,
                 (
-                    Sprite::from_color(color(reticle.precision), BVec2::splat(ember_size)),
+                    PreparedSpriteFrame::colored(color(reticle.precision), BVec2::splat(ember_size)).with_plane(),
                     Transform::from_translation(world_to_bevy(&world.0, reticle.target + offset, WORLD_Z_FX + 1.5)),
                     BlinkPreviewVisual { ring, angle_offset },
                 ),

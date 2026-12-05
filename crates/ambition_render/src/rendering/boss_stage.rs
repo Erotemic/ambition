@@ -118,7 +118,7 @@ pub(crate) fn light_the_boss_stage(
     mut commands: Commands,
     index: Option<Res<BossRenderIndex>>,
     outputs: GameplayOutputs,
-    mut veils: Query<(&mut Transform, &mut Sprite), (With<BossStageVeil>, Without<Camera2d>)>,
+    mut veils: Query<(&mut Transform, super::sprite_frame::WorldSpriteRaster), (With<BossStageVeil>, Without<Camera2d>)>,
     mut retained: Local<RetainedEntities<(Entity, bool)>>,
 ) {
     let mut wanted = std::collections::BTreeMap::new();
@@ -143,19 +143,17 @@ pub(crate) fn light_the_boss_stage(
     for ((view, is_flash), (center, color)) in wanted {
         let at = center.extend(BOSS_STAGE_Z + if is_flash { 0.05 } else { 0.0 });
         let key = (view, is_flash);
-        if let Some((mut transform, mut sprite)) = retained.get(&key).and_then(|entity| veils.get_mut(*entity).ok()) {
+        if let Some((mut transform, mut art)) = retained.get(&key).and_then(|entity| veils.get_mut(*entity).ok()) {
             if transform.translation != at {
                 transform.translation = at;
             }
-            if sprite.color != color {
-                sprite.color = color;
-            }
+            art.tint(|_| color);
         } else {
             let entity = commands.spawn((
                 BossStageVeil,
                 PresentedForView(view),
                 lighting_layers(),
-                Sprite::from_color(color, Vec2::splat(VEIL_SIZE)),
+                super::sprite_frame::PreparedSpriteFrame::colored(color, Vec2::splat(VEIL_SIZE)).with_plane(),
                 Transform::from_translation(at),
                 Name::new(if is_flash { "Boss stage: flash" } else { "Boss stage: dark" }),
             )).id();

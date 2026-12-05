@@ -7,6 +7,7 @@ use bevy::prelude::*;
 
 use super::actors::{draw_animator_frame, StanceSquash};
 use super::primitives::{PortalSprite, PropVisual};
+use super::sprite_frame::PreparedSpriteFrame;
 use ambition_sprite_sheet::character::{CharacterAnim, CharacterAnimator};
 use ambition_time::PresentationTime;
 use ambition_platformer2d_world::rooms::{GatePortalPhase, GatePortalPhases, GatePortalRegistry};
@@ -256,10 +257,16 @@ pub struct RingOverlay {
 #[require(crate::rendering::WorldSprite)]
 pub struct GateRingLitGlyph(pub RingOverlay);
 
-fn draw_ring_overlay(overlay: &RingOverlay, sprite: &mut Sprite, animator: &mut CharacterAnimator, anchor: &mut bevy::sprite::Anchor) {
+fn draw_ring_overlay(
+    overlay: &RingOverlay,
+    sprite: &mut Sprite,
+    animator: &mut CharacterAnimator,
+    anchor: &mut bevy::sprite::Anchor,
+    publication: Option<(Entity, &mut super::actors::SheetFramePublication)>,
+) {
     animator.request_clip([overlay.row.as_str()], CharacterAnim::Idle);
     animator.slave_clip_to(Some(overlay.at));
-    let _ = draw_animator_frame(sprite, animator, Some(anchor), 0.0, false, StanceSquash::NONE, None);
+    let _ = draw_animator_frame(sprite, animator, Some(anchor), 0.0, false, StanceSquash::NONE, publication);
 }
 
 /// Draw each ring's overlays ([`GateRingOverlays`]): one child sprite per
@@ -267,6 +274,7 @@ fn draw_ring_overlay(overlay: &RingOverlay, sprite: &mut Sprite, animator: &mut 
 /// the sheet does not have is not drawn.
 pub fn sync_ring_lit_glyphs(
     mut commands: Commands,
+    mut scene: super::actors::SheetFramePublication,
     portals: Res<GatePortalRegistry>,
     overlays: Option<Res<GateRingOverlays>>,
     assets: Option<Res<ambition_sprite_sheet::game_assets::GameAssets>>,
@@ -309,16 +317,15 @@ pub fn sync_ring_lit_glyphs(
                     *animator = next_animator;
                     commands.entity(*child).try_insert(quality);
                 }
-                draw_ring_overlay(overlay, &mut sprite, &mut animator, &mut anchor);
+                draw_ring_overlay(overlay, &mut sprite, &mut animator, &mut anchor, Some((*child, &mut scene)));
             }
             for overlay in lit.iter().filter(|overlay| !shown.contains(overlay)) {
                 let (mut sprite, mut anchor, mut animator) =
                     super::world::prop_sprite_bundle(prop.draw, prop.flip_y, asset, prop.size);
-                draw_ring_overlay(overlay, &mut sprite, &mut animator, &mut anchor);
+                draw_ring_overlay(overlay, &mut sprite, &mut animator, &mut anchor, None);
                 let glyph = commands
                     .spawn((
-                        sprite,
-                        anchor,
+                        PreparedSpriteFrame { raster: sprite, anchor }.with_plane(),
                         animator,
                         // Over the ring, by less than the membrane's step.
                         Transform::from_xyz(0.0, 0.0, 0.002),

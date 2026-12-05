@@ -40,6 +40,9 @@ use crate::GuestSeat;
 /// The input age limit in ticks. Older network samples are rejected. An
 /// admitted input without a saved tick applies from the next host tick.
 pub const REWIND_HORIZON: u64 = 60;
+// The room stores keep their decisions and writes for the shared horizon, so
+// a replay that reached further could cross a retired row (CW2).
+const _: () = assert!(REWIND_HORIZON <= ambition_platformer2d_shared_tangle::lifecycle::ROOM_REWIND_HORIZON_TICKS);
 
 /// Predict guest controls on the host and correct them with room replay.
 #[derive(Resource, Clone, Copy, Debug, Default)]

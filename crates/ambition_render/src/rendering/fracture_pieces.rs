@@ -10,6 +10,7 @@ use super::fracture_damage::{DamageAppearance, progressive_plan, sync_damage_mes
 use ambition_sprite_fx::source_frame::{SourceFrame, SourcePatch};
 use super::planar_mesh::{PlanarUnitQuad, PreparedPlanarMesh};
 use super::primitives::{FeatureVisual, PropVisual, feature_z};
+use super::sprite_frame::PreparedSpriteFrame;
 use std::collections::{BTreeMap, VecDeque};
 use ambition_platformer2d_core::config::{bevy_size_to_world, world_to_bevy};
 use ambition_platformer2d_core::{AabbExt, RoomGeometry, a_message_waits};
@@ -104,13 +105,18 @@ type SourceSprites<'w, 's> = Query<'w, 's, (
     Option<&'static FractureSpriteOwner>,
     Option<&'static PropVisual>,
     Option<&'static DamageAppearance>,
-    &'static Sprite,
+    Option<&'static PreparedSpriteFrame>,
+    Option<&'static Sprite>,
     Option<&'static Anchor>,
+    Has<super::actors::SpriteOriginalState>,
     Option<&'static CharacterAnimator>,
     &'static GlobalTransform,
     &'static Visibility,
     Option<&'static SessionScopedEntity>,
-), Or<(With<FeatureVisual>, With<PropVisual>)>>;
+), (
+    Or<(With<FeatureVisual>, With<PropVisual>)>,
+    Or<(With<PreparedSpriteFrame>, With<Sprite>)>,
+)>;
 
 struct DebrisBudget {
     living: usize,
@@ -250,7 +256,7 @@ fn spawn_pieces(
         match &fracture.source {
             FractureSource::Breakable(source) if scope.id() != source.session => continue,
             FractureSource::Breakable(_) | FractureSource::Prop(_) => {
-                for (entity, visual, object, prop, damage, sprite, anchor, animator, transform, visible, owner) in &sprites {
+                for (entity, visual, object, prop, damage, prepared, plane, anchor, placeholder, animator, transform, visible, owner) in &sprites {
                     let is_source = match &fracture.source {
                         FractureSource::Breakable(source) => visual.is_some_and(|visual| visual.id == source.feature)
                             && object.is_some_and(|object| object.0 == source.object),
@@ -263,6 +269,8 @@ fn spawn_pieces(
                     {
                         continue;
                     }
+                    let Some((sprite, anchor)) = PreparedSpriteFrame::select(prepared, plane, anchor, placeholder)
+                    else { continue; };
                     let Some(patch) = SourcePatch::from_sprite(sprite, anchor.copied().unwrap_or(Anchor::CENTER),
                         transform, &images.layouts, &images.images) else { continue; };
                     let idle_frame = animator.filter(|animator| animator.current == CharacterAnim::Idle)

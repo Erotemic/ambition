@@ -16,7 +16,11 @@
 //! intended move and the observed ones, and reports a mismatch instead of
 //! caching under the requested name.
 
+use ambition_platformer2d::actor::{ActorMoveset, MovePlayback};
 use ambition_platformer2d::dev_tools::CombatOverlayLayers;
+use ambition_platformer2d::observation::SimId;
+use ambition_platformer2d::render::rendering::presented_bodies::PresentedBodies;
+use ambition_platformer2d::sprite_sheet::character::CharacterAnimator;
 use ambition_sim_harness::combat_observation::{CombatObservation, ScenarioRoles};
 use ambition_sim_harness::move_exercise;
 
@@ -83,12 +87,9 @@ OPTIONS:
                      sheet that has one
     --library PATH   select a content library manifest before the game loads
                      its default libraries
-    --home           the fighter's buttons play what they play in its HOME game
-                     A fighter on this stage wears the verbs of a platform
-                     fighter (its `smash_fighter` facet). With this flag seat
-                     zero wears its moveset's own verbs, so the moves of its
-                     own game (the robot's blade in Ambition) are photographed
-                     on the one stage that has an exercise and a camera.
+    --home           use the home moveset's button bindings with the stage's moves
+    --source-moveset use the full home moveset, including its timings and bindings,
+                     for seat zero on the same stage
     --repress TICKS  press the verb again on these exercise ticks (a comma
                      list), to photograph a string: `--repress 16,32`
     --out DIR        directory for the PNGs and manifest.json  [default: /tmp/moveset_render]
@@ -112,6 +113,7 @@ NOTES:
     The manifest also carries the SEMANTIC geometry of every shot — hurtboxes,
     strike volumes, roles, the move clock — sampled before the shutter, so a
     reader knows exactly what the picture shows without measuring pixels.
+    Each shot also records the move's source phase and the displayed sheet cell.
 ";
 
 /// The overlay layers this run asked for, so the forcing system does not
@@ -293,6 +295,7 @@ fn main() {
                     | "--spacing"
                     | "--view-width"
                     | "--home"
+                    | "--source-moveset"
                     | "--hold"
                     | "--face-left"
                     | "--library"
@@ -345,6 +348,7 @@ fn main() {
     // A batch is a directory of directories. One pair writes straight into
     // `--out`, the layout the inspector server caches by.
     let home = args.iter().any(|a| a == "--home");
+    let source_moveset = args.iter().any(|a| a == "--source-moveset");
     let hold = arg("--hold");
     let face_left = args.iter().any(|a| a == "--face-left");
     let repress: Vec<usize> = arg("--repress")
@@ -569,6 +573,7 @@ fn main() {
                 out_dir: pair_dir.clone(),
                 batched: batching,
                 home,
+                source_moveset,
                 hold: hold.as_deref(),
                 face_left,
                 repress: &repress,
@@ -665,6 +670,8 @@ struct PairRequest<'a> {
     batched: bool,
     /// Seat zero wears its moveset's own verbs (`--home`).
     home: bool,
+    /// Seat zero uses the prepared home moveset (`--source-moveset`).
+    source_moveset: bool,
     /// The held item seat zero has in its hand at the press (`--hold`).
     hold: Option<&'a str>,
     /// Seat zero faces left at the press (`--face-left`): the mirror row of a
@@ -672,6 +679,22 @@ struct PairRequest<'a> {
     face_left: bool,
     /// The exercise ticks on which the verb is pressed again (`--repress`).
     repress: &'a [usize],
+}
+
+fn drawn_sheet_cell(
+    In(subject): In<Entity>,
+    ids: Query<&SimId>,
+    bodies: PresentedBodies,
+    animators: Query<&CharacterAnimator>,
+) -> Option<serde_json::Value> {
+    let animator = animators.get(subject).ok().or_else(|| {
+        // Match presentations use a separate feature visual for each seat.
+        let id = ids.get(subject).ok()?;
+        bodies.iter().filter(|body| &body.key().subject == id)
+            .find_map(|body| animators.get(body.visual).ok())
+    })?;
+    let (sheet, row) = animator.spec.row_name_at(animator.drawn_row()?);
+    Some(serde_json::json!({"sheet": sheet, "row": row, "frame": animator.frame}))
 }
 
 /// How many fighters are staged, and how many the ceremony still holds.
@@ -867,42 +890,31 @@ fn render_pair(
     let prepared = quiet && move_exercise::prepare(app, verb)
         && move_exercise::stage_airborne(app, verb);
 
-    // What this press is supposed to produce, from the host's verb binding.
-    // Without it, a back air that resolves as a forward air counts as a
-    // success. Spacing is measured at the press: a connect launches the
-    // target, so the gap after the run is larger.
-    if req.home {
-        // The verbs of the fighter's own game, on the body that is seated.
-        let verbs = app
+    let scenario = ScenarioRoles::from_seats(app.world_mut(), 0, 1);
+    let subject_entity = scenario.subject()
+        .ok_or_else(|| format!("no body in seat zero for '{character}'"))?;
+    if req.home || req.source_moveset {
+        let home = app
             .world()
             .get_resource::<ambition_platformer2d::character::PreparedCharacterRegistry>()
             .and_then(|registry| registry.get(character))
             .and_then(|prepared| prepared.kit.projectable_moveset())
-            .map(|moveset| moveset.verbs.clone())
-            .ok_or_else(|| format!("'{character}' has no prepared moveset to take home verbs from"))?;
-        let world = app.world_mut();
-        let mut seats = world.query::<(
-            &ambition_platformer2d::actor::MatchSeat,
-            &mut ambition_platformer2d::actor::ActorMoveset,
-        )>();
-        for (seat, mut moveset) in seats.iter_mut(world) {
-            if seat.0 == 0 {
-                moveset.0.verbs = verbs.clone();
-            }
+            .cloned()
+            .ok_or_else(|| format!("'{character}' has no prepared home moveset"))?;
+        let mut seated = app.world_mut().get_mut::<ActorMoveset>(subject_entity)
+            .ok_or_else(|| format!("'{character}' has no moveset in seat zero"))?;
+        if req.source_moveset {
+            seated.0 = home;
+        } else {
+            seated.0.verbs = home.verbs;
         }
     }
     if let Some(item) = req.hold {
         // In the hand of the body that is seated, as a pickup leaves it.
         let spec = ambition_platformer2d::characters::brain::held_item_by_id(item)
             .ok_or_else(|| format!("'{item}' is not a held item (`--hold`)"))?;
-        let world = app.world_mut();
-        let mut seats = world.query::<(bevy::prelude::Entity, &ambition_platformer2d::actor::MatchSeat)>();
-        let body = seats
-            .iter(world)
-            .find(|(_, seat)| seat.0 == 0)
-            .map(|(body, _)| body)
-            .ok_or_else(|| "no body in seat zero to hold the item (`--hold`)".to_owned())?;
-        world.entity_mut(body).insert(ambition_platformer2d::combat::held_items::HeldItem::new(spec));
+        app.world_mut().entity_mut(subject_entity)
+            .insert(ambition_platformer2d::combat::held_items::HeldItem::new(spec));
     }
     if req.face_left {
         let world = app.world_mut();
@@ -918,9 +930,6 @@ fn render_pair(
     }
     let spacing_at_press = move_exercise::gap_to_seat(app, 1).map(f32::abs);
     let intended = move_exercise::intended_move(app, character, verb.verb);
-    // After staging. Roles are entity identities, and the route spawns the
-    // cast.
-    let scenario = ScenarioRoles::from_seats(app.world_mut(), 0, 1);
 
     // ── Perform, and photograph on exact ticks ──
     //
@@ -952,6 +961,7 @@ fn render_pair(
         let shot_grounded = at_shutter.as_ref().and_then(|s| s.grounded);
         let shot_pose = at_shutter.as_ref().and_then(|s| s.pose);
         let shot_clip = at_shutter.and_then(|s| s.clip.clone());
+        let move_phase = app.world().get::<MovePlayback>(subject_entity).map(MovePlayback::phase);
         // The geometry the picture shows, as numbers: this tick's volumes,
         // roles, and move clock, so a reader that cannot see the PNG knows
         // what is in the frame. Sampled before the shutter, like `move`.
@@ -980,6 +990,10 @@ fn render_pair(
         };
         debug_assert_eq!(captured.sim_tick, tick, "the session photographs the tick it was given");
         pumps_total += captured.pumps;
+        // Read the renderer's selection after it services the shutter. The
+        // zero-duration pumps do not advance the move or the sheet clock.
+        let sheet_cell = app.world_mut().run_system_cached_with(drawn_sheet_cell, subject_entity)
+            .map_err(|error| format!("shot {shot}: cannot read the drawn sheet cell: {error}"))?;
         shots.push(serde_json::json!({
             "file": format!("frame.{shot:04}.png"),
             // The world rectangle this picture shows, in the `[x0, y0, x1, y1]`
@@ -998,6 +1012,8 @@ fn render_pair(
             // is visible.
             "pose": shot_pose.map(|p| format!("{p:?}")),
             "clip": shot_clip,
+            "move_phase": move_phase,
+            "sheet_cell": sheet_cell,
             // The body's posture on this tick. `prepared` says a posture was
             // set up before the press; this says what the body was doing
             // when the shutter opened.
@@ -1056,10 +1072,16 @@ fn render_pair(
         .get_resource::<bevy::render::renderer::RenderAdapterInfo>()
         .map(|info| format!("{} ({:?})", info.0.name, info.0.device_type))
         .unwrap_or_else(|| "unknown".to_string());
+    let moveset = match (req.source_moveset, req.home) {
+        (true, _) => "source",
+        (false, true) => "stage_with_home_bindings",
+        (false, false) => "stage",
+    };
     let manifest = serde_json::json!({
         "character": character,
         "verb": verb.verb,
         "verb_label": verb.label,
+        "moveset": moveset,
         // Who was in the scenario, in the recorder's vocabulary.
         "subject": character,
         "target": target,

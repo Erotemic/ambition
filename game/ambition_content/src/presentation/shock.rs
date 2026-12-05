@@ -20,7 +20,7 @@ use ambition_render::{
     folded_mesh::{Composite, FoldedMesh},
     rendering::{
         body_visibility::body_presentation_hidden, ActorOverlaySet, AnimatedWorldSpriteTint,
-        BodyOwnedDrawableSync,
+        BodyOwnedDrawableSync, PreparedSpriteFrame,
     },
 };
 use ambition_sim_view::{BodyPoseView, PresentedPose};
@@ -240,7 +240,7 @@ fn show_parts(
             mesh.z - 0.25 + index as f32 * 0.01,
         ))
         .with_rotation(Quat::from_rotation_z(bone.angle));
-        let drawable = (sprite, transform, ReachesFrom(mesh.root));
+        let drawable = (PreparedSpriteFrame::centered(sprite).with_plane(), transform, ReachesFrom(mesh.root));
         if let Some(&part) = shock.parts.get(index) {
             commands.entity(part).try_insert(drawable);
         } else {

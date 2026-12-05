@@ -1112,9 +1112,13 @@ shared value preparation are sufficient until source proves otherwise.
    While a rig waits for an atlas page, both views draw the flash over each
    sampled part in paint order. The parts and their flashes use the same
    placement. When the complete image is ready, one overlay replaces the
-   flashes on the parts. Both renderers finish the pipelines for queued
-   flash draws before they submit the frame. A Medium Workshop capture
-   shows the flash in both views on tick 74, before the atlas page is ready.
+   flashes on the parts. An ordinary hit flash uses the current body draw.
+   The gate dissolve requests a complete image for its body-wide UVs.
+   Both renderers finish the pipelines for queued flash draws before they
+   submit the frame. A Medium Workshop capture shows the flash in both
+   views on tick 74, before the atlas page is ready. A second capture shows
+   Scout stays visible when a damage flash starts.
+   [Workshop flash captures](../../../dev/ambition_dev_measurements/summaries/workshop-damage-flash-20261205.md)
 
    Card caches keep meshes and materials that a draw used recently.
    Hidden sprite cards release their handles. The last view releases the card

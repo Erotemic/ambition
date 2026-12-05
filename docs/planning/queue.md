@@ -2708,6 +2708,9 @@ this review establishes no new device recapture.
 The [2026-12-05 desktop repeat](../../dev/ambition_dev_measurements/summaries/rv3-card-consumers-20261205.md)
 records the prepared mesh counts, portal crossing and matched frame
 intervals. Side-on still takes longer per frame in both measured rooms.
+The [shared sheet frame repeat](../../dev/ambition_dev_measurements/summaries/rv3-shared-sheet-frames-20261205.md)
+records the same view intervals and the Fell, workshop and Portal Lab captures
+after animated sheets begin to share their frame sample.
 
 **Next action:** continue RV3's shared appearance products for static scenery.
 Verify portal effects in the rollout configuration.

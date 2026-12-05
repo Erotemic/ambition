@@ -946,10 +946,8 @@ of gameplay authority.
 
 ### ASSET-AUTHORING — edit owned sources and prepare the meaning once
 
-**State:** PLANNED. Initial source review: 2026-11-21, `3ed50e318392`.
-Focused sprite followthrough: 2026-11-29, renderer `0905e4d3`.
-This row selects bounded authoring work. It does not reorder the maintainer's
-intro/network priorities or reopen completed publication/tooling campaigns.
+**State:** The first owner cuts are implemented. The sprite plan lists the
+remaining source-edit routes.
 
 **Owners:** [asset authoring and prepared media](engine/asset-authoring-and-prepared-media.md),
 [remaining sprite work](../../tools/ambition_sprite2d_renderer/docs/planning/authoring-architecture-speed-and-lineage.md#remaining-work),
@@ -970,21 +968,17 @@ and distinguish direct findings from unmeasured effects.
 | L4.1 | Complete 2026-12-05 for entity move and level clone | Validate before write and install the prepared bytes at the owning path. Preview, refusal, changed mount and separate output have witnesses. |
 | SA1 | First source-edit routes delivered for Pointed Polygon, the robot, Scientist and PCA | The owned source edit survives rebuild. Inspect does not write a projection. Select any follow-up from the consolidated sprite plan. |
 | SA2 | Complete 2026-11-30 in renderer `27df173` | Director and Director Boss keep frame-space trajectories and measurements when the rig units change. The source round trip covers both facings. |
-| MA1 | Export music playback facts and link Hobford, then Dinosaur | One authored clock drives transitions; old audio retains old timing; remove duplicate game timing/paths and the migrated registry parser |
-| FX1 | Prepare common layer timing for synth/noise/Faust | Local control spans agree; intentional cropping stays explicit; remove backend duration precedence; review audible corrections |
+| MA1 | Complete in `44d5e92727` | Hobford and Dinosaur use the accepted playback descriptions. The producer inventory replaces the game registry's score parser. |
+| FX1 | Implemented in SFX renderer `cc2b680` | Synth, noise, and Faust use prepared layer timing. The accepted bank contains the two corrected cues. The owner page records PCM checks. |
 
-**Execution:** The sprite plan records the conditions for new SA1 work. MA1 and FX1 stay in
-separate audio owners. For each
-packet, implement its first customer and remove the displaced interpretation
-before expanding to more content. Preserve existing source formats where
-they remain the right owner.
+**Execution:** The sprite plan records the conditions for new SA1 work.
+Use the source owner for each edit. Preserve the source formats that the
+owner uses.
 
-**Music refinement, 2026-11-22:** MA1 still owns compiler clock and product
-facts. [MUS1–MUS4](engine/music-programs-and-playback.md#implementation-cuts-and-deletion-conditions)
-own occurrence selection, accepted playback, transition execution, and
-strict cue recipes. The reported Wolfenstein handoff does not need to wait
-for a full clock/export migration. Keep Hobford/Dinosaur as MA1's first
-customers; add Galvanic/Tritone at the native handoff.
+MA1 owns the compiler clock and product facts.
+[Music programs and playback](engine/music-programs-and-playback.md#implementation-cuts-and-deletion-conditions)
+owns occurrence selection, accepted playback, transition execution, and cue
+recipes.
 
 **Focused sprite followthrough, 2026-11-29:** the maintainer requested deeper
 review of character generation and regeneration cost. Its cuts G1 to G6

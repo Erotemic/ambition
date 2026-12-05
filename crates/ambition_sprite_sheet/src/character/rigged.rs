@@ -367,6 +367,12 @@ fn tween_pose(draw: &PartDraw, target: &PartDraw, t: f32) -> PartDraw {
 /// and moves to its own. It keeps its own part and colour, so the new pose's
 /// pictures slide into place rather than the old ones lingering. A draw of a
 /// track `from` does not draw appears where it is.
+///
+/// ⛔ A draw whose scale changes sign (an unmirrored row into a mirrored
+/// one: idle into `turnaround~mirrored`) only slides: it keeps its own scale
+/// and angle. Lerped, the scale passed through zero and Scout's whole body
+/// folded to a sliver half way into every turn (17-19 of his 21 tracks,
+/// measured 2026-12-05); a mirrored draw's angle is of another picture.
 pub fn blend_from(from: &[PartDraw], t: f32, onto: &mut [PartDraw]) {
     let t = t.clamp(0.0, 1.0);
     if t >= 1.0 {
@@ -377,6 +383,10 @@ pub fn blend_from(from: &[PartDraw], t: f32, onto: &mut [PartDraw]) {
         let Some(before) = from.iter().find(|before| before.track == Some(track)) else {
             continue;
         };
+        if !(before.scale * draw.scale).cmpgt(Vec2::ZERO).all() {
+            draw.at = before.at.lerp(draw.at, t);
+            continue;
+        }
         draw.at = before.at.lerp(draw.at, t);
         draw.scale = before.scale.lerp(draw.scale, t);
         draw.rotation = before.rotation + shorter_turn(before.rotation, draw.rotation) * t;

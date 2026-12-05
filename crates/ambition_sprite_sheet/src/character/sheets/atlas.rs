@@ -24,11 +24,7 @@ pub fn build_atlas_layout(page: &AtlasPage) -> TextureAtlasLayout {
 impl CharacterSheetSpec {
     /// `record.rows` index a mapped [`CharacterAnim`] resolves to.
     fn record_row(&self, anim: CharacterAnim) -> usize {
-        let resolved = self.resolve_anim(anim);
-        self.anim_rows
-            .iter()
-            .find(|(a, _)| *a == resolved)
-            .map(|(_, idx)| *idx)
+        self.row_for_anim(self.resolve_anim(anim))
             .expect("character sprite sheet must define an Idle row")
     }
 
@@ -50,12 +46,12 @@ impl CharacterSheetSpec {
 
     /// True when this sheet maps `anim` to a row (after no fallback).
     pub fn maps(&self, anim: CharacterAnim) -> bool {
-        self.anim_rows.iter().any(|(a, _)| *a == anim)
+        self.row_for_anim(anim).is_some()
     }
 
     /// The [`CharacterAnim`]s this sheet maps, in row order (diagnostics).
     pub fn mapped_anims(&self) -> impl Iterator<Item = CharacterAnim> + '_ {
-        self.anim_rows.iter().map(|(a, _)| *a)
+        self.row_names().filter_map(CharacterAnim::from_name)
     }
 
     pub fn resolve_anim(&self, anim: CharacterAnim) -> CharacterAnim {
@@ -178,10 +174,7 @@ impl CharacterSheetSpec {
     /// `CharacterAnim` stays the body-state vocabulary and the fallback: when
     /// the sheet has none of the chain, the caller asks for a pose.
     pub fn clip_slot<'a>(&self, chain: impl IntoIterator<Item = &'a str>) -> Option<usize> {
-        // `anim_rows` holds the first row of each pose in row order, so its
-        // first match is the row a differently spelled pose resolves to.
-        let pose_row = |pose| self.anim_rows.iter().find(|(anim, _)| *anim == pose).map(|(_, row)| *row);
-        self.record.first_bound_row_in(&self.row_names, pose_row, chain).map(|bound| bound.slot())
+        self.record.first_bound_row_in(&self.row_names, |pose| self.row_for_anim(pose), chain).map(|bound| bound.slot())
     }
 
     /// The row a slot resolved by [`Self::clip_slot`] names, and the sheet.
@@ -203,7 +196,13 @@ impl CharacterSheetSpec {
     /// fallback for `None` is the clip's own request: a clip holds its last
     /// frame unless it is asked to loop.
     pub fn authored_loop(&self, slot: usize) -> Option<bool> {
-        self.authored_loops.get(slot).copied().flatten()
+        self.row_playback.get(slot).and_then(|rule| rule.authored_loop)
+    }
+
+    /// Loop a named clip on its sheet clock when it has no owner clock.
+    pub(crate) fn named_clip_loops(&self, slot: usize) -> bool {
+        let rule = self.row_playback[slot];
+        rule.authored_loop.unwrap_or(rule.default_loop)
     }
 
     /// How long a named clip slot runs on its own clock, start to end.

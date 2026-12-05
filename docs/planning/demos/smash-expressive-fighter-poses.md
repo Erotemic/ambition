@@ -242,6 +242,15 @@ keeps its place for `None` or the same value. The same day a launch counts
 as a hit picture too (`pictures_a_hit`): a body re-launched while its launch
 row shows starts it again; the tumble with control back does not.
 
+**Built (2026-12-05), step 1's candidate binding:** a row and its clock,
+occurrence and layers come from the same candidate. An expired upper row
+releases the next candidate. A row found by an alias keeps that candidate's
+facts. `AMBITION_CLIP_TRACE=1` reports the selected candidate and the row
+and frame drawn, with the occurrence and clock. In `math_hotel_ballroom`,
+Scout's soft and hard landings drew their last authored frames and then
+returned to idle. The test for an expired upper row binds a lower `hurt`
+request to `hit` and keeps the lower request's phase.
+
 **Built (2026-11-29), Scout's ordinary landing:** the touchdown arms a
 picture window (`BodyAnimFacts::land_picture_left`, 1 s) beside the
 unchanged gameplay hold. While the body stays still on the ground,

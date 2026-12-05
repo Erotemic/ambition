@@ -400,20 +400,21 @@ impl CharacterAnimator {
     /// when the conversation ends, and at once when the body moves: a body
     /// that walks does not wait for a pose.
     ///
-    /// A body that is asked for a clip (`has_clip`: the row of what it does
-    /// now) leaves the pose at once too, and plays the clip. A clip is slaved
+    /// A body with a bound clip leaves the pose at once too, and plays the
+    /// clip. A clip is slaved
     /// to what the body does, so a stand-up row shown first takes its start
     /// away: a dog that sat in the conversation stood up through the first
     /// part of its `petted` row, and the hand stroked the air where its head
     /// was to be.
-    pub fn request_actor_pose<'a>(
+    /// Returns whether the bound request supplied the selected row.
+    pub fn request_actor_pose(
         &mut self,
         anim: CharacterAnim,
-        clip: impl IntoIterator<Item = &'a str>,
-        has_clip: bool,
+        clip: Option<usize>,
         conversation_held: bool,
         barking: bool,
-    ) {
+    ) -> bool {
+        let has_clip = clip.is_some();
         let can_sit = self.spec.record.sits_on_ground
             && self.spec.maps(CharacterAnim::SitDown)
             && self.spec.maps(CharacterAnim::SitIdle)
@@ -432,7 +433,7 @@ impl CharacterAnimator {
             } else {
                 self.request(anim);
             }
-            return;
+            return false;
         }
         if can_sit {
             if has_clip || (!conversation_held && anim != CharacterAnim::Idle) {
@@ -455,7 +456,7 @@ impl CharacterAnimator {
             };
             if let Some(pose) = pose {
                 self.request(pose);
-                return;
+                return false;
             }
         }
         // A body at rest shows its side. The row that faces the viewer is
@@ -466,16 +467,18 @@ impl CharacterAnimator {
         if self.turn_left > 0.0 && !has_clip && !barking && anim == CharacterAnim::Idle {
             self.request_loop(["front"], anim);
             if self.clip_slot.is_some() {
-                return;
+                return false;
             }
         }
         if barking && self.spec.maps(CharacterAnim::Bark) {
             self.request(CharacterAnim::Bark);
-        } else if has_clip {
-            self.request_clip(clip, anim);
+        } else if let Some(slot) = clip {
+            self.request_clip_slot(slot, anim);
+            return true;
         } else {
             self.request(anim);
         }
+        false
     }
 
     /// A request names the occurrence of the event its row pictures. A new
@@ -547,6 +550,10 @@ impl CharacterAnimator {
             self.request(fallback);
             return;
         };
+        self.request_clip_slot(slot, fallback);
+    }
+
+    fn request_clip_slot(&mut self, slot: usize, fallback: CharacterAnim) {
         // The pose behind the clip is what the body asks for.
         self.note_asked(fallback);
         // A row its rig authored as a loop (a dizzy, a sleep, the Admiral's
@@ -836,9 +843,8 @@ impl CharacterAnimator {
     }
 }
 
-/// `AMBITION_CLIP_TRACE=1` prints each change of the row a requested clip
-/// chain resolves to: the chain asked for and the row the sheet drew.
-fn clip_trace_on() -> bool {
+/// Whether the host requested clip selection diagnostics.
+pub fn clip_trace_on() -> bool {
     static ON: std::sync::OnceLock<bool> = std::sync::OnceLock::new();
     *ON.get_or_init(|| std::env::var_os("AMBITION_CLIP_TRACE").is_some_and(|v| v != "0"))
 }

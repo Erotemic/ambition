@@ -83,33 +83,15 @@ pub(crate) fn apply_character_frame(
     } else {
         stance
     };
-    // A candidate that yields at its end is over once its row's own end has
-    // passed on its non-looping clock; the body's pose is drawn instead.
-    let clip = clip.filter(|request| {
-        animator.spec.clip_slot(request.chain()).is_none_or(|slot| {
-            let row = animator.spec.row_name_at(slot).1;
-            !request.owner(row).is_some_and(|owner| {
-                owner.yields_at_end
-                    && matches!(
-                        owner.time,
-                        Some(ambition_sim_view::ClipTime::Seconds { elapsed, looping: false })
-                            if elapsed >= animator.spec.duration_secs_at(slot)
-                    )
-            })
-        })
-    });
-    animator.note_idle(anim == ambition_sprite_sheet::character::CharacterAnim::Idle && clip.is_none(), dt);
-    animator.request_actor_pose(
+    let bound = clip.and_then(|request| request.bind_to(&animator.spec));
+    animator.note_idle(anim == ambition_sprite_sheet::character::CharacterAnim::Idle && bound.is_none(), dt);
+    let takes_clip = animator.request_actor_pose(
         anim,
-        clip.into_iter().flat_map(|request| request.chain()),
-        clip.is_some(),
+        bound.map(|(slot, _)| slot),
         conversation_held,
         barking,
     );
-    // The facts that apply are those of the candidate that owns the row the
-    // sheet drew: an alias, or a lower candidate a missing upper row fell to,
-    // keeps its own clock, legs and occurrence.
-    let owner = clip.and_then(|request| request.owner(animator.spec.row_name(animator.authored_slot())?));
+    let owner = bound.filter(|_| takes_clip).map(|(_, owner)| owner);
     let gait = owner.and_then(|owner| owner.gait)
         .filter(|_| animator.showing_clip().is_some_and(|slot| animator.spec.mirror_slot(slot).is_some()));
     animator.note_clip_occurrence(owner.and_then(|owner| owner.occurrence));
@@ -138,6 +120,18 @@ pub(crate) fn apply_character_frame(
     if sprite.color != color {
         sprite.color = color;
         writes.sprite = true;
+    }
+    if ambition_sprite_sheet::character::clip_trace_on() {
+        if let (Some(request), Some(row)) = (clip, animator.drawn_row()) {
+            let (sheet, row) = animator.spec.row_name_at(row);
+            let occurrence = owner.and_then(|owner| owner.occurrence);
+            let selected = owner.map(|owner| &owner.rows);
+            eprintln!(
+                "[clip] {sheet}: asked {:?}, selected {selected:?}, drew {row} frame {}, occurrence {occurrence:?}, clock {time:?}",
+                request.clip(),
+                animator.frame,
+            );
+        }
     }
     writes
 }

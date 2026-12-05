@@ -299,7 +299,7 @@ def test_music_plan_and_registry_write_work_outside_the_checkout(tmp_path):
 
 
 def test_parallax_path_migration_keeps_pixels_and_source_members(tmp_path):
-    from regen.migrate_parallax_tier_paths import migrate
+    from regen.migrate_art_tier_paths import migrate
 
     store = Store(tmp_path / "publication")
     pixels = tmp_path / "pixels.png"
@@ -314,9 +314,9 @@ def test_parallax_path_migration_keeps_pixels_and_source_members(tmp_path):
                            member_parents={full: selected["files"][full]["sha256"]})
     before = store.publish({producer: variant}, selected)
 
-    assert migrate(store, apply=False) == (2, 2)
+    assert migrate(store, family="parallax", apply=False) == (2, 2)
     assert store.selected() == before
-    assert migrate(store, apply=True) == (2, 2)
+    assert migrate(store, family="parallax", apply=True) == (2, 2)
     after = store.selected()
     new_full = "backgrounds/parallax_layers/full/sky.png"
     new_half = "backgrounds/parallax_layers/half/sky.png"
@@ -326,7 +326,44 @@ def test_parallax_path_migration_keeps_pixels_and_source_members(tmp_path):
     assert store.bundle(after["bundles"][f"producer:variants:half:{new_half}"])["member_parents"] == {
         new_full: after["files"][new_full]["sha256"],
     }
-    assert migrate(store, apply=True) == (0, 0)
+    assert migrate(store, family="parallax", apply=True) == (0, 0)
+
+
+def test_sprite_path_migration_rebinds_selected_atlas_parents(tmp_path):
+    from regen.migrate_art_tier_paths import migrate
+
+    store = Store(tmp_path / "publication")
+    pixels = tmp_path / "pixels.png"
+    pixels.write_bytes(b"sprite")
+    base_path = "sprites/hero.png"
+    half_path = "sprites_0_5x/hero.png"
+    products = {base_path: (pixels, "runtime", "full"), half_path: (pixels, "runtime", "half")}
+    recipe = {"sheet": {"members": {"hero.png": base_path}, "evidence": {"source": "first"}},
+              "forms": {"hero": [base_path, half_path]}}
+    parent = "target:hero"
+    old_key = store.accept(parent, products, recipe)
+    before = store.publish({parent: old_key}, None)
+    atlas_path = "sprite_packs/full/ultrapack_0.png"
+    packed = {atlas_path: (pixels, "runtime", "full")}
+    old_atlas = store.accept("atlas:full", packed, {}, parents={parent: old_key})
+    stale = store.accept("retained:atlas", {"review/stale.png": (pixels, "review", "full")}, {},
+                         parents={parent: "0" * 64})
+    before = store.publish({"atlas:full": old_atlas, "retained:atlas": stale}, before)
+
+    assert migrate(store, family="sprites", apply=False) == (2, 2)
+    assert store.selected() == before
+    assert migrate(store, family="sprites", apply=True) == (2, 2)
+    after = store.selected()
+    assert after["stale"] == before["stale"]
+    assert after["bundles"]["retained:atlas"] == stale
+    assert after["files"][atlas_path]["sha256"] == before["files"][atlas_path]["sha256"]
+    atlas = store.bundle(after["bundles"]["atlas:full"])
+    assert atlas["parents"] == {parent: after["bundles"][parent]}
+    migrated = store.bundle(after["bundles"][parent])["recipe"]
+    assert migrated["forms"] == {"hero": ["sprites/full/hero.png", "sprites/half/hero.png"]}
+    assert migrated["sheet"]["members"] == {"hero.png": "sprites/full/hero.png"}
+    assert migrated["sheet"]["evidence"] == recipe["sheet"]["evidence"]
+    assert migrate(store, family="sprites", apply=True) == (0, 0)
 
 
 def test_missing_background_tiers_use_the_selected_source_bundle(tmp_path):

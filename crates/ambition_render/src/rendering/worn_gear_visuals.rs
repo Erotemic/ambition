@@ -325,8 +325,7 @@ pub fn sync_worn_gear_visuals(
         let bundle = (
             WornGearVisual { body: fact.body, gear: fact.gear.clone(), layer, room, order },
             ambition_platformer2d_shared_tangle::lifecycle::PresentationOf(fact.body),
-            sprite,
-            anchor,
+            super::sprite_frame::PreparedSpriteFrame { raster: sprite, anchor }.with_plane(),
             transform,
             Name::new(format!("Worn gear {} ({layer:?})", fact.gear)),
         );

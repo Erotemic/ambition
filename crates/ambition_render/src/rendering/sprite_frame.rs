@@ -80,6 +80,19 @@ impl PreparedSpriteFrame {
         (self, sprite, anchor)
     }
 
+    /// Supply the new raster and pivot to an existing plane draw.
+    pub fn bind_changes(frame: &Mut<Self>, sprite: Option<Mut<Sprite>>, anchor: Option<Mut<Anchor>>) {
+        if !frame.is_changed() {
+            return;
+        }
+        if let Some(mut sprite) = sprite {
+            *sprite = frame.raster.clone();
+        }
+        if let Some(mut anchor) = anchor {
+            anchor.set_if_neq(frame.anchor);
+        }
+    }
+
     /// Release the old frame when a new sheet binds.
     pub fn withdraw(entity: &mut EntityCommands) {
         entity.try_remove::<Self>();

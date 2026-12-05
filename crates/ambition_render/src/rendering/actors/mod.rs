@@ -125,7 +125,6 @@ pub mod rigged;
 mod boss;
 mod sheet_frame;
 pub use sheet_frame::SheetFramePublication;
-#[cfg(feature = "card_view")]
 pub(crate) use sheet_frame::SampledSheetFrame;
 #[cfg(feature = "portal_render")]
 mod limb_seams;

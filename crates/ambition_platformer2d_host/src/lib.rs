@@ -420,19 +420,8 @@ impl Plugin for HostProjectileVisualsPlugin {
         app.add_plugins(ambition_sprite_sheet::SpriteContentPlugin);
         app.add_systems(
             Update,
-            (
-                // One unified, kind-driven visual pass for ALL projectiles
-                // (player + enemy); the charge indicator is its own player-only
-                // pass. Both after the step so a projectile fired this frame is
-                // visible this frame rather than one frame late.
-                ambition_render::rendering::projectile_visuals::sync_projectile_visuals
-                    .run_if(ambition_render::rendering::projectile_visuals::projectiles_or_their_visuals)
-                    .in_set(ambition_render::rendering::SpriteVisualSync)
-                    .after(ambition_platformer2d_runtime::projectile_schedule::ProjectileStepSet),
-                ambition_render::rendering::projectile_visuals::sync_projectile_charge_visuals
-                    .run_if(ambition_render::rendering::projectile_visuals::a_charge_or_its_visual)
-                    .after(ambition_platformer2d_runtime::projectile_schedule::ProjectileStepSet),
-            )
+            ambition_render::rendering::projectile_visuals::projectile_visual_systems()
+                .after(ambition_platformer2d_runtime::projectile_schedule::ProjectileStepSet)
                 // Both passes hang art off the PRESENTED body pose (the charge
                 // orb tracks the hand; a projectile's origin tracks the firer),
                 // so the frame-clock resample must already have run. Without

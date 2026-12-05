@@ -2,6 +2,7 @@
 
 use super::presented_bodies::{PresentedBodies, PresentedBody, PresentedBodyKey};
 use super::primitives::WorldSprite;
+use super::sprite_frame::{PreparedSpriteFrame, WorldSpriteRaster};
 use ambition_platformer2d_shared_tangle::lifecycle::{
     ActiveSessionScope, PresentationOf, SessionSpawnScope, SpawnSessionScopedExt,
 };
@@ -28,7 +29,7 @@ pub fn reconcile_presented_visuals<F: Send + Sync + 'static, T>(
         Entity,
         &mut BodyAttachedVisual<F>,
         &mut Transform,
-        &mut Sprite,
+        WorldSpriteRaster,
     )>,
     name: &'static str,
     desired: impl Fn(&PresentedBody) -> Option<T>,
@@ -51,7 +52,7 @@ pub fn reconcile_presented_visuals<F: Send + Sync + 'static, T>(
             commands.entity(entity).insert(PresentationOf(body.visual));
         }
         if let Some(room) = body.geometry {
-            place(room, &mut transform, &mut art, &facts);
+            art.edit(|sprite| place(room, &mut transform, sprite, &facts));
         }
     }
     let Some(sprite) = sprite else {
@@ -70,7 +71,7 @@ pub fn reconcile_presented_visuals<F: Send + Sync + 'static, T>(
         commands.spawn_session_scoped(
             scope.in_room(body.room),
             (
-                art,
+                PreparedSpriteFrame::centered(art).with_plane(),
                 transform,
                 Visibility::Visible,
                 BodyAttachedVisual::<F> {

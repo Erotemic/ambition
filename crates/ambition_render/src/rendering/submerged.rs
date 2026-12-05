@@ -121,7 +121,7 @@ pub fn sync_trapdoor_visuals(
     bodies: super::presented_bodies::PresentedBodies,
     sprite: Option<Res<TrapdoorSprite>>,
     active_session: Option<Res<ActiveSessionScope>>,
-    mut doors: Query<(Entity, &mut TrapdoorVisual, &mut Transform, &mut Sprite)>,
+    mut doors: Query<(Entity, &mut TrapdoorVisual, &mut Transform, super::sprite_frame::WorldSpriteRaster)>,
 ) {
     super::attached_visuals::reconcile_presented_visuals(
         &mut commands,

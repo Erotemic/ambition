@@ -448,6 +448,7 @@ pub(super) fn sync_moving_platform_visuals(
     looks: Option<Res<PlatformLooks>>,
     assets: Option<Res<GameAssets>>,
     time: Option<Res<Time>>,
+    mut scene: super::actors::SheetFramePublication,
     (tick, phase, framing, mut presented): (
         Option<Res<ambition_time::SimTick>>,
         Option<Res<ambition_sim_view::PresentationPhase>>,
@@ -544,6 +545,7 @@ pub(super) fn sync_moving_platform_visuals(
                     dt,
                     sheet_flipped(look, platform, air_x),
                     super::actors::StanceSquash::NONE,
+                    Some((entity, &mut scene)),
                 );
             }
             _ => {

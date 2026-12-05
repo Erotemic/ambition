@@ -15,6 +15,7 @@ pub(super) struct ActorEntranceFade {
 pub(super) fn present_actor_entrances(
     mut commands: Commands,
     time: ambition_time::PresentationTime,
+    mut scene: super::actors::SheetFramePublication,
     mut actors: Query<(Entity, &mut Sprite, &mut ActorEntranceFade)>,
 ) {
     for (body, mut sprite, mut fade) in &mut actors {
@@ -30,7 +31,11 @@ pub(super) fn present_actor_entrances(
         let eased = progress * progress * (3.0 - 2.0 * progress);
         // The body can take part in combat from its first frame.
         let opacity = FIRST_FRAME_OPACITY + (1.0 - FIRST_FRAME_OPACITY) * eased;
-        let alpha = sprite.color.alpha() * opacity;
-        sprite.color.set_alpha(alpha);
+        let fade = |mut color: Color| {
+            color.set_alpha(color.alpha() * opacity);
+            color
+        };
+        sprite.color = fade(sprite.color);
+        scene.tint(body, fade);
     }
 }

@@ -5,6 +5,7 @@ use bevy::prelude::*;
 
 use ambition_platformer2d_shared_tangle::feature_kind::BoundFeatureKind;
 use crate::rendering::primitives::{FeatureVisual, PlayerVisual};
+use super::sheet_frame::{SheetFrame, SheetFramePublication};
 use ambition_sprite_sheet::boss::{self as sprites, BossAnimState, BossAnimator};
 use ambition_sprite_sheet::character::CharacterAnimator;
 use ambition_sprite_sheet::game_assets::GameAssets;
@@ -123,6 +124,7 @@ pub fn animate_bosses(
     // (`ambition.boss.scale`).
     feature_views: Res<ambition_sim_view::FeatureViewIndex>,
     rooms: ambition_platformer2d_shared_tangle::lifecycle::LiveRooms,
+    mut scene: SheetFramePublication,
     mut query: Query<
         (
             Entity,
@@ -141,19 +143,20 @@ pub fn animate_bosses(
     // ADR 0011: per-entity proper time. A boss with `ProperTimeScale > 1.0`
     // keeps animating while its `SimClock` request freezes the world
     // (ADR 0010, narrative authority).
-    for (entity, visual, mut sprite, mut animator, anchor, drawn) in &mut query {
+    for (entity, visual, mut sprite, mut animator, mut anchor, drawn) in &mut query {
         let room = rooms.of(entity);
         let Some(view) = boss_frames.get_in(&visual.id, room) else {
             continue;
         };
         let feature = feature_views.get_in(&visual.id, room);
+        let mut size = sprite.custom_size;
         // A boss drawn at another size than its sprite was bound at (a
         // conductor grew it): draw it at the size the sim builds it at.
         if let Some(feature) = feature {
             let wanted = animator.spec.render_size(BVec2::new(feature.size.x, feature.size.y));
             match animator.render_basis.as_mut() {
                 Some(basis) if (basis.render_size - wanted).length_squared() > 1e-4 => basis.render_size = wanted,
-                None => sprite.custom_size = Some(wanted),
+                None => size = Some(wanted),
                 _ => {}
             }
         }
@@ -177,47 +180,47 @@ pub fn animate_bosses(
                 wounds: (wounds.clamp(0.0, 1.0) * 255.0).round() as u8,
             };
         }
-        let index = animator.flat_index_at(row, frame);
-        // Split sheets: select the page for the active frame before setting
-        // the page-local index. Single-page bosses skip this.
-        if animator.is_paged() {
-            let page = animator.page_at(row, frame);
-            if let Some(pg) = animator.pages.get(page as usize) {
-                sprite.image = pg.texture.clone();
-                if let Some(atlas) = sprite.texture_atlas.as_mut() {
-                    atlas.layout = pg.layout.clone();
-                }
-            }
-        }
-        if let Some(atlas) = sprite.texture_atlas.as_mut() {
-            atlas.index = index;
-        }
         // Match the facing convention authored by the sheet.
         let flip = ambition_sprite_sheet::art_is_mirrored(
             animator.spec.authored_faces_left,
             state.facing,
         );
-        sprite.flip_x = flip;
         // `render_of` is `None` for untrimmed sheets, which keep their spawn
         // size and anchor. The anchor x mirrors with the sprite flip.
-        if let (Some((size, mut anchor_v)), Some(mut anchor)) =
-            (animator.render_at(row, frame), anchor)
-        {
-            sprite.custom_size = Some(size);
-            if flip {
-                anchor_v.x = -anchor_v.x;
-            }
-            anchor.0 = anchor_v;
+        let mut quad_anchor = anchor.as_ref().map(|anchor| anchor.0);
+        if let (Some((trimmed, mut trimmed_anchor)), Some(_)) = (animator.render_at(row, frame), quad_anchor) {
+            if flip { trimmed_anchor.x = -trimmed_anchor.x; }
+            size = Some(trimmed);
+            quad_anchor = Some(trimmed_anchor);
         }
         // Same split as `animate_characters`: hit feedback is the
         // `hit_flash` overlay; the warm attack tint stays on `sprite.color`
         // so the player can read the boss's swing telegraph. The tint is a
         // placeholder tell: a sheet that draws its tells opts out.
-        sprite.color = if animator.spec.attack_tint && (state.attack_active || state.attack_windup) {
+        let color = if animator.spec.attack_tint && (state.attack_active || state.attack_windup) {
             Color::srgba(1.0, 0.85, 0.55, view.opacity)
         } else {
             Color::srgba(1.0, 1.0, 1.0, view.opacity)
         };
+        let select_page = animator.is_paged();
+        let page = if select_page { animator.page_at(row, frame) as usize } else { 0 };
+        let sample = SheetFrame {
+            page: animator.pages.get(page).map(|page| (&page.texture, &page.layout)),
+            index: animator.flat_index_at(row, frame),
+            crop: sprite.rect,
+            size,
+            anchor: quad_anchor,
+            flip_x: flip,
+            flip_y: sprite.flip_y,
+            color,
+        };
+        scene.prepare(entity, &sample, &sprite.image_mode);
+        let writes = sample.bind(
+            sprite.bypass_change_detection(),
+            anchor.as_mut().map(|anchor| anchor.bypass_change_detection()),
+            select_page,
+        );
+        writes.mark(&mut sprite, anchor.as_mut());
     }
 }
 

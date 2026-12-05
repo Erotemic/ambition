@@ -53,6 +53,7 @@ pub fn sync_portal_sprite_visibility(
 /// atlas frame.
 pub fn sync_portal_sprite_animation(
     presentation_time: PresentationTime,
+    mut scene: super::actors::SheetFramePublication,
     portals: Res<GatePortalRegistry>,
     phases: Res<GatePortalPhases>,
     // A body going in or coming out ripples the surface (`swallow`, `emit`).
@@ -98,6 +99,7 @@ pub fn sync_portal_sprite_animation(
                 dt,
                 false,
                 StanceSquash::NONE,
+                Some((entity, &mut scene)),
             );
         }
     }
@@ -112,6 +114,7 @@ pub fn sync_portal_sprite_animation(
 pub fn sync_portal_ring_animation(
     mut commands: Commands,
     presentation_time: PresentationTime,
+    mut scene: super::actors::SheetFramePublication,
     portals: Res<GatePortalRegistry>,
     phases: Res<GatePortalPhases>,
     mut rings: Query<(
@@ -153,6 +156,7 @@ pub fn sync_portal_ring_animation(
                 dt,
                 false,
                 StanceSquash::NONE,
+                Some((entity, &mut scene)),
             );
         }
     }
@@ -255,7 +259,7 @@ pub struct GateRingLitGlyph(pub RingOverlay);
 fn draw_ring_overlay(overlay: &RingOverlay, sprite: &mut Sprite, animator: &mut CharacterAnimator, anchor: &mut bevy::sprite::Anchor) {
     animator.request_clip([overlay.row.as_str()], CharacterAnim::Idle);
     animator.slave_clip_to(Some(overlay.at));
-    let _ = draw_animator_frame(sprite, animator, Some(anchor), 0.0, false, StanceSquash::NONE);
+    let _ = draw_animator_frame(sprite, animator, Some(anchor), 0.0, false, StanceSquash::NONE, None);
 }
 
 /// Draw each ring's overlays ([`GateRingOverlays`]): one child sprite per

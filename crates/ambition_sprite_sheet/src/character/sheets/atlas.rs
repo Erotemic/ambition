@@ -191,10 +191,7 @@ impl CharacterSheetSpec {
         }
     }
 
-    /// Whether the body rig that drew row `slot` says it loops; `None` when
-    /// the rig names no such clip or the sheet has no rig. The animator's
-    /// fallback for `None` is the clip's own request: a clip holds its last
-    /// frame unless it is asked to loop.
+    /// The loop rule from the published row or its body rig, if either has one.
     pub fn authored_loop(&self, slot: usize) -> Option<bool> {
         self.row_playback.get(slot).and_then(|rule| rule.authored_loop)
     }

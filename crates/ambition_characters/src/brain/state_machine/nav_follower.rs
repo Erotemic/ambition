@@ -62,12 +62,16 @@ impl DriveFollower for NavFollower {
         };
         let step = self.step(&facts);
         if let Some((input, leg)) = step.input {
+            // Up is toward -y in the body's local axes. Only the walk along is
+            // paced: a held down (a drop through a one-way) or up is the whole
+            // stick at any pace, or the press is a plain jump.
+            let stick_y = ae::navigation::leg_stick_y(input);
             out.locomotion = if input.full_speed {
-                // Up is toward -y in the body's local axes.
-                ae::LocalAxes::new(input.axis, ae::navigation::leg_stick_y(input))
+                ae::LocalAxes::new(input.axis, stick_y)
             } else {
                 let far = (approach_point(&leg) - facts.leg.feet).dot(side).abs() > FAR_BEYOND;
-                snapshot.locomotion_for(ae::LocalAxes::new(input.axis * pace(far), 0.0))
+                let along = snapshot.locomotion_for(ae::LocalAxes::new(input.axis * pace(far), 0.0));
+                ae::LocalAxes::new(along.x, stick_y)
             };
             if input.axis.abs() > 0.05 {
                 out.facing = input.axis.signum();

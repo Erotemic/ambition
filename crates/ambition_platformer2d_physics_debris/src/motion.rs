@@ -18,6 +18,13 @@ pub(crate) const GRAVITY: f32 = 1250.0;
 const SKIN: f32 = 0.12;
 const REST_SKIN: f32 = 0.025;
 const REST_CHECK: f32 = 0.10;
+/// Side-to-side speed of a fluttering piece at `flutter` 1, px/s, once it
+/// sinks freely.
+const FLUTTER_SLIDE: f32 = 46.0;
+/// The rock that goes with the slide, rad/s² at `flutter` 1.
+const FLUTTER_ROCK: f32 = 14.0;
+/// Extra drag on falling, per second at `flutter` 1: a light blade sinks.
+const FLUTTER_SINK_DRAG: f32 = 2.2;
 
 #[derive(Clone, Copy, Default)]
 struct SupportShape {
@@ -96,6 +103,27 @@ pub struct DebrisMotion {
     cue: Option<ambition_sfx::SfxId>,
     contact: Option<DebrisContact>,
     sound_burst: u64,
+    flutter: Flutter,
+}
+
+/// A light piece's drift while it falls: a slide from side to side and the
+/// rock that goes with it, on its own rate and phase.
+#[derive(Clone, Copy, Default)]
+struct Flutter {
+    strength: f32,
+    rate: f32,
+    phase: f32,
+    age: f32,
+    /// The slide speed added on the last step, taken back on the next: the
+    /// slide swings about the fall line, it never builds into a drift.
+    slide: f32,
+}
+
+impl Flutter {
+    fn seeded(strength: f32, bits: u64) -> Self {
+        let unit = |shift: u32| ((bits >> shift) & 0xffff) as f32 / 65_535.0;
+        Self { strength, rate: 5.5 + 4.5 * unit(8), phase: std::f32::consts::TAU * unit(24), age: 0.0, slide: 0.0 }
+    }
 }
 
 impl DebrisMotion {
@@ -118,6 +146,7 @@ impl DebrisMotion {
             cue: None,
             contact: None,
             sound_burst: 0,
+            flutter: Flutter::default(),
         }
     }
 
@@ -141,8 +170,18 @@ impl DebrisMotion {
         let nearness = 1.0 - (lever.length() / (reach * 2.0)).clamp(0.0, 1.0);
         let drive = fracture.material.drive * (0.66 + 0.34 * nearness);
         let spread = lever.normalize_or_zero() * (18.0 + jitter * 26.0) * drive;
+        let flutters = fracture.material.flutter > 0.0;
+        let toss = ((sim_random(JITTER_DOMAIN, fracture.launch_seed, key as u64, 1) >> 40) as f32) * (1.0 / 16_777_216.0);
         let launch = match fracture.motion {
             BreakMotion::Collapse => direction * (6.0 + jitter * 12.0),
+            // Cut light pieces (grass) are thrown up and along the swing, each
+            // its own way, as a mown tuft sprays.
+            BreakMotion::Cut { .. } if flutters => {
+                let fan = ((sim_random(JITTER_DOMAIN, fracture.launch_seed, key as u64, 2) >> 40) as f32)
+                    * (1.0 / 16_777_216.0) - 0.5;
+                let throw = direction * (45.0 + 50.0 * strength) * drive * (0.5 + jitter) - down * (35.0 + 75.0 * toss);
+                Vec2::from_angle(fan * 1.1).rotate(throw)
+            }
             BreakMotion::Cut { .. } => direction * (35.0 + 36.0 * strength) * drive + down * 14.0,
             BreakMotion::Strike { .. } => {
                 impulse * (35.0 + 115.0 * strength) * drive - down * (24.0 * (1.0 - direction.dot(down).abs()))
@@ -176,6 +215,7 @@ impl DebrisMotion {
             cue: fracture.landing,
             contact: None,
             sound_burst: fracture.launch_seed,
+            flutter: Flutter::seeded(fracture.material.flutter, bits),
         }
     }
 
@@ -213,6 +253,24 @@ impl DebrisMotion {
         commands.entity(entity).try_despawn();
     }
 
+    /// A fluttering piece slides from side to side as it sinks, rocks with the
+    /// slide, and sinks slower than it would fall. The slide grows with the
+    /// fall, so a piece still rising from its toss arcs cleanly first.
+    fn drift(&mut self, down: Vec2) {
+        let flutter = &mut self.flutter;
+        if flutter.strength <= 0.0 {
+            return;
+        }
+        flutter.age += STEP;
+        let wave = flutter.age * flutter.rate + flutter.phase;
+        let sinking = self.velocity.dot(down).max(0.0);
+        let slide = FLUTTER_SLIDE * flutter.strength * wave.sin() * (sinking / (sinking + 45.0));
+        self.velocity += down.perp() * (slide - flutter.slide);
+        flutter.slide = slide;
+        self.velocity -= down * (sinking * (1.0 - 1.0 / (1.0 + FLUTTER_SINK_DRAG * flutter.strength * STEP)));
+        self.angular_speed += FLUTTER_ROCK * flutter.strength * wave.cos() * STEP;
+    }
+
     fn step(&mut self, room: &ambition_platformer2d_core::World, down: Vec2, sim_dt: f32) {
         if let Some(rest) = &mut self.rest {
             rest.check_in -= STEP;
@@ -240,6 +298,7 @@ impl DebrisMotion {
         let damping = 1.0 / (1.0 + self.drag * STEP);
         self.velocity = self.velocity * damping + down * (GRAVITY * STEP * self.gravity_scale);
         self.angular_speed *= damping;
+        self.drift(down);
         let mut time_left = STEP;
         for _ in 0..MAX_CONTACTS {
             let travel = self.velocity * time_left;
@@ -407,12 +466,39 @@ mod tests {
             pos, velocity, angle: 0.0, angular_speed: 7.0, remaining: 1.15,
             radius: 4.0, restitution: 0.32, depth_lane, remainder: 0.0, rigid_body: None,
             support: SupportShape::default(), drag: 0.0, gravity_scale: 1.0, rest: None, cue: None,
-            contact: None, sound_burst: 0,
+            contact: None, sound_burst: 0, flutter: Flutter::default(),
         }
     }
 
     fn room(blocks: Vec<ae::Block>) -> ae::World {
         ae::World::new("debris", Vec2::splat(320.0), Vec2::ZERO, blocks)
+    }
+
+    /// A fluttering piece (a cut grass stalk) sinks slower than a rigid one
+    /// of the same tuning and drifts both ways as it goes, instead of
+    /// dropping straight.
+    #[test]
+    fn a_fluttering_piece_sinks_slower_and_drifts_from_side_to_side() {
+        let empty = room(Vec::new());
+        let mut rigid = piece(Vec2::new(160.0, 20.0), Vec2::ZERO, 0);
+        rigid.drag = 3.0;
+        rigid.gravity_scale = 0.45;
+        rigid.remaining = 10.0;
+        let mut leaf = piece(rigid.pos, rigid.velocity, 0);
+        leaf.drag = rigid.drag;
+        leaf.gravity_scale = rigid.gravity_scale;
+        leaf.remaining = rigid.remaining;
+        leaf.flutter = Flutter { strength: 1.0, rate: 7.0, phase: 0.0, age: 0.0, slide: 0.0 };
+        let (mut left, mut right) = (0.0_f32, 0.0_f32);
+        for _ in 0..120 {
+            rigid.step(&empty, Vec2::Y, 1.0 / 60.0);
+            leaf.step(&empty, Vec2::Y, 1.0 / 60.0);
+            left = left.min(leaf.pos.x - 160.0);
+            right = right.max(leaf.pos.x - 160.0);
+        }
+        assert!(leaf.pos.y < rigid.pos.y - 20.0, "leaf {} rigid {}", leaf.pos.y, rigid.pos.y);
+        assert!(left < -1.0 && right > 1.0, "drifted only {left}..{right}");
+        assert!((rigid.pos.x - 160.0).abs() < 1e-3, "the rigid piece stays on its line");
     }
 
     #[test]

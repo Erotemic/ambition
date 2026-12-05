@@ -10,6 +10,9 @@ use bevy::math::DVec2;
 
 pub(super) const MAX_REMNANTS: usize = 24;
 const MAX_COMPONENTS: usize = 24;
+/// How much of the blade's approach angle a mowing cut keeps: a stubble row
+/// leans with the swing but stays nearly level.
+const MOW_TILT: f32 = 0.25;
 const QUAD: [DVec2; 4] = [DVec2::ZERO, DVec2::X, DVec2::ONE, DVec2::Y];
 
 #[derive(Component)]
@@ -47,13 +50,26 @@ pub(super) fn crop_in_chart(trim: ambition_sprite_sheet::FrameTrim, (flip_x, fli
     ambition_sprite_fx::source_frame::logical_crop(trim.logical, trim.trimmed, trim.offset, (flip_x, flip_y))
 }
 
-fn cut_plane(chart: SourceFrame, occupied: Rect, contact: Vec3, direction: Vec3) -> (Vec2, Vec2) {
+/// The cut line through the source chart (y down): a point on it and its
+/// normal.
+///
+/// `stubble` above zero mows: the line crosses the whole source that fraction
+/// of its height above its roots, nearly level, wherever the blade met it. A
+/// swing through grass takes the grass, not the tips it happened to touch.
+fn cut_plane(
+    chart: SourceFrame, occupied: Rect, contact: Vec3, direction: Vec3, stubble: f32, roots_at_top: bool,
+) -> (Vec2, Vec2) {
     let at = chart.coordinates(contact);
     let along = chart.coordinates(contact + direction) - at;
     // A melee box supplies an overlap and an approach. Limit the tilt of the
     // cut so a near-vertical approach does not remove all of a narrow post.
     let tilt = (along.y / along.x.abs().max(0.005)).clamp(-0.45, 0.45)
         * if along.x < 0.0 { -1.0 } else { 1.0 };
+    if stubble > 0.0 {
+        let rise = occupied.height() * stubble;
+        let y = if roots_at_top { occupied.min.y + rise } else { occupied.max.y - rise };
+        return (Vec2::new(at.x.clamp(occupied.min.x, occupied.max.x), y), Vec2::new(-tilt * MOW_TILT, 1.0));
+    }
     // The contact box can extend past the plant tips. Keep the cut within the ink.
     let min = occupied.min + Vec2::Y * (occupied.height() * 0.18);
     let max = occupied.max - Vec2::Y * (occupied.height() * 0.13);
@@ -78,7 +94,9 @@ pub(super) fn spawn(
     let logical = source.frame.untrim(intact);
     let depth = source.point(Vec2::ZERO).z;
     let center = world_to_bevy(&geometry.0, contact, depth);
-    let (at, normal) = cut_plane(logical, intact, center, Vec3::new(inward.x, -inward.y, 0.0));
+    let (at, normal) = cut_plane(
+        logical, intact, center, Vec3::new(inward.x, -inward.y, 0.0), fracture.material.stubble, flips.1,
+    );
     let mut components = Vec::new();
     if fracture.style == FractureStyle::SeverParts {
         let slot = asset.spec.clip_slot(["sever_parts"])?;

@@ -46,8 +46,10 @@
             heavy: Some("player.robot.slash.impact.metal.gong"),
             destroyed: Some("player.robot.slash.impact.metal.gong"),
         ),
+        // A blade mows a tuft low (`stubble`: the fifth of it nearest the
+        // roots stays), and the clippings drift down like leaves (`flutter`).
         "vegetation": (
-            tuning: (dust: (133, 162, 105), bounce: 0.0, spin: 5.2, drive: 0.78, drag: 2.8, gravity_scale: 0.48, dust_count: 2, chip_count: 0),
+            tuning: (dust: (133, 162, 105), bounce: 0.0, spin: 4.0, drive: 0.78, drag: 2.8, gravity_scale: 0.42, dust_count: 3, chip_count: 0, stubble: 0.2, flutter: 1.0),
             destroyed: Some("world.vegetation.break"),
             cut: Some("world.vegetation.cut"),
         ),

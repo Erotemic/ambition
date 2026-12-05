@@ -19,11 +19,19 @@ pub struct FragmentTuning {
     pub gravity_scale: f32,
     pub dust_count: u32,
     pub chip_count: u32,
+    /// For a cut through separate authored parts (grass): the fraction of the
+    /// source's height, from its roots, left standing. A cut then mows the
+    /// whole tuft at that height wherever the blade met it. `0` cuts at the
+    /// contact.
+    pub stubble: f32,
+    /// How much a piece drifts like a leaf as it falls: tossed up from a cut,
+    /// sliding from side to side and rocking. `0` falls as a rigid shard.
+    pub flutter: f32,
 }
 
 impl Default for FragmentTuning {
     fn default() -> Self {
-        Self { dust: (166, 160, 148), bounce: 0.22, spin: 5.0, drive: 1.0, drag: 0.15, gravity_scale: 1.0, dust_count: 8, chip_count: 3 }
+        Self { dust: (166, 160, 148), bounce: 0.22, spin: 5.0, drive: 1.0, drag: 0.15, gravity_scale: 1.0, dust_count: 8, chip_count: 3, stubble: 0.0, flutter: 0.0 }
     }
 }
 
@@ -125,6 +133,9 @@ pub fn problems(materials: &FractureMaterials) -> Vec<String> {
             || !(0.0..=2.0).contains(&row.tuning.gravity_scale) || row.tuning.dust_count > 20 || row.tuning.chip_count > 12
         {
             problems.push(format!("Fracture profile '{}' has invalid drive, drag, gravity scale, or particle counts.", id.as_str()));
+        }
+        if !(0.0..=0.8).contains(&row.tuning.stubble) || !(0.0..=3.0).contains(&row.tuning.flutter) {
+            problems.push(format!("Fracture profile '{}' has stubble outside 0..0.8 or flutter outside 0..3.", id.as_str()));
         }
         for cue in [&row.light, &row.heavy, &row.destroyed, &row.cut, &row.landing].into_iter().flatten()
             .chain(&row.destroyed_alternates)

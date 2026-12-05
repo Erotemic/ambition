@@ -1057,10 +1057,14 @@ retain their own contracts.
   consumer. Respect ACT1 interruption when arranging the move; do not
   seed playback that the real hit must end. Action admission must not
   resume while paralysis remains.
-- Retain identity dilation, proper-time-only and pure-hitstop controls.
-  Cover combined proper-time/dilation and one room pace change without
-  applying either factor twice. With gameplay time stopped, recovery
-  holds and hitstop still expires on its unscaled clock.
+- **Done 2026-12-04** in the reaction harness
+  (`crates/ambition_platformer2d_actor/src/body/reactions.rs`). The identity,
+  proper-time-only and pure-hitstop controls are kept.
+  `a_rooms_pace_and_a_bodys_dilation_each_apply_once` puts a body at
+  proper rate 2 and dilation 0.5 in two live rooms. In a room paced at 0.5
+  it spends half a step of paralysis; in the other it spends a whole step.
+  The stopped-simulation case now also carries dilation 0.35: recovery
+  holds and hitstop still expires.
 - Exercise actor and home-body paths, then rewind the bounded sequence
   through an existing replay fixture. Recompute the share from restored
   state. Preserve the landed CPU-only/human-seat local-hitlag receipt,

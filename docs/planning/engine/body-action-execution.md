@@ -1029,9 +1029,13 @@ retain their own contracts.
 
 **Native acceptance remains open:**
 
-- Extend the existing reaction harness with `ClockDilation`. Its current
-  role/handoff and stopped-simulation tests exercise `ProperTimeScale`
-  only. Keep those controls and add the partial-paralysis case above.
+- **Done 2026-12-04:** the reaction harness has the partial-paralysis case
+  (`a_dilated_body_stays_paralysed_while_its_slow_clock_has_not_spent_it`
+  in `crates/ambition_platformer2d_actor/src/body/reactions.rs`). At 60 Hz
+  under dilation 0.35, 0.008 s of paralysis leaves about 0.002167 s and
+  releases nothing. The identity clock and a pure 0.008 s hitstop under
+  0.35 both release about 0.52, with the hitstop spent. The role/handoff
+  and stopped-simulation tests are kept as they were.
 - Use the real `TimeScalePort` lowerer and an accepted Paralyze hit to
   establish the next-tick clock and reaction state. Check the held step
   and its expiry through recovery, travel and a move or physical pose

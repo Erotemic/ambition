@@ -149,6 +149,49 @@ mod tests {
         }
     }
 
+    /// Paralysis is proper time, so a dilated body spends it at its dilated
+    /// rate and its actions stay held until it is spent. Hitstop is the
+    /// control: its expiry is unscaled, and both its held part and the step
+    /// scale together, so its released share is the same at any dilation.
+    #[test]
+    fn a_dilated_body_stays_paralysed_while_its_slow_clock_has_not_spent_it() {
+        use ambition_characters::actor::BodyActionStep;
+        use ambition_time::ClockDilation;
+        let step = 1.0 / 60.0;
+        let cases = [
+            // dilation, paralysis, hitstop -> paralysis left, released share
+            (None, 0.008, 0.0, 0.0, 1.0 - 0.008 / step),
+            (Some(0.35), 0.008, 0.0, 0.008 - 0.35 * step, 0.0),
+            (Some(0.35), 0.0, 0.008, 0.0, 1.0 - 0.008 / step),
+        ];
+        for (dilation, paralysis, hitstop, left, share) in cases {
+            let mut app = app(step);
+            app.insert_resource(WorldTime::new(step, step));
+            let body = app
+                .world_mut()
+                .spawn((
+                    BodyKinematics { material: Default::default(),
+                        pos: Vec2::ZERO,
+                        vel: Vec2::ZERO,
+                        canonical_size: Vec2::splat(16.0),
+                        facing: 1.0,
+                    },
+                    BodyCombat { paralysis_timer: paralysis, hitstop_timer: hitstop, ..Default::default() },
+                ))
+                .id();
+            if let Some(dilation) = dilation {
+                app.world_mut().entity_mut(body).insert(ClockDilation(dilation));
+            }
+            app.update();
+            let combat = app.world().get::<BodyCombat>(body).unwrap();
+            let released = app.world().get::<BodyActionStep>(body).unwrap().released;
+            let case = format!("dilation {dilation:?}, paralysis {paralysis}, hitstop {hitstop}");
+            assert!((combat.paralysis_timer - left).abs() < 1e-5, "{case}: paralysis left {}", combat.paralysis_timer);
+            assert!((released - share).abs() < 1e-4, "{case}: released share {released}");
+            assert_eq!(combat.hitstop_timer, 0.0, "{case}: the hitstop expiry is unscaled");
+        }
+    }
+
     #[test]
     fn a_stopped_simulation_preserves_recovery_but_expires_every_bodys_hitstop() {
         let mut app = app(0.0);

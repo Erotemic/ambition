@@ -3,6 +3,7 @@ import struct
 
 import pytest
 
+from ambition_ldtk_tools.edit import tileset_rebind
 from ambition_ldtk_tools.edit.tileset_rebind import main
 
 
@@ -50,3 +51,24 @@ def test_rebind_preserves_world_art_coordinates(tmp_path):
         main([*args, "--in-place"])
     assert error.value.code == 2
     assert world.read_bytes() == after
+
+
+def test_rebind_preserves_an_editor_save_during_image_validation(tmp_path, monkeypatch):
+    world = tmp_path / "test.ldtk"
+    write_png_header(tmp_path / "terrain.png", 64, 32)
+    original = {"defs": {"tilesets": [
+        {"identifier": "Terrain", "uid": 3, "relPath": "old.png", "pxWid": 64, "pxHei": 32},
+    ]}}
+    world.write_text(json.dumps(original))
+    editor_save = json.dumps({**original, "nextUid": 100})
+    dimensions = tileset_rebind.png_dimensions
+
+    def save_while_reading_the_image(path):
+        world.write_text(editor_save)
+        return dimensions(path)
+
+    monkeypatch.setattr(tileset_rebind, "png_dimensions", save_while_reading_the_image)
+    with pytest.raises(SystemExit) as error:
+        main([str(world), "Terrain", "terrain.png", "--in-place"])
+    assert error.value.code == 2
+    assert world.read_text() == editor_save

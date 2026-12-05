@@ -555,7 +555,8 @@ bounds with the bounds of the live strikes. The source and uneven retimed
 variants both select cells 3, 5, and 6 and give the same bounds on all three
 beats. The retime would select empty cell 3 for the launcher if the sampler
 used normalized gameplay time. Alice's coarse jab hull stays the same at
-both ends of its source clock.
+both ends of its source clock. The [match record](../../../dev/ambition_dev_measurements/summaries/clip3-hash-forecast-20261205.md)
+gives the selected openings and body-local bounds.
 
 #### Before 2026-12-01: the forecast used the old coordinate
 

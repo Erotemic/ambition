@@ -42,10 +42,9 @@ use bevy::prelude::*;
 use ambition_items::{Item, OwnedItems};
 use ambition_platformer2d_core::ConfirmedFrameBoundary;
 use ambition_platformer2d_shared_tangle::lifecycle::{
-    simulation_island, InRoomInstance, LiveRoomInstance, RoomReplay, RoomWrite, SimulationIsland, SimulationIslands,
-    ROOM_REWIND_HORIZON_TICKS,
+    ensure_object_occurrence, simulation_island, InRoomInstance, LiveRoomInstance, ObjectOccurrence, RoomReplay, RoomWrite,
+    SimulationIsland, SimulationIslands, ROOM_REWIND_HORIZON_TICKS,
 };
-use ambition_platformer2d_shared_tangle::sim_id::SimId;
 
 /// How many proposals one room may have in flight.
 pub const PROPOSAL_CREDITS_PER_ROOM: usize = 16;
@@ -58,8 +57,10 @@ pub const MAX_ALLOCATIONS: usize = 64;
 pub enum BagOperation {
     /// A conversation gave `count` of `item`.
     Grant { item: Item, count: u32 },
-    /// The body `body` uses one `item` (a cell).
-    Use { item: Item, body: SimId },
+    /// The body `body` uses one `item` (a cell). The recipient is the body's
+    /// occurrence, one lifetime: a body built again at the same placement is
+    /// another recipient.
+    Use { item: Item, body: ObjectOccurrence },
 }
 
 /// How the bag took one request.
@@ -120,7 +121,7 @@ enum Disposition {
 struct Allocated {
     id: ProposalId,
     cut: u64,
-    body: SimId,
+    body: ObjectOccurrence,
     item: Item,
     disposition: Disposition,
     settled: bool,
@@ -208,8 +209,8 @@ pub fn admit_use(world: &mut World, body: Entity, item: Item) -> BagAdmission {
     match authority(world, Some(body)) {
         Err(why) => BagAdmission::Refused(why),
         Ok(None) => BagAdmission::Immediate,
-        Ok(Some(room)) => match world.get::<SimId>(body).cloned() {
-            Some(id) => hold(world, room, BagOperation::Use { item, body: id }),
+        Ok(Some(room)) => match ensure_object_occurrence(world, body) {
+            Some(occurrence) => hold(world, room, BagOperation::Use { item, body: occurrence }),
             None => BagAdmission::Refused("no_identity"),
         },
     }
@@ -333,7 +334,7 @@ fn decide(world: &mut World, now: u64, row: &Proposed) -> &'static str {
                 return "bag_empty";
             }
             let mut allocated =
-                Allocated { id: row.id, cut: now, body: body.clone(), item: *item, disposition: Disposition::Unused, settled: false };
+                Allocated { id: row.id, cut: now, body: *body, item: *item, disposition: Disposition::Unused, settled: false };
             allocated.disposition = dispose(world, &allocated);
             world.resource_mut::<HeldBagOperations>().allocated.push(allocated);
             "allocated"
@@ -343,11 +344,11 @@ fn decide(world: &mut World, now: u64, row: &Proposed) -> &'static str {
 
 /// The body's room disposes of one allocation at its cut: the effect, for a
 /// body the cell does something for; otherwise the cell stays unused. The
-/// body is the one carrying the identity in the proposing room.
+/// body is the occurrence that asked, still in the proposing room.
 fn dispose(world: &mut World, allocated: &Allocated) -> Disposition {
     let room = allocated.id.written.room;
     let body = world
-        .query::<(Entity, &SimId, &InRoomInstance)>()
+        .query::<(Entity, &ObjectOccurrence, &InRoomInstance)>()
         .iter(world)
         .find(|(_, id, at)| **id == allocated.body && at.0 == room)
         .map(|(body, ..)| body);
@@ -427,7 +428,8 @@ pub fn forget(mut store: ResMut<HeldBagOperations>) {
 #[cfg(test)]
 mod retirement_tests {
     use super::*;
-    use ambition_platformer2d_shared_tangle::lifecycle::{SessionScopeId, SessionScopedEntity};
+    use ambition_platformer2d_shared_tangle::lifecycle::{RoomInstanceRoot, SessionScopeId, SessionScopedEntity};
+    use ambition_platformer2d_shared_tangle::sim_id::SimId;
 
     const LAB: LiveRoomInstance = LiveRoomInstance::ACTIVATION.next();
     const HUB: LiveRoomInstance = LAB.next();
@@ -448,15 +450,23 @@ mod retirement_tests {
         world
     }
 
+    /// A body of placement `id` in `room`, with its occurrence (the room's
+    /// root is made on first use).
     fn body(world: &mut World, id: &str, room: LiveRoomInstance) -> Entity {
-        world
+        let rooted = world.query_filtered::<&LiveRoomInstance, With<RoomInstanceRoot>>().iter(world).any(|at| *at == room);
+        if !rooted {
+            world.spawn((RoomInstanceRoot, room, SessionScopedEntity(SessionScopeId(1))));
+        }
+        let body = world
             .spawn((
                 SimId::placement(id),
                 InRoomInstance(room),
                 SessionScopedEntity(SessionScopeId(1)),
                 ambition_characters::actor::BodyHealth::new(ambition_characters::actor::Health::new(3)),
             ))
-            .id()
+            .id();
+        ensure_object_occurrence(world, body).expect("the fixture body has an occurrence");
+        body
     }
 
     /// Confirm every tick up to `tick` and let the bag decide and settle.
@@ -477,8 +487,10 @@ mod retirement_tests {
     /// CW2 retirement: a use whose recipient's room retires before the
     /// decision gives that body nothing, and the cell comes back once. A
     /// later instance of the same room, with a body of the same placement,
-    /// is a different address: the old allocation does not reach it. The
-    /// control keeps the recipient in its room, and the cell is used.
+    /// is a different address: the old allocation does not reach it. Neither
+    /// does a body built again at the same placement in the same room, which
+    /// is another occurrence. The control keeps the recipient in its room, and
+    /// the cell is used.
     #[test]
     fn a_recipient_whose_room_retires_before_the_cut_gets_nothing_and_the_cell_returns_once() {
         let mut stays = world();
@@ -501,6 +513,17 @@ mod retirement_tests {
         confirm(&mut leaves, 13);
         assert_eq!(leaves.resource::<OwnedItems>().count(Item::HealthCell), 1, "the cell came back twice");
         assert_eq!(leaves.resource::<HeldBagOperations>().open_allocations(), 0);
+
+        // Bob dies before the cut and his placement is built again in the
+        // same room: the same SimId and room, another occurrence.
+        let mut rebuilt = world();
+        let bob = body(&mut rebuilt, "bob", LAB);
+        assert_eq!(admit_use(&mut rebuilt, bob, Item::HealthCell), BagAdmission::Held);
+        rebuilt.despawn(bob);
+        body(&mut rebuilt, "bob", LAB);
+        confirm(&mut rebuilt, 12);
+        assert_eq!(outcomes(&rebuilt), vec!["allocated", "returned"]);
+        assert_eq!(heals(&rebuilt), 0, "the cell reached a later occurrence of the same placement");
     }
 
     /// CW2: a decision row retires after the rewind horizon, and no tick a

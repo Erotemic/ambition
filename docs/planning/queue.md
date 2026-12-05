@@ -958,15 +958,14 @@ and distinguish direct findings from unmeasured effects.
 
 | Packet | First action | Acceptance and removal |
 | --- | --- | --- |
-| A5.2 | Carry explicit context through CLI/HTTP preflight, then compose sprite/scenery receipts | Same-name rooms in two packs resolve correctly; later failure retains earlier outcomes; remove default-profile reconstruction and inferred `generated` results |
+| A5.2 | Complete 2026-12-05 for context and repair | Both clients resolve the selected pack and report producer receipts. A scenery failure retains the sprite outcome. The owner page records source freshness follow-ups. |
 | L4.1 | Complete 2026-12-05 for entity move and level clone | Validate before write and install the prepared bytes at the owning path. Preview, refusal, changed mount and separate output have witnesses. |
 | SA1 | First source-edit routes delivered for Pointed Polygon, the robot, Scientist and PCA | The owned source edit survives rebuild. Inspect does not write a projection. Select any follow-up from the consolidated sprite plan. |
 | SA2 | Complete 2026-11-30 in renderer `27df173` | Director and Director Boss keep frame-space trajectories and measurements when the rig units change. The source round trip covers both facings. |
 | MA1 | Export music playback facts and link Hobford, then Dinosaur | One authored clock drives transitions; old audio retains old timing; remove duplicate game timing/paths and the migrated registry parser |
 | FX1 | Prepare common layer timing for synth/noise/Faust | Local control spans agree; intentional cropping stays explicit; remove backend duration precedence; review audible corrections |
 
-**Execution:** A5.2 context plumbing can begin independently of media
-schema work. The sprite plan records the conditions for new SA1 work. MA1 and FX1 stay in
+**Execution:** The sprite plan records the conditions for new SA1 work. MA1 and FX1 stay in
 separate audio owners. For each
 packet, implement its first customer and remove the displaced interpretation
 before expanding to more content. Preserve existing source formats where
@@ -2676,13 +2675,16 @@ cross-island live portal. Preserve the authored lab and common-body work.
 RV3 has baked and sheet bodies, held art, group fades and hit flash support.
 `7cff2a1e50` shares portal surfaces and flash selection before draw binding.
 `d5f6b32b30` moves the remaining shaded card surfaces to shared preparation.
-Sprite-backed scene preparation and device verification stay open.
+Animated sheet bodies and scenery share their sampled frames (2026-12-05).
+The plane, card, and portal outputs share prepared parallax panels.
+Held art and room fixtures share frames with the plane renderer.
+Remaining static sprites and device verification stay open.
 Preserve the maintainer's product order.
 
 **Failure / customer:** both renderers must consume the same sampled pose,
-view and logical order while owning their realization. Side-on still reads
-sprite frame state and uses private plane cameras for portal capture and
-whole-group composition.
+view and logical order while owning their realization. Side-on still takes
+some scenery from the plane sprite state. Portal capture and whole-group
+composition use private plane cameras.
 
 **Owner:** [presentation order and optional 2.5D rendering](engine/presentation-order-and-25d-rendering.md).
 PVS-2 retains visual sampling; portal P5/P6 retains projection/capture.
@@ -2708,9 +2710,12 @@ this review establishes no new device recapture.
 The [2026-12-05 desktop repeat](../../dev/ambition_dev_measurements/summaries/rv3-card-consumers-20261205.md)
 records the prepared mesh counts, portal crossing and matched frame
 intervals. Side-on still takes longer per frame in both measured rooms.
+The [shared sheet frame repeat](../../dev/ambition_dev_measurements/summaries/rv3-shared-sheet-frames-20261205.md)
+records the same view intervals and the Fell, workshop and Portal Lab captures
+after animated sheets begin to share their frame sample.
 
-**Next action:** continue RV3's shared appearance products for scenery and
-sheet-backed sprites. Verify portal effects in the rollout configuration.
+**Next action:** continue RV3's shared appearance products for static scenery.
+Verify portal effects in the rollout configuration.
 Retain whole-group composition, direct parts and portal readiness. Repeat
 the matched target-device comparison before a performance claim. Keep 2D
 the default and 3D optional.

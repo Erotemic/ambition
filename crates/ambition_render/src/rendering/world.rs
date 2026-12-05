@@ -6,6 +6,8 @@
 use ambition_entity_catalog::prop_appearance::PropAppearance;
 use ambition_platformer2d_core as ae;
 use ambition_platformer2d_core::AabbExt;
+#[cfg(feature = "portal_render")]
+use ambition_portal2d_presentation::PortalFixedScenery;
 use bevy::math::Vec2 as BVec2;
 use bevy::prelude::*;
 use bevy::sprite::Anchor;
@@ -497,7 +499,7 @@ pub fn spawn_room_prop(
         let translation = world_to_bevy(world, center, depth);
         let visual = spawn_prop_visual(commands, session_scope, prop, translation, width, tile, assets, prop_sheets);
         #[cfg(feature = "portal_render")]
-        commands.entity(visual).insert(ambition_portal2d_presentation::PortalFixedScenery);
+        commands.entity(visual).insert(PortalFixedScenery);
         #[cfg(not(feature = "portal_render"))]
         let _ = visual;
     };
@@ -615,6 +617,11 @@ pub(super) fn spawn_feature_prop(
 /// collision/world surfaces (0). It is not a camera or overlay layer.
 const WATER_BACKDROP_Z: f32 = -8.0;
 
+/// Keep the water boundary on the play plane in an oblique view.
+#[derive(Component, Clone, Copy)]
+#[cfg_attr(feature = "portal_render", require(PortalFixedScenery = PortalFixedScenery))]
+pub(super) struct WaterPlane;
+
 /// Render a water region in its room's coordinates.
 ///
 /// The optional theme backplate is bounded by the real water volume. It draws
@@ -645,7 +652,7 @@ fn spawn_water_region(
         commands.spawn_session_scoped(
             session_scope,
             (
-                Sprite::from_color(matte, render),
+                super::sprite_frame::PreparedSpriteFrame::centered(Sprite::from_color(matte, render)).with_plane(),
                 Transform::from_translation(world_to_bevy(
                     world,
                     region.aabb.center(),
@@ -663,18 +670,17 @@ fn spawn_water_region(
             ),
         );
     }
-    let (body_color, body_z) = match region.kind {
-        // Cool blue, mostly transparent, just above blocks.
-        ae::WaterKind::Clear => (Color::srgba(0.24, 0.72, 0.88, 0.32), WORLD_Z_BLOCK + 5.0),
-        // Dark teal, near-opaque, above the player so it hides what is below.
-        ae::WaterKind::Murky => (Color::srgba(0.10, 0.20, 0.18, 0.88), WORLD_Z_PLAYER + 5.0),
+    let body_color = match region.kind {
+        ae::WaterKind::Clear => Color::srgba(0.24, 0.72, 0.88, 0.32),
+        ae::WaterKind::Murky => Color::srgba(0.10, 0.20, 0.18, 0.88),
     };
     let mut body = commands.spawn_session_scoped(
         session_scope,
         (
-            Sprite::from_color(body_color, render),
-            Transform::from_translation(world_to_bevy(world, region.aabb.center(), body_z)),
+            super::sprite_frame::PreparedSpriteFrame::centered(Sprite::from_color(body_color, render)).with_plane(),
+            Transform::from_translation(world_to_bevy(world, region.aabb.center(), WORLD_Z_PLAYER + 5.0)),
             Name::new(format!("Water body ({:?})", region.kind)),
+            WaterPlane,
             WorldSprite,
             RoomVisual,
         ),
@@ -687,11 +693,11 @@ fn spawn_water_region(
         body.insert(fixture);
     }
 
-    // Surface strip: a 4px band at the top of the region, above the body and
-    // the player, so the surface shows even through Murky.
-    let strip_color = match region.kind {
-        ae::WaterKind::Clear => Color::srgba(0.82, 0.95, 1.0, 0.85),
-        ae::WaterKind::Murky => Color::srgba(0.55, 0.78, 0.62, 0.95),
+    // Draw the clear-water highlight behind swimmers. Murky water keeps its
+    // highlight in front of the opaque volume.
+    let (strip_color, strip_z) = match region.kind {
+        ae::WaterKind::Clear => (Color::srgba(0.82, 0.95, 1.0, 0.85), WORLD_Z_DUMMY - 0.1),
+        ae::WaterKind::Murky => (Color::srgba(0.55, 0.78, 0.62, 0.95), WORLD_Z_PLAYER + 6.0),
     };
     let strip_h = 4.0;
     let strip_size = BVec2::new(size.x, strip_h);
@@ -699,9 +705,10 @@ fn spawn_water_region(
     let mut strip = commands.spawn_session_scoped(
         session_scope,
         (
-            Sprite::from_color(strip_color, strip_size),
-            Transform::from_translation(world_to_bevy(world, strip_center, WORLD_Z_PLAYER + 6.0)),
+            super::sprite_frame::PreparedSpriteFrame::centered(Sprite::from_color(strip_color, strip_size)).with_plane(),
+            Transform::from_translation(world_to_bevy(world, strip_center, strip_z)),
             Name::new(format!("Water surface ({:?})", region.kind)),
+            WaterPlane,
             WorldSprite,
             RoomVisual,
         ),
@@ -815,7 +822,7 @@ fn spawn_climbable_region(
     let mut body = commands.spawn_session_scoped(
         session_scope,
         (
-            Sprite::from_color(body_color, render),
+            super::sprite_frame::PreparedSpriteFrame::centered(Sprite::from_color(body_color, render)).with_plane(),
             Transform::from_translation(world_to_bevy(world, region.aabb.center(), body_z)),
             Name::new(format!("Climbable body ({:?})", region.kind)),
             WorldSprite,
@@ -845,7 +852,7 @@ fn spawn_climbable_region(
             let mut y = top + 8.0;
             while y < bottom - 4.0 {
                 parent.spawn((
-                    Sprite::from_color(rung_color, rung_size),
+                    super::sprite_frame::PreparedSpriteFrame::centered(Sprite::from_color(rung_color, rung_size)).with_plane(),
                     // Room y is down and the y of a child is up.
                     Transform::from_xyz(0.0, centre_y - y, 0.5),
                     Name::new(label.clone()),
@@ -957,7 +964,7 @@ fn spawn_structure_part(
     let mut body = commands.spawn_session_scoped(
         session_scope,
         (
-            Sprite::from_color(colour, render),
+            super::sprite_frame::PreparedSpriteFrame::centered(Sprite::from_color(colour, render)).with_plane(),
             Transform::from_translation(world_to_bevy(world, center, z)),
             Name::new(format!("Structure ({kind:?})")),
             WorldSprite,
@@ -2107,6 +2114,7 @@ pub fn crumble_lock_wall_visuals(
     mut commands: Commands,
     time: Res<Time>,
     mut walls: Query<(Entity, &mut Sprite, &mut CharacterAnimator, Option<&mut Anchor>), With<LockWallCrumble>>,
+    mut scene: super::actors::SheetFramePublication,
 ) {
     for (entity, mut sprite, mut animator, anchor) in &mut walls {
         animator.request_clip([LOCK_WALL_BREAK_ROW], ambition_sprite_sheet::character::CharacterAnim::Idle);
@@ -2117,6 +2125,7 @@ pub fn crumble_lock_wall_visuals(
             time.delta_secs(),
             false,
             super::actors::StanceSquash::NONE,
+            Some((entity, &mut scene)),
         );
         if animator.clip_finished() {
             commands.entity(entity).try_despawn();

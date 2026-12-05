@@ -177,6 +177,7 @@ pub mod terrain_skin;
 pub mod chain_skin;
 pub mod projectile_visuals;
 pub(crate) mod sheet_atlas;
+mod sprite_frame;
 pub mod shrine_visuals;
 pub(crate) mod slash_visuals;
 #[cfg(feature = "simulation_trails")]
@@ -257,6 +258,7 @@ pub use nameplates::{
 };
 #[cfg(feature = "portal_render")]
 pub use parallax::sync_portal_capture_parallax_layers;
+pub(crate) use parallax::bind_parallax_sprites;
 pub use parallax::{
     ensure_active_room_parallax_theme,
     BackdropSelectionSet,
@@ -267,6 +269,7 @@ pub use parallax::{
     // The marker, so a consumer can ask whether a backdrop exists.
     // `fixtures/external_consumer` uses it.
     ParallaxLayerVisual,
+    ParallaxPanel,
     // The z of the layer in front of the play. A portal window does not show
     // it: it is between the eye and the portal.
     FOREGROUND_PARALLAX_Z,

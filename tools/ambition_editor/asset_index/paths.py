@@ -71,9 +71,9 @@ def publication_file(repo: Path) -> Path | None:
 _LIBRARY: dict[str, tuple] = {}
 
 
-def library(repo: Path) -> dict:
+def library(repo: Path, *, manifest: Path | None = None) -> dict:
     """The library manifest, parsed once per file version (a build asks thousands of times)."""
-    path = library_path(repo)
+    path = manifest if manifest is not None else library_path(repo)
     st = path.stat()
     stamp = (st.st_size, st.st_mtime_ns)
     cached = _LIBRARY.get(str(path))

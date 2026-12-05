@@ -202,7 +202,7 @@ mod production_passes {
     /// tolerate that; a surviving root proves the mirror reached the write path.
     #[test]
     fn parallax_view_claim_survives_room_root_retirement() {
-        use crate::rendering::parallax::ParallaxLayerVisual;
+        use crate::rendering::parallax::{ParallaxLayerVisual, ParallaxPanel};
         use crate::rendering::per_view::{mirror_for_each_view, publish_view_sights, ViewSights};
         use ambition_sim_view::{LocalView, LocalViewId, PresentedForView};
         use bevy::ecs::system::RunSystemOnce;
@@ -219,8 +219,8 @@ mod production_passes {
             travel: Vec2::ZERO,
             world_size: Vec2::new(2000.0, 480.0),
         };
-        app.world_mut().spawn((Sprite::default(), layer, Doomed));
-        app.world_mut().spawn((Sprite::default(), layer, Witness));
+        app.world_mut().spawn((ParallaxPanel::default(), layer, Doomed));
+        app.world_mut().spawn((ParallaxPanel::default(), layer, Witness));
 
         run_frame_despawning_targets_with_witness::<
             Doomed,

@@ -261,6 +261,13 @@ impl Plugin for SessionRoomVisualsPlugin {
                 .after(crate::rendering::ViewCopySet)
                 .after(crate::rendering::present_live_room_parallax),
         );
+        app.add_systems(
+            PostUpdate,
+            crate::rendering::bind_parallax_sprites
+                .after(bevy::camera::CameraUpdateSystems)
+                .after(crate::rendering::view_isolation::isolate_per_view_projections)
+                .before(bevy::camera::visibility::VisibilitySystems::CalculateBounds),
+        );
     }
 }
 

@@ -64,11 +64,14 @@ def _code_stamp() -> tuple:
     return tuple(sorted((path.name, path.stat().st_mtime_ns) for path in Path(__file__).parent.glob("*.py")))
 
 
-def make_handler(repo: Path, catalog, status=None, landing=None, out=None, profile="ambition"):
+def make_handler(repo: Path, catalog, status=None, landing=None, out=None, profile="ambition", preflight_context=None):
     """`landing` is the page's path relative to `repo`; `/` redirects to it."""
     lock = threading.Lock()
     started = _code_stamp()
-    pack = sources.pack_dir(repo, profile)
+    from . import preflight
+
+    context = preflight_context or preflight.Context.resolve(repo, profile=profile)
+    pack = context.pack
     edits = {"/api/room-music": edit_content.room_music, "/api/character-cast": edit_content.character_cast,
              "/api/reference-art": reference_art.edit}
     def current_catalog():
@@ -207,7 +210,8 @@ def make_handler(repo: Path, catalog, status=None, landing=None, out=None, profi
                     if path in edits:
                         return self.reply(200, edits[path](repo, pack, data, save=True))
                     if self.command == "POST" and path == "/api/asset-preflight":
-                        from . import preflight
+                        if data.get("context_id") != context.describe()["id"]:
+                            return self.reply(409, {"error": "This page uses another asset context. Reload the prepared editor index."})
                         selection = {}
                         for key in ("worlds", "rooms", "characters", "effects"):
                             values = data.get(key, [])
@@ -219,11 +223,7 @@ def make_handler(repo: Path, catalog, status=None, landing=None, out=None, profi
                         selection["purpose"] = data.get("purpose", "play")
                         if selection["purpose"] not in {"play", "capture", "headless"}:
                             raise ValueError("Unknown preflight purpose")
-                        result = preflight.collect(repo, **selection)
-                        if data.get("generate_missing"):
-                            generated = preflight.generate_missing(repo, result)
-                            result = preflight.collect(repo, **selection)
-                            result["generated"] = generated
+                        result = preflight.prepare_scope(context, repair=data.get("generate_missing", False), **selection)
                         return self.reply(200, result)
                     current = current_catalog()
                     if self.command != "POST" or path != "/api/asset-reviews":
@@ -320,7 +320,7 @@ def kill_server(port: int, log=print) -> bool:
 
 
 def serve(repo: Path, out: Path, *, host="all", port=8767, open_browser=False, build=None,
-          refresh_command=None, kill=False, profile="ambition", binary=None):
+          refresh_command=None, kill=False, profile="ambition", binary=None, manifest=None, python=None):
     """Serve the last index while a refresh runs in a separate process.
 
     Refresh on startup and when an open page sees an input change.
@@ -373,7 +373,7 @@ def serve(repo: Path, out: Path, *, host="all", port=8767, open_browser=False, b
         if not (out / catalog_page.INDEX).is_file():
             log("Preparing the browser catalog from the existing index")
             catalog_page.write(out, current_catalog())
-        page.copy(out)
+        page.copy(out, current_catalog().get("preflight_context"))
     content_inputs, fingerprint = sources.content_watch(repo, out, profile) if refresh_command else (set(), None)
 
     def catalog_built_at():
@@ -462,7 +462,10 @@ def serve(repo: Path, out: Path, *, host="all", port=8767, open_browser=False, b
         print(f"Ambition Editor: binding {bind} — editing, reviews and preflight are reachable from other machines.",
               flush=True)
     landing = (out / "index.html").relative_to(repo).as_posix()
-    with ThreadingHTTPServer((bind, port), make_handler(repo, current_catalog, refresh_status, landing, out, profile)) as server:
+    from .preflight import Context
+    context = Context.resolve(repo, profile=profile, manifest=manifest, binary=binary, python=python)
+    handler = make_handler(repo, current_catalog, refresh_status, landing, out, preflight_context=context)
+    with ThreadingHTTPServer((bind, port), handler) as server:
         url_host = "localhost" if bind in {"127.0.0.1", "0.0.0.0"} else bind
         url = f"http://{url_host}:{server.server_port}/"
         print(f"Ambition Editor: {url}", flush=True)

@@ -3,11 +3,12 @@ from __future__ import annotations
 
 from collections import defaultdict
 from concurrent.futures import ThreadPoolExecutor
+from dataclasses import dataclass
 import json
 from pathlib import Path
 import shlex
+import shutil
 import subprocess
-import sys
 import hashlib
 import os
 
@@ -17,12 +18,45 @@ from .paths import library, library_path
 SCHEMA = "ambition.asset_preflight.v1"
 
 
-def content(repo: Path, profile: str, binary: Path | None = None) -> dict:
-    binary = binary or sources.default_binary(repo)
+@dataclass(frozen=True)
+class Context:
+    repo: Path
+    pack: Path
+    manifest: Path
+    binary: Path
+    python: str
+
+    @classmethod
+    def resolve(cls, repo: Path, *, profile="ambition", manifest=None, binary=None, python=None):
+        repo = repo.resolve()
+        interpreter = sources.renderer_python(repo, python)
+        # Keep a virtual environment's entry point. Its symlink target does
+        # not select the same packages.
+        interpreter = shutil.which(interpreter) or interpreter
+        if os.path.dirname(interpreter):
+            interpreter = str(Path(interpreter).absolute())
+        return cls(
+            repo, sources.pack_dir(repo, profile),
+            (repo / manifest if manifest is not None else library_path(repo)).resolve(),
+            (binary or sources.default_binary(repo)).absolute(), interpreter,
+        )
+
+    def describe(self) -> dict:
+        route = dict(repo=str(self.repo), pack=str(self.pack), manifest=str(self.manifest),
+                     content_binary=str(self.binary), renderer_python=self.python)
+        context_id = hashlib.sha256(json.dumps(route, sort_keys=True).encode()).hexdigest()
+        return dict(route, id=context_id)
+
+    def environment(self) -> dict[str, str]:
+        return dict(os.environ, AMBITION_CONTENT_LIBRARY=str(self.manifest), AMBITION_SPRITE_PYTHON=self.python)
+
+
+def content(context: Context) -> dict:
+    binary = context.binary
     if not binary.is_file():
         raise ValueError(f"Content tool not found: {binary}. Build it once: {sources.BUILD_BINARY}")
-    done = subprocess.run([str(binary), str(sources.pack_dir(repo, profile)), "--inspect-art", "--no-asset-check"],
-                          cwd=repo, capture_output=True, text=True)
+    done = subprocess.run([str(binary), str(context.pack), "--inspect-art", "--no-asset-check"],
+                          cwd=context.repo, capture_output=True, text=True, env=context.environment())
     if done.returncode:
         raise ValueError(f"Content preparation failed:\n{done.stderr[-4000:]}")
     report = json.loads(done.stdout)
@@ -231,50 +265,73 @@ def prepare(prepared: dict, products: dict, *, worlds=(), rooms=(), characters=(
             "generation_limit": "Each sprite target builds all its supported quality tiers. Gameplay-only targets publish no image payloads. Optional media is not generated."}
 
 
-def collect(repo: Path, *, profile="ambition", binary=None, python=None, **selection) -> dict:
+def collect(context: Context, **selection) -> dict:
+    environment = context.environment()
     with ThreadPoolExecutor(max_workers=2) as workers:
         needs_content = any(selection.get(key) for key in ('worlds', 'rooms', 'characters'))
-        prepared = workers.submit(content, repo, profile, binary) if needs_content else None
-        products = workers.submit(sources.products, repo, python, catalog=True)
+        prepared = workers.submit(content, context) if needs_content else None
+        products = workers.submit(sources.products, context.repo, context.python, catalog=True, env=environment)
         report = products.result()
         if not report.get("units"):
             raise ValueError("Product discovery failed: " + "; ".join(report.get("warnings", [])))
         prepared = prepared.result() if prepared else {}
-        owner = library(repo)["id"]
+        owner = library(context.repo, manifest=context.manifest)["id"]
         plan = prepare(prepared, report, owner=owner, **selection)
         inspect = [uid for uid, unit in plan["units"].items()
                    if unit["required"] and unit["availability"] == "not-checked"]
         if not inspect:
-            return plan
-        availability = sources.products(repo, python, requested=inspect)
+            return dict(plan, context=context.describe())
+        availability = sources.products(context.repo, context.python, requested=inspect, env=environment)
         absent = set(inspect) - availability.get("units", {}).keys()
         if absent:
             raise ValueError(f"Product availability failed for {sorted(absent)}: {availability.get('warnings', [])}")
         report["units"].update(availability["units"])
         report["publication"] = availability["publication"]
-        return prepare(prepared, report, owner=owner, **selection)
+        return dict(prepare(prepared, report, owner=owner, **selection), context=context.describe())
 
 
-def generate_missing(repo: Path, report: dict, *, python=None) -> list[str]:
+def run_producer(context: Context, producer: str, units: list[str]) -> dict:
+    script = "sprites" if producer == "sprites" else "backgrounds"
+    command = [str(context.repo / f"scripts/regen/{script}.sh"), "--missing-only", "--json"]
+    for uid in units:
+        prefix, name = uid.split(":", 1)
+        command.extend(("--" + prefix, name))
+    result = dict(producer=producer, requested=units, receipt=None, returncode=None, error=None)
+    try:
+        done = subprocess.run(command, cwd=context.repo, stdout=subprocess.PIPE, text=True,
+                              env=context.environment())
+        result["returncode"] = done.returncode
+        receipt = json.loads(done.stdout)
+        if (not isinstance(receipt, dict) or receipt.get("schema") != 1
+                or receipt.get("producer") != producer or receipt.get("mode") != "only-missing"
+                or set(receipt.get("requested", ())) != set(units)
+                or not isinstance(receipt.get("units"), dict) or not set(units) <= receipt["units"].keys()):
+            raise ValueError("Unexpected receipt")
+        result["receipt"] = receipt
+        result["error"] = receipt.get("error") or (f"Producer exit {done.returncode}" if done.returncode else None)
+    except (OSError, ValueError, TypeError) as error:
+        result["error"] = f"Outcome unconfirmed: {error}"
+    return result
+
+
+def generate_missing(context: Context, report: dict) -> list[dict]:
     if not report["complete"]:
         raise ValueError("Resolve all preflight diagnostics before generation.")
-    targets = [uid.removeprefix("target:") for uid in report["missing"] if uid.startswith("target:")]
-    commands = []
-    environment = dict(os.environ)
-    if python:
-        environment['AMBITION_SPRITE_PYTHON'] = python
-    if targets:
-        command = [str(repo / "scripts/regen/sprites.sh"), "--missing-only"]
-        for target in targets:
-            command += ["--target", target]
-        subprocess.run(command, cwd=repo, check=True, stdout=sys.stderr, env=environment)
-        commands.extend("target:" + target for target in targets)
-    scenery = [uid for uid in report["missing"] if uid.startswith(("theme:", "skin:"))]
-    if scenery:
-        command = [str(repo / "scripts/regen/backgrounds.sh"), "--missing-only"]
-        for uid in scenery:
-            prefix, name = uid.split(":", 1)
-            command += ["--" + prefix, name]
-        subprocess.run(command, cwd=repo, check=True, stdout=sys.stderr, env=environment)
-        commands.extend(scenery)
-    return commands
+    if report.get("context") != context.describe():
+        raise ValueError("The generation plan belongs to another asset context.")
+    routes = (("sprites", ("target:",)), ("scenery", ("theme:", "skin:", "sky:")))
+    return [run_producer(context, producer, units) for producer, prefixes in routes
+            if (units := [uid for uid in report["missing"] if uid.startswith(prefixes)])]
+
+
+def prepare_scope(context: Context, *, repair=False, **selection) -> dict:
+    report = collect(context, **selection)
+    if not repair:
+        return report
+    repairs = generate_missing(context, report)
+    if repairs:
+        try:
+            report = collect(context, **selection)
+        except (ValueError, OSError, subprocess.CalledProcessError) as error:
+            report.update(ready=None, complete=False, refresh_error=str(error))
+    return dict(report, repairs=repairs, repair_ok=all(row["error"] is None for row in repairs))

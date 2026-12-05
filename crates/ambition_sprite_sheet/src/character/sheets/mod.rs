@@ -93,7 +93,7 @@ pub struct CharacterSheetSpec {
     /// The sheet's row names, resolved once: a drawing binds its chain
     /// through this every frame ([`Self::clip_slot`]).
     row_names: std::sync::Arc<ambition_platformer2d_shared_tangle::binding::Resolver<crate::binding::AnimRow>>,
-    /// Loop rules in row order. A rig's explicit rule takes precedence.
+    /// Loop rules in row order. A published rule takes precedence.
     row_playback: std::sync::Arc<[RowPlayback]>,
 }
 
@@ -702,6 +702,17 @@ pub(crate) fn spec_from_record(record: &SheetRecord, tuning: &SheetTuning) -> Ch
     // split, else the single `image` as the sole page-0 entry. Resolved
     // against the page-0 image's directory at load time.
     let mirror_slots = record.mirror_slots().expect("sheet records have valid mirror pairs");
+    let mut row_playback: Vec<_> = record.rows.iter().map(|row| RowPlayback {
+        authored_loop: row.looping,
+        default_loop: crate::character::row_loops(&row.animation),
+    }).collect();
+    for (base, mirror) in mirror_slots.iter().enumerate() {
+        if let Some(mirror) = *mirror {
+            let rule = row_playback[base].authored_loop.or(row_playback[mirror].authored_loop);
+            row_playback[base].authored_loop = rule;
+            row_playback[mirror].authored_loop = rule;
+        }
+    }
     let page_images = if record.images.is_empty() {
         vec![record.image.clone()]
     } else {
@@ -722,21 +733,22 @@ pub(crate) fn spec_from_record(record: &SheetRecord, tuning: &SheetTuning) -> Ch
         feet_anchor_y,
         frame_sample_inset,
         row_names: std::sync::Arc::new(record.anim_rows()),
-        row_playback: record.rows.iter().map(|row| RowPlayback {
-            authored_loop: None,
-            default_loop: crate::character::row_loops(&row.animation),
-        }).collect(),
+        row_playback: row_playback.into(),
     }
 }
 
-/// [`spec_from_record`], with each row's loop rule read from the body rig
-/// that drew the sheet, when its target publishes one.
+/// Read missing loop rules from the older body-rig publication.
 pub(crate) fn spec_from_content(content: &crate::SpriteContent, record: &SheetRecord, tuning: &SheetTuning) -> CharacterSheetSpec {
     let mut spec = spec_from_record(record, tuning);
+    if spec.row_playback.iter().all(|rule| rule.authored_loop.is_some()) {
+        return spec;
+    }
     if let Some(rig) = crate::baked_body_rigs::admitted_body_rig(content, &record.target) {
         let playback = std::sync::Arc::make_mut(&mut spec.row_playback);
         for (playback, row) in playback.iter_mut().zip(&record.rows) {
-            playback.authored_loop = crate::baked_body_rigs::authored_clip_loop(&rig, &row.animation);
+            if playback.authored_loop.is_none() {
+                playback.authored_loop = crate::baked_body_rigs::authored_clip_loop(&rig, row.mirror_of.as_deref().unwrap_or(&row.animation));
+            }
         }
     }
     spec

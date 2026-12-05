@@ -168,7 +168,7 @@ pub fn landmark_table(baked: BakedLandmarks, loops: impl Fn(&str) -> bool) -> Bo
                     .into_iter()
                     .map(|frame| -> LandmarkFrame { frame.map(|point| point.map(|(x, y)| Vec2::new(x, y))) })
                     .collect();
-                let looping = loops(&name);
+                let looping = clip.looping.unwrap_or_else(|| loops(&name));
                 (
                     name,
                     LandmarkClip {
@@ -350,6 +350,9 @@ mod tests {
                 let drawn = flipbook.clip(name).unwrap_or_else(|| panic!("{target}: no clip `{name}`"));
                 assert_eq!(clip.frames.len(), drawn.frame_count(), "{target}/{name}");
                 assert_eq!(clip.frame_duration_s, drawn.frame_duration_s, "{target}/{name}");
+                if let Some(looping) = source.clips[name].looping {
+                    assert_eq!(clip.looping, looping, "{target}/{name}");
+                }
                 for (index, frame) in clip.frames.iter().enumerate() {
                     let draws = flipbook.frame(name, index).expect("a frame of the clip");
                     for landmark in Landmark::ALL {
@@ -395,6 +398,7 @@ mod tests {
                     "pet".to_string(),
                     BakedLandmarkClip {
                         frame_duration_s: 0.125,
+                        looping: None,
                         frames: vec![frame],
                     },
                 )]

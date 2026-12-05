@@ -101,6 +101,7 @@ pub fn landmarks_of(published: &super::published::Published) -> Option<super::la
             name.clone(),
             lp::BakedLandmarkClip {
                 frame_duration_s: clip.frame_duration_s,
+                looping: clip.looping,
                 frames,
             },
         );

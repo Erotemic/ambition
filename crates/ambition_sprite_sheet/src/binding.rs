@@ -112,6 +112,7 @@ mod tests {
                 frame_count: 4,
                 duration_ms: 400,
                 duration_secs: 0.4,
+                looping: None,
                 page: 0,
                 mirror_of: None,
                 rects: Vec::new(),

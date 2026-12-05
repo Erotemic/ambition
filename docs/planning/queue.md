@@ -1092,7 +1092,7 @@ and rig presentation for the selected picture, with renderer-authored
 visual bindings. Design: [expressive poses, Phase 3](demos/smash-expressive-fighter-poses.md#phase-3---improve-continuity-and-body-weight-polish).
 
 **Next action:** [CLIP1/CLIP2](demos/smash-expressive-fighter-poses.md#clip1--carry-the-beat-through-the-existing-clip-request):
-carry occurrence, semantic beat, owner time and authored loop rule through
+carry occurrence, semantic beat and owner time through
 complete candidates in the existing clip request; align pose-modifier
 clocks (the landing and ceiling-tech art is bound, CLIP2). In parallel,
 [CLIP3](demos/smash-expressive-fighter-poses.md#clip3--preserve-source-motion-under-ruleset-retiming)
@@ -1104,8 +1104,9 @@ track at the same source phase as the live strike (`ClipPhase`, 2026-12-01).
 The Admiral's source and Smash forward smashes were captured through the
 live renderer (2026-12-05). Alice's selected Hash Collision sheet now
 supplies the live launcher hull and retains the two moveset pins. Repeat
-the Hash forecast with that publication. Continue CLIP1/CLIP2 with the
-published loop rule and the Admiral's reaction. ACT3 owns the later full
+the Hash forecast with that publication. The published sheet and part
+clips now carry the authored loop rule (2026-12-05). Continue CLIP1/CLIP2
+with the Admiral's reaction and the owner clock. ACT3 owns the later full
 tech/getup episode. Use the existing rigs and blends.
 
 **Retained receipts:** the measurement is done (2026-11-14, Scout:

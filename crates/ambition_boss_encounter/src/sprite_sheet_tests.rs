@@ -154,6 +154,7 @@ fn fsm_record(frame_w: u32, frame_h: u32, label_w: u32) -> ambition_sprite_sheet
             frame_count: *n,
             duration_ms: 100,
             duration_secs: 0.1,
+            looping: None,
             page: 0,
             mirror_of: None,
             rects: (0..*n)

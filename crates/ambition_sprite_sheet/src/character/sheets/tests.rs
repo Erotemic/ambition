@@ -973,7 +973,9 @@ fn a_clip_slaved_to_a_move_is_drawn_at_the_moves_progress() {
     assert_eq!(at(0.25), 2, "the last third draws frame 2");
 
     let mut looping_asset = asset.clone();
-    std::sync::Arc::make_mut(&mut looping_asset.spec.row_playback)[slot].authored_loop = Some(true);
+    let looping_record = ron::from_str(&ron_text.replace("duration_secs: 0.06,", "duration_secs: 0.06, looping: Some(true),"))
+        .expect("the published loop rule parses");
+    looping_asset.spec = spec_from_record(&looping_record, &SheetTuning::new(1.0, 1));
     let mut named = CharacterAnimator::new(&looping_asset);
     named.request_clip(["attack_side"], CharacterAnim::Idle);
     let mut semantic = CharacterAnimator::new(&looping_asset);
@@ -981,6 +983,8 @@ fn a_clip_slaved_to_a_move_is_drawn_at_the_moves_progress() {
     for cursor in [&mut named, &mut semantic] {
         assert_eq!(cursor.tick(0.241), spec.flat_index_at(slot, 1));
     }
+    named.slave_clip_to(Some(1.0));
+    assert_eq!(named.tick(0.5), spec.flat_index_at(slot, 2));
 
     // A phase is ignored when no clip row is showing: the semantic pose keeps
     // its own clock rather than being indexed by a move it is not drawing.
@@ -1010,6 +1014,7 @@ fn a_mirror_row_is_drawn_instead_of_flipping_its_original() {
             frame_height: 64,
             rows: [
                 (animation: "idle", row_index: 0, frame_count: 2, duration_ms: 100, duration_secs: 0.1,
+                 looping: Some(false),
                  rects: [
                     (x: 0, y: 0, w: 20, h: 40, off: (10, 20)),
                     (x: 32, y: 0, w: 20, h: 40, off: (10, 20)),
@@ -1062,6 +1067,8 @@ fn a_mirror_row_is_drawn_instead_of_flipping_its_original() {
     assert_eq!(size_r, size_l);
     assert!((anchor_l.x + anchor_r.x).abs() < 1e-5, "{anchor_l:?} vs {anchor_r:?}");
     assert!((anchor_l.y - anchor_r.y).abs() < 1e-5);
+    assert_eq!(right.tick(0.31), spec.flat_index_at(0, 1));
+    assert_eq!(left.tick(0.31), spec.flat_index_at(1, 1));
 
     // A clip row with no mirror still flips.
     let symmetric = spec_from_record(

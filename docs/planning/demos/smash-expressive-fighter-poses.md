@@ -275,10 +275,7 @@ sprite content takes each row's loop rule from the body rig that drew it
 for by name on the sheet clock when its rig says so; an owner's phase or
 seconds still drive it. The Admiral's `tumble` loops and Scout's holds;
 `dizzy`, `sleep`, `prone_face_up` and `grabbed` loop where they held their
-last frame. A sheet with no rig keeps the fallback: a named clip holds
-unless its request loops it. Open: the published sheet and part-flipbook
-metadata still drop the rule (a renderer change and a republish), pose rows
-still use `non_looping`. A `~mirrored` row takes its source row's rule in
+last frame. A `~mirrored` row takes its source row's rule in
 `row_loops` since the same day; the rig probe's disagreement fell from 69
 clip names to 61. (Correction: that commit, 7ed2e04af, said it fixed the
 landmark table's mirrored stances, but the landmark tables hold no mirror
@@ -288,6 +285,15 @@ row by its pose, a row that is no pose as its rig authored, else held.
 Probed: the Admiral's `tumble` and both his and Scout's `dizzy` landmark
 clips loop as the art does, and Scout's `tumble` holds, as his rig says. Launch/tumble and guard-break occurrences, the getup episode
 (ACT3) and steps 4 and 6 are open.
+
+**Built (2026-12-05), published loop rules:** the sheet and part publisher
+copies the authored rule to both products. Named and semantic rows use the
+sheet's rule on their own clock. A mirror uses its source row's rule. The
+landmark table takes the part clip's rule. Older sheets can still use the
+body-rig rule and then the semantic default. The active Admiral and
+Projectile Polygon bundles declare opposite rules for `tumble` in the
+sheet and part products. The owner can still drive a row with phase or
+elapsed seconds.
 
 **Built (2026-11-29), step 5's clock:** the rig's carriage blend and
 follow-through, and a blink performed on a body, advance on the body's
@@ -314,7 +320,7 @@ animation graph.
 | [`ClipRequest::ahead_of`, `with_pin`](../../../crates/ambition_sim_view/src/anim_index.rs) | Charge fallback discards the base time/mask; pin handling repairs base time but can apply the pin's mask when its row is absent |
 | [Landing overlay](../../../crates/ambition_platformer2d_actor/src/body/movement_fx.rs), [Scout motion source](../../../tools/ambition_sprite2d_renderer/ambition_sprite2d_renderer/targets/characters/player_robot_v3_motion.py) | Soft/hard landing holds last 160/340 ms; the selected authored clips last 492/760 ms (the picture runs to the row's end since 2026-11-29) |
 | [Getup facts](../../../crates/ambition_platformer2d_core/src/movement/facts.rs), [Admiral motion source](../../../tools/ambition_sprite2d_renderer/ambition_sprite2d_renderer/targets/characters/_pirate_admiral_fighter.py) | The 300 ms invulnerability selects recovery art; authored getup/getup roll last 504/406 ms |
-| [Sheet row](../../../crates/ambition_sprite_sheet/src/lib.rs), [prepared part clip](../../../crates/ambition_sprite_sheet/src/character/rigged.rs), [part publisher](../../../tools/ambition_sprite2d_renderer/ambition_sprite2d_renderer/authoring/part_flipbook.py) | Sheet/part clip metadata drops authored looping, although the semantic rig can retain it (a rigged sheet's spec reads it from the rig since 2026-11-29) |
+| [Sheet row](../../../crates/ambition_sprite_sheet/src/lib.rs), [landmark clip](../../../crates/ambition_sprite_sheet/src/character/landmarks_published.rs), [part publisher](../../../tools/ambition_sprite2d_renderer/ambition_sprite2d_renderer/authoring/part_flipbook.py) | Published rules take precedence over the body-rig and semantic defaults (2026-12-05). |
 | [Rig presentation](../../../crates/ambition_render/src/rendering/actors/rigged.rs), [animation adapter](../../../crates/ambition_render/src/rendering/actors/animation.rs) | Blend/follow-through use raw render delta; the animation uses entity presentation time (both use entity presentation time since 2026-11-29) |
 
 The landing durations do not prove that gameplay holds should grow. The

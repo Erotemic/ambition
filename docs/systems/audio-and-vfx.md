@@ -96,6 +96,28 @@ skulls and layouts for other characters. A quadruped has a horizontal spine
 and four legs. The effect uses the head landmark when available. Boneless
 characters show arcs.
 
+### Body ignition
+
+`ignition_looks` version 1 defines palettes and appearance bindings in a
+content pack. A binding applies to each matching character or prop in a
+live room that uses the pack. See [Preview ignition on a body](../recipes/preview-ignition.md).
+
+`ambition.feedback.ignition` version 1 accepts a key, an intensity in 0 to 2,
+and an optional look. The Rhai alias is `ignition`. The `boss_conduct` and
+`technique_execution` grants apply to the calling body. Keys have 1 to 64
+lowercase ASCII letters, digits, periods, underscores, or hyphens. The
+lease set holds at most eight script sources per body. A valid request
+replaces the intent with the same producer and key. Zero releases that
+source. A lease expires after two advancing cuts without renewal. Restore
+releases the leases of the restored room and clears its derived fire.
+
+The strongest source selects one look per live subject. On equal
+intensities, the producer and key give a stable order. The resolved look
+and drawn pose give the renderer its sample and time. The planar and
+side-on views use the same body-owned draw. Portal capture can reuse that
+draw and clip it for each observer. The simulation can run with the same
+requests and no renderer.
+
 ## When adding an effect
 
 1. Identify the semantic event or read model that already represents the

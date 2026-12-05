@@ -2,9 +2,9 @@
 
 use std::collections::BTreeMap;
 
+use crate::ignition_art::IgnitionRegions;
 use bevy::prelude::Component;
 use serde::Deserialize;
-use crate::ignition_art::IgnitionRegions;
 
 pub const SCHEMA: &str = "ignition_looks";
 pub const DEFAULT_LOOK: &str = "fire";
@@ -117,6 +117,8 @@ pub struct IgnitionLooks {
     pub looks: BTreeMap<String, IgnitionLook>,
     #[serde(deserialize_with = "unique_map")]
     pub characters: BTreeMap<String, IgnitionBinding>,
+    #[serde(deserialize_with = "unique_map")]
+    pub props: BTreeMap<String, IgnitionBinding>,
 }
 
 impl IgnitionLooks {
@@ -216,14 +218,12 @@ pub fn problems(looks: &IgnitionLooks) -> Vec<String> {
             problems.push(format!("Unknown default ignition look '{name}'."));
         }
     }
-    for (character, binding) in &looks.characters {
+    for (subject, binding) in looks.characters.iter().chain(&looks.props) {
         if !valid_intensity(binding.intensity) {
-            problems.push(format!(
-                "Invalid 'intensity' for ignition on '{character}'."
-            ));
+            problems.push(format!("Invalid 'intensity' for ignition on '{subject}'."));
         }
         if let Some(problem) = binding.regions.problem() {
-            problems.push(format!("Ignition regions on '{character}': {problem}"));
+            problems.push(format!("Ignition regions on '{subject}': {problem}"));
         }
         if let Some(name) = binding
             .look
@@ -231,7 +231,14 @@ pub fn problems(looks: &IgnitionLooks) -> Vec<String> {
             .filter(|name| looks.resolve(Some(name)).is_none())
         {
             problems.push(format!(
-                "Unknown ignition look '{name}' in the binding for '{character}'."
+                "Unknown ignition look '{name}' in the binding for '{subject}'."
+            ));
+        }
+    }
+    for (prop, binding) in &looks.props {
+        if matches!(binding.regions, IgnitionRegions::Mixed { .. }) {
+            problems.push(format!(
+                "Prop '{prop}' has no rig tracks for mixed ignition."
             ));
         }
     }

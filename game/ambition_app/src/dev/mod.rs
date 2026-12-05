@@ -17,6 +17,8 @@ pub mod frame_step;
 pub mod frame_data;
 #[cfg(feature = "dev_tools")]
 pub mod presentation_probe;
+#[cfg(all(feature = "dev_tools", feature = "render"))]
+mod ignition_preview;
 #[cfg(all(feature = "dev_tools", feature = "card_view", not(any(target_arch = "wasm32", target_os = "android"))))]
 mod renderer_panel;
 pub mod gamepad_probe;
@@ -308,6 +310,8 @@ fn install_egui_inspectors(app: &mut App) {
 
     #[cfg(all(feature = "card_view", not(any(target_arch = "wasm32", target_os = "android"))))]
     renderer_panel::install(app);
+    #[cfg(feature = "render")]
+    ignition_preview::install(app);
     app.add_plugins(WorldInspectorPlugin::new().run_if(world_inspector_visible));
 }
 

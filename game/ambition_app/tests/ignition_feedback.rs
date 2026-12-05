@@ -108,8 +108,12 @@ fn a_pack_prepares_ignition_and_refuses_bad_looks_and_targets() {
         let draft = ContentPackDraft::from_manifest_ron(
             r#"(id: "fixture", version: "0.1.0", namespace: "fixture", sources: [
                 (path: "ignition.ron", schema: "ignition_looks", version: 1),
+                (path: "props.ron", schema: "prop_sheets", version: 1),
             ])"#,
-            [("ignition.ron".to_owned(), text.to_owned())],
+            [
+                ("ignition.ron".to_owned(), text.to_owned()),
+                ("props.ron".to_owned(), r#"{"brazier": ()}"#.to_owned()),
+            ],
         )?;
         compile(&draft, &engine_schemas(), &AssetsUnchecked)
     };
@@ -117,6 +121,7 @@ fn a_pack_prepares_ignition_and_refuses_bad_looks_and_targets() {
         r#"(
         default: Some("violet"),
         looks: {"violet": (palette: (edge: (0.14, 0.02, 0.26)))},
+        props: {"brazier": ()},
     )"#,
     )
     .unwrap();
@@ -125,6 +130,7 @@ fn a_pack_prepares_ignition_and_refuses_bad_looks_and_targets() {
         looks.resolve(None).unwrap().palette.edge,
         [0.14, 0.02, 0.26]
     );
+    assert_eq!(looks.props["brazier"].intensity, 1.0);
     for (data, problem, location) in [
         (
             r#"(looks: {"overgrown": (reach: 250.0)})"#,
@@ -145,6 +151,11 @@ fn a_pack_prepares_ignition_and_refuses_bad_looks_and_targets() {
             r#"(characters: {"pilot": (look: Some("missing"))})"#,
             "missing",
             "ignition.ron",
+        ),
+        (
+            r#"(props: {"wrong_brazier": ()})"#,
+            "prop sheet `wrong_brazier`",
+            "props",
         ),
     ] {
         let failure = prepared(data).expect_err(data).render();

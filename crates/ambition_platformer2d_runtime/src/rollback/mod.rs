@@ -38,6 +38,12 @@ impl Plugin for AmbitionRollbackSchemaPlugin {
 
 const ENGINE: &str = "ambition_platformer2d_runtime";
 
+/// Rebuild the addressed work sets after a peer restore updates journals in place.
+pub fn rebuild_addressed_work_after_peer_restore(world: &mut World) {
+    crate::behavior_inbox::rebuild_open_call_work(world);
+    crate::behavior_events::rebuild_after_peer_restore(world);
+}
+
 pub fn register_engine_rollback_state(registrar: &mut impl RollbackRegistrar) {
     crate::behavior_inbox::register_rollback_state(registrar);
     crate::obstructions::register_rollback_state(registrar);

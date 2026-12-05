@@ -739,8 +739,7 @@ impl bevy::prelude::Plugin for PresentationVisualAnimationPlugin {
                 // rectangle. The app and every demo use this one path.
                 actors::bind_worn_character_presentation,
                 // Fallback for a bare `PlayerVisual` with no worn identity (a
-                // minimal shell): give it a sprite before `sync_visuals` queries
-                // `&mut Sprite`.
+                // minimal shell): prepare its frame before `sync_visuals` places it.
                 actors::ensure_player_visual_sprite,
                 actors::sync_visuals.in_set(SpriteVisualSync),
                 actors::upgrade_actor_sprites,

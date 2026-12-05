@@ -145,6 +145,8 @@ pub struct SheetFramePublication<'w, 's> {
     frames: Query<'w, 's, (&'static mut PreparedSpriteFrame, Has<SampledSheetFrame>)>,
     #[cfg(feature = "card_view")]
     cards: Option<Res<'w, crate::rendering::card_view::CardViewSettings>>,
+    #[cfg(feature = "card_view")]
+    developer_tools: Option<Res<'w, ambition_dev_tools::dev_tools::DeveloperTools>>,
 }
 
 impl SheetFramePublication<'_, '_> {
@@ -159,9 +161,31 @@ impl SheetFramePublication<'_, '_> {
 
     pub(crate) fn plane_enabled(&self) -> bool {
         #[cfg(feature = "card_view")]
-        return self.cards.as_ref().is_none_or(|cards| !cards.mode.replaces_plane());
+        return self.cards.as_ref().is_none_or(|cards| !cards.mode.replaces_plane())
+            || self.developer_tools.as_ref().is_some_and(|tools| tools.placeholder_sprites);
         #[cfg(not(feature = "card_view"))]
         true
+    }
+
+    pub(super) fn seed_frame(&mut self, entity: Entity, frame: PreparedSpriteFrame) {
+        let plane_enabled = self.plane_enabled();
+        let mut entity = self.commands.entity(entity);
+        entity.try_remove::<SampledSheetFrame>();
+        if plane_enabled {
+            entity.try_insert(frame.with_plane());
+        } else {
+            entity.try_remove::<(Sprite, Anchor)>().try_insert(frame);
+        }
+    }
+
+    pub(super) fn restore_plain_binding(&mut self, entity: Entity) {
+        if !self.plane_enabled() {
+            return;
+        }
+        if let Ok((frame, false)) = self.frames.get(entity) {
+            let binding = (frame.raster.clone(), frame.anchor);
+            self.commands.entity(entity).try_insert(binding);
+        }
     }
 
     fn publish(&mut self, entity: Entity, frame: &SheetFrame, mode: &SpriteImageMode, has_plane: bool) {

@@ -14,15 +14,16 @@ use ambition_platformer2d_shared_tangle::lifecycle::{
 use ambition_sim_view::FeatureViewIndex;
 
 /// When `DeveloperTools::hide_sprites` is on, force every `Sprite` entity to
-/// `Hidden` so only gizmo outlines show. When it turns off, restore every
-/// sprite to `Inherited` once, on the falling edge. Writing `Inherited` every
+/// `Hidden` so only gizmo outlines show. This includes prepared sprites with
+/// no plane binding. When it turns off, restore visibility once.
+/// Writing `Inherited` every
 /// frame would undo legitimate `Hidden` writes from other systems (collected
 /// pickups, the morph ball, a morphed player) and make them flicker. UI uses
 /// `Node`/`ImageNode`, not `Sprite`, so HUD and menus are unaffected.
 pub fn apply_hide_sprites_override(
     developer_tools: Res<ambition_dev_tools::dev_tools::DeveloperTools>,
     mut prev_active: Local<bool>,
-    mut sprites: Query<&mut Visibility, With<Sprite>>,
+    mut sprites: Query<&mut Visibility, Or<(With<Sprite>, With<super::super::PreparedSpriteFrame>)>>,
 ) {
     let active = effective_hide_sprites(&developer_tools);
     if active {

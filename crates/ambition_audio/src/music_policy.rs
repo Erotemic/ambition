@@ -37,6 +37,7 @@ pub struct MusicPlaybackSpec {
     pub ending_crossfade_seconds: Option<f32>,
     pub continuation_crossfade_seconds: Option<f32>,
     pub return_overlap_seconds: Option<f32>,
+    pub layer_fade_seconds: Option<f32>,
     pub ending_media_timeout_seconds: Option<f32>,
     pub timing: Option<MusicTimingRequirement>,
     pub exhausted: Option<MusicExhaustionPolicy>,
@@ -59,6 +60,7 @@ impl MusicPlaybackSpec {
             return_overlap_seconds: self
                 .return_overlap_seconds
                 .unwrap_or(base.return_overlap_seconds),
+            layer_fade_seconds: self.layer_fade_seconds.unwrap_or(base.layer_fade_seconds),
             ending_media_timeout_seconds: self
                 .ending_media_timeout_seconds
                 .unwrap_or(base.ending_media_timeout_seconds),
@@ -77,6 +79,7 @@ impl From<MusicPlaybackPolicy> for MusicPlaybackSpec {
             ending_crossfade_seconds: Some(policy.ending_crossfade_seconds),
             continuation_crossfade_seconds: Some(policy.continuation_crossfade_seconds),
             return_overlap_seconds: Some(policy.return_overlap_seconds),
+            layer_fade_seconds: Some(policy.layer_fade_seconds),
             ending_media_timeout_seconds: Some(policy.ending_media_timeout_seconds),
             timing: Some(policy.timing),
             exhausted: Some(policy.exhausted),
@@ -92,6 +95,9 @@ pub struct MusicPlaybackPolicy {
     pub ending_crossfade_seconds: f32,
     pub continuation_crossfade_seconds: f32,
     pub return_overlap_seconds: f32,
+    /// How long a layer takes to reach a new state's gain within one section
+    /// (the drums joining when a fight heats up). Zero switches at once.
+    pub layer_fade_seconds: f32,
     pub ending_media_timeout_seconds: f32,
     pub timing: MusicTimingRequirement,
     pub exhausted: MusicExhaustionPolicy,
@@ -106,6 +112,7 @@ impl Default for MusicPlaybackPolicy {
             ending_crossfade_seconds: 1.65,
             continuation_crossfade_seconds: 0.0,
             return_overlap_seconds: 2.25,
+            layer_fade_seconds: 1.2,
             ending_media_timeout_seconds: 5.0,
             timing: MusicTimingRequirement::FrameDriven,
             exhausted: MusicExhaustionPolicy::StartReadyTarget,

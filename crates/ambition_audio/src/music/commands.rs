@@ -173,6 +173,7 @@ impl MusicPlaybackCommands<'_> {
             looped: section.looped,
             fade_seconds,
             release_seconds: release_seconds.unwrap_or(fade_seconds),
+            layer_fade_seconds: cue.playback.layer_fade_seconds,
         });
     }
 
@@ -208,6 +209,7 @@ impl MusicPlaybackCommands<'_> {
             looped: !one_shot,
             fade_seconds,
             release_seconds: fade_seconds,
+            layer_fade_seconds: 0.0,
         });
     }
 }

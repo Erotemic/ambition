@@ -10,6 +10,32 @@ const MAX_GROUPS: usize = crate::music_policy::MAX_MUSIC_PLAYBACK_GROUPS;
 const ADMISSION_TIMEOUT_SECONDS: f64 = 5.0;
 const MAX_RETRIES: u8 = 1;
 
+/// Kira tweens a volume linearly in decibels between -60 dB (silence) and
+/// 0 dB. Two such tweens crossing over (one voice leaving, one entering) are
+/// each at -30 dB halfway, so the pair sums 27 dB down: the old music fades
+/// out and the new fades in after it. Easing the leaving tween in, and the
+/// entering tween out, by this power keeps the summed power of the two within
+/// 0.1 dB of constant for the whole crossfade (an equal-power crossfade):
+/// halfway, each is at -3 dB, where 0.5^p = log10(2) / 6.
+const EQUAL_POWER_DB_EASING: f64 = 4.317;
+
+/// The shape of a volume tween that rises toward full level.
+fn rising_easing() -> bevy_kira_audio::AudioEasing {
+    bevy_kira_audio::AudioEasing::OutPowf(EQUAL_POWER_DB_EASING)
+}
+
+/// The shape of a volume tween that falls toward silence.
+fn falling_easing() -> bevy_kira_audio::AudioEasing {
+    bevy_kira_audio::AudioEasing::InPowf(EQUAL_POWER_DB_EASING)
+}
+
+/// A layer gain change that ramps rather than switches.
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub(super) struct MusicGainRamp {
+    pub seconds: f32,
+    pub rising: bool,
+}
+
 /// A native music clock with one tick per second.
 #[derive(Resource)]
 pub struct MusicTransportClock(pub(crate) bevy_kira_audio::kira::clock::ClockHandle);
@@ -112,6 +138,8 @@ pub(crate) struct MusicPlaybackRequest {
     /// of a section with an appended tail lets that tail sound under the new
     /// section at full level.
     pub release_seconds: f32,
+    /// How long a voice takes to reach a new layer gain while it plays.
+    pub layer_fade_seconds: f32,
 }
 
 impl MusicPlaybackRequest {
@@ -171,6 +199,9 @@ struct MusicVoice {
     handle: Handle<AudioInstance>,
     gain: f32,
     last_gain: Option<f32>,
+    /// The layer gain (before master and envelope) last sent, so a state's
+    /// new layer gain ramps while a master or envelope change does not.
+    applied_gain: Option<f32>,
     stop_sent: bool,
 }
 
@@ -601,7 +632,7 @@ impl MusicPlayback {
                         });
                         group.envelope.began = group.transport_origin.unwrap_or(envelope_now);
                         for voice in &group.voices {
-                            output.gain(&voice.handle, master * voice.gain);
+                            output.gain(&voice.handle, master * voice.gain, None);
                             output.resume(
                                 &voice.handle,
                                 group.transport_origin,
@@ -808,11 +839,20 @@ impl MusicPlayback {
                 } else {
                     group.envelope.value(envelope_now)
                 };
+                let layer_fade = group.request.layer_fade_seconds;
                 for voice in &mut group.voices {
                     let gain = master * voice.gain * envelope;
                     if voice.last_gain != Some(gain) {
-                        output.gain(&voice.handle, gain);
+                        let ramp = voice
+                            .applied_gain
+                            .filter(|&applied| applied != voice.gain && layer_fade > 0.0)
+                            .map(|applied| MusicGainRamp {
+                                seconds: layer_fade,
+                                rising: voice.gain > applied,
+                            });
+                        output.gain(&voice.handle, gain, ramp);
                         voice.last_gain = Some(gain);
+                        voice.applied_gain = Some(voice.gain);
                     }
                 }
             }
@@ -869,6 +909,7 @@ impl MusicPlayback {
                 handle: output.submit(occurrence, &source.source, request.looped),
                 gain: source.gain,
                 last_gain: None,
+                applied_gain: None,
                 stop_sent: false,
             })
             .collect();
@@ -950,7 +991,7 @@ trait MusicVoiceOutput {
         source: &Handle<KiraAudioSource>,
     ) -> Option<MusicSourceShape>;
     fn resume(&mut self, handle: &Handle<AudioInstance>, start: Option<f64>, fade: f32);
-    fn gain(&mut self, handle: &Handle<AudioInstance>, gain: f32);
+    fn gain(&mut self, handle: &Handle<AudioInstance>, gain: f32, ramp: Option<MusicGainRamp>);
     fn stop(&mut self, handle: &Handle<AudioInstance>);
     fn release(&mut self, handle: &Handle<AudioInstance>);
 }
@@ -1127,7 +1168,8 @@ impl MusicVoiceOutput for KiraMusicOutput<'_> {
         if self.mode.emits_to_device() {
             if let Some(mut voice) = self.instances.get_mut(handle) {
                 voice.set_playback_rate(1.0, AudioTween::linear(std::time::Duration::ZERO));
-                let tween = AudioTween::linear(std::time::Duration::from_secs_f32(fade));
+                let tween = AudioTween::linear(std::time::Duration::from_secs_f32(fade))
+                    .with_easing(rising_easing());
                 if let Some((clock, start)) = self.clock.zip(start) {
                     voice.resume_at(
                         bevy_kira_audio::kira::clock::ClockTime::from_ticks_f64(&clock.0, start)
@@ -1143,11 +1185,20 @@ impl MusicVoiceOutput for KiraMusicOutput<'_> {
         }
     }
 
-    fn gain(&mut self, handle: &Handle<AudioInstance>, gain: f32) {
+    fn gain(&mut self, handle: &Handle<AudioInstance>, gain: f32, ramp: Option<MusicGainRamp>) {
         self.recording.gain_changes += 1;
         if self.mode.emits_to_device() {
             if let Some(mut voice) = self.instances.get_mut(handle) {
-                voice.set_decibels(amplitude_to_decibels(gain), AudioTween::default());
+                let tween = ramp.map_or_else(AudioTween::default, |ramp| {
+                    AudioTween::linear(std::time::Duration::from_secs_f32(ramp.seconds)).with_easing(
+                        if ramp.rising {
+                            rising_easing()
+                        } else {
+                            falling_easing()
+                        },
+                    )
+                });
+                voice.set_decibels(amplitude_to_decibels(gain), tween);
             }
         }
     }

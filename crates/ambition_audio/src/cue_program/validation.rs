@@ -131,6 +131,7 @@ pub(super) fn validation_errors(
                 policy.continuation_crossfade_seconds,
             ),
             ("return_overlap_seconds", policy.return_overlap_seconds),
+            ("layer_fade_seconds", policy.layer_fade_seconds),
             (
                 "ending_media_timeout_seconds",
                 policy.ending_media_timeout_seconds,

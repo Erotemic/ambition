@@ -1302,6 +1302,9 @@ measures the shared mesh cut with one active gameplay output. The Hall of
 Characters and Math Town used no plane mesh bindings for their prepared
 surfaces in side-on mode. Both rooms took longer per frame in side-on mode
 on the software GPU. Pixel 5 verification stays open.
+The [render-pass census](../../../dev/ambition_dev_measurements/summaries/rv3-render-pass-census-20261205.md)
+records transparent-pass timestamps for 2D, side-on, and inset outputs
+in Portal Lab and the Hall of Characters on llvmpipe.
 
 - Compare both outputs with the intended scene behavior. Record or repair
   defects found in either output.

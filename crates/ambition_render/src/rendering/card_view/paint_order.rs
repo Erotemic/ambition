@@ -15,7 +15,7 @@ use bevy::render::{Extract, ExtractSchedule, Render, RenderApp, RenderSystems};
 
 use super::{scenery_paint_depth, CardScope, CardViewCamera, CAMERA_DISTANCE, CARD_BODY_STEP};
 use crate::rendering::moving_platforms::FRONT_LAYER_Z;
-use crate::rendering::vessel_order::{extract_world_orders, PortalExitOrder, VesselDrawOrder, WorldDrawOrders};
+use crate::rendering::vessel_order::{extract_world_orders, DrawTie, PortalExitOrder, VesselDrawOrder, WorldDrawOrders};
 
 #[derive(Resource, Default)]
 struct CardPaintOrder {
@@ -23,6 +23,9 @@ struct CardPaintOrder {
     views: EntityHashSet,
     vessels: EntityHashMap<VesselDrawOrder>,
     exits: EntityHashMap<PortalExitOrder>,
+    /// Each source-scoped card's source and the source's [`DrawTie`]: the
+    /// end of the 2D sort key, so draws at one depth keep the plane's order.
+    ties: EntityHashMap<(Option<DrawTie>, Entity)>,
 }
 
 impl CardPaintOrder {
@@ -34,6 +37,19 @@ impl CardPaintOrder {
     ) -> ((FloatOrd, Option<VesselDrawOrder>, FloatOrd), Option<PortalExitOrder>) {
         let vessel = self.vessels.get(&card).copied();
         (VesselDrawOrder::key(vessel, vessel_depth, distance), self.exits.get(&card).copied())
+    }
+
+    /// [`Self::key`], then the source's tie and the source: a total order,
+    /// the plane's among draws at one depth (`WorldDrawOrders::world_key`).
+    #[allow(clippy::type_complexity)]
+    fn total_key(
+        &self,
+        card: Entity,
+        vessel_depth: f32,
+        distance: f32,
+    ) -> (((FloatOrd, Option<VesselDrawOrder>, FloatOrd), Option<PortalExitOrder>), Option<DrawTie>, Entity) {
+        let (tie, source) = self.ties.get(&card).copied().unwrap_or((None, card));
+        (self.key(card, vessel_depth, distance), tie, source)
     }
 }
 
@@ -64,6 +80,7 @@ type PaintCameras = bevy::prelude::Or<(With<CardViewCamera>, With<super::portal_
 fn extract_cards(
     cameras: Extract<Query<Entity, PaintCameras>>,
     cards: Extract<Query<(Entity, &CardPaintDepth, Option<&CardScope>)>>,
+    scoped: Extract<Query<(Entity, &CardScope)>>,
     vessel_orders: Option<Res<WorldDrawOrders>>,
     mut order: ResMut<CardPaintOrder>,
 ) {
@@ -72,7 +89,14 @@ fn extract_cards(
     order.depths.clear();
     order.vessels.clear();
     order.exits.clear();
+    order.ties.clear();
     if !order.views.is_empty() {
+        for (card, scope) in &scoped {
+            if let CardScope::Source(source) = *scope {
+                let tie = vessel_orders.as_deref().and_then(|orders| orders.tie(source));
+                order.ties.insert(card, (tie, source));
+            }
+        }
         for (card, depth, scope) in &cards {
             order.depths.insert(card, depth.0);
             let (Some(CardScope::Source(source)), Some(orders)) = (scope, vessel_orders.as_deref()) else {
@@ -121,13 +145,15 @@ fn sort_by_card_depth(
                     TransparentSortingInfo3d::AlwaysOnTop => f32::NEG_INFINITY,
                 }
             }
-            if !order.vessels.is_empty() || !order.exits.is_empty() {
-                let vessel_depth = scenery_paint_depth(FRONT_LAYER_Z, CARD_BODY_STEP) * back.z;
-                phase.items.sort_by_cached_key(|_, item| {
-                    order.key(item.entity.1.id(), vessel_depth, item.distance)
-                });
-                continue;
-            }
+            // ⛔ Every key is total, as the plane's is: draws at one depth
+            // (two portals back to back, the pieces of a break) otherwise
+            // keep the order they were queued in, which differs from the
+            // plane's and changes from frame to frame.
+            let vessel_depth = scenery_paint_depth(FRONT_LAYER_Z, CARD_BODY_STEP) * back.z;
+            phase.items.sort_by_cached_key(|_, item| {
+                order.total_key(item.entity.1.id(), vessel_depth, item.distance)
+            });
+            continue;
         } else {
             phase.recalculate_sort_keys(view);
         }
@@ -193,5 +219,43 @@ mod tests {
             card.key(draw, vessel_depth, card.depths[&draw] * view_back_z)
         });
         assert_eq!(card_order, expected);
+    }
+}
+
+#[cfg(test)]
+mod tie_tests {
+    use super::*;
+    use bevy::render::MainWorld;
+
+    /// ⛔ Cards at one depth sort as their sources do in the plane: by the
+    /// source's tie, then the source, whatever order they were queued in.
+    /// Without it two portals back to back drew in the plane's order in 2D
+    /// and the other way round in the card view (portal_chain_lab, 2026-12-05).
+    #[test]
+    fn cards_at_one_depth_keep_their_sources_plane_order() {
+        let mut main = MainWorld::default();
+        let late = main.spawn(DrawTie { occurrence: 9, ordinal: 2 }).id();
+        let early = main.spawn(DrawTie { occurrence: 9, ordinal: 1 }).id();
+        let plain = main.spawn_empty().id();
+        main.spawn(CardViewCamera);
+        let card = |main: &mut MainWorld, source| main.spawn((CardScope::Source(source), CardPaintDepth(4.0))).id();
+        let (late_card, plain_card, early_card) = (card(&mut main, late), card(&mut main, plain), card(&mut main, early));
+
+        let mut render = App::new();
+        render.insert_resource(main)
+            .init_resource::<WorldDrawOrders>()
+            .init_resource::<CardPaintOrder>()
+            .add_systems(ExtractSchedule, (extract_world_orders, extract_cards).chain());
+        render.world_mut().run_schedule(ExtractSchedule);
+        let order = render.world().resource::<CardPaintOrder>();
+        let world = render.world().resource::<WorldDrawOrders>();
+        for queued in [[late_card, plain_card, early_card], [early_card, late_card, plain_card]] {
+            let mut cards = queued;
+            cards.sort_by_key(|&card| order.total_key(card, 0.0, 3.2));
+            let mut sources = [late, plain, early];
+            sources.sort_by_key(|&source| (world.tie(source), source));
+            let drawn = cards.map(|card| order.ties[&card].1);
+            assert_eq!(drawn, sources, "queued {queued:?}");
+        }
     }
 }

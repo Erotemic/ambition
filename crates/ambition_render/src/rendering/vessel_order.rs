@@ -124,6 +124,11 @@ impl WorldDrawOrders {
         (scene_depth, vessel, body.map(|body| body.block), depth)
     }
 
+    /// The [`DrawTie`] of a draw, which the card view's sort also ends with.
+    pub(super) fn tie(&self, entity: Entity) -> Option<DrawTie> {
+        self.ties.get(&entity).copied()
+    }
+
     #[cfg(feature = "portal_render")]
     pub(super) fn portal_exit(&self, piece: Entity) -> Option<PortalExitOrder> {
         self.exits.get(&piece).copied()

@@ -651,7 +651,9 @@ phase 0.755 in recovery and return to idle after the move. The selected
 Smash clock alone would place its first active frame in cell 4. The source
 map keeps the blade at the strike beat while the selected clock determines
 how long each segment lasts. A new press at tick 74 or 82 starts a second
-forward smash at tick 75 or 83, respectively.
+forward smash at tick 75 or 83, respectively. See the
+[capture record](../../../dev/ambition_dev_measurements/summaries/clip3-admiral-and-hash-20261205.md)
+for the commands and the Hash Collision geometry.
 
 Sources: [retiming](../../../crates/ambition_characters/src/move_damage.rs),
 [prepared move phase](../../../crates/ambition_entity_catalog/src/lib.rs),

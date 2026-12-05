@@ -46,6 +46,8 @@ pub struct ParallaxPanel {
     pub image: Handle<Image>,
     pub(super) size: Option<Vec2>,
     pub(super) flip_x: bool,
+    pub(super) color: Color,
+    pub(super) rect: Option<Rect>,
 }
 
 impl ParallaxPanel {
@@ -54,14 +56,49 @@ impl ParallaxPanel {
             image: self.image.clone(),
             custom_size: self.size,
             flip_x: self.flip_x,
+            color: self.color,
+            rect: self.rect,
             ..default()
         }
     }
 
     fn bind(&self, sprite: &mut Mut<Sprite>) {
-        if sprite.image != self.image || sprite.custom_size != self.size || sprite.flip_x != self.flip_x {
+        if sprite.image != self.image || sprite.custom_size != self.size || sprite.flip_x != self.flip_x
+            || sprite.color != self.color || sprite.rect != self.rect
+        {
             **sprite = self.sprite();
         }
+    }
+}
+
+/// A backdrop with a texture that repeats on both axes.
+#[derive(Component, Clone, Copy, Debug)]
+pub struct TiledParallax {
+    pub units_per_texel: f32,
+    pub coverage: f32,
+}
+
+impl TiledParallax {
+    /// Make a panel from an image with a repeat sampler.
+    pub fn with_panel(self, image: Handle<Image>, color: Color, factor: Vec2, z: f32) -> impl Bundle {
+        (
+            self,
+            ParallaxPanel { image, color, ..default() },
+            ParallaxLayerVisual {
+                factor, z, panel_scale: self.coverage, travel: Vec2::ZERO, world_size: Vec2::ONE,
+            },
+            Transform::from_xyz(0.0, 0.0, z),
+            Visibility::Hidden,
+            parallax_resting_layers(),
+            ProjectionRestingLayers(parallax_resting_layers()),
+            RoomVisual,
+        )
+    }
+
+    fn sample(self, layer: &ParallaxLayerVisual, center: Vec2, visible: Vec2) -> (Vec2, Rect) {
+        let size = visible * layer.panel_scale;
+        let min = (center * layer.factor * Vec2::new(1.0, -1.0) - size * 0.5) / self.units_per_texel;
+        (size, Rect::from_corners(min, min + size / self.units_per_texel))
     }
 }
 
@@ -154,7 +191,7 @@ impl super::per_view::FollowsEachView for ParallaxLayerVisual {
     fn copies(builder: &mut bevy::ecs::entity::EntityClonerBuilder<'_, bevy::ecs::entity::OptIn>) {
         // Not its `Name`: `entity.name` is registered for rollback, and the
         // coverage contract would then sweep the per-view set.
-        builder.allow::<(ParallaxPanel, BoundParallaxLayer, ParallaxWrap, RenderLayers, ProjectionRestingLayers, RoomVisual)>();
+        builder.allow::<(ParallaxPanel, BoundParallaxLayer, ParallaxWrap, TiledParallax, RenderLayers, ProjectionRestingLayers, RoomVisual)>();
     }
 }
 
@@ -339,7 +376,7 @@ fn spawn_parallax_layers(
         let mut layer = commands.spawn_session_scoped(
             session_scope,
             (
-                ParallaxPanel { image: image.clone(), size: None, flip_x },
+                ParallaxPanel { image: image.clone(), flip_x, ..default() },
                 Transform::from_translation(Vec3::new(0.0, 0.0, spec.z)),
                 Visibility::Inherited,
                 ParallaxLayerVisual {
@@ -388,7 +425,7 @@ fn spawn_flat_backdrop(
     commands.spawn_session_scoped(
         session_scope,
         (
-            ParallaxPanel { image: image.clone(), size: None, flip_x },
+            ParallaxPanel { image: image.clone(), flip_x, ..default() },
             Transform::from_translation(Vec3::new(0.0, 0.0, z)),
             Visibility::Inherited,
             ParallaxLayerVisual {
@@ -537,6 +574,7 @@ pub fn sync_parallax_layers(
             Option<&ambition_sim_view::PresentedForView>,
             Option<&ambition_platformer2d_shared_tangle::lifecycle::InRoomInstance>,
             Option<&ParallaxWrap>,
+            Option<&TiledParallax>,
         ),
         (Without<Camera>, Without<PortalCaptureParallaxLayerVisual>),
     >,
@@ -555,7 +593,7 @@ pub fn sync_parallax_layers(
     };
     #[cfg(not(feature = "portal_render"))]
     let carried = |_view: Option<Entity>, _camera: Vec2| Vec2::ZERO;
-    for (mut transform, mut panel, mut visibility, mut layer, key, stamp, wrap) in &mut layers {
+    for (mut transform, mut panel, mut visibility, mut layer, key, stamp, wrap, tiled) in &mut layers {
         // A room's panel is drawn only by a view that frames that room: a view
         // of another live room declines it (V4c).
         let Some(sight) = sights.sight_for(key, stamp) else {
@@ -569,6 +607,16 @@ pub fn sync_parallax_layers(
         let (camera_xy, visible, drawn_for) = (sight.center, sight.world_extent(), Some(sight.view));
         if *visibility == Visibility::Hidden {
             *visibility = Visibility::Inherited;
+        }
+
+        if let Some(tiled) = tiled {
+            let (size, rect) = tiled.sample(&layer, camera_xy, visible);
+            if panel.size != Some(size) || panel.rect != Some(rect) {
+                panel.size = Some(size);
+                panel.rect = Some(rect);
+            }
+            transform.set_if_neq(Transform::from_translation(camera_xy.extend(layer.z)));
+            continue;
         }
 
         // Write only when the viewport changed, so a settled panel makes no change
@@ -617,7 +665,10 @@ pub fn sync_portal_capture_parallax_layers(
     active_session: Option<Res<ActiveSessionScope>>,
     time: Option<Res<Time>>,
     sources: Query<
-        (Entity, &ParallaxPanel, &ParallaxLayerVisual, Option<&InRoomInstance>, Option<&ParallaxWrap>),
+        (
+            Entity, &ParallaxPanel, &ParallaxLayerVisual, Option<&InRoomInstance>,
+            Option<&ParallaxWrap>, Option<&TiledParallax>,
+        ),
         (
             Without<PortalCaptureParallaxLayerVisual>,
             Without<super::per_view::ViewCopy>,
@@ -644,7 +695,7 @@ pub fn sync_portal_capture_parallax_layers(
     };
     let mut live: HashSet<(Entity, Entity)> = HashSet::new();
     for (entity, copy, mut drawn_panel, mut transform) in &mut copies {
-        let Ok((_, panel, source_layer, stamp, wrap)) = sources.get(copy.source) else {
+        let Ok((_, panel, source_layer, stamp, wrap, tiled)) = sources.get(copy.source) else {
             commands.entity(entity).despawn();
             continue;
         };
@@ -657,19 +708,19 @@ pub fn sync_portal_capture_parallax_layers(
             continue;
         }
         live.insert((copy.rig, copy.source));
-        let (placed, panel) = portal_backdrop_layout(panel, source_layer, rig, wrap, elapsed_s);
+        let (placed, panel) = portal_backdrop_layout(panel, source_layer, rig, wrap, tiled, elapsed_s);
         drawn_panel.set_if_neq(panel);
         transform.set_if_neq(placed);
     }
 
     for (rig_entity, rig) in &rigs {
-        for (source_entity, panel, source_layer, stamp, wrap) in &sources {
+        for (source_entity, panel, source_layer, stamp, wrap, tiled) in &sources {
             if live.contains(&(rig_entity, source_entity))
                 || !belongs_to_capture(rig, source_layer, stamp)
             {
                 continue;
             }
-            let (transform, panel) = portal_backdrop_layout(panel, source_layer, rig, wrap, elapsed_s);
+            let (transform, panel) = portal_backdrop_layout(panel, source_layer, rig, wrap, tiled, elapsed_s);
             commands.spawn_session_scoped(
                 session_scope,
                 (
@@ -701,8 +752,19 @@ fn portal_backdrop_layout(
     source: &ParallaxLayerVisual,
     rig: &PortalViewRig,
     wrap: Option<&ParallaxWrap>,
+    tiled: Option<&TiledParallax>,
     elapsed_s: f32,
 ) -> (Transform, ParallaxPanel) {
+    let anchor = rig.parallax_anchor();
+    if let Some(tiled) = tiled {
+        let mut panel = panel.clone();
+        if let Some(visible) = rig.parallax_visible_view() {
+            let (size, rect) = tiled.sample(source, anchor, visible);
+            panel.size = Some(size);
+            panel.rect = Some(rect);
+        }
+        return (Transform::from_translation(anchor.extend(source.z)), panel);
+    }
     let mut layer = *source;
     let panel_size = if let Some(visible) = rig.parallax_visible_view() {
         layer.travel = layer.travel_in(visible);
@@ -711,7 +773,7 @@ fn portal_backdrop_layout(
         panel.size
     };
     let mut transform = Transform::default();
-    sync_parallax_transform_to_camera(&mut transform, &layer, rig.parallax_anchor());
+    sync_parallax_transform_to_camera(&mut transform, &layer, anchor);
     scroll_panel(&mut transform, wrap, panel_size, elapsed_s);
     (transform, ParallaxPanel { size: panel_size, ..panel.clone() })
 }

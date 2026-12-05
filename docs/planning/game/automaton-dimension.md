@@ -142,6 +142,7 @@ Not done:
 In a split screen each view draws its own backdrop field against its own
 camera (`ambition_render::rendering::per_view`); the copies share the one
 picture, so the field steps once a frame.
+The 2D and 2.5D views use the same texture region for each panel.
 
 ## Next
 

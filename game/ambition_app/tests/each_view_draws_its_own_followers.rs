@@ -17,12 +17,12 @@ const ROOM: &str = "automaton_life";
 
 /// The kinds placed against a camera that this room must draw. A kind that is
 /// not drawn makes the check of the other kinds a check of nothing.
-const KINDS: [&str; 3] = ["ParallaxLayerVisual", "AmbientMote", "CellBackdrop"];
+const KINDS: [&str; 3] = ["ParallaxLayerVisual", "AmbientMote", "TiledParallax"];
 
 /// Every kind the census counts here: the room's static signs too. A sign is
 /// placed at its anchor in the world, not against a camera, so it is not in
 /// the check of which camera a drawing is near.
-const COUNTED: [&str; 4] = ["ParallaxLayerVisual", "AmbientMote", "CellBackdrop", "WorldLabel"];
+const COUNTED: [&str; 3] = ["ParallaxLayerVisual", "AmbientMote", "WorldLabel"];
 
 fn reports(app: &mut App) -> Vec<ViewFollowerReport> {
     view_follower_reports(app.world_mut())
@@ -44,7 +44,7 @@ fn sight_centers(app: &App) -> Vec<(Entity, Vec2)> {
 /// Each drawn follower, as (its kind, the view it is drawn for, where it is).
 fn drawn(app: &mut App) -> Vec<(&'static str, Entity, Vec2)> {
     use ambition_platformer2d::render::rendering::ambient_motes::AmbientMote;
-    use ambition_platformer2d::render::rendering::ParallaxLayerVisual;
+    use ambition_platformer2d::render::rendering::{ParallaxLayerVisual, TiledParallax};
     let world = app.world_mut();
     let mut query = world.query::<(
         &PresentedForView,
@@ -52,18 +52,18 @@ fn drawn(app: &mut App) -> Vec<(&'static str, Entity, Vec2)> {
         &InheritedVisibility,
         Has<ParallaxLayerVisual>,
         Has<AmbientMote>,
-        Has<ambition_content::presentation::cell_fields::CellBackdrop>,
+        Has<TiledParallax>,
     )>();
     query
         .iter(world)
         .filter(|(.., shown, _, _, _)| shown.get())
-        .filter_map(|(key, transform, _, parallax, mote, backdrop)| {
-            let kind = if parallax {
+        .filter_map(|(key, transform, _, parallax, mote, tiled)| {
+            let kind = if tiled {
+                "TiledParallax"
+            } else if parallax {
                 "ParallaxLayerVisual"
             } else if mote {
                 "AmbientMote"
-            } else if backdrop {
-                "CellBackdrop"
             } else {
                 return None;
             };

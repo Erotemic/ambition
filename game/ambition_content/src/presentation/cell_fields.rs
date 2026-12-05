@@ -39,8 +39,7 @@ use ambition_platformer2d_shared_tangle::lifecycle::{
     ActiveSessionScope, InRoomInstance, SessionScopeSet, SessionSpawnScope, SpawnSessionScopedExt,
 };
 use ambition_platformer2d_world::rooms::LiveRoomSpecs;
-use ambition_render::rendering::{FollowEachViewAppExt as _, FollowsEachView, PropVisual, RoomVisual, ViewCopySet, ViewSights};
-use ambition_sim_view::PresentedForView;
+use ambition_render::rendering::{PreparedSpriteFrame, PropVisual, TiledParallax, ViewCopySet};
 use ambition_sprite_sheet::prop_sheets::PropSheets;
 
 use crate::pack::SelectedContentPack;
@@ -64,8 +63,7 @@ pub fn install(app: &mut App) {
             .chain()
             .in_set(SessionScopeSet::Presentation),
     );
-    app.follow_each_view::<CellBackdrop>().configure_sets(Update, ViewCopySet.after(show_cell_backdrops));
-    app.add_systems(Update, place_cell_backdrops.after(ViewCopySet));
+    app.configure_sets(Update, ViewCopySet.after(show_cell_backdrops));
 }
 
 /// The pack's fields, read into what the presenter runs.
@@ -395,31 +393,14 @@ fn show_cell_props(
         let live = LiveCellField::new(recipe.clone(), texels, &mut images);
         let sprite = Sprite { image: live.image.clone(), custom_size: Some(prop.size), ..default() };
         // `try_insert`: the room can go before this lands.
-        commands.entity(entity).try_insert((sprite, live));
+        commands.entity(entity).try_insert((PreparedSpriteFrame::centered(sprite).with_plane(), live));
     }
 }
 
 /// The field behind a room, from backdrop row `row`.
-#[derive(Component, Clone, Copy, Debug)]
-pub struct CellBackdrop {
+#[derive(Component)]
+struct CellBackdrop {
     row: usize,
-    cell: f32,
-    parallax: f32,
-    z: f32,
-    /// Pixels of the picture to a cell.
-    texels: u32,
-}
-
-/// Each view draws its own backdrop. A copy does not get the
-/// [`LiveCellField`]: it shows the source's picture, and only the source
-/// steps the field.
-impl FollowsEachView for CellBackdrop {
-    type Sources = ();
-    fn copies(builder: &mut bevy::ecs::entity::EntityClonerBuilder<'_, bevy::ecs::entity::OptIn>) {
-        // Not its `Name`: `entity.name` is registered for rollback, and the
-        // coverage contract would then sweep the per-view set.
-        builder.allow::<(Sprite, RoomVisual)>();
-    }
 }
 
 /// Put the backdrop fields behind each live room that a row names.
@@ -429,7 +410,7 @@ fn show_cell_backdrops(
     rooms: Option<LiveRoomSpecs>,
     quality: Option<Res<ambition_render::quality::ResolvedVisualQuality>>,
     active_session: Option<Res<ActiveSessionScope>>,
-    shown: Query<(&InRoomInstance, &CellBackdrop)>,
+    shown: Query<(Entity, &InRoomInstance, &CellBackdrop)>,
     mut images: ResMut<Assets<Image>>,
 ) {
     let (Some(book), Some(rooms)) = (book, rooms) else {
@@ -441,6 +422,9 @@ fn show_cell_backdrops(
     // A tier that draws no parallax draws no backdrop field: it is a layer
     // of the backdrop.
     if quality.is_some_and(|quality| !quality.budget.parallax.enabled) {
+        for (entity, ..) in &shown {
+            commands.entity(entity).try_despawn();
+        }
         return;
     }
     let Some(session_scope) = SessionSpawnScope::for_optional_active_session(active_session.as_deref()) else {
@@ -449,29 +433,28 @@ fn show_cell_backdrops(
     for (room, definition) in rooms.live_rooms() {
         let id = &rooms.rooms().spec(definition).id;
         for (index, backdrop) in book.backdrops.iter().enumerate() {
-            if !backdrop.is_behind(id) || shown.iter().any(|(stamp, shown)| stamp.0 == room && shown.row == index) {
+            if !backdrop.is_behind(id) || shown.iter().any(|(_, stamp, shown)| stamp.0 == room && shown.row == index) {
                 continue;
             }
             let Some(recipe) = book.fields.get(&backdrop.field) else {
                 continue;
             };
-            let row = backdrop;
             let live = LiveCellField::new(recipe.clone(), recipe.look.texels, &mut images);
-            let texels = live.texels;
-            let sprite = Sprite {
-                image: live.image.clone(),
-                color: Color::srgba(1.0, 1.0, 1.0, row.opacity),
-                ..default()
-            };
+            let panel = TiledParallax {
+                units_per_texel: backdrop.cell / live.texels as f32,
+                coverage: COVER,
+            }.with_panel(
+                live.image.clone(),
+                Color::srgba(1.0, 1.0, 1.0, backdrop.opacity),
+                Vec2::splat(backdrop.parallax),
+                backdrop.z,
+            );
             commands.spawn_session_scoped(
                 session_scope.in_room(Some(room)),
                 (
-                    sprite,
-                    Transform::from_xyz(0.0, 0.0, row.z),
-                    Visibility::Hidden,
+                    panel,
                     live,
-                    CellBackdrop { row: index, cell: row.cell, parallax: row.parallax, z: row.z, texels },
-                    RoomVisual,
+                    CellBackdrop { row: index },
                     Name::new(format!("Cell backdrop: {}", backdrop.field)),
                 ),
             );
@@ -500,39 +483,6 @@ fn step_cell_fields(
             }
             live.stale = false;
         }
-    }
-}
-
-/// Lay each backdrop over the view it is drawn for, its picture moved by
-/// that view's camera times its parallax. A backdrop with no sight is hidden.
-fn place_cell_backdrops(
-    sights: Res<ViewSights>,
-    mut backdrops: Query<(
-        &CellBackdrop,
-        Option<&PresentedForView>,
-        Option<&InRoomInstance>,
-        &mut Transform,
-        &mut Sprite,
-        &mut Visibility,
-    )>,
-) {
-    for (backdrop, key, stamp, mut transform, mut sprite, mut visibility) in &mut backdrops {
-        let Some(sight) = sights.sight_for(key, stamp) else {
-            visibility.set_if_neq(Visibility::Hidden);
-            continue;
-        };
-        let at = sight.center;
-        let size = sight.size * COVER;
-        transform.translation = at.extend(backdrop.z);
-        sprite.custom_size = Some(size);
-        // A point `s` from the centre of the view is the point `s + f c` of
-        // the layer (camera `c`, parallax `f`); a pixel of the picture is
-        // `cell / texels` of the layer. The picture's rows go down.
-        let per_texel = backdrop.cell / backdrop.texels as f32;
-        let left_top = Vec2::new(-size.x * 0.5, size.y * 0.5) + at * backdrop.parallax;
-        let min = Vec2::new(left_top.x, -left_top.y) / per_texel;
-        sprite.rect = Some(Rect::from_corners(min, min + size / per_texel));
-        visibility.set_if_neq(Visibility::Inherited);
     }
 }
 

@@ -85,6 +85,8 @@ mod drawings;
 mod gameplay;
 mod labels;
 mod paint_order;
+#[cfg(feature = "portal_render")]
+mod spatial_portals;
 mod world_mesh;
 
 pub use world_mesh::{install_card_mesh_material, CardMaterialSource};
@@ -449,6 +451,8 @@ impl Plugin for CardViewPlugin {
         app.init_resource::<CardRootDepths>();
         paint_order::install(app);
         world_mesh::install(app);
+        #[cfg(feature = "portal_render")]
+        spatial_portals::install(app);
         app.add_systems(
             Update,
             (

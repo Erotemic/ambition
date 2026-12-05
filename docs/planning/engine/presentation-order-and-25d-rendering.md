@@ -352,9 +352,15 @@ the fireball has the same crop, pivot, and carry geometry with and without
 a sprite on its source. It crosses a portal that changes its scale and
 reflects its material. The same check passes with two side-on observers
 in that room.
-A 3D adapter needs its own capture/clip realization of the same admitted
-material partitions, path, art coverage and presentation order; a new mesh
-bundle does not inherit the 2D shader contract.
+The card view draws rigid native triangle meshes from the same admitted
+pieces. It clips the triangles and uses the source material. The transfer
+scales the depth of the mesh and preserves surface direction under
+reflection. A mesh-only family uses no carry texture. This path accepts
+opaque and masked standard materials with floating-point vertex attributes.
+A Medium oblique Portal Lab capture shows both parts of a color cube
+across a reflected, scaled pair in single and split views. The mesh
+family uses no carry texture.
+Through-portal windows still use Camera2d capture.
 
 The first non-portal cart pilot can report portals unsupported. General
 coexistence cannot silently omit carried Mesh3d objects or reuse one room's

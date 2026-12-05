@@ -319,23 +319,7 @@ G1–G6 work.
    admitted cast; the mechanical-body tag is prepared, and no spawn road
    takes the App's `CharacterCatalog` for a body fact; a two-owner candidate
    publishes both changes at activation or neither; activation refuses a
-   candidate whose sheet mechanics are no longer live.) The independent
-   [authored-empty geometry slice](engine/combat-model.md#preserve-an-authored-empty-geometry-sample)
-   first selects each volume's moveset or native geometry authority, then
-   carries Unauthored/Empty/Shape through the native sprite/combat boundary.
-   (Explicit geometry authority landed 2026-12-05: `HitVolume::geometry`,
-   with Hash's pins on `Moveset` and its launcher on `Sprite`. The
-   three-valued `SampledVolume` landed the same day: a sprite-sourced empty
-   sample spawns no strike and adds no AI region. The completed-work marker
-   for an Empty window entry, `MovePlayback::empty_windows`, followed. Next:
-   remove the vfx-implied default.)
-   Migrate Hash's two catches to explicit moveset geometry and its launcher
-   to native geometry before removing empty fallback. VFX presence must not
-   choose collision geometry. An empty selected native sample contributes no
-   strike or AI strike region; its window entry is completed work without
-   repeated per-tick resolution. Keep capture and push coverage separate. Preserve CLIP3's
-   time map and the current geometry sampling cut, and the existing pulse
-   plan's memory ownership where an empty intermediate segment needs it.
+   candidate whose sheet mechanics are no longer live.)
 4. [World composition W1/W2](engine/reusable-authored-world-composition.md#implementation-slices)
    is complete: Warden children bind locally at birth; scripted lifts,
    switches and doors retain occurrence isolation and retirement. Preserve
@@ -463,7 +447,8 @@ G1–G6 work.
    on the victim from anyone but the captor that tick refuses the hit-grab.
    Since 2026-12-05 a fighter grab's captive move ends only with a hold that
    stands, not one its first pose refuses, and the Goblin two-victim case
-   is proved natively under the sync test (`a_tackle_holds_one_of_two`). Still to do: carry the permitted accepted-reaction context; preserve
+   is proved natively under the sync test (`a_tackle_holds_one_of_two`),
+   with a captor in hitstun holding neither body. Still to do: carry the permitted accepted-reaction context; preserve
    losing/refused victims and first-pose refusal, ordinary grab priority and
    native participant/receiver timing. Prove the ignored or unrelated
    reaction. A moved clear

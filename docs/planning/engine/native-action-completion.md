@@ -243,9 +243,12 @@ Still open:
   never taken; and a struck body the hit kills is a corpse and is refused.
   It runs under the sync test (check distance 7), so the strike and the
   grant are rewound and resimulated every tick; rollback health holds and
-  the hold stands ten ticks on. Not built yet: an ineligible or struck
-  captor, an occupied endpoint, a receiver-ignored contact and initial-pose
-  refusal.
+  the hold stands ten ticks on. The captor in hitstun case is built too
+  (2026-12-05, same file): the same charge from a captor still in hitstun
+  strikes and proposes both bodies, holds neither (a hit beats a grab at
+  the captor), and both keep their launch, hitstun and recoil under the
+  sync test. Not built yet: an occupied endpoint, a receiver-ignored
+  contact and initial-pose refusal.
 
 Combat 908 and smash demo 310 pass (its hit-grab test now asserts that
 asking changes neither body), as do the smash module and combat-port tests

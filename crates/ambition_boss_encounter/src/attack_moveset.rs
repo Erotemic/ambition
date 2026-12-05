@@ -128,7 +128,7 @@ pub fn boss_attack_moveset(
                         // Boss geometry strikes are data-shaped volumes, not
                         // bladed swings: no slash VFX, no manifest override.
                         vfx: None,
-                        geometry: None,
+                        geometry: ambition_entity_catalog::VolumeGeometry::Moveset,
                         reaction: None,
                         guard: Default::default(),
                     }

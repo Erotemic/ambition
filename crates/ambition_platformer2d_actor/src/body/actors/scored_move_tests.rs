@@ -81,7 +81,7 @@ fn strike_hitting_for(id: &str, reach_offset: f32, damage: i32) -> MoveSpec {
                 launch_dir: None,
                 on_hit: None,
                 vfx: None,
-                geometry: None,
+                geometry: ambition_entity_catalog::VolumeGeometry::Moveset,
                 hit_sfx: None,
                 reaction: None,
                 guard: Default::default(),

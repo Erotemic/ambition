@@ -776,7 +776,7 @@ pub fn tick_actor_brains(
                     snapshot.execution_withheld = withheld.contains(this_actor_entity);
                     // ONE AUTHORITY FOR WHERE A MOVE HITS. The kit's regions
                     // came from the RON boxes; the strike spawn places a
-                    // vfx-tagged volume by the sprite's authored hit polygon
+                    // sprite-sourced volume by the sprite's authored hit polygon
                     // instead. Measured 2026-10-30 (rung 9 pair): the brain
                     // admitted `polygon_air_forward` with its box over the foe
                     // while the live hitbox sat 50 px higher. Same resolver,

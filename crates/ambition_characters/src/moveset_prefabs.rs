@@ -112,6 +112,7 @@ pub fn attack_move_from_melee(spec: &MeleeActionSpec) -> MoveSpec {
         };
         for volume in attack.windows.iter_mut().flat_map(|window| window.volumes.iter_mut()) {
             volume.vfx = None;
+            volume.geometry = ambition_entity_catalog::VolumeGeometry::Moveset;
         }
     }
     // Read off the built timeline, not the authored one: the prefab clamps it.
@@ -328,7 +329,7 @@ pub fn simple_melee(p: &SimpleMeleeParams) -> MoveSpec {
         // for this move's clip — swings THAT authored blade instead of this
         // synthetic rect (the rect is the fallback for unmanifested bodies).
         vfx: Some(SLASH_ARC_VFX.to_string()),
-        geometry: None,
+        geometry: ambition_entity_catalog::VolumeGeometry::Sprite,
         reaction: None,
         guard: Default::default(),
     };
@@ -653,7 +654,7 @@ pub fn simple_charge(p: &SimpleChargeParams) -> MoveSpec {
         on_hit: None,
         // A charge is a bladed strike too — same slash + authored-blade rules.
         vfx: Some(SLASH_ARC_VFX.to_string()),
-        geometry: None,
+        geometry: ambition_entity_catalog::VolumeGeometry::Sprite,
         reaction: None,
         guard: Default::default(),
     };

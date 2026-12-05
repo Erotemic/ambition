@@ -237,6 +237,7 @@
                                             reaction: None,
                                             on_hit: None,
                                             vfx: Some("slash_arc"),
+                                            geometry: Sprite,
                                             hit_sfx: Some("player.hit"),
                                         ),
                                     ],

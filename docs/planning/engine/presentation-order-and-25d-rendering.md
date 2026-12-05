@@ -215,10 +215,12 @@ The existing foundation is useful: `BodyPoseView`, `FeatureViewIndex`,
 `PresentedPose`, local views, and immutable `RiggedSpriteAsset`/`PartDraw`.
 Gameplay already supplies facts without requiring a visible renderer.
 
-The current [rig driver](../../../crates/ambition_render/src/rendering/actors/rigged.rs)
-still requires mutable `Sprite` and `Anchor` on its roots. `RiggedPresentation`
-mixes sampled draws and blend/follow state with 2D slots and compositor cells.
-Its `frame_draws` is the shared sampling nucleus. The existing
+The [rig driver](../../../crates/ambition_render/src/rendering/actors/rigged.rs)
+can use a prepared frame on a root without a `Sprite` or `Anchor`. It uses
+the sampled size, anchor, facing, and squash for direct parts and atlas cells.
+The sheet animators still read the plane sprite when they select a frame.
+`RiggedPresentation` keeps the blend and follow state, the 2D slots, and
+the compositor cells. The existing
 [`PartSetDraws`](../../../crates/ambition_render/src/rendering/actors/rigged/part_set.rs)
 is useful but is produced by that 2D driver, contains placed transforms,
 omits tint/opacity, and has no complete baked-row answer. It is not yet a
@@ -1057,6 +1059,12 @@ shared value preparation are sufficient until source proves otherwise.
    sprite and checks the retained card. Medium captures show the sheep and
    shepherd beside Scout, the cart rail in front of Scout's flash, and the
    same Portal Lab crossing at ticks 84, 86 and 88 in both views.
+   When the plane view takes over, an animated sheet releases its prepared
+   frame in the same update. The rig then uses the current plane frame.
+   A test compares the atlas quad of a reflected, squashed body with
+   and without a plane binding. In a Medium Workshop capture, Scout's
+   side-on flash draws on the parts and on the atlas after the capture
+   removes the plane sprite and anchor.
 
    Sprite cards, following effects, hit flashes, and portal pieces use the
    same quad placement rules. Ambition's creature overlays apply the source

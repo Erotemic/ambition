@@ -543,7 +543,7 @@ fn realize_shaded_meshes<M: CardMaterialSource>(
         #[cfg(feature = "portal_render")]
         let body_depth = match piece {
             Some(PortalCarryOrder::Entry(root)) => portal.entry_depth(root, z, &depths),
-            Some(PortalCarryOrder::Exit) => None,
+            Some(PortalCarryOrder::Exit(_)) => None,
             None => body_depth,
         };
         let room = rooms.of(source);
@@ -553,7 +553,7 @@ fn realize_shaded_meshes<M: CardMaterialSource>(
             body_depth.unwrap_or_else(|| depths.scenery(z, room))
         };
         #[cfg(feature = "portal_render")]
-        if piece == Some(PortalCarryOrder::Exit) || portal.openings.contains(source) {
+        if matches!(piece, Some(PortalCarryOrder::Exit(_))) || portal.openings.contains(source) {
             // Use the window plane for the rim and emerging parts.
             depth = depth.on_play_plane();
         }
@@ -802,7 +802,7 @@ mod tests {
         assert_eq!(rail_paint, rail_place.z);
 
         app.world_mut().entity_mut(piece).insert((
-            PortalCarryOrder::Exit,
+            PortalCarryOrder::Exit(root),
             GlobalTransform::from_translation(Vec3::new(-36.0, 13.0, PORTAL_EXIT_COPY_Z)),
         ));
         app.update();

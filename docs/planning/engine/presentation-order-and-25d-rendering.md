@@ -323,6 +323,13 @@ distinct occurrence ties. Keep the existing world-window replacement and
 foreground-atmosphere policy at its compositor stage, rather than turning
 every drawable's depth into a portal-window number.
 
+Both renderers use the source's body order, vessel slot, and local draw
+depth to place exit pieces in the exit band. The portal frame stays behind
+the exit pieces. The window and its foreground keep their scene order.
+A Medium Portal Lab capture swaps the order of two overlapping projectiles
+at the exit in 2D and side-on. The trajectories and carry allocations match
+between captures.
+
 Carry eligibility is a separate source/pass role. Replace the current
 `z <= PORTAL_EXIT_COPY_TOP` classification when order lowering changes, or
 retain that numeric contract explicitly until its consumers migrate. An

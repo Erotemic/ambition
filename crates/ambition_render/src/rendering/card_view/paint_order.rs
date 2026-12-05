@@ -1,8 +1,11 @@
 //! Paint order for sprite cards in a 3D view.
 
+#[cfg(feature = "portal_render")]
+use ambition_portal2d_presentation::PORTAL_EXIT_COPY_Z;
 use bevy::core_pipeline::core_3d::{Transparent3d, TransparentSortingInfo3d};
 use bevy::ecs::entity::{EntityHashMap, EntityHashSet};
 use bevy::ecs::schedule::ScheduleCleanupPolicy;
+use bevy::math::FloatOrd;
 use bevy::prelude::{
     App, Component, Entity, IntoScheduleConfigs, Query, Res, ResMut, Resource, With,
 };
@@ -12,13 +15,26 @@ use bevy::render::{Extract, ExtractSchedule, Render, RenderApp, RenderSystems};
 
 use super::{scenery_paint_depth, CardScope, CardViewCamera, CAMERA_DISTANCE, CARD_BODY_STEP};
 use crate::rendering::moving_platforms::FRONT_LAYER_Z;
-use crate::rendering::vessel_order::{extract_world_orders, VesselDrawOrder, WorldDrawOrders};
+use crate::rendering::vessel_order::{extract_world_orders, PortalExitOrder, VesselDrawOrder, WorldDrawOrders};
 
 #[derive(Resource, Default)]
 struct CardPaintOrder {
     depths: EntityHashMap<f32>,
     views: EntityHashSet,
     vessels: EntityHashMap<VesselDrawOrder>,
+    exits: EntityHashMap<PortalExitOrder>,
+}
+
+impl CardPaintOrder {
+    fn key(
+        &self,
+        card: Entity,
+        vessel_depth: f32,
+        distance: f32,
+    ) -> ((FloatOrd, Option<VesselDrawOrder>, FloatOrd), Option<PortalExitOrder>) {
+        let vessel = self.vessels.get(&card).copied();
+        (VesselDrawOrder::key(vessel, vessel_depth, distance), self.exits.get(&card).copied())
+    }
 }
 
 /// Order a transparent card in the scene.
@@ -50,13 +66,21 @@ fn extract_cards(
     order.views.extend(cameras.iter());
     order.depths.clear();
     order.vessels.clear();
+    order.exits.clear();
     if !order.views.is_empty() {
         for (card, depth, scope) in &cards {
             order.depths.insert(card, depth.0);
-            if let Some(CardScope::Source(source)) = scope {
-                if let Some(vessel) = vessel_orders.as_deref().and_then(|orders| orders.get(*source)) {
-                    order.vessels.insert(card, vessel);
-                }
+            let (Some(CardScope::Source(source)), Some(orders)) = (scope, vessel_orders.as_deref()) else {
+                continue;
+            };
+            #[cfg(feature = "portal_render")]
+            if let Some(exit) = orders.portal_exit(*source) {
+                order.depths.insert(card, scenery_paint_depth(PORTAL_EXIT_COPY_Z, CARD_BODY_STEP));
+                order.exits.insert(card, exit);
+                continue;
+            }
+            if let Some(vessel) = orders.get(*source) {
+                order.vessels.insert(card, vessel);
             }
         }
     }
@@ -92,14 +116,10 @@ fn sort_by_card_depth(
                     TransparentSortingInfo3d::AlwaysOnTop => f32::NEG_INFINITY,
                 }
             }
-            if !order.vessels.is_empty() {
+            if !order.vessels.is_empty() || !order.exits.is_empty() {
                 let vessel_depth = scenery_paint_depth(FRONT_LAYER_Z, CARD_BODY_STEP) * back.z;
-                phase.items.sort_by_key(|_, item| {
-                    VesselDrawOrder::key(
-                        order.vessels.get(&item.entity.1.id()).copied(),
-                        vessel_depth,
-                        item.distance,
-                    )
+                phase.items.sort_by_cached_key(|_, item| {
+                    order.key(item.entity.1.id(), vessel_depth, item.distance)
                 });
                 continue;
             }
@@ -107,5 +127,66 @@ fn sort_by_card_depth(
             phase.recalculate_sort_keys(view);
         }
         phase.sort();
+    }
+}
+
+#[cfg(all(test, feature = "portal_render"))]
+mod tests {
+    use super::*;
+    use ambition_portal2d_presentation::{PortalCarryOrder, PORTAL_EXIT_COPY_TOP, PORTAL_FRAME_Z};
+    use ambition_sim_view::OrderBlock;
+    use bevy::prelude::GlobalTransform;
+    use bevy::render::MainWorld;
+
+    #[test]
+    fn portal_exits_keep_the_source_order_in_both_views() {
+        let mut main = MainWorld::default();
+        let block = |body| OrderBlock { body: Some(body), seat: 0 };
+        let pose = |z| GlobalTransform::from_xyz(0.0, 0.0, z);
+        let front = main.spawn((block(33), pose(20.0))).id();
+        let rear = main.spawn((block(17), pose(20.0))).id();
+        let overlay = main.spawn((crate::rendering::BodySurfaceOverlay::for_body(rear), pose(23.0))).id();
+
+        let mut exit = |source, z| main.spawn((PortalCarryOrder::Exit(source), pose(z))).id();
+        let front_exit = exit(front, 9.42);
+        let overlay_exit = exit(overlay, 9.44);
+        let rear_exit = exit(rear, 9.48);
+        let frame = main.spawn(pose(PORTAL_FRAME_Z)).id();
+        let above = main.spawn(pose(PORTAL_EXIT_COPY_TOP)).id();
+
+        main.spawn(CardViewCamera);
+        let original_order = [frame, front_exit, overlay_exit, rear_exit, above];
+        let card_draws = original_order.map(|piece| {
+            let z = main.get::<GlobalTransform>(piece).unwrap().translation().z;
+            main.spawn((
+                CardScope::Source(piece),
+                CardPaintDepth(scenery_paint_depth(z, CARD_BODY_STEP)),
+            )).id()
+        });
+        let depths = original_order.map(|piece| main.get::<GlobalTransform>(piece).unwrap().translation().z);
+
+        let mut render = App::new();
+        render.insert_resource(main)
+            .init_resource::<WorldDrawOrders>()
+            .init_resource::<CardPaintOrder>()
+            .add_systems(ExtractSchedule, (extract_world_orders, extract_cards).chain());
+        render.world_mut().run_schedule(ExtractSchedule);
+
+        let expected = [0, 3, 2, 1, 4];
+        let world = render.world();
+        let plane = world.resource::<WorldDrawOrders>();
+        let mut plane_order = [0, 1, 2, 3, 4];
+        plane_order.sort_by_key(|&i| plane.plane_paint_key(original_order[i], FloatOrd(depths[i])));
+        assert_eq!(plane_order, expected);
+
+        let card = world.resource::<CardPaintOrder>();
+        let mut card_order = [0, 1, 2, 3, 4];
+        let view_back_z = 0.8;
+        let vessel_depth = scenery_paint_depth(FRONT_LAYER_Z, CARD_BODY_STEP) * view_back_z;
+        card_order.sort_by_key(|&i| {
+            let draw = card_draws[i];
+            card.key(draw, vessel_depth, card.depths[&draw] * view_back_z)
+        });
+        assert_eq!(card_order, expected);
     }
 }

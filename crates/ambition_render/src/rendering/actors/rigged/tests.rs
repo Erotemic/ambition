@@ -3197,6 +3197,21 @@ fn a_prepared_frame_drives_the_same_rig_without_a_plane_sprite() {
     assert_eq!(prepared_content, plane_content);
     assert!(prepared.world().get::<Sprite>(body).is_none());
     assert!(prepared.world().get::<FrameInSprite>(body).is_none());
+
+    let raster = prepared.world().get::<RiggedPlaneRaster>(prepared_owner).unwrap().0;
+    let draw = prepared.world().get::<Sprite>(raster).unwrap();
+    assert_eq!(draw.image, prepared_frame.image);
+    assert_eq!(draw.rect, Some(plane_frame.rect));
+    assert_eq!(draw.custom_size, Some(plane_frame.size));
+    assert_eq!([draw.flip_x, draw.flip_y], [plane_frame.flip_x, plane_frame.flip_y]);
+    assert_eq!(prepared.world().get::<Anchor>(raster), Some(&Anchor(plane_frame.anchor)));
+    assert_eq!(prepared.world().get::<Transform>(raster), prepared.world().get::<Transform>(body));
+    #[cfg(feature = "portal_render")]
+    assert_eq!(prepared.world().get::<ambition_portal2d_presentation::PortalDrawnWith>(raster).unwrap().0, body);
+
+    prepared.world_mut().entity_mut(body).insert((Sprite::default(), Anchor::CENTER));
+    prepared.update();
+    assert!(prepared.world().get_entity(raster).is_err());
 }
 
 #[cfg(feature = "card_view")]

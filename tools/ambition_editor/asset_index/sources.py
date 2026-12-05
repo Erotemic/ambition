@@ -28,7 +28,7 @@ def design_history_dir(repo: Path) -> Path:
     return history
 
 
-def products(repo: Path, python: str | None = None, *, deep=False, requested=None, catalog=False) -> dict:
+def products(repo: Path, python: str | None = None, *, deep=False, requested=None, catalog=False, env=None) -> dict:
     command = [renderer_python(repo, python), "-m", "ambition_sprite2d_renderer.products"]
     renderer = repo / "tools/ambition_sprite2d_renderer"
     if deep:
@@ -38,7 +38,7 @@ def products(repo: Path, python: str | None = None, *, deep=False, requested=Non
     for uid in requested or ():
         command += ["--unit", uid]
     try:
-        result = subprocess.run(command, cwd=renderer, capture_output=True, text=True)
+        result = subprocess.run(command, cwd=renderer, capture_output=True, text=True, env=env)
         if result.returncode:
             details = result.stderr[-1500:]
             if "unrecognized arguments:" in details:

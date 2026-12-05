@@ -125,11 +125,8 @@ struct SceneCaptureConfig {
     /// character with a transform is photographed, and its change filmed.
     wears: Vec<(String, String, u64)>,
     /// Put the primary player at a world point on a sim tick
-    /// (`--player-at X,Y[@TICK][:VX,VY]`), at rest or launched, one time for
-    /// each use of the option: a body that stands in a portal's plane can be
-    /// photographed there, a walk through it can be filmed step by step, and
-    /// the seam lab launches the robot through a pair.
-    player_at: Vec<(Vec2, u64, Vec2)>,
+    /// (`--player-at X,Y[@TICK][:VX,VY[:launch]]`).
+    player_at: Vec<PlayerPlacement>,
     /// `--split X,Y[@TICK]`: a second player joins on TICK with a pad (as a
     /// pad that presses Start does), the screen is always split, and the
     /// second player is put at world X,Y a little later. This photographs
@@ -453,10 +450,12 @@ OPTIONS:
                         later shots by --stride ticks. Enables --tick-per-frame.
     --measure-from TICK record wall time per frame up to the single --at-tick
                         shot. Writes <stem>.frame-ms.json before readback.
-    --player-at X,Y[@TICK][:VX,VY]
+    --player-at X,Y[@TICK][:VX,VY[:launch]]
                         put the player at world X,Y (its centre) on sim tick
-                        TICK [default: 60], at rest or moving at VX,VY px/s;
-                        repeat for more places. In a match, use the first seat.
+                        TICK [default: 60], at rest or moving at VX,VY px/s.
+                        Append :launch to apply the native launch reaction,
+                        which can tumble a fighter. Repeat for more places.
+                        In a match, this moves the first seat.
     --split X,Y[@TICK]  a second player joins with a pad on sim tick TICK
                         [default: 30], the screen is always split, and the
                         second player is put at world X,Y 20 ticks later
@@ -1290,9 +1289,35 @@ fn hold_player_flash(
     }
 }
 
-/// `--player-at`: put the first match seat or primary player at a point on its tick,
-/// at rest or launched, through the motion authority (ADR 0024). A sim system that names
-/// its tick, as [`place_player_beside`] is.
+#[derive(Clone, Copy, Debug)]
+struct PlayerPlacement {
+    position: Vec2,
+    tick: u64,
+    velocity: Vec2,
+    launch: bool,
+}
+
+impl PlayerPlacement {
+    fn parse(value: &str) -> Result<Self, String> {
+        let bad = || format!("--player-at wants X,Y[@TICK][:VX,VY[:launch]], got '{value}'");
+        let (text, launch) = value.strip_suffix(":launch").map_or((value, false), |text| (text, true));
+        let pair = |text: &str| parse_vec2(text).ok_or_else(bad);
+        let (placement, velocity) = match text.split_once(':') {
+            Some((placement, velocity)) => (placement, pair(velocity)?),
+            None => (text, Vec2::ZERO),
+        };
+        if launch && (!velocity.is_finite() || velocity.length_squared() <= 1.0e-6) {
+            return Err("--player-at :launch needs a finite, nonzero velocity".to_string());
+        }
+        let (point, tick) = match placement.split_once('@') {
+            Some((point, tick)) => (point, tick.parse::<u64>().map_err(|_| bad())?),
+            None => (placement, DEFAULT_ARRIVAL_TICK),
+        };
+        Ok(Self { position: pair(point)?, tick, velocity, launch })
+    }
+}
+
+/// Place the first match seat or primary player through the motion authority.
 fn place_player_at(
     config: Res<SceneCaptureConfig>,
     tick: Res<ambition_platformer2d::time::SimTick>,
@@ -1310,8 +1335,8 @@ fn place_player_at(
     // and that contact is one tick behind a placement.
     let hold = if config.player_climbs { PLAYER_CLIMBS_HOLD_TICKS } else { 0 };
     let now = tick.get();
-    let Some((at, arrival, vel)) =
-        config.player_at.iter().copied().find(|(_, arrival, _)| (*arrival..=*arrival + hold).contains(&now))
+    let Some(placement) =
+        config.player_at.iter().find(|placement| (placement.tick..=placement.tick + hold).contains(&now))
     else {
         return;
     };
@@ -1323,19 +1348,24 @@ fn place_player_at(
         return;
     }
     let mut clusters = clusters.as_clusters_mut();
-    let launch = if vel == Vec2::ZERO {
+    let velocity = if placement.launch || placement.velocity == Vec2::ZERO {
         ae::movement::TransitVelocity::Zero
     } else {
-        ae::movement::TransitVelocity::Set(ae::Vec2::new(vel.x, vel.y))
+        ae::movement::TransitVelocity::Set(placement.velocity)
     };
-    ae::movement::transit_body(&mut model, &mut clusters, ae::Vec2::new(at.x, at.y), launch);
+    ae::movement::transit_body(&mut model, &mut clusters, placement.position, velocity);
     if config.player_climbs {
         // The climbing shape is the standing shape, so the mode is set with no
         // change of the body's size.
         clusters.body_mode.body_mode = ae::BodyMode::Climbing;
     }
-    if now == arrival {
-        eprintln!("capture_scene: put the player at {at:?} on tick {arrival}");
+    if now == placement.tick {
+        if placement.launch {
+            clusters.flight.stage_launch(placement.velocity, false, Default::default());
+            eprintln!("capture_scene: staged a launch at {:?} with {:?} on tick {now}", placement.position, placement.velocity);
+        } else {
+            eprintln!("capture_scene: put the player at {:?} on tick {now}", placement.position);
+        }
     }
 }
 
@@ -2146,7 +2176,7 @@ impl SceneCaptureConfig {
         let mut at_tick = None;
         let mut measure_from = None;
         let mut guards: Vec<GuardAt> = Vec::new();
-        let mut player_at: Vec<(Vec2, u64, Vec2)> = Vec::new();
+        let mut player_at = Vec::new();
         let mut split: Option<(Vec2, u64)> = None;
         let mut player_dies: Vec<u64> = Vec::new();
         let mut squash: Option<(f32, u64)> = None;
@@ -2463,33 +2493,8 @@ impl SceneCaptureConfig {
                     2
                 }
                 "--player-at" => {
-                    let bad = |value: &str| format!("--player-at wants X,Y[@TICK][:VX,VY], got '{value}'");
-                    let Some(value) = args.get(i + 1) else {
-                        return Err("--player-at requires X,Y[@TICK][:VX,VY]".to_string());
-                    };
-                    let (place, vel) = match value.split_once(':') {
-                        Some((place, vel)) => {
-                            let (vx, vy) = vel.split_once(',').ok_or_else(|| bad(value))?;
-                            (
-                                place,
-                                Vec2::new(
-                                    vx.trim().parse().map_err(|_| bad(value))?,
-                                    vy.trim().parse().map_err(|_| bad(value))?,
-                                ),
-                            )
-                        }
-                        None => (value.as_str(), Vec2::ZERO),
-                    };
-                    let (point, tick) = match place.split_once('@') {
-                        Some((point, tick)) => (point, tick.parse::<u64>().map_err(|_| bad(value))?),
-                        None => (place, DEFAULT_ARRIVAL_TICK),
-                    };
-                    let (x, y) = point.split_once(',').ok_or_else(|| bad(value))?;
-                    let at = Vec2::new(
-                        x.trim().parse().map_err(|_| bad(value))?,
-                        y.trim().parse().map_err(|_| bad(value))?,
-                    );
-                    player_at.push((at, tick, vel));
+                    let value = args.get(i + 1).ok_or("--player-at requires X,Y[@TICK][:VX,VY[:launch]]")?;
+                    player_at.push(PlayerPlacement::parse(value)?);
                     2
                 }
                 "--player-climbs" => {

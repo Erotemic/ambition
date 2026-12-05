@@ -42,6 +42,7 @@ pub(super) struct VesselDrawOrder {
     slot: VesselSlot,
 }
 
+#[cfg(feature = "card_view")]
 impl VesselDrawOrder {
     pub(super) fn key(
         order: Option<Self>,

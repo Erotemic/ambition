@@ -1258,8 +1258,11 @@ shared value preparation are sufficient until source proves otherwise.
 
    A parallax panel supplies the image and size for its view. The plane
    renderer binds a sprite when a camera uses the panel's layers. The card
-   renderer reads the panel directly. Portal cameras place their own sprites
-   from the selected room's panels.
+   renderer reads the panel directly. Portal cameras use the selected room's
+   panels and the same scroll clock. Each capture places the wrap panels
+   across its full mapped view. The Medium Mockingbird Sky capture shows
+   the clouds move in both portal views.
+   [Mockingbird Sky portal parallax](../../../dev/ambition_dev_measurements/summaries/mockingbird-portal-parallax-20261205.md)
 
    The item systems prepare the image, crop, flips, and anchor for held
    and wielded art. Room fixtures prepare their static or animated crops
@@ -1282,6 +1285,13 @@ shared value preparation are sufficient until source proves otherwise.
    switch selects the image for its state. A new sheet releases the
    feature's old raster. Passage and entrance cues tint each selected
    frame with its own base color.
+
+   A player with pending art, or with no worn character, prepares a
+   rectangle from the current body pose. It can start in side-on mode
+   without a plane sprite. When a plane output returns, it binds the
+   current size and tint. The worn-character binder replaces the
+   rectangle with the initial sheet frame. A quality replacement uses
+   the same binding path.
 
    Moving platforms, projectiles, shields, worn gear, body attachments,
    slashes, and ambient motes prepare frames for both views. A platform can

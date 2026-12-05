@@ -673,10 +673,12 @@ pose-only output at most once a second while preserving prompt semantic and
 outgoing switch/quit capture.
 
 Preserve shared recipe/baseline allocations, cached checksums and the native
-geometry witnesses. The [remaining creator-sequence case](engine/item-recipes-and-live-continuity.md#reseed-a-rebuilt-creator-from-the-admitted-item-horizon)
-belongs at reconstruction, where a new root must use the selected item
-horizon. It does not reopen moving-item storage or authorize an idle scan of
-every dormant recipe.
+geometry witnesses. The [creator-sequence case](engine/item-recipes-and-live-continuity.md#reseed-a-rebuilt-creator-from-the-admitted-item-horizon)
+landed 2026-11-30: a rebuilt creator's new counter starts past the mints its
+room's retained recipes keep. Its crossed-road acceptance ran 2026-12-04
+(`a_rebuilt_creator_mints_past_the_child_its_room_kept`). The listed
+controls are not driven natively. It does not reopen moving-item storage or
+authorize an idle scan of every dormant recipe.
 
 The [data-structure kernels](engine/data-structure-kernels.md#delivery-and-deletion-criteria)
 retain the completed K1 `RangeGrid` and K2 strict unique lookup.

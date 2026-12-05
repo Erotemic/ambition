@@ -1755,7 +1755,11 @@ pub(super) fn realize_card_scenery(
             Option<&PresentationOf>, Option<&WornGearVisual>, Option<&SlingString>,
             Has<DashAfterimage>, Has<super::world::WaterPlane>,
         ),
-        (Or<(With<WorldSprite>, With<super::parallax::PortalCaptureParallaxLayerVisual>)>, Without<CardScenery>, Or<(With<Sprite>, With<super::sprite_frame::PreparedSpriteFrame>)>),
+        (
+            Or<(With<WorldSprite>, With<super::parallax::PortalCaptureParallaxLayerVisual>)>,
+            Without<CardScenery>,
+            Or<(With<Sprite>, With<super::sprite_frame::PreparedSpriteFrame>, With<ParallaxPanel>)>,
+        ),
     >,
     depths: Res<CardRootDepths>,
     platform_looks: Option<Res<PlatformLooks>>,
@@ -1773,14 +1777,14 @@ pub(super) fn realize_card_scenery(
     mut cache: ResMut<CardMeshes>,
     mut by_source: Local<RetainedEntities<Entity>>,
     outputs: GameplayOutputs,
-    portal_backdrops: Query<&super::parallax::PortalCaptureParallaxLayerVisual>,
+    portal_backdrops: Query<(&super::parallax::PortalCaptureParallaxLayerVisual, &ParallaxPanel)>,
     #[cfg(feature = "portal_render")] captures: Option<Res<portal_windows::SpatialPortalCaptures>>,
 ) {
     let (Some(images), Some(mut meshes), Some(mut materials)) = (images, meshes, materials) else {
         return;
     };
-    let used = |source| {
-        let Ok(backdrop) = portal_backdrops.get(source) else { return true };
+    let used = |panel: Option<(&super::parallax::PortalCaptureParallaxLayerVisual, &ParallaxPanel)>| {
+        let Some((backdrop, _)) = panel else { return true };
         #[cfg(feature = "portal_render")]
         return captures.as_deref().is_some_and(|captures| captures.has_rig(backdrop.rig));
         #[cfg(not(feature = "portal_render"))]
@@ -1789,14 +1793,20 @@ pub(super) fn realize_card_scenery(
             false
         }
     };
-    by_source.reconcile(&mut commands, |source| scenery.contains(*source) && used(*source));
+    by_source.reconcile(&mut commands, |source| {
+        scenery.contains(*source) && used(portal_backdrops.get(*source).ok())
+    });
     let footprints = outputs.card_footprints();
     for (entity, art, local, global, visibility, platform, animated_tint, subject, gear, string, afterimage, water) in &scenery {
-        if !used(entity) {
+        let backdrop = portal_backdrops.get(entity).ok();
+        if !used(backdrop) {
             continue;
         }
         let gear_depth = gear.and_then(|gear| depths.gear_depth(gear.order, gear.layer));
-        let sprite = super::sprite_frame::PreparedSpriteFrame::select(art.2, art.0, art.1, art.3);
+        let backdrop_sprite = backdrop.map(|(_, panel)| panel.sprite());
+        let sprite = backdrop_sprite.as_ref().map(|sprite| (sprite, None)).or_else(|| {
+            super::sprite_frame::PreparedSpriteFrame::select(art.2, art.0, art.1, art.3)
+        });
         let drawn = sprite.filter(|(sprite, _)| {
             visibility.get() && sprite.color.alpha() > 0.0
                 && (gear.is_none() || gear_depth.is_some()) && !depths.roots.contains_key(&entity)
@@ -1841,7 +1851,7 @@ pub(super) fn realize_card_scenery(
             (depth.place(&place), depth.paint)
         };
         #[cfg(feature = "portal_render")]
-        if let (Ok(backdrop), Some(captures)) = (portal_backdrops.get(entity), captures.as_deref()) {
+        if let (Some((backdrop, _)), Some(captures)) = (backdrop, captures.as_deref()) {
             card_place.translation += captures.backdrop_offset(backdrop.rig, card_place.translation.z);
         }
         let card = by_source.get(&entity).and_then(|card| cards.get_mut(*card).ok());
@@ -2360,6 +2370,69 @@ mod tests {
         world.entity_mut(player).remove::<(Sprite, Anchor)>();
         app.update();
         assert_eq!(card(app.world_mut()), before);
+    }
+
+    #[test]
+    fn a_player_with_pending_art_draws_in_each_output_from_its_current_pose() {
+        use ambition_characters::actor::CharacterForm;
+        use ambition_platformer2d_core as core;
+        use ambition_platformer2d_shared_tangle::lifecycle::insert_live_room_component;
+        use ambition_sim_view::{BodyPoseView, FeatureViewIndex, PresentedFeaturePoses};
+        use super::super::{
+            actors::{bind_worn_character_presentation, ensure_player_visual_sprite, sync_visuals},
+            PreparedSpriteFrame,
+        };
+
+        let mut app = App::new();
+        app.insert_resource(CardViewSettings::for_game(CardViewMode::SideOn))
+            .init_resource::<FeatureViewIndex>()
+            .init_resource::<PresentedFeaturePoses>()
+            .init_resource::<Assets<Image>>()
+            .init_resource::<Assets<Mesh>>()
+            .init_resource::<Assets<StandardMaterial>>()
+            .init_resource::<CardMeshes>()
+            .init_resource::<CardRootDepths>()
+            .add_systems(Update, (
+                bind_worn_character_presentation,
+                ensure_player_visual_sprite,
+                sync_visuals,
+                realize_card_bodies,
+                realize_card_sprite_bodies,
+            ).chain());
+        insert_live_room_component(app.world_mut(), core::RoomGeometry(core::World::new(
+            "pending art", core::Vec2::splat(500.0), core::Vec2::splat(200.0), Vec::new(),
+        )));
+        let pose = BodyPoseView {
+            pos: core::Vec2::splat(200.0),
+            size: core::Vec2::new(25.0, 40.0),
+            base_size: core::Vec2::new(25.0, 50.0),
+            ..default()
+        };
+        let worn = app.world_mut().spawn((PlayerVisual, pose.clone(), CharacterForm::new("pending"))).id();
+        let bare = app.world_mut().spawn((PlayerVisual, pose)).id();
+        app.update();
+        for body in [worn, bare] {
+            assert!(app.world().get::<Sprite>(body).is_none());
+            let frame = app.world().get::<PreparedSpriteFrame>(body).unwrap();
+            assert_eq!(frame.raster.custom_size, Some(Vec2::new(25.0, 40.0)));
+        }
+        let mut cards = app.world_mut().query_filtered::<&Visibility, With<CardSpriteBody>>();
+        assert_eq!(cards.iter(app.world()).filter(|shown| **shown != Visibility::Hidden).count(), 2);
+
+        app.world_mut().insert_resource(CardViewSettings::for_game(CardViewMode::Inset));
+        let mut pose = app.world_mut().get_mut::<BodyPoseView>(worn).unwrap();
+        pose.size.y = 30.0;
+        pose.hit_flash_secs = 0.1;
+        app.update();
+        for body in [worn, bare] {
+            let frame = app.world().get::<PreparedSpriteFrame>(body).unwrap();
+            let plane = app.world().get::<Sprite>(body).unwrap();
+            assert_eq!(plane.custom_size, frame.raster.custom_size);
+            assert_eq!(plane.color, frame.raster.color);
+        }
+        let frame = app.world().get::<PreparedSpriteFrame>(worn).unwrap();
+        assert_eq!(frame.raster.custom_size, Some(Vec2::new(25.0, 30.0)));
+        assert_eq!(frame.raster.color.alpha(), 0.72);
     }
 
     #[test]

@@ -1596,7 +1596,7 @@ fn two_live_rooms_keep_their_backdrops_until_replacements_upload() {
             let sky = sky.unwrap();
             assert!(layers.contains(&sky), "the view draws its own room's Half sky");
             let path = app.world().resource::<AssetServer>().get_path(sky).unwrap();
-            assert!(path.path().to_string_lossy().contains("parallax_layers_0_5x"));
+            assert!(path.path().to_string_lossy().contains("parallax_layers/half"));
         }
     };
     swap(&mut app, false);

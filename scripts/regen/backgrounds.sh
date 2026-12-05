@@ -55,7 +55,7 @@ background_renderer_dir="$repo_root/tools/ambition_background_renderer"
 # (`ambition_sprite2d_renderer.backgrounds`).
 scene_renderer_dir="$repo_root/tools/ambition_sprite2d_renderer"
 background_root="$AMBITION_ASSETS_ROOT/backgrounds"
-parallax_dir="$background_root/parallax_layers"
+parallax_dir="$background_root/parallax_layers/full"
 
 print_help() {
     awk '

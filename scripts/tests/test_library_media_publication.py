@@ -19,8 +19,8 @@ def test_parallax_rebuilds_only_the_variants_of_a_changed_image(tmp_path, monkey
     from ambition_sprite2d_renderer import products
 
     manifest = tmp_path / "library.json"
-    source_root = "backgrounds/parallax_layers"
-    half_root = source_root + "_0_5x"
+    source_root = "backgrounds/parallax_layers/full"
+    half_root = "backgrounds/parallax_layers/half"
     manifest.write_text(json.dumps({
         "schema": "ambition.content_library.v1", "id": "variant_fixture", "version": "1",
         "asset_roots": {"generated": "generated/runtime/full", "half": "generated/runtime/half"},
@@ -106,8 +106,8 @@ def test_legacy_parallax_receipt_checks_the_saved_source_after_its_bundle_moves(
     store = Store(tmp_path / "publication")
     pixels = tmp_path / "pixels.png"
     pixels.write_bytes(b"source")
-    source = "backgrounds/parallax_layers/sky.png"
-    logical = "backgrounds/parallax_layers_0_5x/sky.png"
+    source = "backgrounds/parallax_layers/full/sky.png"
+    logical = "backgrounds/parallax_layers/half/sky.png"
     unit = "producer:variants:half:" + logical
     old = store.accept("old_scene", {source: (pixels, "runtime", "full")}, {})
     base = store.publish({"old_scene": old}, None)
@@ -298,6 +298,37 @@ def test_music_plan_and_registry_write_work_outside_the_checkout(tmp_path):
     assert (tmp_path / "generated/runtime/full/audio/music_registry.ron").is_file()
 
 
+def test_parallax_path_migration_keeps_pixels_and_source_members(tmp_path):
+    from regen.migrate_parallax_tier_paths import migrate
+
+    store = Store(tmp_path / "publication")
+    pixels = tmp_path / "pixels.png"
+    pixels.write_bytes(b"full")
+    full = "backgrounds/parallax_layers/sky.png"
+    half = "backgrounds/parallax_layers_0_5x/sky.png"
+    producer = f"producer:variants:half:{half}"
+    base = store.accept("theme:fixture", {full: (pixels, "runtime", "full")}, {})
+    selected = store.publish({"theme:fixture": base}, None)
+    pixels.write_bytes(b"half")
+    variant = store.accept(producer, {half: (pixels, "runtime", "half")}, {},
+                           member_parents={full: selected["files"][full]["sha256"]})
+    before = store.publish({producer: variant}, selected)
+
+    assert migrate(store, apply=False) == (2, 2)
+    assert store.selected() == before
+    assert migrate(store, apply=True) == (2, 2)
+    after = store.selected()
+    new_full = "backgrounds/parallax_layers/full/sky.png"
+    new_half = "backgrounds/parallax_layers/half/sky.png"
+    assert set(after["files"]) == {new_full, new_half}
+    assert store.paths()[new_full].read_bytes() == b"full"
+    assert store.paths()[new_half].read_bytes() == b"half"
+    assert store.bundle(after["bundles"][f"producer:variants:half:{new_half}"])["member_parents"] == {
+        new_full: after["files"][new_full]["sha256"],
+    }
+    assert migrate(store, apply=True) == (0, 0)
+
+
 def test_missing_background_tiers_use_the_selected_source_bundle(tmp_path):
     from PIL import Image
 
@@ -310,8 +341,8 @@ def test_missing_background_tiers_use_the_selected_source_bundle(tmp_path):
                         "quarter": "generated/runtime/quarter", "potato": "generated/runtime/potato"},
         "publication": "generated/publication", "provenance": "generated/provenance",
         "producers": {"backgrounds": {"roots": ["backgrounds"]},
-                      "variants": {"roots": ["backgrounds/parallax_layers_0_5x",
-                                            "backgrounds/parallax_layers_0_25x", "backgrounds/parallax_layers_potato"]}},
+                      "variants": {"roots": ["backgrounds/parallax_layers/half",
+                                            "backgrounds/parallax_layers/quarter", "backgrounds/parallax_layers/potato"]}},
     }))
     full = tmp_path / "sky.png"
     half = tmp_path / "native-half.png"
@@ -319,11 +350,11 @@ def test_missing_background_tiers_use_the_selected_source_bundle(tmp_path):
     Image.new("RGBA", (2, 2), "blue").save(half)
     store = Store(library / "generated/publication")
     key = store.accept("theme:fixture", {
-        "backgrounds/parallax_layers/sky.png": (full, "runtime", "full"),
-        "backgrounds/parallax_layers_0_5x/sky.png": (half, "runtime", "half"),
+        "backgrounds/parallax_layers/full/sky.png": (full, "runtime", "full"),
+        "backgrounds/parallax_layers/half/sky.png": (half, "runtime", "half"),
     }, {})
     store.publish({"theme:fixture": key}, None)
-    held = store.paths()["backgrounds/parallax_layers_0_5x/sky.png"]
+    held = store.paths()["backgrounds/parallax_layers/half/sky.png"]
     env = dict(os.environ, AMBITION_CONTENT_LIBRARY=str(manifest), AMBITION_SPRITE_PYTHON=sys.executable,
                PYTHONPATH=str(ROOT / "tools/ambition_sprite2d_renderer"))
     command = [sys.executable, str(ROOT / "scripts/regen/generate_library_content.py"), "variants", "--backgrounds-only"]
@@ -336,9 +367,9 @@ def test_missing_background_tiers_use_the_selected_source_bundle(tmp_path):
         assert result.returncode == 0, result.stdout + result.stderr
         assert store.selected()["bundles"]["theme:fixture"] == key
         assert "producer:backgrounds" not in store.selected()["bundles"]
-        assert store.paths()["backgrounds/parallax_layers_0_5x/sky.png"] == held
+        assert store.paths()["backgrounds/parallax_layers/half/sky.png"] == held
         assert held.read_bytes() == half.read_bytes()
-        with Image.open(store.paths()["backgrounds/parallax_layers_0_25x/sky.png"]) as image:
+        with Image.open(store.paths()["backgrounds/parallax_layers/quarter/sky.png"]) as image:
             assert image.size == (8, 8)
         if options and len(before["bundles"]) > 1:
             assert store.selected() == before
@@ -347,5 +378,5 @@ def test_missing_background_tiers_use_the_selected_source_bundle(tmp_path):
                              env=env, cwd=ROOT, text=True, capture_output=True)
     assert preview.returncode == 0, preview.stdout + preview.stderr
     planned = json.loads(preview.stdout)
-    assert list(planned["states"]) == ["producer:variants:quarter:backgrounds/parallax_layers_0_25x/sky.png"]
+    assert list(planned["states"]) == ["producer:variants:quarter:backgrounds/parallax_layers/quarter/sky.png"]
     assert planned["would_build"] == []

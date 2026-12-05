@@ -281,19 +281,23 @@ rest are tests and measures that read through these):
   `scripts/content_status.py`, `scripts/maintenance/sweep_runtime_diagnostics.py`,
   the packager.
 
-The move is one change across all of these AND the accepted publication: the
-store's logical keys (`sprites/x.png` → `sprites/full/x.png`, and so on) change
-with the readers, or the game draws nothing. A reader that accepts both
-spellings would be a second system, so there is no staged road. Moving the
-publication is a core-art publish, which this VM does not run (2026-11-11), so
-the move waits for a machine that does.
+Change the readers, producers, and accepted publication together for each asset
+family. The sprite sheet move still needs those changes. The selected sprites
+will use `sprites/{full,half,quarter,potato}/`.
 
 **Publication trial (2026-12-05).** The selected store had 33,759 tier keys
 with distinct destinations. The members were present across 4,062 bundles.
 An isolated store accepted the GNU-ton apple and three reduced tiers of the
 hub sky at the proposed keys. The audit matched the digests and tiers of all
-17 runtime members. A full cutover still needs the matching producers, catalog,
-readers, and a draw at each tier.
+17 runtime members.
+
+**Parallax cutover (2026-12-05).** The producers, catalog, launcher, room readers
+and editor use `backgrounds/parallax_layers/{full,half,quarter,potato}/`.
+The migration selected 822 runtime members at each tier with their digests
+preserved. An existing generated library can move its accepted files with
+`python3 scripts/regen/migrate_parallax_tier_paths.py --apply`. A fresh
+publication uses those paths directly. The migration keeps the original
+generation evidence so that the producer can still report stale art.
 
 ### Quality is a presentation policy (Q84)
 

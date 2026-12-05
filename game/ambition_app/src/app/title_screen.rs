@@ -29,7 +29,7 @@ use ambition_platformer2d::game_shell::BasicShellUiRoot;
 use ambition_platformer2d::game_shell::{LauncherTab, ShellExperienceRegistry, ShellLaunchEntry, ShellLauncherState};
 use ambition_platformer2d::menu::render::bevy_ui::{AmbitionMenuControlKind, BevyUiMenuPanel, BevyUiMenuTab};
 use ambition_platformer2d::menu::{MenuControlKind, MenuVisualState};
-use ambition_platformer2d::persistence::settings::ResolvedVisualQuality;
+use ambition_platformer2d::persistence::settings::{ResolvedVisualQuality, TextureResolutionScale};
 use ambition_platformer2d::sprite_sheet::game_assets::ParallaxTheme;
 
 /// The layers of a scene from the far one to the near one. How much each one
@@ -292,7 +292,7 @@ fn show_the_scene_of_the_cursor(
         }
         return;
     }
-    let subdir = budget.map_or("backgrounds/parallax_layers", |budget| budget.resolution_scale.parallax_subdir());
+    let subdir = budget.map_or(TextureResolutionScale::Full, |budget| budget.resolution_scale).parallax_subdir();
     // The settings tab has no game under the cursor: the scene stays.
     let wanted = match launcher.tab {
         LauncherTab::Home => {
@@ -523,7 +523,6 @@ fn style_the_launcher_menu(
 #[cfg(test)]
 mod tests {
     use super::*;
-    use ambition_platformer2d::persistence::settings::TextureResolutionScale;
 
     /// The look is the host pack's `title_look.ron`: a layer rests on the
     /// middle of the view by the file's width, and the cursor's edge goes

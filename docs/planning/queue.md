@@ -3019,7 +3019,9 @@ the publish scripts. Plan:
 **Ruling:** Q82, Q83 (2026-10-04).
 
 **Current state:** full quality is the bare `sprites/` root and the reduced
-tiers are suffixed siblings. ✅ 2026-10-15, the ultrapack's runtime product
+sprite tiers are suffixed siblings. Parallax uses
+`backgrounds/parallax_layers/{full,half,quarter,potato}/`.
+✅ 2026-10-15, the ultrapack's runtime product
 is cut by runtime unit: only the pack-plan groups a runtime reader loads ship
 (`runtime_groups`), 1.8 MB, was 695 MB; the whole pack is a source in the
 renderer's cache (owner page).
@@ -3031,7 +3033,7 @@ standalone packager uses the publication and declared roots. The definition site
 are listed in the
 [owner page](engine/asset-preparation-and-residency.md#products-are-laid-out-by-what-they-are-q82-q83).
 
-**Next action (needs a machine that publishes core art):** move the renderer's
+**Next action:** move the sprite renderer's
 `TIERS`, the runtime readers, `catalog.json` and the accepted publication's
 logical keys to `<root>/{full,half,quarter,potato}/` in one change.
 

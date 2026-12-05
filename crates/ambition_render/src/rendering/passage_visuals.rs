@@ -44,15 +44,12 @@ pub fn apply_passage_looks(
     features: Option<Res<ambition_sim_view::FeatureViewIndex>>,
 ) {
     for (mut transform, mut raster, pose, look) in &mut bodies {
-        if let Some(look) = look.filter(|_| raster.accepts_cue()) {
+        if let Some(look) = look {
             place_passage_look(&mut transform, *look, pose.size.y);
             raster.tint(|color| passage_tint(color, *look));
         }
     }
     for (entity, visual, mut transform, mut raster) in &mut actors {
-        if !raster.accepts_cue() {
-            continue;
-        }
         let room = rooms.of(entity);
         let Some(look) = frames.as_deref().and_then(|frames| frames.get_in(&visual.id, room)).and_then(|frame| frame.passage_look) else {
             continue;

@@ -218,7 +218,11 @@ Gameplay already supplies facts without requiring a visible renderer.
 The [rig driver](../../../crates/ambition_render/src/rendering/actors/rigged.rs)
 can use a prepared frame on a root without a `Sprite` or `Anchor`. It uses
 the sampled size, anchor, facing, and squash for direct parts and atlas cells.
-The sheet animators still read the plane sprite when they select a frame.
+Players, actors, bosses, props, and moving platforms can advance a prepared
+sheet without a plane sprite. When the plane view returns, it binds the
+current frame. Eight Medium Workshop frames match pixel for pixel while
+Scout falls with and without a plane sprite. Gate and lock effects still
+read the plane sprite.
 `RiggedPresentation` keeps the blend and follow state, the 2D slots, and
 the compositor cells. The existing
 [`PartSetDraws`](../../../crates/ambition_render/src/rendering/actors/rigged/part_set.rs)

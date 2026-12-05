@@ -6,7 +6,7 @@ use crate::rendering::primitives::{FeatureVisual, PlayerVisual, PropVisual};
 use ambition_platformer2d_shared_tangle::feature_kind::FeatureVisualKind;
 use ambition_platformer2d_shared_tangle::lifecycle::LiveRooms;
 use ambition_sprite_sheet::character::CharacterAnimator;
-use super::sheet_frame::{SheetFrame, SheetFramePublication};
+use super::sheet_frame::{SheetBinding, SheetBindingItem, SheetFrame, SheetFramePublication};
 
 /// How a stance compaction (crouch, crawl, slide, morph) squashes the drawn
 /// art, for a sheet that has no row for the compact pose.
@@ -62,9 +62,10 @@ impl StanceSquash {
 /// apply the gravity-aware facing flip, and set the tint. The per-actor
 /// systems differ only in how they select the anim and tint.
 fn apply_character_frame(
-    sprite: &mut Sprite,
+    entity: Entity,
+    binding: &mut SheetBindingItem<'_, '_>,
+    scene: &mut SheetFramePublication,
     animator: &mut CharacterAnimator,
-    anchor: Option<&mut bevy::sprite::Anchor>,
     anim: ambition_sprite_sheet::character::CharacterAnim,
     // The clip that the body's active move requests, if any. `anim` has no
     // variant for some sheet rows (`smash_forward`, `air_dodge`, `tumble`). The
@@ -76,8 +77,11 @@ fn apply_character_frame(
     facing: f32,
     color: Color,
     stance: StanceSquash,
-    prepare: impl FnOnce(&SheetFrame, &bevy::sprite::SpriteImageMode),
-) -> FrameWrites {
+) {
+    let Some((sprite, anchor)) = binding.input(scene, entity) else {
+        return;
+    };
+    let mode = sprite.image_mode.clone();
     // The stance squash is a placeholder for sheets that lack a row for the
     // compact pose.
     let stance = if animator.spec.maps(anim) {
@@ -120,9 +124,8 @@ fn apply_character_frame(
     // the texture is flipped only for a character that is left-right symmetric.
     let flip = animator.face(flip);
     let select_page = animator.is_paged();
-    let frame = sample_animator_frame(animator, sprite, anchor.as_deref(), dt, flip, stance, color);
-    prepare(&frame, &sprite.image_mode);
-    let writes = frame.bind(sprite, anchor, select_page);
+    let frame = sample_animator_frame(animator, sprite, anchor, dt, flip, stance, color);
+    binding.publish(scene, entity, &frame, &mode, select_page);
     if ambition_sprite_sheet::character::clip_trace_on() {
         if let (Some(request), Some(row)) = (clip, animator.drawn_row()) {
             let (sheet, row) = animator.spec.row_name_at(row);
@@ -135,7 +138,6 @@ fn apply_character_frame(
             );
         }
     }
-    writes
 }
 
 /// Which of the two components a frame draw wrote. The draw compares before it
@@ -185,6 +187,24 @@ pub(crate) fn draw_animator_frame(
         scene.prepare(entity, &frame, &sprite.image_mode);
     }
     frame.bind(sprite, anchor, select_page)
+}
+
+/// Advance a sheet that already has a row assigned.
+pub(crate) fn advance_bound_sheet(
+    entity: Entity,
+    binding: &mut SheetBindingItem<'_, '_>,
+    scene: &mut SheetFramePublication,
+    animator: &mut CharacterAnimator,
+    dt: f32,
+    flip: bool,
+) {
+    let Some((sprite, anchor)) = binding.input(scene, entity) else {
+        return;
+    };
+    let mode = sprite.image_mode.clone();
+    let select_page = animator.is_paged();
+    let frame = sample_animator_frame(animator, sprite, anchor, dt, flip, StanceSquash::NONE, sprite.color);
+    binding.publish(scene, entity, &frame, &mode, select_page);
 }
 
 fn sample_animator_frame<'a>(
@@ -251,18 +271,17 @@ pub fn animate_player(
     mut query: Query<
         (
             Entity,
-            &mut Sprite,
+            SheetBinding,
             &mut CharacterAnimator,
             &ambition_sim_view::BodyPoseView,
             (Option<&ambition_time::ProperTimeScale>, Option<&ambition_time::ClockDilation>),
-            Option<&mut bevy::sprite::Anchor>,
         ),
         With<PlayerVisual>,
     >,
 ) {
     // Iterate every player-bodied visual, not only the primary. A brain-driven
     // player clone uses the same sim-side picker.
-    for (entity, mut sprite, mut animator, pose, scale, anchor) in &mut query {
+    for (entity, mut binding, mut animator, pose, scale) in &mut query {
         // Presentation dt, scaled by the world clock and proper time.
         let dt = presentation_time.entity_dt(ambition_time::ProperTimeScale::dilated(scale.0, scale.1));
         // A body that looks up while it moves: its head turns up over the row
@@ -277,11 +296,11 @@ pub fn animate_player(
         };
         // Hit feedback is the white-silhouette overlay in `rendering::hit_flash`.
         // The source sprite stays `WHITE`.
-        let mut anchor = anchor;
-        let writes = apply_character_frame(
-            sprite.bypass_change_detection(),
+        apply_character_frame(
+            entity,
+            &mut binding,
+            &mut scene,
             &mut animator,
-            anchor.as_mut().map(|anchor| anchor.bypass_change_detection()),
             pose.anim,
             // A human and a CPU fighter on the same character draw the same row for
             // the same move.
@@ -297,9 +316,7 @@ pub fn animate_player(
                 // the squash must pivot on the quad's own foot edge.
                 about_quad_foot: pose.authored_offset.is_some(),
             },
-            |frame, mode| scene.prepare(entity, frame, mode),
         );
-        writes.mark(&mut sprite, anchor.as_mut());
     }
 }
 
@@ -340,10 +357,9 @@ pub fn animate_characters(
         (
             Entity,
             &FeatureVisual,
-            &mut Sprite,
+            SheetBinding,
             &mut CharacterAnimator,
             (Option<&ambition_time::ProperTimeScale>, Option<&ambition_time::ClockDilation>),
-            Option<&mut bevy::sprite::Anchor>,
             Option<&mut BarkPose>,
         ),
         (
@@ -361,7 +377,7 @@ pub fn animate_characters(
 ) {
     // ADR 0011: per-entity proper time on the presentation clock. No SP entity
     // carries `ProperTimeScale` yet, so every actor ticks at the world rate.
-    for (entity, visual, mut sprite, mut animator, scale, anchor, bark) in &mut query {
+    for (entity, visual, mut binding, mut animator, scale, bark) in &mut query {
         let dt = presentation_time.entity_dt(ambition_time::ProperTimeScale::dilated(scale.0, scale.1));
         let barking = bark.is_some_and(|mut pose| {
             pose.0 -= dt;
@@ -376,11 +392,11 @@ pub fn animate_characters(
         // the source sprite stays `WHITE`. Actors do not tint on their own attack.
         // Per-character attack presentation belongs in a game-authored spec, not a
         // default here.
-        let mut anchor = anchor;
-        let writes = apply_character_frame(
-            sprite.bypass_change_detection(),
+        apply_character_frame(
+            entity,
+            &mut binding,
+            &mut scene,
             &mut animator,
-            anchor.as_mut().map(|anchor| anchor.bypass_change_detection()),
             frame.anim,
             frame.clip.as_ref(),
             frame.conversation_held,
@@ -390,9 +406,7 @@ pub fn animate_characters(
             Color::srgba(1.0, 1.0, 1.0, frame.opacity),
             // Enemies and NPCs do not use the stance squash.
             StanceSquash::NONE,
-            |frame, mode| scene.prepare(entity, frame, mode),
         );
-        writes.mark(&mut sprite, anchor.as_mut());
     }
 }
 
@@ -414,10 +428,9 @@ pub fn animate_feature_sprites(
         (
             Entity,
             &FeatureVisual,
-            &mut Sprite,
+            SheetBinding,
             &mut CharacterAnimator,
             (Option<&ambition_time::ProperTimeScale>, Option<&ambition_time::ClockDilation>),
-            Option<&mut bevy::sprite::Anchor>,
         ),
         (
             Without<PropVisual>,
@@ -428,7 +441,7 @@ pub fn animate_feature_sprites(
         ),
     >,
 ) {
-    for (entity, visual, mut sprite, mut animator, scale, anchor) in &mut query {
+    for (entity, visual, mut binding, mut animator, scale) in &mut query {
         let Some(view) = feature_views.get_in(&visual.id, rooms.of(entity)) else {
             continue;
         };
@@ -438,11 +451,11 @@ pub fn animate_feature_sprites(
             continue;
         }
         let dt = presentation_time.entity_dt(ambition_time::ProperTimeScale::dilated(scale.0, scale.1));
-        let mut anchor = anchor;
-        let writes = apply_character_frame(
-            sprite.bypass_change_detection(),
+        apply_character_frame(
+            entity,
+            &mut binding,
+            &mut scene,
             &mut animator,
-            anchor.as_mut().map(|anchor| anchor.bypass_change_detection()),
             ambition_sprite_sheet::character::CharacterAnim::Idle,
             // A prop plays no moves.
             None,
@@ -453,9 +466,7 @@ pub fn animate_feature_sprites(
             Color::WHITE,
             // An animated feature doesn't crouch — full standing height.
             StanceSquash::NONE,
-            |frame, mode| scene.prepare(entity, frame, mode),
         );
-        writes.mark(&mut sprite, anchor.as_mut());
     }
 }
 
@@ -478,11 +489,10 @@ pub fn animate_props(
     mut query: Query<
         (
             Entity,
-            &mut Sprite,
+            SheetBinding,
             &mut CharacterAnimator,
             &PropVisual,
             (Option<&ambition_time::ProperTimeScale>, Option<&ambition_time::ClockDilation>),
-            Option<&mut bevy::sprite::Anchor>,
             Option<&super::super::primitives::PropClip>,
             Option<&super::super::primitives::PropTint>,
         ),
@@ -491,18 +501,18 @@ pub fn animate_props(
 ) {
     // ADR 0011: per-entity proper time. A prop that must tick while the world
     // is frozen gets a non-1.0 `ProperTimeScale`.
-    for (entity, mut sprite, mut animator, prop, scale, anchor, clip, tint) in &mut query {
+    for (entity, mut binding, mut animator, prop, scale, clip, tint) in &mut query {
         // Static-until-moving props use dt = 0, so `tick` does not advance.
         let dt = if PROP_KINDS_STATIC_UNTIL_MOVING.contains(&prop.kind.as_str()) {
             0.0
         } else {
             presentation_time.entity_dt(ambition_time::ProperTimeScale::dilated(scale.0, scale.1))
         };
-        let mut anchor = anchor;
-        let writes = apply_character_frame(
-            sprite.bypass_change_detection(),
+        apply_character_frame(
+            entity,
+            &mut binding,
+            &mut scene,
             &mut animator,
-            anchor.as_mut().map(|anchor| anchor.bypass_change_detection()),
             ambition_sprite_sheet::character::CharacterAnim::Idle,
             // A prop plays no moves; the row its game names, if any.
             clip.map(|clip| &clip.0),
@@ -513,9 +523,7 @@ pub fn animate_props(
             tint.map_or(Color::WHITE, |tint| tint.0),
             // Props don't crouch — full standing height.
             StanceSquash::NONE,
-            |frame, mode| scene.prepare(entity, frame, mode),
         );
-        writes.mark(&mut sprite, anchor.as_mut());
     }
 }
 

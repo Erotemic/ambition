@@ -11158,3 +11158,45 @@ fn only_an_accepted_move_acts_out_of_a_tumble() {
     assert_eq!(after_a_press(false), (Some("swat".to_string()), false), "an accepted swat acts out");
     assert_eq!(after_a_press(true), (None, true), "a refused press kept the tumble's escape");
 }
+
+/// An Active window whose sprite sample is authored empty strikes nothing and
+/// is resolved ONCE per visit: the empty answer is completed work, so the
+/// absence of a live box does not send the window back to the resolver on
+/// every tick. The victim stands where the same move's blade lands.
+#[test]
+fn an_empty_window_strikes_nothing_and_resolves_once_per_visit() {
+    use std::sync::atomic::{AtomicUsize, Ordering};
+    use std::sync::Arc;
+
+    let asked = Arc::new(AtomicUsize::new(0));
+    let (mut app, _victim) = app_with_victim();
+    {
+        let asked = Arc::clone(&asked);
+        app.insert_resource(crate::authored_volumes::AuthoredAttackVolumeResolver::from_closure(
+            move |_, _, _, _, _, _| {
+                asked.fetch_add(1, Ordering::Relaxed);
+                ae::SampledVolume::Empty
+            },
+        ));
+    }
+    let spec = simple_melee(&SimpleMeleeParams::default());
+    let visits: usize = spec
+        .windows
+        .iter()
+        .filter(|w| is_strike_window(w))
+        .map(|w| w.volumes.len())
+        .sum();
+    assert!(visits > 0, "the fixture opens a sprite-sourced Active window");
+    let attacker = spawn_attacker(&mut app, ae::Vec2::new(100.0, 100.0), ae::Vec2::new(30.0, 48.0), spec);
+
+    for _ in 0..60 {
+        app.update();
+        let playback = app.world().get::<MovePlayback>(attacker);
+        assert!(
+            playback.is_none_or(|pb| pb.live_boxes.is_empty()),
+            "an authored empty sample spawned a strike volume"
+        );
+    }
+    assert_eq!(asked.load(Ordering::Relaxed), visits, "each empty window resolves once per visit");
+    assert!(app.world().resource::<Captured>().hits.is_empty(), "an empty window hit the victim");
+}

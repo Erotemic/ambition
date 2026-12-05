@@ -5,7 +5,7 @@ use bevy::prelude::*;
 
 use ambition_platformer2d_shared_tangle::feature_kind::BoundFeatureKind;
 use crate::rendering::primitives::{FeatureVisual, PlayerVisual};
-use super::sheet_frame::{SheetFrame, SheetFramePublication};
+use super::sheet_frame::{SheetBinding, SheetFrame, SheetFramePublication};
 use ambition_sprite_sheet::boss::{self as sprites, BossAnimState, BossAnimator};
 use ambition_sprite_sheet::character::CharacterAnimator;
 use ambition_sprite_sheet::game_assets::GameAssets;
@@ -131,11 +131,10 @@ pub fn animate_bosses(
         (
             Entity,
             &FeatureVisual,
-            &mut Sprite,
+            SheetBinding,
             // The animator addresses the texture, and holds the render basis
             // the boss is drawn at; the cursor is in `boss_frames`.
             &mut BossAnimator,
-            Option<&mut bevy::sprite::Anchor>,
             // The cell drawn, published for the companion-layer overlays.
             Option<&mut sprites::BossDrawnCell>,
         ),
@@ -145,11 +144,15 @@ pub fn animate_bosses(
     // ADR 0011: per-entity proper time. A boss with `ProperTimeScale > 1.0`
     // keeps animating while its `SimClock` request freezes the world
     // (ADR 0010, narrative authority).
-    for (entity, visual, mut sprite, mut animator, mut anchor, drawn) in &mut query {
+    for (entity, visual, mut binding, mut animator, drawn) in &mut query {
         let room = rooms.of(entity);
         let Some(view) = boss_frames.get_in(&visual.id, room) else {
             continue;
         };
+        let Some((sprite, anchor)) = binding.input(&scene, entity) else {
+            continue;
+        };
+        let mode = sprite.image_mode.clone();
         let feature = feature_views.get_in(&visual.id, room);
         let mut size = sprite.custom_size;
         // A boss drawn at another size than its sprite was bound at (a
@@ -172,7 +175,7 @@ pub fn animate_bosses(
         );
         // `render_of` is `None` for untrimmed sheets, which keep their spawn
         // size and anchor. The anchor x mirrors with the sprite flip.
-        let mut quad_anchor = anchor.as_ref().map(|anchor| anchor.0);
+        let mut quad_anchor = anchor.map(|anchor| anchor.0);
         if let (Some((trimmed, mut trimmed_anchor)), Some(_)) = (animator.render_at(row, frame), quad_anchor) {
             if flip { trimmed_anchor.x = -trimmed_anchor.x; }
             size = Some(trimmed);
@@ -220,13 +223,7 @@ pub fn animate_bosses(
                 }),
             });
         }
-        scene.prepare(entity, &sample, &sprite.image_mode);
-        let writes = sample.bind(
-            sprite.bypass_change_detection(),
-            anchor.as_mut().map(|anchor| anchor.bypass_change_detection()),
-            select_page,
-        );
-        writes.mark(&mut sprite, anchor.as_mut());
+        binding.publish(&mut scene, entity, &sample, &mode, select_page);
     }
 }
 

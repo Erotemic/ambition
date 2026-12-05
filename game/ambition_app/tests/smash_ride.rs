@@ -11,6 +11,7 @@ use ambition_platformer2d::game_shell::{ShellCommand, ShellRouteId};
 #[ignore = "bounded live check of the authored Admiral recovery"]
 fn the_admiral_cpu_regains_stage_support_after_a_ride() {
     use ambition_platformer2d::actor::FighterStocks;
+    use ambition_platformer2d::characters::brain::fighter::data::SustainedRecovery;
     use ambition_platformer2d::characters::brain::{Brain, StateMachineCfg};
     use ambition_platformer2d::characters::control::ActorControl;
     use ambition_platformer2d::engine_core::{self as ae, AabbExt};
@@ -39,6 +40,7 @@ fn the_admiral_cpu_regains_stage_support_after_a_ride() {
         let mut steered = false;
         let mut shortened = false;
         let mut drifted_home = false;
+        let mut landing_ticks = 0;
         let mut grounded = false;
         let mut resumed = false;
         let mut dismounts = Vec::new();
@@ -54,6 +56,7 @@ fn the_admiral_cpu_regains_stage_support_after_a_ride() {
             let kin = world.get::<ae::BodyKinematics>(cpu).unwrap();
             let feet = kin.aabb().bottom();
             let control = &world.get::<ActorControl>(cpu).unwrap().0;
+            let on_ground = world.get::<ae::BodyGroundState>(cpu).unwrap().on_ground;
             let over_stage = kin.pos.x > floor.min.x && kin.pos.x < floor.max.x;
             if world.get::<RidingOn>(cpu).is_some() {
                 boarded = true;
@@ -69,11 +72,22 @@ fn the_admiral_cpu_regains_stage_support_after_a_ride() {
                 }
                 continue;
             }
-            if shortened && !over_stage && !world.get::<ae::BodyGroundState>(cpu).unwrap().on_ground {
+            if !dismounts.is_empty() && !grounded && !on_ground {
+                landing_ticks += 1;
+                // The dismount can occur after the brain tick.
+                if landing_ticks > 1 {
+                    assert!(matches!(world.get::<Brain>(cpu), Some(Brain::StateMachine(
+                        StateMachineCfg::Fighter { state, .. }))
+                        if matches!(state.sustained_recovery, Some(SustainedRecovery::Released(_)))),
+                        "edge {edge}, short lease {shorten_lease}: recovery ended before stage contact");
+                    assert!(!(control.melee_pressed || control.special_pressed
+                        || control.jump_pressed || control.burst_pressed));
+                }
+            }
+            if shortened && !over_stage && !on_ground {
                 drifted_home |= control.locomotion.x * outward < 0.0;
             }
-            if boarded && over_stage && (feet - floor.min.y).abs() < 2.0
-                && world.get::<ae::BodyGroundState>(cpu).unwrap().on_ground {
+            if boarded && over_stage && (feet - floor.min.y).abs() < 2.0 && on_ground {
                 grounded = true;
             }
             if grounded && matches!(world.get::<Brain>(cpu), Some(Brain::StateMachine(
@@ -83,8 +97,8 @@ fn the_admiral_cpu_regains_stage_support_after_a_ride() {
                 break;
             }
         }
-        assert!(boarded && steered && grounded && resumed && (!shorten_lease || shortened && drifted_home),
-            "edge {edge}, short lease {shorten_lease}, shortened {shortened}, boarded {boarded}, steered {steered}, drifted home {drifted_home}, grounded {grounded}, resumed {resumed}, dismounts {dismounts:?}");
+        assert!(boarded && steered && landing_ticks > 1 && grounded && resumed && (!shorten_lease || shortened && drifted_home),
+            "edge {edge}, short lease {shorten_lease}, shortened {shortened}, boarded {boarded}, steered {steered}, drifted home {drifted_home}, landing ticks {landing_ticks}, grounded {grounded}, resumed {resumed}, dismounts {dismounts:?}");
         assert_eq!(dismounts, [DismountReason::LeaseExpired]);
     }
 }

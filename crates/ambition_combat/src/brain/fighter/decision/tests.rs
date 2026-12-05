@@ -139,6 +139,50 @@ fn immediate_profile() -> FighterBrainProfile {
     }
 }
 
+#[test]
+fn a_released_rider_finishes_landing_without_a_visible_foe() {
+    use ambition_characters::brain::fighter::data::SustainedRecovery;
+    use ambition_characters::perception::{PerceivedSolid, SolidKind};
+
+    let cfg = FighterCfg::new(immediate_profile()).engaging(FighterEngagement {
+        aggro_radius: 200.0,
+        notice_s: 0.25,
+        pursuit_effort: 1.0,
+    });
+    let mut state = FighterState::new(&cfg, 0x5EED);
+    state.sustained_recovery = Some(SustainedRecovery::Guiding(7));
+    state.pending_press = Some(planted_press(0));
+    let mut snapshot = BrainSnapshot {
+        actor_on_ground: false,
+        ..armed_snapshot()
+    };
+    let mut view = scene(280.0, 340.0);
+    view.actors.clear();
+    view.self_view.on_ground = false;
+    view.self_view.half_extent = Vec2::new(12.0, 20.0);
+    view.terrain.push(PerceivedSolid {
+        aabb: ae::Aabb::new(Vec2::new(450.0, 360.0), Vec2::new(150.0, 20.0)),
+        kind: SolidKind::Solid,
+        open_for_self: false,
+    });
+
+    let mut out = ActorControlFrame::neutral();
+    for x in [280.0, 310.0] {
+        view.self_view.pos.x = x;
+        tick_fighter(&cfg, &mut state, &snapshot, Some(&view), &mut out);
+        assert_eq!(state.sustained_recovery, Some(SustainedRecovery::Released(7)));
+        assert!(out.locomotion.x > 0.0);
+        assert!(!(out.melee_pressed || out.special_pressed || out.jump_pressed));
+    }
+
+    snapshot.actor_on_ground = true;
+    view.self_view.on_ground = true;
+    view.self_view.pos.y = 320.0;
+    tick_fighter(&cfg, &mut state, &snapshot, Some(&view), &mut out);
+    assert_eq!(state.sustained_recovery, None);
+    assert_eq!(out.locomotion, ae::LocalAxes::ZERO);
+}
+
 fn rig(profile: FighterBrainProfile) -> (FighterCfg, FighterState) {
     let cfg = FighterCfg::new(profile);
     let state = FighterState::new(&cfg, 0x5EED);

@@ -26,7 +26,7 @@ they do not need one universal sequencer or another physics path.
 | A script walks a ridden mount | First step landed 2026-12-01: a walk ends when no body rides its mount. A true dismount had removed the target association but left the mount's command active | [TR1](#tr1--retire-the-accepted-scripted-walk), [movement](unified-movement-kernel.md#scripted-walk-ownership-after-a-ride-ends) |
 | A conversation holds a navigating body | First step landed 2026-12-01: a held or walked body's follower is withheld, not charged. The follower had spent its attempt budget before the control gate discarded its output | [TR2](#tr2--charge-a-route-only-when-it-can-execute), [navigation](platformer-navigation-and-reachability.md#execution-admission-for-a-retained-route) |
 | A scene directs an NPC with a daily plan | First step landed 2026-12-01: a Visit names its owner, and direction takes over from the life. Both producers had written one Visit; the daily plan recognizes and removes work by destination equality | [TR3](#tr3--give-a-visit-one-admitted-owner), [NPC execution](radiant-npc-planning.md#live-task-ownership-under-authored-direction) |
-| A scene waits for travel or departure | First step landed 2026-12-01: `actor.walk_ended`/`actor.walk_failed` let a scene branch on a failed walk; the departure half is open. Native failure had become a false arrival condition; a successful live-room departure does not make the body gone | [TR4](#tr4--finish-story-work-from-native-results), [SS8](story-sequences.md#travel-results-for-required-scene-work) |
+| A scene waits for travel or departure | First step landed 2026-12-01: `actor.walk_ended`/`actor.walk_failed` let a scene branch on a failed walk; the departure half landed 2026-12-04 (`actor.departed`, `actor.departure_refused`). Native failure had become a false arrival condition; a successful live-room departure does not make the body gone | [TR4](#tr4--finish-story-work-from-native-results), [SS8](story-sequences.md#travel-results-for-required-scene-work) |
 
 TR1–TR3 are new source-derived composition findings. TR4 makes SS8's
 existing recovery/result obligation concrete. None is a claim that a new
@@ -425,7 +425,28 @@ Still open:
   visit and can answer a wait still standing from the earlier one. Scenes
   wait in order, so a single scene does not hit this.
 - A rewind across the result.
-- The departure half (the final boss's live-destination crossing).
+- The departure half's dormant-destination arm, natively (see below).
+
+*Second step landed 2026-12-04 (departure).* A body a scene sent out
+through a zone that goes through it into a live room is marked `Departed {
+zone, from }`, a rollback component (`actor.departed`, schema v570). The
+next direction command, or `actor.release`, clears it. Two conditions read
+it:
+- `actor.departed <who>`: every live body that `who` names went through. A
+  bound body that retired also counts as departed, because a crossing into a
+  room nobody holds despawns it. A fall leaves a fallen body, which is not
+  departed.
+- `actor.departure_refused <who>`: a crossing was refused (`CannotLeaveWhole`,
+  `NoRoomToArrive`). The refusal stays distinct from the accepted crossing.
+
+`boss_leaves_the_stage` now waits on `actor.departed @boss`. When another
+seat keeps the green room live, the scene ends when the boss crosses, not
+after the full 24 s. Witness: the REL3 test
+`a_rider_sent_through_a_door_takes_its_mount_and_stands_where_it_arrived`
+asks the conditions around its live crossing. Before the crossing the body
+is not departed. After it, it is departed, it is not gone, and nothing was
+refused. The dormant arm reads retirement, as `gone` did. It was not run
+natively here, and neither was the final boss's stage.
 
 Run with this change (2026-12-01): `ambition_platformer2d_actor` lib 595,
 `ambition_platformer2d_runtime` lib 285. The app filters `cutscene

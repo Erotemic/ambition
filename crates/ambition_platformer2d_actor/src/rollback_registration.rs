@@ -134,6 +134,13 @@ where
         "actor.departure_decided",
         |decided| decided.probe(),
     );
+    // A body a scene sent out through a zone that went through it into a
+    // live room (`actor.departed`).
+    registrar.rollback_component_clone_probed::<crate::body::direction::Departed>(
+        OWNER,
+        "actor.departed",
+        |departed| departed.probe(),
+    );
     // A body sent out through a zone (an `actor.leave_through`).
     registrar.rollback_component_clone_probed::<crate::body::direction::Leaving>(
         OWNER,

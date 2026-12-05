@@ -199,7 +199,9 @@ its owner and direction takes the body over from its life.) Then finish SS8's ex
 result follow-up: required scenes receive their operation's native failure,
 arrival or departure, rather than polling a current Visit or body absence.
 (First step landed 2026-12-01: `actor.walk_ended`/`actor.walk_failed` let a
-scene branch on a failed walk; the workshop's policy is Q191, departure open.)
+scene branch on a failed walk; the workshop's policy is Q191. The departure
+half landed 2026-12-04: `actor.departed` reads the accepted crossing, and the
+boss stage waits on it instead of `actor.gone`.)
 The first witnesses use native dismount, the dog's held direct visit, a
 directed scientist and the workshop/final-boss scene paths. These are
 source findings with native acceptance owed. Preserve the shared kernel,

@@ -205,7 +205,10 @@ same support query as the walker. A slope exit uses that segment's source
 range. If no surface or source matches, the advisor has no route from that
 point. The rollout starts with the leading edge outside the grade at both
 ends of its approach tolerance. The meadow's 91.6-pixel footprint exposed
-that requirement.
+that requirement. The stop/reverse/replan acceptance runs natively in
+`the_high_meadow_dog_can_stop_reverse_and_replan_on_the_grade`: the
+companion dog's real Roam brain walks the grade, stops, turns back and
+replans (passed 2026-12-05).
 
 ### A validated leg retains its time budget
 

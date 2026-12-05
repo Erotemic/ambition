@@ -322,6 +322,7 @@ collapse, and recovery each start at their own beat. A sheet that has the
 fall row and no launch row holds the first fall frame until the fall beat
 starts. The common fallback uses one clock for the full break. The
 occurrence is part of the shield's rollback state.
+[Shield-break clock results](../../../dev/ambition_dev_measurements/summaries/fighter-shield-break-clock-20261205.md)
 
 **Shared first customers:** Scout's landing and repeated recoil in Ambition;
 the Admiral's recovery and tumble in Smash. The previous interpolation,

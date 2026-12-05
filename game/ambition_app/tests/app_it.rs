@@ -235,7 +235,6 @@ mod portal_scale_lab;
 mod portal_reset_preserves_authored;
 mod portal_translation_camera_continuity;
 mod possession_end_to_end;
-mod a_released_body_leaves_its_rooms_ceiling;
 mod presentation_ui_lifecycle;
 mod projectile_portal_transit;
 mod projectile_speed_stays_under_the_swept_threshold;

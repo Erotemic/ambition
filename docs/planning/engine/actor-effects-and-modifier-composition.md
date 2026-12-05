@@ -553,26 +553,32 @@ the fix the term stayed and `dash` stayed withheld for every following tick.
 After it, the term was gone and `dash` returned on the first tick.
 Abilities 62 and 70 level-one, possession, ability and kit app tests pass.
 
-**Native acceptance landed 2026-12-04:**
-`a_released_body_leaves_its_rooms_ceiling_and_takes_it_again`. In Hobford Lane,
-which withholds `dash`, two seats possess an actor each. The actor's own kit
-dashes. The run is a sync test, so every tick is also resimulated. Each driven
-actor takes the room's ceiling. When seat A releases its actor, the term
-leaves that actor and `dash` returns, but a separately keyed ceiling on it
-(`crouch`) stays. Seat B's actor and seat A's returned home body stay
-restricted. When seat A possesses the actor again, the term comes back, and
-the vacated home body is undriven.
+**Native acceptance run 2026-12-04, in Hobford Lane.** Hobford Lane withholds
+`dash`. In this run two seats each possessed an actor whose own kit dashes,
+under the sync test, so every tick was also resimulated. Each driven actor
+took the room's ceiling. When seat A released its actor, the term left that
+actor and `dash` returned, while a separately keyed ceiling on it (`crouch`)
+stayed. Seat B's actor and seat A's returned home body stayed restricted.
+When seat A possessed the actor again, the term came back, and the vacated
+home body was undriven. The rollback health check passed. Because possession
+rollback has its own test (`rollback_preserves_two_participants_possession_handoffs`),
+the 55 s app run was not committed.
+The regression guard is `a_body_that_stops_being_driven_leaves_its_rooms_ceiling`
+in `room_ceiling.rs`. In it a driven body takes the room's term. Once
+`DrivingParticipant` is removed, the room's term is withdrawn and another
+source's term stays.
 
-The developer grant (`dev.all_abilities`) is the input that masks the
-ceiling. A sync-test timeline refuses it as a mechanical edit, so the test
-sets the admitted mask to match the editor before the baseline. The
-independent ceiling is the test's own key, not a production source.
-Two things in the room got in the way of the setup. First, the lane's cast
-walks up to the player, so one of them was the nearer body to possess.
-Second, near the spawn, the released home body (placed at its actor's spot,
-x 90) drifted west to x 35 while seat A held the gesture, and then crossed
-into the next room. That cause was not examined. The test makes everyone
-stand still and runs mid-lane.
+What the setup needed:
+- The developer grant (`dev.all_abilities`) masks the ceiling. A sync-test
+  timeline refuses it as a mechanical edit, so the run set the admitted mask
+  to match the editor before the baseline.
+- The lane's cast walks up to the player, so one of them was the nearer body
+  to possess.
+- Near the spawn, the released home body was placed at its actor's spot
+  (x 90). While seat A held the gesture it drifted west to x 35, then crossed
+  into the next room. The cause was not examined.
+
+The run therefore made everyone stand still and worked mid-lane.
 
 The review that opened the case follows.
 

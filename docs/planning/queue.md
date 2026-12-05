@@ -276,8 +276,8 @@ G1–G6 work.
    receipts. Complete the stated remaining capability multiplicity, shared
    application protocol and supported retirement/restore acceptance.
    The [situational withdrawal](engine/actor-effects-and-modifier-composition.md#withdraw-a-situational-capability-when-control-leaves-its-body)
-   case landed 2026-12-01, and its native possession acceptance (two seats,
-   release, re-possession, under the sync test) on 2026-12-04.
+   case landed 2026-12-01; its native possession acceptance (two seats,
+   release, re-possession, under the sync test) was run 2026-12-04.
 3. [Linking L1/L2](engine/capability-linking-and-prepared-facets.md#bounded-implementation-slices)
    removes the repeated equipped-repertoire interpretation, then binds a
    mixed mechanical candidate. L3's pure cutscene consumer is an independent

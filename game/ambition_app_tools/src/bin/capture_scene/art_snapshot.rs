@@ -203,6 +203,7 @@ pub fn snapshot(world: &World) -> serde_json::Value {
         if let Some(worn) = entity.get::<CharacterForm>() {
             bodies.push(json!({"character_id": worn.id(),
                 "stable_id": entity.get::<engine::observation::SimId>().map(|id| id.as_str()),
+                "match_seat": entity.get::<engine::actor::MatchSeat>().map(|seat| seat.0),
                 "session": entity.get::<engine::platformer::lifecycle::SessionScopedEntity>().map(|scope| scope.0.0),
                 "feature_id": entity.get::<engine::combat::components::FeatureId>().map(|id| &id.0),
                 "limb": entity.get::<engine::characters::actor::Limb>().map(|limb| json!({
@@ -213,6 +214,12 @@ pub fn snapshot(world: &World) -> serde_json::Value {
                 "death": entity.get::<engine::combat::components::DeathBeat>().map(|beat| format!("{beat:?}")),
                 "position": entity.get::<engine::engine_core::BodyKinematics>().map(|body| [body.pos.x, body.pos.y]),
                 "facing": entity.get::<engine::engine_core::BodyKinematics>().map(|body| body.facing),
+                "reaction": entity.get::<engine::engine_core::BodyMotionFacts>().map(|facts| json!({
+                    "tumbling": facts.tumbling,
+                    "launched": facts.launched.map(|direction| format!("{direction:?}")),
+                    "getup": facts.getup.map(|kind| format!("{kind:?}")),
+                    "head_contact": entity.get::<engine::engine_core::BodyGroundState>().map(|ground| ground.head_contact),
+                })),
                 "material": entity.get::<engine::engine_core::BodyKinematics>().map(|body| json!({
                     "scale": body.material.scale(),
                     "orthogonal": body.material.orthogonal().to_cols_array(),

@@ -489,7 +489,8 @@ pub fn sample_hit_flashes(
         facts.transit = transit_fact(source, actor_frame, &passage_looks, quality.as_deref());
         let (intensity, tint) = overlay_look(facts, tick.0, visibility.copied());
         let transit = if tint == TRANSIT_TINT { facts.transit } else { 0.0 };
-        if intensity > 0.0 {
+        // The gate effect uses the full body UVs.
+        if transit > 0.0 {
             demand.declare(source);
         }
         let look = PresentedFlash { intensity, tint, transit };
@@ -797,6 +798,59 @@ fn normalize_hit_flash(seconds: f32) -> f32 {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[cfg(not(target_os = "android"))]
+    #[test]
+    fn a_damage_flash_uses_the_current_draws_and_gate_light_requests_the_whole_image() {
+        use ambition_persistence::settings::{VisualQualityBudget, VisualQualityProfile};
+        use ambition_platformer2d_shared_tangle::gameplay_presentation::ActiveDefensePresentationPolicy;
+        use ambition_sim_view::{ActorAnimIndex, BodyPoseView, FeatureViewIndex, PassageLookView};
+        use ambition_sprite_sheet::character::rigged::ComposedBodyDemand;
+
+        let mut app = App::new();
+        let profile = VisualQualityProfile::Ultra;
+        app.init_resource::<ambition_time::SimTick>()
+            .init_resource::<ActiveDefensePresentationPolicy>()
+            .init_resource::<FeatureViewIndex>()
+            .init_resource::<ActorAnimIndex>()
+            .init_resource::<ComposedBodyDemand>()
+            .insert_resource(crate::quality::ResolvedVisualQuality {
+                profile,
+                budget: VisualQualityBudget::for_profile(profile),
+            })
+            .add_systems(Update, sample_hit_flashes);
+        let world = app.world_mut();
+        let hit = world
+            .spawn((
+                PlayerVisual,
+                BodyPoseView {
+                    hit_flash_secs: 0.18,
+                    ..default()
+                },
+            ))
+            .id();
+        let gate = world
+            .spawn((
+                PlayerVisual,
+                BodyPoseView::default(),
+                PassageLookView {
+                    alpha: 1.0,
+                    scale: 1.0,
+                    transit: 0.5,
+                    ..default()
+                },
+            ))
+            .id();
+
+        app.update();
+
+        let world = app.world();
+        assert_eq!(world.get::<PresentedFlash>(hit).unwrap().intensity, 1.0);
+        assert_eq!(world.get::<PresentedFlash>(gate).unwrap().transit, 0.5);
+        let demand = world.resource::<ComposedBodyDemand>();
+        assert!(!demand.is_declared(hit));
+        assert!(demand.is_declared(gate));
+    }
 
     #[cfg(not(target_os = "android"))]
     #[test]

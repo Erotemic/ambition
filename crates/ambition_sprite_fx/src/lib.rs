@@ -22,6 +22,7 @@
 //! [`SpriteEffect::needs_material`] is where that split is decided, once.
 
 use bevy::asset::embedded_asset;
+use bevy::camera::primitives::Aabb;
 use bevy::platform::collections::HashMap;
 use bevy::image::TextureAtlasLayout;
 use bevy::prelude::*;
@@ -36,6 +37,12 @@ pub mod subdivision;
 pub mod source_frame;
 
 pub use quad::{anchored_quad_corners, place_anchored_quad};
+use planar::{install_planar_mesh_2d, PlanarMesh2d, PreparedPlanarMesh};
+
+fn effect_quad_bounds() -> Aabb {
+    let half = Vec3::new(0.5, 0.5, 0.0);
+    Aabb::from_min_max(-half, half)
+}
 
 /// One simple visual manipulation of a sprite's own pixels.
 ///
@@ -271,8 +278,8 @@ pub fn draw_sprite_effects(
                 original_scale: transform.scale,
                 drawn_for: *effect,
             },
-            Mesh2d(mesh),
-            MeshMaterial2d(material),
+            PreparedPlanarMesh { mesh, material },
+            effect_quad_bounds(),
             Transform {
                 scale: (basis.size * transform.scale.truncate()).extend(1.0),
                 ..*transform
@@ -293,7 +300,7 @@ pub fn draw_sprite_effects(
         let mut entity_commands = commands.entity(entity);
         entity_commands.insert(state.original.clone());
         entity_commands
-            .remove::<(Mesh2d, MeshMaterial2d<SpriteFxMaterial>, SpriteFxDrawn)>();
+            .remove::<(PreparedPlanarMesh<SpriteFxMaterial>, Aabb, SpriteFxDrawn)>();
     }
 }
 
@@ -311,7 +318,7 @@ pub fn restore_sprites_without_effects(
         let mut entity_commands = commands.entity(entity);
         entity_commands.insert(state.original.clone());
         entity_commands
-            .remove::<(Mesh2d, MeshMaterial2d<SpriteFxMaterial>, SpriteFxDrawn)>();
+            .remove::<(PreparedPlanarMesh<SpriteFxMaterial>, Aabb, SpriteFxDrawn)>();
     }
 }
 
@@ -358,7 +365,7 @@ pub fn draw_following_sprite_effects(
         Option<&bevy::sprite::Anchor>,
         Option<&FollowingFxSource>,
     )>,
-    mut quads: Query<(&mut Transform, &mut MeshMaterial2d<SpriteFxMaterial>), With<FollowingFxQuad>>,
+    mut quads: Query<(&mut Transform, &mut PreparedPlanarMesh<SpriteFxMaterial>), With<FollowingFxQuad>>,
 ) {
     for (entity, effect, mut sprite, anchor, source) in &mut sources {
         if !effect.0.needs_material() {
@@ -391,14 +398,20 @@ pub fn draw_following_sprite_effects(
         match source.and_then(|source| quads.get_mut(source.quad).ok()) {
             Some((mut transform, mut drawn)) => {
                 transform.set_if_neq(placed);
-                if drawn.0 != material {
-                    drawn.0 = material;
+                if drawn.material != material {
+                    drawn.material = material;
                 }
             }
             None => {
                 let mesh = unit_quad.get_or_insert_with(|| meshes.add(Rectangle::default())).clone();
                 let quad = commands
-                    .spawn((FollowingFxQuad, Mesh2d(mesh), MeshMaterial2d(material), placed, Name::new("Following sprite effect")))
+                    .spawn((
+                        FollowingFxQuad,
+                        PreparedPlanarMesh { mesh, material },
+                        effect_quad_bounds(),
+                        placed,
+                        Name::new("Following sprite effect"),
+                    ))
                     .id();
                 commands.entity(entity).add_child(quad).insert(FollowingFxSource { quad, original_color: colour });
                 sprite.color = colour.with_alpha(0.0);
@@ -535,6 +548,7 @@ impl Plugin for SpriteFxPlugin {
         install_mesh_fragment_shader(app);
         embedded_asset!(app, "shaders/sprite_fx.wgsl");
         app.add_plugins(Material2dPlugin::<SpriteFxMaterial>::default());
+        install_planar_mesh_2d::<SpriteFxMaterial>(app);
         app.add_systems(
             PostUpdate,
             (
@@ -560,6 +574,7 @@ impl Plugin for SpriteFxPlugin {
             )
                 .chain()
                 .after(apply_free_sprite_effects)
+                .before(PlanarMesh2d::Retire)
                 // New quads and frame sizes must reach this frame's culling and draw.
                 .before(bevy::transform::TransformSystems::Propagate)
                 .before(bevy::camera::visibility::VisibilitySystems::CalculateBounds),

@@ -967,11 +967,12 @@ pub(crate) fn warm_the_window_material(
     mut materials: ResMut<Assets<PortalClipMaterial>>,
 ) {
     commands.spawn((
-        Mesh2d(meshes.add(placeholder_mesh())),
-        MeshMaterial2d(materials.add(PortalClipMaterial::window(
-            Color::WHITE, Handle::default(), Vec3::ZERO,
-        ))),
-        Transform::default(),
+        PreparedPlanarMesh {
+            mesh: meshes.add(placeholder_mesh()),
+            material: materials.add(PortalClipMaterial::window(
+                Color::WHITE, Handle::default(), Vec3::ZERO,
+            )),
+        },
         bevy::camera::visibility::NoFrustumCulling,
         Name::new("Portal window material warm-up"),
     ));

@@ -214,16 +214,16 @@ fn warm_the_clip_material(
     mut meshes: ResMut<Assets<Mesh>>,
     mut materials: ResMut<Assets<PortalClipMaterial>>,
 ) {
-    let quad = meshes.add(Rectangle::default());
     commands.spawn((
-        Mesh2d(quad),
-        MeshMaterial2d(materials.add(PortalClipMaterial::new(
-            Vec4::new(0.0, 0.0, 1.0, 1.0),
-            Vec4::ZERO,
-            Vec4::ZERO,
-            Handle::default(),
-        ))),
-        Transform::default(),
+        PreparedPlanarMesh {
+            mesh: meshes.add(Rectangle::default()),
+            material: materials.add(PortalClipMaterial::new(
+                Vec4::new(0.0, 0.0, 1.0, 1.0),
+                Vec4::ZERO,
+                Vec4::ZERO,
+                Handle::default(),
+            )),
+        },
         bevy::camera::visibility::NoFrustumCulling,
         Name::new("Portal clip material warm-up"),
     ));
@@ -258,9 +258,16 @@ mod idempotency_tests {
         add_portal_clip_material_plugin(&mut app);
         add_portal_clip_material_plugin(&mut app);
         app.update();
-        let quad = app.world_mut().query::<&Mesh2d>().single(app.world()).unwrap().0.clone();
+        let mut sources = app.world_mut().query::<(Entity, &PreparedPlanarMesh<PortalClipMaterial>)>();
+        let (source, draw) = sources.single(app.world()).unwrap();
+        let quad = draw.mesh.clone();
         let meshes = app.world().resource::<Assets<Mesh>>();
         assert!(meshes.get(&quad).is_some());
         assert_eq!(meshes.len(), 1);
+        assert!(app.world().get::<Mesh2d>(source).is_none());
+
+        app.world_mut().spawn(Camera2d);
+        app.update();
+        assert_eq!(app.world().get::<Mesh2d>(source).unwrap().0, quad);
     }
 }

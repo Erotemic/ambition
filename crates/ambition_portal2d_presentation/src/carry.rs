@@ -59,6 +59,7 @@ use ae::frame::thread::{partition, partition_reaching, PieceBudget, PortalLink, 
 use ambition_portal2d::{find_portal, PlacedPortal};
 
 use ambition_sprite_fx::planar::PlanarMeshSource;
+use ambition_sprite_fx::PreparedSpriteFrame;
 use crate::clip_material::{clip_piece_transform, clip_plane_render, ClipQuadPool, PortalClipMaterial};
 use crate::{PortalBodyPiece, PortalFrames, PortalSceneBody, PortalWorldFrame};
 
@@ -255,12 +256,14 @@ fn sprite_bounds(
 
 fn current_bounds(
     sprite: Option<(&Sprite, &bevy::sprite::Anchor)>,
+    prepared: Option<&PreparedSpriteFrame>,
     aabb: Option<&Aabb>,
     images: &Assets<Image>,
     atlases: Option<&Assets<TextureAtlasLayout>>,
 ) -> Option<Aabb> {
-    // Bevy updates the Aabb after the carry. Use the current sprite size.
+    // Bevy can update the Aabb after the carry. Read the current image first.
     sprite
+        .or_else(|| prepared.map(|frame| (&frame.raster, &frame.anchor)))
         .and_then(|(sprite, anchor)| sprite_bounds(sprite, anchor, images, atlases))
         .or_else(|| aabb.copied())
 }
@@ -311,14 +314,25 @@ pub struct CarryCameras<'w, 's> {
 
 // A prepared surface can supply bounds before it has a 2D binding.
 type CarryablePicture =
-    Or<(With<Sprite>, With<Mesh2d>, With<Text2d>, (With<Aabb>, With<PlanarMeshSource>))>;
+    Or<(With<Sprite>, With<PreparedSpriteFrame>, With<Mesh2d>, With<Text2d>, (With<Aabb>, With<PlanarMeshSource>))>;
 
 /// A drawable's family and its layers.
 #[derive(bevy::ecs::system::SystemParam)]
 pub struct CarryFamilies<'w, 's> {
     drawn_with: Query<'w, 's, (Entity, &'static PortalDrawnWith)>,
     children: Query<'w, 's, &'static Children>,
-    placed: Query<'w, 's, (&'static Transform, Option<&'static Aabb>, &'static Visibility), Without<PortalCarryCamera>>,
+    placed: Query<
+        'w,
+        's,
+        (
+            &'static Transform,
+            &'static Visibility,
+            Option<&'static Aabb>,
+            Option<(&'static Sprite, &'static bevy::sprite::Anchor)>,
+            Option<&'static PreparedSpriteFrame>,
+        ),
+        Without<PortalCarryCamera>,
+    >,
     attachments: Query<
         'w,
         's,
@@ -327,6 +341,7 @@ pub struct CarryFamilies<'w, 's> {
             &'static Visibility,
             Option<&'static Aabb>,
             Option<(&'static Sprite, &'static bevy::sprite::Anchor)>,
+            Option<&'static PreparedSpriteFrame>,
         ),
         (
             With<PortalDrawnWith>,
@@ -366,6 +381,7 @@ pub fn carry_through_pairs(
             Entity,
             Option<&Aabb>,
             Option<(&Sprite, &bevy::sprite::Anchor)>,
+            Option<&PreparedSpriteFrame>,
             &Transform,
             &Visibility,
             Option<&ReachesFrom>,
@@ -452,7 +468,7 @@ pub fn carry_through_pairs(
             };
             let Some(link) = links.iter().find(|link| Some(link.key) == active_key) else { continue; };
             let Some(straddled) = all.iter().find(|portal| portal.aperture() == link.enter) else { continue; };
-            let Ok((at, aabb, shown)) = families.placed.get(visual) else {
+            let Ok((at, shown, aabb, sprite, prepared)) = families.placed.get(visual) else {
                 continue;
             };
             if *shown == Visibility::Hidden {
@@ -465,8 +481,9 @@ pub fn carry_through_pairs(
                     passages.budget_for(Some(view.body), Some(placement.room))
                 }),
             };
-            let (min, max) = aabb.map_or((view.pos - view.size * 0.5, view.pos + view.size * 0.5), |aabb| {
-                engine_bounds(&placement.frame, aabb, at)
+            let bounds = current_bounds(sprite, prepared, aabb, images, assets.atlases.as_deref());
+            let (min, max) = bounds.map_or((view.pos - view.size * 0.5, view.pos + view.size * 0.5), |aabb| {
+                engine_bounds(&placement.frame, &aabb, at)
             });
             carries.push(Carry {
                 room: placement.room,
@@ -485,7 +502,7 @@ pub fn carry_through_pairs(
             });
         }
         // Every other drawable, by its own geometry.
-        for (drawable, aabb, sprite, at, shown, reaches_from, owner) in &free {
+        for (drawable, aabb, sprite, prepared, at, shown, reaches_from, owner) in &free {
             if *shown == Visibility::Hidden || !on_the_world(families.layers.get(drawable).ok()) {
                 continue;
             }
@@ -500,7 +517,7 @@ pub fn carry_through_pairs(
             if all.is_empty() {
                 continue;
             }
-            let Some(aabb) = current_bounds(sprite, aabb, images, assets.atlases.as_deref()) else {
+            let Some(aabb) = current_bounds(sprite, prepared, aabb, images, assets.atlases.as_deref()) else {
                 continue;
             };
             let (min, max) = engine_bounds(&placement.frame, &aabb, at);
@@ -569,9 +586,9 @@ pub fn carry_through_pairs(
                 }
                 // An attachment can extend past the body's picture. Include
                 // its bounds in the capture and use the body's cut.
-                if let Ok((at, shown, aabb, sprite)) = families.attachments.get(entity) {
+                if let Ok((at, shown, aabb, sprite, prepared)) = families.attachments.get(entity) {
                     if *shown != Visibility::Hidden && on_the_world(families.layers.get(entity).ok()) {
-                        if let Some(aabb) = current_bounds(sprite, aabb, images, assets.atlases.as_deref()) {
+                        if let Some(aabb) = current_bounds(sprite, prepared, aabb, images, assets.atlases.as_deref()) {
                             let (min, max) = engine_bounds(&carry.frame, &aabb, at);
                             carry.min = carry.min.min(min);
                             carry.max = carry.max.max(max);

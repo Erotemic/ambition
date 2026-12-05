@@ -192,10 +192,53 @@ mod tests {
         }
     }
 
+    /// Body time, gameplay dilation and a room's own pace multiply once each:
+    /// at a proper rate of 2 and dilation 0.5, a body in a room paced at 0.5
+    /// spends half a step of paralysis, and the same body in the other room
+    /// a whole step.
+    #[test]
+    fn a_rooms_pace_and_a_bodys_dilation_each_apply_once() {
+        use ambition_platformer2d_shared_tangle::lifecycle::{
+            InRoomInstance, LiveRoomInstance, RoomInstanceRoot, RoomPace,
+        };
+        use ambition_time::{ClockDilation, SimTick};
+        let step = 1.0 / 60.0;
+        let (paced, free) = (LiveRoomInstance::from_ordinal(1), LiveRoomInstance::from_ordinal(2));
+        let mut app = app(step);
+        app.insert_resource(WorldTime::new(step, step));
+        app.insert_resource(SimTick(10));
+        app.world_mut().spawn((RoomInstanceRoot, paced, RoomPace { held_until: 0, clock_scale: 0.5 }));
+        app.world_mut().spawn((RoomInstanceRoot, free));
+        let body = |app: &mut App, room| {
+            app.world_mut()
+                .spawn((
+                    BodyKinematics { material: Default::default(),
+                        pos: Vec2::ZERO,
+                        vel: Vec2::ZERO,
+                        canonical_size: Vec2::splat(16.0),
+                        facing: 1.0,
+                    },
+                    BodyCombat { paralysis_timer: 1.0, ..Default::default() },
+                    ProperTimeScale(2.0),
+                    ClockDilation(0.5),
+                    InRoomInstance(room),
+                ))
+                .id()
+        };
+        let (slow, plain) = (body(&mut app, paced), body(&mut app, free));
+        app.update();
+        let left = |body| app.world().get::<BodyCombat>(body).unwrap().paralysis_timer;
+        assert!((left(slow) - (1.0 - 0.5 * step)).abs() < 1e-6, "paced room: {}", left(slow));
+        assert!((left(plain) - (1.0 - step)).abs() < 1e-6, "other room: {}", left(plain));
+    }
+
     #[test]
     fn a_stopped_simulation_preserves_recovery_but_expires_every_bodys_hitstop() {
         let mut app = app(0.0);
         let bodies = bodies(&mut app, Some(0.5));
+        for body in bodies {
+            app.world_mut().entity_mut(body).insert(ambition_time::ClockDilation(0.35));
+        }
         for _ in 0..11 {
             app.update();
         }

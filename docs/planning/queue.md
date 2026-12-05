@@ -127,7 +127,7 @@ The [simulation clock and replay review](engine/simulation-authority-and-determi
 adds bounded work at existing owners. ACT2's dilated reaction producer
 landed 2026-12-01, as did the lift's saved native key for continuation
 after destructive restore, and IN1's admitted local-history cut and scoped
-recording; their full native acceptance remains. Keep the completed input/action and
+recording. All three native acceptances are done (2026-12-04). Keep the completed input/action and
 GGRS mechanism receipts. These corrections use the current 60 Hz host;
 they do not select the alternate-rate campaign.
 
@@ -265,8 +265,8 @@ G1–G6 work.
    credits and settlement at the confirmed cut (2026-11-21; three additional
    hosted pressure cases). Source and recipient retirement have direct
    owner tests (2026-11-24). Complete the owner's named limits: retirement
-   in the hosted witness, actual admission during replay, exact recipient
-   occurrence and crossing a retired acknowledgement row. Do not reopen the
+   in the hosted witness, actual admission during replay and exact recipient
+   occurrence. Crossing a retired acknowledgement row is done (2026-12-04). Do not reopen the
    implemented pressure correction. CW3 extends the same authority contract
    to other domains; unrelated local work continues.
 2. [Effects](engine/actor-effects-and-modifier-composition.md) retain 6a's
@@ -478,7 +478,8 @@ G1–G6 work.
    `RangedUse` survives a move's endpoint; the earlier missing-payload and
    wrong-source findings are closed. Keep live aim and current modifiers.
    ACT2's shared action interval, recorded CPU/human-seat hitlag witness and
-   dilated reaction producer (2026-12-01) are landed. Preserve live sustain separately from cadence/flow, room
+   dilated reaction producer (2026-12-01) are landed, with its native
+   acceptance (2026-12-04). Preserve live sustain separately from cadence/flow, room
    freeze policy and distinct expiry/input clocks. ACT3 floor choreography
    remains a later Smash customer.
    **Next: [ACT1 contextual resolution](engine/body-action-execution.md#act1-follow-through--resolve-the-request-before-spending).**

@@ -604,7 +604,18 @@ Not exercised:
 - Admission replay is checked through `credits()`, not through a replayed
   admission (the witness's requests are injected messages a replay does not
   repeat).
-- Crossing an acknowledgement cut after the decision row has retired.
+
+**Crossing a retired decision row (2026-12-04).** A decision row is kept
+for `ROOM_REWIND_HORIZON_TICKS` after its decision tick, and `credits`
+counts a row only at ticks before that decision tick. Every tick a replay
+can reach is within the horizon, so it is later than any retired row's
+decision. A retired row therefore changed nothing a replay can meet. The
+host's replay and the guest's prediction both use `REWIND_HORIZON` (60),
+and a compile-time assertion in `room_rollback.rs` now keeps it within the
+shared horizon. `a_retired_decision_changes_no_credit_a_replay_can_meet`
+(`committed_bag`) shows that the decision at 12 returns the credit (tick 11
+counts it). For every tick reachable after the row retires, the credits
+are the same as just before it retired, and all are full.
 
 ### CW3 — Route world consequences through their actual owners
 

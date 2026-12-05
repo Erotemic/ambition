@@ -153,6 +153,12 @@ pub trait CardMaterialSource: Material2d + PartialEq {
     fn paints_in_scene_order(&self) -> bool {
         false
     }
+
+    /// Bind the capture that draws native 3D meshes.
+    #[cfg(feature = "portal_render")]
+    fn with_spatial_window(&self, _image: &Handle<Image>) -> Option<Self> {
+        None
+    }
 }
 
 impl CardMaterialSource for ambition_sprite_fx::SpriteFxMaterial {}
@@ -172,6 +178,10 @@ impl CardMaterialSource for ambition_portal2d_presentation::PortalClipMaterial {
     fn card_alpha_mode(&self) -> AlphaMode {
         // A window and its exit pieces share one plane and use paint order.
         AlphaMode::Blend
+    }
+
+    fn with_spatial_window(&self, image: &Handle<Image>) -> Option<Self> {
+        Some(Self { color_texture: image.clone(), ..self.clone() })
     }
 }
 
@@ -486,6 +496,7 @@ fn realize_shaded_meshes<M: CardMaterialSource>(
     rooms: LiveRooms,
     depths: Res<CardRootDepths>,
     #[cfg(feature = "portal_render")] portal: PortalMeshPlacement,
+    #[cfg(feature = "portal_render")] captures: Option<Res<super::portal_windows::SpatialPortalCaptures>>,
 ) {
     if !super::wants_card_outputs(settings.as_deref(), !views.is_empty()) {
         by_material.clear();
@@ -515,6 +526,13 @@ fn realize_shaded_meshes<M: CardMaterialSource>(
         let Some(draw) = in_view(&prepared.material, subject, part) else {
             continue;
         };
+        #[cfg(feature = "portal_render")]
+        let spatial = portal.openings.contains(source)
+            .then(|| captures.as_deref()?.image_for(source))
+            .flatten()
+            .and_then(|image| draw.with_spatial_window(image));
+        #[cfg(feature = "portal_render")]
+        let draw = spatial.as_ref().unwrap_or(draw);
         let id = prepared.material.id();
         let card = by_material
             .entry(id)

@@ -182,7 +182,7 @@ impl PresentedRoomParallax {
 
 #[derive(Component, Clone, Copy, Debug, PartialEq, Eq, Hash)]
 pub struct PortalCaptureParallaxLayerVisual {
-    rig: Entity,
+    pub(super) rig: Entity,
     source: Entity,
 }
 

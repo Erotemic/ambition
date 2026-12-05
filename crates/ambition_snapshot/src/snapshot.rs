@@ -40,6 +40,10 @@ impl ExactState for u8 {
     fn same_bits(&self, other: &Self) -> bool { self == other }
 }
 
+impl ExactState for u32 {
+    fn same_bits(&self, other: &Self) -> bool { self == other }
+}
+
 /// Canonical full-value encoding used by the GGRS storage strategy and checksum projection.
 pub trait SnapshotState: Send + Sync + 'static {
     fn encode(&self, out: &mut Vec<u8>);

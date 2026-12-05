@@ -387,13 +387,14 @@ def assert_no_case_collisions(paths: Iterable[str], *, label: str) -> None:
 
 
 def collect_source_files(
-    repo: Path, profile: str, *, pack_root: Path | None = None, policy: str = "release"
+    repo: Path, profile: str, *, full_quality_only: bool = False
 ) -> dict[str, SourceFile]:
-    return collect_sources_and_inputs(repo, profile, pack_root=pack_root, policy=policy)[0]
+    return collect_sources_and_inputs(repo, profile, full_quality_only=full_quality_only)[0]
 
 
 def collect_sources_and_inputs(
-    repo: Path, profile: str, *, pack_root: Path | None = None, policy: str = "release"
+    repo: Path, profile: str, *, pack_root: Path | None = None, policy: str = "release",
+    full_quality_only: bool = False,
 ) -> tuple[dict[str, SourceFile], PackInputs | None]:
     excludes = profile_excludes(profile)
     root = pack_root or repo / CONTENT_ASSET_ROOT
@@ -418,10 +419,13 @@ def collect_sources_and_inputs(
     from lib.content_libraries import read_libraries
     try:
         libraries = read_libraries(inputs.libraries if inputs else [])
-        for library in libraries.values():
+        publications = {}
+        for name, library in libraries.items():
+            selected = library.selection()
+            publications[name] = selected["files"] if selected is not None else {}
             # Stricter than the runtime, which runs without a store's products:
             # a package of a library whose store published nothing has none to ship.
-            if problem := library.requires_publication():
+            if problem := library.publication_problem(selected):
                 if policy == "release":
                     raise AssetContractError(problem)
                 print(f"asset contract WARNING (local): {problem}; composing its other files", file=sys.stderr)
@@ -429,6 +433,11 @@ def collect_sources_and_inputs(
             if matches_any(file.logical, excludes):
                 continue
             library = libraries[file.library]
+            if full_quality_only:
+                member = publications[file.library].get(file.logical)
+                tier = member["tier"] if member is not None else library.loose_quality_tier(file.logical, file.source)
+                if tier != "full":
+                    continue
             address = normalize_package_path(file.address)
             logical = normalize_package_path(f"content://{file.library}/{file.logical}")
             if address is None or logical is None:

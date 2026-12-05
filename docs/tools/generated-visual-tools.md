@@ -173,8 +173,10 @@ bottom of its room.
 
 ## Promo / vanity tools
 
-`tools/vanity_card_prep/` (when present) prepares promotional card material —
-not gameplay runtime data, so it is outside the `scripts/regen/assets.sh` pipeline.
+`tools/vanity_card_prep/` prepares promotional card material. Its sequence
+manifest stays in the tool directory. The exporter writes its frames to
+`assets/vanity_card/`. The asset pipeline reads the live startup card's
+prepared character parts from the content library.
 
 ## Experimental visual tools
 

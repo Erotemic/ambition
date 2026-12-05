@@ -312,13 +312,8 @@ pub use world::{
 /// bias against this constant where it states the bias.
 pub const BODY_DEPTH_BAND: f32 = 1.75;
 
-/// The public seam for content-owned per-actor overlays: sibling meshes and
-/// materials that decorate animated actor sprites (for example Ambition's
-/// puppy-slug deep-dream pass). [`PresentationVisualAnimationPlugin`] places
-/// this set after the character animators (so overlays mirror the new frame)
-/// and before the hit-flash mirror, and gates it on session readiness. A game
-/// adds its overlay systems `.in_set(ActorOverlaySet)`; the renderer names no
-/// game's look.
+/// Schedule game-specific overlays after the character animators and the rig
+/// driver. The systems run when the session is ready.
 #[derive(bevy::prelude::SystemSet, Debug, Clone, Copy, PartialEq, Eq, Hash)]
 pub struct ActorOverlaySet;
 
@@ -710,18 +705,11 @@ impl bevy::prelude::Plugin for PresentationVisualAnimationPlugin {
         app.add_plugins(crate::rendering::daylight::DaylightPlugin);
         // The darkness of a dark room, summed per pixel at High and Ultra (its material).
         app.add_plugins(crate::rendering::darkness::DarknessPlugin);
-        // Place the content-owned overlay seam: after the character animator
-        // (overlays mirror its new frame), before the hit-flash mirror (the
-        // silhouette reads sprite state that overlays may tint). The set carries
-        // the session gate, like the chain below.
         app.configure_sets(
             Update,
             ActorOverlaySet
                 .after(actors::animate_characters)
-                // A rigged body's overlays read its impostor frame, which the
-                // rigged driver sets on the root.
                 .after(actors::rigged::RiggedDriveSet)
-                .before(hit_flash::sync_hit_flash_overlays)
                 .in_set(
                     ambition_platformer2d_shared_tangle::schedule::Platformer2dSimulationPhase::PresentationVisualSync,
                 )
@@ -772,9 +760,11 @@ impl bevy::prelude::Plugin for PresentationVisualAnimationPlugin {
                 // on the root. Drawn after the driver, the baked frame would
                 // cover the parts.
                 actors::animate_bosses.run_if(bevy::prelude::any_with_component::<ambition_sprite_sheet::boss::BossAnimator>).in_set(actors::BossAnimation).in_set(ambition_platformer2d_shared_tangle::capability::CapabilityPresentationSet(ambition_platformer2d_shared_tangle::capability::Capability::BossEncounters)),
-                // Prepare the flash when the sprite frame and quad are available.
+                actors::animate_player,
+                (actors::start_bark_poses, actors::animate_characters).chain(),
+                actors::animate_props,
                 #[cfg(not(target_os = "android"))]
-                hit_flash::attach_hit_flash_overlays
+                hit_flash::sync_hit_flash_overlays
                     .run_if(bevy::ecs::schedule::common_conditions::resource_exists::<
                         planar_mesh::PlanarUnitQuad,
                     >)
@@ -783,17 +773,8 @@ impl bevy::prelude::Plugin for PresentationVisualAnimationPlugin {
                     >)
                     .run_if(bevy::ecs::schedule::common_conditions::resource_exists::<
                         bevy::asset::Assets<bevy::image::TextureAtlasLayout>,
-                    >),
-                actors::animate_player,
-                (actors::start_bark_poses, actors::animate_characters).chain(),
-                actors::animate_props,
-                // Content-owned overlays (`ActorOverlaySet`) run here: after
-                // `animate_characters`, before the hit-flash mirror.
-                //
-                // Mirror the source sprite's atlas and transform into the hit-flash
-                // overlay, after the animator, so it tracks this tick's frame.
-                #[cfg(not(target_os = "android"))]
-                hit_flash::sync_hit_flash_overlays.in_set(BodyOwnedDrawableSync),
+                    >)
+                    .in_set(BodyOwnedDrawableSync),
                 #[cfg(not(target_os = "android"))]
                 hit_flash::cleanup_hit_flash_overlays,
                 actors::animate_feature_sprites,
@@ -945,9 +926,6 @@ impl bevy::prelude::Plugin for PresentationVisualAnimationPlugin {
                     .after(actors::animate_characters)
                     .after(actors::animate_props)
                     .after(actors::BossAnimation)
-                    // The hit flash reads the root's image and frame: the
-                    // impostor, once this has set it. (Content overlays read it
-                    // too: `ActorOverlaySet` is configured after this system.)
                     .before(hit_flash::sync_hit_flash_overlays)
                     .in_set(BodyOwnedDrawableSync),
             )

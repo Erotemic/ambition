@@ -284,8 +284,8 @@ landmark table then took the animator's own rule (`body_landmarks`): a pose
 row by its pose, a row that is no pose as its rig authored, else held.
 Probed: the Admiral's `tumble` and both his and Scout's `dizzy` landmark
 clips loop as the art does, and Scout's `tumble` holds, as his rig says.
-Guard-break occurrences, the getup episode (ACT3), and the remaining
-transition and binding work stay open.
+The getup episode (ACT3) and the remaining transition and binding work
+stay open.
 
 **Built (2026-12-05), published loop rules:** the sheet and part publisher
 copies the authored rule to both products. Named and semantic rows use the
@@ -316,6 +316,14 @@ and landmarks through their existing bindings. The shipped Admiral
 recoil test checks the hold and release with the published sheet.
 [Reaction clock results](../../../dev/ambition_dev_measurements/summaries/admiral-reaction-action-clock-20261205.md)
 
+**Built (2026-12-05), shield break:** the shield supplies the elapsed
+time, initial duration, and occurrence of each break. Launch, fall,
+collapse, and recovery each start at their own beat. A sheet that has the
+fall row and no launch row holds the first fall frame until the fall beat
+starts. The common fallback uses one clock for the full break. The
+occurrence is part of the shield's rollback state.
+[Shield-break clock results](../../../dev/ambition_dev_measurements/summaries/fighter-shield-break-clock-20261205.md)
+
 **Shared first customers:** Scout's landing and repeated recoil in Ambition;
 the Admiral's recovery and tumble in Smash. The previous interpolation,
 carriage blend, planted-hand and follow-through work remains implemented.
@@ -328,7 +336,7 @@ animation graph.
 
 | Source | Current result |
 | --- | --- |
-| [`ClipRequest::from_body_state`](../../../crates/ambition_sim_view/src/anim_index.rs), [pose producer](../../../crates/ambition_sim_view/src/pose_view.rs) | Recoil, launch, and tumble carry the body reaction clock. Guard break and getup still need their own beat clocks. |
+| [`ClipRequest::from_body_state`](../../../crates/ambition_sim_view/src/anim_index.rs), [pose producer](../../../crates/ambition_sim_view/src/pose_view.rs) | Recoil, launch, and tumble carry the body reaction clock. The shield supplies the guard-break clock. Getup still needs its own beat clock. |
 | [`CharacterAnimator::request_clip`](../../../crates/ambition_sprite_sheet/src/character/animator.rs) | Selecting the same resolved row preserves its cursor, even for a launch (a new hit restarts it since 2026-11-29) |
 | [`ClipRequest::ahead_of`, `with_pin`](../../../crates/ambition_sim_view/src/anim_index.rs) | Charge fallback discards the base time/mask; pin handling repairs base time but can apply the pin's mask when its row is absent |
 | [Landing overlay](../../../crates/ambition_platformer2d_actor/src/body/movement_fx.rs), [Scout motion source](../../../tools/ambition_sprite2d_renderer/ambition_sprite2d_renderer/targets/characters/player_robot_v3_motion.py) | Soft/hard landing holds last 160/340 ms; the selected authored clips last 492/760 ms (the picture runs to the row's end since 2026-11-29) |

@@ -65,7 +65,9 @@ pub fn authored_coverage_over(
         .map(|(_, w)| w)
         .flat_map(|w| {
             w.volumes.iter().map(move |v| {
-                let authored = v.vfx.as_ref().and_then(|_| resolve(clip, spec.clip_phase_at(w.start_s)));
+                let authored = (v.geometry_source() == ambition_entity_catalog::VolumeGeometry::Sprite)
+                    .then(|| resolve(clip, spec.clip_phase_at(w.start_s)))
+                    .flatten();
                 match authored {
                     Some(volume) => {
                         let b = strike_region(&volume).bounds();

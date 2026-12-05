@@ -461,7 +461,8 @@ use crate::content_identity::SnapshotSchemaFingerprint;
 // 571 -> 572: `AbilitySet` encodes `burst_dash` (the burst is the dash on the
 // ground too, the robot's kit).
 // 572 -> 573: Restore the reaction clock with the body that owns it.
-pub const GGRS_ROLLBACK_SCHEMA_VERSION: u32 = 573;
+// 573 -> 574: Restore the shield-break occurrence with the shield.
+pub const GGRS_ROLLBACK_SCHEMA_VERSION: u32 = 574;
 
 pub use ambition_platformer2d_core::rollback_kind::RollbackEntryKind;
 

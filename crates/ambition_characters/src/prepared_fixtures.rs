@@ -54,6 +54,7 @@ pub fn slash(id: &str, cue: &str, strike: &str) -> MoveSpec {
                 launch_dir: None,
                 on_hit: None,
                 vfx: Some("slash_arc".to_string()),
+                geometry: None,
                 hit_sfx: Some(strike.to_string()),
                 reaction: None,
                 guard: Default::default(),

@@ -421,6 +421,12 @@ Other recipes retain their selected legacy safety policy. Source preparation
 does not prove plugin controls or speaker output. No listening acceptance is
 claimed.
 
+The VM refreshed its accepted bank on 2026-12-05. The renderer processed
+890 cues. The publisher accepted bundle
+`971189a38f91c3a7434d1214dde9a9533b5d71d684db8fbcf7ad1c6b5646df3a`
+with no coverage findings. Both example payloads match their current
+rendered WAVs byte for byte.
+
 ### Evidence before preparation
 
 The SFX schema validates a raw recipe; the renderer interprets common fields

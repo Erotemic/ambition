@@ -57,6 +57,6 @@ def test_only_the_package_boundary_requires_a_publication():
     the missing publication."""
     empty = next(iter(read_libraries([CASES / "nothing_published_is_an_empty_selection/library.json"]).values()))
     assert empty.selected_files(), "the library's other files stay selected"
-    assert "has no publication" in (empty.requires_publication() or "")
+    assert "has no publication" in (empty.publication_problem(empty.selection()) or "")
     published = next(iter(read_libraries([CASES / "a_publication_owns_its_roots/library.json"]).values()))
-    assert published.requires_publication() is None
+    assert published.publication_problem(published.selection()) is None

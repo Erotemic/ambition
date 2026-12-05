@@ -1195,22 +1195,19 @@ pub(crate) fn rebuild_body_pose_views(
                             !ground.is_some_and(|g| g.on_ground),
                         )
                     });
-                    let chain = ambition_character_sprites::body_state_clip(
+                    crate::ClipRequest::from_body_state(
                         motion_facts?,
                         ambition_character_sprites::FighterClipFacts {
                             held: anim_facts.is_some_and(|f| f.held),
                             holding: anim_facts.is_some_and(|f| f.holding),
-                            guard_break: shield
-                                .and_then(|s| s.break_phase())
-                                .map(ambition_character_sprites::GuardBreakBeat::from_phase),
-                            parrying: shield.is_some_and(|s| s.parrying()),
-                            guard_stunned: shield.is_some_and(|s| s.stun_timer > 0.0),
                             recoil,
                             ..Default::default()
                         }
                         .with_gestures(anim_facts),
-                    )?;
-                    crate::ClipRequest::from_body_state(chain, combat.map_or(0, |c| c.struck_occurrence), reaction_clock)
+                        shield,
+                        combat.map_or(0, |c| c.struck_occurrence),
+                        reaction_clock,
+                    )
                 })
                 // Below every body state: a body knocked down, held or
                 // recoiling on landing draws that, not its landing.

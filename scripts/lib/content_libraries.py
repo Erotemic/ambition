@@ -64,14 +64,21 @@ class Library:
             return [f"Library {self.id!r}: {error}"]
         return []
 
-    def requires_publication(self) -> str | None:
+    def publication_problem(self, selected: dict | None) -> str | None:
         """Why a package of this library cannot be formed, if it cannot: it
         declares a store that has published nothing. The runtime runs without
         those products; a package has nothing to ship for them."""
-        selected = self.selection()
         if selected is not None and selected["generation"] is None and not selected["files"]:
             return f"Library {self.id!r} has no publication: {self.publication_root()}"
         return None
+
+    def loose_quality_tier(self, logical: str, source: Path) -> str:
+        """Find the quality tier from the root that supplied the file."""
+        roots = self.manifest["asset_roots"]
+        for tier in ("half", "quarter", "potato"):
+            if (declared := roots.get(tier)) and source == self.path.parent / relative(declared) / logical:
+                return tier
+        return "full"
 
     def selected_files(self) -> dict[str, SelectedFile]:
         """The selected file set: published products own their roots, and loose

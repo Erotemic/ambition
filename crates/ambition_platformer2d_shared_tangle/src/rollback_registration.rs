@@ -13,6 +13,11 @@ where
     R: RollbackRegistrar,
 {
     registrar.rollback_component_canonical::<crate::action_results::ActionMailbox>(OWNER, "actions.mailbox");
+    registrar.declare_rollback_derived_resource::<crate::action_results::ActionOutcomeWork>(
+        OWNER,
+        "derived.action_outcome_work",
+        "The mailbox owns pending results. Restore rebuilds the receiver set from the mailboxes.",
+    );
     // Chosen on an earlier tick and read by the body's next step: a rewind
     // across the choice restores whether stone held it.
     registrar.rollback_component_clone_checksum::<crate::body::PassesSolids>(

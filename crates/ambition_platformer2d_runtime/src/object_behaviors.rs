@@ -91,6 +91,7 @@ ambition_extension_sdk::port_record! { LocalCallWatch { ticket: ActionTicket, re
 
 /// Caller-owned lifetime metadata. Request payloads stay in the callee journal.
 #[derive(Component, Clone, Debug, Default, PartialEq)]
+#[component(on_insert = insert_caller_watch_work, on_remove = remove_caller_watch_work)]
 pub(crate) struct LocalCallWatches { rows: Vec<LocalCallWatch> }
 ambition_extension_sdk::port_record! { LocalCallWatches { rows: Vec<LocalCallWatch> } }
 impl SnapshotState for LocalCallWatches {
@@ -104,6 +105,19 @@ impl SnapshotState for LocalCallWatches {
 
 impl LocalCallWatches {
     pub(crate) fn is_empty(&self) -> bool { self.rows.is_empty() }
+}
+
+fn insert_caller_watch_work(mut world: DeferredWorld, context: HookContext) {
+    let active = !world.get::<LocalCallWatches>(context.entity).unwrap().is_empty();
+    if let Some(mut inbox) = world.get_resource_mut::<BehaviorInbox>() {
+        inbox.set_caller_watch_work(context.entity, active);
+    }
+}
+
+fn remove_caller_watch_work(mut world: DeferredWorld, context: HookContext) {
+    if let Some(mut inbox) = world.get_resource_mut::<BehaviorInbox>() {
+        inbox.set_caller_watch_work(context.entity, false);
+    }
 }
 
 pub(crate) fn maintain_watches(world: &mut World, state: Entity, objects: &ObjectIndex, now: u64) {
@@ -123,9 +137,13 @@ pub(crate) fn maintain_watches(world: &mut World, state: Entity, objects: &Objec
         if local { retained.push(row); }
         else { failed.push((row.ticket, "local_call_authority_ended")); }
     }
+    let active = !retained.is_empty();
     world.get_mut::<LocalCallWatches>(state).unwrap().rows = retained;
+    if let Some(mut inbox) = world.get_resource_mut::<BehaviorInbox>() {
+        inbox.set_caller_watch_work(state, active);
+    }
     for (ticket, code) in failed {
-        world.get_mut::<action_results::ActionMailbox>(state).unwrap().publish(ActionResult {
+        action_results::publish_action_result_on_entity(world, state, ActionResult {
             ticket, stage: ActionStage::Failed, terminal: true, tick: now, code: code.into(), message: String::new(), subjects: Vec::new()});
     }
 }
@@ -431,6 +449,7 @@ fn call(world: &mut World) {
             world.resource_mut::<BehaviorInbox>().set_open_call_work(state, true);
             let mut caller = world.entity_mut(submitted.state_scope);
             caller.entry::<LocalCallWatches>().or_default().into_mut().rows.push(watch);
+            world.resource_mut::<BehaviorInbox>().set_caller_watch_work(submitted.state_scope, true);
             Ok(())
         })();
         let (stage, terminal, code) = match result {
@@ -446,9 +465,9 @@ fn call(world: &mut World) {
 fn publish(world: &mut World, objects: &ObjectIndex, producer: Entity, origin: &CallOrigin, stage: ActionStage, code: &str, data: Option<ScriptValue>) {
     let now = tick(world);
     let Some(entity) = local_origin(world, producer, origin, objects) else { return; };
-    let published = world.get_mut::<action_results::ActionMailbox>(entity).is_some_and(|mut mailbox|
-        mailbox.publish(ActionResult {ticket: origin.ticket.clone(), stage, terminal: true, tick: now,
-            code: code.into(), message: String::new(), subjects: Vec::new()}));
+    let published = action_results::publish_action_result_on_entity(world, entity,
+        ActionResult {ticket: origin.ticket.clone(), stage, terminal: true, tick: now,
+            code: code.into(), message: String::new(), subjects: Vec::new()});
     if let Some(data) = data.filter(|_| published) {
         let tickets: BTreeSet<_> = world.get::<action_results::ActionMailbox>(entity).unwrap()
             .payload_tickets().cloned().collect();
@@ -596,6 +615,7 @@ mod local_authority_tests {
     #[test]
     fn calls_refuse_foreign_authority_and_scope_exit_fails_only_the_local_wait() {
         let mut world = World::new();
+        world.init_resource::<BehaviorInbox>();
         world.insert_resource(ambition_time::SimTick(10));
         world.insert_resource(SimulationIslands(|_| true));
         let session = SessionScopeId(1);
@@ -626,12 +646,14 @@ mod local_authority_tests {
         })).id();
         world.entity_mut(caller).insert(LocalCallWatches {rows: vec![LocalCallWatch {
             ticket: reply.ticket.clone(), receiver: receiver_ref, authority}]});
+        assert!(behavior_inbox::has_caller_watch_work(&world, caller));
         let caller_before = world.get::<action_results::ActionMailbox>(caller).unwrap().clone();
         let watches_before = world.get::<LocalCallWatches>(caller).unwrap().clone();
         let callee_before = encode_state(world.get::<BehaviorInstance>(state).unwrap());
         world.entity_mut(caller).insert(InRoomInstance(rooms[1]));
         let objects = ObjectIndex::capture(&world);
         maintain_watches(&mut world, caller, &objects, 11);
+        assert!(!behavior_inbox::has_caller_watch_work(&world, caller));
         let history = world.get::<action_results::ActionMailbox>(caller).unwrap().history();
         let terminal = history.entries.last().unwrap();
         assert_eq!(terminal.result.stage, ActionStage::Failed);
@@ -645,6 +667,7 @@ mod local_authority_tests {
         assert!(!cancel_call(&mut world, &reply));
         assert_eq!(encode_state(world.get::<BehaviorInstance>(state).unwrap()), callee_before);
         world.entity_mut(caller).insert((InRoomInstance(rooms[0]), caller_before.clone(), watches_before.clone()));
+        assert!(behavior_inbox::has_caller_watch_work(&world, caller));
         world.entity_mut(receiver).insert(InRoomInstance(rooms[1]));
         let objects = ObjectIndex::capture(&world);
         maintain_watches(&mut world, caller, &objects, 12);

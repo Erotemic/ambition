@@ -7,6 +7,88 @@
 
 use ambition_platformer2d::game_shell::{ShellCommand, ShellRouteId};
 
+#[test]
+#[ignore = "bounded live check of the authored Admiral recovery"]
+fn the_admiral_cpu_regains_stage_support_after_a_ride() {
+    use ambition_platformer2d::actor::FighterStocks;
+    use ambition_platformer2d::characters::brain::{Brain, StateMachineCfg};
+    use ambition_platformer2d::characters::control::ActorControl;
+    use ambition_platformer2d::engine_core::{self as ae, AabbExt};
+    use ambition_platformer2d::mount::{DismountReason, RideLease, RiderDismounted, RidingOn};
+    use bevy::ecs::message::MessageCursor;
+    use bevy::prelude::Messages;
+
+    let pack = ambition_demo_smash::smash_pack::PACK.prepared();
+    let stage = ambition_demo_smash::smash_stage(&pack);
+    let floor = stage.world.blocks.iter().max_by(|a, b| a.aabb.width().total_cmp(&b.aabb.width()))
+        .expect("the stage has a main platform").aabb;
+    let admiral = ambition_demo_smash::SMASH_SHARK_RIDER;
+    for (edge, outward, shorten_lease) in [(floor.min.x, -1.0, false), (floor.max.x, 1.0, false), (floor.min.x, -1.0, true)] {
+        let mut app = crate::common::smash::live_round(ambition_demo_smash::smash_roster(&pack, [admiral, admiral]));
+        let cpu = crate::common::smash::seat(&mut app, 1);
+        let stocks = app.world().get::<FighterStocks>(cpu).unwrap().remaining;
+        {
+            let mut kin = app.world_mut().get_mut::<ae::BodyKinematics>(cpu).unwrap();
+            kin.pos = ae::Vec2::new(edge + outward * 300.0, floor.min.y + 220.0);
+            kin.vel = ae::Vec2::ZERO;
+            kin.facing = -outward;
+        }
+        app.world_mut().get_mut::<ae::BodyGroundState>(cpu).unwrap().invalidate();
+
+        let mut boarded = false;
+        let mut steered = false;
+        let mut shortened = false;
+        let mut drifted_home = false;
+        let mut grounded = false;
+        let mut resumed = false;
+        let mut dismounts = Vec::new();
+        let mut cursor = MessageCursor::<RiderDismounted>::default();
+        for _ in 0..600 {
+            app.update();
+            let world = app.world();
+            dismounts.extend(cursor.read(world.resource::<Messages<RiderDismounted>>())
+                .filter(|event| event.rider == cpu).map(|event| event.reason));
+            assert_eq!(world.get::<FighterStocks>(cpu).unwrap().remaining, stocks,
+                "edge {edge}, short lease {shorten_lease}, boarded {boarded}, steered {steered}, dismounts {dismounts:?}");
+
+            let kin = world.get::<ae::BodyKinematics>(cpu).unwrap();
+            let feet = kin.aabb().bottom();
+            let control = &world.get::<ActorControl>(cpu).unwrap().0;
+            let over_stage = kin.pos.x > floor.min.x && kin.pos.x < floor.max.x;
+            if world.get::<RidingOn>(cpu).is_some() {
+                boarded = true;
+                steered |= control.velocity_target.vec().length_squared() > 0.0;
+                let outside = (kin.pos.x - edge) * outward;
+                if shorten_lease && !shortened && steered
+                    && outside > 0.0 && outside < kin.size().x * 0.5
+                    && feet < floor.min.y - kin.size().y * 0.5 {
+                    let mut lease = app.world_mut().get_mut::<RideLease>(cpu).unwrap();
+                    assert!(lease.remaining > 0.5, "the lease was about to expire on its own");
+                    lease.remaining = f32::EPSILON;
+                    shortened = true;
+                }
+                continue;
+            }
+            if shortened && !over_stage && !world.get::<ae::BodyGroundState>(cpu).unwrap().on_ground {
+                drifted_home |= control.locomotion.x * outward < 0.0;
+            }
+            if boarded && over_stage && (feet - floor.min.y).abs() < 2.0
+                && world.get::<ae::BodyGroundState>(cpu).unwrap().on_ground {
+                grounded = true;
+            }
+            if grounded && matches!(world.get::<Brain>(cpu), Some(Brain::StateMachine(
+                StateMachineCfg::Fighter { state, .. })) if state.sustained_recovery.is_none())
+                && (control.locomotion.x.abs() > f32::EPSILON || control.melee_pressed || control.special_pressed) {
+                resumed = true;
+                break;
+            }
+        }
+        assert!(boarded && steered && grounded && resumed && (!shorten_lease || shortened && drifted_home),
+            "edge {edge}, short lease {shorten_lease}, shortened {shortened}, boarded {boarded}, steered {steered}, drifted home {drifted_home}, grounded {grounded}, resumed {resumed}, dismounts {dismounts:?}");
+        assert_eq!(dismounts, [DismountReason::LeaseExpired]);
+    }
+}
+
 /// ⭐⭐ A SUMMON'S DEATH IS NOT WRITTEN DOWN — the bug Jon hit in play, and the
 /// only one in this file that a fresh save cannot reproduce.
 ///

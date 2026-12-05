@@ -1,4 +1,4 @@
-use ae::navigation::{follow_flight, FlightFacts, FLIGHT_ARRIVE};
+use ae::navigation::{follow_flight, FlightFacts, FlightProgress, LegInput, FLIGHT_ARRIVE};
 use ambition_characters::actor::control::ActorControlFrame;
 use ambition_characters::brain::{
     fighter::data::{FighterState, SustainedRecovery},
@@ -79,7 +79,7 @@ impl ControlledFlight {
         input.facing = facing;
         if let Some(view) = view.filter(|_| self.steering_enabled) {
             if let Some(route) = self.route_to_support(view, facing) {
-                let (axes, _) = follow_flight(&route.points[..route.len], 1, &self.flight);
+                let axes = self.follow_route(&route.points[..route.len], view);
                 input.velocity_target = ae::WorldVec2(
                     (self.flight.side * axes.axis + self.flight.down * axes.axis_down)
                         * self.command_speed,
@@ -90,6 +90,42 @@ impl ControlledFlight {
         input
     }
 
+    fn follow_route(self, points: &[Vec2], view: &WorldView) -> LegInput {
+        let (axes, progress) = follow_flight(points, 1, &self.flight);
+        let FlightProgress::Going(next) = progress else {
+            return axes;
+        };
+        if next == 1 || self.clears_leg(view, self.flight.center, points[next]) {
+            return axes;
+        }
+
+        // The follower can pass a nearby waypoint. Check the direct leg from
+        // the current pose before skipping the waypoint.
+        let corner = (2..next)
+            .rev()
+            .find(|&index| self.clears_leg(view, self.flight.center, points[index]))
+            .unwrap_or(1);
+        follow_flight(&points[..=corner], corner, &self.flight).0
+    }
+
+    fn clears_leg(self, view: &WorldView, from: Vec2, to: Vec2) -> bool {
+        let shift = from - self.flight.center;
+        let delta = to - from;
+        let rider = self.rider_bounds;
+        let offset = rider.center() - self.flight.center;
+        let death_line = view.death_line();
+        let inside = |point: Vec2| {
+            point.cmpgt(death_line.min).all() && point.cmplt(death_line.max).all()
+        };
+        inside(to)
+            && inside(to + offset)
+            && view.terrain.iter().all(|solid| {
+                solid.kind == SolidKind::OneWay
+                    || (self.bounds.translated(shift).sweep_hit(delta, solid.aabb).is_none()
+                        && rider.translated(shift).sweep_hit(delta, solid.aabb).is_none())
+            })
+    }
+
     fn route_to_support(self, view: &WorldView, facing: f32) -> Option<Route> {
         let FlightFacts {
             center, side, down, ..
@@ -97,28 +133,6 @@ impl ControlledFlight {
         let rider = self.rider_bounds;
         let clearance = 2.0 * FLIGHT_ARRIVE;
         let offset = rider.center() - center;
-        let death_line = view.death_line();
-        let clear_leg = |from: Vec2, to: Vec2| {
-            let shift = from - center;
-            let delta = to - from;
-            let inside = |point: Vec2| {
-                point.cmpgt(death_line.min).all() && point.cmplt(death_line.max).all()
-            };
-            inside(to)
-                && inside(to + offset)
-                && view.terrain.iter().all(|solid| {
-                    solid.kind == SolidKind::OneWay
-                        || (self
-                            .bounds
-                            .translated(shift)
-                            .sweep_hit(delta, solid.aabb)
-                            .is_none()
-                            && rider
-                                .translated(shift)
-                                .sweep_hit(delta, solid.aabb)
-                                .is_none())
-                })
-        };
 
         view.terrain
             .iter()
@@ -173,7 +187,7 @@ impl ControlledFlight {
                 .filter(|route| {
                     route.points[..route.len]
                         .windows(2)
-                        .all(|leg| clear_leg(leg[0], leg[1]))
+                        .all(|leg| self.clears_leg(view, leg[0], leg[1]))
                 })
                 .min_by(|a, b| a.compare(b, side * facing))
             })
@@ -218,5 +232,45 @@ impl Route {
                 .dot(forward)
                 .total_cmp(&self.points[1].dot(forward))
         })
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use ae::navigation::{FlightLaw, FLIGHT_PASS};
+    use ambition_characters::perception::PerceivedSolid;
+
+    #[test]
+    fn a_turn_near_the_stage_corner_requires_a_clear_shortcut() {
+        let center = Vec2::new(-130.0, -3.0);
+        let flight = ControlledFlight {
+            flight: FlightFacts {
+                center,
+                vel: Vec2::ZERO,
+                side: Vec2::X,
+                down: Vec2::Y,
+                law: FlightLaw { top_speed: 200.0, braking: 600.0 },
+                arrival_region: None,
+                in_one_way: false,
+            },
+            bounds: Aabb::new(center, Vec2::new(14.0, 10.0)),
+            rider_bounds: Aabb::new(center - Vec2::Y * 14.0, Vec2::new(10.0, 9.0)),
+            command_speed: 200.0,
+            steering_enabled: true,
+        };
+        let stage = Aabb::new(Vec2::new(0.0, 20.0), Vec2::new(100.0, 20.0));
+        let view = WorldView {
+            blast: Some(Aabb::new(Vec2::ZERO, Vec2::splat(500.0))),
+            terrain: vec![PerceivedSolid { aabb: stage, kind: SolidKind::Solid, open_for_self: false }],
+            ..Default::default()
+        };
+        let route = flight.route_to_support(&view, 1.0).expect("clear route around the stage");
+        assert_eq!(route.len, 3);
+        assert!(route.points[1].distance(center) < FLIGHT_PASS);
+        assert!(flight.bounds.sweep_hit(route.points[2] - center, stage).is_some());
+
+        let requested = flight.recovery_input(1.0, Some(&view)).velocity_target.vec();
+        assert!(requested.y < 0.0 && requested.x.abs() < 0.01, "requested {requested}");
     }
 }

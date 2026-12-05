@@ -666,8 +666,9 @@ move that gives it sustained movement authority. The fighter waits for the
 reservation, flies toward support, and uses the native lease to release.
 Badely's shark flies from the side of the stage to the saddle catch point
 before it gives him control. The recovery forecast still uses the authored
-reach estimate. The Smash ride test checks entry, boarding, steering, release,
-and landing with all stocks from both sides of the stage.
+reach estimate. The Smash ride test checks boarding, steering, release,
+and landing with all stocks from both sides of the stage. It also checks
+that the fighter continues toward the stage after a short lease expires.
 
 **Priority:** the next recovery-correctness slice when BRAIN/Smash work is
 selected. It does not preempt the main Ambition work. Shared observation and
@@ -684,7 +685,7 @@ authored content. General use by another game does not require a second brain.
 | Control mode | [Snapshot construction](../../../crates/ambition_platformer2d_actor/src/body/actors/update.rs): `actor_aerial` sees the mount, but Fighter does not use it and the motion law still comes from the rider |
 | Motor | [Mount steering](../../../crates/ambition_mount/src/lib.rs) forwards `velocity_target`; [flight integration](../../../crates/ambition_platformer2d_actor/src/body/movement.rs) uses that target instead of walking axes |
 | Release | [Native shark status](../../../game/ambition_demo_smash_modules/src/shark.rs): jump or burst aboard produces `DismountWhy::Bailed` |
-| Existing witness | [`two_admirals_ride_their_own_sharks_at_the_same_time`](../../../game/ambition_app/tests/smash_ride.rs) stops when both first board. Its comment permits the CPU to be off again within twenty frames |
+| Live witness | [`the_admiral_cpu_regains_stage_support_after_a_ride`](../../../game/ambition_app/tests/smash_ride.rs) checks actual support after the ride, retained stock, and ordinary control after landing |
 
 Preventing the jump edge alone is incomplete: the fighter would still send
 no flight target. Reducing shark speed or lease duration would not repair
@@ -780,7 +781,12 @@ snap to a free cell; `route_to` then prepends the real start without proving
 that connector clear. Enlarging the room grid does not make this safe.
 Validate the full connector from the observed pose to the first route node
 through the existing sweep/admission operation, using the applicable mount
-and rider clearance. The runtime rider-clearance adapter can clamp
+and rider clearance. The mounted follower also checks the direct leg when
+the shared flight follower passes a waypoint. The stage-corner regression
+starts with a clear two-leg route and a blocked direct leg. It checks that the
+velocity command first moves the carrier above the lip.
+
+The runtime rider-clearance adapter can clamp
 or detour the desired velocity; observe the motion it actually accepted and
 replan on loss of progress. That adapter is not a certificate for a whole
 compound route. Its current `rooms.single()` lookup must use the motor's
@@ -808,15 +814,12 @@ returns must not discard an active survival execution.
 
 #### Proof and removal
 
-Reuse the real offstage CPU setup in `smash_ride`. Let the shipped brain
-supply all input after setup. Continue through board, steer, release, own
-support/ledge, retained stock and resumed ordinary action. Mirror the starting
-side. Record dismount cause and emitted control on failure. Preserve the
-existing first-boarding test as the narrower reservation/identity proof.
-
-Add one carrier-loss or short-lease interruption case to show that the stale
-attempt ends and remaining legal recovery can be selected. Do not require a
-whole ladder tournament to prove this path.
+The headless check in `smash_ride` starts the shipped CPU below the stage
+on each side. The CPU supplies its own input through boarding, steering,
+lease expiry, stage contact and resumed action. A third run shortens the
+lease while the rider is airborne outside the lip. The fighter steers in
+after the dismount, lands and retains its stock. Run the check with
+`cargo test -p ambition_app --test app_it the_admiral_cpu_regains_stage_support_after_a_ride -- --ignored`.
 
 Replace competing jump/burst emission while an aboard recovery owns those
 release edges. Do not infer completion from move end, summon receipt or
@@ -1076,12 +1079,10 @@ fighter scoring.
 
 ### F6 — move-distribution readability
 
-**Found:** `attack_kit_of` resolves presses with `move_for_directional_verb`,
-while the press road calls `move_for_attack(.., RUNNING)`. So while a body runs,
-the brain scores one move's frame data and the body performs another. The fix
-(the "truthful kit") is behind `--features truthful_attack_kit` on
-`ambition_platformer2d_actor`, default off; with the feature off the
-resolver is today's.
+**Current resolver:** the kit and the press use the same `MoveRequest` and
+`resolve_press`. A running body can score the dash attack that the press
+starts. This is unconditional since Q117. The offer also follows the press
+order for specials, string continuation, cancellation, and admission.
 
 **Measured, and not yet explained.** On the pirate admiral duel the truthful kit
 helps at rung 3, is roughly neutral at rung 6, and fails the damage gate at
@@ -1094,18 +1095,16 @@ does not run constantly, the attack-kit-to-movement coupling
 (`no_shipped_fighter_changes_its_lift_availability_with_stance`), and the CPU
 does not spam the dash attack. Do not adopt a new story without an instrument.
 
-**Next instrument:** log what `generate_options` was given and what it picked, on
-ticks where the body stands, to tell "jab is absent from the standing kit" from
-"jab is present and out-scored". Check first that `power` is normalised by
-`kit_max_damage` over the current kit, so a change in kit membership re-prices
-every candidate. Hypothesis to test after that: an opportunity term on movement,
-where the value of standing still is the best standing attack it unlocks.
+**Next instrument:** log the standing kit supplied to `generate_options`
+and the resulting choice. `power` divides worn damage by `kit_max_damage`
+over the current kit. A change in kit membership can therefore change
+the scores of moves that remain available. Test the value of standing
+still against the attacks it makes available.
 
-The instrument is the app acceptance test
-`smash_cpus_damage_each_other::two_cpus…` with `FIGHTER`/`RUNG`/`TICKS`, not
-`ladder-rig` (its default duelists bind no `attack_dash`, and the demo app cannot
-seat authored movesets) and not the evaluation rig (synthetic kit, no damage).
-Damage attribution joins on `ResolvedBodyHit::attacker_move_instance`.
+The `smash_cpus_damage_each_other` dev check and `smash_cpu_report
+match-report` use the shipped composition. Both can observe the Admiral's
+move starts and damage. The demo ladder and the evaluation rig use other
+kits. Damage attribution joins on `ResolvedBodyHit::attacker_move_instance`.
 
 Before adding randomness or per-move caps:
 

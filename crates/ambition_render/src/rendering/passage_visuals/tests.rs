@@ -65,6 +65,7 @@ fn drawn(app: &App, body: Entity) -> (Vec3, f32, Srgba) {
 /// Apply the passage look and its composite only to the actor at the door.
 #[test]
 fn a_body_drawn_as_a_feature_takes_its_passage_look() {
+    use super::super::sprite_frame::PreparedSpriteFrame;
     use ambition_platformer2d_shared_tangle::lifecycle::{InRoomInstance, LiveRoomInstance};
     use ambition_sprite_sheet::character::rigged::ComposedBodyDemand;
 
@@ -88,7 +89,7 @@ fn a_body_drawn_as_a_feature_takes_its_passage_look() {
             FeatureVisual { id: "npc".to_owned() },
             InRoomInstance(room),
             Transform::from_xyz(0.0, 100.0, 0.0),
-            Sprite::default(),
+            PreparedSpriteFrame::centered(Sprite::default()).with_plane(),
         )).id()
     });
     app.update();
@@ -96,6 +97,7 @@ fn a_body_drawn_as_a_feature_takes_its_passage_look() {
     assert_eq!(scale, Vec3::new(0.5, 0.5, 1.0), "the body is drawn at its passage's size");
     assert!((y - 90.0).abs() < 1e-4, "about its feet: half of the 40 px body, halved, is 10 px down; y is {y}");
     assert!((color.alpha - 0.4).abs() < 1e-4 && (color.red - 0.5).abs() < 1e-4, "opacity and shade: {color:?}");
+    assert_eq!(app.world().get::<PreparedSpriteFrame>(body).unwrap().raster.color.to_srgba(), color);
     assert_eq!(drawn(&app, bystander), (Vec3::ONE, 100.0, Color::WHITE.to_srgba()));
     let demand = app.world().resource::<ComposedBodyDemand>();
     assert!(demand.is_declared(body));
@@ -253,6 +255,7 @@ fn a_new_hub_door_opens_with_its_room_art_and_restores_it() {
 #[test]
 fn changing_a_door_from_pure_to_corrupt_while_open_updates_its_strip() {
     use ambition_sprite_sheet::game_assets::{EntitySprite, GameAssets};
+    use super::super::sprite_frame::PreparedSpriteFrame;
     use super::super::world::{apply_entity_art, BoundEntitySprite};
 
     let mut app = door_test_app();
@@ -263,7 +266,7 @@ fn changing_a_door_from_pure_to_corrupt_while_open_updates_its_strip() {
     let corrupt = app.world().resource::<GameAssets>().entities.get(EntitySprite::DoorVoxel).unwrap().clone();
     let door = app.world_mut().spawn((
         LoadingZoneVisual { id: zone.into() },
-        Sprite::from_image(pure.clone()),
+        PreparedSpriteFrame::centered(Sprite::from_image(pure.clone())).with_plane(),
         BoundEntitySprite { key: EntitySprite::DoorZone },
         EntityArt(EntitySprite::DoorStone),
     )).id();
@@ -273,8 +276,10 @@ fn changing_a_door_from_pure_to_corrupt_while_open_updates_its_strip() {
     put_strip_image(&mut app, &first_strip);
     app.update();
     assert_eq!(app.world().get::<Sprite>(door).unwrap().image, first_strip);
+    assert_eq!(app.world().get::<PreparedSpriteFrame>(door).unwrap().raster.image, first_strip);
 
-    // The room's advancing front changes art while the old strip plays.
+    // The room changes the art of an open door with no plane draw.
+    app.world_mut().entity_mut(door).remove::<Sprite>();
     app.world_mut().entity_mut(door).insert(EntityArt(EntitySprite::DoorVoxel));
     app.update();
     let opening = app.world().get::<DoorOpening>(door).unwrap();
@@ -283,11 +288,11 @@ fn changing_a_door_from_pure_to_corrupt_while_open_updates_its_strip() {
     let next_strip = opening.strip.clone();
     put_strip_image(&mut app, &next_strip);
     app.update();
-    assert_eq!(app.world().get::<Sprite>(door).unwrap().image, next_strip);
+    assert_eq!(app.world().get::<PreparedSpriteFrame>(door).unwrap().raster.image, next_strip);
 
     app.insert_resource(ambition_sim_view::PassageViews::default());
     app.update();
-    assert_eq!(app.world().get::<Sprite>(door).unwrap().image, corrupt);
+    assert_eq!(app.world().get::<PreparedSpriteFrame>(door).unwrap().raster.image, corrupt);
     assert!(app.world().get::<DoorOpening>(door).is_none());
 }
 

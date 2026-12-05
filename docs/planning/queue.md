@@ -2372,15 +2372,12 @@ recovery execution. The [tactical-intent experiment](engine/fighter-tactical-int
 remains paused.
 
 **Next recovery work when this lane is selected:** [REC1](engine/fighter-brain.md#rec1--execute-the-recovery-after-the-move-starts)
-must carry the Admiral's selected ride through flight and actual return to
-support. Existing Recover presses the ride's bail edge and supplies no
-flight target. Use ACT1's actual action offer/identity, effective motor
-routing and a checked entry/release region. Reuse the current control and
-flight law, then complete the
-forecast/execution follow-up needed for that return. Other REC2/REC3 work
-stays separately selectable. This corrects execution before more scoring or
-ladder tuning. It does not move BRAIN above the
-current flagship order.
+now guides the mounted Admiral through actual returns to stage support.
+The 2026-12-05 check covers both sides and a short lease. The follower
+checks the direct path when it passes a waypoint. The remaining work uses
+ACT1's action identity and native release facts to retain and replan the
+selected attempt. REC2 and REC3 still own forecast fidelity and live
+motion inputs.
 
 **State:** whiff memory, startup-as-first-live-hit, pure-counter valuation,
 stop-distance and coast-distance features are implemented. The 2026-10-13
@@ -2678,7 +2675,9 @@ RV3 has baked and sheet bodies, held art, group fades and hit flash support.
 Animated sheet bodies and scenery share their sampled frames (2026-12-05).
 The plane, card, and portal outputs share prepared parallax panels.
 Held art and room fixtures share frames with the plane renderer.
-Remaining static sprites and device verification stay open.
+Blocks, doors, lock walls and track trim use shared rasters.
+Ground pickups and single-image features also use shared rasters.
+Sprite effects and device verification stay open.
 Preserve the maintainer's product order.
 
 **Failure / customer:** both renderers must consume the same sampled pose,
@@ -2714,7 +2713,7 @@ The [shared sheet frame repeat](../../dev/ambition_dev_measurements/summaries/rv
 records the same view intervals and the Fell, workshop and Portal Lab captures
 after animated sheets begin to share their frame sample.
 
-**Next action:** continue RV3's shared appearance products for static scenery.
+**Next action:** prepare the remaining sprite effects and support art.
 Verify portal effects in the rollout configuration.
 Retain whole-group composition, direct parts and portal readiness. Repeat
 the matched target-device comparison before a performance claim. Keep 2D

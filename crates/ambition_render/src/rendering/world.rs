@@ -11,6 +11,7 @@ use ambition_portal2d_presentation::PortalFixedScenery;
 use bevy::math::Vec2 as BVec2;
 use bevy::prelude::*;
 use bevy::sprite::Anchor;
+use super::sprite_frame::{PreparedSpriteFrame, WorldSpriteRaster};
 use ambition_sprite_sheet::prop_sheets::PropSheets;
 
 use super::label_layout::WorldLabelFamily;
@@ -572,7 +573,7 @@ fn spawn_prop_visual(
         }
         entity.insert(bundle);
     } else if !sheets.is_some_and(|sheets| sheets.contains(&prop.kind) || sheets.is_presented_elsewhere(&prop.kind)) {
-        entity.insert(prop_fallback(size));
+        entity.insert(PreparedSpriteFrame::centered(prop_fallback(size)).with_plane());
     }
     entity.id()
 }
@@ -1103,7 +1104,9 @@ pub fn spawn_surface_chain_visuals(
             let mut strip = commands.spawn_session_scoped(
                 session_scope,
                 (
-                    Sprite::from_color(color, BVec2::new(length, THICKNESS)),
+                    PreparedSpriteFrame::centered(
+                        Sprite::from_color(color, BVec2::new(length, THICKNESS)),
+                    ).with_plane(),
                     WorldSprite,
                     Transform::from_translation((a + b) * 0.5)
                         .with_rotation(Quat::from_rotation_z(delta.y.atan2(delta.x))),
@@ -1202,23 +1205,25 @@ impl TiledBlockTile {
 pub fn fit_tiled_block_tiles(
     images: Res<Assets<Image>>,
     mut blocks: Query<
-        (&TiledBlockTile, &mut Sprite),
+        (&TiledBlockTile, WorldSpriteRaster),
         Or<(Without<super::terrain_skin::TerrainSkinned>, With<EntityArt>)>,
     >,
 ) {
-    for (tile, mut sprite) in &mut blocks {
-        let Some(image) = images.get(&sprite.image) else {
-            continue;
-        };
-        let want = tile.stretch_for(image.width());
-        let bevy::sprite::SpriteImageMode::Tiled { tile_x, tile_y, stretch_value } = sprite.image_mode
-        else {
-            continue;
-        };
-        if (stretch_value - want).abs() > f32::EPSILON {
-            sprite.image_mode =
-                bevy::sprite::SpriteImageMode::Tiled { tile_x, tile_y, stretch_value: want };
-        }
+    for (tile, mut raster) in &mut blocks {
+        raster.edit(|sprite| {
+            let Some(image) = images.get(&sprite.image) else {
+                return;
+            };
+            let want = tile.stretch_for(image.width());
+            let bevy::sprite::SpriteImageMode::Tiled { tile_x, tile_y, stretch_value } = sprite.image_mode
+            else {
+                return;
+            };
+            if (stretch_value - want).abs() > f32::EPSILON {
+                sprite.image_mode =
+                    bevy::sprite::SpriteImageMode::Tiled { tile_x, tile_y, stretch_value: want };
+            }
+        });
     }
 }
 
@@ -1256,7 +1261,7 @@ fn entity_image<'a>(
 /// Apply game-authored [`EntityArt`] over the kind-derived presentation of a
 /// block or a door.
 ///
-/// Update `BoundEntitySprite` as well as `Sprite`, so asset reloads keep the
+/// Update `BoundEntitySprite` with the raster so asset reloads keep the
 /// resolved binding. Blocks without authored art keep their kind texture.
 /// Clear the placeholder tint when named art takes over: `Sprite::color`
 /// multiplies the image.
@@ -1270,7 +1275,7 @@ pub fn apply_entity_art(
             Option<&super::terrain_skin::TerrainSurface>,
             Option<&mut BoundEntitySprite>,
             Option<&TiledBlockTile>,
-            &mut Sprite,
+            WorldSpriteRaster,
         ),
         Or<(Changed<EntityArt>, Added<BoundEntitySprite>)>,
     >,
@@ -1278,7 +1283,7 @@ pub fn apply_entity_art(
     let Some(assets) = assets else {
         return;
     };
-    for (entity, EntityArt(art), surface, bound, tile, mut sprite) in &mut blocks {
+    for (entity, EntityArt(art), surface, bound, tile, mut raster) in &mut blocks {
         match bound {
             Some(mut bound) => {
                 if bound.key != *art {
@@ -1304,37 +1309,31 @@ pub fn apply_entity_art(
             );
             continue;
         };
-        if sprite.image != *handle {
-            sprite.image = handle.clone();
-        }
-        // The art of a tiled block repeats at the size of its tile, as the
-        // tile of its kind does (`fit_tiled_block_tiles` sets the stretch).
-        // The terrain skin can leave the sprite of a block it drew in `Auto`
-        // mode. Bevy then keeps the slices of the tiled image that was there
-        // before, and the art shows only the corner of its picture that the
-        // old tile covered.
-        if let Some(tile) = tile {
-            if !matches!(sprite.image_mode, bevy::sprite::SpriteImageMode::Tiled { .. }) {
-                sprite.image_mode = bevy::sprite::SpriteImageMode::Tiled {
-                    tile_x: true,
-                    tile_y: true,
-                    stretch_value: tile.stretch_for(BLOCK_TILE_UNITS as u32),
-                };
+        raster.edit(|sprite| {
+            if sprite.image != *handle {
+                sprite.image = handle.clone();
             }
-        }
-        // Named art replaces the placeholder tint, which is only a multiplier.
-        // Do this after the handle check, so missing art leaves the block as it
-        // was rather than half-applied and white.
-        if sprite.color != Color::WHITE {
-            sprite.color = Color::WHITE;
-        }
+            // An override on a skinned block restores the block's tiling.
+            if let Some(tile) = tile {
+                if !matches!(sprite.image_mode, bevy::sprite::SpriteImageMode::Tiled { .. }) {
+                    sprite.image_mode = bevy::sprite::SpriteImageMode::Tiled {
+                        tile_x: true,
+                        tile_y: true,
+                        stretch_value: tile.stretch_for(BLOCK_TILE_UNITS as u32),
+                    };
+                }
+            }
+            if sprite.color != Color::WHITE {
+                sprite.color = Color::WHITE;
+            }
+        });
     }
 }
 
 pub fn refresh_entity_sprite_handles_on_game_assets_change(
     assets: Option<Res<GameAssets>>,
     mut sprites: Query<
-        (&BoundEntitySprite, Option<&super::terrain_skin::TerrainSurface>, &mut Sprite),
+        (&BoundEntitySprite, Option<&super::terrain_skin::TerrainSurface>, WorldSpriteRaster),
         (
             Without<CharacterAnimator>,
             Without<ambition_sprite_sheet::boss::BossAnimator>,
@@ -1347,11 +1346,13 @@ pub fn refresh_entity_sprite_handles_on_game_assets_change(
     if !assets.is_changed() {
         return;
     }
-    for (bound, surface, mut sprite) in &mut sprites {
+    for (bound, surface, mut raster) in &mut sprites {
         if let Some(handle) = entity_image(&assets, bound.key, surface) {
-            if sprite.image != *handle {
-                sprite.image = handle.clone();
-            }
+            raster.edit(|sprite| {
+                if sprite.image != *handle {
+                    sprite.image = handle.clone();
+                }
+            });
         }
     }
 }
@@ -1418,7 +1419,7 @@ pub fn spawn_block(
     let mut entity = commands.spawn_session_scoped(
         session_scope,
         (
-            sprite,
+            PreparedSpriteFrame::centered(sprite).with_plane(),
             Transform::from_translation(world_to_bevy(world, block.aabb.center(), WORLD_Z_BLOCK)),
             Name::new(format!("Block: {}", block.name)),
             // The authored name lets a mid-run overlay subtraction (a broken
@@ -1536,8 +1537,7 @@ pub fn spawn_loading_zone(
     let mut visual = commands.spawn_session_scoped(
         session_scope,
         (
-            sprite,
-            anchor,
+            PreparedSpriteFrame { raster: sprite, anchor }.with_plane(),
             Transform::from_translation(world_to_bevy(world, sprite_pos, DOOR_Z)),
             Name::new(format!("Loading zone: {}", zone.name)),
             WorldSprite,
@@ -1628,7 +1628,7 @@ fn spawn_authored_basic(
     let mut entity = commands.spawn_session_scoped(
         session_scope,
         (
-            sprite,
+            PreparedSpriteFrame::centered(sprite).with_plane(),
             Transform::from_translation(world_to_bevy(world, aabb.center(), feature_z(kind))),
             Name::new(format!("Room entity: {}", name)),
             FeatureVisual { id: id.to_string() },
@@ -1686,10 +1686,11 @@ pub(super) fn spawn_feature_look(
         }
         None => {
             let fallback = feature_color(kind, false, false);
-            entity.insert(match assets {
+            let sprite = match assets {
                 Some(a) => entity_sprite_or_color(a, Some(fallback_sprite), render, fallback),
                 None => Sprite::from_color(fallback, render),
-            });
+            };
+            entity.insert(PreparedSpriteFrame::centered(sprite).with_plane());
         }
     }
     entity.id()
@@ -2009,15 +2010,12 @@ pub fn sync_lock_wall_visuals(
         });
         let look = look_kind.and_then(|kind| assets.as_deref()?.characters.prop_asset_for_kind(kind));
         if let Some(asset) = look {
+            let (raster, anchor, animator) = prop_sprite_bundle(PropDraw::Structure, false, asset, render);
             let mut wall = commands.spawn_session_scoped(
                 session_scope.in_room(Some(room)),
                 (
-                    prop_sprite_bundle(
-                        PropDraw::Structure,
-                        false,
-                        asset,
-                        render,
-                    ),
+                    PreparedSpriteFrame { raster, anchor }.with_plane(),
+                    animator,
                     Transform::from_translation(world_to_bevy(&world.0, block.aabb.center(), LOCK_WALL_Z)),
                     Name::new(format!("LockWall: {}", block.name)),
                     WorldSprite,
@@ -2050,7 +2048,7 @@ pub fn sync_lock_wall_visuals(
         let mut wall = commands.spawn_session_scoped(
             session_scope.in_room(Some(room)),
             (
-                sprite,
+                PreparedSpriteFrame::centered(sprite).with_plane(),
                 Transform::from_translation(world_to_bevy(
                     &world.0,
                     block.aabb.center(),
@@ -2175,33 +2173,33 @@ impl LockWallSlide {
 pub fn slide_lock_wall_visuals(
     mut commands: Commands,
     time: Res<Time>,
-    mut walls: Query<(Entity, &mut LockWallSlide, &mut Sprite, &mut Transform)>,
+    mut walls: Query<(Entity, &mut LockWallSlide, WorldSpriteRaster, &mut Transform)>,
 ) {
-    for (entity, mut slide, mut sprite, mut transform) in &mut walls {
-        let (size, y, rect) = *slide.shut.get_or_insert_with(|| {
-            // The picture is still from here: no animator may set its frame
-            // while this cuts it.
-            commands.entity(entity).remove::<CharacterAnimator>();
-            (sprite.custom_size.unwrap_or(BVec2::ONE), transform.translation.y, sprite.rect)
-        });
-        slide.elapsed += time.delta_secs();
-        let t = (slide.elapsed / slide.seconds(size.y)).clamp(0.0, 1.0);
-        let eased = t * t * (3.0 - 2.0 * t);
-        // How much of the way up the picture is.
-        let up = if slide.opens { eased } else { 1.0 - eased };
-        if t >= 1.0 {
-            if slide.opens {
-                commands.entity(entity).try_despawn();
-                continue;
+    for (entity, mut slide, mut raster, mut transform) in &mut walls {
+        raster.edit(|sprite| {
+            let (size, y, rect) = *slide.shut.get_or_insert_with(|| {
+                // Keep the frame fixed while the wall moves.
+                commands.entity(entity).remove::<CharacterAnimator>();
+                (sprite.custom_size.unwrap_or(BVec2::ONE), transform.translation.y, sprite.rect)
+            });
+            slide.elapsed += time.delta_secs();
+            let t = (slide.elapsed / slide.seconds(size.y)).clamp(0.0, 1.0);
+            let eased = t * t * (3.0 - 2.0 * t);
+            let up = if slide.opens { eased } else { 1.0 - eased };
+            if t >= 1.0 {
+                if slide.opens {
+                    commands.entity(entity).try_despawn();
+                    return;
+                }
+                commands.entity(entity).remove::<LockWallSlide>();
             }
-            commands.entity(entity).remove::<LockWallSlide>();
-        }
-        sprite.custom_size = Some(BVec2::new(size.x, (size.y * (1.0 - up)).max(0.01)));
-        transform.translation.y = y + size.y * up * 0.5;
-        let tiles = matches!(sprite.image_mode, bevy::sprite::SpriteImageMode::Sliced(_));
-        if let (Some(rect), false) = (rect, tiles) {
-            sprite.rect = Some(Rect { min: BVec2::new(rect.min.x, rect.min.y + rect.height() * up), max: rect.max });
-        }
+            sprite.custom_size = Some(BVec2::new(size.x, (size.y * (1.0 - up)).max(0.01)));
+            transform.translation.y = y + size.y * up * 0.5;
+            let tiles = matches!(sprite.image_mode, bevy::sprite::SpriteImageMode::Sliced(_));
+            if let (Some(rect), false) = (rect, tiles) {
+                sprite.rect = Some(Rect { min: BVec2::new(rect.min.x, rect.min.y + rect.height() * up), max: rect.max });
+            }
+        });
     }
 }
 
@@ -2472,6 +2470,35 @@ mod lock_wall_visual_tests {
             ae::Vec2::new(300.0, 300.0),
             ae::Vec2::new(16.0, 100.0),
         )
+    }
+
+    #[test]
+    fn a_sliding_lock_wall_keeps_its_crop_without_a_plane_sprite() {
+        let mut app = App::new();
+        app.init_resource::<Time>().add_systems(Update, slide_lock_wall_visuals);
+        let raster = Sprite {
+            custom_size: Some(Vec2::new(40.0, 100.0)),
+            rect: Some(Rect::new(0.0, 0.0, 40.0, 100.0)),
+            ..default()
+        };
+        let wall = app.world_mut().spawn((
+            LockWallSlide::opens(),
+            PreparedSpriteFrame::centered(raster).with_plane(),
+        )).id();
+        app.world_mut().resource_mut::<Time>().advance_by(std::time::Duration::from_millis(100));
+        app.update();
+        let clipped = app.world().get::<PreparedSpriteFrame>(wall).unwrap().raster.rect.unwrap();
+        assert!(clipped.min.y > 0.0);
+        assert_eq!(app.world().get::<Sprite>(wall).unwrap().rect, Some(clipped));
+
+        app.world_mut().entity_mut(wall).remove::<Sprite>();
+        app.update();
+        let frame = app.world().get::<PreparedSpriteFrame>(wall).unwrap();
+        let crop = frame.raster.rect.unwrap();
+        assert!(crop.min.y > clipped.min.y);
+        assert_eq!(crop.max, clipped.max);
+        let y = app.world().get::<Transform>(wall).unwrap().translation.y;
+        assert!((y + frame.raster.custom_size.unwrap().y * 0.5 - 50.0).abs() < 1e-5);
     }
 
     fn lock_wall_names(app: &mut App) -> Vec<String> {
@@ -3181,12 +3208,14 @@ mod themed_brick_tests {
         });
         app.insert_resource(assets);
         let bricks = themes.map(|theme| app.world_mut().spawn((
-            EntityArt(EntitySprite::BrickBlockTile), Sprite::default(),
+            EntityArt(EntitySprite::BrickBlockTile),
+            PreparedSpriteFrame::centered(Sprite::sized(Vec2::splat(32.0))),
             TerrainSurface { theme, kind: TerrainSurfaceKind::Solid, min: Vec2::ZERO, size: Vec2::splat(32.0) },
         )).id());
         app.update();
         for (brick, expected) in bricks.iter().zip(&handles) {
-            assert_eq!(&app.world().get::<Sprite>(*brick).unwrap().image, expected);
+            let frame = app.world().get::<PreparedSpriteFrame>(*brick).unwrap();
+            assert_eq!(&frame.raster.image, expected);
         }
         let replacement = themes.map(|theme| {
             let image = images.add(Image::default());
@@ -3195,7 +3224,8 @@ mod themed_brick_tests {
         });
         app.update();
         for (brick, expected) in bricks.into_iter().zip(replacement) {
-            assert_eq!(app.world().get::<Sprite>(brick).unwrap().image, expected);
+            let frame = app.world().get::<PreparedSpriteFrame>(brick).unwrap();
+            assert_eq!(frame.raster.image, expected);
         }
     }
 }

@@ -11,6 +11,7 @@ use bevy::prelude::*;
 
 use super::actor_entrance::ActorEntranceFade;
 use super::primitives::{feature_color, feature_z, FeatureVisual, RoomVisual};
+use super::sprite_frame::PreparedSpriteFrame;
 use ambition_platformer2d_core::config::world_to_bevy;
 use ambition_platformer2d_shared_tangle::gameplay_presentation::ActorEntrance;
 use ambition_platformer2d_shared_tangle::lifecycle::{
@@ -145,34 +146,31 @@ pub fn spawn_dynamic_feature_visuals(
         let visual = FeatureVisual {
             id: fact.id.clone(),
         };
-        let (sprite, animation) = if let Some(asset) = animated {
+        let mut entity = commands.spawn_session_scoped(
+            scope,
+            (transform, name, visual, RoomVisual, DynamicFeatureVisual),
+        );
+        if let Some(asset) = animated {
             let (sprite, anchor, animator) =
                 ambition_sprite_sheet::character::build_character_presentation(
                     asset,
                     render,
                     bevy::sprite::Anchor::CENTER,
                 );
-            (sprite, Some((anchor, animator)))
+            entity.insert((sprite, anchor, animator));
         } else {
             let sprite = match assets_ref {
                 Some(a) => entity_sprite_or_color(a, fact.sprite_key, render, fallback),
                 None => Sprite::from_color(fallback, render),
             };
-            (sprite, None)
-        };
-        let mut entity = commands.spawn_session_scoped(
-            scope,
-            (sprite, transform, name, visual, RoomVisual, DynamicFeatureVisual),
-        );
+            entity.insert(PreparedSpriteFrame::centered(sprite).with_plane());
+        }
         if let Some(object) = &fact.object {
             entity.insert(FractureSpriteOwner(object.clone()));
         }
         #[cfg(feature = "fracture")]
         if damage_enabled && !fact.fracture_progress.is_none() {
             entity.insert(super::fracture_damage::DamageAppearance::new(fact));
-        }
-        if let Some(animation) = animation {
-            entity.insert(animation);
         }
         if let Some(entrance) = fact.entrance {
             match entrance {
@@ -324,7 +322,9 @@ pub fn draw_unclaimed_feature_views(
         commands.spawn_session_scoped(
             session_scope.in_room(Some(room)),
             (
-                Sprite::from_color(UNCLAIMED_BODY_COLOR, BVec2::new(view.size.x, view.size.y)),
+                PreparedSpriteFrame::centered(Sprite::from_color(
+                    UNCLAIMED_BODY_COLOR, BVec2::new(view.size.x, view.size.y),
+                )).with_plane(),
                 Transform::from_translation(world_to_bevy(
                     &world.0,
                     view.pos,

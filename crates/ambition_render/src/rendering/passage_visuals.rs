@@ -15,6 +15,7 @@ use bevy::prelude::*;
 use ambition_sprite_sheet::game_assets::{GameAssets, RoomDressingPart};
 
 use super::primitives::{EntityArt, FeatureVisual, LoadingZoneVisual, PlayerVisual};
+use super::sprite_frame::WorldSpriteRaster;
 use super::terrain_skin::ThemedDoor;
 use super::world::BoundEntitySprite;
 
@@ -34,29 +35,31 @@ pub const DOOR_OPENING_FRAMES: u32 = 6;
 #[allow(clippy::type_complexity)]
 pub fn apply_passage_looks(
     mut bodies: Query<
-        (Entity, &mut Transform, &mut Sprite, &ambition_sim_view::BodyPoseView, Option<&ambition_sim_view::PassageLookView>),
+        (&mut Transform, WorldSpriteRaster, &ambition_sim_view::BodyPoseView, Option<&ambition_sim_view::PassageLookView>),
         With<PlayerVisual>,
     >,
-    mut actors: Query<(Entity, &FeatureVisual, &mut Transform, &mut Sprite), Without<PlayerVisual>>,
+    mut actors: Query<(Entity, &FeatureVisual, &mut Transform, WorldSpriteRaster), Without<PlayerVisual>>,
     rooms: ambition_platformer2d_shared_tangle::lifecycle::LiveRooms,
     frames: Option<Res<ambition_sim_view::ActorAnimIndex>>,
     features: Option<Res<ambition_sim_view::FeatureViewIndex>>,
-    mut scene: super::actors::SheetFramePublication,
 ) {
-    for (entity, mut transform, mut sprite, pose, look) in &mut bodies {
-        if let Some(look) = look {
-            draw_passage_look(&mut transform, &mut sprite, *look, pose.size.y);
-            scene.tint(entity, |color| passage_tint(color, *look));
+    for (mut transform, mut raster, pose, look) in &mut bodies {
+        if let Some(look) = look.filter(|_| raster.accepts_cue()) {
+            place_passage_look(&mut transform, *look, pose.size.y);
+            raster.tint(|color| passage_tint(color, *look));
         }
     }
-    for (entity, visual, mut transform, mut sprite) in &mut actors {
+    for (entity, visual, mut transform, mut raster) in &mut actors {
+        if !raster.accepts_cue() {
+            continue;
+        }
         let room = rooms.of(entity);
         let Some(look) = frames.as_deref().and_then(|frames| frames.get_in(&visual.id, room)).and_then(|frame| frame.passage_look) else {
             continue;
         };
         let height = features.as_deref().and_then(|views| views.get_in(&visual.id, room)).map_or(0.0, |view| view.size.y);
-        draw_passage_look(&mut transform, &mut sprite, look, height);
-        scene.tint(entity, |color| passage_tint(color, look));
+        place_passage_look(&mut transform, look, height);
+        raster.tint(|color| passage_tint(color, look));
     }
 }
 
@@ -67,13 +70,12 @@ pub fn apply_passage_looks(
 /// is the body's material (a portal's scale, and its mirror). Set outright, it
 /// grew a body a pair had shrunk as it went through a door. The body is
 /// placed again every frame, so nothing is put back when the passage ends.
-fn draw_passage_look(transform: &mut Transform, sprite: &mut Sprite, look: ambition_sim_view::PassageLookView, height: f32) {
+fn place_passage_look(transform: &mut Transform, look: ambition_sim_view::PassageLookView, height: f32) {
     let scale = look.scale.max(0.01);
     transform.scale *= Vec3::new(scale, scale, 1.0);
     // About the feet: the translation is the middle of the body
     // (`sync_visuals`), and Bevy's y is up.
     transform.translation.y -= (1.0 - scale) * height * 0.5;
-    sprite.color = passage_tint(sprite.color, look);
 }
 
 fn passage_tint(color: Color, look: ambition_sim_view::PassageLookView) -> Color {
@@ -173,7 +175,7 @@ pub fn sync_door_openings(
     mut doors: Query<(
         Entity,
         &LoadingZoneVisual,
-        &mut Sprite,
+        WorldSpriteRaster,
         Option<&EntityArt>,
         Option<&BoundEntitySprite>,
         Option<&ThemedDoor>,
@@ -184,7 +186,7 @@ pub fn sync_door_openings(
     let (Some(passages), Some(assets), Some(images), Some(mut layouts)) = (passages, assets, images, layouts) else {
         return;
     };
-    for (entity, visual, mut sprite, art, bound, themed, opening) in &mut doors {
+    for (entity, visual, mut raster, art, bound, themed, opening) in &mut doors {
         let strip_for = |closed: &Handle<Image>| {
             themed
                 .zip(catalog.as_deref())
@@ -198,65 +200,66 @@ pub fn sync_door_openings(
                 .or_else(|| opening_strip(&assets, closed))
         };
         let open = passages.door_open(rooms.of(entity), &visual.id).filter(|open| *open > 0.0);
-        match (open, opening) {
-            (Some(open), Some(mut opening)) => {
-                let closed = closed_door_image(&sprite, Some(&opening), art, bound, catalog.as_deref());
-                if closed != opening.closed {
+        raster.edit(|sprite| {
+            match (open, opening) {
+                (Some(open), Some(mut opening)) => {
+                    let closed = closed_door_image(sprite, Some(&opening), art, bound, catalog.as_deref());
+                    if closed != opening.closed {
+                        let Some(strip) = strip_for(&closed) else {
+                            // The new art has no strip. Draw its closed image,
+                            // not an opening of the previous kind of door.
+                            sprite.image = closed;
+                            sprite.texture_atlas = None;
+                            commands.entity(entity).try_remove::<DoorOpening>();
+                            return;
+                        };
+                        opening.closed = closed;
+                        opening.strip = strip;
+                        opening.layout = None;
+                    }
+                    if opening.layout.is_none() {
+                        let Some(image) = images.get(&opening.strip) else {
+                            // Keep the new closed art while its strip loads.
+                            sprite.image = opening.closed.clone();
+                            sprite.texture_atlas = None;
+                            return;
+                        };
+                        let size = image.size();
+                        let cell = UVec2::new(size.x / DOOR_OPENING_FRAMES, size.y);
+                        opening.layout = Some(layouts.add(TextureAtlasLayout::from_grid(cell, DOOR_OPENING_FRAMES, 1, None, None)));
+                    }
+                    let Some(layout) = opening.layout.clone() else {
+                        return;
+                    };
+                    let index = ((open * (DOOR_OPENING_FRAMES - 1) as f32).round() as usize).min(DOOR_OPENING_FRAMES as usize - 1);
+                    if sprite.image != opening.strip {
+                        sprite.image = opening.strip.clone();
+                    }
+                    if !sprite.texture_atlas.as_ref().is_some_and(|atlas| atlas.layout == layout && atlas.index == index) {
+                        sprite.texture_atlas = Some(TextureAtlas { layout, index });
+                    }
+                }
+                (Some(_), None) => {
+                    // A door drawn from a sheet has no strip of its own.
+                    if sprite.texture_atlas.is_some() {
+                        return;
+                    }
+                    let closed = closed_door_image(sprite, None, art, bound, catalog.as_deref());
+                    if sprite.image != closed {
+                        sprite.image = closed.clone();
+                    }
                     let Some(strip) = strip_for(&closed) else {
-                        // The new art has no strip. Draw its closed image,
-                        // not an opening of the previous kind of door.
-                        sprite.image = closed;
-                        sprite.texture_atlas = None;
-                        commands.entity(entity).try_remove::<DoorOpening>();
-                        continue;
+                        return;
                     };
-                    opening.closed = closed;
-                    opening.strip = strip;
-                    opening.layout = None;
+                    commands.entity(entity).try_insert(DoorOpening { closed, strip, layout: None });
                 }
-                if opening.layout.is_none() {
-                    let Some(image) = images.get(&opening.strip) else {
-                        // Keep the new closed art while its strip loads.
-                        sprite.image = opening.closed.clone();
-                        sprite.texture_atlas = None;
-                        continue;
-                    };
-                    let size = image.size();
-                    let cell = UVec2::new(size.x / DOOR_OPENING_FRAMES, size.y);
-                    opening.layout = Some(layouts.add(TextureAtlasLayout::from_grid(cell, DOOR_OPENING_FRAMES, 1, None, None)));
+                (None, Some(opening)) => {
+                    sprite.image = closed_door_image(sprite, Some(&opening), art, bound, catalog.as_deref());
+                    sprite.texture_atlas = None;
+                    commands.entity(entity).try_remove::<DoorOpening>();
                 }
-                let Some(layout) = opening.layout.clone() else {
-                    continue;
-                };
-                let index = ((open * (DOOR_OPENING_FRAMES - 1) as f32).round() as usize).min(DOOR_OPENING_FRAMES as usize - 1);
-                if sprite.image != opening.strip {
-                    sprite.image = opening.strip.clone();
-                }
-                match sprite.texture_atlas.as_mut() {
-                    Some(atlas) if atlas.layout == layout => atlas.index = index,
-                    _ => sprite.texture_atlas = Some(TextureAtlas { layout, index }),
-                }
+                (None, None) => {}
             }
-            (Some(_), None) => {
-                // A door drawn from a sheet has no strip of its own.
-                if sprite.texture_atlas.is_some() {
-                    continue;
-                }
-                let closed = closed_door_image(&sprite, None, art, bound, catalog.as_deref());
-                if sprite.image != closed {
-                    sprite.image = closed.clone();
-                }
-                let Some(strip) = strip_for(&closed) else {
-                    continue;
-                };
-                commands.entity(entity).try_insert(DoorOpening { closed, strip, layout: None });
-            }
-            (None, Some(opening)) => {
-                sprite.image = closed_door_image(&sprite, Some(&opening), art, bound, catalog.as_deref());
-                sprite.texture_atlas = None;
-                commands.entity(entity).try_remove::<DoorOpening>();
-            }
-            (None, None) => {}
-        }
+        });
     }
 }

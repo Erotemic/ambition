@@ -2,8 +2,8 @@
 
 **State:** PO1, PO2, RV1 and the RV2 cart pilot landed 2026-11-25.
 RV3 shares prepared planar meshes, flash cues, parallax panels, and frames
-for animated sheets, held items, and room fixtures.
-The remaining static sprites and device verification stay open.
+for animated sheets, held items, and room scenery. The remaining
+single-image world art and device verification stay open.
 Selected by the maintainer on 2026-11-21. The customers
 are Scout inside and outside the cart, consistent order for body parts and
 effects, and Bevy 2D and 3D presentation tools that can coexist. Production
@@ -1190,6 +1190,17 @@ shared value preparation are sufficient until source proves otherwise.
    draw the cards without plane sprites. Some other scenery still takes
    its image and crop from plane sprites.
    Portal capture and whole-group composition use private plane cameras.
+
+   Blocks, lock walls, doors, and track trim select their rasters before
+   the plane binding. Asset replacement and door openings use that same
+   raster. Tests change the texture tier of a themed brick, change the
+   art of an open door, and move a lock wall without plane sprites.
+
+   Ground items and single-image features select the raster from the
+   current view facts. A bomb fuse changes both colors, and a chest or
+   switch selects the image for its state. A new sheet releases the
+   feature's old raster. Passage and entrance cues tint each selected
+   frame with its own base color.
 
    Medium captures show the Scout's javelin in Portal Lab and two pirate
    gun-swords in Volatile Cache. The item transforms and pivots match the

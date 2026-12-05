@@ -685,7 +685,7 @@ pub struct RiggedPresentation {
     /// reads it as one image: [`ComposedBodyDemand`], a fading frame), else
     /// `None`: its parts are drawn directly in world space.
     pub impostor: Option<Impostor>,
-    composed_frame: Option<BakedFrame>,
+    composed_frame: Option<(BakedFrame, FrameInSprite)>,
     /// Frames the body stays composited with no new demand
     /// ([`COMPOSED_HOLD_FRAMES`] after the last).
     pub composed_hold: u16,
@@ -753,7 +753,12 @@ impl RiggedPresentation {
     }
 
     /// Get the frame when the compositor can draw the current atlas cell.
+    #[cfg(feature = "card_view")]
     pub(in crate::rendering) fn composed_frame(&self) -> Option<&BakedFrame> {
+        self.composed_image().map(|(frame, _)| frame)
+    }
+
+    pub(in crate::rendering) fn composed_image(&self) -> Option<&(BakedFrame, FrameInSprite)> {
         self.composed_frame.as_ref()
     }
 
@@ -2074,16 +2079,20 @@ fn drive_rigged_presentations(
             layout,
             index: impostor.cell as usize,
         });
+        let frame = FrameInSprite {
+            min: Vec2::splat(margin) / atlas.cell_size(),
+            max: (Vec2::splat(margin) + flipbook.frame_size.as_vec2()) / atlas.cell_size(),
+        };
         presentation.composed_frame = texture_atlas.as_ref().and_then(|cell| {
             let rect = layouts.as_deref()?.get(&cell.layout)?.textures.get(cell.index)?.as_rect();
-            Some(BakedFrame {
+            Some((BakedFrame {
                 image: atlas.image.clone(),
                 rect,
                 size,
                 anchor,
                 flip_x: root_sprite.flip_x,
                 flip_y: root_sprite.flip_y,
-            })
+            }, frame))
         });
         if root_sprite.texture_atlas != texture_atlas {
             root_sprite.texture_atlas = texture_atlas;
@@ -2097,10 +2106,6 @@ fn drive_rigged_presentations(
         if root_anchor.0 != anchor {
             root_anchor.0 = anchor;
         }
-        let frame = FrameInSprite {
-            min: Vec2::splat(margin) / atlas.cell_size(),
-            max: (Vec2::splat(margin) + flipbook.frame_size.as_vec2()) / atlas.cell_size(),
-        };
         if frame_in_sprite != Some(&frame) {
             commands.entity(root).try_insert(frame);
         }

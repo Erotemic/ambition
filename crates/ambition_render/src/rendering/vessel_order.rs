@@ -120,7 +120,7 @@ pub(super) fn extract_world_orders(
     attachments: Extract<Query<
         (
             Entity, Option<&HeldArtOf>, Option<&WornGearVisual>, Option<&PresentationOf>,
-            Has<super::hit_flash::HitFlashOverlay>, Has<super::ignition::IgnitionOverlay>,
+            Has<super::hit_flash::HitFlashOverlay>, Has<super::BodySurfaceOverlay>,
         ),
         Attachment,
     >>,
@@ -182,12 +182,12 @@ pub(super) fn extract_world_orders(
             }
         }
     }
-    for (entity, held, gear, subject, flash, ignition) in &attachments {
+    for (entity, held, gear, subject, flash, surface) in &attachments {
         let root = held.map(|held| held.0)
             .or_else(|| gear.map(|gear| gear.order.root))
             .or_else(|| subject.map(|subject| subject.0));
         if let Some(root) = root {
-            if held.is_some() || gear.is_some() || flash || ignition {
+            if held.is_some() || gear.is_some() || flash || surface {
                 orders.copy_body_order(entity, root);
             }
             if let Some(order) = orders.get(root).filter(|_| riders.contains(root)) {

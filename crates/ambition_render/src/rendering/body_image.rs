@@ -1,0 +1,142 @@
+//! Read a body's current image for a material that covers its surface.
+
+use ambition_sprite_fx::{place_anchored_quad, sprite_texture_region, TextureRegion};
+use ambition_platformer2d_shared_tangle::lifecycle::PresentationOf;
+use ambition_sprite_sheet::character::{rigged::FrameInSprite, NO_BAKED_IMAGE};
+use bevy::ecs::{query::QueryData, system::SystemParam};
+use bevy::{image::TextureAtlasLayout, prelude::*, sprite::Anchor};
+
+use super::actors::{
+    rigged::{BakedFrame, RiggedLocalSample, RiggedPresentation, RiggedPresentedBy},
+    SpriteOriginalState,
+};
+use super::PreparedSpriteFrame;
+
+/// One body image and its position in the scene.
+pub struct BodyImage {
+    pub image: Handle<Image>,
+    pub region: TextureRegion,
+    pub size: Vec2,
+    pub anchor: Vec2,
+    pub transform: Transform,
+    pub flip_x: bool,
+    pub flip_y: bool,
+    pub opacity: f32,
+    pub content: FrameInSprite,
+    pub(super) composed: bool,
+    pub(super) mask_opacity: f32,
+}
+
+impl BodyImage {
+    pub fn flip_bits(&self) -> u8 {
+        u8::from(self.flip_x) | (u8::from(self.flip_y) << 1)
+    }
+
+    pub fn content_rect(&self) -> Vec4 {
+        Vec4::new(self.content.min.x, self.content.min.y, self.content.max.x, self.content.max.y)
+    }
+
+    pub fn overlay_transform(&self, depth: f32) -> Transform {
+        let mut transform = place_anchored_quad(&self.transform, self.anchor, self.size);
+        transform.translation.z += depth;
+        transform
+    }
+}
+
+/// A draw that uses the body's surface and stays in its order block.
+#[derive(Component)]
+pub struct BodySurfaceOverlay;
+
+impl BodySurfaceOverlay {
+    /// Place the overlay with its body, including when a portal carries the body.
+    pub fn for_body(body: Entity) -> impl Bundle {
+        #[cfg(feature = "portal_render")]
+        return (Self, PresentationOf(body), ambition_portal2d_presentation::PortalDrawnWith(body));
+        #[cfg(not(feature = "portal_render"))]
+        (Self, PresentationOf(body))
+    }
+}
+
+/// Read the image after the rig driver. Declare composition demand before
+/// the driver if the material needs one image for a body drawn from parts.
+#[derive(SystemParam)]
+pub struct BodyImageReader<'w, 's> {
+    bodies: Query<'w, 's, BodyImageSource, Without<BodySurfaceOverlay>>,
+    rigs: Query<'w, 's, (&'static RiggedLocalSample, &'static RiggedPresentation)>,
+    layouts: Res<'w, Assets<TextureAtlasLayout>>,
+    images: Res<'w, Assets<Image>>,
+}
+
+impl BodyImageReader<'_, '_> {
+    pub fn get(&self, body: Entity) -> Option<BodyImage> {
+        let body = self.bodies.get(body).ok()?;
+        let rig = body.rig.and_then(|owner| self.rigs.get(owner.owner()).ok());
+        body.read(rig, &self.layouts, &self.images)
+    }
+}
+
+#[derive(QueryData)]
+pub(super) struct BodyImageSource {
+    pub transform: &'static Transform,
+    prepared: Option<&'static PreparedSpriteFrame>,
+    sprite: Option<&'static Sprite>,
+    anchor: Option<&'static Anchor>,
+    placeholder: Has<SpriteOriginalState>,
+    pub visibility: Option<&'static Visibility>,
+    pub rig: Option<&'static RiggedPresentedBy>,
+}
+
+impl BodyImageSourceItem<'_, '_> {
+    pub(super) fn read(
+        &self,
+        rig: Option<(&RiggedLocalSample, &RiggedPresentation)>,
+        layouts: &Assets<TextureAtlasLayout>,
+        images: &Assets<Image>,
+    ) -> Option<BodyImage> {
+        if self.visibility == Some(&Visibility::Hidden) {
+            return None;
+        }
+        if let Some((sample, rig)) = rig.filter(|_| !self.placeholder) {
+            let (frame, content, composed) = if let Some((frame, content)) = rig.composed_image() {
+                (frame, *content, true)
+            } else {
+                (sample.baked.as_ref()?, FrameInSprite::WHOLE, false)
+            };
+            let BakedFrame { image, rect, size, anchor, flip_x, flip_y } = frame;
+            return Some(BodyImage {
+                image: image.clone(),
+                region: TextureRegion { rect: *rect, page_size: images.get(image)?.size_f32() },
+                size: *size,
+                anchor: *anchor,
+                transform: *self.transform,
+                flip_x: *flip_x,
+                flip_y: *flip_y,
+                opacity: sample.body_color.alpha,
+                content,
+                composed,
+                mask_opacity: if composed { sample.frame_opacity } else { 1.0 },
+            });
+        }
+        let (sprite, anchor) = PreparedSpriteFrame::select(
+            self.prepared, self.sprite, self.anchor, self.placeholder,
+        )?;
+        if sprite.image == NO_BAKED_IMAGE {
+            return None;
+        }
+        let page_size = images.get(&sprite.image).map(|image| image.size_f32());
+        let region = sprite_texture_region(sprite, Some(layouts), page_size)?;
+        Some(BodyImage {
+            image: sprite.image.clone(),
+            region,
+            size: sprite.custom_size.unwrap_or_else(|| region.rect.size()),
+            anchor: anchor.map_or(Vec2::ZERO, |anchor| anchor.0),
+            transform: *self.transform,
+            flip_x: sprite.flip_x,
+            flip_y: sprite.flip_y,
+            opacity: sprite.color.alpha(),
+            content: FrameInSprite::WHOLE,
+            composed: false,
+            mask_opacity: 1.0,
+        })
+    }
+}

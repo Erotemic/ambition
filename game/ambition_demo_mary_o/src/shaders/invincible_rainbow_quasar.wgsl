@@ -34,15 +34,14 @@ fn hsv2rgb(c: vec3<f32>) -> vec3<f32> {
 // The quasar is laid over Mary-O's FRAME (`frame_rect`), not over the whole
 // quad: every coordinate below is the frame's own, 0..1 across it, so its rings
 // centre on her and not on a composited cell.
-fn flipped() -> bool {
-    return control.y > 0.5;
+fn flips() -> vec2<bool> {
+    return frame_in_sprite::flip_axes(control.y);
 }
 
 fn atlas_uv(frame_uv: vec2<f32>) -> vec2<f32> {
-    var local_uv = frame_in_sprite::quad_uv(frame_uv, frame_rect, flipped());
-    if flipped() {
-        local_uv.x = 1.0 - local_uv.x;
-    }
+    let axes = flips();
+    let quad = frame_in_sprite::quad_uv(frame_uv, frame_rect, axes);
+    let local_uv = frame_in_sprite::mirror_uv(quad, axes);
     return mix(uv_rect.xy, uv_rect.zw, local_uv);
 }
 
@@ -65,7 +64,7 @@ fn shade(mesh: MeshFragment) -> vec4<f32> {
     let time = control.x;
     let strength = clamp(control.z, 0.0, 1.0);
     let seed = control.w * 19.73;
-    let local_uv = frame_in_sprite::frame_uv(mesh.uv, frame_rect, flipped());
+    let local_uv = frame_in_sprite::frame_uv(mesh.uv, frame_rect, flips());
     let base = sample_frame(local_uv);
 
     if base.a <= 0.010 {

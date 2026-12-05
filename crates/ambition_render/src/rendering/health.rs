@@ -8,6 +8,7 @@ use bevy::prelude::*;
 
 use super::primitives::{FeatureVisual, WorldSprite, WorldText};
 use super::retained_entities::RetainedEntities;
+use super::sprite_frame::{PreparedSpriteFrame, WorldSpriteRaster};
 use crate::ui_fonts::{UiFontWeight, UiFonts};
 use ambition_characters::actor::Health;
 use ambition_platformer2d_core::config::{world_to_bevy, WORLD_Z_PLAYER};
@@ -43,11 +44,11 @@ pub struct HealthBarProducts<'w, 's> {
     bars: Query<'w, 's, (
         &'static mut HealthOverlayVisual,
         &'static mut Transform,
-        &'static mut Sprite,
+        WorldSpriteRaster,
     )>,
     fills: Query<'w, 's, (
         &'static mut Transform,
-        &'static mut Sprite,
+        WorldSpriteRaster,
         &'static mut Visibility,
     ), Without<HealthOverlayVisual>>,
     labels: Query<'w, 's, &'static mut Text2d>,
@@ -410,13 +411,8 @@ impl HealthBarProducts<'_, '_> {
                     transform.set_if_neq(Transform::from_translation(position));
                     offset.set_if_neq(Transform::from_translation(fill_offset));
                     visible.set_if_neq(fill_visibility);
-                    if background.custom_size != Some(background_size) {
-                        background.custom_size = Some(background_size);
-                    }
-                    if fill.custom_size != Some(fill_size) || fill.color != fill_color {
-                        fill.custom_size = Some(fill_size);
-                        fill.color = fill_color;
-                    }
+                    background.set_size(background_size);
+                    fill.set_size_and_color(fill_size, fill_color);
                     if bar.hp != hp {
                         label.0 = text();
                         bar.hp = hp;
@@ -429,13 +425,13 @@ impl HealthBarProducts<'_, '_> {
 
         let scope = scope.in_room(Some(key.1));
         let root = self.commands.spawn_session_scoped(scope, (
-            Sprite::from_color(Color::srgba(0.02, 0.03, 0.05, 0.86), background_size),
+            PreparedSpriteFrame::colored(Color::srgba(0.02, 0.03, 0.05, 0.86), background_size).with_plane(),
             Transform::from_translation(position),
             Name::new(format!("Health bar bg: {name}")),
         )).id();
         let fill = self.commands.spawn_session_scoped(scope, (
             WorldSprite,
-            Sprite::from_color(fill_color, fill_size),
+            PreparedSpriteFrame::colored(fill_color, fill_size).with_plane(),
             Transform::from_translation(fill_offset),
             fill_visibility,
             ChildOf(root),
@@ -674,6 +670,9 @@ mod room_tests {
         assert_eq!(app.world().get::<Text2d>(before[&first].0[2]).unwrap().0, "1/2");
         assert_eq!(app.world().get::<Text2d>(before[&second].0[2]).unwrap().0, "2/2");
 
+        for visual in &before[&second].0[..2] {
+            app.world_mut().entity_mut(*visual).remove::<Sprite>();
+        }
         app.insert_resource(FeatureViewIndex::from_rows([view(second, 130.0, 1)]));
         app.update();
         let after = products(app.world_mut());
@@ -682,7 +681,7 @@ mod room_tests {
         let ([root, fill, label], place) = after[&second];
         assert_eq!([root, fill, label], before[&second].0);
         assert_eq!(place, ae::Vec2::new(-70.0, -14.0));
-        assert_eq!(app.world().get::<Sprite>(fill).unwrap().custom_size, Some(Vec2::new(28.0, 7.0)));
+        assert_eq!(app.world().get::<PreparedSpriteFrame>(fill).unwrap().raster.custom_size, Some(Vec2::new(28.0, 7.0)));
         assert_eq!(app.world().get::<Text2d>(label).unwrap().0, "1/2");
 
         app.world_mut().resource_mut::<ambition_dev_tools::dev_tools::DeveloperTools>().show_health_bars = false;

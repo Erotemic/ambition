@@ -1213,6 +1213,14 @@ shared value preparation are sufficient until source proves otherwise.
    both views. A dash can leave a copy of the current pose without a
    plane sprite. The copy keeps its original room and placement.
 
+   The morph ball, health bars, and gravity fields keep their sizes and
+   colors when the plane sprites are absent. Shared frames give both views
+   the same glyphs, shrines, door locks, actor glow, particles, and effect
+   clips. The effect animator selects the crop and pivot for each frame.
+   At Medium, a Portal Lab window keeps the ball visible through a switch
+   from 2D to side-on and shows the body again when morph ends. Gravity
+   Lab has the same simulation state at tick 100 in 2D, side-on, and inset.
+
    Medium captures show the Scout's javelin in Portal Lab and two pirate
    gun-swords in Volatile Cache. The item transforms and pivots match the
    earlier captures. The javelin stays in the Scout's hand across the portal

@@ -16,6 +16,8 @@ use bevy::image::Image;
 use bevy::prelude::*;
 use bevy::render::render_resource::{Extent3d, TextureDimension, TextureFormat};
 
+use super::sprite_frame::{PreparedSpriteFrame, WorldSpriteRaster};
+
 /// Procedural sphere texture. Built once at startup; every morphed body's ball
 /// draws it.
 #[derive(Resource, Clone, Default)]
@@ -140,11 +142,11 @@ pub fn spawn_morph_ball_visual(
         commands.spawn_session_scoped(
             session_scope,
             (
-                Sprite {
+                PreparedSpriteFrame::centered(Sprite {
                     image: sprite.handle.clone(),
                     custom_size: Some(bevy::math::Vec2::new(16.0, 16.0)),
                     ..default()
-                },
+                }).with_plane(),
                 Transform::from_xyz(
                     0.0,
                     0.0,
@@ -188,13 +190,13 @@ pub fn sync_morph_ball_visual(
             Entity,
             &ambition_platformer2d_shared_tangle::lifecycle::PresentationOf,
             &mut Transform,
-            &mut Sprite,
+            WorldSpriteRaster,
             &mut Visibility,
         ),
         With<MorphBallVisual>,
     >,
 ) {
-    for (ball, owner, mut transform, mut sprite, mut ball_visibility) in &mut balls {
+    for (ball, owner, mut transform, mut art, mut ball_visibility) in &mut balls {
         let Ok((pose, presented)) = bodies.get(owner.0) else {
             commands.entity(ball).despawn();
             continue;
@@ -213,7 +215,7 @@ pub fn sync_morph_ball_visual(
             );
             // Slightly larger than the AABB, so the soft rim reads as the ball's
             // outline.
-            sprite.custom_size = Some(bevy::math::Vec2::new(pose.size.x * 1.10, pose.size.y * 1.10));
+            art.set_size(bevy::math::Vec2::new(pose.size.x * 1.10, pose.size.y * 1.10));
             *ball_visibility = Visibility::Visible;
         } else {
             *ball_visibility = Visibility::Hidden;
@@ -301,6 +303,13 @@ mod tests {
         let ball = ball_of(&mut app, bodies[0]).expect("the morphed body has a ball");
         assert_eq!(vis(&app, ball), Visibility::Visible, "the ball draws");
         assert_eq!(vis(&app, bodies[0]), Visibility::Hidden, "the rig does not draw through it");
+        app.world_mut().entity_mut(ball).remove::<Sprite>();
+        let size = Vec2::new(20.0, 30.0);
+        app.world_mut().get_mut::<BodyPoseView>(bodies[0]).unwrap().size = size;
+        app.update();
+        let art = app.world().get::<PreparedSpriteFrame>(ball).unwrap();
+        assert_eq!(art.raster.custom_size, Some(size * 1.10));
+        assert_eq!(vis(&app, ball), Visibility::Visible);
     }
 
     /// A morphed fighter that is not the primary player gets its own ball. With

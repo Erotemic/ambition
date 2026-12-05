@@ -25,6 +25,7 @@ use ambition_sim_view::{ControlPrompt, LegendPiece, LEGEND_ACTION_OPEN};
 use super::label_layout::StaticWorldLabel;
 use super::per_view::ViewCopy;
 use super::primitives::AnimatedWorldSpriteTint;
+use super::sprite_frame::{PreparedSpriteFrame, WorldSpriteRaster};
 
 /// The authored text of a sign that names controls by action.
 #[derive(Component, Clone, Debug, PartialEq)]
@@ -154,11 +155,11 @@ pub fn write_control_legends(
                 };
                 let glyph = handle.map(|image| {
                     let mut glyph = commands.spawn((
-                        Sprite {
+                        PreparedSpriteFrame::centered(Sprite {
                             image,
                             color: Color::NONE,
                             ..default()
-                        },
+                        }).with_plane(),
                         Transform::default(),
                         LegendGlyph,
                         ChildOf(entity),
@@ -208,7 +209,7 @@ pub fn place_legend_glyphs(
         With<ControlLegend>,
     >,
     mut spans: Query<(&LegendSpan, &mut TextColor, &mut TextFont), Without<ControlLegend>>,
-    mut glyphs: Query<(&mut Sprite, &mut Transform), With<LegendGlyph>>,
+    mut glyphs: Query<(WorldSpriteRaster, &mut Transform), With<LegendGlyph>>,
 ) {
     let Some(images) = images else { return };
     for (layout, block, bounds, anchor, color, font, children) in &signs {
@@ -233,21 +234,31 @@ pub fn place_legend_glyphs(
                 .run_geometry
                 .iter()
                 .find(|run| block.entities().get(run.section_index).is_some_and(|e| e.entity == *child));
-            let Ok((mut sprite, mut transform)) = glyphs.get_mut(glyph) else { continue };
-            let loaded = images.get(&sprite.image).map(|image| image.size_f32());
-            let (Some(run), Some(image_size)) = (run, loaded) else {
-                // Not laid out or not loaded yet: the name shows.
-                span_color.set_if_neq(*color);
-                sprite.color = Color::NONE;
-                continue;
-            };
-            let center = run.bounds.center();
-            let height = run.bounds.height() * scale;
-            let width = (height * image_size.x / image_size.y.max(1.0)).min(run.bounds.width() * scale);
-            transform.translation = (top_left + Vec2::new(center.x, -center.y) * scale).extend(0.01);
-            sprite.custom_size = Some(Vec2::new(width, width * image_size.y / image_size.x.max(1.0)));
-            sprite.color = Color::WHITE.with_alpha(color.0.alpha());
-            span_color.set_if_neq(TextColor(Color::NONE));
+            let Ok((mut art, mut transform)) = glyphs.get_mut(glyph) else { continue };
+            art.edit(|sprite| {
+                let loaded = images.get(&sprite.image).map(|image| image.size_f32());
+                let (Some(run), Some(image_size)) = (run, loaded) else {
+                    span_color.set_if_neq(*color);
+                    if sprite.color != Color::NONE {
+                        sprite.color = Color::NONE;
+                    }
+                    return;
+                };
+                let center = run.bounds.center();
+                let height = run.bounds.height() * scale;
+                let width = (height * image_size.x / image_size.y.max(1.0)).min(run.bounds.width() * scale);
+                let at = (top_left + Vec2::new(center.x, -center.y) * scale).extend(0.01);
+                if transform.translation != at {
+                    transform.translation = at;
+                }
+                let size = Some(Vec2::new(width, width * image_size.y / image_size.x.max(1.0)));
+                let tint = Color::WHITE.with_alpha(color.0.alpha());
+                if sprite.custom_size != size || sprite.color != tint {
+                    sprite.custom_size = size;
+                    sprite.color = tint;
+                }
+                span_color.set_if_neq(TextColor(Color::NONE));
+            });
         }
     }
 }

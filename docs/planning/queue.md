@@ -2680,7 +2680,9 @@ Ground pickups and single-image features also use shared rasters.
 Moving platforms, projectiles, shields, worn gear, body attachments,
 slashes, ambient motes, ground shadows, limb trails, and dash afterimages
 use shared frames.
-Other sprite effects and device verification stay open.
+The morph ball, world indicators, glyphs, shrines, door locks, actor glow,
+and the effect pipeline also use shared frames.
+Provider art and device verification stay open.
 Preserve the maintainer's product order.
 
 **Failure / customer:** both renderers must consume the same sampled pose,
@@ -2719,8 +2721,8 @@ The [Portal Lab comparison](../../dev/ambition_dev_measurements/summaries/rv3-po
 records frame times, transparent passes, image residency, and the active
 portal capture in 2D and side-on.
 
-**Next action:** prepare the remaining sprite effects, including morph
-ball art, health indicators, and gravity-zone cues.
+**Next action:** prepare the remaining provider sprites and the optional
+debris art at their presentation owners.
 Verify portal effects in the rollout configuration.
 Retain whole-group composition, direct parts and portal readiness. Repeat
 the matched target-device comparison before a performance claim. Keep 2D

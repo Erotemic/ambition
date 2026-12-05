@@ -52,6 +52,23 @@ impl WorldSpriteRasterItem<'_, '_> {
         }
     }
 
+    pub fn set_size(&mut self, size: Vec2) {
+        self.edit(|sprite| {
+            if sprite.custom_size != Some(size) {
+                sprite.custom_size = Some(size);
+            }
+        });
+    }
+
+    pub fn set_size_and_color(&mut self, size: Vec2, color: Color) {
+        self.edit(|sprite| {
+            if sprite.custom_size != Some(size) || sprite.color != color {
+                sprite.custom_size = Some(size);
+                sprite.color = color;
+            }
+        });
+    }
+
     /// Apply a cue to each draw with its own base color.
     pub fn tint(&mut self, tint: impl Fn(Color) -> Color) {
         if let Some(frame) = &mut self.raster.0 {
@@ -72,6 +89,10 @@ impl WorldSpriteRasterItem<'_, '_> {
 impl PreparedSpriteFrame {
     pub fn centered(raster: Sprite) -> Self {
         Self { raster, anchor: Anchor::CENTER }
+    }
+
+    pub fn colored(color: Color, size: Vec2) -> Self {
+        Self::centered(Sprite::from_color(color, size))
     }
 
     pub fn with_plane(self) -> (Self, Sprite, Anchor) {

@@ -998,6 +998,12 @@ shared value preparation are sufficient until source proves otherwise.
    output takes its room mask from the plane camera and uses the depth of
    the field's art. Inactive cameras release their passes.
 
+   Tracking glows and void fields read the standing body frame and the
+   body's scale. The frame size stays the same when the compositor
+   changes the size of its atlas cell. A void orb uses the prepared
+   projectile frame. At Medium, its field desaturates the same area
+   in the 2D and side-on captures.
+
    A field can extend beyond the camera's depth range. The shared
    projection uses its center to check depth and its edge to measure
    radius. Boss finish bars use the viewport of each active camera that

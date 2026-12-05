@@ -26,6 +26,7 @@
 //! body itself is not changed by it.
 
 use bevy::prelude::*;
+#[cfg(test)]
 use bevy::sprite::Anchor;
 use bevy::asset::RenderAssetUsages;
 use bevy::render::render_resource::{
@@ -42,6 +43,7 @@ use ambition_persistence::settings::{ActorGlowQuality, ResolvedVisualQuality};
 #[cfg(not(target_os = "android"))]
 use super::planar_mesh::install_planar_mesh_2d;
 use super::planar_mesh::{PlanarUnitQuad, PreparedPlanarMesh};
+use super::body_image::{BodyFrameGeometry, BodyFrameGeometryItem};
 use super::sprite_frame::{PreparedSpriteFrame, WorldSpriteRaster};
 
 use ambition_platformer2d_shared_tangle::gameplay_presentation::{
@@ -145,13 +147,11 @@ pub fn grant_player_glows(
 
 /// Place a glow from the standing body geometry. Shader targets can change
 /// their canvas size without changing this geometry.
-pub fn glow_placement(
-    glow: &ActorGlow, body: &Transform, sprite: &Sprite, anchor: Option<&Anchor>,
-    animator: Option<&ambition_sprite_sheet::character::CharacterAnimator>,
-) -> Option<(Vec3, f32)> {
-    let fallback_size = sprite.custom_size?;
-    let mirrored = sprite.flip_x ^ animator.is_some_and(|animator| animator.draws_mirror_row());
-    let facing = if mirrored { -1.0 } else { 1.0 };
+fn glow_placement(glow: &ActorGlow, geometry: &BodyFrameGeometryItem<'_, '_>) -> Option<(Vec3, f32)> {
+    let (size, anchor) = geometry.standing_quad()?;
+    let animator = geometry.animator;
+    let body = geometry.transform;
+    let facing = if geometry.mirrors_x() { -1.0 } else { 1.0 };
     let (height, middle) = if let Some((animator, basis)) = animator.and_then(|animator| animator.render_basis.map(|basis| (animator, basis))) {
         let (height, mut middle) = match animator.spec.posed_body_geometry(ambition_sprite_sheet::character::CharacterAnim::Idle, 1.0) {
             Some(geometry) => {
@@ -164,7 +164,7 @@ pub fn glow_placement(
         middle.x *= facing;
         (height, middle)
     } else {
-        (fallback_size.y, -anchor.map_or(Vec2::ZERO, |anchor| anchor.0) * fallback_size)
+        (size.y, -anchor * size)
     };
     let offset = Vec2::new(glow.offset[0] * facing, glow.offset[1]) * height;
     let local = (middle + offset) * body.scale.truncate();
@@ -339,18 +339,13 @@ pub(in crate::rendering) fn sync_actor_glows(
         (
             Entity,
             &ActorGlow,
-            &Transform,
-            Option<&PreparedSpriteFrame>,
-            Option<&Sprite>,
-            Option<&Anchor>,
-            Has<super::actors::SpriteOriginalState>,
+            BodyFrameGeometry,
             Option<Ref<Visibility>>,
             Option<&SessionScopedEntity>,
-            Option<&ambition_sprite_sheet::character::CharacterAnimator>,
             Option<&ambition_sim_view::PassageLookView>,
             Option<&super::primitives::FeatureVisual>,
         ),
-        (Without<ActorGlowVisual>, Or<(With<PreparedSpriteFrame>, With<Sprite>)>),
+        Without<ActorGlowVisual>,
     >,
     mut glows: Query<
         (
@@ -371,7 +366,7 @@ pub(in crate::rendering) fn sync_actor_glows(
     let mode = glow_mode(quality.as_deref(), materials.is_some() && quad.is_some());
     let mut drawn: Vec<Entity> = Vec::new();
     for (entity, visual, drawn_as, mut transform, raster, material, declared, mut visibility, cast) in &mut glows {
-        let Ok((_, glow, body, prepared, plane, anchor, placeholder, body_visibility, _, animator, passage, feature)) = bodies.get(visual.0) else {
+        let Ok((_, glow, body, body_visibility, _, passage, feature)) = bodies.get(visual.0) else {
             commands.entity(entity).try_despawn();
             continue;
         };
@@ -383,10 +378,8 @@ pub(in crate::rendering) fn sync_actor_glows(
             continue;
         }
         drawn.push(visual.0);
-        let Some((body_sprite, anchor)) = PreparedSpriteFrame::select(prepared, plane, anchor, placeholder) else {
-            continue;
-        };
-        let Some((at, diameter)) = glow_placement(glow, body, body_sprite, anchor, animator) else {
+        let Some((at, diameter)) = glow_placement(glow, &body) else {
+            commands.entity(entity).try_despawn();
             continue;
         };
         let wanted = glow_visibility(body_visibility.is_some_and(|shown| matches!(*shown, Visibility::Hidden)));
@@ -432,14 +425,11 @@ pub(in crate::rendering) fn sync_actor_glows(
     if mode == ActorGlowQuality::Off {
         return;
     }
-    for (body, glow, transform, prepared, plane, anchor, placeholder, body_visibility, session_owner, animator, passage, feature) in &bodies {
+    for (body, glow, geometry, body_visibility, session_owner, passage, feature) in &bodies {
         if drawn.contains(&body) {
             continue;
         }
-        let Some((sprite, anchor)) = PreparedSpriteFrame::select(prepared, plane, anchor, placeholder) else {
-            continue;
-        };
-        let Some((at, diameter)) = glow_placement(glow, transform, sprite, anchor, animator) else {
+        let Some((at, diameter)) = glow_placement(glow, &geometry) else {
             continue;
         };
         let scope = session_owner.map_or(SessionSpawnScope::UNSCOPED, |owner| SessionSpawnScope::scoped(owner.0));
@@ -681,9 +671,14 @@ mod tests {
     fn an_offset_turns_with_the_facing() {
         let glow = ActorGlow::soft(0.5, 0.5).with_offset([0.25, 0.0]);
         let (sprite, anchor, transform, _) = body_sprite(Vec3::ZERO);
-        let right = glow_placement(&glow, &transform, &sprite, Some(&anchor), None).unwrap().0;
-        let left = glow_placement(&glow, &transform, &Sprite { flip_x: true, ..sprite }, Some(&anchor), None).unwrap().0;
-        assert_eq!(right.x, 15.0);
-        assert_eq!(left.x, -15.0);
+        let mut world = World::new();
+        let right = world.spawn((PreparedSpriteFrame { raster: sprite.clone(), anchor }, transform)).id();
+        let left = world.spawn((
+            PreparedSpriteFrame { raster: Sprite { flip_x: true, ..sprite }, anchor }, transform,
+        )).id();
+        let mut bodies = world.query::<BodyFrameGeometry>();
+        let mut x = |body| glow_placement(&glow, &bodies.get(&world, body).unwrap()).unwrap().0.x;
+        assert_eq!(x(right), 15.0);
+        assert_eq!(x(left), -15.0);
     }
 }

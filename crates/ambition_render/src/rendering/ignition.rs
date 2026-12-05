@@ -8,10 +8,10 @@ use ambition_platformer2d_shared_tangle::lifecycle::{
 };
 use ambition_platformer2d_shared_tangle::sim_id::SimId;
 use ambition_sprite_fx::{
-    place_anchored_quad, sprite_frame_basis, PreparedSpriteFrame, SpriteFrameBasis, TextureRegion,
+    place_anchored_quad, PreparedSpriteFrame, SpriteFrameBasis,
 };
 use ambition_sprite_sheet::character::rigged::{
-    ComposedBodyDemand, ComposedBodyDemandSet, FrameInSprite,
+    ComposedBodyDemand, ComposedBodyDemandSet,
 };
 use ambition_vfx::{
     ignition::{FlameDirection, FlamePalette, IgnitionLook},
@@ -24,11 +24,11 @@ use bevy::{
     reflect::TypePath,
     render::{render_resource::AsBindGroup, RenderApp},
     shader::ShaderRef,
-    sprite::Anchor,
     sprite_render::{AlphaMode2d, Material2d, Material2dPlugin},
 };
 
-use super::actors::rigged::{BakedFrame, RiggedLocalSample, RiggedPresentation, RiggedPresentedBy};
+use super::actors::rigged::{RiggedLocalSample, RiggedPresentation, RiggedPresentedBy};
+use super::body_image::{BodyImageSource, BodySurfaceOverlay};
 use super::ignition_crop::{composed_body_bounds, crop};
 use super::ignition_part::one_part;
 use super::ignition_projection::{project, DesiredIgnition, IgnitionProjection};
@@ -132,7 +132,7 @@ pub struct IgnitionDraw {
 }
 
 #[derive(Component)]
-pub(super) struct IgnitionOverlay {
+struct IgnitionOverlay {
     serial: u64,
     time: f32,
     intensity: f32,
@@ -187,16 +187,9 @@ impl IgnitionOverlay {
 
 #[derive(bevy::ecs::query::QueryData)]
 struct EmitterBody {
-    transform: &'static Transform,
-    prepared: Option<&'static PreparedSpriteFrame>,
-    sprite: Option<&'static Sprite>,
-    anchor: Option<&'static Anchor>,
-    placeholder: Has<super::actors::SpriteOriginalState>,
-    visibility: Option<&'static Visibility>,
+    image: BodyImageSource,
     owner: Option<&'static SessionScopedEntity>,
     room: Option<&'static InRoomInstance>,
-    composed: Option<&'static FrameInSprite>,
-    rig: Option<&'static RiggedPresentedBy>,
     pose: Option<&'static ambition_sim_view::BodyPoseView>,
     sim_id: Option<&'static SimId>,
     name: Option<&'static Name>,
@@ -291,31 +284,6 @@ pub(super) struct SourceFrame {
     pub flip_y: bool,
 }
 
-impl SourceFrame {
-    fn from_finished_frame(
-        frame: &BakedFrame,
-        transform: Transform,
-        opacity: f32,
-        images: &Assets<Image>,
-    ) -> Option<Self> {
-        let page_size = images.get(&frame.image)?.size_f32();
-        Some(Self {
-            sample: IgnitionSample::Baked,
-            basis: SpriteFrameBasis {
-                uv_rect: TextureRegion { rect: frame.rect, page_size }.uv_rect(),
-                size: frame.size,
-            },
-            transform,
-            anchor: frame.anchor,
-            opacity,
-            mask_opacity: 1.0,
-            image: frame.image.clone(),
-            flip_x: frame.flip_x,
-            flip_y: frame.flip_y,
-        })
-    }
-}
-
 fn source_frame(
     body: &EmitterBodyItem<'_, '_>,
     regions: &IgnitionRegions,
@@ -324,11 +292,11 @@ fn source_frame(
     images: &Assets<Image>,
     rigs: &Query<(&RiggedLocalSample, &RiggedPresentation)>,
 ) -> Option<SourceFrame> {
-    if body.visibility == Some(&Visibility::Hidden) {
+    if body.image.visibility == Some(&Visibility::Hidden) {
         return None;
     }
-    let rig = body.rig.and_then(|owner| rigs.get(owner.owner()).ok());
-    let composed = rig.and_then(|(_, rig)| rig.composed_frame());
+    let rig = body.image.rig.and_then(|owner| rigs.get(owner.owner()).ok());
+    let composed = rig.and_then(|(_, rig)| rig.composed_image());
     match regions {
         IgnitionRegions::AuthoredOnly => return None,
         IgnitionRegions::Mixed {
@@ -341,56 +309,40 @@ fn source_frame(
                 .tracks()
                 .iter()
                 .position(|name| name == generated_track)?;
-            return one_part(body.transform, sample, rig, Some(index), layouts, images);
+            return one_part(body.image.transform, sample, rig, Some(index), layouts, images);
         }
         IgnitionRegions::Generic => {
             if let Some((sample, rig)) = rig {
                 if sample.parts().is_some() && (steps < FULL_ALPHA_STEPS || composed.is_none())
                 {
-                    return one_part(body.transform, sample, rig, None, layouts, images);
+                    return one_part(body.image.transform, sample, rig, None, layouts, images);
                 }
             }
         }
     }
-    if let Some((sample, rig)) = rig.filter(|_| !body.placeholder) {
-        if let Some(frame) = composed {
-            let mut source = SourceFrame::from_finished_frame(
-                frame, *body.transform, sample.body_color.alpha, images,
-            )?;
-            source.sample = IgnitionSample::Composed;
-            // The atlas blit applies the frame fade to its alpha.
-            source.mask_opacity = sample.frame_opacity;
-            source.opacity *= source.mask_opacity;
-            if let Some(bounds) = body.composed.and_then(|frame| composed_body_bounds(sample, rig, frame)) {
-                (source.basis, source.anchor) = crop(
-                    source.basis, source.anchor, [source.flip_x, source.flip_y], bounds,
-                );
+    let image = body.image.read(rig, layouts, images)?;
+    let mut basis = SpriteFrameBasis { uv_rect: image.region.uv_rect(), size: image.size };
+    let mut anchor = image.anchor;
+    let sample = if image.composed {
+        if let Some((sample, rig)) = rig {
+            if let Some(bounds) = composed_body_bounds(sample, rig, &image.content) {
+                (basis, anchor) = crop(basis, anchor, [image.flip_x, image.flip_y], bounds);
             }
-            return Some(source);
         }
-        if let Some(frame) = &sample.baked {
-            return SourceFrame::from_finished_frame(
-                frame, *body.transform, sample.body_color.alpha, images,
-            );
-        }
-    }
-    let (sprite, anchor) = PreparedSpriteFrame::select(
-        body.prepared, body.sprite, body.anchor, body.placeholder,
-    )?;
-    if sprite.image == ambition_sprite_sheet::character::NO_BAKED_IMAGE {
-        return None;
-    }
-    let basis = sprite_frame_basis(sprite, layouts, images)?;
+        IgnitionSample::Composed
+    } else {
+        IgnitionSample::Baked
+    };
     Some(SourceFrame {
-        sample: IgnitionSample::Baked,
+        sample,
         basis,
-        anchor: anchor.map_or(Vec2::ZERO, |anchor| anchor.0),
-        transform: *body.transform,
-        opacity: sprite.color.alpha(),
-        mask_opacity: 1.0,
-        image: sprite.image.clone(),
-        flip_x: sprite.flip_x,
-        flip_y: sprite.flip_y,
+        anchor,
+        transform: image.transform,
+        opacity: image.opacity * image.mask_opacity,
+        mask_opacity: image.mask_opacity,
+        image: image.image,
+        flip_x: image.flip_x,
+        flip_y: image.flip_y,
     })
 }
 
@@ -437,7 +389,7 @@ fn sample_sprite(
         };
     let gravity = body.pose.map(|pose| pose.gravity_dir).or(flames.gravity);
     let (down, sense) = flame_axes(
-        body.transform,
+        body.image.transform,
         &source.transform,
         gravity,
         flames.look.direction,
@@ -456,7 +408,7 @@ fn sample_sprite(
         (source.anchor - center) / span,
         source.basis.size * span,
     );
-    transform.translation.z = body.transform.translation.z + BODY_RIM_DEPTH;
+    transform.translation.z = body.image.transform.translation.z + BODY_RIM_DEPTH;
 
     let palette = flames.palette;
     Some((
@@ -526,7 +478,7 @@ fn sync_ignition(
         let Ok(body) = bodies.get(entity) else {
             continue;
         };
-        let Some((_, rig)) = body.rig.and_then(|owner| rigs.get(owner.owner()).ok()) else {
+        let Some((_, rig)) = body.image.rig.and_then(|owner| rigs.get(owner.owner()).ok()) else {
             continue;
         };
         let tracks = rig.pages.flipbook.tracks();
@@ -638,14 +590,9 @@ fn sync_ignition(
             Visibility::Inherited,
             flames,
             info,
-            PresentationOf(entity),
+            BodySurfaceOverlay::for_body(entity),
             super::RoomVisual,
             Name::new(format!("Ignition: {}", wanted.name)),
-        );
-        #[cfg(feature = "portal_render")]
-        let drawable = (
-            drawable,
-            ambition_portal2d_presentation::PortalDrawnWith(entity),
         );
         commands.spawn_session_scoped(scope, drawable);
     }
@@ -661,7 +608,7 @@ fn initial_time(sim_id: Option<&SimId>, tick: u64) -> f32 {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use bevy::ecs::system::SystemState;
+    use bevy::{ecs::system::SystemState, sprite::Anchor};
 
     #[test]
     fn equal_ignition_requests_keep_their_compositor_slots_after_an_allocation_change() {

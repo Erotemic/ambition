@@ -1171,6 +1171,13 @@ shared value preparation are sufficient until source proves otherwise.
    A test changes the 2D sprite after composition and checks that the card
    still draws the atlas cell and its group fade.
 
+   Ignition, Deep Dream, and the quasar read the body's image and the
+   frame inside it. Each overlay uses the body's order block. A portal
+   capture includes the overlay in the same picture as the body. At
+   Medium, the Puppy Slug and Deep Dream use one portal capture layer
+   in 2D and side-on. The quasar draws in both views after Mary-O
+   collects it from the question block in 1-1.
+
    Card placement and paint order use separate values. Free bodies stay on
    the play plane. Riders stay inside the cart. Parts and attachments use
    the body's plane and keep their own paint order. A body keeps its place

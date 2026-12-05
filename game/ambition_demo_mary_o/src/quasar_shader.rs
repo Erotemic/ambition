@@ -1,22 +1,7 @@
 //! Mary-O's invincible rainbow-quasar presentation pass.
 //!
-//! The effect is presentation-only and content-owned. It activates for a
-//! Mary-O player body while the body cannot be hurt, so the Cosmic Quasar pickup
-//! does not need to know anything about Bevy materials. The source sprite
-//! remains visible underneath a synced sibling `Material2d` mesh; a shader
-//! failure therefore degrades to ordinary Mary-O rather than making the player
-//! disappear.
-//!
-//! ## It reads the AUTHORITY, not a mirror of it
-//!
-//! "Cannot be hurt" has exactly one authoritative answer: the `Invulnerability` reason set on
-//! `Health`, which is what `Health::damage` itself consults. The effect read the loser of that race
-//! and stayed dark for the whole ten seconds.
-//!
-//! Reading the fact that DECIDES whether hits land means there is no race to
-//! win, because there is no second copy.
-//!
-//! It reads ONE REASON out of that set, not `any()`: `EMPOWERED`.
+//! The overlay draws on Mary-O's current body image while the quasar gives
+//! her the EMPOWERED reason on Health.
 
 use std::collections::HashMap;
 
@@ -26,7 +11,6 @@ use bevy::{
     reflect::TypePath,
     render::render_resource::AsBindGroup,
     shader::ShaderRef,
-    sprite::Anchor,
     sprite_render::{AlphaMode2d, Material2d, Material2dPlugin},
 };
 
@@ -38,8 +22,10 @@ use ambition_platformer2d::platformer::lifecycle::{
 use ambition_platformer2d::render::rendering::planar_mesh::{
     install_planar_mesh_2d, PlanarUnitQuad, PreparedPlanarMesh,
 };
-use ambition_platformer2d::render::rendering::{ActorOverlaySet, PlayerVisual, RoomVisual};
-use ambition_platformer2d::sprite_sheet::character::rigged::FrameInSprite;
+use ambition_platformer2d::render::rendering::{
+    ActorOverlaySet, BodyImage, BodyImageReader, BodyOwnedDrawableSync, BodySurfaceOverlay,
+    PlayerVisual, RoomVisual,
+};
 
 const EFFECT_STRENGTH: f32 = 1.0;
 const OVERLAY_ALPHA: f32 = 0.96;
@@ -132,6 +118,7 @@ pub fn install(app: &mut App) {
         )
             .chain()
             .in_set(ActorOverlaySet)
+            .in_set(BodyOwnedDrawableSync)
             .in_set(crate::MaryOPresentationSet)
             .run_if(resource_exists::<PlanarUnitQuad>)
             .run_if(resource_exists::<Assets<Image>>)
@@ -144,8 +131,8 @@ pub fn install(app: &mut App) {
 ///
 /// Bindings:
 /// - `uv_rect`: normalized atlas-frame bounds.
-/// - `control`: elapsed seconds, x-flip, strength, deterministic seed.
-/// - `detail`: local-frame texel size, reserved pulse channel, overlay alpha.
+/// - `control`: elapsed seconds, flip bits, strength, seed.
+/// - `detail`: texel size and overlay alpha.
 /// - `frame_rect`: her frame inside that image (`FrameInSprite`), so the
 ///   effect centres on her and not on a composited body's square cell.
 #[derive(Asset, AsBindGroup, TypePath, Debug, Clone, PartialEq)]
@@ -176,17 +163,7 @@ impl Material2d for MaryOQuasarMaterial {
     }
 }
 
-/// How long a quasar that shows may have no overlay before it is a report.
-///
-/// The two blocking conditions — no `custom_size`, no resolvable sprite frame —
-/// are both ordinary for a frame or two: a part-drawn body gets its image the
-/// frame after its demand is first declared. One second at 60fps is far past
-/// that, so a candidate still waiting here is one whose overlay is never going
-/// to appear.
-///
-/// counted per candidate and reported ONCE, not re-warned every frame
-/// after the threshold: a diagnostic that fires sixty times a second for a
-/// standing condition is the same noise problem one frame earlier.
+/// Report a missing body image after this many frames.
 const QUASAR_ATTACH_GRACE_FRAMES: u32 = 60;
 
 #[derive(Component, Debug, Clone, Copy)]
@@ -200,18 +177,12 @@ struct MaryOQuasarOverlay {
     source: Entity,
 }
 
-/// Build the overlay of each body the quasar shows on and that has none.
-///
-/// Only while it shows: the overlay is built from the image of her root
-/// sprite, and a part-drawn body has that image only while something reads it
-/// ([`declare_quasar_demand`]). So a body the quasar does not show on is not
-/// "waiting", and the report below is about a quasar that is dark.
+/// Build an overlay when the quasar is active and the body image is ready.
 fn attach_quasar_overlays(
     mut commands: Commands,
     quad: Res<PlanarUnitQuad>,
     mut materials: ResMut<Assets<MaryOQuasarMaterial>>,
-    texture_layouts: Res<Assets<TextureAtlasLayout>>,
-    images: Res<Assets<Image>>,
+    body_images: BodyImageReader,
     settings: Res<MaryOQuasarShaderSettings>,
     candidates: Query<
         (
@@ -219,10 +190,6 @@ fn attach_quasar_overlays(
             &CharacterForm,
             &BodyHealth,
             Option<&Visibility>,
-            &Transform,
-            &Sprite,
-            Option<&Anchor>,
-            Option<&FrameInSprite>,
             Option<&SessionScopedEntity>,
             Has<crate::star::PocketQuasar>,
         ),
@@ -236,37 +203,18 @@ fn attach_quasar_overlays(
     let forms_row = crate::forms::mary_o_forms(&packs);
     let forms: &crate::forms::MaryOForms = &forms_row;
     waiting.retain(|entity, _| candidates.get(*entity).is_ok());
-    for (source_entity, worn, health, visibility, transform, sprite, anchor, frame, session_owner, star) in &candidates {
+    for (source_entity, worn, health, visibility, session_owner, star) in &candidates {
         if !quasar_shows(forms, worn, health, star, visibility, &settings) {
             waiting.remove(&source_entity);
             continue;
         }
-        // The two ways attaching can silently do nothing. Both are "not yet"
-        // conditions that normally clear within a frame or two, so they are
-        // only worth a word if they PERSIST — which is exactly the case where
-        // the quasar is dark and nothing says so.
-        let mut report = |reason: std::fmt::Arguments| {
+        let Some(image) = body_images.get(source_entity) else {
             let (frames, reported) = waiting.entry(source_entity).or_insert((0, false));
             *frames += 1;
             if *frames >= QUASAR_ATTACH_GRACE_FRAMES && !*reported {
                 *reported = true;
-                warn!(
-                    target: "mary_o::quasar",
-                    "the quasar shows and its overlay is STILL not attached after {frames} frames: {reason}"
-                );
+                warn!(target: "mary_o::quasar", "No quasar body image for {source_entity} after {frames} frames");
             }
-        };
-        let Some(render_size) = sprite.custom_size else {
-            report(format_args!("the Mary-O sprite has no custom_size"));
-            continue;
-        };
-        let Some((uv_rect, frame_texel)) = current_sprite_frame(sprite, &texture_layouts, &images)
-        else {
-            report(format_args!(
-                "no current sprite frame (atlas {:?}, image loaded = {})",
-                sprite.texture_atlas.is_some(),
-                images.get(&sprite.image).is_some(),
-            ));
             continue;
         };
         waiting.remove(&source_entity);
@@ -277,14 +225,8 @@ fn attach_quasar_overlays(
         );
 
         let seed = seed_from_id(worn.id());
-        let material = materials.add(MaryOQuasarMaterial {
-            uv_rect,
-            control: Vec4::new(0.0, flip_flag(sprite), EFFECT_STRENGTH, seed),
-            detail: Vec4::new(frame_texel.x, frame_texel.y, 0.0, OVERLAY_ALPHA),
-            color_texture: sprite.image.clone(),
-            frame_rect: frame_rect(frame),
-        });
-        let overlay_transform = overlay_transform_from_source(transform, anchor, render_size);
+        let overlay_transform = image.overlay_transform(OVERLAY_Z_BIAS);
+        let material = materials.add(quasar_material(image, 0.0, settings.strength, seed));
         let session_scope = SessionSpawnScope::new(session_owner.map(|owner| owner.0));
         let overlay = commands
             .spawn_session_scoped(
@@ -293,11 +235,11 @@ fn attach_quasar_overlays(
                     quad.prepare(material),
                     overlay_transform,
                     Visibility::Hidden,
+                    BodySurfaceOverlay::for_body(source_entity),
                     MaryOQuasarOverlay {
                         source: source_entity,
                     },
                     RoomVisual,
-                    ambition_platformer2d::platformer::lifecycle::PresentationOf(source_entity),
                     Name::new("Mary-O Invincible Rainbow Quasar Overlay"),
                 ),
             )
@@ -336,15 +278,8 @@ fn quasar_shows(forms: &crate::forms::MaryOForms, worn: &CharacterForm,
         && settings.strength > 0.0
 }
 
-/// Declare every body the quasar draws over as read as one image
-/// (`ComposedBodyDemand`): the shader samples its root sprite, which a
-/// part-drawn body has only while it is composited.
-///
-/// ⛔ From the FACTS that turn the quasar on, never from the overlay pair
-/// ([`MaryOQuasarSource`]). The pair is built from the composited image, so a
-/// demand that waited for the pair was never declared: her first quasar was
-/// dark until a hit flash composited her
-/// (`the_first_quasar_is_drawn::her_first_quasar_is_drawn_at_once`).
+/// Request one image when the quasar becomes active. The overlay needs
+/// this image before it can attach.
 fn declare_quasar_demand(
     settings: Res<MaryOQuasarShaderSettings>,
     bodies: Query<(Entity, &CharacterForm, &BodyHealth, Option<&Visibility>, Has<crate::star::PocketQuasar>), With<PlayerVisual>>,
@@ -367,29 +302,22 @@ fn sync_quasar_overlays(
     presentation_time: ambition_platformer2d::time::PresentationTime,
     mut elapsed: Local<f32>,
     settings: Res<MaryOQuasarShaderSettings>,
-    texture_layouts: Res<Assets<TextureAtlasLayout>>,
-    images: Res<Assets<Image>>,
+    body_images: BodyImageReader,
     sources: Query<
         (
             Entity,
             &CharacterForm,
             &BodyHealth,
-            &Transform,
-            &Sprite,
-            Option<&Anchor>,
-            Option<&FrameInSprite>,
             &MaryOQuasarSource,
             Option<&Visibility>,
             Has<crate::star::PocketQuasar>,
         ),
         Without<MaryOQuasarOverlay>,
     >,
-    mut overlays: Query<(
-        &mut Transform,
-        &mut Visibility,
-        &PreparedPlanarMesh<MaryOQuasarMaterial>,
-        &MaryOQuasarOverlay,
-    )>,
+    mut overlays: Query<
+        (&mut Transform, &mut Visibility, &PreparedPlanarMesh<MaryOQuasarMaterial>, &MaryOQuasarOverlay),
+        With<BodySurfaceOverlay>,
+    >,
     mut materials: ResMut<Assets<MaryOQuasarMaterial>>,
     mut was_enabled: Local<Option<bool>>,
     packs: ambition_platformer2d::content::SelectedPacks,
@@ -398,18 +326,7 @@ fn sync_quasar_overlays(
     let forms: &crate::forms::MaryOForms = &forms_row;
     *elapsed += presentation_time.wall_dt();
 
-    for (
-        source_entity,
-        worn,
-        health,
-        source_transform,
-        source_sprite,
-        anchor,
-        frame,
-        source,
-        source_visibility,
-        star,
-    ) in &sources
+    for (source_entity, worn, health, source, source_visibility, star) in &sources
     {
         let Ok((mut overlay_transform, mut overlay_visibility, material_handle, overlay)) =
             overlays.get_mut(source.overlay)
@@ -443,38 +360,15 @@ fn sync_quasar_overlays(
                 settings.strength,
             );
         }
-        // Shown only with a frame to read this frame. A part-drawn body gets
-        // its image the frame after its demand is first declared; until then
-        // the material holds the image of the last quasar, which is a cell the
-        // body gave back.
-        let read = enabled
-            .then(|| {
-                let render_size = source_sprite.custom_size?;
-                let (uv_rect, frame_texel) = current_sprite_frame(source_sprite, &texture_layouts, &images)?;
-                Some((render_size, uv_rect, frame_texel))
-            })
-            .flatten();
-        *overlay_visibility = if read.is_some() {
-            Visibility::Visible
-        } else {
-            Visibility::Hidden
-        };
-        let Some((render_size, uv_rect, frame_texel)) = read else {
+        let image = enabled.then(|| body_images.get(source_entity)).flatten();
+        let Some(image) = image else {
+            overlay_visibility.set_if_neq(Visibility::Hidden);
             continue;
         };
-
-        *overlay_transform = overlay_transform_from_source(source_transform, anchor, render_size);
+        overlay_visibility.set_if_neq(Visibility::Visible);
+        overlay_transform.set_if_neq(image.overlay_transform(OVERLAY_Z_BIAS));
         if let Some(mut material) = materials.get_mut(&material_handle.material) {
-            material.uv_rect = uv_rect;
-            material.control = Vec4::new(
-                *elapsed,
-                flip_flag(source_sprite),
-                (EFFECT_STRENGTH * settings.strength).clamp(0.0, 2.0),
-                source.seed,
-            );
-            material.detail = Vec4::new(frame_texel.x, frame_texel.y, 0.0, OVERLAY_ALPHA);
-            material.color_texture = source_sprite.image.clone();
-            material.frame_rect = frame_rect(frame);
+            *material = quasar_material(image, *elapsed, settings.strength, source.seed);
         }
     }
 }
@@ -509,72 +403,19 @@ fn cleanup_quasar_overlays(
     }
 }
 
-fn current_sprite_frame(
-    sprite: &Sprite,
-    texture_layouts: &Assets<TextureAtlasLayout>,
-    images: &Assets<Image>,
-) -> Option<(Vec4, Vec2)> {
-    // A whole-image sprite: a part-drawn Mary-O draws her impostor texture,
-    // with no atlas (`ambition_render::rendering::actors::rigged`). The frame is
-    // the whole image.
-    let Some(atlas) = sprite.texture_atlas.as_ref() else {
-        let size = images.get(&sprite.image)?.texture_descriptor.size;
-        let texels = Vec2::new(size.width.max(1) as f32, size.height.max(1) as f32);
-        return Some((Vec4::new(0.0, 0.0, 1.0, 1.0), Vec2::ONE / texels));
-    };
-    let layout = texture_layouts.get(&atlas.layout)?;
-    let rect = layout.textures.get(atlas.index)?;
-    let image = images.get(&sprite.image)?;
-    let texture_size = image.texture_descriptor.size;
-    let texture_size = Vec2::new(
-        texture_size.width.max(1) as f32,
-        texture_size.height.max(1) as f32,
-    );
-    let frame_size = Vec2::new(
-        (rect.max.x - rect.min.x).max(1) as f32,
-        (rect.max.y - rect.min.y).max(1) as f32,
-    );
-    Some((
-        Vec4::new(
-            rect.min.x as f32 / texture_size.x,
-            rect.min.y as f32 / texture_size.y,
-            rect.max.x as f32 / texture_size.x,
-            rect.max.y as f32 / texture_size.y,
-        ),
-        Vec2::ONE / frame_size,
-    ))
-}
-
-fn overlay_transform_from_source(
-    source: &Transform,
-    anchor: Option<&Anchor>,
-    render_size: Vec2,
-) -> Transform {
-    let anchor_offset = anchor_to_mesh_offset(anchor, render_size);
-    let world_offset = source.rotation.mul_vec3(anchor_offset.extend(0.0));
-    let mut transform = *source;
-    transform.translation += world_offset;
-    transform.translation.z += OVERLAY_Z_BIAS;
-    transform.scale = render_size.extend(1.0);
-    transform
-}
-
-fn anchor_to_mesh_offset(anchor: Option<&Anchor>, render_size: Vec2) -> Vec2 {
-    let anchor = anchor.map(|a| a.0).unwrap_or(Vec2::ZERO);
-    -anchor * render_size
-}
-
-/// Her frame inside her root sprite's image, for the material.
-fn frame_rect(frame: Option<&FrameInSprite>) -> Vec4 {
-    let frame = frame.copied().unwrap_or(FrameInSprite::WHOLE);
-    Vec4::new(frame.min.x, frame.min.y, frame.max.x, frame.max.y)
-}
-
-fn flip_flag(sprite: &Sprite) -> f32 {
-    if sprite.flip_x {
-        1.0
-    } else {
-        0.0
+fn quasar_material(
+    image: BodyImage,
+    elapsed: f32,
+    strength: f32,
+    seed: f32,
+) -> MaryOQuasarMaterial {
+    let frame_texel = Vec2::ONE / image.region.rect.size().max(Vec2::ONE);
+    MaryOQuasarMaterial {
+        uv_rect: image.region.uv_rect(),
+        control: Vec4::new(elapsed, image.flip_bits() as f32, (EFFECT_STRENGTH * strength).clamp(0.0, 2.0), seed),
+        detail: Vec4::new(frame_texel.x, frame_texel.y, 0.0, OVERLAY_ALPHA * image.opacity),
+        frame_rect: image.content_rect(),
+        color_texture: image.image,
     }
 }
 

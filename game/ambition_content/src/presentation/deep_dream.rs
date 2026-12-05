@@ -6,37 +6,24 @@
 //! an embedded asset of this crate (the `portal_clip.wgsl` pattern), so the
 //! engine's shared asset root carries no Ambition-specific shader either.
 //!
-//! The regular character sprite remains visible and authoritative: the normal
-//! `animate_characters` system still advances its atlas frame, facing bit, and
-//! hit tint. This module adds a separate world-space `Material2d` quad that
-//! samples the same atlas frame and draws the dream over it. The dream is made
-//! of the slug's own art (moved, turned in hue, laid over itself small): the
-//! pass draws no art of its own, and the source sprite is never hidden or
-//! tinted, so a slug with no pass is the authored slug.
-//!
-//! v6 deliberately uses a sibling world-space mesh instead of a child. The
-//! first attempt used a child quad, which is elegant but harder to debug when
-//! hierarchy visibility, anchor math, or atlas UVs are off. A sibling that is
-//! copied from the source sprite every frame is closer to a tiny local
-//! post-process: if the material pipeline is alive, it should be visible.
+//! A body image supplies the art on a separate material quad. The quad can
+//! stop drawing while the regular body stays visible.
 
 use bevy::{
-    image::TextureAtlasLayout,
     prelude::*,
     reflect::TypePath,
     render::render_resource::AsBindGroup,
     shader::ShaderRef,
-    sprite::Anchor,
     sprite_render::{AlphaMode2d, Material2d, Material2dPlugin},
 };
 
 use ambition_platformer2d_shared_tangle::lifecycle::{
-    InRoomInstance, LiveRoomInstance, LiveRooms, PresentationOf, SessionScopedEntity, SpawnSessionScopedExt,
+    InRoomInstance, LiveRoomInstance, LiveRooms, SessionScopedEntity, SpawnSessionScopedExt,
 };
-use ambition_sprite_sheet::character::rigged::FrameInSprite;
 use ambition_render::rendering::planar_mesh::{install_planar_mesh_2d, PlanarUnitQuad, PreparedPlanarMesh};
 use ambition_render::rendering::{
-    ActorOverlaySet, FeatureVisual, PlayerVisual, PropVisual, RoomVisual,
+    ActorOverlaySet, BodyImageReader, BodyOwnedDrawableSync, BodySurfaceOverlay,
+    FeatureVisual, PlayerVisual, PropVisual, RoomVisual,
 };
 
 /// Keep the local material strong enough to read over the original sprite.
@@ -117,7 +104,8 @@ pub fn install(app: &mut App) {
             cleanup_puppy_slug_deep_dream_overlays.run_if(any_with_component::<PuppySlugDeepDreamOverlay>),
         )
             .chain()
-            .in_set(ActorOverlaySet),
+            .in_set(ActorOverlaySet)
+            .in_set(BodyOwnedDrawableSync),
     );
     app.add_systems(
         Update,
@@ -127,9 +115,7 @@ pub fn install(app: &mut App) {
     );
 }
 
-/// Declare every dreaming body as read as one image
-/// (`ComposedBodyDemand`): the dream shader samples its root sprite, which a
-/// part-drawn body has only while it is composited.
+/// Request one image for each dreaming body.
 fn declare_deep_dream_demand(
     settings: Res<PuppySlugDreamSettings>,
     sources: Query<Entity, With<PuppySlugDeepDreamSource>>,
@@ -153,10 +139,10 @@ fn declare_deep_dream_demand(
 /// - `uv_rect.xy` / `uv_rect.zw`: current atlas frame, normalized into the
 ///   loaded spritesheet texture.
 /// - `control.x`: elapsed seconds.
-/// - `control.y`: x-flip flag (0 or 1).
+/// - `control.y`: the horizontal and vertical flip bits.
 /// - `control.z`: effect strength.
 /// - `control.w`: deterministic per-entity seed.
-/// - `tint`: reserved for future hit-flash / attack tint mixing.
+/// - `tint.a`: the body's opacity.
 /// - `skin`, `skin_tiles`, `faces`: the authored skin of the dream, how many of
 ///   its tiles cover the frame, and the authored heads of the dream. The pass
 ///   draws no art of its own.
@@ -227,8 +213,6 @@ pub fn attach_puppy_slug_deep_dream_overlays(sprite_content: bevy::prelude::Res<
     mut commands: Commands,
     quad: Res<PlanarUnitQuad>,
     mut materials: ResMut<Assets<PuppySlugDeepDreamMaterial>>,
-    texture_layouts: Res<Assets<TextureAtlasLayout>>,
-    images: Res<Assets<Image>>,
     actor_render: Res<ambition_sim_view::ActorRenderIndex>,
     asset_server: Res<AssetServer>,
     rooms: LiveRooms,
@@ -236,10 +220,6 @@ pub fn attach_puppy_slug_deep_dream_overlays(sprite_content: bevy::prelude::Res<
         (
             Entity,
             &FeatureVisual,
-            &Transform,
-            &Sprite,
-            Option<&Anchor>,
-            Option<&FrameInSprite>,
             Option<&SessionScopedEntity>,
             Option<&InRoomInstance>,
         ),
@@ -250,41 +230,33 @@ pub fn attach_puppy_slug_deep_dream_overlays(sprite_content: bevy::prelude::Res<
         ),
     >,
 ) {
-    for (source_entity, visual, transform, sprite, anchor, frame, session_owner, room) in &candidates {
+    for (source_entity, visual, session_owner, room) in &candidates {
         let Some(actor_seed) = puppy_slug_seed(&visual.id, rooms.of(source_entity), &actor_render) else {
             continue;
         };
-        let Some((uv_rect, render_size)) = dream_frame(sprite, &texture_layouts, &images) else {
-            continue;
-        };
-
         let seed = actor_seed + seed_from_id(&visual.id) * 0.37;
         let material = materials.add(PuppySlugDeepDreamMaterial {
-            uv_rect,
-            control: Vec4::new(0.0, flip_flag(sprite), EFFECT_STRENGTH, seed),
+            uv_rect: Vec4::ZERO,
+            control: Vec4::ZERO,
             tint: Vec4::ONE,
-            color_texture: sprite.image.clone(),
-            frame_rect: frame_rect(frame),
+            color_texture: Handle::default(),
+            frame_rect: Vec4::ZERO,
             skin: ambition_sprite_sheet::game_assets::load_sheet_image(Some(&sprite_content), &asset_server, "fx-sheet", DREAM_SKIN_PICTURE),
-            skin_tiles: skin_tiles(render_size, frame_rect(frame)),
+            skin_tiles: Vec4::ZERO,
             faces: ambition_sprite_sheet::game_assets::load_sheet_image(Some(&sprite_content), &asset_server, "fx-sheet", DREAM_FACES_PICTURE),
         });
-        let overlay_transform = overlay_transform_from_source(transform, anchor, render_size);
-        // Let Bevy's required-component machinery insert Transform's GlobalTransform and
-        // Visibility's InheritedVisibility + ViewVisibility with their proper defaults. Same
-        // reasoning for ViewVisibility.
         let session_scope = super::overlay_scope_of(session_owner, room);
         let overlay_entity = commands
             .spawn_session_scoped(
                 session_scope,
                 (
                     quad.prepare(material),
-                    overlay_transform,
-                    Visibility::Visible,
+                    Transform::IDENTITY,
+                    Visibility::Hidden,
+                    BodySurfaceOverlay::for_body(source_entity),
                     PuppySlugDeepDreamOverlay {
                         source: source_entity,
                     },
-                    PresentationOf(source_entity),
                     // Room cleanup should remove this sibling alongside the regular
                     // feature visuals. The explicit cleanup system below also handles
                     // encounter-mob despawns before a room unload.
@@ -302,84 +274,42 @@ pub fn attach_puppy_slug_deep_dream_overlays(sprite_content: bevy::prelude::Res<
     }
 }
 
-/// Mirror the visible source sprite's current atlas frame into the overlay
-/// material. This runs after `animate_characters` (the [`ActorOverlaySet`]
-/// position), so it sees the same atlas index and facing flip that the normal
-/// sprite draws.
+/// Update the quad from the body's current image.
 pub fn sync_puppy_slug_deep_dream_overlays(
     presentation_time: ambition_time::PresentationTime,
     mut elapsed: Local<f32>,
     settings: Res<PuppySlugDreamSettings>,
-    texture_layouts: Res<Assets<TextureAtlasLayout>>,
-    images: Res<Assets<Image>>,
-    sources: Query<
-        (
-            Entity,
-            &Transform,
-            &Sprite,
-            Option<&Anchor>,
-            Option<&FrameInSprite>,
-            &PuppySlugDeepDreamSource,
-            Option<&Visibility>,
-        ),
-        Without<PuppySlugDeepDreamOverlay>,
+    images: BodyImageReader,
+    sources: Query<(Entity, &PuppySlugDeepDreamSource)>,
+    mut overlays: Query<
+        (&mut Transform, &mut Visibility, &PreparedPlanarMesh<PuppySlugDeepDreamMaterial>, &PuppySlugDeepDreamOverlay),
+        With<BodySurfaceOverlay>,
     >,
-    mut overlays: Query<(
-        Entity,
-        &mut Transform,
-        &mut Visibility,
-        &PreparedPlanarMesh<PuppySlugDeepDreamMaterial>,
-        &PuppySlugDeepDreamOverlay,
-    )>,
     mut materials: ResMut<Assets<PuppySlugDeepDreamMaterial>>,
 ) {
-    let dt = presentation_time.wall_dt();
-    *elapsed += dt;
-    let disabled = settings.disabled;
-
-    for (source_entity, source_transform, source_sprite, anchor, frame, source, source_visibility) in
-        &sources
-    {
-        let Some((uv_rect, render_size)) = dream_frame(source_sprite, &texture_layouts, &images) else {
+    *elapsed += presentation_time.wall_dt();
+    for (entity, source) in &sources {
+        let Ok((mut transform, mut visibility, draw, overlay)) = overlays.get_mut(source.overlay) else {
             continue;
         };
-        let flip = flip_flag(&source_sprite);
-        let source_visible = !matches!(source_visibility, Some(v) if *v == Visibility::Hidden);
-
-        // The source sprite keeps its own colours: the dream is the overlay's,
-        // and a slug with the pass off (or a pass that does not draw) is the
-        // authored art, not a tint of it. Before 2026-10-13 this system also
-        // multiplied the source's colour by a turning hue, and that hid the art.
-        let Ok((
-            overlay_entity,
-            mut overlay_transform,
-            mut overlay_visibility,
-            material_handle,
-            overlay,
-        )) = overlays.get_mut(source.overlay)
-        else {
+        if overlay.source != entity {
+            continue;
+        }
+        let image = (!settings.disabled).then(|| images.get(entity)).flatten();
+        let Some(image) = image else {
+            visibility.set_if_neq(Visibility::Hidden);
             continue;
         };
-        if overlay.source != source_entity {
-            continue;
+        visibility.set_if_neq(Visibility::Visible);
+        transform.set_if_neq(image.overlay_transform(LOCAL_OVERLAY_Z_BIAS));
+        if let Some(mut material) = materials.get_mut(&draw.material) {
+            material.uv_rect = image.region.uv_rect();
+            material.control = Vec4::new(*elapsed, image.flip_bits() as f32, EFFECT_STRENGTH, source.seed);
+            material.tint.w = image.opacity;
+            material.frame_rect = image.content_rect();
+            material.skin_tiles = skin_tiles(image.size, material.frame_rect);
+            material.color_texture = image.image;
         }
-        // Hide the sibling mesh entirely when the disable toggle is
-        // on. The slug still renders via its base sprite; only the
-        // deep-dream sibling stops drawing.
-        overlay_visibility.set_if_neq(if disabled || !source_visible {
-            Visibility::Hidden
-        } else {
-            Visibility::Visible
-        });
-        overlay_transform.set_if_neq(overlay_transform_from_source(source_transform, anchor, render_size));
-        if let Some(mut material) = materials.get_mut(&material_handle.material) {
-            material.uv_rect = uv_rect;
-            material.control = Vec4::new(*elapsed, flip, EFFECT_STRENGTH, source.seed);
-            material.color_texture = source_sprite.image.clone();
-            material.frame_rect = frame_rect(frame);
-            material.skin_tiles = skin_tiles(render_size, material.frame_rect);
-        }
-        let _ = (overlay_entity, source_visible);
     }
 }
 
@@ -387,12 +317,17 @@ pub fn sync_puppy_slug_deep_dream_overlays(
 /// room-scoped cleanup runs.
 pub fn cleanup_puppy_slug_deep_dream_overlays(
     mut commands: Commands,
-    sources: Query<(), With<PuppySlugDeepDreamSource>>,
+    sources: Query<(Entity, &PuppySlugDeepDreamSource)>,
     overlays: Query<(Entity, &PuppySlugDeepDreamOverlay)>,
 ) {
     for (overlay_entity, overlay) in &overlays {
         if sources.get(overlay.source).is_err() {
             commands.entity(overlay_entity).despawn();
+        }
+    }
+    for (entity, source) in &sources {
+        if overlays.get(source.overlay).is_err() {
+            commands.entity(entity).remove::<PuppySlugDeepDreamSource>();
         }
     }
 }
@@ -444,25 +379,6 @@ fn puppy_slug_seed(
     }
 }
 
-fn dream_frame(
-    sprite: &Sprite,
-    layouts: &Assets<TextureAtlasLayout>,
-    images: &Assets<Image>,
-) -> Option<(Vec4, Vec2)> {
-    sprite.texture_atlas.as_ref()?;
-    let size = sprite.custom_size?;
-    let frame = ambition_sprite_fx::sprite_frame_basis(sprite, layouts, images)?;
-    Some((frame.uv_rect, size))
-}
-
-fn overlay_transform_from_source(
-    source: &Transform,
-    anchor: Option<&Anchor>,
-    render_size: Vec2,
-) -> Transform {
-    sibling_quad_transform(source, anchor.map(|a| a.0), render_size, LOCAL_OVERLAY_Z_BIAS)
-}
-
 /// The world transform of a unit-quad mesh sibling that covers a sprite drawn
 /// at `source` with `anchor` and `render_size`, `z_bias` in front of it. Shared
 /// by the content overlays that draw over an actor's sprite.
@@ -470,20 +386,6 @@ pub(crate) fn sibling_quad_transform(source: &Transform, anchor: Option<Vec2>, r
     let mut transform = ambition_sprite_fx::place_anchored_quad(source, anchor.unwrap_or(Vec2::ZERO), render_size);
     transform.translation.z += z_bias;
     transform
-}
-
-/// The body's frame inside its root sprite's image, for the material.
-fn frame_rect(frame: Option<&FrameInSprite>) -> Vec4 {
-    let frame = frame.copied().unwrap_or(FrameInSprite::WHOLE);
-    Vec4::new(frame.min.x, frame.min.y, frame.max.x, frame.max.y)
-}
-
-fn flip_flag(sprite: &Sprite) -> f32 {
-    if sprite.flip_x {
-        1.0
-    } else {
-        0.0
-    }
 }
 
 fn seed_from_id(id: &str) -> f32 {

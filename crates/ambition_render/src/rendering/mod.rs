@@ -4,6 +4,8 @@
 //! presentation, labels, parallax, and debug visualization. Simulation authority
 //! remains outside the render crate.
 
+mod body_image;
+pub use body_image::{BodyImage, BodyImageReader, BodySurfaceOverlay};
 #[cfg(feature = "fracture")]
 #[cfg(test)]
 mod fragment_source;

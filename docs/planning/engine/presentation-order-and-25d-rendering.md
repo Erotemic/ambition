@@ -220,11 +220,17 @@ is now carried by the rule every drawable has. The seam-over-time failure
 was the check: one seam record per film, a band past a window a few pixels
 deep, and a film that ended before the blow. It now passes in both views.
 
-Not visible, so left: side-on scenery that still reads its raster from a
-plane sprite matches the plane in 20 rooms at Low and 3 at High, darkness
-included. Freshly opened windows show no unready (opaque) frame in either
-view. PV1, PV2 and PV4 own no measured visual defect here. Pixel 5
-verification needs the device.
+Side-on scenery no longer reads its raster from a plane sprite: a sheet
+with no page of its own (125 props and 2 pickups in 18 rooms) hands the
+card view the cell it binds. The debug target
+`ambition_render::card_plane_fallback` names any card that still does; those
+rooms name none, and side-on still matches the plane. Freshly opened windows
+show no unready (opaque) frame in either view.
+
+Left, and not a 2D/2.5D difference: the rest of PV1/PV2 (a continuous
+reflection needs a full similarity basis or a parity-restoring cut) is
+camera policy both views share; PV4 is a cost reduction with no visual
+change. Pixel 5 verification needs the device.
 
 When a room has more than one vessel, both render phases use its room
 instance and platform identity to order the assemblies. Each assembly has

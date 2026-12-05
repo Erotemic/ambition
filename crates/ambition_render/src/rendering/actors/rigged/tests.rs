@@ -3160,6 +3160,7 @@ fn a_prepared_frame_drives_the_same_rig_without_a_plane_sprite() {
     let sprites = ambition_sprite_sheet::test_support::shared_sprites();
     let (mut plane, bound) = app_with(&sprites, true, raider(&sprites, true));
     let (mut prepared, body) = app_with(&sprites, true, raider(&sprites, true));
+    plane_raster::install(&mut prepared);
     for (app, root) in [(&mut plane, bound), (&mut prepared, body)] {
         app.insert_resource(Squash(Some((0.55, true))));
         app.world_mut().get_mut::<Sprite>(root).unwrap().flip_x = true;
@@ -3198,7 +3199,7 @@ fn a_prepared_frame_drives_the_same_rig_without_a_plane_sprite() {
     assert!(prepared.world().get::<Sprite>(body).is_none());
     assert!(prepared.world().get::<FrameInSprite>(body).is_none());
 
-    let raster = prepared.world().get::<RiggedPlaneRaster>(prepared_owner).unwrap().0;
+    let raster = plane_raster::raster_of(prepared.world(), body).unwrap();
     let draw = prepared.world().get::<Sprite>(raster).unwrap();
     assert_eq!(draw.image, prepared_frame.image);
     assert_eq!(draw.rect, Some(plane_frame.rect));

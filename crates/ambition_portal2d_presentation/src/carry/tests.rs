@@ -334,6 +334,33 @@ fn a_portal_does_not_carry_fixed_scenery_at_sprite_depth() {
 }
 
 #[test]
+fn a_prepared_sprite_keeps_its_carry_cut_without_a_plane_binding() {
+    let scene = |bind_plane: bool| {
+        let mut app = warm_app();
+        let prepared = PreparedSpriteFrame {
+            raster: Sprite::from_color(Color::WHITE, Vec2::new(48.0, 32.0)),
+            anchor: bevy::sprite::Anchor(Vec2::new(0.25, -0.25)),
+        };
+        let at = Transform::from_translation(
+            PortalWorldFrame { size: WORLD }.to_render(Vec2::new(498.0, 320.0), 10.7),
+        );
+        let mut root = app.world_mut().spawn(at);
+        if bind_plane {
+            root.insert(prepared.with_plane());
+        } else {
+            root.insert(prepared);
+        }
+        let root = root.id();
+        app.update();
+        outcome(&mut app, root)
+    };
+
+    let plane = scene(true);
+    assert!(plane.active_capture && !plane.pieces.is_empty());
+    assert_eq!(scene(false), plane);
+}
+
+#[test]
 fn a_free_drawable_keeps_the_room_policy_beside_a_body_with_its_own_policy() {
     let scene = |with_body: bool| {
         let mut app = warm_app();

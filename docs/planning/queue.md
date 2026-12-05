@@ -447,7 +447,8 @@ G1–G6 work.
    on the victim from anyone but the captor that tick refuses the hit-grab.
    Since 2026-12-05 a fighter grab's captive move ends only with a hold that
    stands, not one its first pose refuses, and the Goblin two-victim case
-   is proved natively under the sync test (`a_tackle_holds_one_of_two`). Still to do: carry the permitted accepted-reaction context; preserve
+   is proved natively under the sync test (`a_tackle_holds_one_of_two`),
+   with a captor in hitstun holding neither body. Still to do: carry the permitted accepted-reaction context; preserve
    losing/refused victims and first-pose refusal, ordinary grab priority and
    native participant/receiver timing. Prove the ignored or unrelated
    reaction. A moved clear

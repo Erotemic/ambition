@@ -31,7 +31,7 @@ _spec.loader.exec_module(packager)
 GOLDEN_PROGRAM = b"PROGRAM\n"
 GOLDEN_FILES = {
     "audio/music/a.txt": b"first file\n",
-    "sprites/full/b.bin": bytes(range(7)),
+    "sprites/b.bin": bytes(range(7)),
     "worlds/empty.ldtk": b"",
 }
 
@@ -81,7 +81,7 @@ def test_a_changed_asset_fails_the_read_back(tmp_path):
     out = tmp_path / "game"
     packager.write_single_exe(program, sources, out)
     # The same length, so only the bytes can tell.
-    sources["sprites/full/b.bin"].write_bytes(bytes(range(1, 8)))
+    sources["sprites/b.bin"].write_bytes(bytes(range(1, 8)))
     with pytest.raises(SystemExit) as refused:
         packager.verify_bundle(out, program, sources)
     assert refused.value.code == 1
@@ -114,8 +114,8 @@ def test_the_full_bundle_uses_published_tiers_and_scoped_pack_pages(tmp_path, mo
 
     guard = packager.package_asset_guard
     pack = tmp_path / guard.CONTENT_ASSET_ROOT
-    (pack / "sprites/half").mkdir(parents=True)
-    authored = pack / "sprites/half/a_named_prop.png"
+    (pack / "sprites_0_5x").mkdir(parents=True)
+    authored = pack / "sprites_0_5x/a_named_prop.png"
     authored.write_bytes(b"authored prop")
 
     library = tmp_path / "library"
@@ -175,9 +175,9 @@ def test_the_full_bundle_uses_published_tiers_and_scoped_pack_pages(tmp_path, mo
 TRACE = """\
 7 openat(AT_FDCWD, "/out/game", O_RDONLY|O_CLOEXEC) = 3
 7 openat(AT_FDCWD, "/out/game", O_RDONLY|O_CLOEXEC) = 4
-8 openat(AT_FDCWD, "/repo/engine/assets/sprites/full/robot.png", O_RDONLY|O_CLOEXEC) = 5
+8 openat(AT_FDCWD, "/repo/engine/assets/sprites/robot.png", O_RDONLY|O_CLOEXEC) = 5
 8 openat(AT_FDCWD, "/repo/content/assets/worlds/sandbox.ldtk", O_RDONLY) = 6
-8 openat(AT_FDCWD, "/repo/engine/assets/sprites/full/absent.png", O_RDONLY) = -1 ENOENT (No such file or directory)
+8 openat(AT_FDCWD, "/repo/engine/assets/sprites/absent.png", O_RDONLY) = -1 ENOENT (No such file or directory)
 9 openat(AT_FDCWD, "/somewhere/else/assets/fonts/a.ttf", O_RDONLY) = 7
 9 openat(AT_FDCWD, "/usr/lib/x86_64-linux-gnu/libasound.so.2", O_RDONLY|O_CLOEXEC) = 8
 9 openat(AT_FDCWD, "/home/player/data/ambition/save.ron", O_WRONLY|O_CREAT, 0666) = 9
@@ -191,7 +191,7 @@ def test_the_trace_names_each_asset_the_program_opened_outside_itself():
     # are not assets.
     assert outside == [
         "/repo/content/assets/worlds/sandbox.ldtk",
-        "/repo/engine/assets/sprites/full/robot.png",
+        "/repo/engine/assets/sprites/robot.png",
         "/somewhere/else/assets/fonts/a.ttf",
     ]
 

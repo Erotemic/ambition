@@ -40,7 +40,7 @@ def catalog(tmp_path):
                                          "version_files": [["out/audio/sfx/ui.confirm.ogg", digest(clip)]]}},
             "inventory": {"profile": {"fingerprint": "first catalog"}, "identities": {
                 "game:person": {"key": "game:person", "display": "Person", "units": ["target:body"], "catalog": {"manifest": "sprites/full/body.ron"}}},
-                "units": {"target:body": {"id": "target:body", "root": "sprites", "required": ["body.png", "body.ron"],
+                "units": {"target:body": {"id": "target:body", "root": "sprites/full", "required": ["body.png", "body.ron"],
                     "lineages": ["person"], "generator": {"source": "body.py"}, "repair": "publish body"}}}}
 
 

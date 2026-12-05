@@ -15,7 +15,7 @@ from asset_index import build, page, preflight, server
 
 
 def unit(name, files=None, state='missing', **fields):
-    return {'id': 'target:' + name, 'root': 'sprites', 'required': files or [name + '_spritesheet.ron'],
+    return {'id': 'target:' + name, 'root': 'sprites/full', 'required': files or [name + '_spritesheet.ron'],
             'status': {'state': state}, 'repair': './scripts/regen/sprites.sh --target ' + name, **fields}
 
 

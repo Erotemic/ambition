@@ -3561,6 +3561,34 @@ fn a_falling_foe_is_admitted_to_the_up_tilt_whose_window_its_arc_meets() {
     assert!(!admitted(&both_airborne), "two falling bodies fall together: the straight lead, a miss");
 }
 
+#[test]
+fn an_off_axis_foe_can_fall_into_an_open_strike() {
+    let mut up_tilt = candidate("up_tilt", 0.1, 80.0);
+    up_tilt.frames.active_spans = vec![(0.1, 0.3)];
+    up_tilt.frames.coverage = Some(ambition_entity_catalog::MoveCoverage {
+        min: (40.0, -60.0),
+        max: (80.0, -35.0),
+    });
+    let mut view = view_with(300.0, 355.0);
+    view.actors[0].on_ground = false;
+    view.actors[0].pos.y = 150.0;
+    view.actors[0].vel.y = 390.0;
+    let admitted = |view: &WorldView| {
+        generate_options(
+            Perceived::cheating(view),
+            Situation::Neutral,
+            std::slice::from_ref(&up_tilt),
+            &UtilityWeights::default(),
+        )
+        .best_attack()
+        .is_some()
+    };
+
+    assert!(admitted(&view), "the foe enters the region after the strike opens");
+    view.actors[0].pos.x = 325.0;
+    assert!(!admitted(&view), "the foe falls on the near side of the strike");
+}
+
 /// A foe in the air above a grounded body is answered with a short hop — the
 /// aerials are only in the kit once airborne, and this is how a ground body
 /// gets there.

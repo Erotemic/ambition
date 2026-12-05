@@ -1291,10 +1291,13 @@ pub fn generate_options(
                     return false;
                 };
                 let gap = (aim.0 * aim.0 + aim.1 * aim.1).sqrt();
-                gap >= near - ADMISSION_SLACK_PX && gap <= far + ADMISSION_SLACK_PX
+                let min_gap = if anti_air { near } else { near - ADMISSION_SLACK_PX };
+                gap >= min_gap && gap <= far + ADMISSION_SLACK_PX
             });
-            if !fits_when_live {
-                return false;
+            // A falling foe can enter after the strike opens. Each sample
+            // checks the near edge at the same time as the far edge.
+            if anti_air || !fits_when_live {
+                return fits_when_live;
             }
             // ⛔ THE POKE THE FOE CLOSES THROUGH. A thrust hangs out from the
             // body (`polygon_point` spans 20..80 px), and a foe who is in it

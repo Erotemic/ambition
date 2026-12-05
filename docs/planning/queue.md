@@ -1517,6 +1517,10 @@ new meta-test machinery as a proxy for behavior.
 (line 664: the fixture's step from the dog misses its gap). Both are in the
 environment/quadruped navigation work (dog foot support, narrow-platform landings,
 `09aed2335`, `a7ac5ddb8`), which another agent owns; not diagnosed here.
+`a_broken_wall_stays_broken::a_lab_deposit_releases_each_share_through_native_pickup_collection`
+(line 93, "the swing reached the deposit": the player's swing no longer
+lowers the deposit's health) is red at `330761f04` without the session's
+uncommitted change; not diagnosed here.
 
 **Full-lane reds of 2026-12-02 (a whole `app_it` run, stopped at 961 of
 1847 when a `git pull` in the shared checkout changed the content under its

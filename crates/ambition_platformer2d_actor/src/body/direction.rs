@@ -120,6 +120,40 @@ impl Departed {
     }
 }
 
+/// The autonomous source a scene took the body over from (TR3): the first
+/// direction command records it, and `actor.release` gives it back. Without
+/// it a release restored the catalog default, so a body whose placement
+/// authors another brain (a scientist placed to roam the lab) came back
+/// standing still and never walked its life again. Rollback state.
+#[derive(Component, Clone, Debug, PartialEq, Eq)]
+pub struct DirectedFrom(pub ambition_characters::control::brain_binding::AutonomousSource);
+
+impl DirectedFrom {
+    /// One number for the rollback probe.
+    pub fn probe(&self) -> u64 {
+        use ambition_characters::control::brain_binding::AutonomousSource;
+        let named = |text: &str| ae::snapshot::checksum_bytes(text.as_bytes()).rotate_left(4);
+        ae::navigation::mix(match &self.0 {
+            AutonomousSource::CatalogDefault => 1,
+            AutonomousSource::CatalogPreset(preset) => 2 ^ named(preset.as_str()),
+            AutonomousSource::ProvokedProfile { profile } => 3 ^ named(&format!("{profile:?}")),
+            AutonomousSource::CharacterProfile => 4,
+            AutonomousSource::Boss { archetype } => 5 ^ named(&format!("{archetype:?}")),
+        })
+    }
+}
+
+/// Record, once, what a scene takes the body over from.
+fn remember_autonomous_source(entity: &mut bevy::ecs::world::EntityWorldMut<'_>) {
+    use ambition_characters::control::brain_binding::BrainBinding;
+    if entity.contains::<DirectedFrom>() {
+        return;
+    }
+    if let Some(source) = entity.get::<BrainBinding>().map(|binding| binding.source.clone()) {
+        entity.insert(DirectedFrom(source));
+    }
+}
+
 /// Why a body sent out through a zone stays.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum LeaveRefusal {
@@ -772,6 +806,7 @@ fn bind_direction(entity: &mut bevy::ecs::world::EntityWorldMut<'_>) {
         let x = entity.get::<ae::BodyKinematics>().map_or(0.0, |body| body.pos.x);
         entity.insert((BrainBinding::from_character_profile(), AuthoredBrainContext::from_placement(x, 0.0)));
     }
+    remember_autonomous_source(entity);
 }
 
 fn fetch(world: &mut World, args: &[AuthoredArg], context: &ambition_platformer2d_shared_tangle::authored_logic::CommandContext) -> CommandOutcome {
@@ -861,8 +896,18 @@ fn release(world: &mut World, args: &[AuthoredArg], context: &ambition_platforme
         Err(why) => return CommandOutcome::refused(why),
     };
     for (body, sim_id, at) in cast {
-        world.entity_mut(body).remove::<(Visit, Leaving, Posed, Errand, Departed)>();
-        world.write_message(BrainCommand::restore_default(LiveBodyId::new(sim_id, at)));
+        let mut entity = world.entity_mut(body);
+        let from = entity.take::<DirectedFrom>();
+        entity.remove::<(Visit, Leaving, Posed, Errand, Departed)>();
+        let target = LiveBodyId::new(sim_id, at);
+        // What the scene took it from, when that was a preset of its own (a
+        // placement's override); otherwise its default, as before.
+        world.write_message(match from.map(|from| from.0) {
+            Some(ambition_characters::control::brain_binding::AutonomousSource::CatalogPreset(preset)) => {
+                BrainCommand::use_preset(target, preset)
+            },
+            _ => BrainCommand::restore_default(target),
+        });
     }
     CommandOutcome::Done
 }
@@ -1061,6 +1106,7 @@ fn pose(world: &mut World, args: &[AuthoredArg], context: &ambition_platformer2d
     let since = world.get_resource::<ambition_time::SimTick>().map_or(0, |tick| tick.get());
     for (body, _, _) in cast {
         let mut entity = world.entity_mut(body);
+        remember_autonomous_source(&mut entity);
         // A takeover, as a walk is: the life stops its plan, and its own walk
         // ends so the body stands in the pose (TR3).
         if let Some(mut life) = entity.get_mut::<super::life::Life>() {

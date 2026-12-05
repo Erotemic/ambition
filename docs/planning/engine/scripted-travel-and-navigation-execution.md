@@ -351,6 +351,14 @@ Still open:
   `go_to_bench` visit. His brain is `StandStill`, though, so he never walks
   it: 300 ticks later he had not moved. Any scene that directs and then
   releases a placed body with a brain override leaves it stranded.
+  **Fixed 2026-12-04:** the first takeover (a walk, a fetch, a pose) records
+  the body's autonomous source (`DirectedFrom`, rollback
+  `actor.directed_from`, schema v571). `actor.release` gives a recorded
+  catalog preset back as that preset. Every other source restores the
+  default as before, which keeps the binding's "default preset preserved"
+  contract for provocation. A temporary native probe (not kept) posed and
+  released Nikobolt on his bench walk. His brain was `Roam` again after the
+  release, and he did the experiment at x 1068 (the bench is at 1072).
 - Result delivery to a requesting script by operation (TR4/SS8), and a
   rewind across admission and settlement.
 

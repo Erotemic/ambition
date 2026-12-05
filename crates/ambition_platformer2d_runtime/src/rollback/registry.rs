@@ -457,7 +457,8 @@ use crate::content_identity::SnapshotSchemaFingerprint;
 // for its tick to be confirmed under a room-rewinding host (XR4).
 // 568 -> 569: Save the environmental profile and the route timing witness.
 // 569 -> 570: A scene's departure into a live room (`actor.departed`).
-pub const GGRS_ROLLBACK_SCHEMA_VERSION: u32 = 570;
+// 570 -> 571: What a scene took a body over from (`actor.directed_from`).
+pub const GGRS_ROLLBACK_SCHEMA_VERSION: u32 = 571;
 
 pub use ambition_platformer2d_core::rollback_kind::RollbackEntryKind;
 

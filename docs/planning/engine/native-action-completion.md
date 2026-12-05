@@ -221,8 +221,13 @@ Still open:
   hit-grab only when no accepted hit on it came from anyone but the captor.
   A hazard (no attacker) counts as someone else. A damage-only connect from
   a third body refuses too: the channel does not say whether it staged a
-  reaction, so the grab does not guess. No hit at all still waives, which
-  keeps the home body's next-tick receiver working. The combat schedule
+  reaction, so the grab does not guess. Since 2026-12-05 no hit at all
+  refuses too. The waiver needs the captor's own accepted hit on the victim
+  this tick. A seize comes from the overlap (`LandedBodyHit`), so a contact
+  the receiver did not accept (an invulnerable or ignored overlap) could
+  otherwise clear an earlier, unrelated hit's reaction. The home body's
+  next-tick receiver needs no exception, because the home body carries no
+  `ActorSurfaceState` and is never a capture participant. The combat schedule
   runs acquisition on every tick a hit resolved as well as every tick an
   attempt waits, so its hit cursor never carries an earlier tick's hits.
   A temporary probe (not kept) in the capture unit harness sent a
@@ -231,7 +236,9 @@ Still open:
   plain-grab control (`replaces_reaction: false`) was refused in all four
   cases.
 - The home-body receiver's next-tick drain is not correlated with the
-  grant.
+  grant. That matters only if a home body becomes a capture participant.
+  Today it is not one, and the waiver above requires a same-tick accepted
+  hit.
 - The native fixtures below: the two-victim case is built (2026-12-05),
   `a_tackle_holds_one_of_two`. In `switch_lab` a goblin's real
   `headlong_charge` strikes two standing goblins set on the other side, on

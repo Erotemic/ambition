@@ -448,7 +448,10 @@ G1–G6 work.
    Since 2026-12-05 a fighter grab's captive move ends only with a hold that
    stands, not one its first pose refuses, and the Goblin two-victim case
    is proved natively under the sync test (`a_tackle_holds_one_of_two`),
-   with a captor in hitstun, or already holding, taking neither body. Still to do: carry the permitted accepted-reaction context; preserve
+   with a captor in hitstun, or already holding, taking neither body. Since
+   the same day the knocked-state waiver needs the captor's own accepted hit
+   this tick, so an unaccepted contact cannot clear an unrelated reaction.
+   Still to do: carry the permitted accepted-reaction context; preserve
    losing/refused victims and first-pose refusal, ordinary grab priority and
    native participant/receiver timing. Prove the ignored or unrelated
    reaction. A moved clear

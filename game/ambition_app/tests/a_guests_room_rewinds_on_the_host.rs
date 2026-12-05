@@ -1648,7 +1648,8 @@ fn a_captive_crossing_from_a_kept_room_ends_its_hold_once_through_rewinds() {
         let mut state = bevy::ecs::system::SystemState::<bevy::prelude::Commands>::new(world);
         let mut commands = state.get_mut(world).expect("commands");
         ambition_platformer2d::combat::capture::systems::begin_capture(
-            &mut commands, captor, alice, Vec2::new(24.0, 0.0), None, 60.0, None, false,
+            &mut commands, captor, alice, Vec2::new(24.0, 0.0), None, 60.0,
+            ambition_platformer2d::combat::capture::systems::CaptiveMoveEnd::AtGrant(None), false,
         );
         state.apply(world);
     }

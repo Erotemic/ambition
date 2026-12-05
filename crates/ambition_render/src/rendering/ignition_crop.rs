@@ -24,7 +24,7 @@ pub(super) fn composed_body_bounds(
 pub(super) fn crop(
     basis: SpriteFrameBasis,
     anchor: Vec2,
-    sprite: &Sprite,
+    flips: [bool; 2],
     rect: Rect,
 ) -> (SpriteFrameBasis, Vec2) {
     let lo = basis.uv_rect.xy();
@@ -34,8 +34,8 @@ pub(super) fn crop(
     let size = rect.size();
     let middle = rect.center() - Vec2::splat(0.5);
     let unmirror = Vec2::new(
-        if sprite.flip_x { -1.0 } else { 1.0 },
-        if sprite.flip_y { 1.0 } else { -1.0 },
+        if flips[0] { -1.0 } else { 1.0 },
+        if flips[1] { 1.0 } else { -1.0 },
     );
     let anchor = (anchor - middle * unmirror) / size;
     (SpriteFrameBasis {

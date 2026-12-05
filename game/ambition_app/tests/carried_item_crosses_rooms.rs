@@ -1590,7 +1590,8 @@ fn a_captured_body_crossing_from_a_kept_room_leaves_its_captor_and_the_hold_behi
         let mut state = bevy::ecs::system::SystemState::<bevy::prelude::Commands>::new(world);
         let mut commands = state.get_mut(world).expect("commands");
         ambition_platformer2d::combat::capture::systems::begin_capture(
-            &mut commands, captor, alice, Vec2::new(24.0, 0.0), None, 60.0, None, false,
+            &mut commands, captor, alice, Vec2::new(24.0, 0.0), None, 60.0,
+            ambition_platformer2d::combat::capture::systems::CaptiveMoveEnd::AtGrant(None), false,
         );
         state.apply(world);
     }

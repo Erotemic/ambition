@@ -752,7 +752,6 @@ impl RiggedPresentation {
     }
 
     /// Get the frame when the compositor can draw the current atlas cell.
-    #[cfg(feature = "card_view")]
     pub(in crate::rendering) fn composed_frame(&self) -> Option<&BakedFrame> {
         self.composed_frame.as_ref()
     }

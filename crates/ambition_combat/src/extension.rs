@@ -854,7 +854,7 @@ fn lower_body_holds(
             seize.hold_offset,
             seize.hold_point,
             seize.hold_s,
-            playbacks.get_mut(seize.victim).ok(),
+            crate::capture::systems::CaptiveMoveEnd::AtGrant(playbacks.get_mut(seize.victim).ok()),
             false,
         );
     }

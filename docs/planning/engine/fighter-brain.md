@@ -664,11 +664,17 @@ becomes game content. Neither is an AI architecture question.
 **State:** IN PROGRESS. A fighter can guide a leased flight mount after a
 move that gives it sustained movement authority. The fighter waits for the
 reservation, flies toward support, and uses the native lease to release.
+After release, it steers toward the visible floor while it can still land
+from above. Live ground contact returns control to ordinary tactics. A
+missed landing or hitstun returns control to the shared fighter decision.
 Badely's shark flies from the side of the stage to the saddle catch point
 before it gives him control. The recovery forecast still uses the authored
-reach estimate. The Smash ride test checks boarding, steering, release,
-and landing with all stocks from both sides of the stage. It also checks
-that the fighter continues toward the stage after a short lease expires.
+reach estimate. The landing controller reads ground contact without the
+identity of the contacted surface. The Smash ride test checks boarding,
+steering, the descent without attacks or jumps, and landing with all stocks
+from both sides of the stage. It also checks that the fighter continues
+toward the stage after a short lease expires. See the
+[landing results](../../../dev/ambition_dev_measurements/summaries/admiral-landing-after-ride-20261205.md).
 
 **Priority:** the next recovery-correctness slice when BRAIN/Smash work is
 selected. It does not preempt the main Ambition work. Shared observation and
@@ -735,13 +741,10 @@ must wait or replan under its real remaining lease, not fight the script.
 | Release and regain | Observe relation end and the rider's own intended support or ledge; only then report success and resume ordinary combat |
 
 Use [ACT1's non-spending offer](body-action-execution.md#an-offer-and-an-accepted-action-must-name-the-same-move)
-for the candidate. Current `ActionLegality::Now` tests playback cancellation
-only, and current `OwnMoveFact` names no move definition. The primary move
-can be refused or replaced by its authored fallback. An instance change
-alone cannot prove the forecast recovery started. Preserve the actual move
-identity in observation, follow the supported contract that exists, and
-replan when it differs. A missing or changed offer is not permission to
-force a private AI move start.
+for the candidate. `OwnMoveFact` supplies the accepted move definition and
+instance. The primary move can be refused or replaced by its authored
+fallback. Compare the accepted move with the selected recovery and replan
+if they differ. Use the ordinary action input when the offer changes.
 
 Use the existing
 [`follow_flight` and `FlightLaw`](../../../crates/ambition_platformer2d_core/src/navigation.rs)

@@ -1234,9 +1234,12 @@ shared value preparation are sufficient until source proves otherwise.
    water biome shows the same line across the swimmer in 2D and side-on.
 
    Ignition uses the body's simulation ID to set the start of its flame
-   cycle. Medium captures show the same flame pattern around Scout and in
-   both portal windows at tick 64. With a zero-byte carry budget, both
-   views draw the same material proxy at ticks 66, 68, and 70.
+   cycle. The effect reads the selected body image or the composed atlas
+   cell. A test checks the flame image, size, and pivot on a body that has
+   only a prepared image. Medium captures show the baked crate in Breakable
+   Wall Lab and the same flame pattern around Scout and in both portal
+   windows at tick 64. With a zero-byte carry budget, both views draw the
+   same material proxy at ticks 66, 68, and 70.
 
    Each room supplies one grid mesh to both renderers. Background panels
    use the room's paint order at their camera-facing positions. Portal
@@ -1299,6 +1302,9 @@ measures the shared mesh cut with one active gameplay output. The Hall of
 Characters and Math Town used no plane mesh bindings for their prepared
 surfaces in side-on mode. Both rooms took longer per frame in side-on mode
 on the software GPU. Pixel 5 verification stays open.
+The [render-pass census](../../../dev/ambition_dev_measurements/summaries/rv3-render-pass-census-20261205.md)
+records transparent-pass timestamps for 2D, side-on, and inset outputs
+in Portal Lab and the Hall of Characters on llvmpipe.
 
 - Compare both outputs with the intended scene behavior. Record or repair
   defects found in either output.

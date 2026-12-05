@@ -317,7 +317,10 @@ pub fn acquire_captures(
             // A fighter's grab authors its hold from its position.
             None,
             hold_seconds,
-            playbacks.get_mut(victim).ok(),
+            // Its first pose is posed later in this chain, with no hit
+            // resolution between: the move ends only if that pose is
+            // admitted (AC3).
+            CaptiveMoveEnd::AtFirstPose,
             // The hold replaces the hit's reaction, for the granted pair only,
             // once its first pose is admitted, so no other proposal's victim,
             // and no hold its pose refuses, loses its launch or stun (AC3).
@@ -351,6 +354,22 @@ pub fn acquire_captures(
 pub struct CaughtThisTick {
     /// A hit-grab: the hold replaces the reaction of the hit that caught.
     pub replaces_reaction: bool,
+    /// The captive's own move ends with the admitted pose
+    /// ([`CaptiveMoveEnd::AtFirstPose`]), so a hold its pose refuses has
+    /// not interrupted it.
+    pub ends_move: bool,
+}
+
+/// When a grant ends the captive's own move.
+pub enum CaptiveMoveEnd<'w> {
+    /// At the grant. For a grant whose first pose is not posed in the same
+    /// chain: a module's seize runs in `WorldPrep`, before this tick's hits
+    /// resolve, and a move left playing until `Settle` could still strike.
+    AtGrant(Option<Mut<'w, crate::moveset::MovePlayback>>),
+    /// With the hold's first admitted pose ([`finalize_new_capture_pose`]).
+    /// A fighter's grab: acquisition and that pose are one chain in `Settle`,
+    /// with no hit resolution between them.
+    AtFirstPose,
 }
 
 /// What a catch does to its captive once the hold is admitted.
@@ -426,15 +445,17 @@ pub fn begin_capture(
     hold_offset_local: ae::Vec2,
     hold_point: Option<crate::capture::HoldPoint>,
     hold_seconds: f32,
-    playback: Option<Mut<crate::moveset::MovePlayback>>,
+    move_end: CaptiveMoveEnd,
     replaces_reaction: bool,
 ) {
-    //  THE CAPTIVE'S MOVE ENDS HERE, AND ITS VOLUMES WITH IT.
+    //  THE CAPTIVE'S MOVE ENDS, AND ITS VOLUMES WITH IT, here or at the
+    // first admitted pose (`move_end`).
     //
     //  through the ONE teardown path (`cancel_move_playback`), which is why
     // that was extracted from its four hand-copies first rather than becoming
     // a fifth here.
-    if let Some(mut playback) = playback {
+    let ends_move = matches!(move_end, CaptiveMoveEnd::AtFirstPose);
+    if let CaptiveMoveEnd::AtGrant(Some(mut playback)) = move_end {
         crate::moveset::cancel_move_playback(commands, victim, &mut playback, crate::moveset::MoveEnd::Interrupted);
     }
     // The captive's control projection. `CapturedBy` stays the authority;
@@ -458,7 +479,7 @@ pub fn begin_capture(
     ae::claim_pose_hold(commands, victim, ae::PoseHold::Capture);
     // The catch's air recovery and any reaction it replaces wait for the
     // hold's first admitted pose ([`CaughtThisTick`]).
-    commands.entity(victim).insert(CaughtThisTick { replaces_reaction });
+    commands.entity(victim).insert(CaughtThisTick { replaces_reaction, ends_move });
     commands.entity(victim).insert(CapturedBy {
         captor,
         hold_offset_local,
@@ -2879,7 +2900,15 @@ type CaptorPoses<'w, 's> = Query<
     Without<CapturedBy>,
 >;
 
-/// Returns the captives whose pose was admitted.
+/// The captives whose pose was admitted, and those whose hold it released.
+/// A captive in neither was left where it is: its captor is gone or has no
+/// pose of the named point this tick, and its hold stands.
+#[derive(Default)]
+struct PosedCaptives {
+    admitted: Vec<Entity>,
+    released: Vec<Entity>,
+}
+
 fn pose_captives(
     poses: ambition_platformer2d_shared_tangle::body::pose::BodyPoseAdmission,
     commands: &mut Commands,
@@ -2900,8 +2929,8 @@ fn pose_captives(
         Option<&mut crate::components::CenteredAabb>,
         Option<&mut ae::SweepSample>,
     )>,
-) -> Vec<Entity> {
-    let mut admitted = Vec::new();
+) -> PosedCaptives {
+    let mut posed = PosedCaptives::default();
     for (entity, mut held, mut kin, mut ground, aabb, mut sweep) in &mut captives {
         let Ok((captor_kin, captor_frame, captor_pose, captor_feet, captor_ground, captor_rig)) = captors.get(held.captor) else {
             // The captor is gone. Releasing is the RELEASE path's job, not this
@@ -2936,6 +2965,7 @@ fn pose_captives(
             Some(point) => {
                 let Some(bound) = captor_rig.and_then(|rig| point.in_rig(&rig.0)) else {
                     release_capture(commands, entity, Some(&mut ground), holds.get_mut(entity).ok().as_deref_mut());
+                    posed.released.push(entity);
                     continue;
                 };
                 if bound != point {
@@ -2964,6 +2994,7 @@ fn pose_captives(
         let pos = kin.pos;
         if refused {
             release_capture(commands, entity, Some(&mut ground), holds.get_mut(entity).ok().as_deref_mut());
+            posed.released.push(entity);
             continue;
         }
         // Gravity is not written here: the frame resolver reads `CapturedBy`
@@ -2991,9 +3022,9 @@ fn pose_captives(
         if let Some(mut aabb) = aabb {
             aabb.center = pos;
         }
-        admitted.push(entity);
+        posed.admitted.push(entity);
     }
-    admitted
+    posed
 }
 
 /// A body ALREADY in somebody's hands, put back after it moved.
@@ -3051,9 +3082,10 @@ pub fn finalize_new_capture_pose(
         Option<&mut ae::SweepSample>,
     )>,
     caught: Query<(Entity, &CaughtThisTick)>,
+    mut playbacks: Query<&mut crate::moveset::MovePlayback>,
 ) {
     let mut commands = commands;
-    let admitted = pose_captives(poses, &mut commands, holds, captors, captives);
+    let posed = pose_captives(poses, &mut commands, holds, captors, captives);
     // A catch settles only now, with its first pose admitted (AC3). A refused
     // pose released the hold, and a captor gone or with no pose this tick has
     // not placed it: the captive's budgets, and a hit's launch, hitstun and
@@ -3061,8 +3093,15 @@ pub fn finalize_new_capture_pose(
     for (victim, catch) in &caught {
         let mut entity = commands.entity(victim);
         entity.remove::<CaughtThisTick>();
-        if admitted.contains(&victim) {
+        if posed.admitted.contains(&victim) {
             entity.queue_silenced(settle_admitted_catch(catch.replaces_reaction));
+        }
+        // The captive's move ends with any hold that stands, posed or left
+        // where it is; a hold its pose released never interrupted it.
+        if catch.ends_move && !posed.released.contains(&victim) {
+            if let Ok(mut playback) = playbacks.get_mut(victim) {
+                crate::moveset::cancel_move_playback(&mut commands, victim, &mut playback, crate::moveset::MoveEnd::Interrupted);
+            }
         }
     }
 }

@@ -3561,6 +3561,62 @@ fn a_falling_foe_is_admitted_to_the_up_tilt_whose_window_its_arc_meets() {
     assert!(!admitted(&both_airborne), "two falling bodies fall together: the straight lead, a miss");
 }
 
+#[test]
+fn an_off_axis_foe_can_fall_into_an_open_strike() {
+    let mut up_tilt = candidate("up_tilt", 0.1, 80.0);
+    up_tilt.frames.active_spans = vec![(0.1, 0.3)];
+    up_tilt.frames.coverage = Some(ambition_entity_catalog::MoveCoverage {
+        min: (40.0, -60.0),
+        max: (80.0, -35.0),
+    });
+    let mut view = view_with(300.0, 355.0);
+    view.actors[0].on_ground = false;
+    view.actors[0].pos.y = 150.0;
+    view.actors[0].vel.y = 390.0;
+    let admitted = |view: &WorldView| {
+        generate_options(
+            Perceived::cheating(view),
+            Situation::Neutral,
+            std::slice::from_ref(&up_tilt),
+            &UtilityWeights::default(),
+        )
+        .best_attack()
+        .is_some()
+    };
+
+    assert!(admitted(&view), "the foe enters the region after the strike opens");
+    view.actors[0].pos.x = 325.0;
+    assert!(!admitted(&view), "the foe falls on the near side of the strike");
+}
+
+#[test]
+fn a_strike_reads_the_targets_box_in_the_attackers_frame() {
+    let poke = candidate("poke", 0.1, 60.0);
+    let admitted = |view: &WorldView| {
+        let perceived = Perceived::cheating(view);
+        let start = generate_options(
+            perceived,
+            Situation::Neutral,
+            std::slice::from_ref(&poke),
+            &UtilityWeights::default(),
+        )
+        .best_attack()
+        .is_some();
+        let release = strike_meets_foe(&perceived, &poke.frames, poke.frames.startup_s);
+        (start, release)
+    };
+    let mut view = view_with(300.0, 397.0);
+    view.actors[0].half_extent = ae::Vec2::new(4.0, 40.0);
+    view.actors[0].gravity_down = Some(ae::Vec2::Y);
+    assert_eq!(admitted(&view), (false, Some(false)));
+
+    view.actors[0].gravity_down = Some(ae::Vec2::X);
+    assert_eq!(admitted(&view), (true, Some(true)));
+
+    view.actors[0].pos = ae::Vec2::new(340.0, 363.0);
+    assert_eq!(admitted(&view), (false, Some(false)));
+}
+
 /// A foe in the air above a grounded body is answered with a short hop — the
 /// aerials are only in the kit once airborne, and this is how a ground body
 /// gets there.

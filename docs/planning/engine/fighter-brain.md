@@ -516,6 +516,15 @@ general shape; check new code against it.
   difficulty axis, and a brain that predicts perfectly everywhere flattens the
   ladder. If you widen the lead, state at which rung the prediction should be
   wrong, and by how much.
+- **A falling target can enter an open strike.** For a grounded fighter
+  facing an airborne target, each sampled time checks both edges of the
+  strike. A miss when the strike opens does not reject a later hit.
+  `an_off_axis_foe_can_fall_into_an_open_strike` also checks a fall that
+  stays short of the near edge.
+- **Read the target's bounds in the strike's frame.** Attack selection and
+  charge release project the observed target box onto the attacker's axes.
+  `a_strike_reads_the_targets_box_in_the_attackers_frame` checks contact
+  along and across a target in sideways gravity.
 - **A field derived with a fallback answers two questions.** `startup_s` falls
   back to the whole duration for a move with no Active window, which is right for
   "how long am I committed" and wrong for "when does this become dangerous". Use

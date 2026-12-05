@@ -122,9 +122,9 @@ size, render quad, quad offset); closing one of them looks like closing the seam
   replacement does not consume the intrinsic ability/flight decisions
   that fresh construction consumes. Mary-O's cosmic AirJump lend is a
   concrete duplicate after that shared path is corrected.
-- [Authored empty geometry](combat-model.md#preserve-an-authored-empty-geometry-sample):
-  a published empty frame is replaced by coarse geometry, then the combat
-  interface also conflates empty with missing metadata.
+- [Authored empty geometry](combat-model.md#preserve-an-authored-empty-geometry-sample)
+  (landed 2026-12-05): a published empty frame is now Empty end to end,
+  apart from missing metadata, and no longer replaced by coarse geometry.
 
 These extend existing owners. They do not reopen the completed scale
 compiler or require another character schema campaign.

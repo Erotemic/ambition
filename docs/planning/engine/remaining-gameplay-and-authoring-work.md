@@ -51,7 +51,13 @@ no `pytest`; raster review also lacks `resvg_py`. No new test failure is inferre
 **Owner:** [combat geometry](combat-model.md#preserve-an-authored-empty-geometry-sample),
 with [CLIP3](../demos/smash-expressive-fighter-poses.md#clip3--preserve-source-motion-under-ruleset-retiming).
 
-An Active volume with `vfx: Some(...)` currently requests native sprite geometry.
+**Landed 2026-12-05.** All three steps below are done: `HitVolume::geometry`
+names the source, Unauthored/Empty/Shape reach strike creation and coverage,
+and Hash's pins state `Moveset` while its launcher states `Sprite`. A vfx tag
+no longer chooses geometry. The receipts are in the owner. The rest of this
+section is the finding that motivated it.
+
+Before the fix, an Active volume with `vfx: Some(...)` requested native sprite geometry.
 A successful result replaces its RON shape. An empty frame falls back to a
 coarse sprite shape, then to the authored move shape if no sprite shape exists.
 The source is selected once at the Active window's opening. Effect presence is

@@ -2,7 +2,7 @@
 //!
 //! The fighter brain admits a swing by `MoveFrameData.coverage`; the body
 //! strikes with the `Hitbox` entities the move spawns. The strike spawn
-//! prefers the sprite's authored hit polygon for a vfx-tagged volume whose
+//! prefers the sprite's authored hit polygon for a sprite-sourced volume whose
 //! clip the sheet names, and the brain's coverage used to be the RON box
 //! regardless — measured 2026-10-30, `polygon_air_forward`'s box sat 50 px
 //! under its live hitbox. `ambition_combat::authored_coverage` now derives

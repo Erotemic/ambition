@@ -134,6 +134,7 @@
                                                 }),
                                             )),
                                             vfx: Some("slash_arc"),
+                                            geometry: Sprite,
                                             hit_sfx: None,
                                         ),
                                     ],

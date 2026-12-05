@@ -321,3 +321,33 @@ fn borrowed_render_size_keeps_authored_attack_volumes() {
         }
     }
 }
+
+/// The Performer's `attack_side` authors hit geometry on frames 2–5 of ten and
+/// an empty sample on each inactive frame, beside a coarse hull over the
+/// swing. A selected inactive frame is Empty: the coarse hull does not stand
+/// in for it. The control is the jab it borrows from Pointed Polygon
+/// (`polygon_jab2`, Active at 0.05 s of 0.22 s), whose live phase selects
+/// frame 2 and a shape. With no phase, the coarse hull answers.
+///
+/// ⚠ Its sheet is GENERATED and gitignored, so this SKIPS loudly on a
+/// checkout without the art.
+#[test]
+fn a_selected_inactive_performer_frame_is_empty_and_the_borrowed_jab_is_a_shape() {
+    let sprite_content = ambition_sprite_sheet::test_support::shared_sprites();
+    let catalog = catalog();
+    let sample = |phase: Option<f32>| {
+        actor_attack_sample_local(&sprite_content, &Default::default(), &catalog, "performer", "attack_side",
+            collision(), None, phase)
+    };
+    if sample(None) == ae::SampledVolume::Unauthored {
+        eprintln!("SKIPPED: the performer's generated sheet is not on disk; regenerate the sprites to exercise this");
+        return;
+    }
+    assert!(matches!(sample(None), ae::SampledVolume::Shape(_)), "no phase: the coarse hull");
+    assert_eq!(sample(Some(0.0)), ae::SampledVolume::Empty, "frame 0 is inactive");
+    assert_eq!(sample(Some(0.15)), ae::SampledVolume::Empty, "frame 1 is inactive");
+    assert!(
+        matches!(sample(Some(0.05 / 0.22)), ae::SampledVolume::Shape(_)),
+        "the borrowed jab's window entry selects populated frame 2"
+    );
+}

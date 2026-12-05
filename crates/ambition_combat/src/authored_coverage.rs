@@ -2,7 +2,7 @@
 //! by is the region the strike will occupy.
 //!
 //! The strike spawn (`moveset::spawn_strike_volumes`) prefers, for every
-//! vfx-tagged volume, the sprite's authored hit polygon for the move's clip
+//! sprite-sourced volume, the sprite's authored hit polygon for the move's clip
 //! (`AuthoredAttackVolumeResolver`, placed by the feet pixel and the drawn
 //! scale), and falls back to the RON shape. `MoveSpec::frame_data` knows only
 //! the RON shape. Measured 2026-10-30 (pointed vs pugnacious, rung 9, three
@@ -130,13 +130,14 @@ mod tests {
         for window in &mut spec.windows {
             for volume in &mut window.volumes {
                 volume.vfx = Some("slash_arc".to_string());
+                volume.geometry = ambition_entity_catalog::VolumeGeometry::Sprite;
             }
         }
         spec
     }
 
     /// The authored hull, when the sheet has one, REPLACES the RON box for a
-    /// vfx-tagged volume and reaches back to the body centre; without a row
+    /// sprite-sourced volume and reaches back to the body centre; without a row
     /// the RON box stands.
     #[test]
     fn the_authored_hull_replaces_the_ron_box_only_where_the_sheet_has_a_row() {

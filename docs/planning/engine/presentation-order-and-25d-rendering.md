@@ -335,6 +335,9 @@ recognizes Sprite/Mesh2d/Text2d, capture cameras are Camera2d, and
 [`clip_material`](../../../crates/ambition_portal2d_presentation/src/clip_material.rs)
 implements Material2d. The portal cone renderer keeps each window by room,
 observer, and channel. P5/P6 own the remaining portal view boundaries.
+At Medium in Portal Lab, the capture at tick 66 draws Scout and the flame
+in the portal images. After the capture removes the plane sprite, the
+same crossing draws the flame and omits Scout's body in those images.
 A 3D adapter needs its own capture/clip realization of the same admitted
 material partitions, path, art coverage and presentation order; a new mesh
 bundle does not inherit the 2D shader contract.
@@ -1282,11 +1285,14 @@ shared value preparation are sufficient until source proves otherwise.
 
    Ignition uses the body's simulation ID to set the start of its flame
    cycle. The effect reads the selected body image or the composed atlas
-   cell. A test checks the flame image, size, and pivot on a body that has
-   only a prepared image. Medium captures show the baked crate in Breakable
-   Wall Lab and the same flame pattern around Scout and in both portal
-   windows at tick 64. With a zero-byte carry budget, both views draw the
-   same material proxy at ticks 66, 68, and 70.
+   cell. Native and authored cues can select a body or prop with a prepared
+   image. Tests check the cue, flame image, size, and pivot. At Medium, the
+   crate in Breakable Wall Lab ignites and fades at the same rate after the
+   capture removes its plane sprite. Four Workshop frames of Scout match
+   pixel for pixel with and without that binding. Medium captures also show
+   the flame around Scout and in both portal windows at tick 64. With a
+   zero-byte carry budget, both views draw the same material proxy at ticks
+   66, 68, and 70.
 
    The body identity sets the draw order when bodies share a depth. The
    plane renderer keeps the parts, held art, and hit flash in the body's

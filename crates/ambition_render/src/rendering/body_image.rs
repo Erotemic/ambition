@@ -187,6 +187,12 @@ pub(super) struct BodyImageSource {
     pub rig: Option<&'static RiggedPresentedBy>,
 }
 
+pub(super) type WithBodyImageSource = Or<(
+    With<PreparedSpriteFrame>,
+    With<Sprite>,
+    With<RiggedPresentedBy>,
+)>;
+
 impl BodyImageSourceItem<'_, '_> {
     pub(super) fn read(
         &self,

@@ -14,7 +14,7 @@ use ambition_vfx::{
 };
 use bevy::{platform::collections::HashMap, prelude::*};
 
-use super::{world::PropTile, FeatureVisual, PropVisual};
+use super::{body_image::WithBodyImageSource, world::PropTile, FeatureVisual, PropVisual};
 
 pub struct DesiredIgnition {
     pub source: IgnitionSource,
@@ -95,14 +95,15 @@ impl IgnitionProjection {
 
 pub(super) fn project(
     mut projected: ResMut<IgnitionProjection>,
-    native: Query<(Entity, &IgnitionSources, Has<Sprite>)>,
+    native: Query<(Entity, &IgnitionSources)>,
+    images: Query<(), WithBodyImageSource>,
     characters: Query<&CharacterForm>,
     poses: Query<&BodyPoseView>,
     roots: Query<
         (Entity, Option<&FeatureVisual>, Has<PlayerVisual>),
-        (With<Sprite>, Or<(With<FeatureVisual>, With<PlayerVisual>)>),
+        (WithBodyImageSource, Or<(With<FeatureVisual>, With<PlayerVisual>)>),
     >,
-    props: Query<(Entity, &PropVisual), (With<Sprite>, Without<PropTile>)>,
+    props: Query<(Entity, &PropVisual), (WithBodyImageSource, Without<PropTile>)>,
     leases: Option<Res<IgnitionLeases>>,
     features: Option<Res<FeatureViewIndex>>,
     rules: RulesOf<IgnitionLooks>,
@@ -115,8 +116,8 @@ pub(super) fn project(
             .any(|binding| binding.intensity > 0.0)
     });
     let mut needs_body = authored_body || leases.as_ref().is_some_and(|leases| !leases.is_empty());
-    for (entity, sources, sprite) in &native {
-        if sprite {
+    for (entity, sources) in &native {
+        if images.contains(entity) {
             if let Some((source, name, intent)) = sources.named_winner() {
                 projected.consider(entity, source, name, intent);
             }
@@ -144,7 +145,7 @@ pub(super) fn project(
             };
             let Some(subject) = subject else { continue };
             if subject != visual {
-                if let Ok((_, sources, _)) = native.get(subject) {
+                if let Ok((_, sources)) = native.get(subject) {
                     if let Some((source, name, intent)) = sources.named_winner() {
                         projected.consider(visual, source, name, intent);
                     }
@@ -180,5 +181,47 @@ pub(super) fn project(
                 projected.apply_binding(visual, &source, looks, binding);
             }
         }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use ambition_platformer2d_world::scoped_rules::{DeclaredRules, RulesScope};
+    use ambition_sprite_fx::PreparedSpriteFrame;
+    use ambition_vfx::ignition::IgnitionLook;
+
+    #[test]
+    fn prepared_images_receive_native_and_authored_ignition() {
+        let mut looks = IgnitionLooks::default();
+        looks.characters.insert("scout".into(), IgnitionBinding::default());
+        looks.props.insert("crate".into(), IgnitionBinding { intensity: 0.5, ..default() });
+        let mut rules = DeclaredRules::default();
+        rules.declare(RulesScope::EveryRoom, looks);
+        let mut app = App::new();
+        app.init_resource::<IgnitionProjection>()
+            .insert_resource(rules)
+            .add_systems(Update, project);
+
+        let frame = || PreparedSpriteFrame::colored(Color::WHITE, Vec2::splat(8.0));
+        let source = IgnitionSource { producer: "test".into(), key: "fire".into() };
+        let mut native = IgnitionSources::default();
+        native.set_named(source.clone(), "cold_fire", IgnitionIntent { look: IgnitionLook::COLD_FIRE, intensity: 0.75 });
+        let world = app.world_mut();
+        let explicit = world.spawn((frame(), native)).id();
+        let actor = world.spawn((frame(), PlayerVisual, CharacterForm::new("scout"))).id();
+        let prop = world.spawn((frame(), PropVisual {
+            id: "crate_a".into(), kind: "crate".into(), name: "Crate A".into(),
+            draw: Default::default(), size: Vec2::splat(8.0), flip_y: false,
+        })).id();
+        app.update();
+
+        let projected = app.world().resource::<IgnitionProjection>();
+        let explicit = projected.get(explicit).unwrap();
+        assert_eq!(explicit.source, source);
+        assert_eq!(explicit.name, "cold_fire");
+        assert_eq!(explicit.intent.intensity, 0.75);
+        assert_eq!(projected.get(actor).unwrap().intent.intensity, 1.0);
+        assert_eq!(projected.get(prop).unwrap().intent.intensity, 0.5);
     }
 }

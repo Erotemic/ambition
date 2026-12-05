@@ -52,7 +52,7 @@ pub(super) fn publish(
             Has<PlayerVisual>,
             Option<&mut IgnitionSources>,
         ),
-        With<Sprite>,
+        Or<(With<FeatureVisual>, With<PropVisual>, With<PlayerVisual>)>,
     >,
 ) {
     let builtins = IgnitionLooks::default();

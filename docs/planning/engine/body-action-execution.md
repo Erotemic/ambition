@@ -533,8 +533,10 @@ armed body was offered the smash and the dash attack its press cannot
 start. Combat lib 908, actor lib 595, smash demo 310 and `smash_it` 63
 passed.
 
-Not shared yet: the trigger's `attack_from_run` movement event, the
-out-of-shield and guard-special gates, and pogo.
+Not shared yet at the time: the trigger's `attack_from_run` movement event, the
+out-of-shield and guard-special gates, and pogo. Both gates are shared
+since 2026-12-02 (`out_of_shield_admits`), the run and pogo since
+2026-12-05 (below).
 
 *The out-of-shield gate is not a refusal (read 2026-12-02).* The trigger
 reads `OutOfShieldGate` from the guard's STATE, which stays up through drop
@@ -613,11 +615,26 @@ The running grab was probed the same morning (above). A bank change between
 observation and execution needs no probe of its own: acceptance builds its
 admission from its own tick's queries and never reads the kit, so the
 first probe's trigger refused `jab` with no bank whatever the kit said.
-The out-of-shield gate is read by the kit too (above, 2026-12-02). Not
-shared yet: the trigger's `attack_from_run` movement event and pogo. Also
+The out-of-shield gate is read by the kit too (above, 2026-12-02). The
+run and pogo halves were closed 2026-12-05 (below). Also
 recorded above: an attack the raised guard holds back is lost rather than
 delayed, because the drop lag outlasts the action buffer by a tick. That
 is a feel decision, not a forecast one.
+
+*The run and pogo, 2026-12-05.* The trigger asks `running ||
+attack_from_run` after the movement step. The kernel sets `attack_from_run`
+only for a grounded running body whose stick still pushes along its travel
+(`steers_in_run`), and the step clears `running` for any other stick. The
+kit reads the run from before the press, which is the same run the kernel
+reads; what it cannot know is the steer, because the brain picks its
+movement after the kit is built. So a dash-attack or running-grab row
+carries `AttackCandidate::run_stance`, and a brain that presses such a row
+holds the run steer through the press (`keep_the_run`), as a player keeps
+forward held into a dash attack. Before this, a running fighter that chose
+to hold still or retreat and pressed Attack scored its dash attack and
+started a tilt or jab. This was read from the code; no probe was run. Pogo needs no row:
+no brain presses the pogo button, and its road selects the request of the
+Basic/Down press without a string continuation.
 
 **Implementation:**
 

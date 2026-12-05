@@ -608,6 +608,7 @@ fn a_guard_ignoring_move_is_what_answers_a_raised_shield() {
             },
             legality: ActionLegality::Now,
             wear: ambition_characters::brain::attack_kit::MoveWear::FRESH,
+            run_stance: false,
         },
         AttackCandidate {
             move_id: "unblockable".to_string(),
@@ -618,6 +619,7 @@ fn a_guard_ignoring_move_is_what_answers_a_raised_shield() {
             },
             legality: ActionLegality::Now,
             wear: ambition_characters::brain::attack_kit::MoveWear::FRESH,
+            run_stance: false,
         },
     ];
     // The subject is the rollout, so the profile states one; no shipped rung

@@ -104,6 +104,7 @@ fn armed_snapshot() -> BrainSnapshot {
             },
             legality: ambition_characters::brain::attack_kit::ActionLegality::Now,
             wear: ambition_characters::brain::attack_kit::MoveWear::FRESH,
+            run_stance: false,
         }],
         abilities: Some(ae::AbilitySet::basic()),
         ..BrainSnapshot::idle()
@@ -1777,6 +1778,7 @@ fn a_kit_that_cannot_reach_presses_the_move_that_closes_the_distance() {
             },
             legality: ambition_characters::brain::attack_kit::ActionLegality::Now,
             wear: ambition_characters::brain::attack_kit::MoveWear::FRESH,
+            run_stance: false,
         });
 
     let (cfg, mut state) = rig(immediate_profile());

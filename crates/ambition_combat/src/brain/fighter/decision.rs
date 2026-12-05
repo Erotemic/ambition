@@ -932,6 +932,7 @@ fn decide(
     // ordering deletes.
     if let Some((binding, _)) = wants_attack.as_ref() {
         aim_the_stick(*binding, view.self_view.facing, frame);
+        keep_the_run(snapshot, *binding, view, frame);
     }
     // A HAND HOLDING A BUTTON IS NOT PRESSING SOMETHING ELSE.
     //
@@ -1356,6 +1357,34 @@ fn aim_the_stick(
         AttackDir::Up => ae::LocalAxes::new(0.0, -push),
         AttackDir::Down => ae::LocalAxes::new(0.0, push),
     };
+}
+
+/// A row the kit resolved through the run stance
+/// ([`AttackCandidate::run_stance`](ambition_characters::brain::attack_kit::AttackCandidate::run_stance))
+/// is that move only while the body keeps steering along its run: the
+/// kernel reads a press as an attack out of the run, and keeps the run a grab
+/// press reads, only for a stick that still pushes the way the body travels
+/// (`steers_in_run`). So the press holds the run steer, as a player keeps
+/// forward held into a dash attack, whatever the movement verb chose.
+fn keep_the_run(
+    snapshot: &ambition_characters::brain::BrainSnapshot,
+    binding: ambition_characters::brain::attack_kit::AttackBinding,
+    view: ambition_characters::perception::Perceived<'_>,
+    frame: &mut ActorControlFrame,
+) {
+    if !snapshot
+        .attack_kit
+        .iter()
+        .any(|candidate| candidate.binding == binding && candidate.run_stance)
+    {
+        return;
+    }
+    let travel = view.self_view.vel.dot(view.self_view.acceleration_frame().side);
+    let along = crate::util::SignumOr::signum_or(travel, 0.0);
+    if along != 0.0 {
+        frame.locomotion = ae::LocalAxes::new(along, 0.0);
+        frame.facing = along;
+    }
 }
 
 /// Press the move the brain chose — the BUTTON half only; the stick was

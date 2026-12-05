@@ -159,14 +159,14 @@ The preview uses the room's effect handlers and leaves the breakable state
 unchanged. Frame a clear part of the room to see the pieces on their own.
 
 Use `--rigid-fracture` with a `physics_debris` capture build to inspect
-rigid motion in the secret room of the Sandbox lab. The `-` look uses
-neutral pieces. Remove `--rigid-fracture` for a swept capture of the same
-preview.
+rigid motion in `door_lock_lab_beyond`. This room uses only solid boxes
+for collision. The `-` look uses neutral pieces. Remove `--rigid-fracture` for a
+swept capture of the same preview.
 
 ```bash
 AMBITION_QUALITY_PROFILE=medium cargo run -p ambition_app_tools --features game \
-    --bin capture_scene -- breakable_wall_lab_secret 296,178 /tmp/rigid.png \
-    --rigid-fracture --fracture 62:-:320,174,80,70:181 --at-tick 61 --frames 10 --stride 8
+    --bin capture_scene -- door_lock_lab_beyond 236,155 /tmp/rigid.png \
+    --rigid-fracture --fracture 62:-:230,140,80,70:181 --at-tick 69 --art-snapshot
 ```
 
 ## Runtime loading and packaging

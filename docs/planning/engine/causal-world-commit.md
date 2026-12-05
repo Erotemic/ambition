@@ -598,7 +598,16 @@ now stated and witnessed in `committed_bag::retirement_tests`:
   (`committed_bag::forget`).
 
 Not exercised:
-- Recipient identity is still `SimId` plus room, not a stable occurrence.
+- Done 2026-12-05, the recipient is a stable occurrence. A use names the
+  body's `ObjectOccurrence`, one lifetime, which `admit_use` allocates
+  through `ensure_object_occurrence`. A body with no occurrence is refused
+  with `no_identity`. The disposition finds that occurrence in the
+  proposing room, so a body rebuilt at the same placement in the same room
+  is another recipient: the cell comes back and that body is not healed.
+  `a_recipient_whose_room_retires_before_the_cut_gets_nothing_and_the_cell_returns_once`
+  now covers this. A travelling body keeps its occurrence, but the room
+  check still keeps the allocation in the proposing room's history. Items
+  lib 76 passed and the hosted witness passed.
 - Done 2026-12-05, retirement in the hosted witness: case 9 has Bob press
   his room's door into Alice's room, then use a cell, while Alice's input
   arrives only up to the tick before the use. A crossing commits at a

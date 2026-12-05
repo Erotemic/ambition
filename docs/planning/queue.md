@@ -265,8 +265,9 @@ G1–G6 work.
    credits and settlement at the confirmed cut (2026-11-21; three additional
    hosted pressure cases). Source and recipient retirement have direct
    owner tests (2026-11-24), and inside the hosted witness (case 9,
-   2026-12-05). Complete the owner's remaining limit: exact recipient
-   occurrence. Crossing a retired
+   2026-12-05). The recipient is the body's `ObjectOccurrence` since
+   2026-12-05, so a body rebuilt at the same placement is another
+   recipient. Crossing a retired
    acknowledgement row and actual admission during replay are done
    (2026-12-04). Do not reopen the
    implemented pressure correction. CW3 extends the same authority contract

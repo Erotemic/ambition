@@ -10,6 +10,7 @@ use ambition_boss_encounter::anim::boss_anim_state_for;
 use ambition_characters::actor::ai::ActorStatus;
 use ambition_combat::actor_tuning::ActorConfig;
 use ambition_combat::components::{ActorIdentity, FeatureId};
+use ambition_combat::hurtbox_resolution::{BodyReactionClock, ReactionBeat};
 use ambition_platformer2d_core as ae;
 use ambition_platformer2d_core::AabbExt;
 use ambition_platformer2d_core::BodyKinematics;
@@ -82,6 +83,7 @@ pub(crate) struct ActorClipData {
     body: Entity,
     kin: &'static BodyKinematics,
     combat: &'static ambition_characters::actor::BodyCombat,
+    reaction_clock: Option<&'static BodyReactionClock>,
     motion_facts: &'static ae::BodyMotionFacts,
     frame: Option<&'static ambition_platformer2d_shared_tangle::frame_env::ResolvedMotionFrame>,
     ground: &'static ae::BodyGroundState,
@@ -221,6 +223,8 @@ pub struct ClipRequest {
 pub enum ClipTime {
     Phase(f32),
     Seconds { elapsed: f32, looping: bool },
+    /// The body's action age. The selected row supplies the loop rule.
+    ActionSeconds(f32),
     /// The sheet's own clock, round and round: a stance held for as long as
     /// the body is in it (a guard), not a beat with an end.
     Looping,
@@ -320,16 +324,24 @@ impl ClipRequest {
         Some(Self { candidates: vec![ClipCandidate::new(chain.iter().copied())?] })
     }
 
-    /// [`Self::from_chain`] for a body-state chain, naming `struck_occurrence`
-    /// when the chain pictures a hit (a recoil or a launch,
-    /// [`ambition_character_sprites::pictures_a_hit`]): a hit under another
-    /// state (asleep, held, tumbling with control back) must not restart
-    /// that state's row.
-    pub fn from_body_state(chain: &[&str], struck_occurrence: u32) -> Option<Self> {
+    /// Carry the action clock only for the selected reaction beat.
+    pub fn from_body_state(
+        chain: &[&str],
+        struck_occurrence: u32,
+        reaction_clock: Option<&BodyReactionClock>,
+    ) -> Option<Self> {
         let mut request = Self::from_chain(chain)?;
-        request.head_mut().occurrence = ambition_character_sprites::pictures_a_hit(chain).then_some(struck_occurrence);
-        request.head_mut().beat = ambition_character_sprites::pictures_a_recoil(chain)
-            .then_some(ambition_sprite_sheet::character::CharacterAnim::Hit);
+        if let Some(beat) = ambition_character_sprites::reaction_beat_for_clip(chain) {
+            let owner = request.head_mut();
+            if let Some(clock) = reaction_clock {
+                let (occurrence, elapsed) = clock.sample(beat, struck_occurrence);
+                owner.occurrence = Some(occurrence);
+                owner.time = Some(ClipTime::ActionSeconds(elapsed));
+            } else if beat != ReactionBeat::Tumble {
+                owner.occurrence = Some(struck_occurrence);
+            }
+            owner.beat = (beat == ReactionBeat::Recoil).then_some(CharacterAnim::Hit);
+        }
         Some(request)
     }
 
@@ -674,7 +686,7 @@ fn pick_actor_pose(a: &ActorPoseDataItem<'_, '_>) -> CharacterAnim {
         swing.as_ref(),
         ambition_character_sprites::ActorAnimState {
             alive: a.health.alive(),
-            hit_flash: a.combat.hit_flash > 0.0,
+            hit_flash: a.combat.hit_flash > 0.0 || a.combat.hitstun_timer > 0.05,
             // Gravity-free FLIGHT archetype (parrot / shark): the locomotion
             // tail reads Fly/Idle and the airborne gate is suppressed.
             aerial: a.config.tuning.is_aerial,
@@ -741,8 +753,8 @@ pub(crate) fn rebuild_actor_anim_index(
             .or_else(|| frame.turn.clip(anim, free))
             .or_else(|| frame.stop.clip(anim, free))
             .or_else(|| {
-                // The actor road's own `hit` read (`ActorAnimState::hit_flash`).
-                let recoil = (a.combat.hit_flash > 0.0).then(|| {
+                // Hitstun can outlast the color flash.
+                let recoil = (a.combat.hitstun_timer > 0.05 || a.combat.hit_flash > 0.0).then(|| {
                     ambition_character_sprites::Recoil::of(
                         a.combat.struck_height,
                         ambition_character_sprites::extent_along(a.kin.size(), frame.gravity_dir),
@@ -765,7 +777,7 @@ pub(crate) fn rebuild_actor_anim_index(
                     }
                     .with_gestures(a.anim),
                 )?;
-                ClipRequest::from_body_state(chain, a.combat.struck_occurrence)
+                ClipRequest::from_body_state(chain, a.combat.struck_occurrence, a.reaction_clock)
             })
             // Below every body state: a body knocked down, held or recoiling
             // on landing draws that, not its landing.
@@ -811,7 +823,65 @@ pub(crate) fn spawn_pose_fixture(app: &mut bevy::prelude::App, id: &str) -> bevy
 #[cfg(test)]
 mod tests {
     use super::*;
-    use bevy::prelude::{App, FixedUpdate, Update};
+    use bevy::prelude::{App, FixedUpdate, IntoScheduleConfigs, Update};
+
+    #[test]
+    fn a_recoil_request_spends_only_the_released_body_time() {
+        use ambition_characters::actor::{BodyActionStep, BodyCombat};
+        use ambition_combat::hurtbox_resolution::{advance_body_pose_clocks, BodyReactionClock};
+        use ambition_time::{ProperTimeScale, WorldTime};
+
+        let mut app = App::new();
+        app.init_resource::<Time>()
+            .insert_resource(WorldTime::new(0.02, 0.02))
+            .init_resource::<ActorAnimIndex>()
+            .add_systems(FixedUpdate, (advance_body_pose_clocks, advance_actor_anim_poses).chain())
+            .add_systems(Update, rebuild_actor_anim_index);
+        let actor = spawn_pose_fixture(&mut app, "reeling");
+        let world = app.world_mut();
+        world.entity_mut(actor).insert((BodyReactionClock::default(), ProperTimeScale(0.5), BodyActionStep { released: 0.0 }));
+        {
+            let mut combat = world.get_mut::<BodyCombat>(actor).unwrap();
+            combat.struck_occurrence = 1;
+            combat.hit_flash = 0.2;
+            combat.hitstun_timer = 0.2;
+        }
+        let sample = |world: &mut bevy::prelude::World, row| {
+            world.run_schedule(Update);
+            let clip = world.resource::<ActorAnimIndex>().get("reeling").unwrap().clip.as_ref().unwrap();
+            assert_eq!(clip.clip(), row);
+            (clip.head().occurrence.unwrap(), clip.head().time.expect("recoil uses the body clock"))
+        };
+        world.run_schedule(FixedUpdate);
+        let impact = sample(world, "hit_mid");
+        assert_eq!(impact, (1, ClipTime::ActionSeconds(0.0)));
+        world.run_schedule(FixedUpdate);
+        assert_eq!(sample(world, "hit_mid"), impact);
+        world.get_mut::<BodyActionStep>(actor).unwrap().released = 0.5;
+        world.run_schedule(FixedUpdate);
+        let after = sample(world, "hit_mid");
+        assert_eq!(after, (1, ClipTime::ActionSeconds(0.005)));
+        assert_eq!(sample(world, "hit_mid"), after);
+
+        world.get_mut::<BodyCombat>(actor).unwrap().struck_occurrence = 2;
+        assert_eq!(sample(world, "hit_mid"), (2, impact.1));
+
+        {
+            let mut facts = world.get_mut::<ae::BodyMotionFacts>(actor).unwrap();
+            facts.tumbling = true;
+            facts.launched = Some(ae::movement::knockdown::LaunchDirection::Up);
+        }
+        world.run_schedule(FixedUpdate);
+        assert_eq!(sample(world, "launch_up"), (2, impact.1));
+        world.run_schedule(FixedUpdate);
+        assert_eq!(sample(world, "launch_up"), (2, after.1));
+        world.get_mut::<ae::BodyMotionFacts>(actor).unwrap().launched = None;
+        world.run_schedule(FixedUpdate);
+        assert_eq!(sample(world, "tumble"), (2, impact.1));
+        world.get_mut::<BodyCombat>(actor).unwrap().struck_occurrence = 3;
+        world.run_schedule(FixedUpdate);
+        assert_eq!(sample(world, "tumble"), (2, after.1));
+    }
 
     #[test]
     fn a_stop_between_rendered_frames_uses_its_tick_clock() {

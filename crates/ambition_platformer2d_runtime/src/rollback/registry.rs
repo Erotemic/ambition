@@ -460,7 +460,8 @@ use crate::content_identity::SnapshotSchemaFingerprint;
 // 570 -> 571: What a scene took a body over from (`actor.directed_from`).
 // 571 -> 572: `AbilitySet` encodes `burst_dash` (the burst is the dash on the
 // ground too, the robot's kit).
-pub const GGRS_ROLLBACK_SCHEMA_VERSION: u32 = 572;
+// 572 -> 573: Restore the reaction clock with the body that owns it.
+pub const GGRS_ROLLBACK_SCHEMA_VERSION: u32 = 573;
 
 pub use ambition_platformer2d_core::rollback_kind::RollbackEntryKind;
 

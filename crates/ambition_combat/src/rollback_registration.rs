@@ -49,6 +49,11 @@ where
                     ^ (u64::from(clock.gait_elapsed_s.to_bits()) << 8)
             },
         );
+    registrar.rollback_component_clone_probed::<crate::hurtbox_resolution::BodyReactionClock>(
+        OWNER,
+        "actor.body_reaction_clock",
+        crate::hurtbox_resolution::BodyReactionClock::probe,
+    );
     registrar.rollback_resource_clone_checksum::<crate::projectile_spawn::PendingProjectileEmissions>(
         OWNER, "resource.pending_projectile_emissions", "captured emission data with semantic owner identity and local session counters excluded",
         crate::projectile_spawn::PendingProjectileEmissions::checksum,

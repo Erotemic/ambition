@@ -135,3 +135,79 @@ fn a_driven_actors_freeze_expires_for_every_body_and_proper_recovery_resumes() {
         assert_eq!(combat.hitstop_timer, 0.0);
     }
 }
+
+#[cfg(feature = "render")]
+#[test]
+#[ignore = "requires a live Smash round and the published Admiral sheet"]
+fn the_admiral_draws_a_recoil_on_the_body_clock() {
+    use ambition_platformer2d::characters::actor::BodyActionStep;
+    use ambition_platformer2d::engine_core::{AabbExt, BodyGroundState, ControlFrame};
+    use ambition_platformer2d::render::rendering::FeatureVisual;
+    use ambition_platformer2d::sim_view::{ActorAnimIndex, ClipTime};
+    use ambition_platformer2d::sprite_sheet::character::CharacterAnimator;
+
+    let pack = ambition_demo_smash::smash_pack::PACK.prepared();
+    let admiral = ambition_demo_smash::SMASH_SHARK_RIDER;
+    let mut app = crate::common::smash::live_round(ambition_demo_smash::smash_roster(&pack, [admiral, admiral]));
+    let attacker = crate::common::smash::seat(&mut app, 0);
+    let victim = crate::common::smash::seat(&mut app, 1);
+    crate::common::smash::stand_down_rivals(&mut app, 0);
+    let id = app.world().get::<FeatureId>(victim).unwrap().0.clone();
+    let stage = ambition_demo_smash::smash_stage(&pack);
+    let floor = stage.world.blocks.iter().max_by(|a, b| a.aabb.width().total_cmp(&b.aabb.width())).unwrap().aabb;
+    for (seat, across) in [(attacker, -22.0), (victim, 22.0)] {
+        let mut body = app.world_mut().get_mut::<BodyKinematics>(seat).unwrap();
+        body.pos = Vec2::new(floor.center().x + across, floor.min.y - body.size().y * 0.5);
+        body.vel = Vec2::ZERO;
+        body.facing = if across < 0.0 { 1.0 } else { -1.0 };
+    }
+    app.world_mut().entity_mut(victim).insert(ProperTimeScale(0.5));
+    for _ in 0..12 {
+        app.update();
+    }
+    assert!(app.world().get::<BodyGroundState>(attacker).unwrap().on_ground);
+    assert!(app.world().get::<BodyGroundState>(victim).unwrap().on_ground);
+    let before = app.world().get::<BodyCombat>(victim).unwrap().struck_occurrence;
+    ambition_platformer2d::sim::drive_control_frame(app.world_mut(), ControlFrame {
+        attack_pressed: true,
+        ..Default::default()
+    });
+
+    let mut last = None;
+    let mut held = false;
+    let mut resumed = false;
+    for _ in 0..60 {
+        app.update();
+        let world = app.world_mut();
+        let combat = world.get::<BodyCombat>(victim).unwrap();
+        if combat.struck_occurrence == before {
+            continue;
+        }
+        let clock = world.get::<BodyActionStep>(victim).unwrap().released;
+        let hitstop = combat.hitstop_timer;
+        let id_of_hit = combat.struck_occurrence;
+        let index = world.resource::<ActorAnimIndex>();
+        let Some(request) = index.get(&id).and_then(|frame| frame.clip.as_ref()) else { continue; };
+        assert!(request.clip().starts_with("hit_"), "a jab requested {request:?}");
+        assert_eq!(request.head().occurrence, Some(id_of_hit));
+        let Some(ClipTime::ActionSeconds(age)) = request.head().time else {
+            panic!("recoil uses the clock of the body: {request:?}");
+        };
+        let mut visuals = world.query::<(&FeatureVisual, &CharacterAnimator)>();
+        let (_, animator) = visuals.iter(world).find(|(visual, _)| visual.id == id)
+            .expect("the published Admiral sheet is bound to the victim");
+        assert_eq!(animator.action_clip_time(), Some((id_of_hit, age)));
+        let drawn = (animator.frame, animator.frame_phase(), age);
+        if let Some(previous) = last {
+            if clock == 0.0 && hitstop > 0.0 {
+                assert_eq!(drawn, previous);
+                held = true;
+            } else if age > previous.2 {
+                resumed = true;
+                break;
+            }
+        }
+        last = Some(drawn);
+    }
+    assert!(held && resumed, "the jab must show both the local hold and the return to motion");
+}

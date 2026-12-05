@@ -10,8 +10,8 @@ mod attack_hitbox;
 mod posed_body;
 
 pub use anim::{
-    ActorAnimState, FighterClipFacts, GuardBreakBeat, MotionSpeeds, Recoil, body_state_clip, extent_along, pictures_a_hit, pictures_a_recoil,
-    pick_actor_anim, pick_player_anim,
+    ActorAnimState, FighterClipFacts, GuardBreakBeat, MotionSpeeds, Recoil, body_state_clip, extent_along,
+    pick_actor_anim, pick_player_anim, reaction_beat_for_clip,
 };
 pub use attack_hitbox::{
     actor_attack_hitbox_local, actor_attack_hitbox_world, authored_attack_volume_resolver,

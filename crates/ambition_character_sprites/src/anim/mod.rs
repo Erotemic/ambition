@@ -331,17 +331,23 @@ impl Recoil {
 const LAUNCH_UP_CLIPS: &[&str] = &["launch_up", "launch", "tumble", "hit", "fall", "idle"];
 const LAUNCH_SIDE_CLIPS: &[&str] = &["launch_horizontal", "launch", "tumble", "hit", "fall", "idle"];
 const LAUNCH_DOWN_CLIPS: &[&str] = &["launch_down", "meteor", "launch", "tumble", "hit", "fall", "idle"];
+const TUMBLE_CLIPS: &[&str] = &["tumble", "hit", "fall", "idle"];
 
-/// Whether `chain`, an answer of [`body_state_clip`], pictures a hit: a
-/// recoil, or the launch a hit threw the body into. A new strike starts such
-/// a row again even when it resolves to the row already showing.
-pub fn pictures_a_hit(chain: &[&str]) -> bool {
-    pictures_a_recoil(chain) || [LAUNCH_UP_CLIPS, LAUNCH_SIDE_CLIPS, LAUNCH_DOWN_CLIPS].contains(&chain)
+/// The body clock that owns a reaction chain.
+pub fn reaction_beat_for_clip(chain: &[&str]) -> Option<ambition_combat::hurtbox_resolution::ReactionBeat> {
+    use ambition_combat::hurtbox_resolution::ReactionBeat;
+    if pictures_a_recoil(chain) {
+        Some(ReactionBeat::Recoil)
+    } else if [LAUNCH_UP_CLIPS, LAUNCH_SIDE_CLIPS, LAUNCH_DOWN_CLIPS].contains(&chain) {
+        Some(ReactionBeat::Launch)
+    } else if chain == TUMBLE_CLIPS {
+        Some(ReactionBeat::Tumble)
+    } else {
+        None
+    }
 }
 
-/// Whether `chain`, an answer of [`body_state_clip`], is a recoil's: the
-/// pictures the `Hit` pose's transitions belong to.
-pub fn pictures_a_recoil(chain: &[&str]) -> bool {
+fn pictures_a_recoil(chain: &[&str]) -> bool {
     [Recoil::High, Recoil::Mid, Recoil::Low, Recoil::Air]
         .iter()
         .any(|recoil| recoil.clip_chain() == chain)
@@ -468,7 +474,7 @@ pub fn body_state_clip(
             Some(LaunchDirection::Up) => LAUNCH_UP_CLIPS,
             Some(LaunchDirection::Side) => LAUNCH_SIDE_CLIPS,
             Some(LaunchDirection::Down) => LAUNCH_DOWN_CLIPS,
-            None => &["tumble", "hit", "fall", "idle"],
+            None => TUMBLE_CLIPS,
         });
     }
     // BELOW everything above it: a captor that got knocked down is not holding

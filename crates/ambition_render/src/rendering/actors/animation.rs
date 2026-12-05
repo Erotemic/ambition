@@ -100,6 +100,7 @@ fn apply_character_frame(
     animator.note_clip_beat(gait.or_else(|| owner.and_then(|owner| owner.beat)));
     let time = owner.and_then(|owner| owner.time);
     match time {
+        Some(ambition_sim_view::ClipTime::ActionSeconds(elapsed)) => animator.slave_clip_to_action_time(elapsed),
         Some(ambition_sim_view::ClipTime::Seconds { elapsed, looping }) => animator.slave_clip_to_seconds(elapsed, looping),
         Some(ambition_sim_view::ClipTime::Phase(phase)) => animator.slave_clip_to(Some(phase)),
         Some(ambition_sim_view::ClipTime::Looping) => {

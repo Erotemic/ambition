@@ -258,6 +258,14 @@ fn equal_depth_families_keep_distinct_exit_depths() {
     app.update();
     app.update();
 
+    let world = app.world_mut();
+    let mut copies = world.query::<(&PortalCarryOrder, &Visibility)>();
+    for visual in visuals {
+        assert!(copies.iter(world).any(|(order, visibility)| {
+            *order == PortalCarryOrder::Exit(visual) && *visibility != Visibility::Hidden
+        }));
+    }
+
     let exit_depths = visuals.map(|visual| {
         outcome(&mut app, visual).pieces.iter().find(|piece| {
             piece.at.z > crate::PORTAL_EXIT_COPY_Z && piece.at.z < crate::PORTAL_EXIT_COPY_TOP

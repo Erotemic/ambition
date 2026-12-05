@@ -23,14 +23,15 @@ use bevy::prelude::Entity;
 use crate::common::{base, fixed_60hz_room_options};
 
 /// The tackle's tick: the captor's charge strikes both bodies on one tick.
-/// `captor_hitstun` is the captor's own hitstun when the charge starts.
+/// `captor_hitstun` is the captor's own hitstun when the charge starts;
+/// `captor_holds` first has the captor hold a third body behind it.
 struct Tackle {
     sim: ambition_app::Platformer2dSimHarness,
     captor: Entity,
     victims: [Entity; 2],
 }
 
-fn tackle(captor_hitstun: f32) -> Tackle {
+fn tackle(captor_hitstun: f32, captor_holds: bool) -> Tackle {
     let mut sim = ambition_app::Platformer2dSimHarness::new_with_options(
         fixed_60hz_room_options("switch_lab").with_sync_test_rollback(),
     )
@@ -40,7 +41,7 @@ fn tackle(captor_hitstun: f32) -> Tackle {
     }
     // Three goblins: the captor, and two bodies set on the other side so the
     // tackle may take them. The player stands well away.
-    for (id, x) in [("ac3_captor", 560.0), ("ac3_first", 588.0), ("ac3_second", 600.0)] {
+    for (id, x) in [("ac3_captor", 560.0), ("ac3_first", 588.0), ("ac3_second", 600.0), ("ac3_held", 530.0)] {
         sim.spawn_enemy_character_at(id, id, (x, 300.0), (12.0, 16.0), CharacterBrain::Passive, "goblin");
     }
     sim.teleport_player((200.0, 300.0));
@@ -53,6 +54,7 @@ fn tackle(captor_hitstun: f32) -> Tackle {
     };
     let captor = find(&mut sim, "ac3_captor");
     let victims = [find(&mut sim, "ac3_first"), find(&mut sim, "ac3_second")];
+    let held_first = find(&mut sim, "ac3_held");
     {
         // Both stand still inside the charge's active box (24 ahead, 22 wide
         // each way), and can take the hit without dying of it.
@@ -65,12 +67,31 @@ fn tackle(captor_hitstun: f32) -> Tackle {
             kin.pos.x = x + dx;
             kin.vel = bevy::math::Vec2::ZERO;
         }
+        world.entity_mut(held_first).insert((Brain::stand_still(), ActorFaction::Player, BodyHealth::new(Health::new(200))));
+        if captor_holds {
+            // A plain grab of the third body, held behind the captor so it
+            // stays out of the charge's box.
+            world.write_message(CaptureAttemptRequested {
+                captor,
+                offset: bevy::math::Vec2::ZERO,
+                half_extents: bevy::math::Vec2::splat(40.0),
+                hold_offset: bevy::math::Vec2::new(-18.0, 0.0),
+                move_instance: None,
+                target: Some(held_first),
+                replaces_reaction: false,
+            });
+        }
     }
     sim.rebase_rollback_history().expect("the setup rebases its rollback history");
     for _ in 0..10 {
         sim.step(base());
     }
     let world = sim.world_mut();
+    assert_eq!(
+        world.get::<CapturedBy>(held_first).map(|held| held.captor),
+        captor_holds.then_some(captor),
+        "the premise: the captor holds the third body only when asked to"
+    );
     for body in victims {
         assert!(world.get::<ambition_platformer2d::engine_core::BodyGroundState>(body).unwrap().on_ground, "the premise: both victims stand");
         world.get_mut::<BodyCombat>(body).unwrap().damage_invuln_timer = 0.0;
@@ -117,7 +138,7 @@ fn tackle(captor_hitstun: f32) -> Tackle {
 
 #[test]
 fn a_tackle_that_strikes_two_bodies_holds_one_and_the_other_keeps_its_hit() {
-    let Tackle { mut sim, captor, victims } = tackle(0.0);
+    let Tackle { mut sim, captor, victims } = tackle(0.0, false);
     let world = sim.world();
     let held: Vec<Entity> = victims.into_iter().filter(|body| world.get::<CapturedBy>(*body).is_some_and(|held| held.captor == captor)).collect();
     assert_eq!(held.len(), 1, "the captor holds exactly one of the two");
@@ -149,11 +170,29 @@ fn a_tackle_that_strikes_two_bodies_holds_one_and_the_other_keeps_its_hit() {
 /// body, and both keep the launch, hitstun and recoil their hits earned.
 #[test]
 fn a_tackle_from_a_captor_in_hitstun_holds_neither_and_both_keep_their_hits() {
-    let Tackle { mut sim, captor, victims } = tackle(1.0);
+    let Tackle { mut sim, captor, victims } = tackle(1.0, false);
     let world = sim.world();
     assert!(world.get::<BodyCombat>(captor).unwrap().hitstun_timer > 0.0, "the premise: the captor is still in hitstun");
     for body in victims {
         assert!(world.get::<CapturedBy>(body).is_none(), "a captor in hitstun holds no one");
+        let combat = world.get::<BodyCombat>(body).unwrap();
+        assert!(combat.hitstun_timer > 0.0 && combat.recoil_lock_timer > 0.0, "each body keeps its hitstun and recoil");
+        assert!(!world.get::<BodyFlightState>(body).unwrap().pending_launch_state().is_empty(), "each body keeps its launch");
+    }
+    for _ in 0..10 {
+        sim.step(base());
+    }
+    sim.rollback_health().expect("the refused proposals replay to the same world");
+}
+
+/// An occupied endpoint refuses: a captor already holding a body holds
+/// neither body its tackle strikes, and both keep their hits.
+#[test]
+fn a_tackle_from_a_captor_already_holding_holds_neither_and_both_keep_their_hits() {
+    let Tackle { mut sim, victims, .. } = tackle(0.0, true);
+    let world = sim.world();
+    for body in victims {
+        assert!(world.get::<CapturedBy>(body).is_none(), "a captor already holding takes no second body");
         let combat = world.get::<BodyCombat>(body).unwrap();
         assert!(combat.hitstun_timer > 0.0 && combat.recoil_lock_timer > 0.0, "each body keeps its hitstun and recoil");
         assert!(!world.get::<BodyFlightState>(body).unwrap().pending_launch_state().is_empty(), "each body keeps its launch");

@@ -65,6 +65,7 @@ fn drawn(app: &App, body: Entity) -> (Vec3, f32, Srgba) {
 /// Apply the passage look and its composite only to the actor at the door.
 #[test]
 fn a_body_drawn_as_a_feature_takes_its_passage_look() {
+    use super::super::sprite_frame::PreparedSpriteFrame;
     use ambition_platformer2d_shared_tangle::lifecycle::{InRoomInstance, LiveRoomInstance};
     use ambition_sprite_sheet::character::rigged::ComposedBodyDemand;
 
@@ -88,7 +89,7 @@ fn a_body_drawn_as_a_feature_takes_its_passage_look() {
             FeatureVisual { id: "npc".to_owned() },
             InRoomInstance(room),
             Transform::from_xyz(0.0, 100.0, 0.0),
-            Sprite::default(),
+            PreparedSpriteFrame::centered(Sprite::default()).with_plane(),
         )).id()
     });
     app.update();
@@ -96,6 +97,7 @@ fn a_body_drawn_as_a_feature_takes_its_passage_look() {
     assert_eq!(scale, Vec3::new(0.5, 0.5, 1.0), "the body is drawn at its passage's size");
     assert!((y - 90.0).abs() < 1e-4, "about its feet: half of the 40 px body, halved, is 10 px down; y is {y}");
     assert!((color.alpha - 0.4).abs() < 1e-4 && (color.red - 0.5).abs() < 1e-4, "opacity and shade: {color:?}");
+    assert_eq!(app.world().get::<PreparedSpriteFrame>(body).unwrap().raster.color.to_srgba(), color);
     assert_eq!(drawn(&app, bystander), (Vec3::ONE, 100.0, Color::WHITE.to_srgba()));
     let demand = app.world().resource::<ComposedBodyDemand>();
     assert!(demand.is_declared(body));

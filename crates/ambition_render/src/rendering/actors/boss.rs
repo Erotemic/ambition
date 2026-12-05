@@ -94,7 +94,9 @@ pub fn upgrade_boss_sprites(
         // loading, and `despawn_dead_dynamic_feature_visuals` then removes the
         // `FeatureVisual`. Covered by
         // `boss_pass::the_boss_sprite_upgrade_survives_its_target_being_retired`.
-        commands.entity(entity).try_insert((
+        let mut entity = commands.entity(entity);
+        super::super::sprite_frame::PreparedSpriteFrame::withdraw(&mut entity);
+        entity.try_insert((
             sprite,
             anchor,
             BoundFeatureKind::new(view.kind, collision),

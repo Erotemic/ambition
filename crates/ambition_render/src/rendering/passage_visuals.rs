@@ -35,29 +35,31 @@ pub const DOOR_OPENING_FRAMES: u32 = 6;
 #[allow(clippy::type_complexity)]
 pub fn apply_passage_looks(
     mut bodies: Query<
-        (Entity, &mut Transform, &mut Sprite, &ambition_sim_view::BodyPoseView, Option<&ambition_sim_view::PassageLookView>),
+        (&mut Transform, WorldSpriteRaster, &ambition_sim_view::BodyPoseView, Option<&ambition_sim_view::PassageLookView>),
         With<PlayerVisual>,
     >,
-    mut actors: Query<(Entity, &FeatureVisual, &mut Transform, &mut Sprite), Without<PlayerVisual>>,
+    mut actors: Query<(Entity, &FeatureVisual, &mut Transform, WorldSpriteRaster), Without<PlayerVisual>>,
     rooms: ambition_platformer2d_shared_tangle::lifecycle::LiveRooms,
     frames: Option<Res<ambition_sim_view::ActorAnimIndex>>,
     features: Option<Res<ambition_sim_view::FeatureViewIndex>>,
-    mut scene: super::actors::SheetFramePublication,
 ) {
-    for (entity, mut transform, mut sprite, pose, look) in &mut bodies {
-        if let Some(look) = look {
-            draw_passage_look(&mut transform, &mut sprite, *look, pose.size.y);
-            scene.tint(entity, |color| passage_tint(color, *look));
+    for (mut transform, mut raster, pose, look) in &mut bodies {
+        if let Some(look) = look.filter(|_| raster.accepts_cue()) {
+            place_passage_look(&mut transform, *look, pose.size.y);
+            raster.tint(|color| passage_tint(color, *look));
         }
     }
-    for (entity, visual, mut transform, mut sprite) in &mut actors {
+    for (entity, visual, mut transform, mut raster) in &mut actors {
+        if !raster.accepts_cue() {
+            continue;
+        }
         let room = rooms.of(entity);
         let Some(look) = frames.as_deref().and_then(|frames| frames.get_in(&visual.id, room)).and_then(|frame| frame.passage_look) else {
             continue;
         };
         let height = features.as_deref().and_then(|views| views.get_in(&visual.id, room)).map_or(0.0, |view| view.size.y);
-        draw_passage_look(&mut transform, &mut sprite, look, height);
-        scene.tint(entity, |color| passage_tint(color, look));
+        place_passage_look(&mut transform, look, height);
+        raster.tint(|color| passage_tint(color, look));
     }
 }
 
@@ -68,13 +70,12 @@ pub fn apply_passage_looks(
 /// is the body's material (a portal's scale, and its mirror). Set outright, it
 /// grew a body a pair had shrunk as it went through a door. The body is
 /// placed again every frame, so nothing is put back when the passage ends.
-fn draw_passage_look(transform: &mut Transform, sprite: &mut Sprite, look: ambition_sim_view::PassageLookView, height: f32) {
+fn place_passage_look(transform: &mut Transform, look: ambition_sim_view::PassageLookView, height: f32) {
     let scale = look.scale.max(0.01);
     transform.scale *= Vec3::new(scale, scale, 1.0);
     // About the feet: the translation is the middle of the body
     // (`sync_visuals`), and Bevy's y is up.
     transform.translation.y -= (1.0 - scale) * height * 0.5;
-    sprite.color = passage_tint(sprite.color, look);
 }
 
 fn passage_tint(color: Color, look: ambition_sim_view::PassageLookView) -> Color {

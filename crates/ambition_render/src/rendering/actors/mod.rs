@@ -9,6 +9,7 @@ use super::primitives::{
     feature_color, feature_z_in_plane, switch_on_color, FeatureVisual, PlayerSpriteBaseline, PlayerVisual,
     PropVisual,
 };
+use super::sprite_frame::{PreparedSpriteFrame, WorldSpriteRaster};
 use ambition_asset_manager::image_stages::{AppGpuPreparedImages, RenderWorldPresent};
 use ambition_persistence::settings::TextureResolutionScale;
 use ambition_platformer2d_core::config::{world_to_bevy, WORLD_Z_PLAYER};
@@ -353,7 +354,7 @@ pub fn sync_visuals(
             Entity,
             &FeatureVisual,
             &mut Transform,
-            &mut Sprite,
+            WorldSpriteRaster,
             &mut Visibility,
             // A feature drawn by an authored prop sheet (a breakable's look):
             // the sheet is its picture, so no state sprite is swapped in, and
@@ -573,7 +574,7 @@ pub fn sync_visuals(
         }
     }
 
-    for (entity, visual, mut transform, mut sprite, mut visibility, look_tint, prop, generated_damage) in &mut feature_query {
+    for (entity, visual, mut transform, mut raster, mut visibility, look_tint, prop, generated_damage) in &mut feature_query {
         // Each write below is of a change only: a written component is marked
         // changed, and a changed `Transform` is propagated and extracted again.
         let Some(view) = feature_views.get_in(&visual.id, rooms.room_of(entity)) else {
@@ -625,39 +626,30 @@ pub fn sync_visuals(
         transform.set_if_neq(placed);
 
         // A look darkens as its breakable takes hits; its sheet is its picture.
+        let uses_state_image = look_tint.is_none() && !generated_damage;
         if let Some(mut tint) = look_tint {
             let color = if generated_damage { Color::WHITE } else { breakable_look_tint(view) };
             tint.set_if_neq(super::primitives::PropTint(color));
-        } else if let Some(assets) = assets.as_deref().filter(|_| !generated_damage) {
-            // State-aware sprite swap for breakables and chests. Pickups are
-            // chosen at spawn time and never change kind. Enemies are animated
-            // through the character spritesheet path.
-            if let Some(target_key) = state_aware_entity_sprite(view) {
-                if let Some(handle) = assets.entities.get(target_key) {
+        }
+        raster.edit(|sprite| {
+            if uses_state_image {
+                if let Some(handle) = assets.as_deref().and_then(|assets| {
+                    assets.entities.get(state_aware_entity_sprite(view)?)
+                }) {
                     if sprite.image != *handle {
                         sprite.image = handle.clone();
                     }
                 }
             }
-        }
-
-        if sprite.texture_atlas.is_none() && sprite.image == Handle::default() {
-            // Bare colored rectangle (no entity sprite available, no atlas).
-            let size = Some(BVec2::new(view.size.x, view.size.y));
-            let color = if matches!(view.kind, FeatureVisualKind::Switch) && view.switch_on {
-                switch_on_color()
-            } else {
-                feature_color(view.kind, view.fighting, view.flash)
-            };
-            if sprite.custom_size != size || sprite.color != color {
-                sprite.custom_size = size;
-                sprite.color = color;
+            if sprite.texture_atlas.is_some() {
+                return;
             }
-        } else if sprite.texture_atlas.is_none() {
-            // Textured single-image entity sprite. Keep author size; tint
-            // for hit-flash, otherwise white.
             let size = Some(BVec2::new(view.size.x, view.size.y));
-            let color = if view.flash {
+            let color = if sprite.image == Handle::default() && view.kind == FeatureVisualKind::Switch && view.switch_on {
+                switch_on_color()
+            } else if sprite.image == Handle::default() {
+                feature_color(view.kind, view.fighting, view.flash)
+            } else if view.flash {
                 Color::srgba(1.0, 0.55, 0.55, 1.0)
             } else {
                 Color::WHITE
@@ -666,7 +658,7 @@ pub fn sync_visuals(
                 sprite.custom_size = size;
                 sprite.color = color;
             }
-        }
+        });
         visibility.set_if_neq(if view.visible {
             Visibility::Visible
         } else {
@@ -958,7 +950,9 @@ pub fn upgrade_actor_sprites(
         // `try_insert`: `despawn_dead_dynamic_feature_visuals` removes these
         // entities when a feature's view goes away, which can happen on the
         // frame its sheet finishes decoding.
-        commands.entity(entity).try_insert((
+        let mut entity = commands.entity(entity);
+        PreparedSpriteFrame::withdraw(&mut entity);
+        entity.try_insert((
             sprite,
             anchor,
             animator,
@@ -1092,7 +1086,9 @@ pub(crate) fn refresh_prop_sprites_on_game_assets_change(
         if let Some(bound) = bound_animator {
             bundle.2 = bound.continued_on(bundle.2);
         }
-        commands.entity(entity).insert((
+        let mut entity = commands.entity(entity);
+        PreparedSpriteFrame::withdraw(&mut entity);
+        entity.insert((
             bundle,
             BoundSpriteQuality::of(asset),
         ));

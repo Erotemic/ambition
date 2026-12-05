@@ -116,16 +116,4 @@ impl SheetFramePublication<'_, '_> {
         }
     }
 
-    pub(in crate::rendering) fn tint(&mut self, entity: Entity, apply: impl FnOnce(Color) -> Color) {
-        #[cfg(not(feature = "card_view"))]
-        let _ = (entity, apply);
-
-        #[cfg(feature = "card_view")]
-        if let Ok(mut prepared) = self.frames.get_mut(entity) {
-            let color = apply(prepared.raster.color);
-            if prepared.raster.color != color {
-                prepared.raster.color = color;
-            }
-        }
-    }
 }

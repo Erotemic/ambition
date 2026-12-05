@@ -200,15 +200,23 @@ Native facts already use `EventRoutes` and skip publication work when no route
 exists. Preserve those paths. Install the common fact collector once; each new
 native source must not add another all-mailbox scan.
 
-**Done (2026-11-22).** Each `install_native_source` used to install its own
+**One fact collector (2026-11-22).** Each `install_native_source` used to install its own
 `collect::<EventMailbox>(Lane::Fact)` system, so the nine fact ports
 (activated, defeated, broken, collected, born, crossed, crossing refused,
 retired, signal) ran nine identical scans of every mailbox each tick. Each
 scan pushed the same `Lane::Fact` onto the receiver's lane list. The first
 source now installs the collector. Later sources call the host's new
 `offer_extension_trigger`, which records the trigger offer for admission
-with no adapter system. A new fact port adds no scan. Collection now admits
-only receivers with journal work (2026-11-24, below).
+with no adapter system. A new fact port adds no collector.
+
+**Pending native facts (2026-12-05).** The collector visits only mailboxes
+with pending rows. Publication adds a mailbox to the set. The mailbox
+leaves the set when its last row settles or the component is removed.
+Room snapshot insertion
+derives membership from the inserted journal. The peer restore pass
+rebuilds membership after journal values change in place. Hidden receivers
+keep their pending work and rejoin collection when they are visible.
+The action mailbox collector still maintains caller watches.
 
 Derive active receiver work from the canonical journals. Keep delivery-ready rows,
 retry rows, incomplete calls with active-time deadlines, unbound handlers waiting
@@ -247,9 +255,9 @@ object was disabled or enabled, an owner link changed, or a journal was added
 to a state. Each collector now takes its lane's local active test, and a
 non-empty `LocalCallWatches` counts for any lane. So an idle receiver no
 longer pays for subject resolution, room-pace reads, maintenance or building
-candidates. Collection still checks each journal once per tick. Still open:
-a persistent ready/waiting set with wake conditions (the paragraphs above),
-which would make that check incremental.
+candidates. Call and outcome collection still check each journal once per
+tick. Native facts with unbound handlers stay in the pending set. A later
+cut can add wake conditions for rows that wait on a binding change.
 
 No asynchronous worker-ready flag may decide whether a canonical delivery runs.
 An invalidated address/work projection is rebuilt synchronously or uses the

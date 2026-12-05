@@ -158,12 +158,8 @@ impl Plugin for GgrsBackendPlugin {
             });
         });
 
-        // ⛔ NO SYSTEM REPAIRS STATE AFTER A LOAD. GGRS restores each component
-        // whole (a cursor codec is only the checksum projection), so a load
-        // yields exactly the saved world; anything that rewrote it here would
-        // be a correction applied only on rollback — a resimulated run
-        // diverging from the uninterrupted one. The set exists so
-        // `count_load_run` can count loads.
+        // GGRS restores the canonical state. Reconcile refreshes derived
+        // data from that state before the next simulation tick.
         app.configure_sets(
             LoadWorld,
             AmbitionLoadWorldSet::Reconcile.after(LoadWorldSystems::Mapping),
@@ -176,7 +172,10 @@ impl Plugin for GgrsBackendPlugin {
         )
         .add_systems(
             LoadWorld,
-            ambition_platformer2d_runtime::ignition::clear_on_restore
+            (
+                ambition_platformer2d_runtime::ignition::clear_on_restore,
+                ambition_platformer2d_runtime::behavior_events::rebuild_after_peer_restore,
+            )
                 .in_set(AmbitionLoadWorldSet::Reconcile),
         )
         // The witness pass of `first_run_witness` runs the checksum half of

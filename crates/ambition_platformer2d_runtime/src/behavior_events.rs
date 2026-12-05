@@ -8,6 +8,7 @@ use ambition_platformer2d_core::snapshot::{SnapshotState, Reader, put_bytes};
 use ambition_platformer2d_shared_tangle::lifecycle::*;
 use ambition_world_port::behavior::*;
 use bevy::{ecs::{lifecycle::HookContext, world::DeferredWorld}, prelude::*};
+use crate::behavior_inbox::{BehaviorInbox, Lane};
 use crate::object_behaviors::BehaviorInstance;
 
 type Dispatch = fn(&mut ExtensionInvocations, &str, &str, InvocationScope, &[u8], InvocationReceipt)
@@ -54,8 +55,7 @@ fn install_source<P: Port>(app: &mut App, owner: &'static str, selector: &str, t
     // Every fact port is read from the one EventMailbox journal: the first
     // source installs its collector, and later ones only offer their port.
     if first {
-        app.install_extension_trigger::<P, _>(ACTOR_THINK, owner,
-            crate::behavior_inbox::collect::<EventMailbox>(crate::behavior_inbox::Lane::Fact, EventMailbox::has_pending));
+        app.install_extension_trigger::<P, _>(ACTOR_THINK, owner, collect_pending);
     } else {
         app.offer_extension_trigger::<P>(ACTOR_THINK, owner);
     }
@@ -101,9 +101,11 @@ impl SnapshotState for EventMailbox {
 struct EventRoutes {
     routes: BTreeMap<(ObjectRef, String), Vec<(Entity, String)>>,
     reverse: BTreeMap<Entity, BTreeSet<(ObjectRef, String)>>,
+    pending: BTreeSet<Entity>,
 }
 impl EventRoutes {
     fn remove(&mut self, entity: Entity) {
+        self.pending.remove(&entity);
         for key in self.reverse.remove(&entity).unwrap_or_default() {
             if let Some(receivers) = self.routes.get_mut(&key) {
                 receivers.retain(|(receiver, _)| *receiver != entity);
@@ -113,9 +115,12 @@ impl EventRoutes {
     }
 }
 fn insert_routes(mut world: DeferredWorld, context: HookContext) {
-    let subscriptions = world.get::<EventMailbox>(context.entity).unwrap().subscriptions.clone();
+    let mailbox = world.get::<EventMailbox>(context.entity).unwrap();
+    let pending = mailbox.has_pending();
+    let subscriptions = mailbox.subscriptions.clone();
     let Some(mut routes) = world.get_resource_mut::<EventRoutes>() else { return; };
     routes.remove(context.entity);
+    if pending { routes.pending.insert(context.entity); }
     for row in subscriptions {
         let key = (row.source, row.event);
         routes.routes.entry(key.clone()).or_default().push((context.entity, row.key));
@@ -124,6 +129,30 @@ fn insert_routes(mut world: DeferredWorld, context: HookContext) {
 }
 fn remove_routes(mut world: DeferredWorld, context: HookContext) {
     if let Some(mut routes) = world.get_resource_mut::<EventRoutes>() { routes.remove(context.entity); }
+}
+
+fn collect_pending(
+    routes: Res<EventRoutes>,
+    scopes: Query<(&SessionScopedEntity, &ObjectOccurrence), With<EventMailbox>>,
+    mut inbox: ResMut<BehaviorInbox>,
+) {
+    for &state in &routes.pending {
+        if let Ok((session, occurrence)) = scopes.get(state) {
+            inbox.include(state, occurrence.reference(session.0), Lane::Fact);
+        }
+    }
+}
+
+/// Rebuild pending work after a peer snapshot updates journals in place.
+/// Keep hidden receivers in the set so they can resume when they are enabled.
+pub fn rebuild_after_peer_restore(world: &mut World) {
+    use bevy::ecs::{entity_disabling::Disabled, query::Allow};
+    if !world.contains_resource::<EventRoutes>() { return; }
+    let pending = world.query_filtered::<(Entity, &EventMailbox), Allow<Disabled>>()
+        .iter(world)
+        .filter_map(|(entity, mailbox)| mailbox.has_pending().then_some(entity))
+        .collect();
+    world.resource_mut::<EventRoutes>().pending = pending;
 }
 
 pub(crate) fn prepare(world: &World, methods: &[BehaviorMethod], references: &[(String, ambition_world_port::object_target::ObjectTarget)],
@@ -249,6 +278,7 @@ pub(crate) fn queue_row(world: &mut DeferredWorld<'_>, entity: Entity, source: O
     mailbox.rows.push(EventRow {delivery: BehaviorEventDelivery {sequence, subscription: key, source,
         event: event.to_owned(), tick: now, progress: DeliveryProgress::default()},
         bytes: bytes.to_vec(), max_attempts: 1});
+    world.resource_mut::<EventRoutes>().pending.insert(entity);
     true
 }
 /// The routing key of a signal on `topic`, once signals are installed.
@@ -311,7 +341,7 @@ pub(crate) fn admit_signal(world: &mut World, source: ObjectRef, authority: Simu
 }
 
 impl EventMailbox {
-    pub(crate) fn has_pending(&self) -> bool { self.rows.iter().any(|row| row.delivery.progress.pending()) }
+    fn has_pending(&self) -> bool { self.rows.iter().any(|row| row.delivery.progress.pending()) }
     pub(crate) fn deliveries<'a>(&'a self, instance: &'a BehaviorInstance)
         -> impl Iterator<Item = (u64, u64, String, &'a str)> + 'a {
         self.rows.iter().filter(|row| row.delivery.progress.pending()).filter_map(|row| {
@@ -326,21 +356,25 @@ impl EventMailbox {
         row.max_attempts = attempts;
         Some(row.bytes.clone())
     }
-    pub(crate) fn invalid_payload(&mut self, sequence: u64) {
-        if let Some(row) = self.rows.iter_mut().find(|row| row.delivery.sequence == sequence) {
-            row.delivery.progress.retire("native_event_payload_invalid");
-        }
-    }
     fn history(&self) -> BehaviorEventHistory {
         BehaviorEventHistory {deliveries: self.rows.iter().map(|row| row.delivery.clone()).collect(), dropped: self.dropped}
     }
 }
 pub(crate) fn settle(world: &mut World, state: Entity, sequence: u64, event: InvocationEvent) {
     let now = world.resource::<ambition_time::SimTick>().0;
-    if let Some(mut mailbox) = world.get_mut::<EventMailbox>(state) {
-        if let Some(row) = mailbox.rows.iter_mut().find(|row| row.delivery.sequence == sequence) {
-            row.delivery.progress.settle(now, event, row.max_attempts);
-        }
+    update_delivery(world, state, sequence, |row| row.delivery.progress.settle(now, event, row.max_attempts));
+}
+
+pub(crate) fn retire_invalid_payload(world: &mut World, state: Entity, sequence: u64) {
+    update_delivery(world, state, sequence, |row| row.delivery.progress.retire("native_event_payload_invalid"));
+}
+
+fn update_delivery(world: &mut World, state: Entity, sequence: u64, update: impl FnOnce(&mut EventRow)) {
+    let Some(mut mailbox) = world.get_mut::<EventMailbox>(state) else { return; };
+    let Some(row) = mailbox.rows.iter_mut().find(|row| row.delivery.sequence == sequence) else { return; };
+    update(row);
+    if !row.delivery.progress.pending() && !mailbox.has_pending() {
+        world.resource_mut::<EventRoutes>().pending.remove(&state);
     }
 }
 
@@ -456,6 +490,60 @@ mod tests {
     use super::*;
     use ambition_platformer2d_core::snapshot::{decode_state, encode_state};
     use ambition_platformer2d_shared_tangle::sim_id::SimId;
+
+    #[test]
+    fn pending_fact_work_follows_settlement_and_both_restore_paths() {
+        let mut world = World::new();
+        world.init_resource::<EventRoutes>();
+        world.insert_resource(ambition_time::SimTick(10));
+        let state = world.spawn(EventMailbox {capacity: 2, max_bytes: 32, ..Default::default()}).id();
+        let idle = world.spawn(EventMailbox::default()).id();
+        let empty = encode_state(world.get::<EventMailbox>(state).unwrap());
+        let pending = |world: &World| world.resource::<EventRoutes>().pending.clone();
+        assert!(pending(&world).is_empty());
+
+        let source = ObjectRef {session: 1, allocation_room: None, sequence: 7};
+        for key in ["first", "second"] {
+            assert!(queue_row(&mut DeferredWorld::from(&mut world), state, source, "event", key.into(), &[7]));
+        }
+        assert_eq!(pending(&world), BTreeSet::from([state]));
+        let queued = encode_state(world.get::<EventMailbox>(state).unwrap());
+        let queue = |world: &mut World, sequence, now| {
+            world.resource_mut::<ambition_time::SimTick>().0 = now;
+            world.get_mut::<EventMailbox>(state).unwrap().queue_delivery(sequence, now, true, 2)
+        };
+        assert_eq!(queue(&mut world, 0, 10), None);
+        assert_eq!(queue(&mut world, 0, 11), Some(vec![7]));
+        settle(&mut world, state, 0, InvocationEvent::Started);
+        settle(&mut world, state, 0, InvocationEvent::Faulted);
+        assert_eq!(pending(&world), BTreeSet::from([state]));
+        assert_eq!(queue(&mut world, 0, 11), None);
+        assert_eq!(queue(&mut world, 0, 12), Some(vec![7]));
+        settle(&mut world, state, 0, InvocationEvent::Started);
+        settle(&mut world, state, 0, InvocationEvent::Committed);
+        assert_eq!(pending(&world), BTreeSet::from([state]));
+        assert_eq!(queue(&mut world, 1, 12), Some(vec![7]));
+        retire_invalid_payload(&mut world, state, 1);
+        assert!(pending(&world).is_empty());
+
+        world.entity_mut(state).insert(decode_state::<EventMailbox>(&queued).unwrap());
+        assert_eq!(pending(&world), BTreeSet::from([state]));
+        world.entity_mut(state).insert(decode_state::<EventMailbox>(&empty).unwrap());
+        assert!(pending(&world).is_empty());
+
+        world.entity_mut(state).insert(bevy::ecs::entity_disabling::Disabled);
+        *world.get_mut::<EventMailbox>(state).unwrap() = decode_state(&queued).unwrap();
+        rebuild_after_peer_restore(&mut world);
+        assert_eq!(pending(&world), BTreeSet::from([state]));
+        *world.get_mut::<EventMailbox>(state).unwrap() = decode_state(&empty).unwrap();
+        rebuild_after_peer_restore(&mut world);
+        assert!(pending(&world).is_empty());
+
+        world.entity_mut(state).insert(decode_state::<EventMailbox>(&queued).unwrap());
+        world.despawn(state);
+        assert!(pending(&world).is_empty());
+        assert!(world.get::<EventMailbox>(idle).is_some());
+    }
 
     #[test]
     fn facts_keep_occurrence_identity_and_never_write_an_independent_room() {

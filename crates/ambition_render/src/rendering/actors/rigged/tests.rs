@@ -1305,6 +1305,42 @@ fn the_admirals_recoil_blend_and_follow_through_sample_action_time() {
 }
 
 #[test]
+fn the_gnus_pinned_walk_tweens_across_the_loop_boundary() {
+    use ambition_sprite_sheet::character::CharacterAnim::Walk;
+
+    let sprites = ambition_sprite_sheet::test_support::shared_sprites();
+    let target = "content://ambition_shared/sprites/full/gnu_ton_boss/giant_gnu";
+    let flipbook = RiggedSpriteAsset::baked(&sprites, target).expect("the GNU's published parts");
+    let sheet = sheet_with(&sprites, target, Some(flipbook));
+    let row = sheet.spec.clip_slot(["walk"]).expect("the GNU's walk row");
+    let count = sheet.spec.frame_count_at(row);
+    let duration = sheet.spec.duration_secs_at(row);
+    let (mut app, root) = app_with(&sprites, true, sheet);
+    settle(&mut app);
+    let owner = owner(&app, root);
+
+    let mut draw = |frame_progress: f32, looping| {
+        let mut animator = app.world_mut().get_mut::<CharacterAnimator>(root).unwrap();
+        animator.request_clip(["walk"], Walk);
+        animator.slave_clip_to_seconds(frame_progress * duration / count as f32, looping);
+        animator.tick(0.0);
+        drop(animator);
+        app.update();
+        let sample = app.world().get::<RiggedLocalSample>(owner).unwrap();
+        (sample.frame, sample.parts().unwrap().to_vec())
+    };
+
+    let last = count - 1;
+    let held = draw(last as f32 + 0.75, false);
+    let early = draw(last as f32 + 0.25, true);
+    let late = draw(last as f32 + 0.75, true);
+    assert_eq!([held.0, early.0, late.0], [last; 3]);
+    assert_ne!(held.1, early.1, "the loop moves beyond the last frame's pose");
+    assert_ne!(early.1, late.1, "the parts keep moving toward the first frame");
+    assert_eq!(draw(count as f32 + 0.25, true).0, 0);
+}
+
+#[test]
 fn a_paired_clip_keeps_the_foot_pivots_and_walk_clock_at_the_handoffs() {
     use ambition_sprite_sheet::character::CharacterAnim::Walk;
 

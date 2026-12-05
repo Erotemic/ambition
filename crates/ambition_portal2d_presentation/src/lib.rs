@@ -68,7 +68,7 @@ pub use view_cones::{
     debug_portal_view_zones, effective_portal_capture_budget, flush_portal_view_cone_debug_dump,
     handle_portal_view_cone_dump_hotkey, selected_portal_view_cone_debug_rows,
     sync_portal_view_cones, EffectivePortalCaptureBudget, PortalApertureLosQuality,
-    PortalCaptureCameraMode, PortalCaptureQualityBudget, PortalConeMesh, PortalDebugOverlay,
+    NestedPortalCapture, PortalCaptureCameraMode, PortalCaptureQualityBudget, PortalConeMesh, PortalDebugOverlay,
     PortalViewConeConfig, PortalViewConeDebugDumpRequest, PortalViewConeDebugRow,
     PortalViewConeMode, PortalViewConeRule, PortalViewCones, PortalViewConeSourceClipPolicy,
     PortalViewConeVisibilityMode,

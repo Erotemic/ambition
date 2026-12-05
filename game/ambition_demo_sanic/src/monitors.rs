@@ -168,7 +168,7 @@ pub fn dress_monitor_boxes(
         }
         match want {
             Some(row) => {
-                let request = ambition_platformer2d::sim_view::ClipRequest::from_chain(&[row]).expect("one row");
+                let request = ambition_platformer2d::sim_view::ClipRequest::only(row);
                 commands.entity(entity).insert(PropClip(request));
             }
             None => {

@@ -42,8 +42,8 @@ pub struct PortalPresentationPlugin {
     /// ([`visuals::sync_portal_disorientation_indicator`]).
     pub disorientation: bool,
     /// The through-portal view windows: each portal shows a render-to-texture
-    /// capture of the world in front of its partner, receding into its host
-    /// surface, with 1-frame-lag recursion when portals face each other
+    /// capture of the world in front of its partner. A nested window has
+    /// its own capture in the view of its parent.
     /// ([`view_cones::sync_portal_view_cones`]; tune via
     /// [`crate::PortalViewConeConfig`]).
     pub view_cones: bool,
@@ -175,6 +175,10 @@ impl Plugin for PortalPresentationPlugin {
                     // instead of registering render assets in headless apps (same
                     // pattern as `avatar::trail.rs`). Chained `run_if`s are ANDed.
                     view_cones::sync_portal_view_cones
+                        .run_if(resource_exists::<Assets<Image>>)
+                        .run_if(resource_exists::<Assets<Mesh>>)
+                        .run_if(resource_exists::<Assets<crate::PortalClipMaterial>>),
+                    view_cones::sync_nested_portal_views
                         .run_if(resource_exists::<Assets<Image>>)
                         .run_if(resource_exists::<Assets<Mesh>>)
                         .run_if(resource_exists::<Assets<crate::PortalClipMaterial>>),

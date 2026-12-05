@@ -5,8 +5,7 @@
 //! partner mapping, with line-of-sight sampling controlling visibility; static
 //! and off modes bypass that calculation. Rigs update mesh/camera state in place
 //! and are recreated only when pair topology or capture dimensions change.
-//! Dedicated render layers prevent a capture from sampling its own window;
-//! positive recursion depth permits one-frame-lag views of other windows.
+//! Each nested window has its own view and draws only in its parent capture.
 
 #![allow(unused_imports)]
 use ambition_sprite_fx::planar::PreparedPlanarMesh;
@@ -40,38 +39,9 @@ const WORLD_RENDER_LAYER: usize = 0;
 /// other render-layer reservations, because the pass that keeps each camera
 /// to its own live room moves a stamped window off this layer.
 pub use ambition_platformer2d_shared_tangle::camera_layers::PORTAL_WINDOW_RENDER_LAYER;
-/// Base of the per-portal window layers. Every window mesh carries the shared
-/// [`PORTAL_WINDOW_RENDER_LAYER`] (rendered by the main camera) and its own
-/// `base + slot` layer. A capture camera can then see every other portal's
-/// window (recursion). It sees its own only when the pair looks at itself
-/// (`pair_looks_at_itself`): on a thin-wall pair a self-capture shows as a
-/// nested window with one frame of lag, and it is not correct optics.
-const PORTAL_WINDOW_SELF_LAYER_BASE: usize = 512;
-
-/// The layers a portal's window mesh draws on.
-///
-/// The debug dump uses this too, to report whether a pane and an actor share
-/// a layer. A second spelling could make the report disagree with the renderer.
-pub(crate) fn portal_window_render_layers(channel: PortalChannel) -> RenderLayers {
-    // The shared layer is what the main camera renders. The per-portal layer
-    // lets other rigs' captures include this window, but never its own capture.
-    // While two rooms are live, the room pass of the renderer moves the shared
-    // layer of a stamped window to the window layer of its room.
-    RenderLayers::layer(PORTAL_WINDOW_RENDER_LAYER).with(portal_window_self_layer(channel))
-}
-
-fn portal_window_self_layer(channel: PortalChannel) -> usize {
-    PORTAL_WINDOW_SELF_LAYER_BASE + portal_channel_render_slot(channel)
-}
-
-/// The per-portal window layers of every placed portal EXCEPT `own` — the set
-/// a capture camera may see when recursion is on.
-fn other_window_layers(all: &[PlacedPortal], own: PortalChannel) -> Vec<usize> {
-    all.iter()
-        .filter(|p| p.channel != own)
-        .map(|p| portal_window_self_layer(p.channel))
-        .collect()
-}
+mod nested;
+pub use nested::NestedPortalCapture;
+pub(crate) use nested::sync as sync_nested_portal_views;
 
 fn portal_channel_render_slot(channel: PortalChannel) -> usize {
     match channel {
@@ -98,9 +68,7 @@ fn portal_channel_render_slot(channel: PortalChannel) -> usize {
 /// that at every quality tier. The parallax budget sets which panels the room
 /// has; the capture draws the same panels the main view draws.
 fn capture_render_layers(
-    recursion_depth: u32,
     parallax_layer: usize,
-    other_windows: &[usize],
     room_band: Option<usize>,
 ) -> RenderLayers {
     let mut layers = RenderLayers::layer(WORLD_RENDER_LAYER);
@@ -110,16 +78,7 @@ fn capture_render_layers(
     if let Some(band) = room_band {
         layers = layers.with(band);
     }
-    layers = layers.with(parallax_layer);
-    // Recursion sees other portals' windows through their per-portal layers.
-    // The shared window layer would include this rig's own mesh and feed the
-    // capture back into itself.
-    if recursion_depth > 0 {
-        for &layer in other_windows {
-            layers = layers.with(layer);
-        }
-    }
-    layers
+    layers.with(parallax_layer)
 }
 
 /// Host seam: whether the F1 debug overlay is currently active. Portal debug
@@ -526,22 +485,15 @@ pub struct PortalViewConeConfig {
     /// Hard cap on the capture texture's long side (GPU memory guard; a
     /// 2048×256 RGBA capture is ~2 MB per portal).
     pub max_resolution: u32,
-    /// Portal-window capture recursion. `0` (the default) makes capture
-    /// cameras see only the world layer. Positive values include other portal
-    /// windows, with one frame of lag. Such a window is drawn for the eye, not
-    /// for the capture's camera, so the picture in it is not the far side:
-    /// it is not seamless (`scripts/checks/check_portal_window_seams.py`, case D at
-    /// recursion 1). A correct nested window needs a rig for each path.
+    /// Maximum number of nested captures along a window path.
+    /// Zero shows only the room beyond the first portal.
     pub recursion_depth: u32,
     /// Render z of the window mesh. Defaults to [`crate::PORTAL_WINDOW_Z`]: above
     /// the portal rims and labels (9.0–9.2) and the exit body copy, so the captured
     /// far side draws as one seamless source. Below actors (20), so a near-side
     /// actor still occludes it. Above world blocks (0).
     pub z: f32,
-    /// Tint multiplied over the capture (opaque). It also attenuates recursion:
-    /// a capture sees other portals' windows, so facing portals recurse with one
-    /// frame of lag. Below white, each nested level multiplies the tint and the
-    /// recursion fades to dark. 1.0 = no attenuation; ~0.8 = a calm fade.
+    /// Multiply the captured image by this tint at each window.
     pub tint: Color,
     /// Debug: draw gizmo outlines of each portal's EXIT sample zone (the
     /// `ViewCone::source` rect, in the portal's channel color, in front of its
@@ -635,6 +587,7 @@ pub struct PortalViewRig {
     channel: PortalChannel,
     view_basis: Mat2,
     exit_plane: Vec4,
+    nested_seed: Option<nested::Seed>,
     backdrop_slot: usize,
     parallax_anchor: Vec2,
     parallax_visible_view: Option<Vec2>,
@@ -702,11 +655,6 @@ impl PortalViewRig {
         self.exit_plane
     }
 
-    /// The capture can show other portal windows.
-    pub fn allows_nested_windows(&self) -> bool {
-        self.rebuild.recursion_depth > 0
-    }
-
     /// Whether this rig serves `portal` of live room `room`.
     pub fn serves(
         &self,
@@ -739,7 +687,7 @@ impl PortalViewRig {
         self.parallax_anchor
     }
 
-    /// Extent of the full mapped view in world units, before any capture crop.
+    /// Width and height of the full mapped view along the world axes.
     pub fn parallax_visible_view(&self) -> Option<Vec2> {
         self.parallax_visible_view
     }
@@ -963,7 +911,7 @@ mod mesh;
 // `view_cones::<item>` paths stay valid.
 mod debug;
 pub use debug::*;
-use geometry::{eased_blend, takes_over, pair_looks_at_itself, 
+use geometry::{eased_blend, takes_over,
     aperture_los_rays, aperture_visibility_fraction, capture_dims, compute_cone, cone_render,
     inset_viewer_corners, visibility_route_summary, ApertureLosRay, ConeRender, RebuildKey,
     WindowShape,
@@ -1035,7 +983,8 @@ pub fn sync_portal_view_cones(
         &mut Camera,
         &mut RenderTarget,
         &mut RenderLayers,
-    )>,
+    ), Without<NestedPortalCapture>>,
+    nested_rigs: Query<&PortalViewRig, With<NestedPortalCapture>>,
     mut cones: Query<&mut Transform, (With<PortalConeMesh>, Without<PortalViewRig>)>,
     screen_density: GameplayScreenDensity,
     // The session's portal map convention, from the resource that owns it.
@@ -1203,19 +1152,13 @@ pub fn sync_portal_view_cones(
                 capture_frame,
                 screen_scale,
             ),
-            recursion_depth: effective.recursion_depth,
         };
         if rig.rebuild != rebuild {
             retire_rig(&mut commands, entity, &rig);
             continue;
         }
         served.push((rig.room, rig.observer, rig.channel));
-        layers.set_if_neq(capture_render_layers(
-            effective.recursion_depth,
-            rig.parallax_layer(),
-            &windows_a_capture_may_see(all, &portal, &partner, room_band),
-            room_band,
-        ));
+        layers.set_if_neq(capture_render_layers(rig.parallax_layer(), room_band));
 
         let plan = compute_cone(&portal, &partner, &eye.config, viewer, frame.size, convention);
         // Which pane of the pair the viewer is in front of, before the window
@@ -1368,7 +1311,6 @@ pub fn sync_portal_view_cones(
                 capture_frame,
                 screen_scale,
             ),
-            recursion_depth: effective.recursion_depth,
         };
         let plan = compute_cone(portal, &partner, &eye.config, viewer, frame.size, convention);
         // A rig that is built again goes on from the blend it had. A window
@@ -1419,7 +1361,7 @@ pub fn sync_portal_view_cones(
             wanting.push((at_seam, distance, portal_channel_render_slot(portal.channel), true, None,
                 (placement.room, observer, portal.channel)));
         }
-        fresh.push((render, capture_frame, rebuild, exit, z, portal, placement, observer, frame, all, partner, room_band,
+        fresh.push((render, capture_frame, rebuild, exit, z, portal, placement, observer, frame, partner, room_band,
             mapped_view, blend, shown, pane_dominant));
     }
     }
@@ -1450,6 +1392,7 @@ pub fn sync_portal_view_cones(
                     } else {
                         tex
                     };
+                    rig.nested_seed = nested::Seed::from_render(effective.recursion_depth, &r, mapped_view, exit);
                     if size != rig.target_size {
                         let image = capture_image(images, size);
                         *target = RenderTarget::Image(ImageRenderTarget::from(image));
@@ -1479,7 +1422,7 @@ pub fn sync_portal_view_cones(
                 }
                 let anchor = mapped_view.map_or(uncropped_center, |view| view.center);
                 rig.parallax_anchor = frame.to_render(anchor, 0.0).truncate();
-                rig.parallax_visible_view = mapped_view.map(|view| view.size);
+                rig.parallax_visible_view = mapped_view.map(geometry::CaptureCameraFrame::world_extent);
                 rig.exit_plane = crate::clip_plane_render(&frame, exit.frame.origin, exit.frame.normal);
                 if let RenderTarget::Image(image) = &*target {
                     let draw = PortalClipMaterial::window(
@@ -1522,7 +1465,7 @@ pub fn sync_portal_view_cones(
 
     // Spawn the new rigs, each with the budget's answer.
     let mut free_backdrop_slots = None;
-    for (mut render, capture_frame, rebuild, exit, z, portal, placement, observer, frame, all, partner, room_band,
+    for (mut render, capture_frame, rebuild, exit, z, portal, placement, observer, frame, partner, room_band,
         mapped_view, blend, shown, pane_dominant) in fresh
     {
         // A rig waits for its first capture before it draws a window.
@@ -1559,7 +1502,7 @@ pub fn sync_portal_view_cones(
                 // ([`shut_window_mesh`]), never a hidden entity.
                 Visibility::Inherited,
                 PortalConeMesh,
-                portal_window_render_layers(portal.channel),
+                RenderLayers::layer(PORTAL_WINDOW_RENDER_LAYER),
                 // The window is of this live room: only a camera that frames
                 // the room draws it while two rooms are live.
                 placement.stamp(),
@@ -1596,7 +1539,8 @@ pub fn sync_portal_view_cones(
         // use until then.
         let backdrop_slot = free_backdrop_slots
             .get_or_insert_with(|| {
-                let used: HashSet<_> = rigs.iter().map(|(_, rig, ..)| rig.backdrop_slot).collect();
+                let used: HashSet<_> = rigs.iter().map(|(_, rig, ..)| rig.backdrop_slot)
+                    .chain(nested_rigs.iter().map(|rig| rig.backdrop_slot)).collect();
                 (0..).filter(move |slot| !used.contains(slot))
             })
             .next()
@@ -1604,9 +1548,7 @@ pub fn sync_portal_view_cones(
         commands.spawn((
             Camera2d,
             Camera {
-                // From the channel's stable render slot, not the query index,
-                // which is not stable and would shuffle capture order.
-                order: -8 - portal_channel_render_slot(portal.channel) as isize,
+                order: nested::ROOT_CAMERA_ORDER,
                 is_active: active,
                 clear_color: ClearColorConfig::Custom(CAPTURE_CLEAR),
                 ..default()
@@ -1618,9 +1560,7 @@ pub fn sync_portal_view_cones(
                 RenderTarget::Image(ImageRenderTarget::from(image))
             }),
             capture_render_layers(
-                effective.recursion_depth,
                 PrivateCameraLayer::PortalBackdrop.at(backdrop_slot),
-                &windows_a_capture_may_see(all, portal, &partner, room_band),
                 room_band,
             ),
             Projection::Orthographic(OrthographicProjection {
@@ -1635,6 +1575,7 @@ pub fn sync_portal_view_cones(
                 channel: portal.channel,
                 view_basis: render_view_basis(&portal.aperture(), &partner.aperture(), convention),
                 exit_plane: crate::clip_plane_render(&frame, exit.frame.origin, exit.frame.normal),
+                nested_seed: render.as_ref().and_then(|r| nested::Seed::from_render(effective.recursion_depth, r, mapped_view, exit)),
                 backdrop_slot,
                 parallax_anchor: frame
                     .to_render(
@@ -1644,7 +1585,7 @@ pub fn sync_portal_view_cones(
                         0.0,
                     )
                     .truncate(),
-                parallax_visible_view: mapped_view.map(|view| view.size),
+                parallax_visible_view: mapped_view.map(geometry::CaptureCameraFrame::world_extent),
                 rebuild,
                 blend,
                 shown,
@@ -1698,33 +1639,6 @@ struct RoomEye<'a> {
     /// What the observer's camera shows, the rect its windows are clipped to.
     view: geometry::CaptureCameraFrame,
     screen_scale: Vec2,
-}
-
-/// The per-portal window layers a capture of `own` may see when recursion is
-/// on: each other window of its room, while one room is live, and its own
-/// window when it and its partner look at each other
-/// ([`pair_looks_at_itself`]).
-///
-/// While two or more rooms are live it sees none. A per-portal layer is the
-/// layer of a channel, and two live rooms can each hold a portal of one
-/// channel at the same coordinates, so a capture would draw a window of the
-/// other room.
-fn windows_a_capture_may_see(
-    all: &[PlacedPortal],
-    own: &PlacedPortal,
-    partner: &PlacedPortal,
-    room_band: Option<usize>,
-) -> Vec<usize> {
-    match room_band {
-        Some(_) => Vec::new(),
-        None => {
-            let mut layers = other_window_layers(all, own.channel);
-            if pair_looks_at_itself(own, partner) {
-                layers.push(portal_window_self_layer(own.channel));
-            }
-            layers
-        }
-    }
 }
 
 /// `Shift+F8` requests a portal view-cone dump. Plain F8 remains the gameplay

@@ -10,7 +10,6 @@ use super::*;
 pub(crate) struct RebuildKey {
     pub(crate) world_size: Vec2,
     pub(crate) tex: UVec2,
-    pub(crate) recursion_depth: u32,
 }
 
 /// The capture texture dims for a rig: the LONG side covers the exit's
@@ -153,9 +152,14 @@ impl CaptureCameraFrame {
         axis.extend(offset)
     }
 
+    /// The width and height of the frame along the world axes.
+    pub(super) fn world_extent(self) -> Vec2 {
+        self.axis.abs() * self.size.x + self.down().abs() * self.size.y
+    }
+
     /// The axis-aligned bounds of the rect it frames, as `(min, max)`.
     pub(crate) fn bounds(&self) -> (Vec2, Vec2) {
-        let half = self.axis.abs() * self.size.x * 0.5 + self.down().abs() * self.size.y * 0.5;
+        let half = self.world_extent() * 0.5;
         (self.center - half, self.center + half)
     }
 
@@ -259,7 +263,7 @@ impl SolidWorldQuery for SliceSolids<'_> {
 const LOS_SAMPLE_INSET: f32 = 2.0;
 /// Lift LOS aperture samples away from the portal host face so rays do not land
 /// exactly on the uncarved wall/floor geometry.
-const APERTURE_LOS_SURFACE_LIFT: f32 = 12.0;
+pub(super) const APERTURE_LOS_SURFACE_LIFT: f32 = 12.0;
 const APERTURE_LOS_TARGET_BACKOFF: f32 = 4.0;
 
 #[derive(Clone, Copy, Debug, PartialEq)]
@@ -477,26 +481,6 @@ pub(crate) fn takes_over(viewer: &PortalViewer, portal: ambition_portal2d::Porta
 
 pub(crate) fn came_through(eye: Vec2, partner: &PlacedPortal) -> bool {
     (eye - partner.pos).dot(partner.normal) < 0.0
-}
-
-/// True when the two ends of a pair look at each other across open space:
-/// each one is in front of the other.
-///
-/// The window of such an end shows the room in front of its partner, and that
-/// room has the end itself in it, with its window: the picture in the picture
-/// (two portals that face give a row of images of what is between them). So
-/// the capture of this end may draw this end's own window. The window is
-/// behind the surface of the end, in its wall, so it covers no part of the
-/// room that the capture films.
-///
-/// A pair that does not look at itself must not: on a thin wall the window of
-/// an end is in the same place as the room in front of its partner, and a
-/// capture that drew it would film its own picture in place of the room.
-pub(crate) fn pair_looks_at_itself(portal: &PlacedPortal, partner: &PlacedPortal) -> bool {
-    /// More than the two ends of a thin wall are apart.
-    const CLEAR: f32 = 8.0;
-    (partner.pos - portal.pos).dot(portal.normal) > CLEAR
-        && (portal.pos - partner.pos).dot(partner.normal) > CLEAR
 }
 
 /// Below this blend a window that eases shut is shut.
@@ -896,6 +880,18 @@ pub(crate) fn compute_cone(
     world_size: Vec2,
     convention: ambition_portal2d::pieces::MapConvention,
 ) -> ConePlan {
+    compute_cone_in_view(portal, partner, config, viewer, world_size, convention, None)
+}
+
+pub(super) fn compute_cone_in_view(
+    portal: &PlacedPortal,
+    partner: &PlacedPortal,
+    config: &PortalViewConeConfig,
+    viewer: Option<&PortalViewer>,
+    world_size: Vec2,
+    convention: ambition_portal2d::pieces::MapConvention,
+    sight: Option<&super::nested::Sight>,
+) -> ConePlan {
     let enter = portal.aperture();
     let exit = partner.aperture();
     let closed = || {
@@ -1000,19 +996,22 @@ pub(crate) fn compute_cone(
             los_origin: corner,
             los_frame: enter,
         };
-        let direct_fraction = visible_candidate_fraction(
-            direct_candidate,
-            &enter,
-            &v.occluders,
-            config.aperture_los_quality,
-        )
-        .unwrap_or(0.0);
+        let direct_fraction = if let Some(sight) = sight {
+            sight.fraction(corner, &enter, config.aperture_los_quality)
+        } else {
+            visible_candidate_fraction(
+                direct_candidate,
+                &enter,
+                &v.occluders,
+                config.aperture_los_quality,
+            ).unwrap_or(0.0)
+        };
         if direct_fraction > 0.0 {
             best = best.max(direct_fraction);
             push_unique_eye(&mut eyes, direct_candidate.wedge_eye);
         }
 
-        if let Some((resolved, via_partner)) = window_eye(&enter, &exit, corner, convention) {
+        if let Some((resolved, via_partner)) = sight.is_none().then(|| window_eye(&enter, &exit, corner, convention)).flatten() {
             if config
                 .visibility_mode
                 .admit_through_portal(direct_fraction, via_partner)
@@ -1034,7 +1033,7 @@ pub(crate) fn compute_cone(
             }
         }
 
-        if config.visibility_mode.admit_exit_side(direct_fraction)
+        if sight.is_none() && config.visibility_mode.admit_exit_side(direct_fraction)
             && (corner - exit.frame.origin).dot(exit.frame.normal) < 0.0
         {
             let candidate = VisibleEyeCandidate {
@@ -1070,7 +1069,7 @@ pub(crate) fn compute_cone(
     // the far side joined to it at the one seam.
     let host_limit = host_depth_limit(
         &enter,
-        &v.occluders,
+        sight.map_or(v.occluders.as_slice(), |sight| sight.occluders),
         config.dynamic_depth_close.max(config.min_depth).max(1.0),
     );
     let min = view_cone(
@@ -1203,6 +1202,18 @@ pub(crate) fn cone_render(
             view.clip(&cone.entry_quad)
         }
     };
+    project_window_polygon(poly, enter, exit, frame, z, capture_frame, convention)
+}
+
+pub(super) fn project_window_polygon(
+    poly: Vec<Vec2>,
+    enter: &PortalAperture,
+    exit: &PortalAperture,
+    frame: &PortalWorldFrame,
+    z: f32,
+    capture_frame: Option<CaptureCameraFrame>,
+    convention: ambition_portal2d::pieces::MapConvention,
+) -> Option<ConeRender> {
     if poly.len() < 3 {
         return None;
     }

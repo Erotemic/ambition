@@ -297,6 +297,13 @@ sheet and part products. The owner can still drive a row with phase or
 elapsed seconds. The [native playback check](../../../dev/ambition_dev_measurements/summaries/clip1-authored-loop-rule-20261205.md)
 sampled the sprite and landmark clocks on both publications.
 
+**Built (2026-12-05), timed loop boundary:** a row on an explicit looping
+clock interpolates from its last frame to its first. A move that supplies
+normalized progress holds its last frame. When that move releases the row
+and the sheet declares a loop, the sheet clock can continue on the same row.
+The sprite check covers both rules at the last frame. The GNU's published
+walk test checks that the renderer moves the parts through that frame.
+
 **Built (2026-11-29), step 5's clock:** the rig's carriage blend and
 follow-through, and a blink performed on a body, advance on the body's
 presentation time (`PresentationTime::entity_dt` with its proper-time
@@ -460,7 +467,9 @@ first (`ClipRequest::landing`, CLIP1), so a full chargen set's `land` row is
 drawn. A ceiling tech asks for `ceiling_tech`, then the wall's row, then a
 fall (`body_state_clip`); measured on the published sheets, 22 characters
 draw it apart from their wall tech, among them the three Polygons and
-George. The clip trace extension below is not built.
+George. The renderer trace reports the requested row, selected candidate,
+drawn row and frame, occurrence, and clock. A live Polygon ceiling-tech
+capture remains open.
 
 Two inspected routes lose an authored distinction:
 
@@ -484,9 +493,8 @@ family that has no such art. Preserve the shipped `hit`/`hurt` and
 `idle`/`rest` aliases. Do not require every rig to publish the same rows.
 
 Use one ordinary campaign landing and one Polygon ceiling tech to prove the
-selector reaches the existing art. Extend the current clip trace to retain
-requested meaning, selected row, occurrence, clock and frame when needed.
-An inventory that counts file names cannot prove this binding.
+selector reaches the existing art. Use the renderer trace to check the
+choice against the game capture.
 
 ### CLIP3 — Preserve source motion under ruleset retiming
 

@@ -169,6 +169,13 @@ it loads the sheet. The animator can read those facts without parsing the
 row name or scanning the rows again. The sheet keeps an authored loop rule
 and the row order used for aliases.
 
+The player and actor pose views keep the prepared move when they publish a
+clip request. The move supplies the row names and the source phase for that
+frame. Fixed body-state requests borrow their static names. A pin supplies
+its stance-specific names once per request. The sheet still resolves the
+selected row against the current art generation. This change has no frame
+timing measurement.
+
 E5 gives direct scans and indexed implementations one operation contract.
 The scan can also be the cheapest shipping path. Choose before optional
 setup; a linear leaf inside an already built tree does not remove construction.

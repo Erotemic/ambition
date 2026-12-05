@@ -247,8 +247,17 @@ Still open:
   (2026-12-05, same file): the same charge from a captor still in hitstun
   strikes and proposes both bodies, holds neither (a hit beats a grab at
   the captor), and both keep their launch, hitstun and recoil under the
-  sync test. Not built yet: an occupied endpoint, a receiver-ignored
-  contact and initial-pose refusal.
+  sync test. So is the occupied endpoint: a captor that already holds a
+  third body (by a plain grab) strikes and proposes both, holds neither,
+  and both keep their hits. Not built yet: a receiver-ignored contact.
+  A native initial-pose refusal has no ordinary trigger. `pose_captives`
+  releases a hold only when the captor's rig no longer names the hold
+  point, or when `prepare_body_pose` refuses. That refuses only for a
+  material traversal limit (`MissingMaterial`, the hop, piece, work or
+  scale limits) or a numeric fault, and not for solids. A native fixture
+  would need a hold carried across a portal past one of those limits. The
+  unit-harness probes recorded above (captor velocity not finite) remain
+  the evidence for refusal.
 
 Combat 908 and smash demo 310 pass (its hit-grab test now asserts that
 asking changes neither body), as do the smash module and combat-port tests

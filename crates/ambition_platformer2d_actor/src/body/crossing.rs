@@ -220,6 +220,42 @@ pub fn carry_held_items(
     }
 }
 
+/// Whether every item in `held` can be put down in a room nobody holds: the
+/// ledger remembers it there (an authored item, or one it already has a row
+/// for), from no row or a `Placed` row. An item it would not remember would
+/// be lost with its holder.
+pub fn held_items_can_be_placed(
+    held: &[HeldOccurrence],
+    occurrences: Option<&ambition_platformer2d_shared_tangle::lifecycle::AuthoredOccurrences>,
+) -> bool {
+    held.is_empty()
+        || occurrences.is_some_and(|occurrences| {
+            held.iter().all(|occurrence| {
+                (occurrence.authored || occurrences.remembers(&occurrence.sim_id))
+                    && occurrences.admits_crossing(&occurrence.sim_id)
+            })
+        })
+}
+
+/// A holder crossing into a room nobody holds puts what it holds down at its
+/// arrival there (XR3): each item's row places it in `into_id` at `at`, and
+/// the item leaves the live world with its holder. The destination builds it
+/// lying there when it is built; the holder, rebuilt from its own row, has an
+/// empty hand. Asked first by [`held_items_can_be_placed`].
+pub fn place_held_items_in_dormant(
+    commands: &mut Commands,
+    held: &[HeldOccurrence],
+    into_id: &str,
+    at: ae::Vec2,
+    occurrences: &mut ambition_platformer2d_shared_tangle::lifecycle::AuthoredOccurrences,
+) {
+    for occurrence in held {
+        let placed = occurrences.admit_crossing(occurrence.sim_id.clone(), into_id, at);
+        debug_assert!(placed, "a held item asked as placeable was refused: {:?}", occurrence.sim_id);
+        commands.entity(occurrence.item).despawn();
+    }
+}
+
 /// Queue the native effects of one accepted crossing of `moving`, rooted at
 /// `root`, in the order they apply after the membership writes: the
 /// attachments stand at the arrival when the root moved (`moved_by`), a ride

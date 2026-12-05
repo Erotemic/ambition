@@ -99,6 +99,43 @@ impl HeldWorldWrites {
     pub fn is_empty(&self) -> bool { self.held.is_empty() }
     /// Decisions a replay of a writer's room can still tell again.
     pub fn decided(&self) -> usize { self.decided.len() }
+
+    /// The decisions told on ticks after `tick`, named as another App that
+    /// ran the same writer knows them (HP1): by the writer's identity, the
+    /// entry and its request number. Its tickets' occurrences and rooms are
+    /// this App's own.
+    pub fn decided_after(&self, tick: u64) -> impl Iterator<Item = (u64, WorldWriteDecision)> + '_ {
+        self.decided.iter().filter(move |row| row.tick > tick).filter_map(|row| {
+            Some((row.tick, WorldWriteDecision {
+                writer: row.reply.recipient.subject.clone()?,
+                entry: row.reply.ticket.entry.clone(),
+                request: row.reply.ticket.request,
+                code: row.outcome.code.to_owned(),
+            }))
+        })
+    }
+}
+
+/// The world's decision on one held write, as the App that settles it tells
+/// an App that only ran the writer (HP1): the writer's stable identity, the
+/// entry and request number of its ticket, and the outcome's code.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct WorldWriteDecision {
+    pub writer: String,
+    pub entry: String,
+    pub request: u32,
+    pub code: String,
+}
+
+/// Decisions another App settled, waiting for this App's settle step, where
+/// a world that does not commit (`WorldCommitAuthority::Remote`) tells each
+/// to the held write it names. A link layer fills it.
+#[derive(Resource, Default)]
+pub struct ImportedWorldWriteDecisions(pub Vec<WorldWriteDecision>);
+
+/// The outcome a decision's code names, among those a world-value write can meet.
+fn outcome_of(code: &str) -> Option<Outcome> {
+    outcomes::SET_VALUE.iter().chain(outcomes::ADD_COUNT).find(|outcome| outcome.code == code && outcome.terminal)
 }
 
 /// The applied writes the session's entries have not heard yet.
@@ -232,6 +269,7 @@ fn apply_confirmed_writes(world: &mut World) {
     store.decided.retain(|row| row.tick.saturating_add(ROOM_REWIND_HORIZON_TICKS) >= now);
     if remote {
         store.held.retain(|write| write.write.tick.saturating_add(ROOM_REWIND_HORIZON_TICKS) >= now);
+        import_decisions(world, now);
         return;
     }
     let held = std::mem::take(&mut store.held);
@@ -243,6 +281,30 @@ fn apply_confirmed_writes(world: &mut World) {
         let Some(reply) = write.reply else { continue; };
         publish_outcome(world, Some(&reply), outcome, Vec::new());
         world.resource_mut::<HeldWorldWrites>().decided.push(Decided {tick: now, reply, outcome});
+    }
+}
+
+/// Where another App settles: tell each held write the decision that App made
+/// on it, matched by its writer, entry and request number, and remember it so
+/// a replay of the writer's room tells it again on this tick. A decision for
+/// no held write (one a correction took back, or one past the horizon) is
+/// dropped: this App has no writer waiting on it.
+fn import_decisions(world: &mut World, now: u64) {
+    let Some(mut imported) = world.get_resource_mut::<ImportedWorldWriteDecisions>() else { return; };
+    if imported.0.is_empty() { return; }
+    let decisions = std::mem::take(&mut imported.0);
+    for decision in decisions {
+        let Some(outcome) = outcome_of(&decision.code) else { continue; };
+        let mut store = world.resource_mut::<HeldWorldWrites>();
+        let Some(index) = store.held.iter().position(|write| write.reply.as_ref().is_some_and(|reply| {
+            reply.recipient.subject.as_deref() == Some(decision.writer.as_str())
+                && reply.ticket.entry == decision.entry
+                && reply.ticket.request == decision.request
+        })) else { continue; };
+        let held = store.held.remove(index);
+        let Some(reply) = held.reply else { continue; };
+        store.decided.push(Decided {tick: now, reply: reply.clone(), outcome});
+        publish_outcome(world, Some(&reply), outcome, Vec::new());
     }
 }
 

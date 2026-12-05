@@ -279,6 +279,11 @@ with a result for the accepted travel owner before booking or retiring
 the body. Keep the completed empty-hand dormant dog path. A terminal
 scene exit has its own explicit goods disposition.
 
+Landed 2026-12-04 for the dormant road: a lone holder puts what it holds
+down at its arrival in the room nobody holds, when the ledger can remember
+each item there, and is refused otherwise
+([XR3](cross-room-travel-and-custody.md#xr3--settle-dormant-departure-before-retirement)).
+
 **Acceptance:** native pickup in A, directed departure to live B, A's
 retirement and re-entry, then native release in B retain one occurrence
 and one owner. The dormant full-hand control either reconstructs the

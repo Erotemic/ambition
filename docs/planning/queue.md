@@ -199,7 +199,9 @@ its owner and direction takes the body over from its life.) Then finish SS8's ex
 result follow-up: required scenes receive their operation's native failure,
 arrival or departure, rather than polling a current Visit or body absence.
 (First step landed 2026-12-01: `actor.walk_ended`/`actor.walk_failed` let a
-scene branch on a failed walk; the workshop's policy is Q191, departure open.)
+scene branch on a failed walk; the workshop's policy is Q191. The departure
+half landed 2026-12-04: `actor.departed` reads the accepted crossing, and the
+boss stage waits on it instead of `actor.gone`.)
 The first witnesses use native dismount, the dog's held direct visit, a
 directed scientist and the workshop/final-boss scene paths. These are
 source findings with native acceptance owed. Preserve the shared kernel,
@@ -747,8 +749,8 @@ runtime regression; report which reason supports it.
 [HP1–HP5](engine/hosted-prediction-contract.md) defines the production guest's
 native continuation and supported partial simulation. Start with explicit
 guest world-commit permission (first slice landed 2026-12-04: a hosted
-guest's world values never settle locally, `WorldCommitAuthority`; the host's
-outcome is not yet imported) and one body profile corrected at a coherent
+guest's world values never settle locally, `WorldCommitAuthority`; since
+the same day the host's decision reaches the guest's writer, `WorldWriteDecided`) and one body profile corrected at a coherent
 cut; then admit moving-surface dependencies, dated control assignment and
 native population support. Preserve the motion receipts above and the
 sleeping guest. This refines the existing hosted lane, does not replace the

@@ -427,9 +427,37 @@ tick 709 and stayed, still holding the Blink, with the refusal recorded.
 With the check switched off it was despawned on that tick, and the Blink
 fell back into the hub `InWorld`. The errand arm was not driven natively.
 
+*Second step landed 2026-12-04 (a held item is put down where its holder
+arrives).* A durable lone body crossing into a room nobody holds can now
+leave with a full hand on both dormant roads, provided the ledger can
+remember every item in that room. That means each item is authored or
+already has a row, and its row is absent or `Placed`. Each item's row then
+places it in the destination at the holder's arrival
+(`crossing::place_held_items_in_dormant`), and the item leaves the live
+world with its holder. The destination builds the item lying there, and the
+holder, rebuilt from its own row, has an empty hand. An item the ledger would
+not remember (an anonymous mint) still refuses the crossing,
+`CannotLeaveWhole`. A group of more than the lone body is refused as before.
+This is the "placed item, empty hand" policy from the proof below; continued
+holding across reconstruction is not built.
+
+Witness: `a_dog_that_leaves_holding_an_item_puts_it_down_where_it_arrives`.
+The dog fetches the hub's Blink, and `actor.leave_through` sends it through
+`npc_door` while `basement_npcs` is dormant. Both rows then name the
+basement. When Alice goes there, the room builds the dog once and the one
+Blink, lying within 96 of it. Back in the hub, neither is built again. The
+errand's dormant arm shares the helper but was not driven natively.
+
+A navigation finding from the setup, for its owner: sent from the hub's
+upper ledge (998, 1600) toward `npc_door` on the floor below, the dog's walk
+ended `ExecutionFailed`. The witness starts it on the door's floor, as the
+existing dormant test does.
+
+The refusal now reaches a scene through `actor.departure_refused` (TR4).
+
 Still open:
-- A held-item or mount disposition the dormant constructor can rebuild.
-- A condition or reply that tells a scene about the refusal (TR4).
+- A mount disposition the dormant constructor can rebuild, and continued
+  holding across reconstruction.
 
 Run with this change (2026-12-01): `ambition_platformer2d_actor` lib 595.
 The app filters `dog errand rider depart leave raid_brute carried

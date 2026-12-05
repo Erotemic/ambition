@@ -160,10 +160,8 @@ confirmation. The write is kept while a correction of its room can take it
 back (`ROOM_REWIND_HORIZON_TICKS`, under the existing 64-write cap). After
 that it is forgotten.
 
-Its writer keeps the `Admitted` reply (`world_value_held`). It hears no
-decision, neither applied nor refused, because the host's decision does not
-reach the guest yet. That is the stated limit of this slice: importing the
-host's outcome through the domain/result seam is the next one. The offline
+Its writer keeps the `Admitted` reply (`world_value_held`) until the host's
+decision arrives (second slice, below). The offline
 host and the hosted host stay `Local`, and their settlement is unchanged.
 
 Proof: `a_predicting_guest_settles_no_world_write_its_script_asks_for` in
@@ -171,8 +169,9 @@ Proof: `a_predicting_guest_settles_no_world_write_its_script_asks_for` in
 across its line on the predicting guest. Results:
 - The host counts the crossing once and tells the writer `world_count_added`.
 - The guest has no `crossings` value and its writer is admitted with no code.
-- The guest keeps its three writes until its horizon, then holds none and
-  still has no value.
+- In that slice, the guest kept its three writes until its horizon, then
+  held none and still had no value. Since the second slice, they take the
+  host's decisions instead.
 
 The host control is
 `scripted_world_values::a_world_count_from_a_rewinding_room_applies_once_when_confirmed`.
@@ -181,6 +180,27 @@ separately. The guest's replay retracts held writes through the existing
 `retract_held_writes`, and with no local settlement there is nothing else to
 undo. Other world owners (signals, the shared bag) are unchanged until a
 prediction customer uses them.
+
+### Second slice landed (2026-12-04): the host's decision reaches the guest
+
+Each world-value decision the host tells goes to its guests as
+`WorldWriteDecided`, a server message. It names the writer's `SimId`, the
+ticket's entry and request number, and the outcome code; both Apps' runs of
+one writer share these. The host sends the rows told since its last frame
+(`HeldWorldWrites::decided_after`). A guest hands each to the world-value
+owner (`ImportedWorldWriteDecisions`). At its settle step, a `Remote` App
+tells the held write that matches it the decision and records it with the
+tick it was told on, so a replay of the writer's room tells it again there.
+A decision that matches no held write is dropped: a correction took the
+write back, or the write is past the horizon. The guest still settles no
+value; the save stays the host's.
+
+The proof now asserts the guest's writer hears the host's code for the
+count and for both compare-and-sets (one applied, one `revision_changed`),
+and that the guest's held store is empty at the end of the run.
+Not covered: a decision arriving for a write the guest's correction took
+back and then made again under the same request number. It matches the
+remade write, which is the same request.
 
 ## HP2 — import a native continuation independent of live entities
 

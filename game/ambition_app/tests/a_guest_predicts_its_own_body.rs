@@ -237,9 +237,10 @@ fn a_guest_corrects_its_own_body_by_replaying_when_another_body_strikes_it() {
 
 /// HP1: a predicting guest runs the script that asks for a world write, but
 /// the host, executing the same input, settles it. Bob's script counts his
-/// crossing of a line (`ISLAND_SOURCE`). The host counts it once and tells
-/// the writer; the guest applies nothing, queues no change, and leaves its
-/// writer admitted, not refused.
+/// crossing of a line and makes two compare-and-sets against one revision
+/// (`ISLAND_SOURCE`). The host decides each and tells its writer; the guest
+/// applies nothing and queues no change, and its writer is admitted, then
+/// hears the host's decision on each, sent over the link.
 #[test]
 fn a_predicting_guest_settles_no_world_write_its_script_asks_for() {
     use ambition_platformer2d::extension::sdk::{FieldRef, SchemaKey, Value};
@@ -276,14 +277,13 @@ fn a_predicting_guest_settles_no_world_write_its_script_asks_for() {
     assert_eq!(text(&host_root, 3), "world_count_added", "and tells its writer");
     assert_eq!(crossings(&predicted.guest), None, "the guest settled the write itself");
     assert!(count(&guest_root, 4) >= 1, "the guest's writer was admitted");
-    assert_eq!(text(&guest_root, 3), "", "the guest's writer heard no decision, neither applied nor refused");
-    let held = |sim: &Platformer2dSimHarness| sim.world().resource::<HeldWorldWrites>().len();
-    assert_eq!(held(&predicted.guest), 3, "the guest keeps its three writes while a correction can take them back");
-    let horizon = ambition_platformer2d::platformer::lifecycle::ROOM_REWIND_HORIZON_TICKS as usize;
-    for _ in 0..horizon {
-        predicted.guest.drive_seat(BOB.0, ControlFrame::default());
-        predicted.guest.app_mut().update();
+    for (field, what) in [(3, "the count"), (5, "the first compare-and-set"), (6, "the second")] {
+        assert_ne!(text(&host_root, field), "", "premise: the host decided {what}");
+        assert_eq!(text(&guest_root, field), text(&host_root, field), "the guest's writer hears the host's decision on {what}");
     }
-    assert_eq!(held(&predicted.guest), 0, "and forgets them past its horizon, unsettled");
-    assert_eq!(crossings(&predicted.guest), None);
+    assert_eq!(
+        predicted.guest.world().resource::<HeldWorldWrites>().len(),
+        0,
+        "each held write took the host's decision"
+    );
 }

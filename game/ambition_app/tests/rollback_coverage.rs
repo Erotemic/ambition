@@ -83,6 +83,10 @@ const WAIVED: &[(&str, &str)] = &[
         "ambition_render::",
         "presentation: draws the sim, never authors it",
     ),
+    (
+        "ambition_sprite_fx::planar::Installed<",
+        "presentation: one material's planar-binding install guard, inserted once at app build and never written again",
+    ),
     // A drawn effect is in the population only because it carries the
     // live-room stamp (`InRoomInstance`) that the rollback vocabulary names.
     (

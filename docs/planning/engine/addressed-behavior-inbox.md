@@ -218,6 +218,13 @@ rebuilds membership after journal values change in place. Hidden receivers
 keep their pending work and rejoin collection when they are visible.
 The action mailbox collector still maintains caller watches.
 
+**Open object calls (2026-12-05).** The request collector visits receivers
+with open calls. An acknowledged call stays in the set until it completes,
+expires, or loses its caller. Cancellation and a final handler fault also
+close a call. Removal and both snapshot restore paths update membership.
+The delivery pass still checks room time before it spends the call's
+wait budget.
+
 Derive active receiver work from the canonical journals. Keep delivery-ready rows,
 retry rows, incomplete calls with active-time deadlines, unbound handlers waiting
 for a binding change, and frozen work distinct. A subscription with an empty
@@ -255,9 +262,9 @@ object was disabled or enabled, an owner link changed, or a journal was added
 to a state. Each collector now takes its lane's local active test, and a
 non-empty `LocalCallWatches` counts for any lane. So an idle receiver no
 longer pays for subject resolution, room-pace reads, maintenance or building
-candidates. Call and outcome collection still check each journal once per
-tick. Native facts with unbound handlers stay in the pending set. A later
-cut can add wake conditions for rows that wait on a binding change.
+candidates. Outcome collection still checks each journal once per tick.
+Native facts with unbound handlers stay in the pending set. A later cut
+can add wake conditions for rows that wait on a binding change.
 
 No asynchronous worker-ready flag may decide whether a canonical delivery runs.
 An invalidated address/work projection is rebuilt synchronously or uses the

@@ -141,7 +141,7 @@ pub(crate) fn prepare(world: &World, methods: &[BehaviorMethod], references: &[(
         }
         let method = methods.iter().find(|method| method.name == subscription.method)
             .ok_or_else(|| format!("Subscription {} has no method {}.", subscription.key, subscription.method))?;
-        let entry = admitted.entries.iter().find(|entry| entry.path == method.entry)
+        let entry = admitted.entry_named(&method.entry)
             .ok_or_else(|| format!("Subscription {} has no admitted entry {}.", subscription.key, method.entry))?;
         let source = sources.for_entry(entry)
             .ok_or_else(|| format!("Subscription {} method {} is not bound to a native fact source and selector.", subscription.key, method.name))?;

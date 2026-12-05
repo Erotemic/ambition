@@ -293,6 +293,23 @@ fn the_prepared_dispatch_is_the_serial_order_by_trigger() {
     assert!(dispatch.entries_of(&elsewhere).is_empty() && dispatch.bound_to(&elsewhere, &Poke::KEY, "go").is_empty());
 }
 
+#[test]
+fn an_address_collision_keeps_entries_with_different_selectors() {
+    let mut first = module(vec![entry("a", vec![])]);
+    first.key = ModuleKey::new("test", "group::counter");
+    let mut second = module(vec![entry("a", vec![])]);
+    second.key = ModuleKey::new("test::group", "counter");
+    second.schemas.clear();
+    second.entries[0].writes.clear();
+    second.entries[0].trigger.selector = "stop".into();
+    let path = "test::group::counter/a";
+    let admitted = admit(
+        API_VERSION, &offers(), &[first.clone().into(), second.clone().into()],
+    ).unwrap();
+    assert_eq!(admitted.entry_named(path).unwrap().module, first.key);
+    assert_eq!(admitted.addressed_entry(path, &PHASE, &Poke::KEY, Some("stop")).unwrap().module, second.key);
+}
+
 /// A saved schema needs the road that keeps it. Without the road the module
 /// is refused; with it, only the pair the road keeps is admitted.
 #[test]
@@ -1757,6 +1774,67 @@ fn private_behavior_records_share_a_subject_without_sharing_state_or_receipts() 
     queue(&mut app, second, 4, 5);
     run_phase(PHASE)(app.world_mut());
     assert!(app.world().resource::<ExtensionOutbox>().is_empty());
+}
+
+#[test]
+fn addressed_and_broadcast_triggers_share_entry_and_queue_order() {
+    #[derive(Resource, Default)]
+    struct Receipts(Vec<(u64, InvocationEvent)>);
+    fn settle(world: &mut World, _: Entity, sequence: u64, event: InvocationEvent) {
+        if !matches!(event, InvocationEvent::Started) {
+            world.resource_mut::<Receipts>().0.push((sequence, event));
+        }
+    }
+
+    let mut app = app();
+    app.init_resource::<Receipts>();
+    step(&mut app);
+    let admitted = admit(
+        API_VERSION,
+        &offers(),
+        &[module(vec![entry("a", vec!["test::counter/b"]), entry("b", vec![])]).into()],
+    ).unwrap();
+    app.insert_resource(AdmittedExtensions(std::sync::Arc::new(admitted)));
+    let body = app.world_mut().spawn(Tall(7.0)).id();
+    let address = |queue: &mut ExtensionInvocations, entry, selector, poke, sequence| {
+        queue.trigger_entry_with_receipt::<Poke>(
+            &PHASE, entry, selector, body, poke, InvocationReceipt { sequence, notify: settle },
+        );
+    };
+    {
+        let mut queue = app.world_mut().resource_mut::<ExtensionInvocations>();
+        address(&mut queue, "test::counter/a", "go", 1, 1);
+        queue.trigger::<Poke>(&PHASE, "go", body, None, false, 2);
+        address(&mut queue, "test::counter/b", "go", 13, 2);
+        address(&mut queue, "test::counter/b", "go", 3, 3);
+        address(&mut queue, "test::counter/b", "stop", 5, 4);
+        address(&mut queue, "test::counter/missing", "go", 6, 5);
+        queue.trigger::<Poke>(&PHASE, "go", body, None, false, 4);
+    }
+    let mut invoke = run_phase(PHASE);
+    invoke(app.world_mut());
+    let rows = app.world_mut().resource_mut::<ExtensionOutbox>().drain::<Emit>(&PHASE);
+    let commits = rows.into_iter().map(|row| (row.value.0, row.value.1)).collect::<Vec<_>>();
+    assert_eq!(commits, [(2, 1), (3, 2), (4, 3), (1, 4), (2, 5), (4, 6)]);
+    assert_eq!(app.world().resource::<Receipts>().0, [
+        (4, InvocationEvent::Unavailable),
+        (5, InvocationEvent::Unavailable),
+        (2, InvocationEvent::Faulted),
+        (3, InvocationEvent::Committed),
+        (1, InvocationEvent::Committed),
+    ]);
+    assert!(app.world().resource::<ExtensionInvocations>().is_empty());
+
+    address(&mut app.world_mut().resource_mut::<ExtensionInvocations>(), "test::counter/b", "go", 9, 6);
+    let mut changed = entry("b", vec![]);
+    changed.trigger.selector = "stop".into();
+    let replacement = admit(
+        API_VERSION, &offers(), &[module(vec![entry("a", vec![]), changed]).into()],
+    ).unwrap();
+    app.insert_resource(AdmittedExtensions(std::sync::Arc::new(replacement)));
+    invoke(app.world_mut());
+    assert!(app.world().resource::<ExtensionOutbox>().is_empty());
+    assert_eq!(app.world().resource::<Receipts>().0.last(), Some(&(6, InvocationEvent::Unavailable)));
 }
 
 ambition_extension_sdk::record! {

@@ -47,7 +47,7 @@ impl MusicVoiceOutput for Output {
         self.states
             .insert(handle.id(), VoiceObservation::Playing(0.0));
     }
-    fn gain(&mut self, handle: &Handle<AudioInstance>, gain: f32) {
+    fn gain(&mut self, handle: &Handle<AudioInstance>, gain: f32, _ramp: Option<MusicGainRamp>) {
         self.gains.push((handle.clone(), gain));
     }
     fn stop(&mut self, handle: &Handle<AudioInstance>) {
@@ -76,6 +76,7 @@ impl Output {
             looped,
             fade_seconds: 0.0,
             release_seconds: 0.0,
+            layer_fade_seconds: 0.0,
             voices: (0..layers)
                 .map(|slot| MusicVoiceSource {
                     expected_shape: None,

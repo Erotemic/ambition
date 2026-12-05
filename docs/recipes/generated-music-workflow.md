@@ -72,7 +72,11 @@ support. Whole assets default to immediate state changes. Clocked programs
 default to one-bar changes and two-bar ending exits.
 
 The policy also sets section, ending, and continuation fades; return overlap;
-and the ending-media timeout. `exhausted: Some(Finish)` stops automatic late entry
+the layer fade; and the ending-media timeout. Section, ending, and cue changes
+are equal-power crossfades: the outgoing and incoming music keep a constant
+summed level. `layer_fade_seconds` (default 1.2) is how long a layer takes to
+reach a new state's gain inside one section, such as the drums joining when a
+fight heats up; `Some(0.0)` switches at once. `exhausted: Some(Finish)` stops automatic late entry
 after a one-shot reaches its file end. The default is `StartReadyTarget`.
 `FrameDriven` timing is supported. `SampleAccurate` and `PhasePreserving`
 requirements fail preparation because the current native adapter cannot

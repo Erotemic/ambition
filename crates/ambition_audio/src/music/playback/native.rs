@@ -90,7 +90,7 @@ impl NativeMusicGroups {
                 Tween {
                     start_time: start,
                     duration: std::time::Duration::from_secs_f32(seconds),
-                    ..Default::default()
+                    easing: super::falling_easing(),
                 },
             );
         }

@@ -56,8 +56,13 @@ pub(super) fn install(app: &mut App) {
     }
 }
 
+#[cfg(not(feature = "portal_render"))]
+type PaintCameras = With<CardViewCamera>;
+#[cfg(feature = "portal_render")]
+type PaintCameras = bevy::prelude::Or<(With<CardViewCamera>, With<super::portal_windows::SpatialPortalCamera>)>;
+
 fn extract_cards(
-    cameras: Extract<Query<Entity, With<CardViewCamera>>>,
+    cameras: Extract<Query<Entity, PaintCameras>>,
     cards: Extract<Query<(Entity, &CardPaintDepth, Option<&CardScope>)>>,
     vessel_orders: Option<Res<WorldDrawOrders>>,
     mut order: ResMut<CardPaintOrder>,

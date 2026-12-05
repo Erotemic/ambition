@@ -957,7 +957,7 @@ fn world_views<'a>(
             if camera.logical_viewport_size().is_none_or(|size| size.min_element() <= 0.0) {
                 return Some((Rect::new(f32::MIN, f32::MIN, f32::MAX, f32::MAX), layers));
             }
-            Some((PlayPlane::intersect(transform, ortho.area)?.bounds(Vec2::X), layers))
+            Some((PlayPlane::intersect(transform.affine(), ortho.area)?.bounds(Vec2::X), layers))
         })
         .collect()
 }

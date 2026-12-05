@@ -378,6 +378,10 @@ registered as LDtk tilesets. `link-entity-tile` points an entity definition at a
 registered tileset tile so humans see useful editor art instead of abstract
 rectangles.
 
+`tileset rebind <ldtk> <identifier> <relative-png> --dry-run` checks an image
+move before an edit. Use `--in-place` to update the definition and the paths
+in its layer instances. The replacement image must have the same dimensions.
+
 ### Compact room specs
 
 ```bash

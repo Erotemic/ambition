@@ -77,7 +77,7 @@ def warn_if_uid_leaked(path: Path, project: dict[str, Any], text: str) -> None:
         )
 
 
-def write_project(path: Path, project: dict[str, Any]) -> None:
+def write_project(path: Path, project: dict[str, Any], *, normalize: bool = True) -> None:
     """Write an LDtk project using the editor-friendly Ambition formatting.
 
     The formatter also refreshes derived editor fields when the full validator is
@@ -110,7 +110,8 @@ def write_project(path: Path, project: dict[str, Any]) -> None:
         write_project_json(path, project)
         return
 
-    normalize_project_for_editor(project)
+    if normalize:
+        normalize_project_for_editor(project)
     path.parent.mkdir(parents=True, exist_ok=True)
     rendered = dump_editor_style(project)
     warn_if_uid_leaked(path, project, rendered)

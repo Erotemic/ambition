@@ -149,6 +149,7 @@ class LdtkTransaction:
     in_place: bool = False
     output: Path | None = None
     backup: bool = False
+    normalize: bool = True
     project: dict[str, Any] = field(init=False)
     _original_project: dict[str, Any] = field(init=False, repr=False)
     _source_version: _FileVersion = field(init=False, repr=False)
@@ -197,7 +198,8 @@ class LdtkTransaction:
         source = self._source_version
         source.check()
         target = _FileVersion.capture(self.output) if self.output is not None else source
-        normalize_project_for_editor(self.project)
+        if self.normalize:
+            normalize_project_for_editor(self.project)
         if validate:
             dependencies = tuple(_FileVersion.capture(path) for path in _validation_paths(source.path, schema))
             explicit_schema = schema if schema is not None and schema.exists() else None
@@ -231,7 +233,7 @@ class LdtkTransaction:
             backup_path = self.source.with_suffix(self.source.suffix + ".bak")
             shutil.copy2(self.source, backup_path)
             print(f"backup written: {backup_path}")
-        write_project(target, self.project)
+        write_project(target, self.project, normalize=self.normalize)
         return target
 
     def finish(self, *, noop_message: str | None = None, write_message: str | None = None) -> Path | None:

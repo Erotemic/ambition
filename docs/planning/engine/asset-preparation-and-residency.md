@@ -221,10 +221,10 @@ runtime boundary is what splits.
   tile) was the player's full-resolution runtime sheet, decoded by
   `bevy_ecs_ldtk` at boot; since 2026-11-20 every world points it at the
   robot's 2048x640 portrait page instead ([Q180](../maintainer-decisions.md)
-  option (a)). An editor product under an editor root is still the cleaner
-  home for editor-only tiles. Mary-O's
-  `ldtk_editor_art_mary_o.png` feeds auto-layers and may draw at runtime
-  (unverified); classify it before you move it.
+  option (a)). The portrait page remains a runtime product. Mary-O converts
+  its world to room data and draws its terrain through the game's terrain
+  renderer. Its LDtk auto-layer preview atlas now lives under
+  `game/ambition_demo_mary_o/authoring/editor_art/`.
 - The ultrapack (`sprite_packs/`, 449 MB over four tiers, 183 targets) has one
   reader (`intro_cart`, `packed: true` in Ambition's `data/prop_sheets.ron`), and
   `scripts/measure/measure_pack_reachability.py` finds 444 MB (98.8%) unreachable.
@@ -295,9 +295,21 @@ hub sky at the proposed keys. The audit matched the digests and tiers of all
 and editor use `backgrounds/parallax_layers/{full,half,quarter,potato}/`.
 The migration selected 822 runtime members at each tier with their digests
 preserved. An existing generated library can move its accepted files with
-`python3 scripts/regen/migrate_parallax_tier_paths.py --apply`. A fresh
+`python3 scripts/regen/migrate_art_tier_paths.py parallax --apply`. A fresh
 publication uses those paths directly. The migration keeps the original
 generation evidence so that the producer can still report stale art.
+
+**Sprite publication trial (2026-12-05).** An isolated store moved 30,471
+runtime members to named tiers and checked the digests of every member in
+the selection. The four atlas bundles kept their catalogs and pages and
+rebound all 16 selected parent references. Package selection found 10,632
+full-tier members and the full atlas for a full-only bundle. The all-tier
+selection found all moved members and all four atlases.
+
+The LDtk cutover uses `tileset rebind` for the PlayerStart portrait page and
+Fantasy's painted lab tileset. The trial checked 23 world files and preserved
+every JSON value apart from 24 tileset paths and four cached layer paths. Apply
+those paths when the runtime selects the named sprite tiers.
 
 ### Quality is a presentation policy (Q84)
 

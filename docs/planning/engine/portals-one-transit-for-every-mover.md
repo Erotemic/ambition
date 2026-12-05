@@ -235,8 +235,10 @@ result; topology identity alone is insufficient.
 Each nested view uses the mapped viewpoint and the visible polygon of its
 parent. The child mouth must intersect that polygon. Its capture draws before
 the parent. The parent capture is the only view that can draw the child
-window. The depth limit and the capture budget bound this work. The default
-depth is zero.
+window. The full mapped view sets the backdrop position and its extent along
+the world axes. The child capture keeps the pixel grid of the parent target.
+The depth limit and the capture budget bound this work. The default depth is
+zero.
 
 ## One piece geometry, two image sources
 

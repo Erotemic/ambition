@@ -2,8 +2,7 @@ use super::*;
 use ambition_platformer2d_shared_tangle::lifecycle::{InRoomInstance, LiveRoomInstance};
 use ambition_portal2d::PortalChannelColor;
 
-#[test]
-fn facing_windows_have_distinct_child_images_and_draw_from_the_leaf_up() {
+fn facing_windows(half_lengths: [f32; 2]) -> App {
     let mut app = App::new();
     let world_size = Vec2::new(1000.0, 600.0);
     let room = LiveRoomInstance::ACTIVATION;
@@ -32,21 +31,32 @@ fn facing_windows_have_distinct_child_images_and_draw_from_the_leaf_up() {
             ..default()
         }))
         .add_systems(Update, (sync_portal_view_cones, sync).chain());
-    for (end, x, normal) in [
+    for ((end, x, normal), half_length) in [
         (PortalChannelColor::Purple, 500.0, Vec2::X),
         (PortalChannelColor::Yellow, 660.0, Vec2::NEG_X),
-    ] {
+    ]
+    .into_iter()
+    .zip(half_lengths)
+    {
         let portal = PlacedPortal::fixed(
             PortalChannel::Authored(end),
             Vec2::new(x, 300.0),
             normal,
-            46.0,
+            half_length,
         )
         .unwrap();
         app.world_mut().spawn((portal, InRoomInstance(room)));
     }
 
-    app.world_mut().resource_mut::<Time>().advance_by(std::time::Duration::from_secs(1));
+    app.world_mut()
+        .resource_mut::<Time>()
+        .advance_by(std::time::Duration::from_secs(1));
+    app
+}
+
+#[test]
+fn facing_windows_have_distinct_child_images_and_draw_from_the_leaf_up() {
+    let mut app = facing_windows([46.0; 2]);
     app.update();
     let world = app.world_mut();
     let mut captures = world.query::<(
@@ -123,6 +133,108 @@ fn facing_windows_have_distinct_child_images_and_draw_from_the_leaf_up() {
     assert!(children
         .iter()
         .all(|(entity, _, _)| app.world().get::<PortalViewRig>(*entity).is_none()));
+}
+
+#[test]
+fn a_nested_capture_keeps_the_full_backdrop_and_the_parent_pixel_grid() {
+    use ambition_portal2d::{PortalConvention, PortalTuning};
+
+    let mut app = facing_windows([50.0, 45.0]);
+    let observer = app.world_mut().spawn_empty().id();
+    let center = Vec2::new(580.0, 300.0);
+    let chart_size = Vec2::new(460.0, 1200.0);
+    let mut views = crate::PortalObserverViews::default();
+    views.set_windows([(
+        observer,
+        crate::PortalWindowView {
+            center_world: center,
+            visible_view: chart_size,
+            axis: Vec2::Y,
+            texels_per_world: Vec2::ONE,
+        },
+    )]);
+    app.insert_resource(views)
+        .insert_resource(PortalTuning {
+            convention: PortalConvention::Reflection,
+            ..default()
+        })
+        .insert_resource(PortalViewers::one(PortalViewer {
+            present: true,
+            observer: Some(observer),
+            eye: center,
+            room: Some(LiveRoomInstance::ACTIVATION),
+            ..default()
+        }));
+    app.world_mut()
+        .resource_mut::<PortalViewConeConfig>()
+        .capture_camera_mode = PortalCaptureCameraMode::MappedCameraSnapshot;
+
+    let entry = PortalChannel::Authored(PortalChannelColor::Purple);
+    let mut previous_root_pixels = None;
+    for quality_density in [0.55, 0.8] {
+        app.world_mut()
+            .resource_mut::<PortalViewConeConfig>()
+            .texels_per_world_px = quality_density;
+        app.update();
+        let world = app.world_mut();
+        let mut captures = world.query::<(
+            Entity,
+            &PortalViewRig,
+            &Camera,
+            Option<&NestedPortalCapture>,
+        )>();
+        let rows: Vec<_> = captures
+            .iter(world)
+            .filter(|(_, _, camera, _)| camera.is_active)
+            .collect();
+        let &(root, root_rig, _, _) = rows
+            .iter()
+            .find(|(_, rig, _, path)| path.is_none() && rig.channel() == entry)
+            .unwrap();
+        if let Some(previous) = previous_root_pixels {
+            assert_ne!(
+                root_rig.target_size, previous,
+                "the parent capture uses new texture dimensions"
+            );
+        }
+        previous_root_pixels = Some(root_rig.target_size);
+
+        // This pair maps X to 660 + 0.9 × (X − 500). The room origin is at its center.
+        let mut world_x = 660.0 + 0.9 * (center.x - 500.0);
+        let mut world_extent = Vec2::new(chart_size.y, chart_size.x) * 0.9;
+        let mut parent_rig = root_rig;
+        for depth in 1..=2 {
+            let (_, child, _, _) = rows
+                .iter()
+                .find(|(_, _, _, path)| {
+                    path.is_some_and(|path| {
+                        path.root == root
+                            && path.path.len() == depth
+                            && path.path.iter().all(|channel| *channel == entry)
+                    })
+                })
+                .expect("the parent sees its next portal");
+            world_extent *= 0.9;
+            world_x = 660.0 + 0.9 * (world_x - 500.0);
+            let expected_anchor = Vec2::new(world_x - 500.0, 0.0);
+            let backdrop = child.parallax_visible_view().unwrap();
+            assert!(
+                child.parallax_anchor().abs_diff_eq(expected_anchor, 1e-3)
+                    && backdrop.abs_diff_eq(world_extent, 1e-3),
+                "depth {depth}: got anchor {:?} and extent {backdrop:?}, expected {expected_anchor:?} and {world_extent:?}",
+                child.parallax_anchor(),
+            );
+            let parent_density =
+                parent_rig.target_size.as_vec2() / parent_rig.captured.unwrap().size;
+            let child_density = child.target_size.as_vec2() / child.captured.unwrap().size;
+            assert!(
+                child_density.abs_diff_eq(parent_density / 0.9, 1e-4),
+                "depth {depth}: got {child_density:?} instead of the mapped parent grid {:?}",
+                parent_density / 0.9,
+            );
+            parent_rig = child;
+        }
+    }
 }
 
 #[test]

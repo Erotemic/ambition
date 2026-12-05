@@ -78,12 +78,16 @@ pub struct ViewSight {
 }
 
 impl ViewSight {
+    /// The width and height of the view along the world axes.
+    pub(super) fn world_extent(&self) -> Vec2 {
+        let (sin, cos) = self.roll.sin_cos();
+        Vec2::new(cos.abs(), sin.abs()) * self.size.x
+            + Vec2::new(sin.abs(), cos.abs()) * self.size.y
+    }
+
     /// The world rectangle the view shows, made larger to hold its roll.
     pub fn bounds(&self) -> Rect {
-        let (sin, cos) = self.roll.sin_cos();
-        let half = self.size * 0.5;
-        let reach = Vec2::new(half.x * cos.abs() + half.y * sin.abs(), half.x * sin.abs() + half.y * cos.abs());
-        Rect::from_center_half_size(self.center, reach)
+        Rect::from_center_half_size(self.center, self.world_extent() * 0.5)
     }
 }
 

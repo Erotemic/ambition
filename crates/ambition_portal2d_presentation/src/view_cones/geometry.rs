@@ -152,9 +152,14 @@ impl CaptureCameraFrame {
         axis.extend(offset)
     }
 
+    /// The width and height of the frame along the world axes.
+    pub(super) fn world_extent(self) -> Vec2 {
+        self.axis.abs() * self.size.x + self.down().abs() * self.size.y
+    }
+
     /// The axis-aligned bounds of the rect it frames, as `(min, max)`.
     pub(crate) fn bounds(&self) -> (Vec2, Vec2) {
-        let half = self.axis.abs() * self.size.x * 0.5 + self.down().abs() * self.size.y * 0.5;
+        let half = self.world_extent() * 0.5;
         (self.center - half, self.center + half)
     }
 

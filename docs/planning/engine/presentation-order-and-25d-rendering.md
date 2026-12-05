@@ -1258,8 +1258,11 @@ shared value preparation are sufficient until source proves otherwise.
 
    A parallax panel supplies the image and size for its view. The plane
    renderer binds a sprite when a camera uses the panel's layers. The card
-   renderer reads the panel directly. Portal cameras place their own sprites
-   from the selected room's panels.
+   renderer reads the panel directly. Portal cameras use the selected room's
+   panels and the same scroll clock. Each capture places the wrap panels
+   across its full mapped view. The Medium Mockingbird Sky capture shows
+   the clouds move in both portal views.
+   [Mockingbird Sky portal parallax](../../../dev/ambition_dev_measurements/summaries/mockingbird-portal-parallax-20261205.md)
 
    The item systems prepare the image, crop, flips, and anchor for held
    and wielded art. Room fixtures prepare their static or animated crops

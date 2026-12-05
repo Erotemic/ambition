@@ -1755,7 +1755,11 @@ pub(super) fn realize_card_scenery(
             Option<&PresentationOf>, Option<&WornGearVisual>, Option<&SlingString>,
             Has<DashAfterimage>, Has<super::world::WaterPlane>,
         ),
-        (Or<(With<WorldSprite>, With<super::parallax::PortalCaptureParallaxLayerVisual>)>, Without<CardScenery>, Or<(With<Sprite>, With<super::sprite_frame::PreparedSpriteFrame>)>),
+        (
+            Or<(With<WorldSprite>, With<super::parallax::PortalCaptureParallaxLayerVisual>)>,
+            Without<CardScenery>,
+            Or<(With<Sprite>, With<super::sprite_frame::PreparedSpriteFrame>, With<ParallaxPanel>)>,
+        ),
     >,
     depths: Res<CardRootDepths>,
     platform_looks: Option<Res<PlatformLooks>>,
@@ -1773,14 +1777,14 @@ pub(super) fn realize_card_scenery(
     mut cache: ResMut<CardMeshes>,
     mut by_source: Local<RetainedEntities<Entity>>,
     outputs: GameplayOutputs,
-    portal_backdrops: Query<&super::parallax::PortalCaptureParallaxLayerVisual>,
+    portal_backdrops: Query<(&super::parallax::PortalCaptureParallaxLayerVisual, &ParallaxPanel)>,
     #[cfg(feature = "portal_render")] captures: Option<Res<portal_windows::SpatialPortalCaptures>>,
 ) {
     let (Some(images), Some(mut meshes), Some(mut materials)) = (images, meshes, materials) else {
         return;
     };
-    let used = |source| {
-        let Ok(backdrop) = portal_backdrops.get(source) else { return true };
+    let used = |panel: Option<(&super::parallax::PortalCaptureParallaxLayerVisual, &ParallaxPanel)>| {
+        let Some((backdrop, _)) = panel else { return true };
         #[cfg(feature = "portal_render")]
         return captures.as_deref().is_some_and(|captures| captures.has_rig(backdrop.rig));
         #[cfg(not(feature = "portal_render"))]
@@ -1789,14 +1793,20 @@ pub(super) fn realize_card_scenery(
             false
         }
     };
-    by_source.reconcile(&mut commands, |source| scenery.contains(*source) && used(*source));
+    by_source.reconcile(&mut commands, |source| {
+        scenery.contains(*source) && used(portal_backdrops.get(*source).ok())
+    });
     let footprints = outputs.card_footprints();
     for (entity, art, local, global, visibility, platform, animated_tint, subject, gear, string, afterimage, water) in &scenery {
-        if !used(entity) {
+        let backdrop = portal_backdrops.get(entity).ok();
+        if !used(backdrop) {
             continue;
         }
         let gear_depth = gear.and_then(|gear| depths.gear_depth(gear.order, gear.layer));
-        let sprite = super::sprite_frame::PreparedSpriteFrame::select(art.2, art.0, art.1, art.3);
+        let backdrop_sprite = backdrop.map(|(_, panel)| panel.sprite());
+        let sprite = backdrop_sprite.as_ref().map(|sprite| (sprite, None)).or_else(|| {
+            super::sprite_frame::PreparedSpriteFrame::select(art.2, art.0, art.1, art.3)
+        });
         let drawn = sprite.filter(|(sprite, _)| {
             visibility.get() && sprite.color.alpha() > 0.0
                 && (gear.is_none() || gear_depth.is_some()) && !depths.roots.contains_key(&entity)
@@ -1841,7 +1851,7 @@ pub(super) fn realize_card_scenery(
             (depth.place(&place), depth.paint)
         };
         #[cfg(feature = "portal_render")]
-        if let (Ok(backdrop), Some(captures)) = (portal_backdrops.get(entity), captures.as_deref()) {
+        if let (Some((backdrop, _)), Some(captures)) = (backdrop, captures.as_deref()) {
             card_place.translation += captures.backdrop_offset(backdrop.rig, card_place.translation.z);
         }
         let card = by_source.get(&entity).and_then(|card| cards.get_mut(*card).ok());

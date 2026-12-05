@@ -40,7 +40,7 @@ pub struct BackdropSelectionSet;
 pub struct ParallaxLayerPlacementSet;
 
 /// The image and extent of a backdrop panel for a view.
-#[derive(Component, Clone, Debug, Default)]
+#[derive(Component, Clone, Debug, Default, PartialEq)]
 #[require(Transform, Visibility)]
 pub struct ParallaxPanel {
     pub image: Handle<Image>,
@@ -49,18 +49,18 @@ pub struct ParallaxPanel {
 }
 
 impl ParallaxPanel {
-    fn sprite(&self, size: Option<Vec2>) -> Sprite {
+    pub(super) fn sprite(&self) -> Sprite {
         Sprite {
             image: self.image.clone(),
-            custom_size: size,
+            custom_size: self.size,
             flip_x: self.flip_x,
             ..default()
         }
     }
 
-    fn bind(&self, sprite: &mut Mut<Sprite>, size: Option<Vec2>) {
-        if sprite.image != self.image || sprite.custom_size != size || sprite.flip_x != self.flip_x {
-            **sprite = self.sprite(size);
+    fn bind(&self, sprite: &mut Mut<Sprite>) {
+        if sprite.image != self.image || sprite.custom_size != self.size || sprite.flip_x != self.flip_x {
+            **sprite = self.sprite();
         }
     }
 }
@@ -125,6 +125,17 @@ pub fn wrapped_scroll_x(slot: i8, speed_px_s: f32, elapsed_s: f32, panel_w: f32)
     let period = 2.0 * panel_w;
     let scroll = if period > 0.0 { (elapsed_s * speed_px_s).rem_euclid(period) } else { 0.0 };
     slot as f32 * panel_w + scroll
+}
+
+fn scroll_panel(
+    transform: &mut Transform,
+    wrap: Option<&ParallaxWrap>,
+    size: Option<Vec2>,
+    elapsed_s: f32,
+) {
+    if let Some((wrap, size)) = wrap.zip(size) {
+        transform.translation.x += wrapped_scroll_x(wrap.slot, wrap.speed_px_s, elapsed_s, size.x);
+    }
 }
 
 #[derive(Component, Clone, Copy, Debug, PartialEq, Eq)]
@@ -572,9 +583,7 @@ pub fn sync_parallax_layers(
         }
         let placed_from = if seen_through_a_portal(&layer) { camera_xy } else { camera_xy - carried(drawn_for, camera_xy) };
         sync_parallax_transform_from(&mut transform, &layer, camera_xy, placed_from);
-        if let Some(wrap) = wrap {
-            transform.translation.x += wrapped_scroll_x(wrap.slot, wrap.speed_px_s, elapsed_s, panel_size.x);
-        }
+        scroll_panel(&mut transform, wrap, panel.size, elapsed_s);
     }
 }
 
@@ -594,8 +603,8 @@ pub(crate) fn bind_parallax_sprites(
         let wanted = *visibility != Visibility::Hidden
             && masks.iter().any(|mask| mask.intersects(layers.unwrap_or_default()));
         match (wanted, sprite) {
-            (true, Some(mut sprite)) => panel.bind(&mut sprite, panel.size),
-            (true, None) => { commands.entity(entity).try_insert(panel.sprite(panel.size)); }
+            (true, Some(mut sprite)) => panel.bind(&mut sprite),
+            (true, None) => { commands.entity(entity).try_insert(panel.sprite()); }
             (false, Some(_)) => { commands.entity(entity).try_remove::<Sprite>(); }
             (false, None) => {}
         }
@@ -606,9 +615,9 @@ pub(crate) fn bind_parallax_sprites(
 pub fn sync_portal_capture_parallax_layers(
     mut commands: Commands,
     active_session: Option<Res<ActiveSessionScope>>,
-    // Copy only the roots. Each camera places its own copies.
+    time: Option<Res<Time>>,
     sources: Query<
-        (Entity, &ParallaxPanel, &ParallaxLayerVisual, Option<&InRoomInstance>),
+        (Entity, &ParallaxPanel, &ParallaxLayerVisual, Option<&InRoomInstance>, Option<&ParallaxWrap>),
         (
             Without<PortalCaptureParallaxLayerVisual>,
             Without<super::per_view::ViewCopy>,
@@ -618,7 +627,7 @@ pub fn sync_portal_capture_parallax_layers(
     mut copies: Query<(
         Entity,
         &PortalCaptureParallaxLayerVisual,
-        &mut Sprite,
+        &mut ParallaxPanel,
         &mut Transform,
     )>,
 ) {
@@ -627,14 +636,15 @@ pub fn sync_portal_capture_parallax_layers(
     else {
         return;
     };
+    let elapsed_s = time.map_or(0.0, |time| time.elapsed_secs());
     let belongs_to_capture = |rig: &PortalViewRig,
                               layer: &ParallaxLayerVisual,
                               stamp: Option<&InRoomInstance>| {
         stamp.is_none_or(|stamp| stamp.0 == rig.room()) && seen_through_a_portal(layer)
     };
     let mut live: HashSet<(Entity, Entity)> = HashSet::new();
-    for (entity, copy, mut sprite, mut transform) in &mut copies {
-        let Ok((_, panel, source_layer, stamp)) = sources.get(copy.source) else {
+    for (entity, copy, mut drawn_panel, mut transform) in &mut copies {
+        let Ok((_, panel, source_layer, stamp, wrap)) = sources.get(copy.source) else {
             commands.entity(entity).despawn();
             continue;
         };
@@ -647,23 +657,23 @@ pub fn sync_portal_capture_parallax_layers(
             continue;
         }
         live.insert((copy.rig, copy.source));
-        let (placed, panel_size) = portal_backdrop_layout(source_layer, panel.size, rig);
-        panel.bind(&mut sprite, panel_size);
+        let (placed, panel) = portal_backdrop_layout(panel, source_layer, rig, wrap, elapsed_s);
+        drawn_panel.set_if_neq(panel);
         transform.set_if_neq(placed);
     }
 
     for (rig_entity, rig) in &rigs {
-        for (source_entity, panel, source_layer, stamp) in &sources {
+        for (source_entity, panel, source_layer, stamp, wrap) in &sources {
             if live.contains(&(rig_entity, source_entity))
                 || !belongs_to_capture(rig, source_layer, stamp)
             {
                 continue;
             }
-            let (transform, panel_size) = portal_backdrop_layout(source_layer, panel.size, rig);
+            let (transform, panel) = portal_backdrop_layout(panel, source_layer, rig, wrap, elapsed_s);
             commands.spawn_session_scoped(
                 session_scope,
                 (
-                    panel.sprite(panel_size),
+                    panel,
                     transform,
                     *source_layer,
                     PortalCaptureParallaxLayerVisual {
@@ -687,20 +697,23 @@ pub fn sync_portal_capture_parallax_layers(
 /// changes which part of the panel is drawn, with the same size and travel.
 #[cfg(feature = "portal_render")]
 fn portal_backdrop_layout(
+    panel: &ParallaxPanel,
     source: &ParallaxLayerVisual,
-    source_size: Option<Vec2>,
     rig: &PortalViewRig,
-) -> (Transform, Option<Vec2>) {
+    wrap: Option<&ParallaxWrap>,
+    elapsed_s: f32,
+) -> (Transform, ParallaxPanel) {
     let mut layer = *source;
     let panel_size = if let Some(visible) = rig.parallax_visible_view() {
         layer.travel = layer.travel_in(visible);
         Some(layer.panel_size(visible))
     } else {
-        source_size
+        panel.size
     };
     let mut transform = Transform::default();
     sync_parallax_transform_to_camera(&mut transform, &layer, rig.parallax_anchor());
-    (transform, panel_size)
+    scroll_panel(&mut transform, wrap, panel_size, elapsed_s);
+    (transform, ParallaxPanel { size: panel_size, ..panel.clone() })
 }
 
 /// Is a panel part of what a portal shows? The backdrop is behind the play, on
@@ -756,7 +769,7 @@ mod tests {
     use super::*;
 
     #[test]
-    fn a_scaling_portal_keeps_the_backdrops_screen_size_and_offset() {
+    fn a_scaling_portal_keeps_the_backdrops_screen_size_and_scroll() {
         use ambition_platformer2d_shared_tangle::lifecycle::{
             insert_live_room_component, LiveRoomInstance,
         };
@@ -811,11 +824,9 @@ mod tests {
                 .add_systems(
                     Update,
                     (portal::sync_portal_view_cones, sync_portal_capture_parallax_layers).chain(),
-                );
+                )
+                .add_systems(PostUpdate, bind_parallax_sprites);
             let world = app.world_mut();
-            world
-                .resource_mut::<Time>()
-                .advance_by(std::time::Duration::from_millis(100));
             for (channel, x, normal, half_length) in [
                 (left, 500.0, Vec2::NEG_X, 48.0),
                 (right, 532.0, Vec2::X, 24.0),
@@ -825,38 +836,57 @@ mod tests {
                         .unwrap(),
                 );
             }
-            world.spawn((
-                ParallaxPanel {
-                    size: Some(layer.panel_size(visible)),
-                    ..default()
-                },
-                layer,
-            ));
+            let speed = 120.0;
+            for slot in WRAP_SLOTS {
+                world.spawn((
+                    ParallaxPanel {
+                        size: Some(layer.panel_size(visible)),
+                        flip_x: slot.rem_euclid(2) == 1,
+                        ..default()
+                    },
+                    layer,
+                    ParallaxWrap { slot, speed_px_s: speed },
+                ));
+            }
 
-            for _ in 0..2 {
+            for step in 1..=2 {
+                app.world_mut()
+                    .resource_mut::<Time>()
+                    .advance_by(std::time::Duration::from_millis(100));
                 app.update();
                 let world = app.world_mut();
-                let mut copies = world.query::<(&PortalCaptureParallaxLayerVisual, &Sprite, &Transform)>();
-                let (rig, sprite, transform) = copies
+                let mut copies = world.query::<(
+                    &PortalCaptureParallaxLayerVisual, &ParallaxPanel, &Sprite, &Transform,
+                )>();
+                let mut shown: Vec<_> = copies
                     .iter(world)
-                    .find_map(|(copy, sprite, transform)| {
+                    .filter_map(|(copy, panel, sprite, transform)| {
                         let rig = world.get::<portal::PortalViewRig>(copy.rig)?;
                         let camera = world.get::<Camera>(copy.rig)?;
                         (rig.channel() == channel && camera.is_active)
-                            .then_some((rig, sprite, transform))
+                            .then_some((rig, panel, sprite, transform))
                     })
-                    .expect("the portal draws a backdrop");
-                let anchor = rig.parallax_anchor();
-                let mapped_visible = visible * scale;
-                assert_eq!(rig.parallax_visible_view(), Some(mapped_visible));
-                let preview_size = sprite.custom_size.unwrap() / mapped_visible;
-                assert!(preview_size.abs_diff_eq(layer.panel_size(visible) / visible, 1.0e-5));
+                    .collect();
+                assert_eq!(shown.len(), WRAP_SLOTS.len());
+                shown.sort_by(|a, b| a.3.translation.x.total_cmp(&b.3.translation.x));
+                for ((rig, panel, sprite, transform), slot) in shown.into_iter().zip(WRAP_SLOTS) {
+                    let anchor = rig.parallax_anchor();
+                    let mapped_visible = visible * scale;
+                    assert_eq!(rig.parallax_visible_view(), Some(mapped_visible));
+                    let size = panel.size.unwrap();
+                    assert!((size / mapped_visible).abs_diff_eq(layer.panel_size(visible) / visible, 1.0e-5));
+                    assert_eq!(sprite.custom_size, panel.size);
 
-                let mut ordinary = Transform::default();
-                sync_parallax_transform_to_camera(&mut ordinary, &layer, anchor);
-                let preview_offset = (transform.translation.truncate() - anchor) / mapped_visible;
-                let ordinary_offset = (ordinary.translation.truncate() - anchor) / visible;
-                assert!(preview_offset.abs_diff_eq(ordinary_offset, 1.0e-5));
+                    let mut ordinary = Transform::default();
+                    sync_parallax_transform_to_camera(&mut ordinary, &layer, anchor);
+                    let scroll = step as f32 * 0.1 * speed;
+                    let offset = Vec2::X * (slot as f32 * size.x + scroll);
+                    let preview_offset = (transform.translation.truncate() - anchor - offset) / mapped_visible;
+                    let ordinary_offset = (ordinary.translation.truncate() - anchor) / visible;
+                    assert!(preview_offset.abs_diff_eq(ordinary_offset, 1.0e-5));
+                    assert_eq!(panel.flip_x, slot.rem_euclid(2) == 1);
+                    assert_eq!(sprite.flip_x, panel.flip_x);
+                }
             }
         }
     }

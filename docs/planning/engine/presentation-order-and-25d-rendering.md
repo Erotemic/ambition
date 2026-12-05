@@ -214,13 +214,17 @@ its root's plane sprite, and a body too large for an impostor cell drew no
 parts for the carry or window captures. The Giant GNU's head, arm and
 carried fist now draw in side-on as in 2D.
 
-Open in both views, so not parity:
-- `check_portal_carry.py` slash: Scout's rig blade and lunge cross a wall
-  pair's entry while his body box stays outside, so they draw behind the
-  entry (about 210 px a frame). The slash effect itself is carried.
-- `check_portal_seam_over_time.py`: the window at GNU-ton's floor line is
-  6 px from the far view. The case also ends before the blow its notes name.
-  Neither check is in the default test plan.
+Two failures in both views were fixed the same day. A body's picture that
+reaches into an opening before its body box does (Scout's blade and lunge)
+is now carried by the rule every drawable has. The seam-over-time failure
+was the check: one seam record per film, a band past a window a few pixels
+deep, and a film that ended before the blow. It now passes in both views.
+
+Not visible, so left: side-on scenery that still reads its raster from a
+plane sprite matches the plane in 20 rooms at Low and 3 at High, darkness
+included. Freshly opened windows show no unready (opaque) frame in either
+view. PV1, PV2 and PV4 own no measured visual defect here. Pixel 5
+verification needs the device.
 
 When a room has more than one vessel, both render phases use its room
 instance and platform identity to order the assemblies. Each assembly has

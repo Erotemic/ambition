@@ -398,6 +398,8 @@ pub struct Subject {
     pub grounded: Option<bool>,
     pub playing: Option<String>,
     pub riding: bool,
+    /// Whether the body still has more than one world pixel per second of motion.
+    pub moving: bool,
     /// Whether this body's LOCOMOTION allows it to come to rest in the air.
     ///
     /// ⛔⛔ THE QUESTION `ever_stood` WAS STANDING IN FOR, and it is not the same
@@ -441,6 +443,7 @@ pub fn subject(app: &mut App) -> Option<Subject> {
             grounded: ground.map(|g| g.on_ground),
             playing: playing.map(|p| p.spec.id.clone()),
             riding: riding.is_some(),
+            moving: kin.vel.length_squared() > 1.0,
             flies: flight.is_some_and(|f| f.fly_enabled),
             pose: pose.map(|p| p.anim),
             clip: pose.and_then(|p| p.clip.as_ref().map(|c| c.clip().to_string())),
@@ -1031,7 +1034,8 @@ pub fn settled_now(subject: Option<&Subject>) -> bool {
     let Some(subject) = subject else {
         return false;
     };
-    if subject.playing.is_some() || subject.riding {
+    // A directional press can put a coasting body back into a run.
+    if subject.playing.is_some() || subject.riding || subject.moving {
         return false;
     }
     // Grounded is rest for anybody. Airborne is rest only for a body whose
@@ -1047,7 +1051,7 @@ pub fn settled_now(subject: Option<&Subject>) -> bool {
 /// `take_off` calls airborne and returns from without ever jumping. The manifest
 /// said the posture was established and every photograph showed a GROUNDED up-B.
 ///
-/// ⛔⛤ IT DOES NOT BUILD A FRAME TO READ FOUR FACTS. The recorder's version
+/// ⛔⛤ IT DOES NOT BUILD A FRAME TO READ THE BODY'S STATE. The recorder's version
 /// called its full JSON sampler — every body, every hitbox, every projectile,
 /// serialised and thrown away — up to 480 times a take, for three booleans.
 pub fn settle(app: &mut App) -> bool {
@@ -1149,6 +1153,7 @@ mod tests {
             grounded: Some(grounded),
             playing: playing.then(|| "some_move".to_string()),
             riding,
+            moving: false,
             flies,
             // ⛔ THE SETTLE RULE READS NEITHER, and stating that here keeps the
             // fixture honest: a pose the rule ignored would be a value this test
@@ -1188,6 +1193,15 @@ mod tests {
             assert!(!settled_now(Some(&resting(true, true, false, flies))));
             assert!(!settled_now(Some(&resting(true, false, true, flies))));
         }
+    }
+
+    #[test]
+    fn a_coasting_body_is_not_ready_for_a_standing_press() {
+        let mut subject = resting(true, false, false, false);
+        subject.moving = true;
+        assert!(!settled_now(Some(&subject)));
+        subject.moving = false;
+        assert!(settled_now(Some(&subject)));
     }
 
     fn set(ids: &[&str]) -> BTreeSet<String> {

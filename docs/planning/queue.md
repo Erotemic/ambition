@@ -1101,10 +1101,12 @@ Repeated recoil restarts its row, Scout's landing plays its own row to its
 authored end, and a rigged sheet's named rows loop as the rig authored them
 (the Admiral's tumble), all 2026-11-29. The forecast samples the sheet hit
 track at the same source phase as the live strike (`ClipPhase`, 2026-12-01).
-Next: inspect the Admiral's retimed forward smash. Keep the selected sampling cut and published loop metadata.
-Start with Scout's Ambition landing/recoil and the Admiral's reaction and
-retimed forward smash. ACT3 owns the later full tech/getup episode. Do not
-repeat completed rigs/blends or require a roster-wide art pass.
+The Admiral's source and Smash forward smashes were captured through the
+live renderer (2026-12-05). Alice's selected Hash Collision sheet now
+supplies the live launcher hull and retains the two moveset pins. Repeat
+the Hash forecast with that publication. Continue CLIP1/CLIP2 with the
+published loop rule and the Admiral's reaction. ACT3 owns the later full
+tech/getup episode. Use the existing rigs and blends.
 
 **Retained receipts:** the measurement is done (2026-11-14, Scout:
 [Phase 3 table](demos/smash-expressive-fighter-poses.md#phase-3---improve-continuity-and-body-weight-polish),

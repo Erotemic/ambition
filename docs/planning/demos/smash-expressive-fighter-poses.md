@@ -537,10 +537,13 @@ the live resolve, `authored_coverage_over` and the sheet sampler showed:
   cells 3 and 5, launcher hull in cells 6–8) was not in the published sheet,
   and the pinned renderer's `alice_v2.py` names no Hash hitbox track.
 
-Not done:
-- The geometry half of the Hash proof waits for a published Alice sheet
-  with Hash's per-frame track. Until then only the coordinate is proven.
-- The Admiral inspector review below.
+Measured 2026-12-05 on the selected Alice publication. Its 16-entry Hash
+track has empty cells for both pins and a hull at cells 6–8. A normal
+down-special press in the match opened the two 2-damage pins with their
+authored 56 × 24 px rectangles and the 10-damage launcher with the native
+convex volume. The earlier forecast probe measured the sampled coordinate.
+It still needs a repeat with this publication to observe the forecast
+geometry for each beat.
 
 #### Before 2026-12-01: the forecast used the old coordinate
 
@@ -627,13 +630,28 @@ The current coverage helper tests ignore the closure's time argument, so
 those tests do not cover this crossing. A small production-path comparison
 is sufficient; no cast-wide audit is required.
 
-The existing Admiral inspector review remains useful: inspect first active,
-last active and first actionable steps under source and Smash timing using
-the actual prepared sample. The source forward smash spans 0.34 to 0.42 s
-of a 0.80 s move; its Smash timing spans 0.30 to 0.35 s of a 0.90 s move.
-The first active source phase is 0.425. Confirm the corrected sample and
-then assess the authored anticipation and recovery in play. Source timing
-agreement alone does not establish visual quality.
+The Admiral's source forward smash spans 0.34 to 0.42 s of a 0.80 s move.
+Smash uses 0.30 to 0.35 s of a 0.90 s move. The first active boundary maps
+to source phase 0.425 in both cases. The first live simulation step can sample
+a later phase if the authored boundary falls between steps.
+
+Reviewed 2026-12-05 in `moveset_render` at Medium with the normal fighter
+input, passive Sandbag outside strike reach, and the same stage. The
+`--source-moveset` control uses the prepared home move definitions on that
+stage. Tick zero is the initial press and sheet cells are numbered from zero.
+
+| Timing | First active tick, phase, cell | Last active tick, phase, cell | First tick without playback |
+|---|---|---|---|
+| Source | 47, 0.4417, 6 | 50, 0.5042, 7 | 74 |
+| Smash | 45, 0.4250, 5 | 47, 0.4917, 6 | 82 |
+
+The raised blade reads as anticipation, and both first-active frames show
+the forward cleave and its swing effect. Both runs draw cell 10 around
+phase 0.755 in recovery and return to idle after the move. The selected
+Smash clock alone would place its first active frame in cell 4. The source
+map keeps the blade at the strike beat while the selected clock determines
+how long each segment lasts. A new press at tick 74 or 82 starts a second
+forward smash at tick 75 or 83, respectively.
 
 Sources: [retiming](../../../crates/ambition_characters/src/move_damage.rs),
 [prepared move phase](../../../crates/ambition_entity_catalog/src/lib.rs),

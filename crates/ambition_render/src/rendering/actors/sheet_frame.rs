@@ -1,3 +1,4 @@
+use bevy::ecs::query::QueryData;
 use bevy::prelude::*;
 use bevy::sprite::{Anchor, SpriteImageMode};
 use super::super::sprite_frame::PreparedSpriteFrame;
@@ -62,43 +63,115 @@ impl SheetFrame<'_> {
     }
 }
 
-/// Identifies a sample that the card view releases when its outputs stop.
+impl SheetFrame<'_> {
+    fn prepare(&self, mode: &SpriteImageMode) -> Option<PreparedSpriteFrame> {
+        let (image, layout) = self.page?;
+        let anchor = Anchor(self.anchor.unwrap_or(Vec2::ZERO));
+        let mut raster = Sprite::from_atlas_image(
+            image.clone(),
+            TextureAtlas { layout: layout.clone(), index: self.index },
+        );
+        raster.image_mode = mode.clone();
+        let _ = self.bind(&mut raster, None, false);
+        Some(PreparedSpriteFrame { raster, anchor })
+    }
+}
+
+/// The plane components of an animated sheet, when they are present.
+#[derive(QueryData)]
+#[query_data(mutable)]
+pub struct SheetBinding {
+    pub(crate) sprite: Option<&'static mut Sprite>,
+    pub(crate) anchor: Option<&'static mut Anchor>,
+}
+
+impl SheetBindingItem<'_, '_> {
+    pub(super) fn input<'a>(
+        &'a self,
+        scene: &'a SheetFramePublication<'_, '_>,
+        entity: Entity,
+    ) -> Option<(&'a Sprite, Option<&'a Anchor>)> {
+        if let Some(sprite) = self.sprite.as_deref() {
+            return Some((sprite, self.anchor.as_deref()));
+        }
+        let frame = scene.current(entity)?;
+        Some((&frame.raster, Some(&frame.anchor)))
+    }
+
+    pub(super) fn publish(
+        &mut self,
+        scene: &mut SheetFramePublication,
+        entity: Entity,
+        frame: &SheetFrame,
+        mode: &SpriteImageMode,
+        select_page: bool,
+    ) {
+        scene.publish(entity, frame, mode, self.sprite.is_some());
+        if let Some(sprite) = &mut self.sprite {
+            let writes = frame.bind(
+                sprite.bypass_change_detection(),
+                self.anchor.as_mut().map(|anchor| anchor.bypass_change_detection()),
+                select_page,
+            );
+            writes.mark(sprite, self.anchor.as_mut());
+        }
+    }
+}
+
+/// Identifies a prepared frame that a sheet animator publishes.
 #[derive(Component)]
 pub(crate) struct SampledSheetFrame;
 
 #[derive(bevy::ecs::system::SystemParam)]
 pub struct SheetFramePublication<'w, 's> {
     commands: Commands<'w, 's>,
-    published: Query<'w, 's, (), With<PreparedSpriteFrame>>,
-    #[cfg(feature = "card_view")]
-    frames: Query<'w, 's, &'static mut PreparedSpriteFrame, With<SampledSheetFrame>>,
+    frames: Query<'w, 's, (&'static mut PreparedSpriteFrame, Has<SampledSheetFrame>)>,
     #[cfg(feature = "card_view")]
     cards: Option<Res<'w, crate::rendering::card_view::CardViewSettings>>,
 }
 
 impl SheetFramePublication<'_, '_> {
-    pub(super) fn prepare(&mut self, entity: Entity, frame: &SheetFrame, mode: &SpriteImageMode) {
-        #[cfg(not(feature = "card_view"))]
-        let _ = (frame, mode);
+    fn current(&self, entity: Entity) -> Option<&PreparedSpriteFrame> {
+        self.frames.get(entity).ok().map(|(frame, _)| frame)
+    }
 
+    pub(crate) fn plain_frame(&mut self, entity: Entity) -> Option<Mut<'_, PreparedSpriteFrame>> {
+        let (frame, animated) = self.frames.get_mut(entity).ok()?;
+        (!animated).then_some(frame)
+    }
+
+    pub(super) fn prepare(&mut self, entity: Entity, frame: &SheetFrame, mode: &SpriteImageMode) {
+        self.publish(entity, frame, mode, true);
+    }
+
+    fn publish(&mut self, entity: Entity, frame: &SheetFrame, mode: &SpriteImageMode, has_plane: bool) {
         #[cfg(feature = "card_view")]
-        {
-            use crate::rendering::card_view::CardViewMode;
-            if self.cards.as_ref().is_some_and(|cards| cards.mode != CardViewMode::Plane) {
-                self.prepare_for_cards(entity, frame, mode);
-                return;
+        let (cards, plane) = self.cards.as_ref().map_or((false, true), |cards| (
+            cards.mode != crate::rendering::card_view::CardViewMode::Plane,
+            !cards.mode.replaces_plane(),
+        ));
+        #[cfg(not(feature = "card_view"))]
+        let (cards, plane) = (false, true);
+
+        let mut bound = has_plane;
+        if plane && !has_plane {
+            if let Some(frame) = frame.prepare(mode) {
+                self.commands.entity(entity).try_insert((frame.raster, frame.anchor));
+                bound = true;
             }
         }
-        if self.published.contains(entity) {
+        if cards {
+            self.prepare_for_cards(entity, frame, mode);
+        } else if bound && self.frames.contains(entity) {
             self.commands.entity(entity).try_remove::<(PreparedSpriteFrame, SampledSheetFrame)>();
         }
     }
 
-    #[cfg(feature = "card_view")]
     fn prepare_for_cards(&mut self, entity: Entity, frame: &SheetFrame, mode: &SpriteImageMode) {
-        let Some((image, layout)) = frame.page else { return };
-        let anchor = Anchor(frame.anchor.unwrap_or(Vec2::ZERO));
-        if let Ok(mut prepared) = self.frames.get_mut(entity) {
+        if frame.page.is_none() {
+            return;
+        }
+        if let Ok((mut prepared, true)) = self.frames.get_mut(entity) {
             // Set only changed fields. A paused frame keeps the same handles.
             let sample = prepared.bypass_change_detection();
             let mut writes = frame.bind(&mut sample.raster, Some(&mut sample.anchor), true);
@@ -109,18 +182,9 @@ impl SheetFramePublication<'_, '_> {
             if writes.sprite || writes.anchor {
                 prepared.set_changed();
             }
-            return;
+        } else if let Some(prepared) = frame.prepare(mode) {
+            self.commands.entity(entity).try_insert((prepared, SampledSheetFrame));
         }
-        let mut raster = Sprite::from_atlas_image(
-            image.clone(),
-            TextureAtlas { layout: layout.clone(), index: frame.index },
-        );
-        raster.image_mode = mode.clone();
-        let _ = frame.bind(&mut raster, None, false);
-        self.commands.entity(entity).try_insert((
-            PreparedSpriteFrame { raster, anchor },
-            SampledSheetFrame,
-        ));
     }
 }
 

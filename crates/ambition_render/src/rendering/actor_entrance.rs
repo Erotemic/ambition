@@ -19,9 +19,6 @@ pub(super) fn present_actor_entrances(
     mut actors: Query<(Entity, WorldSpriteRaster, &mut ActorEntranceFade)>,
 ) {
     for (body, mut raster, mut fade) in &mut actors {
-        if !raster.accepts_cue() {
-            continue;
-        }
         if !fade.is_added() {
             fade.elapsed += time.scaled_dt();
         }

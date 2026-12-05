@@ -441,12 +441,10 @@ pub(super) fn sync_moving_platform_visuals(
         Entity,
         &MovingPlatformVisual,
         &mut Transform,
-        Option<&mut Sprite>,
+        super::actors::SheetBinding,
         Option<&mut CharacterAnimator>,
-        Option<&mut Anchor>,
         Option<&VesselPanel>,
     )>,
-    mut plain_frames: Query<&mut PreparedSpriteFrame, Without<super::actors::SampledSheetFrame>>,
     looks: Option<Res<PlatformLooks>>,
     assets: Option<Res<GameAssets>>,
     time: Option<Res<Time>>,
@@ -503,7 +501,7 @@ pub(super) fn sync_moving_platform_visuals(
     // shorter roster reuses its slot.
     // For each room and platform: its picture, and the front layer of its sheet.
     let mut drawn: Vec<Vec<[bool; 2]>> = live.iter().map(|(_, _, platforms, _)| vec![[false; 2]; platforms.len()]).collect();
-    for (entity, visual, mut transform, sprite, animator, anchor, panel) in &mut existing {
+    for (entity, visual, mut transform, mut binding, animator, panel) in &mut existing {
         let found = live.iter().position(|(room, ..)| *room == visual.room).and_then(|slot| {
             let (_, world, platforms, air_x) = live[slot];
             platforms.get(visual.index).filter(|platform| !is_hidden(platform)).map(|platform| (slot, world, platform, air_x))
@@ -537,20 +535,11 @@ pub(super) fn sync_moving_platform_visuals(
         match (sheet.zip(layer), animator) {
             (Some(((_, look, _), (row, z))), Some(mut animator)) => {
                 transform.translation = world_to_bevy(world, sheet_point(platform, drawn_at[slot][visual.index]), z);
-                let Some(mut sprite) = sprite else {
-                    continue;
-                };
                 // A loop: no move plays a platform's row, so nothing ends it.
                 animator.request_loop([row], ambition_sprite_sheet::character::CharacterAnim::Walk);
-                // `&mut` through the `Mut` marks the components already.
-                let _ = super::actors::draw_animator_frame(
-                    &mut sprite,
-                    &mut animator,
-                    anchor.map(|anchor| anchor.into_inner()),
-                    dt,
+                super::actors::advance_bound_sheet(
+                    entity, &mut binding, &mut scene, &mut animator, dt,
                     sheet_flipped(look, platform, air_x),
-                    super::actors::StanceSquash::NONE,
-                    Some((entity, &mut scene)),
                 );
             }
             _ => {
@@ -558,13 +547,13 @@ pub(super) fn sync_moving_platform_visuals(
                 // A plank turns; world +y is down and Bevy's is up, so the
                 // turn is mirrored.
                 transform.rotation = Quat::from_rotation_z(-platform.angle());
-                if let Ok(mut frame) = plain_frames.get_mut(entity) {
+                if let Some(mut frame) = scene.plain_frame(entity) {
                     let size = Some(Vec2::new(platform.size.x, platform.size.y));
                     if frame.raster.custom_size != size {
                         frame.raster.custom_size = size;
                     }
-                    PreparedSpriteFrame::bind_changes(&frame, sprite, anchor);
-                } else if let Some(mut sprite) = sprite {
+                    PreparedSpriteFrame::bind_changes(&frame, binding.sprite, binding.anchor);
+                } else if let Some(mut sprite) = binding.sprite {
                     sprite.custom_size = Some(Vec2::new(platform.size.x, platform.size.y));
                 }
             }

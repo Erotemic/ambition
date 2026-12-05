@@ -3199,6 +3199,67 @@ fn a_prepared_frame_drives_the_same_rig_without_a_plane_sprite() {
     assert!(prepared.world().get::<FrameInSprite>(body).is_none());
 }
 
+#[cfg(feature = "card_view")]
+#[test]
+fn the_player_advances_its_sheet_without_a_plane_and_can_return_to_it() {
+    use crate::rendering::actors::animate_player;
+    use crate::rendering::card_view::{CardViewMode, CardViewSettings};
+    use crate::rendering::{PlayerVisual, PreparedSpriteFrame};
+    use ambition_sim_view::BodyPoseView;
+    use ambition_sprite_sheet::character::CharacterAnim;
+
+    let sprites = ambition_sprite_sheet::test_support::shared_sprites();
+    let asset = sheet_with(&sprites, "player_robot_v3", None);
+    let mut app = App::new();
+    app.init_resource::<Time>()
+        .init_resource::<ambition_time::ClockState>()
+        .insert_resource(CardViewSettings::for_game(CardViewMode::SideOn))
+        .add_systems(Update, animate_player);
+    let spawn = |world: &mut World| {
+        let frame = build_character_presentation_with_render_size(&asset, RENDER, Anchor::CENTER);
+        world.spawn((frame, PlayerVisual, BodyPoseView::default())).id()
+    };
+    let plane = spawn(app.world_mut());
+    let shared = spawn(app.world_mut());
+    app.update();
+    app.world_mut().entity_mut(shared).remove::<(Sprite, Anchor)>();
+
+    for body in [plane, shared] {
+        let mut pose = app.world_mut().get_mut::<BodyPoseView>(body).unwrap();
+        pose.anim = CharacterAnim::Walk;
+        pose.facing = -1.0;
+    }
+    let initial = app.world().get::<PreparedSpriteFrame>(shared).unwrap().raster.texture_atlas.as_ref().unwrap().index;
+    let mut advanced = false;
+    for _ in 0..6 {
+        app.world_mut().resource_mut::<Time>().advance_by(std::time::Duration::from_millis(42));
+        app.update();
+        let reference = app.world().get::<PreparedSpriteFrame>(plane).unwrap();
+        let prepared = app.world().get::<PreparedSpriteFrame>(shared).unwrap();
+        let raster = &prepared.raster;
+        assert_eq!(raster.texture_atlas, reference.raster.texture_atlas);
+        assert_eq!(raster.rect, reference.raster.rect);
+        assert_eq!(raster.custom_size, reference.raster.custom_size);
+        assert_eq!(raster.flip_x, reference.raster.flip_x);
+        assert_eq!(prepared.anchor, reference.anchor);
+        assert!(app.world().get::<Sprite>(shared).is_none());
+        advanced |= raster.texture_atlas.as_ref().unwrap().index != initial;
+    }
+    assert!(advanced);
+
+    app.insert_resource(CardViewSettings::for_game(CardViewMode::Plane));
+    app.update();
+    let world = app.world();
+    let ordinary = world.get::<Sprite>(plane).unwrap();
+    let restored = world.get::<Sprite>(shared).unwrap();
+    assert_eq!(restored.texture_atlas, ordinary.texture_atlas);
+    assert_eq!(restored.rect, ordinary.rect);
+    assert_eq!(restored.custom_size, ordinary.custom_size);
+    assert_eq!(restored.flip_x, ordinary.flip_x);
+    assert_eq!(world.get::<Anchor>(shared), world.get::<Anchor>(plane));
+    assert!(world.get::<PreparedSpriteFrame>(shared).is_none());
+}
+
 #[cfg(all(feature = "card_view", not(target_os = "android")))]
 #[test]
 fn a_flash_uses_the_rigs_parts_until_its_atlas_is_ready() {

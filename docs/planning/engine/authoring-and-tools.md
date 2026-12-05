@@ -267,11 +267,15 @@ the other. Only the changed image needs a new conversion. Older receipts
 can prove the source digest from their recorded inputs. Converter and
 toolchain changes still affect freshness.
 
-**Room props follow-up.** Manifest Office, Concourse and Authority Plaza
-still share a props recipe. Give each room its own recipe and keep the
-common drawing functions in the shared kit. Sprite discovery includes the
-module and import error in the receipt for an unregistered request.
-Toolchain fingerprints record each package name and version once.
+**Room props, 2026-12-05.** Renderer `1c01ed8f` gives Manifest Office,
+Concourse and Authority Plaza separate recipes with a shared drawing kit.
+A file tray edit changes the Office receipt and leaves the Concourse and
+Plaza receipts current. All 45 props keep their frames and metadata. Six
+sampled renders match the previous pixels.
+
+Sprite discovery includes the module and import error in the receipt for
+an unregistered request. Toolchain fingerprints record each package name
+and version once.
 
 ## A6 - concise review artifacts
 

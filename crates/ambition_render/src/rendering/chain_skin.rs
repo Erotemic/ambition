@@ -538,12 +538,12 @@ pub fn a_turf_is_undressed(open: Query<(), (With<ChainTurf>, Without<ChainTurfDr
 pub fn dress_chain_turf(
     mut commands: Commands,
     assets: Option<Res<GameAssets>>,
-    mut open: Query<(Entity, &ChainTurf, &mut Sprite), Without<ChainTurfDressed>>,
+    mut open: Query<(Entity, &ChainTurf, super::sprite_frame::WorldSpriteRaster), Without<ChainTurfDressed>>,
 ) {
     let Some(assets) = assets else {
         return;
     };
-    for (entity, turf, mut sprite) in &mut open {
+    for (entity, turf, mut raster) in &mut open {
         if !assets.room_dressing.attempted(turf.theme) {
             continue;
         }
@@ -557,7 +557,9 @@ pub fn dress_chain_turf(
             TurfFace::Wall => skin(RoomDressingPart::Side),
             TurfFace::Under => skin(RoomDressingPart::Under),
         };
-        *sprite = Sprite::from_color(Color::NONE, sprite.custom_size.unwrap_or(Vec2::ZERO));
+        raster.edit(|sprite| {
+            **sprite = Sprite::from_color(Color::NONE, sprite.custom_size.unwrap_or(Vec2::ZERO));
+        });
         let Some(image) = image else {
             continue;
         };
@@ -581,7 +583,10 @@ pub fn dress_chain_turf(
             };
             strip.with_children(|parent| {
                 for (piece, at) in pieces {
-                    parent.spawn((piece, at, ChainTurfPiece, Name::new("Chain turf piece")));
+                    parent.spawn((
+                        super::sprite_frame::PreparedSpriteFrame::centered(piece).with_plane(),
+                        at, ChainTurfPiece, Name::new("Chain turf piece"),
+                    ));
                 }
             });
         });

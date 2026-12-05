@@ -2227,7 +2227,7 @@
             contact_damage: Some((strength: 0.6, amount: 1)),
             named_autonomous_profile: Some("robot_duelist"),
             abilities: Some([
-                RunJump, AirJump, FastFall, WallMobility, WallClimb, Dash, DoubleDash,
+                RunJump, AirJump, FastFall, WallMobility, WallClimb, Dash, DoubleDash, BurstDash,
                 Blink, PrecisionBlink, BlinkThroughWalls, Flight, Attack, Pogo,
                 DirectionalPrimary, DirectionalSpecial, Rebound, LedgeGrab, Swim,
                 Glide, Dodge, Shield, Interact,
@@ -2284,7 +2284,7 @@
             contact_damage: Some((strength: 0.6, amount: 1)),
             named_autonomous_profile: Some("robot_duelist"),
             abilities: Some([
-                RunJump, AirJump, FastFall, WallMobility, WallClimb, Dash, DoubleDash,
+                RunJump, AirJump, FastFall, WallMobility, WallClimb, Dash, DoubleDash, BurstDash,
                 Blink, PrecisionBlink, BlinkThroughWalls, Flight, Attack, Pogo,
                 DirectionalPrimary, DirectionalSpecial, Rebound, LedgeGrab, Swim,
                 Glide, Dodge, Shield, Interact,
@@ -6268,7 +6268,7 @@
             contact_damage: Some((strength: 0.6, amount: 1)),
             named_autonomous_profile: Some("robot_duelist"),
             abilities: Some([
-                RunJump, AirJump, FastFall, WallMobility, WallClimb, Dash, DoubleDash,
+                RunJump, AirJump, FastFall, WallMobility, WallClimb, Dash, DoubleDash, BurstDash,
                 Blink, PrecisionBlink, BlinkThroughWalls, Flight, Attack, Pogo,
                 DirectionalPrimary, DirectionalSpecial, Rebound, LedgeGrab, Swim,
                 Glide, Dodge, Shield, Interact,

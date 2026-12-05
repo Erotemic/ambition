@@ -49,6 +49,7 @@ pub struct EditableAbilitySet {
     pub blink_slow: bool,
     pub surge_dash: bool,
     pub phase_dash: bool,
+    pub burst_dash: bool,
 }
 
 impl EditableAbilitySet {
@@ -91,6 +92,7 @@ impl EditableAbilitySet {
             blink_slow: self.blink_slow,
             surge_dash: self.surge_dash,
             phase_dash: self.phase_dash,
+            burst_dash: self.burst_dash,
         }
     }
 }
@@ -139,6 +141,7 @@ impl From<ae::AbilitySet> for EditableAbilitySet {
             blink_slow,
             surge_dash,
             phase_dash,
+            burst_dash,
         } = value;
         Self {
             unlock_all_abilities: true,
@@ -179,6 +182,7 @@ impl From<ae::AbilitySet> for EditableAbilitySet {
             blink_slow,
             surge_dash,
             phase_dash,
+            burst_dash,
         }
     }
 }

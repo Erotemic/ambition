@@ -50,6 +50,7 @@ snapshot_pod!(crate::AbilitySet {
     blink_slow: bool,
     surge_dash: bool,
     phase_dash: bool,
+    burst_dash: bool,
 }, exact);
 
 /// The host-code playable kit is derived from this component. Registering the

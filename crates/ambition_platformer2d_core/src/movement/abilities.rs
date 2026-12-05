@@ -68,8 +68,12 @@ fn available_dodge(
     tuning: AxisSweptParams,
 ) -> Option<BurstManeuver> {
     // A dash STYLE takes the burst: a body that wears Dash II or III asked
-    // for its dash on that press, on the ground as in the air.
-    if !abilities.abilities.dodge || DashStyle::of(&abilities.abilities) != DashStyle::Classic {
+    // for its dash on that press, on the ground as in the air. So does the
+    // plain dash that says so (`burst_dash`, Dash I).
+    if !abilities.abilities.dodge
+        || abilities.abilities.burst_dash
+        || DashStyle::of(&abilities.abilities) != DashStyle::Classic
+    {
         return None;
     }
     if ground.on_ground {

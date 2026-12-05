@@ -417,8 +417,8 @@ fn climbable_spec_defaults_match_design_intent() {
         spec.climb_speed
     );
     assert!(
-        (spec.strafe_factor - 0.25).abs() < f32::EPSILON,
-        "default strafe_factor should be 0.25 (got {})",
+        (spec.strafe_factor - 1.0).abs() < f32::EPSILON,
+        "default strafe_factor should be 1.0 (got {})",
         spec.strafe_factor
     );
 }

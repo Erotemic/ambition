@@ -253,6 +253,7 @@ fn a_new_hub_door_opens_with_its_room_art_and_restores_it() {
 #[test]
 fn changing_a_door_from_pure_to_corrupt_while_open_updates_its_strip() {
     use ambition_sprite_sheet::game_assets::{EntitySprite, GameAssets};
+    use super::super::sprite_frame::PreparedSpriteFrame;
     use super::super::world::{apply_entity_art, BoundEntitySprite};
 
     let mut app = door_test_app();
@@ -263,7 +264,7 @@ fn changing_a_door_from_pure_to_corrupt_while_open_updates_its_strip() {
     let corrupt = app.world().resource::<GameAssets>().entities.get(EntitySprite::DoorVoxel).unwrap().clone();
     let door = app.world_mut().spawn((
         LoadingZoneVisual { id: zone.into() },
-        Sprite::from_image(pure.clone()),
+        PreparedSpriteFrame::centered(Sprite::from_image(pure.clone())).with_plane(),
         BoundEntitySprite { key: EntitySprite::DoorZone },
         EntityArt(EntitySprite::DoorStone),
     )).id();
@@ -273,8 +274,10 @@ fn changing_a_door_from_pure_to_corrupt_while_open_updates_its_strip() {
     put_strip_image(&mut app, &first_strip);
     app.update();
     assert_eq!(app.world().get::<Sprite>(door).unwrap().image, first_strip);
+    assert_eq!(app.world().get::<PreparedSpriteFrame>(door).unwrap().raster.image, first_strip);
 
-    // The room's advancing front changes art while the old strip plays.
+    // The room changes the art of an open door with no plane draw.
+    app.world_mut().entity_mut(door).remove::<Sprite>();
     app.world_mut().entity_mut(door).insert(EntityArt(EntitySprite::DoorVoxel));
     app.update();
     let opening = app.world().get::<DoorOpening>(door).unwrap();
@@ -283,11 +286,11 @@ fn changing_a_door_from_pure_to_corrupt_while_open_updates_its_strip() {
     let next_strip = opening.strip.clone();
     put_strip_image(&mut app, &next_strip);
     app.update();
-    assert_eq!(app.world().get::<Sprite>(door).unwrap().image, next_strip);
+    assert_eq!(app.world().get::<PreparedSpriteFrame>(door).unwrap().raster.image, next_strip);
 
     app.insert_resource(ambition_sim_view::PassageViews::default());
     app.update();
-    assert_eq!(app.world().get::<Sprite>(door).unwrap().image, corrupt);
+    assert_eq!(app.world().get::<PreparedSpriteFrame>(door).unwrap().raster.image, corrupt);
     assert!(app.world().get::<DoorOpening>(door).is_none());
 }
 

@@ -1,0 +1,122 @@
+//! AC3's native case: one hit-grab use that strikes two standing bodies.
+//!
+//! The goblin's `headlong_charge` authors `smash.hit_grab` on its active box
+//! and has no one-victim limit, so both bodies standing in the box are struck
+//! on one tick and both are proposed for the hold. Acquisition holds one, by
+//! the deterministic capture priority, and replaces only that body's reaction.
+//! The other keeps the launch, hitstun and recoil its hit earned.
+
+use ambition_app::AmbitionSim as _;
+use ambition_platformer2d::characters::actor::{ActorFaction, BodyCombat, BodyHealth, Health};
+use ambition_platformer2d::characters::brain::Brain;
+use ambition_platformer2d::combat::capture::{CaptureAttemptRequested, CapturedBy};
+use ambition_platformer2d::combat::components::{ActiveCombatant, FeatureId};
+use ambition_platformer2d::combat::hitbox::ResolvedBodyHit;
+use ambition_platformer2d::combat::moveset::{ActorMoveset, MovePlayback};
+use ambition_platformer2d::engine_core::{BodyFlightState, BodyKinematics};
+use ambition_platformer2d::entity_catalog::placements::CharacterBrain;
+use bevy::ecs::message::{MessageCursor, Messages};
+use bevy::prelude::Entity;
+
+use crate::common::{base, fixed_60hz_room_sim};
+
+#[test]
+fn a_tackle_that_strikes_two_bodies_holds_one_and_the_other_keeps_its_hit() {
+    let mut sim = fixed_60hz_room_sim("switch_lab");
+    for _ in 0..10 {
+        sim.step(base());
+    }
+    // Three goblins: the captor, and two bodies set on the other side so the
+    // tackle may take them. The player stands well away.
+    for (id, x) in [("ac3_captor", 560.0), ("ac3_first", 588.0), ("ac3_second", 600.0)] {
+        sim.spawn_enemy_character_at(id, id, (x, 300.0), (12.0, 16.0), CharacterBrain::Passive, "goblin");
+    }
+    sim.teleport_player((200.0, 300.0));
+    for _ in 0..30 {
+        sim.step(base());
+    }
+    let find = |sim: &mut ambition_app::Platformer2dSimHarness, id: &str| {
+        let world = sim.world_mut();
+        world.query::<(Entity, &FeatureId)>().iter(world).find(|(_, feature)| feature.0 == id).map(|(entity, _)| entity).expect(id)
+    };
+    let captor = find(&mut sim, "ac3_captor");
+    let victims = [find(&mut sim, "ac3_first"), find(&mut sim, "ac3_second")];
+    {
+        // Both stand still inside the charge's active box (24 ahead, 22 wide
+        // each way), and can take the hit without dying of it.
+        let world = sim.world_mut();
+        let x = world.get::<BodyKinematics>(captor).unwrap().pos.x;
+        world.entity_mut(captor).insert((Brain::stand_still(), ActiveCombatant));
+        for (body, dx) in victims.into_iter().zip([22.0, 34.0]) {
+            world.entity_mut(body).insert((Brain::stand_still(), ActorFaction::Player, BodyHealth::new(Health::new(200))));
+            let mut kin = world.get_mut::<BodyKinematics>(body).unwrap();
+            kin.pos.x = x + dx;
+            kin.vel = bevy::math::Vec2::ZERO;
+        }
+    }
+    for _ in 0..10 {
+        sim.step(base());
+    }
+    let world = sim.world_mut();
+    for body in victims {
+        assert!(world.get::<ambition_platformer2d::engine_core::BodyGroundState>(body).unwrap().on_ground, "the premise: both victims stand");
+        world.get_mut::<BodyCombat>(body).unwrap().damage_invuln_timer = 0.0;
+    }
+    world.get_mut::<BodyKinematics>(captor).unwrap().facing = 1.0;
+    let charge = world.get::<ActorMoveset>(captor).unwrap().0.moves.iter().find(|spec| spec.id == "headlong_charge").unwrap().clone();
+    world.entity_mut(captor).insert(MovePlayback::new(std::sync::Arc::new(charge), 1.0));
+    sim.rebase_rollback_history();
+
+    let mut hits = MessageCursor::<ResolvedBodyHit>::default();
+    let mut attempts = MessageCursor::<CaptureAttemptRequested>::default();
+    let (mut struck, mut proposed) = (Vec::new(), Vec::new());
+    let mut hit_tick = None;
+    for tick in 0..30 {
+        sim.step(base());
+        let world = sim.world_mut();
+        for hit in hits.read(world.resource::<Messages<ResolvedBodyHit>>()) {
+            if hit.attacker == Some(captor) && victims.contains(&hit.victim) {
+                struck.push((tick, hit.victim));
+            }
+        }
+        for attempt in attempts.read(world.resource::<Messages<CaptureAttemptRequested>>()) {
+            if attempt.replaces_reaction {
+                proposed.extend(attempt.target);
+            }
+        }
+        if !struck.is_empty() {
+            hit_tick = Some(tick);
+            break;
+        }
+    }
+    let hit_tick = hit_tick.expect("the charge never struck either body");
+    assert!(
+        struck.len() == 2 && struck.iter().all(|(tick, _)| *tick == hit_tick),
+        "the premise: one use strikes both bodies on one tick: {struck:?}"
+    );
+    proposed.sort();
+    let mut both = victims.to_vec();
+    both.sort();
+    assert_eq!(proposed, both, "each struck body is proposed for the hold");
+
+    let world = sim.world();
+    let held: Vec<Entity> = victims.into_iter().filter(|body| world.get::<CapturedBy>(*body).is_some_and(|held| held.captor == captor)).collect();
+    assert_eq!(held.len(), 1, "the captor holds exactly one of the two");
+    let other = victims.into_iter().find(|body| !held.contains(body)).unwrap();
+    for body in victims {
+        assert_eq!(world.get::<BodyHealth>(body).unwrap().damage_taken(), 8, "each body keeps its hit's damage");
+    }
+    let combat = |body| world.get::<BodyCombat>(body).unwrap();
+    assert_eq!(
+        (combat(held[0]).hitstun_timer, combat(held[0]).recoil_lock_timer),
+        (0.0, 0.0),
+        "the held body's reaction is replaced by the hold"
+    );
+    assert!(world.get::<BodyFlightState>(held[0]).unwrap().pending_launch_state().is_empty(), "the held body's launch is dropped");
+    assert!(world.get::<CapturedBy>(other).is_none());
+    assert!(
+        combat(other).hitstun_timer > 0.0 && combat(other).recoil_lock_timer > 0.0,
+        "the body not held keeps its hitstun and recoil"
+    );
+    assert!(!world.get::<BodyFlightState>(other).unwrap().pending_launch_state().is_empty(), "the body not held keeps its launch");
+}

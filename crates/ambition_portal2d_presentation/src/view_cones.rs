@@ -634,6 +634,7 @@ pub struct PortalViewRig {
     drawn_for: Option<Entity>,
     channel: PortalChannel,
     view_basis: Mat2,
+    exit_plane: Vec4,
     backdrop_slot: usize,
     parallax_anchor: Vec2,
     parallax_visible_view: Option<Vec2>,
@@ -694,6 +695,11 @@ impl PortalViewRig {
     /// Map a render-space view direction through the aperture pair.
     pub fn map_view_direction(&self, direction: Vec3) -> Vec3 {
         (self.view_basis * direction.truncate()).extend(direction.z)
+    }
+
+    /// The exit point and inward normal in render space.
+    pub fn exit_plane(&self) -> Vec4 {
+        self.exit_plane
     }
 
     /// The capture can show other portal windows.
@@ -1474,6 +1480,7 @@ pub fn sync_portal_view_cones(
                 let anchor = mapped_view.map_or(uncropped_center, |view| view.center);
                 rig.parallax_anchor = frame.to_render(anchor, 0.0).truncate();
                 rig.parallax_visible_view = mapped_view.map(|view| view.size);
+                rig.exit_plane = crate::clip_plane_render(&frame, exit.frame.origin, exit.frame.normal);
                 if let RenderTarget::Image(image) = &*target {
                     let draw = PortalClipMaterial::window(
                         config.tint,
@@ -1627,6 +1634,7 @@ pub fn sync_portal_view_cones(
                 drawn_for,
                 channel: portal.channel,
                 view_basis: render_view_basis(&portal.aperture(), &partner.aperture(), convention),
+                exit_plane: crate::clip_plane_render(&frame, exit.frame.origin, exit.frame.normal),
                 backdrop_slot,
                 parallax_anchor: frame
                     .to_render(

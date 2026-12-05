@@ -208,7 +208,7 @@ fn draw_meshes(
     });
 }
 
-fn bind_mesh(
+pub(super) fn bind_mesh(
     meshes: &mut Assets<Mesh>,
     held: &mut Option<Handle<Mesh>>,
     original: &Handle<Mesh>,
@@ -260,7 +260,7 @@ fn transfer_pose(
     matrix.is_finite().then(|| GlobalTransform::from(matrix))
 }
 
-fn supports_clipping(mesh: &Mesh) -> bool {
+pub(super) fn supports_clipping(mesh: &Mesh) -> bool {
     mesh.primitive_topology() == PrimitiveTopology::TriangleList
         && mesh.try_attributes().is_ok_and(|mut attributes| {
             let Some(VertexAttributeValues::Float32x3(positions)) =
@@ -299,7 +299,7 @@ impl Sample {
     }
 }
 
-fn clip_mesh(
+pub(super) fn clip_mesh(
     source: &Mesh,
     place: &GlobalTransform,
     planes: &[Vec4],
@@ -309,16 +309,9 @@ fn clip_mesh(
     else {
         return None;
     };
-    let affine = place.affine();
     let planes: Vec<_> = planes
         .iter()
-        .map(|plane| {
-            let normal = DVec3::new(plane.z.into(), plane.w.into(), 0.0);
-            let origin = DVec3::new(plane.x.into(), plane.y.into(), 0.0);
-            let offset = normal.dot(Vec3::from(affine.translation).as_dvec3() - origin);
-            let local = affine.matrix3.transpose() * Vec3::new(plane.z, plane.w, 0.0);
-            DVec4::new(local.x.into(), local.y.into(), local.z.into(), offset)
-        })
+        .map(|&plane| mesh_local_plane(place, plane))
         .collect();
 
     let mut poly = Vec::new();
@@ -392,6 +385,15 @@ fn clip_mesh(
         mesh.insert_attribute(attribute.clone(), field);
     }
     Some(mesh)
+}
+
+pub(super) fn mesh_local_plane(place: &GlobalTransform, plane: Vec4) -> DVec4 {
+    let affine = place.affine();
+    let normal = DVec3::new(plane.z.into(), plane.w.into(), 0.0);
+    let origin = DVec3::new(plane.x.into(), plane.y.into(), 0.0);
+    let offset = normal.dot(Vec3::from(affine.translation).as_dvec3() - origin);
+    let local = affine.matrix3.transpose() * Vec3::new(plane.z, plane.w, 0.0);
+    DVec4::new(local.x.into(), local.y.into(), local.z.into(), offset)
 }
 
 #[cfg(test)]

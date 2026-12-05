@@ -1,5 +1,6 @@
 //! Draw the card view through a portal.
 
+pub(super) mod clipping;
 mod projection;
 mod readiness;
 
@@ -33,6 +34,7 @@ struct Capture {
     size: UVec2,
     window: Entity,
     layer: usize,
+    clip: Option<Vec4>,
     projection: PortalProjection,
     pose: Transform,
     ray: Vec3,
@@ -62,10 +64,10 @@ impl SpatialPortalCaptures {
             .map(|capture| &capture.image)
     }
 
-    pub(super) fn routes(&self) -> impl Iterator<Item = (Entity, usize)> + '_ {
+    pub(super) fn routes(&self) -> impl Iterator<Item = (Entity, usize, Option<Vec4>)> + '_ {
         self.by_rig
             .iter()
-            .map(|(&rig, capture)| (rig, capture.layer))
+            .map(|(&rig, capture)| (rig, capture.layer, capture.clip))
     }
 
     pub(in crate::rendering) fn footprints(&self) -> impl Iterator<Item = OutputFootprint> + '_ {
@@ -82,6 +84,7 @@ impl SpatialPortalCaptures {
 }
 
 pub(super) fn install(app: &mut App) {
+    clipping::register_material::<StandardMaterial>(app);
     readiness::install(app);
     app.init_resource::<SpatialPortalCaptures>().add_systems(
         PostUpdate,
@@ -154,6 +157,9 @@ fn sync_captures(
             let factor = target.scale_factor;
             let window = rig.window();
             let layer = rig.parallax_layer();
+            let exit = rig.exit_plane();
+            // The window already clips rays that stay on one side of the plane.
+            let clip = (exit.zw().dot(ray.truncate()) != 0.0).then_some(exit);
             let capture = captures.by_rig.entry(entity).or_insert_with(|| Capture {
                 camera: commands
                     .spawn((
@@ -177,6 +183,7 @@ fn sync_captures(
                 size,
                 window,
                 layer,
+                clip,
                 projection: projection.clone(),
                 pose,
                 ray,
@@ -191,6 +198,7 @@ fn sync_captures(
             capture.projection = projection.clone();
             capture.window = window;
             capture.layer = layer;
+            capture.clip = clip;
             capture.factor = factor;
             commands.entity(capture.camera).insert((
                 RenderTarget::Image(ImageRenderTarget {

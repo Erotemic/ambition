@@ -191,6 +191,8 @@ pub fn install_card_mesh_material<M: CardMaterialSource>(app: &mut App)
 where
     M::Data: PartialEq + Eq + std::hash::Hash + Clone,
 {
+    #[cfg(feature = "portal_render")]
+    super::portal_windows::clipping::register_material::<CardMaterial<M>>(app);
     app.add_plugins(MaterialPlugin::<CardMaterial<M>>::default())
         .add_systems(
             PostUpdate,

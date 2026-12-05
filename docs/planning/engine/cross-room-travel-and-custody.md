@@ -537,9 +537,25 @@ wide, does not fit at that door's arrival and is refused `NoRoomToArrive`.
 - Before replay could decide, the late arm re-decided on every rewind
   (111, 121, 122, … 170) and never crossed.
 
+*Third step landed 2026-12-04 (the destination binds the decision).* The
+record now also stores where the crossing goes, as it read on the deciding
+tick (`CrossingDestination`). The possible destinations are:
+- the one live instance;
+- a dormant room, by id;
+- out of the scene;
+- undetermined, meaning several live instances.
+
+Each waiting tick reads the destination again. A crossing whose destination
+changed while it waited is decided again on that tick, and so it waits for
+that tick's confirmation. The destination can change because the ring was
+dialed elsewhere, or because the instance was retired or joined by another.
+The change may itself come from a room that a late input corrects. Without
+this, a crossing confirmed toward B committed into C. The tick that showed C
+had never been confirmed, and correcting it left the body in C. Both
+`leave_through_zones` and `cross_on_errands` route before they decide. Unit
+test: `a_crossing_whose_destination_changes_waits_again`.
+
 Still open:
-- Binding the destination instance at the decision. The record binds the
-  zone and the tick; the destination is resolved again at the commit.
 - Keeping the destination's history across an import.
 
 Run with this change (2026-12-01): `ambition_platformer2d_actor` lib 595,

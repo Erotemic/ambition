@@ -1612,10 +1612,39 @@ pub fn leave_through_zones(
             super::crossing::forget_departure(&mut commands, body, decided);
             continue;
         }
+        // The selected ring route first, as the player's crossing reads it;
+        // only a zone with no route and no edge leaves the scene.
+        let routed = match network.as_deref().and_then(|network| network.route_from(&leaving.zone)) {
+            Some(link) => rooms.transition_into(from, &leaving.zone, &link.far_room, &link.far),
+            None => rooms.transition_through(from, &leaving.zone),
+        };
+        let live_into: Vec<LiveRoomInstance> = routed.as_ref().map_or_else(Vec::new, |transition| {
+            specs
+                .live_rooms()
+                .filter(|(_, definition)| definition.index() == transition.target_room)
+                .map(|(live, _)| live)
+                .collect()
+        });
+        let destination = match (&routed, live_into.as_slice()) {
+            (None, _) => super::crossing::CrossingDestination::Leaves,
+            (Some(_), [into]) => super::crossing::CrossingDestination::Live(*into),
+            (Some(transition), []) => {
+                super::crossing::CrossingDestination::Dormant(rooms.rooms[transition.target_room].id.clone())
+            },
+            (Some(_), [_, _, ..]) => super::crossing::CrossingDestination::Undetermined,
+        };
         // Under a host that rewinds rooms alone, made only once the tick that
-        // decided it is confirmed (XR4).
-        if !super::crossing::departure_due(&mut commands, body, decided, &leaving.zone, tick.0, boundary.as_deref(), cuts.is_some())
-            || replay.is_some()
+        // decided it, for this destination, is confirmed (XR4).
+        if !super::crossing::departure_due(
+            &mut commands,
+            body,
+            decided,
+            &leaving.zone,
+            &destination,
+            tick.0,
+            boundary.as_deref(),
+            cuts.is_some(),
+        ) || replay.is_some()
         {
             continue;
         }
@@ -1623,12 +1652,6 @@ pub fn leave_through_zones(
         let edges = edges.get_or_insert_with(|| cohort.edges());
         let moving = ambition_platformer2d_shared_tangle::lifecycle::custody_closure([body], edges);
         let durable = ambition_platformer2d_construction::whereabouts::keeps_durable_whereabouts(&specs, config, origin);
-        // The selected ring route first, as the player's crossing reads it;
-        // only a zone with no route and no edge leaves the scene.
-        let routed = match network.as_deref().and_then(|network| network.route_from(&leaving.zone)) {
-            Some(link) => rooms.transition_into(from, &leaving.zone, &link.far_room, &link.far),
-            None => rooms.transition_through(from, &leaving.zone),
-        };
         let Some(transition) = routed else {
             super::crossing::settle_crossing(&mut commands, body, None, &moving);
             for gone in moving {
@@ -1637,11 +1660,6 @@ pub fn leave_through_zones(
             continue;
         };
         let into_id = rooms.rooms[transition.target_room].id.clone();
-        let live_into: Vec<LiveRoomInstance> = specs
-            .live_rooms()
-            .filter(|(_, definition)| definition.index() == transition.target_room)
-            .map(|(live, _)| live)
-            .collect();
         let size = cluster.kinematics.size();
         match live_into.as_slice() {
             [into] => {

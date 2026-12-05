@@ -238,6 +238,31 @@ pub fn settle_crossing(commands: &mut Commands, root: Entity, moved_by: Option<a
     });
 }
 
+/// Where a direct crossing goes, as it reads on the tick it is decided.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub enum CrossingDestination {
+    /// The one live instance of the destination.
+    Live(ambition_platformer2d_shared_tangle::lifecycle::LiveRoomInstance),
+    /// A room with no live instance, by authored id: the body is rebuilt
+    /// there from its row.
+    Dormant(String),
+    /// Out of the scene: the zone leads nowhere.
+    Leaves,
+    /// Several live instances of the destination, so no one of them yet.
+    Undetermined,
+}
+
+impl CrossingDestination {
+    fn probe(&self) -> u64 {
+        match self {
+            Self::Live(into) => 1 ^ (u64::from(into.ordinal()) << 8),
+            Self::Dormant(room) => 2 ^ ae::snapshot::checksum_bytes(room.as_bytes()).rotate_left(8),
+            Self::Leaves => 3,
+            Self::Undetermined => 4,
+        }
+    }
+}
+
 /// A direct crossing (a sent body's, an errand's) decided and not yet made,
 /// under a host that rewinds rooms one at a time (XR4). Rollback state of the
 /// body, so it belongs to its source room's history.
@@ -247,21 +272,28 @@ pub fn settle_crossing(commands: &mut Commands, root: Entity, moved_by: Option<a
 /// room restores the body to before this record. If the corrected run still
 /// brings the body to its zone, the next live tick decides again (a later
 /// tick, which waits again); if not, nothing is left to make, so the
-/// crossing is withdrawn. The zone binds the decision: a different zone is a
-/// new decision.
+/// crossing is withdrawn.
+///
+/// The zone and the destination bind the decision. A crossing whose
+/// destination changes while it waits (a ring dialed elsewhere, the
+/// destination's instance retired or joined by another) is a new decision,
+/// so it also waits for the tick that saw the new destination to be
+/// confirmed: that change may itself be corrected.
 #[derive(bevy::prelude::Component, Clone, Debug, PartialEq, Eq)]
 pub struct DepartureDecided {
     pub zone: String,
+    pub into: CrossingDestination,
     pub on: u64,
 }
 
 impl DepartureDecided {
     pub fn probe(&self) -> u64 {
-        ae::navigation::mix(ae::snapshot::checksum_bytes(self.zone.as_bytes()) ^ self.on)
+        ae::navigation::mix(ae::snapshot::checksum_bytes(self.zone.as_bytes()) ^ self.on ^ self.into.probe().rotate_left(17))
     }
 }
 
-/// Whether a direct crossing through `zone`, ready on tick `now`, is made now.
+/// Whether a direct crossing through `zone` into `into`, ready on tick
+/// `now`, is made now.
 ///
 /// Without a room-rewinding host it is made at once, as a whole-world
 /// rollback replays it whole. That host is one that takes the crossings'
@@ -270,11 +302,13 @@ impl DepartureDecided {
 /// publishes none, and a boundary older than this tick is not its word on
 /// this one. Under it, the first ready tick records the decision and every
 /// later one waits until that tick is confirmed.
+#[allow(clippy::too_many_arguments)]
 pub fn departure_due(
     commands: &mut Commands,
     body: Entity,
     decided: Option<&DepartureDecided>,
     zone: &str,
+    into: &CrossingDestination,
     now: u64,
     boundary: Option<&ae::ConfirmedFrameBoundary>,
     gated: bool,
@@ -283,11 +317,13 @@ pub fn departure_due(
         return true;
     };
     match decided {
-        Some(decided) if decided.zone == zone => i64::from(boundary.confirmed) >= decided.on as i64,
+        Some(decided) if decided.zone == zone && decided.into == *into => {
+            i64::from(boundary.confirmed) >= decided.on as i64
+        },
         _ => {
-            commands.entity(body).insert(DepartureDecided { zone: zone.to_owned(), on: now });
+            commands.entity(body).insert(DepartureDecided { zone: zone.to_owned(), into: into.clone(), on: now });
             false
-        }
+        },
     }
 }
 
@@ -296,5 +332,40 @@ pub fn departure_due(
 pub fn forget_departure(commands: &mut Commands, body: Entity, decided: Option<&DepartureDecided>) {
     if decided.is_some() {
         commands.entity(body).remove::<DepartureDecided>();
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use ambition_platformer2d_shared_tangle::lifecycle::LiveRoomInstance;
+    use bevy::ecs::world::CommandQueue;
+
+    fn due(world: &mut World, body: Entity, into: &CrossingDestination, now: u64, confirmed: i32) -> bool {
+        let boundary = ae::ConfirmedFrameBoundary { current: now as i32, confirmed, ..Default::default() };
+        let decided = world.get::<DepartureDecided>(body).cloned();
+        let mut queue = CommandQueue::default();
+        let due = departure_due(&mut Commands::new(&mut queue, world), body, decided.as_ref(), "east", into, now, Some(&boundary), true);
+        queue.apply(world);
+        due
+    }
+
+    /// A destination that changes while the crossing waits is a new
+    /// decision: the confirmation of the old one does not cover it.
+    #[test]
+    fn a_crossing_whose_destination_changes_waits_again() {
+        let mut world = World::new();
+        let body = world.spawn_empty().id();
+        let b = CrossingDestination::Live(LiveRoomInstance::from_ordinal(2));
+        let c = CrossingDestination::Dormant("c".to_string());
+        assert!(!due(&mut world, body, &b, 10, 5), "the first ready tick decides");
+        assert!(!due(&mut world, body, &b, 11, 9), "and waits for that tick");
+        assert!(!due(&mut world, body, &c, 12, 10), "the destination changed: decided again");
+        assert_eq!(
+            world.get::<DepartureDecided>(body),
+            Some(&DepartureDecided { zone: "east".to_string(), into: c.clone(), on: 12 })
+        );
+        assert!(!due(&mut world, body, &c, 13, 11));
+        assert!(due(&mut world, body, &c, 14, 12), "made once the new decision's tick is confirmed");
     }
 }

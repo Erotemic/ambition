@@ -317,9 +317,21 @@ pub fn cross_on_errands(
             continue;
         }
         // Under a host that rewinds rooms alone, made only once the tick that
-        // decided it is confirmed (XR4).
-        if !super::crossing::departure_due(&mut commands, body, decided, &crossing.zone_id, tick.0, boundary.as_deref(), cuts.is_some())
-            || replay.is_some()
+        // decided it, for this destination, is confirmed (XR4).
+        let destination = match crossing.into {
+            CrossInto::Live(into) => super::crossing::CrossingDestination::Live(into),
+            CrossInto::Dormant => super::crossing::CrossingDestination::Dormant(crossing.into_id.clone()),
+        };
+        if !super::crossing::departure_due(
+            &mut commands,
+            body,
+            decided,
+            &crossing.zone_id,
+            &destination,
+            tick.0,
+            boundary.as_deref(),
+            cuts.is_some(),
+        ) || replay.is_some()
         {
             continue;
         }

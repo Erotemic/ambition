@@ -273,6 +273,7 @@ pub use parallax::{
     // `fixtures/external_consumer` uses it.
     ParallaxLayerVisual,
     ParallaxPanel,
+    TiledParallax,
     // The z of the layer in front of the play. A portal window does not show
     // it: it is between the eye and the portal.
     FOREGROUND_PARALLAX_Z,

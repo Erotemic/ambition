@@ -672,6 +672,7 @@ pub struct CardMeshes {
     meshes: HashMap<QuadKey, RecentAsset<Mesh>>,
     subdivided: HashMap<QuadKey, Vec<(SpriteImageMode, RecentAsset<Mesh>)>>,
     materials: HashMap<(AssetId<Image>, [u8; 4]), RecentAsset<StandardMaterial>>,
+    tiled_materials: HashMap<Entity, RecentAsset<StandardMaterial>>,
     frames: u8,
 }
 
@@ -690,6 +691,7 @@ fn prune_card_cache(mut cache: ResMut<CardMeshes>) {
         !variants.is_empty()
     });
     cache.materials.retain(|_, asset| asset.retain());
+    cache.tiled_materials.retain(|_, asset| asset.retain());
 }
 
 #[derive(Clone, Copy)]
@@ -952,7 +954,8 @@ fn changing_sprite_scale_mode_changes_the_card_crop_or_bounds() {
 
 impl CardMeshes {
     fn is_empty(&self) -> bool {
-        self.meshes.is_empty() && self.subdivided.is_empty() && self.materials.is_empty()
+        self.meshes.is_empty() && self.subdivided.is_empty()
+            && self.materials.is_empty() && self.tiled_materials.is_empty()
     }
 
     fn quad(&mut self, quad: TextureQuad, meshes: &mut Assets<Mesh>) -> Handle<Mesh> {
@@ -995,7 +998,37 @@ impl CardMeshes {
         }).get()
     }
 
-
+    fn parallax_material(
+        &mut self,
+        source: Entity,
+        panel: &ParallaxPanel,
+        image_size: Vec2,
+        materials: &mut Assets<StandardMaterial>,
+    ) -> Handle<StandardMaterial> {
+        let Some(rect) = panel.rect else {
+            return self.textured_material(&panel.image, panel.color.to_srgba().to_u8_array(), materials);
+        };
+        // Move the sample on one quad as the view moves.
+        let uv = bevy::math::Affine2::from_scale_angle_translation(
+            rect.size() / image_size, 0.0, rect.min / image_size,
+        );
+        let texture = (panel.image != Handle::default()).then_some(&panel.image);
+        let handle = self.tiled_materials.entry(source).or_insert_with(|| {
+            let mut material = sprite_material(texture.cloned(), panel.color);
+            material.uv_transform = uv;
+            RecentAsset::new(material, materials)
+        }).get();
+        if materials.get(&handle).is_some_and(|material| {
+            material.base_color != panel.color || material.base_color_texture.as_ref() != texture
+                || material.uv_transform != uv
+        }) {
+            let mut material = materials.get_mut(&handle).unwrap();
+            material.base_color = panel.color;
+            material.base_color_texture = texture.cloned();
+            material.uv_transform = uv;
+        }
+        handle
+    }
 }
 
 fn sprite_material(texture: Option<Handle<Image>>, color: Color) -> StandardMaterial {
@@ -1867,8 +1900,15 @@ pub(super) fn realize_card_scenery(
             card_place.scale *= frame.size.extend(1.0);
             frame.size = Vec2::ONE;
         }
-        let mesh = cache.sprite_mesh(TextureQuad::baked(&frame, page_size), &sprite.image_mode, &mut meshes);
-        let material = if animated_tint {
+        let mut quad = TextureQuad::baked(&frame, page_size);
+        if backdrop.is_some_and(|(_, panel)| panel.rect.is_some()) {
+            quad.rect = Rect::from_corners(Vec2::ZERO, Vec2::ONE);
+            quad.page = Vec2::ONE;
+        }
+        let mesh = cache.sprite_mesh(quad, &sprite.image_mode, &mut meshes);
+        let material = if let Some((_, panel)) = backdrop {
+            cache.parallax_material(entity, panel, page_size, &mut materials)
+        } else if animated_tint {
             let handle = card.as_ref().map(|(_, material, ..)| &material.0);
             retain_sprite_material(handle, &sprite.image, sprite.color, &mut materials)
         } else {
@@ -2000,9 +2040,9 @@ pub(super) fn realize_card_backdrop(
                 } else {
                     images.get(&panel.image)?.size().as_vec2()
                 };
-                Some((frame, panel.size.unwrap_or(image_size)))
+                Some((frame, panel.size.unwrap_or(image_size), image_size))
             });
-            let Some((frame, size)) = made else {
+            let Some((frame, size, image_size)) = made else {
                 if let Some((mesh, material, _, visibility, _)) =
                     by_panel.get(&(entity, camera)).and_then(|card| cards.get_mut(*card).ok())
                 {
@@ -2018,7 +2058,7 @@ pub(super) fn realize_card_backdrop(
                 flip: [panel.flip_x, false],
             };
             let mesh = cache.quad(quad, &mut meshes);
-            let material = cache.textured_material(&panel.image, [255; 4], &mut materials);
+            let material = cache.parallax_material(entity, panel, image_size, &mut materials);
             let card_place =
                 backdrop_card_place(camera_place, frame, place.translation.truncate(), layer.z, scale);
             // A background panel uses the room's paint order at its camera-facing position.
@@ -2727,7 +2767,7 @@ mod tests {
     }
 
     #[test]
-    fn a_rolled_backdrop_keeps_its_framing_on_a_switch_from_inset_to_side_on() {
+    fn a_rolled_tiled_backdrop_keeps_its_framing_without_the_plane_binding() {
         use ambition_platformer2d_shared_tangle::camera_layers::MainCamera;
         use ambition_sim_view::{LocalView, PresentsView};
         use bevy::camera::RenderTargetInfo;
@@ -2765,7 +2805,7 @@ mod tests {
         let image = app.world_mut().resource_mut::<Assets<Image>>().add(Image::default());
         let panel = |at: Vec2, z: f32, key: Entity| {
             (
-                ParallaxPanel { image: image.clone(), size: Some(Vec2::splat(900.0)), flip_x: false },
+                ParallaxPanel { image: image.clone(), size: Some(Vec2::splat(900.0)), ..default() },
                 Transform::from_translation(at.extend(z)),
                 ParallaxLayerVisual { factor: Vec2::splat(0.5), z, panel_scale: 1.5, travel: Vec2::ZERO, world_size: Vec2::splat(2000.0) },
                 Visibility::Inherited,
@@ -2773,6 +2813,8 @@ mod tests {
             )
         };
         let source = app.world_mut().spawn(panel(Vec2::new(300.0, 50.0), -16.0, view)).id();
+        let crop = Rect::from_corners(Vec2::new(-2.0, 1.0), Vec2::new(3.0, 4.0));
+        app.world_mut().get_mut::<ParallaxPanel>(source).unwrap().rect = Some(crop);
         app.world_mut().spawn(panel(Vec2::new(100.0, 150.0), 50.0, view));
         app.world_mut().spawn(panel(Vec2::new(100.0, 50.0), -17.0, other));
         app.world_mut().spawn(panel(Vec2::new(100.0, 50.0), -18.0, view)).insert(Visibility::Hidden);
@@ -2799,10 +2841,16 @@ mod tests {
         assert!((panel_in_view * Vec3::Z).distance(Vec3::Z) < 1e-5);
         assert_eq!(back.scale, Vec3::new(scale, scale, 1.0));
         assert!(local(back).z.abs() < CAMERA_DISTANCE, "inside the camera's far plane");
-        assert_eq!(world.get::<Sprite>(source).unwrap().image, image);
+        let sprite = world.get::<Sprite>(source).unwrap();
+        assert_eq!(sprite.image, image);
+        assert_eq!(sprite.rect, Some(crop));
+        let tiled = world.get::<MeshMaterial3d<StandardMaterial>>(*back_id).unwrap().0.clone();
 
         let replacement = app.world_mut().resource_mut::<Assets<Image>>().add(Image::default());
-        app.world_mut().get_mut::<ParallaxPanel>(source).unwrap().image = replacement.clone();
+        let moved_crop = Rect::from_corners(crop.min + Vec2::X, crop.max + Vec2::X);
+        let mut panel = app.world_mut().get_mut::<ParallaxPanel>(source).unwrap();
+        panel.image = replacement.clone();
+        panel.rect = Some(moved_crop);
         app.world_mut().resource_mut::<CardViewSettings>().mode = CardViewMode::SideOn;
         app.update();
         let world = app.world();
@@ -2813,8 +2861,11 @@ mod tests {
         assert_eq!(back.scale, Vec3::ONE);
         assert!(world.get::<Sprite>(source).is_none());
         let material = world.get::<MeshMaterial3d<StandardMaterial>>(*back_id).unwrap();
+        assert_eq!(material.0, tiled);
         let material = world.resource::<Assets<StandardMaterial>>().get(&material.0).unwrap();
         assert_eq!(material.base_color_texture.as_ref(), Some(&replacement));
+        assert_eq!(material.uv_transform.transform_point2(Vec2::ZERO), moved_crop.min);
+        assert_eq!(material.uv_transform.transform_point2(Vec2::ONE), moved_crop.max);
 
         app.world_mut().resource_mut::<CardViewSettings>().mode = CardViewMode::Plane;
         app.update();

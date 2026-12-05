@@ -1263,6 +1263,10 @@ shared value preparation are sufficient until source proves otherwise.
    across its full mapped view. The Medium Mockingbird Sky capture shows
    the clouds move in both portal views.
    [Mockingbird Sky portal parallax](../../../dev/ambition_dev_measurements/summaries/mockingbird-portal-parallax-20261205.md)
+   A tiled backdrop supplies its texture region for each view. The plane
+   sprite and the card use the same region. The portal capture samples
+   the tile at its mapped view.
+   [Automaton Life backdrop captures](../../../dev/ambition_dev_measurements/summaries/automaton-cell-backdrop-parity-20261205.md)
 
    The item systems prepare the image, crop, flips, and anchor for held
    and wielded art. Room fixtures prepare their static or animated crops

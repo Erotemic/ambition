@@ -4,7 +4,9 @@
 //! and has no one-victim limit, so both bodies standing in the box are struck
 //! on one tick and both are proposed for the hold. Acquisition holds one, by
 //! the deterministic capture priority, and replaces only that body's reaction.
-//! The other keeps the launch, hitstun and recoil its hit earned.
+//! The other keeps the launch, hitstun and recoil its hit earned. It runs
+//! under the sync test, so every tick, the strike and the grant included, is
+//! also rewound and resimulated, and must replay to the same world.
 
 use ambition_app::AmbitionSim as _;
 use ambition_platformer2d::characters::actor::{ActorFaction, BodyCombat, BodyHealth, Health};
@@ -18,11 +20,14 @@ use ambition_platformer2d::entity_catalog::placements::CharacterBrain;
 use bevy::ecs::message::{MessageCursor, Messages};
 use bevy::prelude::Entity;
 
-use crate::common::{base, fixed_60hz_room_sim};
+use crate::common::{base, fixed_60hz_room_options};
 
 #[test]
 fn a_tackle_that_strikes_two_bodies_holds_one_and_the_other_keeps_its_hit() {
-    let mut sim = fixed_60hz_room_sim("switch_lab");
+    let mut sim = ambition_app::Platformer2dSimHarness::new_with_options(
+        fixed_60hz_room_options("switch_lab").with_sync_test_rollback(),
+    )
+    .expect("the room boots");
     for _ in 0..10 {
         sim.step(base());
     }
@@ -54,6 +59,7 @@ fn a_tackle_that_strikes_two_bodies_holds_one_and_the_other_keeps_its_hit() {
             kin.vel = bevy::math::Vec2::ZERO;
         }
     }
+    sim.rebase_rollback_history();
     for _ in 0..10 {
         sim.step(base());
     }
@@ -119,4 +125,9 @@ fn a_tackle_that_strikes_two_bodies_holds_one_and_the_other_keeps_its_hit() {
         "the body not held keeps its hitstun and recoil"
     );
     assert!(!world.get::<BodyFlightState>(other).unwrap().pending_launch_state().is_empty(), "the body not held keeps its launch");
+    for _ in 0..10 {
+        sim.step(base());
+    }
+    sim.rollback_health().expect("the strike and the grant replay to the same world");
+    assert!(sim.world().get::<CapturedBy>(held[0]).is_some(), "the hold stands through the replays");
 }

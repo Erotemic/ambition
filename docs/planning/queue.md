@@ -457,10 +457,10 @@ G1–G6 work.
    on the victim from anyone but the captor that tick refuses the hit-grab.
    Since 2026-12-05 a fighter grab's captive move ends only with a hold that
    stands, not one its first pose refuses, and the Goblin two-victim case
-   is proved natively (`a_tackle_holds_one_of_two`). Still to do: carry the permitted accepted-reaction context; preserve
+   is proved natively under the sync test (`a_tackle_holds_one_of_two`). Still to do: carry the permitted accepted-reaction context; preserve
    losing/refused victims and first-pose refusal, ordinary grab priority and
    native participant/receiver timing. Prove the ignored or unrelated
-   reaction and replay. A moved clear
+   reaction. A moved clear
    or blanket knocked-state exemption alone is not completion.
    [Combat CR1](engine/combat-reception-and-injury.md#cr1--finalize-one-native-hit-outcome)
    still needs one finalization from actual surface, injury and reaction

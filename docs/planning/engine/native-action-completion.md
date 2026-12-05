@@ -241,8 +241,11 @@ Still open:
   showed two things that are policy, not defects: the player's home body has
   no `ActorSurfaceState`, so it is outside the capture participants and is
   never taken; and a struck body the hit kills is a corpse and is refused.
-  Not built yet: an ineligible or struck captor, an occupied endpoint, a
-  receiver-ignored contact, initial-pose refusal, and replay.
+  It runs under the sync test (check distance 7), so the strike and the
+  grant are rewound and resimulated every tick; rollback health holds and
+  the hold stands ten ticks on. Not built yet: an ineligible or struck
+  captor, an occupied endpoint, a receiver-ignored contact and initial-pose
+  refusal.
 
 Combat 908 and smash demo 310 pass (its hit-grab test now asserts that
 asking changes neither body), as do the smash module and combat-port tests

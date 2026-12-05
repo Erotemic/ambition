@@ -293,9 +293,8 @@ fn non_climbing_player_still_collides_with_solid_blocks_overlapping_ladder() {
 
 #[test]
 fn climbing_mode_strafe_factor_caps_horizontal_input() {
-    // Pin the strafe scaling: axis_x = 1.0 with default
-    // strafe_factor = 0.25 should produce vel.x = climb_speed *
-    // 0.25, much smaller than max_run_speed.
+    // Pin the strafe scaling: axis_x = 1.0 moves sideways at
+    // climb_speed * strafe_factor.
     let mut world = test_world();
     world.climbable_regions.push(ClimbableRegion::new(
         Aabb::new(Vec2::new(400.0, 600.0), Vec2::new(20.0, 200.0)),
@@ -318,20 +317,12 @@ fn climbing_mode_strafe_factor_caps_horizontal_input() {
         TEST_TUNING,
     );
 
-    // `vel.x = axis_x * climb_speed * strafe_factor` = 1.0 * 180 *
-    // 0.25 = 45. After horizontal sweep + collision response the
-    // value may shift slightly but should stay well under
-    // max_run_speed (which is 360+).
+    let spec = ClimbableSpec::default();
+    let expected = spec.climb_speed * spec.strafe_factor;
     assert!(
-        scratch.kinematics.vel.x > 0.0,
-        "axis_x = 1.0 should produce positive x velocity; got {}",
+        (scratch.kinematics.vel.x - expected).abs() < 1e-3,
+        "axis_x = 1.0 should move sideways at climb_speed * strafe_factor ({expected}); got {}",
         scratch.kinematics.vel.x
-    );
-    assert!(
-        scratch.kinematics.vel.x < TEST_TUNING.max_run_speed * 0.5,
-        "strafe_factor = 0.25 should keep vel.x well under max_run_speed; got {} (cap={})",
-        scratch.kinematics.vel.x,
-        TEST_TUNING.max_run_speed * 0.5
     );
 }
 

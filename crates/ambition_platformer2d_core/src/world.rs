@@ -526,9 +526,10 @@ pub struct ClimbableSpec {
     /// Vertical climb speed (px/sec). Default 180 — slower than walk
     /// (≈ 360) so climbing reads as a deliberate movement choice.
     pub climb_speed: f32,
-    /// Horizontal-movement scale while climbing. 1.0 = full air speed,
-    /// 0.0 = totally locked. Default 0.25 — ladders allow tiny strafe
-    /// to align with rungs but don't let the player fly horizontally.
+    /// Horizontal climb speed as a share of `climb_speed`. 0.0 locks the
+    /// body to the climbable's axis. Default 1.0: moving sideways on a
+    /// ladder is as fast as climbing it (Jon, 2026-12-04, after 0.25 read as
+    /// stuck).
     pub strafe_factor: f32,
 }
 
@@ -536,7 +537,7 @@ impl Default for ClimbableSpec {
     fn default() -> Self {
         Self {
             climb_speed: 180.0,
-            strafe_factor: 0.25,
+            strafe_factor: 1.0,
         }
     }
 }

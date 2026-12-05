@@ -95,6 +95,9 @@ mod tests {
                 reset: false,
                 grab: false,
                 morph: false,
+                // The burst is the robot's dash on the ground too, not the
+                // dodge's roll (Jon, 2026-12-04).
+                burst_dash: true,
                 ..ambition_platformer2d_core::AbilitySet::sandbox_all()
             },
             "the robot's row grants a different kit from the one the lineage authored"

@@ -53,7 +53,7 @@ use ambition_sprite_sheet::game_assets::{
 };
 
 use super::primitives::EntityArt;
-use super::sprite_frame::PreparedSpriteFrame;
+use super::sprite_frame::{PreparedSpriteFrame, WorldSpriteRaster};
 use super::world::BoundEntitySprite;
 
 /// Texture pixels to the world unit in each part of a skin.
@@ -1227,7 +1227,7 @@ pub fn lay_room_terrain(
     mut blocks: Query<(
         Entity,
         &TerrainSurface,
-        &mut Sprite,
+        WorldSpriteRaster,
         Option<&InRoomInstance>,
         Has<EntityArt>,
         Has<TerrainSkinned>,
@@ -1341,57 +1341,58 @@ pub fn lay_room_terrain(
             if *with_art {
                 continue;
             }
-            let Ok((_, _, mut sprite, _, _, skinned, bound, took)) = blocks.get_mut(*entity) else {
+            let Ok((_, _, mut raster, _, _, skinned, bound, took)) = blocks.get_mut(*entity) else {
                 continue;
             };
             if !skinned {
                 commands.entity(*entity).try_insert(TerrainSkinned);
             }
-            // The skin takes the block's own sprite once, and gives it back
-            // when it no longer draws the block.
-            match (skin, took) {
-                (BlockSkin::Untouched, Some(took)) => {
-                    let mut own = took.sprite.clone();
-                    if own.custom_size.is_some() {
-                        own.custom_size = Some(surface.size);
-                    }
-                    // A quality change while the skin drew it moved the tile.
-                    if let Some(bound) = took.bound {
-                        if let Some(handle) = assets.entities.get(bound.key) {
-                            own.image = handle.clone();
+            // Save the block's own raster while the skin draws the block.
+            raster.edit(|sprite| {
+                match (skin, took) {
+                    (BlockSkin::Untouched, Some(took)) => {
+                        let mut own = took.sprite.clone();
+                        if own.custom_size.is_some() {
+                            own.custom_size = Some(surface.size);
                         }
-                        commands.entity(*entity).try_insert(bound);
+                        // A quality change while the skin drew it moved the tile.
+                        if let Some(bound) = took.bound {
+                            if let Some(handle) = assets.entities.get(bound.key) {
+                                own.image = handle.clone();
+                            }
+                            commands.entity(*entity).try_insert(bound);
+                        }
+                        **sprite = own;
+                        commands.entity(*entity).try_remove::<SkinTookSprite>();
                     }
-                    *sprite = own;
-                    commands.entity(*entity).try_remove::<SkinTookSprite>();
-                }
-                (BlockSkin::Laid | BlockSkin::OwnFill(_), None) => {
-                    commands.entity(*entity).try_insert(SkinTookSprite { sprite: sprite.clone(), bound: bound.copied() });
-                }
-                _ => {}
-            }
-            match skin {
-                BlockSkin::Untouched => {}
-                BlockSkin::Laid => {
-                    // The quality refresh rebinds a `BoundEntitySprite` to the
-                    // tile of its kind, which would put it back.
-                    commands.entity(*entity).try_remove::<BoundEntitySprite>();
-                    if sprite.color != Color::NONE || sprite.image != Handle::default() {
-                        *sprite = Sprite::from_color(Color::NONE, surface.size);
+                    (BlockSkin::Laid | BlockSkin::OwnFill(_), None) => {
+                        commands.entity(*entity).try_insert(SkinTookSprite { sprite: sprite.clone(), bound: bound.copied() });
                     }
+                    _ => {}
                 }
-                BlockSkin::OwnFill(part) => {
-                    commands.entity(*entity).try_remove::<BoundEntitySprite>();
-                    // The fill is its picture, its size and its tiles: a
-                    // block that grows keeps its picture and needs the rest.
-                    if let Some(image) = skins.get(theme, *part) {
-                        let fill = repeated(image.clone(), surface.size);
-                        if sprite.image != fill.image || sprite.custom_size != fill.custom_size || sprite.image_mode != fill.image_mode {
-                            *sprite = fill;
+                match skin {
+                    BlockSkin::Untouched => {}
+                    BlockSkin::Laid => {
+                        // The quality refresh rebinds a `BoundEntitySprite` to the
+                        // tile of its kind, which would put it back.
+                        commands.entity(*entity).try_remove::<BoundEntitySprite>();
+                        if sprite.color != Color::NONE || sprite.image != Handle::default() {
+                            **sprite = Sprite::from_color(Color::NONE, surface.size);
                         }
                     }
+                    BlockSkin::OwnFill(part) => {
+                        commands.entity(*entity).try_remove::<BoundEntitySprite>();
+                        // The fill is its picture, its size and its tiles: a
+                        // block that grows keeps its picture and needs the rest.
+                        if let Some(image) = skins.get(theme, *part) {
+                            let fill = repeated(image.clone(), surface.size);
+                            if sprite.image != fill.image || sprite.custom_size != fill.custom_size || sprite.image_mode != fill.image_mode {
+                                **sprite = fill;
+                            }
+                        }
+                    }
                 }
-            }
+            });
         }
         // The meshes: build those whose quads changed, and drop those with
         // none left.
@@ -1771,18 +1772,18 @@ pub fn dress_themed_fixtures(
 pub fn dress_themed_doors(
     mut commands: Commands,
     assets: Option<Res<GameAssets>>,
-    mut doors: Query<(Entity, &ThemedDoor, &mut Sprite), (Without<TerrainSkinned>, Without<EntityArt>)>,
+    mut doors: Query<(Entity, &ThemedDoor, WorldSpriteRaster), (Without<TerrainSkinned>, Without<EntityArt>)>,
 ) {
     let Some(assets) = assets else {
         return;
     };
-    for (entity, ThemedDoor(theme), mut sprite) in &mut doors {
+    for (entity, ThemedDoor(theme), mut raster) in &mut doors {
         if !assets.room_dressing.attempted(*theme) {
             continue;
         }
         commands.entity(entity).try_insert(TerrainSkinned);
         if let Some(image) = assets.room_dressing.get(*theme, RoomDressingPart::Door) {
-            sprite.image = image.clone();
+            raster.edit(|sprite| sprite.image = image.clone());
             // The quality refresh rebinds a `BoundEntitySprite` to the door
             // of the entity sheet.
             commands.entity(entity).try_remove::<BoundEntitySprite>();

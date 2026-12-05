@@ -82,6 +82,13 @@ def test_a_package_uses_the_selected_bundle_and_excludes_old_loose_pages(tmp_pat
     assert {guard.PACK_ASSET_ORIGIN + name for name in ("probe:publication_address", "probe:logical_name")} <= contract.entries[packaged].origins
     assert sum(origin.startswith("source:") for origin in contract.entries[packaged].origins) == 2
     assert files[packaged].source.read_bytes() == b"accepted pixels"
+    with monkeypatch.context() as preview:
+        preview.setattr(guard, "sha256_path", lambda path: pytest.fail(f"preview hashed {path}"))
+        local_contract, local_files = guard.build_contract(
+            tmp_path, profile, strict_pack_assets=True, policy="local",
+        )
+    assert set(local_files) == set(files)
+    assert local_contract.entries[packaged].sha256 is None
     out = tmp_path / "package"
     guard.materialize_composed_tree(files, out, mode="copy")
     guard.audit_tree(contract, out, reject_extras=True)

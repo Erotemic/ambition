@@ -259,8 +259,17 @@ nothing and composes the release file set, which a poison making it hash
 reddened; a missing declared input is a warning locally and a refusal in
 release; no audit accepts a local contract). The Android and Steam Deck
 packagers and a static web release pass no `--policy` and keep the release
-path; their final asset contracts were not run on this VM, which lacks four
-generated families.
+path.
+
+**Checked 2026-12-05.** The release asset check found nine missing images
+from the retired vanity sequence. The reference manifest and exporter
+now use the authoring tree. Linked web preview and the copied web,
+Android, and Steam Deck release trees each passed with 35,997 files.
+The web preview and release selected the same paths. Android and web
+release recorded the same digests. The preview also deduplicates
+published PNGs by their installed addresses and file sizes. The
+publication fixture and the complete linked preview passed with a
+probe that fails on any asset hash.
 
 ### E. The audio publication is integrated; inspector resolution lags
 

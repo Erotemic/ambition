@@ -7,7 +7,9 @@ use ambition_platformer2d_shared_tangle::lifecycle::{
     SpawnSessionScopedExt,
 };
 use ambition_platformer2d_shared_tangle::sim_id::SimId;
-use ambition_sprite_fx::{place_anchored_quad, sprite_frame_basis, SpriteFrameBasis};
+use ambition_sprite_fx::{
+    place_anchored_quad, sprite_frame_basis, PreparedSpriteFrame, SpriteFrameBasis, TextureRegion,
+};
 use ambition_sprite_sheet::character::rigged::{
     ComposedBodyDemand, ComposedBodyDemandSet, FrameInSprite,
 };
@@ -26,7 +28,7 @@ use bevy::{
     sprite_render::{AlphaMode2d, Material2d, Material2dPlugin},
 };
 
-use super::actors::rigged::{RiggedLocalSample, RiggedPresentation, RiggedPresentedBy};
+use super::actors::rigged::{BakedFrame, RiggedLocalSample, RiggedPresentation, RiggedPresentedBy};
 use super::ignition_crop::{composed_body_bounds, crop};
 use super::ignition_part::one_part;
 use super::ignition_projection::{project, DesiredIgnition, IgnitionProjection};
@@ -186,8 +188,10 @@ impl IgnitionOverlay {
 #[derive(bevy::ecs::query::QueryData)]
 struct EmitterBody {
     transform: &'static Transform,
-    sprite: &'static Sprite,
+    prepared: Option<&'static PreparedSpriteFrame>,
+    sprite: Option<&'static Sprite>,
     anchor: Option<&'static Anchor>,
+    placeholder: Has<super::actors::SpriteOriginalState>,
     visibility: Option<&'static Visibility>,
     owner: Option<&'static SessionScopedEntity>,
     room: Option<&'static InRoomInstance>,
@@ -197,6 +201,11 @@ struct EmitterBody {
     sim_id: Option<&'static SimId>,
     name: Option<&'static Name>,
 }
+
+type EmitterSource = (
+    Without<IgnitionOverlay>,
+    Or<(With<PreparedSpriteFrame>, With<Sprite>, With<RiggedPresentedBy>)>,
+);
 
 fn ignition_is_wanted(projected: Res<IgnitionProjection>) -> bool {
     projected
@@ -265,6 +274,31 @@ pub(super) struct SourceFrame {
     pub flip_y: bool,
 }
 
+impl SourceFrame {
+    fn from_finished_frame(
+        frame: &BakedFrame,
+        transform: Transform,
+        opacity: f32,
+        images: &Assets<Image>,
+    ) -> Option<Self> {
+        let page_size = images.get(&frame.image)?.size_f32();
+        Some(Self {
+            sample: IgnitionSample::Baked,
+            basis: SpriteFrameBasis {
+                uv_rect: TextureRegion { rect: frame.rect, page_size }.uv_rect(),
+                size: frame.size,
+            },
+            transform,
+            anchor: frame.anchor,
+            opacity,
+            mask_opacity: 1.0,
+            image: frame.image.clone(),
+            flip_x: frame.flip_x,
+            flip_y: frame.flip_y,
+        })
+    }
+}
+
 fn source_frame(
     body: &EmitterBodyItem<'_, '_>,
     regions: &IgnitionRegions,
@@ -273,12 +307,11 @@ fn source_frame(
     images: &Assets<Image>,
     rigs: &Query<(&RiggedLocalSample, &RiggedPresentation)>,
 ) -> Option<SourceFrame> {
-    let sprite = body.sprite;
-    let opacity = sprite.color.alpha();
-    if body.visibility == Some(&Visibility::Hidden) || opacity <= 0.0 {
+    if body.visibility == Some(&Visibility::Hidden) {
         return None;
     }
     let rig = body.rig.and_then(|owner| rigs.get(owner.owner()).ok());
+    let composed = rig.and_then(|(_, rig)| rig.composed_frame());
     match regions {
         IgnitionRegions::AuthoredOnly => return None,
         IgnitionRegions::Mixed {
@@ -295,41 +328,49 @@ fn source_frame(
         }
         IgnitionRegions::Generic => {
             if let Some((sample, rig)) = rig {
-                if sample.parts().is_some() && (steps < FULL_ALPHA_STEPS || body.composed.is_none())
+                if sample.parts().is_some() && (steps < FULL_ALPHA_STEPS || composed.is_none())
                 {
                     return one_part(body.transform, sample, rig, None, layouts, images);
                 }
             }
         }
     }
+    if let Some((sample, rig)) = rig.filter(|_| !body.placeholder) {
+        if let Some(frame) = composed {
+            let mut source = SourceFrame::from_finished_frame(
+                frame, *body.transform, sample.body_color.alpha, images,
+            )?;
+            source.sample = IgnitionSample::Composed;
+            // The atlas blit applies the frame fade to its alpha.
+            source.mask_opacity = sample.frame_opacity;
+            source.opacity *= source.mask_opacity;
+            if let Some(bounds) = body.composed.and_then(|frame| composed_body_bounds(sample, rig, frame)) {
+                (source.basis, source.anchor) = crop(
+                    source.basis, source.anchor, [source.flip_x, source.flip_y], bounds,
+                );
+            }
+            return Some(source);
+        }
+        if let Some(frame) = &sample.baked {
+            return SourceFrame::from_finished_frame(
+                frame, *body.transform, sample.body_color.alpha, images,
+            );
+        }
+    }
+    let (sprite, anchor) = PreparedSpriteFrame::select(
+        body.prepared, body.sprite, body.anchor, body.placeholder,
+    )?;
     if sprite.image == ambition_sprite_sheet::character::NO_BAKED_IMAGE {
         return None;
     }
     let basis = sprite_frame_basis(sprite, layouts, images)?;
-    let anchor = body.anchor.map_or(Vec2::ZERO, |anchor| anchor.0);
-    let composed_bounds = body.composed.and_then(|frame| {
-        let (sample, presentation) = rig?;
-        composed_body_bounds(sample, presentation, frame)
-    });
-    let (basis, anchor) =
-        composed_bounds.map_or((basis, anchor), |rect| crop(basis, anchor, sprite, rect));
-    // The atlas blit applies the frame fade to its alpha.
-    let mask_opacity = if body.composed.is_some() {
-        rig.map_or(1.0, |(sample, _)| sample.frame_opacity)
-    } else {
-        1.0
-    };
     Some(SourceFrame {
-        sample: if body.composed.is_some() {
-            IgnitionSample::Composed
-        } else {
-            IgnitionSample::Baked
-        },
+        sample: IgnitionSample::Baked,
         basis,
-        anchor,
+        anchor: anchor.map_or(Vec2::ZERO, |anchor| anchor.0),
         transform: *body.transform,
-        opacity: opacity * mask_opacity,
-        mask_opacity,
+        opacity: sprite.color.alpha(),
+        mask_opacity: 1.0,
         image: sprite.image.clone(),
         flip_x: sprite.flip_x,
         flip_y: sprite.flip_y,
@@ -433,7 +474,7 @@ fn sync_ignition(
     mut commands: Commands,
     projected: Res<IgnitionProjection>,
     leases: Option<Res<IgnitionLeases>>,
-    bodies: Query<EmitterBody, Without<IgnitionOverlay>>,
+    bodies: Query<EmitterBody, EmitterSource>,
     rigs: Query<(&RiggedLocalSample, &RiggedPresentation)>,
     mut overlays: Query<(
         Entity,
@@ -603,6 +644,45 @@ fn initial_time(sim_id: Option<&SimId>, tick: u64) -> f32 {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use bevy::ecs::system::SystemState;
+
+    #[test]
+    fn an_ignition_uses_the_prepared_body_image_without_a_plane_sprite() {
+        let mut world = World::new();
+        let at = Transform::from_xyz(40.0, 12.0, 3.0);
+        let size = Vec2::new(34.0, 42.0);
+        let anchor = Anchor::BOTTOM_CENTER;
+        let mut images = Assets::<Image>::default();
+        let image = images.add(Image::default());
+        let raster = Sprite {
+            image: image.clone(),
+            custom_size: Some(size),
+            color: Color::srgba(1.0, 1.0, 1.0, 0.6),
+            flip_x: true,
+            ..default()
+        };
+        let body = world.spawn((PreparedSpriteFrame { raster, anchor }, at)).id();
+        let mut state = SystemState::<(
+            Query<EmitterBody, EmitterSource>,
+            Query<(&RiggedLocalSample, &RiggedPresentation)>,
+        )>::new(&mut world);
+        let (bodies, rigs) = state.get(&world).unwrap();
+        let frame = source_frame(
+            &bodies.get(body).unwrap(),
+            &IgnitionRegions::Generic,
+            FULL_ALPHA_STEPS,
+            &Assets::default(),
+            &images,
+            &rigs,
+        ).expect("the prepared body supplies the flame mask");
+        assert_eq!(frame.sample, IgnitionSample::Baked);
+        assert_eq!(frame.image, image);
+        assert_eq!(frame.basis.size, size);
+        assert_eq!(frame.anchor, anchor.0);
+        assert_eq!(frame.transform, at);
+        assert_eq!(frame.opacity, 0.6);
+        assert!(frame.flip_x);
+    }
 
     #[test]
     fn downward_gravity_in_simulation_feeds_flame_from_below() {

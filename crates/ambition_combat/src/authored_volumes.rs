@@ -46,7 +46,7 @@ pub type AuthoredAttackVolumeFn = fn(
     ae::Vec2,
     Option<ae::Vec2>,
     Option<ambition_entity_catalog::ClipPhase>,
-) -> Option<ae::CombatVolume>;
+) -> ae::SampledVolume;
 
 /// App-local bridge from combat to the linked sprite-metadata implementation.
 ///
@@ -76,7 +76,7 @@ pub struct AuthoredAttackVolumeResolver {
                 ae::Vec2,
                 Option<ae::Vec2>,
                 Option<ambition_entity_catalog::ClipPhase>,
-            ) -> Option<ae::CombatVolume>
+            ) -> ae::SampledVolume
             + Send
             + Sync,
     >,
@@ -101,7 +101,7 @@ impl AuthoredAttackVolumeResolver {
                 ae::Vec2,
                 Option<ae::Vec2>,
                 Option<ambition_entity_catalog::ClipPhase>,
-            ) -> Option<ae::CombatVolume>
+            ) -> ae::SampledVolume
             + Send
             + Sync
             + 'static,
@@ -128,7 +128,7 @@ impl AuthoredAttackVolumeResolver {
         collision: ae::Vec2,
         drawn_quad: Option<ae::Vec2>,
         clip_phase: Option<ambition_entity_catalog::ClipPhase>,
-    ) -> Option<ae::CombatVolume> {
+    ) -> ae::SampledVolume {
         (self.resolve)(catalog, sprite_character_id, animation, collision, drawn_quad, clip_phase)
     }
 }
@@ -146,8 +146,8 @@ fn no_authored_attack_volume(
     _collision: ae::Vec2,
     _drawn_quad: Option<ae::Vec2>,
     _clip_phase: Option<ambition_entity_catalog::ClipPhase>,
-) -> Option<ae::CombatVolume> {
-    None
+) -> ae::SampledVolume {
+    ae::SampledVolume::Unauthored
 }
 
 #[cfg(test)]
@@ -186,15 +186,15 @@ mod tests {
         _collision: ae::Vec2,
         _drawn_quad: Option<ae::Vec2>,
         _clip_phase: Option<ambition_entity_catalog::ClipPhase>,
-    ) -> Option<ae::CombatVolume> {
+    ) -> ae::SampledVolume {
         let x = if catalog.get("alpha").is_some() {
             1.0
         } else if catalog.get("beta").is_some() {
             2.0
         } else {
-            return None;
+            return ae::SampledVolume::Unauthored;
         };
-        Some(ae::CombatVolume::aabb(ae::Aabb::new(
+        ae::SampledVolume::Shape(ae::CombatVolume::aabb(ae::Aabb::new(
             ae::Vec2::new(x, 0.0),
             ae::Vec2::splat(0.5),
         )))
@@ -225,6 +225,7 @@ mod tests {
                     None,
                     None,
                 )
+                .shape()
                 .expect("fixture catalog should resolve")
                 .bounds()
         };

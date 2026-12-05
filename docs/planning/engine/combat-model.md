@@ -277,9 +277,23 @@ openings sample are empty) and its launcher takes `Sprite`, which is what
 each resolved before. Combat 917, entity catalog 148 and characters 571
 passed, as did the smash parity witness
 (`the_region_the_brain_is_handed_is_the_extent_the_body_strikes_with`) and
-the app's `alice` and `hash` filters. Next: the three-valued sample result
-through the sampler, character adapter and combat bridge, then removing the
-empty-to-fallback reading at strike creation and coverage.
+the app's `alice` and `hash` filters.
+
+*Second step landed 2026-12-05 (the three-valued sample).*
+`ae::SampledVolume { Unauthored, Empty, Shape }` is the native answer from
+the sampler (`frame_space::select`, `FrameToBody::selected_volume`) through
+the character adapter (`actor_attack_sample_local`) and the combat bridge
+(`AuthoredAttackVolumeResolver`). A selected empty per-frame sample is
+`Empty`, and the coarse shape no longer stands in for it. At strike creation
+a sprite-sourced `Empty` spawns no hitbox (`StrikeVolume::hitbox` returns
+`None`) and `Unauthored` keeps the moveset shape. Coverage reads only
+hittable volumes plus capture attempts, so an all-empty move clears both
+coverage and reach. Sprite sheet 167, character sprites 63, combat 917,
+actor 591 and smash 63 passed (the smash run includes the parity witness).
+Next: retain an `Empty` window-entry answer as completed work at the
+playback owner, so that a missing live box is not resolved again every
+tick. After that, remove the vfx-implied default and prove the empty
+Performer phase.
 
 Prepare explicit geometry authority and migrate Hash's pins to moveset
 geometry and its launcher to native geometry. Preserve their damage,

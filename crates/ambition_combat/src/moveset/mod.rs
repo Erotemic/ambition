@@ -1885,7 +1885,10 @@ pub fn advance_move_playback(
                 (true, None) => {
                     let strike = strikes.for_owner(owner, kin.canonical_size).expect("move owner has a faction");
                     for (v_idx, volume) in window.volumes.iter().enumerate() {
-                        let hb = strike.hitbox(pb, window, volume);
+                        // An authored empty sample strikes nothing this window.
+                        let Some(hb) = strike.hitbox(pb, window, volume) else {
+                            continue;
+                        };
                         // §7.2: the slash VFX rides the SAME resolved volume the
                         // damage does (one box drives both) — emitted once at the
                         // Active edge.

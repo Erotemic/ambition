@@ -324,7 +324,10 @@ G1–G6 work.
    first selects each volume's moveset or native geometry authority, then
    carries Unauthored/Empty/Shape through the native sprite/combat boundary.
    (Explicit geometry authority landed 2026-12-05: `HitVolume::geometry`,
-   with Hash's pins on `Moveset` and its launcher on `Sprite`.)
+   with Hash's pins on `Moveset` and its launcher on `Sprite`. The
+   three-valued `SampledVolume` landed the same day: a sprite-sourced empty
+   sample spawns no strike and adds no AI region. Next is the completed-work
+   marker for an Empty window entry.)
    Migrate Hash's two catches to explicit moveset geometry and its launcher
    to native geometry before removing empty fallback. VFX presence must not
    choose collision geometry. An empty selected native sample contributes no

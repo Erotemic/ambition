@@ -154,3 +154,38 @@ fn a_per_frame_sample_outranks_the_coarse_box_and_the_last_sample_holds() {
         "no frame index falls back to the coarse per-animation poly"
     );
 }
+
+/// An empty per-frame sample at the selected frame is an authored absence:
+/// the coarse box does not stand in for it, and an empty last sample holds
+/// past the end. Without a selected frame the coarse box answers, and a box
+/// with nothing declared is unauthored rather than empty.
+#[test]
+fn a_selected_empty_sample_is_empty_not_the_coarse_box() {
+    let text = r#"(
+        parts: [],
+        bbox: None,
+        poly: [(200.0, 80.0), (290.0, 95.0), (200.0, 110.0)],
+        frames: [
+            (poly: [(160.0, 80.0), (260.0, 95.0), (160.0, 110.0)]),
+            (),
+        ],
+    )"#;
+    let box_: AnimationBox = ron::from_str(text).expect("the fixture box parses");
+    let record = sheet(false, &[(0.0, 0.0)]);
+    let map = map(&record);
+    let width = |sampled: ae::SampledVolume| match sampled {
+        ae::SampledVolume::Shape(volume) => {
+            let bounds = volume.bounds();
+            bounds.max.x - bounds.min.x
+        }
+        other => panic!("expected a shape, got {other:?}"),
+    };
+    assert!((width(map.selected_volume(&box_, Some(0))) - 100.0).abs() < 1.0e-3);
+    assert!(matches!(map.selected_volume(&box_, Some(1)), ae::SampledVolume::Empty));
+    assert!(matches!(map.selected_volume(&box_, Some(9)), ae::SampledVolume::Empty));
+    assert!((width(map.selected_volume(&box_, None)) - 90.0).abs() < 1.0e-3);
+
+    let nothing: AnimationBox = ron::from_str("(parts: [], bbox: None)").expect("an empty box parses");
+    assert!(matches!(map.selected_volume(&nothing, Some(0)), ae::SampledVolume::Unauthored));
+    assert!(matches!(map.selected_volume(&nothing, None), ae::SampledVolume::Unauthored));
+}

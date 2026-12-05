@@ -117,7 +117,8 @@ pub fn resolves_by_file_root(sprite_content: &ambition_sprite_sheet::SpriteConte
 /// geometry resolves the coarse per-animation shape whatever the phase.
 ///
 /// Returns `None` when the sheet has no body metrics or nothing authored for
-/// `animation`; the caller falls back to its hardcoded volume.
+/// `animation`, or when the selected frame is an authored empty sample; see
+/// [`manifest_attack_sample_local`] for the answer that tells them apart.
 pub fn manifest_attack_hitbox_local(
     record: &SheetRecord,
     animation: &str,
@@ -125,14 +126,34 @@ pub fn manifest_attack_hitbox_local(
     render_size: ae::Vec2,
     clip_phase: Option<f32>,
 ) -> Option<ae::CombatVolume> {
-    let metrics = record.body_metrics.as_ref()?;
-    let entry = metrics.animations().get(animation)?;
-    let hitbox = entry.hitbox.as_ref()?;
+    manifest_attack_sample_local(record, animation, collision, render_size, clip_phase).shape()
+}
+
+/// [`manifest_attack_hitbox_local`] as the selected source's answer:
+/// `Unauthored` when the sheet has no body metrics or nothing authored for
+/// `animation` (the caller's fallback may apply), `Empty` when the frame the
+/// phase selects is an authored empty sample (nothing applies), else the
+/// shape.
+pub fn manifest_attack_sample_local(
+    record: &SheetRecord,
+    animation: &str,
+    collision: ae::Vec2,
+    render_size: ae::Vec2,
+    clip_phase: Option<f32>,
+) -> ae::SampledVolume {
+    let Some(hitbox) = record
+        .body_metrics
+        .as_ref()
+        .and_then(|metrics| metrics.animations().get(animation))
+        .and_then(|entry| entry.hitbox.as_ref())
+    else {
+        return ae::SampledVolume::Unauthored;
+    };
     let frames = hitbox.frames.len();
     let frame = clip_phase
         .filter(|_| frames > 0)
         .map(|phase| ((phase.clamp(0.0, 1.0) * frames as f32) as usize).min(frames - 1));
-    FrameToBody::planting_feet(record, render_size, collision).volume(hitbox, frame)
+    FrameToBody::planting_feet(record, render_size, collision).selected_volume(hitbox, frame)
 }
 
 // ⛔ A MINIMUM-SIZE FLOOR DOES NOT BELONG HERE EITHER. Growing a resolved volume
@@ -201,9 +222,9 @@ pub fn authored_attack_volume_resolver(sprite_content: &ambition_sprite_sheet::S
     collision: ae::Vec2,
     drawn_quad: Option<ae::Vec2>,
     clip_phase: Option<f32>,
-) -> Option<ae::CombatVolume> {
+) -> ae::SampledVolume {
     match sprite_character_id {
-        Some(cid) => actor_attack_hitbox_local(&sprite_content,
+        Some(cid) => actor_attack_sample_local(&sprite_content,
             authored,
             catalog,
             cid,
@@ -212,7 +233,7 @@ pub fn authored_attack_volume_resolver(sprite_content: &ambition_sprite_sheet::S
             drawn_quad,
             clip_phase,
         ),
-        None => None,
+        None => ae::SampledVolume::Unauthored,
     }
 }
 
@@ -227,10 +248,32 @@ pub fn actor_attack_hitbox_local(sprite_content: &ambition_sprite_sheet::SpriteC
     drawn_quad: Option<ae::Vec2>,
     clip_phase: Option<f32>,
 ) -> Option<ae::CombatVolume> {
-    let file_root = catalog.get(character_id)?.manifest_target()?;
-    let record = authored
+    actor_attack_sample_local(sprite_content, authored, catalog, character_id, animation, collision, drawn_quad, clip_phase)
+        .shape()
+}
+
+/// [`actor_attack_hitbox_local`] as the selected source's answer
+/// ([`manifest_attack_sample_local`]); a character with no sheet is
+/// `Unauthored`.
+#[allow(clippy::too_many_arguments)]
+pub fn actor_attack_sample_local(sprite_content: &ambition_sprite_sheet::SpriteContent,
+    authored: &ambition_sprite_sheet::character::sheets::AuthoredSheets,
+    catalog: &CharacterCatalog,
+    character_id: &str,
+    animation: &str,
+    collision: ae::Vec2,
+    drawn_quad: Option<ae::Vec2>,
+    clip_phase: Option<f32>,
+) -> ae::SampledVolume {
+    let Some(file_root) = catalog.get(character_id).and_then(|row| row.manifest_target()) else {
+        return ae::SampledVolume::Unauthored;
+    };
+    let Some(record) = authored
         .get(file_root)
-        .or_else(|| file_root_registry(&sprite_content).get(file_root))?;
+        .or_else(|| file_root_registry(&sprite_content).get(file_root))
+    else {
+        return ae::SampledVolume::Unauthored;
+    };
     // Scale by the quad the art is drawn at, by the renderer's own rule. The
     // catalog join is NOT asked again: it answers for the placement box, which
     // a sprite-authored or posed body is not drawn from.
@@ -243,7 +286,7 @@ pub fn actor_attack_hitbox_local(sprite_content: &ambition_sprite_sheet::SpriteC
         )
         .unwrap_or(collision)
     });
-    manifest_attack_hitbox_local(record, animation, collision, render_size, clip_phase)
+    manifest_attack_sample_local(record, animation, collision, render_size, clip_phase)
 }
 
 /// [`actor_attack_hitbox_local`] placed for a body that exists right now and

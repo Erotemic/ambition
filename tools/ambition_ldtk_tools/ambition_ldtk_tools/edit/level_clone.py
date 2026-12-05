@@ -17,21 +17,20 @@ or a placement's `encounter_id` that must be unique has to be changed.
 Usage:
 
     ambition_ldtk_tools level clone <level_id> <new_id> --world-x X --world-y Y
-        [--ldtk PATH] (--in-place | --output PATH) [--backup] [--no-repair]
+        [--ldtk PATH] (--dry-run | --in-place | --output PATH) [--backup] [--no-repair]
 """
 
 from __future__ import annotations
 
 import argparse
 import copy
-import sys
 from pathlib import Path
 
 # tools/ambition_ldtk_tools/ambition_ldtk_tools/edit/level_clone.py -> repo root.
 REPO_ROOT = Path(__file__).resolve().parents[4]
 
 from ambition_ldtk_tools.area_authoring import allocate_iid
-from ambition_ldtk_tools.edit.postprocess import run_repair_and_validate
+from ambition_ldtk_tools.edit.postprocess import finish_prepared_edit
 from ambition_ldtk_tools.ldtk.paths import default_sandbox_ldtk
 from ambition_ldtk_tools.ldtk.transaction import LdtkTransaction
 
@@ -117,10 +116,12 @@ def main(argv=None) -> int:
     parser.add_argument("--world-x", type=int, required=True)
     parser.add_argument("--world-y", type=int, required=True)
     parser.add_argument("--ldtk", type=Path, default=default_sandbox_ldtk())
-    parser.add_argument("--in-place", action="store_true")
-    parser.add_argument("--output", type=Path, default=None)
+    destination = parser.add_mutually_exclusive_group(required=True)
+    destination.add_argument("--dry-run", action="store_true")
+    destination.add_argument("--in-place", action="store_true")
+    destination.add_argument("--output", type=Path)
     parser.add_argument("--backup", action="store_true")
-    parser.add_argument("--no-repair", action="store_true")
+    parser.add_argument("--no-repair", action="store_true", help="Skip full validation of the normalized edit")
     parser.add_argument(
         "--schema",
         type=Path,
@@ -128,11 +129,7 @@ def main(argv=None) -> int:
     )
     args = parser.parse_args(argv)
 
-    if not args.in_place and args.output is None:
-        print("error: choose --in-place or --output <path>", file=sys.stderr)
-        return 2
-
-    tx = LdtkTransaction(args.ldtk, in_place=args.in_place, output=args.output, backup=args.backup)
+    tx = LdtkTransaction(args.ldtk, dry_run=args.dry_run, in_place=args.in_place, output=args.output, backup=args.backup)
     level = clone_level(tx.project, args.level_id, args.new_id, args.world_x, args.world_y)
     entities = sum(len(layer.get("entityInstances", [])) for layer in level.get("layerInstances") or [])
     summary = (
@@ -140,11 +137,7 @@ def main(argv=None) -> int:
         f"({level['pxWid']}x{level['pxHei']} at {args.world_x},{args.world_y}, {entities} entities)"
     )
     print(summary)
-    tx.note_changed([summary])
-    target_path = tx.finish(noop_message="level clone: nothing changed", write_message="wrote {path}")
-    if target_path is None or args.no_repair:
-        return 0
-    return run_repair_and_validate(target_path, args.schema)
+    return finish_prepared_edit(tx, validate=not args.no_repair, schema=args.schema)
 
 
 if __name__ == "__main__":

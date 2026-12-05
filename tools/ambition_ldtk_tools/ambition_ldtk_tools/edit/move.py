@@ -27,28 +27,22 @@ A move to another level keeps the entity's iid and fields; every EntityRef in
 the project that points at it is re-addressed to its new level and layer. The
 LDtk editor cannot cut and paste an entity between levels; this is that move.
 
-The `__grid` array is recomputed from `px` using the level's grid
-size so LDtk's editor view stays consistent. The repair + validate
-pass runs on the way out, identical to `entity set-field`.
+The move updates `__grid` from `px` and the level's grid size.
+Use `--dry-run` to see the semantic change and validation result.
 """
 
 from __future__ import annotations
 
 import argparse
-import json
 import sys
 from pathlib import Path
 
 # tools/ambition_ldtk_tools/ambition_ldtk_tools/edit/move.py -> repo root.
 REPO_ROOT = Path(__file__).resolve().parents[4]
 
-from ambition_ldtk_tools.edit.postprocess import run_repair_and_validate
+from ambition_ldtk_tools.edit.postprocess import finish_prepared_edit
 from ambition_ldtk_tools.ldtk.transaction import LdtkTransaction
 
-from ambition_ldtk_tools.area_authoring import (  # noqa: E402
-    load_project,
-    write_project,
-)
 from ambition_ldtk_tools.edit.set_field import (  # noqa: E402
     find_ambition_layer,
     find_level,
@@ -120,10 +114,12 @@ def main(argv=None) -> int:
         type=Path,
         default=default_sandbox_ldtk(),
     )
-    parser.add_argument("--in-place", action="store_true")
-    parser.add_argument("--output", type=Path, default=None)
+    destination = parser.add_mutually_exclusive_group(required=True)
+    destination.add_argument("--dry-run", action="store_true")
+    destination.add_argument("--in-place", action="store_true")
+    destination.add_argument("--output", type=Path)
     parser.add_argument("--backup", action="store_true")
-    parser.add_argument("--no-repair", action="store_true")
+    parser.add_argument("--no-repair", action="store_true", help="Skip full validation of the normalized edit")
     parser.add_argument(
         "--schema",
         type=Path,
@@ -135,15 +131,13 @@ def main(argv=None) -> int:
         / "JSON_SCHEMA.json",
     )
     args = parser.parse_args(argv)
-    if not args.in_place and args.output is None:
-        parser.error("choose --in-place or --output <path>")
-
     spec = load_spec(args.spec)
     if not isinstance(spec, dict) or "level_id" not in spec or "moves" not in spec:
         return _fail("spec must be a mapping with `level_id` and `moves`")
 
     tx = LdtkTransaction(
         args.ldtk,
+        dry_run=args.dry_run,
         in_place=args.in_place,
         output=args.output,
         backup=args.backup,
@@ -151,7 +145,6 @@ def main(argv=None) -> int:
     project = tx.project
     level = find_level(project, spec["level_id"])
     layer = find_ambition_layer(level)
-    grid_size = _grid_size(project, level)
 
     moves: list[str] = []
     for move in spec["moves"]:
@@ -182,18 +175,10 @@ def main(argv=None) -> int:
                 + (f", size -> {entity['width']}x{entity['height']}" if size else "")
             )
 
-    if moves:
-        tx.note_changed(moves)
-    target_path = tx.finish(
-        noop_message="entity move: no matching moves were applied",
-        write_message="wrote {path}",
-    )
-    print(f"applied {len(moves)} move(s):")
+    print(f"Prepared {len(moves)} move(s)")
     for line in moves:
         print(f"  {line}")
-    if target_path is None or args.no_repair:
-        return 0
-    return run_repair_and_validate(target_path, args.schema)
+    return finish_prepared_edit(tx, validate=not args.no_repair, schema=args.schema)
 
 
 def _fail(msg: str) -> int:

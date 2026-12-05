@@ -229,6 +229,7 @@ pub fn tick_fighter_owned(
         .perceive()
         .is_some_and(super::reeling::still_reeling);
 
+    let mut pressed_binding = None;
     match state.pending_press.as_mut() {
         Some(PendingAttack { ticks: 0, .. }) if reeling => {
             // Buffered. It comes out on the first tick the stun has run down,
@@ -241,7 +242,7 @@ pub fn tick_fighter_owned(
             // and the held movement stays, which is what makes the humanity
             // histogram a measurement of behaviour rather than of intent.
             if state.apm.may_press(cfg.profile.apm_cap, cfg.tick_hz) {
-                press_the_chosen_attack(binding, &mut frame);
+                pressed_binding = Some(binding);
                 state.apm.presses = state.apm.presses.saturating_add(1);
                 // The charge starts on the frame the press does, because the
                 // move freezes at its authored hold point and asks what the
@@ -280,6 +281,12 @@ pub fn tick_fighter_owned(
     }
 
     state.held = frame.clone();
+
+    // The emitted gesture owns its aim even if this tick prepares another attack.
+    if let Some(binding) = pressed_binding {
+        aim_the_stick(binding, snapshot.actor_facing, &mut frame);
+        press_the_chosen_attack(binding, &mut frame);
+    }
 
     // REELING IS A REFLEX, AND IT IS AN OVERLAY RATHER THAN AN INTENT.
     //
@@ -921,16 +928,6 @@ fn decide(
                     .map(|motion| (motion.binding, motion.move_id.clone()))
             }),
     };
-    // AIM THE STICK NOW, PRESS THE BUTTON LATER — because that is what a hand
-    // does. The direction is a SUSTAIN (`clear_edges` leaves `attack_axis`
-    // alone, exactly as it leaves `jump_held`) and the button is an EDGE, so the
-    // decision that chooses a move sets the stick and the maturing press only
-    // has to close the circuit. See [`aim_the_stick`] for the two bugs this
-    // ordering deletes.
-    if let Some((binding, move_id)) = wants_attack.as_ref() {
-        aim_the_stick(*binding, view.self_view.facing, frame);
-        keep_the_run(snapshot, *binding, move_id, view, frame);
-    }
     // A HAND HOLDING A BUTTON IS NOT PRESSING SOMETHING ELSE.
     //
     // Measured in a real match: smashes were armed with a full charge and paid
@@ -943,6 +940,8 @@ fn decide(
     if let (Some((binding, move_id)), None, false) =
         (wants_attack.as_ref(), state.pending_press.as_ref(), charging)
     {
+        aim_the_stick(*binding, snapshot.actor_facing, frame);
+        keep_the_run(snapshot, *binding, move_id, view, frame);
         // ⛔⛤ **THIS WAS `(sample * noise * interval).round()`, AND IT MADE THE
         // HARDEST CPU FRAME-PERFECT.** `round()` returns 0 for every possible
         // sample whenever `noise * interval < 0.5`, and the shipped ladder's rung
@@ -1297,8 +1296,7 @@ fn pick_movement_mixed(
         })
 }
 
-/// AIM THE ATTACK STICK — the direction half of a chosen move, written at
-/// DECISION time and held until the next decision, the way a hand holds a stick.
+/// Aim the stick when a decision queues a move and when the press comes out.
 ///
 /// the axis is in the body's gravity-local frame, the same frame
 /// [`ActorControlFrame::locomotion`] is in and the same one a human's stick
@@ -1386,8 +1384,8 @@ fn keep_the_run(
     }
 }
 
-/// Press the move the brain chose — the BUTTON half only; the stick was
-/// aimed by the decision that chose the move ([`aim_the_stick`]).
+/// Write the button edge for the chosen binding. [`aim_the_stick`] writes its
+/// direction on the same frame.
 ///
 /// The verb picks the button and the held stick picks the variant, which is
 /// exactly what `resolve_attack_gesture` reads and `move_for_directional_verb`

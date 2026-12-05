@@ -246,8 +246,10 @@ read the trace, which carries both axes.
 These rules come from defects in the option and scoring layers. Each one is a
 general shape; check new code against it.
 
-- **The brain learns from the accepted move.** A pending press keeps the
-  selected move id. The brain starts its watch when combat reports a fresh
+- **The brain learns from the accepted move.** A pending press keeps its aim
+  and selected move id. When the press comes out, it uses its own binding
+  and the live facing, even if the same tick prepares a different move.
+  The brain starts its watch when combat reports a fresh
   instance of that move, then reads contact from that instance. A whiff
   temporarily declines that move on that binding. If combat starts a
   different move, the watch and its charge hold end. The pending choice,
@@ -687,7 +689,11 @@ toward the stage after a short lease expires. See the
 [landing results](../../../dev/ambition_dev_measurements/summaries/admiral-landing-after-ride-20261205.md).
 
 The selected floor geometry travels with the accepted move instance in
-the brain's rollback cursor. A two-platform test moves the carrier across
+the brain's rollback cursor. After release, a new accepted sustained move
+can replace that landing plan. The fighter waits for the new reservation or
+steers an available carrier toward a floor selected for the new ride. A new
+move during an active ride leaves that ride in control while its flight is
+still available. A two-platform test moves the carrier across
 the point where the other route becomes shorter. The carrier keeps the
 first floor, and the rider steers toward it after release. Removing that
 floor makes the carrier select the other one. On 2026-12-05, the fighter

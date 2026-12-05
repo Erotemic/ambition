@@ -451,12 +451,13 @@ G1–G6 work.
    is proved natively under the sync test (`a_tackle_holds_one_of_two`),
    with a captor in hitstun, or already holding, taking neither body. Since
    the same day the knocked-state waiver needs the captor's own accepted hit
-   this tick, so an unaccepted contact cannot clear an unrelated reaction.
-   Still to do: carry the permitted accepted-reaction context; preserve
-   losing/refused victims and first-pose refusal, ordinary grab priority and
-   native participant/receiver timing. Prove the ignored or unrelated
-   reaction. A moved clear
-   or blanket knocked-state exemption alone is not completion.
+   this tick, so an unaccepted contact cannot clear an unrelated reaction
+   (proved natively against invulnerable, reeling bodies). Still to do:
+   the waiver correlates by the captor and the tick, not by the exact hit
+   occurrence. Carry that occurrence only if a captor can land two hits on
+   one body in a tick, or once a home body becomes a capture participant
+   (its receiver drains a tick late). A moved clear or blanket
+   knocked-state exemption alone is not completion.
    [Combat CR1](engine/combat-reception-and-injury.md#cr1--finalize-one-native-hit-outcome)
    still needs one finalization from actual surface, injury and reaction
    decisions. Its reporter-owned connect/block, damaging boss/lethal

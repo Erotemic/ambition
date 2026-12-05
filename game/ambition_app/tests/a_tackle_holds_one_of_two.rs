@@ -32,6 +32,14 @@ struct Tackle {
 }
 
 fn tackle(captor_hitstun: f32, captor_holds: bool) -> Tackle {
+    let Tackle { mut sim, captor, victims } = charging(captor_hitstun, captor_holds);
+    strike_both(&mut sim, captor, victims);
+    Tackle { sim, captor, victims }
+}
+
+/// The setup up to the charge's first tick: the captor plays `headlong_charge`
+/// at the two standing victims.
+fn charging(captor_hitstun: f32, captor_holds: bool) -> Tackle {
     let mut sim = ambition_app::Platformer2dSimHarness::new_with_options(
         fixed_60hz_room_options("switch_lab").with_sync_test_rollback(),
     )
@@ -101,7 +109,12 @@ fn tackle(captor_hitstun: f32, captor_holds: bool) -> Tackle {
     world.entity_mut(captor).insert(MovePlayback::new(std::sync::Arc::new(charge), 1.0));
     world.get_mut::<BodyCombat>(captor).unwrap().hitstun_timer = captor_hitstun;
     sim.rebase_rollback_history().expect("the setup rebases its rollback history");
+    Tackle { sim, captor, victims }
+}
 
+/// Step until the charge strikes; both bodies are struck on one tick and both
+/// are proposed for the hold.
+fn strike_both(sim: &mut ambition_app::Platformer2dSimHarness, captor: Entity, victims: [Entity; 2]) {
     let mut hits = MessageCursor::<ResolvedBodyHit>::default();
     let mut attempts = MessageCursor::<CaptureAttemptRequested>::default();
     let (mut struck, mut proposed) = (Vec::new(), Vec::new());
@@ -133,7 +146,6 @@ fn tackle(captor_hitstun: f32, captor_holds: bool) -> Tackle {
     let mut both = victims.to_vec();
     both.sort();
     assert_eq!(proposed, both, "each struck body is proposed for the hold");
-    Tackle { sim, captor, victims }
 }
 
 #[test]
@@ -199,6 +211,53 @@ fn a_tackle_from_a_captor_already_holding_holds_neither_and_both_keep_their_hits
     }
     for _ in 0..10 {
         sim.step(base());
+    }
+    sim.rollback_health().expect("the refused proposals replay to the same world");
+}
+
+/// A contact the receiver does not accept clears no reaction. Both bodies are
+/// still reeling, in hitstun and invulnerable, from an earlier hit when the
+/// charge overlaps them: the overlap still proposes each for the hold, but no
+/// hit of the captor's is accepted, so neither is held and the earlier
+/// hitstun stands.
+#[test]
+fn a_tackle_overlapping_invulnerable_reeling_bodies_holds_neither() {
+    use ambition_platformer2d::combat::hitbox::LandedBodyHit;
+    let Tackle { mut sim, captor, victims } = charging(0.0, false);
+    {
+        let world = sim.world_mut();
+        for body in victims {
+            let mut combat = world.get_mut::<BodyCombat>(body).unwrap();
+            combat.hitstun_timer = 1.0;
+            combat.damage_invuln_timer = 1.0;
+        }
+    }
+    sim.rebase_rollback_history().expect("the setup rebases its rollback history");
+    let mut contacts = MessageCursor::<LandedBodyHit>::default();
+    let mut hits = MessageCursor::<ResolvedBodyHit>::default();
+    let mut attempts = MessageCursor::<CaptureAttemptRequested>::default();
+    let (mut overlapped, mut accepted, mut proposed) = (Vec::new(), 0, Vec::new());
+    for _ in 0..30 {
+        sim.step(base());
+        let world = sim.world_mut();
+        overlapped.extend(
+            contacts.read(world.resource::<Messages<LandedBodyHit>>())
+                .filter(|contact| contact.attacker == captor && victims.contains(&contact.victim))
+                .map(|contact| contact.victim),
+        );
+        accepted += hits.read(world.resource::<Messages<ResolvedBodyHit>>()).filter(|hit| hit.attacker == Some(captor)).count();
+        proposed.extend(
+            attempts.read(world.resource::<Messages<CaptureAttemptRequested>>())
+                .filter(|attempt| attempt.replaces_reaction)
+                .filter_map(|attempt| attempt.target),
+        );
+        assert!(victims.iter().all(|body| world.get::<CapturedBy>(*body).is_none()), "a reeling body the captor never hit is held");
+    }
+    assert!(!overlapped.is_empty(), "the premise: the charge overlaps a reeling body");
+    assert!(!proposed.is_empty(), "the premise: the overlap proposes it for the hold");
+    assert_eq!(accepted, 0, "the premise: no hit of the captor's is accepted");
+    for body in victims {
+        assert!(sim.world().get::<BodyCombat>(body).unwrap().hitstun_timer > 0.0, "the earlier hitstun stands");
     }
     sim.rollback_health().expect("the refused proposals replay to the same world");
 }

@@ -246,6 +246,10 @@ created during preparation. In a copy of Mary-O, the move preview found one
 authored change. The explicit output and mounted in-place edit produced the
 same bytes. The in-place edit preserved the source link.
 
+`tileset add` uses the same prepared edit. A failure leaves the world and
+its backup path untouched. A Mary-O preview found one added tileset and
+no level changes.
+
 This is the first map customer for
 [A3's staged edit contract](authoring-and-tools.md#a3---intent-level-mutation-and-reviewable-plans).
 

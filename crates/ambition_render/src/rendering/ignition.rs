@@ -31,6 +31,8 @@ use super::ignition_projection::{project, DesiredIgnition, IgnitionProjection};
 use super::planar_mesh::{install_planar_mesh_2d, PlanarUnitQuad, PreparedPlanarMesh};
 
 const BODY_RIM_DEPTH: f32 = 0.7;
+const FULL_ALPHA_STEPS: u8 = 18;
+const MAX_COMPOSED_IGNITIONS: usize = 4;
 const _: () = assert!(BODY_RIM_DEPTH < super::hit_flash::FLASH_OVERLAY_Z_BIAS);
 
 pub(super) fn install(app: &mut App) {
@@ -209,7 +211,7 @@ fn alpha_steps(quality: Option<&ResolvedVisualQuality>) -> u8 {
                 5
             }
         }
-        _ => 18,
+        _ => FULL_ALPHA_STEPS,
     }
 }
 
@@ -219,13 +221,15 @@ fn declare_ignition_demand(
     rigged: Query<(), With<RiggedPresentedBy>>,
     quality: Option<Res<ResolvedVisualQuality>>,
     mut demand: ResMut<ComposedBodyDemand>,
+    mut candidates: Local<Vec<(Entity, f32)>>,
 ) {
-    if alpha_steps(quality.as_deref()) < 18 {
+    if alpha_steps(quality.as_deref()) < FULL_ALPHA_STEPS {
         return;
     }
+    candidates.clear();
     for (&body, wanted) in &projected.0 {
         if wanted.regions == IgnitionRegions::Generic && rigged.contains(body) {
-            demand.declare(body);
+            candidates.push((body, wanted.intent.intensity));
         }
     }
     for (body, overlay) in &fading {
@@ -234,8 +238,15 @@ fn declare_ignition_demand(
             && !projected.0.contains_key(&body.0)
             && rigged.contains(body.0)
         {
-            demand.declare(body.0);
+            candidates.push((body.0, overlay.intensity));
         }
+    }
+    // Other consumers can still supply their composed frames.
+    candidates.sort_unstable_by(|(a, a_strength), (b, b_strength)| {
+        b_strength.total_cmp(a_strength).then_with(|| a.cmp(b))
+    });
+    for &(body, _) in candidates.iter().take(MAX_COMPOSED_IGNITIONS) {
+        demand.declare(body);
     }
 }
 
@@ -281,7 +292,8 @@ fn source_frame(
         }
         IgnitionRegions::Generic => {
             if let Some((sample, rig)) = rig {
-                if sample.parts().is_some() && (steps < 18 || body.composed.is_none()) {
+                if sample.parts().is_some() && (steps < FULL_ALPHA_STEPS || body.composed.is_none())
+                {
                     return one_part(body.transform, sample, rig, None, layouts, images);
                 }
             }
@@ -356,6 +368,12 @@ fn sample_sprite(
         return None;
     }
     let aspect = physical.x / physical.y;
+    let steps =
+        if source.sample == IgnitionSample::Part && flames.regions == IgnitionRegions::Generic {
+            steps.min(9)
+        } else {
+            steps
+        };
     let gravity = body.pose.map(|pose| pose.gravity_dir).or(flames.gravity);
     let (down, sense) = flame_axes(
         body.transform,

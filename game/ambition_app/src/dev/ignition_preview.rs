@@ -1,0 +1,220 @@
+//! Preview an ignition source on a visible body or prop.
+
+use ambition_platformer2d::{
+    dev_tools::dev_tools::inspector_visible,
+    platformer::lifecycle::PresentationOf,
+    render::rendering::{
+        FeatureVisual, IgnitionDraw, IgnitionProjection, IgnitionProjectionSet, PlayerVisual,
+        PropVisual,
+    },
+    vfx::ignition::{
+        IgnitionIntent, IgnitionLook, IgnitionLooks, IgnitionSource, IgnitionSources, COLD_LOOK,
+        DEFAULT_LOOK, MAX_INTENSITY,
+    },
+    world::governing_rules::RulesOf,
+};
+use bevy::prelude::*;
+use bevy_inspector_egui::bevy_egui::{
+    egui, EguiContext, EguiPrimaryContextPass, PrimaryEguiContext,
+};
+
+#[derive(Resource)]
+struct Preview {
+    subject: Option<Entity>,
+    enabled: bool,
+    look: String,
+    intensity: f32,
+}
+
+impl Default for Preview {
+    fn default() -> Self {
+        Self {
+            subject: None,
+            enabled: false,
+            look: DEFAULT_LOOK.into(),
+            intensity: 1.0,
+        }
+    }
+}
+
+pub(super) fn install(app: &mut App) {
+    app.init_resource::<Preview>();
+    app.add_systems(EguiPrimaryContextPass, controls.run_if(inspector_visible));
+    app.add_systems(Update, apply.before(IgnitionProjectionSet));
+}
+
+type Subject = Or<(With<PlayerVisual>, With<FeatureVisual>, With<PropVisual>)>;
+
+fn controls(
+    mut contexts: Query<&mut EguiContext, With<PrimaryEguiContext>>,
+    mut preview: ResMut<Preview>,
+    visible: Query<
+        (
+            Entity,
+            Option<&Name>,
+            Option<&FeatureVisual>,
+            Option<&PropVisual>,
+            &ViewVisibility,
+        ),
+        (Subject, With<Sprite>),
+    >,
+    rules: RulesOf<IgnitionLooks>,
+    projected: Option<Res<IgnitionProjection>>,
+    draws: Query<(&PresentationOf, &IgnitionDraw, &Visibility)>,
+) {
+    let Ok(mut context) = contexts.single_mut() else {
+        return;
+    };
+    let context = context.get_mut();
+    let screen = context.content_rect();
+    let left = (screen.right() - 414.0).max(screen.left() + 12.0);
+    egui::Window::new("Ignition")
+        .default_open(false)
+        .default_pos(egui::pos2(left, screen.top() + 12.0))
+        .default_width(240.0)
+        .order(egui::Order::Foreground)
+        .show(context, |ui| {
+            let label = |entity: Entity,
+                         name: Option<&Name>,
+                         feature: Option<&FeatureVisual>,
+                         prop: Option<&PropVisual>| {
+                if let Some(prop) = prop {
+                    format!("{} · {}", prop.kind, prop.id)
+                } else if let Some(feature) = feature {
+                    feature.id.clone()
+                } else {
+                    name.map_or_else(|| entity.to_string(), |name| name.as_str().to_owned())
+                }
+            };
+            let mut options: Vec<_> = visible
+                .iter()
+                .filter(|(entity, _, _, _, visibility)| {
+                    visibility.get() || preview.subject == Some(*entity)
+                })
+                .map(|(entity, name, feature, prop, _)| {
+                    (label(entity, name, feature, prop), entity)
+                })
+                .collect();
+            options.sort_unstable();
+            let current = preview
+                .subject
+                .and_then(|entity| visible.get(entity).ok())
+                .map_or_else(
+                    || "Choose a subject".to_owned(),
+                    |(entity, name, feature, prop, _)| label(entity, name, feature, prop),
+                );
+            egui::ComboBox::from_id_salt("ignition_subject")
+                .selected_text(current)
+                .show_ui(ui, |ui| {
+                    ui.selectable_value(&mut preview.subject, None, "No subject");
+                    for (name, entity) in options {
+                        ui.selectable_value(&mut preview.subject, Some(entity), name);
+                    }
+                });
+            ui.checkbox(&mut preview.enabled, "Preview fire");
+            let selected = preview.subject.and_then(|body| rules.of(body));
+            let mut names = vec![DEFAULT_LOOK, COLD_LOOK];
+            if let Some(looks) = selected {
+                names.extend(looks.looks.keys().map(String::as_str));
+            }
+            names.sort_unstable();
+            names.dedup();
+            egui::ComboBox::from_id_salt("ignition_look")
+                .selected_text(preview.look.as_str())
+                .show_ui(ui, |ui| {
+                    for name in names {
+                        ui.selectable_value(&mut preview.look, name.to_owned(), name);
+                    }
+                });
+            ui.add(
+                egui::Slider::new(&mut preview.intensity, 0.0..=MAX_INTENSITY).text("Intensity"),
+            );
+            if let Some(body) = preview.subject {
+                if !names_available(selected, &preview.look) {
+                    ui.label("This look is unavailable in the selected room.");
+                }
+                if let Some(wanted) = projected.as_ref().and_then(|projected| projected.get(body)) {
+                    ui.separator();
+                    ui.label(format!(
+                        "{} at {:.2} from {} / {}",
+                        wanted.name,
+                        wanted.intent.intensity,
+                        wanted.source.producer,
+                        wanted.source.key,
+                    ));
+                    ui.label(format!("Regions — {:?}", wanted.regions));
+                }
+                if let Some((_, draw, _)) = draws.iter().find(|(owner, _, visibility)| {
+                    owner.0 == body && **visibility != Visibility::Hidden
+                }) {
+                    ui.label(format!(
+                        "{:?} sample with {} alpha steps · {:.2}",
+                        draw.sample, draw.alpha_steps, draw.intensity,
+                    ));
+                }
+            }
+        });
+}
+
+fn names_available(looks: Option<&IgnitionLooks>, name: &str) -> bool {
+    let fallback = IgnitionLooks::default();
+    looks.unwrap_or(&fallback).resolve(Some(name)).is_some()
+}
+
+fn apply(
+    mut commands: Commands,
+    preview: Res<Preview>,
+    mut previous: Local<Option<Entity>>,
+    rules: RulesOf<IgnitionLooks>,
+    mut sources: Query<Option<&mut IgnitionSources>, (Subject, With<Sprite>)>,
+) {
+    let fallback = IgnitionLooks::default();
+    let current = preview
+        .subject
+        .filter(|body| preview.enabled && preview.intensity > 0.0 && sources.contains(*body))
+        .and_then(|body| {
+            rules
+                .of(body)
+                .unwrap_or(&fallback)
+                .resolve(Some(&preview.look))
+                .map(|look| (body, look))
+        });
+    if current.is_none() && previous.is_none() {
+        return;
+    }
+    let source = IgnitionSource {
+        producer: "dev.ignition_preview".into(),
+        key: "preview".into(),
+    };
+    let subject = current.map(|(entity, _)| entity);
+    if let Some(old) = previous.filter(|old| subject != Some(*old)) {
+        if let Ok(Some(mut values)) = sources.get_mut(old) {
+            values.set(
+                source.clone(),
+                IgnitionIntent {
+                    look: IgnitionLook::FIRE,
+                    intensity: 0.0,
+                },
+            );
+            if values.is_empty() {
+                commands.entity(old).try_remove::<IgnitionSources>();
+            }
+        }
+    }
+    *previous = subject;
+    let Some((body, look)) = current else { return };
+    let Ok(values) = sources.get_mut(body) else {
+        return;
+    };
+    let intent = IgnitionIntent {
+        look,
+        intensity: preview.intensity,
+    };
+    if let Some(mut values) = values {
+        values.set_named(source, preview.look.clone(), intent);
+    } else {
+        let mut values = IgnitionSources::default();
+        values.set_named(source, preview.look.clone(), intent);
+        commands.entity(body).try_insert(values);
+    }
+}

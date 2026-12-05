@@ -17,6 +17,9 @@ use crate::character::SheetTuning;
 /// The authored FILE kind.
 pub const PROP_SHEETS_SCHEMA: &str = "prop_sheets";
 
+/// The identity of one prop kind in the sheet table.
+pub const PROP_SHEET_ROW_SCHEMA: &str = "prop_sheet";
+
 /// The capability that owns the schema.
 pub const SPRITES_CAPABILITY: &str = "sprites";
 
@@ -259,14 +262,44 @@ fn problems(rows: &PropSheetRows) -> Vec<String> {
 /// The schema.
 #[cfg(feature = "content_pack")]
 pub fn prop_sheets_schema() -> ambition_content_pack::SchemaRegistration {
-    ambition_content_pack::rules_schema::<PropSheetRows>(
-        PROP_SHEETS_SCHEMA,
-        1,
-        SPRITES_CAPABILITY,
-        "The prop sheets a game draws, by the kind a room's prop names: the \
-         size the sheet is drawn at and the pixels trimmed from each frame.",
-        problems,
-    )
+    use ambition_content_pack::{CapabilityId, RuntimeDisposition, SchemaId, SchemaRegistration, SchemaVersion};
+    SchemaRegistration {
+        id: SchemaId::new(PROP_SHEETS_SCHEMA),
+        version: SchemaVersion(1),
+        capability: CapabilityId::new(SPRITES_CAPABILITY),
+        disposition: RuntimeDisposition::Runtime,
+        doc: "The prop sheets a game draws, by kind. Each row sets the scale and frame trim.",
+        handler: std::sync::Arc::new(PropSheetsSchema),
+    }
+}
+
+#[cfg(feature = "content_pack")]
+struct PropSheetsSchema;
+
+#[cfg(feature = "content_pack")]
+impl ambition_content_pack::ContentSchemaHandler for PropSheetsSchema {
+    fn check(&self, facet: &ambition_content_pack::FacetSource<'_>, out: &mut ambition_content_pack::FacetOutcome) {
+        use ambition_content_pack::DiagnosticCode;
+        let rows = match facet.parse::<PropSheetRows>() {
+            Ok(rows) => rows,
+            Err(diagnostic) => {
+                out.report(diagnostic);
+                return;
+            }
+        };
+        let id = facet.content_id("rules");
+        for problem in problems(&rows) {
+            out.report(facet.diagnostic(DiagnosticCode::MalformedSource, problem).about(id.clone()));
+        }
+        if out.failed() {
+            return;
+        }
+        out.define(id, format!("{rows:?}"));
+        for kind in rows.keys() {
+            out.define(facet.content_id_in(PROP_SHEET_ROW_SCHEMA, kind), String::new());
+        }
+        out.lower(rows);
+    }
 }
 
 /// The rows the pack states, or `None` when it has no `prop_sheets` source.

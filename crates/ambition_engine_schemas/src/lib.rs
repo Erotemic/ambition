@@ -101,7 +101,7 @@ pub fn ignition_looks_schema() -> ambition_content_pack::SchemaRegistration {
         version: SchemaVersion(1),
         capability: CapabilityId::new("vfx"),
         disposition: RuntimeDisposition::Runtime,
-        doc: "Named fire looks and character bindings. Colors use linear RGB. Easing uses presentation seconds.",
+        doc: "Named fire looks and bindings for characters and props. Colors use linear RGB. Easing uses presentation seconds.",
         handler: std::sync::Arc::new(IgnitionSchema),
     }
 }
@@ -112,6 +112,7 @@ impl ambition_content_pack::ContentSchemaHandler for IgnitionSchema {
     fn check(&self, facet: &ambition_content_pack::FacetSource<'_>, out: &mut ambition_content_pack::FacetOutcome) {
         use ambition_characters::actor::character_catalog::CHARACTER_SCHEMA;
         use ambition_content_pack::{DiagnosticCode, PendingRef, SchemaId};
+        use ambition_sprite_sheet::prop_sheets::PROP_SHEET_ROW_SCHEMA;
         use ambition_vfx::ignition::{IgnitionLooks, SCHEMA, problems};
         let looks = match facet.parse::<IgnitionLooks>() {
             Ok(looks) => looks,
@@ -130,6 +131,9 @@ impl ambition_content_pack::ContentSchemaHandler for IgnitionSchema {
         out.define(id.clone(), format!("{looks:?}"));
         for character in looks.characters.keys() {
             out.refer(PendingRef::new(SchemaId::new(CHARACTER_SCHEMA), character, "character", id.clone(), "characters"));
+        }
+        for prop in looks.props.keys() {
+            out.refer(PendingRef::new(SchemaId::new(PROP_SHEET_ROW_SCHEMA), prop, "prop sheet", id.clone(), "props"));
         }
         out.lower(looks);
     }

@@ -39,6 +39,7 @@ use ambition_sprite_sheet::game_assets::{GameAssets, ParallaxTheme, RoomDressing
 use super::presented_bodies::{PresentedBodies, PresentedBodyKey};
 use super::primitives::RoomVisual;
 use super::retained_entities::RetainedEntities;
+use super::sprite_frame::{PreparedSpriteFrame, WorldSpriteRaster};
 
 /// How far over the ground a body still has a shadow, in world units.
 pub const REACH: f32 = 150.0;
@@ -136,7 +137,7 @@ pub(crate) fn sync_ground_shadows(
     allowed: Option<Res<GroundShadowRooms>>,
     quality: Option<Res<crate::quality::ResolvedVisualQuality>>,
     active_session: Option<Res<ActiveSessionScope>>,
-    mut shadows: Query<(&mut Transform, &mut Sprite), With<GroundShadow>>,
+    mut shadows: Query<(&mut Transform, WorldSpriteRaster), With<GroundShadow>>,
     mut retained: Local<RetainedEntities<PresentedBodyKey>>,
 ) {
     let scope = SessionSpawnScope::for_optional_active_session(active_session.as_deref());
@@ -177,25 +178,32 @@ pub(crate) fn sync_ground_shadows(
         return;
     };
     for (key, (at, shape, color, image)) in wanted {
-        if let Some((mut transform, mut sprite)) = retained.get(&key).and_then(|entity| shadows.get_mut(*entity).ok()) {
+        if let Some((mut transform, mut art)) = retained.get(&key).and_then(|entity| shadows.get_mut(*entity).ok()) {
             if transform.translation != at {
                 transform.translation = at;
             }
-            if sprite.image != image {
-                sprite.image = image;
-            }
-            if sprite.custom_size != Some(shape) {
-                sprite.custom_size = Some(shape);
-            }
-            if sprite.color != color {
-                sprite.color = color;
-            }
+            art.edit(|sprite| {
+                if sprite.image != image {
+                    sprite.image = image;
+                }
+                if sprite.custom_size != Some(shape) {
+                    sprite.custom_size = Some(shape);
+                }
+                if sprite.color != color {
+                    sprite.color = color;
+                }
+            });
             continue;
         }
         let entity = commands.spawn_session_scoped(
             scope.in_room(key.room),
             (
-                Sprite { image, custom_size: Some(shape), color, ..Default::default() },
+                PreparedSpriteFrame::centered(Sprite {
+                    image,
+                    custom_size: Some(shape),
+                    color,
+                    ..default()
+                }).with_plane(),
                 Transform::from_translation(at),
                 GroundShadow,
                 RoomVisual,
@@ -361,8 +369,8 @@ mod tests {
 
         let shadows = |app: &mut App| {
             let world = app.world_mut();
-            world.query_filtered::<(Entity, &InRoomInstance, &Transform, &Sprite), With<GroundShadow>>()
-                .iter(world).map(|(id, room, t, sprite)| (room.0, (id, t.translation, sprite.color.alpha(), sprite.image.id())))
+            world.query_filtered::<(Entity, &InRoomInstance, &Transform, &PreparedSpriteFrame), With<GroundShadow>>()
+                .iter(world).map(|(id, room, t, art)| (room.0, (id, t.translation, art.raster.color.alpha(), art.raster.image.id())))
                 .collect::<HashMap<_, _>>()
         };
         app.update();
@@ -385,6 +393,7 @@ mod tests {
             assert_eq!(positions, [first[&east].1.truncate(), first[&west].1.truncate()]);
         }
 
+        app.world_mut().entity_mut(first[&east].0).remove::<Sprite>();
         app.insert_resource(rows(460.0));
         app.update();
         let moved = shadows(&mut app);

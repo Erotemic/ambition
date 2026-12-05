@@ -20,6 +20,8 @@ use ambition_platformer2d_shared_tangle::lifecycle::{
     ActiveSessionScope, SessionSpawnScope, SpawnSessionScopedExt,
 };
 
+use super::sprite_frame::{PreparedSpriteFrame, WorldSpriteRaster};
+
 /// Wisps along one trail.
 const WISPS: usize = 14;
 /// Glow texture side, texels.
@@ -104,7 +106,7 @@ pub fn sync_limb_trails(
     active_session: Option<Res<ActiveSessionScope>>,
     limbs: Query<(Entity, &super::FeatureVisual)>,
     feature_views: Option<Res<ambition_sim_view::FeatureViewIndex>>,
-    mut wisps: Query<(Entity, &LimbTrailWisp, &mut Transform, &mut Sprite)>,
+    mut wisps: Query<(Entity, &LimbTrailWisp, &mut Transform, WorldSpriteRaster)>,
 ) {
     let now = time.elapsed_secs();
     let mut trails: Vec<(Entity, Vec2, Vec2)> = Vec::new();
@@ -125,7 +127,7 @@ pub fn sync_limb_trails(
         };
         standing.insert(wisp_of.body);
         if let Some(world) = world.of(entity) {
-            place(&world.0, &mut transform, &mut art, wisp(host, limb, wisp_of.index, now));
+            art.edit(|sprite| place(&world.0, &mut transform, sprite, wisp(host, limb, wisp_of.index, now)));
         }
     }
 
@@ -152,7 +154,7 @@ pub fn sync_limb_trails(
             commands.spawn_session_scoped(
                 scope.in_room(Some(room)),
                 (
-                    art,
+                    PreparedSpriteFrame::centered(art).with_plane(),
                     transform,
                     LimbTrailWisp { body, index },
                     ambition_platformer2d_shared_tangle::lifecycle::PresentationOf(body),

@@ -1609,17 +1609,6 @@ fn sprite_frame(
     BakedFrame::from_raster(sprite, anchor, layouts, Some(page_size))
 }
 
-fn scene_sprite<'a>(
-    prepared: Option<&'a super::sprite_frame::PreparedSpriteFrame>,
-    sprite: Option<&'a Sprite>,
-    anchor: Option<&'a bevy::sprite::Anchor>,
-    placeholder: bool,
-) -> Option<(&'a Sprite, Option<&'a bevy::sprite::Anchor>)> {
-    prepared.filter(|_| !placeholder)
-        .map(|frame| (&frame.raster, Some(&frame.anchor)))
-        .or_else(|| sprite.map(|sprite| (sprite, anchor)))
-}
-
 /// A sprite's card quad and material, made once per cell and per colour.
 fn sprite_card(
     sprite: &Sprite,
@@ -1696,7 +1685,7 @@ pub(super) fn realize_card_sprite_bodies(
     by_body.reconcile(&mut commands, |body| bodies.contains(*body));
     let footprints = outputs.card_footprints();
     for (entity, prepared, plane, plane_anchor, place, placeholder) in &bodies {
-        let raster = scene_sprite(prepared, plane, plane_anchor, placeholder);
+        let raster = super::sprite_frame::PreparedSpriteFrame::select(prepared, plane, plane_anchor, placeholder);
         // Ranked only when it is a shown body with no rigged presentation.
         let drawn = depths.roots.get(&entity)
             .filter(|depth| depth.representation == CardBodyRepresentation::Sprite)
@@ -1834,7 +1823,7 @@ pub(super) fn realize_card_scenery(
     let footprints = outputs.card_footprints();
     for (entity, art, local, global, visibility, platform, animated_tint, subject, gear, string, afterimage, water) in &scenery {
         let gear_depth = gear.and_then(|gear| depths.gear_depth(gear.order, gear.layer));
-        let sprite = scene_sprite(art.2, art.0, art.1, art.3);
+        let sprite = super::sprite_frame::PreparedSpriteFrame::select(art.2, art.0, art.1, art.3);
         let drawn = sprite.filter(|(sprite, _)| {
             visibility.get() && sprite.color.alpha() > 0.0
                 && (gear.is_none() || gear_depth.is_some()) && !depths.roots.contains_key(&entity)

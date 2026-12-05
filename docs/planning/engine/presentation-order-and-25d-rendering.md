@@ -1209,6 +1209,10 @@ shared value preparation are sufficient until source proves otherwise.
    projectile, helmet, and shield in both views. The same desktop window
    can switch between the plane, side-on, oblique, and inset modes.
 
+   Ground shadows, limb trails, and dash afterimages prepare frames for
+   both views. A dash can leave a copy of the current pose without a
+   plane sprite. The copy keeps its original room and placement.
+
    Medium captures show the Scout's javelin in Portal Lab and two pirate
    gun-swords in Volatile Cache. The item transforms and pivots match the
    earlier captures. The javelin stays in the Scout's hand across the portal

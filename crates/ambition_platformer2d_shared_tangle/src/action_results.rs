@@ -4,13 +4,15 @@ use ambition_extension_sdk::action::{
     ActionDelivery, ActionJournalEntry, ActionResult, ActionResults, ActionStage, ActionTicket, ReplyTo,
     ActionSubmission, ActionSubmissionRefusal, ActionSubject, DeliveryEvent, DeliveryProgress,
 };
-use std::collections::BTreeSet;
+use std::collections::{BTreeMap, BTreeSet};
 
 use bevy::{
-    ecs::{entity_disabling::Disabled, lifecycle::HookContext, query::Allow, world::DeferredWorld},
+    ecs::{entity_disabling::Disabled, lifecycle::HookContext, query::Allow, system::SystemParam,
+        world::DeferredWorld},
     prelude::*,
 };
 
+use crate::construction::InactiveCandidate;
 use crate::lifecycle::{ObjectOccurrence, ensure_object_occurrence,
     LiveObjects, SessionScopeId, object_reference, resolve_object};
 #[cfg(test)]
@@ -77,10 +79,17 @@ pub struct ActionMailbox {
     refusals: Vec<ActionSubmissionRefusal>,
 }
 
-/// Receivers with results that can still be delivered.
+/// Receivers with results to deliver or action sources to review.
 #[derive(Resource, Default)]
 pub struct ActionOutcomeWork {
     ready: BTreeSet<Entity>,
+    source_review: BTreeMap<Entity, SourceReview>,
+}
+
+#[derive(Clone, Copy)]
+enum SourceReview {
+    Unchecked,
+    Absent,
 }
 
 impl ActionOutcomeWork {
@@ -96,45 +105,82 @@ impl ActionOutcomeWork {
         }
     }
 
-    pub fn retire_absent_sources(
-        &mut self,
-        entity: Entity,
-        mailbox: &mut Mut<ActionMailbox>,
-        mut present: impl FnMut(&str) -> bool,
-    ) {
-        let retired = mailbox.producers.iter()
-            .filter(|producer| !present(&producer.entry))
-            .map(|producer| producer.entry.clone())
-            .collect::<BTreeSet<_>>();
-        if retired.is_empty() { return; }
-        for entry in retired {
-            mailbox.retire_entry(&entry);
+    fn refresh_inserted(&mut self, entity: Entity, pending: bool, has_sources: bool) {
+        self.refresh(entity, pending);
+        if has_sources {
+            self.source_review.insert(entity, SourceReview::Unchecked);
+        } else {
+            self.source_review.remove(&entity);
         }
-        self.refresh(entity, mailbox.has_outcomes());
+    }
+}
+
+type AllActionMailboxes = (Allow<Disabled>, Allow<InactiveCandidate>);
+
+/// Action sources lose reply authority at the next visible simulation cut.
+#[derive(SystemParam)]
+pub struct ActionSourceRetirement<'w, 's> {
+    work: ResMut<'w, ActionOutcomeWork>,
+    mailboxes: ParamSet<'w, 's, (
+        Query<'w, 's, (Entity, &'static ActionMailbox), AllActionMailboxes>,
+        Query<'w, 's, &'static mut ActionMailbox>,
+    )>,
+}
+
+impl ActionSourceRetirement<'_, '_> {
+    pub fn check(&mut self, admission_changed: bool, present: impl Fn(&str) -> bool) {
+        if admission_changed {
+            self.work.source_review = self.mailboxes.p0().iter()
+                .filter(|(_, mailbox)| mailbox.has_absent_source(&present))
+                .map(|(entity, _)| (entity, SourceReview::Absent))
+                .collect();
+        }
+        if self.work.source_review.is_empty() { return; }
+
+        let reviews = std::mem::take(&mut self.work.source_review);
+        for (entity, review) in reviews {
+            if let Ok(mut mailbox) = self.mailboxes.p1().get_mut(entity) {
+                if ActionMailbox::retire_absent_sources(&mut mailbox, &present) {
+                    self.work.refresh(entity, mailbox.has_outcomes());
+                }
+                continue;
+            }
+            // Keep a known absent source until the first visible cut. Check it
+            // again if admission changes or if a restore replaces the mailbox.
+            let absent = match review {
+                SourceReview::Absent => true,
+                SourceReview::Unchecked => self.mailboxes.p0().get(entity)
+                    .is_ok_and(|(_, mailbox)| mailbox.has_absent_source(&present)),
+            };
+            if absent {
+                self.work.source_review.insert(entity, SourceReview::Absent);
+            }
+        }
     }
 }
 
 fn insert_outcome_work(mut world: DeferredWorld, context: HookContext) {
-    let pending = world.get::<ActionMailbox>(context.entity).unwrap().has_outcomes();
+    let mailbox = world.get::<ActionMailbox>(context.entity).unwrap();
+    let (pending, has_sources) = (mailbox.has_outcomes(), !mailbox.producers.is_empty());
     if let Some(mut work) = world.get_resource_mut::<ActionOutcomeWork>() {
-        work.refresh(context.entity, pending);
+        work.refresh_inserted(context.entity, pending, has_sources);
     }
 }
 
 fn remove_outcome_work(mut world: DeferredWorld, context: HookContext) {
     if let Some(mut work) = world.get_resource_mut::<ActionOutcomeWork>() {
-        work.refresh(context.entity, false);
+        work.refresh_inserted(context.entity, false, false);
     }
 }
 
 /// The peer backend writes existing mailboxes in place. Rebuild before delivery.
 pub fn rebuild_outcome_work_after_peer_restore(world: &mut World) {
     if !world.contains_resource::<ActionOutcomeWork>() { return; }
-    let ready = world.query_filtered::<(Entity, &ActionMailbox), (Allow<Disabled>, Allow<crate::construction::InactiveCandidate>)>()
-        .iter(world)
-        .filter_map(|(entity, mailbox)| mailbox.has_outcomes().then_some(entity))
-        .collect();
-    world.resource_mut::<ActionOutcomeWork>().ready = ready;
+    let mut rebuilt = ActionOutcomeWork::default();
+    for (entity, mailbox) in world.query_filtered::<(Entity, &ActionMailbox), AllActionMailboxes>().iter(world) {
+        rebuilt.refresh_inserted(entity, mailbox.has_outcomes(), !mailbox.producers.is_empty());
+    }
+    *world.resource_mut::<ActionOutcomeWork>() = rebuilt;
 }
 
 fn update_outcomes<R>(
@@ -315,8 +361,16 @@ fn begin_action_as(
     };
     world.entity_mut(scope).entry::<ActionMailbox>().or_default();
     let recipient = ActionRecipient::of(world, scope);
-    let started = update_outcomes(world, scope, |mailbox|
-        mailbox.begin_as(occurrence, entry, domain, reply, signature, now, admission)).unwrap();
+    let (started, source_added) = update_outcomes(world, scope, |mailbox| {
+        let producers = mailbox.producers.len();
+        let started = mailbox.begin_as(occurrence, entry, domain, reply, signature, now, admission);
+        (started, mailbox.producers.len() != producers)
+    }).unwrap();
+    if source_added {
+        if let Some(mut work) = world.get_resource_mut::<ActionOutcomeWork>() {
+            work.source_review.insert(scope, SourceReview::Unchecked);
+        }
+    }
     let ActionStart::New(ticket) = started else {
         return ActionDispatch {
             execute: false,
@@ -815,6 +869,22 @@ impl ActionMailbox {
         }
     }
 
+    fn has_absent_source(&self, present: impl Fn(&str) -> bool) -> bool {
+        self.producers.iter().any(|producer| !present(&producer.entry))
+    }
+
+    fn retire_absent_sources(mailbox: &mut Mut<Self>, present: impl Fn(&str) -> bool) -> bool {
+        let retired: BTreeSet<_> = mailbox.producers.iter()
+            .filter(|producer| !present(&producer.entry))
+            .map(|producer| producer.entry.clone())
+            .collect();
+        if retired.is_empty() { return false; }
+        for entry in retired {
+            mailbox.retire_entry(&entry);
+        }
+        true
+    }
+
     /// Entry removal ends reply ownership, not an owning domain's applied work.
     fn retire_entry(&mut self, entry: &str) {
         self.producers.retain(|p| p.entry != entry);
@@ -859,6 +929,7 @@ impl ambition_platformer2d_core::snapshot::SnapshotState for ActionMailbox {
 mod tests {
     use super::*;
     use ambition_platformer2d_core::snapshot::{decode_state, encode_state};
+    use bevy::ecs::system::SystemState;
 
     fn reply(request: u32) -> ReplyTo {
         ReplyTo {
@@ -889,6 +960,76 @@ mod tests {
             message: String::new(),
             subjects: vec![ActionSubject::named("body:recipient")],
         }
+    }
+
+    #[test]
+    fn source_retirement_checks_new_producers_and_skips_settled_mailboxes_on_idle_cuts() {
+        use std::cell::Cell;
+        let mut world = World::new();
+        world.init_resource::<ActionOutcomeWork>();
+        let session = SessionScopedEntity(SessionScopeId(1));
+        let room = LiveRoomInstance::ACTIVATION;
+        world.spawn((crate::lifecycle::RoomInstanceRoot, room, session));
+        let entity = world.spawn((session, InRoomInstance(room), SimId::placement("caller"), ActionMailbox::default())).id();
+        let ticket = begin_action(&mut world, entity, "test::actions/ask", "test.domain", Some(&reply(0)), 0)
+            .reply.unwrap().ticket;
+        assert!(publish_action_result_on_entity(&mut world, entity, applied(ticket)));
+        for sequence in 0..2 {
+            assert!(world.get_mut::<ActionMailbox>(entity).unwrap().queue_delivery(sequence, 11, true).is_some());
+            settle_action_delivery(&mut world, entity, sequence, 11, DeliveryEvent::Started, 1);
+            settle_action_delivery(&mut world, entity, sequence, 11, DeliveryEvent::Committed, 1);
+        }
+        assert_eq!(world.resource::<ActionOutcomeWork>().receivers().count(), 0);
+
+        let mut retirement = SystemState::<ActionSourceRetirement>::new(&mut world);
+        let lookups = Cell::new(0);
+        let present = |entry: &str| {
+            lookups.set(lookups.get() + 1);
+            entry == "test::actions/ask"
+        };
+        retirement.get_mut(&mut world).unwrap().check(false, present);
+        assert_eq!(lookups.replace(0), 1);
+        retirement.get_mut(&mut world).unwrap().check(false, present);
+        assert_eq!(lookups.get(), 0);
+
+        let new = begin_action(&mut world, entity, "test::actions/unavailable", "test.domain", Some(&reply(0)), 0)
+            .reply.unwrap().ticket;
+        retirement.get_mut(&mut world).unwrap().check(false, present);
+        assert!(!world.get::<ActionMailbox>(entity).unwrap().is_pending(&new));
+
+        retirement.get_mut(&mut world).unwrap().check(true, |_| false);
+        assert!(world.get::<ActionMailbox>(entity).unwrap().producers.is_empty(),
+            "source removal clears settled watermarks");
+        assert!(begin_action(&mut world, entity, "test::actions/ask", "test.domain", Some(&reply(0)), 0).execute);
+    }
+
+    #[test]
+    fn source_retirement_waits_for_visibility_and_rechecks_both_restore_paths() {
+        let mut world = World::new();
+        world.init_resource::<ActionOutcomeWork>();
+        let mut mailbox = ActionMailbox::default();
+        let ticket = start(&mut mailbox, 0);
+        let entity = world.spawn(mailbox.clone()).id();
+        let mut retirement = SystemState::<ActionSourceRetirement>::new(&mut world);
+        retirement.get_mut(&mut world).unwrap().check(true, |_| true);
+        world.entity_mut(entity).insert(Disabled);
+        retirement.get_mut(&mut world).unwrap().check(true, |_| false);
+        retirement.get_mut(&mut world).unwrap().check(false, |_| panic!("the hidden source was checked at admission"));
+        assert!(world.get::<ActionMailbox>(entity).unwrap().is_pending(&ticket));
+
+        world.entity_mut(entity).remove::<Disabled>();
+        retirement.get_mut(&mut world).unwrap().check(false, |_| false);
+        assert!(!world.get::<ActionMailbox>(entity).unwrap().is_pending(&ticket));
+
+        world.entity_mut(entity).insert(mailbox.clone());
+        retirement.get_mut(&mut world).unwrap().check(false, |_| false);
+        assert!(!world.get::<ActionMailbox>(entity).unwrap().is_pending(&ticket));
+
+        *world.get_mut::<ActionMailbox>(entity).unwrap() = mailbox;
+        rebuild_outcome_work_after_peer_restore(&mut world);
+        retirement.get_mut(&mut world).unwrap().check(false, |_| false);
+        assert!(!world.get::<ActionMailbox>(entity).unwrap().is_pending(&ticket));
+        assert_eq!(world.resource::<ActionOutcomeWork>().receivers().count(), 0);
     }
 
     #[test]

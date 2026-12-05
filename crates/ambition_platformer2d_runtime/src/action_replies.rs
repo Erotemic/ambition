@@ -5,7 +5,7 @@ use ambition_extension_host::{
 };
 use ambition_extension_sdk::{action::*, phases::*};
 use ambition_platformer2d_shared_tangle::{
-    action_results::{self, ActionMailbox, ActionOutcomeWork},
+    action_results::{self, ActionMailbox, ActionOutcomeWork, ActionSourceRetirement},
 };
 use bevy::prelude::*;
 
@@ -61,12 +61,9 @@ pub fn install(app: &mut App) {
 
 fn retire_sources(
     admitted: Res<AdmittedExtensions>,
-    mut mailboxes: Query<(Entity, &mut ActionMailbox)>,
-    mut work: ResMut<ActionOutcomeWork>,
+    mut retirement: ActionSourceRetirement,
 ) {
-    for (entity, mut mailbox) in &mut mailboxes {
-        work.retire_absent_sources(entity, &mut mailbox, |entry| admitted.0.entry_named(entry).is_some());
-    }
+    retirement.check(admitted.is_changed(), |entry| admitted.0.entry_named(entry).is_some());
 }
 
 fn cancel_actions(world: &mut World) {

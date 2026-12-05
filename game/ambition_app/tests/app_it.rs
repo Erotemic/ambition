@@ -288,6 +288,7 @@ mod zero_duration_pump;
 mod a_knockout_takes_you_home;
 mod the_gameplay_gate_is_carried_by_the_set;
 mod smash_ride;
+mod hash_collision_coverage;
 mod smash_roster_movesets;
 mod starting_character_selection;
 mod stocks;

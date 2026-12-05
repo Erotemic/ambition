@@ -8,9 +8,13 @@ use ambition_platformer2d_core as ae;
 use ambition_platformer2d_core::AabbExt;
 #[cfg(feature = "portal_render")]
 use ambition_portal2d_presentation::PortalFixedScenery;
+use ambition_sprite_fx::subdivision::TexturedMesh;
+use bevy::asset::RenderAssetUsages;
 use bevy::math::Vec2 as BVec2;
 use bevy::prelude::*;
 use bevy::sprite::Anchor;
+use bevy::sprite_render::ColorMaterial;
+use super::planar_mesh::PreparedPlanarMesh;
 use super::sprite_frame::{PreparedSpriteFrame, WorldSpriteRaster};
 use ambition_sprite_sheet::prop_sheets::PropSheets;
 
@@ -105,7 +109,16 @@ pub fn spawn_room_visuals(
     prop_sheets: Option<&PropSheets>,
 ) {
     let world = &spec.world;
-    spawn_grid(commands, session_scope, world);
+    commands.spawn_session_scoped(
+        session_scope,
+        (
+            RoomGrid(world.size),
+            Transform::from_xyz(0.0, 0.0, -20.0),
+            Visibility::Inherited,
+            RoomVisual,
+            Name::new("Room grid"),
+        ),
+    );
     // The theme the room names: its blocks take the terrain skin of it. A
     // room with a look of its own (a `palette`) has a skin too: the look is
     // drawn over published art, so the room keeps its look with each shader
@@ -1127,34 +1140,56 @@ pub fn spawn_surface_chain_visuals(
     }
 }
 
-pub fn spawn_grid(commands: &mut Commands, session_scope: SessionSpawnScope, world: &ae::World) {
-    let grid_color = Color::srgba(0.12, 0.15, 0.22, 0.28);
-    let mut x = 0.0;
-    while x <= world.size.x {
-        let center = ae::Vec2::new(x, world.size.y * 0.5);
-        commands.spawn_session_scoped(
-            session_scope,
-            (
-                Sprite::from_color(grid_color, BVec2::new(1.0, world.size.y)),
-                Transform::from_translation(world_to_bevy(world, center, -20.0)),
-                RoomVisual,
-            ),
+#[derive(Component)]
+pub(crate) struct RoomGrid(BVec2);
+
+type OpenRoomGrid = (With<RoomGrid>, Without<PreparedPlanarMesh<ColorMaterial>>);
+
+pub(crate) fn has_open_room_grid(grids: Query<(), OpenRoomGrid>) -> bool {
+    !grids.is_empty()
+}
+
+pub(crate) fn build_room_grids(
+    mut commands: Commands,
+    grids: Query<(Entity, &RoomGrid), OpenRoomGrid>,
+    meshes: Option<ResMut<Assets<Mesh>>>,
+    materials: Option<ResMut<Assets<ColorMaterial>>>,
+) {
+    let (Some(mut meshes), Some(mut materials)) = (meshes, materials) else {
+        return;
+    };
+    for (entity, grid) in &grids {
+        commands.entity(entity).try_insert(PreparedPlanarMesh {
+            mesh: meshes.add(room_grid_mesh(grid.0)),
+            material: materials.add(ColorMaterial::from_color(Color::srgba(0.12, 0.15, 0.22, 0.28))),
+        });
+    }
+}
+
+fn room_grid_mesh(size: BVec2) -> Mesh {
+    let mut mesh = TexturedMesh::default();
+    let mut strip = |world_center: BVec2, span: BVec2| {
+        let center = ae::config::world_size_to_bevy(size, world_center, 0.0).truncate();
+        let min = center - span * 0.5;
+        let max = center + span * 0.5;
+        let corners = [min, BVec2::new(max.x, min.y), max, BVec2::new(min.x, max.y)];
+        mesh.append(
+            &corners.map(|point| point.as_dvec2()),
+            |point| point.as_vec2().extend(0.0),
+            |_| Vec2::ZERO,
         );
+    };
+    let mut x = 0.0;
+    while x <= size.x {
+        strip(BVec2::new(x, size.y * 0.5), BVec2::new(1.0, size.y));
         x += GRID_STEP;
     }
     let mut y = 0.0;
-    while y <= world.size.y {
-        let center = ae::Vec2::new(world.size.x * 0.5, y);
-        commands.spawn_session_scoped(
-            session_scope,
-            (
-                Sprite::from_color(grid_color, BVec2::new(world.size.x, 1.0)),
-                Transform::from_translation(world_to_bevy(world, center, -20.0)),
-                RoomVisual,
-            ),
-        );
+    while y <= size.y {
+        strip(BVec2::new(size.x * 0.5, y), BVec2::new(size.x, 1.0));
         y += GRID_STEP;
     }
+    mesh.mesh(RenderAssetUsages::default(), false)
 }
 
 /// The side of one tile of a tiled block, in world units: the size of the

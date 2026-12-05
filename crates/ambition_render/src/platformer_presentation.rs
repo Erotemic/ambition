@@ -45,6 +45,12 @@ impl Plugin for SessionRoomVisualsPlugin {
             Update,
             crate::rendering::present_live_room_visuals.in_set(SessionScopeSet::Presentation),
         );
+        app.add_systems(
+            Update,
+            crate::rendering::build_room_grids
+                .after(crate::rendering::present_live_room_visuals)
+                .run_if(crate::rendering::has_open_room_grid),
+        );
         // A door lock's default look, drawn from its phase.
         app.add_systems(
             Update,

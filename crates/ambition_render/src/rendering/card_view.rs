@@ -1778,11 +1778,6 @@ fn platform_card_depth(platform: &MovingPlatformVisual, looks: Option<&PlatformL
     }
 }
 
-#[cfg(feature = "portal_render")]
-type ScenerySource = Or<(With<WorldSprite>, With<ambition_portal2d_presentation::PortalVisual>)>;
-#[cfg(not(feature = "portal_render"))]
-type ScenerySource = With<WorldSprite>;
-
 /// Draw world sprites at their propagated positions. A prop ranked as a
 /// body uses the body renderer.
 #[allow(clippy::too_many_arguments)]
@@ -1797,7 +1792,7 @@ pub(super) fn realize_card_scenery(
             Option<&PresentationOf>, Option<&WornGearVisual>, Option<&SlingString>,
             Has<DashAfterimage>, Has<super::world::WaterPlane>,
         ),
-        (ScenerySource, Without<CardScenery>, Or<(With<Sprite>, With<super::sprite_frame::PreparedSpriteFrame>)>),
+        (With<WorldSprite>, Without<CardScenery>, Or<(With<Sprite>, With<super::sprite_frame::PreparedSpriteFrame>)>),
     >,
     depths: Res<CardRootDepths>,
     platform_looks: Option<Res<PlatformLooks>>,
@@ -1968,7 +1963,13 @@ pub(super) fn realize_card_backdrop(
         (Without<CardBackdrop>, Without<super::parallax::PortalCaptureParallaxLayerVisual>),
     >,
     mut cards: Query<
-        (&mut Mesh3d, &mut MeshMaterial3d<StandardMaterial>, &mut Transform, &mut Visibility),
+        (
+            &mut Mesh3d,
+            &mut MeshMaterial3d<StandardMaterial>,
+            &mut Transform,
+            &mut Visibility,
+            Option<&mut CardPaintDepth>,
+        ),
         (With<CardBackdrop>, Without<Sprite>, Without<CardViewCamera>),
     >,
     images: Option<Res<Assets<Image>>>,
@@ -2010,7 +2011,7 @@ pub(super) fn realize_card_backdrop(
                 Some((frame, panel.size.unwrap_or(image_size)))
             });
             let Some((frame, size)) = made else {
-                if let Some((mesh, material, .., visibility)) =
+                if let Some((mesh, material, _, visibility, _)) =
                     by_panel.get(&(entity, camera)).and_then(|card| cards.get_mut(*card).ok())
                 {
                     hide_card(mesh, material, visibility);
@@ -2028,8 +2029,13 @@ pub(super) fn realize_card_backdrop(
             let material = cache.textured_material(&panel.image, [255; 4], &mut materials);
             let card_place =
                 backdrop_card_place(camera_place, frame, place.translation.truncate(), layer.z, scale);
-            match by_panel.get(&(entity, camera)).and_then(|card| cards.get_mut(*card).ok()) {
-                Some((mut card_mesh, mut card_material, mut transform, mut card_visibility)) => {
+            // A background panel uses the room's paint order at its camera-facing position.
+            let paint = (layer.z < FOREGROUND_PARALLAX_Z)
+                .then(|| CardPaintDepth(scenery_paint_depth(layer.z, CARD_BODY_STEP)));
+            let existing = by_panel.get(&(entity, camera))
+                .and_then(|&card| cards.get_mut(card).ok().map(|draw| (card, draw)));
+            match existing {
+                Some((card, (mut card_mesh, mut card_material, mut transform, mut card_visibility, old_paint))) => {
                     if card_mesh.0 != mesh {
                         card_mesh.0 = mesh;
                     }
@@ -2038,21 +2044,28 @@ pub(super) fn realize_card_backdrop(
                     }
                     transform.set_if_neq(card_place);
                     card_visibility.set_if_neq(Visibility::Inherited);
+                    match (old_paint, paint) {
+                        (Some(mut current), Some(paint)) => { current.set_if_neq(paint); }
+                        (None, Some(paint)) => { commands.entity(card).try_insert(paint); }
+                        (Some(_), None) => { commands.entity(card).try_remove::<CardPaintDepth>(); }
+                        (None, None) => {}
+                    }
                 }
                 None => {
-                    let card = commands
-                        .spawn((
-                            CardBackdrop,
-                            CardScope::Camera(camera),
-                            Mesh3d(mesh),
-                            MeshMaterial3d(material),
-                            card_place,
-                            Visibility::Inherited,
-                            RenderLayers::layer(CARD_VIEW_LAYER),
-                            Name::new("Card backdrop"),
-                        ))
-                        .id();
-                    by_panel.insert((entity, camera), card);
+                    let mut card = commands.spawn((
+                        CardBackdrop,
+                        CardScope::Camera(camera),
+                        Mesh3d(mesh),
+                        MeshMaterial3d(material),
+                        card_place,
+                        Visibility::Inherited,
+                        RenderLayers::layer(CARD_VIEW_LAYER),
+                        Name::new("Card backdrop"),
+                    ));
+                    if let Some(paint) = paint {
+                        card.insert(paint);
+                    }
+                    by_panel.insert((entity, camera), card.id());
                 }
             }
         }
@@ -2718,6 +2731,9 @@ mod tests {
         let rotation = world.get::<Transform>(camera).unwrap().rotation;
         let local = |place: &Transform| rotation.inverse() * (place.translation - target);
         let (back_id, back) = shown.iter().find(|(_, place)| local(place).z < 0.0).expect("a background card");
+        let background_paint = world.get::<CardPaintDepth>(*back_id).unwrap();
+        assert!(background_paint.0 > scenery_paint_depth(-20.0, CARD_BODY_STEP));
+        assert!(background_paint.0 < scenery_paint_depth(0.0, CARD_BODY_STEP));
         let (_, front) = shown.iter().find(|(_, place)| local(place).z > 0.0).expect("a foreground card");
         let viewport = world.get::<Camera>(camera).unwrap().viewport.as_ref().unwrap();
         let scale = viewport.physical_size.x as f32 / plane_size.x as f32 * settings.projection_scale(1.0);

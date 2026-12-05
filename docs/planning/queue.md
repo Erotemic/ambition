@@ -1107,8 +1107,9 @@ authored end, and a rigged sheet's named rows loop as the rig authored them
 track at the same source phase as the live strike (`ClipPhase`, 2026-12-01).
 The Admiral's source and Smash forward smashes were captured through the
 live renderer (2026-12-05). Alice's selected Hash Collision sheet now
-supplies the live launcher hull and retains the two moveset pins. Repeat
-the Hash forecast with that publication. The published sheet and part
+supplies the launcher hull and retains the two moveset pins. The CPU
+forecast and live strikes agree at all three Hash windows under source
+and unequal-segment timings. The published sheet and part
 clips now carry the authored loop rule (2026-12-05). Continue CLIP1/CLIP2
 with the Admiral's reaction and the owner clock. ACT3 owns the later full
 tech/getup episode. Use the existing rigs and blends.

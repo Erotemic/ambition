@@ -95,7 +95,7 @@ pub fn upgrade_boss_sprites(
         // `FeatureVisual`. Covered by
         // `boss_pass::the_boss_sprite_upgrade_survives_its_target_being_retired`.
         let mut entity = commands.entity(entity);
-        super::super::sprite_frame::PreparedSpriteFrame::withdraw(&mut entity);
+        super::super::sprite_frame::withdraw_prepared_frame(&mut entity);
         entity.try_insert((
             sprite,
             anchor,

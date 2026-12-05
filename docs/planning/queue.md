@@ -3039,14 +3039,14 @@ renderer's cache (owner page).
 
 **Audit (2026-11-20):** the library's tier roots are named; the logical paths
 and every reader still use suffixed siblings (`sprites_0_5x/`), and the packager
-drops reduced tiers by a path pattern (`TIER_DIRECTORY`). The definition sites
+previously dropped reduced tiers by a path pattern. As of 2026-12-05, the
+standalone packager uses the publication and declared roots. The definition sites
 are listed in the
 [owner page](engine/asset-preparation-and-residency.md#products-are-laid-out-by-what-they-are-q82-q83).
 
 **Next action (needs a machine that publishes core art):** move the renderer's
 `TIERS`, the runtime readers, `catalog.json` and the accepted publication's
-logical keys to `<root>/{full,half,quarter,potato}/` in one change. Then have
-the packager select the `full` roots instead of matching `TIER_DIRECTORY`.
+logical keys to `<root>/{full,half,quarter,potato}/` in one change.
 
 **Acceptance:** every tier is a named directory; the packager selects roots
 and has no new exclusion; the packaged ultrapack holds only reachable pages;

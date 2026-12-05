@@ -253,9 +253,10 @@ but the LOGICAL paths a publication records, and every reader, still name a
 tier by a suffixed sibling of `sprites/` (`sprites_0_5x/`, `sprites_0_25x/`,
 `sprites_potato/`) and of `backgrounds/parallax_layers/`. The full tier is the
 bare `sprites/`. Only `sprite_packs/{full,half,quarter,potato}/` has the ruled
-shape. The packager therefore still drops the reduced tiers by a path pattern
-(`TIER_DIRECTORY` in `scripts/package/package_single_exe.py`), which is the
-exclusion list Q82 retires.
+shape. As of 2026-12-05, the standalone packager selects full quality from the
+accepted publication and the declared loose roots before it hashes the files.
+It finds the reachable pack pages by their library-scoped logical names.
+The runtime logical path change remains open.
 
 The definition sites that must move together (58 files carry the suffixes; the
 rest are tests and measures that read through these):

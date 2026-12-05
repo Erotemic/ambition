@@ -102,62 +102,6 @@ def test_a_plain_program_has_no_footer(tmp_path):
     assert packager.read_footer(program) is None
 
 
-@pytest.mark.parametrize(
-    "rel",
-    [
-        "sprites_0_5x/robot_spritesheet.png",
-        "sprites_0_25x/robot_spritesheet.png",
-        "sprites_potato/robot_spritesheet.png",
-        "sprite_packs/half/ultrapack_0.png",
-        "sprite_packs/quarter/ultrapack.json",
-        "sprite_packs/potato/ultrapack_3.png",
-        "backgrounds/parallax_layers_0_5x/cave_far.png",
-        "backgrounds/parallax_layers_potato/cave_far.png",
-    ],
-)
-def test_a_smaller_quality_tier_is_a_tier_file(rel):
-    assert packager.is_tier_file(rel)
-
-
-@pytest.mark.parametrize(
-    "rel",
-    [
-        "sprites/robot_spritesheet.png",
-        "sprites/potato_spritesheet.png",
-        "sprite_packs/full/ultrapack_0.png",
-        "backgrounds/parallax_layers/cave_far.png",
-        "audio/music/half/track.ogg",
-        "worlds/sandbox.ldtk",
-    ],
-)
-def test_full_resolution_art_is_not_a_tier_file(rel):
-    assert not packager.is_tier_file(rel)
-
-
-def pack_tree(tmp_path, target):
-    """A source set with each tier and a four-page pack. `target` has its
-    frames on page 2."""
-    catalog = {
-        "pages": [f"ultrapack_{index}.png" for index in range(4)],
-        "targets": {target: {"idle": [{"page": 2}]}, "another_target": {"idle": [{"page": 3}]}},
-    }
-    catalog_path = tmp_path / "ultrapack.json"
-    catalog_path.write_text(json.dumps(catalog))
-    blank = tmp_path / "blank"
-    blank.write_bytes(b"")
-    names = [
-        "sprites/robot_spritesheet.png",
-        "sprites_0_5x/robot_spritesheet.png",
-        "sprite_packs/half/ultrapack_0.png",
-        "backgrounds/parallax_layers/cave_far.png",
-        "backgrounds/parallax_layers_potato/cave_far.png",
-        "audio/music/track.ogg",
-    ] + [f"sprite_packs/full/ultrapack_{index}.png" for index in range(4)]
-    sources = {name: blank for name in names}
-    sources["sprite_packs/full/ultrapack.json"] = catalog_path
-    return sources
-
-
 def a_target_a_prop_row_asks_the_pack_for():
     rows = packager.measure_pack_reachability.read_prop_rows()
     targets = packager.measure_pack_reachability.opted_in_targets(rows)
@@ -165,33 +109,67 @@ def a_target_a_prop_row_asks_the_pack_for():
     return sorted(targets)[0]
 
 
-def test_the_default_tree_keeps_full_resolution_art_and_the_pages_a_consumer_reaches(tmp_path):
-    sources = pack_tree(tmp_path, a_target_a_prop_row_asks_the_pack_for())
-    assert list(packager.select_assets(sources, "full")) == [
-        "audio/music/track.ogg",
-        "backgrounds/parallax_layers/cave_far.png",
-        # Page 0: each consumer asks for it first. Page 2: the frames of the
-        # one target a prop row asks for. Pages 1 and 3: no consumer.
-        "sprite_packs/full/ultrapack.json",
-        "sprite_packs/full/ultrapack_0.png",
-        "sprite_packs/full/ultrapack_2.png",
-        "sprites/robot_spritesheet.png",
-    ]
+def test_the_full_bundle_uses_published_tiers_and_scoped_pack_pages(tmp_path, monkeypatch):
+    from lib.art_publication import Store
 
+    guard = packager.package_asset_guard
+    pack = tmp_path / guard.CONTENT_ASSET_ROOT
+    (pack / "sprites_0_5x").mkdir(parents=True)
+    authored = pack / "sprites_0_5x/a_named_prop.png"
+    authored.write_bytes(b"authored prop")
 
-def test_the_all_tree_keeps_each_file(tmp_path):
-    sources = pack_tree(tmp_path, a_target_a_prop_row_asks_the_pack_for())
-    assert list(packager.select_assets(sources, "all")) == sorted(sources)
+    library = tmp_path / "library"
+    library.mkdir()
+    manifest = library / "library.json"
+    manifest.write_text(json.dumps({
+        "schema": "ambition.content_library.v1",
+        "id": "shared",
+        "version": "1",
+        "asset_roots": {"generated": "runtime", "half": "runtime-half"},
+        "publication": "publication",
+    }))
+    loose_half = library / "runtime-half/small.png"
+    loose_half.parent.mkdir()
+    loose_half.write_bytes(b"loose half")
+    store = Store(library / "publication")
+    target = a_target_a_prop_row_asks_the_pack_for()
+    catalog = tmp_path / "ultrapack.json"
+    catalog.write_text(json.dumps({
+        "pages": ["ultrapack_0.png", "ultrapack_1.png", "ultrapack_2.png"],
+        "targets": {target: {"idle": [{"page": 2}]}},
+    }))
+    products = {
+        "sprites/full/hero.png": (authored, "runtime", "full"),
+        "sprites/half/hero.png": (authored, "runtime", "half"),
+        "sprite_packs/full/ultrapack.json": (catalog, "runtime", "full"),
+        "sprite_packs/full/ultrapack_0.png": (authored, "runtime", "full"),
+        "sprite_packs/full/ultrapack_1.png": (authored, "runtime", "full"),
+        "sprite_packs/full/ultrapack_2.png": (authored, "runtime", "full"),
+    }
+    bundle = store.accept("fixture", products, None)
+    store.publish({"fixture": bundle}, None)
+    selected = store.selected()["files"]
+    files = [guard.LibraryPackageFile(
+        "shared", name, f'content://shared/__art/{row["path"]}', store.root / row["path"],
+    ) for name, row in selected.items()]
+    files.append(guard.LibraryPackageFile("shared", "small.png", "content://shared/small.png", loose_half))
+    monkeypatch.setattr(guard, "read_pack_inputs", lambda *_: guard.PackInputs(set(), {}, [manifest], files))
+    monkeypatch.setattr(packager, "REPO", tmp_path)
 
-
-def test_a_tree_with_no_pack_drops_only_the_tiers(tmp_path):
-    sources = pack_tree(tmp_path, "any")
-    sources = {rel: path for rel, path in sources.items() if not rel.startswith("sprite_packs/")}
-    assert list(packager.select_assets(sources, "full")) == [
-        "audio/music/track.ogg",
-        "backgrounds/parallax_layers/cave_far.png",
-        "sprites/robot_spritesheet.png",
-    ]
+    expected = {
+        authored.relative_to(pack).as_posix(),
+        *(f'__libraries/shared/__art/{selected[name]["path"]}' for name in (
+            "sprites/full/hero.png", "sprite_packs/full/ultrapack.json",
+            "sprite_packs/full/ultrapack_0.png", "sprite_packs/full/ultrapack_2.png",
+        )),
+    }
+    hashed = []
+    sha256_path = guard.sha256_path
+    monkeypatch.setattr(guard, "sha256_path", lambda path: hashed.append(path) or sha256_path(path))
+    assert set(packager.collect_assets("full")) == expected
+    assert loose_half not in hashed
+    assert store.root / selected["sprites/half/hero.png"]["path"] not in hashed
+    assert len(packager.collect_assets("all")) == len(files) + 1
 
 
 TRACE = """\

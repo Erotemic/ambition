@@ -8,7 +8,8 @@ pub(super) fn capture_plan(requested: &[u32], bytes: u64) -> Vec<u32> {
     let pixels = bytes / 4;
     const MIN_CAPTURE: u32 = 16;
     let mut sides = requested.to_vec();
-    for side in sides.iter_mut().skip((pixels / u64::from(MIN_CAPTURE).pow(2)).min(requested.len() as u64) as usize) { *side = 0; }
+    let captures = (pixels / u64::from(MIN_CAPTURE).pow(2)).min(requested.len() as u64) as usize;
+    for side in sides.iter_mut().filter(|side| **side != 0).skip(captures) { *side = 0; }
     let mut total: u64 = sides.iter().map(|side| u64::from(*side).pow(2)).sum();
     if total <= pixels { return sides; }
     let mut largest: BinaryHeap<_> = sides.iter().enumerate().filter(|(_,side)| **side > MIN_CAPTURE)

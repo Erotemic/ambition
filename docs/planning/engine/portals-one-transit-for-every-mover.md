@@ -288,12 +288,13 @@ room's draw pass even when an aperture intersects their art. Migrate the
 remaining eligibility checks to source roles when changing rank
 lowering. It must not be inferred from the new order value.
 
-The current Sprite/Mesh2d/Text2d source recognition, Camera2d capture and
-Material2d clipping do not provide Mesh3d support. P5/P6 remain the integration
-owner: each installed realization consumes the same material partition,
-path, view scope, source order and readiness meaning. Keep complete family
-capture and PV4's planned complete-image specialization. A flat color image
-cannot supply independently interleavable internal depth to a 3D consumer.
+The carry publishes its admitted parts for rigid native meshes. The card
+view clips the triangles against those planes and draws them with the
+source material. Mixed families use the same cut for their raster and
+mesh parts. P5/P6 still own capture of native meshes in through-portal
+windows, with the same view scope, source order, and readiness rules.
+Keep complete family capture and PV4's planned complete-image
+specialization.
 
 The first 3D cart pilot can explicitly omit portals. General rollout must
 cover two observers of one room and cannot silently omit 3D carried objects.

@@ -82,6 +82,7 @@ pub use visuals::{
 pub use carry::{
     carry_through_pairs, give_back_carried_layers, CarriedLayers, CarryQuadPool, PortalCarried,
     PortalCarryAtlas, PortalCarryBudget, PortalCarryLoad, PortalCarryCamera, PortalCarryOrder,
+    PortalSpatialCarries, PortalSpatialFamily, PortalSpatialPiece, PortalSpatialSource,
     PortalCarrySelection, PortalDrawnWith,
 };
 

@@ -25,16 +25,22 @@ pub struct PortalClipMaterial {
     pub control: Vec4,
     #[uniform(2)]
     pub tint: Vec4,
+    /// Exit half-plane in UV space. W enables the spatial capture.
     #[uniform(3)]
     pub sample_plane: Vec4,
     #[texture(6)]
     #[sampler(7)]
     pub color_texture: Handle<Image>,
+    #[texture(8)]
+    #[sampler(9)]
+    spatial_texture: Option<Handle<Image>>,
 }
 
 impl PortalClipMaterial {
     pub fn new(uv_rect: Vec4, control: Vec4, tint: Vec4, color_texture: Handle<Image>) -> Self {
-        Self { uv_rect, control, tint, sample_plane: Vec4::ZERO, color_texture }
+        Self {
+            uv_rect, control, tint, sample_plane: Vec4::ZERO, color_texture, spatial_texture: None,
+        }
     }
 
     /// Draw the RGB of a portal capture and filter at the exit plane.
@@ -47,6 +53,13 @@ impl PortalClipMaterial {
         );
         material.sample_plane = sample_plane.extend(0.0);
         material
+    }
+
+    /// Use the spatial capture when it contains a picture.
+    pub fn with_spatial_capture(mut self, image: Handle<Image>) -> Self {
+        self.sample_plane.w = 1.0;
+        self.spatial_texture = Some(image);
+        self
     }
 }
 

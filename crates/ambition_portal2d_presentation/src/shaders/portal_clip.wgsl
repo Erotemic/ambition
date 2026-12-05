@@ -18,15 +18,17 @@
 @group(#{MATERIAL_BIND_GROUP}) @binding(3) var<uniform> sample_plane: vec4<f32>;
 @group(#{MATERIAL_BIND_GROUP}) @binding(6) var color_texture: texture_2d<f32>;
 @group(#{MATERIAL_BIND_GROUP}) @binding(7) var color_sampler: sampler;
+@group(#{MATERIAL_BIND_GROUP}) @binding(8) var spatial_texture: texture_2d<f32>;
+@group(#{MATERIAL_BIND_GROUP}) @binding(9) var spatial_sampler: sampler;
 
 // Only use texels from the visible side of the exit. The capture also
 // contains the rim and room behind the edge of an emerging body.
-fn window_sample(uv: vec2<f32>, ordinary: vec3<f32>) -> vec3<f32> {
+fn window_sample(picture: texture_2d<f32>, uv: vec2<f32>, ordinary: vec3<f32>) -> vec3<f32> {
     let normal = sample_plane.xy;
     if all(normal == vec2<f32>(0.0)) {
         return ordinary;
     }
-    let size = vec2<f32>(textureDimensions(color_texture));
+    let size = vec2<f32>(textureDimensions(picture));
     let step = normal / size;
     let distance = dot(uv, normal) + sample_plane.z;
     if distance >= dot(abs(step), vec2<f32>(1.0)) {
@@ -45,7 +47,7 @@ fn window_sample(uv: vec2<f32>, ordinary: vec3<f32>) -> vec3<f32> {
         if dot(center, normal) + sample_plane.z >= 0.0 {
             let factors = mix(vec2<f32>(1.0) - frac, frac, vec2<f32>(offset));
             let weight = factors.x * factors.y;
-            sum += weight * textureLoad(color_texture, tap, 0).rgb;
+            sum += weight * textureLoad(picture, tap, 0).rgb;
             total += weight;
         }
     }
@@ -53,6 +55,21 @@ fn window_sample(uv: vec2<f32>, ordinary: vec3<f32>) -> vec3<f32> {
         return sum / total;
     }
     return ordinary;
+}
+
+fn shade_window(uv: vec2<f32>) -> vec4<f32> {
+    // An untouched target has alpha zero. The capture pass clears it to one.
+    if sample_plane.w > 0.5 {
+        let spatial = textureSampleLevel(spatial_texture, spatial_sampler, uv, 0.0);
+        if spatial.a > 0.01 {
+            return vec4<f32>(window_sample(spatial_texture, uv, spatial.rgb) * tint.rgb, 1.0);
+        }
+    }
+    let plane = textureSampleLevel(color_texture, color_sampler, uv, 0.0);
+    if plane.a <= 0.01 {
+        discard;
+    }
+    return vec4<f32>(window_sample(color_texture, uv, plane.rgb) * tint.rgb, 1.0);
 }
 
 fn shade(mesh: MeshFragment) -> vec4<f32> {
@@ -70,14 +87,13 @@ fn shade(mesh: MeshFragment) -> vec4<f32> {
         uv_rect.zw,
         clamp(local_uv, vec2<f32>(0.0), vec2<f32>(1.0)),
     );
+    if control.w > 1.5 {
+        return shade_window(atlas_uv);
+    }
     let sample = textureSample(color_texture, color_sampler, atlas_uv);
 
-    // An untouched window target has alpha zero. A capture clears it to alpha one.
     if sample.a <= 0.01 {
         discard;
-    }
-    if control.w > 1.5 {
-        return vec4<f32>(window_sample(atlas_uv, sample.rgb) * tint.rgb, 1.0);
     }
     // A capture over a clear of nothing holds colour premultiplied by its
     // cover: divided out, it blends as a sprite does.

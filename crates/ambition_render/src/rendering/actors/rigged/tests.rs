@@ -1262,6 +1262,49 @@ fn a_change_between_carriage_poses_blends_and_a_strike_does_not() {
 }
 
 #[test]
+fn the_admirals_recoil_blend_and_follow_through_sample_action_time() {
+    use ambition_sprite_sheet::character::CharacterAnim;
+
+    let sprites = ambition_sprite_sheet::test_support::shared_sprites();
+    let flipbook = RiggedSpriteAsset::baked(&sprites, "pirate_admiral").expect("the Admiral's published parts");
+    let sheet = sheet_with(&sprites, "pirate_admiral", Some(flipbook));
+    let (mut app, root) = app_with(&sprites, true, sheet);
+    settle(&mut app);
+    let owner = owner(&app, root);
+    let hit = |app: &mut App, occurrence, elapsed| {
+        let mut animator = app.world_mut().get_mut::<CharacterAnimator>(root).unwrap();
+        animator.request_clip(["hit_mid", "hit"], CharacterAnim::Hit);
+        assert!(animator.showing_clip().is_some());
+        animator.note_clip_occurrence(Some(occurrence));
+        animator.note_clip_beat(Some(CharacterAnim::Hit));
+        animator.slave_clip_to_action_time(elapsed);
+    };
+    let sample = |app: &App| {
+        let rig = app.world().get::<RiggedPresentation>(owner).unwrap();
+        (rig.blend_left, rig.swing.unwrap().1, slots(app, owner))
+    };
+    hit(&mut app, 1, 0.0);
+    app.update();
+    let impact = sample(&app);
+    assert_eq!((impact.0, impact.1), (CLIP_BLEND_SECONDS, 0.0));
+    for _ in 0..3 {
+        app.update();
+        assert_eq!(sample(&app), impact);
+    }
+
+    hit(&mut app, 1, 0.025);
+    app.update();
+    let released = sample(&app);
+    assert_eq!((released.0, released.1), (CLIP_BLEND_SECONDS - 0.025, 0.025));
+    assert_ne!(released.2, impact.2);
+
+    hit(&mut app, 2, 0.0);
+    app.update();
+    let repeated = sample(&app);
+    assert_eq!((repeated.0, repeated.1), (0.0, 0.0));
+}
+
+#[test]
 fn a_paired_clip_keeps_the_foot_pivots_and_walk_clock_at_the_handoffs() {
     use ambition_sprite_sheet::character::CharacterAnim::Walk;
 

@@ -714,6 +714,7 @@ pub struct RiggedPresentation {
     gait_blend_basis: Option<Transform>,
     last_carried_gait: bool,
     pub last_row: Option<usize>,
+    last_action_occurrence: Option<u32>,
     pub last_draws: Vec<PartDraw>,
     /// POSE-CONTINUITY's follow-through: what the pose the body came into
     /// set swinging, and the seconds since. See [`FOLLOW_THROUGH_SECONDS`].
@@ -1366,6 +1367,7 @@ fn spawn_presentation(
         gait_blend_basis: None,
         last_carried_gait: false,
         last_row: None,
+        last_action_occurrence: None,
         last_draws: Vec::new(),
         swing: None,
     });
@@ -1536,6 +1538,7 @@ fn sample_rigged_presentations(
             presentation.blend_left = 0.0;
             presentation.gait_blend_basis = None;
             presentation.last_carried_gait = false;
+            presentation.last_action_occurrence = None;
             presentation.swing = None;
             continue;
         }
@@ -1567,6 +1570,7 @@ fn sample_rigged_presentations(
         let stepped = if pose.is_none() && mask.is_none() && animator.legs_row().is_none()
             && animator.head_turn.is_none() && animator.expression.is_none() && animator.layer.is_none()
             && presentation.blend_left == 0.0 && presentation.swing.is_none()
+            && presentation.last_action_occurrence == animator.action_clip_time().map(|(id, _)| id)
             && presentation.last_row.is_none_or(|last| last == authored_row)
         {
             row.and_then(|row| flipbook.shared_stepped_frame(row, animator.frame, animator.frame_phase()))
@@ -1637,9 +1641,13 @@ fn sample_dynamic_parts(
     // from a named row (`CharacterAnimator::transition_beat`).
     let beat = animator.transition_beat();
     let blends = beat.is_some_and(|beat| beat.blends_in());
-    if !blends {
+    let action = animator.action_clip_time();
+    let row_changed = presentation.last_row.is_some_and(|last| last != authored_row);
+    let repeated_hit = action.is_some_and(|(id, _)| presentation.last_action_occurrence != Some(id))
+        && presentation.last_row == Some(authored_row);
+    if !blends || repeated_hit {
         presentation.blend_left = 0.0;
-    } else if presentation.last_row.is_some_and(|last| last != authored_row) && !presentation.last_draws.is_empty() {
+    } else if row_changed && !presentation.last_draws.is_empty() {
         presentation.gait_blend_basis = if animator.carries_gait() || presentation.last_carried_gait {
             bases.map(|(previous, _)| previous)
         } else {
@@ -1649,14 +1657,14 @@ fn sample_dynamic_parts(
         blend_from.clone_from(last_draws);
         presentation.blend_left = CLIP_BLEND_SECONDS;
     }
-    // The follow-through: set off by coming into a pose that swings (a
-    // landing, a brake, a blow), carried on through the carriage poses
-    // after it, and dropped at once by a strike or any clip.
-    let row_changed = presentation.last_row.is_some_and(|last| last != authored_row);
-    let carriage = beat.is_some_and(|beat| beat.blends_in() || beat.follow_through().is_some());
-    if !carriage {
+    let follow = beat.and_then(|beat| beat.follow_through());
+    if let Some((_, elapsed)) = action {
+        // Sample the same clock as the row, even if several sim ticks ran.
+        presentation.blend_left = presentation.blend_left.min((CLIP_BLEND_SECONDS - elapsed).max(0.0));
+        presentation.swing = follow.filter(|_| elapsed < FOLLOW_THROUGH_SECONDS).map(|follow| (follow, elapsed));
+    } else if !blends && follow.is_none() {
         presentation.swing = None;
-    } else if let Some(follow) = beat.and_then(|beat| beat.follow_through()).filter(|_| row_changed) {
+    } else if let Some(follow) = follow.filter(|_| row_changed) {
         presentation.swing = Some((follow, 0.0));
     }
     // The sheet faces +x; a body drawing its mirror rows faces -x.
@@ -1696,17 +1704,17 @@ fn sample_dynamic_parts(
         draws
     });
     presentation.blend_from = blend_from;
-    // The blend and the follow-through are modifiers of the pose, so they
-    // run on the clock its animator runs on (`animate_player`): paused,
-    // they wait, and a slowed body's swing settles slowly.
-    presentation.blend_left = (presentation.blend_left - dt).max(0.0);
+    if action.is_none() {
+        presentation.blend_left = (presentation.blend_left - dt).max(0.0);
+        presentation.swing = presentation
+            .swing
+            .map(|(follow, seconds)| (follow, seconds + dt))
+            .filter(|(_, seconds)| *seconds < FOLLOW_THROUGH_SECONDS);
+    }
     if presentation.blend_left == 0.0 {
         presentation.gait_blend_basis = None;
     }
-    presentation.swing = presentation
-        .swing
-        .map(|(follow, seconds)| (follow, seconds + dt))
-        .filter(|(_, seconds)| *seconds < FOLLOW_THROUGH_SECONDS);
+    presentation.last_action_occurrence = action.map(|(id, _)| id);
     presentation.last_row = Some(authored_row);
     presentation.last_draws.clear();
     if let Some(draws) = draws {

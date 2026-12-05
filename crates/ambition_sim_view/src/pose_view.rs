@@ -1009,6 +1009,7 @@ type BodyPoseSources = (
         bevy::prelude::Has<TakenByDeathLook>,
         Option<&'static ambition_characters::control::ActorControl>,
         Option<&'static ambition_sprite_sheet::character::PinnedRow>,
+        Option<&'static ambition_combat::hurtbox_resolution::BodyReactionClock>,
         &'static BodyPoseHistory,
         Option<&'static mut BodyPoseView>,
     ),
@@ -1060,6 +1061,7 @@ pub(crate) fn rebuild_body_pose_views(
             taken_by_death_look,
             control,
             pinned,
+            reaction_clock,
             history,
             pose,
         ),
@@ -1208,7 +1210,7 @@ pub(crate) fn rebuild_body_pose_views(
                         }
                         .with_gestures(anim_facts),
                     )?;
-                    crate::ClipRequest::from_body_state(chain, combat.map_or(0, |c| c.struck_occurrence))
+                    crate::ClipRequest::from_body_state(chain, combat.map_or(0, |c| c.struck_occurrence), reaction_clock)
                 })
                 // Below every body state: a body knocked down, held or
                 // recoiling on landing draws that, not its landing.

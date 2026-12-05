@@ -986,6 +986,19 @@ fn a_clip_slaved_to_a_move_is_drawn_at_the_moves_progress() {
     named.slave_clip_to(Some(1.0));
     assert_eq!(named.tick(0.5), spec.flat_index_at(slot, 2));
 
+    // Action time uses the selected row's loop rule, including the tween
+    // from the last cell back to the first.
+    named.note_clip_occurrence(Some(1));
+    named.slave_clip_to_action_time(0.15);
+    assert_eq!(named.tick(0.5), spec.flat_index_at(slot, 2));
+    assert!((named.frame_phase() - 0.5).abs() < 0.0001);
+    named.slave_clip_to_action_time(0.241);
+    assert_eq!(named.tick(0.5), spec.flat_index_at(slot, 1));
+    assert_eq!(named.action_clip_time(), Some((1, 0.241)));
+    clocked.slave_clip_to_action_time(0.241);
+    assert_eq!(clocked.tick(0.5), spec.flat_index_at(slot, 2));
+    assert_eq!(clocked.frame_phase(), 0.0);
+
     // A phase is ignored when no clip row is showing: the semantic pose keeps
     // its own clock rather than being indexed by a move it is not drawing.
     let mut posed = CharacterAnimator::new(&asset);

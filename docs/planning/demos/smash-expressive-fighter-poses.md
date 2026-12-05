@@ -283,8 +283,9 @@ rows, `sprite_tree.rs` skips them; it changed only the probe's count.) The
 landmark table then took the animator's own rule (`body_landmarks`): a pose
 row by its pose, a row that is no pose as its rig authored, else held.
 Probed: the Admiral's `tumble` and both his and Scout's `dizzy` landmark
-clips loop as the art does, and Scout's `tumble` holds, as his rig says. Launch/tumble and guard-break occurrences, the getup episode
-(ACT3) and steps 4 and 6 are open.
+clips loop as the art does, and Scout's `tumble` holds, as his rig says.
+Guard-break occurrences, the getup episode (ACT3), and the remaining
+transition and binding work stay open.
 
 **Built (2026-12-05), published loop rules:** the sheet and part publisher
 copies the authored rule to both products. Named and semantic rows use the
@@ -302,7 +303,18 @@ presentation time (`PresentationTime::entity_dt` with its proper-time
 scale), the clock its animator runs on, instead of raw render delta. With
 the world clock paused, a started blend holds at its 0.07 s and runs down
 once time resumes. The warp preview keeps wall time, as an independent
-preview. ACT2's local hold for an action-linked reaction is not consumed.
+preview.
+
+**Built (2026-12-05), reaction time:** the body publishes separate elapsed
+time for recoil, launch, and tumble on the action share resolved by ACT2.
+A strike starts a new recoil or launch. Tumble has its own origin and
+continues through a hit that leaves it in the same beat. The animator,
+recoil blend, and follow-through sample this elapsed time. The selected
+row retains its published loop rule. The reaction clock goes to bodies
+with a sheet. The physical pose clock continues to supply hurt geometry
+and landmarks through their existing bindings. The shipped Admiral
+recoil test checks the hold and release with the published sheet.
+[Reaction clock results](../../../dev/ambition_dev_measurements/summaries/admiral-reaction-action-clock-20261205.md)
 
 **Shared first customers:** Scout's landing and repeated recoil in Ambition;
 the Admiral's recovery and tumble in Smash. The previous interpolation,
@@ -316,7 +328,7 @@ animation graph.
 
 | Source | Current result |
 | --- | --- |
-| [`ClipRequest::from_chain`](../../../crates/ambition_sim_view/src/anim_index.rs), [pose producer](../../../crates/ambition_sim_view/src/pose_view.rs) | Non-move reactions carry no authoritative clock or occurrence; move clips already carry phase |
+| [`ClipRequest::from_body_state`](../../../crates/ambition_sim_view/src/anim_index.rs), [pose producer](../../../crates/ambition_sim_view/src/pose_view.rs) | Recoil, launch, and tumble carry the body reaction clock. Guard break and getup still need their own beat clocks. |
 | [`CharacterAnimator::request_clip`](../../../crates/ambition_sprite_sheet/src/character/animator.rs) | Selecting the same resolved row preserves its cursor, even for a launch (a new hit restarts it since 2026-11-29) |
 | [`ClipRequest::ahead_of`, `with_pin`](../../../crates/ambition_sim_view/src/anim_index.rs) | Charge fallback discards the base time/mask; pin handling repairs base time but can apply the pin's mask when its row is absent |
 | [Landing overlay](../../../crates/ambition_platformer2d_actor/src/body/movement_fx.rs), [Scout motion source](../../../tools/ambition_sprite2d_renderer/ambition_sprite2d_renderer/targets/characters/player_robot_v3_motion.py) | Soft/hard landing holds last 160/340 ms; the selected authored clips last 492/760 ms (the picture runs to the row's end since 2026-11-29) |

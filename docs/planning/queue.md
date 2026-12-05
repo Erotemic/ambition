@@ -1508,6 +1508,14 @@ No assertion was lost, and seven hosted boots are saved per run. Use
 current `AGENTS.md` verification policy: no test-count/source-count floors or
 new meta-test machinery as a proxy for behavior.
 
+**Inherited reds seen 2026-12-04 (focused runs, red at `8515afdd3`):**
+`a_dog_sent_to_a_place::a_passive_dog_asks_nothing_and_a_direct_visit_needs_no_traversal_build`
+(line 119: the 96 px roam leg from the dog's feet is no longer a `NavNext::Leg`) and
+`companion_dog::talking_to_the_dog_offers_a_pet_that_holds_both_still_until_it_ends`
+(line 664: the fixture's step from the dog misses its gap). Both are in the
+environment/quadruped navigation work (dog foot support, narrow-platform landings,
+`09aed2335`, `a7ac5ddb8`), which another agent owns; not diagnosed here.
+
 **Full-lane reds of 2026-12-02 (a whole `app_it` run, stopped at 961 of
 1847 when a `git pull` in the shared checkout changed the content under its
 binary).**

@@ -118,15 +118,14 @@ impl GroundMap {
         Some(Self { frame, half, surfaces, slope_pieces: walks.pieces, slope_sources: walks.sources })
     }
 
-    /// A grounded start within the clearance span of one continuous support.
+    /// A grounded start on one continuous support. The feet may stand
+    /// anywhere `surface_at` puts them on it, including past the clearance
+    /// span where a foot still holds the support (a body resting at a ledge
+    /// or wall); the walk lands back inside the span.
     pub fn walk(&self, feet: Vec2, goal: Vec2) -> Option<NavNext> {
         let from = self.surface_at(feet)?;
         let span = &self.surfaces[from];
-        let along = self.frame.along(feet);
-        if (self.frame.below(feet) - span.top).abs() > 1.0
-            || along < span.left - 2.0 || along > span.right + 2.0
-            || self.surface_at(goal)? != from
-        {
+        if (self.frame.below(feet) - span.top).abs() > 1.0 || self.surface_at(goal)? != from {
             return None;
         }
         Some(self.walk_on(from, feet, goal))

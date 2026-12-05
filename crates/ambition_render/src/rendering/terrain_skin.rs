@@ -1718,6 +1718,7 @@ pub fn dress_themed_fixtures(
         };
         *sprite = Sprite::from_color(Color::NONE, fixture.size);
         let frame = liquid_frame(time.as_deref());
+        let liquid = motion.is_some();
         commands.queue(move |world: &mut World| {
             let Ok(mut body) = world.get_entity_mut(entity) else {
                 return;
@@ -1731,6 +1732,9 @@ pub fn dress_themed_fixtures(
                         LiquidFixtureMotion { rect, tile, frame }
                     }));
                     let mut child = parent.spawn((sprite, Transform::from_translation(at), FixtureArtPiece, Name::new("Fixture art piece")));
+                    if liquid {
+                        child.insert(super::world::WaterPlane);
+                    }
                     if let Some(motion) = motion {
                         child.insert(motion);
                     }

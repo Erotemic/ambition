@@ -332,7 +332,6 @@ impl CardDepth {
         Self::new(plane, plane)
     }
 
-    #[cfg(feature = "portal_render")]
     fn on_play_plane(self) -> Self {
         Self { plane: PLAY_PLANE_Z, ..self }
     }
@@ -1784,7 +1783,8 @@ pub(super) fn realize_card_scenery(
         (
             Entity, &Sprite, Option<&bevy::sprite::Anchor>, &Transform, &GlobalTransform,
             &InheritedVisibility, Option<&MovingPlatformVisual>, Has<AnimatedWorldSpriteTint>,
-            Option<&PresentationOf>, Option<&WornGearVisual>, Option<&SlingString>, Has<DashAfterimage>,
+            Option<&PresentationOf>, Option<&WornGearVisual>, Option<&SlingString>,
+            Has<DashAfterimage>, Has<super::world::WaterPlane>,
         ),
         (ScenerySource, Without<CardScenery>),
     >,
@@ -1810,7 +1810,7 @@ pub(super) fn realize_card_scenery(
     };
     by_source.reconcile(&mut commands, |source| scenery.contains(*source));
     let footprints = outputs.card_footprints();
-    for (entity, sprite, anchor, local, global, visibility, platform, animated_tint, subject, gear, string, afterimage) in &scenery {
+    for (entity, sprite, anchor, local, global, visibility, platform, animated_tint, subject, gear, string, afterimage, water) in &scenery {
         let gear_depth = gear.and_then(|gear| depths.gear_depth(gear.order, gear.layer));
         let shown = visibility.get()
             && sprite.color.alpha() > 0.0
@@ -1850,6 +1850,7 @@ pub(super) fn realize_card_scenery(
                 };
                 depths.scenery(z, room)
             });
+            let depth = if water { depth.on_play_plane() } else { depth };
             (depth.place(&place), depth.paint)
         };
         let card = by_source.get(&entity).and_then(|card| cards.get_mut(*card).ok());

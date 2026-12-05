@@ -615,6 +615,10 @@ pub(super) fn spawn_feature_prop(
 /// collision/world surfaces (0). It is not a camera or overlay layer.
 const WATER_BACKDROP_Z: f32 = -8.0;
 
+/// Keep the water boundary on the play plane in an oblique view.
+#[derive(Component, Clone, Copy)]
+pub(super) struct WaterPlane;
+
 /// Render a water region in its room's coordinates.
 ///
 /// The optional theme backplate is bounded by the real water volume. It draws
@@ -663,18 +667,17 @@ fn spawn_water_region(
             ),
         );
     }
-    let (body_color, body_z) = match region.kind {
-        // Cool blue, mostly transparent, just above blocks.
-        ae::WaterKind::Clear => (Color::srgba(0.24, 0.72, 0.88, 0.32), WORLD_Z_BLOCK + 5.0),
-        // Dark teal, near-opaque, above the player so it hides what is below.
-        ae::WaterKind::Murky => (Color::srgba(0.10, 0.20, 0.18, 0.88), WORLD_Z_PLAYER + 5.0),
+    let body_color = match region.kind {
+        ae::WaterKind::Clear => Color::srgba(0.24, 0.72, 0.88, 0.32),
+        ae::WaterKind::Murky => Color::srgba(0.10, 0.20, 0.18, 0.88),
     };
     let mut body = commands.spawn_session_scoped(
         session_scope,
         (
             Sprite::from_color(body_color, render),
-            Transform::from_translation(world_to_bevy(world, region.aabb.center(), body_z)),
+            Transform::from_translation(world_to_bevy(world, region.aabb.center(), WORLD_Z_PLAYER + 5.0)),
             Name::new(format!("Water body ({:?})", region.kind)),
+            WaterPlane,
             WorldSprite,
             RoomVisual,
         ),
@@ -687,11 +690,11 @@ fn spawn_water_region(
         body.insert(fixture);
     }
 
-    // Surface strip: a 4px band at the top of the region, above the body and
-    // the player, so the surface shows even through Murky.
-    let strip_color = match region.kind {
-        ae::WaterKind::Clear => Color::srgba(0.82, 0.95, 1.0, 0.85),
-        ae::WaterKind::Murky => Color::srgba(0.55, 0.78, 0.62, 0.95),
+    // Draw the clear-water highlight behind swimmers. Murky water keeps its
+    // highlight in front of the opaque volume.
+    let (strip_color, strip_z) = match region.kind {
+        ae::WaterKind::Clear => (Color::srgba(0.82, 0.95, 1.0, 0.85), WORLD_Z_DUMMY - 0.1),
+        ae::WaterKind::Murky => (Color::srgba(0.55, 0.78, 0.62, 0.95), WORLD_Z_PLAYER + 6.0),
     };
     let strip_h = 4.0;
     let strip_size = BVec2::new(size.x, strip_h);
@@ -700,8 +703,9 @@ fn spawn_water_region(
         session_scope,
         (
             Sprite::from_color(strip_color, strip_size),
-            Transform::from_translation(world_to_bevy(world, strip_center, WORLD_Z_PLAYER + 6.0)),
+            Transform::from_translation(world_to_bevy(world, strip_center, strip_z)),
             Name::new(format!("Water surface ({:?})", region.kind)),
+            WaterPlane,
             WorldSprite,
             RoomVisual,
         ),

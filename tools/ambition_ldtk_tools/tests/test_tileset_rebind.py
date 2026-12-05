@@ -12,7 +12,7 @@ def write_png_header(path, width, height):
 
 
 def test_rebind_preserves_world_art_coordinates(tmp_path):
-    world = tmp_path / "worlds" / "test.ldtk"
+    world = tmp_path / "map" / "test.ldtk"
     world.parent.mkdir()
     old, new = "../sprites/terrain.png", "../sprites/full/terrain.png"
     write_png_header(world.parent / new, 64, 32)

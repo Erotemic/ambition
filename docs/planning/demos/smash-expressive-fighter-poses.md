@@ -293,7 +293,8 @@ landmark table takes the part clip's rule. Older sheets can still use the
 body-rig rule and then the semantic default. The active Admiral and
 Projectile Polygon bundles declare opposite rules for `tumble` in the
 sheet and part products. The owner can still drive a row with phase or
-elapsed seconds.
+elapsed seconds. The [native playback check](../../../dev/ambition_dev_measurements/summaries/clip1-authored-loop-rule-20261205.md)
+sampled the sprite and landmark clocks on both publications.
 
 **Built (2026-11-29), step 5's clock:** the rig's carriage blend and
 follow-through, and a blink performed on a body, advance on the body's

@@ -385,10 +385,11 @@ G1–G6 work.
    landed 2026-12-04 (`two_riders_revive_onto_one_saddle`): hit deaths and
    authored InPlace revivals on one step, both identity orders, a refused
    licence, an occupied saddle, and a room replay across the rearm cut. At A4's control owner,
-   [scope possession maintenance](engine/control-authority-and-ai-policy.md#keep-foreign-possession-intact-during-room-replay)
-   before false foreign endpoint loss can write claims during local replay.
-   Keep local target-loss cleanup and prove the foreign actor still collects
-   on the next live tick. REL2's already-open
+   [possession maintenance is scoped](engine/control-authority-and-ai-policy.md#keep-foreign-possession-intact-during-room-replay)
+   (landed 2026-12-01): a room replay leaves another live room's possession
+   row, driver and claim alone. Still unproved: the foreign actor collecting
+   on the next live tick, native acquisition through the trigger, and a
+   replayed local release. REL2's already-open
    [licence policy](engine/relationship-endpoints-and-transitions.md#revalidate-the-effective-role-and-licence-at-publication)
    evaluates settled publication, before dependent use, not transient removal.
 6. [Story SS7/SS8](engine/story-sequences.md#own-each-admitted-playback-before-binding-its-roles)

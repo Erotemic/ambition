@@ -10,6 +10,8 @@ use bevy::prelude::{
 use bevy::render::view::Msaa;
 
 use super::{CardViewCamera, CardViewSettings, PresentedViewFrames};
+#[cfg(feature = "portal_render")]
+use super::portal_windows::clipping::{PortalCaptureCut, PortalMeshClips};
 use crate::rendering::camera::coverage::ReplacedPlaneCamera;
 use crate::screen_effects::{ScreenEffectCamera, ScreenEffectSettings};
 
@@ -168,6 +170,11 @@ fn inset_viewport(plane: &Camera, settings: &CardViewSettings) -> Option<Viewpor
     Some(Viewport { physical_position: origin + size - inset, physical_size: inset, ..Default::default() })
 }
 
+#[cfg(feature = "portal_render")]
+type OriginalCard = (Without<CardViewCamera>, Without<PortalCaptureCut>);
+#[cfg(not(feature = "portal_render"))]
+type OriginalCard = Without<CardViewCamera>;
+
 /// Use the plane camera's isolation mask to select cards in its view.
 pub(super) fn isolate_cards(
     views: Query<(Entity, &LocalViewId), With<LocalView>>,
@@ -176,10 +183,20 @@ pub(super) fn isolate_cards(
         (With<CardViewCamera>, Without<CardScope>),
     >,
     sources: Query<Option<&RenderLayers>, (Without<CardScope>, Without<CardViewCamera>)>,
-    mut cards: Query<(&CardScope, &mut RenderLayers), Without<CardViewCamera>>,
+    mut cards: Query<(Entity, &CardScope, &mut RenderLayers), OriginalCard>,
+    mut memberships: Local<Vec<usize>>,
     #[cfg(feature = "portal_render")] captures: Option<Res<super::portal_windows::SpatialPortalCaptures>>,
     #[cfg(feature = "portal_render")] windows: Query<(), With<ambition_portal2d_presentation::PortalConeMesh>>,
+    #[cfg(feature = "portal_render")] mut clips: PortalMeshClips,
 ) {
+    struct Route<'a> {
+        camera: Option<Entity>,
+        mask: &'a RenderLayers,
+        slot: usize,
+        #[cfg(feature = "portal_render")]
+        clip: Option<bevy::prelude::Vec4>,
+    }
+
     let world = RenderLayers::default();
     let mut active = Vec::new();
     for (entity, view, plane, camera, mut layers) in &mut card_cameras {
@@ -197,38 +214,58 @@ pub(super) fn isolate_cards(
         if *layers != desired {
             *layers = desired;
         }
-        active.push((Some(entity), mask.unwrap_or(&world), slot));
+        active.push(Route {
+            camera: Some(entity),
+            mask: mask.unwrap_or(&world),
+            slot,
+            #[cfg(feature = "portal_render")]
+            clip: None,
+        });
     }
     #[cfg(feature = "portal_render")]
     if let Some(captures) = captures {
-        for (plane, slot) in captures.routes() {
+        for (plane, slot, clip) in captures.routes() {
             if let Ok(mask) = sources.get(plane) {
-                active.push((None, mask.unwrap_or(&world), slot));
+                active.push(Route { camera: None, mask: mask.unwrap_or(&world), slot, clip });
             }
         }
     }
 
-    active.sort_unstable_by_key(|(_, _, slot)| *slot);
-    for (scope, mut layers) in &mut cards {
-        let memberships = || {
-            active.iter().filter_map(|&(camera, mask, slot)| {
-                let shown = match scope {
-                    CardScope::Source(entity) => {
-                        #[cfg(feature = "portal_render")]
-                        if camera.is_none() && windows.contains(*entity) {
-                            return None;
-                        }
-                        sources.get(*entity).is_ok_and(|layers| mask.intersects(layers.unwrap_or(&world)))
+    active.sort_unstable_by_key(|route| route.slot);
+    #[cfg(feature = "portal_render")]
+    clips.begin();
+    for (_card, scope, mut layers) in &mut cards {
+        memberships.clear();
+        for route in &active {
+            let shown = match scope {
+                CardScope::Source(source) => {
+                    #[cfg(feature = "portal_render")]
+                    if route.camera.is_none() && windows.contains(*source) {
+                        continue;
                     }
-                    CardScope::Camera(owner) => Some(*owner) == camera,
-                };
-                shown.then_some(slot)
-            })
-        };
-        if !layers.iter().eq(memberships()) {
-            *layers = memberships().collect();
+                    if !sources.get(*source).is_ok_and(|layers| route.mask.intersects(layers.unwrap_or(&world))) {
+                        continue;
+                    }
+                    #[cfg(feature = "portal_render")]
+                    if let Some(plane) = route.clip {
+                        if !clips.admit(_card, *source, route.slot, plane) {
+                            continue;
+                        }
+                    }
+                    true
+                }
+                CardScope::Camera(owner) => Some(*owner) == route.camera,
+            };
+            if shown {
+                memberships.push(route.slot);
+            }
+        }
+        if !layers.iter().eq(memberships.iter().copied()) {
+            *layers = RenderLayers::from_layers(&memberships);
         }
     }
+    #[cfg(feature = "portal_render")]
+    clips.finish();
 }
 
 #[cfg(test)]

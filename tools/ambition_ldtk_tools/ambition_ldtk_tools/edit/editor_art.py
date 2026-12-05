@@ -1047,7 +1047,13 @@ def dress(
     project = transaction.project
     sidecar = load_sidecar(ldtk)
     atlas_identifier = str(sidecar.get("atlas_identifier") or "EngineArt")
-    atlas_path = atlas or default_atlas_path(ldtk, sprites_dir)
+    atlas_rel_path = sidecar.get("atlas_path")
+    if atlas is not None:
+        atlas_path = atlas
+    elif atlas_rel_path:
+        atlas_path = ldtk.parent / atlas_rel_path
+    else:
+        atlas_path = default_atlas_path(ldtk, sprites_dir)
 
     sources, intgrid_art, entity_art, field_art = collect_sources(
         project, ldtk, sprites_dir, sidecar

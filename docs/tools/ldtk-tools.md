@@ -392,8 +392,11 @@ PYTHONPATH=tools/ambition_ldtk_tools python -m ambition_ldtk_tools asset editor-
   `{"sheet": "ai_slop", "animation": "idle", "frame": 0}`, whose rect is read
   from the sheet's sidecar — ⛔ never computed from `frame_width`, which is the
   design size and not the packing pitch of a packed sheet.
-- The atlas PNG is generated and gitignored with the sprites it is made of;
-  `scripts/regen/sprites.sh` rebuilds it. The WIRING is committed in the `.ldtk`.
+- Set `atlas_path` in the sidecar to place an editor-only atlas relative to the
+  world file. Mary-O writes the atlas to `authoring/editor_art/`. Run
+  `asset editor-art` to rebuild the ignored PNG. Commit the path in the LDtk
+  project. Use `--sprites-dir` to select prepared full-size sheets in a separate
+  directory.
 - `--preview` renders the level as the rules will draw it. It proves the art,
   the rects and the tile ids; it cannot prove LDtk agrees about the rule fields,
   which only opening the editor can.

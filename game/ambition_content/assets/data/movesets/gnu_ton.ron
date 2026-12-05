@@ -561,7 +561,7 @@
                         // The Second Law. He opens a line before him, and the FIST of his giant comes out of it: his one heavy thing on the ground. Slow to start, long, and it ends a stock.
                         (
                             id: "smash_forward",
-                            display_name: None,
+                            display_name: Some("Second Law: Forward"),
                             clip: (
                                 clip: "smash_forward",
                                 fallbacks: [
@@ -647,7 +647,7 @@
                         // He opens a line on the floor, and the fist of his giant comes up out of it.
                         (
                             id: "smash_up",
-                            display_name: None,
+                            display_name: Some("Second Law: Upward"),
                             clip: (
                                 clip: "smash_up",
                                 fallbacks: [
@@ -733,7 +733,7 @@
                         // He opens a line over the ground before him, and the fist of his giant comes down out of it. It is to one side only: a roll behind him is safe from it.
                         (
                             id: "smash_down",
-                            display_name: None,
+                            display_name: Some("Second Law: Downward"),
                             clip: (
                                 clip: "smash_down",
                                 fallbacks: [
@@ -1326,7 +1326,7 @@
                         // Neutral special. The open book: a flash that launches the same at each percent.
                         (
                             id: "opticks",
-                            display_name: None,
+                            display_name: Some("Opticks"),
                             clip: (
                                 clip: "special_neutral",
                                 fallbacks: [
@@ -1410,7 +1410,7 @@
                         // Side special. He goes forward with the quill: a line he draws through you.
                         (
                             id: "fluxion",
-                            display_name: None,
+                            display_name: Some("Fluxion"),
                             clip: (
                                 clip: "special_side",
                                 fallbacks: [
@@ -1511,7 +1511,7 @@
                         // the parameters measured for Alice's). The swing still hits.
                         (
                             id: "action_at_a_distance",
-                            display_name: None,
+                            display_name: Some("Action at a Distance"),
                             clip: (
                                 clip: "special_up",
                                 fallbacks: [
@@ -1620,7 +1620,7 @@
                         // Down special. The book before him: to each action an equal and opposite reaction. A counter.
                         (
                             id: "third_law",
-                            display_name: None,
+                            display_name: Some("Third Law"),
                             clip: (
                                 clip: "special_down",
                                 fallbacks: [
@@ -1726,10 +1726,11 @@
                         // Down special in the air. He comes down as the apple did.
                         (
                             id: "universal_gravitation",
-                            display_name: None,
+                            display_name: Some("Universal Gravitation"),
                             clip: (
-                                clip: "air_down",
+                                clip: "special_air_down",
                                 fallbacks: [
+                                    "air_down",
                                     "air_neutral",
                                     "fall",
                                 ],

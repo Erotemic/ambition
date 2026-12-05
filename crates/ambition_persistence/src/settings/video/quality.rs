@@ -253,10 +253,10 @@ impl TextureResolutionScale {
 
     pub fn parallax_subdir(self) -> &'static str {
         match self {
-            Self::Potato => "backgrounds/parallax_layers_potato",
-            Self::Quarter => "backgrounds/parallax_layers_0_25x",
-            Self::Half => "backgrounds/parallax_layers_0_5x",
-            Self::Full => "backgrounds/parallax_layers",
+            Self::Potato => "backgrounds/parallax_layers/potato",
+            Self::Quarter => "backgrounds/parallax_layers/quarter",
+            Self::Half => "backgrounds/parallax_layers/half",
+            Self::Full => "backgrounds/parallax_layers/full",
         }
     }
 }

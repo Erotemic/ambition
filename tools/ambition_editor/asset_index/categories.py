@@ -31,6 +31,7 @@ CATEGORIES = (
 )
 
 TIER_SUFFIXES = ("_0_5x", "_0_25x", "_potato")
+PARALLAX_TIER_COPIES = tuple(f"backgrounds/parallax_layers/{tier}/" for tier in ("half", "quarter", "potato"))
 _UNIT_KIND = {"actor": "characters", "prop": "props", "projectile": "effects", "terrain": "terrain", "tile": "terrain",
               "background": "backgrounds", "icon": "icons", "atlas": "other"}
 _PATH = (  # first match on the product path wins
@@ -58,9 +59,9 @@ def categorize(catalog: dict) -> dict:
     counts: dict[str, Counter] = {key: Counter() for key, _ in CATEGORIES}
     for asset in catalog.get("assets", {}).values():
         paths = asset.get("products") or []
-        # A tier root can be scanned under a full-tier name (the publication store's `backgrounds`),
-        # so a folder named for a tier (`parallax_layers_0_25x`) marks a copy too.
-        tiers = {"copy" if any(part.endswith(TIER_SUFFIXES) for part in path.split("/")[:-1])
+        # The directory identifies a reduced copy even without an indexed tier.
+        tiers = {"copy" if path.startswith(PARALLAX_TIER_COPIES)
+                 or any(part.endswith(TIER_SUFFIXES) for part in path.split("/")[:-1])
                  else products.get(path, {}).get("tier", "full") for path in paths}
         asset["tier_copy"] = bool(tiers) and "full" not in tiers
         asset["category"] = _category(asset, units, paths)

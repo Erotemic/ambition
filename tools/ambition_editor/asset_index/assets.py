@@ -95,7 +95,7 @@ def group(products: dict[str, Product], generators: dict[str, dict[str, Any]]) -
             else:
                 join(f"image:sprites/{rel}", _image_family(rel) if product.is_image else "manifest", Path(rel).stem, product)
                 product.role = "image" if product.is_image else "metadata"
-        elif root == "backgrounds/parallax_layers":
+        elif root == "backgrounds/parallax_layers/full":
             theme = _longest_unit(name, themes) if name.endswith(".png") else None
             if theme:
                 join(f"parallax:{theme}", "parallax", theme, product)

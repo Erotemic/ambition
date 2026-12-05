@@ -10,7 +10,7 @@ use ambition_asset_manager::AssetProfile;
 
 use crate::boss::BossSpriteAsset;
 use crate::character::{CharacterSpriteAsset, CharacterSpriteAssets};
-use ambition_persistence::settings::VisualQualityBudget;
+use ambition_persistence::settings::{TextureResolutionScale, VisualQualityBudget};
 use ambition_platformer2d_world::rooms::RoomMetadata;
 
 /// Load one sheet or layer image. This is the one place that decides whether
@@ -391,7 +391,8 @@ impl ParallaxLayerAsset {
 
     pub fn relative_path(self, theme: ParallaxTheme) -> String {
         format!(
-            "backgrounds/parallax_layers/{}_{}.png",
+            "{}/{}_{}.png",
+            TextureResolutionScale::Full.parallax_subdir(),
             theme.key(),
             self.key()
         )

@@ -1030,6 +1030,41 @@ fn a_pending_attack_matures_into_the_press_that_reaches_its_move() {
     assert!(out.special_pressed && !out.melee_pressed);
 }
 
+#[test]
+fn a_new_decision_does_not_reaim_a_pending_attack() {
+    let snapshot = armed_snapshot();
+    let view = scene(300.0, 340.0);
+    let binding = AttackBinding { verb: AttackVerb::Basic, direction: AttackDir::Up };
+    let (cfg, mut state) = rig(immediate_profile());
+    let mut out = ActorControlFrame::neutral();
+    super::aim_the_stick(binding, snapshot.actor_facing, &mut state.held);
+    state.pending_press = Some(PendingAttack {
+        ticks: 1,
+        move_id: "up_tilt".into(),
+        binding,
+        hold_ticks: 0,
+        move_ticks: 10,
+    });
+
+    state.ticks_until_decision = 1;
+    tick_fighter(&cfg, &mut state, &snapshot, Some(&view), &mut out);
+    assert!(!out.melee_pressed);
+    let waiting_axis = out.attack_axis;
+
+    state.ticks_until_decision = 1;
+    tick_fighter(&cfg, &mut state, &snapshot, Some(&view), &mut out);
+    assert!(out.melee_pressed);
+    assert_eq!(
+        state.pending_press.as_ref().map(|press| press.binding),
+        Some(snapshot.attack_kit[0].binding),
+    );
+    assert_eq!(
+        [waiting_axis, out.attack_axis]
+            .map(|axis| crate::moveset::attack_dir_from_axis(axis, snapshot.actor_facing)),
+        [AttackDir::Up, AttackDir::Up],
+    );
+}
+
 /// THE DIRECTION THE BRAIN CHOSE IS THE DIRECTION THE BODY RESOLVES — AT
 /// EITHER FACING, AND AT THE STRENGTH THAT WAS ASKED FOR.
 ///
@@ -1973,16 +2008,20 @@ fn the_decision_of_a_reflected_scene_is_the_reflected_decision() {
     let mut lateral_seen = false;
     for (label, profile) in &profiles {
         for (index, case) in cases.iter().enumerate() {
-            let snapshot = armed_snapshot();
             let (cfg, mut state) = rig(profile.clone());
             let (_, mut mirror_state) = rig(profile.clone());
             let view = mirror_scene(*case, false);
             let mirror_view = mirror_scene(*case, true);
+            let snapshot = BrainSnapshot { actor_facing: view.self_view.facing, ..armed_snapshot() };
+            let mirror_snapshot = BrainSnapshot {
+                actor_facing: mirror_view.self_view.facing,
+                ..snapshot.clone()
+            };
             let mut out = ActorControlFrame::neutral();
             let mut mirror_out = ActorControlFrame::neutral();
             for tick in 0..60 {
                 tick_fighter(&cfg, &mut state, &snapshot, Some(&view), &mut out);
-                tick_fighter(&cfg, &mut mirror_state, &snapshot, Some(&mirror_view), &mut mirror_out);
+                tick_fighter(&cfg, &mut mirror_state, &mirror_snapshot, Some(&mirror_view), &mut mirror_out);
                 lateral_seen |= out.locomotion.x != 0.0;
                 if let Some(field) = first_unreflected_field(&out, &mirror_out) {
                     failures.push(format!(

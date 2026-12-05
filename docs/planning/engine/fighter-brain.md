@@ -246,8 +246,10 @@ read the trace, which carries both axes.
 These rules come from defects in the option and scoring layers. Each one is a
 general shape; check new code against it.
 
-- **The brain learns from the accepted move.** A pending press keeps the
-  selected move id. The brain starts its watch when combat reports a fresh
+- **The brain learns from the accepted move.** A pending press keeps its aim
+  and selected move id. When the press comes out, it uses its own binding
+  and the live facing, even if the same tick prepares a different move.
+  The brain starts its watch when combat reports a fresh
   instance of that move, then reads contact from that instance. A whiff
   temporarily declines that move on that binding. If combat starts a
   different move, the watch and its charge hold end. The pending choice,

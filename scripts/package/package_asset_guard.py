@@ -455,7 +455,7 @@ def collect_sources_and_inputs(
     return by_path, inputs
 
 
-def package_sources(sources: dict[str, SourceFile]) -> dict[str, SourceFile]:
+def package_sources(sources: dict[str, SourceFile], *, policy: str = "release") -> dict[str, SourceFile]:
     """Store each published PNG payload once, after logical selection."""
     packaged: dict[str, SourceFile] = {}
     for path, item in sources.items():
@@ -463,9 +463,12 @@ def package_sources(sources: dict[str, SourceFile]) -> dict[str, SourceFile]:
         previous = packaged.get(installed)
         if previous is None:
             packaged[installed] = item
-        elif (item.installed_path is None or previous.installed_path is None
-              or item.size != previous.size
-              or (item.sha256 or sha256_path(item.source)) != (previous.sha256 or sha256_path(previous.source))):
+        elif (
+            item.installed_path is None or previous.installed_path is None
+            or item.size != previous.size
+            or (policy == "release"
+                and (item.sha256 or sha256_path(item.source)) != (previous.sha256 or sha256_path(previous.source)))
+        ):
             raise AssetContractError(f"Different sources for {installed}: {previous.source} and {item.source}")
     assert_no_case_collisions(packaged, label="installed asset tree")
     return packaged
@@ -788,7 +791,7 @@ def build_contract(
         for entry in missing_source:
             del entries[entry.path]
 
-    packaged_files = package_sources(source_files)
+    packaged_files = package_sources(source_files, policy=policy)
     installed_entries: dict[str, ContractEntry] = {}
     for rel, entry in entries.items():
         item = source_files[rel]

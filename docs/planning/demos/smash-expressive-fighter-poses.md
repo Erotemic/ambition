@@ -548,9 +548,14 @@ Measured 2026-12-05 on the selected Alice publication. Its 16-entry Hash
 track has empty cells for both pins and a hull at cells 6–8. A normal
 down-special press in the match opened the two 2-damage pins with their
 authored 56 × 24 px rectangles and the 10-damage launcher with the native
-convex volume. The earlier forecast probe measured the sampled coordinate.
-It still needs a repeat with this publication to observe the forecast
-geometry for each beat.
+convex volume. The focused `hash_collision_coverage` app witness records
+the CPU's samples before the attack, then drives a normal down-special.
+It compares the source phases, the resolver's shapes, and the forecast
+bounds with the bounds of the live strikes. The source and uneven retimed
+variants both select cells 3, 5, and 6 and give the same bounds on all three
+beats. The retime would select empty cell 3 for the launcher if the sampler
+used normalized gameplay time. Alice's coarse jab hull stays the same at
+both ends of its source clock.
 
 #### Before 2026-12-01: the forecast used the old coordinate
 
@@ -632,10 +637,8 @@ an empty frame to fall back to a coarse shape.
 **Witness:** use one per-frame hit track whose relevant frames have distinct
 volumes. At the first active window, require forecast coverage and the live
 spawned volume to read the same source sample and body-local placement.
-Cover identity timing, unequal-segment retiming and a coarse-row control.
-The current coverage helper tests ignore the closure's time argument, so
-those tests do not cover this crossing. A small production-path comparison
-is sufficient; no cast-wide audit is required.
+The `hash_collision_coverage` app witness covers identity timing,
+unequal-segment retiming, and Alice's coarse jab row as a control.
 
 The Admiral's source forward smash spans 0.34 to 0.42 s of a 0.80 s move.
 Smash uses 0.30 to 0.35 s of a 0.90 s move. The first active boundary maps

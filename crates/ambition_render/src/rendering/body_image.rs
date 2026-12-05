@@ -58,6 +58,39 @@ impl BodySurfaceOverlay {
     }
 }
 
+/// Put a surface immediately in front of the specified part of its body.
+#[cfg(feature = "card_view")]
+#[derive(Component)]
+pub(super) struct BodyPartSurface(pub usize);
+
+#[cfg(not(target_os = "android"))]
+pub(super) struct DirectBodyParts<'a> {
+    pub place: Transform,
+    parts: &'a [ambition_sprite_sheet::character::rigged::PartDraw],
+    rig: &'a RiggedPresentation,
+    images: &'a Assets<Image>,
+}
+
+#[cfg(not(target_os = "android"))]
+impl DirectBodyParts<'_> {
+    pub fn len(&self) -> usize {
+        self.parts.len()
+    }
+
+    pub fn iter(&self) -> impl Iterator<Item = Option<(Transform, TextureRegion, &Handle<Image>)>> {
+        self.parts.iter().enumerate().map(|(index, draw)| {
+            let part = self.rig.part_image(draw)?;
+            let region = TextureRegion {
+                rect: part.rect,
+                page_size: self.images.get(part.page)?.size_f32(),
+            };
+            let slot = super::actors::rigged::slot_local(draw, index);
+            let quad = place_anchored_quad(&slot, part.anchor, part.size);
+            Some((quad, region, part.page))
+        })
+    }
+}
+
 /// Read the image after the rig driver. Declare composition demand before
 /// the driver if the material needs one image for a body drawn from parts.
 #[derive(SystemParam)]
@@ -73,6 +106,25 @@ impl BodyImageReader<'_, '_> {
         let body = self.bodies.get(body).ok()?;
         let rig = body.rig.and_then(|owner| self.rigs.get(owner.owner()).ok());
         body.read(rig, &self.layouts, &self.images)
+    }
+
+    /// Read the parts when the body draws directly.
+    #[cfg(not(target_os = "android"))]
+    pub(super) fn direct_parts(&self, body: Entity) -> Option<DirectBodyParts<'_>> {
+        let body = self.bodies.get(body).ok()?;
+        if body.visibility == Some(&Visibility::Hidden) || body.raster.placeholder {
+            return None;
+        }
+        let (sample, rig) = self.rigs.get(body.rig?.owner()).ok()?;
+        if rig.composed_image().is_some() {
+            return None;
+        }
+        Some(DirectBodyParts {
+            place: body.transform.mul_transform(sample.feet?),
+            parts: sample.parts()?,
+            rig,
+            images: &self.images,
+        })
     }
 }
 

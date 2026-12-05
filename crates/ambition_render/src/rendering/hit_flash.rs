@@ -52,9 +52,25 @@ use bevy::{
 };
 
 #[cfg(not(target_os = "android"))]
-use super::body_image::{BodyImageReader, BodySurfaceOverlay};
+use super::actors::rigged::SLOT_DEPTH_STEP;
+#[cfg(not(target_os = "android"))]
+use super::body_image::{BodyImageReader, BodySurfaceOverlay, DirectBodyParts};
+#[cfg(all(not(target_os = "android"), feature = "card_view"))]
+use super::body_image::BodyPartSurface;
 #[cfg(not(target_os = "android"))]
 use super::planar_mesh::{install_planar_mesh_2d, PlanarUnitQuad, PreparedPlanarMesh};
+#[cfg(not(target_os = "android"))]
+use bevy::{
+    core_pipeline::core_2d::Transparent2d,
+    render::{
+        render_phase::{CachedRenderPipelinePhaseItem, SortedPhaseItem, ViewSortedRenderPhases},
+        render_resource::PipelineCache,
+        renderer::render_system,
+        sync_world::MainEntity,
+        Render, RenderApp, RenderSystems,
+    },
+    sprite_render::RenderMaterial2dInstances,
+};
 use super::primitives::{FeatureVisual, PlayerVisual, PropVisual};
 #[cfg(not(target_os = "android"))]
 use ambition_platformer2d_shared_tangle::lifecycle::{
@@ -161,6 +177,38 @@ pub fn add_hit_flash_material_plugin(app: &mut App) {
         bevy::asset::embedded_asset!(app, "hit_flash.wgsl");
         app.add_plugins(bevy::sprite_render::Material2dPlugin::<HitFlashMaterial>::default());
         install_planar_mesh_2d::<HitFlashMaterial>(app);
+        if let Some(render) = app.get_sub_app_mut(RenderApp) {
+            render.add_systems(
+                Render,
+                finish_plane_flash_pipelines.in_set(RenderSystems::Render).before(render_system),
+            );
+        }
+    }
+}
+
+#[cfg(not(target_os = "android"))]
+fn finish_plane_flash_pipelines(
+    instances: Res<RenderMaterial2dInstances<HitFlashMaterial>>,
+    phases: Res<ViewSortedRenderPhases<Transparent2d>>,
+    mut pipelines: ResMut<PipelineCache>,
+) {
+    if !instances.is_empty() {
+        finish_flash_pipelines(&phases, &mut pipelines, |entity| instances.contains_key(&entity));
+    }
+}
+
+/// Finish queued flash pipelines before a cold pipeline can skip the cue.
+#[cfg(not(target_os = "android"))]
+pub(super) fn finish_flash_pipelines<Draw: SortedPhaseItem + CachedRenderPipelinePhaseItem>(
+    phases: &ViewSortedRenderPhases<Draw>,
+    pipelines: &mut PipelineCache,
+    is_flash: impl Fn(MainEntity) -> bool,
+) {
+    for draw in phases.values().flat_map(|phase| phase.items.values()) {
+        let pipeline = draw.cached_pipeline();
+        if pipelines.get_render_pipeline(pipeline).is_none() && is_flash(draw.main_entity()) {
+            pipelines.block_on_render_pipeline(pipeline);
+        }
     }
 }
 
@@ -191,10 +239,15 @@ pub struct HitFlashMaterial {
 
 #[cfg(feature = "card_view")]
 impl super::card_view::CardMaterialSource for HitFlashMaterial {
-    fn draws_on_card(&self, body: Option<super::card_view::CardBodyRepresentation>) -> bool {
-        use super::card_view::CardBodyRepresentation::{RiggedFrame, Sprite};
+    fn draws_on_card(
+        &self,
+        body: Option<super::card_view::CardBodyRepresentation>,
+        part: Option<usize>,
+    ) -> bool {
+        use super::card_view::CardBodyRepresentation::{RiggedFrame, RiggedParts, Sprite};
 
-        matches!(body, Some(Sprite | RiggedFrame)) && self.control.x > 0.001
+        self.control.x > 0.001
+            && matches!((body, part), (Some(Sprite | RiggedFrame), None) | (Some(RiggedParts), Some(_)))
     }
 }
 
@@ -211,8 +264,7 @@ impl Material2d for HitFlashMaterial {
 /// The cue selected for the body at this presentation cut.
 /// A cue with zero intensity is hidden.
 ///
-/// A direct rig uses this tint when its whole frame is not available.
-/// The flash material draws the gate's scanlines on a whole frame.
+/// The gate's scanlines use the complete body image.
 #[derive(Component, Debug, Clone, Copy, PartialEq, Default)]
 pub struct PresentedFlash {
     pub intensity: f32,
@@ -221,83 +273,184 @@ pub struct PresentedFlash {
 }
 
 #[cfg(not(target_os = "android"))]
-#[derive(Component)]
-pub(super) struct HitFlashSource(Entity);
+#[derive(Component, Default)]
+pub(super) struct HitFlashSource {
+    whole: Option<Entity>,
+    direct: Option<DirectFlash>,
+}
+
+#[cfg(not(target_os = "android"))]
+struct DirectFlash {
+    root: Entity,
+    quads: Vec<Option<Entity>>,
+}
 
 #[cfg(not(target_os = "android"))]
 #[derive(Component)]
 pub(super) struct HitFlashOverlay;
 
+#[cfg(not(target_os = "android"))]
+#[derive(bevy::ecs::system::SystemParam)]
+pub(super) struct FlashPainter<'w, 's> {
+    commands: Commands<'w, 's>,
+    quad: Res<'w, PlanarUnitQuad>,
+    materials: ResMut<'w, Assets<HitFlashMaterial>>,
+    draws: Query<'w, 's, (
+        &'static mut Transform, &'static mut Visibility, Option<&'static PreparedPlanarMesh<HitFlashMaterial>>,
+    ), With<BodySurfaceOverlay>>,
+}
+
+#[cfg(not(target_os = "android"))]
+impl FlashPainter<'_, '_> {
+    fn show(
+        &mut self,
+        entity: Option<Entity>,
+        transform: Transform,
+        material: HitFlashMaterial,
+        scope: SessionSpawnScope,
+        binding: impl Bundle,
+    ) -> Entity {
+        if let Some(entity) = entity {
+            if let Ok((mut place, mut visibility, Some(draw))) = self.draws.get_mut(entity) {
+                place.set_if_neq(transform);
+                visibility.set_if_neq(Visibility::Visible);
+                // Asset changes upload new GPU bindings.
+                if self.materials.get(&draw.material).is_some_and(|old| *old != material) {
+                    if let Some(mut old) = self.materials.get_mut(&draw.material) {
+                        *old = material;
+                    }
+                }
+                return entity;
+            }
+        }
+        self.commands.spawn_session_scoped(
+            scope,
+            (self.quad.prepare(self.materials.add(material)), transform, Visibility::Visible, binding),
+        ).id()
+    }
+
+    fn show_parts(
+        &mut self,
+        state: &mut Option<DirectFlash>,
+        body: Entity,
+        scope: SessionSpawnScope,
+        parts: DirectBodyParts<'_>,
+        flash: &PresentedFlash,
+    ) {
+        if state.as_ref().is_some_and(|group| !self.draws.contains(group.root)) {
+            *state = None;
+        }
+        let group = state.get_or_insert_with(|| {
+            let root = self.commands.spawn_session_scoped(
+                scope,
+                (parts.place, Visibility::Visible, HitFlashOverlay, BodySurfaceOverlay::for_body(body)),
+            ).id();
+            DirectFlash { root, quads: Vec::new() }
+        });
+        if let Ok((mut place, _, _)) = self.draws.get_mut(group.root) {
+            place.set_if_neq(parts.place);
+        }
+        if group.quads.len() > parts.len() {
+            for entity in group.quads.drain(parts.len()..).flatten() {
+                self.commands.entity(entity).try_despawn();
+            }
+        }
+        group.quads.resize(parts.len(), None);
+        for (_index, (slot, part)) in group.quads.iter_mut().zip(parts.iter()).enumerate() {
+            let Some((mut transform, region, image)) = part else {
+                if let Some(entity) = slot.take() {
+                    self.commands.entity(entity).try_despawn();
+                }
+                continue;
+            };
+            transform.translation.z += SLOT_DEPTH_STEP * 0.5;
+            let material = HitFlashMaterial {
+                uv_rect: region.uv_rect(),
+                control: Vec4::new(flash.intensity, 0.0, 0.0, 0.0),
+                color_texture: image.clone(),
+                tint: flash.tint.extend(1.0),
+            };
+            #[cfg(feature = "card_view")]
+            let paint_order = BodyPartSurface(_index);
+            #[cfg(not(feature = "card_view"))]
+            let paint_order = ();
+            *slot = Some(self.show(
+                *slot,
+                transform,
+                material,
+                SessionSpawnScope::UNSCOPED,
+                (
+                    BodySurfaceOverlay,
+                    PresentationOf(body),
+                    paint_order,
+                    ChildOf(group.root),
+                    Name::new("HitFlash Part"),
+                ),
+            ));
+        }
+    }
+
+    fn retire_parts(&mut self, state: &mut Option<DirectFlash>) {
+        if let Some(group) = state.take() {
+            self.commands.entity(group.root).try_despawn();
+        }
+    }
+}
+
 #[cfg(target_os = "android")]
 pub(super) fn sync_hit_flash_overlays() {}
 
-/// Draw the cue when the body has a complete image.
+/// Draw the flash over the complete body image or over its sampled parts.
 #[cfg(not(target_os = "android"))]
 pub(super) fn sync_hit_flash_overlays(
-    mut commands: Commands,
-    quad: Res<PlanarUnitQuad>,
-    mut materials: ResMut<Assets<HitFlashMaterial>>,
+    mut painter: FlashPainter,
     bodies: BodyImageReader,
     tick: Res<ambition_time::SimTick>,
-    sources: Query<
-        (Entity, Option<&PresentedFlash>, Option<&HitFlashSource>, Option<&SessionScopedEntity>),
+    mut sources: Query<
+        (Entity, Option<&PresentedFlash>, Option<&mut HitFlashSource>, Option<&SessionScopedEntity>),
         Or<(With<PresentedFlash>, With<HitFlashSource>)>,
     >,
-    mut overlays: Query<
-        (&mut Transform, &mut Visibility, &PreparedPlanarMesh<HitFlashMaterial>),
-        (With<BodySurfaceOverlay>, With<HitFlashOverlay>),
-    >,
 ) {
-    for (body, flash, source, session) in &sources {
-        let image = flash
-            .filter(|flash| flash.intensity > 0.001)
-            .and_then(|flash| bodies.get(body).map(|image| (flash, image)));
-        let mut overlay = source.and_then(|source| overlays.get_mut(source.0).ok());
-        let Some((flash, image)) = image else {
-            if let Some((_, visibility, _)) = &mut overlay {
-                visibility.set_if_neq(Visibility::Hidden);
-            }
-            continue;
-        };
-
-        let transform = image.overlay_transform(FLASH_OVERLAY_Z_BIAS);
-        let seconds = if flash.transit > 0.0 {
-            (tick.0 % CHARGE_PHASE_WRAP) as f32 / 60.0
+    for (body, flash, mut stored, session) in &mut sources {
+        let mut new_state = HitFlashSource::default();
+        let state = stored.as_deref_mut().unwrap_or(&mut new_state);
+        let flash = flash.filter(|flash| flash.intensity > 0.001);
+        let scope = session.map_or(SessionSpawnScope::UNSCOPED, |owner| SessionSpawnScope::scoped(owner.0));
+        if let Some((flash, image)) = flash.and_then(|flash| bodies.get(body).map(|image| (flash, image))) {
+            painter.retire_parts(&mut state.direct);
+            let transform = image.overlay_transform(FLASH_OVERLAY_Z_BIAS);
+            let seconds = if flash.transit > 0.0 {
+                (tick.0 % CHARGE_PHASE_WRAP) as f32 / 60.0
+            } else {
+                0.0
+            };
+            let material = HitFlashMaterial {
+                uv_rect: image.region.uv_rect(),
+                control: Vec4::new(flash.intensity, f32::from(image.flip_bits()), flash.transit, seconds),
+                color_texture: image.image,
+                tint: flash.tint.extend(1.0),
+            };
+            state.whole = Some(painter.show(
+                state.whole,
+                transform,
+                material,
+                scope,
+                (HitFlashOverlay, BodySurfaceOverlay::for_body(body), Name::new("HitFlash Overlay")),
+            ));
         } else {
-            0.0
-        };
-        let material = HitFlashMaterial {
-            uv_rect: image.region.uv_rect(),
-            control: Vec4::new(flash.intensity, f32::from(image.flip_bits()), flash.transit, seconds),
-            color_texture: image.image,
-            tint: flash.tint.extend(1.0),
-        };
-        if let Some((mut place, mut visibility, draw)) = overlay {
-            place.set_if_neq(transform);
-            visibility.set_if_neq(Visibility::Visible);
-            // Asset changes upload new GPU bindings.
-            if materials.get(&draw.material).is_some_and(|old| *old != material) {
-                if let Some(mut old) = materials.get_mut(&draw.material) {
-                    *old = material;
+            if let Some(entity) = state.whole {
+                if let Ok((_, mut visibility, _)) = painter.draws.get_mut(entity) {
+                    visibility.set_if_neq(Visibility::Hidden);
                 }
             }
-        } else {
-            let scope = session
-                .map_or(SessionSpawnScope::UNSCOPED, |owner| SessionSpawnScope::scoped(owner.0));
-            let overlay = commands
-                .spawn_session_scoped(
-                    scope,
-                    (
-                        quad.prepare(materials.add(material)),
-                        transform,
-                        Visibility::Visible,
-                        HitFlashOverlay,
-                        BodySurfaceOverlay::for_body(body),
-                        Name::new("HitFlash Overlay"),
-                    ),
-                )
-                .id();
-            commands.entity(body).try_insert(HitFlashSource(overlay));
+            if let Some((flash, parts)) = flash.and_then(|flash| bodies.direct_parts(body).map(|parts| (flash, parts))) {
+                painter.show_parts(&mut state.direct, body, scope, parts, flash);
+            } else {
+                painter.retire_parts(&mut state.direct);
+            }
+        }
+        if new_state.whole.is_some() || new_state.direct.is_some() {
+            painter.commands.entity(body).try_insert(new_state);
         }
     }
 }
@@ -356,7 +509,9 @@ pub(super) fn cleanup_hit_flash_overlays(
     overlays: Query<(Entity, &PresentationOf), With<HitFlashOverlay>>,
 ) {
     for (overlay, body) in &overlays {
-        if !sources.get(body.0).is_ok_and(|source| source.0 == overlay) {
+        if !sources.get(body.0).is_ok_and(|source| {
+            source.whole == Some(overlay) || source.direct.as_ref().is_some_and(|direct| direct.root == overlay)
+        }) {
             commands.entity(overlay).despawn();
         }
     }
@@ -690,7 +845,7 @@ mod tests {
         });
         app.update();
         let world = app.world();
-        let overlay = world.get::<HitFlashSource>(body).unwrap().0;
+        let overlay = world.get::<HitFlashSource>(body).unwrap().whole.unwrap();
         assert_eq!(world.get::<PresentationOf>(overlay).unwrap().0, body);
         assert_eq!(*world.get::<Visibility>(overlay).unwrap(), Visibility::Visible);
         let transform = world.get::<Transform>(overlay).unwrap();

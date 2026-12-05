@@ -7427,6 +7427,7 @@ fn a_fighter_brain_charges_a_smash_through_the_real_chain() {
         },
         legality: ActionLegality::Now,
         wear: ambition_characters::brain::attack_kit::MoveWear::FRESH,
+        run_stance: false,
     }];
     snapshot.actor_pos = ae::Vec2::new(300.0, 300.0);
     snapshot.actor_facing = 1.0;

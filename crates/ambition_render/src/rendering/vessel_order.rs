@@ -5,7 +5,9 @@ use std::cmp::Reverse;
 use ambition_platformer2d_shared_tangle::camera_layers::RIGGED_IMPOSTOR_LAYER;
 use ambition_platformer2d_shared_tangle::lifecycle::PresentationOf;
 #[cfg(feature = "portal_render")]
-use ambition_portal2d_presentation::PortalCarryOrder;
+use ambition_portal2d_presentation::{PortalCarryOrder, PORTAL_EXIT_COPY_Z};
+#[cfg(feature = "portal_render")]
+use ambition_platformer2d_shared_tangle::sim_id::SimId;
 use ambition_sim_view::OrderBlock;
 use bevy::camera::visibility::RenderLayers;
 use bevy::core_pipeline::core_2d::Transparent2d;
@@ -55,6 +57,16 @@ impl VesselDrawOrder {
 pub(super) struct WorldDrawOrders {
     vessels: EntityHashMap<VesselDrawOrder>,
     bodies: EntityHashMap<BodyDrawOrder>,
+    exits: EntityHashMap<PortalExitOrder>,
+}
+
+type PlanePaintOrder = (FloatOrd, Option<VesselDrawOrder>, Option<OrderBlock>, FloatOrd);
+
+#[derive(Clone, Copy, PartialEq, Eq, PartialOrd, Ord)]
+pub(super) struct PortalExitOrder {
+    paint: PlanePaintOrder,
+    identity: Option<u64>,
+    source: Entity,
 }
 
 #[derive(Clone, Copy, PartialEq, Eq, PartialOrd, Ord)]
@@ -85,7 +97,7 @@ impl WorldDrawOrders {
         &self,
         entity: Entity,
         depth: FloatOrd,
-    ) -> (FloatOrd, Option<VesselDrawOrder>, Option<OrderBlock>, FloatOrd) {
+    ) -> PlanePaintOrder {
         let vessel = self.get(entity).filter(|order| order.has_room_peer);
         let body = self.bodies.get(&entity).filter(|_| vessel.is_none());
         let scene_depth = if vessel.is_some() {
@@ -94,6 +106,24 @@ impl WorldDrawOrders {
             body.map_or(depth, |body| body.depth)
         };
         (scene_depth, vessel, body.map(|body| body.block), depth)
+    }
+
+    #[cfg(feature = "portal_render")]
+    pub(super) fn portal_exit(&self, piece: Entity) -> Option<PortalExitOrder> {
+        self.exits.get(&piece).copied()
+    }
+
+    pub(super) fn plane_paint_key(
+        &self,
+        entity: Entity,
+        depth: FloatOrd,
+    ) -> (PlanePaintOrder, Option<PortalExitOrder>) {
+        #[cfg(feature = "portal_render")]
+        if let Some(exit) = self.portal_exit(entity) {
+            let band = FloatOrd(PORTAL_EXIT_COPY_Z);
+            return ((band, None, None, band), Some(exit));
+        }
+        (self.plane_key(entity, depth), None)
     }
 }
 
@@ -134,6 +164,7 @@ pub(super) fn extract_world_orders(
         Attachment,
     >>,
     #[cfg(feature = "portal_render")] pieces: Extract<Query<(Entity, &PortalCarryOrder)>>,
+    #[cfg(feature = "portal_render")] exit_sources: Extract<Query<(&GlobalTransform, Option<&SimId>)>>,
     plane_rasters: Extract<Query<(Entity, &PlaneRasterOf)>>,
     mut orders: ResMut<WorldDrawOrders>,
 ) {
@@ -145,6 +176,7 @@ pub(super) fn extract_world_orders(
     let card_orders = false;
     orders.vessels.clear();
     orders.bodies.clear();
+    orders.exits.clear();
     for (entity, place, &block) in &bodies {
         orders.bodies.insert(entity, BodyDrawOrder { depth: FloatOrd(place.translation().z), block });
     }
@@ -166,7 +198,11 @@ pub(super) fn extract_world_orders(
             orders.vessels.insert(entity, VesselDrawOrder { assembly, has_room_peer, slot });
         }
     }
-    if orders.vessels.is_empty() && orders.bodies.is_empty() {
+    #[cfg(feature = "portal_render")]
+    let has_pieces = !pieces.is_empty();
+    #[cfg(not(feature = "portal_render"))]
+    let has_pieces = false;
+    if orders.vessels.is_empty() && orders.bodies.is_empty() && !has_pieces {
         return;
     }
     for (entity, rider) in &riders {
@@ -213,6 +249,14 @@ pub(super) fn extract_world_orders(
     for (draw, source) in &plane_rasters {
         orders.copy_order(draw, source.get());
     }
+    #[cfg(feature = "portal_render")]
+    for (draw, piece) in &pieces {
+        let PortalCarryOrder::Exit(source) = *piece else { continue; };
+        let Ok((place, identity)) = exit_sources.get(source) else { continue; };
+        let paint = orders.plane_key(source, FloatOrd(place.translation().z));
+        let identity = identity.map(|id| ambition_platformer2d_core::sim_random::sim_salt_for_name(id.as_str()));
+        orders.exits.insert(draw, PortalExitOrder { paint, identity, source });
+    }
 }
 
 fn sort_world_2d(
@@ -230,12 +274,12 @@ fn sort_world_2d(
                 }
             }
         }
-        if !has_peers && orders.bodies.is_empty() {
+        if !has_peers && orders.bodies.is_empty() && orders.exits.is_empty() {
             phase.sort();
         } else {
             // Each assembly has one scene position. Use the draw depth inside it.
             phase.items.sort_by_cached_key(|_, item| {
-                orders.plane_key(item.entity.1.id(), item.sort_key)
+                orders.plane_paint_key(item.entity.1.id(), item.sort_key)
             });
         }
     }

@@ -76,11 +76,11 @@ pub struct PortalDrawnWith(pub Entity);
 pub struct PortalCarried;
 
 /// The entry piece replaces its source at the source's draw depth.
-/// The exit piece uses the portal exit band.
+/// The exit piece uses the source's order in the portal exit band.
 #[derive(Component, Clone, Copy, Debug, PartialEq, Eq)]
 pub enum PortalCarryOrder {
     Entry(Entity),
-    Exit,
+    Exit(Entity),
 }
 
 /// Bookkeeping: the layers a carried drawable had before the carry put it on
@@ -719,7 +719,7 @@ pub fn carry_through_pairs(
             let copy = ambition_portal2d::copy_transform_of(&map);
             let Ok(mapped_middle) = map.point(source_middle) else { continue; };
             let (depth, order, name) = if piece.is_carried() {
-                (exit_z, PortalCarryOrder::Exit, "Portal carry piece (through)")
+                (exit_z, PortalCarryOrder::Exit(carry.drawable), "Portal carry piece (through)")
             } else {
                 (carry.z, PortalCarryOrder::Entry(carry.drawable), "Portal carry piece (here)")
             };

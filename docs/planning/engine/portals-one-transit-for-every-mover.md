@@ -278,8 +278,10 @@ is selected from the cart, part/effect ordering and 2.5D customers at
 `f41218979625`. Keep three facts separate: source appearance order,
 observer-relative pane overlap, and pass/capture dependency. A local
 appearance's stable rank and occurrence tie must survive projection.
-Current carry puts roots in an exit z band. At equal source z, it orders
-the roots by drawable entity. The free-drawable loop uses
+Current carry puts roots in an exit z band. The 2D and card draw passes
+order those pieces by the resolved source order. The carry also supplies
+numeric depths for hosts that use the default Bevy sort. At equal source
+z, those depths use the drawable entity. The free-drawable loop uses
 `z <= PORTAL_EXIT_COPY_TOP` to exclude the ground and exit copies. Room
 props use `PortalFixedScenery`, which keeps them in the
 room's draw pass even when an aperture intersects their art. Migrate the

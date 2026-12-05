@@ -4,17 +4,19 @@
 //! A row can stand for a lower level of an ability the body's own kit has
 //! whole: Precision Blink's level 1 is the quick blink without the aimed one.
 //! The row names those verbs (`EquipmentRow::withholds`). This source writes
-//! the worn set's withheld verbs into the body's `AbilityContributions` each
-//! tick, and withdraws the entry when no worn row withholds anything, so the
-//! kit itself is never edited and a row taken off gives its verbs back.
+//! the worn set's withheld and lent verbs into the body's
+//! `AbilityContributions` each tick as one application of up to two terms,
+//! and withdraws it when no worn row withholds or lends anything, so the kit
+//! itself is never edited and a row taken off gives its verbs back.
 
 use bevy::prelude::*;
 
 use ambition_characters::equipment::WornEquipment;
 use ambition_platformer2d_core::{AbilityContribution, AbilityContributions, AbilitySet};
 
-/// The worn equipment's key in a body's `AbilityContributions`.
-pub const EQUIPMENT_WITHHELD_VERBS: &str = "equipment.withheld_verbs";
+/// The worn equipment's key in a body's `AbilityContributions`: its
+/// withheld verbs (an access ceiling) and its lent verbs, one application.
+pub const EQUIPMENT_VERBS: &str = "equipment.verbs";
 
 /// The ceiling the rows of `worn` put on a body: every verb but the ones some
 /// row withholds, or `None` when no row withholds a verb. A verb name the
@@ -31,9 +33,6 @@ pub fn worn_ceiling(worn: &WornEquipment) -> Option<AbilitySet> {
     }
     withholds.then_some(ceiling)
 }
-
-/// The worn equipment's lent verbs' key in a body's `AbilityContributions`.
-pub const EQUIPMENT_LENT_VERBS: &str = "equipment.lent_verbs";
 
 /// The verbs the rows of `worn` lend a body (a style of an ability its kit
 /// has: Dash II's `surge_dash`), or `None` when no row lends one. As with
@@ -56,19 +55,20 @@ pub fn worn_lends(worn: &WornEquipment) -> Option<AbilitySet> {
 /// lends.
 pub fn withhold_the_worn_verbs(mut bodies: Query<(&WornEquipment, &mut AbilityContributions)>) {
     for (worn, mut contributions) in &mut bodies {
-        settle(&mut contributions, EQUIPMENT_WITHHELD_VERBS, worn_ceiling(worn).map(AbilityContribution::AccessCeiling));
-        settle(&mut contributions, EQUIPMENT_LENT_VERBS, worn_lends(worn).map(AbilityContribution::Lend));
-    }
-}
-
-/// Write `wanted` under `key`, touching the component only on a change.
-fn settle(contributions: &mut Mut<AbilityContributions>, key: &'static str, wanted: Option<AbilityContribution>) {
-    if contributions.get(key) == wanted {
-        return;
-    }
-    match wanted {
-        Some(contribution) => contributions.set(key, contribution),
-        None => contributions.clear(key),
+        let mut terms = [AbilityContribution::Lend(AbilitySet::NONE); 2];
+        let mut count = 0;
+        for term in [worn_ceiling(worn).map(AbilityContribution::AccessCeiling), worn_lends(worn).map(AbilityContribution::Lend)]
+            .into_iter()
+            .flatten()
+        {
+            terms[count] = term;
+            count += 1;
+        }
+        // Read through the shared borrow, so a stable worn set writes nothing.
+        if contributions.terms(EQUIPMENT_VERBS).eq(terms[..count].iter().copied()) {
+            continue;
+        }
+        contributions.set_terms(EQUIPMENT_VERBS, &terms[..count]);
     }
 }
 

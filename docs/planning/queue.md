@@ -277,7 +277,9 @@ G1–G6 work.
    snapshot-resident pairs; do not claim restore rebuilding that is not
    implemented. 6b's quasar shares one interval across its domain consumers,
    and numeric 6c holds several terms under one source interval. Keep these
-   receipts. Complete the stated remaining capability multiplicity, shared
+   receipts. One ability source may hold a lend and a ceiling together since
+   2026-12-05 (equipment's two keys are one application). Complete the
+   stated remaining capability multiplicity, shared
    application protocol and supported retirement/restore acceptance.
    The [situational withdrawal](engine/actor-effects-and-modifier-composition.md#withdraw-a-situational-capability-when-control-leaves-its-body)
    case landed 2026-12-01; its native possession acceptance (two seats,

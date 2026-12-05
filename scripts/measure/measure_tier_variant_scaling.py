@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Does each quality tier's sheet variant actually hold fewer pixels?
 
-`sprites_0_5x`, `sprites_0_25x` and `sprites_potato` exist so a room or a
+`sprites/half`, `sprites/quarter` and `sprites/potato` exist so a room or a
 setting can ask for a cheaper character and get one. Nothing checks that the
 variant IS cheaper. A variant that was published without being downscaled costs
 the FULL page at every stage — decode, upload, residency — while the tier system
@@ -69,10 +69,10 @@ from lib.content_libraries import runtime_files
 # declared ratio (the generator floors every frame at 8px), so it is reported
 # but never judged against a ratio it never promised.
 TIERS = [
-    ("sprites", None),
-    ("sprites_0_5x", 0.5),
-    ("sprites_0_25x", 0.25),
-    ("sprites_potato", None),
+    ("sprites/full", None),
+    ("sprites/half", 0.5),
+    ("sprites/quarter", 0.25),
+    ("sprites/potato", None),
 ]
 
 IMAGES_LIST_RE = re.compile(r"images:\s*\[([^\]]*)\]")
@@ -157,7 +157,7 @@ def report_ages(names: list[str]) -> None:
         )
         for name in names:
             variant = files.get(f"{tier}/{name}_spritesheet.png")
-            full = files.get(f"sprites/{name}_spritesheet.png")
+            full = files.get(f"sprites/full/{name}_spritesheet.png")
             if variant is None or full is None:
                 print(f"   {name:<12} absent at this tier")
                 continue
@@ -189,7 +189,7 @@ def main(argv: list[str]) -> int:
     offenders: list[tuple[Path, float, dict[str, float]]] = []
     print(f"{'sheet':<44} {'Full MP':>8} {'0_5x':>8} {'0_25x':>8} {'potato':>8}")
     for rel, per_tier in sorted(rows.items()):
-        full = per_tier.get("sprites")
+        full = per_tier.get("sprites/full")
         if not full:
             continue
         cells = {t: per_tier.get(t, (0.0, 0))[0] for t, _ in TIERS}
@@ -207,8 +207,8 @@ def main(argv: list[str]) -> int:
         if args.all or failed:
             mark = "   ⛔ NOT SMALLER: " + ",".join(sorted(failed)) if failed else ""
             print(
-                f"{str(rel)[:44]:<44} {cells['sprites']:8.2f} {cells['sprites_0_5x']:8.2f} "
-                f"{cells['sprites_0_25x']:8.2f} {cells['sprites_potato']:8.2f}{mark}"
+                f"{str(rel)[:44]:<44} {cells['sprites/full']:8.2f} {cells['sprites/half']:8.2f} "
+                f"{cells['sprites/quarter']:8.2f} {cells['sprites/potato']:8.2f}{mark}"
             )
 
     # ⛔ THE SECOND MECHANISM, AND IT LOOKS NOTHING LIKE THE FIRST. A sheet with
@@ -218,7 +218,7 @@ def main(argv: list[str]) -> int:
     # reported only the first would call the tree 4/213 clean when it is 5/213.
     missing: dict[str, list[str]] = {}
     for rel, per_tier in sorted(rows.items()):
-        if "sprites" not in per_tier:
+        if "sprites/full" not in per_tier:
             continue
         absent = [t for t, _ in TIERS[1:3] if t not in per_tier]
         if absent:
@@ -229,7 +229,7 @@ def main(argv: list[str]) -> int:
         print(f"{len(missing)} sheet(s) publish NO variant at a reduced tier:")
         for name, absent in missing.items():
             full_mp = next(
-                (per["sprites"][0] for rel, per in rows.items() if rel.name == name), 0.0
+                (per["sprites/full"][0] for rel, per in rows.items() if rel.name == name), 0.0
             )
             print(f"  {full_mp:6.2f} MP  {name:<44} missing {', '.join(absent)}")
     if args.ages:
@@ -242,7 +242,7 @@ def main(argv: list[str]) -> int:
     if offenders:
         wasted = sum(mp for _, full, failed in offenders for mp in failed.values())
         asked = sum(
-            full * (0.25 if t == "sprites_0_5x" else 0.0625)
+            full * (0.25 if t == "sprites/half" else 0.0625)
             for _, full, failed in offenders
             for t in failed
         )

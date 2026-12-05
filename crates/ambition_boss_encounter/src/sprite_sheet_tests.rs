@@ -193,23 +193,23 @@ fn fsm_record(frame_w: u32, frame_h: u32, label_w: u32) -> ambition_sprite_sheet
 #[test]
 fn boss_ron_target_strips_the_sheet_suffix() {
     assert_eq!(
-        boss_ron_target("sprites/flying_spaghetti_monster_boss_spritesheet.png"),
+        boss_ron_target("sprites/full/flying_spaghetti_monster_boss_spritesheet.png"),
         Some("flying_spaghetti_monster_boss")
     );
     // The GNU-ton generator installs into a `gnu_ton_boss/` subdir; the target
     // is the file stem, so a sheet in a subdir resolves to its own record.
     assert_eq!(
-        boss_ron_target("sprites/gnu_ton_boss/giant_gnu_spritesheet.png"),
+        boss_ron_target("sprites/full/gnu_ton_boss/giant_gnu_spritesheet.png"),
         Some("giant_gnu")
     );
     assert_eq!(
-        boss_ron_target("sprites/gnu_ton_boss/gnu_ton_rider_spritesheet.png"),
+        boss_ron_target("sprites/full/gnu_ton_boss/gnu_ton_rider_spritesheet.png"),
         Some("gnu_ton_rider")
     );
     // A part sheet is its own record. No Rust rule folds a `_body` or `_hands`
     // file into another sheet's record.
     assert_eq!(
-        boss_ron_target("sprites/gnu_ton_boss/gnu_ton_boss_body_spritesheet.png"),
+        boss_ron_target("sprites/full/gnu_ton_boss/gnu_ton_boss_body_spritesheet.png"),
         Some("gnu_ton_boss_body")
     );
 }

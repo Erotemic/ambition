@@ -131,7 +131,7 @@ def main() -> int:
         for key, item in files.items()
         if item["tier"] == "full" and key.startswith("sprites/") and key.endswith(PART_SUFFIX)
     }
-    standalone = {target for target in part_tables if f"sprites/{target}{SHEET_SUFFIX}" not in files}
+    standalone = {target for target in part_tables if f"sprites/full/{target}{SHEET_SUFFIX}" not in files}
     targets = list(dict.fromkeys(args.target)) if args.target else sorted(part_tables - standalone)
     if not targets:
         print("No selected Full sprite sheets with part tables.", file=sys.stderr)

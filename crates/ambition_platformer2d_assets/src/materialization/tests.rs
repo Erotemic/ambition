@@ -719,9 +719,9 @@ mod live_quality_apply {
     /// ```text
     /// assertion `left != right` failed: the running game must converge to the
     /// applied quality: `goblin` is still drawn from
-    /// `sprites_0_5x/goblin_spritesheet.png`
-    ///   left: "sprites_0_5x/goblin_spritesheet.png"
-    ///  right: "sprites_0_5x/goblin_spritesheet.png"
+    /// `sprites/half/goblin_spritesheet.png`
+    ///   left: "sprites/half/goblin_spritesheet.png"
+    ///  right: "sprites/half/goblin_spritesheet.png"
     /// ```
     #[test]
     fn apply_converges_an_already_resident_character_to_the_new_tier() {
@@ -740,7 +740,7 @@ mod live_quality_apply {
         let before = resident_image_path(&app, &cid)
             .unwrap_or_else(|| panic!("`{cid}` must materialize under the Medium profile"));
         assert!(
-            before.contains("sprites_0_5x"),
+            before.contains("sprites/half"),
             "the fixture must START on the half tier, or it proves nothing (got `{before}`)"
         );
 
@@ -756,7 +756,7 @@ mod live_quality_apply {
              drawn from `{before}`"
         );
         assert!(
-            !after.contains("sprites_0_5x"),
+            !after.contains("sprites/half"),
             "`{cid}` must be resident at the FULL tier after Apply, got `{after}`"
         );
 
@@ -879,7 +879,7 @@ mod live_quality_apply {
         }
         for cid in pair {
             let before = resident_image_path(&app, cid).expect("materializes at Half");
-            assert!(before.contains("sprites_0_5x"), "starts half: `{before}`");
+            assert!(before.contains("sprites/half"), "starts half: `{before}`");
         }
 
         app.world_mut()
@@ -908,7 +908,7 @@ mod live_quality_apply {
         for cid in pair {
             let after = resident_image_path(&app, cid).expect("still resident");
             assert!(
-                !after.contains("sprites_0_5x"),
+                !after.contains("sprites/half"),
                 "`{cid}` must have converged to the Full tier, got `{after}`"
             );
         }
@@ -932,13 +932,13 @@ mod live_quality_apply {
         wear(&mut app, &cid);
         finalize_and_update(&mut app);
         let before = resident_image_path(&app, &cid).expect("materializes at Full");
-        assert!(!before.contains("sprites_0_5x"), "starts full: `{before}`");
+        assert!(!before.contains("sprites/half"), "starts full: `{before}`");
 
         apply(&mut app, VisualQualityProfile::Low);
 
         let after = resident_image_path(&app, &cid).expect("still resident");
         assert!(
-            after.contains("sprites_0_5x"),
+            after.contains("sprites/half"),
             "`{cid}` must fall to the half tier on the way down, got `{after}`"
         );
     }
@@ -1010,7 +1010,7 @@ mod live_quality_apply {
         finalize_and_update(&mut app);
         for cid in [&worn_by_a_body, &unused] {
             assert!(
-                resident_image_path(&app, cid).is_some_and(|p| p.contains("sprites_0_5x")),
+                resident_image_path(&app, cid).is_some_and(|p| p.contains("sprites/half")),
                 "premise: `{cid}` is resident at Half before Apply"
             );
         }
@@ -1021,7 +1021,7 @@ mod live_quality_apply {
         let worn_after = resident_image_path(&app, &worn_by_a_body)
             .expect("the worn character is re-realized after Apply");
         assert!(
-            !worn_after.contains("sprites_0_5x"),
+            !worn_after.contains("sprites/half"),
             "the worn character converges to Full: {worn_after}"
         );
         assert!(
@@ -1152,11 +1152,11 @@ mod live_quality_apply {
         let fallback_path = resident_image_path(&app, UNBAKED_VARIANT_CID)
             .unwrap_or_else(|| panic!("`{UNBAKED_VARIANT_CID}` must materialize under Medium"));
         assert!(
-            scaled_path.contains("sprites_0_5x"),
+            scaled_path.contains("sprites/half"),
             "the honest half of the cast must hold HALF pixels (got `{scaled_path}`)"
         );
         assert!(
-            !fallback_path.contains("sprites_0_5x"),
+            !fallback_path.contains("sprites/half"),
             "the fallback half of the cast must hold FULL pixels (got `{fallback_path}`)"
         );
 
@@ -1198,7 +1198,7 @@ mod live_quality_apply {
         data.characters
             .get_mut(cid)
             .unwrap_or_else(|| panic!("`{cid}` must be in the shipped roster"))
-            .manifest = "sprites/a_target_nobody_baked.ron".to_string();
+            .manifest = "sprites/full/a_target_nobody_baked.ron".to_string();
         ambition_characters::actor::character_catalog::CharacterCatalog::from_data(data)
     }
 
@@ -1228,7 +1228,7 @@ mod live_quality_apply {
                     characters: {
                         "goblin": (
                             display_name: "Fallback Goblin",
-                            manifest: "sprites/a_target_nobody_baked.ron",
+                            manifest: "sprites/full/a_target_nobody_baked.ron",
                             tier: MainHall, body_kind: Standard, composition: None,
                             default_brain: "stand_still", default_action_set: "peaceful",
                         ),
@@ -1243,7 +1243,7 @@ mod live_quality_apply {
         finalize_and_update(&mut app);
         let settled = resident_image_path(&app, "goblin").expect("resident");
         assert!(
-            !settled.contains("sprites_0_5x"),
+            !settled.contains("sprites/half"),
             "the fixture must FALL BACK to the authored PNG, or it proves \
              nothing (got `{settled}`)"
         );

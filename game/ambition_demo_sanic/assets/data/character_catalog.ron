@@ -20,7 +20,7 @@
         "sanic": (
             sprite_tuning: Some((collision_scale: 1.6, frame_sample_inset: 1)),
             display_name: "Sanic",
-            manifest: "sprites/sanic_spritesheet.ron",
+            manifest: "sprites/full/sanic_spritesheet.ron",
             tier: MainHall,
             body_kind: Standard,
             // THE ART IS THE BODY: the box, the quad and the quad's offset all
@@ -82,7 +82,7 @@
         "super_sanic": (
             sprite_tuning: Some((collision_scale: 1.6, frame_sample_inset: 1)),
             display_name: "Super Sanic",
-            manifest: "sprites/super_sanic_spritesheet.ron",
+            manifest: "sprites/full/super_sanic_spritesheet.ron",
             tier: MainHall,
             body_kind: Standard,
             // His super form's art at his scale: the two forms differ in size
@@ -130,7 +130,7 @@
         // catalog rejects duplicate display names across providers.
         "sanic_badnik": (
             display_name: "Sanic Badnik",
-            manifest: "sprites/ai_slop_spritesheet.ron",
+            manifest: "sprites/full/ai_slop_spritesheet.ron",
             tier: MainHall,
             body_kind: Standard,
             // Three fifths of Sanic, the proportion a classic badnik has to
@@ -180,7 +180,7 @@
         // The Helpful Liar, on its wheel: the fast one. It is as tall as Sanic nearly.
         "sanic_badnik_liar": (
             display_name: "Liar Badnik",
-            manifest: "sprites/helpful_liar_spritesheet.ron",
+            manifest: "sprites/full/helpful_liar_spritesheet.ron",
             tier: MainHall,
             body_kind: Standard,
             standing_height: Some(44.0),
@@ -215,7 +215,7 @@
         // The Spaghetti Event: low and wide, a little faster than the slop.
         "sanic_badnik_noodle": (
             display_name: "Noodle Badnik",
-            manifest: "sprites/spaghetti_event_spritesheet.ron",
+            manifest: "sprites/full/spaghetti_event_spritesheet.ron",
             tier: MainHall,
             body_kind: Standard,
             standing_height: Some(34.0),
@@ -250,7 +250,7 @@
         // The Synthetic Friend, with its arms out: a walker of Sanic's height nearly.
         "sanic_badnik_friend": (
             display_name: "Friend Badnik",
-            manifest: "sprites/synthetic_friend_spritesheet.ron",
+            manifest: "sprites/full/synthetic_friend_spritesheet.ron",
             tier: MainHall,
             body_kind: Standard,
             standing_height: Some(42.0),
@@ -285,7 +285,7 @@
         // The Agent Swarm: slow. Its sheet's body is the cloud and the air under it, so a body on the ground is in it.
         "sanic_badnik_swarm": (
             display_name: "Swarm Badnik",
-            manifest: "sprites/agent_swarm_spritesheet.ron",
+            manifest: "sprites/full/agent_swarm_spritesheet.ron",
             tier: MainHall,
             body_kind: Standard,
             standing_height: Some(46.0),
@@ -320,7 +320,7 @@
         // The Hand Saint: the heavy one. It is taller than Sanic and the slowest.
         "sanic_badnik_saint": (
             display_name: "Saint Badnik",
-            manifest: "sprites/hand_saint_spritesheet.ron",
+            manifest: "sprites/full/hand_saint_spritesheet.ron",
             tier: MainHall,
             body_kind: Standard,
             standing_height: Some(52.0),

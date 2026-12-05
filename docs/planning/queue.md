@@ -448,7 +448,10 @@ G1–G6 work.
    Since 2026-12-05 a fighter grab's captive move ends only with a hold that
    stands, not one its first pose refuses, and the Goblin two-victim case
    is proved natively under the sync test (`a_tackle_holds_one_of_two`),
-   with a captor in hitstun, or already holding, taking neither body. Still to do: carry the permitted accepted-reaction context; preserve
+   with a captor in hitstun, or already holding, taking neither body. Since
+   the same day the knocked-state waiver needs the captor's own accepted hit
+   this tick, so an unaccepted contact cannot clear an unrelated reaction.
+   Still to do: carry the permitted accepted-reaction context; preserve
    losing/refused victims and first-pose refusal, ordinary grab priority and
    native participant/receiver timing. Prove the ignored or unrelated
    reaction. A moved clear
@@ -3018,24 +3021,19 @@ the publish scripts. Plan:
 
 **Ruling:** Q82, Q83 (2026-10-04).
 
-**Current state:** full quality is the bare `sprites/` root and the reduced
-sprite tiers are suffixed siblings. Parallax uses
-`backgrounds/parallax_layers/{full,half,quarter,potato}/`.
-✅ 2026-10-15, the ultrapack's runtime product
-is cut by runtime unit: only the pack-plan groups a runtime reader loads ship
-(`runtime_groups`), 1.8 MB, was 695 MB; the whole pack is a source in the
-renderer's cache (owner page).
+**Current state:** sprites, parallax layers, and sprite packs use
+`{full,half,quarter,potato}/` under their family roots. Mary-O generates its
+LDtk atlas under `authoring/editor_art/`. The ultrapack ships the pack-plan
+groups a runtime reader loads (`runtime_groups`). The standalone package
+reads quality from the accepted publication and declared roots.
 
-**Audit (2026-11-20):** the library's tier roots are named; the logical paths
-and every reader still use suffixed siblings (`sprites_0_5x/`), and the packager
-previously dropped reduced tiers by a path pattern. As of 2026-12-05, the
-standalone packager uses the publication and declared roots. The definition sites
-are listed in the
-[owner page](engine/asset-preparation-and-residency.md#products-are-laid-out-by-what-they-are-q82-q83).
-
-**Next action:** move the sprite renderer's
-`TIERS`, the runtime readers, `catalog.json` and the accepted publication's
-logical keys to `<root>/{full,half,quarter,potato}/` in one change.
+**Checked 2026-12-05:** the live sprite publication moved 30,471 members with
+identical digests. Both package profiles included the two images named by
+24 LDtk texture references. The real library test resolved rig and portrait
+pages for all reduced tiers. On the desktop offscreen adapter, the parts-only
+player kept the previous pages while textures uploaded and skipped a
+superseded tier. The full-to-potato-to-full round trip completed with all
+pages loaded and no orphaned character pages. Device comparison remains open.
 
 **Acceptance:** every tier is a named directory; the packager selects roots
 and has no new exclusion; the packaged ultrapack holds only reachable pages;

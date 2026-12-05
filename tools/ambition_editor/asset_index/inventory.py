@@ -10,7 +10,7 @@ import yaml
 
 from . import sources
 from .lineage import matching_lineages
-from .paths import asset_root, real, roots
+from .paths import SPRITES_FULL, asset_root, real, roots
 
 NEEDS = {"missing", "partial", "stale"}
 #: A unit whose own inputs are unchanged, where only shared renderer code, the
@@ -203,7 +203,7 @@ def assemble(repo: Path, product_report: dict, prepared: dict, *, local_files=No
             uid = "requirement:" + cid
             manifest = catalog.get("manifest", "")
             exists = any(sheet.get("tier") == "full" for sheet in sheets.get(target, []))
-            units[uid] = {"id": uid, "kind": "actor", "root": "sprites", "generator": {"id": target, "family": "unknown"},
+            units[uid] = {"id": uid, "kind": "actor", "root": SPRITES_FULL, "generator": {"id": target, "family": "unknown"},
                 "required": [manifest] if manifest else [], "optional": [], "metadata": {}, "source": None,
                 "facts": {name: fact(None, cid) for name in TRAITS}, "published": sheets.get(target, []), "lineages": known_history.get(target, []),
                 "game_use": "available-look" if catalog.get("form_of") else "referenced", "identities": [cid], "dependents": [cid],

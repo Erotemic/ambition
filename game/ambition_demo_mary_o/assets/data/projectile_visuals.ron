@@ -25,7 +25,7 @@
     // renderer.
     "mary_o_coconut": (
         source: Image(
-            path: "sprites/props/coconut.png",
+            path: "sprites/full/props/coconut.png",
         ),
         size: Body(
             min: 0.0,
@@ -40,7 +40,7 @@
     // renderer.
     "mary_o_void_orb": (
         source: Image(
-            path: "sprites/entities/void_orb.png",
+            path: "sprites/full/entities/void_orb.png",
         ),
         size: Body(
             min: 0.0,

@@ -13,8 +13,7 @@ use std::path::Path;
 
 use serde::{Deserialize, Serialize};
 
-/// Runtime quality tier. Mirrors the on-disk root suffixes
-/// (`sprites`, `sprites_0_5x`, `sprites_0_25x`, `sprites_potato`).
+/// Runtime quality tier under `sprites/{full,half,quarter,potato}/`.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "snake_case")]
 pub enum Quality {
@@ -173,7 +172,7 @@ mod tests {
                 kind: "sheet_record".into(),
                 quality: Quality::High,
                 source: "high/goblin_spritesheet.ron".into(),
-                destination: "game/ambition_content_library/generated/runtime/sprites/goblin_spritesheet.ron".into(),
+                destination: "game/ambition_content_library/generated/runtime/sprites/full/goblin_spritesheet.ron".into(),
             }],
             diagnostics: vec![DiagnosticEntry {
                 kind: "preview_sheet".into(),

@@ -73,7 +73,7 @@ def test_the_script_refuses_when_no_draw_size_parses(tmp_path, monkeypatch, caps
 
 
 def test_a_frame_under_the_smallest_box_upscales_at_every_scale():
-    """The verdict that decides the question: `sprites_potato` is 16x20 for a
+    """The verdict that decides the question: `sprites/potato` is 16x20 for a
     portrait drawn no smaller than 56x62."""
     module = load()
     if not module.DIALOG.exists():
@@ -94,10 +94,10 @@ def test_selected_tier_metadata_reports_reduced_frames(monkeypatch):
     frames = module.portrait_frames("alice_portraits")
     if not frames:
         pytest.skip("alice_portraits is not in this tree")
-    assert "sprites" in frames
-    full = frames["sprites"]
+    assert "sprites/full" in frames
+    full = frames["sprites/full"]
     for tier, frame in frames.items():
-        if tier == "sprites":
+        if tier == "sprites/full":
             continue
         assert frame[0] < full[0] and frame[1] < full[1], (
             f"{tier} claims a frame of {frame} against a full frame of {full}; a "

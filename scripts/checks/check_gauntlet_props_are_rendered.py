@@ -2,7 +2,7 @@
 """Every gauntlet prop the GAME declares is one the RENDERER actually draws.
 
 The pack's `game/ambition_content/assets/data/held_item_art.ron` declares a
-gauntlet prop as a row whose picture is `sprites/props/gauntlet_<id>.png`,
+gauntlet prop as a row whose picture is `sprites/full/props/gauntlet_<id>.png`,
 and that row is the item's entry in the render manifest. The art itself comes from
 `GAUNTLET_ICON_SPECS` in the `ambition_sprite2d_renderer` submodule. Two
 lists, one fact -- the wielded-gauntlet id vocabulary -- and until this script
@@ -62,11 +62,11 @@ def declared_ids() -> list[str]:
     # spelled any other way, and a dropped id is one this check then passes over
     # while reporting success: the guard's subject would be the output of a
     # filter whose removals nobody can see.
-    ids = re.findall(r'"sprites/props/gauntlet_([^"]*)\.png"', text)
+    ids = re.findall(r'"sprites/full/props/gauntlet_([^"]*)\.png"', text)
     if not ids:
         raise SystemExit(
             f"{HELD_ITEM_ART.relative_to(REPO_ROOT)}: no row names a "
-            "`sprites/props/gauntlet_<id>.png` picture. If the gauntlets moved, "
+            "`sprites/full/props/gauntlet_<id>.png` picture. If the gauntlets moved, "
             "update this check -- do not delete it: the rows it guards are still there."
         )
     odd = [i for i in ids if not re.fullmatch(r"[a-z0-9_]+", i)]
@@ -142,7 +142,7 @@ def main() -> int:
             "FAIL: "
             + ", ".join(undrawn)
             + " -- named by a held_item_art.ron row with no GAUNTLET_ICON_SPECS entry.\n"
-            "  The render manifest points at sprites/props/gauntlet_<id>.png and "
+            "  The render manifest points at sprites/full/props/gauntlet_<id>.png and "
             "nothing will ever write it, so the gauntlet draws as a placeholder.\n"
             "  fix: add the spec in the renderer, or drop the id here.",
             file=sys.stderr,

@@ -47,7 +47,7 @@ REPO = Path(
 )
 from lib.content_libraries import runtime_files
 DIALOG = REPO / "game/ambition_content/src/presentation/dialog.rs"
-TIERS = ["sprites", "sprites_0_5x", "sprites_0_25x", "sprites_potato"]
+TIERS = ["sprites/full", "sprites/half", "sprites/quarter", "sprites/potato"]
 
 SIZE_RE = re.compile(
     r"portrait_width:\s*([\d.]+),\s*\n\s*portrait_height:\s*([\d.]+),", re.MULTILINE

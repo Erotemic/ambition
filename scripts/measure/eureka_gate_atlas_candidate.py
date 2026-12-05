@@ -132,7 +132,7 @@ def write_sprites(sheet_path: Path, sprites: Path, live: bool) -> PartFlipbook:
 def write_live_library(source: Path, sheet: Path, out: Path) -> PartFlipbook:
     original, store, selected = fork_selection(source / "library.json", out)
     unit = "target:triangle_gate"
-    full_sheet = f"sprites/{TARGET}_spritesheet.ron"
+    full_sheet = f"sprites/full/{TARGET}_spritesheet.ron"
     if (original.root / selected["files"][full_sheet]["path"]).resolve() != sheet.resolve():
         raise ValueError("The Full ring sheet must come from the selected library")
 
@@ -140,12 +140,12 @@ def write_live_library(source: Path, sheet: Path, out: Path) -> PartFlipbook:
     members = {
         name: (original.root / item["path"], item["role"], item["tier"])
         for name, item in selected["files"].items()
-        if item["unit"] == unit and not name.startswith(f"sprites/{TARGET}_spritesheet")
+        if item["unit"] == unit and not name.startswith(f"sprites/full/{TARGET}_spritesheet")
     }
     with tempfile.TemporaryDirectory() as work:
         sprites = Path(work) / "sprites"
         flipbook = write_sprites(sheet, sprites, live=True)
-        members.update({f"sprites/{path.name}": (path, "runtime", "full") for path in sprites.iterdir()})
+        members.update({f"sprites/full/{path.name}": (path, "runtime", "full") for path in sprites.iterdir()})
         candidate = store.accept(unit, members, {"eureka_comparison_source": source_key})
         store.publish({unit: candidate}, selected)
     return flipbook

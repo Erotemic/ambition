@@ -51,7 +51,7 @@ fn ambition_manifest() -> AssetManifest {
             AssetEntry::new(
                 "sprite.entity.chest_closed",
                 AssetKind::Image,
-                "sprites/entities/chest_closed.png",
+                "sprites/full/entities/chest_closed.png",
             )
             .with_missing_policy(MissingAssetPolicy::SilentPlaceholder)
             .with_preload_group(PreloadGroup::SandboxCore),
@@ -60,7 +60,7 @@ fn ambition_manifest() -> AssetManifest {
             AssetEntry::new(
                 "sprite.mod.crystal",
                 AssetKind::Image,
-                "sprites/mod/crystal.png",
+                "sprites/full/mod/crystal.png",
             )
             .with_missing_policy(MissingAssetPolicy::SilentPlaceholder)
             .with_preload_group(PreloadGroup::Zone)
@@ -150,7 +150,7 @@ fn web_static_serves_embedded_for_required_and_synthesizes_for_optional_sprite()
     assert_eq!(chest.source_used, Some(AssetSourceProfile::EmbeddedBinary));
     assert_eq!(
         chest.bevy_asset_path().as_deref(),
-        Some("embedded://sprites/entities/chest_closed.png"),
+        Some("embedded://sprites/full/entities/chest_closed.png"),
     );
 }
 
@@ -167,7 +167,7 @@ fn ipfs_only_asset_is_disabled_outside_the_ipfs_profile() {
     // profile lists IpfsGateway in its preferred sources.
     assert_eq!(
         r_dev.bevy_asset_path().as_deref(),
-        Some("sprites/mod/crystal.png"),
+        Some("sprites/full/mod/crystal.png"),
     );
 
     let r_ipfs = resolve(&manifest, &crystal_id, AssetProfile::IpfsGatewayPlaceholder).unwrap();

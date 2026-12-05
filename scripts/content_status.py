@@ -46,7 +46,7 @@ SCHEMA = "ambition.content_status.v1"
 MAKE = "scripts/setup/generated_content.sh"
 # The roots that the sprite renderer owns in a publication
 # (`publication_store.MANAGED_ROOTS`). Loose copies under them have no authority.
-MANAGED_ROOTS = ("sprites", "sprites_0_5x", "sprites_0_25x", "sprites_potato", "sprite_packs")
+MANAGED_ROOTS = ("sprites", "sprites/half", "sprites/quarter", "sprites/potato", "sprite_packs")
 
 
 def relative(value: str) -> str:

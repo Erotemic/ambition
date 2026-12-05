@@ -80,7 +80,7 @@ class Sheet:
 def load_sheet(name: str) -> Sheet:
     import pyron
 
-    candidate = runtime_files(REPO).get(f"sprites/{name}_spritesheet.ron")
+    candidate = runtime_files(REPO).get(f"sprites/full/{name}_spritesheet.ron")
     if candidate is None:
         raise SystemExit(f"No selected sheet for {name!r}")
 

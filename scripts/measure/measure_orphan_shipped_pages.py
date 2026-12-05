@@ -30,30 +30,13 @@ with no manifest has no spec and therefore no road. ⚠ A build made while the
 `.ron` still existed would carry a stale embedded spec; this says what a fresh
 build can reach.
 
-⭐ REDUCED-TIER PORTRAITS (high confidence, and NOT measured by claimedness).
-`portrait_manifests` in `ambition_sprite_sheet/src/sprite_tree.rs` collects portrait
-manifests from `assets/sprites` ONLY — the reduced tier dirs are never scanned —
-and says why: *"Portraits are presentation products and currently have no
-quality-tier variants"*. So every `*_portraits.png` under a reduced tier has no
-baked manifest and no road, and the generator produces them anyway.
-
-⛔ THIS BUCKET DELIBERATELY IGNORES `claimed`. A handful of reduced tiers do
-carry a `*_portraits.ron`, which would mark their PNG claimed — but that `.ron`
-is never baked either (`PortraitSheetRegistry::from_baked_table` reads only the
-baked table), so claimedness is the WRONG question here and counting only
-unclaimed files understates the population.
-
-ⓘ THE MISSING MANIFESTS ARE POLICY; THE PRESENT IMAGES ARE THE ANOMALY.
-`check_quality_variants_are_fresh.py::absent_variants` already records that
-portraits are *"published SELECTIVELY, so their absence is policy"* — 160
-`_portraits.ron` at full against 9 per reduced tier. This bucket is not
-contradicting that. It asks the other half of the question: why is the PNG
-generated at a tier where the manifest is deliberately not published, and why
-are the 9 that ARE published unreadable by a build that bakes only full-res?
+⭐ REDUCED-TIER PORTRAITS. The runtime can select their portrait manifests.
+This report lists reduced portraits whose published metadata has no reference
+to their page.
 
 ⚠ UNMENTIONED FILES (upper bound only). Every other PNG under `sprites*/` whose
 filename appears in no baked manifest and in no committed `.rs`/`.ron`/`.ldtk`/
-`.toml`/`.json`/`.py`. A path assembled at runtime — `format!("sprites/{name}.png")`
+`.toml`/`.json`/`.py`. A path assembled at runtime — `format!("sprites/full/{name}.png")`
 — is named nowhere and would land here while being perfectly live. This bucket
 is a research prompt, NOT a delete list.
 
@@ -101,7 +84,7 @@ REPO = Path(
         ["git", "rev-parse", "--show-toplevel"], capture_output=True, text=True, cwd=Path(__file__).resolve().parents[2]).stdout.strip()
 )
 from lib.content_libraries import runtime_files
-TIER_DIRS = ["sprites", "sprites_0_5x", "sprites_0_25x", "sprites_potato"]
+TIER_DIRS = ["sprites/full", "sprites/half", "sprites/quarter", "sprites/potato"]
 
 IMAGES_LIST_RE = re.compile(r"images:\s*\[([^\]]*)\]")
 IMAGE_RE = re.compile(r'(?<!s)image:\s*"([^"]+)"')
@@ -178,7 +161,7 @@ def reduced_tier_portraits(pngs: list[Path], assets: Path) -> list[Path]:
         png
         for png in pngs
         if png.name.endswith("_portraits.png")
-        and png.relative_to(assets).parts[0] != "sprites"
+        and png.relative_to(assets).parts[:2] != ("sprites", "full")
     ]
 
 
@@ -290,13 +273,13 @@ def age_signal(paths: list[Path], reference) -> dict:
 def census(assets: Path | None = None, tiers: list[str] | None = None) -> dict:
     files = ({path.relative_to(assets).as_posix(): path for path in assets.rglob("*") if path.is_file()}
              if assets is not None else runtime_files(REPO))
-    selected = {name: path for name, path in files.items() if name.split("/", 1)[0] in (tiers or TIER_DIRS)}
+    selected = {name: path for name, path in files.items() if any(name.startswith(tier + "/") for tier in (tiers or TIER_DIRS))}
     labels = {path: name for name, path in selected.items()}
     pngs = [path for name, path in selected.items() if name.endswith(".png")]
     claimed = {key(path.parent / name) for logical, path in selected.items() if logical.endswith(".ron") for name in manifest_pages(path)}
     stranded = stranded_pages(pngs, claimed)
     unmanifested = sheets_without_manifest(pngs, claimed)
-    portraits = [path for path in pngs if path.name.endswith("_portraits.png") and not labels[path].startswith("sprites/") and key(path) not in claimed]
+    portraits = [path for path in pngs if path.name.endswith("_portraits.png") and not labels[path].startswith("sprites/full/") and key(path) not in claimed]
     seen = (
         {key(p) for p in stranded}
         | {key(p) for p in unmanifested}
@@ -315,7 +298,7 @@ def census(assets: Path | None = None, tiers: list[str] | None = None) -> dict:
         return next(iter(sorted(png.parent.glob("*_spritesheet.ron"))), None)
 
     def full_resolution_twin(png: Path) -> Path | None:
-        return files.get("sprites/" + png.name)
+        return files.get("sprites/full/" + png.name)
 
     return {
         "total_pngs": len(pngs),
@@ -391,10 +374,7 @@ def main(argv: list[str]) -> int:
     )
     show(
         "REDUCED-TIER PORTRAITS", out["reduced_tier_portraits"],
-        "⭐ build.rs bakes portrait manifests from `assets/sprites` ONLY, saying\n"
-        "   portraits have no quality-tier variants. The generator makes them\n"
-        "   anyway, and nothing can reach them. Counted regardless of claimedness:\n"
-        "   a reduced-tier .ron is never baked either.",
+        "Reduced portrait pages absent from the metadata in this selection.",
         age_key="reduced_tier_portraits",
     )
     show(

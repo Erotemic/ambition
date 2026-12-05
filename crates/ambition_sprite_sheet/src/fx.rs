@@ -278,7 +278,7 @@ mod tests {
     fn the_effect_sheets_are_the_published_records_that_declare_fx() {
     let content = &crate::test_support::shared_sprites();
         let mut declared: Vec<String> = crate::test_support::shared_libraries().files().unwrap().into_iter()
-            .filter(|(path, _)| path.starts_with("content://ambition_shared/sprites/") && path.ends_with("_spritesheet.ron"))
+            .filter(|(path, _)| path.starts_with("content://ambition_shared/sprites/full/") && path.ends_with("_spritesheet.ron"))
             .filter_map(|(path, file)| {
                 let records: Vec<crate::SheetRecord> = ron::from_str(std::str::from_utf8(&file.read().unwrap()).unwrap()).unwrap();
                 records.iter().any(|record| record.fx.is_some())
@@ -369,11 +369,11 @@ mod tests {
     fn an_effect_name_addresses_its_paired_cue() {
     let content = &crate::test_support::shared_sprites();
         let boom = authored_effect(&content, "sonic_boom").expect("generic_exotic_fx ships it");
-        assert_eq!(boom.sheet, "content://ambition_shared/sprites/generic_exotic_fx");
+        assert_eq!(boom.sheet, "content://ambition_shared/sprites/full/generic_exotic_fx");
         assert_eq!(boom.cue, "vfx.generic_exotic.sonic_boom");
 
         let classic = authored_effect(&content, "classic_burst").expect("generic_explosions ships it");
-        assert_eq!(classic.sheet, "content://ambition_shared/sprites/generic_explosions");
+        assert_eq!(classic.sheet, "content://ambition_shared/sprites/full/generic_explosions");
         assert_eq!(
             classic.cue, "vfx.explosion.classic_burst",
             "the explosion sheet packs under `explosion`, not `generic_explosions`"
@@ -396,14 +396,18 @@ mod tests {
             !spec.maps(crate::character::CharacterAnim::Idle),
             "an effect sheet has no idle pose, and does not need one"
         );
-        for scale in [crate::character::TextureResolutionScale::Half,
-            crate::character::TextureResolutionScale::Quarter,
-            crate::character::TextureResolutionScale::Potato] {
+        use crate::character::TextureResolutionScale;
+        for (scale, tier) in [
+            (TextureResolutionScale::Half, "half"),
+            (TextureResolutionScale::Quarter, "quarter"),
+            (TextureResolutionScale::Potato, "potato"),
+        ] {
             let (scaled, resolved) = fx_sheet_spec(&content, "generic_exotic_fx", scale).unwrap();
             assert_eq!(resolved, scale);
             assert!(scaled.clip_slot(["sonic_boom"]).is_some());
             assert_ne!((scaled.frame_width, scaled.frame_height), (spec.frame_width, spec.frame_height));
-            assert!(scaled.page_images.iter().all(|path| path.starts_with("content://ambition_shared/sprites_")));
+            let prefix = format!("content://ambition_shared/sprites/{tier}/");
+            assert!(scaled.page_images.iter().all(|path| path.starts_with(&prefix)));
         }
     }
 }

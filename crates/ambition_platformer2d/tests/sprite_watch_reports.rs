@@ -44,7 +44,7 @@ fn update_until(app: &mut App, longest: Duration, done: impl Fn(&App) -> bool) {
 fn the_watch_looks_when_a_file_changes_and_not_while_none_does() {
     let owner = std::env::temp_dir().join(format!("sprite_watch_reports_{}", std::process::id()));
     let _ = std::fs::remove_dir_all(&owner);
-    let sprites = owner.join("assets/sprites");
+    let sprites = owner.join("assets/sprites/full");
     std::fs::create_dir_all(&sprites).unwrap();
     let manifest = sprites.join(format!("{PROBE}_spritesheet.ron"));
     std::fs::write(&manifest, sheet_text("1.5")).unwrap();

@@ -40,13 +40,13 @@ fn fixture_with_overrides() -> AssetManifest {
             AssetEntry::new(
                 "sprite.cutscene.boss_intro",
                 AssetKind::Image,
-                "sprites/cutscene/boss_intro.png",
+                "sprites/full/cutscene/boss_intro.png",
             )
             .with_missing_policy(MissingAssetPolicy::SilentPlaceholder)
             .with_location(
                 AssetSourceProfile::HttpRemote,
                 AssetLocation::HttpUrl(
-                    "https://cdn.example.com/sprites/cutscene/boss_intro.png".into(),
+                    "https://cdn.example.com/sprites/full/cutscene/boss_intro.png".into(),
                 ),
             ),
         )
@@ -56,7 +56,7 @@ fn fixture_with_overrides() -> AssetManifest {
             AssetEntry::new(
                 "sprite.mod.crystal",
                 AssetKind::Image,
-                "sprites/mod/crystal.png",
+                "sprites/full/mod/crystal.png",
             )
             .with_missing_policy(MissingAssetPolicy::SilentPlaceholder)
             .with_location(
@@ -141,7 +141,7 @@ fn web_http_resolves_explicit_url_for_http_only_asset() {
     .unwrap();
     assert_eq!(
         r.bevy_asset_path().as_deref(),
-        Some("https://cdn.example.com/sprites/cutscene/boss_intro.png"),
+        Some("https://cdn.example.com/sprites/full/cutscene/boss_intro.png"),
     );
     assert_eq!(r.source_used, Some(AssetSourceProfile::HttpRemote));
 }
@@ -237,7 +237,7 @@ fn android_bundle_synthesizes_from_logical_path_when_no_override() {
     .unwrap();
     assert_eq!(
         r.bevy_asset_path().as_deref(),
-        Some("sprites/cutscene/boss_intro.png"),
+        Some("sprites/full/cutscene/boss_intro.png"),
     );
     assert_eq!(r.source_used, Some(AssetSourceProfile::AndroidApk));
 }

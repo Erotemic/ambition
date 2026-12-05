@@ -24,7 +24,7 @@ pub(in super::super) fn extend_with_character_entries(
         // `qualified` carries the authored path when the catalog named its own
         // source. `logical_asset_path` alone decides whether to join.
         let authored = qualified.as_deref().unwrap_or(filename.as_str());
-        let logical_path = super::super::logical_asset_path(sprite_folder, authored);
+        let logical_path = super::super::logical_asset_path(&format!("{sprite_folder}/full"), authored);
         let entry = AssetEntry::new(id, AssetKind::Image, logical_path)
             .with_missing_policy(MissingAssetPolicy::SilentPlaceholder)
             .with_preload_group(PreloadGroup::SandboxCore);
@@ -32,7 +32,7 @@ pub(in super::super) fn extend_with_character_entries(
         for scale in scale_variants {
             let Some(scaled) = super::super::scaled_logical_asset_path(
                 sprite_folder,
-                scale.sprite_subdir_suffix,
+                scale.sprite_tier,
                 authored,
             ) else {
                 continue;
@@ -59,7 +59,7 @@ pub(in super::super) fn extend_with_boss_entries(
         let id = ids::boss_sprite(name);
         // Through the helper, not inline: a consumer-authored boss names its own
         // art the same way a consumer-authored character does.
-        let logical_path = super::super::logical_asset_path(sprite_folder, filename);
+        let logical_path = super::super::logical_asset_path(&format!("{sprite_folder}/full"), filename);
         manifest.insert(
             AssetEntry::new(id, AssetKind::Image, logical_path)
                 .with_missing_policy(MissingAssetPolicy::SilentPlaceholder)
@@ -68,7 +68,7 @@ pub(in super::super) fn extend_with_boss_entries(
         for scale in scale_variants {
             let Some(scaled) = super::super::scaled_logical_asset_path(
                 sprite_folder,
-                scale.sprite_subdir_suffix,
+                scale.sprite_tier,
                 filename,
             ) else {
                 continue;

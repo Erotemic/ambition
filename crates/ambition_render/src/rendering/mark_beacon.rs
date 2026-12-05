@@ -65,7 +65,7 @@ pub fn sync_mark_beacon_visual(
         return;
     };
     for (room, translation) in wanted {
-        let mut sprite = Sprite::from_image(asset_server.load("sprites/props/mark_beacon.png"));
+        let mut sprite = Sprite::from_image(asset_server.load("sprites/full/props/mark_beacon.png"));
         sprite.custom_size = Some(BEACON_SIZE);
         commands.spawn_session_scoped(
             session_scope.in_room(Some(room)),

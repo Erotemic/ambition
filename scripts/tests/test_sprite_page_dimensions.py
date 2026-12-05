@@ -10,9 +10,9 @@ Measured 2026-09-01, published sprite variants:
 
     variant          files   worst side   >2048  >4096  >8192
     sprites            554        16236      64     23      7
-    sprites_0_5x       542         8118      24      7      0
-    sprites_0_25x      540         4059      13      0      0
-    sprites_potato     536         1015       0      0      0
+    sprites/half       542         8118      24      7      0
+    sprites/quarter      540         4059      13      0      0
+    sprites/potato     536         1015       0      0      0
     sprite_packs       456         2048       0      0      0
 
 `sprite_packs` is the ULTRAPACK path and caps at its tier `page_size`. The
@@ -38,7 +38,7 @@ REPO = Path(__file__).resolve().parents[2]
 
 # variant -> (worst side, count over 2048, over 4096, over 8192)
 #
-# 2026-10-05: "sprites" over 2048 rose 64 -> 65 for ONE page, deliberately: Bob's
+# 2026-10-05: "sprites/full" over 2048 rose 64 -> 65 for ONE page, deliberately: Bob's
 # SVG-rig redraw (360 x 320 frames, a full fighter moveset) packs onto two pages
 # where his toon sheet took one. The same full regen lowered the rest, and the
 # ratchet takes the lower figures with it (over 4096: 23 -> 16; 0.25x over 2048:
@@ -88,7 +88,7 @@ RATCHET = {
     # 2026-11-28: worst side 14969 -> 15038, the GNU-ton sheets (all five of
     # its pages share the width), still under the desktop 16384. The other
     # counts fell: over 2048 181 -> 168, over 4096 8 -> 6, over 8192 7 -> 5.
-    "sprites": (15038, 168, 6, 5),
+    "sprites/full": (15038, 168, 6, 5),
     # 2026-10-11: 24 -> 25 over 2048 px: the same new fighter's half tier
     # (2176 x 1689).
     # 2026-10-13: 25 -> 28: the half tier of the same sheet is three pages
@@ -96,13 +96,13 @@ RATCHET = {
     # 2026-10-17: 28 -> 29: the same sheet's half tier (3071 x 2455).
     # 2026-11-28: worst side 7484 -> 7519, the half tier of the GNU-ton width
     # above; over 2048 37 -> 15 and over 4096 4 -> 3.
-    "sprites_0_5x": (7519, 15, 3, 0),
+    "sprites/half": (7519, 15, 3, 0),
     # 2026-10-13: 9 -> 10: its quarter tier is one page of 3648 x 2816.
     # 2026-11-28: worst side 3776 -> 3840, the quarter tier of the same
     # sheets; over 2048 12 -> 5.
-    "sprites_0_25x": (3840, 5, 0, 0),
+    "sprites/quarter": (3840, 5, 0, 0),
     # 2026-10-13: worst side 1015 -> 1024: the potato page of the same sheet.
-    "sprites_potato": (1024, 0, 0, 0),
+    "sprites/potato": (1024, 0, 0, 0),
     "sprite_packs": (2048, 0, 0, 0),
 }
 
@@ -127,7 +127,7 @@ def survey() -> dict[str, tuple[int, int, int, int]]:
     seen: set[Path] = set()
     from lib.content_libraries import runtime_files
     for logical, path in runtime_files(REPO).items():
-        variant = logical.split("/", 1)[0]
+        variant = next((root for root in RATCHET if logical.startswith(root + "/")), None)
         if variant not in RATCHET or not logical.endswith(".png"):
             continue
         real = path.resolve()
@@ -208,9 +208,9 @@ import re as _re  # noqa: E402
 # improvement; a name appearing that is not listed means a character silently
 # lost its variant and now ships Full pages to a device that asked for less.
 UNCOVERED = {
-    "sprites_0_5x": {"performer_spritesheet"},
-    "sprites_0_25x": {"performer_spritesheet"},
-    "sprites_potato": {"performer_spritesheet", "actor_spritesheet", "medic_spritesheet"},
+    "sprites/half": {"performer_spritesheet"},
+    "sprites/quarter": {"performer_spritesheet"},
+    "sprites/potato": {"performer_spritesheet", "actor_spritesheet", "medic_spritesheet"},
 }
 
 
@@ -225,7 +225,7 @@ def _character_stems(variant: str) -> set[str]:
 
 
 def test_every_character_has_a_variant_at_every_tier_except_the_named_three():
-    full = _character_stems("sprites")
+    full = _character_stems("sprites/full")
     assert len(full) > 150, (
         f"only {len(full)} full-tier characters found — if the asset root moved, "
         "this guard stopped guarding"
@@ -242,7 +242,7 @@ def test_every_character_has_a_variant_at_every_tier_except_the_named_three():
 def test_the_uncovered_list_is_not_quietly_absorbing_everything():
     """⛔ PREMISE GUARD. Listing every character as uncovered would pass the test
     above. Coverage is near-total today and must stay that way."""
-    full = _character_stems("sprites")
+    full = _character_stems("sprites/full")
     for variant, known in UNCOVERED.items():
         covered = len(full) - len(known)
         assert covered >= len(full) - 5, (

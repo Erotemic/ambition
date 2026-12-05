@@ -449,7 +449,7 @@ mod tests {
             let authored = ambition_platformer2d::sprite_sheet::fx::authored_effect(&sprite_content, effect)
                 .unwrap_or_else(|| panic!("`{effect}` ships"));
             assert_eq!(
-                authored.sheet, "content://ambition_shared/sprites/oiler_vfx",
+                authored.sheet, "content://ambition_shared/sprites/full/oiler_vfx",
                 "`{effect}` is drawn from `{}` — Oiler has his own sheet",
                 authored.sheet
             );

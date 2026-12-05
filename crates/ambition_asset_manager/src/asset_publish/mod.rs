@@ -31,10 +31,10 @@ pub use publish::{install, PublishOptions};
 /// and only present after a quality-variant regen, so a hygiene scan of a
 /// missing variant is simply clean.
 pub const RUNTIME_SPRITE_ROOTS: &[&str] = &[
-    "assets/sprites",
-    "assets/sprites_0_5x",
-    "assets/sprites_0_25x",
-    "assets/sprites_potato",
+    "assets/sprites/full",
+    "assets/sprites/half",
+    "assets/sprites/quarter",
+    "assets/sprites/potato",
     // Quality-tiered shared-page sprite packs (`<tier>/ultrapack_<n>.png` +
     // `<tier>/ultrapack.json`), installed by the regen ultrapack step.
     "assets/sprite_packs",

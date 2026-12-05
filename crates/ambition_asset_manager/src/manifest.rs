@@ -240,7 +240,7 @@ mod tests {
                 AssetEntry::new(
                     "sprite.entity.chest_closed",
                     AssetKind::Image,
-                    "sprites/entities/chest_closed.png",
+                    "sprites/full/entities/chest_closed.png",
                 )
                 .with_missing_policy(MissingAssetPolicy::SilentPlaceholder)
                 .with_preload_group(PreloadGroup::SandboxCore),

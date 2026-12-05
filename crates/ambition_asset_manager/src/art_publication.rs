@@ -35,7 +35,7 @@ fn safe(path: &str) -> bool {
 
 pub fn managed(path: &Path) -> bool {
     path.components().next().is_some_and(|part| matches!(part.as_os_str().to_str(),
-        Some("sprites" | "sprites_0_5x" | "sprites_0_25x" | "sprites_potato" | "sprite_packs")))
+        Some("sprites" | "sprite_packs")))
 }
 
 impl Selection {
@@ -134,19 +134,19 @@ mod cache_tests {
         let publish = |hash: &str| {
             let bytes = serde_json::json!({
                 "schema": SCHEMA, "generation": "same",
-                "files": {"sprites/a.png": {"path": "bundles/a.png", "sha256": hash, "role": "runtime", "tier": "full"}}
+                "files": {"sprites/full/a.png": {"path": "bundles/a.png", "sha256": hash, "role": "runtime", "tier": "full"}}
             }).to_string();
             std::fs::write(root.path().join("next.json"), bytes).unwrap();
             std::fs::rename(root.path().join("next.json"), &path).unwrap();
         };
         publish("old");
-        assert_eq!(cache.read(root.path()).unwrap().files["sprites/a.png"].sha256, "old");
+        assert_eq!(cache.read(root.path()).unwrap().files["sprites/full/a.png"].sha256, "old");
         publish("new");
-        assert_eq!(cache.read(root.path()).unwrap().files["sprites/a.png"].sha256, "new");
+        assert_eq!(cache.read(root.path()).unwrap().files["sprites/full/a.png"].sha256, "new");
         std::fs::write(&path, "invalid").unwrap();
         assert!(cache.read(root.path()).is_err());
         publish("new");
-        assert_eq!(cache.read(root.path()).unwrap().files["sprites/a.png"].sha256, "new");
+        assert_eq!(cache.read(root.path()).unwrap().files["sprites/full/a.png"].sha256, "new");
         std::fs::remove_file(path).unwrap();
         assert!(cache.read(root.path()).unwrap().is_empty());
     }

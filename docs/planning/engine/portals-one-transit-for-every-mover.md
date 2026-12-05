@@ -300,12 +300,15 @@ window uses the 2D image until the 3D capture draws its first image.
 The window can read that image in the same frame. The shader samples
 the 2D image while the 3D target has zero alpha.
 
+The exit plane extends along depth. An oblique capture draws the mesh
+geometry on the visible side of that plane. It uses a clipped mesh when a
+draw crosses the plane. The private backdrop fills its mapped view.
+
 The 3D capture has depth one. A card-only room with nested windows enabled
 uses the plane capture. At Medium in Portal Lab, the side-on view shows a
 mesh beyond the smaller reflected exit in one 256 by 600 capture. The
-plane view uses zero 3D captures. P5/P6 still own exit-plane clipping for
-off-plane geometry and nested capture dependencies. Keep complete family
-capture for PV4.
+plane view uses zero 3D captures. P5/P6 still own nested capture
+dependencies. Keep complete family capture for PV4.
 [Portal Lab capture record](../../../dev/ambition_dev_measurements/summaries/spatial-portal-windows-20261205.md)
 [Oblique Portal Lab capture record](../../../dev/ambition_dev_measurements/summaries/oblique-portal-views-20261205.md)
 

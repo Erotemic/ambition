@@ -12,7 +12,7 @@ ROOT = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(ROOT / 'tools/ambition_sprite2d_renderer'))
 from ambition_sprite2d_renderer.products import Digests, conversion_status
 
-SPRITE_TIERS = ('sprites_0_5x', 'sprites_0_25x', 'sprites_potato')
+SPRITE_TIERS = ('sprites/half', 'sprites/quarter', 'sprites/potato')
 PARALLAX_TIERS = ('half', 'quarter', 'potato')
 
 

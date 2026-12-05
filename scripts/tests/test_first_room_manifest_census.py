@@ -49,13 +49,13 @@ def load():
 # lines. Both shapes are pinned here so a fixture built from source cannot
 # quietly replace one built from output.
 BOOT = """\
-[image]    0.500s 512x512    0.3MP live=1 sprites/hud/icon.png demand=unknown (not through load_sheet_image)
-[image]    0.900s 2048x2048    4.2MP live=0 sprites/alice_spritesheet.png demand→insert 232ms via character-sheet
-[    0.3s] [image]    1.100s f     20 4096x2048    8.4MP live=0 sprites/sky_parallax.png first demanded via parallax
+[image]    0.500s 512x512    0.3MP live=1 sprites/full/hud/icon.png demand=unknown (not through load_sheet_image)
+[image]    0.900s 2048x2048    4.2MP live=0 sprites/full/alice_spritesheet.png demand→insert 232ms via character-sheet
+[    0.3s] [image]    1.100s f     20 4096x2048    8.4MP live=0 sprites/full/sky_parallax.png first demanded via parallax
 [image]    1.300s 1024x1024    1.0MP live=1 <runtime-generated> — allocated during gameplay. No asset path, so this is generated (an atlas or a render target), not content that could have been demanded earlier.
 [    0.5s] [first-room-art] room 'intro_lab' ready after 42 updates (7 of them waiting only on GPU uploads): 9 assets, 3 characters
 [world-event]    1.500s f    745 room-loaded intro_lab
-[image]    2.000s 2048x2048    4.2MP live=1 sprites/bob_spritesheet.png demand→insert 12ms via character-sheet
+[image]    2.000s 2048x2048    4.2MP live=1 sprites/full/bob_spritesheet.png demand→insert 12ms via character-sheet
 """
 
 
@@ -186,8 +186,8 @@ def test_a_log_with_no_census_line_says_the_counts_are_a_floor(capsys):
 # ── Ordering: frames, not times ───────────────────────────────────────────
 
 HOST_FRAME_ORDER = """\
-[image]    1.021s f      0 3072x2468    7.6MP live=0 game://sprites/player_robot_v3_spritesheet.png first demanded via asset-manifest
-[image]    3.924s f   1129 3072x2468    7.6MP live=0 sprites/player_robot_v3_spritesheet.png demand→insert 9ms via character-sheet
+[image]    1.021s f      0 3072x2468    7.6MP live=0 game://sprites/full/player_robot_v3_spritesheet.png first demanded via asset-manifest
+[image]    3.924s f   1129 3072x2468    7.6MP live=0 sprites/full/player_robot_v3_spritesheet.png demand→insert 9ms via character-sheet
 [world-event]    3.863s f   1131 room-loaded central_hub_complex
 """
 

@@ -247,49 +247,9 @@ runtime boundary is what splits.
   postcondition, which refuses a tier that packs a target of no runtime
   group or leaves out a runtime-group target with a published sheet.
 
-**Tier-root audit (2026-11-20).** The library's tier ROOTS are named
-(`library.json` `asset_roots`: `generated/runtime/{full,half,quarter,potato}`),
-but the LOGICAL paths a publication records, and every reader, still name a
-tier by a suffixed sibling of `sprites/` (`sprites_0_5x/`, `sprites_0_25x/`,
-`sprites_potato/`) and of `backgrounds/parallax_layers/`. The full tier is the
-bare `sprites/`. Only `sprite_packs/{full,half,quarter,potato}/` has the ruled
-shape. As of 2026-12-05, the standalone packager selects full quality from the
-accepted publication and the declared loose roots before it hashes the files.
-It finds the reachable pack pages by their library-scoped logical names.
-The accepted library produced 14,007 standalone full-quality sources.
-The selection kept both reachable full-quality pack pages.
-The runtime logical path change remains open.
-
-The definition sites that must move together (58 files carry the suffixes; the
-rest are tests and measures that read through these):
-
-- Renderer (submodule): `publication_store.py` (`TIERS`), `products.py`
-  (`TIERS`), `quality.py`, `publication.py`, `scenery_publication.py`,
-  `content_library.py`, `provenance.py`, `design_history/census.py`.
-- Runtime: `ambition_sprite_sheet` `sprite_tree.rs` (`TIERS`), `boss.rs`,
-  `portrait.rs` (`tier_dir_of`), `lib.rs`, `character/mod.rs`,
-  `character/sheets/mod.rs`, `sprite_packs.rs`; `ambition_asset_manager`
-  `platformer_assets/mod.rs` (`scaled_logical_asset_path`),
-  `art_publication.rs`, `asset_publish/{mod,manifest}.rs`;
-  `ambition_platformer2d_assets` `platformer_assets/mod.rs`,
-  `character_sprites/assets.rs`; `ambition_persistence` video `quality.rs`;
-  `ambition_content` `presentation/dialog.rs`.
-- Data: `game/ambition_content_library/authored/catalog.json` (34 tier ids),
-  `library.json`.
-- Scripts: `scripts/regen/generate_library_content.py`,
-  `scripts/checks/check_quality_variants_are_fresh.py`,
-  `scripts/content_status.py`, `scripts/maintenance/sweep_runtime_diagnostics.py`,
-  the packager.
-
-Change the readers, producers, and accepted publication together for each asset
-family. The sprite sheet move still needs those changes. The selected sprites
-will use `sprites/{full,half,quarter,potato}/`.
-
-**Publication trial (2026-12-05).** The selected store had 33,759 tier keys
-with distinct destinations. The members were present across 4,062 bundles.
-An isolated store accepted the GNU-ton apple and three reduced tiers of the
-hub sky at the proposed keys. The audit matched the digests and tiers of all
-17 runtime members.
+The standalone packager selects quality from the accepted publication and the
+declared roots before it hashes any files. The release selection keeps the
+reachable pack pages by their library-scoped logical names.
 
 **Parallax cutover (2026-12-05).** The producers, catalog, launcher, room readers
 and editor use `backgrounds/parallax_layers/{full,half,quarter,potato}/`.
@@ -299,17 +259,17 @@ preserved. An existing generated library can move its accepted files with
 publication uses those paths directly. The migration keeps the original
 generation evidence so that the producer can still report stale art.
 
-**Sprite publication trial (2026-12-05).** An isolated store moved 30,471
-runtime members to named tiers and checked the digests of every member in
-the selection. The four atlas bundles kept their catalogs and pages and
-rebound all 16 selected parent references. Package selection found 10,632
-full-tier members and the full atlas for a full-only bundle. The all-tier
-selection found all moved members and all four atlases.
+**Sprite cutover (2026-12-05).** The producer, catalog, runtime and editor use
+`sprites/{full,half,quarter,potato}/`. Migrate an existing publication with
+`python3 scripts/regen/migrate_art_tier_paths.py sprites --apply`. The move
+preserves the digests of all selected sprite members. The trial moved 30,471
+members and updated the 16 selected parent references of the four atlases.
+The full-only package selects 10,632 sprite members and the full atlas.
 
 The LDtk cutover uses `tileset rebind` for the PlayerStart portrait page and
-Fantasy's painted lab tileset. The trial checked 23 world files and preserved
-every JSON value apart from 24 tileset paths and four cached layer paths. Apply
-those paths when the runtime selects the named sprite tiers.
+Fantasy's painted lab tileset. The move updates 24 tileset paths and four
+cached layer paths across 23 world files. The pixel data and tile coordinates
+stay the same.
 
 ### Quality is a presentation policy (Q84)
 

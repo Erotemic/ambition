@@ -26,7 +26,7 @@ from pathlib import Path
 
 # The directory of the runtime sprite roots, relative to the repo root, and
 # the roots in it. Mirrors asset_publish::RUNTIME_SPRITE_ROOTS.
-RUNTIME_SPRITE_ROOTS = ("sprites", "sprites_0_5x", "sprites_0_25x", "sprites_potato")
+RUNTIME_SPRITE_ROOTS = ("sprites", "sprites/half", "sprites/quarter", "sprites/potato")
 
 # Filename suffixes that mark a visual diagnostic. Mirrors DIAGNOSTIC_SUFFIXES
 # in classify.rs.

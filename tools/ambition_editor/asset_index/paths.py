@@ -40,7 +40,7 @@ def replace_generated_file(path: Path, data: bytes) -> None:
 @dataclass(frozen=True)
 class Root:
     """One scanned directory. `name` is the path the generators' records use
-    for it (`sprites`, `backgrounds/parallax_layers/full`); `tier` names the
+    for it (`sprites/full`, `backgrounds/parallax_layers/full`); `tier` names the
     quality tier of a reduced copy and `of` the root it is a copy of."""
 
     name: str
@@ -91,7 +91,9 @@ def provenance_root(repo: Path) -> Path | None:
     return library_path(repo).parent / path if path else None
 
 
-TIERS = {"_0_5x": "half", "_0_25x": "quarter", "_potato": "potato"}
+REDUCED_TIERS = ("half", "quarter", "potato")
+SPRITES = "sprites/"
+SPRITES_FULL = SPRITES + "full"
 PARALLAX = "backgrounds/parallax_layers/"
 PARALLAX_FULL = PARALLAX + "full"
 
@@ -132,23 +134,30 @@ def roots(repo: Path) -> list[Root]:
 def _read_roots(repo: Path) -> list[Root]:
     a = asset_root(repo)
     from lib.art_publication import files as art_files
-    out = [Root("sprites", a / "sprites", origin="unmanaged")]
-    out += [Root("sprites"+suffix, a / ("sprites"+suffix), tier, "sprites", "unmanaged") for suffix, tier in TIERS.items()]
+    declared = library(repo)["asset_roots"]
+    out = [Root(SPRITES_FULL, a / SPRITES_FULL, origin="unmanaged")]
+    out += [
+        Root(SPRITES + tier, library_path(repo).parent / declared[tier] / (SPRITES + tier), tier, SPRITES_FULL, "unmanaged")
+        for tier in REDUCED_TIERS if tier in declared
+    ]
     out.append(Root("sprite_packs", a / "sprite_packs", origin="unmanaged"))
     published = art_files(library_path(repo))
-    managed = {"sprites", "sprite_packs"} | {"sprites" + suffix for suffix in TIERS}
+    managed = {"sprites", "sprite_packs"}
     for name in sorted({logical.split("/", 1)[0] for logical in published} - managed):
         for base in (a, repo / "game/ambition_content/assets"):
             out.append(Root(name, base / name, origin="unmanaged"))
     seen = set()
     for logical, physical in published.items():
         name, rel = logical.split("/", 1)
-        tier = next((TIERS[suffix] for suffix in TIERS if name == "sprites" + suffix), "full")
-        source = "sprites" if tier != "full" else None
-        if logical.startswith(PARALLAX):
-            tier, rel = logical.removeprefix(PARALLAX).split("/", 1)
-            name = PARALLAX + tier
-            source = PARALLAX_FULL if tier != "full" else None
+        tier = "full"
+        source = None
+        family = next((prefix for prefix in (SPRITES, PARALLAX) if logical.startswith(prefix)), None)
+        if family:
+            tier, _, rel = logical.removeprefix(family).partition("/")
+            if not rel or tier not in ("full", *REDUCED_TIERS):
+                continue
+            name = family + tier
+            source = family + "full" if tier != "full" else None
         base = physical
         for _ in Path(rel).parts:
             base = base.parent
@@ -157,10 +166,9 @@ def _read_roots(repo: Path) -> list[Root]:
         seen.add((name, base))
         out.append(Root(name, base, tier, source))
     out.append(Root(PARALLAX_FULL, a / PARALLAX_FULL))
-    declared = library(repo)["asset_roots"]
     out += [
         Root(PARALLAX + tier, library_path(repo).parent / declared[tier] / (PARALLAX + tier), tier, PARALLAX_FULL)
-        for tier in TIERS.values() if tier in declared
+        for tier in REDUCED_TIERS if tier in declared
     ]
     out.append(Root("backgrounds/sky_parts", a / "backgrounds" / "sky_parts"))
     out.append(Root("room_dressing", a / "room_dressing"))

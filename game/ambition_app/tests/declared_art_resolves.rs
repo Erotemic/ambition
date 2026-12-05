@@ -31,17 +31,17 @@ fn the_resolver_can_actually_report_a_missing_file() {
     let roots = asset_roots();
     assert!(!roots.files.is_empty(), "no asset root resolved");
     assert!(
-        !resolves("sprites/a_file_nobody_ever_drew.png", &roots),
+        !resolves("sprites/full/a_file_nobody_ever_drew.png", &roots),
         "the resolver answers YES for a path that does not exist, so every          emptiness assertion in this file is green by construction"
     );
     assert!(
-        !resolves("game://sprites/a_file_nobody_ever_drew.png", &roots),
+        !resolves("game://sprites/full/a_file_nobody_ever_drew.png", &roots),
         "…and the same through the `game://` road, which is the one content          actually declares"
     );
     // …and it says yes to something real, so it is not simply always false.
     // A prop's sheet: a character drawn from parts publishes no page.
     assert!(
-        resolves("sprites/hill_village_cottage_spritesheet.png", &roots),
+        resolves("sprites/full/hill_village_cottage_spritesheet.png", &roots),
         "the resolver cannot find a sheet that is definitely there — the roots          are wrong and these checks are measuring the wrong tree"
     );
 }

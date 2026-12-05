@@ -848,14 +848,15 @@ impl RiggedSpriteAsset {
                 ..*full
             })
             .collect();
+        let tier_target = ambition_asset_manager::platformer_assets::scaled_logical_asset_path(
+            "sprites",
+            tier.tier_name(),
+            &self.target,
+        );
+        let source = tier_target.as_deref().unwrap_or(&self.target);
         Some(Ok(Self {
             texel_scale: tiered.texel_scale,
-            pages: tiered.pages.iter().map(|page| {
-                let path = crate::library::image_in(&self.target, page);
-                if let Some((before, after)) = path.split_once("/sprites/") {
-                    format!("{before}/sprites_{suffix}/{after}")
-                } else { path }
-            }).collect(),
+            pages: tiered.pages.iter().map(|page| crate::library::image_in(source, page)).collect(),
             parts,
             ..self.clone()
         }))

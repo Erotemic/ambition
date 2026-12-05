@@ -113,7 +113,7 @@ def test_the_scan_would_notice_a_row_in_the_wrong_map():
     planted = (
         '        "npc_probe": (\n'
         '            display_name: "Probe",\n'
-        '            manifest: "sprites/probe_spritesheet.ron",\n'
+        '            manifest: "sprites/full/probe_spritesheet.ron",\n'
         "        ),\n"
     )
     misplaced, _ = _misplaced_rows(text[:cursor] + planted + text[cursor:])

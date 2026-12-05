@@ -607,7 +607,7 @@ pub const SMASH_ANNOUNCE_HUD_SLOT: &str = "smash_announce";
 ///
 /// Generated, not committed: `scripts/regen/sprites.sh` lists it in its publish
 /// roster, so a fresh clone can produce it.
-pub const STOCK_ICON_ASSET: &str = "sprites/hud_stock_icon.png";
+pub const STOCK_ICON_ASSET: &str = "sprites/full/hud_stock_icon.png";
 
 /// What plays over the character select, in a host whose frontend audio
 /// this demo owns. The pack declares it either way.

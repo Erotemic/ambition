@@ -292,7 +292,7 @@ impl BossCatalog {
 pub fn boss_image_of_character(
     entry: &ambition_characters::actor::character_catalog::CharacterCatalogEntry,
 ) -> Option<String> {
-    entry.spritesheet().strip_prefix("sprites/").map(str::to_owned)
+    entry.spritesheet().strip_prefix("sprites/full/").map(str::to_owned)
 }
 
 /// A provider's boss sheet layouts, keyed by boss, authored as one RON file

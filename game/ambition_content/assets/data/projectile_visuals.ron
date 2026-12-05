@@ -69,7 +69,7 @@
     // local gravity.
     "apple": (
         source: Image(
-            path: "sprites/gnu_ton_boss/gnu_ton_apple.png",
+            path: "sprites/full/gnu_ton_boss/gnu_ton_apple.png",
         ),
         size: Body(
             min: 8.0,
@@ -84,7 +84,7 @@
     // seam lab fires it through portal pairs (`capture_scene --shot`).
     "seam_gauge": (
         source: Image(
-            path: "sprites/props/seam_gauge.png",
+            path: "sprites/full/props/seam_gauge.png",
         ),
         size: FixedWidth(28.0),
         rotation: VelocityAligned,
@@ -245,7 +245,7 @@
     // that hits. Not the player kit's `fireball`.
     "gauntlet_fireball": (
         source: Image(
-            path: "sprites/props/gauntlet_fireball.png",
+            path: "sprites/full/props/gauntlet_fireball.png",
         ),
         size: FixedWidth(30.0),
         rotation: GravityUpright,
@@ -301,7 +301,7 @@
     // shakes from the ceiling. Upright: it falls.
     "honey_glob": (
         source: Image(
-            path: "sprites/honey_glob.png",
+            path: "sprites/full/honey_glob.png",
         ),
         size: Body(
             min: 10.0,
@@ -334,7 +334,7 @@
     // body box, upright.
     "meatball": (
         source: Image(
-            path: "sprites/fsm_meatball.png",
+            path: "sprites/full/fsm_meatball.png",
         ),
         size: Body(
             min: 8.0,
@@ -1029,7 +1029,7 @@
     // fly.
     "trex_rock": (
         source: Image(
-            path: "sprites/trex_rock.png",
+            path: "sprites/full/trex_rock.png",
         ),
         size: Body(
             min: 10.0,

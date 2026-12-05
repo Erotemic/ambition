@@ -5051,7 +5051,7 @@ fn a_candidate_that_changes_only_item_art_restates_ambitions_rows() {
     crate::items::wielded_visuals::register(&mut app);
     app.register_held_item_art([HeldItemArtEntry::new(
         "another_provider_item",
-        "sprites/props/other.png",
+        "sprites/full/props/other.png",
         bevy::math::Vec2::ONE,
     )]);
     let live = live_pack(&app);
@@ -5065,7 +5065,7 @@ fn a_candidate_that_changes_only_item_art_restates_ambitions_rows() {
             // after its size; the edit stops at the size.)
             "data/held_item_art.ron" => {
                 edited.push(declared.to_owned());
-                let text = replaced(&text, r#""axe": (path: "sprites/props/axe.png", size: (40.0, 18.0)"#, r#""axe": (path: "sprites/props/axe.png", size: (44.0, 18.0)"#);
+                let text = replaced(&text, r#""axe": (path: "sprites/full/props/axe.png", size: (40.0, 18.0)"#, r#""axe": (path: "sprites/full/props/axe.png", size: (44.0, 18.0)"#);
                 replaced(&text, r#""javelin": ("#, r#""javelin_withdrawn": ("#)
             }
             "data/wielded_item_art.ron" => {

@@ -735,10 +735,10 @@ mod tests {
     /// and says so when no asset work is pending.
     #[test]
     fn a_loading_screen_names_the_work_it_waits_on() {
-        let pending: Vec<String> = (0..14).map(|i| format!("sprites/npc_{i:02}_parts.png")).collect();
+        let pending: Vec<String> = (0..14).map(|i| format!("sprites/full/npc_{i:02}_parts.png")).collect();
         let reason = loading_screen_reason(3, "hall_of_characters", RoomTransitionLoadPhase::AwaitingReadiness, &pending);
         assert!(reason.contains("waiting on 14 activation-critical asset(s)"), "{reason}");
-        assert!(reason.contains("sprites/npc_00_parts.png") && reason.contains("(+2 more)"), "{reason}");
+        assert!(reason.contains("sprites/full/npc_00_parts.png") && reason.contains("(+2 more)"), "{reason}");
         let none = loading_screen_reason(3, "hall_of_characters", RoomTransitionLoadPhase::Committed, &[]);
         assert!(none.contains("no asset work pending") && none.contains("Committed"), "{none}");
     }

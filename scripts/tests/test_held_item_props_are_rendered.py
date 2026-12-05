@@ -59,7 +59,7 @@ def test_the_check_fails_when_the_game_wears_art_the_renderer_did_not_draw() -> 
     real = module.registered_art
     key = next(iter(module.drawn_art()))
     try:
-        module.registered_art = lambda: {**real(), key: "sprites/props/borrowed.png"}
+        module.registered_art = lambda: {**real(), key: "sprites/full/props/borrowed.png"}
         assert module.main() == 1
     finally:
         module.registered_art = real
@@ -74,7 +74,7 @@ def test_the_check_fails_when_art_named_after_an_owned_item_is_undrawn() -> None
     try:
         module.registered_art = lambda: {
             **real_registered(),
-            orphan: f"sprites/props/{orphan}.png",
+            orphan: f"sprites/full/props/{orphan}.png",
         }
         assert module.main() == 1
     finally:
@@ -93,7 +93,7 @@ def test_art_named_after_an_unowned_item_is_not_a_failure() -> None:
     try:
         module.registered_art = lambda: {
             **real(),
-            "halberd": "sprites/props/halberd.png",
+            "halberd": "sprites/full/props/halberd.png",
         }
         assert module.main() == 0
     finally:
@@ -116,7 +116,7 @@ def test_a_drawing_the_game_has_not_wired_is_a_note_not_a_failure() -> None:
     try:
         module.drawn_art = lambda: {
             **real(),
-            "zzfixture_unwired": "sprites/props/zzfixture_unwired.png",
+            "zzfixture_unwired": "sprites/full/props/zzfixture_unwired.png",
         }
         assert module.main() == 0
     finally:
@@ -138,22 +138,22 @@ def test_a_self_named_orphan_fails_only_once_its_family_is_covered() -> None:
     # nothing is a failure rather than a cheerful zero. Without this pair the
     # fixture would exercise the intersection floor instead of the family rule,
     # and the test would be green for the wrong reason in the "abstains" arm.
-    agreed = {"shared_thing": "sprites/props/shared_thing.png"}
+    agreed = {"shared_thing": "sprites/full/props/shared_thing.png"}
     try:
         module.registered_art = lambda: {
             **agreed,
-            "fam_thing": "sprites/props/fam_thing.png",
+            "fam_thing": "sprites/full/props/fam_thing.png",
         }
         # No `fam` spec: the family is uncovered, so the rule abstains.
         module.drawn_art = lambda: {
             **agreed,
-            "other_thing": "sprites/props/other_thing.png",
+            "other_thing": "sprites/full/props/other_thing.png",
         }
         assert module.main() == 0, "an uncovered family must not fail"
         # One `fam` drawing arrives and the SAME registration is now an orphan.
         module.drawn_art = lambda: {
             **agreed,
-            "fam_other": "sprites/props/fam_other.png",
+            "fam_other": "sprites/full/props/fam_other.png",
         }
         assert module.main() == 1, "a covered family must fail the self-named orphan"
     finally:
@@ -186,7 +186,7 @@ def test_an_empty_intersection_is_a_failure_not_a_cheerful_zero() -> None:
     real = module.drawn_art
     try:
         module.drawn_art = lambda: {
-            "an_id_the_game_does_not_register": "sprites/props/nobody.png"
+            "an_id_the_game_does_not_register": "sprites/full/props/nobody.png"
         }
         assert module.main() == 1
     finally:

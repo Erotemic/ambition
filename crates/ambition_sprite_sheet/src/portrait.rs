@@ -206,7 +206,7 @@ impl PortraitSheetRegistry {
     ///
     /// The manifest's `image` field is a bare filename
     /// (`"alice_portraits.png"`), but loaders use asset-relative paths
-    /// (`"sprites/alice_portraits.png"`). Without the path, the caller gets a
+    /// (`"sprites/full/alice_portraits.png"`). Without the path, the caller gets a
     /// filename that resolves to nothing (see `declared_art_resolves.rs`).
     pub fn manifest_for_target(&self, target: &str) -> Option<(&str, &PortraitSheetManifest)> {
         let target = self.target_aliases.get(target.trim()).map_or(target.trim(), String::as_str);
@@ -271,8 +271,8 @@ impl PortraitSheetRegistry {
     }
 
     /// The portrait product that `scale` loads: the manifest and the image of
-    /// that quality tier (`sprites_0_5x/x_portraits.ron` for
-    /// `sprites/x_portraits.ron`). Q84: each tier publishes a portrait sized
+    /// that quality tier (`sprites/half/x_portraits.ron` for
+    /// `sprites/full/x_portraits.ron`). Q84: each tier publishes a portrait sized
     /// from the dialogue box, so it is the cheaper product that still fills
     /// the box.
     ///
@@ -291,7 +291,7 @@ impl PortraitSheetRegistry {
             let normalized = normalize_manifest_path(path);
             let (prefix, logical) = normalized.split_once("://").and_then(|(_, rest)| rest.split_once('/'))
                 .map_or((String::new(), normalized.as_str()), |(library, logical)| (format!("content://{library}/"), logical));
-            logical.strip_prefix("sprites/").map(|rest| format!("{prefix}{tier_dir}/{rest}"))
+            logical.strip_prefix("sprites/full/").map(|rest| format!("{prefix}{tier_dir}/{rest}"))
         };
         let manifest = in_tier(manifest_path)?;
         self.manifests.contains_key(&manifest).then_some((manifest, in_tier(image_path)?))
@@ -394,7 +394,7 @@ mod tests {
     /// A target whose default moves and which names its own still.
     fn animated_registry() -> PortraitSheetRegistry {
         PortraitSheetRegistry::from_baked_table(&[(
-            "sprites/alice_portraits.ron",
+            "sprites/full/alice_portraits.ron",
             r#"(
                 target: "alice",
                 image: "alice_portraits.png",
@@ -425,7 +425,7 @@ mod tests {
     #[test]
     fn baked_registry_resolves_named_clips_and_falls_back_to_default() {
         let registry = PortraitSheetRegistry::from_baked_table(&[(
-            "sprites/alice_portraits.ron",
+            "sprites/full/alice_portraits.ron",
             r#"(
                 target: "alice",
                 image: "alice_portraits.png",
@@ -443,13 +443,13 @@ mod tests {
             )"#,
         )]);
         let (name, clip) = registry
-            .resolve_animated("sprites\\alice_portraits.ron", Some("speaking"), Some("calm"))
+            .resolve_animated("sprites\\full\\alice_portraits.ron", Some("speaking"), Some("calm"))
             .expect("named clip resolves");
         assert_eq!(name, "speaking");
         assert!(clip.looping);
 
         let (name, _) = registry
-            .resolve_animated("sprites/alice_portraits.ron", Some("missing"), Some("calm"))
+            .resolve_animated("sprites/full/alice_portraits.ron", Some("missing"), Some("calm"))
             .expect("missing expression falls back");
         assert_eq!(name, "calm");
     }
@@ -460,13 +460,13 @@ mod tests {
         let registry = animated_registry();
 
         let (still_name, frame) = registry
-            .resolve_still("sprites/alice_portraits.ron", None, None)
+            .resolve_still("sprites/full/alice_portraits.ron", None, None)
             .expect("a still resolves");
         assert_eq!(still_name, "hero", "a declared still outranks the playing default");
         assert_eq!(frame.x, 512);
 
         let (clip_name, clip) = registry
-            .resolve_animated("sprites/alice_portraits.ron", None, None)
+            .resolve_animated("sprites/full/alice_portraits.ron", None, None)
             .expect("an animation resolves");
         assert_eq!(clip_name, "idle");
         assert_eq!(clip.frames.len(), 2, "the animated road keeps every frame");
@@ -477,7 +477,7 @@ mod tests {
     fn a_still_of_an_animated_clip_is_its_first_frame() {
         let registry = animated_registry();
         let (name, frame) = registry
-            .resolve_still("sprites/alice_portraits.ron", Some("speaking"), None)
+            .resolve_still("sprites/full/alice_portraits.ron", Some("speaking"), None)
             .expect("an animated clip still yields a still");
         assert_eq!(name, "speaking");
         assert_eq!(frame.x, 768);
@@ -488,7 +488,7 @@ mod tests {
     fn an_animated_request_holds_a_one_frame_clip() {
         let registry = animated_registry();
         let (name, clip) = registry
-            .resolve_animated("sprites/alice_portraits.ron", Some("hero"), None)
+            .resolve_animated("sprites/full/alice_portraits.ron", Some("hero"), None)
             .expect("a still clip is a held animation");
         assert_eq!(name, "hero");
         assert_eq!(clip.frames.len(), 1);
@@ -499,7 +499,7 @@ mod tests {
     #[test]
     fn an_undeclared_still_falls_through_to_the_default_clip() {
         let registry = PortraitSheetRegistry::from_baked_table(&[(
-            "sprites/victor_portraits.ron",
+            "sprites/full/victor_portraits.ron",
             r#"(
                 target: "victor",
                 image: "victor_portraits.png",
@@ -519,7 +519,7 @@ mod tests {
             )"#,
         )]);
         let (name, frame) = registry
-            .resolve_still("sprites/victor_portraits.ron", None, None)
+            .resolve_still("sprites/full/victor_portraits.ron", None, None)
             .expect("a still resolves without a declared one");
         assert_eq!(name, "idle");
         assert_eq!(frame.x, 0);

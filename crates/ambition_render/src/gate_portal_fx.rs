@@ -32,7 +32,7 @@ use crate::quality::ResolvedVisualQuality;
 use crate::rendering::{PortalSprite, PropVisual};
 use crate::rendering::planar_mesh::{install_planar_mesh_2d, PreparedPlanarMesh};
 
-const TUNNEL_PICTURE: &str = "sprites/interdimensional_gate_tunnel.png";
+const TUNNEL_PICTURE: &str = "sprites/full/interdimensional_gate_tunnel.png";
 
 /// Over the membrane, by less than the space to the next layer.
 const FX_Z: f32 = 0.01;

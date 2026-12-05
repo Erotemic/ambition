@@ -176,8 +176,8 @@ mod tests {
             (target: "packed", image: "legacy.png", images: ["a.png", "b.png"],
              frame_width: 8, frame_height: 8, label_width: 0, rows: []),
         ]"#;
-        assert_eq!(sheet_images("content://shared/sprites/body_spritesheet.ron", text).unwrap(),
-            vec!["content://shared/sprites/a.png", "content://shared/sprites/b.png"]);
+        assert_eq!(sheet_images("content://shared/sprites/full/body_spritesheet.ron", text).unwrap(),
+            vec!["content://shared/sprites/full/a.png", "content://shared/sprites/full/b.png"]);
     }
 
     #[test]

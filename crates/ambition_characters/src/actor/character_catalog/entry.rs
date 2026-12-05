@@ -1058,7 +1058,7 @@ impl CharacterCatalogEntry {
     }
 
     /// The sheet-manifest record key for this character: the manifest filename root (e.g.
-    /// `sprites/pirate_admiral_spritesheet.ron` -> `pirate_admiral`). Multiple catalog ids that <!-- cite-ok: an asset path relative to the content assets root, not a repo path -->
+    /// `sprites/full/pirate_admiral_spritesheet.ron` -> `pirate_admiral`). Multiple catalog ids that <!-- cite-ok: an asset path relative to the content assets root, not a repo path -->
     /// point at the SAME `manifest` path share one generated sheet (texture + record both);
     /// each character with its own art reads its own manifest.
     pub fn manifest_target(&self) -> Option<&str> {

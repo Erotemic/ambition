@@ -140,8 +140,8 @@ def test_runtime_only_sheet_uses_its_shared_atlas_without_a_yaml_sidecar(tmp_pat
     manifest.parent.mkdir(); page.parent.mkdir()
     manifest.write_text("runtime metadata")
     Image.new("RGBA", (8, 12), "green").save(page)
-    metadata = Product("sprites/nested/body_spritesheet.ron", root, "nested/body_spritesheet.ron", manifest, 1, 0, "manifest", role="sheet_record")
-    pixels = Product("sprites/atlas/shared.png", root, "atlas/shared.png", page, 1, 0, "pixels", role="image")
+    metadata = Product("sprites/full/nested/body_spritesheet.ron", root, "nested/body_spritesheet.ron", manifest, 1, 0, "manifest", role="sheet_record")
+    pixels = Product("sprites/full/atlas/shared.png", root, "atlas/shared.png", page, 1, 0, "pixels", role="image")
     products = {product.path: product for product in (metadata, pixels)}
     asset = Asset("sheet:nested/body", "character", "nested/body", products=[metadata.path])
     layout = {"schema": "runtime-ron", "frame": [80, 100], "pages": ["../atlas/shared.png"],

@@ -526,6 +526,7 @@ impl Plugin for CardViewPlugin {
                 .after(super::view_isolation::isolate_live_rooms)
                 .after(gameplay::route_card_outputs)
                 .after(world_mesh::CardWorldMeshSet)
+                .before(bevy::asset::AssetEventSystems)
                 .before(bevy::camera::visibility::VisibilitySystems::CheckVisibility)
                 .run_if(card_outputs_enabled),
         );

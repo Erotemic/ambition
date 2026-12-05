@@ -101,8 +101,8 @@ def default_character_catalog(anchor: Path | None = None) -> Path:
 
 
 def default_sprite_assets_dir(anchor: Path | None = None) -> Path:
-    """Return the selected library's loose sprite output directory."""
-    return _library_tools().generated_root(_repo_root(anchor)) / "sprites"
+    """Return the selected library's full-tier sprite output directory."""
+    return _library_tools().generated_root(_repo_root(anchor)) / "sprites" / "full"
 
 
 def _library_tools():
@@ -163,7 +163,7 @@ def rel_to_ldtk(ldtk: Path, path: Path) -> str:
     root = _repo_root(Path(os.path.abspath(ldtk)))
     ldtk = _in_repo_spelling(Path(os.path.abspath(ldtk)), root)
     path = _in_repo_spelling(Path(os.path.abspath(path)), root)
-    shared_sprites = Path(os.path.abspath(default_sprite_assets_dir(ldtk)))
+    shared_sprites = Path(os.path.abspath(default_sprite_assets_dir(ldtk).parent))
     try:
         sprite_rel = path.relative_to(shared_sprites)
     except ValueError:
@@ -188,7 +188,7 @@ def path_from_ldtk(ldtk: Path, rel: str) -> Path:
     except ValueError:
         return direct
     logical = "sprites/" + sprite_rel.as_posix()
-    return published_runtime_files(ldtk).get(logical, default_sprite_assets_dir(ldtk) / sprite_rel).absolute()
+    return published_runtime_files(ldtk).get(logical, default_sprite_assets_dir(ldtk).parent / sprite_rel).absolute()
 
 
 def png_dimensions(path: Path) -> tuple[int, int] | None:

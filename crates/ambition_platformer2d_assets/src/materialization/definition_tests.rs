@@ -471,7 +471,7 @@ fn a_catalog_row_with_no_definition_is_prepared_with_its_providers_declarations(
         characters: {
             "villager": (
                 display_name: "Villager",
-                manifest: "sprites/villager.ron",
+                manifest: "sprites/full/villager.ron",
                 tier: MainHall, body_kind: Standard, composition: None,
                 default_action_set: "peaceful",
                 max_health: Some(7),

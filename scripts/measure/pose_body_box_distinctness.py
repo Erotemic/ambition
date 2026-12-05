@@ -126,7 +126,7 @@ def read_sheet(path: pathlib.Path) -> dict:
 #
 # ⛔⛔ EACH ONE IS WRONG ABOUT A SHEET THE OTHER GETS RIGHT, measured, which is the
 # whole reason both are printed:
-#   • RATIO FALSE POSITIVE -- `player_robot_v3` at `sprites_potato` reads 27/133 =
+#   • RATIO FALSE POSITIVE -- `player_robot_v3` at `sprites/full/potato` reads 27/133 =
 #     0.20 and trips any threshold below 0.2. It is a healthy sheet read at a tier
 #     that quantised it. ⚠ THIS ALSO KILLED THE "the distribution has a hole
 #     between 0.25 and 0.71" ARGUMENT an earlier version of this file used to

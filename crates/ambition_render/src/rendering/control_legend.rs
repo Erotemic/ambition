@@ -8,7 +8,7 @@
 //! that does nothing.
 //!
 //! ⭐ A CONTROL IS DRAWN AS ITS PICTURE when the seat's device has a published
-//! one (`PromptEntry::glyph`, `sprites/input_glyphs/`), and as its name when it
+//! one (`PromptEntry::glyph`, `sprites/full/input_glyphs/`), and as its name when it
 //! has not (an `F13`, a headless app). A `Text2d` holds no image, so such a
 //! sign is written as spans: each control with a picture is a placeholder span
 //! of its own name, padded, and a sprite is placed on that span's laid-out box

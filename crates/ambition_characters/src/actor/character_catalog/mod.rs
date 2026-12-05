@@ -349,7 +349,7 @@ mod tests {
                 characters: {{
                     "npc_sample": (
                         display_name: "Sample",
-                        manifest: "sprites/sample_spritesheet.ron",
+                        manifest: "sprites/full/sample_spritesheet.ron",
                         portrait: {portrait},
                         tier: MainHall,
                         body_kind: Standard,
@@ -547,8 +547,8 @@ mod tests {
         assert_eq!(
             catalog.portrait_ref("npc_sample"),
             Some(CharacterPortraitRef {
-                image: "sprites/sample_portraits.png".to_string(),
-                manifest: "sprites/sample_portraits.ron".to_string(),
+                image: "sprites/full/sample_portraits.png".to_string(),
+                manifest: "sprites/full/sample_portraits.ron".to_string(),
                 default_clip: "default".to_string(),
                 still_clip: String::new(),
             })
@@ -559,8 +559,8 @@ mod tests {
     fn explicit_portrait_metadata_overrides_the_convention() {
         let catalog = portrait_catalog_fixture(
             r#"Some((
-                image: "sprites/custom.png",
-                manifest: "sprites/custom.ron",
+                image: "sprites/full/custom.png",
+                manifest: "sprites/full/custom.ron",
                 default_clip: "calm",
                 still_clip: "portrait",
             ))"#,
@@ -568,8 +568,8 @@ mod tests {
         assert_eq!(
             catalog.portrait_ref("npc_sample"),
             Some(CharacterPortraitRef {
-                image: "sprites/custom.png".to_string(),
-                manifest: "sprites/custom.ron".to_string(),
+                image: "sprites/full/custom.png".to_string(),
+                manifest: "sprites/full/custom.ron".to_string(),
                 default_clip: "calm".to_string(),
                 still_clip: "portrait".to_string(),
             })
@@ -608,7 +608,7 @@ mod tests {
                 characters: {
                     "npc_authored": (
                         display_name: "Authored",
-                        manifest: "sprites/authored_spritesheet.ron",
+                        manifest: "sprites/full/authored_spritesheet.ron",
                         tier: MainHall,
                         body_kind: Standard,
                         composition: None,
@@ -653,7 +653,7 @@ mod tests {
                 characters: {
                     "npc_guide": (
                         display_name: "Guide",
-                        manifest: "sprites/guide_spritesheet.ron",
+                        manifest: "sprites/full/guide_spritesheet.ron",
                         tier: MainHall,
                         body_kind: Standard,
                         default_action_set: "peaceful",
@@ -688,7 +688,7 @@ mod tests {
                 characters: {
                     "npc_only_fallback": (
                         display_name: "Only Fallback",
-                        manifest: "sprites/of_spritesheet.ron",
+                        manifest: "sprites/full/of_spritesheet.ron",
                         tier: MainHall, body_kind: Standard, composition: None,
                         default_brain: "idle", default_action_set: "peaceful", tags: [],
                         fallback_dialogue: ["Measured.", "Reactive."],
@@ -696,7 +696,7 @@ mod tests {
                     ),
                     "npc_pool_wins": (
                         display_name: "Pool Wins",
-                        manifest: "sprites/pw_spritesheet.ron",
+                        manifest: "sprites/full/pw_spritesheet.ron",
                         tier: MainHall, body_kind: Standard, composition: None,
                         default_brain: "idle", default_action_set: "peaceful", tags: [],
                         fallback_dialogue: ["Generic."],
@@ -704,7 +704,7 @@ mod tests {
                     ),
                     "npc_mute": (
                         display_name: "Mute",
-                        manifest: "sprites/m_spritesheet.ron",
+                        manifest: "sprites/full/m_spritesheet.ron",
                         tier: MainHall, body_kind: Standard, composition: None,
                         default_brain: "idle", default_action_set: "peaceful", tags: [],
                         barks: (),

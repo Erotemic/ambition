@@ -1320,7 +1320,7 @@ mod tests {
         };
         assert_eq!(
             glyph_for(&app, ControlSlot::Jump).as_deref(),
-            Some("sprites/input_glyphs/input_glyph_key_z.png"),
+            Some("sprites/full/input_glyphs/input_glyph_key_z.png"),
             "the picture is the Z keycap's, by the renderer's naming rule"
         );
         assert_eq!(
@@ -1353,7 +1353,7 @@ mod tests {
         );
         assert_eq!(
             glyph_for(&app, ControlSlot::Jump).as_deref(),
-            Some("sprites/input_glyphs/input_glyph_key_f13.png"),
+            Some("sprites/full/input_glyphs/input_glyph_key_f13.png"),
             "the picture followed the rebind with the name (no F13 cap was drawn, so a \
              surface writes the name)"
         );
@@ -1415,7 +1415,7 @@ mod tests {
         };
         assert_eq!(
             glyph_for(&app, ControlSlot::Jump).as_deref(),
-            Some("sprites/input_glyphs/input_glyph_xbox_south.png"),
+            Some("sprites/full/input_glyphs/input_glyph_xbox_south.png"),
             "an Xbox pad draws its own A"
         );
 
@@ -1430,7 +1430,7 @@ mod tests {
         );
         assert_eq!(
             glyph_for(&app, ControlSlot::Jump).as_deref(),
-            Some("sprites/input_glyphs/input_glyph_playstation_south.png"),
+            Some("sprites/full/input_glyphs/input_glyph_playstation_south.png"),
             "and drawn by it"
         );
     }

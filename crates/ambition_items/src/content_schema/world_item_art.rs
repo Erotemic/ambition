@@ -18,7 +18,7 @@ pub const WORLD_ITEM_ART_SCHEMA: &str = "world_item_art";
 #[derive(Clone, Debug, PartialEq, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct AuthoredWorldItemArt {
-    /// The image, as the asset server names it (`sprites/props/axe.png`).
+    /// The image, as the asset server names it (`sprites/full/props/axe.png`).
     pub path: String,
     /// The size it is drawn at, in world units (width, height).
     pub size: (f32, f32),
@@ -67,10 +67,10 @@ mod tests {
     #[test]
     fn a_row_the_renderer_cannot_draw_is_named_by_its_id_and_field() {
         let row = |path: &str, size| AuthoredWorldItemArt { path: path.into(), size };
-        let good = WorldItemArtRows::from([("star_wand".to_string(), row("sprites/props/wand.png", (24.0, 31.0)))]);
+        let good = WorldItemArtRows::from([("star_wand".to_string(), row("sprites/full/props/wand.png", (24.0, 31.0)))]);
         assert!(problems(&good).is_empty(), "{:?}", problems(&good));
         let bad = WorldItemArtRows::from([
-            ("flat".to_string(), row("sprites/props/flat.png", (24.0, 0.0))),
+            ("flat".to_string(), row("sprites/full/props/flat.png", (24.0, 0.0))),
             ("blank".to_string(), row(" ", (24.0, 31.0))),
         ]);
         let problems = problems(&bad);

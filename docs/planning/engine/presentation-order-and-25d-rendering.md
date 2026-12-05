@@ -1,8 +1,9 @@
 # Presentation order and optional 2.5D rendering
 
 **State:** PO1, PO2, RV1 and the RV2 cart pilot landed 2026-11-25.
-RV3 shares prepared planar meshes, flash cues, and parallax panels.
-Sprite frame preparation and device verification remain open.
+RV3 shares prepared planar meshes, flash cues, parallax panels, and frames
+for animated sheets, held items, and room fixtures.
+The remaining static sprites and device verification stay open.
 Selected by the maintainer on 2026-11-21. The customers
 are Scout inside and outside the cart, consistent order for body parts and
 effects, and Bevy 2D and 3D presentation tools that can coexist. Production
@@ -1183,8 +1184,18 @@ shared value preparation are sufficient until source proves otherwise.
    renderer reads the panel directly. Portal cameras place their own sprites
    from the selected room's panels.
 
-   Held art and static sprite scenery still use the plane sprite state.
+   The item systems prepare the image, crop, flips, and anchor for held
+   and wielded art. Room fixtures prepare their static or animated crops
+   and keep one clock for the liquid atlas. The ladder and held-art tests
+   draw the cards without plane sprites. Some other scenery still takes
+   its image and crop from plane sprites.
    Portal capture and whole-group composition use private plane cameras.
+
+   Medium captures show the Scout's javelin in Portal Lab and two pirate
+   gun-swords in Volatile Cache. The item transforms and pivots match the
+   earlier captures. The javelin stays in the Scout's hand across the portal
+   at ticks 81–83, with two portal carry families in each frame. The
+   water biome shows the same line across the swimmer in 2D and side-on.
 
    The [matched frame timing recipe](../../../scripts/measure/README.md#matched-2d-and-25d-frame-timing)
    records the same tick range for each output. An offscreen dev build on

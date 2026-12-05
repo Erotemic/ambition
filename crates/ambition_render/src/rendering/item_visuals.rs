@@ -15,6 +15,7 @@ use ambition_platformer2d_shared_tangle::{body::geometry::ReachesFrom, lifecycle
 use std::collections::{BTreeMap, BTreeSet};
 
 use bevy::prelude::*;
+use super::sprite_frame::PreparedSpriteFrame;
 
 // Presentation (visible build only).
 
@@ -712,7 +713,7 @@ pub struct HeldItemDrawn {
 /// sprite draws on the driven body (its own `HeldItem`), not the vacated home
 /// avatar. The blink reticle, camera, and nameplate use the same rule. Aim
 /// comes from the subject's `ActorControl`, not raw device input.
-pub fn sync_held_item_visual(
+pub(crate) fn sync_held_item_visual(
     mut commands: Commands,
     // Each row is placed by the geometry of its own live room.
     rooms: ambition_platformer2d_shared_tangle::lifecycle::LiveRoomOf<
@@ -734,7 +735,7 @@ pub fn sync_held_item_visual(
     // The hand of the pose each holder draws (`posed_hand`).
     hands: super::posed_hand::PosedHands,
     mut visuals: Query<
-        (Entity, &HeldItemDrawn, &mut Transform, &mut Sprite, &mut ReachesFrom, Option<&mut super::posed_hand::HeldArtOf>),
+        (Entity, &HeldItemDrawn, &mut Transform, &mut PreparedSpriteFrame, &mut Sprite, &mut ReachesFrom, Option<&mut super::posed_hand::HeldArtOf>),
         With<HeldItemVisual>,
     >,
     mut reported: Local<ReportedOnce>,
@@ -881,7 +882,7 @@ pub fn sync_held_item_visual(
             .unwrap_or(held.item_id);
         wanted.push((held, room, transform, flip_x, flip_y, false, art_root));
     }
-    for (entity, drawn, mut transform, mut sprite, mut root, art_of) in &mut visuals {
+    for (entity, drawn, mut transform, mut frame, mut sprite, mut root, art_of) in &mut visuals {
         let kept = (!art_replaced)
             .then(|| {
                 wanted.iter_mut().find(|(held, room, .., taken, _)| {
@@ -903,9 +904,11 @@ pub fn sync_held_item_visual(
                 }
                 *taken = true;
                 transform.set_if_neq(*wanted_transform);
-                if (sprite.flip_x, sprite.flip_y) != (*flip_x, *flip_y) {
-                    sprite.flip_x = *flip_x;
-                    sprite.flip_y = *flip_y;
+                if (frame.raster.flip_x, frame.raster.flip_y) != (*flip_x, *flip_y) {
+                    frame.raster.flip_x = *flip_x;
+                    frame.raster.flip_y = *flip_y;
+                    sprite.flip_x = frame.raster.flip_x;
+                    sprite.flip_y = frame.raster.flip_y;
                 }
             }
             None => commands.entity(entity).despawn(),
@@ -953,7 +956,7 @@ pub fn sync_held_item_visual(
                     item_id: held.item_id.to_owned(),
                     art_id: held.art_id.to_owned(),
                 },
-                sprite,
+                PreparedSpriteFrame::centered(sprite).with_plane(),
                 transform,
                 Name::new("Held item visual"),
             ),

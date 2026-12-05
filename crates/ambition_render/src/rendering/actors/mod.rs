@@ -125,7 +125,7 @@ mod boss;
 mod sheet_frame;
 pub use sheet_frame::SheetFramePublication;
 #[cfg(feature = "card_view")]
-pub(crate) use sheet_frame::PreparedSheetFrame;
+pub(crate) use sheet_frame::SampledSheetFrame;
 #[cfg(feature = "portal_render")]
 mod limb_seams;
 mod overlays;
@@ -290,7 +290,7 @@ pub fn bind_worn_character_presentation(
                 ae::DEFAULT_PLAYER_BODY_HEIGHT,
             ));
             #[cfg(feature = "card_view")]
-            commands.entity(entity).try_remove::<PreparedSheetFrame>();
+            commands.entity(entity).try_remove::<(super::sprite_frame::PreparedSpriteFrame, SampledSheetFrame)>();
             commands
                 .entity(entity)
                 // `try_*` for the same teardown reason as the bind above.

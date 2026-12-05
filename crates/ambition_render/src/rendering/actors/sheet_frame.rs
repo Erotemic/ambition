@@ -1,5 +1,7 @@
 use bevy::prelude::*;
 use bevy::sprite::{Anchor, SpriteImageMode};
+#[cfg(feature = "card_view")]
+use super::super::sprite_frame::PreparedSpriteFrame;
 
 /// The sampled sheet cell and its local quad, before either output draws it.
 pub(super) struct SheetFrame<'a> {
@@ -61,19 +63,16 @@ impl SheetFrame<'_> {
     }
 }
 
-// Only a build with scene consumers keeps a frame after plane binding.
+/// Identifies a sample that the card view releases when its outputs stop.
 #[cfg(feature = "card_view")]
 #[derive(Component)]
-pub(crate) struct PreparedSheetFrame {
-    pub(crate) raster: Sprite,
-    pub(crate) anchor: Anchor,
-}
+pub(crate) struct SampledSheetFrame;
 
 #[derive(bevy::ecs::system::SystemParam)]
 pub struct SheetFramePublication<'w, 's> {
     commands: Commands<'w, 's>,
     #[cfg(feature = "card_view")]
-    frames: Query<'w, 's, &'static mut PreparedSheetFrame>,
+    frames: Query<'w, 's, &'static mut PreparedSpriteFrame, With<SampledSheetFrame>>,
     #[cfg(feature = "card_view")]
     cards: Option<Res<'w, crate::rendering::card_view::CardViewSettings>>,
 }
@@ -110,7 +109,10 @@ impl SheetFramePublication<'_, '_> {
             );
             raster.image_mode = mode.clone();
             let _ = frame.bind(&mut raster, None, false);
-            self.commands.entity(entity).try_insert(PreparedSheetFrame { raster, anchor });
+            self.commands.entity(entity).try_insert((
+                PreparedSpriteFrame { raster, anchor },
+                SampledSheetFrame,
+            ));
         }
     }
 

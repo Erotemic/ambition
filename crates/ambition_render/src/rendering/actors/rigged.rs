@@ -1513,7 +1513,7 @@ fn sample_rigged_presentations(
     presentation_time: Option<ambition_time::PresentationTime>,
     layouts: Option<Res<Assets<TextureAtlasLayout>>>,
     #[cfg(feature = "card_view")]
-    scene: Query<&super::PreparedSheetFrame, Without<super::SpriteOriginalState>>,
+    scene: Query<&super::super::sprite_frame::PreparedSpriteFrame, Without<super::SpriteOriginalState>>,
 ) {
     for (&RiggedPresentationOf(root), mut presentation, mut sample) in &mut owners {
         let sample = &mut *sample;

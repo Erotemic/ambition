@@ -1210,3 +1210,8 @@ Maybe there is a boss: A NEW CAR!
 
 Oh, it would be funny if tezla had a dialog line about how they used to make
 cars, but it wasn't working out.
+
+---
+
+For my final boss fight, it would be fun if I was playing guitar hero, in the
+fight, and your job was to make me mess up.

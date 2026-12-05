@@ -468,18 +468,24 @@ drawn. A ceiling tech asks for `ceiling_tech`, then the wall's row, then a
 fall (`body_state_clip`); measured on the published sheets, 22 characters
 draw it apart from their wall tech, among them the three Polygons and
 George. The renderer trace reports the requested row, selected candidate,
-drawn row and frame, occurrence, and clock. A live Polygon ceiling-tech
-capture remains open.
+drawn row and frame, occurrence, and clock.
 
-Two inspected routes lose an authored distinction:
+**Live capture (2026-12-05).** Pointed Polygon contacts the underside of
+the Smash stage on tick 187. A timed Dash press ends the tumble on tick
+188. Both renderer modes draw `ceiling_tech` at frame zero. The no-press
+control continues to draw `launch_up`. The extended plane capture reaches
+frame five and returns to `fall`. The row still uses the sheet clock.
+[Capture record](../../../dev/ambition_dev_measurements/summaries/pointed-polygon-ceiling-tech-20261205.md)
 
-- Full chargen publication includes `land`, but the ordinary soft landing
-  requests `LandRecovery`, whose enum binding does not recognize `land`
-  and can fall back to idle. Odile and Coulomba select the full row set.
+Two original routes lost an authored distinction:
+
+- Full chargen publication includes `land`. The ordinary soft landing
+  requested `LandRecovery`, whose enum binding could fall back to idle.
+  Odile and Coulomba select the full row set.
   Source: [chargen sheets](../../../tools/ambition_sprite2d_renderer/ambition_sprite2d_renderer/chargen/sheets.py),
   [animation names](../../../crates/ambition_sprite_sheet/src/character/anim.rs)
   and [character catalog](../../../game/ambition_content/assets/data/character_catalog.ron).
-- `body_state_clip` maps both `WallTech` and `CeilingTech` to
+- `body_state_clip` mapped both `WallTech` and `CeilingTech` to
   `wall_tech`. The three Polygon motion libraries have distinct keyed
   wall and ceiling clips; George authors both too. Source:
   [selector](../../../crates/ambition_character_sprites/src/anim/mod.rs),
@@ -492,9 +498,8 @@ agree. Request ceiling tech separately, with an explicit fallback for a
 family that has no such art. Preserve the shipped `hit`/`hurt` and
 `idle`/`rest` aliases. Do not require every rig to publish the same rows.
 
-Use one ordinary campaign landing and one Polygon ceiling tech to prove the
-selector reaches the existing art. Use the renderer trace to check the
-choice against the game capture.
+Scout's landing capture in CLIP1 and the Polygon capture exercise these
+bindings in the running game.
 
 ### CLIP3 — Preserve source motion under ruleset retiming
 

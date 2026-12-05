@@ -83,6 +83,30 @@ pub enum PortalCarryOrder {
     Exit(Entity),
 }
 
+/// The current bounds and placement of a mesh that a spatial view can draw.
+#[derive(Component, Clone, Copy, PartialEq)]
+pub struct PortalSpatialSource {
+    pub bounds: Aabb,
+    pub pose: GlobalTransform,
+}
+
+/// The admitted parts of a drawable family for a spatial view.
+pub struct PortalSpatialFamily {
+    pub frame: PortalWorldFrame,
+    pub members: Vec<Entity>,
+    pub pieces: Vec<PortalSpatialPiece>,
+}
+
+/// The transfer and world planes of an admitted part.
+pub struct PortalSpatialPiece {
+    pub map: ae::frame::Sim2,
+    pub planes: Vec<Vec4>,
+}
+
+/// Spatial work for the current carry update.
+#[derive(Resource, Default)]
+pub struct PortalSpatialCarries(pub Vec<PortalSpatialFamily>);
+
 /// Bookkeeping: the layers a carried drawable had before the carry put it on
 /// its camera's layer. Given back at the start of each frame
 /// ([`give_back_carried_layers`]), so the systems of a frame see a drawable's
@@ -201,6 +225,8 @@ struct Carry {
     /// The root drawable that gives the family its order.
     drawable: Entity,
     members: Vec<Entity>,
+    spatial: Vec<Entity>,
+    raster: bool,
     /// Engine-space bounds of what it carries.
     min: Vec2,
     max: Vec2,
@@ -235,6 +261,16 @@ fn engine_bounds(frame: &PortalWorldFrame, aabb: &Aabb, at: &Transform) -> (Vec2
         }
     }
     (min, max)
+}
+
+fn spatial_bounds(frame: &PortalWorldFrame, source: &PortalSpatialSource) -> (Vec2, Vec2) {
+    let center = source.pose.transform_point(source.bounds.center.into());
+    let half = source.bounds.half_extents;
+    let basis = source.pose.affine().matrix3;
+    let extent = basis.x_axis.abs() * half.x + basis.y_axis.abs() * half.y + basis.z_axis.abs() * half.z;
+    let center = ae::config::bevy_size_to_world(frame.size, center.truncate());
+    let half = Vec2::new(extent.x, extent.y);
+    (center - half, center + half)
 }
 
 /// A sprite's local bounds, as `bevy_sprite` computes its `Aabb`: its custom
@@ -313,14 +349,17 @@ pub struct CarryCameras<'w, 's> {
 }
 
 // A prepared surface can supply bounds before it has a 2D binding.
-type CarryablePicture =
+type RasterPicture =
     Or<(With<Sprite>, With<PreparedSpriteFrame>, With<Mesh2d>, With<Text2d>, (With<Aabb>, With<PlanarMeshSource>))>;
+type CarryablePicture = Or<(RasterPicture, With<PortalSpatialSource>)>;
 
 /// A drawable's family and its layers.
 #[derive(bevy::ecs::system::SystemParam)]
 pub struct CarryFamilies<'w, 's> {
     drawn_with: Query<'w, 's, (Entity, &'static PortalDrawnWith)>,
     children: Query<'w, 's, &'static Children>,
+    spatial: Query<'w, 's, (&'static PortalSpatialSource, &'static Visibility)>,
+    raster: Query<'w, 's, (), RasterPicture>,
     placed: Query<
         'w,
         's,
@@ -401,8 +440,13 @@ pub fn carry_through_pairs(
     mut families: CarryFamilies,
     quads: Query<(), With<PortalBodyPiece>>,
     selection: Option<Res<PortalCarrySelection>>,
+    mut spatial_carries: Option<ResMut<PortalSpatialCarries>>,
     mut pool: ResMut<CarryQuadPool>,
 ) {
+    if let Some(spatial) = spatial_carries.as_deref_mut() {
+        spatial.0.clear();
+    }
+    let has_spatial = spatial_carries.is_some() && !families.spatial.is_empty();
     // Cut at the time bodies are drawn (`PortalPresentedTime`): a drawable
     // is drawn there, so the opening it is cut by is too. The links the
     // bodies stepped through (the tick's end) only name which link a part
@@ -481,10 +525,15 @@ pub fn carry_through_pairs(
                     passages.budget_for(Some(view.body), Some(placement.room))
                 }),
             };
-            let bounds = current_bounds(sprite, prepared, aabb, images, assets.atlases.as_deref());
-            let (min, max) = bounds.map_or((view.pos - view.size * 0.5, view.pos + view.size * 0.5), |aabb| {
-                engine_bounds(&placement.frame, &aabb, at)
-            });
+            let spatial = has_spatial.then(|| families.spatial.get(visual).ok()).flatten();
+            let (min, max) = if let Some((source, _)) = spatial {
+                spatial_bounds(&placement.frame, source)
+            } else {
+                let bounds = current_bounds(sprite, prepared, aabb, images, assets.atlases.as_deref());
+                bounds.map_or((view.pos - view.size * 0.5, view.pos + view.size * 0.5), |aabb| {
+                    engine_bounds(&placement.frame, &aabb, at)
+                })
+            };
             carries.push(Carry {
                 room: placement.room,
                 frame: placement.frame,
@@ -495,6 +544,8 @@ pub fn carry_through_pairs(
                 reach,
                 drawable: visual,
                 members: Vec::new(),
+                spatial: Vec::new(),
+                raster: true,
                 min,
                 max,
                 z: at.translation.z,
@@ -507,7 +558,8 @@ pub fn carry_through_pairs(
                 continue;
             }
             // The room's ground and the carry's own copies are never carried.
-            if at.translation.z <= crate::PORTAL_EXIT_COPY_TOP {
+            let spatial = has_spatial.then(|| families.spatial.get(drawable).ok()).flatten();
+            if at.translation.z <= crate::PORTAL_EXIT_COPY_TOP && spatial.is_none() {
                 continue;
             }
             let Some(placement) = frames.of(drawable) else {
@@ -517,13 +569,20 @@ pub fn carry_through_pairs(
             if all.is_empty() {
                 continue;
             }
-            let Some(aabb) = current_bounds(sprite, prepared, aabb, images, assets.atlases.as_deref()) else {
-                continue;
+            let (min, max) = if let Some((source, _)) = spatial {
+                spatial_bounds(&placement.frame, source)
+            } else {
+                let Some(aabb) = current_bounds(sprite, prepared, aabb, images, assets.atlases.as_deref()) else {
+                    continue;
+                };
+                engine_bounds(&placement.frame, &aabb, at)
             };
-            let (min, max) = engine_bounds(&placement.frame, &aabb, at);
             // It reaches out from its own centre, or from the point it says.
             let root = reaches_from.map_or_else(
-                || ae::config::bevy_size_to_world(placement.frame.size, at.translation.truncate()),
+                || {
+                    let center = spatial.map_or(at.translation, |(source, _)| source.pose.translation());
+                    ae::config::bevy_size_to_world(placement.frame.size, center.truncate())
+                },
                 |from| from.0,
             );
             let Some(links) = links_by_room.get(&Some(placement.room)) else { continue; };
@@ -558,6 +617,8 @@ pub fn carry_through_pairs(
                 reach: None,
                 drawable,
                 members: Vec::new(),
+                spatial: Vec::new(),
+                raster: true,
                 min,
                 max,
                 z,
@@ -572,6 +633,7 @@ pub fn carry_through_pairs(
             attached_to.entry(with.0).or_default().push(entity);
         }
         for carry in &mut carries {
+            let mut has_raster = false;
             let mut pending = vec![carry.drawable];
             while let Some(entity) = pending.pop() {
                 if carry.members.contains(&entity) {
@@ -584,10 +646,22 @@ pub fn carry_through_pairs(
                 if let Some(attached) = attached_to.get(&entity) {
                     pending.extend(attached.iter().copied());
                 }
+                let on_world = on_the_world(families.layers.get(entity).ok());
+                if on_world && has_spatial {
+                    has_raster |= families.raster.contains(entity);
+                    if let Ok((source, shown)) = families.spatial.get(entity) {
+                        if *shown != Visibility::Hidden {
+                            carry.spatial.push(entity);
+                            let (min, max) = spatial_bounds(&carry.frame, source);
+                            carry.min = carry.min.min(min);
+                            carry.max = carry.max.max(max);
+                        }
+                    }
+                }
                 // An attachment can extend past the body's picture. Include
                 // its bounds in the capture and use the body's cut.
                 if let Ok((at, shown, aabb, sprite, prepared)) = families.attachments.get(entity) {
-                    if *shown != Visibility::Hidden && on_the_world(families.layers.get(entity).ok()) {
+                    if *shown != Visibility::Hidden && on_world {
                         if let Some(aabb) = current_bounds(sprite, prepared, aabb, images, assets.atlases.as_deref()) {
                             let (min, max) = engine_bounds(&carry.frame, &aabb, at);
                             carry.min = carry.min.min(min);
@@ -596,6 +670,7 @@ pub fn carry_through_pairs(
                     }
                 }
             }
+            carry.raster = carry.spatial.is_empty() || has_raster;
         }
     }
 
@@ -610,13 +685,17 @@ pub fn carry_through_pairs(
     let requested: Vec<_> = carries.iter().map(|carry| {
         let span = (carry.max - carry.min).max_element().max(1.0) + 4.0 / density;
         let wanted = (span * density).ceil();
-        let side = (wanted.clamp(1.0, MAX_SIDE as f32) as u32).next_power_of_two().max(MIN_SIDE);
+        let side = if carry.raster {
+            (wanted.clamp(1.0, MAX_SIDE as f32) as u32).next_power_of_two().max(MIN_SIDE)
+        } else {
+            0
+        };
         (span, side, wanted)
     }).collect();
     let sides = capture_plan(&requested.iter().map(|(_,side,_)| *side).collect::<Vec<_>>(), atlas.budget.max_texture_bytes);
     atlas.load = PortalCarryLoad { families: carries.len(),
         reduced_resolution: sides.iter().zip(&requested).filter(|(side,(_,_,wanted))| **side > 0 && (**side as f32) < *wanted).count(),
-        material_proxies: sides.iter().filter(|side| **side == 0).count(), ..Default::default() };
+        material_proxies: sides.iter().zip(&carries).filter(|(side, carry)| **side == 0 && carry.raster).count(), ..Default::default() };
     if atlas.load.material_proxies > 0 && !atlas.warned_fallback {
         bevy::log::warn!(families=atlas.load.material_proxies, "portal capture storage exhausted; draw admitted material proxies");
         atlas.warned_fallback = true;
@@ -678,8 +757,9 @@ pub fn carry_through_pairs(
             (hi.x - (centre.x - half.x)) / span,
             (hi.y - (centre.y - half.y)) / span,
         );
-        let proxy = capture.is_none();
-        let (source_map, source_middle, source_size, canonical_proxy) = if proxy {
+        let proxy = carry.raster && capture.is_none();
+        // Keep the mesh partition the same at all capture sizes.
+        let (source_map, source_middle, source_size, canonical_proxy) = if proxy && carry.spatial.is_empty() {
             match bodies.get(carry.drawable) {
                 Ok((_, view, _, None)) => match view.material.at(view.pos) {
                     Ok(map) => (map, Vec2::ZERO, view.canonical_size, true),
@@ -706,6 +786,21 @@ pub fn carry_through_pairs(
         // the hop limit showed its tip through the host.
         let Ok(cut) = ae::frame::thread::short_of_refusal(cut, material, &links) else { continue; };
         if cut.is_empty() { continue; }
+        if let Some(spatial) = spatial_carries.as_deref_mut().filter(|_| !carry.spatial.is_empty()) {
+            spatial.0.push(PortalSpatialFamily {
+                frame: carry.frame,
+                members: carry.spatial.clone(),
+                pieces: cut.iter().map(|piece| PortalSpatialPiece {
+                    map: piece.transform(),
+                    planes: piece.active_bounds().iter()
+                        .map(|plane| clip_plane_render(&carry.frame, plane.point, plane.inward))
+                        .collect(),
+                }).collect(),
+            });
+        }
+        if !carry.raster {
+            continue;
+        }
         let through = cut.iter().any(VolumePiece::is_carried);
         let image = match &capture {
             Some((_,image)) => image.clone(),
@@ -747,6 +842,9 @@ pub fn carry_through_pairs(
         // the world too, whole, for that frame.
         let handoff = pool.0.made() > fresh_quads_before;
         for member in &carry.members {
+            if carry.spatial.contains(member) {
+                continue;
+            }
             let own = families.layers.get(*member).ok().cloned();
             let own = own.as_ref();
             // A part drawn into an impostor, a parallax panel: not the world's.

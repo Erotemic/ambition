@@ -137,7 +137,7 @@ fn a_world_value_written_in_one_room_is_read_in_another_and_saved() {
     let _ = std::fs::remove_dir_all(dir);
 }
 
-const ISLAND_SOURCE: &str = r#"
+pub(crate) const ISLAND_SOURCE: &str = r#"
 fn declare() {
     #{provider: "world_island_probe", key: "count", schemas: [
         #{key: "root", fields: [

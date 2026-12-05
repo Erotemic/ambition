@@ -414,9 +414,10 @@ source that no longer asks for the crossing leaves none. Native probes
 the destination, and a guest ten frames late delayed the commit from tick
 111 to 122 with one decision and one body. Not driven natively: a source
 correction that withdraws a decision (it holds by the rollback component),
-and a carried item through the hosted case. Still open: binding the
-destination instance at the decision, and keeping the destination's
-history across an import
+and a carried item through the hosted case. Since 2026-12-04 the
+destination also binds the decision: one that changes while the crossing
+waits is decided again. Still open: keeping the destination's history
+across an import (the later protocol above)
 ([XR4](cross-room-travel-and-custody.md#xr4--publish-the-room-history-cut)).
 
 ### ISL-3b / CW4 — ask finality of the history that produced the request

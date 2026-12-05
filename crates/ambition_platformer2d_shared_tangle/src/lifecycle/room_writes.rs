@@ -118,6 +118,24 @@ pub fn take_beyond_the_horizon<T>(
 #[derive(Resource, Clone, Copy)]
 pub struct SimulationIslands(pub fn(&World) -> bool);
 
+/// Which App settles the shared world's operations that its simulation
+/// requests (HP1). A composition selects it, apart from which native work
+/// runs speculatively; each world owner reads it where it settles.
+///
+/// Executing native gameplay does not make an App a world committer: a
+/// hosted guest that predicts its own body runs the scripts that request
+/// world writes, but the host executes the same inputs and settles them.
+#[derive(Resource, Clone, Copy, Debug, Default, PartialEq, Eq)]
+pub enum WorldCommitAuthority {
+    /// This App settles: an offline game, a GGRS peer, a hosted host.
+    #[default]
+    Local,
+    /// Another App settles from the inputs it executes. A request held here
+    /// is speculation, kept for this App's own corrections and never settled:
+    /// its writer stays admitted, as the host's decision does not reach it.
+    Remote,
+}
+
 /// One native rollback authority. Allocation rooms do not define membership.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum SimulationIsland {

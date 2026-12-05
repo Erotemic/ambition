@@ -1,7 +1,7 @@
 # Presentation order and optional 2.5D rendering
 
 **State:** PO1, PO2, RV1 and the RV2 cart pilot landed 2026-11-25.
-RV3 shares prepared planar meshes and flash cues between both outputs.
+RV3 shares prepared planar meshes, flash cues, and parallax panels.
 Sprite frame preparation and device verification remain open.
 Selected by the maintainer on 2026-11-21. The customers
 are Scout inside and outside the cart, consistent order for body parts and
@@ -1168,8 +1168,13 @@ shared value preparation are sufficient until source proves otherwise.
    drawn from parts. Medium captures show GNU-ton in front of the Giant
    GNU in 2D and side-on 2.5D.
 
-   Sheet-backed actors, held art, scenery, and parallax still read the
-   sprite frame state used by the plane output. Portal capture and
+   A parallax panel supplies the image and size for its view. The plane
+   renderer binds a sprite when a camera uses the panel's layers. The card
+   renderer reads the panel directly. Portal cameras place their own sprites
+   from the selected room's panels.
+
+   Sheet-backed actors, held art, and other scenery still read the sprite
+   frame state used by the plane output. Portal capture and
    whole-group composition use private plane cameras when needed.
 
    The [matched frame timing recipe](../../../scripts/measure/README.md#matched-2d-and-25d-frame-timing)

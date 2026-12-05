@@ -2676,13 +2676,14 @@ cross-island live portal. Preserve the authored lab and common-body work.
 RV3 has baked and sheet bodies, held art, group fades and hit flash support.
 `7cff2a1e50` shares portal surfaces and flash selection before draw binding.
 `d5f6b32b30` moves the remaining shaded card surfaces to shared preparation.
+The plane, card, and portal outputs share prepared parallax panels.
 Sprite-backed scene preparation and device verification stay open.
 Preserve the maintainer's product order.
 
 **Failure / customer:** both renderers must consume the same sampled pose,
-view and logical order while owning their realization. Side-on still reads
-sprite frame state and uses private plane cameras for portal capture and
-whole-group composition.
+view and logical order while owning their realization. Side-on reads sprite
+frame state for sheet-backed bodies, held art, and other scenery. It uses
+private plane cameras for portal capture and whole-group composition.
 
 **Owner:** [presentation order and optional 2.5D rendering](engine/presentation-order-and-25d-rendering.md).
 PVS-2 retains visual sampling; portal P5/P6 retains projection/capture.

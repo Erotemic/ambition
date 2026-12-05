@@ -367,8 +367,8 @@ Bob in the lab:
 
 No script port uses an item, so the native appliers are the only callers.
 The first hosted witness did not exercise source retirement. The November
-24 owner tests below now cover source and recipient retirement; the same
-cases inside the hosted two-room witness remain unexercised.
+24 owner tests below cover source and recipient retirement, and case 9 of
+the hosted witness (2026-12-05) exercises both in the two-room host.
 
 ### CW2 follow-up — preserve authority under pressure
 
@@ -598,9 +598,15 @@ now stated and witnessed in `committed_bag::retirement_tests`:
   (`committed_bag::forget`).
 
 Not exercised:
-- Retirement inside the hosted two-room witness (the receipt above drives
-  the bag owner directly).
 - Recipient identity is still `SimId` plus room, not a stable occurrence.
+- Done 2026-12-05, retirement in the hosted witness: case 9 has Bob press
+  his room's door into Alice's room, then use a cell, while Alice's input
+  arrives only up to the tick before the use. A crossing commits at a
+  confirmed frame, so his room retires first, with the use still held. The
+  use's source and its recipient's room are the same retired room. At the
+  cut the use is still decided (`allocated`, the cell leaves the bag), Bob
+  is not healed at his new address, and the next tick settles it
+  `returned`: one cell back, no open allocation, and nothing settles again.
 - Done 2026-12-04, replayed admission: case 8 of the hosted witness stamps
   Bob's cell use as a host intent, the road a menu uses. A late input
   rewinds his room across the use, the replay makes the same proposal

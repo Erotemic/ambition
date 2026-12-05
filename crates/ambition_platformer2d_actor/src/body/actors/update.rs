@@ -2238,6 +2238,7 @@ pub(super) fn attack_kit_of(
                 if seen.legality != ActionLegality::Now && legality == ActionLegality::Now {
                     seen.binding = AttackBinding { verb, direction };
                     seen.legality = legality;
+                    seen.run_stance = selected.running_attack;
                 }
                 continue;
             }
@@ -2253,6 +2254,9 @@ pub(super) fn attack_kit_of(
                 binding: AttackBinding { verb, direction },
                 legality,
                 wear,
+                // The press reached it through the run, so it is this move
+                // only while the brain keeps steering along the run.
+                run_stance: selected.running_attack,
             });
         }
     }
@@ -2475,15 +2479,22 @@ fn capture_candidate(
     use ambition_entity_catalog::smash_capture::{CAPTURE_ATTEMPT, CaptureAttemptParams};
 
     // The press resolves as `trigger_moveset_moves` resolves it.
-    let request = ambition_combat::moveset::MoveRequest {
+    let press = ambition_combat::moveset::MoveRequest {
         verb: ambition_combat::moveset::RequestedVerb::Grab,
         direction: AttackDir::Neutral,
         grounded,
         running,
         held: ambition_combat::moveset::HeldMelee::Unarmed,
-    }
-    .select(&moveset.0);
+    };
+    let request = press.select(&moveset.0);
     let spec = request.spec?;
+    // The running grab is the run's only while the brain keeps steering
+    // along it: the trigger reads the run after this tick's step.
+    let run_stance = running
+        && ambition_combat::moveset::MoveRequest { running: false, ..press }
+            .select(&moveset.0)
+            .spec
+            .is_none_or(|standing| standing.id != spec.id);
     // ⭐ THE GRAB IS STILL THE GATE — a body with no `GRAB_VERB` move offers no
     // capture candidate — but the REACH, the COVERAGE and the unblockability
     // are `MoveSpec::frame_data`'s now. They were derived here, which meant
@@ -2534,6 +2545,7 @@ fn capture_candidate(
         },
         // Filled by the caller, which is the layer holding the stale ring.
         wear: ambition_characters::brain::attack_kit::MoveWear::FRESH,
+        run_stance,
     })
 }
 

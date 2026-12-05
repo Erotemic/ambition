@@ -133,6 +133,7 @@ fn rig_kit() -> Vec<AttackCandidate> {
             },
             legality: ActionLegality::Now,
             wear: ambition_characters::brain::attack_kit::MoveWear::FRESH,
+            run_stance: false,
         },
         AttackCandidate {
             move_id: "rig_smash".into(),
@@ -143,6 +144,7 @@ fn rig_kit() -> Vec<AttackCandidate> {
             },
             legality: ActionLegality::Now,
             wear: ambition_characters::brain::attack_kit::MoveWear::FRESH,
+            run_stance: false,
         },
         AttackCandidate {
             move_id: "rig_uptilt".into(),
@@ -153,6 +155,7 @@ fn rig_kit() -> Vec<AttackCandidate> {
             },
             legality: ActionLegality::Now,
             wear: ambition_characters::brain::attack_kit::MoveWear::FRESH,
+            run_stance: false,
         },
     ]
 }

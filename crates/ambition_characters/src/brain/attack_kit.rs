@@ -77,6 +77,12 @@ pub struct AttackCandidate {
     /// will apply, resolved by the caller. [`MoveWear::FRESH`] for a world that
     /// declares no staling and for a move nobody has landed lately.
     pub wear: MoveWear,
+    /// The caller resolved this press through the body's RUN STANCE (a dash
+    /// attack or running grab): the move the press starts only while the body
+    /// keeps steering along its run, which is the kernel's condition for an
+    /// attack out of a run. A brain pressing it holds the run steer through
+    /// the press; `false` for every row a run does not change.
+    pub run_stance: bool,
 }
 
 /// **WHAT THIS BODY'S OWN RECENT LANDINGS ARE ABOUT TO DO TO THIS MOVE.**

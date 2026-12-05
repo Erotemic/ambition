@@ -299,6 +299,7 @@ depth one. At Medium in Portal Lab, the side-on view shows a mesh beyond
 the smaller reflected exit in one 256 by 600 capture. The plane view uses
 zero 3D captures. P5/P6 still own the transported oblique viewpoint and
 nested capture dependencies. Keep complete family capture for PV4.
+[Portal Lab capture record](../../../dev/ambition_dev_measurements/summaries/spatial-portal-windows-20261205.md)
 
 The first 3D cart pilot can explicitly omit portals. General rollout must
 cover two observers of one room and cannot silently omit 3D carried objects.

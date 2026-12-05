@@ -8,6 +8,8 @@ use ambition_characters::perception::{SolidKind, WorldView};
 use ambition_entity_catalog::AuthoredRecoveryRoute;
 use ambition_platformer2d_core::{self as ae, Aabb, AabbExt, Vec2};
 
+use crate::util::SignumOr;
+
 /// Current movement authority for a fighter's sustained recovery.
 #[derive(Clone, Copy, Debug, Default)]
 pub enum RecoveryControl {
@@ -44,18 +46,21 @@ pub(super) fn recovery_input(
             )
         })
         .map(|own| own.instance);
+    if let (Some(Guiding(_)), RecoveryControl::Flight(flight)) = (state.sustained_recovery, control) {
+        return Some(flight.recovery_input(
+            snapshot.actor_facing,
+            state.perception.perceive().as_deref(),
+        ));
+    }
     let instance = match state.sustained_recovery {
-        Some(Guiding(instance)) => {
-            if let RecoveryControl::Flight(flight) = control {
-                return Some(flight.recovery_input(
-                    snapshot.actor_facing,
-                    state.perception.perceive().as_deref(),
-                ));
+        Some(Guiding(instance) | Released(instance)) => {
+            let landing = landing_input(state, snapshot);
+            if landing.is_some() || accepted == Some(instance) {
+                state.sustained_recovery = Some(Released(instance));
+                return landing;
             }
-            state.sustained_recovery = (accepted == Some(instance)).then_some(Released(instance));
-            return None;
+            accepted
         }
-        Some(Released(instance)) if accepted == Some(instance) => return None,
         Some(Acquiring(instance)) if !matches!(control, RecoveryControl::Absent) => Some(instance),
         _ => accepted,
     };
@@ -70,6 +75,27 @@ pub(super) fn recovery_input(
     }
     let mut input = ActorControlFrame::neutral();
     input.facing = snapshot.actor_facing;
+    Some(input)
+}
+
+fn landing_input(state: &FighterState, snapshot: &BrainSnapshot) -> Option<ActorControlFrame> {
+    if !snapshot.alive || snapshot.actor_on_ground || snapshot.captured || snapshot.holding_captive {
+        return None;
+    }
+    let mut input = ActorControlFrame::neutral();
+    input.facing = snapshot.actor_facing;
+    if snapshot.execution_withheld {
+        return Some(input);
+    }
+    let view = state.perception.perceive()?;
+    if super::reeling::still_reeling(view) {
+        return None;
+    }
+    // If the rider falls past the floor, use the shared recovery planner again.
+    let ledge = view.recovery_ledge().filter(|ledge| !ledge.below_top)?;
+    let toward = ledge.toward.signum_or(0.0);
+    input.locomotion = ae::LocalAxes::new(toward, 0.0);
+    input.facing = toward.signum_or(snapshot.actor_facing);
     Some(input)
 }
 

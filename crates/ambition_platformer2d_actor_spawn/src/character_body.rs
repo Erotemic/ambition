@@ -40,6 +40,8 @@ pub struct GrantedBodyFacts {
     /// Its readers are the rig solve and the authored hurtbox pose profiles,
     /// so a body gets it when it has either.
     pub pose_clock: bool,
+    /// The action clock read by the character sheet.
+    pub reaction_clock: bool,
     pub movement_tuning: bool,
     /// The contact value replaced by this character. Inner absence removes it.
     pub body_contact: Option<Option<ambition_platformer2d_core::movement::BodyContact>>,
@@ -85,7 +87,7 @@ pub struct DisplacedGeometry {
 }
 
 /// The body has a reader of [`ambition_combat::hurtbox_resolution::BodyPoseClock`]:
-/// a semantic rig, or authored hurtbox pose profiles.
+/// a semantic rig or authored hurtbox pose profiles.
 fn reads_the_pose_clock(prepared: &ambition_characters::prepared::PreparedCharacterDefinition) -> bool {
     prepared.body_rig.is_some() || prepared.hurtboxes.as_ref().is_some_and(|doc| !doc.poses.is_empty())
 }
@@ -107,6 +109,7 @@ impl GrantedBodyFacts {
             hurtboxes: prepared.hurtboxes.is_some(),
             body_rig: prepared.body_rig.is_some(),
             pose_clock: reads_the_pose_clock(prepared),
+            reaction_clock: prepared.sheet.is_some(),
             movement_tuning: movement_tuning.is_some(),
             body_contact: prepared.locomotion.and_then(|motion| motion.body_contact).map(|_| None),
             // Filled by the grant's capture edit, which reads the body.
@@ -152,6 +155,7 @@ impl GrantedBodyFacts {
             hurtboxes,
             body_rig,
             pose_clock,
+            reaction_clock,
             movement_tuning,
             body_contact,
             posed_body,
@@ -191,6 +195,9 @@ impl GrantedBodyFacts {
         }
         if pose_clock {
             scope.remove::<ambition_combat::hurtbox_resolution::BodyPoseClock>();
+        }
+        if reaction_clock {
+            scope.remove::<ambition_combat::hurtbox_resolution::BodyReactionClock>();
         }
         if let Some(contact) = body_contact {
             match contact {
@@ -562,6 +569,9 @@ pub fn grant_prepared_character_body(sprite_content: &ambition_sprite_sheet::Spr
         // admitted rig, were hit through their standing box in hitstun too.
         if reads_the_pose_clock(prepared) {
             scope.queue_component_upsert(ambition_combat::hurtbox_resolution::BodyPoseClock::default, |_| {});
+        }
+        if prepared.sheet.is_some() {
+            scope.queue_component_upsert(ambition_combat::hurtbox_resolution::BodyReactionClock::default, |_| {});
         }
         // THE AUTHORED BODY, which had no consumer at all.
         //

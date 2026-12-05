@@ -51,10 +51,8 @@ pub struct CharacterAnimator {
     clip_occurrence: Option<u32>,
     /// The pose whose transitions the clip shown takes ([`Self::transition_beat`]).
     clip_beat: Option<CharacterAnim>,
-    /// When `Some`, the clip row is SLAVED to a move's normalized progress
-    /// (`floor(phase * frames)`) instead of the sheet's frame clock. Set each
-    /// frame by [`Self::slave_clip_to`]; cleared by any new request.
-    clip_phase: Option<f32>,
+    /// Clock supplied by the current clip request.
+    clip_cursor: Option<ClipCursor>,
     /// The clip row loops on the sheet's clock ([`Self::request_loop`]).
     clip_loops: bool,
     /// Drawing the current row's MIRROR row (the character seen from its other
@@ -134,6 +132,12 @@ enum SocialPose {
     StandingUp,
 }
 
+#[derive(Clone, Copy, Debug)]
+enum ClipCursor {
+    Phase(f32),
+    ActionSeconds(f32),
+}
+
 impl CharacterAnimator {
     pub fn new(asset: &CharacterSpriteAsset) -> Self {
         Self {
@@ -144,7 +148,7 @@ impl CharacterAnimator {
             clip_slot: None,
             clip_occurrence: None,
             clip_beat: None,
-            clip_phase: None,
+            clip_cursor: None,
             clip_loops: false,
             mirrored: false,
             frame: 0,
@@ -367,7 +371,7 @@ impl CharacterAnimator {
         // A semantic request also clears the clip. A stale clip would pin the
         // body to one authored row.
         let had_clip = self.clip_slot.take().is_some();
-        self.clip_phase = None;
+        self.clip_cursor = None;
         self.clip_loops = false;
         if self.current == anim && !had_clip {
             return;
@@ -607,7 +611,7 @@ impl CharacterAnimator {
     pub fn show_cell(&mut self, slot: usize, frame: usize) {
         let count = self.spec.row_at(slot).frame_count.max(1);
         self.clip_slot = Some(slot);
-        self.clip_phase = None;
+        self.clip_cursor = None;
         self.clip_loops = false;
         self.mirrored = false;
         self.frame = frame.min(count - 1);
@@ -635,17 +639,41 @@ impl CharacterAnimator {
     /// clears it. A phase with no clip row showing is ignored — the body fell
     /// back to a semantic pose, which keeps its own clock.
     pub fn slave_clip_to(&mut self, phase: Option<f32>) {
-        self.clip_phase = self.clip_slot.and(phase);
+        self.clip_cursor = self.clip_slot.and(phase.map(ClipCursor::Phase));
     }
 
     /// Drive the resolved row from elapsed seconds on an external clock.
     pub fn slave_clip_to_seconds(&mut self, elapsed: f32, looping: bool) {
-        self.clip_phase = self.clip_slot.map(|slot| {
-            let duration = self.spec.duration_secs_at(slot);
-            if duration <= 0.0 { return 0.0; }
-            if looping { elapsed.max(0.0).rem_euclid(duration) / duration }
-            else { (elapsed / duration).clamp(0.0, 1.0) }
+        self.clip_cursor = self.clip_slot.map(|slot| {
+            ClipCursor::Phase(self.seconds_phase(slot, elapsed, looping))
         });
+    }
+
+    /// Sample the body's action clock with the selected row's loop rule.
+    pub fn slave_clip_to_action_time(&mut self, elapsed: f32) {
+        self.clip_cursor = self.clip_slot.map(|_| ClipCursor::ActionSeconds(elapsed));
+    }
+
+    /// The action occurrence and its elapsed seconds for pose modifiers.
+    pub fn action_clip_time(&self) -> Option<(u32, f32)> {
+        match self.clip_cursor {
+            Some(ClipCursor::ActionSeconds(elapsed)) => self.clip_occurrence.map(|id| (id, elapsed)),
+            _ => None,
+        }
+    }
+
+    fn seconds_phase(&self, slot: usize, elapsed: f32, looping: bool) -> f32 {
+        let duration = self.spec.duration_secs_at(slot);
+        if duration <= 0.0 { return 0.0; }
+        if looping { elapsed.max(0.0).rem_euclid(duration) / duration }
+        else { (elapsed / duration).clamp(0.0, 1.0) }
+    }
+
+    fn clip_phase(&self, slot: usize) -> Option<f32> {
+        match self.clip_cursor? {
+            ClipCursor::Phase(phase) => Some(phase),
+            ClipCursor::ActionSeconds(elapsed) => Some(self.seconds_phase(slot, elapsed, self.clip_loops)),
+        }
     }
 
     /// Call after the clip request. `legs` supplies the lower body of an
@@ -760,7 +788,7 @@ impl CharacterAnimator {
         if once && self.frame + 1 >= row.frame_count {
             return 0.0;
         }
-        if let (Some(_), Some(phase)) = (self.clip_slot, self.clip_phase) {
+        if let Some(phase) = self.clip_slot.and_then(|slot| self.clip_phase(slot)) {
             return (phase.clamp(0.0, 1.0) * row.frame_count as f32).fract();
         }
         if row.duration_secs <= 0.0 {
@@ -812,12 +840,13 @@ impl CharacterAnimator {
     /// A row asked for with [`Self::request_loop`] starts again.
     fn advance_slot(&mut self, slot: usize, dt: f32) {
         let row = self.spec.row_at(slot);
-        if let (Some(phase), true) = (self.clip_phase, row.frame_count > 0) {
+        if let (Some(phase), true) = (self.clip_phase(slot), row.frame_count > 0) {
             // Slaved to the move: the row spans the move's duration exactly.
             let frame = (phase.clamp(0.0, 1.0) * row.frame_count as f32) as usize;
             self.frame = frame.min(row.frame_count - 1);
             self.elapsed = 0.0;
-            self.clip_held = self.frame + 1 == row.frame_count;
+            let wraps = self.clip_loops && matches!(self.clip_cursor, Some(ClipCursor::ActionSeconds(_)));
+            self.clip_held = !wraps && self.frame + 1 == row.frame_count;
             return;
         }
         if row.frame_count == 0 || row.duration_secs <= 0.0 || self.clip_held {

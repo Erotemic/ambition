@@ -11,7 +11,9 @@
 
 use bevy::prelude::*;
 
+use ambition_characters::actor::BodyCombat;
 use ambition_entity_catalog::{HurtboxDoc, HurtboxVolume};
+use ambition_platformer2d_core::BodyMotionFacts;
 
 /// A body's authored hurtbox document. Absence selects the sprite-derived
 /// compatibility box.
@@ -34,6 +36,36 @@ pub struct BodyPoseClock {
     pub gait_elapsed_s: f32,
 }
 
+/// Reaction beats with separate time origins.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum ReactionBeat {
+    Recoil,
+    Launch,
+    Tumble,
+}
+
+impl ReactionBeat {
+    fn active(combat: &BodyCombat, motion: Option<&BodyMotionFacts>) -> Option<Self> {
+        if let Some(motion) = motion.filter(|motion| motion.tumbling) {
+            return Some(if motion.launched.is_some() { Self::Launch } else { Self::Tumble });
+        }
+        (combat.hitstun_timer > 0.0 || combat.hit_flash > 0.0).then_some(Self::Recoil)
+    }
+}
+
+#[derive(Clone, Copy, Debug, PartialEq)]
+struct ReactionClock {
+    beat: ReactionBeat,
+    occurrence: u32,
+    elapsed_s: f32,
+}
+
+impl ReactionClock {
+    fn matches(self, beat: ReactionBeat, struck: u32) -> bool {
+        self.beat == beat && (beat == ReactionBeat::Tumble || self.occurrence == struck)
+    }
+}
+
 impl BodyPoseClock {
     pub fn new(pose: impl Into<String>, elapsed_s: f32) -> Self {
         Self {
@@ -42,6 +74,44 @@ impl BodyPoseClock {
             gait: Gait::Standing,
             gait_elapsed_s: 0.0,
         }
+    }
+}
+
+/// The action clock for a sheet's reaction pose.
+#[derive(Component, Clone, Copy, Debug, Default, PartialEq)]
+pub struct BodyReactionClock(Option<ReactionClock>);
+
+impl BodyReactionClock {
+    /// Occurrence and proper seconds for the requested reaction. A strike
+    /// that lands after the clock step first shows at its time origin.
+    pub fn sample(&self, beat: ReactionBeat, struck: u32) -> (u32, f32) {
+        self.0
+            .filter(|clock| clock.matches(beat, struck))
+            .map_or((struck, 0.0), |clock| (clock.occurrence, clock.elapsed_s))
+    }
+
+    fn advanced(self, combat: &BodyCombat, motion: Option<&BodyMotionFacts>, dt: f32) -> Self {
+        Self(ReactionBeat::active(combat, motion).map(|beat| {
+            let occurrence = combat.struck_occurrence;
+            match self.0.filter(|clock| clock.matches(beat, occurrence)) {
+                Some(clock) => ReactionClock { elapsed_s: clock.elapsed_s + dt, ..clock },
+                None => {
+                    // The strike was published at the previous combat cut.
+                    // A new movement beat first appears at this cut.
+                    let after_strike = beat == ReactionBeat::Recoil
+                        || self.0.is_some_and(|clock| clock.beat == beat);
+                    ReactionClock { beat, occurrence, elapsed_s: if after_strike { dt } else { 0.0 } }
+                }
+            }
+        }))
+    }
+
+    pub(crate) fn probe(&self) -> u64 {
+        self.0.map_or(0, |reaction| {
+            u64::from(reaction.elapsed_s.to_bits()).rotate_left(11)
+                ^ (u64::from(reaction.occurrence) << 32)
+                ^ (reaction.beat as u64 + 1)
+        })
     }
 }
 
@@ -316,7 +386,7 @@ pub fn resolve_body_hurtboxes(
     }
 }
 
-/// Write each body's pose clock from authoritative simulation state.
+/// Advance the body's pose clocks by the action time released this step.
 ///
 /// Hitstun outranks airborne outranks idle. The gait is written for a body on
 /// the ground and is `Standing` in the air. Both the actors (in `WorldPrep`)
@@ -340,10 +410,10 @@ pub fn advance_body_pose_clocks(
             Option<&ambition_platformer2d_core::BodyMotionFacts>,
             Option<&ambition_platformer2d_shared_tangle::frame_env::ResolvedMotionFrame>,
         ),
-        &mut BodyPoseClock,
-    )>,
+        (Option<&mut BodyPoseClock>, Option<&mut BodyReactionClock>),
+    ), Or<(With<BodyPoseClock>, With<BodyReactionClock>)>>,
 ) {
-    for (entity, ((combat, step), ground, body_mode, scale), (kinematics, facts, frame), mut clock) in &mut bodies {
+    for (entity, ((combat, step), ground, body_mode, scale), (kinematics, facts, frame), (clock, reaction)) in &mut bodies {
         // The body's OWN proper time, the same clock `advance_move_playback` uses.
         // A dilated body's hitstun profile and its move profile must not disagree
         // about how much time passed, or a bullet-time hit resolves against a
@@ -353,6 +423,11 @@ pub fn advance_body_pose_clocks(
         let dt = world_time.entity_dt(ambition_time::ProperTimeScale::dilated(scale.0, scale.1))
             * freeze.scale_of(entity)
             * ambition_characters::actor::BodyActionStep::share(step, combat);
+        if let Some(mut reaction) = reaction {
+            let next = reaction.advanced(combat, facts, dt);
+            reaction.set_if_neq(next);
+        }
+        let Some(mut clock) = clock else { continue; };
         let pose = body_pose(
             combat.hitstun_timer > 0.0,
             body_mode.is_some_and(|m| {

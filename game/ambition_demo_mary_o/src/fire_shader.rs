@@ -28,9 +28,9 @@ use bevy::{
 
 use ambition_platformer2d::persistence::settings::ResolvedVisualQuality;
 use ambition_platformer2d::render::rendering::planar_mesh::{install_planar_mesh_2d, PlanarUnitQuad};
-use ambition_platformer2d::render::rendering::projectile_visuals::{ProjectileVisual, VisualProjectile};
-use ambition_platformer2d::render::rendering::{EntityArt, FeatureVisual};
-use ambition_platformer2d::sim_view::ProjectileView;
+use ambition_platformer2d::projectiles::ProjectileVisualId;
+use ambition_platformer2d::render::rendering::projectile_visuals::ProjectileVisual;
+use ambition_platformer2d::render::rendering::{EntityArt, FeatureVisual, PreparedSpriteFrame};
 use ambition_platformer2d::sprite_sheet::game_assets::EntitySprite;
 
 /// How much larger than its fire a glow is.
@@ -146,11 +146,6 @@ fn flame_picture(asset_server: &AssetServer) -> Handle<Image> {
         .load("sprites/entities/fire_glow.png")
 }
 
-/// Whether the look of a shot is a fire of Mary-O.
-fn is_fire_look(visual_id: &str) -> bool {
-    visual_id == crate::powerups::SPARK_VISUAL
-}
-
 /// Give its glow to each fire that has none: a hazard that is drawn as the
 /// fire orb, and a shot whose look is the spark.
 #[allow(clippy::type_complexity)]
@@ -160,21 +155,20 @@ fn give_each_fire_its_glow(
     mut shared_material: Local<Option<Handle<MaryOFireGlowMaterial>>>,
     mut materials: ResMut<Assets<MaryOFireGlowMaterial>>,
     asset_server: Res<AssetServer>,
-    orbs: Query<(Entity, &EntityArt, &Sprite), (With<FeatureVisual>, Without<HasFireGlow>)>,
-    shots: Query<(Entity, &VisualProjectile, &Sprite), (With<ProjectileVisual>, Without<HasFireGlow>)>,
-    views: Query<&ProjectileView>,
+    orbs: Query<(Entity, &EntityArt, &PreparedSpriteFrame), (With<FeatureVisual>, Without<HasFireGlow>)>,
+    shots: Query<(Entity, &ProjectileVisualId, &PreparedSpriteFrame), (With<ProjectileVisual>, Without<HasFireGlow>)>,
 ) {
     let fires = orbs
         .iter()
         .filter(|(_, art, _)| art.0 == EntitySprite::FireOrb)
-        .map(|(entity, _, sprite)| (entity, sprite))
+        .map(|(entity, _, frame)| (entity, frame))
         .chain(
             shots
                 .iter()
-                .filter(|(_, shot, _)| views.get(shot.0).is_ok_and(|view| is_fire_look(&view.visual_id)))
-                .map(|(entity, _, sprite)| (entity, sprite)),
+                .filter(|(_, look, _)| look.as_str() == crate::powerups::SPARK_VISUAL)
+                .map(|(entity, _, frame)| (entity, frame)),
         );
-    for (fire, sprite) in fires {
+    for (fire, frame) in fires {
         let material = shared_material
             .get_or_insert_with(|| {
                 materials.add(MaryOFireGlowMaterial {
@@ -185,7 +179,7 @@ fn give_each_fire_its_glow(
                 })
             })
             .clone();
-        let size = sprite.custom_size.map_or(DEFAULT_FIRE_SIZE, |size| size.max_element());
+        let size = frame.raster.custom_size.map_or(DEFAULT_FIRE_SIZE, |size| size.max_element());
         commands.entity(fire).try_insert(HasFireGlow).with_children(|children| {
             children.spawn((
                 quad.prepare(material),
@@ -223,6 +217,37 @@ fn retire_glows_out_of_budget(
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn a_prepared_fire_gets_its_light() {
+        let mut app = App::new();
+        app.add_plugins((MinimalPlugins, AssetPlugin::default()))
+            .init_asset::<Image>()
+            .init_asset::<Mesh>()
+            .init_asset::<MaryOFireGlowMaterial>()
+            .init_resource::<PlanarUnitQuad>()
+            .add_systems(Update, give_each_fire_its_glow);
+        let spark = app.world_mut().spawn((
+            ProjectileVisual,
+            ProjectileVisualId(crate::powerups::SPARK_VISUAL.into()),
+            PreparedSpriteFrame::colored(Color::WHITE, Vec2::new(20.0, 16.0)),
+        )).id();
+        let orb = app.world_mut().spawn((
+            FeatureVisual { id: "orb".into() },
+            EntityArt(EntitySprite::FireOrb),
+            PreparedSpriteFrame::colored(Color::WHITE, Vec2::new(16.0, 24.0)),
+        )).id();
+        app.update();
+
+        for (fire, size) in [(spark, 20.0), (orb, 24.0)] {
+            let children = app.world().get::<Children>(fire).expect("the fire has a glow");
+            let glow = app.world().get::<Transform>(children[0]).unwrap();
+            let radius = size * GLOW_SCALE;
+            assert_eq!(glow.scale, Vec3::new(radius, radius, 1.0));
+            let light = app.world().get::<ambition_platformer2d::platformer::gameplay_presentation::CastsLight>(children[0]).unwrap();
+            assert_eq!(light.radius, radius);
+        }
+    }
 
     #[test]
     fn a_headless_app_installs_no_glow() {

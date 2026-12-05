@@ -232,7 +232,20 @@ Still open:
   cases.
 - The home-body receiver's next-tick drain is not correlated with the
   grant.
-- The native fixtures below were not built.
+- The native fixtures below: the two-victim case is built (2026-12-05),
+  `a_tackle_holds_one_of_two`. In `switch_lab` a goblin's real
+  `headlong_charge` strikes two standing goblins set on the other side, on
+  one tick. Both are proposed; the captor holds one by the capture priority,
+  and only that body's hitstun, recoil and staged launch are replaced. The
+  other keeps all three, and both keep the hit's 8 damage. Setting it up
+  showed two things that are policy, not defects: the player's home body has
+  no `ActorSurfaceState`, so it is outside the capture participants and is
+  never taken; and a struck body the hit kills is a corpse and is refused.
+  It runs under the sync test (check distance 7), so the strike and the
+  grant are rewound and resimulated every tick; rollback health holds and
+  the hold stands ten ticks on. Not built yet: an ineligible or struck
+  captor, an occupied endpoint, a receiver-ignored contact and initial-pose
+  refusal.
 
 Combat 908 and smash demo 310 pass (its hit-grab test now asserts that
 asking changes neither body), as do the smash module and combat-port tests

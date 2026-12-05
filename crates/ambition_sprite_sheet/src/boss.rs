@@ -726,7 +726,7 @@ fn build_boss_pages(content: &crate::SpriteContent,
 /// The record `(row, frame)` a boss's sprite is drawn at this frame, published
 /// beside its [`BossAnimator`] by the animation pass, so an overlay draws the
 /// same cell of a companion layer ([`BossAnimator::layer_cell`]).
-#[derive(Component, Clone, Copy, Debug, Default, PartialEq, Eq)]
+#[derive(Component, Clone, Copy, Debug, Default, PartialEq)]
 pub struct BossDrawnCell {
     pub row: usize,
     pub frame: usize,
@@ -740,6 +740,17 @@ pub struct BossDrawnCell {
     /// The share of its health it has lost, in 255ths (0 whole): its wound
     /// tracks show this much (`RiggedSpriteAsset::wounded_by`).
     pub wounds: u8,
+    /// The body frame that companion layers cover.
+    pub quad: Option<BossDrawnQuad>,
+}
+
+/// The local quad of a boss frame.
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub struct BossDrawnQuad {
+    pub size: Vec2,
+    pub anchor: Vec2,
+    pub flips: [bool; 2],
+    pub opacity: f32,
 }
 
 /// Render-side boss texture addresser. It does not own the animation cursor:

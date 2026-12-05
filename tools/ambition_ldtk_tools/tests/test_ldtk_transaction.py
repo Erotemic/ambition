@@ -1,11 +1,13 @@
 from __future__ import annotations
 
 import json
+import struct
 
 import pytest
 
 from ambition_ldtk_tools.edit.level_clone import main as clone_level
 from ambition_ldtk_tools.edit.move import main as move_entity
+from ambition_ldtk_tools.edit.tilesets import main as add_tileset
 from ambition_ldtk_tools.ldtk import (
     ApplyEntityLayerTagRule,
     LdtkTransaction,
@@ -59,6 +61,13 @@ def mini_project() -> dict:
 
 def write_json(path, project: dict) -> None:
     path.write_text(json.dumps(project, indent=2) + "\n")
+
+
+@pytest.fixture
+def tileset_png(tmp_path):
+    image = tmp_path / "terrain.png"
+    image.write_bytes(b"\x89PNG\r\n\x1a\n" + struct.pack(">I4sII", 13, b"IHDR", 64, 32))
+    return image
 
 
 def test_transaction_noop_leaves_file_unchanged(tmp_path) -> None:
@@ -152,6 +161,43 @@ def test_a_clone_refused_by_validation_leaves_no_write_or_backup(tmp_path, capsy
     assert "LDtk edit diagnostics" in capsys.readouterr().err
     assert source.read_bytes() == before
     assert not source.with_suffix(".ldtk.bak").exists()
+
+
+def test_tileset_add_validates_before_writing_the_world_or_backup(tmp_path, tileset_png):
+    source = tmp_path / "invalid.ldtk"
+    write_json(source, mini_project())
+    before = source.read_bytes()
+    assert add_tileset([
+        "add", str(source), str(tileset_png), "16", "--in-place", "--backup",
+        "--schema", str(tmp_path / "no-schema.json"),
+    ]) == 1
+    assert source.read_bytes() == before
+    assert not source.with_suffix(".ldtk.bak").exists()
+
+
+def test_tileset_add_installs_through_a_mount_after_preview(tmp_path, tileset_png, capsys):
+    source = tmp_path / "owned.ldtk"
+    mounted = tmp_path / "mounted.ldtk"
+    mounted.symlink_to(source.name)
+    write_json(source, mini_project())
+    before = source.read_bytes()
+    args = ["add", str(mounted), str(tileset_png), "16", "--no-repair"]
+
+    assert add_tileset([*args, "--dry-run"]) == 0
+    assert "CHANGED - authored changes found" in capsys.readouterr().out
+    assert source.read_bytes() == before
+
+    output = tmp_path / "prepared.ldtk"
+    assert add_tileset([*args, "--output", str(output)]) == 0
+    assert source.read_bytes() == before
+
+    assert add_tileset([*args, "--in-place", "--backup"]) == 0
+    assert mounted.is_symlink()
+    assert source.with_suffix(".ldtk.bak").read_bytes() == before
+    assert source.read_bytes() == output.read_bytes()
+    project = json.loads(source.read_bytes())
+    [tileset] = project["defs"]["tilesets"]
+    assert (tileset["uid"], tileset["relPath"], tileset["__cWid"], tileset["__cHei"]) == (100, "terrain.png", 4, 2)
 
 
 def test_prepared_edit_refuses_a_retargeted_mount(tmp_path):

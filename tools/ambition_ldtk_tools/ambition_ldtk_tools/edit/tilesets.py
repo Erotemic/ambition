@@ -40,8 +40,8 @@ The tool:
    the PNG so LDtk's editor finds it on reload.
 4. Allocates a fresh `uid` and appends the new tileset to
    `defs.tilesets[]` with all required schema fields populated.
-5. Runs the standard `repair --in-place` + `validate --require-schema`
-   post-pass (`--no-repair` skips, same as the other edit tools).
+5. Repairs and validates the candidate before writing it. `--dry-run`
+   shows the candidate, and `--no-repair` skips repair and validation.
 
 It refuses to overwrite an existing identifier — pass a different
 `--identifier` or delete the old def by hand first.
@@ -50,12 +50,12 @@ It refuses to overwrite an existing identifier — pass a different
 from __future__ import annotations
 
 import argparse
-import json
-import shutil
 import struct
-import subprocess
 import sys
 from pathlib import Path
+
+from ambition_ldtk_tools.edit.postprocess import finish_prepared_edit
+from ambition_ldtk_tools.ldtk.transaction import LdtkTransaction
 
 # tools/ambition_ldtk_tools/ambition_ldtk_tools/edit/tilesets.py -> repo root
 REPO_ROOT = Path(__file__).resolve().parents[4]
@@ -181,12 +181,18 @@ def main(argv=None) -> int:
         default=0,
         help="Spacing (px) between tiles. Default 0.",
     )
-    parser.add_argument(
+    mode = parser.add_mutually_exclusive_group(required=True)
+    mode.add_argument(
+        "--dry-run",
+        action="store_true",
+        help="Show the prepared edit without writing it.",
+    )
+    mode.add_argument(
         "--in-place",
         action="store_true",
         help="Write back to the input .ldtk path.",
     )
-    parser.add_argument(
+    mode.add_argument(
         "--output",
         type=Path,
         default=None,
@@ -200,7 +206,7 @@ def main(argv=None) -> int:
     parser.add_argument(
         "--no-repair",
         action="store_true",
-        help="Skip the repair + validate post-pass.",
+        help="Skip repair and validation of the prepared edit.",
     )
     parser.add_argument(
         "--schema",
@@ -216,8 +222,6 @@ def main(argv=None) -> int:
 
     if args.action != "add":
         return _fail(f"unknown tileset action '{args.action}'")
-    if not args.in_place and args.output is None:
-        return _fail("choose --in-place or --output <path>")
     if args.grid_size <= 0:
         return _fail("--grid-size must be a positive integer")
     if not args.ldtk.exists():
@@ -233,6 +237,11 @@ def main(argv=None) -> int:
         stem = args.png.stem
         identifier = stem[: -len("_tileset")] if stem.endswith("_tileset") else stem
 
+    transaction = LdtkTransaction(
+        args.ldtk, dry_run=args.dry_run, in_place=args.in_place, output=args.output,
+        backup=args.backup, normalize=not args.no_repair,
+    )
+    project = transaction.project
     px_wid, px_hei = png_dimensions(args.png)
     if px_wid % args.grid_size != 0 or px_hei % args.grid_size != 0:
         print(
@@ -242,7 +251,6 @@ def main(argv=None) -> int:
             file=sys.stderr,
         )
 
-    project = json.loads(args.ldtk.read_text())
     defs = project.setdefault("defs", {})
     tilesets = defs.setdefault("tilesets", [])
     if any(t.get("identifier") == identifier for t in tilesets):
@@ -264,43 +272,12 @@ def main(argv=None) -> int:
     )
     tilesets.append(tileset_def)
     print(
-        f"added tileset def: {identifier} (uid={tileset_def['uid']}, "
+        f"tileset def: {identifier} (uid={tileset_def['uid']}, "
         f"{px_wid}x{px_hei}, grid={args.grid_size}, "
         f"relPath={rel_path})"
     )
 
-    target = args.output or args.ldtk
-    if args.in_place and args.backup:
-        backup = args.ldtk.with_suffix(args.ldtk.suffix + ".bak")
-        shutil.copy2(args.ldtk, backup)
-        print(f"wrote backup: {backup}")
-
-    # Use the editor-style dumper so the resulting file passes
-    # roundtrip without churn — same path the other edit tools use.
-    from ambition_ldtk_tools.editor_format import dump_editor_style
-
-    target.write_text(dump_editor_style(project))
-    print(f"wrote {target}")
-
-    if args.no_repair:
-        return 0
-
-    cmd = [
-        sys.executable,
-        "-m",
-        "ambition_ldtk_tools.repair",
-        str(target),
-        "--in-place",
-    ]
-    print("$ " + " ".join(cmd))
-    rc = subprocess.run(cmd).returncode
-    if rc != 0:
-        return rc
-    cmd = [sys.executable, "-m", "ambition_ldtk_tools.validate", str(target)]
-    if args.schema and args.schema.exists():
-        cmd.extend(["--schema", str(args.schema), "--require-schema"])
-    print("$ " + " ".join(cmd))
-    return subprocess.run(cmd).returncode
+    return finish_prepared_edit(transaction, validate=not args.no_repair, schema=args.schema)
 
 
 def _fail(msg: str) -> int:

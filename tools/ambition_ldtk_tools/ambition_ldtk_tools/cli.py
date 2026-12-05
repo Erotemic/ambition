@@ -772,7 +772,7 @@ def build_parser() -> argparse.ArgumentParser:
             "Register a tileset def from a PNG. "
             "Usage: tileset add <ldtk> <png> <grid_size> "
             "[--identifier NAME] [--padding N] [--spacing N] "
-            "(--in-place | --output PATH)"
+            "(--dry-run | --in-place | --output PATH)"
         ),
     )
     tileset_sub.add_parser(

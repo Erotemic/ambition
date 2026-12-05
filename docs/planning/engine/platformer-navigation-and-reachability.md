@@ -134,8 +134,11 @@ acceptance before the wider continuous-support extension is complete:
   `Unsupported`. Use a valid native support location under the selected
   profile; retire that substitution with `slope_exit` after coverage.
   **Recognition landed 2026-11-30:** `slope_exit` now finds a piece by its
-  whole polyline's highest point under the full width (see the owner); the
-  substitution and the native query remain.
+  whole polyline's highest point under the full width (see the owner).
+  **Native result landed 2026-12-04:** the advisor reads the segment the
+  walker's own support query selects, and a start that matches no surface
+  or source has no route instead of a lower-flat substitute. The
+  stop/reverse/replan acceptance on the slope is not run yet.
 - [A validated leg retains its time budget](environmental-collision-profiles.md#a-validated-leg-retains-its-time-budget).
   Native graph rollouts allow longer slope legs, but `RouteFollower` gives a
   leg only the time to its approach point plus six seconds. A slope's

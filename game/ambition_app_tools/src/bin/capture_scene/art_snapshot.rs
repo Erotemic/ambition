@@ -7,7 +7,8 @@ use serde_json::json;
 pub fn snapshot(world: &World) -> serde_json::Value {
     let sprite_content = world.resource::<ambition_platformer2d::sprite_sheet::SpriteContent>().clone();
     use engine::characters::actor::{BodyHealth, CharacterForm};
-    use engine::platformer::camera_layers::{MainCamera, PlanarMeshSource};
+    use engine::platformer::camera_layers::MainCamera;
+    use engine::render::rendering::planar_mesh::PlanarMeshSource;
     use engine::platformer::lifecycle::{live_room_of, sole_live_room_entity, InRoomInstance, LiveRoomInstance};
     use engine::sprite_sheet::character::CharacterAnimator;
     use engine::render::rendering::actors::{BoundActorArt, BoundSpriteQuality, PlayerSpriteCharacter};

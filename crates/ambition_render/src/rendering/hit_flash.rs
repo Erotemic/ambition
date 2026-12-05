@@ -213,10 +213,8 @@ impl Material2d for HitFlashMaterial {
     }
 }
 
-/// The cue a body shows this frame, as the overlay decided it
-/// (`overlay_look`): its silhouette colour and how strongly it covers the
-/// body (0 shows nothing). Published on the source so another view of the
-/// body draws the same cue without deciding it again (RV3).
+/// The cue selected for the body at this presentation cut.
+/// A cue with zero intensity is hidden.
 ///
 /// A direct rig uses this tint when its whole frame is not available.
 /// The flash material draws the gate's scanlines on a whole frame.
@@ -224,6 +222,7 @@ impl Material2d for HitFlashMaterial {
 pub struct PresentedFlash {
     pub intensity: f32,
     pub tint: Vec3,
+    pub(crate) transit: f32,
 }
 
 /// Marker on the source sprite entity after its overlay sibling spawns.
@@ -363,32 +362,15 @@ pub fn sync_hit_flash_overlays(
     mut commands: Commands,
     texture_layouts: Res<Assets<TextureAtlasLayout>>,
     images: Res<Assets<Image>>,
-    // The blink's phase. Sim-derived: see `BLINK_PERIOD_TICKS`.
     tick: Res<ambition_time::SimTick>,
-    defense_policy: Res<
-        ambition_platformer2d_shared_tangle::gameplay_presentation::ActiveDefensePresentationPolicy,
-    >,
-    // Sim-built read models: a feature's flash timer is on its
-    // `FeatureView` row; a player body's is on `BodyPoseView` on the
-    // sprite's own entity.
-    feature_views: Res<ambition_sim_view::FeatureViewIndex>,
-    anim_frames: Res<ambition_sim_view::ActorAnimIndex>,
-    rooms: LiveRooms,
-    poses: Query<&ambition_sim_view::BodyPoseView>,
-    passage_looks: Query<&ambition_sim_view::PassageLookView>,
-    quality: Option<Res<crate::quality::ResolvedVisualQuality>>,
     sources: Query<
         (
             Entity,
             &Transform,
             &Sprite,
             Option<&Anchor>,
-            Option<&FeatureVisual>,
-            Option<&PlayerVisual>,
             &HitFlashSource,
-            // The source's own visibility. The overlay is a separate root, so it
-            // does not inherit a hidden source. See `overlay_look`.
-            Option<Ref<Visibility>>,
+            Option<&PresentedFlash>,
         ),
         Without<HitFlashOverlay>,
     >,
@@ -400,42 +382,9 @@ pub fn sync_hit_flash_overlays(
         &mut Visibility,
     )>,
     mut materials: ResMut<Assets<HitFlashMaterial>>,
-    mut presented: Query<&mut PresentedFlash>,
 ) {
-    for (
-        source_entity,
-        source_transform,
-        source_sprite,
-        anchor,
-        feature,
-        player,
-        source,
-        source_visibility,
-    ) in &sources
-    {
-        // One dispatch for player, NPC, enemy, and boss. Each has different
-        // storage, but all reach the same shader uniform through this lookup.
-        let occurrence = feature.map(|feature| (feature.id.as_str(), rooms.of(source_entity)));
-        let actor_frame = occurrence.and_then(|(id, room)| anim_frames.get_in(id, room));
-        let view = occurrence.and_then(|(id, room)| feature_views.get_in(id, room));
-        let mut facts = overlay_facts_for_source(source_entity, player, view, actor_frame, &poses, defense_policy.0);
-        facts.transit = transit_fact(source_entity, actor_frame, &passage_looks, quality.as_deref());
-        let source_visibility = source_visibility.map(|visibility| *visibility);
-        let (intensity, tint) = overlay_look(facts, tick.0, source_visibility);
-        let transit = if tint == TRANSIT_TINT { facts.transit } else { 0.0 };
-        // Published before the overlay's own needs: a body drawn by another
-        // view shows its cue even when the root sprite has no frame.
-        let look = PresentedFlash { intensity, tint };
-        match presented.get_mut(source_entity) {
-            Ok(mut published) => {
-                published.set_if_neq(look);
-            }
-            Err(_) if intensity > 0.0 => {
-                commands.entity(source_entity).try_insert(look);
-            }
-            Err(_) => {}
-        }
-
+    for (source_entity, source_transform, source_sprite, anchor, source, flash) in &sources {
+        let PresentedFlash { intensity, tint, transit } = flash.copied().unwrap_or_default();
         let Some(render_size) = source_sprite.custom_size else {
             continue;
         };
@@ -513,20 +462,10 @@ pub fn sync_hit_flash_overlays(
     }
 }
 
-/// Declare every body whose flash shows this frame as read as one image
-/// (`ComposedBodyDemand`): the silhouette samples its root sprite, which a
-/// part-drawn body has only while it is composited. The same facts and look
-/// as [`sync_hit_flash_overlays`], asked before the rigged driver runs.
-#[cfg(target_os = "android")]
-pub fn declare_hit_flash_demand() {}
-
-/// Declare every body whose flash shows this frame as read as one image
-/// (`ComposedBodyDemand`): the silhouette samples its root sprite, which a
-/// part-drawn body has only while it is composited. The same facts and look
-/// as [`sync_hit_flash_overlays`], asked before the rigged driver runs.
+/// Select each body's cue before a renderer reads its drawable frame.
 #[cfg(not(target_os = "android"))]
-#[allow(clippy::too_many_arguments)]
-pub fn declare_hit_flash_demand(
+pub fn sample_hit_flashes(
+    mut commands: Commands,
     tick: Res<ambition_time::SimTick>,
     defense_policy: Res<
         ambition_platformer2d_shared_tangle::gameplay_presentation::ActiveDefensePresentationPolicy,
@@ -537,26 +476,34 @@ pub fn declare_hit_flash_demand(
     poses: Query<&ambition_sim_view::BodyPoseView>,
     passage_looks: Query<&ambition_sim_view::PassageLookView>,
     quality: Option<Res<crate::quality::ResolvedVisualQuality>>,
-    sources: Query<
+    mut sources: Query<
         (
             Entity,
             Option<&FeatureVisual>,
             Option<&PlayerVisual>,
-            Option<Ref<Visibility>>,
+            Option<&Visibility>,
+            Option<&mut PresentedFlash>,
         ),
-        (With<HitFlashSource>, Without<HitFlashOverlay>),
+        (Or<(With<FeatureVisual>, With<PlayerVisual>)>, Without<PropVisual>),
     >,
     mut demand: ResMut<ambition_sprite_sheet::character::rigged::ComposedBodyDemand>,
 ) {
-    for (source_entity, feature, player, source_visibility) in &sources {
-        let occurrence = feature.map(|feature| (feature.id.as_str(), rooms.of(source_entity)));
+    for (source, feature, player, visibility, published) in &mut sources {
+        let occurrence = feature.map(|feature| (feature.id.as_str(), rooms.of(source)));
         let actor_frame = occurrence.and_then(|(id, room)| anim_frames.get_in(id, room));
         let view = occurrence.and_then(|(id, room)| feature_views.get_in(id, room));
-        let mut facts = overlay_facts_for_source(source_entity, player, view, actor_frame, &poses, defense_policy.0);
-        facts.transit = transit_fact(source_entity, actor_frame, &passage_looks, quality.as_deref());
-        let source_visibility = source_visibility.map(|visibility| *visibility);
-        if overlay_look(facts, tick.0, source_visibility).0 > 0.0 {
-            demand.declare(source_entity);
+        let mut facts = overlay_facts_for_source(source, player, view, actor_frame, &poses, defense_policy.0);
+        facts.transit = transit_fact(source, actor_frame, &passage_looks, quality.as_deref());
+        let (intensity, tint) = overlay_look(facts, tick.0, visibility.copied());
+        let transit = if tint == TRANSIT_TINT { facts.transit } else { 0.0 };
+        if intensity > 0.0 {
+            demand.declare(source);
+        }
+        let look = PresentedFlash { intensity, tint, transit };
+        if let Some(mut published) = published {
+            published.set_if_neq(look);
+        } else if intensity > 0.0 {
+            commands.entity(source).try_insert(look);
         }
     }
 }

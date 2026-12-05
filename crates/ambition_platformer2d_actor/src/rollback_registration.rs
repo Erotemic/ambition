@@ -134,6 +134,12 @@ where
         "actor.departure_decided",
         |decided| decided.probe(),
     );
+    // What a scene took a body over from, which `actor.release` gives back.
+    registrar.rollback_component_clone_probed::<crate::body::direction::DirectedFrom>(
+        OWNER,
+        "actor.directed_from",
+        |from| from.probe(),
+    );
     // A body a scene sent out through a zone that went through it into a
     // live room (`actor.departed`).
     registrar.rollback_component_clone_probed::<crate::body::direction::Departed>(

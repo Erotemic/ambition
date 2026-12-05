@@ -613,7 +613,11 @@ The running grab was probed the same morning (above). A bank change between
 observation and execution needs no probe of its own: acceptance builds its
 admission from its own tick's queries and never reads the kit, so the
 first probe's trigger refused `jab` with no bank whatever the kit said.
-Still open: the out-of-shield gate (below).
+The out-of-shield gate is read by the kit too (above, 2026-12-02). Not
+shared yet: the trigger's `attack_from_run` movement event and pogo. Also
+recorded above: an attack the raised guard holds back is lost rather than
+delayed, because the drop lag outlasts the action buffer by a tick. That
+is a feel decision, not a forecast one.
 
 **Implementation:**
 

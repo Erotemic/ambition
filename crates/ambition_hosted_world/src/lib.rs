@@ -219,6 +219,18 @@ pub struct HostTick(pub u64);
 #[derive(Component, Clone, Copy, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
 pub struct RowTick(pub u64);
 
+/// From the host to its guests: the world's decision on a held world-value
+/// write (HP1), named by the writer's `SimId`, the entry and its request
+/// number, which the guest's run of the same writer shares. A guest settles
+/// no world write itself; its own held write takes this decision.
+#[derive(Message, Clone, Debug, Serialize, Deserialize)]
+pub struct WorldWriteDecided {
+    pub writer: String,
+    pub entry: String,
+    pub request: u32,
+    pub code: String,
+}
+
 /// The seat the host gave this guest (its number). The guest takes it as its
 /// [`LocalSeat`].
 #[derive(Message, Clone, Copy, Debug, Serialize, Deserialize)]
@@ -292,6 +304,7 @@ impl Plugin for HostedWorldPlugin {
             .add_client_message::<GuestInput>(Channel::Ordered)
             .add_client_message::<GuestRoom>(Channel::Ordered)
             .add_server_message::<SeatAssigned>(Channel::Ordered)
+            .add_server_message::<WorldWriteDecided>(Channel::Ordered)
             .add_server_message::<InputMargin>(Channel::Unordered);
         match self.role {
             HostedRole::Host => {
@@ -330,6 +343,7 @@ impl Plugin for HostedWorldPlugin {
                     PostUpdate,
                     seat_connecting_guests.run_if(resource_exists::<SeatsGuests>).before(ServerSystems::Send),
                 );
+                app.add_systems(PostUpdate, tell_world_write_decisions.before(ServerSystems::Send));
                 app.add_systems(
                     PostUpdate,
                     (
@@ -374,6 +388,8 @@ impl Plugin for HostedWorldPlugin {
                     PreUpdate,
                     (take_assigned_seat, take_input_margins, follow_own_crossing, view_own_seat).chain().after(ClientSystems::Receive),
                 );
+                app.init_resource::<ambition_platformer2d_runtime::world_values::ImportedWorldWriteDecisions>();
+                app.add_systems(PreUpdate, take_world_write_decisions.after(ClientSystems::Receive));
                 app.add_systems(
                     PreUpdate,
                     (build_spawned_bodies, (apply_body_rows, apply_life_rows, apply_plan_rows))
@@ -767,6 +783,41 @@ pub fn guest_run_ahead(world: &World) -> Option<u64> {
 fn take_input_margins(mut reports: MessageReader<InputMargin>, mut clock: ResMut<input_clock::GuestInputClock>) {
     for report in reports.read() {
         clock.arrived(report.sequence, report.margin);
+    }
+}
+
+/// On the host: send its guests each world-value decision told since the last
+/// frame (HP1).
+fn tell_world_write_decisions(
+    held: Option<Res<ambition_platformer2d_runtime::world_values::HeldWorldWrites>>,
+    mut told_through: Local<u64>,
+    mut told: MessageWriter<ToClients<WorldWriteDecided>>,
+) {
+    let Some(held) = held else { return };
+    let mut newest = *told_through;
+    for (tick, decision) in held.decided_after(*told_through) {
+        newest = newest.max(tick);
+        told.write(ToClients {
+            targets: SendTargets::CLIENTS_ONLY,
+            message: WorldWriteDecided { writer: decision.writer, entry: decision.entry, request: decision.request, code: decision.code },
+        });
+    }
+    *told_through = newest;
+}
+
+/// On a guest: hand the host's decisions to the world-value owner, which
+/// tells them at its next settle step.
+fn take_world_write_decisions(
+    mut decided: MessageReader<WorldWriteDecided>,
+    mut imported: ResMut<ambition_platformer2d_runtime::world_values::ImportedWorldWriteDecisions>,
+) {
+    for decision in decided.read() {
+        imported.0.push(ambition_platformer2d_runtime::world_values::WorldWriteDecision {
+            writer: decision.writer.clone(),
+            entry: decision.entry.clone(),
+            request: decision.request,
+            code: decision.code.clone(),
+        });
     }
 }
 

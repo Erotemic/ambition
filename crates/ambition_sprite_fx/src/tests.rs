@@ -212,7 +212,9 @@ fn a_shader_effect_replaces_the_sprite_draw_and_restores_it() {
         app.world().get::<Sprite>(entity).is_none(),
         "the sprite still draws alongside the mesh, so the gun renders twice"
     );
-    assert!(app.world().get::<Mesh2d>(entity).is_some());
+    assert!(app.world().get::<PreparedPlanarMesh<SpriteFxMaterial>>(entity).is_some());
+    assert!(app.world().get::<Aabb>(entity).is_some());
+    assert!(app.world().get::<Mesh2d>(entity).is_none());
     let state = app
         .world()
         .get::<SpriteFxDrawn>(entity)
@@ -233,7 +235,7 @@ fn a_shader_effect_replaces_the_sprite_draw_and_restores_it() {
         .expect("removing the effect did not give the sprite back");
     assert_eq!(restored.custom_size, Some(Vec2::new(32.0, 16.0)));
     assert_eq!(restored.image, image);
-    assert!(app.world().get::<Mesh2d>(entity).is_none());
+    assert!(app.world().get::<PreparedPlanarMesh<SpriteFxMaterial>>(entity).is_none());
     assert!(app.world().get::<SpriteFxDrawn>(entity).is_none());
 }
 
@@ -262,7 +264,7 @@ fn a_tint_never_becomes_a_mesh() {
     app.update();
 
     assert!(
-        app.world().get::<Mesh2d>(entity).is_none(),
+        app.world().get::<PreparedPlanarMesh<SpriteFxMaterial>>(entity).is_none(),
         "a multiply was routed through a material the sprite pipeline does for free"
     );
     assert_eq!(
@@ -642,8 +644,8 @@ fn a_following_effect_tracks_the_sprites_frame_and_gives_it_back() {
     assert_eq!(source.original_color, colour);
     let quad = *app.world().get::<Transform>(source.quad).unwrap();
     assert_eq!(quad.scale.truncate(), Vec2::new(32.0, 16.0));
-    let material = app.world().get::<MeshMaterial2d<SpriteFxMaterial>>(source.quad).unwrap();
-    let material = app.world().resource::<Assets<SpriteFxMaterial>>().get(&material.0).unwrap();
+    let draw = app.world().get::<PreparedPlanarMesh<SpriteFxMaterial>>(source.quad).unwrap();
+    let material = app.world().resource::<Assets<SpriteFxMaterial>>().get(&draw.material).unwrap();
     assert_eq!(material.uv_rect, Vec4::new(0.3125, 0.3125, 0.5625, 0.5625));
     // A feet anchor puts the frame's centre half its height above the entity.
     assert_eq!(quad.translation.truncate(), Vec2::new(0.0, 8.0));

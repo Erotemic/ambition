@@ -530,6 +530,8 @@ pub fn live_lives(
         &ae::BodyKinematics,
         Option<&Visit>,
         bevy::prelude::Has<super::errand::Errand>,
+        // A scene's pose or departure holds the body as its walk does.
+        (bevy::prelude::Has<super::direction::Posed>, bevy::prelude::Has<super::direction::Leaving>),
     )>,
     mut vfx: ambition_vfx::vfx::VfxWriter,
     mut ledger: ResMut<LifeLedger>,
@@ -583,7 +585,7 @@ pub fn live_lives(
         bodies.iter().map(|(body, _, worn, ..)| (worn.id().to_string(), body)).collect();
     order.sort();
     for (character, body) in order {
-        let Ok((_, mut life, _, kinematics, visit, errand)) = bodies.get_mut(body) else { continue };
+        let Ok((_, mut life, _, kinematics, visit, errand, (posed, leaving))) = bodies.get_mut(body) else { continue };
         let look = Look {
             body,
             room: rooms.of(body),
@@ -609,7 +611,7 @@ pub fn live_lives(
         // A scene directs the body (`yield_to_direction` stopped its plan):
         // it waits, and neither writes nor removes the scene's work. It plans
         // again, through its interruption, once `actor.release` ends it.
-        if directed(visit, errand) {
+        if directed(visit, errand || posed || leaving) {
             continue;
         }
         // A conversation holds the body (`interrupt_talked_to_lives` stopped
@@ -913,8 +915,10 @@ pub const DIRECTION: &str = "direction";
 
 /// A scene's work holds the body: a walk sent by direction, or an errand
 /// (only direction sends one).
-fn directed(visit: Option<&Visit>, errand: bool) -> bool {
-    errand || visit.is_some_and(|visit| visit.owner == VisitOwner::Direction)
+/// Whether a scene holds the body: its walk, or `held` (an errand, a pose,
+/// a departure).
+fn directed(visit: Option<&Visit>, held: bool) -> bool {
+    held || visit.is_some_and(|visit| visit.owner == VisitOwner::Direction)
 }
 
 /// Direction takes the body over: the life lets go of its claim and stops

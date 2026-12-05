@@ -419,7 +419,7 @@ below. Current source separates those results from the remaining work:
 | `RiggedSpriteAsset::{row_draws_the_body_whole,legs_under,face_as,layer_over,head_turned_as}` | PVS-1 retains whole-clip facts, per-track roles and first-match correspondence indexes. Do not reopen clip scans or track-name classification as current per-sample work. |
 | `baked_sheet_rons::prepare_sheet_table`, `BoundParts::binds` | Admitted rigs and compatible mechanical bindings are retained. `GameAssets` changes refresh the tier/sheet lookup without clearing the binding cache; quality tiers share the program. Preserve the Nov24 receipt. |
 | `sample_rigged_presentations`, `RiggedLocalSample`, `part_set` | The 2D and card paths share one local sample. Held frames use the admitted draw range. Readers keep their track selection and place its draws at the current world transform. |
-| `drop_presentation`, `PartSetDraws` | The bind system clears answers when a producer retires. Requests stay with the root (PVS-2 below). |
+| `retire_rigged_presentation`, `PartSetDraws` | The producer removal observer clears that producer's answers. Requests stay with the root (PVS-2 below). |
 | `drive_rigged_presentations` | PVS-3 gives each source and finish pass a region. Device timings remain open. |
 
 Owners are `ambition_sprite_sheet/src/character/rigged*`,
@@ -810,6 +810,11 @@ Native tests cover a held item's fallback when its rig retires, an independent
 reader across a rewear, and the answer from an old quality tier while the new
 one loads. The oversized cascade also draws its parts directly when no cell
 fits. The rigged rendering and held-item check passed 59 tests.
+
+Direct removal of the producer now uses the same withdrawal as a sheet
+replacement. `the_driver_answers_each_reader_with_its_own_tracks` removes
+the producer and checks that both reader leases stay and receive answers
+from the replacement.
 
 #### Share immutable stepped frames
 

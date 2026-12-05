@@ -1,7 +1,6 @@
 use std::collections::{HashMap, HashSet};
 
 use ambition_platformer2d_core::config::WORLD_Z_BLOCK;
-use ambition_platformer2d_shared_tangle::camera_layers::PlanarMeshSource;
 use ambition_platformer2d_shared_tangle::lifecycle::{LiveRooms, PresentationOf};
 #[cfg(feature = "portal_render")]
 use ambition_portal2d_presentation::{PortalCarryOrder, PortalConeMesh, PortalGlow};
@@ -21,7 +20,7 @@ use bevy::render::renderer::RenderDevice;
 use bevy::render::texture::GpuImage;
 use bevy::render::{Render, RenderApp};
 use bevy::shader::ShaderRef;
-use bevy::sprite_render::{AlphaMode2d, ColorMaterial, Material2d, MeshMaterial2d};
+use bevy::sprite_render::{AlphaMode2d, ColorMaterial, Material2d};
 use bevy::transform::TransformSystems;
 
 use super::{EARTH_BEHIND_SKIN, TERRAIN_DEPTH, sprite_material};
@@ -306,19 +305,6 @@ impl<M: Material> MeshProducts<'_, '_, M> {
     }
 }
 
-type PlanarMeshRead<'a, M> = (
-    Option<&'a PreparedPlanarMesh<M>>,
-    Option<(&'a Mesh2d, &'a MeshMaterial2d<M>)>,
-);
-
-fn planar_mesh<'a, M: Material2d>(
-    (prepared, mesh_2d): PlanarMeshRead<'a, M>,
-) -> Option<(&'a Handle<Mesh>, &'a Handle<M>)> {
-    prepared
-        .map(|draw| (&draw.mesh, &draw.material))
-        .or_else(|| mesh_2d.map(|(mesh, material)| (&mesh.0, &material.0)))
-}
-
 fn realize_color_meshes(
     sources: Query<
         (
@@ -430,7 +416,7 @@ fn realize_shaded_meshes<M: CardMaterialSource>(
     sources: Query<
         (
             Entity,
-            PlanarMeshRead<'static, M>,
+            &PreparedPlanarMesh<M>,
             &Transform,
             &GlobalTransform,
             &InheritedVisibility,
@@ -438,13 +424,7 @@ fn realize_shaded_meshes<M: CardMaterialSource>(
             Has<NoFrustumCulling>,
             Option<&PresentationOf>,
         ),
-        (
-            Without<CardWorldMesh>,
-            Or<(
-                With<PreparedPlanarMesh<M>>,
-                (With<Mesh2d>, With<MeshMaterial2d<M>>, Without<PlanarMeshSource>),
-            )>,
-        ),
+        Without<CardWorldMesh>,
     >,
     source_materials: Option<Res<Assets<M>>>,
     mut card_materials: ResMut<Assets<CardMaterial<M>>>,
@@ -474,22 +454,18 @@ fn realize_shaded_meshes<M: CardMaterialSource>(
             sources
                 .get(*entity)
                 .is_ok_and(|(_, draw, _, _, visible, _, _, subject)| {
-                    visible.get()
-                        && planar_mesh(draw).is_some_and(|(_, material)| in_view(material, subject).is_some())
+                    visible.get() && in_view(&draw.material, subject).is_some()
                 })
         });
     used.clear();
-    for (source, draw, local, global, visible, terrain, skip_culling, subject) in &sources {
+    for (source, prepared, local, global, visible, terrain, skip_culling, subject) in &sources {
         if !visible.get() {
             continue;
         }
-        let Some((mesh, material)) = planar_mesh(draw) else {
+        let Some(draw) = in_view(&prepared.material, subject) else {
             continue;
         };
-        let Some(draw) = in_view(material, subject) else {
-            continue;
-        };
-        let id = material.id();
+        let id = prepared.material.id();
         let card = by_material
             .entry(id)
             .or_insert_with(|| card_materials.add(CardMaterial(draw.clone())));
@@ -528,7 +504,7 @@ fn realize_shaded_meshes<M: CardMaterialSource>(
                 depth.paint = paint;
             }
         }
-        products.show(source, mesh, card, &global.compute_transform(), skip_culling, depth);
+        products.show(source, &prepared.mesh, card, &global.compute_transform(), skip_culling, depth);
     }
     by_material.retain(|id, _| used.contains(id));
 }
@@ -664,8 +640,7 @@ mod tests {
         );
         let source = world.spawn((
             PortalConeMesh,
-            Mesh2d::default(),
-            MeshMaterial2d(material.clone()),
+            PreparedPlanarMesh { mesh: Handle::default(), material: material.clone() },
             GlobalTransform::from_translation(Vec3::new(20.0, 10.0, PORTAL_WINDOW_Z)),
             InheritedVisibility::VISIBLE,
         )).id();
@@ -724,8 +699,7 @@ mod tests {
         );
         let piece = world.spawn((
             PortalCarryOrder::Entry(root),
-            Mesh2d::default(),
-            MeshMaterial2d(material),
+            PreparedPlanarMesh { mesh: Handle::default(), material },
             GlobalTransform::from_translation(Vec3::new(42.0, 13.0, 20.0)),
             InheritedVisibility::VISIBLE,
         )).id();

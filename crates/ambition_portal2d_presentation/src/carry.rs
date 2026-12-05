@@ -52,12 +52,13 @@ use bevy::render::render_resource::TextureFormat;
 use ambition_platformer2d_core as ae;
 use ambition_platformer2d_shared_tangle::body::geometry::ReachesFrom;
 use ambition_platformer2d_shared_tangle::camera_layers::{
-    PlanarMeshSource, PrivateCameraLayer, LIVE_ROOM_RENDER_LAYER_BASE, LIVE_ROOM_RENDER_LAYER_LAST,
+    PrivateCameraLayer, LIVE_ROOM_RENDER_LAYER_BASE, LIVE_ROOM_RENDER_LAYER_LAST,
 };
 
 use ae::frame::thread::{partition, partition_reaching, PieceBudget, PortalLink, VolumePiece};
 use ambition_portal2d::{find_portal, PlacedPortal};
 
+use ambition_sprite_fx::planar::PlanarMeshSource;
 use crate::clip_material::{clip_piece_transform, clip_plane_render, ClipQuadPool, PortalClipMaterial};
 use crate::{PortalBodyPiece, PortalFrames, PortalSceneBody, PortalWorldFrame};
 

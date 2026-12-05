@@ -30,7 +30,7 @@ machine, the busy beaver that writes the most ones before it halts.
 | generator | `game/ambition_map_assets/ambition_content/generators/automaton/make_specs.py` |
 | dialogue | `dialogue/sandbox/automaton.yarn`; the Hall's nodes in `hall.yarn` |
 | art | renderer `backgrounds/automaton.py`, `targets/props/automaton_props.py`, `targets/characters/automaton_residents.py`, `targets/characters/automaton_cafe_keeper.py`, `targets/characters/life_spaceship.py`; Busy Beaver's redesign in `targets/characters/busy_beaver.py` |
-| music | `busy_beaver` in every room (Jon, 2026-11-25: "busy beaver should be the main theme"); the PCA's fight is `glider_gun` (`dev/compose_glider_gun.py` in the music renderer) |
+| music | `busy_beaver` in every room (Jon, 2026-11-25: "busy beaver should be the main theme"); the PCA's fight is `glider_gun` (`dev/compose_glider_gun.py` in the music renderer). Three more in that vein, published but placed nowhere yet (Jon, 2026-12-04: "we almost certainly will change up what goes where"): `still_life_with_gliders` (math rock; gliders on a Life torus), `the_halting_problem` (piano hard rock; the four-state busy beaver), `rule_110` (brass stomp in 7/8; the rule's ether) |
 
 ## The shape of it
 

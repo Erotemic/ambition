@@ -226,6 +226,13 @@ pub(super) fn clear(answer: &mut Mut<PartSetDraws>) {
     }
 }
 
+pub(super) fn retire(answer: &mut Mut<PartSetDraws>, owner: Entity) {
+    if answer.binding.as_ref().is_some_and(|binding| binding.owner == owner) {
+        clear(answer);
+        answer.bypass_change_detection().binding = None;
+    }
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;

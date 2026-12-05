@@ -1,6 +1,9 @@
 # Presentation order and optional 2.5D rendering
 
-**State:** PO1 and PO2 landed 2026-11-25; RV1 and the RV2 cart pilot landed 2026-11-25; RV3 in progress (baked frames, group fades and the hit flash landed 2026-11-25). Selected by the maintainer on 2026-11-21. The customers
+**State:** PO1, PO2, RV1 and the RV2 cart pilot landed 2026-11-25.
+RV3 shares prepared planar meshes and flash cues between both outputs.
+Sprite frame preparation and device verification remain open.
+Selected by the maintainer on 2026-11-21. The customers
 are Scout inside and outside the cart, consistent order for body parts and
 effects, and Bevy 2D and 3D presentation tools that can coexist. Production
 source for the original proposal: `f41218979625`. Its review ran no build,
@@ -883,6 +886,11 @@ shared value preparation are sufficient until source proves otherwise.
    An Ultra fixture checks additive light and blended colors in 2D,
    side-on 2.5D, and oblique 2.5D.
 
+   Shader sprite effects and portal pipeline warm-up use the same prepared
+   surfaces. A shader effect can supply a quad and bounds before there is a
+   plane camera, and cancellation restores the source sprite. The card
+   renderer reads the prepared surface for every shaded mesh.
+
    The default attack sweep supplies mesh bounds before either renderer
    binds the mesh. Portal carry uses these bounds on the first active
    strike tick. A Medium fixture in Portal Lab checks both halves of
@@ -1016,6 +1024,15 @@ shared value preparation are sufficient until source proves otherwise.
    The 2D sort pass reads the current mesh depth and the prepared material
    bias for retained draws. A Medium capture checks the flash as Scout
    moves from the cart to the floor and back.
+
+   Hit flash selection runs once before the rig driver. Both drawings read
+   the same cue. Portal body demand uses the admitted animation size. It
+   does not use the size that a previous frame wrote into the sprite.
+
+   Portal windows, rims, and clipped pieces publish a prepared planar
+   surface. Both drawings can read the surface. A matching plane or capture
+   camera binds the 2D mesh. Card tests read the window and carry pieces
+   before a 2D binding exists.
 
    Cards and sprite effects use the same texture region. A crop uses
    coordinates relative to the atlas cell. An Ultra capture checks both
@@ -1151,9 +1168,9 @@ shared value preparation are sufficient until source proves otherwise.
    drawn from parts. Medium captures show GNU-ton in front of the Giant
    GNU in 2D and side-on 2.5D.
 
-   The card mode still uses 2D world preparation and composition. Shared
-   placement and appearance products for all families and more portal
-   effects are open.
+   Sheet-backed actors, held art, scenery, and parallax still read the
+   sprite frame state used by the plane output. Portal capture and
+   whole-group composition use private plane cameras when needed.
 
    The [matched frame timing recipe](../../../scripts/measure/README.md#matched-2d-and-25d-frame-timing)
    records the same tick range for each output. An offscreen dev build on
@@ -1205,9 +1222,11 @@ gap to the 3D renderer. There is one run per room/mode and no GPU attribution.
 The after-sampling intervals still run simpleperf counters. Reported p50/p95
 values are medians of window percentiles. The exported summaries do not
 include the raw profile bundles or a successful host symbol report.
-Keep RV3's removal of the remaining 2D output dependencies as a bounded next
-cut. Repeat the matched consumer measurement before claiming a speedup;
-retaining a shared semantic sample does not imply duplicating realization.
+The [2026-12-05 desktop repeat](../../../dev/ambition_dev_measurements/summaries/rv3-card-consumers-20261205.md)
+measures the shared mesh cut with one active gameplay output. The Hall of
+Characters and Math Town used no plane mesh bindings for their prepared
+surfaces in side-on mode. Both rooms took longer per frame in side-on mode
+on the software GPU. Pixel 5 verification stays open.
 
 - Compare both outputs with the intended scene behavior. Record or repair
   defects found in either output.

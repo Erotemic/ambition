@@ -291,7 +291,7 @@ fn two_peers(poison: Poison) -> Outcome {
 /// His script presses Start, so he joins with a body of seat 1 (the Q153
 /// join gesture).
 fn two_peers_in(room: &str, alices: fn(i32) -> ControlFrame, poison: Poison) -> Outcome {
-    two_peers_with(room, alices, |frame| script(1, frame), poison)
+    two_peers_with(room, alices, |frame| script(1, frame), poison, CONFIRMED)
 }
 
 /// Bob's script without its Jump and Start presses: he moves the stick, so a
@@ -312,6 +312,7 @@ fn two_peers_with(
     alices: fn(i32) -> ControlFrame,
     bobs: fn(i32) -> ControlFrame,
     poison: Poison,
+    required_frames: i32,
 ) -> Outcome {
     let (a, b) = ("127.0.0.1:7001".parse().unwrap(), "127.0.0.1:7002".parse().unwrap());
     let (to_bob, to_alice) = loopback_transports(a, b, LATENCY);
@@ -322,10 +323,10 @@ fn two_peers_with(
     // A lifecycle operation (a replay, a crossing) ends a session and the
     // next one starts at frame zero, so the walk counts settled frames, not
     // the confirmed frame of one session.
-    while settled(&alice).min(settled(&bob)) < CONFIRMED as usize {
+    while settled(&alice).min(settled(&bob)) < required_frames as usize {
         updates += 1;
         assert!(
-            updates < 20 * CONFIRMED,
+            updates < 20 * required_frames,
             "in {room} the peers settled only {} and {} frames, in sessions {} and {}",
             settled(&alice),
             settled(&bob),
@@ -351,11 +352,17 @@ fn two_peers_with(
         .map(|stats| stats.lifetime_load_runs)
         .sum();
     let left = &alice.world().resource::<CensusByFrame>().0;
-    let carried = sharp
-        .iter()
-        .copied()
-        .filter(|row| left.values().any(|census| census.get(row).is_some_and(|(count, _)| *count > 0)))
+    let right = &bob.world().resource::<CensusByFrame>().0;
+    let live = generation(alice.world()).min(generation(bob.world()));
+    let last = confirmed(&alice).min(confirmed(&bob));
+    let carried_rows: std::collections::BTreeSet<&str> = left.iter()
+        .filter(|((generation, frame), _)| {
+            (*generation < live || (*generation == live && *frame <= last))
+                && right.contains_key(&(*generation, *frame))
+        })
+        .flat_map(|(_, census)| census.iter().filter_map(|(&row, &(count, _))| (count > 0).then_some(row)))
         .collect();
+    let carried = sharp.iter().copied().filter(|row| carried_rows.contains(row)).collect();
     let (compared, differing) = compare(&alice, &bob);
     let probes = alice.world().resource::<RollbackChecksumProbes>();
     let value_probed = &probes.type_names() - &probes.presence_only_type_names();
@@ -466,24 +473,24 @@ fn holds_right_and_fires(frame: i32) -> ControlFrame {
 /// and together the rooms carry every float row that has a production writer.
 #[test]
 fn two_peers_agree_in_the_rooms_that_carry_the_float_rows() {
-    let walks: [(&str, fn(i32) -> ControlFrame); 7] = [
-        ("blink_run", stands),
-        ("portal_lab", holds_right),
-        ("basement_hazards", stands),
-        ("portal_bridge", holds_right_and_fires),
-        ("basement_boss", stands),
-        ("pirate_sky_lookout", stands),
-        ("goblin_encounter", holds_right),
+    let walks: [(&str, fn(i32) -> ControlFrame, i32); 7] = [
+        ("blink_run", stands, 48),
+        ("portal_lab", holds_right, 96),
+        ("basement_hazards", stands, 48),
+        ("portal_bridge", holds_right_and_fires, CONFIRMED),
+        ("basement_boss", stands, 48),
+        ("pirate_sky_lookout", stands, 96),
+        ("goblin_encounter", holds_right, CONFIRMED),
     ];
     let mut carried = std::collections::BTreeSet::new();
     let mut sharp = Vec::new();
     let mut sessions = Vec::new();
-    for (room, alices) in walks {
+    for (room, alices, frames) in walks {
         // Bob has no body, so Alice's fall in `portal_bridge` is the last
         // participant out of play in her room and the room goes back. A
         // joined Bob in play in her room would hold it (co-op), and the walk
         // would not cross a replay.
-        let outcome = two_peers_with(room, alices, bob_without_a_body, Poison::None);
+        let outcome = two_peers_with(room, alices, bob_without_a_body, Poison::None, frames);
         sessions.push((room, outcome.sessions));
         assert_eq!(
             (outcome.healths, outcome.differing),

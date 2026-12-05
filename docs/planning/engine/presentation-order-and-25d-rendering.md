@@ -199,6 +199,29 @@ by its launch seed and piece key; a portal's line by its channel and facing.
 A new family that draws several overlapping pieces at one depth gives them a
 `DrawTie`; the entity is only the last resort.
 
+The card view's sort is total too: each card's key ends with its source's
+`DrawTie`, then the source. Before, two portals back to back drew in the
+opposite order to 2D in side-on and oblique views.
+
+**Portal parity sweep (2026-12-05).** Plane and side-on captures match within
+40 levels per channel in portal_chain_lab (4 places, low/medium/high, split
+screen), Portal Lab stations A/C/D, portal_scale_lab crossings and a fired
+portal pair. Oblique matches by eye. `check_portal_window_seams.py`,
+`check_portal_carry.py`, `check_portal_seam_over_time.py` and
+`check_limb_through_portal.py` take `--renderer side-on`; the window seams
+pass in both views (10/10). Two side-on gaps were fixed: a limb twin needed
+its root's plane sprite, and a body too large for an impostor cell drew no
+parts for the carry or window captures. The Giant GNU's head, arm and
+carried fist now draw in side-on as in 2D.
+
+Open in both views, so not parity:
+- `check_portal_carry.py` slash: Scout's rig blade and lunge cross a wall
+  pair's entry while his body box stays outside, so they draw behind the
+  entry (about 210 px a frame). The slash effect itself is carried.
+- `check_portal_seam_over_time.py`: the window at GNU-ton's floor line is
+  6 px from the far view. The case also ends before the blow its notes name.
+  Neither check is in the default test plan.
+
 When a room has more than one vessel, both render phases use its room
 instance and platform identity to order the assemblies. Each assembly has
 rear, rider, and near slots. Held art and body effects with a visual root

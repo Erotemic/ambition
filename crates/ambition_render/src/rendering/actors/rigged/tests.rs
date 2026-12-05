@@ -2578,7 +2578,9 @@ fn a_held_blink_dissolves_once_and_stays_dissolved_until_arrival() {
 #[test]
 fn a_tracking_glow_keeps_its_geometry_when_the_body_is_composited() {
     use crate::rendering::actor_glow::{ActorGlowVisual, build_actor_glow_picture, sync_actor_glows};
+    use crate::rendering::BodyFrameGeometry;
     use ambition_platformer2d_shared_tangle::gameplay_presentation::ActorGlow;
+    use bevy::ecs::system::RunSystemOnce;
     let content = ambition_sprite_sheet::test_support::shared_sprites();
     for anchor in [Anchor::CENTER, Anchor(Vec2::new(0.0, -0.5))] {
         let (mut app, root) = app_anchored(&content, true, raider(&content, true), anchor);
@@ -2593,6 +2595,11 @@ fn a_tracking_glow_keeps_its_geometry_when_the_body_is_composited() {
             (place.translation, sprite.custom_size, sprite.color)
         };
         let direct = read(&mut app);
+        let standing_size = |app: &mut App| {
+            let world = app.world_mut();
+            world.query::<BodyFrameGeometry>().get(world, root).unwrap().standing_size().unwrap()
+        };
+        let size = standing_size(&mut app);
         let direct_quad = app.world().get::<Sprite>(root).unwrap().custom_size;
         assert!(app.world().get::<FrameInSprite>(root).is_none());
         app.world_mut().resource_mut::<Composite>().0 = true;
@@ -2600,7 +2607,12 @@ fn a_tracking_glow_keeps_its_geometry_when_the_body_is_composited() {
         assert!(app.world().get::<FrameInSprite>(root).is_some(), "the body switched to its shader-readable image");
         assert_ne!(app.world().get::<Sprite>(root).unwrap().custom_size, direct_quad,
             "the shader image has a different canvas");
+        assert_eq!(standing_size(&mut app), size);
         assert_eq!(read(&mut app), direct, "the canvas cannot resize or move the tracking glow");
+        let sprite = app.world_mut().entity_mut(root).take::<Sprite>().unwrap();
+        app.world_mut().run_system_once(sync_actor_glows).unwrap();
+        assert_eq!(read(&mut app), direct, "a tracking glow uses the body geometry");
+        app.world_mut().entity_mut(root).insert(sprite);
         app.world_mut().get_mut::<Sprite>(root).unwrap().color = Color::linear_rgba(4.0, 2.0, 1.0, 1.0);
         app.update();
         assert_eq!(read(&mut app), direct, "an actor tint cannot brighten the tracking glow");

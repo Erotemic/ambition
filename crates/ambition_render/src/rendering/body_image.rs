@@ -2,7 +2,8 @@
 
 use ambition_sprite_fx::{place_anchored_quad, sprite_texture_region, TextureRegion};
 use ambition_platformer2d_shared_tangle::lifecycle::PresentationOf;
-use ambition_sprite_sheet::character::{rigged::FrameInSprite, NO_BAKED_IMAGE};
+use ambition_sprite_sheet::boss::BossDrawnCell;
+use ambition_sprite_sheet::character::{rigged::FrameInSprite, CharacterAnimator, NO_BAKED_IMAGE};
 use bevy::ecs::{query::QueryData, system::SystemParam};
 use bevy::{image::TextureAtlasLayout, prelude::*, sprite::Anchor};
 
@@ -75,13 +76,57 @@ impl BodyImageReader<'_, '_> {
     }
 }
 
+/// Read geometry for an effect that follows a body.
 #[derive(QueryData)]
-pub(super) struct BodyImageSource {
+pub struct BodyFrameGeometry {
     pub transform: &'static Transform,
+    pub(super) animator: Option<&'static CharacterAnimator>,
+    boss: Option<&'static BossDrawnCell>,
+    raster: BodyRasterSource,
+}
+
+impl BodyFrameGeometryItem<'_, '_> {
+    /// Get the local size of the standing frame, before trim or atlas padding.
+    pub fn standing_size(&self) -> Option<Vec2> {
+        self.standing_quad().map(|(size, _)| size)
+    }
+
+    pub(super) fn standing_quad(&self) -> Option<(Vec2, Vec2)> {
+        if let Some(basis) = self.animator.and_then(|animator| animator.render_basis) {
+            return Some((basis.render_size, basis.feet_anchor));
+        }
+        if let Some(quad) = self.boss.and_then(|boss| boss.quad) {
+            return Some((quad.size, quad.anchor));
+        }
+        let (sprite, anchor) = self.raster.select()?;
+        Some((sprite.custom_size?, anchor.map_or(Vec2::ZERO, |anchor| anchor.0)))
+    }
+
+    pub(super) fn mirrors_x(&self) -> bool {
+        self.boss.and_then(|boss| boss.quad).map(|quad| quad.flips[0])
+            .or_else(|| self.animator.and_then(CharacterAnimator::mirrors_authored_facing))
+            .unwrap_or_else(|| self.raster.select().is_some_and(|(sprite, _)| sprite.flip_x))
+    }
+}
+
+#[derive(QueryData)]
+struct BodyRasterSource {
     prepared: Option<&'static PreparedSpriteFrame>,
     sprite: Option<&'static Sprite>,
     anchor: Option<&'static Anchor>,
     placeholder: Has<SpriteOriginalState>,
+}
+
+impl BodyRasterSourceItem<'_, '_> {
+    fn select(&self) -> Option<(&Sprite, Option<&Anchor>)> {
+        PreparedSpriteFrame::select(self.prepared, self.sprite, self.anchor, self.placeholder)
+    }
+}
+
+#[derive(QueryData)]
+pub(super) struct BodyImageSource {
+    pub transform: &'static Transform,
+    raster: BodyRasterSource,
     pub visibility: Option<&'static Visibility>,
     pub rig: Option<&'static RiggedPresentedBy>,
 }
@@ -96,7 +141,7 @@ impl BodyImageSourceItem<'_, '_> {
         if self.visibility == Some(&Visibility::Hidden) {
             return None;
         }
-        if let Some((sample, rig)) = rig.filter(|_| !self.placeholder) {
+        if let Some((sample, rig)) = rig.filter(|_| !self.raster.placeholder) {
             let (frame, content, composed) = if let Some((frame, content)) = rig.composed_image() {
                 (frame, *content, true)
             } else {
@@ -117,9 +162,7 @@ impl BodyImageSourceItem<'_, '_> {
                 mask_opacity: if composed { sample.frame_opacity } else { 1.0 },
             });
         }
-        let (sprite, anchor) = PreparedSpriteFrame::select(
-            self.prepared, self.sprite, self.anchor, self.placeholder,
-        )?;
+        let (sprite, anchor) = self.raster.select()?;
         if sprite.image == NO_BAKED_IMAGE {
             return None;
         }

@@ -1259,7 +1259,10 @@ shared value preparation are sufficient until source proves otherwise.
    and keep one clock for the liquid atlas. The ladder and held-art tests
    draw the cards without plane sprites. Some other scenery still takes
    its image and crop from plane sprites.
-   Portal capture and whole-group composition use private plane cameras.
+   Whole-group composition uses private plane cameras. A card view with
+   native meshes uses a private 3D camera for each admitted window in the
+   room. The camera draws the cards and meshes in one image. The window
+   keeps its 2D capture until that image is ready.
 
    Blocks, lock walls, doors, and track trim select their rasters before
    the plane binding. Asset replacement and door openings use that same

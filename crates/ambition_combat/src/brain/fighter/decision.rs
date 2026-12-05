@@ -211,6 +211,7 @@ pub fn tick_fighter_owned(
     // ⛔ BOTH FIELDS, EVERY TICK. Writing only the one the current gesture wants
     // would leave the OTHER stuck down across a switch — a brain that charged a
     // smash and then chose a special would hold Attack forever.
+    watch_the_own_attack(state, snapshot);
     state.charge_hold_ticks = state.charge_hold_ticks.saturating_sub(1);
     release_a_charge_the_foe_is_leaving(cfg, state, snapshot);
     hold_the_committed_button(state, &mut frame);
@@ -218,8 +219,6 @@ pub fn tick_fighter_owned(
     if state.ticks_until_decision > 0 {
         state.ticks_until_decision -= 1;
     }
-
-    watch_the_own_attack(state, snapshot);
 
     // THE INPUT BUFFER. A press that matures while the body is in hitstun is
     // HELD, not spent: the gate would eat the edge, and the emission below is
@@ -230,23 +229,20 @@ pub fn tick_fighter_owned(
         .perceive()
         .is_some_and(super::reeling::still_reeling);
 
-    match state.pending_press {
+    let mut pressed_binding = None;
+    match state.pending_press.as_mut() {
         Some(PendingAttack { ticks: 0, .. }) if reeling => {
             // Buffered. It comes out on the first tick the stun has run down,
             // or the next decision replaces it with what THAT tick wants.
         }
-        Some(PendingAttack {
-            ticks: 0,
-            binding,
-            hold_ticks: hold,
-            move_ticks,
-        }) => {
-            state.pending_press = None;
+        Some(PendingAttack { ticks: 0, .. }) => {
+            let PendingAttack { binding, move_id, hold_ticks: hold, move_ticks, .. } =
+                state.pending_press.take().expect("a press is due");
             // THE ONE EMISSION POINT. A press with no APM token is DROPPED
             // and the held movement stays, which is what makes the humanity
             // histogram a measurement of behaviour rather than of intent.
             if state.apm.may_press(cfg.profile.apm_cap, cfg.tick_hz) {
-                press_the_chosen_attack(binding, &mut frame);
+                pressed_binding = Some(binding);
                 state.apm.presses = state.apm.presses.saturating_add(1);
                 // The charge starts on the frame the press does, because the
                 // move freezes at its authored hold point and asks what the
@@ -258,6 +254,7 @@ pub fn tick_fighter_owned(
                 if move_ticks > 0 {
                     state.own_attack = Some(OwnAttack {
                         binding,
+                        move_id,
                         watch_ticks: move_ticks.saturating_add(state.perception.delay_ticks() as u32),
                         refuse_ticks: move_ticks,
                         before: snapshot.own_move.as_ref().map(|playing| playing.instance),
@@ -267,12 +264,7 @@ pub fn tick_fighter_owned(
                 }
             }
         }
-        Some(pending) => {
-            state.pending_press = Some(PendingAttack {
-                ticks: pending.ticks - 1,
-                ..pending
-            })
-        }
+        Some(pending) => pending.ticks -= 1,
         None => {}
     }
 
@@ -289,6 +281,12 @@ pub fn tick_fighter_owned(
     }
 
     state.held = frame.clone();
+
+    // The emitted gesture owns its aim even if this tick prepares another attack.
+    if let Some(binding) = pressed_binding {
+        aim_the_stick(binding, snapshot.actor_facing, &mut frame);
+        press_the_chosen_attack(binding, &mut frame);
+    }
 
     // REELING IS A REFLEX, AND IT IS AN OVERLAY RATHER THAN AN INTENT.
     //
@@ -321,11 +319,9 @@ pub fn tick_fighter_owned(
 /// whiffed for as long as its move plays (BRAIN road 1).
 ///
 /// The outcome is the combat authority's record of the use of the move this
-/// press started (`BrainSnapshot::own_move`): the first use that is not the
-/// one playing at the press. A foe seen reeling is not the outcome: another
-/// body or a hazard can put it in hitstun. The record is the body's own, so
-/// it has no perception delay. The move is over when the body plays another
-/// use or none; a press that starts no move in the watch teaches nothing.
+/// press started (`BrainSnapshot::own_move`). Match a new instance of the
+/// selected move before reading its contact. This fact comes from the combat
+/// authority without a perception delay. A different move ends the watch.
 /// Every tick, not only on decision ticks: a strike can be shorter than the
 /// decision interval.
 fn watch_the_own_attack(state: &mut FighterState, snapshot: &BrainSnapshot) {
@@ -342,6 +338,11 @@ fn watch_the_own_attack(state: &mut FighterState, snapshot: &BrainSnapshot) {
     let mut over = false;
     match (own.instance, playing) {
         (None, Some(now)) if Some(now.instance) != own.before => {
+            if now.move_id() != own.move_id.as_ref() {
+                state.own_attack = None;
+                state.charge_hold_ticks = 0;
+                return;
+            }
             own.instance = Some(now.instance);
             own.landed |= now.contact.overlapped;
         }
@@ -351,19 +352,21 @@ fn watch_the_own_attack(state: &mut FighterState, snapshot: &BrainSnapshot) {
     }
     own.watch_ticks = own.watch_ticks.saturating_sub(1);
     if over || own.watch_ticks == 0 {
-        let own = *own;
-        state.own_attack = None;
+        let own = state.own_attack.take().expect("a watched move ended");
         if own.instance.is_some() && !own.landed {
             state.refused = Some(RefusedAttack {
                 binding: own.binding,
+                move_id: own.move_id,
                 ticks: own.refuse_ticks,
             });
         }
     }
 }
 
-fn refuses(state: &FighterState, binding: ambition_characters::brain::attack_kit::AttackBinding) -> bool {
-    state.refused.is_some_and(|refused| refused.binding == binding)
+fn refuses(state: &FighterState, binding: ambition_characters::brain::attack_kit::AttackBinding, move_id: &str) -> bool {
+    state.refused.as_ref().is_some_and(|refused| {
+        refused.binding == binding && refused.move_id.as_ref() == move_id
+    })
 }
 
 /// What a fighter inside a capture presses — `None` at neither end of one.
@@ -826,8 +829,8 @@ fn decide(
     // ahead let go 128 px past the edge at 810 px/s, and from there the lens
     // found no way home even with `spring_launch` in hand. A throw into the
     // floor is not asked: its end would sit inside the solid it hits.
-    let throws_itself_away = |binding: ambition_characters::brain::attack_kit::AttackBinding| {
-        let Some(candidate) = snapshot.attack_kit.iter().find(|c| c.binding == binding) else {
+    let throws_itself_away = |binding: ambition_characters::brain::attack_kit::AttackBinding, move_id: &str| {
+        let Some(candidate) = snapshot.attack_kit.iter().find(|c| c.binding == binding && c.move_id == move_id) else {
             return false;
         };
         let me = &view.self_view;
@@ -882,7 +885,7 @@ fn decide(
         None => refined
             .as_ref()
             .and_then(|refined| refined.binding.zip(refined.move_id.clone()))
-            .filter(|(binding, _)| !refuses(state, *binding) && !throws_itself_away(*binding))
+            .filter(|(binding, move_id)| !refuses(state, *binding, move_id) && !throws_itself_away(*binding, move_id))
             .or_else(|| {
                 // The ranking's best, or its runner-up by the same draw the
                 // movement uses: a grab beside a jab, a dash attack beside a
@@ -891,7 +894,8 @@ fn decide(
                     .attacks
                     .iter()
                     .filter(|attack| {
-                        !refuses(state, attack.binding) && !throws_itself_away(attack.binding)
+                        !refuses(state, attack.binding, &attack.move_id)
+                            && !throws_itself_away(attack.binding, &attack.move_id)
                     });
                 let best = ranked.next()?;
                 // Across VERBS only: the grab or the special beside the basic.
@@ -920,20 +924,10 @@ fn decide(
             .or_else(|| {
                 options
                     .best_motion()
-                    .filter(|motion| !throws_itself_away(motion.binding))
+                    .filter(|motion| !throws_itself_away(motion.binding, &motion.move_id))
                     .map(|motion| (motion.binding, motion.move_id.clone()))
             }),
     };
-    // AIM THE STICK NOW, PRESS THE BUTTON LATER — because that is what a hand
-    // does. The direction is a SUSTAIN (`clear_edges` leaves `attack_axis`
-    // alone, exactly as it leaves `jump_held`) and the button is an EDGE, so the
-    // decision that chooses a move sets the stick and the maturing press only
-    // has to close the circuit. See [`aim_the_stick`] for the two bugs this
-    // ordering deletes.
-    if let Some((binding, _)) = wants_attack.as_ref() {
-        aim_the_stick(*binding, view.self_view.facing, frame);
-        keep_the_run(snapshot, *binding, view, frame);
-    }
     // A HAND HOLDING A BUTTON IS NOT PRESSING SOMETHING ELSE.
     //
     // Measured in a real match: smashes were armed with a full charge and paid
@@ -943,9 +937,11 @@ fn decide(
     // reached its move's hold point. The charge in flight is a commitment, so it
     // owns the button until it is spent.
     let charging = state.charge_hold_ticks > 0;
-    if let (Some((binding, _)), None, false) =
-        (wants_attack.as_ref(), state.pending_press, charging)
+    if let (Some((binding, move_id)), None, false) =
+        (wants_attack.as_ref(), state.pending_press.as_ref(), charging)
     {
+        aim_the_stick(*binding, snapshot.actor_facing, frame);
+        keep_the_run(snapshot, *binding, move_id, view, frame);
         // ⛔⛤ **THIS WAS `(sample * noise * interval).round()`, AND IT MADE THE
         // HARDEST CPU FRAME-PERFECT.** `round()` returns 0 for every possible
         // sample whenever `noise * interval < 0.5`, and the shipped ladder's rung
@@ -999,6 +995,7 @@ fn decide(
         state.pending_press = Some(PendingAttack {
             ticks: jitter,
             binding: *binding,
+            move_id: move_id.as_str().into(),
             hold_ticks: match binding.verb {
                 // ⛔ THE MOVE'S OWN HOLD POINT, and NO HOLD for a move with none.
                 // The charge begins where the timeline FREEZES. Holding a move
@@ -1299,8 +1296,7 @@ fn pick_movement_mixed(
         })
 }
 
-/// AIM THE ATTACK STICK — the direction half of a chosen move, written at
-/// DECISION time and held until the next decision, the way a hand holds a stick.
+/// Aim the stick when a decision queues a move and when the press comes out.
 ///
 /// the axis is in the body's gravity-local frame, the same frame
 /// [`ActorControlFrame::locomotion`] is in and the same one a human's stick
@@ -1369,13 +1365,14 @@ fn aim_the_stick(
 fn keep_the_run(
     snapshot: &ambition_characters::brain::BrainSnapshot,
     binding: ambition_characters::brain::attack_kit::AttackBinding,
+    move_id: &str,
     view: ambition_characters::perception::Perceived<'_>,
     frame: &mut ActorControlFrame,
 ) {
     if !snapshot
         .attack_kit
         .iter()
-        .any(|candidate| candidate.binding == binding && candidate.run_stance)
+        .any(|candidate| candidate.binding == binding && candidate.move_id == move_id && candidate.run_stance)
     {
         return;
     }
@@ -1387,8 +1384,8 @@ fn keep_the_run(
     }
 }
 
-/// Press the move the brain chose — the BUTTON half only; the stick was
-/// aimed by the decision that chose the move ([`aim_the_stick`]).
+/// Write the button edge for the chosen binding. [`aim_the_stick`] writes its
+/// direction on the same frame.
 ///
 /// The verb picks the button and the held stick picks the variant, which is
 /// exactly what `resolve_attack_gesture` reads and `move_for_directional_verb`
@@ -1461,10 +1458,12 @@ fn release_a_charge_the_foe_is_leaving(
     if state.charge_hold_ticks == 0 {
         return;
     }
-    let Some(own) = state.own_attack else {
+    let Some(own) = state.own_attack.as_ref() else {
         return;
     };
-    let Some(candidate) = snapshot.attack_kit.iter().find(|c| c.binding == own.binding) else {
+    let Some(candidate) = snapshot.attack_kit.iter().find(|c| {
+        c.binding == own.binding && c.move_id == own.move_id.as_ref()
+    }) else {
         return;
     };
     let frames = &candidate.frames;

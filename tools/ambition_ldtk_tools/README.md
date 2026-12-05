@@ -378,9 +378,14 @@ registered as LDtk tilesets. `link-entity-tile` points an entity definition at a
 registered tileset tile so humans see useful editor art instead of abstract
 rectangles.
 
+`tileset add <ldtk> <png> <grid-size> --dry-run` shows the change and runs
+validation. `--in-place` or `--output` writes the same prepared edit after
+validation passes.
+
 `tileset rebind <ldtk> <identifier> <relative-png> --dry-run` checks an image
 move before an edit. Use `--in-place` to update the definition and the paths
 in its layer instances. The replacement image must have the same dimensions.
+The command checks for other changes to the world before it writes.
 
 ### Compact room specs
 

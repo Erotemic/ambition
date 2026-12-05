@@ -147,12 +147,14 @@ impl ApmLedger {
 ///
 /// The binding rides the jitter because the jitter is EXECUTION noise — a human
 /// who decides to up-tilt and presses two frames late still up-tilts.
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+#[derive(Clone, Debug, PartialEq, Eq)]
 pub struct PendingAttack {
     /// Ticks remaining before the press is emitted. Counts DOWN.
     pub ticks: u32,
     /// What to press when it matures.
     pub binding: crate::brain::attack_kit::AttackBinding,
+    /// Move selected for this press.
+    pub move_id: std::sync::Arc<str>,
     /// How long to keep Attack down after the press — the charge, decided by
     /// the situation that chose the move rather than by the one it matures in,
     /// because the opening being paid for is the one that was read.
@@ -168,16 +170,15 @@ pub struct PendingAttack {
 ///
 /// BRAIN road 1. With no memory of its own move, a brain that whiffed derives
 /// the same ranking from the same world and throws the same move again, until
-/// the world changes; in a mirror it never does (the medic: 177 presses of one
-/// move, none landed). The key is the binding, because the engine resolves a
-/// press by its binding.
+/// the world changes. The record identifies the press and the selected move.
 ///
 /// The outcome is the combat authority's record of THIS use of the move
 /// (`BrainSnapshot::own_move`), not the foe seen reeling: a foe in hitstun
 /// can be another body's hit, or a hazard's.
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+#[derive(Clone, Debug, PartialEq, Eq)]
 pub struct OwnAttack {
     pub binding: crate::brain::attack_kit::AttackBinding,
+    pub move_id: std::sync::Arc<str>,
     /// The most ticks to watch: the move's length plus the perception delay.
     /// A press that starts no move in that time teaches nothing. Counts DOWN.
     pub watch_ticks: u32,
@@ -192,10 +193,11 @@ pub struct OwnAttack {
     pub landed: bool,
 }
 
-/// A binding this body whiffed with, and how much longer it declines it.
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+/// One move and press that this body whiffed with, and the refusal duration.
+#[derive(Clone, Debug, PartialEq, Eq)]
 pub struct RefusedAttack {
     pub binding: crate::brain::attack_kit::AttackBinding,
+    pub move_id: std::sync::Arc<str>,
     /// Counts DOWN; the refusal ends at zero.
     pub ticks: u32,
 }

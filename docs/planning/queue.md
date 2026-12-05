@@ -385,10 +385,11 @@ G1–G6 work.
    landed 2026-12-04 (`two_riders_revive_onto_one_saddle`): hit deaths and
    authored InPlace revivals on one step, both identity orders, a refused
    licence, an occupied saddle, and a room replay across the rearm cut. At A4's control owner,
-   [scope possession maintenance](engine/control-authority-and-ai-policy.md#keep-foreign-possession-intact-during-room-replay)
-   before false foreign endpoint loss can write claims during local replay.
-   Keep local target-loss cleanup and prove the foreign actor still collects
-   on the next live tick. REL2's already-open
+   [possession maintenance is scoped](engine/control-authority-and-ai-policy.md#keep-foreign-possession-intact-during-room-replay)
+   (landed 2026-12-01): a room replay leaves another live room's possession
+   row, driver and claim alone. Still unproved: the foreign actor collecting
+   on the next live tick, native acquisition through the trigger, and a
+   replayed local release. REL2's already-open
    [licence policy](engine/relationship-endpoints-and-transitions.md#revalidate-the-effective-role-and-licence-at-publication)
    evaluates settled publication, before dependent use, not transient removal.
 6. [Story SS7/SS8](engine/story-sequences.md#own-each-admitted-playback-before-binding-its-roles)
@@ -450,12 +451,13 @@ G1–G6 work.
    is proved natively under the sync test (`a_tackle_holds_one_of_two`),
    with a captor in hitstun, or already holding, taking neither body. Since
    the same day the knocked-state waiver needs the captor's own accepted hit
-   this tick, so an unaccepted contact cannot clear an unrelated reaction.
-   Still to do: carry the permitted accepted-reaction context; preserve
-   losing/refused victims and first-pose refusal, ordinary grab priority and
-   native participant/receiver timing. Prove the ignored or unrelated
-   reaction. A moved clear
-   or blanket knocked-state exemption alone is not completion.
+   this tick, so an unaccepted contact cannot clear an unrelated reaction
+   (proved natively against invulnerable, reeling bodies). Still to do:
+   the waiver correlates by the captor and the tick, not by the exact hit
+   occurrence. Carry that occurrence only if a captor can land two hits on
+   one body in a tick, or once a home body becomes a capture participant
+   (its receiver drains a tick late). A moved clear or blanket
+   knocked-state exemption alone is not completion.
    [Combat CR1](engine/combat-reception-and-injury.md#cr1--finalize-one-native-hit-outcome)
    still needs one finalization from actual surface, injury and reaction
    decisions. Its reporter-owned connect/block, damaging boss/lethal

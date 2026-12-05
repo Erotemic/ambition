@@ -60,7 +60,9 @@ pub(super) fn recovery_input(
         return Some(frame);
     }
     let instance = match state.sustained_recovery {
-        Some(Guiding { instance, floor } | Released { instance, floor }) => {
+        Some(Guiding { instance, floor } | Released { instance, floor })
+            if accepted.is_none_or(|current| current == instance) =>
+        {
             if let Some((frame, floor)) = landing_input(snapshot, view, floor) {
                 state.sustained_recovery = Some(Released { instance, floor });
                 return Some(frame);
@@ -69,9 +71,11 @@ pub(super) fn recovery_input(
                 state.sustained_recovery = Some(Released { instance, floor });
                 return None;
             }
-            accepted
+            None
         }
-        Some(Acquiring(instance)) if !matches!(control, RecoveryControl::Absent) => Some(instance),
+        Some(Acquiring(instance)) if !matches!(control, RecoveryControl::Absent) => {
+            accepted.or(Some(instance))
+        }
         _ => accepted,
     };
     state.sustained_recovery = instance.map(Acquiring);
@@ -298,7 +302,9 @@ mod tests {
     use super::*;
     use ae::navigation::{FlightLaw, FLIGHT_PASS};
     use ambition_characters::brain::fighter::{data::FighterCfg, profile::FighterBrainProfile};
+    use ambition_characters::brain::OwnMoveFact;
     use ambition_characters::perception::PerceivedSolid;
+    use ambition_entity_catalog::{ClipBinding, MoveSpec};
 
     #[test]
     fn a_ride_keeps_its_landing_side_until_its_route_is_lost() {
@@ -366,6 +372,63 @@ mod tests {
 
         let aboard = update(&mut state, &mut snapshot, &mut view, 10.0, true);
         assert!(aboard.velocity_target.vec().x < 0.0, "the carrier left a clear route");
+
+        snapshot.own_move = Some(OwnMoveFact {
+            instance: 8,
+            spec: std::sync::Arc::new(MoveSpec {
+                id: "call_a_ride".into(),
+                display_name: None,
+                clip: ClipBinding { clip: "call".into(), fallbacks: Vec::new() },
+                duration_s: 0.35,
+                windows: Vec::new(),
+                events: Vec::new(),
+                gates: ambition_entity_catalog::MoveGates {
+                    recovery_route: Some(AuthoredRecoveryRoute::SustainedAuthority {
+                        seconds: 5.0, reach: 650.0,
+                    }),
+                    ..Default::default()
+                },
+                start_impulse: None,
+                charge_mult: 1.0,
+                move_charge: None,
+                charge_gesture: Default::default(),
+                repeat: None,
+                landing_lag_s: None,
+                autocancel_after_s: None,
+                sprite_spin_hz: None,
+                equips: None,
+                shot_damage: None,
+                flow: None,
+                source_motion: None,
+            }),
+            contact: Default::default(),
+        });
+        let still_aboard = update(&mut state, &mut snapshot, &mut view, 10.0, true);
+        assert!(still_aboard.velocity_target.vec().x < 0.0);
+        assert_eq!(state.sustained_recovery, Some(SustainedRecovery::Guiding {
+            instance: 7, floor: Some(left),
+        }));
+        let mut same_tick = released.clone();
+        let new_ride = update(&mut same_tick, &mut snapshot, &mut view, 10.0, true);
+        assert!(new_ride.velocity_target.vec().x > 0.0);
+        assert_eq!(same_tick.sustained_recovery, Some(SustainedRecovery::Guiding {
+            instance: 8, floor: Some(right),
+        }));
+
+        let waiting = recovery_input(&mut released, &snapshot, RecoveryControl::Reserved)
+            .expect("the new ride waits for its carrier");
+        assert_eq!(waiting.locomotion, ae::LocalAxes::ZERO);
+        assert_eq!(released.sustained_recovery, Some(SustainedRecovery::Acquiring(8)));
+        snapshot.own_move.as_mut().unwrap().instance = 9;
+        recovery_input(&mut released, &snapshot, RecoveryControl::Reserved);
+        assert_eq!(released.sustained_recovery, Some(SustainedRecovery::Acquiring(9)));
+        snapshot.own_move = None;
+        let new_ride = update(&mut released, &mut snapshot, &mut view, 10.0, true);
+        assert!(new_ride.velocity_target.vec().x > 0.0);
+        assert_eq!(released.sustained_recovery, Some(SustainedRecovery::Guiding {
+            instance: 9, floor: Some(right),
+        }));
+
         view.terrain.remove(0);
         let replanned = update(&mut state, &mut snapshot, &mut view, 10.0, true);
         assert!(replanned.velocity_target.vec().x > 0.0, "the selected platform is gone");

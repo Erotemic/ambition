@@ -37,7 +37,7 @@ pub fn flush_portal_view_cone_debug_dump(
         &Camera,
         &Projection,
         Option<&GlobalTransform>,
-    )>,
+    ), Without<NestedPortalCapture>>,
     // Every camera, not only the portal rigs. Whether a pane and an actor are
     // depth-compared depends on a camera that renders both masks.
     all_cameras: Query<(Option<&Name>, &Camera, Option<&RenderLayers>)>,
@@ -151,7 +151,7 @@ fn portal_view_cone_debug_dump_text(
         &Camera,
         &Projection,
         Option<&GlobalTransform>,
-    )>,
+    ), Without<NestedPortalCapture>>,
     cone_visibility: &Query<(&Visibility, Option<&GlobalTransform>), With<PortalConeMesh>>,
     cameras: &[(String, isize, bool, RenderLayers)],
     screen_scale: Vec2,
@@ -241,7 +241,7 @@ fn portal_view_cone_debug_dump_text(
     let _ = writeln!(out, "  recursion_depth: {}", config.recursion_depth);
     let _ = writeln!(
         out,
-        "  recursion_includes_portal_windows: {}",
+        "  nested_capture_enabled: {}",
         config.recursion_depth > 0
     );
     let _ = writeln!(out, "  z: {:.3}", config.z);
@@ -361,7 +361,6 @@ fn portal_view_cone_debug_dump_text(
                 capture_frame,
                 screen_scale,
             ),
-            recursion_depth: effective.recursion_depth,
         };
         let route = visibility_route_summary(portal, &partner, config, viewer, convention);
         let _ = writeln!(
@@ -708,10 +707,10 @@ pub fn selected_portal_view_cone_debug_rows(
 ) -> Vec<PortalViewConeDebugRow> {
     let mut rows = Vec::new();
     rows.push(PortalViewConeDebugRow::new(
-        "recursion_includes_portal_windows",
+        "nested_capture_enabled",
         (config.recursion_depth > 0).to_string(),
         "derived",
-        "Derived runtime value from recursion_depth. False means capture cameras exclude portal-window meshes.",
+        "Allow child captures within the depth and capture limits.",
     ));
 
     let filter = config.debug_dump_portal.trim();

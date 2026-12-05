@@ -348,20 +348,26 @@ def test_editor_art_second_run_is_byte_identical_and_does_not_advance_next_uid(
         + "\n"
     )
 
+    world.with_suffix(".editor_art.json").write_text(
+        json.dumps({"atlas_path": "editor_art/atlas.png"})
+    )
     assert editor_art.dress(
         world,
         sprites_dir=sprites,
-        atlas=sprites / "atlas.png",
+        atlas=None,
         in_place=True,
         output=None,
     ) == 0
     first_bytes = world.read_bytes()
-    first_uid = json.loads(first_bytes)["nextUid"]
+    first_project = json.loads(first_bytes)
+    first_uid = first_project["nextUid"]
+    assert first_project["defs"]["tilesets"][0]["relPath"] == "editor_art/atlas.png"
+    assert (world.parent / "editor_art/atlas.png").is_file()
 
     assert editor_art.dress(
         world,
         sprites_dir=sprites,
-        atlas=sprites / "atlas.png",
+        atlas=None,
         in_place=True,
         output=None,
     ) == 0

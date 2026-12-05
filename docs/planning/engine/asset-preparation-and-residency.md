@@ -221,10 +221,10 @@ runtime boundary is what splits.
   tile) was the player's full-resolution runtime sheet, decoded by
   `bevy_ecs_ldtk` at boot; since 2026-11-20 every world points it at the
   robot's 2048x640 portrait page instead ([Q180](../maintainer-decisions.md)
-  option (a)). An editor product under an editor root is still the cleaner
-  home for editor-only tiles. Mary-O's
-  `ldtk_editor_art_mary_o.png` feeds auto-layers and may draw at runtime
-  (unverified); classify it before you move it.
+  option (a)). The portrait page remains a runtime product. Mary-O converts
+  its world to room data and draws its terrain through the game's terrain
+  renderer. Its LDtk auto-layer preview atlas now lives under
+  `game/ambition_demo_mary_o/authoring/editor_art/`.
 - The ultrapack (`sprite_packs/`, 449 MB over four tiers, 183 targets) has one
   reader (`intro_cart`, `packed: true` in Ambition's `data/prop_sheets.ron`), and
   `scripts/measure/measure_pack_reachability.py` finds 444 MB (98.8%) unreachable.
@@ -305,6 +305,11 @@ the selection. The four atlas bundles kept their catalogs and pages and
 rebound all 16 selected parent references. Package selection found 10,632
 full-tier members and the full atlas for a full-only bundle. The all-tier
 selection found all moved members and all four atlases.
+
+The LDtk cutover uses `tileset rebind` for the PlayerStart portrait page and
+Fantasy's painted lab tileset. The trial checked 23 world files and preserved
+every JSON value apart from 24 tileset paths and four cached layer paths. Apply
+those paths when the runtime selects the named sprite tiers.
 
 ### Quality is a presentation policy (Q84)
 

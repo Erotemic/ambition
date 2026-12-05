@@ -17,6 +17,7 @@
     "      asset editor-art game/ambition_demo_mary_o/authoring/worlds/mary_o.ldtk --in-place"
   ],
   "atlas_identifier": "EngineArt",
+  "atlas_path": "../editor_art/ldtk_editor_art_mary_o.png",
   "_entity_art_doc": [
     "⛔ pipes come from the SHEET, not from assets/sprites/props/mary_o_pipe_*.png.",
     "Those files are a July leftover under a name nothing loads any more, and they",

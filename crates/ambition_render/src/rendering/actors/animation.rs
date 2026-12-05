@@ -130,7 +130,7 @@ fn apply_character_frame(
         if let (Some(request), Some(row)) = (clip, animator.drawn_row()) {
             let (sheet, row) = animator.spec.row_name_at(row);
             let occurrence = owner.and_then(|owner| owner.occurrence);
-            let selected = owner.map(|owner| &owner.rows);
+            let selected = owner.map(|owner| owner.rows().collect::<Vec<_>>());
             eprintln!(
                 "[clip] {sheet}: asked {:?}, selected {selected:?}, drew {row} frame {}, occurrence {occurrence:?}, clock {time:?}",
                 request.clip(),

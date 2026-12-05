@@ -223,11 +223,7 @@ def make_handler(repo: Path, catalog, status=None, landing=None, out=None, profi
                         selection["purpose"] = data.get("purpose", "play")
                         if selection["purpose"] not in {"play", "capture", "headless"}:
                             raise ValueError("Unknown preflight purpose")
-                        result = preflight.collect(context, **selection)
-                        if data.get("generate_missing"):
-                            generated = preflight.generate_missing(context, result)
-                            result = preflight.collect(context, **selection)
-                            result["generated"] = generated
+                        result = preflight.prepare_scope(context, repair=data.get("generate_missing", False), **selection)
                         return self.reply(200, result)
                     current = current_catalog()
                     if self.command != "POST" or path != "/api/asset-reviews":

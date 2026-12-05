@@ -85,6 +85,15 @@ targets have selected products, the publisher skips the source scan and digest
 cache and reads the final selection under the publication lock.
 A targeted request does not build shared atlases or their other
 parents. A full collection request still builds the shared atlas products.
+
+Add `--json` to a sprite build or a scoped `backgrounds.sh` build to read its
+receipt. Each unit reports its outcome and any bundle accepted by the run.
+The selection records which bundle was available before and after the
+publication cut. A missing-only build can accept a bundle and retain a
+bundle another process published first. A scenery failure can leave its
+accepted bundles outside the selection. The command returns a receipt on
+these normal failures and sends progress to standard error.
+
 The form pairs in `shared_part_pages` each have one bundle. Request either form
 to build the pair from the same source snapshot. Each form keeps its own sheet,
 draw table, and review images. At each tier, the publisher packs the exact

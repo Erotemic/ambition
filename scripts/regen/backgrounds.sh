@@ -5,6 +5,7 @@
 # Usage:
 # ./scripts/regen/backgrounds.sh
 # ./scripts/regen/backgrounds.sh --theme art --skin art   # only these products
+# ./scripts/regen/backgrounds.sh --sky mockingbird_moon  # only this sky part
 # ./scripts/regen/backgrounds.sh --only-missing           # unpublished scenery units
 # ./scripts/regen/backgrounds.sh --only-possibly-stale     # shared-only staleness
 # ./scripts/regen/backgrounds.sh --loose                  # keep possibly stale units
@@ -15,7 +16,7 @@
 #
 # `--missing-only` builds each scene, skin and sky part that has no published
 # product, and keeps every one that has, stale or partial ones too (the same
-# rule as `sprites.sh --missing-only`). With `--theme` or `--skin` it looks
+# rule as `sprites.sh --missing-only`). With `--theme`, `--skin` or `--sky` it looks
 # only at those. It does not draw the placeholder profiles.
 # The scoped modes draw `--jobs` products at a time (each in its own
 # process; the default is half the CPUs, at most 6) and publish them at once.
@@ -30,7 +31,7 @@ cd "$repo_root"
 
 scoped_request=false
 for arg in "$@"; do
-    case "$arg" in --theme|--theme=*|--skin|--skin=*|--missing-only|--only-missing) scoped_request=true ;; esac
+    case "$arg" in --theme|--theme=*|--skin|--skin=*|--sky|--sky=*|--missing-only|--only-missing) scoped_request=true ;; esac
 done
 if "$scoped_request"; then
         source "$repo_root/scripts/lib/tool_python.sh"

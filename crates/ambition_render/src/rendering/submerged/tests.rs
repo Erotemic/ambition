@@ -199,3 +199,24 @@ fn the_match_fighters_door_goes_when_she_surfaces() {
         "she surfaced and the boards stayed open"
     );
 }
+
+#[test]
+fn a_submerged_door_keeps_its_fallback_until_the_authored_image_is_ready() {
+    use crate::rendering::sprite_frame::PreparedSpriteFrame;
+
+    let mut app = door_app();
+    app.update();
+    let pending = app.world().resource::<Assets<Image>>().reserve_handle();
+    let fallback = app.world().resource::<TrapdoorSprite>().fallback.clone();
+    app.world_mut().resource_mut::<TrapdoorSprite>().handle = pending.clone();
+    app.world_mut().spawn((PlayerVisual, SimId::player_slot(0), body_pose(true)));
+    app.update();
+    let door = doors(&mut app)[0].0;
+    assert_eq!(app.world().get::<PreparedSpriteFrame>(door).unwrap().raster.image, fallback);
+
+    app.world_mut().resource_mut::<Assets<Image>>()
+        .insert(pending.id(), build_trapdoor_image()).unwrap();
+    app.update();
+    assert_eq!(doors(&mut app)[0].0, door);
+    assert_eq!(app.world().get::<PreparedSpriteFrame>(door).unwrap().raster.image, pending);
+}

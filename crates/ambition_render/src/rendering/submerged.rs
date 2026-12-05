@@ -23,8 +23,7 @@ mod tests;
 /// them may use this move. The door names its body and is removed when that
 /// body surfaces.
 ///
-/// Procedural, like the morph ball: the shipped `trapdoor_boards` art is an
-/// effect (eight frames that play once), and this needs a persistent object.
+/// The closed image and the opening effect use the same authored hatch.
 pub enum TrapdoorEffect {}
 
 pub type TrapdoorVisual = super::attached_visuals::BodyAttachedVisual<TrapdoorEffect>;
@@ -33,13 +32,13 @@ pub type TrapdoorVisual = super::attached_visuals::BodyAttachedVisual<TrapdoorEf
 #[derive(Resource, Clone, Default)]
 pub struct TrapdoorSprite {
     pub handle: Handle<Image>,
+    fallback: Handle<Image>,
 }
 
 const DOOR_TEXTURE_W: u32 = 64;
 const DOOR_TEXTURE_H: u32 = 16;
 
-/// The door, closed: boards flush in the floor, a seam down the middle, a
-/// ring pull, and a frame around them.
+/// Fallback for a missing authored image: closed boards and a ring pull.
 ///
 /// Closed on purpose. An open hatch would show where she is and give the
 /// move away; a closed door must be watched. Opening is the next stage's own
@@ -97,10 +96,24 @@ pub fn build_trapdoor_image() -> Image {
     )
 }
 
-/// Startup: build the door texture once.
-pub fn build_trapdoor_sprite(mut commands: Commands, mut images: ResMut<Assets<Image>>) {
-    let handle = images.add(build_trapdoor_image());
-    commands.insert_resource(TrapdoorSprite { handle });
+/// Load the authored closed door. Keep a visible marker without generated art.
+pub fn build_trapdoor_sprite(
+    mut commands: Commands,
+    mut images: ResMut<Assets<Image>>,
+    asset_server: Option<Res<AssetServer>>,
+    catalog: Option<Res<ambition_asset_manager::platformer_assets::Platformer2dAssetCatalog>>,
+) {
+    use ambition_asset_manager::AssetId;
+    use ambition_sprite_sheet::game_assets::load_sheet_image;
+    let path = catalog.as_ref().and_then(|catalog| {
+        catalog.try_path_for_load(&AssetId::new("fx.trapdoor.closed"))
+    });
+    let fallback = images.add(build_trapdoor_image());
+    let handle = match (asset_server.as_deref(), path) {
+        (Some(server), Some(path)) => load_sheet_image(None, server, "trapdoor", path),
+        _ => fallback.clone(),
+    };
+    commands.insert_resource(TrapdoorSprite { handle, fallback });
 }
 
 /// How much wider than the body the door is drawn. The shipped
@@ -120,21 +133,30 @@ pub fn sync_trapdoor_visuals(
     mut commands: Commands,
     bodies: super::presented_bodies::PresentedBodies,
     sprite: Option<Res<TrapdoorSprite>>,
+    images: Res<Assets<Image>>,
     active_session: Option<Res<ActiveSessionScope>>,
     mut doors: Query<(Entity, &mut TrapdoorVisual, &mut Transform, super::sprite_frame::WorldSpriteRaster)>,
 ) {
+    // Keep the marker visible while the image loads or if the load fails.
+    let selected = sprite.as_ref().map(|s| {
+        if images.contains(&s.handle) { &s.handle } else { &s.fallback }
+    }).filter(|handle| **handle != Handle::default());
     super::attached_visuals::reconcile_presented_visuals(
         &mut commands,
         &bodies,
         active_session.as_deref(),
-        sprite
-            .as_ref()
-            .map(|s| &s.handle)
-            .filter(|handle| **handle != Handle::default()),
+        selected,
         &mut doors,
         "Trapdoor Visual",
         |body| body.submerged.then_some((body.pos, body.size)),
-        |room, transform, art, (at, size)| place_door(room, transform, art, *at, *size),
+        |room, transform, art, (at, size)| {
+            if let Some(handle) = selected {
+                if art.image != *handle {
+                    art.image = handle.clone();
+                }
+            }
+            place_door(room, transform, art, *at, *size);
+        },
     );
 }
 

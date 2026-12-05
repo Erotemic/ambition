@@ -1041,6 +1041,16 @@ shared value preparation are sufficient until source proves otherwise.
    all six modes with wide and tall bounds, a crop, a flip, and an offset
    anchor. The 2D and side-on images agree within one color value per channel.
 
+   Animated sheets select their page, cell, crop, quad and tint before either
+   draw. The side-on view uses that sample for players, actors, bosses, props,
+   platform panels, gate animation and crumbling walls. Entrance and passage
+   fades update both draws. A rig can take the same sample for its baked row.
+   Plane-only view releases the retained samples. The split-page actor test
+   checks the card's image, quad and passage tint, then removes the plane
+   sprite and checks the retained card. Medium captures show the sheep and
+   shepherd beside Scout, the cart rail in front of Scout's flash, and the
+   same Portal Lab crossing at ticks 84, 86 and 88 in both views.
+
    Sprite cards, following effects, hit flashes, and portal pieces use the
    same quad placement rules. Ambition's creature overlays apply the source
    scale to both the anchor offset and the quad. A test checks a scaled,
@@ -1173,9 +1183,8 @@ shared value preparation are sufficient until source proves otherwise.
    renderer reads the panel directly. Portal cameras place their own sprites
    from the selected room's panels.
 
-   Sheet-backed actors, held art, and other scenery still read the sprite
-   frame state used by the plane output. Portal capture and
-   whole-group composition use private plane cameras when needed.
+   Held art and static sprite scenery still use the plane sprite state.
+   Portal capture and whole-group composition use private plane cameras.
 
    The [matched frame timing recipe](../../../scripts/measure/README.md#matched-2d-and-25d-frame-timing)
    records the same tick range for each output. An offscreen dev build on

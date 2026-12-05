@@ -164,6 +164,11 @@ Each packet identifies the old interpretation or repeated operation to delete.
 Start with a production consumer. A new generic wrapper with the same scans,
 allocations and full-domain invalidation is not completion.
 
+E2 prepares each named row's loop rule and each typed pose's first row when
+it loads the sheet. The animator can read those facts without parsing the
+row name or scanning the rows again. The sheet keeps an authored loop rule
+and the row order used for aliases.
+
 E5 gives direct scans and indexed implementations one operation contract.
 The scan can also be the cheapest shipping path. Choose before optional
 setup; a linear leaf inside an already built tree does not remove construction.

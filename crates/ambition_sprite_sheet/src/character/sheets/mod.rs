@@ -58,11 +58,9 @@ pub struct CharacterSheetSpec {
     /// image's directory at load time). `[record.image]` for a single-page
     /// sheet; one entry per page for a split sheet. Indexed by frame page.
     pub page_images: Vec<String>,
-    /// Which `record.rows` index each [`CharacterAnim`] this sheet maps
-    /// resolves to. Rows the enum doesn't name (animations authored ahead of
-    /// the gameplay logic that will drive them) stay in `record` and still
-    /// occupy atlas cells — they're just not selectable through this enum yet.
-    anim_rows: Vec<(CharacterAnim, usize)>,
+    /// The first row for each [`CharacterAnim`], in enum order. A value is the
+    /// zero-based row index plus one. Rows without an enum value stay in `record`.
+    anim_slots: std::sync::Arc<[Option<std::num::NonZeroUsize>]>,
     /// Per row slot: the slot of its MIRROR row (`SheetRow::mirror_of`), drawn
     /// instead of flipping it. Empty for a sheet with no mirror rows, which is
     /// every symmetric character.
@@ -95,10 +93,14 @@ pub struct CharacterSheetSpec {
     /// The sheet's row names, resolved once: a drawing binds its chain
     /// through this every frame ([`Self::clip_slot`]).
     row_names: std::sync::Arc<ambition_platformer2d_shared_tangle::binding::Resolver<crate::binding::AnimRow>>,
-    /// Per row slot: whether the body rig that drew it says the row loops
-    /// ([`Self::authored_loop`]). Empty when the target publishes no rig, or
-    /// the spec was read from text alone.
-    authored_loops: std::sync::Arc<[Option<bool>]>,
+    /// Loop rules in row order. A rig's explicit rule takes precedence.
+    row_playback: std::sync::Arc<[RowPlayback]>,
+}
+
+#[derive(Clone, Copy, Debug)]
+struct RowPlayback {
+    authored_loop: Option<bool>,
+    default_loop: bool,
 }
 
 /// The gameplay-tuning fields that don't appear in the RON manifest.
@@ -192,13 +194,9 @@ impl CharacterSheetSpec {
         self.record.rows.iter().map(|row| row.animation.as_str())
     }
 
-    /// Which `record.rows` index draws this pose, if any. The mapping is built
-    /// once at spec load (`anim_rows`).
+    /// Which `record.rows` index first draws this pose, if any.
     pub fn row_for_anim(&self, anim: CharacterAnim) -> Option<usize> {
-        self.anim_rows
-            .iter()
-            .find(|(candidate, _)| *candidate == anim)
-            .map(|(_, index)| *index)
+        self.anim_slots.get(anim as usize).copied().flatten().map(|slot| slot.get() - 1)
     }
 
     /// Lift this spec's resolution-independent gameplay tuning back out as a
@@ -672,15 +670,17 @@ pub(crate) fn spec_from_record(record: &SheetRecord, tuning: &SheetTuning) -> Ch
         Some(t) => (t.collision_scale, t.frame_sample_inset),
         None => (tuning.collision_scale, tuning.frame_sample_inset),
     };
-    // Map the rows this enum names to their `record.rows` index. Other rows
-    // stay in `record` and still occupy atlas cells, but `CharacterAnim`
-    // cannot select them.
-    let anim_rows: Vec<(CharacterAnim, usize)> = record
-        .rows
-        .iter()
-        .enumerate()
-        .filter_map(|(idx, row)| CharacterAnim::from_name(&row.animation).map(|anim| (anim, idx)))
-        .collect();
+    let mut anim_slots = Vec::new();
+    for (index, row) in record.rows.iter().enumerate() {
+        let Some(pose) = CharacterAnim::from_name(&row.animation) else { continue };
+        let pose = pose as usize;
+        if pose >= anim_slots.len() {
+            anim_slots.resize(pose + 1, None);
+        }
+        if anim_slots[pose].is_none() {
+            anim_slots[pose] = std::num::NonZeroUsize::new(index + 1);
+        }
+    }
     // The same authored point as `feet_anchor_y`, but with no override. A `y`
     // override is a gameplay choice about where feet plant; the horizontal
     // centre is a measurement of the art.
@@ -713,7 +713,7 @@ pub(crate) fn spec_from_record(record: &SheetRecord, tuning: &SheetTuning) -> Ch
         frame_width: record.frame_width,
         frame_height: record.frame_height,
         page_images,
-        anim_rows,
+        anim_slots: anim_slots.into(),
         mirror_slots,
         record: record.clone(),
         frames: PreparedFrames::new(record),
@@ -722,7 +722,10 @@ pub(crate) fn spec_from_record(record: &SheetRecord, tuning: &SheetTuning) -> Ch
         feet_anchor_y,
         frame_sample_inset,
         row_names: std::sync::Arc::new(record.anim_rows()),
-        authored_loops: std::sync::Arc::from([]),
+        row_playback: record.rows.iter().map(|row| RowPlayback {
+            authored_loop: None,
+            default_loop: crate::character::row_loops(&row.animation),
+        }).collect(),
     }
 }
 
@@ -731,11 +734,10 @@ pub(crate) fn spec_from_record(record: &SheetRecord, tuning: &SheetTuning) -> Ch
 pub(crate) fn spec_from_content(content: &crate::SpriteContent, record: &SheetRecord, tuning: &SheetTuning) -> CharacterSheetSpec {
     let mut spec = spec_from_record(record, tuning);
     if let Some(rig) = crate::baked_body_rigs::admitted_body_rig(content, &record.target) {
-        spec.authored_loops = record
-            .rows
-            .iter()
-            .map(|row| crate::baked_body_rigs::authored_clip_loop(&rig, &row.animation))
-            .collect();
+        let playback = std::sync::Arc::make_mut(&mut spec.row_playback);
+        for (playback, row) in playback.iter_mut().zip(&record.rows) {
+            playback.authored_loop = crate::baked_body_rigs::authored_clip_loop(&rig, &row.animation);
+        }
     }
     spec
 }

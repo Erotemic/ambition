@@ -2114,6 +2114,7 @@ pub fn crumble_lock_wall_visuals(
     mut commands: Commands,
     time: Res<Time>,
     mut walls: Query<(Entity, &mut Sprite, &mut CharacterAnimator, Option<&mut Anchor>), With<LockWallCrumble>>,
+    mut scene: super::actors::SheetFramePublication,
 ) {
     for (entity, mut sprite, mut animator, anchor) in &mut walls {
         animator.request_clip([LOCK_WALL_BREAK_ROW], ambition_sprite_sheet::character::CharacterAnim::Idle);
@@ -2124,6 +2125,7 @@ pub fn crumble_lock_wall_visuals(
             time.delta_secs(),
             false,
             super::actors::StanceSquash::NONE,
+            Some((entity, &mut scene)),
         );
         if animator.clip_finished() {
             commands.entity(entity).try_despawn();

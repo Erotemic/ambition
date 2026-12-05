@@ -2676,14 +2676,15 @@ cross-island live portal. Preserve the authored lab and common-body work.
 RV3 has baked and sheet bodies, held art, group fades and hit flash support.
 `7cff2a1e50` shares portal surfaces and flash selection before draw binding.
 `d5f6b32b30` moves the remaining shaded card surfaces to shared preparation.
+Animated sheet bodies and scenery share their sampled frames (2026-12-05).
 The plane, card, and portal outputs share prepared parallax panels.
-Sprite-backed scene preparation and device verification stay open.
+Static sprite scenery and device verification stay open.
 Preserve the maintainer's product order.
 
 **Failure / customer:** both renderers must consume the same sampled pose,
-view and logical order while owning their realization. Side-on reads sprite
-frame state for sheet-backed bodies, held art, and other scenery. It uses
-private plane cameras for portal capture and whole-group composition.
+view and logical order while owning their realization. Side-on still takes
+static art through the world sprite path. Portal capture and whole-group
+composition use private plane cameras.
 
 **Owner:** [presentation order and optional 2.5D rendering](engine/presentation-order-and-25d-rendering.md).
 PVS-2 retains visual sampling; portal P5/P6 retains projection/capture.
@@ -2709,9 +2710,12 @@ this review establishes no new device recapture.
 The [2026-12-05 desktop repeat](../../dev/ambition_dev_measurements/summaries/rv3-card-consumers-20261205.md)
 records the prepared mesh counts, portal crossing and matched frame
 intervals. Side-on still takes longer per frame in both measured rooms.
+The [shared sheet frame repeat](../../dev/ambition_dev_measurements/summaries/rv3-shared-sheet-frames-20261205.md)
+records the same view intervals and the Fell, workshop and Portal Lab captures
+after animated sheets begin to share their frame sample.
 
-**Next action:** continue RV3's shared appearance products for scenery and
-sheet-backed sprites. Verify portal effects in the rollout configuration.
+**Next action:** continue RV3's shared appearance products for static scenery.
+Verify portal effects in the rollout configuration.
 Retain whole-group composition, direct parts and portal readiness. Repeat
 the matched target-device comparison before a performance claim. Keep 2D
 the default and 3D optional.

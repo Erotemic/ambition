@@ -238,6 +238,13 @@ or claim full-library readiness from a partial setup.
 **State:** PLANNED, source baseline `3ed50e318392`, 2026-11-21. A5.1 remains
 done. This packet fixes two boundaries in its existing CLI/editor route.
 
+**Context (2026-12-05):** CLI, served page and repair use the selected pack,
+manifest, content binary and renderer interpreter. Both subprocess paths
+receive the library in their own environment. The HTTP handler refuses a
+page from another context before it starts preflight. A two-pack fixture
+checks the same room ID, different required sprites and the tool paths on
+both routes. Producer receipts are still open.
+
 **Evidence:**
 [`asset_index/build.py`](../../../tools/ambition_editor/asset_index/build.py)
 passes `--profile`, `--content-binary`, and `--renderer-python` into CLI

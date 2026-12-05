@@ -1,4 +1,5 @@
 use bevy::prelude::*;
+use super::sprite_frame::WorldSpriteRaster;
 
 const FADE_SECONDS: f32 = 0.22;
 const FIRST_FRAME_OPACITY: f32 = 0.18;
@@ -15,10 +16,12 @@ pub(super) struct ActorEntranceFade {
 pub(super) fn present_actor_entrances(
     mut commands: Commands,
     time: ambition_time::PresentationTime,
-    mut scene: super::actors::SheetFramePublication,
-    mut actors: Query<(Entity, &mut Sprite, &mut ActorEntranceFade)>,
+    mut actors: Query<(Entity, WorldSpriteRaster, &mut ActorEntranceFade)>,
 ) {
-    for (body, mut sprite, mut fade) in &mut actors {
+    for (body, mut raster, mut fade) in &mut actors {
+        if !raster.accepts_cue() {
+            continue;
+        }
         if !fade.is_added() {
             fade.elapsed += time.scaled_dt();
         }
@@ -31,11 +34,9 @@ pub(super) fn present_actor_entrances(
         let eased = progress * progress * (3.0 - 2.0 * progress);
         // The body can take part in combat from its first frame.
         let opacity = FIRST_FRAME_OPACITY + (1.0 - FIRST_FRAME_OPACITY) * eased;
-        let fade = |mut color: Color| {
+        raster.tint(|mut color| {
             color.set_alpha(color.alpha() * opacity);
             color
-        };
-        sprite.color = fade(sprite.color);
-        scene.tint(body, fade);
+        });
     }
 }

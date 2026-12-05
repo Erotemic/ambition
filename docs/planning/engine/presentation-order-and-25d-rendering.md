@@ -1196,6 +1196,12 @@ shared value preparation are sufficient until source proves otherwise.
    raster. Tests change the texture tier of a themed brick, change the
    art of an open door, and move a lock wall without plane sprites.
 
+   Ground items and single-image features select the raster from the
+   current view facts. A bomb fuse changes both colors, and a chest or
+   switch selects the image for its state. A new sheet releases the
+   feature's old raster. Passage and entrance cues tint each selected
+   frame with its own base color.
+
    Medium captures show the Scout's javelin in Portal Lab and two pirate
    gun-swords in Volatile Cache. The item transforms and pivots match the
    earlier captures. The javelin stays in the Scout's hand across the portal

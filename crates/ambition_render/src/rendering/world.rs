@@ -573,7 +573,7 @@ fn spawn_prop_visual(
         }
         entity.insert(bundle);
     } else if !sheets.is_some_and(|sheets| sheets.contains(&prop.kind) || sheets.is_presented_elsewhere(&prop.kind)) {
-        entity.insert(prop_fallback(size));
+        entity.insert(PreparedSpriteFrame::centered(prop_fallback(size)).with_plane());
     }
     entity.id()
 }
@@ -1628,7 +1628,7 @@ fn spawn_authored_basic(
     let mut entity = commands.spawn_session_scoped(
         session_scope,
         (
-            sprite,
+            PreparedSpriteFrame::centered(sprite).with_plane(),
             Transform::from_translation(world_to_bevy(world, aabb.center(), feature_z(kind))),
             Name::new(format!("Room entity: {}", name)),
             FeatureVisual { id: id.to_string() },
@@ -1686,10 +1686,11 @@ pub(super) fn spawn_feature_look(
         }
         None => {
             let fallback = feature_color(kind, false, false);
-            entity.insert(match assets {
+            let sprite = match assets {
                 Some(a) => entity_sprite_or_color(a, Some(fallback_sprite), render, fallback),
                 None => Sprite::from_color(fallback, render),
-            });
+            };
+            entity.insert(PreparedSpriteFrame::centered(sprite).with_plane());
         }
     }
     entity.id()

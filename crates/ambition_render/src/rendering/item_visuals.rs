@@ -15,7 +15,7 @@ use ambition_platformer2d_shared_tangle::{body::geometry::ReachesFrom, lifecycle
 use std::collections::{BTreeMap, BTreeSet};
 
 use bevy::prelude::*;
-use super::sprite_frame::PreparedSpriteFrame;
+use super::sprite_frame::{PreparedSpriteFrame, WorldSpriteRaster};
 
 // Presentation (visible build only).
 
@@ -282,7 +282,7 @@ pub fn sync_ground_item_visuals(
     art: Option<Res<HeldItemArt>>,
     failed_art: Option<Res<FailedItemArt>>,
     active_session: Option<Res<ActiveSessionScope>>,
-    mut visuals: Query<(Entity, &GroundItemVisual, &GroundItemDrawn, &mut Transform, &mut Sprite)>,
+    mut visuals: Query<(Entity, &GroundItemVisual, &GroundItemDrawn, &mut Transform, WorldSpriteRaster)>,
     grounds: Res<GroundItemsView>,
     // Report each missing id once.
     mut reported: Local<ReportedOnce>,
@@ -320,7 +320,7 @@ pub fn sync_ground_item_visuals(
                 * (ground.material.scale() * ripe_scale * (1.0 + FUSE_FLASH_SWELL * flash)));
         wanted.push((ground, room, transform, false));
     }
-    for (entity, link, drawn, mut transform, mut sprite) in &mut visuals {
+    for (entity, link, drawn, mut transform, mut raster) in &mut visuals {
         let kept = (!art_replaced)
             .then(|| {
                 wanted.iter_mut().find(|(ground, room, _, taken)| {
@@ -333,9 +333,7 @@ pub fn sync_ground_item_visuals(
                 *taken = true;
                 transform.set_if_neq(*wanted_transform);
                 let color = fuse_color(drawn.base_color, ground.fuse_left_s);
-                if sprite.color != color {
-                    sprite.color = color;
-                }
+                raster.tint(|_| color);
             }
             None => commands.entity(entity).despawn(),
         }
@@ -373,7 +371,7 @@ pub fn sync_ground_item_visuals(
                     item_id: ground.item_id.clone(),
                     base_color,
                 },
-                sprite,
+                PreparedSpriteFrame::centered(sprite).with_plane(),
                 transform,
                 Name::new("Ground item visual"),
             ),
@@ -610,7 +608,7 @@ pub fn sync_world_item_visuals(
                     row_id: item.row_id.clone(),
                     sprite: item.sprite.clone(),
                 },
-                sprite,
+                PreparedSpriteFrame::centered(sprite).with_plane(),
                 Transform::from_translation(translation),
                 Name::new("World item visual"),
             ),
@@ -1238,11 +1236,19 @@ mod tests {
         app.update();
         let still = visual(&mut app);
         assert_eq!((still[0].0, still[0].2), (first[0].0, first[0].2), "a still row keeps its visual and writes nothing");
-        app.world_mut().resource_mut::<GroundItemsView>().0 = vec![row(140.0)];
+        let entity = first[0].0;
+        let base = app.world().get::<PreparedSpriteFrame>(entity).unwrap().raster.color;
+        assert_eq!(app.world().get::<Sprite>(entity).unwrap().color, base);
+        app.world_mut().entity_mut(entity).remove::<Sprite>();
+        app.world_mut().resource_mut::<GroundItemsView>().0 = vec![ambition_sim_view::GroundItemFact {
+            fuse_left_s: Some(FUSE_FLASH_SPAN_S),
+            ..row(140.0)
+        }];
         app.update();
         let moved = visual(&mut app);
         assert_eq!(moved[0].0, first[0].0, "a moved row keeps its visual");
         assert_eq!(moved[0].1.x - first[0].1.x, 40.0, "and moves it");
+        assert_ne!(app.world().get::<PreparedSpriteFrame>(entity).unwrap().raster.color, base);
         app.world_mut().resource_mut::<GroundItemsView>().0.clear();
         app.update();
         assert!(visual(&mut app).is_empty(), "a row that is gone takes its visual");

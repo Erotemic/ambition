@@ -19,6 +19,47 @@ fn room(size: ae::Vec2) -> ae::RoomGeometry {
 }
 
 #[test]
+fn a_chest_opens_without_a_plane_sprite() {
+    use ambition_asset_manager::{platformer_assets::Platformer2dAssetCatalog, AmbitionAssetCatalog, AssetProfile};
+    use ambition_platformer2d_shared_tangle::lifecycle::LiveRoomInstance;
+
+    let mut app = App::new();
+    app.add_plugins((MinimalPlugins, bevy::asset::AssetPlugin::default()));
+    app.init_asset::<Image>();
+    let libraries = ambition_sprite_sheet::test_support::shared_libraries();
+    let catalog = Platformer2dAssetCatalog::new(
+        AmbitionAssetCatalog::new(libraries.asset_manifest().unwrap()), AssetProfile::AndroidBundle,
+    ).with_libraries(&libraries).unwrap();
+    let entities = game_assets::load_entity_sprites(&catalog, app.world().resource::<AssetServer>(), None);
+    let closed = entities.get(game_assets::chest_state_sprite(false)).unwrap().clone();
+    let open = entities.get(game_assets::chest_state_sprite(true)).unwrap().clone();
+    app.insert_resource(GameAssets { entities, ..default() });
+    app.init_resource::<ambition_sim_view::PresentedFeaturePoses>();
+    app.add_systems(Update, sync_visuals);
+    ambition_platformer2d_shared_tangle::lifecycle::insert_live_room_component(
+        app.world_mut(), room(ae::Vec2::new(800.0, 600.0)),
+    );
+    let chest = app.world_mut().spawn((
+        FeatureVisual { id: "chest".to_owned() },
+        PreparedSpriteFrame::centered(Sprite::default()).with_plane(),
+    )).id();
+    let view = |chest_opened| ambition_sim_view::FeatureView {
+        kind: FeatureVisualKind::Chest,
+        room: Some(LiveRoomInstance::ACTIVATION),
+        chest_opened,
+        ..view()
+    };
+    app.insert_resource(FeatureViewIndex::from_rows([("chest".to_owned(), view(false))]));
+    app.update();
+    assert_eq!(app.world().get::<PreparedSpriteFrame>(chest).unwrap().raster.image, closed);
+    assert_eq!(app.world().get::<Sprite>(chest).unwrap().image, closed);
+    app.world_mut().entity_mut(chest).remove::<Sprite>();
+    app.insert_resource(FeatureViewIndex::from_rows([("chest".to_owned(), view(true))]));
+    app.update();
+    assert_eq!(app.world().get::<PreparedSpriteFrame>(chest).unwrap().raster.image, open);
+}
+
+#[test]
 fn each_feature_visual_is_placed_in_its_own_live_room() {
     use ambition_platformer2d_shared_tangle::lifecycle::{InRoomInstance, LiveRoomInstance};
     let mut app = App::new();

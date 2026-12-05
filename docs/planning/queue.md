@@ -2682,7 +2682,8 @@ slashes, ambient motes, ground shadows, limb trails, and dash afterimages
 use shared frames.
 The morph ball, world indicators, glyphs, shrines, door locks, actor glow,
 and the effect pipeline also use shared frames.
-Provider art and device verification stay open.
+The Mockingbird sky and shock art use shared frames. Fracture takes its
+source crop from the prepared frame. Device verification stays open.
 Preserve the maintainer's product order.
 
 **Failure / customer:** both renderers must consume the same sampled pose,
@@ -2720,10 +2721,10 @@ after animated sheets begin to share their frame sample.
 The [Portal Lab comparison](../../dev/ambition_dev_measurements/summaries/rv3-portal-lab-sprite-effects-20261205.md)
 records frame times, transparent passes, image residency, and the active
 portal capture in 2D and side-on.
+The [transparent phase count](../../dev/ambition_dev_measurements/summaries/rv3-portal-lab-transparent-phases-20261205.md)
+records 25–26 prepared batches in 2D and 70–74 in side-on.
 
-**Next action:** prepare the remaining provider sprites and the optional
-debris art at their presentation owners.
-Verify portal effects in the rollout configuration.
+**Next action:** verify portal effects in the rollout configuration.
 Retain whole-group composition, direct parts and portal readiness. Repeat
 the matched target-device comparison before a performance claim. Keep 2D
 the default and 3D optional.

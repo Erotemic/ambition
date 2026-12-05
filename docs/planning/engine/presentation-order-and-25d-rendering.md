@@ -1221,6 +1221,10 @@ shared value preparation are sufficient until source proves otherwise.
    from 2D to side-on and shows the body again when morph ends. Gravity
    Lab has the same simulation state at tick 100 in 2D, side-on, and inset.
 
+   The Mockingbird sky and shock art publish frames for both views. A
+   fracture reads the intact crop and pivot from the prepared frame.
+   The pieces keep one mesh source when motion comes from Avian.
+
    Medium captures show the Scout's javelin in Portal Lab and two pirate
    gun-swords in Volatile Cache. The item transforms and pivots match the
    earlier captures. The javelin stays in the Scout's hand across the portal

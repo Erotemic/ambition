@@ -939,6 +939,13 @@ fn a_clip_slaved_to_a_move_is_drawn_at_the_moves_progress() {
         clocked.slave_clip_to_seconds(elapsed, looping);
         assert_eq!(clocked.tick(0.5), spec.flat_index_at(slot, frame), "external clock at {elapsed}, looping={looping}");
     }
+    clocked.slave_clip_to_seconds(0.15, true);
+    assert_eq!(clocked.tick(0.0), spec.flat_index_at(slot, 2));
+    assert!((clocked.frame_phase() - 0.5).abs() < 0.0001, "the last frame interpolates to the first");
+    assert!(!clocked.clip_finished());
+    clocked.slave_clip_to_seconds(0.15, false);
+    assert_eq!(clocked.tick(0.0), spec.flat_index_at(slot, 2));
+    assert_eq!(clocked.frame_phase(), 0.0, "a one-shot holds its last frame");
     let move_s = 0.31_f32;
     let dt = 0.01_f32;
 
@@ -985,6 +992,9 @@ fn a_clip_slaved_to_a_move_is_drawn_at_the_moves_progress() {
     }
     named.slave_clip_to(Some(1.0));
     assert_eq!(named.tick(0.5), spec.flat_index_at(slot, 2));
+    named.request_clip(["attack_side"], CharacterAnim::Idle);
+    named.slave_clip_to(None);
+    assert_eq!(named.tick(0.061), spec.flat_index_at(slot, 0), "the row's loop resumes after release");
 
     // Action time uses the selected row's loop rule, including the tween
     // from the last cell back to the first.

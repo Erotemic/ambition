@@ -8,6 +8,8 @@ use ambition_platformer2d_shared_tangle::lifecycle::{
 use ambition_sim_view::MarkBeaconsView;
 use bevy::prelude::*;
 
+use super::sprite_frame::PreparedSpriteFrame;
+
 /// Marks the persistent beacon sprite shown at a player's dropped recall mark.
 #[derive(Component)]
 #[require(crate::rendering::WorldSprite)]
@@ -69,7 +71,7 @@ pub fn sync_mark_beacon_visual(
             session_scope.in_room(Some(room)),
             (
                 MarkBeaconVisual,
-                sprite,
+                PreparedSpriteFrame::centered(sprite).with_plane(),
                 Transform::from_translation(translation),
                 Name::new("Mark beacon visual"),
             ),
